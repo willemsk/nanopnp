@@ -1,4 +1,4 @@
-"""VER-106: Molecular prepares, builds and edits a molecular model through served tools."""
+"""VER-106 and VER-116: Molecular prepares, builds and edits a molecular model through its tools."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 import yaml
+from playwright.sync_api import expect
 
 from nanopnp.api.project import Project
 from nanopnp.gui.web.fields import label_of
@@ -17,6 +18,7 @@ from nanopnp.gui.web.molecular import PQR_REASON, MolecularModel
 from nanopnp.gui.web.molview import titration_states
 from nanopnp.gui.web.settings import SETTINGS
 from nanopnp.gui.workbench.interface import Look
+from nanopnp.gui.workbench.suites.molecular import EMPTY_MOLECULE
 from nanopnp.structure.axis import SymmetryGateError
 from nanopnp.structure.orient import PreparationRecord
 from tests.gui.gui_molecular import (
@@ -43,8 +45,8 @@ from tests.gui.gui_molecular import (
     write,
 )
 from tests.gui.gui_physics import FOCUSED, FORM_WAIT_MS, SELECTED_ROWS, WRITTEN_WAIT_MS
-from tests.gui.gui_server import reset
-from tests.gui.gui_views import click_residue, drawn_points, measure, read, still
+from tests.gui.gui_server import EMPTY_PROJECT, reset
+from tests.gui.gui_views import click_residue, drawn_points, execute, measure, read, still
 
 if TYPE_CHECKING:
     from playwright.sync_api import Page
@@ -52,6 +54,7 @@ if TYPE_CHECKING:
     from tests.gui.gui_server import Served, Servers
 
 SOURCE = "structure.source.path"
+POINT_GROUP = "structure.symmetry.point_group"
 BUILDING = ("prepare", "ensemble", "protonation", "edit")
 VIEW_REFUSAL = ".np-ViewRefusal:not([hidden])"
 NEAR_BLACK = "#0d0f13"
@@ -635,3 +638,58 @@ def test_ver106_m_with_the_front_half_cut_away_no_atom_is_drawn_in_front_of_the_
     assert front["ahead"] == 0
     assert front["picks"] >= 1
     assert shown.errors == []
+
+
+# A file dropped on an element: the page builds the drag's data, as the browser hands a drop over.
+DROP = """([selector, name, text]) => {
+  const zone = document.querySelector(selector);
+  const data = new DataTransfer();
+  data.items.add(new File([text], name, {type: 'chemical/x-pdb'}));
+  for (const kind of ['dragover', 'drop']) {
+    zone.dispatchEvent(new DragEvent(kind, {dataTransfer: data, bubbles: true, cancelable: true}));
+  }
+}"""
+
+
+def test_ver116_q_a_new_model_in_an_empty_project_draws_the_file_dropped_and_its_point_group(
+    servers: Servers, page: Page
+) -> None:
+    # An empty project could take no structure: the + makes a model, and the file dropped on
+    # its empty molecule is its structure, written with C12 of the cut's twelve chains.
+    sent = pore().cut((100, 110))
+    with servers.private(EMPTY_PROJECT) as empty:
+        page, errors, _ = _open(page, empty.url)
+        execute(page, "app:suite-molecular")
+        page.get_by_role("button", name="New molecular model", exact=True).click()
+        page.locator("[role=dialog]").get_by_role("textbox", name="Name").fill("fresh")
+        page.keyboard.press("Enter")
+        item = "molecular/fresh"
+        page.wait_for_function(
+            "(item) => window.__nanopnp.state().selection === item",
+            arg=item,
+            timeout=FORM_WAIT_MS,
+        )
+        orientation = view_ids("prepare", item)[0]
+        page.wait_for_function(
+            "(id) => window.__nanopnp.probe(id)?.drop === true",
+            arg=orientation,
+            timeout=FORM_WAIT_MS,
+        )
+        said = probe(page, orientation)["empty"]
+        held = page.locator(field("prepare", POINT_GROUP) + " input").is_disabled()
+        page.evaluate(DROP, [".np-views-molecule-empty[data-drop]", "dropped.pdb", sent])
+        page.wait_for_function(
+            "(id) => { const p = window.__nanopnp.probe(id);"
+            " return p?.drops === 1 && p.empty === null && !p.busy; }",
+            arg=orientation,
+            timeout=WRITTEN_WAIT_MS,
+        )
+        expect(page.locator(field("prepare", POINT_GROUP) + " input")).to_have_value(
+            "C12", timeout=WRITTEN_WAIT_MS
+        )
+        copied = root(page) / "inputs" / "dropped.pdb"
+        kept = copied.read_text(encoding="ascii")
+    assert said == EMPTY_MOLECULE
+    assert held
+    assert kept == sent
+    assert errors == []

@@ -127,16 +127,22 @@ def test_ver102_r_a_served_write_reads_its_form_once_and_the_tree_its_states_onc
     assert sorted(states) == sorted(set(states)), states
 
 
-def test_ver102_r_continuum_and_physics_models_hold_a_plus_and_molecular_models_none(
+def test_ver102_r_molecular_continuum_and_physics_models_each_hold_a_plus(
     charged: Served, page: Page
 ) -> None:
+    # Molecular models gained its + with the new model's first structure (WB-126).
     page.goto(charged.url)
     ready(page)
     heads = page.evaluate(
         "() => [...document.querySelectorAll('[data-region=rail] .np-RowHead')].map((head) => "
         "head.querySelector('.np-HeadAdd')?.getAttribute('aria-label') ?? null)"
     )
-    assert heads == [None, "New continuum model", "New physics model", "New study"]
+    assert heads == [
+        "New molecular model",
+        "New continuum model",
+        "New physics model",
+        "New study",
+    ]
 
 
 def _selected(page: Page, item: str) -> None:
