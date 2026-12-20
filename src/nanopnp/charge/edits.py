@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import dataclasses
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import TYPE_CHECKING
 
 import yaml
@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from nanopnp.core.errors import EXIT_CASE, NanopnpError
 from nanopnp.core.hashing import Canonicalisable
 from nanopnp.core.paths import charge_data_file
+from nanopnp.density.radii import ACID_PATCHES
 from nanopnp.io.case import CaseDocument, CaseValidationError, Charge
 from nanopnp.io.resolved import ResolvedEdit
 from nanopnp.structure.protonated import ProtonationTable, parent_residue
@@ -378,3 +379,81 @@ def check_edits(document: CaseDocument, charge: Charge) -> None:
                     rule=("§5.3.1",),
                 )
         seen[(residue, edit.kind)] = index
+
+
+_CHARGED_STATE_E = {"HIS": 1.0, "ASP": -1.0, "GLU": -1.0}
+"""The charge of a pinnable residue's charged state, in e; its neutral state's is 0."""
+
+
+def _held_state_e(parent: str, atoms: set[str]) -> float:
+    # A residue's state from its atoms, as the pins are checked: a histidine with both ring
+    # protons is charged, an acid with its patch's proton neutral.
+    if parent == "HIS":
+        return _CHARGED_STATE_E[parent] if {"HD1", "HE2"} <= atoms else 0.0
+    return 0.0 if ACID_PATCHES[parent][0] in atoms else _CHARGED_STATE_E[parent]
+
+
+def _unfixed_states(header: Mapping[str, object]) -> str | None:
+    # Why a protonation built as the header records fixes no state, as the case's check says.
+    if header.get("source") == "inputs.pqr":
+        return "the charges come from a PQR file, which sets the states."
+    if header.get("titration") == "none":
+        return "the protonation ran with titration: none, which fixes no state."
+    forcefield = header.get("forcefield")
+    if isinstance(forcefield, str) and forcefield != "CHARMM":
+        return f"the force field {forcefield} has no state to fix."
+    return None
+
+
+def net_charge_change(table: ProtonationTable, edits: Sequence[ResolvedEdit]) -> np.ndarray:
+    """Return each frame's change of the net charge that ``edits`` make to ``table``, in e.
+
+    A charge edit adds its value on each chain's copy; a state edit adds, on each copy, its
+    target state's charge less that of the state the frame holds, read from the residue's atoms;
+    a radius edit changes no charge. ``table`` is the unedited one.
+
+    Raises
+    ------
+    EditError
+        If an edit names a residue a chain lacks, or holds under another parent name; a state
+        edit names no ASP, GLU or HIS, or the table was built with no state to fix; or a charge
+        edit names a residue with no titratable group.
+    """
+    import numpy as np
+
+    residues = _residues(table)
+    owner = table.atom_residue_index()
+    change = np.zeros(table.frames)
+    groups = TitratableGroups.load() if any(edit.kind == "charge" for edit in edits) else None
+    for edit in edits:
+        label = f"{edit.parent} {edit.resid}{edit.icode}"
+        # The build refuses these edits; a change foretold for them would be a number never built.
+        if edit.kind == "state" and edit.parent not in STATE_RESIDUES:
+            raise EditError(
+                f"The state edit of {label} is refused: {edit.parent} has no ASH, GLH or HIP "
+                "state to fix. Fix the state of an ASP, GLU or HIS.",
+                rule=("FR-38",),
+            )
+        unfixed = _unfixed_states(table.header) if edit.kind == "state" else None
+        if unfixed is not None:
+            raise EditError(f"The state edit of {label} is refused: {unfixed}", rule=("FR-38",))
+        if edit.kind == "charge" and groups is not None and not groups.has_group(edit.parent):
+            raise EditError(
+                f"The charge change of {label} is refused: {edit.parent} has no titratable "
+                f"group to place it on. The groups are {', '.join(sorted(groups.groups))}.",
+                rule=("FR-38",),
+            )
+        targets = _targets(residues, edit)
+        if edit.kind == "charge":
+            change += float(edit.value) * len(targets)
+        if edit.kind != "state":
+            continue
+        target = _CHARGED_STATE_E[edit.parent] if edit.value == "charged" else 0.0
+        for frame in range(table.frames):
+            atoms = table.frame_slice(frame)
+            names = table.name[atoms].astype(str)
+            mine = owner[atoms]
+            for number in targets.values():
+                held = set(names[mine == number].tolist())
+                change[frame] += target - _held_state_e(edit.parent, held)
+    return change

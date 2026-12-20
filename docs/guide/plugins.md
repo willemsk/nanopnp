@@ -173,6 +173,11 @@ very large file can fill that disk. A served tool's write receives it as `file`,
 - `file.open()` returns the file to read from its start, and `file.save(path)` copies it to `path`.
 - The file is closed and deleted once your write returns, so save what you need during the write.
 
+An empty molecule view can take a file too: give `scenes.molecule` the argument
+`drop={"write": ..., "context": {...}, "accepts": [".pdb", ...]}`, and a file dropped on the
+sentence the view shows is sent to that write with `context`, as an `Upload` named `file`, with the
+share sent shown in the view.
+
 From your own front end, `workbench.server.upload(name, values, files, {progress, signal})` sends
 up to 16 files with one of your writes, each as a part named by its key of `files`, and your write
 receives each as an `Upload` under that name. `progress` hears the share sent, from 0 to 1;
@@ -221,7 +226,8 @@ Forms consist of sections containing:
   footer, which stays in view beside the form's first `primary` action, using `ok` for checks that
   passed;
 - **Fields** (numeric with unit, text, choice, toggle, file, slider, range, multiple choice, code,
-  or colour—supporting defaults, changed indicators, reset icons, `hint` text, `aside` badges, and
+  or colour—a choice with `search` set is drawn as a box that lists the choices matching what the
+  user types, for long lists such as a protein's residues—supporting defaults, changed indicators, reset icons, `hint` text, `aside` badges, and
   `held` disabled states with reasons; file fields provide both server-side *Browse…* and a browser
   upload, *From this computer…*, of any size, described in
   [Files from the user's computer](#files-from-the-users-computer));
@@ -452,8 +458,8 @@ workbench.views.open("views:plot", { source: "example/debye", valence: "1", titl
 | View kind | Scene helper | What it displays |
 |---|---|---|
 | `views:map` | `scenes.field(...)` or `scenes.from_plane(...)` | Interactive 2D `(r, z)` field, mesh, or geometry map with optional probes, cutlines, draggable handles, selectable layers, editable outline vertices, a ruler, the value under the pointer (`values=`), and colour bars the user can rescale (`colours=`) |
-| `views:plot` | `scenes.plot(chart, ...)` | 1D charts (`Chart`, `Panel`, `Axis`, `Series`, `Band`, `Rule`) with box zoom, pan, legend toggling, a companion data table, and optional live cutline tracking (`follows=`) |
-| `views:molecule` | `scenes.molecule(...)` | Interactive 3D Mol* molecular viewer with residue picking, colour bars, legends, toolbar switches, view presets along the pore's axis (`axis=`), a camera kept while `framing=` is unchanged, and a sentence shown when there is nothing to draw (`empty=`) |
+| `views:plot` | `scenes.plot(chart, ...)` | 1D charts (`Chart`, `Panel`, `Axis`, `Series`, `Band`, `Rule`) with box zoom, pan, legend toggling, a legend beside each panel or in one row above it (`Chart(key="above")`), a companion data table, and optional live cutline tracking (`follows=`) |
+| `views:molecule` | `scenes.molecule(...)` | Interactive 3D Mol* molecular viewer with residue picking, colour bars, legends, toolbar switches, view presets along the pore's axis (`axis=`), a camera kept while `framing=` is unchanged, a sentence shown when there is nothing to draw (`empty=`), and a place there that takes a file dropped on it (`drop=`) |
 | `views:revolved` | `scenes.revolved(...)` | A field turned about the pore's axis in 3D: the field on two cut faces, coloured part by part by the mesh's materials (`mesh=`), and the fluid's boundary swept between, a quarter cut away. Each part takes an opacity, and a material the field does not cover takes a colour (`looks=`). Drag or the arrow keys turn it, + and − zoom, and 0 fits it again |
 | `views:equations` | `scenes.equations(...)` | KaTeX-rendered equations with definitions, lists, and notes |
 | `views:table` | `scenes.table(...)` | Filterable, selectable data table with inline KaTeX, foldable row groups (`groups=`), header tooltips (`tips=`), columns sorted by the numbers in `values=` (otherwise by their text), and number cells the user can edit (`edits=` and `edit=`) |

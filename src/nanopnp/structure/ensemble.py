@@ -72,6 +72,32 @@ class AlignedEnsemble:
         """Number of atoms."""
         return int(self.positions_nm.shape[1])
 
+    def residue_rmsf_nm(self) -> tuple[list[tuple[str, int, str]], np.ndarray]:
+        """Return each residue's spread over the frames: its root mean square fluctuation, in nm.
+
+        For each residue, the square root of the mean, over its non-hydrogen atoms and the
+        frames, of the squared distance of an atom from its mean place over the frames, in
+        float64. The residues are ``(chain, resid, icode)`` in file order, those with a
+        non-hydrogen atom; one frame gives zeros.
+        """
+        import numpy as np
+
+        from nanopnp.structure.cavity import HYDROGENS
+
+        positions = np.asarray(self.positions_nm, dtype=np.float64)
+        elements = np.char.upper(np.char.strip(np.asarray(self.element, dtype=str)))
+        heavy = np.flatnonzero(~np.isin(elements, sorted(HYDROGENS)))
+        deviation = positions[:, heavy] - positions[:, heavy].mean(axis=0)
+        squared = (deviation**2).sum(axis=2).mean(axis=0)
+        index: dict[tuple[str, int, str], int] = {}
+        owner = np.empty(len(heavy), dtype=np.int64)
+        for position, atom in enumerate(heavy):
+            key = (str(self.chain[atom]), int(self.resid[atom]), str(self.icode[atom]))
+            owner[position] = index.setdefault(key, len(index))
+        totals = np.bincount(owner, weights=squared, minlength=len(index))
+        counts = np.bincount(owner, minlength=len(index))
+        return list(index), np.sqrt(totals / counts)
+
     def digest(self) -> str:
         """Return a content hash over the payload's arrays and header."""
         return content_hash(

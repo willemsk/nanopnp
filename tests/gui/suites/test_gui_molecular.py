@@ -1,4 +1,4 @@
-"""VER-106: Molecular prepares, builds and edits a molecular model through served tools."""
+"""VER-106 and VER-116: Molecular prepares, builds and edits a molecular model through its tools."""
 
 from __future__ import annotations
 
@@ -10,15 +10,19 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 import yaml
+from playwright.sync_api import expect
 
 from nanopnp.api.project import Project
 from nanopnp.gui.web.fields import label_of
 from nanopnp.gui.web.molecular import PQR_REASON, MolecularModel
-from nanopnp.gui.web.molview import titration_states
+from nanopnp.gui.web.molview import residues, titration_states
 from nanopnp.gui.web.settings import SETTINGS
 from nanopnp.gui.workbench.interface import Look
+from nanopnp.gui.workbench.suites.molecular import EMPTY_MOLECULE
+from nanopnp.io.project import Layer
 from nanopnp.structure.axis import SymmetryGateError
 from nanopnp.structure.orient import PreparationRecord
+from nanopnp.structure.protonated import parent_residue
 from tests.gui.gui_molecular import (
     BUILD_WAIT_MS,
     PORE,
@@ -27,6 +31,7 @@ from tests.gui.gui_molecular import (
     choose,
     drawn,
     field,
+    find,
     form,
     pore,
     probe,
@@ -43,8 +48,8 @@ from tests.gui.gui_molecular import (
     write,
 )
 from tests.gui.gui_physics import FOCUSED, FORM_WAIT_MS, SELECTED_ROWS, WRITTEN_WAIT_MS
-from tests.gui.gui_server import reset
-from tests.gui.gui_views import click_residue, drawn_points, measure, read, still
+from tests.gui.gui_server import EMPTY_PROJECT, reset
+from tests.gui.gui_views import click_residue, drawn_points, execute, measure, read, still
 
 if TYPE_CHECKING:
     from playwright.sync_api import Page
@@ -52,6 +57,7 @@ if TYPE_CHECKING:
     from tests.gui.gui_server import Served, Servers
 
 SOURCE = "structure.source.path"
+POINT_GROUP = "structure.symmetry.point_group"
 BUILDING = ("prepare", "ensemble", "protonation", "edit")
 VIEW_REFUSAL = ".np-ViewRefusal:not([hidden])"
 NEAR_BLACK = "#0d0f13"
@@ -187,7 +193,8 @@ def test_ver106_a_each_state_shows_each_tools_form_and_views_with_no_error_or_ou
         url for url in asked if not url.startswith((f"{found.origin}/", f"blob:{found.origin}/"))
     ]
     assert banners == 0
-    assert len(drawn_views) == 4
+    # Orientation, Structure, Frames' RMSD, Titratable groups, Net charge against pH, Exposed.
+    assert len(drawn_views) == 6
     assert all(count >= 1 for count in drawn_views.values()), drawn_views
     assert all(count >= 1 for count in formed.values()), formed
     assert refusals == []
@@ -289,10 +296,15 @@ def test_ver106_e_a_residue_found_by_keys_and_one_clicked_are_drawn_selected_wit
     shown: Shown,
 ) -> None:
     page = shown.page
+    # Protonation's curve stands under the molecule: a taller page keeps the molecule large
+    # enough that a click lands on its atoms.
+    page.set_viewport_size({"width": 1280, "height": 1200})
     item = shown.item(PREPARED)
     select_tool(page, item, "protonation")
-    structure = view_ids("protonation", item)[0]
+    structure, curve, _ = view_ids("protonation", item)
     drawn(page, structure)
+    # The curve below the molecule moves the molecule's box as it is laid out; clicks wait for it.
+    drawn(page, curve)
     loads = probe(page, structure)["loads"]
     reads = len(_file_reads(shown.asked))
     box = page.locator(f"{field('protonation', 'look.find')} input")
@@ -353,7 +365,7 @@ def test_ver106_f_the_groups_table_holds_each_group_as_its_text_picks_by_enter_a
     page = shown.page
     item = shown.item(PREPARED)
     select_tool(page, item, "protonation")
-    structure, groups = view_ids("protonation", item)
+    structure, _, groups = view_ids("protonation", item)
     drawn(page, structure)
     drawn(page, groups)
     page.wait_for_selector(f"[data-view-id='{groups}'] tbody tr[data-key]", timeout=FORM_WAIT_MS)
@@ -362,11 +374,17 @@ def test_ver106_f_the_groups_table_holds_each_group_as_its_text_picks_by_enter_a
         listed = titration_states(model)
         summary = model.artefacts()["protonation"].summary
     rows = _cells(page, groups)
+
+    def said(value: object) -> str:
+        return "" if value is None else LOOK.text(float(str(value)), "")
+
     expected = [
         [
             str(each["group"]),
             str(each["kind"]),
-            LOOK.text(float(each["pka"]), "") if each["pka"] is not None else "",
+            said(each["pka"]),
+            said(each["lowest"]),
+            said(each["highest"]),
             LOOK.text(float(each["applied_e"]), ""),
             "none" if each["expected_e"] is None else LOOK.text(float(each["expected_e"]), ""),
             "left unapplied" if each["unapplied"] else "applied",
@@ -443,7 +461,7 @@ def test_ver106_h_an_edit_saved_as_a_linked_variant_is_selected_and_moves_the_ch
         page = shown.page
         item = shown.item(PREPARED)
         select_tool(page, item, "edit")
-        choose(page, field("edit", "edit.residue"), "GLU 129")
+        find(page, field("edit", "edit.residue"), "GLU 129", "GLU 129")
         choose(page, field("edit", "edit.kind"), "charge_change_e")
         number = page.locator(f"{field('edit', 'edit.number')} input")
         number.fill("1")
@@ -623,15 +641,238 @@ def test_ver106_m_with_the_front_half_cut_away_no_atom_is_drawn_in_front_of_the_
     select_tool(page, item, "view")
     structure = view_ids("view", item)[0]
     drawn(page, structure)
-    shown.write("set", item=item, tool="molecular:view", field="look.clip", value=True)
+    # The cut is the strip's switch, no longer a toggle of View's form.
+    button = f"[data-view-id='{structure}'] [data-switches] button[data-tool='cut']"
+    page.locator(button).click()
     page.wait_for_function(
         "(id) => window.__nanopnp.probe(id)?.cut === true",
         arg=structure,
         timeout=WRITTEN_WAIT_MS,
     )
+    expect(page.locator(button)).to_have_attribute("aria-pressed", "true")
     still(page, structure)
     front = measure(page, structure, "front")
-    shown.write("set", item=item, tool="molecular:view", field="look.clip", reset=True)
+    shown.write("switch", model=PREPARED, id="cut", on=False)
+    assert page.locator(f"{field('view', 'look.clip')}").count() == 0
     assert front["ahead"] == 0
     assert front["picks"] >= 1
+    assert shown.errors == []
+
+
+def _structure_reads(asked: list[str]) -> list[str]:
+    return [url for url in _file_reads(asked) if "what=structure" in url]
+
+
+def _drawn_layers(page: Page, view: str, count: int) -> None:
+    page.wait_for_function(
+        "([id, n]) => { const p = window.__nanopnp.probe(id);"
+        " return p?.representations === n && !p.busy; }",
+        arg=[view, count],
+        timeout=WRITTEN_WAIT_MS,
+    )
+
+
+def test_ver116_r_a_layer_added_draws_with_the_camera_kept_no_structure_read_and_ctrl_z_drops_it(
+    shown: Shown,
+) -> None:
+    # A changed list drawn anew from the files read again, or framed anew, would lose the
+    # user's view at each change of a layer (D3); the list is the project's, so an undo takes it.
+    page = shown.page
+    item = shown.item(PREPARED)
+    select_tool(page, item, "view")
+    structure = view_ids("view", item)[0]
+    drawn(page, structure)
+    _drawn_layers(page, structure, 1)
+    still(page, structure)
+    camera = probe(page, structure)["camera"]
+    reads = len(_structure_reads(shown.asked))
+    page.locator(form("view", "button[data-action='add-layer']")).click()
+    until(
+        lambda: len(shown.model(PREPARED).project.models.layers(PREPARED)) == 2,
+        "the layer added",
+        WRITTEN_WAIT_MS,
+    )
+    # The layer added draws the tool's residues, none picked: drawn as everything, it shows.
+    shown.write("set", item=item, tool="molecular:view", field="layers.1.draws", value="all")
+    _drawn_layers(page, structure, 2)
+    still(page, structure)
+    kept = probe(page, structure)["camera"]
+    added = len(_structure_reads(shown.asked))
+    page.evaluate("() => document.activeElement?.blur()")
+    page.keyboard.press("Control+z")
+    page.keyboard.press("Control+z")
+    _drawn_layers(page, structure, 1)
+    assert added == reads
+    for part in ("position", "target", "up"):
+        assert kept[part] == pytest.approx(camera[part], rel=1e-6, abs=1e-6)
+    assert shown.model(PREPARED).project.models.layers(PREPARED) == [Layer()]
+    assert shown.errors == []
+
+
+def test_ver116_s_a_typed_tilt_turns_orientation_with_no_save(shown: Shown) -> None:
+    # A typed draft drawn nowhere until it is saved left the user guessing (REV-243): the file
+    # the preparation reads is drawn moved as a save would move it, the ring's centre onto the
+    # axis, and nothing is written.
+    import math
+
+    from nanopnp.structure.orient import read_pore
+
+    page = shown.page
+    item = shown.item(PREPARED)
+    select_tool(page, item, "prepare")
+    (orientation,) = view_ids("prepare", item)
+    drawn(page, orientation)
+    page.wait_for_function(
+        "(id) => { const p = window.__nanopnp.probe(id); return p && !p.busy; }",
+        arg=orientation,
+        timeout=WRITTEN_WAIT_MS,
+    )
+    loads = probe(page, orientation)["loads"]
+    before = shown.file(PREPARED).read_bytes()
+    inputs = sorted(each.name for each in (shown.root / "inputs").iterdir())
+    box = page.locator(f"{field('prepare', 'prepare.tilt')} input")
+    box.fill("30")
+    box.press("Enter")
+    page.wait_for_function(
+        "([id, n]) => { const p = window.__nanopnp.probe(id); return p?.loads > n && !p.busy; }",
+        arg=[orientation, loads],
+        timeout=WRITTEN_WAIT_MS,
+    )
+    centre = measure(page, orientation, "centroid")
+    source = shown.model(PREPARED).raw_source()
+    assert source is not None
+    raw = read_pore(source).positions_a.mean(axis=0)
+    assert math.hypot(centre[0], centre[1]) < 2.0
+    assert math.hypot(raw[0], raw[1]) > 20.0
+    assert shown.file(PREPARED).read_bytes() == before
+    assert sorted(each.name for each in (shown.root / "inputs").iterdir()) == inputs
+    assert page.locator(VIEW_REFUSAL).count() == 0
+    assert shown.errors == []
+
+
+# A file dropped on an element: the page builds the drag's data, as the browser hands a drop over.
+DROP = """([selector, name, text]) => {
+  const zone = document.querySelector(selector);
+  const data = new DataTransfer();
+  data.items.add(new File([text], name, {type: 'chemical/x-pdb'}));
+  for (const kind of ['dragover', 'drop']) {
+    zone.dispatchEvent(new DragEvent(kind, {dataTransfer: data, bubbles: true, cancelable: true}));
+  }
+}"""
+
+
+def test_ver116_q_a_new_model_in_an_empty_project_draws_the_file_dropped_and_its_point_group(
+    servers: Servers, page: Page
+) -> None:
+    # An empty project could take no structure: the + makes a model, and the file dropped on
+    # its empty molecule is its structure, written with C12 of the cut's twelve chains.
+    sent = pore().cut((100, 110))
+    with servers.private(EMPTY_PROJECT) as empty:
+        page, errors, _ = _open(page, empty.url)
+        execute(page, "app:suite-molecular")
+        page.get_by_role("button", name="New molecular model", exact=True).click()
+        page.locator("[role=dialog]").get_by_role("textbox", name="Name").fill("fresh")
+        page.keyboard.press("Enter")
+        item = "molecular/fresh"
+        page.wait_for_function(
+            "(item) => window.__nanopnp.state().selection === item",
+            arg=item,
+            timeout=FORM_WAIT_MS,
+        )
+        orientation = view_ids("prepare", item)[0]
+        page.wait_for_function(
+            "(id) => window.__nanopnp.probe(id)?.drop === true",
+            arg=orientation,
+            timeout=FORM_WAIT_MS,
+        )
+        said = probe(page, orientation)["empty"]
+        held = page.locator(field("prepare", POINT_GROUP) + " input").is_disabled()
+        page.evaluate(DROP, [".np-views-molecule-empty[data-drop]", "dropped.pdb", sent])
+        page.wait_for_function(
+            "(id) => { const p = window.__nanopnp.probe(id);"
+            " return p?.drops === 1 && p.empty === null && !p.busy; }",
+            arg=orientation,
+            timeout=WRITTEN_WAIT_MS,
+        )
+        expect(page.locator(field("prepare", POINT_GROUP) + " input")).to_have_value(
+            "C12", timeout=WRITTEN_WAIT_MS
+        )
+        copied = root(page) / "inputs" / "dropped.pdb"
+        kept = copied.read_text(encoding="ascii")
+    assert said == EMPTY_MOLECULE
+    assert held
+    assert kept == sent
+    assert errors == []
+
+
+def test_ver116_s_residue_typed_into_lists_the_residues_that_match_and_takes_the_one_picked(
+    shown: Shown,
+) -> None:
+    # A box that filtered nothing, or matched by the start of the name alone, would list another
+    # set than the residues whose name holds the text typed.
+    page = shown.page
+    item = shown.item(PREPARED)
+    select_tool(page, item, "edit")
+    named = list(shown.model(PREPARED).residue_choices())
+    typed = "12"
+    matching = [label for label in named if typed in label]
+    assert 0 < len(matching) < len(named)
+    box = page.locator(f"{field('edit', 'edit.residue')} input")
+    box.fill(typed)
+    options = page.locator("[role='listbox'] [role='option']")
+    expect(options).to_have_count(len(matching), timeout=FORM_WAIT_MS)
+    assert options.evaluate_all("(found) => found.map((each) => each.dataset.key)") == matching
+    options.filter(has_text=matching[-1]).click()
+    expect(box).to_have_value(matching[-1], timeout=WRITTEN_WAIT_MS)
+
+    def held() -> object:
+        form = read(page, "molecular/pane", {"item": item, "tool": "molecular:edit"})
+        return next(
+            each["value"]
+            for section in form["sections"]
+            for each in section["fields"]
+            if each["id"] == "edit.residue"
+        )
+
+    until(lambda: held() == matching[-1], "the residue picked held as the edit's", WRITTEN_WAIT_MS)
+    assert shown.errors == []
+
+
+def test_ver116_s_a_marker_of_the_curve_picks_its_residue_and_the_link_shows_charge_edit_with_it(
+    shown: Shown,
+) -> None:
+    # A marker keyed to another group's residue, or a link that showed Charge edit with the edit
+    # it held before, would each look plausible on the page.
+    page = shown.page
+    item = shown.item(PREPARED)
+    select_tool(page, item, "protonation")
+    structure, titration, _ = view_ids("protonation", item)
+    drawn(page, structure)
+    drawn(page, titration)
+    scene = read(page, "molecular/titration", {"model": PREPARED})
+    ids = [each["id"] for each in scene["series"]]
+    key = scene["picks"]["groups"][0]
+    chart = page.locator(f"[data-view-id='{titration}'] [role='application']")
+    chart.focus()
+    # From the first series, up wraps to the last, the groups' markers; Home their first.
+    assert ids[-1] == "groups"
+    page.keyboard.press("ArrowUp")
+    page.keyboard.press("Home")
+    page.keyboard.press("Enter")
+    page.wait_for_function(
+        "([id, key]) => JSON.stringify(window.__nanopnp.probe(id)?.picked)"
+        " === JSON.stringify([key])",
+        arg=[structure, key],
+        timeout=WRITTEN_WAIT_MS,
+    )
+    named = dict(residues(shown.model(PREPARED)))
+    note = page.locator(form("protonation", "[data-note='picked']"))
+    expect(note).to_contain_text(named[key], timeout=WRITTEN_WAIT_MS)
+    note.locator("[data-action='show-edit']").click()
+    page.wait_for_selector(form("edit", "[data-table='built']"), timeout=FORM_WAIT_MS)
+    resname, _, rest = named[key].partition(" ")
+    label = f"{parent_residue(resname)} {rest.split(',')[0]}"
+    box = page.locator(f"{field('edit', 'edit.residue')} input")
+    expect(box).to_have_value(label, timeout=WRITTEN_WAIT_MS)
+    assert page.evaluate("() => window.__nanopnp.state().selection") == item
     assert shown.errors == []

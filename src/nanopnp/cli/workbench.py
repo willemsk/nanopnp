@@ -21,11 +21,13 @@ from nanopnp.core.paths import (
     LICENCE_NOTICE,
     REFERENCE_DATA_VARIABLE,
     STORE_ROOT_VARIABLE,
+    STRUCTURE_SERVER_VARIABLE,
     config_root,
     last_project,
     reference_data_root,
     remember_project,
     store_root,
+    structure_server,
 )
 from nanopnp.core.public import __version__
 
@@ -50,6 +52,8 @@ def _environment() -> dict[str, Canonicalisable]:
         CONFIG_VARIABLE: os.environ.get(CONFIG_VARIABLE),
         "reference_data": str(reference) if reference is not None else None,
         REFERENCE_DATA_VARIABLE: os.environ.get(REFERENCE_DATA_VARIABLE),
+        "structure_server": structure_server(),
+        STRUCTURE_SERVER_VARIABLE: os.environ.get(STRUCTURE_SERVER_VARIABLE),
         # CON-11: the default solver, UMFPACK, is GPL-2+ and ships inside the NGSolve wheel.
         "licence": "GPL-2+",
         "licence_notice": str(LICENCE_NOTICE),
@@ -105,6 +109,8 @@ def _env(args: argparse.Namespace) -> int:
         f"config    {found['config']} ({CONFIG_VARIABLE}={found[CONFIG_VARIABLE] or 'unset'})",
         f"reference {found['reference_data'] or 'none'} "
         f"({REFERENCE_DATA_VARIABLE}={found[REFERENCE_DATA_VARIABLE] or 'unset'})",
+        f"fetch     {found['structure_server']} "
+        f"({STRUCTURE_SERVER_VARIABLE}={found[STRUCTURE_SERVER_VARIABLE] or 'unset'})",
         f"licence   this installation is used under {found['licence']}: its default linear "
         "solver, UMFPACK, is GPL-2+ (the library is BSD-3-Clause); "
         f"see {found['licence_notice']}",
@@ -338,6 +344,26 @@ def _project_embed(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def _project_fetch(args: argparse.Namespace) -> int:
+    from nanopnp.api.project import Project
+    from nanopnp.core.hashing import file_hash
+
+    project = Project.open(args.project)
+    fetched = project.inputs.fetch(args.pdb_id, form=args.format)
+    digest = file_hash(fetched)
+    payload: dict[str, Canonicalisable] = {
+        "id": args.pdb_id.upper(),
+        "path": str(fetched),
+        "sha256": digest,
+    }
+    _emit(
+        payload,
+        [f"fetched {args.pdb_id.upper()} as {fetched}, SHA-256 {digest}"],
+        as_json=_as_json(args),
+    )
+    return EXIT_OK
+
+
 def _project_export(args: argparse.Namespace) -> int:
     from nanopnp.api.project import Project
 
@@ -450,6 +476,23 @@ def _register_project(subparsers: Subparsers) -> None:
     embed.add_argument("project", type=Path, help="The project folder.")
     embed.add_argument("input", type=Path, help="The linked input file.")
     embed.set_defaults(handler=_project_embed)
+
+    fetch = _common(
+        actions.add_parser(
+            "fetch",
+            help="Download a deposited structure by its PDB ID into the project's inputs.",
+            description="Download the entry as deposited from the databank's file server into "
+            "the project's inputs/ folder, as <id>.cif.gz or <id>.pdb.gz. Print its path and "
+            "SHA-256. A biological assembly is not fetched. NANOPNP_STRUCTURE_SERVER names "
+            "another server.",
+        )
+    )
+    fetch.add_argument("project", type=Path, help="The project folder.")
+    fetch.add_argument("pdb_id", help="The entry's PDB ID: a digit then three letters or digits.")
+    fetch.add_argument(
+        "--format", choices=("cif", "pdb"), default="cif", help="The file's format: cif or pdb."
+    )
+    fetch.set_defaults(handler=_project_fetch)
 
     export = _common(
         actions.add_parser("export", help="Write a portable copy of the project's readable files.")

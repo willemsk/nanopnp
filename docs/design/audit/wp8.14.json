@@ -1,0 +1,141 @@
+{
+  "about": "WP8.14's new screens measured against the Phase 8 plan's criterion 4 (item 21) over .claude/scripts/gui/molecular.states.json and meso.states.json, on 20 December 2026, at 1440 x 900 in Playwright's Chromium 158.0.8127.88 on SwiftShader, four cores, on d5cf2d5 with this item's changes, on the pore's whole project (pore.py: chains A to L of 2WCD, 26,844 atoms; pore-frames its three frames, built to their protonation; the fixture builds in 190 s) and an empty project (empty.py). Seven new states: new-model, a molecular model made by the + of an empty project, its form and its empty Orientation; ensemble-frames, Ensemble of pore-frames with Frame shown and Frames' RMSD; view-layered, View of pore-prepared with a second layer, chain A as a surface in one colour at opacity 0.5; prepare-fetch, Prepare with Fetch by PDB ID switched on in Settings and 2WCD typed; protonation-frames, Protonation of pore-frames with each group's lowest and highest pKa and Net charge against pH (Molecular); density-layered, Density with a second layer, the charged residues as spheres coloured by charge, the first at opacity 0.4; charge-dielectric, Charge map after its dielectric transition width is set to 0.2 nm and the charge built again, its layer Dielectric on the mesh (Meso). K1 axe-core in each state in both themes; K2 shoot.cjs's checkPage in each state, both themes, both densities; the cut mark in the same runs: render_workbench.py --kit <out> --states <file> --only k1,k2,cut --json --state-ids <ids> --shots <out>/shots, a few states at a time, view-clipped measured again with them since its write changed. K3 each file's key actions, keys alone, in both themes, then presses of Tab and Shift+Tab reaching the six regions; K11 the dock's tabs, separators and a separator moved by its keys: --only k3,k11 --state-ids none over each file. P1 and C3 were not run again: items 10 to 19 add no mount, canvas or probe value that P1 or C3 reads, and VER-116 (k) to (m) compare the new plots' numbers with the library's arrays.",
+  "marks": {
+    "K1": {
+      "met": true,
+      "runs": 16,
+      "failing": 0,
+      "states": 8
+    },
+    "K2": {
+      "met": true,
+      "runs": 32,
+      "failing": 0,
+      "before_fix": "new-model 4 of 4 runs: the + of Molecular models, under the pointer after its click, its hover fill #d9dce3 on #f6f7f9 1.28:1 (light) and 1.44:1 (dark) against 3:1."
+    },
+    "cut": {
+      "met": true,
+      "runs": 32,
+      "failing": 0,
+      "listed": 0,
+      "before_fix": "ensemble-frames 4 of 4 runs: Frames' RMSD's axis box showed Plotly's fitted low, -0.00137225, in 86 px of 91 needed (78 of 84 compact)."
+    },
+    "K3": {
+      "met": true,
+      "molecular": {
+        "actions": 22,
+        "good": {
+          "light": 22,
+          "dark": 22
+        },
+        "regions_presses": {
+          "light": [
+            55,
+            56
+          ],
+          "dark": [
+            55,
+            39
+          ]
+        },
+        "unringed": 0
+      },
+      "meso": {
+        "actions": 22,
+        "good": {
+          "light": 22,
+          "dark": 22
+        },
+        "regions_presses": {
+          "light": [
+            55,
+            55
+          ],
+          "dark": [
+            55,
+            55
+          ]
+        },
+        "unringed": 0
+      },
+      "before_fix": "Molecular: the run stopped at the keys' first steps, the as-booted macro's write of look.clip refused, 'The view has no value clip.'; then find-residue (light), residue and background missed, each Tab walk of 80 presses starting before the tool's form had drawn its field. Meso: 4 of 22 actions good in each theme, density-row landing one row short."
+    },
+    "K11": {
+      "met": true,
+      "molecular": {
+        "tabs": 5,
+        "separators": 2,
+        "moved": [
+          50,
+          57
+        ]
+      },
+      "meso": {
+        "tabs": 3,
+        "separators": 2,
+        "moved": [
+          50,
+          57
+        ]
+      }
+    }
+  },
+  "dielectric": {
+    "state": "charge-dielectric, the continuum model pore at a transition width of 0.2 nm, built over pore-prepared",
+    "material_means": {
+      "electrolyte": 2.28e-07,
+      "protein": 0.979,
+      "membrane": 1.0
+    },
+    "elements": {
+      "electrolyte": 36408,
+      "protein": 8710,
+      "membrane": 472
+    },
+    "note": "The charge built again in the state's run, its K1 and K2 with it, in 35 s; the membrane is held at 1 (held_at_one)."
+  },
+  "faults_fixed": [
+    "pore.py: the whole pore's pore-frames failed to build. Each chain of a frame moved whole by a normal draw in any direction slid into its neighbour, and PDB2PQR turned TRP 37 of chain F (CG 0.1197 Å from where the frame put it), which the protonation refuses; item 9 built only the cut of residues 100 to 130. Each chain now moves whole away from the axis by the size of its draw: the frames build in 122 s, RMSD 0.0177 and 0.0140 nm, residue_rmsf_nm 0.0024 to 0.0155 nm. A breathing of every chain alike also built but gave each residue the same 0.0163 nm, one colour.",
+    "K2: new-model clicked the + and left the pointer on it; the state opens it by its keys, as a hovered fill is pointer feedback, not a state 1.4.11 asks for (WP8.08's file dialog).",
+    "cut: Frames' RMSD fitted its axis, opening below zero at six figures; the axis opens on a round step below zero, the first frame's point whole (gui/workbench/suites/molecular.py:_rmsd_range), listed in no run after.",
+    "The dielectric's bar read 'Solid fraction (1)' with its ends as '0 1' and '1 1', the fraction's unit 1 written after each; the bar names no unit (gui/web/plane.py:deployed_layer), and VER-116 (o) asserts it.",
+    "molecular.states.json: as-booted and view-clipped still wrote look.clip through View's form, which item 14 moved to the molecule's Cut switch, and K3's clip pressed a box no longer there; they write molecular/switch and press the strip's Cut by its keys.",
+    "meso.states.json: K3's density-row counted the rail's rows before item 9's third molecular model; it presses ArrowDown once more.",
+    "K3's protonation-row, edit-row and view-row held as soon as the rail showed the tool, so the next action's Tab walk could start before the form drew; each now also waits for its form's field."
+  ],
+  "looks": [
+    "Dielectric on the mesh, the whole map: the mesh's edges hide the protein's small elements, which read grey though their mean solid fraction is 0.979; the layer reads clearly zoomed in. For the digest: keep it, or draw a fine mesh's edges fainter.",
+    "Net charge against pH at 1440 x 900: the legend beside the plot takes half the pane, the curve is about 140 px wide, and the rule's label 'The case's pH' is cut at the plot's foot. For the digest: keep it, or put the legend under the plot."
+  ],
+  "page_errors": 0,
+  "after_the_digest": {
+    "states": [
+      "ensemble-frames",
+      "view-layered",
+      "protonation-frames"
+    ],
+    "why": "The author's round-3 marks (docs/design/reviews/2026-12-20-molecular.md): Net charge against pH across the view area with its key in one row above it, Frame shown without its line where the slider says it, and View without its note.",
+    "K1": {
+      "met": true,
+      "runs": 10,
+      "failing": 0
+    },
+    "cut": {
+      "met": true,
+      "runs": 20,
+      "failing": 0,
+      "listed": 0
+    },
+    "K3": {
+      "met": true,
+      "good": "every action in both themes",
+      "regions": "all six reached both ways"
+    },
+    "K11": {
+      "met": true,
+      "tabs": 5,
+      "separators": 2
+    },
+    "note": "render_workbench.py --kit <out> --states molecular.states.json --only k1,cut over the three states, then view-layered and protonation-frames alone, whose molecule had not drawn in the three-server run; --only k3,k11 --state-ids none."
+  }
+}

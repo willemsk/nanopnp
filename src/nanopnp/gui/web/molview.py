@@ -2,20 +2,25 @@
 
 from __future__ import annotations
 
+import gzip
 import math
-from collections.abc import Collection, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
 
+from nanopnp.charge.edits import EditError, net_charge_change
 from nanopnp.charge.pqr import PQRError, PQRFrame, read_pqr
 from nanopnp.charge.protonation import PAYLOAD_NAME as TABLE_PAYLOAD
 from nanopnp.charge.protonation import ProtonationTable
+from nanopnp.gui.charge import ProtonationView
 from nanopnp.gui.geometry import lookup_table
+from nanopnp.io.case import CaseValidationError, ChargeEdit
+from nanopnp.io.resolved import ResolvedEdit
 from nanopnp.plot.data import chain_letters, residue_key, table_letters
 from nanopnp.structure.ensemble import PAYLOAD_NAME as ENSEMBLE_PAYLOAD
 from nanopnp.structure.ensemble import AlignedEnsemble
-from nanopnp.structure.protonated import parent_residue
+from nanopnp.structure.protonated import PARENT_PAYLOAD_NAME, parent_residue
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     import numpy as np
@@ -24,28 +29,35 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.io.case import Membrane
 
 __all__ = [
+    "CHARGED_E",
     "COLOURINGS",
     "MOVED_COLOURS",
-    "REPRESENTATIONS",
     "ChargeColours",
     "Colouring",
     "Isosurfaces",
-    "Representation",
     "SideView",
     "annotation",
+    "atom_residues",
+    "backbone",
     "chain_rows",
     "charge_rows",
+    "charged_keys",
+    "charged_residues",
     "extent_a",
     "first_frame_pdb",
+    "group_keys",
     "has_backbone",
     "moved_rows",
     "overlaid",
     "pqr_frame",
     "pqr_pdb",
+    "protonation_view",
     "scene",
     "side_view",
+    "source_text",
     "structure_text",
     "study_side_view",
+    "variation_most_nm",
     "wedge_planes",
 ]
 
@@ -120,25 +132,20 @@ def first_frame_pdb(table: ProtonationTable) -> str:
     )
 
 
-Representation = Literal["cartoon", "ball_and_stick", "spacefill", "surface"]
-REPRESENTATIONS: dict[Representation, str] = {
-    "cartoon": "Cartoon",
-    "ball_and_stick": "Ball and stick",
-    "spacefill": "Spheres",
-    "surface": "Surface",
-}
-"""The representations the view offers, by MolViewSpec name, with the title each shows."""
-
 ChargeColours = Literal["blue", "red"]
-Colouring = Literal["chain", "charge", "changed"]
+Colouring = Literal["chain", "charge", "changed", "variation"]
 COLOURINGS: dict[Colouring, str] = {
     "chain": "Chain",
     "charge": "Residue charge",
     "changed": "Changed residues",
 }
-"""The colourings the view offers, with the title each shows."""
+"""The colourings a tool colours the molecule by, with the title each shows; a layer takes
+``variation`` too."""
 
 MVS_VERSION = "1.4"
+
+CHARGED_E = 0.5
+"""The size of a residue's charge, in e, from which a layer of the charged residues draws it."""
 
 # The residue charge at which the diverging scale saturates, in e: a charged side chain.
 CHARGE_SCALE_E = 1.0
@@ -214,10 +221,18 @@ def frame_count(model: MolecularModel) -> int:
 def residues(model: MolecularModel) -> list[tuple[str, str]]:
     """Return each residue the view draws, as its pick key and the name a list shows."""
     table = _table(model)
-    held = table if table is not None else _ensemble(model)
+    return _named_residues(table if table is not None else _ensemble(model), table is not None)
+
+
+def atom_residues(table: ProtonationTable | None, pqr: PQRFrame | None) -> list[tuple[str, str]]:
+    """Return each residue of a table's first frame, else a PQR's, as its key and its name."""
+    return _named_residues(table if table is not None else pqr, table is not None)
+
+
+def _named_residues(held: Any, framed: bool) -> list[tuple[str, str]]:  # noqa: ANN401 - atoms
     if held is None:
         return []
-    stop = int(table.frame_offsets[1]) if table is not None else len(held.chain)
+    stop = int(held.frame_offsets[1]) if framed else len(held.chain)
     found = dict.fromkeys(
         zip(
             (str(c) for c in held.chain[:stop].tolist()),
@@ -234,43 +249,157 @@ def residues(model: MolecularModel) -> list[tuple[str, str]]:
     ]
 
 
-def titration_states(model: MolecularModel) -> list[dict[str, object]]:
-    """Return each titratable group of a built model's first frame, as a table's rows.
+@dataclass(frozen=True)
+class NetChange:
+    """What one charge edit does to the net charge, frame by frame, in e.
 
-    A row holds the group's label, its kind, its pKa, the charge the force field applied to its
-    residue, the charge PROPKA's state expects, and whether that state was left unapplied.
+    ``before`` is the net charge with the edits listed before it, and ``after`` with it too;
+    ``refusal`` says why the library refuses the edit, where it does, and the numbers are empty.
     """
-    table = _table(model)
-    if table is None:
+
+    copies: int
+    change_e: tuple[float, ...]
+    before_e: tuple[float, ...]
+    after_e: tuple[float, ...]
+    refusal: str | None = None
+
+
+def net_changes(
+    model: MolecularModel, entries: Sequence[Mapping[str, object] | None]
+) -> list[NetChange | None] | None:
+    """Return each edit's change of the net charge, each counted after the ones before it.
+
+    The changes are ``charge.edits.net_charge_change``'s, over the unedited table the built
+    protonation keeps. An entry that is None, or no whole edit, gives None and moves nothing.
+    None where the protonation is not built.
+    """
+    stored = model.artefacts().get("protonation")
+    if stored is None:
+        return None
+    path = stored.payload.get(PARENT_PAYLOAD_NAME) or stored.payload[TABLE_PAYLOAD]
+    table = ProtonationTable.read(Path(path))
+    net = table.q_net_e()
+    copies = len({str(chain) for chain in table.residue_chain.tolist()})
+    found: list[NetChange | None] = []
+    # The kinds of edit each residue already holds, which the build refuses to repeat or mix.
+    held: dict[tuple[str, int, str], set[str]] = {}
+    for entry in entries:
+        try:
+            edit = None if entry is None else ChargeEdit.model_validate(entry)
+        except (CaseValidationError, ValueError):
+            edit = None
+        if edit is None:
+            found.append(None)
+            continue
+        parent, resid, icode = edit.residue_parts
+        kinds = held.setdefault((parent, resid, icode), set())
+        clash = _clash(edit.residue, edit.kind, kinds)
+        if clash is not None:
+            found.append(NetChange(0, (), (), (), refusal=clash))
+            continue
+        try:
+            resolved = ResolvedEdit(parent, resid, icode, edit.kind, edit.value)
+            change = net_charge_change(table, [resolved])
+        except EditError as refused:
+            found.append(NetChange(0, (), (), (), refusal=str(refused)))
+            continue
+        kinds.add(edit.kind)
+        after = net + change
+        found.append(
+            NetChange(
+                copies=copies,
+                change_e=tuple(change.tolist()),
+                before_e=tuple(net.tolist()),
+                after_e=tuple(after.tolist()),
+            )
+        )
+        net = after
+    return found
+
+
+def _clash(residue: str, kind: str, kinds: set[str]) -> str | None:
+    # Why the build refuses an edit beside those listed before it, as the case's check words it.
+    if kind in kinds:
+        return f"{residue} already holds a {kind} edit. Use one {kind} edit for each residue."
+    if {kind, *kinds} >= {"state", "charge"}:
+        other = "charge" if kind == "state" else "state"
+        return (
+            f"{residue} already holds a {other} edit. Do not set a state and a charge change on "
+            "one residue."
+        )
+    return None
+
+
+def protonation_view(model: MolecularModel) -> ProtonationView | None:
+    """Return the built protonation's table and record as its view, or None where it is unbuilt."""
+    stored = model.artefacts().get("protonation")
+    if stored is None:
+        return None
+    table = ProtonationTable.read(Path(stored.payload[TABLE_PAYLOAD]))
+    return ProtonationView.build(table, stored.summary)
+
+
+def titration_states(model: MolecularModel, frame: int = 0) -> list[dict[str, object]]:
+    """Return a built model's titratable groups in one frame, as a table's rows.
+
+    The rows are :meth:`~nanopnp.gui.charge.ProtonationView.frame`'s: one a PROPKA group, or one
+    a residue where the table holds none. A row holds the group's label, its kind, its pKa in the
+    frame and its lowest and highest over the frames, the charge the force field applied to its
+    residue, the charge PROPKA's state expects, and whether that state was left unapplied. A
+    frame past the last gives the last.
+    """
+    import numpy as np
+
+    view = protonation_view(model)
+    if view is None:
         return []
-    rows: list[dict[str, object]] = []
+    table = view.table
+    shown = view.frame(max(0, min(frame, view.frames - 1)))
+    groups = len(table.group_type)
+    pka = np.asarray(table.group_pka, dtype=np.float64).reshape(view.frames, groups)
     letters = table_letters(table)
-    for index, residue in enumerate(table.group_residue.tolist()):
-        expected = float(table.expected_charge_e[0][residue])
+    rows: list[dict[str, object]] = []
+    for index, row in enumerate(shown.rows):
+        residue = int(table.group_residue[index]) if view.titrated else index
+        over = pka[:, index] if view.titrated else np.empty(0)
+        held = over[~np.isnan(over)]
         rows.append(
             {
                 "id": index,
-                "group": " ".join(str(table.group_label[index]).split()),
-                "kind": str(table.group_type[index]),
-                "pka": round(float(table.group_pka[0][index]), 2),
-                "applied_e": round(float(table.residue_charge_e[0][residue]), 3),
-                "expected_e": None if expected != expected else round(expected, 3),
-                "unapplied": bool(table.unapplied[0][residue]),
-                "key": (
-                    f"{_chain_id(str(table.residue_chain[residue]), letters)}:"
-                    f"{int(table.residue_resid[residue])}"
-                    f"{str(table.residue_icode[residue]).strip()}"
-                ),
+                "group": " ".join((row.group or f"{row.residue} {row.chain}").split()),
+                "kind": str(table.group_type[index]) if view.titrated else "",
+                "pka": None if row.pka is None else round(row.pka, 2),
+                "lowest": round(float(held.min()), 2) if held.size else None,
+                "highest": round(float(held.max()), 2) if held.size else None,
+                "applied_e": round(row.applied_e, 3),
+                "expected_e": None if row.expected_e is None else round(row.expected_e, 3),
+                "unapplied": row.unapplied,
+                "key": _residue_key(table, residue, letters),
             }
         )
     return rows
+
+
+def group_keys(table: ProtonationTable) -> list[str]:
+    """Return the pick key of each titratable group's residue, in the table's order of groups."""
+    letters = table_letters(table)
+    return [_residue_key(table, int(residue), letters) for residue in table.group_residue.tolist()]
+
+
+def _residue_key(table: ProtonationTable, residue: int, letters: dict[str, str]) -> str:
+    return (
+        f"{_chain_id(str(table.residue_chain[residue]), letters)}:"
+        f"{int(table.residue_resid[residue])}"
+        f"{str(table.residue_icode[residue]).strip()}"
+    )
 
 
 def structure_text(model: MolecularModel, frame: int = 0) -> tuple[str, str]:
     """Return what the view draws of a model and its format: ``pdb`` or ``mmcif``.
 
     One protonated frame where the model is built, else one of stage 1's aligned frames, else
-    the source file as it lies, else nothing. A frame past the last gives the last.
+    the source file as it lies, a gzipped one unzipped, else nothing. A frame past the last gives
+    the last.
     """
     table = _table(model)
     if table is not None:
@@ -307,12 +436,23 @@ def structure_text(model: MolecularModel, frame: int = 0) -> tuple[str, str]:
     case = model.case()
     if case is None or case.structure is None:
         return "", "pdb"
-    source = Path(case.structure.source.path)
-    suffixes = [suffix.lower() for suffix in source.suffixes]
-    if not source.is_file() or ".gz" in suffixes:
+    return source_text(Path(case.structure.source.path))
+
+
+def source_text(source: Path | None) -> tuple[str, str]:
+    """Return a structure file's text, a gzipped one unzipped, and its format; none where unread."""
+    if source is None or not source.is_file():
         return "", "pdb"
+    suffixes = [suffix.lower() for suffix in source.suffixes]
     form = "mmcif" if {".cif", ".mmcif"} & set(suffixes) else "pdb"
-    return source.read_text(encoding="utf-8", errors="replace"), form
+    if suffixes[-1:] != [".gz"]:
+        return source.read_text(encoding="utf-8", errors="replace"), form
+    # A deposited entry comes gzipped: the view draws its text.
+    try:
+        with gzip.open(source, "rt", encoding="utf-8", errors="replace") as unzipped:
+            return unzipped.read(), form
+    except (OSError, EOFError):
+        return "", "pdb"
 
 
 def _hex(rgb: Sequence[int]) -> str:
@@ -339,7 +479,9 @@ def annotation(
 
     ``charge`` is the residue's net charge on a diverging scale about zero, saturating at one
     elementary charge; ``chain`` a hue per chain; ``changed`` marks the residues the model's
-    edits name. A colouring that needs a stage not built gives no rows.
+    edits name; ``variation`` is the residue's spread over the aligned frames on viridis, from 0
+    to the largest. A colouring that needs a stage not built gives no rows, and ``variation``
+    none for one frame.
 
     Parameters
     ----------
@@ -350,6 +492,8 @@ def annotation(
     pqr = None if table is not None else _pqr(model)
     if by == "charge":
         return _charge_rows(_residue_charges(table, pqr), positive, _letters(table, pqr))
+    if by == "variation":
+        return _variation_rows(model, table)
     ensemble = None if table is not None else _ensemble(model)
     held = table if table is not None else ensemble if ensemble is not None else pqr
     if held is None:
@@ -382,6 +526,101 @@ def annotation(
         for chain, resid, icode, resname in residues
         if (parent_residue(resname), f"{resid}{icode.strip()}") in edited
     ]
+
+
+def _variation(
+    model: MolecularModel,
+) -> tuple[list[tuple[str, int, str]], np.ndarray, AlignedEnsemble] | None:
+    ensemble = _ensemble(model)
+    if ensemble is None or len(ensemble.positions_nm) < 2:
+        return None
+    keys, spread = ensemble.residue_rmsf_nm()
+    return keys, spread, ensemble
+
+
+def variation_most_nm(model: MolecularModel) -> float | None:
+    """Return the largest residue's spread over the aligned frames, in nm; None for one frame."""
+    found = _variation(model)
+    return None if found is None or not len(found[1]) else float(found[1].max())
+
+
+def _variation_rows(
+    model: MolecularModel, table: ProtonationTable | None
+) -> list[dict[str, object]]:
+    found = _variation(model)
+    if found is None:
+        return []
+    keys, spread, ensemble = found
+    colours = lookup_table("viridis")
+    last = len(colours) - 1
+    most = float(spread.max()) if len(spread) else 0.0
+    # The drawn text names its chains as the table's letters where it is built.
+    letters = table_letters(table) if table is not None else chain_letters(ensemble.chain.tolist())
+    return [
+        _row(
+            chain,
+            resid,
+            icode,
+            _hex(colours[round(last * value / most) if most > 0 else 0]),
+            letters,
+        )
+        for (chain, resid, icode), value in zip(keys, spread.tolist(), strict=True)
+    ]
+
+
+def charged_keys(model: MolecularModel, frame: int = 0) -> list[str]:
+    """Return the keys of the residues whose charge is ``CHARGED_E`` or more in size in ``frame``.
+
+    The table's frame where it is built, else the PQR file's; none before the protonation.
+    """
+    table = _table(model)
+    return charged_residues(table, None if table is not None else _pqr(model), frame)
+
+
+def charged_residues(
+    table: ProtonationTable | None, pqr: PQRFrame | None, frame: int = 0
+) -> list[str]:
+    """Return the keys of the residues whose charge is ``CHARGED_E`` or more in size in ``frame``.
+
+    The table's frame, else the PQR's charges summed by residue; none where neither is held.
+    """
+    import numpy as np
+
+    if table is not None:
+        charge = np.asarray(table.residue_charge_e, dtype=np.float64)
+        if charge.ndim == 2:
+            charge = charge[max(0, min(frame, len(charge) - 1))]
+        totals = dict(
+            zip(
+                zip(
+                    (str(c) for c in table.residue_chain.tolist()),
+                    (int(r) for r in table.residue_resid.tolist()),
+                    (str(i) for i in table.residue_icode.tolist()),
+                    strict=True,
+                ),
+                charge.tolist(),
+                strict=True,
+            )
+        )
+    else:
+        totals = _residue_charges(None, pqr)
+    letters = _letters(table, pqr)
+    return [
+        f"{_chain_id(chain, letters)}:{resid}{icode.strip()}"
+        for (chain, resid, icode), total in totals.items()
+        if abs(total) >= CHARGED_E
+    ]
+
+
+def backbone(model: MolecularModel) -> bool:
+    """Say whether the atoms drawn hold an alpha carbon; a structure not yet read is said to."""
+    table = _table(model)
+    if table is not None:
+        return has_backbone(table)
+    pqr = _pqr(model)
+    if pqr is not None:
+        return has_backbone(None, pqr)
+    return True
 
 
 def charge_rows(
@@ -655,26 +894,29 @@ def _wedge_cuts(wedge: tuple[float, float], centre_deg: float) -> list[dict[str,
     return cuts
 
 
-def scene(
+def scene(  # noqa: PLR0913 - each part of the view is a keyword of its own
     model: MolecularModel | None,
     *,
     structure_url: str,
-    annotation_url: str | None,
-    representation: Representation = "cartoon",
+    components: Sequence[dict[str, Any]],
     form: str = "pdb",
     clip: bool = False,
     frames: Sequence[int] = (0,),
     side_on: Membrane | SideView | None = None,
+    transform: dict[str, object] | None = None,
+    extent: tuple[float, float] | None = None,
 ) -> dict[str, object]:
-    """Return the MolViewSpec document of one view: the structure, its look and the pore's axis.
+    """Return the MolViewSpec document of one view: the structure, its layers and the pore's axis.
 
     The axis is a tube along z, drawn once stage 1 has aligned the model's structure to it.
 
     Parameters
     ----------
-    structure_url, annotation_url
-        Where the page reads the structure and the per-residue colours, on the server's own
-        origin; without an annotation the viewer's own colours stand.
+    structure_url
+        Where the page reads the structure, on the server's own origin.
+    components
+        The structure's layers, each a ``component`` as ``layers.components`` writes it, drawn
+        under each frame.
     clip
         Cut the half in front of the plane through the axis away, so the lumen shows from the side.
     frames
@@ -683,24 +925,20 @@ def scene(
         Open the view from the side, z up, as a pore is drawn in its membrane, with this
         membrane's two leaflets, at its centre less and plus half its thickness. A side view
         opens along its cut, or across its first chain drawn alone, with no leaflet.
+    transform
+        A MolViewSpec ``transform``'s parameters, which move the structure as drawn: a
+        preparation's draft, before it is saved.
+    extent
+        The structure's lowest and highest z, in Å, where the axis is drawn; by default the
+        model's aligned structure's.
     """
     side = side_on if isinstance(side_on, SideView) else None
     chain = side.chain if side is not None and side.alone else None
-    colours: list[dict[str, object]] = []
-    if annotation_url is not None:
-        colours.append({"kind": "color", "params": {"color": NEUTRAL}})
-        colours.append(
-            {
-                "kind": "color_from_uri",
-                "params": {"uri": annotation_url, "format": "json", "schema": "auth_residue"},
-            }
-        )
     # The view looks along the plane's normal, the plane's own direction at its right; the cut
     # keeps the half the view looks into, behind the axis.
     azimuth = 0.0 if side is None else math.radians(side.chain_deg if chain else side.cut_deg)
     normal = [-math.sin(azimuth), math.cos(azimuth), 0.0]
-    if clip:
-        colours.append(_cut(normal))
+    drawn = _drawn(components, chain, _cut(normal) if clip else None)
     joiner = "&" if "?" in structure_url else "?"
     children: list[dict[str, object]] = [
         {
@@ -715,21 +953,12 @@ def scene(
                             "kind": "structure",
                             "params": {"type": "model"},
                             "children": [
-                                {
-                                    "kind": "component",
-                                    "params": {
-                                        "selector": "all"
-                                        if chain is None
-                                        else {"auth_asym_id": chain}
-                                    },
-                                    "children": [
-                                        {
-                                            "kind": "representation",
-                                            "params": {"type": representation},
-                                            "children": colours,
-                                        }
-                                    ],
-                                }
+                                *(
+                                    []
+                                    if transform is None
+                                    else [{"kind": "transform", "params": transform}]
+                                ),
+                                *drawn,
                             ],
                         }
                     ],
@@ -738,7 +967,8 @@ def scene(
         }
         for frame in frames
     ]
-    extent = extent_a(model) if model is not None else None if side is None else side.extent_a
+    if extent is None:
+        extent = extent_a(model) if model is not None else None if side is None else side.extent_a
     if extent is not None:
         low, high = extent
         children.append(
@@ -821,6 +1051,37 @@ def scene(
         "metadata": {"version": MVS_VERSION},
         "root": {"kind": "root", "children": children},
     }
+
+
+def _drawn(
+    components: Sequence[dict[str, Any]], chain: str | None, cut: dict[str, object] | None
+) -> list[dict[str, Any]]:
+    # Each layer within the one chain drawn alone, where one is, and each cut as the view is.
+    found = []
+    for component in components:
+        selector = _within(component["params"]["selector"], chain)
+        if selector is None:
+            continue
+        children = [
+            {**child, "children": [*child.get("children", ()), cut]}
+            if cut is not None and child.get("kind") == "representation"
+            else child
+            for child in component.get("children", ())
+        ]
+        found.append({**component, "params": {"selector": selector}, "children": children})
+    return found
+
+
+def _within(selector: Any, chain: str | None) -> Any:  # noqa: ANN401 - a MolViewSpec selector
+    # The part of a layer's selector in ``chain``: None where it holds none of it.
+    if chain is None:
+        return selector
+    if selector == "all":
+        return {"auth_asym_id": chain}
+    if isinstance(selector, dict):
+        return selector if selector.get("auth_asym_id") == chain else None
+    kept = [each for each in selector if each.get("auth_asym_id") == chain]
+    return kept or None
 
 
 def overlaid(

@@ -5,11 +5,13 @@ from __future__ import annotations
 import shutil
 from collections.abc import Callable
 from pathlib import Path
+from typing import Literal
 
 from nanopnp.api.project.folder import ProjectError, ProjectFolder
 from nanopnp.core.hashing import file_hash
 from nanopnp.io.case_paths import input_paths, rewrite_inputs
 from nanopnp.io.project import INPUTS_FOLDER, ItemKind
+from nanopnp.structure.fetch import fetch_structure
 
 __all__ = ["ProjectInputs"]
 
@@ -43,6 +45,17 @@ class ProjectInputs:
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, target)
         return target
+
+    def fetch(self, pdb_id: str, *, form: Literal["cif", "pdb"] = "cif") -> Path:
+        """Download a deposited entry by its PDB ID into ``inputs/`` and return the file.
+
+        Raises
+        ------
+        FetchError
+            If the ID does not read, the databank gives no whole file, or a different file
+            already has its name in ``inputs/``.
+        """
+        return fetch_structure(pdb_id, self._folder.root / INPUTS_FOLDER, form=form)
 
     def linked(self) -> tuple[Path, ...]:
         """Return each input file an item names that lies outside the project's ``inputs/``."""

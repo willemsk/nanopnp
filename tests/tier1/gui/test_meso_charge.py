@@ -17,17 +17,30 @@ from nanopnp.charge.stage import stored_lattice
 from nanopnp.core.constants import ELEMENTARY_CHARGE
 from nanopnp.core.errors import MissingFileError, Refusal
 from nanopnp.gui.charge import ConservationView, charge_image
-from nanopnp.gui.render import ChargeRequest, render_charge_elements
+from nanopnp.gui.render import (
+    CHARGE_ELEMENTS_FILENAME,
+    CHI_ELEMENTS_FILENAME,
+    VIEWER_DIRNAME,
+    ChargeRequest,
+    render_charge_elements,
+)
 from nanopnp.gui.web import meso
 from nanopnp.gui.web.meso import MesoLook, MesoModel
-from nanopnp.gui.web.plane import charge_plane, deployed_layer
+from nanopnp.gui.web.plane import DOMAINS, NO_SOLID_FRACTION, charge_plane, deployed_layer
+from nanopnp.gui.web.states import Workbench
+from nanopnp.gui.workbench.interface import Context
+from nanopnp.gui.workbench.opened import Opened
 from nanopnp.gui.workbench.scenes import grid_of
+from nanopnp.gui.workbench.suites.meso import MesoSide
 from nanopnp.io.project import STORE_FOLDER
 from nanopnp.io.store import Store
 from nanopnp.pipeline.run import RunResult
 from nanopnp.plot.data import ResidueCharges
+from nanopnp.post.deployed import ElementMeans
 from nanopnp.post.export import FIXED_CHARGE_ATTRIBUTE
-from tests.tier1.post.test_deployed import _volumes_m3
+from tests.tier1.post.test_deployed import DELTA_AND_SHELL, _volumes_m3
+
+TRANSITION = "charge.dielectric_transition_nm"
 
 
 @pytest.fixture(scope="module")
@@ -48,6 +61,30 @@ def charged(charged_tube, tmp_path_factory: pytest.TempPathFactory) -> tuple[Mes
     session = Session(Store(project.root / STORE_FOLDER))
     walked = session.run(project.models.charge_case(continuum), upto="charge")
     return MesoModel(project, continuum), walked
+
+
+@pytest.fixture(scope="module")
+def dielectric(
+    charged_tube, tmp_path_factory: pytest.TempPathFactory
+) -> tuple[MesoModel, RunResult]:
+    work = tmp_path_factory.mktemp("meso-dielectric")
+    project = Project.create(work / "project")
+    project.import_case(Case.load(charged_tube.write(work / "case", charge_block=DELTA_AND_SHELL)))
+    (continuum,) = project.items("continuum")
+    session = Session(Store(project.root / STORE_FOLDER))
+    walked = session.run(project.models.charge_case(continuum), upto="charge")
+    return MesoModel(project, continuum), walked
+
+
+def _charge_form(model: MesoModel, layer: str) -> dict[str, object]:
+    side = MesoSide(Opened(Workbench("dielectric", project=model.project)))
+    context = Context(project=model.project)
+    item = f"continuum/{model.name}"
+    side.held(side.model(context, item)).layer = layer  # type: ignore[assignment]
+    form = side.pane(context, item, "meso:charge")
+    assert isinstance(form, dict)
+    (view,) = (section for section in form["sections"] if section.get("title") == "View")
+    return view
 
 
 @pytest.fixture(scope="module")
@@ -205,3 +242,60 @@ def test_ver60_a_failed_check_is_marked_where_it_failed(charged) -> None:
     (points,) = (layer for layer in drawing["layers"] if layer["id"] == "failed")
     assert points["points_nm"] == [0.0, -2.0]
     assert drawing["point_pick"] is True
+
+
+def test_ver116_o_the_dielectric_on_the_mesh_is_the_continuum_models_own_build(dielectric) -> None:
+    # A width left in the study, or a chi drawn over the charge's file, shows the user a
+    # dielectric other than the one the model's own build deposits beside its charge.
+    model, walked = dielectric
+    assert model.body()["charge"][TRANSITION.split(".")[1]] == 0.2
+    record = model.solid_fraction()
+    assert record is not None
+    assert record == walked.artefacts["charge"].summary["eps_r"]
+    assert record["transition_nm"] == 0.2
+    assert model.charge_record() == walked.directory
+
+    for quantity in ("charge", "chi"):
+        render_charge_elements(ChargeRequest(run=str(walked.directory), quantity=quantity))
+    viewer = walked.directory / VIEWER_DIRNAME
+    assert model.elements("charge") == viewer / CHARGE_ELEMENTS_FILENAME
+    assert model.elements("chi") == viewer / CHI_ELEMENTS_FILENAME
+    assert ElementMeans.read(viewer / CHARGE_ELEMENTS_FILENAME).name == FIXED_CHARGE_ATTRIBUTE
+    chi = ElementMeans.read(viewer / CHI_ELEMENTS_FILENAME)
+    assert chi.name == "solid_fraction"
+    # Each element's mean of a field in [0, 1], to the quadrature's rounding.
+    assert float(np.min(chi.values)) >= -1e-12
+    assert float(np.max(chi.values)) <= 1.0 + 1e-12
+
+    drawing = meso.plane(model, MesoLook(tool="charge", layer="dielectric")).json()
+    (mesh,) = (layer for layer in drawing["layers"] if layer["kind"] == "mesh")
+    assert mesh["values"] == chi.values.tolist()
+    assert mesh["scale"] == [0.0, 1.0]
+    # The fraction's unit, 1, read after each end of the bar as 0 1 and 1 1.
+    assert mesh["bar"] == {"quantity": "Solid fraction", "unit": ""}
+
+    # The form lists the record's materials, each with its mean and the branch it must lean to.
+    view = _charge_form(model, "dielectric")
+    (width,) = (field for field in view["fields"] if field["id"] == TRANSITION)
+    assert width["value"] == 0.2
+    (materials,) = view["tables"]
+    rows = [(row["label"], row["lines"][0]) for row in materials["rows"]]
+    assert rows == [
+        (DOMAINS[entry["material"]], f"{entry['mean']:.3g}") for entry in record["material_means"]
+    ]
+    assert {entry["material"] for entry in record["material_means"]} >= {"protein", "membrane"}
+
+
+def test_ver116_o_a_charge_with_no_solid_fraction_holds_the_dielectrics_layer(charged) -> None:
+    # A width of 0 deposits no chi: a layer that started a drawing would end in a refusal the
+    # user cannot act on, where each material simply takes its constant.
+    model, _ = charged
+    assert model.solid_fraction() is None
+    assert meso.start_render(model, "chi") is None
+    assert meso.deployed_note(model, "dielectric") == NO_SOLID_FRACTION
+    drawing = meso.plane(model, MesoLook(tool="charge", layer="dielectric")).json()
+    assert not [layer for layer in drawing["layers"] if layer["kind"] == "mesh"]
+    view = _charge_form(model, "lattice")
+    (layer,) = (field for field in view["fields"] if field["id"] == "look.layer")
+    held = {choice["value"]: choice.get("held") for choice in layer["choices"]}
+    assert held == {"lattice": None, "deployed": None, "dielectric": NO_SOLID_FRACTION}

@@ -51,7 +51,9 @@ with ``"boards": false`` leaves out the boards' stand-in tools, which a suite's 
 meet. A server
 marked ``fixture`` has the gallery read the trial's fixture run (``fixture.sh``); one that names
 ``{"project": "pore"}`` in place of a state opens a fresh copy of its own of the pore's whole
-project (``pore.py``), built once into ``<git dir>/wp8.08/pore``; ``{"project": "solved"}`` a
+project (``pore.py``), built once into ``<git dir>/wp8.08/pore-<digest>``, the digest of its script,
+so that a changed script builds afresh; ``{"project": "empty"}`` a new project with no item
+(``empty.py``); ``{"project": "solved"}`` a
 project of its own solved as the state ``solved`` is (``solved.py``), which outlives the server
 under ``<out>/projects/<server>/solved`` for ``exact.py analysis``. With ``--frames
 <out>`` in place of ``--kit``, ``frames.cjs --states`` measures C1, C2, K7 and P2 over the states
@@ -61,6 +63,7 @@ file's ``measures``. Exits with the script's status, or 1 if a server did not st
 from __future__ import annotations
 
 import base64
+import hashlib
 import importlib.util
 import json
 import os
@@ -233,10 +236,10 @@ def fixture_folder() -> Path:
     return Path(common) / "wp8.01" / "fixture"
 
 
-PROJECTS = ("pore", "solved")
+PROJECTS = ("pore", "solved", "empty")
 """The projects a states file's server may open, each a kept script's of this folder."""
 
-BUILT_IN_PLACE = ("solved",)
+BUILT_IN_PLACE = ("solved", "empty")
 """The projects built afresh for each server where it serves them, not copied from one built once:
 their records name their folders whole (``solved.py``)."""
 
@@ -254,7 +257,8 @@ def project_folder(name: str, out: Path, server: str) -> Path:
         shutil.rmtree(copy, ignore_errors=True)
         kept_script(name).build(copy)
         return copy
-    cache = fixture_folder().parent.parent / "wp8.08" / name
+    digest = hashlib.sha256((HERE / f"{name}.py").read_bytes()).hexdigest()[:12]
+    cache = fixture_folder().parent.parent / "wp8.08" / f"{name}-{digest}"
     with BUILDING:
         if not (cache / "nanopnp-project.yaml").is_file():
             build_project(name, cache)

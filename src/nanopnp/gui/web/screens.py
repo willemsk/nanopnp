@@ -106,7 +106,7 @@ SUITES: tuple[Suite, ...] = (
                 ),
                 conditional=("inputs.profile",),
             ),
-            Tool("charge", "Charge map"),
+            Tool("charge", "Charge map", ("charge.dielectric_transition_nm",)),
         ),
     ),
     Suite(

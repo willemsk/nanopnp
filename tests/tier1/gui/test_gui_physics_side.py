@@ -10,6 +10,7 @@ import pytest
 import yaml
 
 from nanopnp.api.project import Project
+from nanopnp.core.errors import InvalidValueError
 from nanopnp.gui.web import physics
 from nanopnp.gui.web.physics import MODEL, NAMES, PERMITTIVITIES, SPECIES, PhysicsModel
 from nanopnp.gui.web.screens import SUITES
@@ -143,6 +144,22 @@ def test_physics_side_a_set_value_is_in_the_models_file_and_a_reset_removes_it(
     assert "ground" not in bench.body().get("boundary_conditions", {})
     (field,) = [each for each in _fields(bench.pane("conditions")) if each["id"] == GROUND]
     assert (field["value"], field["changed"], field["resets"]) == ("cis", None, False)
+
+
+def test_ver116_p_a_permittivity_typed_as_text_stands_in_the_file_as_a_number(
+    bench: Bench,
+) -> None:
+    # A number box sends the text typed; the solids' table once refused every such text.
+    protein = f"{PERMITTIVITIES}.protein"
+    bench.set("conditions", field=protein, value="4")
+    written = bench.body()["physics"]["solid_permittivities"]
+    assert written["protein"] == 4.0
+    assert isinstance(written["protein"], float)
+    kept = bench.project.path("physics", bench.name).read_bytes()
+    # The schema's refusal of the value, not the text's.
+    with pytest.raises(InvalidValueError, match="Value > 0"):
+        bench.set("conditions", field=protein, value="-2")
+    assert bench.project.path("physics", bench.name).read_bytes() == kept
 
 
 def test_physics_side_a_change_of_model_then_undo_leaves_the_file_as_it_was(bench: Bench) -> None:

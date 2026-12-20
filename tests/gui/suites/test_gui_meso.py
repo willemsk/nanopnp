@@ -1250,3 +1250,42 @@ def test_meso_the_value_under_the_pointer_is_the_density_maps_own_and_none_outsi
     assert math.isclose(inside["value"], float(values[k, i]), rel_tol=1e-6)
     assert inside["text"].startswith(bar["quantity"])
     assert value(r[-1] + 10.0, centre[1]) == {"value": None, "text": "No value here."}
+
+
+def _representations(page: Page, view: str, count: int) -> None:
+    page.wait_for_function(
+        "([id, n]) => { const p = window.__nanopnp.probe(id);"
+        " return p?.representations === n && !p.busy; }",
+        arg=[view, count],
+        timeout=WRITTEN_WAIT_MS,
+    )
+
+
+def test_ver116_r_a_layer_set_in_molecular_is_drawn_by_mesos_structure(shown: Shown) -> None:
+    # Meso draws its molecular model's list: a layer Molecular adds is drawn here too, on the
+    # topic both suites' molecules read again on (RUL-8.14-4).
+    page = shown.page
+    _show(shown, "density")
+    _representations(page, shown.structure, 1)
+    molecular = shown.model().molecular()
+    assert molecular is not None
+    item = f"molecular/{molecular}"
+    try:
+        for body in (
+            {"action": "add-layer"},
+            {"field": "layers.1.draws", "value": "all"},
+        ):
+            status = page.evaluate(
+                """async (body) => (await fetch('api/write/molecular/set', {
+                  method: 'POST', headers: {'content-type': 'application/json'},
+                  body: JSON.stringify(body)})).status""",
+                {"root": str(shown.root), "item": item, "tool": "molecular:view", **body},
+            )
+            assert status == 200, body
+        _representations(page, shown.structure, 2)
+        listed = len(shown.project().models.layers(molecular))
+    finally:
+        shown.set("density", action="reset-layers")
+    _representations(page, shown.structure, 1)
+    assert listed == 2
+    assert shown.errors == []

@@ -1,0 +1,867 @@
+"""Molecular's Python side over the pore's project, no browser: a new model and its files."""
+
+from __future__ import annotations
+
+import copy
+import gzip
+import io
+import json
+import shutil
+from pathlib import Path
+from typing import Any
+
+import pytest
+import yaml
+
+from nanopnp.api.project import Project
+from nanopnp.core.errors import InvalidValueError
+from nanopnp.gui.web.layers import selector_of
+from nanopnp.gui.web.molecular import (
+    STRUCTURE_SUFFIXES,
+    TRAJECTORY_SUFFIXES,
+    MolecularModel,
+    draft,
+)
+from nanopnp.gui.web.molview import NEUTRAL, residues
+from nanopnp.gui.web.screens import SUITES
+from nanopnp.gui.web.states import Workbench, boot
+from nanopnp.gui.workbench.frame import FrameSide
+from nanopnp.gui.workbench.interface import Context, Text, Upload
+from nanopnp.gui.workbench.opened import Opened
+from nanopnp.gui.workbench.suites.meso import MesoSide
+from nanopnp.gui.workbench.suites.molecular import (
+    EMPTY_MOLECULE,
+    NO_STRUCTURE,
+    TOPIC,
+    MolecularSide,
+)
+from nanopnp.io.project import INPUTS_FOLDER, Layer
+from tests import TESTS
+from tests.gui.gui_server import PORE, fixture_project
+
+STRUCTURES = TESTS / "data" / "structures"
+SOURCE = "structure.source.path"
+POINT_GROUP = "structure.symmetry.point_group"
+TRAJECTORY = "structure.ensemble.trajectory"
+FRESH = "fresh"
+"""The name of the molecular model each test makes."""
+DEPOSITED_CHAINS = 24
+"""The protein chains of the deposited 2WCD entry: two rings of twelve."""
+
+
+@pytest.fixture(scope="module")
+def pored(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    return fixture_project(tmp_path_factory, PORE)
+
+
+class Bench:
+    def __init__(self, root: Path) -> None:
+        self.opened = Opened(Workbench(PORE, project=Project.open(root)))
+        self.root = root
+        self.frame = FrameSide(self.opened, stop=lambda: None)
+        self.molecular = MolecularSide(self.opened)
+        self.meso = MesoSide(self.opened)
+
+    @property
+    def project(self) -> Project:
+        project = self.opened.project
+        assert project is not None
+        return project
+
+    def context(self) -> Context:
+        return Context(project=self.opened.project)
+
+    def new(self, name: str = FRESH) -> str:
+        made = self.frame.new_model(self.context(), "molecular", name, str(self.root))
+        assert made == {"select": f"molecular/{name}"}
+        return f"molecular/{name}"
+
+    def set(self, item: str, tool: str, **values: object) -> object:
+        return self.molecular.set(
+            self.context(), str(self.root), item, f"molecular:{tool}", **values
+        )
+
+    def model_file(self, name: str = FRESH) -> Path:
+        return self.project.path("molecular", name)
+
+    def body(self, name: str = FRESH) -> dict[str, Any]:
+        loaded = yaml.safe_load(self.model_file(name).read_text(encoding="utf-8"))
+        assert isinstance(loaded, dict)
+        return loaded
+
+    def named(self, value: object, name: str = FRESH) -> Path:
+        # The file a model's path names: one relative to the model's own folder.
+        return (self.model_file(name).parent / str(value)).resolve()
+
+    def inputs(self) -> set[str]:
+        return {each.name for each in (self.root / INPUTS_FOLDER).iterdir()}
+
+
+@pytest.fixture
+def bench(pored: Path, tmp_path: Path) -> Bench:
+    shutil.copytree(pored, tmp_path / "pore")
+    return Bench(tmp_path / "pore")
+
+
+def _upload(name: str, data: bytes) -> Upload:
+    return Upload(name, len(data), io.BytesIO(data))
+
+
+def _value(body: dict[str, Any], path: str) -> object:
+    found: object = body
+    for part in path.split("."):
+        if not isinstance(found, dict) or part not in found:
+            return None
+        found = found[part]
+    return found
+
+
+def test_ver116_h_the_suffixes_written_out_are_the_readers() -> None:
+    # The workbench writes the reader's suffixes out, so that it imports no MDAnalysis: a
+    # suffix the reader gained and the forms lacked would refuse a file the build reads.
+    from nanopnp.structure.read import STRUCTURE_SUFFIXES as READS
+    from nanopnp.structure.read import TRAJECTORY_FORMATS
+
+    assert set(STRUCTURE_SUFFIXES) == {*READS, *(f"{suffix}.gz" for suffix in READS)}
+    assert set(TRAJECTORY_SUFFIXES) == set(TRAJECTORY_FORMATS)
+
+
+@pytest.mark.parametrize(
+    ("tool", "values"),
+    [
+        ("prepare", {"action": "chain:A"}),
+        ("prepare", {"field": "prepare.tilt", "value": 10}),
+        ("prepare", {"field": POINT_GROUP, "value": "C12"}),
+        ("prepare", {"action": "build"}),
+        ("ensemble", {"field": TRAJECTORY, "file": _upload("frames.dcd", b"frames")}),
+        ("ensemble", {"field": "structure.ensemble.frames.count", "value": 3}),
+        ("protonation", {"field": "charge.ph", "value": 7.0}),
+    ],
+    ids=["chain", "tilt", "point-group", "build", "trajectory", "frames", "ph"],
+)
+def test_ver116_h_a_new_model_refuses_every_value_before_its_structure_file(
+    bench: Bench, tool: str, values: dict[str, object]
+) -> None:
+    # A value written to a model with no structure would form no case, or be lost with a
+    # draft no structure backs: each is refused, and nothing is written or copied.
+    item = bench.new()
+    before, inputs = bench.model_file().read_bytes(), bench.inputs()
+    with pytest.raises(InvalidValueError, match=NO_STRUCTURE):
+        bench.set(item, tool, **values)
+    assert bench.model_file().read_bytes() == before
+    assert bench.inputs() == inputs
+
+
+def test_ver116_h_a_new_models_form_holds_every_field_but_its_structure_file(
+    bench: Bench,
+) -> None:
+    # The structure file's field is the one way in: were it held as a PQR model's is, the
+    # empty model could never take a file.
+    item = bench.new()
+    form = bench.molecular.pane(bench.context(), item, "molecular:prepare")
+    assert isinstance(form, dict)
+    fields = {
+        field["id"]: field["held"]
+        for section in form["sections"]
+        for field in section.get("fields") or []
+    }
+    assert fields.pop(SOURCE) is None
+    assert set(fields.values()) == {NO_STRUCTURE}
+    notes = [note["id"] for section in form["sections"] for note in section.get("notes") or []]
+    assert "pqr" not in notes
+
+
+def test_ver116_h_the_first_file_dropped_is_written_with_its_chains_point_group(
+    bench: Bench,
+) -> None:
+    # The drop's write is the form's: a first file written alone forms no case, so its point
+    # group comes with it, C*n* of its n protein chains (RUL-8.14-5); a `.cif.gz` is drawn as
+    # the text it unzips to.
+    item = bench.new()
+    scene = bench.molecular.scene(bench.context(), FRESH)
+    assert isinstance(scene, dict)
+    assert scene["empty"] == EMPTY_MOLECULE
+    drop = scene["drop"]
+    assert drop["write"] == "molecular/set"
+    assert drop["context"] == {
+        "root": str(bench.root),
+        "item": item,
+        "tool": "molecular:prepare",
+        "field": SOURCE,
+    }
+    deposited = STRUCTURES / "2wcd.cif.gz"
+    context = drop["context"]
+    bench.molecular.set(
+        bench.context(), **context, file=_upload(deposited.name, deposited.read_bytes())
+    )
+    body = bench.body()
+    assert _value(body, POINT_GROUP) == f"C{DEPOSITED_CHAINS}"
+    copied = bench.root / INPUTS_FOLDER / deposited.name
+    assert copied.read_bytes() == deposited.read_bytes()
+    assert bench.named(_value(body, SOURCE)) == copied.resolve()
+    drawn = bench.molecular.scene(bench.context(), FRESH)
+    assert isinstance(drawn, dict)
+    assert drawn["empty"] is None
+    text = bench.molecular.file(bench.context(), FRESH, "structure")
+    assert isinstance(text, Text)
+    with gzip.open(deposited, "rt", encoding="utf-8") as unzipped:
+        assert text.text == unzipped.read()
+
+
+def test_ver116_h_a_second_file_keeps_the_point_group_the_user_set(bench: Bench) -> None:
+    # Once the model has a structure, its point group is the user's: a new file names the
+    # path alone.
+    item = f"molecular/{PORE}"
+    group = _value(bench.body(PORE), POINT_GROUP)
+    deposited = STRUCTURES / "2wcd.pdb.gz"
+    bench.set(item, "prepare", field=SOURCE, file=_upload(deposited.name, deposited.read_bytes()))
+    assert _value(bench.body(PORE), POINT_GROUP) == group
+    assert str(_value(bench.body(PORE), SOURCE)).endswith(deposited.name)
+
+
+@pytest.mark.parametrize("name", ["notes.txt.gz", "pore.gz"])
+def test_ver116_h_a_gz_of_no_structure_suffix_is_refused_with_no_file_copied(
+    bench: Bench, name: str
+) -> None:
+    # The reader takes a `.gz` only of a structure's suffix: one taken here would be copied
+    # into the inputs and refused at the build.
+    item = bench.new()
+    before, inputs = bench.model_file().read_bytes(), bench.inputs()
+    with pytest.raises(InvalidValueError, match="A structure file is"):
+        bench.set(item, "prepare", field=SOURCE, file=_upload(name, gzip.compress(b"ATOM")))
+    assert bench.model_file().read_bytes() == before
+    assert bench.inputs() == inputs
+
+
+@pytest.mark.parametrize("sent", ["upload", "path"])
+def test_ver116_h_a_trajectory_sent_stands_in_the_inputs_and_in_the_model(
+    bench: Bench, tmp_path: Path, sent: str
+) -> None:
+    # A trajectory named where it lies on the workbench's disk would leave the project with
+    # an input outside it: both ways copy it into the inputs, as the structure is.
+    item = f"molecular/{PORE}"
+    data = b"a trajectory's bytes"
+    if sent == "upload":
+        bench.set(item, "ensemble", field=TRAJECTORY, file=_upload("frames.dcd", data))
+    else:
+        lying = tmp_path / "elsewhere" / "frames.dcd"
+        lying.parent.mkdir()
+        lying.write_bytes(data)
+        bench.set(item, "ensemble", field=TRAJECTORY, value=str(lying))
+    copied = bench.root / INPUTS_FOLDER / "frames.dcd"
+    assert copied.read_bytes() == data
+    named = _value(bench.body(PORE), TRAJECTORY)
+    assert bench.named(named, PORE) == copied.resolve()
+    form = bench.molecular.pane(bench.context(), item, "molecular:ensemble")
+    assert isinstance(form, dict)
+    field = next(
+        field
+        for section in form["sections"]
+        for field in section.get("fields") or []
+        if field["id"] == TRAJECTORY
+    )
+    assert field["kind"] == "file"
+    assert field["accepts"] == list(TRAJECTORY_SUFFIXES)
+
+
+PREPARED = "pore-prepared"
+FRAMES = "pore-frames"
+
+
+def _scene(bench: Bench, name: str) -> dict[str, Any]:
+    drawn = bench.molecular.scene(bench.context(), name)
+    assert isinstance(drawn, dict)
+    return drawn
+
+
+def _components(scene: dict[str, Any]) -> list[dict[str, Any]]:
+    # The layers under the first frame's structure.
+    download = scene["document"]["root"]["children"][0]
+    assert download["kind"] == "download"
+    found: list[dict[str, Any]] = download["children"][0]["children"][0]["children"]
+    return found
+
+
+def _structure_addresses(scene: dict[str, Any]) -> set[str]:
+    return {address for address in scene["files"].values() if "what=structure" in address}
+
+
+def test_ver116_i_the_opening_list_draws_everything_as_one_cartoon_the_tool_colours(
+    bench: Bench,
+) -> None:
+    # The opening list is what was drawn before the layers: one component of everything,
+    # coloured by the tool's colouring, the built pore's residue charge.
+    (component,) = _components(_scene(bench, PREPARED))
+    assert component["params"] == {"selector": "all"}
+    (representation,) = component["children"]
+    assert representation["params"] == {"type": "cartoon"}
+    kinds = [child["kind"] for child in representation["children"]]
+    assert kinds == ["color", "color_from_uri"]
+    assert "by=charge" in representation["children"][1]["params"]["uri"]
+    assert bench.project.models.layers(PREPARED) == [Layer()]
+
+
+def test_ver116_i_each_layer_is_one_component_and_a_changed_list_keeps_the_structures_address(
+    bench: Bench,
+) -> None:
+    # A layer drawn otherwise than its row says, or a structure read again for a changed list,
+    # would each pass unseen on screen at a glance.
+    item = f"molecular/{PREPARED}"
+    before = _scene(bench, PREPARED)
+    bench.set(item, "view", action="add-layer")
+    label = residues(MolecularModel(bench.project, PREPARED))[0][1].partition(",")[0]
+    for part, value in (
+        ("draws", "named"),
+        ("of", label),
+        ("style", "spacefill"),
+        ("colour", "one"),
+        ("tint", "#5B3FD6"),
+        ("opacity", "0.5"),
+    ):
+        bench.set(item, "view", field=f"layers.1.{part}", value=value)
+    after = _scene(bench, PREPARED)
+    first, second = _components(after)
+    copies = [
+        key
+        for key, named_as in residues(MolecularModel(bench.project, PREPARED))
+        if named_as.partition(",")[0] == label
+    ]
+    assert first == _components(before)[0]
+    assert second["params"]["selector"] == [selector_of(key) for key in copies]
+    assert len(copies) > 1
+    (representation,) = second["children"]
+    assert representation["params"] == {"type": "spacefill"}
+    assert representation["children"] == [
+        {"kind": "color", "params": {"color": "#5b3fd6"}},
+        {"kind": "opacity", "params": {"opacity": 0.5}},
+    ]
+    assert _structure_addresses(after) == _structure_addresses(before)
+    assert after["framing"] == before["framing"]
+    kept = bench.project.models.layers(PREPARED)
+    assert kept[1] == Layer(
+        draws="named", of=label, style="spacefill", colour="one", tint="#5b3fd6", opacity=0.5
+    )
+    with pytest.raises(InvalidValueError, match="No residue matches"):
+        bench.set(item, "view", field="layers.1.of", value="GLU 9999")
+    bench.set(item, "view", action="reset-layers")
+    assert _components(_scene(bench, PREPARED)) == _components(before)
+
+
+def test_ver116_i_a_layer_of_the_tools_residues_draws_the_picked_residue(bench: Bench) -> None:
+    # The layer *Add layer* appends draws what is picked: none drawn before a pick, every
+    # picked residue's selector after it.
+    item = f"molecular/{PREPARED}"
+    bench.set(item, "view", action="add-layer")
+    assert len(_components(_scene(bench, PREPARED))) == 1
+    bench.molecular.pick(bench.context(), str(bench.root), PREPARED, "A:110")
+    _, picked = _components(_scene(bench, PREPARED))
+    assert picked["params"]["selector"] == [selector_of("A:110")]
+    assert picked["children"][0]["params"] == {"type": "ball_and_stick"}
+
+
+def test_ver116_i_a_layer_coloured_by_variation_takes_residue_rmsf_nm(bench: Bench) -> None:
+    # The variation's colours, one a residue, are viridis over the library's numbers from 0 to
+    # the largest; the bar's ends are the server's text of 0 and that largest.
+    import numpy as np
+
+    from nanopnp.gui.geometry import lookup_table
+    from nanopnp.structure.ensemble import PAYLOAD_NAME, AlignedEnsemble
+
+    item = f"molecular/{FRAMES}"
+    bench.set(item, "view", field="layers.0.colour", value="variation")
+    scene = _scene(bench, FRAMES)
+    (representation,) = _components(scene)[0]["children"]
+    address = representation["children"][1]["params"]["uri"]
+    assert "by=variation" in address
+    shown = bench.molecular.file(bench.context(), FRAMES, "colours", by="variation")
+    assert isinstance(shown, Text)
+    rows = json.loads(shown.text)
+    model = MolecularModel(bench.project, FRAMES)
+    stored = model.artefacts()["structure"]
+    keys, spread = AlignedEnsemble.read(Path(stored.payload[PAYLOAD_NAME])).residue_rmsf_nm()
+    colours = lookup_table("viridis")
+    last, most = len(colours) - 1, float(np.max(spread))
+    expected = [
+        "#{:02x}{:02x}{:02x}".format(*(int(c) for c in colours[round(last * value / most)]))
+        for value in spread.tolist()
+    ]
+    assert len(rows) == len(keys)
+    assert [row["auth_seq_id"] for row in rows] == [resid for _, resid, _ in keys]
+    assert [row["color"] for row in rows] == expected
+    assert most > 0
+    bar = scene["bar"]
+    assert bar is not None
+    assert bar["high"] == Context(project=None).look.text(most, "nm")
+
+
+def _drawn_as(components: list[dict[str, Any]]) -> list[tuple[object, object, list[object]]]:
+    # Each layer's selector, style and own colour and opacity, the addresses and the cut aside.
+    found = []
+    for component in components:
+        (representation,) = component["children"]
+        own = [
+            child
+            for child in representation["children"]
+            if child["kind"] in ("opacity", "color") and child["params"].get("color") != NEUTRAL
+        ]
+        found.append((component["params"]["selector"], representation["params"]["type"], own))
+    return found
+
+
+def test_ver116_i_meso_draws_the_list_molecular_draws_and_writes_the_same_list(
+    bench: Bench,
+) -> None:
+    # Meso drawing a list of its own, or writing one Molecular does not read, would show the
+    # same model two ways (RUL-8.14-4).
+    molecular = bench.meso.model(bench.context(), PORE).molecular()
+    assert molecular == PREPARED
+    bench.set(f"molecular/{PREPARED}", "view", action="add-layer")
+    bench.molecular.pick(bench.context(), str(bench.root), PREPARED, "A:110")
+    for part, value in (("draws", "charged"), ("style", "putty"), ("colour", "one")):
+        bench.set(f"molecular/{PREPARED}", "view", field=f"layers.1.{part}", value=value)
+    bench.meso.set(
+        bench.context(),
+        str(bench.root),
+        f"continuum/{PORE}",
+        "meso:density",
+        field="layers.1.opacity",
+        value=0.4,
+    )
+    meso = bench.meso.scene(bench.context(), PORE)
+    assert isinstance(meso, dict)
+    drawn = _drawn_as(_components(meso))
+    assert drawn == _drawn_as(_components(_scene(bench, PREPARED)))
+    assert len(drawn) == 2
+    assert drawn[1][1] == "putty"
+    assert {"kind": "opacity", "params": {"opacity": 0.4}} in drawn[1][2]
+    assert bench.project.models.layers(PREPARED)[1].opacity == 0.4
+
+
+@pytest.fixture(scope="module")
+def charged_tube(tmp_path_factory: pytest.TempPathFactory) -> Opened:
+    return Opened(boot("charged-tube", tmp_path_factory.mktemp("layers")))
+
+
+def test_ver116_i_a_pqr_models_list_draws_its_cartoon_as_spheres(charged_tube: Opened) -> None:
+    # A PQR model's atoms hold no backbone, so a cartoon would draw nothing at all.
+    project = charged_tube.project
+    assert project is not None
+    meso = MesoSide(charged_tube)
+    context = Context(project=project)
+    name = project.items("continuum")[0]
+    pqr = meso.model(context, name).molecular()
+    assert pqr in project.items("molecular")
+    assert project.models.layers(str(pqr)) == [Layer()]
+    scene = meso.scene(context, name)
+    assert isinstance(scene, dict)
+    ((selector, style, _),) = _drawn_as(_components(scene))
+    assert (selector, style) == ("all", "spacefill")
+
+
+def _orientation(bench: Bench) -> dict[str, Any]:
+    drawn = bench.molecular.scene(bench.context(), PREPARED, part="orientation")
+    assert isinstance(drawn, dict)
+    return drawn
+
+
+def test_ver116_j_a_typed_draft_draws_the_source_where_a_save_would_place_it(
+    bench: Bench,
+) -> None:
+    # Orientation drawing the built ensemble while a tilt is typed would show the pore where it
+    # is, not where a save puts it (REV-243); the transform is the library's own placement.
+    import numpy as np
+
+    from nanopnp.structure.orient import axis_of_angles, placement, read_pore
+
+    item = f"molecular/{PREPARED}"
+    untyped = _orientation(bench)
+    assert _structure_addresses(untyped)
+    bench.set(item, "prepare", field="prepare.tilt", value=10)
+    bench.set(item, "prepare", field="prepare.azimuth", value=30)
+    typed = _orientation(bench)
+    download = typed["document"]["root"]["children"][0]
+    assert "what=source" in download["params"]["url"]
+    structure = download["children"][0]["children"][0]
+    transform = structure["children"][0]
+    assert transform["kind"] == "transform"
+    model = MolecularModel(bench.project, PREPARED)
+    source = model.raw_source()
+    assert source is not None
+    held = draft(model)
+    placed = placement(
+        read_pore(source, "all"),
+        cis_end=held.cis_end,
+        centroid_z_nm=float(held.centre),
+        axis=axis_of_angles(10.0, 30.0),
+    )
+    rotation = np.asarray(transform["params"]["rotation"]).reshape(3, 3).T
+    assert np.array_equal(rotation, placed.rotation)
+    assert transform["params"]["translation"] == [float(each) for each in placed.shift_a]
+    shown = bench.molecular.file(bench.context(), PREPARED, "source")
+    assert isinstance(shown, Text)
+    assert shown.text == source.read_text(encoding="utf-8")
+    assert typed["framing"] != untyped["framing"]
+    bench.set(item, "prepare", field="prepare.tilt", value=20)
+    assert _orientation(bench)["framing"] == typed["framing"]
+
+
+def _held(bench: Bench) -> tuple[object, object, object]:
+    side = bench.molecular
+    with side.lock:
+        return copy.deepcopy((side.looks, side.edits, side.dismissed))
+
+
+def test_ver116_p_no_read_of_a_form_scene_table_or_plot_changes_what_the_side_holds(
+    bench: Bench,
+) -> None:
+    # A read that held the tool would move the view's picks to every chain's copy while a
+    # form of Charge edit was read under another tool shown.
+    item = f"molecular/{PREPARED}"
+    context = bench.context()
+    root = str(bench.root)
+    bench.molecular.shown(context, root, item, "molecular:view")
+    bench.set(item, "view", field="look.colour", value="chain")
+    before = _held(bench)
+    side = bench.molecular
+    side.tools(context)
+    for tool in next(suite for suite in SUITES if suite.id == "molecular").tools:
+        side.pane(context, item, f"molecular:{tool.id}")
+    # Last a tool other than the one shown, whichever the suite's order ends on.
+    side.pane(context, item, "molecular:edit")
+    side.states(context, item)
+    side.states(context)
+    side.scene(context, PREPARED)
+    side.scene(context, PREPARED, part="orientation")
+    side.file(context, PREPARED, "structure")
+    side.groups(context, PREPARED)
+    side.groups(context, FRAMES)
+    side.titration(context, PREPARED)
+    side.titration(context, FRAMES)
+    side.rmsd(context, PREPARED)
+    side.rmsd(context, FRAMES)
+    side.exposed(context, PREPARED)
+    assert _held(bench) == before
+
+
+def test_ver116_p_the_shown_write_holds_the_tool_and_names_the_topic_only_where_it_changed(
+    bench: Bench,
+) -> None:
+    item = f"molecular/{PREPARED}"
+    root = str(bench.root)
+    first = bench.context()
+    bench.molecular.shown(first, root, item, "molecular:edit")
+    again = bench.context()
+    bench.molecular.shown(again, root, item, "molecular:edit")
+    look = bench.molecular.look(MolecularModel(bench.project, PREPARED))
+    assert look["tool"] == "edit"
+    assert TOPIC in first.topics
+    assert TOPIC not in again.topics
+
+
+def test_ver116_k_frames_rmsd_draws_the_stages_numbers_and_a_points_pick_shows_its_frame(
+    bench: Bench,
+) -> None:
+    # The plot's numbers are the stage's record; a third route, the aligned frames' C-alphas
+    # against the first frame's, catches a record read from the wrong key or out of order.
+    import numpy as np
+
+    from nanopnp.structure.ensemble import PAYLOAD_NAME, AlignedEnsemble
+
+    item = f"molecular/{FRAMES}"
+    context = bench.context()
+    root = str(bench.root)
+    model = MolecularModel(bench.project, FRAMES)
+    stored = model.artefacts()["structure"]
+    recorded = stored.summary["superposition"]["rmsd_nm"]
+    ensemble = AlignedEnsemble.read(Path(stored.payload[PAYLOAD_NAME]))
+    carbons = ensemble.positions_nm[:, ensemble.name == "CA"].astype(np.float64)
+    third = np.sqrt(np.mean(np.sum((carbons - carbons[0]) ** 2, axis=2), axis=1))
+
+    scene = bench.molecular.rmsd(context, FRAMES)
+    assert isinstance(scene, dict)
+    (series,) = scene["series"]
+    assert series["x"] == [1.0, 2.0, 3.0]
+    assert scene["panels"][0]["x"]["ticks"] == [1.0, 2.0, 3.0]
+    assert series["y"] == recorded
+    # The first frame's fit on itself is zero to the superposition's rounding.
+    assert abs(series["y"][0]) < 1e-12
+    assert min(series["y"][1:]) > 1e-3
+    np.testing.assert_allclose(series["y"], third, rtol=0, atol=1e-5)
+    assert [rule["x"] for rule in scene["rules"]] == [1.0]
+    assert scene["picks"] == {"rmsd": ["1", "2", "3"]}
+    assert scene["writes"]["pick"] == "molecular/frame"
+
+    picked = bench.molecular.frame(bench.context(), root, FRAMES, "3")
+    assert picked == {"said": "Frame shown: 3."}
+    assert bench.molecular.look(model)["frame"] == 2
+    again = bench.molecular.rmsd(bench.context(), FRAMES)
+    assert isinstance(again, dict)
+    assert [rule["x"] for rule in again["rules"]] == [3.0]
+    form = bench.molecular.pane(bench.context(), item, "molecular:ensemble")
+    (frame,) = [
+        field
+        for section in form["sections"]
+        for field in section["fields"]
+        if field["id"] == "look.frame"
+    ]
+    assert (frame["kind"], frame["value"], frame["min"], frame["max"]) == ("slider", 3, 1, 3)
+    # A file of models records no time and each of its frames is kept: the slider's value is the
+    # file's frame, so the form says nothing under it.
+    assert frame["hint"] is None
+    for refused in ("0", "4", "1.5", None):
+        with pytest.raises(InvalidValueError):
+            bench.molecular.frame(bench.context(), root, FRAMES, refused)
+    assert bench.molecular.look(model)["frame"] == 2
+
+
+def test_ver116_k_one_frames_ensemble_holds_its_frame_and_draws_one_point(bench: Bench) -> None:
+    item = f"molecular/{PREPARED}"
+    form = bench.molecular.pane(bench.context(), item, "molecular:ensemble")
+    (frame,) = [
+        field
+        for section in form["sections"]
+        for field in section["fields"]
+        if field["id"] == "look.frame"
+    ]
+    assert frame["kind"] == "number"
+    assert frame["held"] == "The ensemble holds one frame."
+    scene = bench.molecular.rmsd(bench.context(), PREPARED)
+    assert isinstance(scene, dict)
+    (point,) = scene["series"][0]["y"]
+    assert abs(point) < 1e-12
+
+
+def _edit_form(bench: Bench) -> tuple[list[str], list[list[str]], dict[str, Any]]:
+    # Charge edit's sentence for the edit in hand, each listed edit's, and its residue field.
+    form = bench.molecular.pane(bench.context(), f"molecular/{PREPARED}", "molecular:edit")
+    notes = [
+        line
+        for section in form["sections"]
+        for note in section["notes"]
+        if note["id"] == "net-change"
+        for line in note["lines"]
+    ]
+    rows = [
+        row["lines"]
+        for section in form["sections"]
+        for table in section["tables"]
+        if table["id"] == "edits"
+        for row in table["rows"]
+    ]
+    (residue,) = [
+        field
+        for section in form["sections"]
+        for field in section["fields"]
+        if field["id"] == "edit.residue"
+    ]
+    return notes, rows, residue
+
+
+def test_ver116_l_charge_edit_says_net_charge_changes_numbers_for_the_edit_in_hand_and_each_listed(
+    bench: Bench,
+) -> None:
+    # The form's numbers are the library's, each edit counted after the ones listed before it:
+    # a sentence from another table, or each edit counted alone, would read plausibly.
+    from nanopnp.charge.edits import net_charge_change
+    from nanopnp.charge.protonation import PAYLOAD_NAME, ProtonationTable
+    from nanopnp.io.resolved import ResolvedEdit
+
+    item = f"molecular/{PREPARED}"
+    model = MolecularModel(bench.project, PREPARED)
+    table = ProtonationTable.read(Path(model.artefacts()["protonation"].payload[PAYLOAD_NAME]))
+    text = Context(project=None).look.text
+    named = model.residue_choices()
+    acid = next(label for label in named if label.startswith(("GLU ", "ASP ")))
+    other = next(label for label in named if label != acid and label.startswith("LYS "))
+    notes, rows, residue = _edit_form(bench)
+    assert residue["search"] is True
+    assert notes == []
+    assert rows == []
+
+    bench.set(item, "edit", field="edit.residue", value=acid)
+    bench.set(item, "edit", field="edit.kind", value="state")
+    bench.set(item, "edit", field="edit.state", value="neutral")
+    resid = int(acid.split()[1])
+    first = net_charge_change(table, [ResolvedEdit(acid[:3], resid, "", "state", "neutral")])
+    net = table.q_net_e()
+    (said,) = _edit_form(bench)[0]
+    chains = len(set(table.residue_chain.tolist()))
+    assert len(set(first.tolist())) == 1
+    assert said == (
+        f"{chains} copies: +{text(float(first[0]), 'e')}, the net charge from "
+        f"{text(float(net[0]), 'e')} to {text(float(net[0] + first[0]), 'e')}."
+    )
+
+    bench.set(item, "edit", action="add-edit")
+    bench.set(item, "edit", field="edit.residue", value=other)
+    bench.set(item, "edit", field="edit.kind", value="charge_change_e")
+    bench.set(item, "edit", field="edit.number", value="-1")
+    notes, rows, _ = _edit_form(bench)
+    assert rows == [[said]]
+    second = -1.0 * chains
+    assert notes == [
+        f"{chains} copies: {text(second, 'e')}, the net charge from "
+        f"{text(float(net[0] + first[0]), 'e')} to {text(float(net[0] + first[0] + second), 'e')}."
+    ]
+
+
+def _protonation(bench: Bench, name: str) -> tuple[Any, dict[str, Any]]:
+    from nanopnp.charge.protonation import PAYLOAD_NAME, ProtonationTable
+
+    stored = MolecularModel(bench.project, name).artefacts()["protonation"]
+    return ProtonationTable.read(Path(stored.payload[PAYLOAD_NAME])), dict(stored.summary)
+
+
+def test_ver116_m_titratable_groups_holds_the_frame_shown_with_each_groups_lowest_and_highest_pka(
+    bench: Bench,
+) -> None:
+    # A table that read the first frame whatever the frame shown, or took its range from one
+    # frame, reads plausibly: the frame shown here is the third, whose pKa differ from the first's.
+    import numpy as np
+
+    from nanopnp.charge.titration import titrated_groups
+    from nanopnp.gui.charge import ProtonationView
+
+    table, summary = _protonation(bench, FRAMES)
+    text = Context(project=None).look.text
+    root = str(bench.root)
+    bench.molecular.frame(bench.context(), root, FRAMES, "3")
+    rows = ProtonationView.build(table, summary).frame(2).rows
+    first = ProtonationView.build(table, summary).frame(0).rows
+    pka = np.asarray(table.group_pka, dtype=np.float64)
+    assert any(a.pka != b.pka for a, b in zip(rows, first, strict=True))
+
+    scene = bench.molecular.groups(bench.context(), FRAMES)
+    assert isinstance(scene, dict)
+    assert scene["columns"][2:5] == ["pKa", "Lowest pKa", "Highest pKa"]
+    assert len(scene["rows"]) == len(rows) == len(table.group_type)
+
+    def said(value: float | None) -> str:
+        return "" if value is None or value != value else text(round(value, 2), "")
+
+    for index, (cells, row) in enumerate(zip(scene["rows"], rows, strict=True)):
+        assert cells[2] == said(row.pka)
+        assert cells[3] == said(float(np.nanmin(pka[:, index])))
+        assert cells[4] == said(float(np.nanmax(pka[:, index])))
+        assert cells[5] == text(round(row.applied_e, 3), "")
+        assert cells[7] == ("left unapplied" if row.unapplied else "applied")
+    # A third route to the range, over the groups the curve titrates.
+    for index, _, lowest, highest in titrated_groups(table):
+        assert scene["values"][index][3:5] == [round(lowest, 2), round(highest, 2)]
+
+
+def test_ver116_m_net_charge_against_ph_draws_averaged_net_charge_and_its_markers_keys_residues(
+    bench: Bench,
+) -> None:
+    # The curve's numbers are the library's at each pH of 0 to 14 by 0.1, each frame's and their
+    # mean; a marker keyed to another group's residue would pick plausibly and wrongly.
+    import numpy as np
+
+    from nanopnp.charge.titration import averaged_net_charge, titrated_groups
+    from nanopnp.gui.web.molview import titration_states
+
+    table, summary = _protonation(bench, FRAMES)
+    ph = np.arange(141) / 10.0
+    curves = averaged_net_charge(table, ph)
+    scene = bench.molecular.titration(bench.context(), FRAMES)
+    assert isinstance(scene, dict)
+    drawn = {series["id"]: series for series in scene["series"]}
+    for frame in range(table.frames):
+        series = drawn[f"frame-{frame + 1}"]
+        np.testing.assert_allclose(series["x"], ph, rtol=0, atol=1e-12)
+        assert series["y"] == curves[frame].tolist()
+    np.testing.assert_allclose(drawn["mean"]["y"], curves.mean(axis=0), rtol=0, atol=1e-12)
+    assert drawn["lowest"]["y"] == curves.min(axis=0).tolist()
+    assert drawn["highest"]["y"] == curves.max(axis=0).tolist()
+    case_ph = float(table.header["ph"])
+    assert [rule["x"] for rule in scene["rules"]] == [case_ph]
+    assert drawn["at-ph"]["y"] == table.q_net_e().tolist()
+    # Rounded at the case's pH, the curve is each frame's net charge (PHY-16 step 3's NOTE).
+    np.testing.assert_allclose(
+        averaged_net_charge(table, [case_ph], rounded=True)[:, 0], table.q_net_e(), atol=1e-9
+    )
+
+    titrated = titrated_groups(table)
+    assert 0 < len(titrated) <= len(table.group_type)
+    assert drawn["groups"]["x"] == [mean for _, mean, _, _ in titrated]
+    on_curve = averaged_net_charge(table, [mean for _, mean, _, _ in titrated]).mean(axis=0)
+    np.testing.assert_allclose(drawn["groups"]["y"], on_curve, rtol=0, atol=1e-12)
+    model = MolecularModel(bench.project, FRAMES)
+    with model.keyed_once():
+        keyed = [str(row["key"]) for row in titration_states(model)]
+    assert scene["picks"] == {"groups": [keyed[index] for index, _, _, _ in titrated]}
+    assert scene["writes"]["pick"] == "molecular/pick"
+    assert summary["ph"] == case_ph
+
+
+def test_ver116_s_a_marker_picked_names_its_residue_and_charge_edit_shown_takes_it(
+    bench: Bench,
+) -> None:
+    item = f"molecular/{FRAMES}"
+    context = bench.context()
+    root = str(bench.root)
+    bench.molecular.shown(context, root, item, "molecular:protonation")
+    scene = bench.molecular.titration(context, FRAMES)
+    assert isinstance(scene, dict)
+    key = scene["picks"]["groups"][0]
+    assert bench.molecular.pick(bench.context(), root, FRAMES, key) == key
+    model = MolecularModel(bench.project, FRAMES)
+    form = bench.molecular.pane(bench.context(), item, "molecular:protonation")
+    (note,) = [
+        note for section in form["sections"] for note in section["notes"] if note["id"] == "picked"
+    ]
+    named = dict(residues(model))
+    assert note["lines"] == [named[key]]
+    (link,) = note["actions"]
+    assert (link["command"], link["args"]) == (
+        "app:show-tool",
+        {"item": item, "tool": "molecular:edit"},
+    )
+    bench.molecular.shown(bench.context(), root, item, "molecular:edit")
+    resname, _, rest = named[key].partition(" ")
+    number = rest.split(",")[0]
+    from nanopnp.structure.protonated import parent_residue
+
+    assert bench.molecular.edit(model)["residue"] == f"{parent_residue(resname)} {number}"
+
+
+def _prepare_fields(bench: Bench, item: str) -> dict[str, dict[str, Any]]:
+    form = bench.molecular.pane(bench.context(), item, "molecular:prepare")
+    return {field["id"]: field for section in form["sections"] for field in section["fields"]}
+
+
+def test_ver116_n_the_fetch_is_offered_only_switched_on_and_its_download_becomes_the_structure(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A fetch that ran with the setting off would reach the network unasked; one whose download
+    # was not written as the model's first file would leave the model with no case.
+    from nanopnp.gui.web.settings import Settings
+    from nanopnp.gui.workbench.suites.molecular import FETCH_OFF
+    from tests.tier1.structure.test_structure_fetch import DEPOSITED_CIF, databank
+
+    item = bench.new()
+    with databank(monkeypatch) as served:
+        bench.opened.settings = Settings().with_user("fetch_structures", False)
+        assert "fetch.id" not in _prepare_fields(bench, item)
+        with pytest.raises(InvalidValueError, match=FETCH_OFF):
+            bench.set(item, "prepare", action="fetch")
+        assert served.asked == []
+
+        bench.opened.settings = Settings().with_user("fetch_structures", True)
+        assert _prepare_fields(bench, item)["fetch.id"]["held"] is None
+        before = bench.model_file().read_bytes()
+        bench.set(item, "prepare", field="fetch.id", value="0XXX")
+        with pytest.raises(InvalidValueError, match="no entry 0XXX"):
+            bench.set(item, "prepare", action="fetch")
+        assert bench.model_file().read_bytes() == before
+        assert not any(name.startswith("0xxx") for name in bench.inputs())
+
+        bench.set(item, "prepare", field="fetch.id", value=" 2wcd ")
+        assert bench.set(item, "prepare", action="fetch") is True
+        assert served.asked == ["/0XXX.cif.gz", "/2WCD.cif.gz"]
+    body = bench.body()
+    fetched = bench.root / INPUTS_FOLDER / "2wcd.cif.gz"
+    assert fetched.read_bytes() == DEPOSITED_CIF.read_bytes()
+    assert bench.named(_value(body, SOURCE)) == fetched.resolve()
+    assert _value(body, POINT_GROUP) == f"C{DEPOSITED_CHAINS}"
+    assert _prepare_fields(bench, item)["fetch.id"]["value"] == "2wcd"

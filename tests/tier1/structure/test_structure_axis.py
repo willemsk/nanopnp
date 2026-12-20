@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import math
@@ -27,6 +28,7 @@ from nanopnp.structure.axis import (
     measure_axis,
     z_displacement,
 )
+from tests import TESTS
 
 logger = logging.getLogger(__name__)
 
@@ -844,3 +846,77 @@ def test_ver48_each_structure_check_carries_its_criterion_and_numbers_and_is_wor
     assert numbers["channel coverage"]["planes_open"] == 0
     assert numbers["channel convergence"]["iterations"] == 1
     assert all(each is not None and each.title and len(each.lines) == 2 for each in worded.values())
+
+
+DEPOSITED_2WCD = TESTS / "data" / "structures" / "2wcd.pdb.gz"
+
+
+def _placement_against_the_written_file(
+    source: Path, out: Path, chains: str, **choices: object
+) -> None:
+    import MDAnalysis as mda  # noqa: N813 - the alias the library documents
+
+    from nanopnp.structure.orient import (
+        PreparationRecord,
+        SourceFile,
+        orient_pore,
+        placement,
+        read_pore,
+    )
+
+    atoms = read_pore(source, chains)
+    placed = placement(atoms, **choices)  # type: ignore[arg-type]
+    written = orient_pore(source, chains=chains, out=out, **choices)  # type: ignore[arg-type]
+    moved = atoms.positions_a @ placed.rotation.T + placed.shift_a
+    on_file = mda.Universe(str(written)).atoms.positions.astype(np.float64)
+    assert on_file.shape == moved.shape
+    # Half the PDB's print unit, and the float32 the coordinate is stored in as written and as
+    # read: a value on the print's half unit is rounded once more by each.
+    spacing = float(np.spacing(np.float32(np.abs(moved).max())))
+    np.testing.assert_allclose(on_file, moved, rtol=0.0, atol=5e-4 + 2.0 * spacing)
+    record = PreparationRecord.model_validate_json(
+        written.with_suffix(".prepare.json").read_text(encoding="utf-8")
+    )
+    source_file = SourceFile(
+        name=source.name, sha256=hashlib.sha256(source.read_bytes()).hexdigest()
+    )
+    assert placed.record(source_file) == record
+    # The atoms read stay as read, so a cached read places the same file again.
+    np.testing.assert_array_equal(atoms.group.positions.astype(np.float64), atoms.positions_a)
+
+
+@pytest.mark.parametrize("typed", [False, True], ids=["estimated", "typed"])
+def test_ver116_a_placement_moves_the_atoms_as_orient_pore_writes_them(
+    typed: bool, tmp_path: Path
+) -> None:
+    # VER-116 (a): Prepare draws its draft by placement's transform, so a transform that drifts
+    # from the written file would show a pore the save does not make.
+    pytest.importorskip("MDAnalysis")
+    source = tmp_path / "ring.pdb"
+    _tilted_ring_pdb(source)
+    ring_axis = _rotation(np.array([1.0, 1.0, 0.0]), math.radians(160.0)) @ [0.0, 0.0, 1.0]
+    tipped = _rotation(np.array([0.0, 1.0, 0.0]), math.radians(4.0)) @ ring_axis
+    _placement_against_the_written_file(
+        source,
+        tmp_path / "out.pdb",
+        "all",
+        cis_end="narrower",
+        registration_residues=(5, 30),
+        centroid_z_nm=2.5,
+        axis=tuple(2.0 * tipped) if typed else None,
+    )
+
+
+@pytest.mark.parametrize("typed", [False, True], ids=["estimated", "typed"])
+def test_ver116_a_placement_of_the_deposited_2wcd_dodecamer(typed: bool, tmp_path: Path) -> None:
+    # VER-116 (a) on chains A to L of the deposited file: a real pore, read through gzip.
+    pytest.importorskip("MDAnalysis")
+    _placement_against_the_written_file(
+        DEPOSITED_2WCD,
+        tmp_path / "2wcd.pdb",
+        "A,B,C,D,E,F,G,H,I,J,K,L",
+        cis_end="wider",
+        registration_residues=(164, 186),
+        centroid_z_nm=0.0,
+        axis=(0.05, -0.03, 1.0) if typed else None,
+    )

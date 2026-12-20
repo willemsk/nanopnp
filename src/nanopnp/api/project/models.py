@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import copy
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from functools import cache
 from pathlib import Path
 from typing import Any, Literal
@@ -22,6 +22,7 @@ from nanopnp.api.project.folder import (
     _text,
 )
 from nanopnp.api.project.window import without_views
+from nanopnp.core.errors import InvalidValueError
 from nanopnp.io import case as schema
 from nanopnp.io.case import SCHEMA, CaseValidationError, FieldValue
 from nanopnp.io.case_paths import UnknownCasePathError, field_at, schema_default
@@ -38,7 +39,7 @@ from nanopnp.io.models import (
     owner_of,
     read_model_file,
 )
-from nanopnp.io.project import SWEEPS_FOLDER, item_reference
+from nanopnp.io.project import MAX_LAYERS, SWEEPS_FOLDER, Layer, item_reference
 from nanopnp.io.store import atomic_write_bytes
 from nanopnp.io.switches import SWITCHES
 from nanopnp.materials.corrections import load_corrections
@@ -281,6 +282,33 @@ class ProjectModels:
             file.built_with[name] = molecular
         self._folder.write()
 
+    def layers(self, name: str) -> list[Layer]:
+        """Return the layers molecular model ``name`` is drawn in: its own, else one cartoon."""
+        return list(self._folder.file.layers.get(name, [Layer()]))
+
+    def set_layers(self, name: str, layers: Sequence[Layer] | None) -> None:
+        """Set the layers molecular model ``name`` is drawn in; ``None`` returns the default.
+
+        Raises
+        ------
+        ProjectError
+            If the project holds no such molecular model.
+        InvalidValueError
+            If the list holds no layer or more than :data:`MAX_LAYERS`.
+        """
+        file = self._folder.file
+        if name not in file.names("molecular"):
+            raise ProjectError(f"The project holds no molecular {name!r}.")
+        if layers is None:
+            file.layers.pop(name, None)
+        elif not 1 <= len(layers) <= MAX_LAYERS:
+            raise InvalidValueError(
+                f"A structure is drawn in 1 to {MAX_LAYERS} layers. The list holds {len(layers)}."
+            )
+        else:
+            file.layers[name] = list(layers)
+        self._folder.write()
+
     def new(self, kind: ModelKind, name: str) -> Path:
         """Create a model that holds no value yet and exposes its kind's list; return its file.
 
@@ -336,6 +364,10 @@ class ProjectModels:
             )
             for key, value in file.built_with.items()
         }
+        if kind == "molecular" and old in file.layers:
+            file.layers = {
+                (new if key == old else key): value for key, value in file.layers.items()
+            }
         before, after = item_reference(kind, old), item_reference(kind, new)
         file.open[:] = [after if entry == before else entry for entry in file.open]
         if file.current == before:
@@ -404,6 +436,8 @@ class ProjectModels:
         folder.names(kind).remove(name)
         if kind == "continuum":
             file.built_with.pop(name, None)
+        if kind == "molecular":
+            file.layers.pop(name, None)
         reference = item_reference(kind, name)
         file.open[:] = [entry for entry in file.open if entry != reference]
         if file.current == reference:
@@ -423,30 +457,50 @@ class ProjectModels:
         CaseValidationError
             If the edited model is refused, or its values no longer form a case.
         """
-        if owner_of(path) != kind:
-            raise ProjectError(
-                f"{path} belongs to {_holder(owner_of(path))}, not to the {kind} model {name!r}.",
-                case_paths=(path,),
-            )
+        self.set_values(kind, name, {path: value})
+
+    def set_values(self, kind: ModelKind, name: str, values: Mapping[str, FieldValue]) -> None:
+        """Set several values of a model in one write, ``None`` removing one; all or none.
+
+        Each value is checked as :meth:`set_value` checks it, and the model is checked once
+        with every value in place, so a pair that forms a case only together, such as a first
+        structure file and its point group, is written as one edit.
+
+        Raises
+        ------
+        ProjectError
+            If another kind of model owns a path, the model sets no such value to remove, or
+            a value is one a linked variant reads from its parent or leaves to its variants.
+        CaseValidationError
+            If the edited model is refused, or its values no longer form a case.
+        """
         body = _body(self._folder.path(kind, name))
-        if _linked(body) and path != VARIANT_PATH:
-            raise ProjectError(
-                f"{kind} {name!r} is a linked variant of {body['variant_of']['model']} and reads "
-                f"{path} from it. Set the value there, or save the variant as a full copy.",
-                case_paths=(path,),
-            )
         children = self._linked_variants(kind, name)
-        if children and path == VARIANT_PATH:
-            raise ProjectError(
-                f"{kind} {name!r} is the parent of the linked variant {children[0]!r}. The "
-                f"variant holds its own {VARIANT_PATH}. Edit the variant.",
-                case_paths=(VARIANT_PATH,),
-            )
-        if value is None:
-            if not _delete(body, path):
-                raise ProjectError(f"{kind} {name!r} sets no {path}.", case_paths=(path,))
-        else:
-            _put(body, path, value)
+        for path, value in values.items():
+            if owner_of(path) != kind:
+                raise ProjectError(
+                    f"{path} belongs to {_holder(owner_of(path))}, not to the {kind} model "
+                    f"{name!r}.",
+                    case_paths=(path,),
+                )
+            if _linked(body) and path != VARIANT_PATH:
+                raise ProjectError(
+                    f"{kind} {name!r} is a linked variant of {body['variant_of']['model']} and "
+                    f"reads {path} from it. Set the value there, or save the variant as a full "
+                    "copy.",
+                    case_paths=(path,),
+                )
+            if children and path == VARIANT_PATH:
+                raise ProjectError(
+                    f"{kind} {name!r} is the parent of the linked variant {children[0]!r}. The "
+                    f"variant holds its own {VARIANT_PATH}. Edit the variant.",
+                    case_paths=(VARIANT_PATH,),
+                )
+            if value is None:
+                if not _delete(body, path):
+                    raise ProjectError(f"{kind} {name!r} sets no {path}.", case_paths=(path,))
+            else:
+                _put(body, path, value)
         self._checked_write(kind, name, body)
 
     def set_exposed(

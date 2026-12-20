@@ -1088,11 +1088,12 @@ def _names_layer(
 def deployed_layer(
     path: Path, *, positive: Literal["blue", "red"] = "blue", span: float | None = None
 ) -> dict[str, Any]:
-    """Return a run's deployed charge, one mean per element, as a mesh layer with its colour bar.
+    """Return a run's deployed charge or chi, one mean per element, as a mesh layer with its bar.
 
     ``path`` is the file :meth:`nanopnp.post.deployed.ElementMeans.write` wrote. The charge's
     scale is symmetric about zero, a positive charge in the named colour, and runs to ``span``,
-    or else opens on :func:`~nanopnp.plot.data.colour_scale`'s share of its size.
+    or else opens on :func:`~nanopnp.plot.data.colour_scale`'s share of its size; chi runs on
+    viridis from 0 to 1.
     """
     means = ElementMeans.read(path)
     vertices, triangles, values = means.vertices_nm, means.triangles, means.values
@@ -1126,7 +1127,8 @@ def deployed_layer(
         "bar": (
             {"quantity": "Fixed charge density", "unit": unit_text(units), "clipped": top < limit}
             if charge
-            else {"quantity": name, "unit": unit_text(units)}
+            # A fraction's unit is 1, which the bar's ends would read as 0 1 and 1 1.
+            else {"quantity": name.replace("_", " ").capitalize(), "unit": ""}
         ),
         **({"dark": {"palette": _charge_palette(positive, dark=True)}} if charge else {}),
         "largest": limit,
@@ -1140,6 +1142,15 @@ NO_DEPLOYED = (
 )
 DRAWING_DEPLOYED = "Drawing the deployed charge: the map shows it when the drawing ends."
 UNDRAWN_DEPLOYED = "The deployed charge is not drawn. Choose its layer again to draw it."
+NO_DIELECTRIC = (
+    "The dielectric is read from the charge's run record. Build the charge map to write one."
+)
+NO_SOLID_FRACTION = (
+    "The dielectric transition width is 0, so each material takes its constant permittivity "
+    "and there is no solid fraction to draw."
+)
+DRAWING_DIELECTRIC = "Drawing the dielectric: the map shows it when the drawing ends."
+UNDRAWN_DIELECTRIC = "The dielectric is not drawn. Choose its layer again to draw it."
 
 
 def _charge_palette(positive: Literal["blue", "red"], *, dark: bool = False) -> list[str]:
@@ -1162,12 +1173,12 @@ def charge_plane(  # noqa: PLR0913 - each a view's look, keyword alone
     positive: Literal["blue", "red"] = "blue",
     deployed: Path | None = None,
     missing: str = NO_DEPLOYED,
-    layer: Literal["lattice", "deployed"] = "lattice",
+    layer: Literal["lattice", "deployed", "dielectric"] = "lattice",
     picked: tuple[str, Sequence[tuple[float, float, float]]] | None = None,
     span: float | None = None,
     failed: Sequence[Failed] = (),
 ) -> Plane:
-    """Return the charge on the mesh: the lattice or the deployed charge, with its bar.
+    """Return the charge on the mesh: the lattice, the deployed charge or chi, with its bar.
 
     Each worst plane of the conservation record is a dashed line across the map, in the warning
     colour where its leg is over its tolerance, and a picked residue's charged atoms are rings in
@@ -1179,7 +1190,8 @@ def charge_plane(  # noqa: PLR0913 - each a view's look, keyword alone
         Where the canvas reads the lattice's picture, which the dark theme asks for with
         ``&middle=dark``.
     deployed
-        The file of the deployed charge per element, where one is drawn.
+        The file of the deployed charge per element, or with ``layer`` ``dielectric`` of chi,
+        where one is drawn.
     missing
         What the map says where the deployed charge is asked for and ``deployed`` is None.
     picked
@@ -1196,7 +1208,7 @@ def charge_plane(  # noqa: PLR0913 - each a view's look, keyword alone
     if shown is not None:
         r_low, r_high, z_low, z_high = shown.image.extent_nm
         extent = (r_low, r_high, z_low, z_high)
-    if layer == "deployed":
+    if layer in ("deployed", "dielectric"):
         if deployed is None:
             notes.append(missing)
         else:

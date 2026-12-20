@@ -13,7 +13,7 @@ from pydantic import BaseModel, JsonValue, ValidationError
 
 from nanopnp.api.case import Case
 from nanopnp.api.project import Problem, Project
-from nanopnp.core.errors import InvalidValueError, UnknownNameError
+from nanopnp.core.errors import InvalidValueError, UnknownNameError, listed
 from nanopnp.core.paths import recent_projects
 from nanopnp.core.plugins import (
     WORKBENCH_PLUGINS,
@@ -970,20 +970,20 @@ class FrameSide:
         return item
 
     def new_model(self, context: Context, kind: str, name: str, root: str | None = None) -> object:
-        """Make a continuum or physics model of the defaults named ``name``; answer it.
+        """Make a model of the defaults named ``name``; answer it.
 
-        A plugin's kind, ``<plugin>:<noun>``, makes an item of its template.
+        A molecular model is made empty: it names no structure until its first file is
+        written. A plugin's kind, ``<plugin>:<noun>``, makes an item of its template.
         """
         current = _project(context, root)
         if is_plugin_kind(kind):
             current.plugin_items.new(kind, name)
             return self._model_changed(context, f"made {_one(kind)} {name}", f"{kind}/{name}", kind)
-        made = {k.kind for _, kinds in OWN.values() for k in kinds if k.add == "app:new-model"}
+        made = [k.kind for _, kinds in OWN.values() for k in kinds if k.add == "app:new-model"]
         model_kind = next((each for each in MODEL_KINDS if each == kind and each in made), None)
         if model_kind is None:
-            raise InvalidValueError(
-                f"The tree makes a continuum or a physics model, not a {kind} model."
-            )
+            makes = listed([f"a {each}" for each in made], "or")
+            raise InvalidValueError(f"The tree makes {makes} model, not a {kind} model.")
         current.models.new(model_kind, name)
         return self._model_changed(context, f"made {kind} model {name}", f"{kind}/{name}", kind)
 

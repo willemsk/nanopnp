@@ -4,26 +4,33 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import tempfile
 import threading
 import time
+from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
 from urllib.parse import urlencode
 
-from nanopnp.core.errors import InvalidValueError, UnknownNameError, listed
+from nanopnp.charge.titration import averaged_net_charge, titrated_groups
+from nanopnp.core.errors import InvalidValueError, NanopnpError, UnknownNameError, listed
 from nanopnp.gui.geometry import lookup_table
 from nanopnp.gui.web.builds import BUILDS, REFUSED, STAGE_TITLES, tool_states
+from nanopnp.gui.web.chart import Axis, Chart, Panel, Rule, Series
 from nanopnp.gui.web.checks import said
 from nanopnp.gui.web.fields import FIELDS, label_of, plain
+from nanopnp.gui.web.layers import acted, components, named, section, written
 from nanopnp.gui.web.molecular import (
     EDIT_KINDS,
     EDIT_STATES,
     LINKED_NOTE,
     OVERLAY_MOST,
     STRUCTURE_SUFFIXES,
+    TRAJECTORY_SUFFIXES,
     MolecularModel,
     draft,
+    draft_placement,
     edit_text,
     estimate,
     held_drafts,
@@ -34,15 +41,22 @@ from nanopnp.gui.web.molecular import (
 )
 from nanopnp.gui.web.molview import (
     COLOURINGS,
-    REPRESENTATIONS,
     annotation,
+    backbone,
+    charged_keys,
     extent_a,
     frame_count,
+    group_keys,
+    net_changes,
+    protonation_view,
     residues,
     scene,
+    source_text,
     structure_text,
     titration_states,
+    variation_most_nm,
 )
+from nanopnp.gui.web.plane import SERIES
 from nanopnp.gui.web.screens import SUITES
 from nanopnp.gui.web.settings import SETTINGS
 from nanopnp.gui.workbench import scenes
@@ -74,15 +88,29 @@ from nanopnp.gui.workbench.suites.served import (
 )
 from nanopnp.io.project import INPUTS_FOLDER
 from nanopnp.pipeline.checks import options_at
+from nanopnp.structure.fetch import fetched_name
+from nanopnp.structure.orient import protein_chains
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.core.errors import Refusal
     from nanopnp.core.plugins import Handler
+    from nanopnp.gui.charge import ProtonationView
+    from nanopnp.gui.web.molview import NetChange
     from nanopnp.gui.web.screens import Tool
     from nanopnp.gui.workbench.interface import Context
     from nanopnp.gui.workbench.opened import Opened
+    from nanopnp.io.project import Layer
+    from nanopnp.structure.orient import Placement
 
-__all__ = ["EMPTY_MOLECULE", "NAME", "SCENE_TOPICS", "TOPIC", "MolecularSide"]
+__all__ = [
+    "EMPTY_ELSEWHERE",
+    "EMPTY_MOLECULE",
+    "LAYERS_TOPIC",
+    "NAME",
+    "SCENE_TOPICS",
+    "TOPIC",
+    "MolecularSide",
+]
 
 NAME = "molecular"
 """The plugin Molecular's front end reads and writes through."""
@@ -90,11 +118,17 @@ NAME = "molecular"
 TOPIC = "molecular:model"
 """The topic a write of a molecular model names; Molecular's forms and views read again on it."""
 
-SCENE_TOPICS = (TOPIC, "frame:queue", "frame:settings")
+LAYERS_TOPIC = "molecular:layers"
+"""The topic a write of a molecular model's layers names; Molecular's and Meso's molecules read
+again on it."""
+
+SCENE_TOPICS = (TOPIC, LAYERS_TOPIC, "frame:queue", "frame:settings")
 """The topics on which Molecular's views read their scenes again."""
 
 SOURCE = "structure.source.path"
 CHAINS = "structure.source.chains"
+POINT_GROUP = "structure.symmetry.point_group"
+TRAJECTORY = "structure.ensemble.trajectory"
 SETTING = "settings"
 """A look's value that follows the user's setting."""
 BACKGROUNDS = {"near-black": "#0d0f13", "white": "#ffffff", "theme": "theme"}
@@ -102,15 +136,41 @@ BACKGROUNDS = {"near-black": "#0d0f13", "white": "#ffffff", "theme": "theme"}
 CHARGES = {"blue-positive": "blue", "red-positive": "red"}
 """The colour a positive charge takes for each value of the setting."""
 BAR_STOPS = 5
-PQR_HELD = "This model reads its atoms and charges from a PQR file: it has no structure to set."
+# A PQR model says why in its note ``pqr``: a held field and an empty table say it no more.
+PQR_HELD = "Set by the PQR file."
 LINKED_HELD = "A linked variant reads this from its parent. Change it there."
 GROUPED_HELD = "The chains are named in groups, as A+B: change the groups in Chains."
 NO_STRUCTURE = "Name a structure file first."
-EMPTY_MOLECULE = "No structure yet: choose its file in Prepare structure."
+EMPTY_MOLECULE = "No structure yet: drop a file here, or choose it in Prepare structure."
+# A molecule that takes no file dropped, as Meso's, points to Prepare alone.
+EMPTY_ELSEWHERE = "No structure yet: choose its file in Prepare structure."
 UNBUILT_GROUPS = "Build the protonation to see the titratable groups."
-PQR_GROUPS = "A PQR file supplies the charges, so there are no titratable groups."
-PQR_BUILT = "Nothing to build: a PQR file supplies the atoms and charges."
-GROUP_COLUMNS = ("Group", "Kind", "pKa", "Residue's charge, e", "State expects, e", "State")
+UNBUILT_CHANGE = "Build the protonation to see how the edit changes the net charge."
+UNBUILT_RMSD = "Build the ensemble to see each frame's RMSD."
+PQR_RMSD = "A PQR file holds one frame: there is no RMSD to show."
+ONE_FRAME = "The ensemble holds one frame."
+PQR_GROUPS = "No titratable groups."
+PQR_BUILT = "Nothing to build."
+FETCH_SETTING = "fetch_structures"
+FETCH_ID = "fetch.id"
+FETCH_OFF = "Fetching by PDB ID is off. Switch on Fetch structures by PDB ID in Settings, Network."
+FETCH_UNTYPED = "Type a PDB ID first, such as 2WCD."
+GROUP_COLUMNS = (
+    "Group",
+    "Kind",
+    "pKa",
+    "Lowest pKa",
+    "Highest pKa",
+    "Residue's charge, e",
+    "Expected charge, e",
+    "State",
+)
+UNBUILT_CURVE = "Build the protonation to see the net charge against pH."
+STEADY_PQR = "The net charge does not vary with pH: the PQR file sets every charge."
+STEADY_UNTITRATED = "The net charge does not vary with pH: the protonation titrated no group."
+PH_RANGE = (0.0, 14.0)
+PH_STEPS = 140
+"""*Net charge against pH* from pH 0 to 14 in steps of 0.1."""
 TERMS = {
     "structure.symmetry.point_group": ["point-group"],
     "charge.ph": ["pka"],
@@ -128,7 +188,6 @@ HELPS = {
 }
 """Each field's help, which names the field's glossary term, the host marking it."""
 LOOKS: dict[str, tuple[str, ...]] = {
-    "look.representation": tuple(REPRESENTATIONS),
     "look.colour": tuple(COLOURINGS),
     "look.background": (SETTING, *BACKGROUNDS),
     "look.charges": (SETTING, *CHARGES),
@@ -178,13 +237,15 @@ class MolecularSide:
         """Return what is shown of the model, its colouring the charge where one stands."""
         with self.lock:
             held = dict(self.looks.get(self._key(model), {}))
-        if "representation" not in held:
-            # A model read from a PQR file may hold no chain to draw as a cartoon: its atoms show.
-            atoms = model.case() is not None and not model.has_structure()
-            held["representation"] = "spacefill" if atoms else "cartoon"
         if "colour" not in held:
             held["colour"] = "charge" if model.charged("charge") else "chain"
-        for name, value in (("frame", 0), ("overlay", False), ("clip", False), ("find", "")):
+        for name, value in (
+            ("frame", 0),
+            ("overlay", False),
+            ("clip", False),
+            ("find", ""),
+            ("fetch", ""),
+        ):
             held.setdefault(name, value)
         held.setdefault("picked", [])
         held.setdefault("background", None)
@@ -235,7 +296,7 @@ class MolecularSide:
                 id=f"{NAME}:{tool.id}",
                 title=tool.title,
                 paths=[*tool.fields, *tool.parts, *tool.conditional],
-                topics=[TOPIC, "frame:queue", "frame:settings"],
+                topics=list(SCENE_TOPICS),
             ).model_dump(mode="json")
             for tool in _suite_tools()
         ]
@@ -244,8 +305,6 @@ class MolecularSide:
         """Return the form of ``tool`` for the molecular model ``item``."""
         found = _tool(tool)
         model = self.model(context, item)
-        # The view's picks name every chain's copy while Charge edit is the tool shown.
-        self._set_look(model, tool=found.id)
         with model.keyed_once():
             sections = _Form(self, context, model, found).sections()
         return ServedForm(sections=sections).model_dump(mode="json")
@@ -280,8 +339,19 @@ class MolecularSide:
         positive = self.positive(context, look)
         where = {"root": str(shown.project.root), "model": shown.name}
         with shown.keyed_once():
-            text, form = structure_text(shown)
             background = self.background(context, look)
+            placed = self.placed(shown) if part == "orientation" else None
+            if isinstance(placed, str):
+                # A draft the preparation refuses says why in place of the molecule.
+                return scenes.molecule(
+                    _empty(),
+                    {},
+                    background=background,
+                    topics=SCENE_TOPICS,
+                    context=where,
+                    empty=placed,
+                )
+            text, form = structure_text(shown) if placed is None else source_text(placed[0])
             if not text:
                 return scenes.molecule(
                     _empty(),
@@ -290,56 +360,160 @@ class MolecularSide:
                     topics=SCENE_TOPICS,
                     context=where,
                     empty=EMPTY_MOLECULE,
+                    drop=self.drop(shown),
                 )
             # The viewer keeps what it read from an address, so a rebuilt structure takes a new one.
             stamp = hashlib.sha256(text.encode()).hexdigest()[:12]
-            structure_url = _file_url(shown.name, "structure", v=stamp)
-            colour = str(look["colour"])
-            rows = annotation(shown, colour, positive=positive)  # type: ignore[arg-type]
-            coloured = bool(rows)
-            # An edit moves a residue's charge, or the residues changed, and leaves the text alone.
-            tint = hashlib.sha256(json.dumps(rows).encode()).hexdigest()[:12]
-            annotation_url = (
-                _file_url(shown.name, "colours", by=colour, v=f"{stamp}-{tint}")
-                if coloured
-                else None
+            structure_url = _file_url(
+                shown.name, "structure" if placed is None else "source", v=stamp
             )
-            count = frame_count(shown)
+            count = frame_count(shown) if placed is None else 1
             frames = (
                 range(min(count, OVERLAY_MOST))
-                if look["overlay"]
+                if look["overlay"] and placed is None
                 else (max(0, min(int(look["frame"]), count - 1)),)
+            )
+            layers = shown.project.models.layers(shown.name)
+            colours = self.colours(
+                shown, look, [layer.colour for layer in layers], stamp, positive=positive
             )
             membrane = shown.membrane()[0]
             document = scene(
                 shown,
                 structure_url=structure_url,
-                annotation_url=annotation_url,
-                representation=look["representation"],
+                components=components(
+                    layers,
+                    backbone=backbone(shown),
+                    sets=[self.drawn(shown, look, layer, frames[0]) for layer in layers],
+                    colours={
+                        **{name: address for name, (address, _) in colours.items()},
+                        "tool": colours[str(look["colour"])][0],
+                    },
+                ),
                 form=form,
                 frames=frames,
                 side_on=membrane if part == "orientation" or look["clip"] else None,
                 clip=bool(look["clip"]),
+                transform=None if placed is None else _transform(placed[1]),
+                extent=None if placed is None else placed[2],
             )
             files = {
                 f"{structure_url}&frame={frame}": f"{structure_url}&frame={frame}"
                 for frame in frames
             }
-            if annotation_url is not None:
-                files[annotation_url] = annotation_url
-            charged = coloured and shown.charged(colour)
+            for address, _ in colours.values():
+                if address is not None:
+                    files[address] = address
             return scenes.molecule(
                 document,
                 files,
                 background=background,
                 topics=SCENE_TOPICS,
                 picked=self.picked(shown, look),
-                bar=_bar(positive) if charged else None,
+                bar=self.bar(context, shown, look, layers, colours, positive=positive),
                 pick=f"{NAME}/pick",
+                switches=[{"id": "cut", "label": "Cut", "on": bool(look["clip"])}],
+                switch=f"{NAME}/switch",
                 context=where,
                 framing=stamp,
                 axis=extent_a(shown),
             )
+
+    def placed(
+        self, model: MolecularModel
+    ) -> tuple[Path, Placement, tuple[float, float]] | str | None:
+        """Return the draft Prepare holds as a save would place it, or why it is refused.
+
+        None where no value is typed, and *Orientation* draws the built ensemble.
+        """
+        if not model.has_structure() or not draft(model).typed:
+            return None
+        try:
+            return draft_placement(model, draft(model))
+        except (NanopnpError, ValueError, OSError, RuntimeError) as error:
+            # The readers' own errors too: a file the reader cannot take says so in the view.
+            return plain(str(error))
+
+    def colours(
+        self,
+        model: MolecularModel,
+        look: dict[str, Any],
+        used: list[str],
+        stamp: str,
+        *,
+        positive: Literal["blue", "red"],
+    ) -> dict[str, tuple[str | None, bool]]:
+        """Return each colouring the tool and the layers use, with its address and its rows' say.
+
+        The address is None, and the viewer's own colours stand, where it colours no residue.
+        """
+        found: dict[str, tuple[str | None, bool]] = {}
+        for colour in dict.fromkeys([str(look["colour"]), *used]):
+            if colour in ("tool", "one"):
+                continue
+            rows = annotation(model, colour, positive=positive)  # type: ignore[arg-type]
+            # An edit moves a residue's charge, or the residues changed, and leaves the text alone.
+            tint = hashlib.sha256(json.dumps(rows).encode()).hexdigest()[:12]
+            address = (
+                _file_url(model.name, "colours", by=colour, v=f"{stamp}-{tint}") if rows else None
+            )
+            found[colour] = (address, bool(rows))
+        return found
+
+    def drawn(
+        self, model: MolecularModel, look: dict[str, Any], layer: Layer, frame: int
+    ) -> list[str] | None:
+        """Return the keys of the residues a layer draws; None for everything or one chain."""
+        if layer.draws in ("all", "chain"):
+            return None
+        if layer.draws == "charged":
+            return charged_keys(model, frame)
+        if layer.draws == "tool":
+            return self.picked(model, look)
+        try:
+            return named(layer.of, residues(model)) if layer.of.strip() else []
+        except InvalidValueError:
+            # A name the structure no longer holds, as after a new file, draws nothing.
+            return []
+
+    def bar(
+        self,
+        context: Context,
+        model: MolecularModel,
+        look: dict[str, Any],
+        layers: list[Layer],
+        colours: dict[str, tuple[str | None, bool]],
+        *,
+        positive: Literal["blue", "red"],
+    ) -> dict[str, Any] | None:
+        """Return the colour bar of the first layer coloured by charge or variation, if any."""
+        for layer in layers:
+            colour = str(look["colour"]) if layer.colour == "tool" else layer.colour
+            if not colours.get(colour, (None, False))[1]:
+                continue
+            if colour == "charge" and model.charged(colour):
+                return _bar(positive)
+            if colour == "variation" and (most := variation_most_nm(model)) is not None:
+                return _variation_bar(context.look.text, most)
+        return None
+
+    def drop(self, model: MolecularModel) -> dict[str, Any] | None:
+        """Return where a file dropped on the empty molecule is sent: its structure file's write.
+
+        None where the model takes no file: one that reads a PQR file, or a linked variant.
+        """
+        if model.pqr() is not None or model.parent() is not None:
+            return None
+        return {
+            "write": f"{NAME}/set",
+            "context": {
+                "root": str(model.project.root),
+                "item": f"{NAME}/{model.name}",
+                "tool": f"{NAME}:prepare",
+                "field": SOURCE,
+            },
+            "accepts": list(STRUCTURE_SUFFIXES),
+        }
 
     def picked(self, model: MolecularModel, look: dict[str, Any]) -> list[str]:
         """Return the residues drawn selected; every chain's copy while one is edited."""
@@ -368,28 +542,44 @@ class MolecularSide:
                     raise InvalidValueError(f"A frame is a whole number, not {frame}.") from None
                 text, form = structure_text(shown, index)
                 return Text(text, "chemical/x-mmcif" if form == "mmcif" else "chemical/x-pdb")
+            if what == "source":
+                text, form = source_text(shown.raw_source())
+                return Text(text, "chemical/x-mmcif" if form == "mmcif" else "chemical/x-pdb")
             if what == "colours":
-                if by not in COLOURINGS:
-                    raise InvalidValueError(f"The molecule is coloured by {_choices(COLOURINGS)}.")
+                if by not in (*COLOURINGS, "variation"):
+                    raise InvalidValueError(
+                        f"The molecule is coloured by {_choices([*COLOURINGS, 'variation'])}."
+                    )
                 positive = self.positive(context, self.look(shown))
                 rows = annotation(shown, by, positive=positive)
                 return Text(json.dumps(rows), "application/json")
         raise InvalidValueError(f"A molecule's file is its structure or its colours, not {what}.")
 
     def groups(self, context: Context, model: str, **_view: str) -> object:
-        """Return the table of the titratable groups of the model's first frame."""
+        """Return the table of the titratable groups of the frame shown.
+
+        A row a group, with its pKa in the frame and its lowest and highest over the frames; a
+        row a residue where the protonation titrated none.
+        """
         shown = self.model(context, model)
         look = self.look(shown)
         with shown.keyed_once():
-            rows = titration_states(shown)
+            rows = titration_states(shown, int(look["frame"]))
         text = context.look.text
+
+        def said(value: object) -> str:
+            number = _number(value)
+            return "" if number is None else text(number, "")
+
         cells = [
             (
                 str(row["group"]),
                 str(row["kind"]),
-                text(_number(row["pka"]), ""),
-                text(_number(row["applied_e"]), ""),
-                "none" if row["expected_e"] is None else text(_number(row["expected_e"]), ""),
+                said(row["pka"]),
+                said(row["lowest"]),
+                said(row["highest"]),
+                said(row["applied_e"]),
+                "none" if row["expected_e"] is None else said(row["expected_e"]),
                 "left unapplied" if row["unapplied"] else "applied",
             )
             for row in rows
@@ -399,6 +589,8 @@ class MolecularSide:
                 None,
                 None,
                 _number(row["pka"]),
+                _number(row["lowest"]),
+                _number(row["highest"]),
                 _number(row["applied_e"]),
                 _number(row["expected_e"]),
                 None,
@@ -416,6 +608,163 @@ class MolecularSide:
             picked=[str(each) for each in look["picked"]],
             filter=True,
             pick=f"{NAME}/pick",
+            context={"root": str(shown.project.root), "model": shown.name},
+        )
+
+    def titration(self, context: Context, model: str, **_view: str) -> object:
+        """Return *Net charge against pH*: each frame's averaged net charge from pH 0 to 14.
+
+        Over two frames or more, their mean, lowest and highest too. A rule marks the case's pH,
+        where each frame's net charge is marked, and a marker stands for each group the curve
+        titrates at its mean pKa, on the mean curve: one clicked picks its residue.
+        """
+        shown = self.model(context, model)
+        with shown.keyed_once():
+            view = protonation_view(shown)
+            pqr = shown.pqr() is not None
+        title = "The averaged net charge against pH"
+        ph_label = "pH"
+        charge_label = "Net charge (e)"
+        if view is None:
+            empty = Panel(Axis(ph_label, range=PH_RANGE), Axis(charge_label, range=(-1.0, 1.0)))
+            note = STEADY_PQR if pqr else UNBUILT_CURVE
+            chart = Chart((empty,), notes=(note,), label=f"{title}: nothing drawn")
+            return scenes.plot(chart, look=context.look, topics=SCENE_TOPICS)
+        return self._titration_plot(context, shown, view, title, (ph_label, charge_label))
+
+    def _titration_plot(
+        self,
+        context: Context,
+        shown: MolecularModel,
+        view: ProtonationView,
+        title: str,
+        labels: tuple[str, str],
+    ) -> object:
+        import numpy as np
+
+        table = view.table
+        ph = np.round(np.arange(PH_STEPS + 1) * (PH_RANGE[1] - PH_RANGE[0]) / PH_STEPS, 10)
+        curves = averaged_net_charge(table, ph)
+        xs = tuple(float(each) for each in ph.tolist())
+        series: list[Series] = []
+        several = len(curves) > 1
+        for frame, curve in enumerate(curves.tolist()):
+            series.append(
+                Series(
+                    f"frame-{frame + 1}",
+                    "Frames" if several else "Net charge",
+                    xs,
+                    tuple(curve),
+                    SERIES[1] if several else SERIES[0],
+                )
+            )
+        if several:
+            series.append(Series("mean", "Mean", xs, tuple(curves.mean(axis=0)), SERIES[0]))
+            for which, values in (("lowest", curves.min(axis=0)), ("highest", curves.max(axis=0))):
+                series.append(Series(which, "Range", xs, tuple(values), SERIES[2], dash=(4, 3)))
+        notes: list[str] = []
+        rules: list[Rule] = []
+        case_ph = table.header.get("ph")
+        source = view.summary.get("source")
+        if source == "inputs.pqr":
+            notes.append(STEADY_PQR)
+        elif not view.titrated:
+            notes.append(STEADY_UNTITRATED)
+        if isinstance(case_ph, int | float) and not isinstance(case_ph, bool):
+            at = float(case_ph)
+            rules.append(Rule("ph", at, f"The case's pH, {context.look.text(at, '')}"))
+            series.append(
+                Series(
+                    "at-ph",
+                    "At the case's pH",
+                    tuple(at for _ in view.q_net_e),
+                    tuple(view.q_net_e),
+                    SERIES[3],
+                    marks=True,
+                    joined=False,
+                )
+            )
+        titrated = titrated_groups(table)
+        keys = group_keys(table)
+        if titrated:
+            means = [mean for _, mean, _, _ in titrated]
+            on_curve = averaged_net_charge(table, means).mean(axis=0)
+            series.append(
+                Series(
+                    "groups",
+                    "Groups' pKa",
+                    tuple(means),
+                    tuple(float(each) for each in on_curve.tolist()),
+                    SERIES[4],
+                    marks=True,
+                    joined=False,
+                )
+            )
+        chart = Chart(
+            (Panel(Axis(labels[0], range=PH_RANGE), Axis(labels[1])),),
+            series=tuple(series),
+            rules=tuple(rules),
+            notes=tuple(notes),
+            label=title,
+            key="above",
+        )
+        return scenes.plot(
+            chart,
+            look=context.look,
+            topics=SCENE_TOPICS,
+            picks={"groups": [keys[index] for index, _, _, _ in titrated]} if titrated else None,
+            pick=f"{NAME}/pick" if titrated else None,
+            context={"root": str(shown.project.root), "model": shown.name},
+        )
+
+    def rmsd(self, context: Context, model: str, **_view: str) -> object:
+        """Return *Frames' RMSD*: each frame's RMSD from the first, as the structure's stage has it.
+
+        The RMSD is the C-alpha fit's after superposition; a rule marks the frame shown, and a
+        point clicked shows its frame.
+        """
+        shown = self.model(context, model)
+        look = self.look(shown)
+        with shown.keyed_once():
+            recorded = _recorded_frames(shown)
+            note = None if recorded is not None else _no_rmsd(shown)
+        title = "Each frame's RMSD from the first, after superposition"
+        rmsd_label = "RMSD from the first frame (nm)"
+        if recorded is None:
+            empty = Panel(Axis("frame", range=(0.0, 1.0)), Axis(rmsd_label, range=(0.0, 1.0)))
+            chart = Chart((empty,), notes=(note or UNBUILT_RMSD,), label=f"{title}: nothing drawn")
+            return scenes.plot(chart, look=context.look, topics=SCENE_TOPICS)
+        numbers = tuple(float(k + 1) for k in range(len(recorded.rmsd_nm)))
+        at = min(int(look["frame"]), len(numbers) - 1) + 1
+        # A frame is counted whole: the chart's own ticks would fall between frames.
+        step = math.ceil(len(numbers) / 10)
+        ticks = numbers[::step]
+        chart = Chart(
+            (
+                Panel(
+                    Axis("frame", ticks=ticks),
+                    Axis(rmsd_label, range=_rmsd_range(recorded.rmsd_nm)),
+                ),
+            ),
+            series=(
+                Series(
+                    "rmsd",
+                    "RMSD from the first frame",
+                    numbers,
+                    recorded.rmsd_nm,
+                    SERIES[0],
+                    marks=True,
+                ),
+            ),
+            rules=(Rule("shown", float(at), f"Frame shown, {at}"),),
+            label=title,
+        )
+        return scenes.plot(
+            chart,
+            look=context.look,
+            topics=SCENE_TOPICS,
+            picks={"rmsd": [str(int(each)) for each in numbers]},
+            pick=f"{NAME}/frame",
             context={"root": str(shown.project.root), "model": shown.name},
         )
 
@@ -447,7 +796,6 @@ class MolecularSide:
         project = project_of(context, root)
         found = _tool(tool)
         model = self.model(context, item)
-        self._set_look(model, tool=found.id)
         with refused(project, field), model.keyed_once():
             if action is not None:
                 return self._act(context, model, found, action)
@@ -458,6 +806,51 @@ class MolecularSide:
             else:
                 self._write(context, model, found, field, None if reset else value)
         return True
+
+    def shown(
+        self, context: Context, root: str, item: str, tool: str, entry: int | None = None
+    ) -> object:
+        """Hold ``tool`` as the one shown of ``item``, which the view's picks follow.
+
+        ``entry`` names the queue's entry whose line showed the tool; Molecular follows none.
+        """
+        project_of(context, root)
+        found = _tool(tool)
+        model = self.model(context, item)
+        # The view's picks name every chain's copy while Charge edit is the tool shown.
+        look = self.look(model)
+        if look.get("tool") != found.id:
+            self._set_look(model, tool=found.id)
+            if found.id == "edit" and look["picked"]:
+                # Charge edit shown takes the residue picked elsewhere as its edit's.
+                with model.keyed_once():
+                    self._as_edit(model, str(look["picked"][0]))
+            context.changed(TOPIC)
+        return True
+
+    def switch(self, context: Context, root: str, model: str, id: str, on: bool) -> object:
+        """Press a switch of the molecule's strip: ``cut`` cuts the front half away."""
+        project_of(context, root)
+        if id != "cut":
+            raise InvalidValueError(f"The molecule has no switch {id}.")
+        self._set_look(self.model(context, model), clip=bool(on))
+        context.changed(TOPIC)
+        return bool(on)
+
+    def frame(self, context: Context, root: str, model: str, key: str | None = None) -> object:
+        """Show the frame ``key``, counted from 1, that a point of *Frames' RMSD* names."""
+        project_of(context, root)
+        shown = self.model(context, model)
+        with shown.keyed_once():
+            count = frame_count(shown)
+        number = _float(key, "Frame shown")
+        if not (number.is_integer() and 1 <= number <= count):
+            raise InvalidValueError(
+                f"Frame shown is a whole number, 1 ≤ frame ≤ {count}, not {key}."
+            )
+        self._set_look(shown, frame=int(number) - 1)
+        context.changed(TOPIC)
+        return {"said": f"Frame shown: {int(number)}."}
 
     def pick(self, context: Context, root: str, model: str, key: str | None = None) -> object:
         """Pick the residue ``key``, or none; the one picked again unpicks."""
@@ -473,14 +866,17 @@ class MolecularSide:
     def _picked(self, context: Context, shown: MolecularModel, picked: list[str]) -> None:
         self._set_look(shown, picked=picked)
         if picked and self.look(shown).get("tool") == "edit":
-            # A residue picked is the edit's: the parent residue, as an edit names it.
-            number = picked[0].partition(":")[2]
             with shown.keyed_once():
-                named = shown.residue_choices()
-            label = next((n for n, k in named.items() if k.partition(":")[2] == number), None)
-            if label is not None:
-                self._set_edit(shown, residue=label)
+                self._as_edit(shown, picked[0])
         context.changed(TOPIC)
+
+    def _as_edit(self, shown: MolecularModel, key: str) -> None:
+        # A residue picked is the edit's: the parent residue, as an edit names it.
+        number = key.partition(":")[2]
+        named = shown.residue_choices()
+        label = next((n for n, k in named.items() if k.partition(":")[2] == number), None)
+        if label is not None:
+            self._set_edit(shown, residue=label)
 
     def reads(self) -> dict[str, Handler]:
         """Return the reads by the names the page calls them by."""
@@ -491,12 +887,20 @@ class MolecularSide:
             "scene": self.scene,
             "file": self.file,
             "groups": self.groups,
+            "titration": self.titration,
+            "rmsd": self.rmsd,
             "exposed": self.exposed,
         }
 
     def writes(self) -> dict[str, Handler]:
         """Return the writes by the names the page calls them by."""
-        return {"set": self.set, "pick": self.pick}
+        return {
+            "set": self.set,
+            "shown": self.shown,
+            "switch": self.switch,
+            "pick": self.pick,
+            "frame": self.frame,
+        }
 
     # -- what the writes do ------------------------------------------------------------------
 
@@ -517,23 +921,12 @@ class MolecularSide:
             with self.lock:
                 self.dismissed.setdefault(self._key(model), set()).add(what)
             context.changed(TOPIC)
-        elif verb == "estimate":
-            tilt, azimuth, _ = estimate(model, draft(model))
-            draft(model).update(tilt=tilt, azimuth=azimuth, typed=True)
+        elif verb in ("estimate", "flip"):
+            _moved(model, verb)
             context.changed(TOPIC)
-        elif verb == "flip":
-            draft(model).flip()
-            context.changed(TOPIC)
-        elif verb == "save-prepared":
-            self._unlinked(model, "prepare")
-            written = save_prepared(model, draft(model))
-            path = model.project.inputs.path_for("molecular", written)
-            model.project.models.set_value("molecular", model.name, SOURCE, path)
-            model.dismiss()
-            file_changed(context, TOPIC)
-            self._build(
-                context, MolecularModel(model.project, model.name, model.queue), "structure"
-            )
+        elif verb in ("save-prepared", "fetch"):
+            # Each writes the model's structure file: the draft saved, or the download.
+            (self._save_prepared if verb == "save-prepared" else self._fetch)(context, model)
         elif verb == "chain" and what:
             self._chain(context, model, what)
         elif verb == "pick" and what:
@@ -548,6 +941,8 @@ class MolecularSide:
             self._put_edits(context, model, held)
         elif verb == "save-variant":
             return self._save_variant(context, model)
+        elif verb in ("add-layer", "remove-layer", "reset-layers"):
+            self._set_layers(context, model, acted(model.project.models.layers(model.name), action))
         elif verb == "unexpose" and what:
             self.exposing.unexpose(model, what)
             file_changed(context, TOPIC)
@@ -555,17 +950,31 @@ class MolecularSide:
             raise InvalidValueError(f"Molecular's forms have no action {action!r}.")
         return True
 
+    def _set_layers(
+        self, context: Context, model: MolecularModel, layers: list[Layer] | None
+    ) -> None:
+        # A model with no structure has nothing to draw; a PQR model's atoms take layers too.
+        if _empty_model(model):
+            raise InvalidValueError(NO_STRUCTURE)
+        model.project.models.set_layers(model.name, layers)
+        context.changed(LAYERS_TOPIC)
+
     def _build(self, context: Context, model: MolecularModel, stage: str) -> None:
-        held = model.build_held()
+        held = NO_STRUCTURE if _empty_model(model) else model.build_held()
         if held is not None:
             raise InvalidValueError(held)
         model.build(stage)
         context.changed(TOPIC)
         context.changed("frame:queue")
 
-    def _unlinked(self, model: MolecularModel, tool: str) -> None:
+    def _unlinked(self, model: MolecularModel, tool: str, *, source: bool = False) -> None:
+        # A model with neither a structure nor a PQR file takes its structure file first, and
+        # ``source`` names that write: the file's field, its upload, the drop and the fetch.
         if not model.has_structure():
-            raise InvalidValueError(PQR_HELD)
+            if model.pqr() is not None:
+                raise InvalidValueError(PQR_HELD)
+            if not source:
+                raise InvalidValueError(NO_STRUCTURE)
         if tool in LINKED_NOTE and model.parent() is not None:
             raise InvalidValueError(LINKED_HELD)
 
@@ -631,30 +1040,93 @@ class MolecularSide:
         return {"select": f"{NAME}/{name}"}
 
     def _take(self, context: Context, model: MolecularModel, field: str, file: object) -> None:
-        if field != SOURCE:
+        if field not in (SOURCE, TRAJECTORY):
             raise InvalidValueError(
-                f"Molecular's forms take a file only as {FIELDS[SOURCE].label}."
+                f"Molecular's forms take a file only as {FIELDS[SOURCE].label} or "
+                f"{FIELDS[TRAJECTORY].label}."
             )
         if not isinstance(file, Upload):
             raise InvalidValueError(
                 "A file from this computer is sent as a part of the write, not as a value."
             )
         name = file.name
-        if not name.lower().endswith(STRUCTURE_SUFFIXES):
-            raise InvalidValueError(
-                f"A structure file is {listed(STRUCTURE_SUFFIXES, 'or')}, not {name or 'unnamed'}."
-            )
+        _named(field, name)
         # A model that takes no file is refused before the file is copied into the inputs.
-        self._unlinked(model, "prepare")
+        self._unlinked(model, "prepare" if field == SOURCE else "ensemble", source=field == SOURCE)
         with tempfile.TemporaryDirectory(prefix="nanopnp-upload-") as folder:
             held = file.save(Path(folder) / name)
+            group = self._first_group(model, held) if field == SOURCE else None
             copied = model.project.inputs.add(held)
-        self._source(context, model, copied)
+        if field == SOURCE:
+            self._source(context, model, copied, group)
+        else:
+            self._trajectory(context, model, copied)
 
-    def _source(self, context: Context, model: MolecularModel, copied: Path) -> None:
-        self._unlinked(model, "prepare")
+    def _first_group(self, model: MolecularModel, file: Path) -> str | None:
+        """Return the point group a model's first structure file is written with, else None.
+
+        C*n*, *n* the count of the file's protein chains, which the user corrects with the
+        chains. A file absent is left to the copy, which refuses it.
+        """
+        if model.has_structure() or not file.is_file():
+            return None
+        try:
+            chains = protein_chains(file)
+        except (ValueError, OSError) as error:
+            raise InvalidValueError(f"{file.name} does not read as a structure: {error}") from error
+        if not chains:
+            raise InvalidValueError(
+                f"{file.name} holds no protein chain: a molecular model is a protein's chains."
+            )
+        return f"C{len(chains)}"
+
+    def _source(
+        self, context: Context, model: MolecularModel, copied: Path, group: str | None
+    ) -> None:
+        self._unlinked(model, "prepare", source=True)
         path = model.project.inputs.path_for("molecular", copied)
+        if group is None:
+            model.project.models.set_value("molecular", model.name, SOURCE, path)
+        else:
+            # The first file and its point group form a case only together: one write.
+            model.project.models.set_values(
+                "molecular", model.name, {SOURCE: path, POINT_GROUP: group}
+            )
+        model.dismiss()
+        file_changed(context, TOPIC)
+
+    def _save_prepared(self, context: Context, model: MolecularModel) -> None:
+        self._unlinked(model, "prepare")
+        written = save_prepared(model, draft(model))
+        path = model.project.inputs.path_for("molecular", written)
         model.project.models.set_value("molecular", model.name, SOURCE, path)
+        model.dismiss()
+        file_changed(context, TOPIC)
+        self._build(context, MolecularModel(model.project, model.name, model.queue), "structure")
+
+    def _fetch(self, context: Context, model: MolecularModel) -> None:
+        # The download is the model's structure file, as a file browsed or sent would be.
+        if self.opened.settings.value(FETCH_SETTING) is not True:
+            raise InvalidValueError(FETCH_OFF)
+        self._unlinked(model, "prepare", source=True)
+        pdb_id = str(self.look(model)["fetch"])
+        if not pdb_id:
+            raise InvalidValueError(FETCH_UNTYPED)
+        target = model.project.root / INPUTS_FOLDER / fetched_name(pdb_id)
+        kept = target.is_file()
+        fetched = model.project.inputs.fetch(pdb_id)
+        try:
+            group = self._first_group(model, fetched)
+        except InvalidValueError:
+            # A download the model cannot take is not left among the inputs.
+            if not kept:
+                fetched.unlink(missing_ok=True)
+            raise
+        self._source(context, model, fetched, group)
+
+    def _trajectory(self, context: Context, model: MolecularModel, copied: Path) -> None:
+        path = model.project.inputs.path_for("molecular", copied)
+        model.project.models.set_value("molecular", model.name, TRAJECTORY, path)
         model.dismiss()
         file_changed(context, TOPIC)
 
@@ -675,8 +1147,12 @@ class MolecularSide:
             draft(model).update(**{name: value, "typed": True})
             context.changed(TOPIC)
             return
-        if field.startswith("look."):
+        if field.startswith("look.") or field == FETCH_ID:
             self._look(context, model, field, value)
+            return
+        if field.startswith("layers."):
+            held = model.project.models.layers(model.name)
+            self._set_layers(context, model, written(held, field, value, residues(model)))
             return
         if field.startswith(("edit.", "variant.")):
             self._edit_field(context, model, field, value)
@@ -688,9 +1164,16 @@ class MolecularSide:
         elif field == SOURCE:
             if value is None:
                 raise InvalidValueError("A molecular model names a structure file.")
-            self._unlinked(model, "prepare")
+            _named(field, Path(str(value)).name)
+            self._unlinked(model, "prepare", source=True)
+            group = self._first_group(model, Path(str(value)).expanduser())
             copied = model.project.inputs.add(str(value))
-            self._source(context, model, copied)
+            self._source(context, model, copied, group)
+            return
+        elif field == TRAJECTORY and field in tool.fields and value is not None:
+            _named(field, Path(str(value)).name)
+            self._unlinked(model, tool.id)
+            self._trajectory(context, model, model.project.inputs.add(str(value)))
             return
         elif field in tool.fields:
             self._unlinked(model, tool.id)
@@ -704,13 +1187,17 @@ class MolecularSide:
 
     def _look(self, context: Context, model: MolecularModel, field: str, value: object) -> None:
         name = field.removeprefix("look.")
-        if field in LOOKS:
+        if field == FETCH_ID:
+            self._unlinked(model, "prepare", source=True)
+            # The ID is held as the residue typed is: the fetch reads it, and says what an ID is.
+            self._set_look(model, fetch="" if value is None else str(value).strip())
+        elif field in LOOKS:
             if value is not None and value not in LOOKS[field]:
                 raise InvalidValueError(
                     f"{label_of_field(field)} is one of {_choices(LOOKS[field])}."
                 )
             held = None if value in (None, SETTING) else str(value)
-            if name in ("representation", "colour") and held is None:
+            if name == "colour" and held is None:
                 with self.lock:
                     self.looks.get(self._key(model), {}).pop(name, None)
             else:
@@ -718,8 +1205,8 @@ class MolecularSide:
         elif name == "frame":
             number = 1 if value is None else int(_float(value, "Frame shown"))
             self._set_look(model, frame=max(0, number - 1))
-        elif name in ("overlay", "clip"):
-            self._set_look(model, **{name: bool(value)})
+        elif name == "overlay":
+            self._set_look(model, overlay=bool(value))
         elif name == "find":
             text = "" if value is None else str(value).strip()
             # A residue the structure lacks is refused before the box or the pick changes.
@@ -784,6 +1271,9 @@ class _Form:
         self.said = None if self.refusal is None else said(self.refusal[1], self.context.look.text)
         self.usable = self.loads and self.problem is None
         self.structure = self.usable and model.has_structure()
+        self.pqr = self.usable and not self.structure and model.pqr() is not None
+        # A new model that names neither a structure nor a PQR file takes its structure first.
+        self.empty = self.usable and not self.structure and not self.pqr
         self.parent = model.parent() if self.loads else None
 
     def text(self, value: object, unit: str = "") -> str:
@@ -791,12 +1281,17 @@ class _Form:
             return "unknown"
         return self.context.look.text(float(value), unit)
 
-    def held(self, tool: str | None = None) -> str | None:
-        """Return why the tool's values cannot be set: the file, a PQR model, a linked variant."""
+    def held(self, tool: str | None = None, *, path: str | None = None) -> str | None:
+        """Return why the tool's values cannot be set: the file, a PQR model, a linked variant.
+
+        A model with no structure yet holds every value but ``path`` the structure file's.
+        """
         if not self.loads:
             return UNLOADED
-        if self.usable and not self.model.has_structure():
+        if self.pqr:
             return PQR_HELD
+        if self.empty and path != SOURCE:
+            return NO_STRUCTURE
         if self.parent is not None and (tool or self.tool.id) in LINKED_NOTE:
             return LINKED_HELD
         return None
@@ -824,7 +1319,7 @@ class _Form:
                     terms=["variant"],
                 )
             )
-        if self.usable and not model.has_structure() and self.tool.id != "exposed":
+        if self.pqr and self.tool.id != "exposed":
             notes.append(
                 FormNote(
                     id="pqr",
@@ -912,6 +1407,8 @@ class _Form:
             if not self.usable
             else "A build of the model is running."
             if building
+            else NO_STRUCTURE
+            if self.empty
             else self.model.build_held()
         )
         found = []
@@ -952,10 +1449,10 @@ class _Form:
         else:
             kind, value = "text", None if shown is None else str(shown)
         extra: dict[str, Any] = {}
-        if path == SOURCE:
+        if path in (SOURCE, TRAJECTORY):
             kind = "file"
             extra = {
-                "accepts": list(STRUCTURE_SUFFIXES),
+                "accepts": list(STRUCTURE_SUFFIXES if path == SOURCE else TRAJECTORY_SUFFIXES),
                 "folder": str(self.model.project.root / INPUTS_FOLDER),
             }
         return FormField(
@@ -968,7 +1465,7 @@ class _Form:
             default=shown_default(path),
             changed=self.changes.get(path),
             hint=spec.hint if value is None and spec.hint else None,
-            held=self.held(),
+            held=self.held(path=path),
             resets=own is not None and path != SOURCE,
             help=HELPS.get(path),
             terms=TERMS.get(path),
@@ -1001,6 +1498,7 @@ class _Form:
         hint: str | None = None,
         held: str | None = None,
         step: float | None = None,
+        search: bool = False,
     ) -> FormField:
         return FormField(
             id=id,
@@ -1013,6 +1511,7 @@ class _Form:
             hint=hint,
             held=held,
             step=step,
+            search=search,
             terms=TERMS.get(id),
         )
 
@@ -1033,7 +1532,7 @@ class _Form:
             "text",
             self.look["find"] or None,
             hint="As GLU 57, 57 or A:57.",
-            held=None if self.structure or self.model.pqr() is not None else UNLOADED,
+            held=None if self.structure or self.pqr else NO_STRUCTURE if self.empty else UNLOADED,
         )
 
     def built(self) -> FormSection:
@@ -1044,8 +1543,8 @@ class _Form:
             )
         ]
         # Each row's value stands under its figure, so one head names the column.
-        empty = PQR_BUILT if self.usable and not self.structure else "Not built yet."
-        table = FormTable(id="built", title="Built", columns=["Figure"], rows=rows, empty=empty)
+        empty = PQR_BUILT if self.pqr else "Not built yet."
+        table = FormTable(id="built", title="Built", columns=["Value"], rows=rows, empty=empty)
         return FormSection(title="Built", tables=[table])
 
     # -- each tool's sections ----------------------------------------------------------------
@@ -1156,32 +1655,79 @@ class _Form:
         ]
         return [
             FormSection(fields=fields, tables=[chains]),
+            *self.fetch(),
             FormSection(title="Orientation", notes=[cis], fields=orientation, actions=moves),
             FormSection(title="Membrane", notes=[leaflets], fields=membrane),
         ]
 
+    def fetch(self) -> list[FormSection]:
+        """Return *PDB ID* and *Fetch* where the setting allows a fetch, else nothing."""
+        if self.side.opened.settings.value(FETCH_SETTING) is not True:
+            return []
+        held = self.held(path=SOURCE)
+        typed = str(self.look["fetch"])
+        pdb_id = self.own(
+            FETCH_ID,
+            "PDB ID",
+            "text",
+            typed or None,
+            hint="Four characters, as 2WCD: the entry as deposited becomes the structure file.",
+            held=held,
+        )
+        action = Action(
+            id="fetch",
+            label="Fetch",
+            held=held or (None if typed else FETCH_UNTYPED),
+        )
+        return [FormSection(title="Fetch by PDB ID", fields=[pdb_id], actions=[action])]
+
     def _ensemble(self) -> list[FormSection]:
         count = frame_count(self.model) if self.structure else 1
-        frame = self.own(
-            "look.frame",
-            "Frame shown",
-            "number",
-            int(self.look["frame"]) + 1,
+        at = min(int(self.look["frame"]), count - 1)
+        # One frame has no span for a slider to move along: its box is held instead.
+        frame = FormField(
+            id="look.frame",
+            label="Frame shown",
+            kind="slider" if count > 1 else "number",
+            value=at + 1,
+            min=1 if count > 1 else None,
+            max=count if count > 1 else None,
             step=1,
-            hint=f"1 to {count}.",
-            held=None if count > 1 else "The ensemble holds one frame.",
+            hint=self.frame_hint(at, count),
+            held=None if count > 1 else ONE_FRAME,
+            terms=TERMS.get("look.frame"),
         )
         overlay = self.own(
             "look.overlay",
             f"Overlay the frames, the first {OVERLAY_MOST}",
             "toggle",
             bool(self.look["overlay"]),
-            held=None if count > 1 else "The ensemble holds one frame.",
+            held=None if count > 1 else ONE_FRAME,
         )
         return [
             FormSection(fields=[self.field(path) for path in self.tool.fields]),
             FormSection(title="Frames shown", fields=[frame, overlay]),
         ]
+
+    def frame_hint(self, at: int, count: int) -> str | None:
+        """Say which frame of the file the frame shown is, and its time, where the slider does not.
+
+        None where the ensemble kept each of the file's frames and the file records no time: the
+        slider's value is then the file's frame.
+        """
+        recorded = _recorded_frames(self.model) if self.structure else None
+        if recorded is None or at >= len(recorded.indices):
+            return f"1 to {count}."
+        case = self.model.case()
+        structure = None if case is None else case.structure
+        # A file with no trajectory records no times: MDAnalysis gives its models 1 ps apart.
+        timed = structure is not None and structure.ensemble.trajectory is not None
+        if not timed and recorded.indices == tuple(range(recorded.available)):
+            return None
+        said = f"The file's frame {recorded.indices[at] + 1} of {recorded.available}"
+        if timed:
+            said += f", at {self.text(recorded.times_ns[at], 'ns')}"
+        return f"{said}."
 
     def _protonation(self) -> list[FormSection]:
         unapplied = self.model.unapplied() if self.usable else []
@@ -1213,11 +1759,46 @@ class _Form:
             empty="None.",
             folds=True,
         )
+        differed = self.model.chain_differences() if self.usable else []
+        differences = FormTable(
+            id="differences",
+            title="Chains' differences",
+            columns=["Residue"],
+            rows=[TableRow(id=str(k), label=line) for k, line in enumerate(differed)],
+            empty="None.",
+            folds=True,
+        )
         return [
             FormSection(fields=[self.field(path) for path in self.tool.fields]),
             FormSection(
-                title="The molecule", fields=[self.colour(), self.find()], tables=[states, warnings]
+                title="The molecule",
+                fields=[self.colour(), self.find()],
+                notes=self.picked_residue(),
+                tables=[states, warnings, differences],
             ),
+        ]
+
+    def picked_residue(self) -> list[FormNote]:
+        """Name the residue picked, with a link to Charge edit that takes it as the edit's."""
+        picked = [str(each) for each in self.look["picked"]]
+        if not picked or not self.structure:
+            return []
+        named = dict(residues(self.model))
+        return [
+            FormNote(
+                id="picked",
+                tone="info",
+                title="Picked residue",
+                lines=[named.get(picked[0], picked[0])],
+                actions=[
+                    Action(
+                        id="show-edit",
+                        label="Edit in Charge edit",
+                        command="app:show-tool",
+                        args={"item": f"{NAME}/{self.model.name}", "tool": f"{NAME}:edit"},
+                    )
+                ],
+            )
         ]
 
     def _edit(self) -> list[FormSection]:
@@ -1233,7 +1814,8 @@ class _Form:
                 "choice",
                 edit["residue"],
                 choices=[Choice(value=label, label=label) for label in named],
-                help="Pick one in the molecule or the titratable groups too.",
+                help="Type to find one, or pick one in the molecule or the titratable groups.",
+                search=True,
                 held=held
                 or (None if named else "Build the ensemble first: its residues are listed."),
             ),
@@ -1264,17 +1846,23 @@ class _Form:
                     EDIT_KINDS[kind],
                     "number",
                     edit["number"],
-                    unit="e" if kind == "charge_change_e" else "times",
+                    unit="e" if kind == "charge_change_e" else "\u00d7",
                     step=1 if kind == "charge_change_e" else None,
                     held=held,
                 )
             )
         listed_edits = model.edits() if self.usable else []
         staged = model.staged()
+        in_hand = _in_hand(edit)
+        changes = (
+            net_changes(model, [*listed_edits, in_hand]) if self.structure and not held else None
+        )
+        said = [] if changes is None else [self.net_change(each) for each in changes]
         rows = [
             TableRow(
                 id=str(index),
                 label=edit_text(entry),
+                lines=[line for line in said[index : index + 1] if line],
                 actions=[
                     Action(
                         id=f"remove-edit:{index}",
@@ -1296,6 +1884,10 @@ class _Form:
             if staged
             else []
         )
+        if changes is None:
+            change = [UNBUILT_CHANGE] if self.structure and not held else []
+        else:
+            change = [line for line in said[-1:] if line]
         sections = [
             FormSection(
                 title="Edit a residue",
@@ -1304,7 +1896,8 @@ class _Form:
                         id="every",
                         tone="info",
                         lines=["An edit acts on the residue in every chain and frame."],
-                    )
+                    ),
+                    *([FormNote(id="net-change", tone="info", lines=change)] if change else []),
                 ],
                 fields=fields,
                 actions=[Action(id="add-edit", label="Add edit", held=held)],
@@ -1334,38 +1927,29 @@ class _Form:
         sections.append(FormSection(title="The molecule", fields=[self.colour()]))
         return sections
 
+    def net_change(self, found: NetChange | None) -> str | None:
+        """Say an edit's copies and how it moves the net charge."""
+        if found is None:
+            return None
+        if found.refusal is not None:
+            return found.refusal
+        change = _over_frames(found.change_e, self.text, signed=True)
+        before = _over_frames(found.before_e, self.text)
+        after = _over_frames(found.after_e, self.text)
+        return f"{found.copies} copies: {change}, the net charge from {before} to {after}."
+
     def _view(self) -> list[FormSection]:
-        drawn = self.structure or self.model.pqr() is not None
-        held = None if drawn else UNLOADED
+        held = None if self.structure or self.pqr else NO_STRUCTURE if self.empty else UNLOADED
         settings = self.side.opened.settings
         fields = [
-            self.own(
-                "look.representation",
-                "Representation",
-                "choice",
-                self.look["representation"],
-                choices=[Choice(value=k, label=v) for k, v in REPRESENTATIONS.items()],
-                held=held,
-            ),
             self.colour(),
             self.setting("look.background", "viewer_background", self.look["background"], settings),
             self.setting("look.charges", "charge_colours", self.look["charges"], settings),
-            self.own(
-                "look.clip", "Cut away the front half", "toggle", bool(self.look["clip"]), held=held
-            ),
             self.find(),
         ]
         return [
-            FormSection(
-                fields=fields,
-                notes=[
-                    FormNote(
-                        id="look",
-                        tone="info",
-                        lines=["For this model, until the workbench closes."],
-                    )
-                ],
-            )
+            FormSection(fields=fields),
+            section(self.model.project.models.layers(self.model.name), held),
         ]
 
     def setting(self, id: str, setting: str, value: object, settings: Any) -> FormField:  # noqa: ANN401 - the window's settings
@@ -1426,8 +2010,125 @@ def _bar(positive: str) -> dict[str, Any]:
     }
 
 
+def _transform(placed: Placement) -> dict[str, object]:
+    # MolViewSpec's rotation is the matrix in column-major order; the shift is in Å.
+    return {
+        "rotation": [float(each) for each in placed.rotation.T.reshape(-1)],
+        "translation": [float(each) for each in placed.shift_a],
+    }
+
+
+def _moved(model: MolecularModel, verb: str) -> None:
+    # Prepare's draft turned: flipped end for end, or onto the estimated axis.
+    if verb == "flip":
+        draft(model).flip()
+        return
+    tilt, azimuth, _ = estimate(model, draft(model))
+    draft(model).update(tilt=tilt, azimuth=azimuth, typed=True)
+
+
+def _variation_bar(text: Any, most_nm: float) -> dict[str, Any]:  # noqa: ANN401 - the look's text
+    colours = lookup_table("viridis")
+    last = len(colours) - 1
+    stops = [colours[round(k * last / (BAR_STOPS - 1))] for k in range(BAR_STOPS)]
+    return {
+        "title": "Variation over the frames",
+        "low": text(0.0, "nm"),
+        "high": text(most_nm, "nm"),
+        "stops": [f"#{int(c[0]):02x}{int(c[1]):02x}{int(c[2]):02x}" for c in stops],
+    }
+
+
+@dataclass(frozen=True)
+class _Frames:
+    # The frames the structure's stage recorded: each one's RMSD, index in the file and time.
+    rmsd_nm: tuple[float, ...]
+    indices: tuple[int, ...]
+    times_ns: tuple[float, ...]
+    available: int
+
+
+def _recorded_frames(model: MolecularModel) -> _Frames | None:
+    stored = model.artefacts().get("structure")
+    if stored is None:
+        return None
+    summary = stored.summary
+    rmsd = (summary.get("superposition") or {}).get("rmsd_nm")
+    frames = summary.get("frames") or {}
+    indices = frames.get("indices")
+    times = frames.get("times_ns")
+    if not (isinstance(rmsd, list) and isinstance(indices, list) and isinstance(times, list)):
+        return None
+    if not rmsd or len(rmsd) != len(indices) or len(times) != len(indices):
+        return None
+    return _Frames(
+        rmsd_nm=tuple(float(each) for each in rmsd),
+        indices=tuple(int(each) for each in indices),
+        times_ns=tuple(float(each) for each in times),
+        available=int(frames.get("available", len(indices))),
+    )
+
+
+def _rmsd_range(rmsd_nm: tuple[float, ...] | list[float]) -> tuple[float, float]:
+    # From just below zero, so the first frame's marker shows whole, in round steps: a fitted
+    # range's six figures, as -0.00137225, outgrew its box.
+    top = max(rmsd_nm, default=0.0)
+    if top <= 0.0:
+        return (-0.05, 1.0)
+    least = top / 20.0
+    power = 10.0 ** math.floor(math.log10(least))
+    pad = next(step * power for step in (1.0, 2.0, 5.0, 10.0) if step * power >= least)
+    return (-pad, (math.ceil(top / pad) + 1) * pad)
+
+
+def _no_rmsd(model: MolecularModel) -> str:
+    if model.pqr() is not None and not model.has_structure():
+        return PQR_RMSD
+    return UNBUILT_RMSD if model.has_structure() else EMPTY_ELSEWHERE
+
+
+def _in_hand(edit: dict[str, Any]) -> dict[str, object] | None:
+    # Charge edit's edit in hand as an entry of the model's edits; None until it is whole.
+    residue, kind = edit["residue"], str(edit["kind"])
+    value = edit["state"] if kind == "state" else edit["number"]
+    if not residue or value is None or value == "":
+        return None
+    if kind == "charge_change_e":
+        number = float(str(value))
+        if not number.is_integer():
+            return None
+        value = int(number)
+    return {"residue": str(residue), kind: value}
+
+
+def _over_frames(values: tuple[float, ...], text: Any, *, signed: bool = False) -> str:  # noqa: ANN401 - the look's text
+    # One value where every frame shares it, else the frames' lowest and highest.
+    def said(value: float) -> str:
+        shown = str(text(value, "e"))
+        return f"+{shown}" if signed and value > 0 else shown
+
+    if not values:
+        return "unknown"
+    low, high = min(values), max(values)
+    return said(low) if low == high else f"{said(low)} to {said(high)} over the frames"
+
+
 def _empty() -> dict[str, Any]:
     return {"metadata": {"version": "1.4"}, "root": {"kind": "root", "children": []}}
+
+
+def _empty_model(model: MolecularModel) -> bool:
+    # A model whose file loads and names neither a structure nor a PQR file.
+    return model.case() is not None and not model.has_structure() and model.pqr() is None
+
+
+def _named(field: str, name: str) -> None:
+    # A file whose name is no structure, or no trajectory, is refused before it is copied.
+    structure = field == SOURCE
+    suffixes = STRUCTURE_SUFFIXES if structure else TRAJECTORY_SUFFIXES
+    if not name.lower().endswith(suffixes):
+        what = "structure file" if structure else "trajectory"
+        raise InvalidValueError(f"A {what} is {listed(suffixes, 'or')}, not {name or 'unnamed'}.")
 
 
 def _file_url(model: str, what: str, **query: str) -> str:

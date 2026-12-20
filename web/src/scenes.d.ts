@@ -337,6 +337,8 @@ export interface PlotScene {
   notes: string[];
   omitted: number;
   label: string;
+  /** Where each panel's key stands: beside it on its right, as where absent, or above it in one row. */
+  key?: "beside" | "above";
   topics: string[];
   /** The cut the plot draws along: while it moves, the view reads its source again with `parameter` set. */
   follows: { cut: string; parameter: string } | null;
@@ -387,6 +389,11 @@ export interface MoleculeScene {
   axis?: [number, number] | null;
   /** A sentence shown in place of the canvas, where there is no structure to draw. */
   empty?: string | null;
+  /**
+   * Where `empty` stands, a file dropped on it is sent to `write` as the part `file`, beside `context`; `accepts`
+   * names the suffixes of the files it takes.
+   */
+  drop?: { write: string; context: Record<string, string>; accepts: string[] } | null;
 }
 
 /** One equation: its LaTeX, the symbols it defines and the notes under it. */

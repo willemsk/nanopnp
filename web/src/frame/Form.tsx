@@ -10,6 +10,7 @@ import {
   CheckboxGroup,
   ColorField,
   ColorSwatch,
+  ComboBox,
   Input,
   Label,
   ListBox,
@@ -521,6 +522,7 @@ function Control({
         </Switch>
       );
     case "choice":
+      if (field.search) return <SearchControl field={field} commit={commit} described={described} inputId={inputId} />;
       return (
         <Select
           id={inputId}
@@ -575,6 +577,54 @@ function Control({
         <TypedControl field={field} commit={commit} kept={kept} described={described} unit={unit} inputId={inputId} />
       );
   }
+}
+
+// A choice found by typing: a box that filters its choices as the user types, by a "contains" match, and the list's
+// button beside it. Only a listed choice is taken; a text that names none goes back to the choice held on leaving.
+function SearchControl({
+  field,
+  commit,
+  described,
+  inputId,
+}: {
+  field: FieldSpec;
+  commit: (value: Value | null) => void;
+  described?: string;
+  inputId: string;
+}) {
+  const held = Boolean(field.held);
+  return (
+    <ComboBox
+      className="np-ComboBox"
+      selectedKey={field.value === null ? null : String(field.value)}
+      onSelectionChange={(key) => key !== null && commit(String(key))}
+      isDisabled={held}
+      menuTrigger="input"
+      disabledKeys={(field.choices ?? []).filter((choice) => choice.held).map((choice) => choice.value)}
+      aria-label={field.label}
+      aria-describedby={described}
+    >
+      <Input id={inputId} className="np-Input" placeholder={held ? "None" : "Type to find one"} />
+      <Button className="np-Button np-ComboButton" aria-label={`Show every ${field.label.toLowerCase()}`}>
+        <span aria-hidden="true">▾</span>
+      </Button>
+      <Popover className="np-Popover">
+        <ListBox className="np-ListBox" renderEmptyState={() => <span className="np-Option">None matches.</span>}>
+          {(field.choices ?? []).map((choice) => (
+            <ListBoxItem key={choice.value} id={choice.value} className="np-Option" textValue={choice.label}>
+              {choice.label}
+              {choice.held && (
+                <>
+                  <span className="sr-only">, </span>
+                  <span className="np-OptionHeld">{choice.held}</span>
+                </>
+              )}
+            </ListBoxItem>
+          ))}
+        </ListBox>
+      </Popover>
+    </ComboBox>
+  );
 }
 
 // A text or a number box keeps what is typed and commits it on Enter or on leaving the box: a served write lands only

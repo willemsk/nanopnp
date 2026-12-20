@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import copy
-import tempfile
 import typing
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, fields, replace
@@ -18,12 +17,15 @@ from nanopnp.io.case import ChargeEdit, Membrane
 from nanopnp.io.models import ModelKind, read_model_file
 from nanopnp.io.project import INPUTS_FOLDER
 from nanopnp.structure.orient import (
+    Placement,
+    PoreAtoms,
     PreparationRecord,
     angles_of_axis,
     axis_of_angles,
-    orient_pore,
+    placement,
     prepared_pore,
     protein_chains,
+    read_pore,
 )
 from nanopnp.structure.protonated import parent_residue
 
@@ -36,11 +38,13 @@ __all__ = [
     "STAGED_HELD",
     "STAGES",
     "STRUCTURE_SUFFIXES",
+    "TRAJECTORY_SUFFIXES",
     "Draft",
     "MolecularModel",
     "Readout",
     "Shown",
     "draft",
+    "draft_placement",
     "edit_text",
     "estimate",
     "held_drafts",
@@ -48,6 +52,7 @@ __all__ = [
     "hold_drafts",
     "hold_staged",
     "move_drafts",
+    "pore_atoms",
     "prepare_choices",
     "save_prepared",
 ]
@@ -59,8 +64,23 @@ OVERLAY_MOST = 10
 """The most frames the view draws over one another."""
 LINKED_NOTE = ("prepare", "ensemble", "protonation")
 """The tools whose values a linked variant reads from its parent."""
-STRUCTURE_SUFFIXES = (".pdb", ".ent", ".cif", ".mmcif", ".gz")
-"""The suffixes of a structure file a model's source may name."""
+# `structure.read` imports MDAnalysis, an extra, so its suffixes are written out here.
+STRUCTURE_SUFFIXES = (
+    ".pdb",
+    ".ent",
+    ".cif",
+    ".mmcif",
+    ".pdb.gz",
+    ".ent.gz",
+    ".cif.gz",
+    ".mmcif.gz",
+)
+"""The suffixes of a structure file a model's source may name: the reader's, and each gzipped.
+
+A ``.gz`` of no structure suffix is refused, as ``structure.read.structure_format`` refuses it.
+"""
+TRAJECTORY_SUFFIXES = (".dcd", ".xtc", ".trr", ".nc", ".ncdf")
+"""The suffixes of a trajectory file, as ``structure.read.TRAJECTORY_FORMATS`` reads them."""
 EDIT_STATES: tuple[str, ...] = typing.get_args(
     typing.get_args(ChargeEdit.model_fields["state"].annotation)[0]
 )
@@ -80,8 +100,9 @@ STAGED_HELD = (
 
 Shown = Callable[[object, str], str]
 """A number as a shell shows it, its unit a symbol after it, as ``Look.text`` writes it."""
-Opens = Literal["groups", "unapplied", "warnings"]
-"""What a readout row opens: the titratable groups, the states left unapplied, the warnings."""
+Opens = Literal["groups", "unapplied", "warnings", "differences"]
+"""What a readout row opens: the titratable groups, the states left unapplied, the warnings, the
+chains' differences."""
 Readout = tuple[str, str, Opens | None]
 """A readout row: the figure's name, its value as shown, and what it opens, or None."""
 
@@ -171,6 +192,9 @@ def move_drafts(root: Path, name: str, new: str | None) -> None:
 
 # A structure file's chains, by its path and modification time: reading them loads the file.
 _CHAINS: dict[tuple[Path, int], tuple[str, ...]] = {}
+# The atoms a preparation reads, by file, its time and the chains kept; the last few alone.
+_PORES: dict[tuple[Path, int, str], PoreAtoms] = {}
+PORES_KEPT = 4
 
 
 @dataclass
@@ -372,6 +396,13 @@ class MolecularModel(BuiltModel):
             _warnings(held["protonation"].summary.get("warnings")) if "protonation" in held else []
         )
 
+    def chain_differences(self) -> list[str]:
+        """Return each residue whose charge differs between identical chains, one line a residue."""
+        held = self.artefacts()
+        recorded = held["protonation"].summary if "protonation" in held else {}
+        listed = recorded.get("chain_differences")
+        return _differences(listed) if isinstance(listed, list) else []
+
     def readout(self, tool: str, text: Shown) -> list[Readout]:
         """Return the built figures a tool shows: each name, value as ``text`` shows it, opener."""
         held = self.artefacts()
@@ -416,7 +447,10 @@ class MolecularModel(BuiltModel):
         elif tool in {"protonation", "edit", "view"} and table is not None:
             rows.append(("Net charge per frame", _joined(table.get("q_net_e"), " e"), None))
             rows.append(("Residues", str(table.get("residues", "?")), None))
-            rows.append(("Titratable groups", f"{len(titration_states(self))} groups…", "groups"))
+            found = titration_states(self)
+            # A table PROPKA titrated nothing in lists a row a residue.
+            counted = "groups" if any(row["kind"] for row in found) else "residues"
+            rows.append(("Titratable groups", f"{len(found)} {counted}…", "groups"))
             listed = table.get("unapplied")
             count = len(listed) if isinstance(listed, list) else 0
             rows.append(
@@ -434,6 +468,8 @@ class MolecularModel(BuiltModel):
                     "warnings" if warned else None,
                 )
             )
+            if tool == "protonation":
+                rows.extend(_record_rows(table, titrated=counted == "groups"))
         return rows
 
     def warnings(self, tool: str, text: Shown) -> list[tuple[str, str]]:
@@ -564,14 +600,47 @@ def estimate(model: MolecularModel, held: Draft) -> tuple[float, float, str]:
             case_paths=("structure.source.path",),
         )
     chosen = prepare_choices(model, held, typed=False)
-    with tempfile.TemporaryDirectory(prefix="nanopnp-estimate-") as folder:
-        out = Path(folder) / "estimate.pdb"
-        orient_pore(source, out=out, **chosen)
-        record = PreparationRecord.model_validate_json(
-            out.with_suffix(".prepare.json").read_text(encoding="utf-8")
+    placed = placement(pore_atoms(source, chosen.pop("chains")), **chosen)
+    tilt, azimuth = _angles_of(placed.axis)
+    return tilt, azimuth, placed.method
+
+
+def pore_atoms(source: Path, chains: str) -> PoreAtoms:
+    """Return the atoms a preparation reads of ``source``, read once for its time and chains."""
+    key = (source, source.stat().st_mtime_ns, chains)
+    if key not in _PORES:
+        while len(_PORES) >= PORES_KEPT:
+            _PORES.pop(next(iter(_PORES)))
+        _PORES[key] = read_pore(source, chains)
+    return _PORES[key]
+
+
+def draft_placement(
+    model: MolecularModel, held: Draft
+) -> tuple[Path, Placement, tuple[float, float]]:
+    """Return the file a preparation reads, where a save of the draft would place it, and its z.
+
+    The z is the placed C-alphas' lowest and highest, in Å. A blank tilt takes the estimated
+    axis; nothing is written.
+
+    Raises
+    ------
+    InvalidValueError
+        If the model names no structure file, or its registration residues do not read.
+    NanopnpError
+        If the preparation refuses the file.
+    """
+    source = model.raw_source()
+    if source is None or not source.is_file():
+        raise InvalidValueError(
+            "The model names no structure file to prepare.",
+            case_paths=("structure.source.path",),
         )
-    tilt, azimuth = _angles_of(record.axis)
-    return tilt, azimuth, record.method
+    chosen = prepare_choices(model, held, typed=True)
+    atoms = pore_atoms(source, chosen.pop("chains"))
+    placed = placement(atoms, **chosen)
+    z = (atoms.calpha_a @ placed.rotation.T + placed.shift_a)[:, 2]
+    return source, placed, (float(z.min()), float(z.max()))
 
 
 def save_prepared(model: MolecularModel, held: Draft) -> Path:
@@ -676,6 +745,51 @@ def _unapplied_keys(listed: list[object], recorded: object) -> list[str]:
         number = str(row.get("residue", "")).split(" ")[-1]
         keys.append(f"{_chain_id(str(row.get('chain', '')), letters)}:{number}")
     return keys
+
+
+def _differences(listed: list[object]) -> list[str]:
+    lines = []
+    for entry in listed:
+        row = _mapping(entry)
+        charges = _mapping(row.get("charges_e"))
+        frames = row.get("frames")
+        numbers = [int(each) + 1 for each in frames] if isinstance(frames, list) else []
+        said = ", ".join(
+            f"chain {chain} {_signed(charge)} e" for chain, charge in sorted(charges.items())
+        )
+        lines.append(
+            f"{row.get('residue', '?')}: {said}, in frame{'' if len(numbers) == 1 else 's'} "
+            f"{', '.join(str(each) for each in numbers) or '?'}"
+        )
+    return lines
+
+
+def _signed(value: object) -> str:
+    if not isinstance(value, int | float) or isinstance(value, bool):
+        return "?"
+    return f"{value:+g}".replace("-", "\N{MINUS SIGN}")
+
+
+def _record_rows(table: Mapping[str, Any], *, titrated: bool) -> list[Readout]:
+    # The record's source of the charges and the prepared structure's variant label.
+    listed = table.get("chain_differences")
+    count = len(listed) if isinstance(listed, list) else 0
+    if table.get("source") == "inputs.pqr":
+        charges = "The PQR file"
+    elif titrated:
+        charges = "PDB2PQR, with PROPKA's states"
+    else:
+        charges = "PDB2PQR, with no titration"
+    variant = table.get("variant")
+    return [
+        (
+            "Chains' differences",
+            f"{count} residues…" if count else "0",
+            "differences" if count else None,
+        ),
+        ("Charges set by", charges, None),
+        ("Variant label", str(variant) if variant else "none", None),
+    ]
 
 
 def _warnings(value: object) -> list[str]:

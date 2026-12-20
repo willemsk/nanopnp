@@ -230,3 +230,17 @@ def reference_file(name: str) -> Path | None:
         return None
     path = root / name
     return path if path.is_file() else None
+
+
+STRUCTURE_SERVER_VARIABLE = "NANOPNP_STRUCTURE_SERVER"
+
+DEFAULT_STRUCTURE_SERVER = "https://files.rcsb.org/download"
+
+
+def structure_server() -> str:
+    """Return the address structures are fetched from: ``$NANOPNP_STRUCTURE_SERVER``, else RCSB's.
+
+    The address is the folder that holds ``<ID>.cif.gz``, without its trailing slash.
+    """
+    configured = os.environ.get(STRUCTURE_SERVER_VARIABLE, "").strip()
+    return (configured or DEFAULT_STRUCTURE_SERVER).rstrip("/")

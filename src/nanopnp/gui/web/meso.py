@@ -15,10 +15,16 @@ from nanopnp.api.project import own_outline
 from nanopnp.charge.pqr import PQRFrame
 from nanopnp.charge.protonation import PAYLOAD_NAME, ProtonationTable
 from nanopnp.charge.stage import stored_lattice
-from nanopnp.core.errors import InvalidValueError, Refusal, UnknownNameError, refusal_of
+from nanopnp.core.errors import (
+    InvalidValueError,
+    Refusal,
+    UnknownNameError,
+    listed,
+    refusal_of,
+)
 from nanopnp.gui.charge import ChargeMap, ConservationView, Leg, charge_image
 from nanopnp.gui.render import (
-    CHARGE_ELEMENTS_FILENAME,
+    ELEMENTS_FILENAMES,
     VIEWER_DIRNAME,
     ChargeRequest,
     RenderProcess,
@@ -26,12 +32,14 @@ from nanopnp.gui.render import (
 from nanopnp.gui.web.builds import REFUSED, relative
 from nanopnp.gui.web.checks import said
 from nanopnp.gui.web.continuum import ContinuumModel
+from nanopnp.gui.web.layers import components, named
+from nanopnp.gui.web.molecular import MolecularModel
 from nanopnp.gui.web.molview import (
-    REPRESENTATIONS,
     Isosurfaces,
-    Representation,
+    atom_residues,
     chain_rows,
     charge_rows,
+    charged_residues,
     first_frame_pdb,
     has_backbone,
     moved_rows,
@@ -41,14 +49,20 @@ from nanopnp.gui.web.molview import (
     study_side_view,
     wedge_planes,
 )
+from nanopnp.gui.web.molview import annotation as molecular_annotation
 from nanopnp.gui.web.molview import scene as molecule_scene
 from nanopnp.gui.web.numbers import science
 from nanopnp.gui.web.plane import (
+    DOMAINS,
     DRAWING_DEPLOYED,
+    DRAWING_DIELECTRIC,
     IMAGES,
     NO_DEPLOYED,
+    NO_DIELECTRIC,
+    NO_SOLID_FRACTION,
     STAGE_THREE,
     UNDRAWN_DEPLOYED,
+    UNDRAWN_DIELECTRIC,
     Failed,
     Plane,
     charge_ends,
@@ -57,7 +71,7 @@ from nanopnp.gui.web.plane import (
 )
 from nanopnp.gui.web.plane import plane as section_plane
 from nanopnp.gui.web.study import STAGES, charge_record
-from nanopnp.io.project import STORE_FOLDER
+from nanopnp.io.project import STORE_FOLDER, Layer
 from nanopnp.io.runs import RUN_RECORD_FILENAME, held_record
 from nanopnp.plot.data import (
     CLIP_PERCENTILE,
@@ -71,7 +85,7 @@ from nanopnp.plot.data import (
     colour_scale,
     residue_key,
 )
-from nanopnp.post.deployed import ElementMeans
+from nanopnp.post.deployed import ChargeQuantity, ElementMeans
 from nanopnp.structure.ensemble import PAYLOAD_NAME as ENSEMBLE_PAYLOAD
 from nanopnp.structure.ensemble import AlignedEnsemble
 from nanopnp.validation.apbs import dx_text
@@ -86,6 +100,7 @@ __all__ = [
     "DX_DIGITS",
     "IMAGE_TITLES",
     "LAYERS",
+    "LAYER_QUANTITIES",
     "MOVED_LISTED",
     "NEAR_LISTED",
     "OVERLAY_TITLES",
@@ -93,6 +108,7 @@ __all__ = [
     "TOOLS",
     "VOLUMES",
     "Atoms",
+    "Dielectric",
     "Figure",
     "LegRow",
     "MapRange",
@@ -106,19 +122,23 @@ __all__ = [
     "colouring",
     "conservation_figures",
     "conservation_rows",
+    "deployed_note",
+    "dielectric",
     "failed_places",
     "figures",
     "group",
     "held_atoms",
     "kept",
+    "layer_sets",
+    "layers_of",
     "map_range",
     "measurable",
+    "molecular_model",
     "near",
     "plane",
     "plane_note",
     "power",
     "render_of",
-    "representation",
     "residues",
     "scene",
     "scene_key",
@@ -212,21 +232,34 @@ class MesoModel(ContinuumModel):
         found.sort(key=lambda d: (d / RUN_RECORD_FILENAME).stat().st_mtime, reverse=True)
         return next((d for d in found if charge_record(d) == charge.hash), None)
 
-    def elements(self) -> Path | None:
-        """Return the deployed charge's file of the record :meth:`charge_record` names, if drawn."""
+    def elements(self, quantity: ChargeQuantity = "charge") -> Path | None:
+        """Return the file of the deployed charge or ``chi`` of :meth:`charge_record`, if drawn."""
         record = self.charge_record()
         if record is None:
             return None
-        path = record / VIEWER_DIRNAME / CHARGE_ELEMENTS_FILENAME
+        path = record / VIEWER_DIRNAME / ELEMENTS_FILENAMES[quantity]
         return path if path.is_file() else None
+
+    def solid_fraction(self) -> Mapping[str, object] | None:
+        """Return stage 7's record of the solid fraction, or None where the charge holds none.
+
+        A charge built at a dielectric transition width of 0 holds none: each material then
+        takes its constant permittivity.
+        """
+        charge = self.artefacts().get("charge")
+        record = None if charge is None else charge.summary.get("eps_r")
+        return record if isinstance(record, dict) else None
 
     # -- the charge map -----------------------------------------------------------------------
 
     def charge_scale(self, layer: str) -> tuple[float, float, str] | None:
         """Return a charge layer's largest size, the scale it opens on and its unit, or None.
 
-        ``layer`` is ``lattice``, the stored lattice, or ``deployed``, the charge per element.
+        ``layer`` is ``lattice``, the stored lattice, or ``deployed``, the charge per element;
+        ``dielectric``, on its fixed scale from 0 to 1, has none.
         """
+        if layer == "dielectric":
+            return None
         if layer != "deployed":
             shown = self.charge_map()
             return None if shown is None else (shown.limit, shown.clip, shown.units)
@@ -391,10 +424,14 @@ TOOLS: tuple[str, ...] = ("density", "outline", "charge")
 """Meso's tools, in their order."""
 PORE_TOOLS: tuple[str, ...] = ("density", "outline")
 """The tools of stages 2 to 4, which a supplied outline leaves unbuilt."""
-LAYERS: tuple[str, ...] = ("lattice", "deployed")
-"""The charge map's layers: the stored lattice, and the charge per element of the mesh."""
-COLOURINGS: tuple[str, ...] = ("charge", "chain", "moved")
-"""What a Meso scene colours its residues by: their charge, their chain, or an edit's moves."""
+LAYERS: tuple[str, ...] = ("lattice", "deployed", "dielectric")
+"""The charge map's layers: the stored lattice, the charge per element of the mesh, and the
+solid fraction per element, which the dielectric blends the permittivities by."""
+LAYER_QUANTITIES: dict[str, ChargeQuantity] = {"deployed": "charge", "dielectric": "chi"}
+"""The quantity each layer drawn on the mesh reads from the run."""
+COLOURINGS: tuple[str, ...] = ("charge", "chain", "moved", "changed", "variation")
+"""What a Meso scene colours its residues by: their charge, their chain, an edit's moves, and
+the molecular model's changed residues or variation over the frames, which a layer takes."""
 IMAGE_TITLES = {
     "density": "Density section, stage 2",
     "mean": "Mean, stage 3",
@@ -437,8 +474,6 @@ class MesoLook:
         stage 3's mean for Outline.
     residue
         The residue picked, by the key it is named by.
-    representation
-        How Mol* draws the structure; by default a cartoon, or balls where no backbone is held.
     subunit
         Draw the first chain alone, its overlay cut to its wedge of the ring.
     overlay
@@ -456,10 +491,9 @@ class MesoLook:
     image: str = ""
     residue: str = ""
     positive: Literal["blue", "red"] = "blue"
-    representation: str = ""
     subunit: bool = False
     overlay: tuple[tuple[str, float], ...] = ()
-    layer: Literal["lattice", "deployed"] = "lattice"
+    layer: Literal["lattice", "deployed", "dielectric"] = "lattice"
     span: float | None = None
     point: tuple[float, float] | None = None
     measured: tuple[Refusal, ...] = ()
@@ -557,19 +591,40 @@ def structure(model: MesoModel) -> str:
     return "" if atoms.frame is None else pqr_pdb(atoms.frame)
 
 
-def representation(model: MesoModel, chosen: str = "") -> Representation:
-    """Return how Mol* draws the structure: the one chosen, else a cartoon or balls.
+def molecular_model(model: MesoModel) -> MolecularModel | None:
+    """Return the molecular model the pore is drawn from, a PQR model too; None for its own."""
+    name = model.molecular()
+    return None if name is None else MolecularModel(model.project, name, model.queue)
 
-    Atoms with no backbone, as a fixture's charges, draw as balls: a cartoon draws none. With no
-    atoms read yet, as while a build runs, the cartoon a structure takes.
+
+def layers_of(model: MesoModel) -> list[Layer]:
+    """Return the layers the molecule is drawn in: its molecular model's, else one cartoon."""
+    name = model.molecular()
+    return [Layer()] if name is None else model.project.models.layers(name)
+
+
+def layer_sets(model: MesoModel, look: MesoLook, layers: list[Layer]) -> list[list[str] | None]:
+    """Return the keys of the residues each layer draws; None for everything or one chain.
+
+    The charged residues are those of the atoms drawn, and the tool's the picked residue's
+    copies; a name the atoms no longer hold draws nothing.
     """
-    for each in REPRESENTATIONS:
-        if each == chosen:
-            return each
     atoms = held_atoms(model)
-    if not atoms.held:
-        return "cartoon"
-    return "cartoon" if has_backbone(atoms.table, atoms.frame) else "spacefill"
+    found: list[list[str] | None] = []
+    for layer in layers:
+        if layer.draws in ("all", "chain"):
+            found.append(None)
+        elif layer.draws == "charged":
+            found.append(charged_residues(atoms.table, atoms.frame) if atoms.charged else [])
+        elif layer.draws == "tool":
+            picked = group(model, look.tool, look.residue)
+            found.append([] if picked is None else list(picked[1]))
+        else:
+            try:
+                found.append(named(layer.of, atom_residues(atoms.table, atoms.frame)))
+            except InvalidValueError:
+                found.append([])
+    return found
 
 
 def annotation(
@@ -582,6 +637,10 @@ def annotation(
     """
     if by not in COLOURINGS:
         raise InvalidValueError(f"A Meso molecule is coloured by charge, chain or moved, not {by}.")
+    if by in ("changed", "variation"):
+        # The molecular model's own colours: its edits, and its frames' spread.
+        molecular = molecular_model(model)
+        return [] if molecular is None else molecular_annotation(molecular, by)  # type: ignore[arg-type]
     atoms = held_atoms(model)
     if by == "chain":
         return chain_rows(atoms.table, atoms.frame)
@@ -630,13 +689,15 @@ class Scene:
     """A Meso molecule's MolViewSpec document, and the addresses of the files it names.
 
     ``ring`` says whether the structure holds two chains or more, of which one may be drawn
-    alone; ``extent_a`` is the side view's lowest and highest z, in Å.
+    alone; ``extent_a`` is the side view's lowest and highest z, in Å; ``colourings`` what the
+    layers are coloured by, the tool's resolved.
     """
 
     document: dict[str, Any]
     files: tuple[str, ...]
     ring: bool = False
     extent_a: tuple[float, float] | None = None
+    colourings: tuple[str, ...] = ()
 
 
 Address = Callable[[str, Mapping[str, str]], str]
@@ -647,8 +708,9 @@ with its query."""
 def scene(model: MesoModel, look: MesoLook, address: Address) -> Scene | None:
     """Return the molecule from the side, cut at the axis, or one subunit with its wedge.
 
-    Each overlay volume of ``look`` is drawn as two isosurfaces at plus and minus its level, cut
-    as the structure is, or to the subunit's wedge of the ring. None where no atom is held.
+    The structure is drawn in its molecular model's layers. Each overlay volume of ``look`` is
+    drawn as two isosurfaces at plus and minus its level, cut as the structure is, or to the
+    subunit's wedge of the ring. None where no atom is held.
     """
     atoms = held_atoms(model)
     seen = study_side_view(atoms.table, atoms.frame)
@@ -658,14 +720,29 @@ def scene(model: MesoModel, look: MesoLook, address: Address) -> Scene | None:
     colour, edit = colouring(model, look)
     alone = look.subunit and seen.chain is not None
     structure_url = address("structure", {"v": key})
-    annotation_url = address(
-        "annotation", {"colour": colour, "positive": look.positive, "v": key, "edit": edit}
+    layers = layers_of(model)
+    used = tuple(
+        dict.fromkeys(
+            colour if layer.colour == "tool" else layer.colour
+            for layer in layers
+            if layer.colour != "one"
+        )
     )
+    colours: dict[str, str | None] = {
+        each: address(
+            "annotation", {"colour": each, "positive": look.positive, "v": key, "edit": edit}
+        )
+        for each in used
+    }
     drawn = molecule_scene(
         None,
         structure_url=structure_url,
-        annotation_url=annotation_url,
-        representation=representation(model, look.representation),
+        components=components(
+            layers,
+            backbone=has_backbone(atoms.table, atoms.frame),
+            sets=layer_sets(model, look, layers),
+            colours={**colours, "tool": colours.get(colour)},
+        ),
         # A pore of two chains or more is cut at its axis; fewer are seen whole.
         clip=not alone and seen.chain is not None,
         side_on=dataclasses.replace(seen, alone=alone),
@@ -681,9 +758,14 @@ def scene(model: MesoModel, look: MesoLook, address: Address) -> Scene | None:
     joiner = "&" if "?" in structure_url else "?"
     return Scene(
         overlaid(drawn, volumes, wedge),
-        (f"{structure_url}{joiner}frame=0", annotation_url, *(volume.url for volume in volumes)),
+        (
+            f"{structure_url}{joiner}frame=0",
+            *(address for address in colours.values() if address is not None),
+            *(volume.url for volume in volumes),
+        ),
         ring=seen.chain is not None,
         extent_a=seen.extent_a,
+        colourings=used,
     )
 
 
@@ -756,8 +838,10 @@ def plane(model: MesoModel, look: MesoLook, text: Callable[[float, str], str] = 
             f"/api/meso/{model.name}/charge/image?positive={look.positive}&v={digest}{spanned}"
         ),
         positive=look.positive,
-        deployed=model.elements(),
-        missing=deployed_note(model) if look.layer == "deployed" else NO_DEPLOYED,
+        deployed=(
+            model.elements(LAYER_QUANTITIES[look.layer]) if look.layer in LAYER_QUANTITIES else None
+        ),
+        missing=deployed_note(model, look.layer),
         layer=look.layer,
         picked=(look.residue, markers) if markers else None,
         span=look.span,
@@ -765,12 +849,68 @@ def plane(model: MesoModel, look: MesoLook, text: Callable[[float, str], str] = 
     )
 
 
-def deployed_note(model: MesoModel) -> str:
-    """Say why the map draws no deployed charge: no run record, a drawing running, or none drawn."""
+def deployed_note(model: MesoModel, layer: str = "deployed") -> str:
+    """Say why the map draws no layer on the mesh: no record, no solid fraction, or no drawing."""
+    dielectric = layer == "dielectric"
     if model.charge_record() is None:
-        return NO_DEPLOYED
-    process = render_of(model)
-    return DRAWING_DEPLOYED if process is not None and process.running else UNDRAWN_DEPLOYED
+        return NO_DIELECTRIC if dielectric else NO_DEPLOYED
+    if dielectric and model.solid_fraction() is None:
+        return NO_SOLID_FRACTION
+    process = render_of(model, "chi" if dielectric else "charge")
+    if process is not None and process.running:
+        return DRAWING_DIELECTRIC if dielectric else DRAWING_DEPLOYED
+    return UNDRAWN_DIELECTRIC if dielectric else UNDRAWN_DEPLOYED
+
+
+@dataclass(frozen=True)
+class Dielectric:
+    """The solid fraction stage 7 recorded, as Charge map's form lists it.
+
+    Parameters
+    ----------
+    source
+        Where the solid fraction comes from, as a sentence.
+    means
+        Each material's mean solid fraction, as ``(material, mean, branch)``: the branch,
+        ``solid`` or ``fluid``, is the permittivity the material's mean must lean to.
+    """
+
+    source: str
+    means: tuple[tuple[str, float, str], ...]
+
+
+def dielectric(record: Mapping[str, object]) -> Dielectric:
+    """Return the dielectric stage 7's ``eps_r`` record describes: its source and its means."""
+    if record.get("source") == "derived":
+        width = record.get("transition_nm")
+        held = [
+            DOMAINS.get(str(name), str(name)).lower() for name in _listed(record, "held_at_one")
+        ]
+        source = (
+            f"Derived from the outline: the solid fraction falls from 1 to 0 across "
+            f"{figures(float(width)) if isinstance(width, int | float) else width} nm at the "
+            "protein's surface."
+        )
+        if held:
+            keeps = "keeps" if len(held) == 1 else "keep"
+            source += f" The {listed(held, 'and')} {keeps} a solid fraction of 1."
+    else:
+        source = "Read from the supplied solid fraction."
+    means = tuple(
+        (
+            DOMAINS.get(str(entry.get("material")), str(entry.get("material"))),
+            float(entry["mean"]),
+            str(entry.get("branch", "")),
+        )
+        for entry in _listed(record, "material_means")
+        if isinstance(entry, dict) and isinstance(entry.get("mean"), int | float)
+    )
+    return Dielectric(source=source, means=means)
+
+
+def _listed(record: Mapping[str, object], key: str) -> list[object]:
+    found = record.get(key)
+    return list(found) if isinstance(found, list | tuple) else []
 
 
 def plane_note(model: MesoModel | None, *, project: bool = True) -> str:
@@ -1120,30 +1260,32 @@ class Overlay:
         return tuple(self.shown.items())
 
 
-# The deployed charge's drawing, one per run record, kept for the server's life: a window that
-# closes while it draws does not start it again.
-_RENDERS: dict[Path, RenderProcess] = {}
+# The deployed charge's and solid fraction's drawings, one per run record and quantity, kept for
+# the server's life: a window that closes while one draws does not start it again.
+_RENDERS: dict[tuple[Path, ChargeQuantity], RenderProcess] = {}
 
 
-def start_render(model: MesoModel) -> RenderProcess | None:
-    """Start drawing the deployed charge of the model's record, unless it is drawn or drawing.
+def start_render(model: MesoModel, quantity: ChargeQuantity = "charge") -> RenderProcess | None:
+    """Start drawing the deployed charge or ``chi`` of the model's record, unless drawn or drawing.
 
-    Returns the drawing of the record, None where the model has no record.
+    Returns the drawing of the record, None where the model has no record or, for ``chi``, its
+    charge holds no solid fraction.
     """
     record = model.charge_record()
-    if record is None:
+    if record is None or (quantity == "chi" and model.solid_fraction() is None):
         return None
-    held = _RENDERS.get(record)
-    if model.elements() is not None or (held is not None and (held.running or not held.answered)):
+    held = _RENDERS.get((record, quantity))
+    drawn = model.elements(quantity) is not None
+    if drawn or (held is not None and (held.running or not held.answered)):
         return held
     store = model.project.root / STORE_FOLDER
-    process = RenderProcess(ChargeRequest(run=str(record), store=str(store)))
+    process = RenderProcess(ChargeRequest(run=str(record), quantity=quantity, store=str(store)))
     process.start()
-    _RENDERS[record] = process
+    _RENDERS[record, quantity] = process
     return process
 
 
-def render_of(model: MesoModel) -> RenderProcess | None:
-    """Return the drawing of the deployed charge of the model's record, or None where none ran."""
+def render_of(model: MesoModel, quantity: ChargeQuantity = "charge") -> RenderProcess | None:
+    """Return the drawing of the deployed charge or ``chi`` of the model's record, or None."""
     record = model.charge_record()
-    return None if record is None else _RENDERS.get(record)
+    return None if record is None else _RENDERS.get((record, quantity))

@@ -1,7 +1,8 @@
 // The molecule: the vendored Mol* draws the scene's MolViewSpec document (D8). Mol* is loaded by
 // one script element at the first mount and the viewer is built once per view; each file the document
 // names is read from the address the scene gives and handed to Mol* as a blob, only where the document
-// or its files' names changed. Arrows turn the molecule 10°, Shift and the arrows pan, + and - zoom, 0
+// or its files' names changed; a blob is kept by its address while a scene names it, so a document drawn
+// anew over the same files, as a layer changed, reads none of them again. Arrows turn the molecule 10°, Shift and the arrows pan, + and - zoom, 0
 // fits; the strip's buttons do the same. The scene's residues `picked` are drawn selected, a residue
 // clicked is written with its key, the scene's bar and its key stand under the canvas, and its switches
 // are toggle buttons at the end of the strip, each press written and drawn as the scene read back says.
@@ -9,7 +10,9 @@
 // and stands where the document says once either does.
 // *Front*, *Top (cis)* and *Bottom (trans)* look along the scene's `axis`; *Link* pins the view, and
 // pinned molecules share the camera moved in any (WB-06); *Save PNG* saves the canvas as shown (WB-112).
-// A scene with no structure says its `empty` sentence in place of the canvas.
+// A scene with no structure says its `empty` sentence in place of the canvas; where the scene names a `drop`, that
+// place is a dashed zone, and a file dropped on it is sent to the drop's write with the share sent said in the
+// readout, and a refusal said there too.
 
 import type { MoleculeScene } from "../../../src/scenes";
 import type { ViewContext, ViewHandle, WorkbenchApi } from "../../../src/workbench-api";
@@ -93,7 +96,14 @@ interface Viewer {
       camera: { focusLoci(loci: unknown, options?: { durationMs?: number }): void };
       structure: {
         selection: { fromLoci(mode: "set", loci: unknown): void; clear(): void };
-        hierarchy: { current: { structures: { cell: { obj?: { data: unknown } } }[] } };
+        hierarchy: {
+          current: {
+            structures: {
+              cell: { obj?: { data: unknown } };
+              components: { cell: { obj?: { data: unknown } }; representations: unknown[] }[];
+            }[];
+          };
+        };
       };
     };
   };
@@ -173,6 +183,12 @@ const RULES = `
   color: var(--muted); text-align: center; background: var(--panel);
 }
 .np-views-molecule-empty[hidden] { display: none; }
+.np-views-molecule-empty[data-drop] {
+  inset: var(--pad); border: 2px dashed var(--line); border-radius: 4px;
+}
+.np-views-molecule-empty[data-over] {
+  border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--panel));
+}
 `;
 
 /** The side of a plane an atom must stand on, beyond this, to count as in front of the cut, in Å. */
@@ -309,7 +325,8 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   let shownFraming: string | null = null;
   // The camera last seen drawn, which a linked view passes on once it changes.
   let cameraSeen = "";
-  let blobs: string[] = [];
+  // Each file read, its blob's address by the address it was read from, kept while the scene drawn names it.
+  let files = new Map<string, string>();
   let loading: Promise<void> = Promise.resolve();
   // The scenes read and not yet shown: the probe's `busy` while a file is read, parsed and drawn.
   let pending = 0;
@@ -320,6 +337,8 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     clicked = answer;
     clicks += 1;
   };
+  // The files dropped on the empty molecule, each counted once its write is answered or refused.
+  let drops = 0;
   let disposed = false;
 
   const build = async (): Promise<Viewer> => {
@@ -576,6 +595,28 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     return { picks, ahead, cut: cut !== null };
   };
 
+  // The mean place of the first layer's residues, each by its first atom, in Å, as a transform moved them: a
+  // layer is drawn from the structure as the transform leaves it. Null for none.
+  const centroid = (): Vec3 | null => {
+    const first = viewer?.plugin.managers.structure.hierarchy.current.structures[0]?.components[0];
+    const structure = first?.cell.obj?.data;
+    if (!structure) return null;
+    const sum: Vec3 = [0, 0, 0];
+    let count = 0;
+    const query = lib.Queries.generators.atoms({
+      residueTest: (at) => {
+        const { atom } = lib.StructureProperties;
+        sum[0] += atom.x(at.element);
+        sum[1] += atom.y(at.element);
+        sum[2] += atom.z(at.element);
+        count += 1;
+        return false;
+      },
+    });
+    query(new lib.QueryContext(structure));
+    return count === 0 ? null : scale(sum, 1 / count);
+  };
+
   const show = async (next: MoleculeScene): Promise<void> => {
     if (disposed) return;
     const made = await build();
@@ -618,13 +659,22 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     const manual = made.plugin.canvas3d?.props.camera.manualReset ?? false;
     made.plugin.canvas3d?.setProps({ camera: { manualReset: true } });
     const addresses = new Map<string, string>();
+    // The blobs this load made, by the address each was read from: a file kept is not read again.
+    const fresh = new Map<string, string>();
     try {
       // Every read settles before a failure is thrown, so each address made is revoked below.
       const read = await Promise.allSettled(
         Object.entries(scene.files).map(async ([name, address]) => {
+          const held = files.get(address);
+          if (held !== undefined) {
+            addresses.set(name, held);
+            return;
+          }
           const answer = await fetch(address, { credentials: "same-origin" });
           if (!answer.ok) throw new Error(`The molecule's file ${address} was refused: ${answer.status}.`);
-          addresses.set(name, URL.createObjectURL(await answer.blob()));
+          const blob = URL.createObjectURL(await answer.blob());
+          fresh.set(address, blob);
+          addresses.set(name, blob);
         }),
       );
       const failed = read.find((each): each is PromiseRejectedResult => each.status === "rejected");
@@ -645,14 +695,20 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
         if (radius > 0) canvas3d.camera.setState({ radiusMax: radius * (canvas3d.props.sceneRadiusFactor ?? 1) }, 0);
       }
     } catch (error) {
-      for (const address of addresses.values()) URL.revokeObjectURL(address);
+      for (const address of fresh.values()) URL.revokeObjectURL(address);
       throw error;
     } finally {
       made.plugin.canvas3d?.setProps({ camera: { manualReset: manual } });
     }
     const canvas3d = made.plugin.canvas3d;
-    for (const old of blobs) URL.revokeObjectURL(old);
-    blobs = [...addresses.values()];
+    const named = new Map<string, string>();
+    for (const address of Object.values(scene.files)) {
+      const blob = files.get(address) ?? fresh.get(address);
+      if (blob !== undefined) named.set(address, blob);
+    }
+    const using = new Set(named.values());
+    for (const old of [...files.values(), ...fresh.values()]) if (!using.has(old)) URL.revokeObjectURL(old);
+    files = named;
     if (canvas3d) {
       canvas3d.setProps(POSTPROCESSING);
       made.plugin.layout.events.updated.next();
@@ -855,9 +911,41 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   const showEmpty = (said: string | null): void => {
     empty.textContent = said ?? "";
     empty.hidden = said === null;
+    if (said !== null && scene?.drop) empty.dataset.drop = "";
+    else delete empty.dataset.drop;
     holder.style.visibility = said === null ? "" : "hidden";
     tools.enable(said === null);
   };
+
+  // A file dragged over the empty molecule that takes one is shown welcome; one dropped is sent as the drop names.
+  const dropOf = (event: DragEvent): MoleculeScene["drop"] =>
+    empty.hidden || !event.dataTransfer?.types.includes("Files") ? null : (scene?.drop ?? null);
+  empty.addEventListener("dragover", (event) => {
+    if (!dropOf(event)) return;
+    event.preventDefault();
+    if (event.dataTransfer) event.dataTransfer.dropEffect = "copy";
+    empty.dataset.over = "";
+  });
+  empty.addEventListener("dragleave", () => {
+    delete empty.dataset.over;
+  });
+  empty.addEventListener("drop", (event) => {
+    const drop = dropOf(event);
+    delete empty.dataset.over;
+    if (!drop) return;
+    event.preventDefault();
+    const file = event.dataTransfer?.files[0];
+    if (!file) return;
+    line.set(`Sending ${file.name}, 0 %`);
+    const progress = (sent: number): void => line.set(`Sending ${file.name}, ${Math.round(100 * sent)} %`);
+    void workbench.server
+      .upload(drop.write, { ...drop.context }, { file }, { progress })
+      .then(() => line.set(`${file.name} taken.`))
+      .catch((error: unknown) => line.set(`Refused: ${reasonOf(error)}`))
+      .finally(() => {
+        drops += 1;
+      });
+  });
 
   holder.addEventListener("keydown", (event) => {
     if (move(event.key, event.shiftKey)) event.preventDefault();
@@ -889,6 +977,8 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
         mode: viewer?.plugin.canvas3d?.props.camera.mode ?? null,
         linked: isPinned(context.id),
         empty: empty.hidden ? null : empty.textContent,
+        drop: !empty.hidden && Boolean(scene?.drop),
+        drops,
         builds,
         busy: pending > 0,
         canvases: host.querySelectorAll("canvas").length,
@@ -896,6 +986,11 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
         contextLost,
         draws,
         loads,
+        // The representations Mol* draws, one a layer drawn for each frame.
+        representations: (viewer?.plugin.managers.structure.hierarchy.current.structures ?? []).reduce(
+          (sum, each) => sum + each.components.reduce((count, part) => count + part.representations.length, 0),
+          0,
+        ),
         picked: [...picked],
         background: shownBackground,
         switches: (scene?.switches ?? []).map((each) => ({ id: each.id, on: each.on })),
@@ -906,7 +1001,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       };
     },
     // A grid of picks, each reading the canvas's pixels back: found only when the measures ask for it.
-    measures: { front },
+    measures: { front, centroid },
     dispose() {
       disposed = true;
       unpin(context.id);
@@ -914,8 +1009,8 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       source.dispose();
       viewer?.dispose();
       viewer = null;
-      for (const old of blobs) URL.revokeObjectURL(old);
-      blobs = [];
+      for (const old of files.values()) URL.revokeObjectURL(old);
+      files = new Map();
     },
   };
 }

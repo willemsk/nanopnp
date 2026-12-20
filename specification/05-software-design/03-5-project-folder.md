@@ -11,7 +11,9 @@ to AI14; §8.2.38 AN5; §8.2.45 AU3; WP5.19, WP5.21; WB-13, WP8.04): a workbench
 **project** is a folder: `nanopnp-project.yaml` (`nanopnp/project/v0.9` from WP8.04, which reads a `v0.6` file as
 its upgrade, and holds the item index, the open items, the current item,
 the workbench's `workspace` (the frame's sizes and folds, the suite shown and each suite's dock, a tree of view ids), the project's settings and the molecular model each continuum model
-is built alone over where one was chosen (`built_with`; §5.3.1's NOTE on model files), and no physics; a `layout`,
+is built alone over where one was chosen (`built_with`; §5.3.1's NOTE on model files), each molecular model's
+layers where they were set (`layers`, one to eight a model, which a rename carries, a deletion drops, an export
+holds and the history undoes, a file without the key reading as one with none; WB-125; RUL-8.14-4), and no physics; a `layout`,
 the first shell's sizes of each suite, which an earlier release wrote, is dropped as the file is read and never
 written), `models/molecular/`,
 `models/continuum/`, `models/physics/`, `studies/`, `comparisons/` (until Phase 8's tree of results, WP5.22 before §8.2.47 AW1; then `results.yaml`, below),
@@ -43,7 +45,10 @@ is reused, a different file of a taken name is stored as `<name>-2`, and the stu
 input file is **copied** into `inputs/` and written relative to the item, or **linked** where it lies
 (`link=True`) and written absolute; `Project.inputs.embed` copies a linked input in and rewrites each item that
 names it. A different file of a taken input name is refused, naming both. A key hashes an input's
-contents and not its path (§5.3.2), so neither choice moves a key.
+contents and not its path (§5.3.2), so neither choice moves a key. `Project.inputs.fetch` (`nanopnp
+project fetch`, WP8.14; WB-109) downloads a deposited entry by its PDB ID, four characters, a digit then three letters or
+digits, from `$NANOPNP_STRUCTURE_SERVER` (by default `https://files.rcsb.org/download`) into `inputs/` as
+`<id>.cif.gz` or `<id>.pdb.gz`, whole or not at all; it fetches no biological assembly (REV-8.14-1).
 A study is made by `Project.studies.new`, which pairs one model of each kind by name, and edited value by
 value: `Project.studies.set_value` sets a key the study owns, an override of a value its model gives, or
 `models.<kind>` to another model of the project by its name; `Project.studies.set_variable` defines a variable
@@ -51,7 +56,10 @@ by its value or its expression, with its unit; `None` removes each. Each writes 
 reads as a case, so a refused value leaves the file's bytes; a value its models cannot run with is
 written and listed among the problems at its path. `Project.studies.values` lists what the Study suite
 shows: each model's exposed values in model order, then each key the study sets, then each other
-override, each with its owner, unit, range, the model's value and the study's.
+override, each with its owner, unit, range, the model's value and the study's. A model is edited
+in the same way: `Project.models.set_value` sets one value, and `Project.models.set_values` several in one write
+checked once with all of them in place (WP8.14; RUL-8.14-5), so a new molecular model's first structure file and its
+point group, neither of which forms a case alone, are written together; a refused write leaves the file's bytes.
 A project **exports** (`Project.export`, `nanopnp project export`) into a missing or empty folder as
 readable files: the project file, the items, each `notebooks/*.py` as it is, `inputs/` with each input at its path there and each linked
 input copied in and its items rewritten, each listed run's record, resolved case and manifest with its
@@ -159,7 +167,10 @@ owns it. The workbench shows both and computes neither (VER-60).
 NOTE (a project's settings, VER-78; WP5.15; §8.2.34 AJ9; §8.2.38 AN2, AN3): the workbench's settings are
 one declared list (`nanopnp.gui.web.settings.SETTINGS`): each setting has its section, its scope (the
 user's, the project's, or both), its default, its description and search words, and when it applies. A
-later package or a plugin adds to the list. From WP8.23 an installed plugin declares its settings through
+later package or a plugin adds to the list. From WP8.14 the section *Network* holds *Fetch structures by PDB ID*
+(`fetch_structures`), the user's and off by default: only while it is on does Prepare structure offer a PDB ID and its
+fetch, and the server refuses the fetch otherwise, so the workbench reaches no address beyond the loopback unasked
+(WB-109; RUL-P8.4-10). From WP8.23 an installed plugin declares its settings through
 `workbench_plugin` (§5.5), each `<plugin>.<name>`, listed in a section of its own headed by the plugin's title and read by
 the plugin's `context.setting` (RUL-P8.4-1). A user's values, key bindings and themes are per user, in
 `workbench.yaml` under `NANOPNP_CONFIG`, else the operating system's configuration folder; each entry is

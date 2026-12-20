@@ -1,10 +1,24 @@
 # WP8.14 — The structure's layers and Molecular's second pass
 
-**Status: planned, not started.** Drafted at `41c4c7c` and finished on 20 December 2026 by Fable 5.2 at high; the review's
+**Status: delivered, 20 December 2026.** Drafted at `41c4c7c` and finished on 20 December 2026 by Fable 5.2 at high; the review's
 fixes by Opus 5.5 at high ([the report](../../code_reviews/wp8.14.md)). Lanes: serial (D14). Inherits the Phase 8 plan's entry, [the audit's ledger](audit-ledger.md)'s lines 4.1-1 to 4.1-7,
 4.1-9 and 4.1-10, [WP8.08](wp8.08-molecular.md), [WP8.09](wp8.09-meso.md),
 [WP8.21](wp8.21-the-shared-views-second-pass.md), [WP8.22](wp8.22-undo-and-redo.md) and
 [WP8.23](wp8.23-the-plugin-interface-opened.md).
+
+**Delivered.** A + on *Molecular models* makes an empty model whose first structure file, however it arrives, takes
+C*n* from its chains (RUL-8.14-1, RUL-8.14-5; WB-126). Each molecular model's
+*Layers*, at most eight, stand in the project file's `layers` and are drawn alike by Molecular and Meso
+(RUL-8.14-4; WB-125). Prepare draws its draft through `placement`; Ensemble has a frame slider and *Frames' RMSD*;
+Charge edit finds a residue by typing and foretells the net charge's change; Protonation shows the frame shown and
+*Net charge against pH* (PHY-16 step 3's NOTE; criterion 18); the fetch by PDB ID is the library's, the command
+line's and, switched on, the workbench's (WB-109); Charge map draws the dielectric, its width the continuum model's
+(RUL-8.14-6); the permittivities take typed numbers (RUL-8.14-2). VER-116 (a) to (s) is new and VER-104 (b)
+tightened; the ledger's 4.1-1 to 4.1-7, 4.1-9 and 4.1-10 are fixed. [The measures](../../design/audit/wp8.14.json)
+meet K1, K2, K3, K11 and the cut mark, and round 3's cards are acted on
+([the record](../../design/reviews/2026-12-20-molecular.md)). Open: REV-8.14-1 (an assembly's chains, the
+project's re-plan), REV-8.14-2 (the next change of `Form.tsx`) and REV-8.14-3 (the layer list's space, the
+author's).
 
 This plan executes the [Phase 8 plan](phase-8-the-workbench-rebuilt.md)'s WP8.14 entry. `SPECIFICATION.md` governs;
 every identifier here is a pointer into it, and where they disagree the plan is wrong.
@@ -252,8 +266,8 @@ which `nanopnp --env` lists. `structure/fetch.py`: `FetchError(NanopnpError)`;
 `<server>/<ID in upper case>.<form>.gz` by `urllib.request.urlopen` with `timeout=30`, writes it to
 `.<name>.<pid>.partial`, checks the gzip opens, and replaces `<id in lower case>.<form>.gz`; a file there with the
 same bytes is returned, and other bytes are refused as `ProjectInputs.add` refuses them. Messages:
-*The databank holds no entry 0XXX.*; *The databank could not be reached: <reason>. Check the connection, or add the
-file by hand.*; *A PDB ID is four characters, a digit then three letters or digits, such as 2WCD.*
+*The databank holds no entry 0XXX.*; *The databank did not answer: <reason>. Check the connection, or add the
+file by hand.* (VER-88 refuses *could*); *A PDB ID is four characters, a digit then three letters or digits, such as 2WCD.*
 `ProjectInputs.fetch(pdb_id, *, form="cif")` fetches into `inputs/`. `nanopnp project fetch PROJECT PDB_ID
 [--format {cif,pdb}]` prints `fetched <ID> as <path>, SHA-256 <hash>`, and with `--json` the three values.
 
@@ -281,9 +295,14 @@ with `accepts=list(TRAJECTORY_FORMATS)`; `_take` and `_write` copy it into the i
 `server.upload` with the share sent, and says a refusal in the view. `EMPTY_MOLECULE` becomes *No structure yet:
 drop a file here, or choose it in Prepare structure.*
 
-**Item 9.** `pore.py:build` adds `pore-frames`: the prepared file's atoms as three `MODEL` records, the second and
-third displaced by `numpy.random.default_rng(814)`'s normal draws of 0.02 nm a coordinate, point group C12, built to
-its protonation. The two states files gain the states items 21 and 23 draw. `tests/gui/gui_server.py` gains
+**Item 9.** `pore.py:build` adds `pore-frames`: the prepared file's atoms as three `MODEL` records, each chain of
+the second and third moved whole away from the axis by the size of `numpy.random.default_rng(814)`'s normal draw of
+0.02 nm, point group C12, built to its protonation.
+
+> **Outcome — each chain moves whole.** A draw for each atom bent bonds, and PDB2PQR rebuilt 9 heavy atoms of the
+> 31-residue cut, which the protonation refuses; a draw for each residue pushed a valine against its neighbour and
+> PDB2PQR turned it (2 atoms). A draw for each chain keeps every residue's geometry, and the frames still differ
+> after the C-alpha superposition: `residue_rmsf_nm` 0.0085 to 0.036 nm on the cut. The fixture builds in 18 s. The two states files gain the states items 21 and 23 draw. `tests/gui/gui_server.py` gains
 `EMPTY_PROJECT = "empty-project"`, which `Servers._start` serves as it serves the pore: a project `Project.create`
 makes under the worker's temporary folder, given to the command line.
 
@@ -315,6 +334,11 @@ scene gives `switches=[{id: "cut", label: "Cut", on}]` and `switch="molecular/sw
 *State expects, e* becomes *Expected charge, e*. `PQR_HELD` becomes *Set by the PQR file.* and `PQR_BUILT`
 *Nothing to build.*; the note `pqr` keeps its sentence.
 
+> **Outcome — the reason said once, and `shown` takes the entry.** `PQR_GROUPS` repeated the note's reason too and
+> becomes *No titratable groups.* Molecular's `shown` and Meso's take `entry`, which `served.ts` sends where a queue's
+> line showed the tool and which Meso's refused as a value it could not take. VER-104 (b) waits for the page to be
+> quiet before typing `-2`: typed sooner, the refusal vanished in seven runs of eight (REV-8.14-2).
+
 **Items 15 to 17.** Molecular's `index.ts` adds `{kind: "views:plot", read: "rmsd", title: "Frames' RMSD", beside:
 "down"}` to Ensemble and `{read: "titration", title: "Net charge against pH", beside: "down"}` to Protonation.
 *Frames' RMSD* picks by the write `frame`, new, whose `key` is the frame's number; the curve's markers by `pick`.
@@ -324,76 +348,114 @@ each entry a `ResolvedEdit` from `ChargeEdit.model_validate(entry)`'s `residue_p
 reads `ProtonationView.build(table, summary).frame(look["frame"])`. The link *Edit in Charge edit* is an `Action`
 with `command="app:show-tool"`; `shown` with Charge edit takes the picked residue as the edit's.
 
+> **Outcome — one frame holds a number box, and each edit counts after the ones before it.** A slider needs two
+> ends, so an ensemble of one frame keeps *Frame shown* a held number box. The form gives the frame's time only where
+> the model names a trajectory: MDAnalysis reads a file of models 1 ps apart, which no file records. Charge edit
+> counts each listed edit's net charge after the edits listed before it, and the edit in hand after them all, through
+> `molview.net_changes`; `ChargeEdit.model_validate` refuses an edit in hand that is not whole, which then says
+> nothing. The kit's `residue` steps type into the box.
+
+> **Outcome — Protonation's curve and frames.** `molview.titration_states(model, frame)` reads its rows through
+> `ProtonationView.frame` and gives each group's lowest and highest pKa over the frames; `group_keys` gives the
+> markers' residues. *Built* words the charges' source from the record and whether PROPKA titrated a group, because
+> `test_if09_…` refuses a case value written in `gui/`. Protonation's curve shares the molecule's column, so
+> VER-106 (e) waits for it and opens a page 1,200 px tall: at 720 px the molecule's 8 deep points missed its atoms in
+> about one run in three. The kit's `view_ids` escapes a title as `encodeURIComponent` does, which leaves `'` as it is.
+
 **Item 18.** `SECTIONS["network"] = "Network"`; the setting `fetch_structures`, a boolean, the user's, default off.
 Prepare's form holds `fetch.id`, a text the side holds as it holds `look.find`, and the action `fetch`, only where
 it is on; `fetch` calls `project.inputs.fetch` and then `_source`, and is refused where the setting is off.
+
+> **Outcome — the fetch is a section of Prepare's form.** *Fetch by PDB ID* stands under the file's field and is
+> held as that field is, so an empty model takes it. *Fetch* is held until an ID is typed, and a download whose file
+> holds no protein chain is removed from `inputs/` unless it was there before.
 
 **Item 19.** `io/models.py:OWNERS` gains `"charge.dielectric_transition_nm": "continuum"`, and §5.3.1's owners
 sentence moves it to the continuum model. `fields.FIELDS` gains it as `Field("Dielectric transition width", "number",
 unit="nm")`, leaving `NAMED`, and Charge map's `layer()` section holds it. `render_charge_elements` writes `chi.elements.npz` for `chi`;
 `start_render(model, quantity)` and `_RENDERS` are keyed by record and quantity; `MesoModel.elements(quantity="charge")`.
 
+> **Outcome — the dielectric's layer.** `render.ELEMENTS_FILENAMES` names each quantity's file, and
+> `MesoModel.solid_fraction()` reads the charge's `eps_r` record; `start_render(model, "chi")` starts nothing where it
+> holds none, and the layer's choice is held with `plane.NO_SOLID_FRACTION`, which a write of the layer also refuses
+> with. `meso.dielectric(record)` words the source and each material's mean, which *Materials* lists under *View*
+> with the side each mean must lie on; the chi bar names *Solid fraction*. *Map range* stays off the dielectric's
+> fixed scale from 0 to 1.
+
+> **Outcome — the measures ([the audit](../../design/audit/wp8.14.json)).** K1, K2 and the cut mark over the
+> seven new states, K3 and K11 over both files, are met with no page error. The whole pore's `pore-frames` did not
+> build: a chain moved in any direction slid into its neighbour and PDB2PQR turned a side chain, so each chain moves
+> away from the axis (122 s; RMSD 0.0177 and 0.0140 nm). *Frames' RMSD* opens its axis on a round step below zero
+> (`_rmsd_range`), the dielectric's bar names no unit, and the kit's keys follow item 14's *Cut* and item 9's rail.
+> Two looks go to the digest: the mesh's edges over the protein at the whole map, and the curve's legend.
+
+> **Outcome — the review ([the report](../../code_reviews/wp8.14-2.md)).** The reviewer fixed six findings and left none
+> open: a state edit of a residue with no state table, and edits the build refuses, were foretold a change by
+> `net_charge_change`; `read_pore` read the elements of a PDB that has none; `placed` let a reader's errors fail the
+> scene. A docstring's prose and six tests outside the test scope were dropped. The red `tests (gui-frame)` leg was the
+> example plugin's interface file lacking the field `search`, copied from the workbench's (VER-101 (h)).
+
 ### Work items
 
-- [ ] 1. `read_pore` and `placement` under `orient_pore` (D4; item 1); done when
+- [x] 1. `read_pore` and `placement` under `orient_pore` (D4; item 1); done when
   `tests/tier1/structure/test_structure_axis.py` passes. **Executor:** main
-- [ ] 2. `AlignedEnsemble.residue_rmsf_nm` (D3; item 2); done when
+- [x] 2. `AlignedEnsemble.residue_rmsf_nm` (D3; item 2); done when
   `tests/tier1/structure/test_structure_variation.py` passes. **Executor:** main
-- [ ] 3. `averaged_net_charge`, `titrated_groups` and `net_charge_change` (D9, D10; item 3); done when
+- [x] 3. `averaged_net_charge`, `titrated_groups` and `net_charge_change` (D9, D10; item 3); done when
   `tests/tier1/charge/test_charge_titration.py` and `tests/tier1/charge/test_protonation.py` pass. **Executor:** main
-- [ ] 4. The fetch in the library and on the command line (D7; item 4), §5.3.5's project NOTE amended; done when
+- [x] 4. The fetch in the library and on the command line (D7; item 4), §5.3.5's project NOTE amended; done when
   `tests/tier1/structure/test_structure_fetch.py` and `tests/tier1/cli/test_cli.py` pass. **Executor:** main
-- [ ] 5. `ProjectModels.set_values` (D5; item 5), §5.3.5's project NOTE amended; done when
+- [x] 5. `ProjectModels.set_values` (D5; item 5), §5.3.5's project NOTE amended; done when
   `tests/tier1/api/test_models.py` passes. **Executor:** main
-- [ ] 6. The project file's `layers` (D2; item 6), §5.3.5's project NOTE amended; done when
+- [x] 6. The project file's `layers` (D2; item 6), §5.3.5's project NOTE amended; done when
   `tests/tier1/api/test_project.py` and `tests/tier1/gui/test_gui_history.py` pass. **Executor:** main
-- [ ] 7. Compaction checkpoint. **Executor:** main
-- [ ] 8. A new molecular model, its first structure and the files (D5, D6; item 8), WB-110's and the design
+- [x] 7. Compaction checkpoint. **Executor:** main
+- [x] 8. A new molecular model, its first structure and the files (D5, D6; item 8), WB-110's and the design
   document's Prepare and Ensemble rows amended; done when `tests/tier1/gui/test_gui_molecular_side.py` and, `ci`,
   `tests/gui/suites/test_gui_molecular.py` pass. **Executor:** main
-- [ ] 9. The fixture's third model and the new states (D13; item 9); done when, `ci`,
+- [x] 9. The fixture's third model and the new states (D13; item 9); done when, `ci`,
   `tests/gui/suites/test_gui_molecular.py` and `tests/gui/suites/test_gui_meso.py` pass. **Executor:** main
-- [ ] 10. The layers in Molecular, and the view's kept files (D2, D3; items 10, 11), the design document's View row
+- [x] 10. The layers in Molecular, and the view's kept files (D2, D3; items 10, 11), the design document's View row
   amended; done when `tests/tier1/gui/test_gui_molecular_side.py` and, `ci`,
   `tests/gui/suites/test_gui_molecular.py` pass. **Executor:** main
-- [ ] 11. The layers in Meso (D2, D3; items 10, 11), the design document's Meso row amended; done when
+- [x] 11. The layers in Meso (D2, D3; items 10, 11), the design document's Meso row amended; done when
   `tests/tier1/gui/test_gui_molecular_side.py` and, `ci`, `tests/gui/suites/test_gui_meso.py` pass.
   **Executor:** main
-- [ ] 12. Prepare's view of its draft (D4; item 12); done when `tests/tier1/gui/test_gui_molecular_side.py` and,
+- [x] 12. Prepare's view of its draft (D4; item 12); done when `tests/tier1/gui/test_gui_molecular_side.py` and,
   `ci`, `tests/gui/suites/test_gui_molecular.py` pass. **Executor:** main
-- [ ] 13. Compaction checkpoint. **Executor:** main
-- [ ] 14. The faults and the wording (D12; item 14), VER-104 (b) amended; done when
+- [x] 13. Compaction checkpoint. **Executor:** main
+- [x] 14. The faults and the wording (D12; item 14), VER-104 (b) amended; done when
   `tests/tier1/gui/test_gui_molecular_side.py`, `tests/tier1/gui/test_gui_physics_side.py` and, `ci`,
   `tests/gui/suites/test_gui_physics.py` and `tests/gui/suites/test_gui_molecular.py` pass. **Executor:** main
-- [ ] 15. Ensemble's slider and *Frames' RMSD* (D8; items 15 to 17); done when
+- [x] 15. Ensemble's slider and *Frames' RMSD* (D8; items 15 to 17); done when
   `tests/tier1/gui/test_gui_molecular_side.py` and, `ci`, `tests/gui/suites/test_gui_molecular.py` pass.
   **Executor:** main
-- [ ] 16. Charge edit's search and the net charge's change (D9; items 15 to 17), the plugin interface's
+- [x] 16. Charge edit's search and the net charge's change (D9; items 15 to 17), the plugin interface's
   `search`; done when `tests/tier1/gui/test_gui_molecular_side.py` and, `ci`,
   `tests/gui/suites/test_gui_molecular.py` pass. **Executor:** main
-- [ ] 17. Protonation's frames and *Net charge against pH* (D10; items 15 to 17), the design document's Protonation
+- [x] 17. Protonation's frames and *Net charge against pH* (D10; items 15 to 17), the design document's Protonation
   row amended; done when `tests/tier1/gui/test_gui_molecular_side.py` and, `ci`,
   `tests/gui/suites/test_gui_molecular.py` pass. **Executor:** main
-- [ ] 18. The fetch in the workbench (D7; item 18), §5.3.5's NOTE on a project's settings amended; done when
+- [x] 18. The fetch in the workbench (D7; item 18), §5.3.5's NOTE on a project's settings amended; done when
   `tests/tier1/gui/test_gui_molecular_side.py` and `tests/tier1/gui/test_gui_settings.py` pass. **Executor:** main
-- [ ] 19. The dielectric on the mesh and its width on the continuum model (D11; item 19), §5.3.1's owners and the
+- [x] 19. The dielectric on the mesh and its width on the continuum model (D11; item 19), §5.3.1's owners and the
   design document's Meso row amended; done when `tests/tier1/gui/test_meso_charge.py` and
   `tests/tier1/api/test_project.py` pass. **Executor:** main
-- [ ] 20. Compaction checkpoint. **Executor:** main
-- [ ] 21. The measures: the new states of `molecular.states.json` and `meso.states.json`; a `RUN`, a miss fixed or
+- [x] 20. Compaction checkpoint. **Executor:** main
+- [x] 21. The measures: the new states of `molecular.states.json` and `meso.states.json`; a `RUN`, a miss fixed or
   put to the author (RUL-P7.1-8); done when `docs/design/audit/wp8.14.json` holds them and the land's push gate
   passes. **Executor:** main
-- [ ] 22. Records: the ledger's 4.1-1 to 4.1-7, 4.1-9 and 4.1-10; REV-240's variation view, REV-242's first point,
+- [x] 22. Records: the ledger's 4.1-1 to 4.1-7, 4.1-9 and 4.1-10; REV-240's variation view, REV-242's first point,
   REV-243, REV-265 and REV-274's points 1 and 3; `changelog.d/wp8.14.md`; `docs/guide/structures.md`,
   `docs/guide/charge.md`, `docs/guide/workbench.md` and `docs/guide/plugins.md`; a knowledge note of what the
   build found; `current.md`; done when the code and review say so. **Executor:** main
-- [ ] 23. The digest (`/np-gui publish`); done when its marks are collected. **Executor:** main
+- [x] 23. The digest (`/np-gui publish`); done when its marks are collected. **Executor:** main
 
 ### Verification
 
 | Test file | Tier | Identifiers | Oracle | Tolerance |
 |---|---|---|---|---|
-| `tests/tier1/structure/test_structure_axis.py` | 1 | VER-116 (a) | Chains A to L of `DEPOSITED_2WCD` (WP8.08's 1.5 s) and `_tilted_ring_pdb`'s file; `placement`'s rotation and shift applied to `read_pore`'s atoms against the coordinates `orient_pore` wrote, for an estimated and a typed axis; the two records | 5 × 10⁻⁴ Å, the PDB's print; the records equal |
+| `tests/tier1/structure/test_structure_axis.py` | 1 | VER-116 (a) | Chains A to L of `DEPOSITED_2WCD` (WP8.08's 1.5 s) and `_tilted_ring_pdb`'s file; `placement`'s rotation and shift applied to `read_pore`'s atoms against the coordinates `orient_pore` wrote, for an estimated and a typed axis; the two records | 5 × 10⁻⁴ Å, the PDB's print, and two float32 spacings of the largest coordinate; the records equal |
 | `tests/tier1/structure/test_structure_variation.py` | 1 | VER-116 (b) | `fragment_2wcd(frames=3)` with known displacements added to its float32 positions; the closed form in float64 from those positions; one frame; a hydrogen alone displaced | 10⁻¹² relative; zero exactly |
 | `tests/tier1/charge/test_charge_titration.py` | 1 | VER-116 (c); criterion 18 | A two-frame `ProtonationTable` built by hand as `test_meso.py:_table` builds one, with acid and base groups of chosen pKa, one pinned, one edited, one `unapplied` and one NaN; the NOTE's sum by hand at pH 0 to 14; `rounded` at the header's pH against `q_net_e()`; a group at `pH = pK` | 10⁻¹² e |
 | `tests/tier1/charge/test_protonation.py` | 1 | VER-116 (d) | `fragment_2wcd` protonated as `test_fr38_…` protonate it, parent and variant, for a state, a charge and a radius edit | 10⁻⁹ e, the charges' print summed |

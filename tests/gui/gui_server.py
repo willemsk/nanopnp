@@ -35,6 +35,7 @@ import pytest
 import yaml
 from filelock import FileLock
 
+from nanopnp.api.project import Project
 from nanopnp.gui.web import server
 from nanopnp.gui.web.settings import SETTINGS_FILENAME
 from nanopnp.gui.web.states import SOLVED, boot
@@ -63,6 +64,8 @@ GALLERY = SCRIPTS / "gallery" / "gallery.py"
 PORE = "pore"
 RESIDUES = (100, 130)
 """The residues of chains A to L the tests' pore project holds."""
+EMPTY_PROJECT = "empty-project"
+"""A server of a project ``Project.create`` makes, holding no item, given to the command line."""
 
 POLL_S = 0.05
 """How often ``until`` asks again."""
@@ -477,6 +480,9 @@ class Servers:
             given, entry = (
                 (["--project", str(copy)], MODULE) if state == SOLVED else ([str(copy)], CLI)
             )
+        elif state == EMPTY_PROJECT:
+            made = Project.create(self._factory.mktemp(f"project-{state}") / "project", "empty")
+            given, entry = [str(made.root)], CLI
         else:
             given, entry = ["--state", state], CLI
         sites = [] if site is None else [str(self._site(site))]

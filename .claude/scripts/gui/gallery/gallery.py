@@ -648,8 +648,10 @@ class Gallery:
         ``representation`` draws it otherwise, else the one ``molecule-look`` holds; ``empty``
         draws no structure and says so. ``refile`` renews its framing.
         """
+        from nanopnp.gui.web.layers import components
         from nanopnp.gui.web.molview import scene
         from nanopnp.gui.workbench import scenes
+        from nanopnp.io.project import Layer
 
         with self.lock:
             picked, background = list(self.residues), self.background
@@ -666,8 +668,12 @@ class Gallery:
         document = scene(
             None,
             structure_url=STRUCTURE,
-            annotation_url=None,
-            representation=drawn,  # type: ignore[arg-type]
+            components=components(
+                [Layer(style=drawn)],  # type: ignore[arg-type]
+                backbone=True,
+                sets=[None],
+                colours={},
+            ),
         )
         return scenes.molecule(
             document,
