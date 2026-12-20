@@ -377,14 +377,17 @@ R_cone = ∫₀^h dz / (σ π r(z)²) = h / (σ π a b)
 Adding one-sided Hall access resistances `1/(4σa) + 1/(4σb)` ([Hall (1975)][hall1975]) yields
 `G = σ [ h/(πab) + 1/(4a) + 1/(4b) ]⁻¹`.
 
-**Exact Rice–Whitehead flow rate (`VER-100(a)`).** Integrating the linearised cylindrical
-electro-osmotic velocity profile `u_z(r) = E ζ [I₀(r/λ_D)/I₀(a/λ_D) − 1]`
-([Rice & Whitehead (1965)][rice1965]) over `0 ≤ r ≤ a`, `0 ≤ z ≤ L` using
-`d/dx [x I₁(x)] = x I₀(x)` gives:
+**Exact Rice–Whitehead flow rate (`VER-100(a)`).** In NUM-09 dimensionless variables (`ũ_z` in
+`u₀ = ε V_T² / (η L₀)`, `Ẽ` in `V_T / L₀`, `ζ̃` in `V_T`, and lengths `r`, `a`, `L`, `λ_D` in `L₀`,
+where `ε/η` scales to `1`), integrating the linearised cylindrical electro-osmotic velocity profile
+`ũ_z(r) = Ẽ ζ̃ [I₀(r/λ_D)/I₀(a/λ_D) − 1]` ([Rice & Whitehead (1965)][rice1965]) over `0 ≤ r ≤ a`,
+`0 ≤ z ≤ L` using `d/dx [x I₁(x)] = x I₀(x)` gives:
 
 ```
-∫₀^L ∫₀^a u_z(r) r dr dz = E ζ L ( a λ_D I₁(a/λ_D) / I₀(a/λ_D) − a² / 2 )
+∫₀^L ∫₀^a ũ_z(r) r dr dz = Ẽ ζ̃ L ( a λ_D I₁(a/λ_D) / I₀(a/λ_D) − a² / 2 )
 ```
+
+(In dimensional variables, multiply the right-hand side by `ε/η`.)
 
 **Exact coaxial Gouy–Chapman current (`VER-100(c)`).** On the annulus `a ≤ r ≤ b`, `0 ≤ z ≤ H`,
 let `ψ(z) = 4 artanh(tanh(ζ̃/4) exp(−z/λ_D))` be the planar 1:1 Gouy–Chapman profile
@@ -399,7 +402,8 @@ let `ψ(z) = 4 artanh(tanh(ζ̃/4) exp(−z/λ_D))` be the planar 1:1 Gouy–Cha
 - The radial flux is `J̃_{i,r} = −z_i D̃_i c̃_i(z) V / (r ln(a/b))`, which satisfies
   `(1/r) ∂_r(r J̃_{i,r}) = 0` identically.
 
-Using `e^{−z_i ψ} − 1 = −2 e^{−z_i ψ/2} sinh(z_i ψ/2) = −2 z_i e^{−z_i ψ/2} sinh(ψ/2)` (valid for
+For `ζ̃ ≠ 0` (when `ζ̃ = 0`, `ψ ≡ 0` and the final expression gives `H` directly), using
+`e^{−z_i ψ} − 1 = −2 e^{−z_i ψ/2} sinh(z_i ψ/2) = −2 z_i e^{−z_i ψ/2} sinh(ψ/2)` (valid for
 `z_i = ±1` and either sign of `ψ`) and `dz = −λ_D dψ / (2 sinh(ψ/2))`, the axial integral becomes:
 
 ```

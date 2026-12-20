@@ -37,7 +37,7 @@ sources:
 
 ## 3. Fixed-charge pipeline
 
-Protonation and parameters: partial charges and radii from **CHARMM36** ([Best et al. (2012)][best2012]), assigned at **pH 7.5** with
+Protonation and parameters: partial charges and radii from **CHARMM36** ([Best et al. (2012)][best2012], inheriting additive CHARMM partial charges and `Rmin/2` radii), assigned at **pH 7.5** with
 **PROPKA** ([Olsson et al. (2011)][olsson2011]) + **PDB2PQR** ([Dolinsky et al. (2004)][dolinsky2004]; [Jurrus et al. (2018)][jurrus2018]; printed "PBD2PQR" in the source) — T L421-423 **[verified][^thesis]**.
 
 Same 50 aligned frames as the geometry. Each atom's charge is spread over all azimuthal angles,

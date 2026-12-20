@@ -157,8 +157,19 @@ Full bibliographic details, DOIs, open-access links, and BibTeX entries live in 
   electrophoretic mobility limits.
 - [Ohshima (1994)][ohshima1994] — closed-form interpolation formula for Henry's electrophoretic
   retardation function.
-- [Happel & Brenner (1983)][happel1983] — exact Stokes flow past a sphere and concentric spherical
-  container wall-correction factor.
+- [Happel & Brenner (1983)][happel1983] — exact Stokes flow past a sphere and leading-order
+  concentric spherical container wall-correction factor `1 + (9/4)(a/b) + O((a/b)²)`.
+- [Gouy (1910)][gouy1910] · [Chapman (1913)][chapman1913] · [Stern (1924)][stern1924] ·
+  [Debye & Hückel (1923)][debye1923] · [Grahame (1947)][grahame1947] — classical electrical
+  double-layer, Debye screening, and surface-charge-to-potential theory.
+- [Bazant, Thornton & Ajdari (2004)][bazant2004] — double-layer charging and relaxation timescales.
+- [Sharp & Honig (1990)][sharp1990] — variational electrostatic free-energy functional for the
+  nonlinear Poisson–Boltzmann equation.
+- [Delgado et al. (2007)][delgado2007] — IUPAC definitions of zeta potential, shear plane,
+  electro-osmosis, and electrophoresis.
+- [Siwy (2006)][siwy2006] · [Daiguji, Oka & Shirono (2005)][daiguji2005] — mechanisms of ionic
+  current rectification in charged nanopores and nanochannels.
+- [Schoch, Han & Renaud (2008)][schoch2008] — review of nanofluidic electrokinetics and confinement.
 - [Kramers (1940)][kramers1940] — barrier-escape rate theory contrasted against the Arrhenius
   model used in ClyA trapping.
 - [Jorgensen et al. (1983)][jorgensen1983] — TIP3P explicit water model used in ClyA-AS MD.
@@ -196,6 +207,7 @@ Full bibliographic details, DOIs, open-access links, and BibTeX entries live in 
 [axelsson2015]: ../docs/reference/bibliography.md#axelsson2015
 [baker2001]: ../docs/reference/bibliography.md#baker2001
 [bank1981]: ../docs/reference/bibliography.md#bank1981
+[bazant2004]: ../docs/reference/bibliography.md#bazant2004
 [bazant2005]: ../docs/reference/bibliography.md#bazant2005
 [bazant2009]: ../docs/reference/bibliography.md#bazant2009
 [becker2001]: ../docs/reference/bibliography.md#becker2001
@@ -212,7 +224,11 @@ Full bibliographic details, DOIs, open-access links, and BibTeX entries live in 
 [buchner1999]: ../docs/reference/bibliography.md#buchner1999
 [callenberg2010]: ../docs/reference/bibliography.md#callenberg2010
 [celik2008]: ../docs/reference/bibliography.md#celik2008
+[chapman1913]: ../docs/reference/bibliography.md#chapman1913
 [chaudhry2014]: ../docs/reference/bibliography.md#chaudhry2014
+[daiguji2005]: ../docs/reference/bibliography.md#daiguji2005
+[debye1923]: ../docs/reference/bibliography.md#debye1923
+[delgado2007]: ../docs/reference/bibliography.md#delgado2007
 [docarmo1991]: ../docs/reference/bibliography.md#docarmo1991
 [dolinsky2004]: ../docs/reference/bibliography.md#dolinsky2004
 [douglas1973]: ../docs/reference/bibliography.md#douglas1973
@@ -222,7 +238,9 @@ Full bibliographic details, DOIs, open-access links, and BibTeX entries live in 
 [galeao1988]: ../docs/reference/bibliography.md#galeao1988
 [gavish2016]: ../docs/reference/bibliography.md#gavish2016
 [goldman1943]: ../docs/reference/bibliography.md#goldman1943
+[gouy1910]: ../docs/reference/bibliography.md#gouy1910
 [goyal2014]: ../docs/reference/bibliography.md#goyal2014
+[grahame1947]: ../docs/reference/bibliography.md#grahame1947
 [gramse2013]: ../docs/reference/bibliography.md#gramse2013
 [gummel1964]: ../docs/reference/bibliography.md#gummel1964
 [hall1975]: ../docs/reference/bibliography.md#hall1975
@@ -277,14 +295,18 @@ Full bibliographic details, DOIs, open-access links, and BibTeX entries live in 
 [rigo2019]: ../docs/reference/bibliography.md#rigo2019
 [roache1994]: ../docs/reference/bibliography.md#roache1994
 [schenk2004]: ../docs/reference/bibliography.md#schenk2004
+[schoch2008]: ../docs/reference/bibliography.md#schoch2008
 [shakib1991]: ../docs/reference/bibliography.md#shakib1991
+[sharp1990]: ../docs/reference/bibliography.md#sharp1990
 [simakov2010]: ../docs/reference/bibliography.md#simakov2010
+[siwy2006]: ../docs/reference/bibliography.md#siwy2006
 [slotboom1973]: ../docs/reference/bibliography.md#slotboom1973
 [smart1996]: ../docs/reference/bibliography.md#smart1996
 [smoluchowski1903]: ../docs/reference/bibliography.md#smoluchowski1903
 [song1996]: ../docs/reference/bibliography.md#song1996
 [soskine2012]: ../docs/reference/bibliography.md#soskine2012
 [soskine2013]: ../docs/reference/bibliography.md#soskine2013
+[stern1924]: ../docs/reference/bibliography.md#stern1924
 [tanaka2015]: ../docs/reference/bibliography.md#tanaka2015
 [taubin1995]: ../docs/reference/bibliography.md#taubin1995
 [taylor1973]: ../docs/reference/bibliography.md#taylor1973

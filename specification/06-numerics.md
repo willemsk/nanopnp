@@ -682,7 +682,7 @@ theorem gives, in full,
 F_z = ∮_∂B (T·n_B)·e_z dS = −∫_Ω T : ∇w dV − ∫_Ω (∇·T)·w dV
 ```
 
-and in this model neither tensor is divergence-free: `∇·T_M = ρ_ion E − ½|E|²∇ε`
+and in this model neither tensor is divergence-free: `∇·T_M = (ρ_ion + ρ_pore) E − ½|E|²∇ε`
 ([Landau, Lifshitz & Pitaevskii (1984)][landau1984]; derivation:
 `knowledge/06-numerics-fem/derivations-of-numerical-methods.md`) and, from PHY-07
 and PHY-08, `∇·T_H = −f + Re ϱ(u·∇)u` with `f` the body force the momentum equation actually

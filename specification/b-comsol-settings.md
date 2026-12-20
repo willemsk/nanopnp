@@ -27,7 +27,7 @@ Condensed from the 162-page model report ([Willems (2020)][willems2020comsol]). 
 | Linear solver | PARDISO ([Schenk & Gärtner (2004)][schenk2004]), pivoting perturbation 1 × 10⁻¹³ |
 | Nonlinear solver | Fully coupled; initial damping 0.2, minimum damping 0.01, recovery damping 0.2; maximum 100 iterations; relative tolerance 1 × 10⁻⁶ |
 | Continuation | On `V_bias` |
-| Stabilisation, Transport of Diluted Species | Streamline diffusion on; crosswind diffusion on, type "Do Carmo and Galeão" ([Dutra do Carmo & Galeão (1991)][docarmo1991]), equation residual "Approximate residual"; isotropic diffusion off; convective term in conservative form |
+| Stabilisation, Transport of Diluted Species | Streamline diffusion on; crosswind diffusion on, type "Do Carmo and Galeão" ([Galeão & Dutra do Carmo (1988)][galeao1988]; [Dutra do Carmo & Galeão (1991)][docarmo1991]), equation residual "Approximate residual"; isotropic diffusion off; convective term in conservative form |
 | Stabilisation, Laminar Flow | Streamline and crosswind diffusion on, isotropic off |
 | Discretisation | Potential quadratic, concentrations quadratic, velocity and pressure both linear (P1+P1, not Taylor–Hood; [Taylor & Hood (1973)][taylor1973]) |
 | Assembly integration orders | Crosswind terms order 6, streamline order 4, most other weak terms order 4, order 2 in the flow interface |
@@ -39,6 +39,7 @@ Condensed from the 162-page model report ([Willems (2020)][willems2020comsol]). 
 
 <!-- bibliography-refs:start -->
 [docarmo1991]: ../docs/reference/bibliography.md#docarmo1991
+[galeao1988]: ../docs/reference/bibliography.md#galeao1988
 [gavish2016]: ../docs/reference/bibliography.md#gavish2016
 [hughes2000]: ../docs/reference/bibliography.md#hughes2000
 [schenk2004]: ../docs/reference/bibliography.md#schenk2004
