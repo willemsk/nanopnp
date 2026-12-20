@@ -430,7 +430,8 @@ class MolecularSide:
             return None
         try:
             return draft_placement(model, draft(model))
-        except (InvalidValueError, NanopnpError) as error:
+        except (NanopnpError, ValueError, OSError, RuntimeError) as error:
+            # The readers' own errors too: a file the reader cannot take says so in the view.
             return plain(str(error))
 
     def colours(

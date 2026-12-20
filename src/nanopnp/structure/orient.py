@@ -9,6 +9,7 @@ import math
 import os
 import warnings
 from dataclasses import dataclass
+from functools import cached_property
 from pathlib import Path
 from types import ModuleType
 from typing import TYPE_CHECKING, Any, Literal
@@ -246,8 +247,25 @@ class PoreAtoms:
     positions_a: np.ndarray
     calpha_a: np.ndarray
     calpha_resids: np.ndarray
-    heavy_a: np.ndarray
     group: Any
+
+    @cached_property
+    def heavy_a(self) -> np.ndarray:
+        """Return the non-hydrogen positions, in Å, read from the file's elements on first use.
+
+        Raises
+        ------
+        MDAnalysis.exceptions.NoDataError
+            If the file records no element of its atoms.
+        """
+        import numpy as np
+
+        # Read only where the channel's axis is sought, so that a file with no element column
+        # still prepares with a typed or a covariance axis.
+        elements = np.char.upper(np.asarray(self.group.elements, dtype=str))
+        heavy = self.positions_a[~np.isin(elements, sorted(cavity.HYDROGENS))]
+        heavy.setflags(write=False)
+        return np.asarray(heavy)
 
 
 @dataclass(frozen=True)
@@ -350,14 +368,10 @@ def read_pore(source: str | Path, chains: str = "all") -> PoreAtoms:
         raise InvalidValueError(
             f"The chains kept hold {len(calpha_atoms)} C-alpha atoms. An axis needs at least 3."
         )
-    positions = protein.positions.astype(np.float64)
-    elements = np.char.upper(np.asarray(protein.elements, dtype=str))
-    heavy = positions[~np.isin(elements, sorted(cavity.HYDROGENS))]
     arrays = (
-        positions,
+        protein.positions.astype(np.float64),
         calpha_atoms.positions.astype(np.float64),
         np.asarray(calpha_atoms.resids, dtype=np.int64),
-        heavy,
     )
     for array in arrays:
         array.setflags(write=False)
