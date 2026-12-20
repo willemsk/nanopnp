@@ -1,0 +1,500 @@
+{
+ "title": "WP8.14 Molecular",
+ "lede": "This round adds the structure's layers, a + for a new molecular model, fetching by PDB ID, Ensemble's frames, Protonation over the frames and the dielectric on Meso's mesh. Each card shows one change of the whole 2WCD pore, and some show round 2's screen beside it. Charge edit's typed residue and its change of the net charge, and Prepare's view of a typed tilt, have no screen of their own this round: they wait for the next. Write a note first if you have one, then mark each card.",
+ "round": 3,
+ "label": "Round 3, layers and Molecular's second pass",
+ "earlier": {
+  "render": "docs/design/molecular/round-2/shots",
+  "label": "Round 2, Molecular"
+ },
+ "verdicts": [
+  "keep",
+  "drop",
+  "change"
+ ],
+ "unjudged": {
+  "patterns": [
+   "*-dark"
+  ],
+  "why": "Dark is not this round's question: each dark screen was measured for contrast and targets.",
+  "members": [
+   "frame-charge-dielectric-dark",
+   "frame-density-layered-dark",
+   "frame-ensemble-frames-dark",
+   "frame-new-model-dark",
+   "frame-prepare-fetch-dark",
+   "frame-protonation-frames-dark",
+   "frame-view-layered-dark"
+  ]
+ },
+ "picks": [
+  {
+   "id": "layered",
+   "kind": "feel",
+   "shot": "frame-view-layered-light",
+   "title": "View with two layers",
+   "question": "The layer list in View's form beside the molecule it draws: does the screen read well?",
+   "hint": "Layer 1 draws everything as a cartoon; layer 2 draws chain A as an orange surface.",
+   "record": "D2, D3; WB-49, WB-125; REV-265.",
+   "file": "shots/frame-view-layered-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "members": [
+    "frame-view-layered-light"
+   ]
+  },
+  {
+   "id": "frames",
+   "kind": "feel",
+   "shot": "frame-protonation-frames-light",
+   "title": "Protonation over three frames",
+   "question": "Protonation of a model of three frames, with its curve and the groups' table: does the screen read well?",
+   "record": "D10; RUL-P8.4-9; REV-274's point 1.",
+   "file": "shots/frame-protonation-frames-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "members": [
+    "frame-protonation-frames-light"
+   ]
+  },
+  {
+   "id": "empty-model",
+   "kind": "feel",
+   "shot": "frame-new-model-light",
+   "title": "A new, empty molecular model",
+   "question": "A model just made with the + opens on Prepare structure with an empty molecule: is it clear what to do first?",
+   "hint": "The label beside the + shows because the pointer rests on it.",
+   "record": "D5, D6; WB-126; REV-242's first point; RUL-8.14-1, RUL-8.14-5.",
+   "file": "shots/frame-new-model-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "members": [
+    "frame-new-model-light"
+   ]
+  },
+  {
+   "id": "new-model",
+   "kind": "detail",
+   "shot": "frame-new-model-light",
+   "region": [
+    55,
+    45,
+    420,
+    820
+   ],
+   "title": "The + and the new model's form",
+   "question": "The + beside Molecular models makes an empty model, and its form waits on a structure file: is that clear?",
+   "hint": "Until a file is named, every other value says to name one first.",
+   "record": "D5; WB-126, amending WB-110; RUL-8.14-5.",
+   "file": "shots/frame-new-model-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    43,
+    33,
+    444,
+    844
+   ],
+   "after": "cards/new-model-after.png",
+   "where": "cards/new-model-where.png",
+   "members": [
+    "frame-new-model-light"
+   ]
+  },
+  {
+   "id": "frame-slider",
+   "kind": "detail",
+   "shot": "frame-ensemble-frames-light",
+   "region": [
+    245,
+    300,
+    230,
+    190
+   ],
+   "title": "The frame shown",
+   "question": "Frame shown is a slider, with the file's frame named under it: is this clear?",
+   "record": "D8; ledger 4.1-2.",
+   "file": "shots/frame-ensemble-frames-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    233,
+    288,
+    254,
+    214
+   ],
+   "after": "cards/frame-slider-after.png",
+   "where": "cards/frame-slider-where.png",
+   "members": [
+    "frame-ensemble-frames-light"
+   ]
+  },
+  {
+   "id": "rmsd-plot",
+   "kind": "detail",
+   "shot": "frame-ensemble-frames-light",
+   "region": [
+    485,
+    455,
+    950,
+    400
+   ],
+   "title": "The frames' RMSD",
+   "question": "Each frame's RMSD from the first, with a dashed line at the frame shown: does the plot read clearly?",
+   "hint": "The dashed line's label sits on the axis at frame 1.",
+   "record": "D8; item 23's whole-frame ticks; describer's note of the label confirmed by eye.",
+   "file": "shots/frame-ensemble-frames-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    473,
+    443,
+    967,
+    424
+   ],
+   "after": "cards/rmsd-plot-after.png",
+   "where": "cards/rmsd-plot-where.png",
+   "members": [
+    "frame-ensemble-frames-light"
+   ]
+  },
+  {
+   "id": "view-note",
+   "kind": "detail",
+   "shot": "frame-view-layered-light",
+   "region": [
+    245,
+    75,
+    230,
+    232
+   ],
+   "title": "View's note above its colours",
+   "question": "The note says this model's colours last until the workbench closes, while the layers below are saved with the project: does that read clearly?",
+   "hint": "Background's label runs into its box, and both colours' boxes cut As in the settings short; note it if that matters.",
+   "record": "D2; WB-92; describer's cut boxes confirmed by eye.",
+   "file": "shots/frame-view-layered-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    233,
+    63,
+    254,
+    256
+   ],
+   "after": "cards/view-note-after.png",
+   "where": "cards/view-note-where.png",
+   "members": [
+    "frame-view-layered-light"
+   ]
+  },
+  {
+   "id": "layers",
+   "kind": "detail",
+   "shot": "frame-view-layered-light",
+   "region": [
+    245,
+    320,
+    230,
+    510
+   ],
+   "before": {
+    "shot": "frame-view-light",
+    "region": [
+     325,
+     215,
+     270,
+     190
+    ],
+    "crop": [
+     313,
+     203,
+     294,
+     214
+    ],
+    "file": "cards/layers-before.png"
+   },
+   "title": "The layer list",
+   "question": "Each layer chooses what it draws, its style, its colour and its opacity, where round 2 had one Representation: is the list clear?",
+   "hint": "The form scrolls: layer 2's opacity is below the edge.",
+   "record": "D2; WB-49, WB-125; REV-265; RUL-8.14-4.",
+   "file": "shots/frame-view-layered-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    233,
+    308,
+    254,
+    534
+   ],
+   "after": "cards/layers-after.png",
+   "where": "cards/layers-where.png",
+   "members": [
+    "frame-view-layered-light"
+   ]
+  },
+  {
+   "id": "layer-drawn",
+   "kind": "detail",
+   "shot": "frame-view-layered-light",
+   "region": [
+    493,
+    150,
+    455,
+    680
+   ],
+   "title": "A layer drawn over the molecule",
+   "question": "Chain A is drawn as an orange surface over the cartoon of all twelve chains: is the layer easy to see?",
+   "record": "D2, D3.",
+   "file": "shots/frame-view-layered-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    481,
+    138,
+    479,
+    704
+   ],
+   "after": "cards/layer-drawn-after.png",
+   "where": "cards/layer-drawn-where.png",
+   "members": [
+    "frame-view-layered-light"
+   ]
+  },
+  {
+   "id": "cut-switch",
+   "kind": "detail",
+   "shot": "frame-view-layered-light",
+   "region": [
+    493,
+    90,
+    460,
+    60
+   ],
+   "before": {
+    "shot": "frame-view-clipped-light",
+    "region": [
+     325,
+     360,
+     270,
+     50
+    ],
+    "crop": [
+     313,
+     348,
+     294,
+     74
+    ],
+    "file": "cards/cut-switch-before.png"
+   },
+   "title": "Cut, in the view's strip",
+   "question": "Cutting away the front half is now the switch Cut in the view's strip, where round 2 had it in the form: is it easy to find?",
+   "record": "D12; ledger 4.1-9.",
+   "file": "shots/frame-view-layered-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    481,
+    78,
+    484,
+    84
+   ],
+   "after": "cards/cut-switch-after.png",
+   "where": "cards/cut-switch-where.png",
+   "members": [
+    "frame-view-layered-light"
+   ]
+  },
+  {
+   "id": "fetch",
+   "kind": "detail",
+   "shot": "frame-prepare-fetch-light",
+   "region": [
+    245,
+    420,
+    230,
+    150
+   ],
+   "title": "Fetching a structure by its PDB ID",
+   "question": "Prepare structure fetches a deposited entry by its four-character ID: is the field and its note clear?",
+   "hint": "The field shows only once fetching is switched on in the settings. Here 2WCD is typed and not yet fetched.",
+   "record": "D7; WB-109; RUL-P8.4-10; REV-8.14-1.",
+   "file": "shots/frame-prepare-fetch-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    233,
+    408,
+    254,
+    174
+   ],
+   "after": "cards/fetch-after.png",
+   "where": "cards/fetch-where.png",
+   "members": [
+    "frame-prepare-fetch-light"
+   ]
+  },
+  {
+   "id": "pka-range",
+   "kind": "detail",
+   "shot": "frame-protonation-frames-light",
+   "region": [
+    965,
+    130,
+    470,
+    700
+   ],
+   "before": {
+    "shot": "frame-protonation-picked-light",
+    "region": [
+     1025,
+     45,
+     412,
+     815
+    ],
+    "crop": [
+     1013,
+     33,
+     427,
+     839
+    ],
+    "file": "cards/pka-range-before.png"
+   },
+   "title": "Each group's pKa over the frames",
+   "question": "The table gives each group's pKa in the frame shown with its lowest and highest over the frames: is it clear?",
+   "hint": "Round 2's model had one frame.",
+   "record": "D10; D12's wording; ledger 4.1-4.",
+   "file": "shots/frame-protonation-frames-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    953,
+    118,
+    487,
+    724
+   ],
+   "after": "cards/pka-range-after.png",
+   "where": "cards/pka-range-where.png",
+   "members": [
+    "frame-protonation-frames-light"
+   ]
+  },
+  {
+   "id": "net-charge-plot",
+   "kind": "detail",
+   "shot": "frame-protonation-frames-light",
+   "region": [
+    485,
+    455,
+    470,
+    400
+   ],
+   "title": "Net charge against pH",
+   "question": "The legend takes half the plot, and the label of the case's pH is cut at the right: should the legend move, or the plot be wider?",
+   "hint": "Each titrated group's marker sits on the curve; there are 1,092 groups, so the markers hide most of the curves.",
+   "record": "D10; criterion 18; the audit's second look; describer's cut label confirmed by eye.",
+   "file": "shots/frame-protonation-frames-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    473,
+    443,
+    494,
+    424
+   ],
+   "after": "cards/net-charge-plot-after.png",
+   "where": "cards/net-charge-plot-where.png",
+   "members": [
+    "frame-protonation-frames-light"
+   ]
+  },
+  {
+   "id": "meso-layers",
+   "kind": "detail",
+   "shot": "frame-density-layered-light",
+   "region": [
+    245,
+    470,
+    230,
+    385
+   ],
+   "title": "The layers in Meso",
+   "question": "Meso's Density shows the same layer list as the molecular model it is built over: is it clear that the two are one list?",
+   "hint": "Here layer 1 is drawn at opacity 0.4; layer 2, the charged residues, shows only its first row above the form's edge.",
+   "record": "D2; RUL-8.14-4.",
+   "file": "shots/frame-density-layered-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    233,
+    458,
+    254,
+    409
+   ],
+   "after": "cards/meso-layers-after.png",
+   "where": "cards/meso-layers-where.png",
+   "members": [
+    "frame-density-layered-light"
+   ]
+  },
+  {
+   "id": "dielectric",
+   "kind": "detail",
+   "shot": "frame-charge-dielectric-light",
+   "region": [
+    965,
+    130,
+    470,
+    700
+   ],
+   "title": "The dielectric on the mesh",
+   "question": "Each mesh element is coloured by how much of it counts as solid, from 0 to 1: at the whole map, do the mesh's edges over the protein let you read it?",
+   "hint": "The yellow block at the right is the membrane.",
+   "record": "D11; RUL-8.14-6; REV-274's point 3; the audit's first look.",
+   "file": "shots/frame-charge-dielectric-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    953,
+    118,
+    487,
+    724
+   ],
+   "after": "cards/dielectric-after.png",
+   "where": "cards/dielectric-where.png",
+   "members": [
+    "frame-charge-dielectric-light"
+   ]
+  }
+ ],
+ "total": 14
+}
