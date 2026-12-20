@@ -2246,11 +2246,11 @@ entries:
     verification_note: Bibliographic metadata and DOI confirmed; full text is paywalled.
     usage: Parallel sparse direct linear solver used inside the reference COMSOL Multiphysics workflow.
 
-  - key: mcp
+  - key: anthropic2026
     type: misc
     category: standards
     authors:
-      - Model Context Protocol
+      - Anthropic
     corporate_author: true
     year: 2026
     title: Model Context Protocol Specification
@@ -2259,7 +2259,7 @@ entries:
     doi_reason: Online specification identified by its URL.
     url: "https://modelcontextprotocol.io/specification/2026-07-28"
     verification: metadata
-    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it. The footnote names no author or year; both are inferred from the title and the dated URL."
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes. The specification page was fetched on 20 December 2026; it names no author, owner or date, so Anthropic was chosen as the author by the project author and the year comes from the dated URL."
     usage: "Cited in the post-v1 planning notes on agentic AI; no specification or user documentation cites it yet."
 
   - key: sehnal2021
@@ -2580,7 +2580,7 @@ entries:
     verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
     usage: "Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet."
 
-  - key: onsager1931
+  - key: onsager1931a
     type: article
     category: electrokinetics
     authors:
@@ -2591,8 +2591,23 @@ entries:
     volume: "37"
     number: "4"
     pages: "405-426"
-    note: "Part II: Physical Review 38(12), 2265-2279 (1931), DOI 10.1103/PhysRev.38.2265"
     doi: 10.1103/PhysRev.37.405
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet."
+
+  - key: onsager1931b
+    type: article
+    category: electrokinetics
+    authors:
+      - Onsager, L.
+    year: 1931
+    title: Reciprocal Relations in Irreversible Processes. II.
+    journal: Physical Review
+    volume: "38"
+    number: "12"
+    pages: "2265-2279"
+    doi: 10.1103/PhysRev.38.2265
     verification: metadata
     verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
     usage: "Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet."
@@ -2661,10 +2676,26 @@ entries:
     volume: "106"
     number: "4"
     pages: "046102"
-    note: "Erratum: Physical Review Letters 109, 149903 (2012), DOI 10.1103/PhysRevLett.109.149903"
     doi: 10.1103/PhysRevLett.106.046102
     verification: metadata
     verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet."
+
+  - key: bsk2011erratum
+    type: article
+    category: electrolytes
+    authors:
+      - Bazant, M. Z.
+      - Storey, B. D.
+      - Kornyshev, A. A.
+    year: 2012
+    title: "Erratum: Double Layer in Ionic Liquids: Overscreening versus Crowding"
+    journal: Physical Review Letters
+    volume: "109"
+    pages: "149903"
+    doi: 10.1103/PhysRevLett.109.149903
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it. The erratum's title is inferred from the original paper's title."
     usage: "Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet."
 
   - key: desouza2020
@@ -2688,18 +2719,17 @@ entries:
     type: misc
     category: electrolytes
     authors:
-      - Nekoubin, N.
-      - Fertig, D.
-      - Boda, D.
-      - Janssen, M.
+      - Nekoubin, Nader
+      - Fertig, David
+      - "Boda, Dezső"
+      - Janssen, Mathijs
     year: 2026
     title: "Modeling electrolytes in nanopores by Monte Carlo simulations and the Bazant–Storey–Kornyshev model"
     howpublished: "arXiv:2609.10103 (preprint)"
-    doi: null
-    doi_reason: "arXiv preprint; the source footnote gives no DOI."
+    doi: 10.48550/arXiv.2609.10103
     url: "https://arxiv.org/abs/2609.10103"
     verification: metadata
-    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it. The arXiv identifier has not been checked."
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes, then compared with the arXiv abstract page on 20 December 2026: title, authors and submission date match. The preprint itself has not been opened."
     usage: "Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet."
 
   - key: rosenfeld1989
@@ -2948,19 +2978,18 @@ entries:
     type: misc
     category: electrokinetics
     authors:
-      - "Valiskó, M."
-      - Shabbir, S.
-      - "Molnárné Lakics, E."
-      - "Ható, Z."
-      - Boda, D.
+      - "Valiskó, Mónika"
+      - Shabbir, Salman
+      - "Molnárné Lakics, Eszter"
+      - "Ható, Zoltán"
+      - "Boda, Dezső"
     year: 2026
     title: "Multiscale Modeling of Ion Transport in Nanopores: Fitting Implicit-Water Radial Diffusion Profiles to Explicit-Water Molecular Dynamics"
     howpublished: "arXiv:2609.23575 (preprint)"
-    doi: null
-    doi_reason: "arXiv preprint; the source footnote gives no DOI."
+    doi: 10.48550/arXiv.2609.23575
     url: "https://arxiv.org/abs/2609.23575"
     verification: metadata
-    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it. The arXiv identifier has not been checked."
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes, then compared with the arXiv abstract page on 20 December 2026: title, authors and submission date match. The preprint itself has not been opened."
     usage: "Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet."
 
   - key: bungay1973
@@ -3191,7 +3220,7 @@ entries:
     verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
     usage: "Cited in the post-v1 planning notes on multiscale BD, MD and quantum-chemistry coupling; no specification or user documentation cites it yet."
 
-  - key: wheeler2004
+  - key: wheeler2004a
     type: article
     category: electrokinetics
     authors:
@@ -3203,8 +3232,24 @@ entries:
     volume: "108"
     number: "47"
     pages: "18353-18361"
-    note: "Part 2, Nonequilibrium Method: Journal of Physical Chemistry B 108(47), 18362-18367 (2004), DOI 10.1021/jp047849c"
     doi: 10.1021/jp047850b
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on multiscale BD, MD and quantum-chemistry coupling; no specification or user documentation cites it yet."
+
+  - key: wheeler2004b
+    type: article
+    category: electrokinetics
+    authors:
+      - Wheeler, D. R.
+      - Newman, J.
+    year: 2004
+    title: Molecular Dynamics Simulations of Multicomponent Diffusion. 2. Nonequilibrium Method
+    journal: Journal of Physical Chemistry B
+    volume: "108"
+    number: "47"
+    pages: "18362-18367"
+    doi: 10.1021/jp047849c
     verification: metadata
     verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
     usage: "Cited in the post-v1 planning notes on multiscale BD, MD and quantum-chemistry coupling; no specification or user documentation cites it yet."
@@ -3580,11 +3625,12 @@ entries:
     note: NeurIPS 2021
     doi: null
     doi_reason: "NeurIPS proceedings paper; the source footnote's DOI is the bioRxiv preprint's."
+    url: "https://proceedings.neurips.cc/paper/2021/hash/f51338d736f95dd42427296047067694-Abstract.html"
     open_access:
       - label: bioRxiv preprint
         url: "https://doi.org/10.1101/2021.07.09.450648"
     verification: metadata
-    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it. The footnote's DOI (10.1101/2021.07.09.450648) is a bioRxiv preprint DOI, so it is listed as the preprint link and not as the article DOI."
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it. The footnote's DOI (10.1101/2021.07.09.450648) is a bioRxiv preprint DOI, so it is listed as the preprint link and not as the article DOI. The NeurIPS proceedings link comes from a web search result; the page and the paper have not been read, and the proceedings give no page numbers."
     usage: "Cited in the post-v1 planning notes on reverse design (tier A); no specification or user documentation cites it yet."
 
   - key: schymkowitz2005
@@ -3689,11 +3735,12 @@ entries:
     note: NeurIPS 2020
     doi: null
     doi_reason: "NeurIPS proceedings paper; the source footnote cites the arXiv preprint."
+    url: "https://proceedings.neurips.cc/paper/2020/hash/f5b1b89d98b7286673128a5fb112cb9a-Abstract.html"
     open_access:
       - label: "arXiv:1910.06403"
         url: "https://arxiv.org/abs/1910.06403"
     verification: metadata
-    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it. The NeurIPS proceedings link comes from a web search result; the page and the paper have not been read, and the proceedings give no page numbers."
     usage: "Cited in the post-v1 planning notes on reverse design (tier B); no specification or user documentation cites it yet."
 
   - key: daulton2020
@@ -3710,11 +3757,12 @@ entries:
     note: NeurIPS 2020
     doi: null
     doi_reason: "NeurIPS proceedings paper; the source footnote cites the arXiv preprint."
+    url: "https://proceedings.neurips.cc/paper/2020/hash/6fec24eac8f18ed793f5eaad3dd7977c-Abstract.html"
     open_access:
       - label: "arXiv:2006.05078"
         url: "https://arxiv.org/abs/2006.05078"
     verification: metadata
-    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it. The NeurIPS proceedings link comes from a web search result; the page and the paper have not been read, and the proceedings give no page numbers."
     usage: "Cited in the post-v1 planning notes on reverse design (tier B); no specification or user documentation cites it yet."
 
   - key: byrd1995
@@ -3787,7 +3835,7 @@ entries:
     verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
     usage: "Cited in the post-v1 planning notes on reverse design (tier C); no specification or user documentation cites it yet."
 
-  - key: pnas2025
+  - key: kim2025
     type: article
     category: biology
     authors:
@@ -3821,18 +3869,34 @@ entries:
     verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
     usage: "Cited in the post-v1 planning notes on reverse design (tier C); no specification or user documentation cites it yet."
 
-  - key: tmb2026
+  - key: philomin2026
     type: misc
     category: biology
     authors:
       - Philomin, A.
-      - et al.
+      - Sonigra, R.
+      - Majumder, S.
+      - Lin, H.-J.
+      - Li, Y.
+      - Xue, F.
+      - Kibler, R. D.
+      - Coventry, B.
+      - Baldus, C.
+      - Trapido, E.
+      - Medeiro, A.
+      - Bera, A.
+      - Kang, A.
+      - Mendoza, J.
+      - Kumar, M.
+      - Yang, Y.
+      - Baker, D.
     year: 2026
-    title: "Generative design of programmable asymmetric β-barrel nanopores (TMB_RFD2 / TMB_MPNN)"
-    howpublished: bioRxiv preprint (PMC13252360)
+    title: "Generative design of programmable asymmetric β-barrel nanopores"
+    howpublished: bioRxiv preprint
+    note: "Design tools named in the source footnote: TMB_RFD2 and TMB_MPNN; the footnote also gives PMC13252360"
     doi: 10.64898/2026.06.04.729630
     verification: metadata
-    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes, then compared with the bioRxiv record on 20 December 2026: title, first author, date and DOI match. The footnote's PMC number has not been checked, and the preprint itself has not been opened."
     usage: "Cited in the post-v1 planning notes on reverse design (tier C); no specification or user documentation cites it yet."
 
   - key: abramson2024
@@ -3880,7 +3944,7 @@ entries:
     verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
     usage: "Cited in the post-v1 planning notes on reverse design (tier C); no specification or user documentation cites it yet."
 
-  - key: chemrev2026
+  - key: vorobieva2026
     type: article
     category: biology
     authors:

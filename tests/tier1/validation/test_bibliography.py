@@ -192,7 +192,12 @@ def test_render_markdown_and_bibtex_formatting_and_escaping() -> None:
             "key": "makarov1998",
             "type": "article",
             "category": "normative",
-            "authors": ["Makarov, Vladimir A.", "S\u00f8ren, \u0141ukasz", "Wei\u00df, Karl"],
+            "authors": [
+                "Makarov, Vladimir A.",
+                "S\u00f8ren, \u0141ukasz",
+                "Wei\u00df, Karl",
+                "Boda, Dezs\u0151",
+            ],
             "year": 1998,
             "title": "Specials % _ # { } \\ $ ~ ^ \u03b2 \u03b8 \u2013 \u2014",
             "journal": "Biophysical Journal",
@@ -260,6 +265,7 @@ def test_render_markdown_and_bibtex_formatting_and_escaping() -> None:
     assert r"Rui{\'c}, Dino" in bib
     assert r"Sch{\"o}berl, Joachim" in bib
     assert r"{\o}" in bib and r"{\L}" in bib and r"{\ss}" in bib
+    assert r"Dezs{\H{o}}" in bib
     assert r"Accurate modeling \& test of $\alpha$-pores" in bib
     assert r"$\theta$" in bib
     assert r"\textbackslash{}" in bib
@@ -435,6 +441,8 @@ def test_metadata_badge_is_in_legend_and_et_al_renders_as_bibtex_others() -> Non
 
     assert "- **Metadata only:**" in md
     assert "- **Verification:** Metadata only" in md
+    section = md.index("## Metadata only (works not yet opened)")
+    assert md.index("### `iso29148`") < section < md.index("### `willems2020`")
     assert "D. Sehnal, et al. (2020)" in md
     assert "author  = {Sehnal, D. and others}," in bib
     assert "et al." not in bib
