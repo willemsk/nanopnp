@@ -423,30 +423,50 @@ class ProjectModels:
         CaseValidationError
             If the edited model is refused, or its values no longer form a case.
         """
-        if owner_of(path) != kind:
-            raise ProjectError(
-                f"{path} belongs to {_holder(owner_of(path))}, not to the {kind} model {name!r}.",
-                case_paths=(path,),
-            )
+        self.set_values(kind, name, {path: value})
+
+    def set_values(self, kind: ModelKind, name: str, values: Mapping[str, FieldValue]) -> None:
+        """Set several values of a model in one write, ``None`` removing one; all or none.
+
+        Each value is checked as :meth:`set_value` checks it, and the model is checked once
+        with every value in place, so a pair that forms a case only together, such as a first
+        structure file and its point group, is written as one edit.
+
+        Raises
+        ------
+        ProjectError
+            If another kind of model owns a path, the model sets no such value to remove, or
+            a value is one a linked variant reads from its parent or leaves to its variants.
+        CaseValidationError
+            If the edited model is refused, or its values no longer form a case.
+        """
         body = _body(self._folder.path(kind, name))
-        if _linked(body) and path != VARIANT_PATH:
-            raise ProjectError(
-                f"{kind} {name!r} is a linked variant of {body['variant_of']['model']} and reads "
-                f"{path} from it. Set the value there, or save the variant as a full copy.",
-                case_paths=(path,),
-            )
         children = self._linked_variants(kind, name)
-        if children and path == VARIANT_PATH:
-            raise ProjectError(
-                f"{kind} {name!r} is the parent of the linked variant {children[0]!r}. The "
-                f"variant holds its own {VARIANT_PATH}. Edit the variant.",
-                case_paths=(VARIANT_PATH,),
-            )
-        if value is None:
-            if not _delete(body, path):
-                raise ProjectError(f"{kind} {name!r} sets no {path}.", case_paths=(path,))
-        else:
-            _put(body, path, value)
+        for path, value in values.items():
+            if owner_of(path) != kind:
+                raise ProjectError(
+                    f"{path} belongs to {_holder(owner_of(path))}, not to the {kind} model "
+                    f"{name!r}.",
+                    case_paths=(path,),
+                )
+            if _linked(body) and path != VARIANT_PATH:
+                raise ProjectError(
+                    f"{kind} {name!r} is a linked variant of {body['variant_of']['model']} and "
+                    f"reads {path} from it. Set the value there, or save the variant as a full "
+                    "copy.",
+                    case_paths=(path,),
+                )
+            if children and path == VARIANT_PATH:
+                raise ProjectError(
+                    f"{kind} {name!r} is the parent of the linked variant {children[0]!r}. The "
+                    f"variant holds its own {VARIANT_PATH}. Edit the variant.",
+                    case_paths=(VARIANT_PATH,),
+                )
+            if value is None:
+                if not _delete(body, path):
+                    raise ProjectError(f"{kind} {name!r} sets no {path}.", case_paths=(path,))
+            else:
+                _put(body, path, value)
         self._checked_write(kind, name, body)
 
     def set_exposed(

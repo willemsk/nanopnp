@@ -42,11 +42,11 @@ A case whose `models:` names files imports those files too, each under its `name
 is reused, a different file of a taken name is stored as `<name>-2`, and the study names the copies. An
 input file is **copied** into `inputs/` and written relative to the item, or **linked** where it lies
 (`link=True`) and written absolute; `Project.inputs.embed` copies a linked input in and rewrites each item that
-names it. A different file of a taken input name is refused, naming both. `Project.inputs.fetch` (`nanopnp
+names it. A different file of a taken input name is refused, naming both. A key hashes an input's
+contents and not its path (§5.3.2), so neither choice moves a key. `Project.inputs.fetch` (`nanopnp
 project fetch`, WP8.14; WB-109) downloads a deposited entry by its PDB ID, four characters, a digit then three letters or
 digits, from `$NANOPNP_STRUCTURE_SERVER` (by default `https://files.rcsb.org/download`) into `inputs/` as
-`<id>.cif.gz` or `<id>.pdb.gz`, whole or not at all; it fetches no biological assembly (REV-8.14-1). A key hashes an input's
-contents and not its path (§5.3.2), so neither choice moves a key.
+`<id>.cif.gz` or `<id>.pdb.gz`, whole or not at all; it fetches no biological assembly (REV-8.14-1).
 A study is made by `Project.studies.new`, which pairs one model of each kind by name, and edited value by
 value: `Project.studies.set_value` sets a key the study owns, an override of a value its model gives, or
 `models.<kind>` to another model of the project by its name; `Project.studies.set_variable` defines a variable
@@ -54,7 +54,10 @@ by its value or its expression, with its unit; `None` removes each. Each writes 
 reads as a case, so a refused value leaves the file's bytes; a value its models cannot run with is
 written and listed among the problems at its path. `Project.studies.values` lists what the Study suite
 shows: each model's exposed values in model order, then each key the study sets, then each other
-override, each with its owner, unit, range, the model's value and the study's.
+override, each with its owner, unit, range, the model's value and the study's. A model is edited
+in the same way: `Project.models.set_value` sets one value, and `Project.models.set_values` several in one write
+checked once with all of them in place (WP8.14; RUL-8.14-5), so a new molecular model's first structure file and its
+point group, neither of which forms a case alone, are written together; a refused write leaves the file's bytes.
 A project **exports** (`Project.export`, `nanopnp project export`) into a missing or empty folder as
 readable files: the project file, the items, each `notebooks/*.py` as it is, `inputs/` with each input at its path there and each linked
 input copied in and its items rewritten, each listed run's record, resolved case and manifest with its
