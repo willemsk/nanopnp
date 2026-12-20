@@ -25,6 +25,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.io.case import Membrane
 
 __all__ = [
+    "CHARGED_E",
     "COLOURINGS",
     "MOVED_COLOURS",
     "REPRESENTATIONS",
@@ -34,8 +35,10 @@ __all__ = [
     "Representation",
     "SideView",
     "annotation",
+    "backbone",
     "chain_rows",
     "charge_rows",
+    "charged_keys",
     "extent_a",
     "first_frame_pdb",
     "has_backbone",
@@ -47,6 +50,7 @@ __all__ = [
     "side_view",
     "structure_text",
     "study_side_view",
+    "variation_most_nm",
     "wedge_planes",
 ]
 
@@ -131,15 +135,19 @@ REPRESENTATIONS: dict[Representation, str] = {
 """The representations the view offers, by MolViewSpec name, with the title each shows."""
 
 ChargeColours = Literal["blue", "red"]
-Colouring = Literal["chain", "charge", "changed"]
+Colouring = Literal["chain", "charge", "changed", "variation"]
 COLOURINGS: dict[Colouring, str] = {
     "chain": "Chain",
     "charge": "Residue charge",
     "changed": "Changed residues",
 }
-"""The colourings the view offers, with the title each shows."""
+"""The colourings a tool colours the molecule by, with the title each shows; a layer takes
+``variation`` too."""
 
 MVS_VERSION = "1.4"
+
+CHARGED_E = 0.5
+"""The size of a residue's charge, in e, from which a layer of the charged residues draws it."""
 
 # The residue charge at which the diverging scale saturates, in e: a charged side chain.
 CHARGE_SCALE_E = 1.0
@@ -348,7 +356,9 @@ def annotation(
 
     ``charge`` is the residue's net charge on a diverging scale about zero, saturating at one
     elementary charge; ``chain`` a hue per chain; ``changed`` marks the residues the model's
-    edits name. A colouring that needs a stage not built gives no rows.
+    edits name; ``variation`` is the residue's spread over the aligned frames on viridis, from 0
+    to the largest. A colouring that needs a stage not built gives no rows, and ``variation``
+    none for one frame.
 
     Parameters
     ----------
@@ -359,6 +369,8 @@ def annotation(
     pqr = None if table is not None else _pqr(model)
     if by == "charge":
         return _charge_rows(_residue_charges(table, pqr), positive, _letters(table, pqr))
+    if by == "variation":
+        return _variation_rows(model, table)
     ensemble = None if table is not None else _ensemble(model)
     held = table if table is not None else ensemble if ensemble is not None else pqr
     if held is None:
@@ -391,6 +403,92 @@ def annotation(
         for chain, resid, icode, resname in residues
         if (parent_residue(resname), f"{resid}{icode.strip()}") in edited
     ]
+
+
+def _variation(
+    model: MolecularModel,
+) -> tuple[list[tuple[str, int, str]], np.ndarray, AlignedEnsemble] | None:
+    ensemble = _ensemble(model)
+    if ensemble is None or len(ensemble.positions_nm) < 2:
+        return None
+    keys, spread = ensemble.residue_rmsf_nm()
+    return keys, spread, ensemble
+
+
+def variation_most_nm(model: MolecularModel) -> float | None:
+    """Return the largest residue's spread over the aligned frames, in nm; None for one frame."""
+    found = _variation(model)
+    return None if found is None or not len(found[1]) else float(found[1].max())
+
+
+def _variation_rows(
+    model: MolecularModel, table: ProtonationTable | None
+) -> list[dict[str, object]]:
+    found = _variation(model)
+    if found is None:
+        return []
+    keys, spread, ensemble = found
+    colours = lookup_table("viridis")
+    last = len(colours) - 1
+    most = float(spread.max()) if len(spread) else 0.0
+    # The drawn text names its chains as the table's letters where it is built.
+    letters = table_letters(table) if table is not None else chain_letters(ensemble.chain.tolist())
+    return [
+        _row(
+            chain,
+            resid,
+            icode,
+            _hex(colours[round(last * value / most) if most > 0 else 0]),
+            letters,
+        )
+        for (chain, resid, icode), value in zip(keys, spread.tolist(), strict=True)
+    ]
+
+
+def charged_keys(model: MolecularModel, frame: int = 0) -> list[str]:
+    """Return the keys of the residues whose charge is ``CHARGED_E`` or more in size in ``frame``.
+
+    The table's frame where it is built, else the PQR file's; none before the protonation.
+    """
+    import numpy as np
+
+    table = _table(model)
+    pqr = None if table is not None else _pqr(model)
+    if table is not None:
+        charge = np.asarray(table.residue_charge_e, dtype=np.float64)
+        if charge.ndim == 2:
+            charge = charge[max(0, min(frame, len(charge) - 1))]
+        totals = dict(
+            zip(
+                zip(
+                    (str(c) for c in table.residue_chain.tolist()),
+                    (int(r) for r in table.residue_resid.tolist()),
+                    (str(i) for i in table.residue_icode.tolist()),
+                    strict=True,
+                ),
+                charge.tolist(),
+                strict=True,
+            )
+        )
+    else:
+        totals = _residue_charges(None, pqr)
+    letters = _letters(table, pqr)
+    return [
+        f"{_chain_id(chain, letters)}:{resid}{icode.strip()}"
+        for (chain, resid, icode), total in totals.items()
+        if abs(total) >= CHARGED_E
+    ]
+
+
+def backbone(model: MolecularModel) -> bool:
+    """Say whether the atoms drawn hold an alpha carbon; a structure not yet read is said to."""
+    table = _table(model)
+    if table is not None:
+        return has_backbone(table)
+    pqr = _pqr(model)
+    if pqr is not None:
+        return has_backbone(None, pqr)
+    return True
 
 
 def charge_rows(
@@ -668,22 +766,23 @@ def scene(
     model: MolecularModel | None,
     *,
     structure_url: str,
-    annotation_url: str | None,
-    representation: Representation = "cartoon",
+    components: Sequence[dict[str, Any]],
     form: str = "pdb",
     clip: bool = False,
     frames: Sequence[int] = (0,),
     side_on: Membrane | SideView | None = None,
 ) -> dict[str, object]:
-    """Return the MolViewSpec document of one view: the structure, its look and the pore's axis.
+    """Return the MolViewSpec document of one view: the structure, its layers and the pore's axis.
 
     The axis is a tube along z, drawn once stage 1 has aligned the model's structure to it.
 
     Parameters
     ----------
-    structure_url, annotation_url
-        Where the page reads the structure and the per-residue colours, on the server's own
-        origin; without an annotation the viewer's own colours stand.
+    structure_url
+        Where the page reads the structure, on the server's own origin.
+    components
+        The structure's layers, each a ``component`` as ``layers.components`` writes it, drawn
+        under each frame.
     clip
         Cut the half in front of the plane through the axis away, so the lumen shows from the side.
     frames
@@ -695,21 +794,11 @@ def scene(
     """
     side = side_on if isinstance(side_on, SideView) else None
     chain = side.chain if side is not None and side.alone else None
-    colours: list[dict[str, object]] = []
-    if annotation_url is not None:
-        colours.append({"kind": "color", "params": {"color": NEUTRAL}})
-        colours.append(
-            {
-                "kind": "color_from_uri",
-                "params": {"uri": annotation_url, "format": "json", "schema": "auth_residue"},
-            }
-        )
     # The view looks along the plane's normal, the plane's own direction at its right; the cut
     # keeps the half the view looks into, behind the axis.
     azimuth = 0.0 if side is None else math.radians(side.chain_deg if chain else side.cut_deg)
     normal = [-math.sin(azimuth), math.cos(azimuth), 0.0]
-    if clip:
-        colours.append(_cut(normal))
+    drawn = _drawn(components, chain, _cut(normal) if clip else None)
     joiner = "&" if "?" in structure_url else "?"
     children: list[dict[str, object]] = [
         {
@@ -720,27 +809,7 @@ def scene(
                     "kind": "parse",
                     "params": {"format": form},
                     "children": [
-                        {
-                            "kind": "structure",
-                            "params": {"type": "model"},
-                            "children": [
-                                {
-                                    "kind": "component",
-                                    "params": {
-                                        "selector": "all"
-                                        if chain is None
-                                        else {"auth_asym_id": chain}
-                                    },
-                                    "children": [
-                                        {
-                                            "kind": "representation",
-                                            "params": {"type": representation},
-                                            "children": colours,
-                                        }
-                                    ],
-                                }
-                            ],
-                        }
+                        {"kind": "structure", "params": {"type": "model"}, "children": drawn}
                     ],
                 }
             ],
@@ -830,6 +899,37 @@ def scene(
         "metadata": {"version": MVS_VERSION},
         "root": {"kind": "root", "children": children},
     }
+
+
+def _drawn(
+    components: Sequence[dict[str, Any]], chain: str | None, cut: dict[str, object] | None
+) -> list[dict[str, Any]]:
+    # Each layer within the one chain drawn alone, where one is, and each cut as the view is.
+    found = []
+    for component in components:
+        selector = _within(component["params"]["selector"], chain)
+        if selector is None:
+            continue
+        children = [
+            {**child, "children": [*child.get("children", ()), cut]}
+            if cut is not None and child.get("kind") == "representation"
+            else child
+            for child in component.get("children", ())
+        ]
+        found.append({**component, "params": {"selector": selector}, "children": children})
+    return found
+
+
+def _within(selector: Any, chain: str | None) -> Any:  # noqa: ANN401 - a MolViewSpec selector
+    # The part of a layer's selector in ``chain``: None where it holds none of it.
+    if chain is None:
+        return selector
+    if selector == "all":
+        return {"auth_asym_id": chain}
+    if isinstance(selector, dict):
+        return selector if selector.get("auth_asym_id") == chain else None
+    kept = [each for each in selector if each.get("auth_asym_id") == chain]
+    return kept or None
 
 
 def overlaid(

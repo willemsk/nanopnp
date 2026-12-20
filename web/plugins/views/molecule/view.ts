@@ -1,7 +1,8 @@
 // The molecule: the vendored Mol* draws the scene's MolViewSpec document (D8). Mol* is loaded by
 // one script element at the first mount and the viewer is built once per view; each file the document
 // names is read from the address the scene gives and handed to Mol* as a blob, only where the document
-// or its files' names changed. Arrows turn the molecule 10°, Shift and the arrows pan, + and - zoom, 0
+// or its files' names changed; a blob is kept by its address while a scene names it, so a document drawn
+// anew over the same files, as a layer changed, reads none of them again. Arrows turn the molecule 10°, Shift and the arrows pan, + and - zoom, 0
 // fits; the strip's buttons do the same. The scene's residues `picked` are drawn selected, a residue
 // clicked is written with its key, the scene's bar and its key stand under the canvas, and its switches
 // are toggle buttons at the end of the strip, each press written and drawn as the scene read back says.
@@ -95,7 +96,11 @@ interface Viewer {
       camera: { focusLoci(loci: unknown, options?: { durationMs?: number }): void };
       structure: {
         selection: { fromLoci(mode: "set", loci: unknown): void; clear(): void };
-        hierarchy: { current: { structures: { cell: { obj?: { data: unknown } } }[] } };
+        hierarchy: {
+          current: {
+            structures: { cell: { obj?: { data: unknown } }; components: { representations: unknown[] }[] }[];
+          };
+        };
       };
     };
   };
@@ -317,7 +322,8 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   let shownFraming: string | null = null;
   // The camera last seen drawn, which a linked view passes on once it changes.
   let cameraSeen = "";
-  let blobs: string[] = [];
+  // Each file read, its blob's address by the address it was read from, kept while the scene drawn names it.
+  let files = new Map<string, string>();
   let loading: Promise<void> = Promise.resolve();
   // The scenes read and not yet shown: the probe's `busy` while a file is read, parsed and drawn.
   let pending = 0;
@@ -628,13 +634,22 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     const manual = made.plugin.canvas3d?.props.camera.manualReset ?? false;
     made.plugin.canvas3d?.setProps({ camera: { manualReset: true } });
     const addresses = new Map<string, string>();
+    // The blobs this load made, by the address each was read from: a file kept is not read again.
+    const fresh = new Map<string, string>();
     try {
       // Every read settles before a failure is thrown, so each address made is revoked below.
       const read = await Promise.allSettled(
         Object.entries(scene.files).map(async ([name, address]) => {
+          const held = files.get(address);
+          if (held !== undefined) {
+            addresses.set(name, held);
+            return;
+          }
           const answer = await fetch(address, { credentials: "same-origin" });
           if (!answer.ok) throw new Error(`The molecule's file ${address} was refused: ${answer.status}.`);
-          addresses.set(name, URL.createObjectURL(await answer.blob()));
+          const blob = URL.createObjectURL(await answer.blob());
+          fresh.set(address, blob);
+          addresses.set(name, blob);
         }),
       );
       const failed = read.find((each): each is PromiseRejectedResult => each.status === "rejected");
@@ -655,14 +670,20 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
         if (radius > 0) canvas3d.camera.setState({ radiusMax: radius * (canvas3d.props.sceneRadiusFactor ?? 1) }, 0);
       }
     } catch (error) {
-      for (const address of addresses.values()) URL.revokeObjectURL(address);
+      for (const address of fresh.values()) URL.revokeObjectURL(address);
       throw error;
     } finally {
       made.plugin.canvas3d?.setProps({ camera: { manualReset: manual } });
     }
     const canvas3d = made.plugin.canvas3d;
-    for (const old of blobs) URL.revokeObjectURL(old);
-    blobs = [...addresses.values()];
+    const named = new Map<string, string>();
+    for (const address of Object.values(scene.files)) {
+      const blob = files.get(address) ?? fresh.get(address);
+      if (blob !== undefined) named.set(address, blob);
+    }
+    const using = new Set(named.values());
+    for (const old of [...files.values(), ...fresh.values()]) if (!using.has(old)) URL.revokeObjectURL(old);
+    files = named;
     if (canvas3d) {
       canvas3d.setProps(POSTPROCESSING);
       made.plugin.layout.events.updated.next();
@@ -940,6 +961,11 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
         contextLost,
         draws,
         loads,
+        // The representations Mol* draws, one a layer drawn for each frame.
+        representations: (viewer?.plugin.managers.structure.hierarchy.current.structures ?? []).reduce(
+          (sum, each) => sum + each.components.reduce((count, part) => count + part.representations.length, 0),
+          0,
+        ),
         picked: [...picked],
         background: shownBackground,
         switches: (scene?.switches ?? []).map((each) => ({ id: each.id, on: each.on })),
@@ -958,8 +984,8 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       source.dispose();
       viewer?.dispose();
       viewer = null;
-      for (const old of blobs) URL.revokeObjectURL(old);
-      blobs = [];
+      for (const old of files.values()) URL.revokeObjectURL(old);
+      files = new Map();
     },
   };
 }

@@ -558,7 +558,7 @@ def _kept(clip: dict[str, object]) -> np.ndarray:
 def test_ver107_d_one_subunits_wedge_keeps_its_chain_and_drops_its_neighbours(chains: int) -> None:
     centre_deg, half_deg = 37.0, 180.0 / chains
     wedge = wedge_planes(centre_deg - half_deg, centre_deg)
-    document = scene(None, structure_url="s.pdb", annotation_url=None)
+    document = scene(None, structure_url="s.pdb", components=[])
     volume = Isosurfaces(url="v.dx", level=1.0, positive="#0000ff", negative="#ff0000")
     drawn = overlaid(document, [volume], wedge=wedge)
     surfaces = drawn["root"]["children"][-1]["children"][0]["children"][0]["children"]

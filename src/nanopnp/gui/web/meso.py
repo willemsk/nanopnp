@@ -26,6 +26,7 @@ from nanopnp.gui.render import (
 from nanopnp.gui.web.builds import REFUSED, relative
 from nanopnp.gui.web.checks import said
 from nanopnp.gui.web.continuum import ContinuumModel
+from nanopnp.gui.web.layers import components
 from nanopnp.gui.web.molview import (
     REPRESENTATIONS,
     Isosurfaces,
@@ -57,7 +58,7 @@ from nanopnp.gui.web.plane import (
 )
 from nanopnp.gui.web.plane import plane as section_plane
 from nanopnp.gui.web.study import STAGES, charge_record
-from nanopnp.io.project import STORE_FOLDER
+from nanopnp.io.project import STORE_FOLDER, Layer
 from nanopnp.io.runs import RUN_RECORD_FILENAME, held_record
 from nanopnp.plot.data import (
     CLIP_PERCENTILE,
@@ -664,8 +665,13 @@ def scene(model: MesoModel, look: MesoLook, address: Address) -> Scene | None:
     drawn = molecule_scene(
         None,
         structure_url=structure_url,
-        annotation_url=annotation_url,
-        representation=representation(model, look.representation),
+        # Item 11 draws the molecular model's layers here; until then, the tool's one style.
+        components=components(
+            [Layer(style=representation(model, look.representation))],
+            backbone=True,
+            sets=[None],
+            colours={"tool": annotation_url},
+        ),
         # A pore of two chains or more is cut at its axis; fewer are seen whole.
         clip=not alone and seen.chain is not None,
         side_on=dataclasses.replace(seen, alone=alone),

@@ -19,6 +19,7 @@ from nanopnp.gui.web.molview import titration_states
 from nanopnp.gui.web.settings import SETTINGS
 from nanopnp.gui.workbench.interface import Look
 from nanopnp.gui.workbench.suites.molecular import EMPTY_MOLECULE
+from nanopnp.io.project import Layer
 from nanopnp.structure.axis import SymmetryGateError
 from nanopnp.structure.orient import PreparationRecord
 from tests.gui.gui_molecular import (
@@ -637,6 +638,56 @@ def test_ver106_m_with_the_front_half_cut_away_no_atom_is_drawn_in_front_of_the_
     shown.write("set", item=item, tool="molecular:view", field="look.clip", reset=True)
     assert front["ahead"] == 0
     assert front["picks"] >= 1
+    assert shown.errors == []
+
+
+def _structure_reads(asked: list[str]) -> list[str]:
+    return [url for url in _file_reads(asked) if "what=structure" in url]
+
+
+def _drawn_layers(page: Page, view: str, count: int) -> None:
+    page.wait_for_function(
+        "([id, n]) => { const p = window.__nanopnp.probe(id);"
+        " return p?.representations === n && !p.busy; }",
+        arg=[view, count],
+        timeout=WRITTEN_WAIT_MS,
+    )
+
+
+def test_ver116_r_a_layer_added_draws_with_the_camera_kept_no_structure_read_and_ctrl_z_drops_it(
+    shown: Shown,
+) -> None:
+    # A changed list drawn anew from the files read again, or framed anew, would lose the
+    # user's view at each change of a layer (D3); the list is the project's, so an undo takes it.
+    page = shown.page
+    item = shown.item(PREPARED)
+    select_tool(page, item, "view")
+    structure = view_ids("view", item)[0]
+    drawn(page, structure)
+    _drawn_layers(page, structure, 1)
+    still(page, structure)
+    camera = probe(page, structure)["camera"]
+    reads = len(_structure_reads(shown.asked))
+    page.locator(form("view", "button[data-action='add-layer']")).click()
+    until(
+        lambda: len(shown.model(PREPARED).project.models.layers(PREPARED)) == 2,
+        "the layer added",
+        WRITTEN_WAIT_MS,
+    )
+    # The layer added draws the tool's residues, none picked: drawn as everything, it shows.
+    shown.write("set", item=item, tool="molecular:view", field="layers.1.draws", value="all")
+    _drawn_layers(page, structure, 2)
+    still(page, structure)
+    kept = probe(page, structure)["camera"]
+    added = len(_structure_reads(shown.asked))
+    page.evaluate("() => document.activeElement?.blur()")
+    page.keyboard.press("Control+z")
+    page.keyboard.press("Control+z")
+    _drawn_layers(page, structure, 1)
+    assert added == reads
+    for part in ("position", "target", "up"):
+        assert kept[part] == pytest.approx(camera[part], rel=1e-6, abs=1e-6)
+    assert shown.model(PREPARED).project.models.layers(PREPARED) == [Layer()]
     assert shown.errors == []
 
 
