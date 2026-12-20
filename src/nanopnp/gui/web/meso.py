@@ -26,13 +26,14 @@ from nanopnp.gui.render import (
 from nanopnp.gui.web.builds import REFUSED, relative
 from nanopnp.gui.web.checks import said
 from nanopnp.gui.web.continuum import ContinuumModel
-from nanopnp.gui.web.layers import components
+from nanopnp.gui.web.layers import components, named
+from nanopnp.gui.web.molecular import MolecularModel
 from nanopnp.gui.web.molview import (
-    REPRESENTATIONS,
     Isosurfaces,
-    Representation,
+    atom_residues,
     chain_rows,
     charge_rows,
+    charged_residues,
     first_frame_pdb,
     has_backbone,
     moved_rows,
@@ -42,6 +43,7 @@ from nanopnp.gui.web.molview import (
     study_side_view,
     wedge_planes,
 )
+from nanopnp.gui.web.molview import annotation as molecular_annotation
 from nanopnp.gui.web.molview import scene as molecule_scene
 from nanopnp.gui.web.numbers import science
 from nanopnp.gui.web.plane import (
@@ -112,14 +114,16 @@ __all__ = [
     "group",
     "held_atoms",
     "kept",
+    "layer_sets",
+    "layers_of",
     "map_range",
     "measurable",
+    "molecular_model",
     "near",
     "plane",
     "plane_note",
     "power",
     "render_of",
-    "representation",
     "residues",
     "scene",
     "scene_key",
@@ -394,8 +398,9 @@ PORE_TOOLS: tuple[str, ...] = ("density", "outline")
 """The tools of stages 2 to 4, which a supplied outline leaves unbuilt."""
 LAYERS: tuple[str, ...] = ("lattice", "deployed")
 """The charge map's layers: the stored lattice, and the charge per element of the mesh."""
-COLOURINGS: tuple[str, ...] = ("charge", "chain", "moved")
-"""What a Meso scene colours its residues by: their charge, their chain, or an edit's moves."""
+COLOURINGS: tuple[str, ...] = ("charge", "chain", "moved", "changed", "variation")
+"""What a Meso scene colours its residues by: their charge, their chain, an edit's moves, and
+the molecular model's changed residues or variation over the frames, which a layer takes."""
 IMAGE_TITLES = {
     "density": "Density section, stage 2",
     "mean": "Mean, stage 3",
@@ -438,8 +443,6 @@ class MesoLook:
         stage 3's mean for Outline.
     residue
         The residue picked, by the key it is named by.
-    representation
-        How Mol* draws the structure; by default a cartoon, or balls where no backbone is held.
     subunit
         Draw the first chain alone, its overlay cut to its wedge of the ring.
     overlay
@@ -457,7 +460,6 @@ class MesoLook:
     image: str = ""
     residue: str = ""
     positive: Literal["blue", "red"] = "blue"
-    representation: str = ""
     subunit: bool = False
     overlay: tuple[tuple[str, float], ...] = ()
     layer: Literal["lattice", "deployed"] = "lattice"
@@ -558,19 +560,40 @@ def structure(model: MesoModel) -> str:
     return "" if atoms.frame is None else pqr_pdb(atoms.frame)
 
 
-def representation(model: MesoModel, chosen: str = "") -> Representation:
-    """Return how Mol* draws the structure: the one chosen, else a cartoon or balls.
+def molecular_model(model: MesoModel) -> MolecularModel | None:
+    """Return the molecular model the pore is drawn from, a PQR model too; None for its own."""
+    name = model.molecular()
+    return None if name is None else MolecularModel(model.project, name, model.queue)
 
-    Atoms with no backbone, as a fixture's charges, draw as balls: a cartoon draws none. With no
-    atoms read yet, as while a build runs, the cartoon a structure takes.
+
+def layers_of(model: MesoModel) -> list[Layer]:
+    """Return the layers the molecule is drawn in: its molecular model's, else one cartoon."""
+    name = model.molecular()
+    return [Layer()] if name is None else model.project.models.layers(name)
+
+
+def layer_sets(model: MesoModel, look: MesoLook, layers: list[Layer]) -> list[list[str] | None]:
+    """Return the keys of the residues each layer draws; None for everything or one chain.
+
+    The charged residues are those of the atoms drawn, and the tool's the picked residue's
+    copies; a name the atoms no longer hold draws nothing.
     """
-    for each in REPRESENTATIONS:
-        if each == chosen:
-            return each
     atoms = held_atoms(model)
-    if not atoms.held:
-        return "cartoon"
-    return "cartoon" if has_backbone(atoms.table, atoms.frame) else "spacefill"
+    found: list[list[str] | None] = []
+    for layer in layers:
+        if layer.draws in ("all", "chain"):
+            found.append(None)
+        elif layer.draws == "charged":
+            found.append(charged_residues(atoms.table, atoms.frame) if atoms.charged else [])
+        elif layer.draws == "tool":
+            picked = group(model, look.tool, look.residue)
+            found.append([] if picked is None else list(picked[1]))
+        else:
+            try:
+                found.append(named(layer.of, atom_residues(atoms.table, atoms.frame)))
+            except InvalidValueError:
+                found.append([])
+    return found
 
 
 def annotation(
@@ -583,6 +606,10 @@ def annotation(
     """
     if by not in COLOURINGS:
         raise InvalidValueError(f"A Meso molecule is coloured by charge, chain or moved, not {by}.")
+    if by in ("changed", "variation"):
+        # The molecular model's own colours: its edits, and its frames' spread.
+        molecular = molecular_model(model)
+        return [] if molecular is None else molecular_annotation(molecular, by)  # type: ignore[arg-type]
     atoms = held_atoms(model)
     if by == "chain":
         return chain_rows(atoms.table, atoms.frame)
@@ -631,13 +658,15 @@ class Scene:
     """A Meso molecule's MolViewSpec document, and the addresses of the files it names.
 
     ``ring`` says whether the structure holds two chains or more, of which one may be drawn
-    alone; ``extent_a`` is the side view's lowest and highest z, in Å.
+    alone; ``extent_a`` is the side view's lowest and highest z, in Å; ``colourings`` what the
+    layers are coloured by, the tool's resolved.
     """
 
     document: dict[str, Any]
     files: tuple[str, ...]
     ring: bool = False
     extent_a: tuple[float, float] | None = None
+    colourings: tuple[str, ...] = ()
 
 
 Address = Callable[[str, Mapping[str, str]], str]
@@ -648,8 +677,9 @@ with its query."""
 def scene(model: MesoModel, look: MesoLook, address: Address) -> Scene | None:
     """Return the molecule from the side, cut at the axis, or one subunit with its wedge.
 
-    Each overlay volume of ``look`` is drawn as two isosurfaces at plus and minus its level, cut
-    as the structure is, or to the subunit's wedge of the ring. None where no atom is held.
+    The structure is drawn in its molecular model's layers. Each overlay volume of ``look`` is
+    drawn as two isosurfaces at plus and minus its level, cut as the structure is, or to the
+    subunit's wedge of the ring. None where no atom is held.
     """
     atoms = held_atoms(model)
     seen = study_side_view(atoms.table, atoms.frame)
@@ -659,18 +689,28 @@ def scene(model: MesoModel, look: MesoLook, address: Address) -> Scene | None:
     colour, edit = colouring(model, look)
     alone = look.subunit and seen.chain is not None
     structure_url = address("structure", {"v": key})
-    annotation_url = address(
-        "annotation", {"colour": colour, "positive": look.positive, "v": key, "edit": edit}
+    layers = layers_of(model)
+    used = tuple(
+        dict.fromkeys(
+            colour if layer.colour == "tool" else layer.colour
+            for layer in layers
+            if layer.colour != "one"
+        )
     )
+    colours: dict[str, str | None] = {
+        each: address(
+            "annotation", {"colour": each, "positive": look.positive, "v": key, "edit": edit}
+        )
+        for each in used
+    }
     drawn = molecule_scene(
         None,
         structure_url=structure_url,
-        # Item 11 draws the molecular model's layers here; until then, the tool's one style.
         components=components(
-            [Layer(style=representation(model, look.representation))],
-            backbone=True,
-            sets=[None],
-            colours={"tool": annotation_url},
+            layers,
+            backbone=has_backbone(atoms.table, atoms.frame),
+            sets=layer_sets(model, look, layers),
+            colours={**colours, "tool": colours.get(colour)},
         ),
         # A pore of two chains or more is cut at its axis; fewer are seen whole.
         clip=not alone and seen.chain is not None,
@@ -687,9 +727,14 @@ def scene(model: MesoModel, look: MesoLook, address: Address) -> Scene | None:
     joiner = "&" if "?" in structure_url else "?"
     return Scene(
         overlaid(drawn, volumes, wedge),
-        (f"{structure_url}{joiner}frame=0", annotation_url, *(volume.url for volume in volumes)),
+        (
+            f"{structure_url}{joiner}frame=0",
+            *(address for address in colours.values() if address is not None),
+            *(volume.url for volume in volumes),
+        ),
         ring=seen.chain is not None,
         extent_a=seen.extent_a,
+        colourings=used,
     )
 
 

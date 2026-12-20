@@ -28,17 +28,17 @@ __all__ = [
     "CHARGED_E",
     "COLOURINGS",
     "MOVED_COLOURS",
-    "REPRESENTATIONS",
     "ChargeColours",
     "Colouring",
     "Isosurfaces",
-    "Representation",
     "SideView",
     "annotation",
+    "atom_residues",
     "backbone",
     "chain_rows",
     "charge_rows",
     "charged_keys",
+    "charged_residues",
     "extent_a",
     "first_frame_pdb",
     "has_backbone",
@@ -124,15 +124,6 @@ def first_frame_pdb(table: ProtonationTable) -> str:
         table.icode[:stop].tolist(),
     )
 
-
-Representation = Literal["cartoon", "ball_and_stick", "spacefill", "surface"]
-REPRESENTATIONS: dict[Representation, str] = {
-    "cartoon": "Cartoon",
-    "ball_and_stick": "Ball and stick",
-    "spacefill": "Spheres",
-    "surface": "Surface",
-}
-"""The representations the view offers, by MolViewSpec name, with the title each shows."""
 
 ChargeColours = Literal["blue", "red"]
 Colouring = Literal["chain", "charge", "changed", "variation"]
@@ -223,10 +214,18 @@ def frame_count(model: MolecularModel) -> int:
 def residues(model: MolecularModel) -> list[tuple[str, str]]:
     """Return each residue the view draws, as its pick key and the name a list shows."""
     table = _table(model)
-    held = table if table is not None else _ensemble(model)
+    return _named_residues(table if table is not None else _ensemble(model), table is not None)
+
+
+def atom_residues(table: ProtonationTable | None, pqr: PQRFrame | None) -> list[tuple[str, str]]:
+    """Return each residue of a table's first frame, else a PQR's, as its key and its name."""
+    return _named_residues(table if table is not None else pqr, table is not None)
+
+
+def _named_residues(held: Any, framed: bool) -> list[tuple[str, str]]:  # noqa: ANN401 - atoms
     if held is None:
         return []
-    stop = int(table.frame_offsets[1]) if table is not None else len(held.chain)
+    stop = int(held.frame_offsets[1]) if framed else len(held.chain)
     found = dict.fromkeys(
         zip(
             (str(c) for c in held.chain[:stop].tolist()),
@@ -450,10 +449,19 @@ def charged_keys(model: MolecularModel, frame: int = 0) -> list[str]:
 
     The table's frame where it is built, else the PQR file's; none before the protonation.
     """
+    table = _table(model)
+    return charged_residues(table, None if table is not None else _pqr(model), frame)
+
+
+def charged_residues(
+    table: ProtonationTable | None, pqr: PQRFrame | None, frame: int = 0
+) -> list[str]:
+    """Return the keys of the residues whose charge is ``CHARGED_E`` or more in size in ``frame``.
+
+    The table's frame, else the PQR's charges summed by residue; none where neither is held.
+    """
     import numpy as np
 
-    table = _table(model)
-    pqr = None if table is not None else _pqr(model)
     if table is not None:
         charge = np.asarray(table.residue_charge_e, dtype=np.float64)
         if charge.ndim == 2:

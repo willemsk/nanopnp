@@ -16,8 +16,8 @@ from nanopnp.api.project import Project
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.gui.web.layers import selector_of
 from nanopnp.gui.web.molecular import STRUCTURE_SUFFIXES, TRAJECTORY_SUFFIXES, MolecularModel
-from nanopnp.gui.web.molview import residues
-from nanopnp.gui.web.states import Workbench
+from nanopnp.gui.web.molview import NEUTRAL, residues
+from nanopnp.gui.web.states import Workbench, boot
 from nanopnp.gui.workbench.frame import FrameSide
 from nanopnp.gui.workbench.interface import Context, Text, Upload
 from nanopnp.gui.workbench.opened import Opened
@@ -384,3 +384,67 @@ def test_ver116_i_a_layer_coloured_by_variation_takes_residue_rmsf_nm(bench: Ben
     bar = scene["bar"]
     assert bar is not None
     assert bar["high"] == Context(project=None).look.text(most, "nm")
+
+
+def _drawn_as(components: list[dict[str, Any]]) -> list[tuple[object, object, list[object]]]:
+    # Each layer's selector, style and own colour and opacity, the addresses and the cut aside.
+    found = []
+    for component in components:
+        (representation,) = component["children"]
+        own = [
+            child
+            for child in representation["children"]
+            if child["kind"] in ("opacity", "color") and child["params"].get("color") != NEUTRAL
+        ]
+        found.append((component["params"]["selector"], representation["params"]["type"], own))
+    return found
+
+
+def test_ver116_i_meso_draws_the_list_molecular_draws_and_writes_the_same_list(
+    bench: Bench,
+) -> None:
+    # Meso drawing a list of its own, or writing one Molecular does not read, would show the
+    # same model two ways (RUL-8.14-4).
+    molecular = bench.meso.model(bench.context(), PORE).molecular()
+    assert molecular == PREPARED
+    bench.set(f"molecular/{PREPARED}", "view", action="add-layer")
+    bench.molecular.pick(bench.context(), str(bench.root), PREPARED, "A:110")
+    for part, value in (("draws", "charged"), ("style", "putty"), ("colour", "one")):
+        bench.set(f"molecular/{PREPARED}", "view", field=f"layers.1.{part}", value=value)
+    bench.meso.set(
+        bench.context(),
+        str(bench.root),
+        f"continuum/{PORE}",
+        "meso:density",
+        field="layers.1.opacity",
+        value=0.4,
+    )
+    meso = bench.meso.scene(bench.context(), PORE)
+    assert isinstance(meso, dict)
+    drawn = _drawn_as(_components(meso))
+    assert drawn == _drawn_as(_components(_scene(bench, PREPARED)))
+    assert len(drawn) == 2
+    assert drawn[1][1] == "putty"
+    assert {"kind": "opacity", "params": {"opacity": 0.4}} in drawn[1][2]
+    assert bench.project.models.layers(PREPARED)[1].opacity == 0.4
+
+
+@pytest.fixture(scope="module")
+def charged_tube(tmp_path_factory: pytest.TempPathFactory) -> Opened:
+    return Opened(boot("charged-tube", tmp_path_factory.mktemp("layers")))
+
+
+def test_ver116_i_a_pqr_models_list_draws_its_cartoon_as_spheres(charged_tube: Opened) -> None:
+    # A PQR model's atoms hold no backbone, so a cartoon would draw nothing at all.
+    project = charged_tube.project
+    assert project is not None
+    meso = MesoSide(charged_tube)
+    context = Context(project=project)
+    name = project.items("continuum")[0]
+    pqr = meso.model(context, name).molecular()
+    assert pqr in project.items("molecular")
+    assert project.models.layers(str(pqr)) == [Layer()]
+    scene = meso.scene(context, name)
+    assert isinstance(scene, dict)
+    ((selector, style, _),) = _drawn_as(_components(scene))
+    assert (selector, style) == ("all", "spacefill")
