@@ -343,7 +343,7 @@ unit="nm")`, leaving `NAMED`, and Charge map's `layer()` section holds it. `rend
   `tests/tier1/charge/test_charge_titration.py` and `tests/tier1/charge/test_protonation.py` pass. **Executor:** main
 - [x] 4. The fetch in the library and on the command line (D7; item 4), §5.3.5's project NOTE amended; done when
   `tests/tier1/structure/test_structure_fetch.py` and `tests/tier1/cli/test_cli.py` pass. **Executor:** main
-- [ ] 5. `ProjectModels.set_values` (D5; item 5), §5.3.5's project NOTE amended; done when
+- [x] 5. `ProjectModels.set_values` (D5; item 5), §5.3.5's project NOTE amended; done when
   `tests/tier1/api/test_models.py` passes. **Executor:** main
 - [ ] 6. The project file's `layers` (D2; item 6), §5.3.5's project NOTE amended; done when
   `tests/tier1/api/test_project.py` and `tests/tier1/gui/test_gui_history.py` pass. **Executor:** main
