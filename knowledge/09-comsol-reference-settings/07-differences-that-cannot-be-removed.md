@@ -18,7 +18,7 @@ generated:
 
 | Difference | Consequence |
 |---|---|
-| COMSOL's `tds.streamline`, `tds.crosswind`, `spf.streamlinens`, `spf.crosswindns` are not exported | nanopnp's `reference` mode implements SUPG ([Brooks & Hughes (1982)][brooks1982]) and a Do Carmo–Galeão-type crosswind ([Dutra do Carmo & Galeão (1991)][docarmo1991]) (NUM-14), but not bit-for-bit the same operator. The stabilisation term is therefore an **irreducible systematic** in any comparison, bounded only by mesh refinement |
+| COMSOL's `tds.streamline`, `tds.crosswind`, `spf.streamlinens`, `spf.crosswindns` are not exported | nanopnp's `reference` mode implements SUPG ([Brooks & Hughes (1982)][brooks1982]) and a Do Carmo–Galeão-type crosswind ([Galeão & Dutra do Carmo (1988)][galeao1988]; [Dutra do Carmo & Galeão (1991)][docarmo1991]) (NUM-14), but not bit-for-bit the same operator. The stabilisation term is therefore an **irreducible systematic** in any comparison, bounded only by mesh refinement |
 | "Approximate residual" is a COMSOL-internal choice | Their residual used in the stabilisation is not the exact strong residual |
 | Mesh generator | Netgen vs COMSOL's mesher — element counts can match, elements cannot |
 | Degrees of freedom | **NOT IN REPORT**; cannot be matched or checked |
@@ -33,6 +33,7 @@ generated:
 <!-- bibliography-refs:start -->
 [brooks1982]: ../../docs/reference/bibliography.md#brooks1982
 [docarmo1991]: ../../docs/reference/bibliography.md#docarmo1991
+[galeao1988]: ../../docs/reference/bibliography.md#galeao1988
 [schenk2004]: ../../docs/reference/bibliography.md#schenk2004
 [taylor1973]: ../../docs/reference/bibliography.md#taylor1973
 <!-- bibliography-refs:end -->

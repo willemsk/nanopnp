@@ -1541,7 +1541,7 @@ entries:
     doi: 10.1007/978-94-009-8352-6
     verification: metadata-only-paywalled
     verification_note: Bibliographic metadata, ISBN, and DOI confirmed; full text is not open access.
-    usage: Exact Stokes flow around a sphere and the concentric spherical container wall-correction factor 1 + (9/4)(a/b).
+    usage: Exact Stokes flow around a sphere and the leading-order concentric spherical container wall-correction factor 1 + (9/4)(a/b) + O((a/b)²).
 
   - key: rehor2024
     type: misc
@@ -2003,7 +2003,7 @@ entries:
         url: https://pmc.ncbi.nlm.nih.gov/articles/PMC3549273/
     verification: verified
     verification_note: Open-access full text via PubMed Central and DOI confirmed.
-    usage: CHARMM36 all-atom protein force field supplying MD parameters, partial charges, and Rmin/2 atomic radii.
+    usage: CHARMM36 all-atom protein force field (re-optimised backbone and side-chain dihedrals, inheriting additive CHARMM partial charges and Rmin/2 atomic radii).
 
   - key: dolinsky2004
     type: article

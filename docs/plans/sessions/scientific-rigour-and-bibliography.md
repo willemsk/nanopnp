@@ -1,6 +1,6 @@
 # Scientific rigour and general bibliography
 
-**Status: Approved — Waves 1, 2, 3, 4a, and 4b complete (pending combined Wave 4a/4b review).**
+**Status: Approved — Waves 1, 2, 3, 4a, and 4b complete (combined Wave 4a/4b review complete; awaiting push confirmation).**
 
 ## 1. Goal
 

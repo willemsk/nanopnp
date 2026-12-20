@@ -20,7 +20,7 @@ Ordered by expected effect on the ionic-current QoI.
 
 | # | Setting to match | Value | Why it matters | nanopnp |
 |---|---|---|---|---|
-| 1 | **TDS stabilisation** | streamline + crosswind on, crosswind = Do Carmo and Galeão ([Dutra do Carmo & Galeão (1991)][docarmo1991]), approximate residual, isotropic off | Adds a residual-based term to the transport operator that an unstabilised solve does not have; biases the current on any practical mesh | `reference` mode (NUM-14); the default is unstabilised |
+| 1 | **TDS stabilisation** | streamline + crosswind on, crosswind = Do Carmo and Galeão ([Galeão & Dutra do Carmo (1988)][galeao1988]; [Dutra do Carmo & Galeão (1991)][docarmo1991]), approximate residual, isotropic off | Adds a residual-based term to the transport operator that an unstabilised solve does not have; biases the current on any practical mesh | `reference` mode (NUM-14); the default is unstabilised |
 | 2 | **Flow element pair + stabilisation** | P1+P1 with streamline + crosswind | Their pressure stabilisation is what makes equal-order legal; a Taylor–Hood P2/P1 solve ([Taylor & Hood (1973)][taylor1973]) is a *different* discretisation of the same PDE | `reference` mode with the equal-order pair (NUM-03, NUM-14); the default is Taylor–Hood |
 | 3 | **Convective term form** | Conservative form | Changes the assembled operator and the mass balance at coarse resolution | Matched: NUM-04's divergence form (NUM-14 NOTE) |
 | 4 | **Discretisation orders** | V quadratic, c quadratic, u/w/p linear | Directly sets the EDL resolution per element | NUM-02 |
@@ -36,6 +36,7 @@ Ordered by expected effect on the ionic-current QoI.
 
 <!-- bibliography-refs:start -->
 [docarmo1991]: ../../docs/reference/bibliography.md#docarmo1991
+[galeao1988]: ../../docs/reference/bibliography.md#galeao1988
 [gavish2016]: ../../docs/reference/bibliography.md#gavish2016
 [gramse2013]: ../../docs/reference/bibliography.md#gramse2013
 [li2013]: ../../docs/reference/bibliography.md#li2013

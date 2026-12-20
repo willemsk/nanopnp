@@ -394,7 +394,7 @@ Hiroyuki Ohshima (1994). *A Simple Expression for Henry's Function for the Retar
 John Happel, Howard Brenner (1983). *Low Reynolds Number Hydrodynamics*. Martinus Nijhoff Publishers. Mechanics of Fluids and Transport Processes, Vol. 1, ISBN 978-90-247-2877-0. DOI: [`10.1007/978-94-009-8352-6`](https://doi.org/10.1007/978-94-009-8352-6)
 
 - **Verification:** Metadata verified (paywalled) — Bibliographic metadata, ISBN, and DOI confirmed; full text is not open access.
-- **Used for:** Exact Stokes flow around a sphere and the concentric spherical container wall-correction factor 1 + (9/4)(a/b).
+- **Used for:** Exact Stokes flow around a sphere and the leading-order concentric spherical container wall-correction factor 1 + (9/4)(a/b) + O((a/b)²).
 
 ### `kramers1940`
 
@@ -536,7 +536,7 @@ Sam-Yong Park, Takeshi Yokoyama, Naoya Shibayama, Yoshitsugu Shiro, Jeremy R. H.
 Robert B. Best, Xiao Zhu, Jihyun Shim, Pedro E. M. Lopes, Jeetain Mittal, Michael Feig, Jr. MacKerell, Alexander D. (2012). *Optimization of the Additive CHARMM All-Atom Protein Force Field Targeting Improved Sampling of the Backbone φ, ψ and Side-Chain χ1 and χ2 Dihedral Angles*. *Journal of Chemical Theory and Computation* **8**(9), 3257–3273. DOI: [`10.1021/ct300400x`](https://doi.org/10.1021/ct300400x) · [PMC3549273](https://pmc.ncbi.nlm.nih.gov/articles/PMC3549273/)
 
 - **Verification:** Verified — Open-access full text via PubMed Central and DOI confirmed.
-- **Used for:** CHARMM36 all-atom protein force field supplying MD parameters, partial charges, and Rmin/2 atomic radii.
+- **Used for:** CHARMM36 all-atom protein force field (re-optimised backbone and side-chain dihedrals, inheriting additive CHARMM partial charges and Rmin/2 atomic radii).
 
 ## Numerical methods
 

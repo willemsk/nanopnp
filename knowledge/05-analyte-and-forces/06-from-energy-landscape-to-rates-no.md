@@ -27,7 +27,7 @@ The PMF is built **forward** (energy → rates), never inverted from a force pro
    states Z, step transmission `c(E)=c₀·θ(E−ΔG)` → `k = Z c₀ exp(−ΔG/kT) ≡ k₀ exp(−ΔG/kT)` (`trapping_appendix.tex` `eq:rate`, `sec:trapping_appendix:single_barrier_system`) **[verified][^thesis]**.
    Arrhenius, **not Kramers** ([Kramers (1940)][kramers1940]) — no friction or curvature prefactor anywhere.
 4. **Double barrier:** `1/τ = k = k_eff^cis·exp(−ΔG^cis/kT) + k_eff^trans·exp(−ΔG^trans/kT)`,
-   ΔG = ΔG_steric,0 + ΔG_static,0 + N_tag·e·Ψ_tag ∓ (N_net+N_eo)·e·(Δx/L)·V_b (`eq:double_barrier_complex`) **[verified][^thesis]**.
+   ΔG = ΔG_steric,0 + ΔG_static,0 + N_tag·e·Ψ_tag ∓ (N_net+N_eo)·e·(Δx/L)·V_b (`Ψ_tag` in V here; `eq:double_barrier_complex`) **[verified][^thesis]**.
 5. **Translocation probability:** `P_trans = k^trans/(k^cis + k^trans)` (`eq:ptrans`) **[verified][^thesis]**.
 6. **Dwell-time statistics:** single bound state → exponential, τ = 1/k, Var = τ². Multi-state →
    sum of exponentials whose expectation is the **arithmetic mean of the level lifetimes**
