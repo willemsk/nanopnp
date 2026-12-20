@@ -66,7 +66,8 @@ the nearest lumen-facing residues to propose targeted steric-volume and charge s
 
 ## Heteromeric ($m$-of-$n$) stoichiometry — [Settled; see 00-overview.md]
 
-Generalise `src/nanopnp/charge/edits.py` and `FR-41` from all-chain edits to chain-subset ($m$-of-$n$)
+Generalise `src/nanopnp/charge/edits.py`, `FR-38` (which places a charge change "on every chain")
+and `FR-41` from all-chain edits to chain-subset ($m$-of-$n$)
 specifications so Tier A supports heteromeric optimisation in 2D from day one—enabling finer-grained
 net-charge tuning in high-oligomer pores (e.g. ClyA $C_{12}$,[^mueller2009] where all-chain mutations jump in
 $\pm 12 e$ steps). Three mandatory safeguards apply:
