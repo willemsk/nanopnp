@@ -96,11 +96,13 @@ four output details change to match asymmetric electrophysiology:
   `electrode_offset_V`. The reported `reversal_potential_V` is the full cis-referenced
   electrode-to-electrode reversal bias, `E_rev = E_j − V_T ln(c_Cl,trans / c_Cl,cis)`
   ([specification §4.2](../_generated/model/specification/04-physics.md#42-governing-equations)),
-  where `E_j` is the junction's zero-current potential. For an uncharged pore and a 1:1 salt whose
-  double layer is thin, `E_j = −t V_T ln(c_trans / c_cis)` with `t = (D₊⁰ − D₋⁰) / (D₊⁰ + D₋⁰)`,
-  where `D₊⁰` and `D₋⁰` are the ions' diffusivities at infinite dilution, so
-  `E_rev = −(1 + t) V_T ln(c_trans / c_cis)`
+  where `E_j` is the junction's zero-current potential. For an uncharged pore, a 1:1 salt whose
+  double layer is thin, and the classical model (`pnp` or `pnp-ns`, with constant diffusivities),
+  `E_j = −t V_T ln(c_trans / c_cis)` with `t = (D₊⁰ − D₋⁰) / (D₊⁰ + D₋⁰)`, where `D₊⁰` and `D₋⁰`
+  are the ions' diffusivities at infinite dilution, so `E_rev = −(1 + t) V_T ln(c_trans / c_cis)`
   ([specification §4.2](../_generated/model/specification/04-physics.md#42-governing-equations)).
+  The default `epnp-ns` model varies the diffusivities with concentration, so its reversal potential
+  can differ from this limit.
   **Add** `electrode_offset_V` when comparing against literature values that already removed the
   electrode offset. Because concentrations stand in for activities, expect a few millivolts
   difference at molar concentrations (see

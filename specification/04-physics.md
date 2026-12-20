@@ -204,7 +204,8 @@ ln(c_Cl,trans/c_Cl,cis)`, the table's trans row; `E°` cancels and the gauge is 
 `boundary_conditions.ground: trans` (NUM-24's NOTE) the term enters on cis, with the opposite sign, and the
 difference is the same. The current vanishes where that difference equals the junction's zero-current potential
 `E_j`, so `E_rev = E_j − V_T ln(c_Cl,trans/c_Cl,cis)`. For an uncharged pore and a 1:1 salt whose double layer is
-thin, the junction potential of [Planck (1890)][planck1890] gives `E_j = −t V_T ln(c_trans/c_cis)`, `t = (D₊⁰ − D₋⁰)/(D₊⁰ + D₋⁰)`, and `E_rev = −(1 +
+thin, the junction potential of [Planck (1890)][planck1890] under the classical model, whose diffusivities are constant,
+is `E_j = −t V_T ln(c_trans/c_cis)`, `t = (D₊⁰ − D₋⁰)/(D₊⁰ + D₋⁰)`, and `E_rev = −(1 +
 t) V_T ln(c_trans/c_cis)` (VER-95); for NaCl at 1 and 3 M, −22.37 mV, of which the junction's is +5.85 mV.
 Concentrations stand for activities: at molar salt the electrodes' term is then off
 by a few millivolts, and a measured reversal potential from which the electrodes' term was subtracted differs
