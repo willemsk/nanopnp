@@ -437,7 +437,9 @@ tools, such as which run a plot shows; for a map, pass them as
 `scenes.chooser(id, label, value, [(value, label), ...], write="<plugin>/<write>", context={...},
 key="<name>")` and put the list in the head's or the scene's `choosers`. When the user makes a
 choice, the view sends the write `context` with `key` set to the value chosen, and reads its scene
-again on the topics the write names.
+again on the topics the write names. Pass `checked=[...]` to draw the choices as switches instead,
+each pressed to turn it on or off; a chooser with one switch that has the chooser's own label, such
+as *Edges*, shows the switch without a separate label.
 
 ### Building (or skipping a build)
 

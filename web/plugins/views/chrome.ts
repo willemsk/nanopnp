@@ -533,16 +533,24 @@ export interface Choosing {
   checked?: string[] | null;
 }
 
-/** A chooser of checks: a labelled group of toggles, each choice sent as it is pressed. */
+/**
+ * A chooser of checks: a labelled group of toggles, each choice sent as it is pressed. A group of one toggle named
+ * as the group is, as Mesh's *Edges*, shows the toggle's name alone; the group keeps its name for a reader.
+ */
 function checks(choosing: Choosing, send: (value: string) => void): HTMLElement {
   const group = document.createElement("div");
   group.className = "np-views-chooser";
   group.setAttribute("role", "group");
-  const words = document.createElement("span");
-  words.id = `np-chooser-${choosing.id}-${Math.random().toString(36).slice(2, 8)}`;
-  words.textContent = choosing.label;
-  group.setAttribute("aria-labelledby", words.id);
-  group.append(words);
+  const [only] = choosing.choices;
+  if (choosing.choices.length === 1 && only.label === choosing.label) {
+    group.setAttribute("aria-label", choosing.label);
+  } else {
+    const words = document.createElement("span");
+    words.id = `np-chooser-${choosing.id}-${Math.random().toString(36).slice(2, 8)}`;
+    words.textContent = choosing.label;
+    group.setAttribute("aria-labelledby", words.id);
+    group.append(words);
+  }
   for (const choice of choosing.choices) {
     const button = document.createElement("button");
     button.type = "button";
