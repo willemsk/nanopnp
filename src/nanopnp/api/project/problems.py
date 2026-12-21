@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import shlex
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -29,6 +30,8 @@ from nanopnp.io.project import (
     ITEM_KINDS,
     ITEM_SUITES,
     PROJECT_FILENAME,
+    RUNS_FOLDER,
+    STORE_FOLDER,
     ComparisonFile,
     ItemKind,
     ProjectFormatError,
@@ -132,11 +135,12 @@ def reset(
         folder.write_item(target_kind, target, body)
 
 
-def problems(folder: ProjectFolder, studies: ProjectStudies) -> tuple[Problem, ...]:
+def problems(folder: ProjectFolder, studies: ProjectStudies, strays: int) -> tuple[Problem, ...]:
     """Return each missing file, mismatched name, refused item and missing input.
 
     A plugin's item is listed only while its plugin is registered. A project file that no longer
-    reads comes first: the items are then those it held when it was last read.
+    reads comes first: the items are then those it held when it was last read. ``strays`` counts
+    the runs an earlier parallel sweep left in the store, which are one problem.
     """
     found: list[Problem] = []
     try:
@@ -152,6 +156,9 @@ def problems(folder: ProjectFolder, studies: ProjectStudies) -> tuple[Problem, .
                 None,
             )
         )
+    if strays:
+        command = f"nanopnp project adopt-runs {shlex.quote(str(folder.root))}"
+        found.append(Problem(None, None, f"{said_strays(strays)} Move them with: {command}", None))
     for kind in ITEM_KINDS:
         for name in folder.names(kind):
             found.extend(_problems_of(folder, studies, kind, name))
@@ -173,6 +180,15 @@ def problems(folder: ProjectFolder, studies: ProjectStudies) -> tuple[Problem, .
             continue
         shown.append(Problem(problem.item, problem.path, message, problem.suite))
     return tuple(shown)
+
+
+def said_strays(count: int) -> str:
+    """Return the sentence naming the runs an earlier parallel sweep left in the store."""
+    runs = "1 run" if count == 1 else f"{count} runs"
+    return (
+        f"An earlier parallel sweep left {runs} in {STORE_FOLDER}/{RUNS_FOLDER}. The project does "
+        "not list or export them there."
+    )
 
 
 def _problems_of(

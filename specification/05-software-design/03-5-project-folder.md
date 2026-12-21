@@ -40,7 +40,14 @@ none of them and accepts no change of one. A run is `runs/<study>/<short key>`, 
 clean-up and to the export, and running its study again writes the new record over it (RUL-7.03-1). A continuum model's charge built alone in the
 meso suite (`Project.models.charge_case`) writes its record in the store, as
 `store/runs/<model>-upto-charge-<short key>`, from which its deployed charge is drawn; the store's
-clean-up keeps it while its key is the model's (§8.2.42 AR8). `api.Project` is the library's whole
+clean-up keeps it while its key is the model's (§8.2.42 AR8). A sweep's workers hold the project's store with its
+`runs/` and `sweeps/`, so its runs lie in `runs/` however many workers ran it. A run an earlier release's parallel
+sweep left in `store/runs/<study>-<point>-<short key>` is no run of the project: opening the project logs their count
+and `nanopnp project adopt-runs` once in a program, moves nothing, and `Project.problems` lists them as one problem;
+a clean-up keeps their results. `Project.runs.adopt` moves each to its place in `runs/`, once the sweep records and
+the entries of the results that name it name the new folder and its own record names its folder and store
+(RUL-p957-5). It writes over no run the project holds, refuses while another program's walk holds the store, and
+names each run whose solve is gone; an adoption stopped partway loses no run and the next one ends it. `api.Project` is the library's whole
 interface to it; the command line and the workbench add none.
 A change of a project, of its project file, an item or its results, SHALL hold the project's lock,
 `store/.locks/project`, an exclusive file lock as the store's (§5.3.2), and read the project file again first, so two
