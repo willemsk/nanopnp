@@ -1,0 +1,17 @@
+{
+  "nanopnp-qa-readonly-guard": {
+    "enabled": false,
+    "PreToolUse": [
+      {
+        "matcher": "write_file|edit_file|run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 .agents/hooks/qa_readonly_guard.py",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
