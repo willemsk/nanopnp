@@ -188,6 +188,12 @@ the author ruled the renderers below (RUL-P8.2-12; RUL-8.02-3).
   source SHALL build again the host or each plugin it reaches through its imports, and a `built` event on the stream,
   naming them, SHALL reload a page, as SHALL a stream opened again whose first event names another count of
   rebuilds than the page heard before; a restart's notice still open SHALL show again after that reload (RUL-p941-5).
+  Comment Mode, a development plugin, SHALL be a distribution of its own (`tools/comment-mode/`), run beside the
+  development environment (`uv run just comment-mode`) and never installed into it, since an installed extension makes
+  every process load the extensions' registrar (VER-25, VER-32), and registered only where `NANOPNP_DEV_TOOLS=1`, so
+  that neither a user's workbench nor the wheel carries it. It freezes the window with the interface's picture, anchors each comment in the workbench's own
+  terms, and writes a bundle through its plugin's write alone into `$NANOPNP_FEEDBACK`, else `.nanopnp/feedback/`
+  under the starting folder, which git ignores and `uv run just clean-feedback` empties (RUL-p941-1, RUL-p941-4).
   A file keeps its address across a rebuild and a plugin's upgrade, so the server
   SHALL serve the page's and the plugins' files to be asked for again at each load (`Cache-Control: no-cache`). The workbench's own plugin `views` SHALL offer the map
   of the (r, z) plane, the plot, the molecule and the equations as view kinds that any plugin opens over a

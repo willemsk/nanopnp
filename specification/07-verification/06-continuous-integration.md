@@ -65,8 +65,9 @@ fails and names its test instead of spending the leg's limit. A leg cancelled at
 nightly issue as a failed one does. A bound is never raised to make a test pass (§8.2.49 AY4).
 
 NOTE (the front end's build; ADR-004's packaging NOTE; RUL-P8.3-3; from WP8.03): `uv run just web` builds the
-rebuilt workbench's front end and the example plugin with Node, 22.12 or later, from their locks; from WP8.04
-it first runs Biome, pinned in `web/`, as `biome ci` over `web/` and `examples/plugin/`, which writes nothing
+rebuilt workbench's front end, the example plugin and Comment Mode (ADR-004's NOTE on the front end rebuilt) with
+Node, 22.12 or later, from their locks; from WP8.04 it first runs Biome, pinned in `web/`, as `biome ci` over
+`web/`, `examples/plugin/` and `tools/comment-mode/`, which writes nothing
 and fails on a format, lint or import-order finding. `gate.sh run`, CI's Tier 1 leg and its browser legs run it before pytest;
 the commit hook does not (RUL-p822-1). The built files and the
 tools' folders are ignored by git, so the build leaves the tree as it was. VER-101 to VER-108 skip where the

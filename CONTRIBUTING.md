@@ -153,6 +153,12 @@ commit. `--state` accepts `empty`, `charged-tube`, `uncharged`, or `refused`. To
 `nanopnp gui`, or launch directly from a case file with
 `uv run python -m nanopnp.gui.web.server --dev my.case.yaml`.
 
+To report what you see on the screen, start the workbench with `uv run just comment-mode` (its
+arguments go to `nanopnp gui --dev`) and press `Ctrl+Shift+K` to enter Comment Mode. It freezes the window, lets you pin comments on points,
+regions or whole views, and saves them with a picture of the window to `.nanopnp/feedback/`, which
+git ignores. `uv run just clean-feedback` removes old bundles. See
+[`tools/comment-mode/README.md`](tools/comment-mode/README.md).
+
 The browser tests live in `tests/gui/` and use Playwright with Chromium through pytest-playwright.
 To run them locally, install Chromium once with `uv run playwright install chromium` (or set
 `NANOPNP_CHROMIUM` to an existing browser executable), then run

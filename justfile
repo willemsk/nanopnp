@@ -47,14 +47,28 @@ docs:
     uv run mkdocs build --strict -f mkdocs.generated.yml
 
 # Build the workbench's front end into src/nanopnp/gui/workbench/static/ with Node 22.12 or later, then
-# the example plugin and its wheel, which VER-101 loads; Biome first checks both folders' format and lint,
+# the example plugin and its wheel, which VER-101 loads, and Comment Mode, the development plugin, and its
+# wheel (tools/comment-mode/); Biome first checks the three folders' format and lint,
 # and npm installs a folder's packages again only where its lock moved (ADR-004's packaging NOTE)
 web:
     node -e 'const [a, b] = process.versions.node.split(".").map(Number); process.exit(a > 22 || (a === 22 && b >= 12) ? 0 : 1)' 2>/dev/null || \
         { echo "just web needs Node 22.12 or later on PATH (https://nodejs.org)" >&2; exit 1; }
-    cd web && { cmp -s package-lock.json node_modules/.lock || { npm ci --no-audit --no-fund && cp package-lock.json node_modules/.lock; }; } && npx biome ci --colors=off . ../examples/plugin && npm run build
+    cd web && { cmp -s package-lock.json node_modules/.lock || { npm ci --no-audit --no-fund && cp package-lock.json node_modules/.lock; }; } && npx biome ci --colors=off . ../examples/plugin ../tools/comment-mode && npm run build
     cd examples/plugin && { cmp -s package-lock.json node_modules/.lock || { npm ci --no-audit --no-fund && cp package-lock.json node_modules/.lock; }; } && npm run build
     uv build --wheel examples/plugin --out-dir examples/plugin/dist --quiet
+    cd tools/comment-mode && { cmp -s package-lock.json node_modules/.lock || { npm ci --no-audit --no-fund && cp package-lock.json node_modules/.lock; }; } && npm run build
+    uv build --wheel tools/comment-mode --out-dir tools/comment-mode/dist --quiet
+
+# The workbench under --dev with Comment Mode, which `just web` builds: Accel Shift K freezes the window. Run
+# beside the environment, never installed into it: an installed extension makes every process load the
+# library's registrar (ADR-004's NOTE on the front end rebuilt). The arguments go to `nanopnp gui`
+comment-mode *args:
+    NANOPNP_DEV_TOOLS=1 uv run --with-editable ./tools/comment-mode nanopnp gui --dev "$@"
+
+# Remove Comment Mode's bundles from $NANOPNP_FEEDBACK, else .nanopnp/feedback/, except those written in
+# the last 10 minutes; --older-than-days N, --resolved-only and --dry-run narrow it (RUL-p941-4)
+clean-feedback *args:
+    PYTHONPATH=tools/comment-mode uv run python -m nanopnp_comment_mode.clean "$@"
 
 # Write the decisions pages, the review register and the indexes of the plans and reviews into
 # docs/_generated/project/ for a local read; the site builds them, and none is committed
