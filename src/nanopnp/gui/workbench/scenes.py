@@ -254,6 +254,7 @@ class CellsLayer(_Layer):
     legend: list[str] | None = None
     focus: str | None = None
     outlined: str | None = None
+    edges: bool = True
 
 
 class GridLayer(_Layer):
@@ -1548,6 +1549,7 @@ def _plane_layer(
                 legend=list(layer.get("legend", [])),
                 focus=focus,
                 outlined=outlined,
+                edges=bool(layer.get("edges", True)),
             )
         described = layer.get("bar", {})
         chosen = colours.get(identifier, BarColours())
@@ -1574,6 +1576,7 @@ def _plane_layer(
             bar=identifier,
             focus=focus,
             outlined=outlined,
+            edges=bool(layer.get("edges", True)),
         )
     if kind == "image":
         grid = grids.get(identifier)
@@ -1623,6 +1626,7 @@ def from_plane(  # noqa: PLR0913 - each part of the map is a keyword of its own
     values: str = "",
     topics: Sequence[str] = (),
     places: Iterable[Mapping[str, object]] = (),
+    choosers: Iterable[Mapping[str, object]] = (),
 ) -> Arrays:
     """Return a drawing of the (r, z) view as a map's scene, each of its layers as a map draws it.
 
@@ -1632,7 +1636,8 @@ def from_plane(  # noqa: PLR0913 - each part of the map is a keyword of its own
     theirs; a label and names as labels. A picture is the grid of its id in ``grids``, drawn from
     its values, and is refused where none is given. A bar's colours are those ``colours`` gives
     for the layer's id, its values drawn in the bar's coordinate; ``values`` names the read that
-    gives the value under the pointer. Each place is ``{id, label, window_nm}`` (`Place`).
+    gives the value under the pointer. Each place is ``{id, label, window_nm}`` (`Place`), and
+    each chooser one :func:`chooser` gives, drawn on the map's strip.
     """
     arrays: dict[str, Any] = {}
     bars: dict[str, Bar] = {}
@@ -1653,6 +1658,7 @@ def from_plane(  # noqa: PLR0913 - each part of the map is a keyword of its own
         topics=list(topics),
         notes=[*plane.notes, *_fell_back(chosen, bars)],
         places=list(places),
+        choosers=list(choosers),
     )
     return Arrays(head=head.model_dump(mode="json"), arrays=arrays)
 

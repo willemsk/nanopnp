@@ -1,8 +1,12 @@
-"""Continuum's Python side on the charged tube, no browser: a grip's rebuild, a probe."""
+"""Continuum's Python side on the charged tube, no browser: grips, the probe, quality and parts."""
 
 from __future__ import annotations
 
+import ast
+import importlib.util
 import math
+import re
+import sys
 import time
 from collections.abc import Callable, Iterator
 from typing import Any
@@ -12,13 +16,17 @@ import pytest
 import yaml
 
 from nanopnp.api.project import Project
+from nanopnp.gui.web.checks import CHECKS
 from nanopnp.gui.web.continuum import ContinuumModel
 from nanopnp.gui.web.plane import mesh_quality
 from nanopnp.gui.web.states import boot
 from nanopnp.gui.workbench.interface import Arrays, Context
 from nanopnp.gui.workbench.opened import Opened
-from nanopnp.gui.workbench.suites.continuum import ContinuumSide
+from nanopnp.gui.workbench.suites.continuum import GMSH_HELD, MESHER, ContinuumSide
 from nanopnp.mesh.locate import locate_points
+from nanopnp.mesh.quality import in_band, quality_histogram, worst_elements
+from nanopnp.plot.data import mesh_of, region_drawing
+from tests import REPOSITORY
 from tests.gui.gui_server import until
 
 WAIT_S = 90.0
@@ -174,3 +182,273 @@ def test_continuum_side_the_value_under_the_pointer_is_the_probes_and_names_the_
     finally:
         del bench.side.colour[key]
         bench.side.clear(context, bench.root, bench.name)
+
+
+def _pane(bench: Bench, tool: str) -> dict[str, Any]:
+    found = bench.side.pane(bench.context(), bench.item, f"continuum:{tool}")
+    assert isinstance(found, dict)
+    return found
+
+
+def _table(pane: dict[str, Any], ident: str) -> dict[str, Any]:
+    (table,) = [t for s in pane["sections"] for t in s["tables"] if t["id"] == ident]
+    return table
+
+
+def _outlined(bench: Bench) -> list[int]:
+    drawn = bench.side.mesh(bench.context(), bench.name)
+    assert isinstance(drawn, Arrays)
+    (cells,) = [layer for layer in drawn.head["layers"] if layer["kind"] == "cells"]
+    if cells["outlined"] is None:
+        return []
+    return np.asarray(drawn.arrays[cells["outlined"]]).tolist()
+
+
+@pytest.fixture
+def looked(bench: Bench) -> Iterator[Bench]:
+    yield bench
+    key = (bench.root, bench.name)
+    for held in (bench.side.colour, bench.side.bands, bench.side.element, bench.side.domain):
+        held.pop(key, None)
+    bench.side.edgeless.discard(key)
+
+
+@pytest.mark.parametrize("colour", ["material", "sicn", "gamma"])
+def test_ver118_quality_chart_counts_both_measures_whatever_the_colouring(
+    looked: Bench, colour: str
+) -> None:
+    # A chart drawing the colouring's measure alone leaves gamma unseen under SICN, and both
+    # under Material.
+    bench = looked
+    model = bench.model()
+    bench.side.colour[(bench.root, bench.name)] = colour
+    scene = bench.side.quality(bench.context(), bench.name)
+    assert isinstance(scene, dict)
+    series = {each["id"]: each for each in scene["series"]}
+    for measure in ("sicn", "gamma"):
+        quality = mesh_quality(model, measure)
+        assert quality is not None
+        counts = quality_histogram(quality).counts.tolist()
+        assert series[f"counts-{measure}"]["y"][:-1] == counts
+        assert series[f"bars-{measure}"]["y"] == counts
+        keys = scene["picks"][f"bars-{measure}"]
+        assert len(keys) == len(counts)
+        assert all(key.startswith(f"{measure}:") for key in keys)
+    assert scene["writes"]["pick"] == "continuum/band"
+
+
+def test_ver118_a_bar_picked_outlines_its_own_measures_elements_under_material(
+    looked: Bench,
+) -> None:
+    # Outlining from the colouring's measure, or from none under Material, outlines the wrong set.
+    bench = looked
+    gamma = mesh_quality(bench.model(), "gamma")
+    assert gamma is not None
+    histogram = quality_histogram(gamma)
+    k = int(np.argmax(histogram.counts))
+    low, high = float(histogram.edges[k]), float(histogram.edges[k + 1])
+    bench.side.band(bench.context(), bench.root, bench.name, f"gamma:{low},{high}")
+    want = np.flatnonzero(in_band(gamma, low, high)).tolist()
+    assert want
+    assert _outlined(bench) == want
+
+
+def test_ver118_worst_elements_rows_and_places_are_the_libraries_with_the_plans_windows(
+    looked: Bench,
+) -> None:
+    bench = looked
+    model = bench.model()
+    elements = mesh_of(model.artefacts()["mesh"], None)
+    assert elements is not None
+    worst = worst_elements(elements.sicn, elements.gamma).tolist()
+    assert len(worst) == 10
+    rows = _table(_pane(bench, "mesh"), "worst")["rows"]
+    assert [row["id"] for row in rows] == [f"element-{k}" for k in worst]
+    drawn = bench.side.mesh(bench.context(), bench.name)
+    assert isinstance(drawn, Arrays)
+    places = drawn.head["places"]
+    assert [place["id"] for place in places] == [f"worst-{k}" for k in range(1, 11)]
+    for place, index in zip(places, worst, strict=True):
+        corners = elements.vertices_m[elements.triangles[index]] * 1e9
+        r, z = corners.mean(axis=0)
+        h = max(3.0 * float(elements.size_m[index]) * 1e9, 0.5)
+        want = (max(r - h, 0.0), r + h, z - h, z + h)
+        np.testing.assert_allclose(place["window_nm"], want, rtol=1e-12, atol=1e-12)
+        assert place["label"] == f"Worst element {places.index(place) + 1}: {index}"
+
+
+def test_ver118_a_worst_row_outlines_its_element_alone_until_a_bar_is_picked(
+    looked: Bench,
+) -> None:
+    bench = looked
+    rows = _table(_pane(bench, "mesh"), "worst")["rows"]
+    index = int(rows[0]["id"].removeprefix("element-"))
+    bench.side.set(
+        bench.context(), bench.root, bench.item, "continuum:mesh", action=f"element:{index}"
+    )
+    assert _outlined(bench) == [index]
+    assert _table(_pane(bench, "mesh"), "worst")["rows"][0]["pressed"] is True
+    sicn = mesh_quality(bench.model(), "sicn")
+    assert sicn is not None
+    bench.side.band(bench.context(), bench.root, bench.name, "sicn:0.9,1.0")
+    assert _outlined(bench) == np.flatnonzero(in_band(sicn, 0.9, 1.0)).tolist()
+    assert bench.side.look(bench.model())["element"] is None
+
+
+def test_ver118_edges_check_hides_and_shows_the_cells_edges(looked: Bench) -> None:
+    bench = looked
+
+    def edges() -> tuple[bool, list[str]]:
+        drawn = bench.side.mesh(bench.context(), bench.name)
+        assert isinstance(drawn, Arrays)
+        (cells,) = [layer for layer in drawn.head["layers"] if layer["kind"] == "cells"]
+        (check,) = drawn.head["choosers"]
+        return cells["edges"], check["checked"]
+
+    assert edges() == (True, ["edges"])
+    bench.side.edges(bench.context(), bench.root, bench.name, "edges")
+    assert edges() == (False, [])
+    bench.side.edges(bench.context(), bench.root, bench.name, "edges")
+    assert edges() == (True, ["edges"])
+
+
+def test_ver118_the_centre_grip_writes_the_centre_plus_its_move_and_the_membrane_stays_at_zero(
+    bench: Bench,
+) -> None:
+    # A grip writing its place, not the centre plus its move, moves the membrane off z = 0.
+    before = bench.body()["geometry"].get("membrane", {}).get("centre_z_nm", 0.0)
+    bench.handle("centre", 0.3456)
+    assert bench.body()["geometry"]["membrane"]["centre_z_nm"] == round(before + 0.3456, 2)
+    bench.opened.run_due(now=time.monotonic() + 1.0)
+    model = bench.model()
+    bench.run(lambda: bench.states()["region"] == "built" and not model.building)
+    drawing = region_drawing(bench.model().artefacts()["region"])
+    assert drawing is not None
+    half = drawing.membrane_half_thickness_m
+    z = drawing.membrane_m[:, 1]
+    assert float(z.max()) == pytest.approx(half, abs=1e-15)
+    assert float(z.min()) == pytest.approx(-half, abs=1e-15)
+
+
+def test_ver118_each_grips_text_names_its_place_and_the_value_it_sets(bench: Bench) -> None:
+    marks = bench.side.marks(bench.context(), bench.name, tool="region")
+    assert isinstance(marks, dict)
+    text = {each["id"]: each["text"] for each in marks["handles"]}
+    look = bench.context().look
+    thickness = float(bench.body()["geometry"].get("membrane", {}).get("thickness_nm", 2.8))
+    half = thickness / 2
+    assert text["thickness:cis"] == (
+        f"Cis face at z = {look.text(half, 'nm')}: thickness {look.text(thickness, 'nm')}"
+    )
+    assert text["thickness:trans"] == (
+        f"Trans face at z = {look.text(-half, 'nm')}: thickness {look.text(thickness, 'nm')}"
+    )
+    assert text["centre"].startswith(f"Membrane centre at z = {look.text(0.0, 'nm')}: centre ")
+    assert text["reservoir"] == (
+        f"Reservoir edge at r = {look.text(30.0, 'nm')}: radius {look.text(30.0, 'nm')}"
+    )
+
+
+def test_ver118_regions_places_hold_the_whole_region_and_the_pore(bench: Bench) -> None:
+    drawn = bench.side.region(bench.context(), bench.name)
+    assert isinstance(drawn, Arrays)
+    places = {place["id"]: place for place in drawn.head["places"]}
+    assert places["whole"]["label"] == "Whole region"
+    assert places["whole"]["window_nm"] == [0.0, 30.0, -30.0, 30.0]
+    assert places["pore"]["window_nm"] == drawn.head["window_nm"]
+
+
+def test_ver105_a_picked_domains_values_stand_in_a_section_titled_with_its_name(
+    looked: Bench,
+) -> None:
+    bench = looked
+    bench.side.pick(bench.context(), bench.root, bench.name, "region", "membrane")
+    sections = _pane(bench, "region")["sections"]
+    titled = {s["title"]: [f["id"] for f in s["fields"]] for s in sections if s["title"]}
+    assert titled["Membrane"] == [
+        "geometry.membrane.thickness_nm",
+        "geometry.membrane.centre_z_nm",
+    ]
+    assert "geometry.reservoir.radius_nm" in titled["Other values"]
+    assert "geometry.membrane.thickness_nm" not in titled["Other values"]
+
+
+def test_ver118_mesh_parts_is_one_table_whose_rows_carry_the_three_groups(bench: Bench) -> None:
+    pane = _pane(bench, "mesh")
+    (section,) = [s for s in pane["sections"] if s["title"] == "Mesh parts"]
+    (table,) = section["tables"]
+    assert table["id"] == "parts"
+    groups = [row["group"] for row in table["rows"]]
+    assert list(dict.fromkeys(groups)) == ["Domains", "Boundaries", "Global"]
+    assert groups == sorted(groups, key=["Domains", "Boundaries", "Global"].index)
+
+
+def test_ver118_gmsh_is_held_where_its_module_is_not_found_and_the_form_imports_none(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A test the worker ran before may have imported gmsh: drop it, so its absence after the
+    # read is this read's.
+    monkeypatch.delitem(sys.modules, "gmsh", raising=False)
+    found = importlib.util.find_spec
+
+    def missing(name: str, *args: Any) -> Any:  # noqa: ANN401 - find_spec's own return
+        return None if name == "gmsh" else found(name, *args)
+
+    monkeypatch.setattr(importlib.util, "find_spec", missing)
+    pane = _pane(bench, "mesh")
+    (mesher,) = [f for s in pane["sections"] for f in s["fields"] if f["id"] == MESHER]
+    held = {choice["value"]: choice.get("held") for choice in mesher["choices"]}
+    assert held == {"gmsh": GMSH_HELD, "netgen": None}
+    assert "gmsh" not in sys.modules
+
+
+def _criteria() -> tuple[list[tuple[str, str]], list[str]]:
+    # Each criterion stages 5 and 6 raise, read from their modules; an f-string's placeholders
+    # stand as x. A criterion held in a name is listed apart.
+    found: list[tuple[str, str]] = []
+    named: list[str] = []
+    source = REPOSITORY / "src" / "nanopnp"
+    for path in sorted([*source.glob("geometry/*.py"), *source.glob("mesh/*.py")]):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if not (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Name)
+                and node.func.id in GATES
+            ):
+                continue
+            keyword = "gate" if node.func.id == "MeshQualityError" else "criterion"
+            (value,) = [each.value for each in node.keywords if each.arg == keyword]
+            if isinstance(value, ast.Constant):
+                found.append((node.func.id, str(value.value)))
+            elif isinstance(value, ast.JoinedStr):
+                text = "".join(
+                    str(part.value) if isinstance(part, ast.Constant) else "x"
+                    for part in value.values
+                )
+                found.append((node.func.id, text))
+            else:
+                named.append(f"{path.name}:{ast.unparse(value)}")
+    return found, named
+
+
+GATES = ("RegionGateError", "WallSizeGateError", "MeshQualityError")
+
+
+def test_ver118_each_stage_five_and_six_criterion_is_worded_and_each_entry_names_one() -> None:
+    # A gate renamed in the library falls through to its raw message; an entry no gate raises
+    # words nothing.
+    found, named = _criteria()
+    assert named == ["quality.py:name"]
+    found += [("MeshQualityError", "minimum SICN"), ("MeshQualityError", "minimum gamma")]
+    assert {kind for kind, _ in found} == set(GATES)
+    entries = [(kind, pattern) for kind, pattern, _ in CHECKS if kind in GATES]
+    for kind, criterion in found:
+        assert any(re.fullmatch(pattern, criterion) for each, pattern in entries if each == kind), (
+            kind,
+            criterion,
+        )
+    for kind, pattern in entries:
+        assert any(re.fullmatch(pattern, criterion) for each, criterion in found if each == kind), (
+            kind,
+            pattern,
+        )

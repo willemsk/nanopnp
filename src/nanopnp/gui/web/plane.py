@@ -29,7 +29,14 @@ from nanopnp.mesh.adapter import detect_format, read
 from nanopnp.mesh.ingest import BOUNDARY_VOCABULARY, FLUID_MATERIALS, apply_groups, deployed_mesh
 from nanopnp.mesh.locate import BARYCENTRIC_TOL
 from nanopnp.mesh.primitives import PERMITTIVITY_EXEMPT
-from nanopnp.mesh.quality import QUALITY_FLOOR, in_band, quality_histogram
+from nanopnp.mesh.quality import (
+    QUALITY_BINS,
+    QUALITY_FLOOR,
+    WORST_ELEMENTS,
+    in_band,
+    quality_histogram,
+    worst_elements,
+)
 from nanopnp.physics.registry import case_model, role_conditions
 from nanopnp.pipeline.run import keyed_walk
 from nanopnp.plot.data import (
@@ -69,6 +76,7 @@ __all__ = [
     "IMAGES",
     "MATERIAL_COLOURS",
     "PARTS",
+    "QUALITY_MEASURES",
     "QUALITY_TITLES",
     "ROLE_COLOURS",
     "ROLE_TITLES",
@@ -77,6 +85,8 @@ __all__ = [
     "Handle",
     "Plane",
     "Stored",
+    "WorstElement",
+    "band_key",
     "charge_ends",
     "charge_plane",
     "deployed_layer",
@@ -89,12 +99,15 @@ __all__ = [
     "mesh_material",
     "mesh_quality",
     "mesh_stored",
+    "mesh_worst",
     "palette_stops",
+    "parse_band",
     "physics_chart",
     "physics_plane",
     "plane",
     "png",
     "quality_chart",
+    "quality_picks",
     "region_handles",
     "region_preview",
     "shown_solids",
@@ -657,6 +670,7 @@ def _labels(
 
 THICKNESS = "geometry.membrane.thickness_nm"
 RESERVOIR = "geometry.reservoir.radius_nm"
+CENTRE = "geometry.membrane.centre_z_nm"
 HANDLE_DECIMALS = 2
 """A grip's value is rounded to 0.01 nm, as a typed value would be."""
 UNBUILT_PREVIEW = (
@@ -727,11 +741,12 @@ def _pore_radius(model: ContinuumModel) -> float | None:
 
 
 def region_handles(model: ContinuumModel | None) -> tuple[Handle, ...]:
-    """Return Region's grips: the membrane's two faces, the reservoir's edge and a pore's wall.
+    """Return Region's grips: the membrane's faces and centre, the reservoir's edge, a pore's wall.
 
-    The faces run from the outline's outer edge, or an idealised pore's wall, to the reservoir's
-    edge; the edge and the wall span the membrane. A value that is held, and a model that
-    supplies its mesh, get no grip.
+    The faces and the centre, at z = 0 in the region's frame, run from the outline's outer edge,
+    or an idealised pore's wall, to the reservoir's edge; the edge and the wall span the
+    membrane. A value that is held, as an idealised pore's centre, and a model that supplies its
+    mesh, get no grip.
     """
     if model is None or model.case() is None or model.own_outline() == "inputs.mesh":
         return ()
@@ -744,22 +759,22 @@ def region_handles(model: ContinuumModel | None) -> tuple[Handle, ...]:
         return pore if pore is not None else _outer_edge(loop, z_nm)
 
     found = [
-        Handle("thickness:cis", "Membrane, cis face", "z", half, (edge(half), radius), THICKNESS),
-        Handle(
-            "thickness:trans", "Membrane, trans face", "z", -half, (edge(-half), radius), THICKNESS
-        ),
-        Handle("reservoir", "Reservoir radius", "r", radius, (-half, half), RESERVOIR),
+        Handle("thickness:cis", "Cis face", "z", half, (edge(half), radius), THICKNESS),
+        Handle("thickness:trans", "Trans face", "z", -half, (edge(-half), radius), THICKNESS),
+        Handle("centre", "Membrane centre", "z", 0.0, (edge(0.0), radius), CENTRE),
+        Handle("reservoir", "Reservoir edge", "r", radius, (-half, half), RESERVOIR),
     ]
     if pore is not None:
-        found.append(Handle("pore", "Pore radius", "r", pore, (-half, half), PORE_RADIUS))
+        found.append(Handle("pore", "Pore wall", "r", pore, (-half, half), PORE_RADIUS))
     return tuple(handle for handle in found if not model.held(handle.path))
 
 
 def handle_value(model: ContinuumModel, handle: str, at_nm: float) -> tuple[str, float]:
     """Return the case path a grip sets and the value a position gives it, to 0.01 nm.
 
-    A face at z = ±t/2 gives the thickness t = 2·|z|; the reservoir's edge and a pore's wall
-    give their radius.
+    A face at z = ±t/2 gives the thickness t = 2·|z|; the centre, at z = 0 in the region's
+    frame, moved by δ gives the centre plus δ, of any sign, the region rebuilt keeping the
+    membrane at z = 0; the reservoir's edge and a pore's wall give their radius.
 
     Raises
     ------
@@ -773,6 +788,9 @@ def handle_value(model: ContinuumModel, handle: str, at_nm: float) -> tuple[str,
         raise UnknownNameError(f"Region has no grip named {handle} on model {model.name}.")
     if not math.isfinite(at_nm):
         raise InvalidValueError(f"The grip's position {at_nm} nm is not a finite number.")
+    if found.path == CENTRE:
+        membrane, _, _ = _values(model)
+        return CENTRE, round(membrane.centre_z_nm + at_nm, HANDLE_DECIMALS)
     value = round(2.0 * abs(at_nm) if found.path == THICKNESS else at_nm, HANDLE_DECIMALS)
     if value <= 0.0:
         # Each grip sets a length; a drag past the axis or the membrane's middle gives none.
@@ -906,55 +924,167 @@ QUALITY_TITLES = {"sicn": "SICN", "gamma": "Gamma"}
 """Each quality's name, as the Mesh tool writes it."""
 
 
-def quality_chart(model: ContinuumModel, colour: str) -> Chart:
-    """Return the histogram of the built mesh's SICN or gamma: its counts in steps, the floor ruled.
+QUALITY_MEASURES: tuple[str, ...] = ("sicn", "gamma")
+"""The two measures of an element's quality, each checked apart (QR-12)."""
 
-    The counts are :func:`~nanopnp.mesh.quality.quality_histogram`'s, a step per bar; a
-    colouring by material, or a mesh not built, draws none and says why.
+WORST_FLOOR_NM = 0.5
+"""The least half-side of the window *Zoom to* fits a worst element in."""
+
+WORST_SPAN = 3.0
+"""A worst element's window's half-side, in its longest edges."""
+
+
+def quality_chart(model: ContinuumModel) -> Chart:
+    """Return the histograms of the built mesh's SICN and gamma, whatever the colouring.
+
+    Each measure's counts are :func:`~nanopnp.mesh.quality.quality_histogram`'s, a step per bar,
+    and each bar a marker at its centre that :func:`quality_picks` keys; a mesh not built draws
+    none and says why.
     """
-    title = QUALITY_TITLES.get(colour)
-    quality = None if title is None else mesh_quality(model, colour)
-    x_axis = Axis(title or "Quality", range=(0.0, 1.0))
-    if title is None or quality is None:
-        note = (
-            "Colour the elements by SICN or gamma to see their spread."
-            if title is None
-            else "The mesh is not built yet: build it to see its quality."
-        )
+    x_axis = Axis("Quality", range=(0.0, 1.0))
+    found = {measure: mesh_quality(model, measure) for measure in QUALITY_MEASURES}
+    if any(quality is None for quality in found.values()):
+        note = "The mesh is not built yet: build it to see its quality."
         empty = Panel(x_axis, Axis("Elements", range=(0.0, 1.0)))
         return Chart((empty,), notes=(note,), label="The elements' quality: nothing drawn")
-    histogram = quality_histogram(quality)
-    counts = tuple(float(count) for count in histogram.counts)
-    series = Series(
-        "counts",
-        f"Elements by {title}",
-        tuple(float(edge) for edge in histogram.edges),
-        (*counts, None),
-        SERIES[0],
-        steps=True,
-    )
+    series: list[Series] = []
+    highest = 1.0
+    notes: list[str] = []
+    for k, (measure, quality) in enumerate(found.items()):
+        assert quality is not None
+        title = QUALITY_TITLES[measure]
+        histogram = quality_histogram(quality)
+        counts = tuple(float(count) for count in histogram.counts)
+        highest = max(highest, *counts)
+        edges = histogram.edges
+        series.append(
+            Series(
+                f"counts-{measure}",
+                title,
+                tuple(float(edge) for edge in edges),
+                (*counts, None),
+                SERIES[k],
+                steps=True,
+            )
+        )
+        # A click on a step series reaches its nearest edge, not the bar: each bar picks at a
+        # marker at its centre.
+        series.append(
+            Series(
+                f"bars-{measure}",
+                f"{title}, a bar to pick",
+                tuple(float(0.5 * (low + high)) for low, high in pairwise(edges)),
+                counts,
+                SERIES[k],
+                marks=True,
+                joined=False,
+            )
+        )
+        notes.append(
+            f"{title}: {histogram.at_or_under_floor} of {len(quality)} elements at or under "
+            f"the floor."
+        )
     floor = Rule("floor", QUALITY_FLOOR, f"Quality floor, {QUALITY_FLOOR:g}")
-    note = (
-        f"{title} of {len(quality)} elements; {histogram.at_or_under_floor} at or under the "
-        f"floor of {QUALITY_FLOOR:g}."
-    )
-    panel = Panel(x_axis, Axis("Elements", range=(0.0, max(max(counts), 1.0) * 1.05)))
+    panel = Panel(x_axis, Axis("Elements", range=(0.0, highest * 1.05)))
     return Chart(
         (panel,),
-        (series,),
+        tuple(series),
         rules=(floor,),
-        notes=(note,),
-        label=f"The elements counted by {title}, in bars of {histogram.edges[1]:g}",
+        notes=tuple(notes),
+        label=f"The elements counted by SICN and by gamma, in bars of {1 / QUALITY_BINS:g}",
     )
+
+
+def band_key(measure: str, low: float, high: float) -> str:
+    """Return the key a quality bar picks by: ``<measure>:<low>,<high>``."""
+    return f"{measure}:{float(low)},{float(high)}"
+
+
+def parse_band(key: str) -> tuple[str, float, float]:
+    """Return the measure and the ends a bar's key names.
+
+    Raises
+    ------
+    InvalidValueError
+        If the key names no measure or its ends are not two numbers.
+    """
+    measure, _, ends = key.partition(":")
+    low, _, high = ends.partition(",")
+    if measure not in QUALITY_MEASURES:
+        raise InvalidValueError(f"A band is SICN's or gamma's, not {measure or 'none'}.")
+    try:
+        return measure, float(low), float(high)
+    except ValueError:
+        raise InvalidValueError(f"A band's ends are two numbers, not {ends or 'none'}.") from None
+
+
+def quality_picks(model: ContinuumModel) -> dict[str, list[str | None]] | None:
+    """Return the key each bar of :func:`quality_chart` picks by, by its series; None unbuilt."""
+    import numpy as np
+
+    if any(mesh_quality(model, measure) is None for measure in QUALITY_MEASURES):
+        return None
+    edges = np.arange(QUALITY_BINS + 1) / QUALITY_BINS
+    return {
+        f"bars-{measure}": [band_key(measure, low, high) for low, high in pairwise(edges)]
+        for measure in QUALITY_MEASURES
+    }
+
+
+@dataclass(frozen=True)
+class WorstElement:
+    """One of the mesh's worst elements: its index, its two qualities and its window.
+
+    Parameters
+    ----------
+    r_nm, z_nm
+        Its centroid.
+    window_nm
+        ``(r_low, r_high, z_low, z_high)`` centred on the centroid, its half-side three times the
+        element's longest edge and at least 0.5 nm, r clipped at the axis.
+    """
+
+    index: int
+    sicn: float
+    gamma: float
+    r_nm: float
+    z_nm: float
+    window_nm: tuple[float, float, float, float]
+
+
+def mesh_worst(model: ContinuumModel, n: int = WORST_ELEMENTS) -> list[WorstElement] | None:
+    """Return the built mesh's ``n`` worst elements, worst first, or None where it is unbuilt."""
+    held = model.artefacts()
+    if "mesh" not in held:
+        return None
+    elements = _elements(held["mesh"])
+    found = []
+    for index in worst_elements(elements.sicn, elements.gamma, n):
+        corners = elements.vertices_m[elements.triangles[index]] * 1e9
+        r, z = (float(value) for value in corners.mean(axis=0))
+        half = max(WORST_SPAN * float(elements.size_m[index]) * 1e9, WORST_FLOOR_NM)
+        found.append(
+            WorstElement(
+                index=int(index),
+                sicn=float(elements.sicn[index]),
+                gamma=float(elements.gamma[index]),
+                r_nm=r,
+                z_nm=z,
+                window_nm=(max(r - half, 0.0), r + half, z - half, z + half),
+            )
+        )
+    return found
 
 
 def _mesh_layer(
     elements: MeshElements,
     key: str,
     colour: str,
-    band: tuple[float, float] | None,
+    band: tuple[str, float, float] | None,
     part: str = "",
     mesh_held: str = "",
+    element: int | None = None,
+    edges: bool = True,
 ) -> dict[str, Any]:
     import numpy as np
 
@@ -971,11 +1101,14 @@ def _mesh_layer(
     )
     # A domain picked keeps its colour and greys the rest; a boundary is drawn over the mesh.
     focus = elements.materials.index(part) if part in elements.materials else None
+    # A band outlines its own measure's elements, in any colouring; an element, itself alone.
     outlined: list[int] = []
-    if band is not None and colour != "material":
-        quality = elements.sicn if colour == "sicn" else elements.gamma
-        low, high = band
-        outlined = np.flatnonzero(in_band(quality, low, high)).tolist()
+    if band is not None:
+        measure, low, high = band
+        banded = elements.sicn if measure == "sicn" else elements.gamma
+        outlined = np.flatnonzero(in_band(banded, low, high)).tolist()
+    elif element is not None and 0 <= element < len(elements.triangles):
+        outlined = [int(element)]
     if colour == "material":
         # The key names the materials in the domains' order, as Region's does: each element's
         # value is its material's place in that order.
@@ -1014,6 +1147,7 @@ def _mesh_layer(
         "legend": legend,
         "categorical": colour == "material",
         "outlined": outlined,
+        "edges": edges,
         **({} if colour == "material" else {"bar": {"quantity": QUALITY_TITLES[colour]}}),
         **({} if focus is None else {"focus": focus}),
     }
@@ -1324,7 +1458,9 @@ def plane(  # noqa: PLR0913 - each a view's look, keyword alone
     *,
     image: str = "mean",
     colour: str = "material",
-    band: tuple[float, float] | None = None,
+    band: tuple[str, float, float] | None = None,
+    element: int | None = None,
+    edges: bool = True,
     pick: str = "",
     mesh_held: str = "",
     marked: tuple[str, Sequence[tuple[float, float, float]]] | None = None,
@@ -1344,7 +1480,11 @@ def plane(  # noqa: PLR0913 - each a view's look, keyword alone
     colour
         What the Mesh tool colours its elements by, one of :data:`COLOURINGS`.
     band
-        The quality range whose elements the Mesh tool fills, ``[low, high)``.
+        The measure and the range ``[low, high)`` whose elements the Mesh tool outlines.
+    element
+        The element the Mesh tool outlines alone, where no band is picked.
+    edges
+        Whether the Mesh tool draws its cells' edges.
     pick
         Region's domain picked, one of :data:`DOMAINS`, or the Mesh tool's part, one of
         :data:`PARTS`, drawn over the rest.
@@ -1430,7 +1570,9 @@ def plane(  # noqa: PLR0913 - each a view's look, keyword alone
         return Plane("model", ("r (nm)", "z (nm)"), extent, tuple(outlines), tuple(notes))
     over = [] if drawing is None or not pick else _part_lines(drawing, pick)
     elements = _elements(held["mesh"])
-    mesh = _mesh_layer(elements, held["mesh"].hash, colour, band, pick, mesh_held)
+    mesh = _mesh_layer(
+        elements, held["mesh"].hash, colour, band, pick, mesh_held, element=element, edges=edges
+    )
     names = [_names_layer(elements, held["mesh"].hash, extent)] if colour == "material" else []
     return Plane(
         "model",

@@ -85,6 +85,8 @@ export type Layer = { id: string; title: string; shown: boolean } & (
       focus?: string | null;
       /** Triangles' indices, uint32: those it holds stand edged over the rest, washed by the canvas. */
       outlined?: string | null;
+      /** Whether every cell's edges are drawn; true where absent. */
+      edges?: boolean;
     }
   | {
       /** One value per quad: `r` and `z` the quads' edges, n + 1 each; `values` `[nz, nr]`, a row per z. */
