@@ -50,6 +50,7 @@ from nanopnp.plot.data import (
     contour_polygon_m,
     mesh_elements,
     mesh_of,
+    muted_curves,
     reduced_map,
     region_drawing,
     region_edges,
@@ -67,6 +68,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.io.resolved import ResolvedCase
     from nanopnp.io.store import Store
     from nanopnp.materials.electrolyte import Electrolyte
+    from nanopnp.plot.data import CorrectionCurves
 
 __all__ = [
     "COLOURINGS",
@@ -1638,16 +1640,37 @@ def _factor_range(curves: Iterable[np.ndarray]) -> tuple[float, float]:
     return _nice(min(float(values.min()), 1.0), max(float(values.max()), 1.0))
 
 
-def electrolyte_chart(electrolyte: Electrolyte, concentration_M: float | None) -> Chart:
-    """Return Electrolyte's two graphs: each correction against the driver, then the wall distance.
+def electrolyte_chart(
+    electrolyte: Electrolyte,
+    concentration_M: float | None,
+    *,
+    unread: frozenset[str] = frozenset(),
+) -> Chart:
+    """Return Electrolyte's two graphs: each correction against the driver, then its wall factor.
 
-    The driver stands on a square-root axis. Without a concentration, as for a model that sets no
-    salt, the curves against the driver are drawn alone, with no operating value: they read none.
+    The driver stands on a square-root axis, ruled at the operating value where a concentration
+    is given. The lower graph draws each wall factor f^w(d) alone, which reads no concentration:
+    curves equal at every sample are drawn once, their names joined, and one that is 1 at every
+    sample is left out. A correction not applied, its model ``none`` or a property in ``unread``,
+    is drawn from the parameter set faded and named not applied, so the chart is never blank.
     """
     import numpy as np
 
     operating = concentration_M is not None
-    curves = case_curves(electrolyte, STAND_IN_M if concentration_M is None else concentration_M)
+    at = STAND_IN_M if concentration_M is None else concentration_M
+    switches = electrolyte.switches
+    muted = {
+        prop
+        for prop in CURVE_PROPERTIES
+        if prop in unread or getattr(switches, prop).model == "none"
+    }
+    applied = [
+        curve for curve in case_curves(electrolyte, at) if curve.name.partition(":")[0] not in muted
+    ]
+    faded = muted_curves(electrolyte, muted, at) if muted else []
+    curves = [*applied, *faded]
+    # A curve holds arrays, so it is told faded by identity.
+    faded_ids = {id(curve) for curve in faded}
     named = (
         curves[0].driver_label
         if curves
@@ -1662,7 +1685,7 @@ def electrolyte_chart(electrolyte: Electrolyte, concentration_M: float | None) -
     driver_axis = f"{named.replace(bracketed, '')} (M)"
     factor = "correction factor"
     if not curves:
-        flat = ("Each correction is the none model, so each factor is 1.",)
+        flat = ("The parameter set gives no correction, so each factor is 1.",)
         empty = Panel(Axis(driver_axis, "sqrt", (0.0, 1.0)), Axis(factor, range=(0.0, 2.0)))
         return Chart((empty,), notes=flat, label=f"{factor} against {named}: nothing drawn")
     at_M = curves[0].at_driver_M
@@ -1670,29 +1693,62 @@ def electrolyte_chart(electrolyte: Electrolyte, concentration_M: float | None) -
     bands = (Band("validity", (low, high), title=f"Fitted range, {low:g} to {high:g} M", panel=0),)
     rules = (Rule("driver", at_M, f"Operating {symbol}, {at_M:g} M"),) if operating else ()
     ions = [species.name for species in electrolyte.species]
-    series: list[Series] = []
-    for curve in curves:
+
+    def title(curve: CorrectionCurves) -> str:
         prop, _, ion = curve.name.partition(":")
-        title = f"{prop.capitalize()}, {ion_text(ion)}" if ion else prop.capitalize()
+        said = f"{prop.capitalize()}, {ion_text(ion)}" if ion else prop.capitalize()
+        return f"{said}, not applied" if id(curve) in faded_ids else said
+
+    def line(
+        key: str, label: str, curve: CorrectionCurves, x: np.ndarray, y: np.ndarray, panel: int
+    ) -> Series:
         colour, dash = _curve_style(curve.name, ions)
-        drawn = [(0, curve.driver_M, curve.factor_vs_driver)]
-        if operating:
-            drawn.append((1, curve.distance_m * 1e9, curve.factor_vs_distance))
-        for panel, x, y in drawn:
-            kept = np.isfinite(x) & np.isfinite(y)
-            series.append(
-                Series(
-                    f"curve-{panel}-{curve.name}",
-                    title,
-                    tuple(float(value) for value in x[kept]),
-                    tuple(float(value) for value in y[kept]),
-                    colour,
-                    tuple(float(gap) for gap in dash),
-                    panel=panel,
-                )
+        kept = np.isfinite(x) & np.isfinite(y)
+        return Series(
+            key,
+            label,
+            tuple(float(value) for value in x[kept]),
+            tuple(float(value) for value in y[kept]),
+            colour,
+            tuple(float(gap) for gap in dash),
+            panel=panel,
+            muted=id(curve) in faded_ids,
+        )
+
+    series = [
+        line(f"curve-0-{c.name}", title(c), c, c.driver_M, c.factor_vs_driver, 0) for c in curves
+    ]
+    # Each wall factor once: the ions' share one wall function, and a factor of 1 says nothing.
+    walls: list[list[CorrectionCurves]] = []
+    for curve in curves:
+        if np.all(curve.wall_factor == 1.0):
+            continue
+        same = next(
+            (
+                group
+                for group in walls
+                if (id(group[0]) in faded_ids) == (id(curve) in faded_ids)
+                and np.array_equal(group[0].wall_factor, curve.wall_factor)
+            ),
+            None,
+        )
+        if same is None:
+            walls.append([curve])
+        else:
+            same.append(curve)
+    for group in walls:
+        first = group[0]
+        label = "; ".join(title(each) for each in group)
+        series.append(
+            line(
+                f"curve-1-{first.name}", label, first, first.distance_m * 1e9, first.wall_factor, 1
             )
+        )
     x_high = max(float(np.nanmax(curves[0].driver_M)), at_M)
-    panels = [
+    distance = axis_label("wall distance d", "length")
+    d_high = float(np.nanmax(curves[0].distance_m)) * 1e9
+    wall = "wall factor"
+    panels = (
         Panel(
             Axis(
                 driver_axis,
@@ -1701,39 +1757,44 @@ def electrolyte_chart(electrolyte: Electrolyte, concentration_M: float | None) -
                 tuple(tick for tick in SQRT_TICKS_M if tick <= x_high),
             ),
             Axis(factor, range=_factor_range(c.factor_vs_driver for c in curves)),
-        )
-    ]
-    notes: tuple[str, ...] = ()
-    if operating:
-        distance = axis_label("wall distance d", "length")
-        d_high = float(np.nanmax(curves[0].distance_m)) * 1e9
-        panels.append(
-            Panel(
-                Axis(
-                    f"{distance}, at {symbol} = {at_M:g} M",
-                    range=(0.0, d_high),
-                    ticks=tuple(0.5 * k for k in range(int(2 * d_high) + 1)),
-                ),
-                Axis(factor, range=_factor_range(c.factor_vs_distance for c in curves)),
-            )
-        )
-    else:
-        notes = ("Type the concentration to see the factors against the distance to the wall.",)
+        ),
+        Panel(
+            Axis(
+                distance,
+                range=(0.0, d_high),
+                ticks=tuple(0.5 * k for k in range(int(2 * d_high) + 1)),
+            ),
+            Axis(
+                wall,
+                range=_factor_range(group[0].wall_factor for group in walls)
+                if walls
+                else (0.0, 2.0),
+            ),
+        ),
+    )
     return Chart(
-        tuple(panels),
+        panels,
         tuple(series),
         bands,
         rules,
-        notes,
-        label=f"Each {factor} against {named}"
-        + (" and against the distance to the pore wall" if operating else ""),
+        (),
+        label=f"Each {factor} against {named}, and each {wall} against the distance to the pore "
+        "wall",
     )
 
 
-def physics_chart(resolved: ResolvedCase | None, note: str = REFUSED_SHOWN) -> Chart:
-    """Return Electrolyte's graphs for the shown case resolved; without one, the note."""
+def physics_chart(
+    resolved: ResolvedCase | None,
+    note: str = REFUSED_SHOWN,
+    *,
+    unread: frozenset[str] = frozenset(),
+) -> Chart:
+    """Return Electrolyte's graphs for the shown case resolved; without one, the note.
+
+    ``unread`` names the properties whose correction the model does not read.
+    """
     if resolved is not None:
-        return electrolyte_chart(resolved.electrolyte, resolved.concentration_M)
+        return electrolyte_chart(resolved.electrolyte, resolved.concentration_M, unread=unread)
     empty = Panel(
         Axis("concentration driver (M)", "sqrt", (0.0, 1.0)),
         Axis("correction factor", range=(0.0, 2.0)),

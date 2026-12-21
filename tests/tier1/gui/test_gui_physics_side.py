@@ -11,14 +11,17 @@ import yaml
 
 from nanopnp.api.project import Project
 from nanopnp.core.errors import InvalidValueError
+from nanopnp.core.paths import correction_file
 from nanopnp.gui.web import physics
 from nanopnp.gui.web.physics import MODEL, NAMES, PERMITTIVITIES, SPECIES, PhysicsModel
 from nanopnp.gui.web.screens import SUITES
 from nanopnp.gui.web.states import boot
-from nanopnp.gui.workbench.interface import Arrays, Context
+from nanopnp.gui.workbench.history import Step
+from nanopnp.gui.workbench.interface import Arrays, Context, Look
 from nanopnp.gui.workbench.opened import Opened
 from nanopnp.gui.workbench.suites.physics import TOPIC, PhysicsSide
 from nanopnp.io.switches import SWITCHES
+from nanopnp.materials.corrections import load_corrections
 from nanopnp.physics.registry import declaration
 
 TOOLS = next(suite for suite in SUITES if suite.id == "physics").tools
@@ -61,6 +64,32 @@ class Bench:
     def model(self) -> PhysicsModel:
         return PhysicsModel(self.project, self.name, self.opened.bench.queue)
 
+    def recorded(self, tool: str, **values: Any) -> Step | None:  # noqa: ANN401 - a form's value
+        history = self.opened.history()
+        assert history is not None
+        context = self.context()
+        with history.recording(context, {"item": self.item, **values}) as recording:
+            self.side.set(context, self.root, self.item, f"physics:{tool}", **values)
+        return recording.kept
+
+    def undo(self) -> Step | None:
+        history = self.opened.history()
+        assert history is not None
+        return history.undo(self.opened, self.context())
+
+    def redo(self) -> Step | None:
+        history = self.opened.history()
+        assert history is not None
+        return history.redo(self.opened, self.context())
+
+    def leaf(self, path: str) -> object:
+        cursor: Any = self.body()
+        for part in path.split("."):
+            if not isinstance(cursor, dict) or part not in cursor:
+                return None
+            cursor = cursor[part]
+        return cursor
+
 
 @pytest.fixture(scope="module")
 def booted(tmp_path_factory: pytest.TempPathFactory) -> Opened:
@@ -72,9 +101,20 @@ def bench(booted: Opened) -> Iterator[Bench]:
     held = Bench(booted)
     location = held.project.path("physics", held.name)
     text = location.read_text(encoding="utf-8")
+    inputs = held.project.root / "inputs"
+    kept = {path: path.read_bytes() for path in inputs.iterdir()}
     yield held
     location.write_text(text, encoding="utf-8")
     held.model().forget()
+    # A set cloned or added, or a text saved, is put back: the module shares the project.
+    for path in inputs.iterdir():
+        if path not in kept:
+            path.unlink()
+    for path, data in kept.items():
+        path.write_bytes(data)
+    history = booted.history()
+    assert history is not None
+    history.clear()
 
 
 def _fields(form: dict[str, Any]) -> list[dict[str, Any]]:
@@ -95,6 +135,10 @@ def _expected(model: PhysicsModel, path: str) -> object:
     shown = model.shown(path)
     if path == SPECIES:
         return model.ions()
+    base, _, part = path.rpartition(".")
+    if part in ("concentration", "wall") and model.shown(f"{base}.model") == "none":
+        # Beside none no part applies: each is drawn off, whatever the file holds.
+        return False
     if isinstance(shown, bool):
         return shown
     if isinstance(shown, int | float):
@@ -234,3 +278,299 @@ def test_physics_side_each_read_resolves_the_shown_case_once(
         calls.clear()
         call()
         assert len(calls) == 1, read
+
+
+SHIPPED = "willems2020_nacl"
+CORRECTIONS = "electrolyte.corrections"
+COPY = "../../inputs/willems2020_nacl-copy.yaml"
+"""The path by which the model names the first clone of the shipped set."""
+
+
+def _model_of(name: str) -> str:
+    return f"{CORRECTIONS}.{name}.model"
+
+
+def _sections(form: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    return {section["title"]: section for section in form["sections"] if section["title"]}
+
+
+def _table(form: dict[str, Any], table_id: str) -> dict[str, Any]:
+    (found,) = [
+        table
+        for section in form["sections"]
+        for table in section["tables"]
+        if table["id"] == table_id
+    ]
+    return found
+
+
+def test_ver118_g_a_clone_copies_the_set_but_its_name_and_moves_its_corrections_in_one_step(
+    bench: Bench,
+) -> None:
+    # A clone that left a correction on the shipped name would read base values from one file
+    # and fits from another.
+    named = {_model_of("diffusivity"): SHIPPED, _model_of("viscosity"): SHIPPED}
+    bench.project.models.set_values("physics", bench.name, named)
+    before = bench.project.path("physics", bench.name).read_bytes()
+    step = bench.recorded("electrolyte", action="clone")
+    copy = bench.project.root / "inputs" / "willems2020_nacl-copy.yaml"
+    source = correction_file(SHIPPED).read_bytes().splitlines(keepends=True)
+    cloned = copy.read_bytes().splitlines(keepends=True)
+    differing = [k for k, (a, b) in enumerate(zip(source, cloned, strict=True)) if a != b]
+    assert len(differing) == 1
+    assert cloned[differing[0]] == b"name: willems2020_nacl-copy\n"
+    assert source[differing[0]].startswith(b"name: ")
+    assert bench.leaf("electrolyte.parameters") == COPY
+    assert bench.leaf(_model_of("diffusivity")) == COPY
+    assert bench.leaf(_model_of("viscosity")) == COPY
+    assert load_corrections(copy).name == "willems2020_nacl-copy"
+    assert step is not None
+    assert list(step.files) == [bench.project.path("physics", bench.name)]
+    assert bench.undo() == step
+    assert bench.project.path("physics", bench.name).read_bytes() == before
+    assert copy.is_file()
+
+
+def test_ver118_g_a_second_clone_takes_the_next_free_name(bench: Bench) -> None:
+    bench.set("electrolyte", action="clone")
+    bench.set("electrolyte", field="electrolyte.parameters", reset=True)
+    bench.set("electrolyte", action="clone")
+    assert bench.leaf("electrolyte.parameters") == "../../inputs/willems2020_nacl-copy-2.yaml"
+
+
+def test_ver118_g_a_saved_text_stands_byte_for_byte_and_is_one_step_undone_byte_for_byte(
+    bench: Bench,
+) -> None:
+    bench.set("electrolyte", action="clone")
+    copy = bench.project.root / "inputs" / "willems2020_nacl-copy.yaml"
+    before = copy.read_bytes()
+    (text,) = [f for f in _fields(bench.pane("electrolyte")) if f["id"] == "parameters-text"]
+    assert text["kind"] == "code"
+    assert text["value"].encode("utf-8") == before
+    edited = before.decode("utf-8").replace("temperature_K: 298.15", "temperature_K: 300.0")
+    edited += "# edited in the workbench\n"
+    step = bench.recorded("electrolyte", field="parameters-text", value=edited)
+    assert copy.read_bytes() == edited.encode("utf-8")
+    assert load_corrections(copy).temperature_K == 300.0
+    assert step is not None
+    assert list(step.files) == [copy]
+    assert bench.undo() == step
+    assert copy.read_bytes() == before
+    assert bench.redo() == step
+    assert copy.read_bytes() == edited.encode("utf-8")
+
+
+@pytest.mark.parametrize(
+    ("change", "words"),
+    [
+        (("temperature_K: 298.15", "temperature_K: hot"), "temperature_K"),
+        (("species:", "species: ["), "not YAML"),
+    ],
+)
+def test_ver118_g_a_text_the_reader_refuses_leaves_the_file(
+    bench: Bench, change: tuple[str, str], words: str
+) -> None:
+    bench.set("electrolyte", action="clone")
+    copy = bench.project.root / "inputs" / "willems2020_nacl-copy.yaml"
+    before = copy.read_bytes()
+    refused = before.decode("utf-8").replace(*change)
+    with pytest.raises(InvalidValueError, match=words):
+        bench.set("electrolyte", field="parameters-text", value=refused)
+    assert copy.read_bytes() == before
+
+
+def test_ver118_g_a_shipped_set_shows_no_text_and_refuses_one(bench: Bench) -> None:
+    # The installed file is the package's: only a set of the project's own is edited.
+    ids = [f["id"] for f in _fields(bench.pane("electrolyte"))]
+    assert "parameters-text" not in ids
+    with pytest.raises(InvalidValueError, match="Clone it"):
+        bench.set("electrolyte", field="parameters-text", value="name: x\n")
+
+
+def test_ver118_g_the_sets_choice_lists_the_projects_own_by_its_stem(bench: Bench) -> None:
+    bench.set("electrolyte", action="clone")
+    (chosen,) = [
+        f for f in _fields(bench.pane("electrolyte")) if f["id"] == "electrolyte.parameters"
+    ]
+    assert {choice["value"]: choice["label"] for choice in chosen["choices"]} == {
+        SHIPPED: "willems2020 nacl",
+        COPY: "willems2020_nacl-copy",
+    }
+    (model,) = [f for f in _fields(bench.pane("electrolyte")) if f["id"] == _model_of("mobility")]
+    assert COPY in [choice["value"] for choice in model["choices"]]
+
+
+def test_ver118_g_a_set_added_from_a_file_is_copied_into_the_inputs_and_chosen(
+    bench: Bench, tmp_path: Path
+) -> None:
+    own = tmp_path / "mine.yaml"
+    own.write_bytes(correction_file(SHIPPED).read_bytes())
+    bench.set("electrolyte", field="parameters-file", value=str(own))
+    assert (bench.project.root / "inputs" / "mine.yaml").read_bytes() == own.read_bytes()
+    assert bench.leaf("electrolyte.parameters") == "../../inputs/mine.yaml"
+    other = tmp_path / "other.yaml"
+    other.write_text("schema: nanopnp/corrections/v0.5\n", encoding="utf-8")
+    with pytest.raises(InvalidValueError):
+        bench.set("electrolyte", field="parameters-file", value=str(other))
+    assert not (bench.project.root / "inputs" / "other.yaml").exists()
+
+
+def test_ver118_h_the_sets_summary_holds_the_files_values_in_the_servers_text(
+    bench: Bench,
+) -> None:
+    look = Look()
+    document = load_corrections(SHIPPED)
+    table = _table(bench.pane("electrolyte"), "parameter-set")
+    assert (table["folds"], table["folded"]) == (True, True)
+    rows = {row["id"]: row["lines"] for row in table["rows"]}
+    sodium = document.species["Na+"]
+    assert rows["species-Na+"] == [
+        "z = +1",
+        f"D\u2070 = {look.text(sodium.diffusivity.D0, 'm\u00b2/s')}",
+        f"\u03bc\u2070 = {look.text(sodium.mobility.mu0, 'm\u00b2/(V s)')}",
+        f"Steric diameter = {look.text(sodium.steric_diameter_nm, 'nm')}",
+    ]
+    assert rows["species-Cl-"][0] == "z = -1"
+    solvent = document.solvent
+    assert rows["solvent"] == [
+        f"\u03b7\u2070 = {look.text(solvent.viscosity.eta0, 'Pa s')}",
+        f"\u03c1\u2070 = {look.text(solvent.density.rho0, 'kg/m\u00b3')}",
+        f"\u03b5\u1d63\u2070 = {look.text(solvent.permittivity.eps_r0, '')}",
+        f"Steric diameter = {look.text(solvent.water_steric_diameter_nm, 'nm')}",
+    ]
+    assert rows["temperature"] == [look.text(document.temperature_K, "K")]
+    low, high = document.concentration_validity_M
+    assert rows["range"] == [f"{look.text(low, 'M')} to {look.text(high, 'M')}"]
+    assert rows["solids"] == [
+        f"protein {look.text(document.dielectrics.protein, '')}",
+        f"membrane {look.text(document.dielectrics.membrane, '')}",
+    ]
+
+
+def test_ver118_h_each_preset_sets_every_correction_the_model_reads_in_one_step(
+    bench: Bench,
+) -> None:
+    bench.set("equations", field=MODEL, value="pnp")
+    step = bench.recorded("electrolyte", action="preset:all")
+    assert step is not None
+    read = ("diffusivity", "mobility", "permittivity")
+    for name in read:
+        assert bench.leaf(_model_of(name)) == SHIPPED, name
+    # pnp reads neither the viscosity's nor the density's correction: neither is set.
+    for name in ("viscosity", "density"):
+        assert bench.leaf(_model_of(name)) is None, name
+    assert bench.leaf(f"{CORRECTIONS}.steric.model") == "borukhov"
+    step = bench.recorded("electrolyte", action="preset:none")
+    assert step is not None
+    for name in (*read, "steric"):
+        assert bench.leaf(_model_of(name)) in (None, "none"), name
+
+
+def test_ver118_h_the_presets_are_held_where_the_model_reads_no_correction(bench: Bench) -> None:
+    assert bench.model().shown(MODEL) == "pnp-ns"
+    actions = {
+        action["id"]: action
+        for section in bench.pane("electrolyte")["sections"]
+        for action in section["actions"]
+    }
+    assert actions["preset:all"]["held"]
+    assert actions["preset:none"]["held"]
+    before = bench.body()
+    with pytest.raises(InvalidValueError, match="reads no correction"):
+        bench.set("electrolyte", action="preset:all")
+    assert bench.body() == before
+
+
+def test_ver118_i_under_pnp_ns_exactly_the_unread_sections_fold_each_with_one_note(
+    bench: Bench,
+) -> None:
+    assert bench.model().shown(MODEL) == "pnp-ns"
+    sections = _sections(bench.pane("electrolyte"))
+    folded = {title for title, section in sections.items() if section["folded"]}
+    assert folded == {"Corrections", "Steric flux", "Wall distance"}
+    for title in folded:
+        notes = sections[title]["notes"]
+        assert len(notes) == 1, title
+        assert notes[0]["lines"] == [
+            "pnp-ns reads none of these values. Choose another model in Equations."
+        ]
+    assert not sections["Parameter set"]["folds"]
+    assert not sections["Electrolyte"]["folds"]
+    # The diameters are read with the steric model: held with it.
+    by_id = {field["id"]: field for field in sections["Steric flux"]["fields"]}
+    for path in STERIC_DIAMETERS:
+        assert by_id[path]["held"], path
+
+
+STERIC_DIAMETERS = (
+    "electrolyte.corrections.steric.a_ion_nm",
+    "electrolyte.corrections.steric.a_water_nm",
+)
+
+
+def test_ver118_i_a_section_the_model_reads_in_part_stays_open(bench: Bench) -> None:
+    bench.set("equations", field=MODEL, value="pnp")
+    # pnp leaves the flow's element orders unread, but reads the others beside them.
+    equations = _sections(bench.pane("equations"))
+    assert not equations["Elements and stabilisation"]["folds"]
+    electrolyte = _sections(bench.pane("electrolyte"))
+    assert not electrolyte["Corrections"]["folds"]
+
+
+def test_ver118_i_a_part_beside_none_reads_off_and_held(bench: Bench) -> None:
+    bench.set("equations", field=MODEL, value="epnp-ns")
+    by_id = {field["id"]: field for field in _fields(bench.pane("electrolyte"))}
+    for part in ("concentration", "wall"):
+        field = by_id[f"{CORRECTIONS}.density.{part}"]
+        assert field["value"] is False, part
+        assert field["held"] == "The correction is none: no part of it applies.", part
+
+
+def _series(bench: Bench) -> list[dict[str, Any]]:
+    scene = bench.side.electrolyte(bench.context(), bench.name)
+    assert isinstance(scene, dict)
+    series: list[dict[str, Any]] = scene["series"]
+    return series
+
+
+def test_ver118_i_the_charts_curves_of_a_correction_not_applied_are_muted(bench: Bench) -> None:
+    bench.set("equations", field=MODEL, value="epnp-ns")
+    bench.set("electrolyte", field=_model_of("diffusivity"), value=SHIPPED)
+    upper = {each["id"]: each for each in _series(bench) if each["panel"] == 0}
+    assert set(upper) == {
+        f"curve-0-{name}"
+        for name in (
+            "viscosity",
+            "density",
+            "permittivity",
+            "diffusivity:Na+",
+            "diffusivity:Cl-",
+            "mobility:Na+",
+            "mobility:Cl-",
+        )
+    }
+    for key, series in upper.items():
+        applied = key.startswith("curve-0-diffusivity")
+        assert series["muted"] is not applied, key
+        assert series["label"].endswith(", not applied") is not applied, key
+
+
+def test_ver118_i_the_wall_graph_draws_equal_curves_once_and_none_that_is_one(
+    bench: Bench,
+) -> None:
+    # Under pnp-ns every correction is drawn from the set, muted: the ions share one wall
+    # function, the viscosity has its own, and the density and permittivity have none.
+    lower = [each for each in _series(bench) if each["panel"] == 1]
+    labels = sorted(each["label"] for each in lower)
+    assert len(lower) == 2
+    ions = next(label for label in labels if "Diffusivity" in label)
+    for name in (
+        "Diffusivity, Na\u207a",
+        "Diffusivity, Cl\u207b",
+        "Mobility, Na\u207a",
+        "Mobility, Cl\u207b",
+    ):
+        assert name in ions, name
+    assert any(label.startswith("Viscosity") for label in labels)
+    assert not any("Density" in label or "Permittivity" in label for label in labels)
+    assert all(each["muted"] for each in lower)

@@ -169,8 +169,8 @@ class CorrectionDocument(_Strict):
 
 
 @lru_cache(maxsize=32)
-def _parse(text: str) -> Mapping[str, object]:
-    raw: Mapping[str, object] = yaml.safe_load(text)
+def _parse(text: str) -> object:
+    raw: object = yaml.safe_load(text)
     return raw
 
 
@@ -192,17 +192,52 @@ def load_corrections(name_or_path: str | Path) -> CorrectionDocument:
     Raises
     ------
     InvalidValueError
-        If the schema is not understood or validation fails.
+        If the file is not YAML, or the schema is not understood or validation fails.
     """
     path = (
         Path(name_or_path)
         if Path(name_or_path).suffix == ".yaml"
         else correction_file(str(name_or_path))
     )
+    return parse_corrections(path.read_text(encoding="utf-8"), str(path))
+
+
+def parse_corrections(text: str, source: str) -> CorrectionDocument:
+    """Validate the text of a correction parameter file; ``source`` names it in a refusal.
+
+    Raises
+    ------
+    InvalidValueError
+        If the text is not YAML or holds no mapping, or its schema is not understood.
+    pydantic.ValidationError
+        If a value is refused.
+    """
+    try:
+        parsed = _parse(text)
+    except yaml.YAMLError as error:
+        mark = getattr(error, "problem_mark", None)
+        where = "" if mark is None else f" at line {mark.line + 1}"
+        raise InvalidValueError(f"The text is not YAML{where}.", file=source) from None
+    if not isinstance(parsed, Mapping):
+        raise InvalidValueError(
+            "The text holds no keys. A parameter set is a mapping.", file=source
+        )
     # Copied, so no caller mutates the cached tree: extra="allow" blocks keep values by reference.
-    raw = cast("Mapping[str, object]", _fresh(_parse(path.read_text(encoding="utf-8"))))
+    raw = cast("Mapping[str, object]", _fresh(parsed))
     # The schema first, so a future schema fails naming the file and version found.
     schema = raw.get("schema")
     if schema != SCHEMA:
-        raise InvalidValueError(f"The schema is {schema!r}. It must be {SCHEMA!r}.", file=str(path))
+        raise InvalidValueError(f"The schema is {schema!r}. It must be {SCHEMA!r}.", file=source)
     return CorrectionDocument.model_validate(raw)
+
+
+def own_sets(folder: Path) -> list[Path]:
+    """Return each ``*.yaml`` in ``folder`` that reads as a correction parameter file, sorted."""
+    found = []
+    for path in sorted(folder.glob("*.yaml")):
+        try:
+            load_corrections(path)
+        except (InvalidValueError, ValueError, OSError):
+            continue
+        found.append(path)
+    return found

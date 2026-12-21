@@ -8,7 +8,7 @@ refusal's lead, the status, a change of model and its *Undo*, and the drawings o
 from __future__ import annotations
 
 import copy
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar, Literal, cast
@@ -40,8 +40,9 @@ from nanopnp.gui.web.screens import CORRECTED
 from nanopnp.io import case as schema
 from nanopnp.io.case_paths import UnknownCasePathError, schema_default
 from nanopnp.io.models import ModelKind, leaves, owner_of
+from nanopnp.io.project import INPUTS_FOLDER
 from nanopnp.io.switches import SWITCHES, Conflict, Switch, conflicts, governing, switch, switch_at
-from nanopnp.materials.corrections import load_corrections
+from nanopnp.materials.corrections import load_corrections, own_sets
 from nanopnp.mesh.ingest import SOLID_MATERIALS
 from nanopnp.mesh.primitives import PERMITTIVITY_EXEMPT
 from nanopnp.physics.registry import case_model, declaration
@@ -59,10 +60,12 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
 
 __all__ = [
     "CONCENTRATION",
+    "CORRECTIONS",
     "ELEMENTS",
     "MODEL",
     "NAMES",
     "ORDERS",
+    "PARAMETERS",
     "PERMITTIVITIES",
     "Card",
     "Chosen",
@@ -79,10 +82,12 @@ ORDERS = ("numerics.elements.phi", "numerics.elements.c")
 """The two element orders that must be equal: setting one sets the other."""
 CONCENTRATION = "electrolyte.concentration_M"
 SPECIES = "electrolyte.species"
+PARAMETERS = "electrolyte.parameters"
 PERMITTIVITIES = "physics.solid_permittivities"
 VARIABLE_DENSITY = "physics.variable_density"
 DENSITY_CORRECTION = "electrolyte.corrections.density.model"
 NAMES = "physics.names"
+CORRECTIONS = "electrolyte.corrections"
 STERIC = (
     "electrolyte.corrections.steric.model",
     "electrolyte.corrections.steric.a_ion_nm",
@@ -290,9 +295,9 @@ class PhysicsModel(BuiltModel):
         if self.shown_case() is None:
             electrolyte = self.own_electrolyte()
             if electrolyte is not None:
-                return electrolyte_chart(electrolyte, None)
+                return electrolyte_chart(electrolyte, None, unread=self.unread_properties())
         # A case the study refuses still loads: the chart says it does not resolve.
-        return physics_chart(self.resolved())
+        return physics_chart(self.resolved(), unread=self.unread_properties())
 
     def own_electrolyte(self) -> Electrolyte | None:
         """Return the electrolyte the model's own block gives, its salt aside, or None.
@@ -424,9 +429,33 @@ class PhysicsModel(BuiltModel):
                 if conflict is not None:
                     return _conflict_text(record, conflict)
             return None
-        if any(path == leaf or leaf.startswith(f"{path}.") for leaf in declared.unread):
+        if self.unread(path):
             return f"{name} does not read this value. Choose another model {where}."
         return None
+
+    def unread(self, path: str) -> bool:
+        """Return whether the model leaves a value unread.
+
+        A value is unread where the declaration leaves it, or a leaf under it, unread; a
+        correction's leaf is unread where its ``model`` is, as a steric diameter is with its
+        steric model.
+        """
+        declared = self.declared_unread()
+        if any(path == leaf or leaf.startswith(f"{path}.") for leaf in declared):
+            return True
+        if path.startswith(f"{CORRECTIONS}."):
+            name = path.removeprefix(f"{CORRECTIONS}.").partition(".")[0]
+            return f"{CORRECTIONS}.{name}.model" in declared
+        return False
+
+    def unread_section(self, paths: Iterable[str]) -> bool:
+        """Return whether the model reads none of a section's values; one with none is read."""
+        listed = list(paths)
+        return bool(listed) and all(self.unread(path) for path in listed)
+
+    def unread_properties(self) -> frozenset[str]:
+        """Return the corrected properties whose correction the model does not read."""
+        return frozenset(name for name in CORRECTED if self.unread(_correction_leaf(name)))
 
     def hint(self, path: str) -> str | None:
         """Return the sentence a field says under its box, or None.
@@ -555,11 +584,33 @@ class PhysicsModel(BuiltModel):
 
     def parameter_set(self) -> str:
         """Return the model's parameter set: a shipped name, or a file found as a case finds it."""
-        named = str(self.shown("electrolyte.parameters"))
+        named = str(self.shown(PARAMETERS))
         if not names_a_path(named):
             return named
         base = self.project.path("physics", self.name).parent
         return str(correction_source(named, base=base))
+
+    def own_sets(self) -> dict[str, str]:
+        """Return each parameter set the project holds in its inputs: its stem by the model's path.
+
+        The path is the one the model names it by, as ``../../inputs/<stem>.yaml``.
+        """
+        return self._once("own_sets", self._own_sets)
+
+    def _own_sets(self) -> dict[str, str]:
+        found = own_sets(self.project.root / INPUTS_FOLDER)
+        return {self.project.inputs.path_for(self.kind, path): path.stem for path in found}
+
+    def own_set(self) -> Path | None:
+        """Return the file of the model's parameter set where it is one of the project's own."""
+        if not names_a_path(str(self.shown(PARAMETERS))):
+            return None
+        try:
+            chosen = Path(self.parameter_set()).resolve()
+        except (InvalidValueError, OSError):
+            return None
+        held = {path.resolve() for path in own_sets(self.project.root / INPUTS_FOLDER)}
+        return chosen if chosen in held else None
 
     def set_diameters(self) -> dict[str, str]:
         """Return the steric diameters the parameter set gives, by the field they fill."""

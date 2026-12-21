@@ -254,13 +254,19 @@ class FormTable(_Part):
 
 
 class FormSection(_Part):
-    """One section: its title, notes, fields, tables and actions, drawn in that order."""
+    """One section: its title, notes, fields, tables and actions, drawn in that order.
+
+    Where ``folds``, its title is a button that folds away all but its notes and shows them
+    again; where ``folded`` too, it opens folded, its notes shown.
+    """
 
     title: str | None = None
     notes: list[FormNote] = Field(default_factory=list)
     fields: list[FormField] = Field(default_factory=list)
     tables: list[FormTable] = Field(default_factory=list)
     actions: list[Action] = Field(default_factory=list)
+    folds: bool = False
+    folded: bool = False
 
 
 class ServedForm(_Part):
