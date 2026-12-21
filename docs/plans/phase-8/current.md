@@ -1,8 +1,8 @@
 # Phase 8: where the stream stands
 
 **Status: planned on 4 December 2026 and amended on 5, 6, 13, 14, 15, 16, 17, 18, 20 and 21 December; WP8.01 to WP8.14,
-WP8.20 to WP8.26 and WP8.30 delivered and merged; WP8.27 planned on 21 December and built to its records, its digest
-next.**
+WP8.20 to WP8.26 and WP8.30 delivered and merged; WP8.27 planned and built on 21 December, its digest acted on, its
+review next.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 8's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
@@ -15,13 +15,13 @@ or clone one and edit its text in the workbench, as you chose; controls the mode
 chose; the wall factor is drawn before a concentration; a click on Conditions opens its value; and an untested term
 is marked unverified.
 
-**Cost.** About 2 sessions, 6 to 12 agent hours, and about 3 more times you act. Nothing new is installed.
+**Cost.** About 2 sessions, 6 to 12 agent hours, and once more you act, the merge. Nothing new is installed.
 
 **What could go wrong.** The parameter file is edited by hand in a narrow box; the form's layout changes with the
-model; the plan is long, as you ruled.
+model; and, as you chose, a form whose label would be cut stands all its labels above their boxes, so many forms in the
+usual pane grow taller.
 
-**Your call.** None yet: mark the digest when it is published, then merge the package's pull request after its
-review.
+**Your call.** None yet: merge the package's pull request after its review.
 
 ## Position
 
@@ -49,8 +49,9 @@ review.
 - **WP8.27, built:** [Continuum and Physics, a second pass](wp8.27-continuum-and-physics-a-second-pass.md), with
   [RUL-8.27-1 to RUL-8.27-3](../../../specification/history/wp8.27-continuum-and-physics-a-second-pass.md), VER-118,
   WB-130 and WB-131; the ledger's 2-4, 4.3-1, 4.3-5, 4.3-6, 4.3-8, 4.3-9 and 4.4-1 to 4.4-10, now fixed; [its plan's review](../../code_reviews/wp8.27.md).
-  Items 1 to 11 are built; REV-8.30-2 and REV-8.14-2 are fixed; the measures stand in
-  [`wp8.27.json`](../../design/audit/wp8.27.json).
-- **Next:** item 12, the digest (`/np-gui publish`) of the four looks in `wp8.27.json`, on Opus 5.5 at high; then
-  `/np-ship`.
-- **Waiting on the author:** the digest's marks, once it is published.
+  Items 1 to 12 are built; REV-8.30-2 and REV-8.14-2 are fixed; the measures stand in
+  [`wp8.27.json`](../../design/audit/wp8.27.json), round 1's marks in
+  [the record](../../design/reviews/2026-12-21-continuum-physics.md); the labels' rule goes to REV-8.26-3's chore
+  (RUL-p801-5).
+- **Next:** `/np-ship wp 8.27`, on Opus 5.5 at high.
+- **Waiting on the author:** the package's merge, after its review.
