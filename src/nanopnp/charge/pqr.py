@@ -249,6 +249,17 @@ def _frame(atoms: Sequence[_Atom], index: int, source: str) -> PQRFrame:
     )
 
 
+def _refuse_stray(where: str, *, modelled: bool, ended: bool) -> None:
+    if modelled:
+        raise PQRError(f"{where}: an atom outside any MODEL in a file with MODEL records.")
+    if ended:
+        raise PQRError(
+            f"{where}: an atom after END in a file without MODEL records. Read as one frame, the "
+            "charges of joined files add up. Put each frame between a MODEL and an ENDMDL record.",
+            rule=("§5.3.1",),
+        )
+
+
 def parse_pqr(text: str, *, source: str = "<string>") -> tuple[PQRFrame, ...]:
     """Read the frames of a PQR document; refuse malformed or inconsistent frames.
 
@@ -260,10 +271,10 @@ def parse_pqr(text: str, *, source: str = "<string>") -> tuple[PQRFrame, ...]:
     frames: list[list[_Atom]] = []
     current: list[_Atom] | None = None
     loose: list[_Atom] = []
-    modelled = False
+    modelled = ended = False
     for number, line in enumerate(text.splitlines(), start=1):
         record = line[:6].strip()
-        if record not in (*_RECORDS, "MODEL", "ENDMDL"):
+        if record not in (*_RECORDS, "MODEL", "ENDMDL", "END"):
             # A whitespace-separated file need not pad its record name to six.
             record = (line.split() or [""])[0]
         if record == "MODEL":
@@ -283,16 +294,14 @@ def parse_pqr(text: str, *, source: str = "<string>") -> tuple[PQRFrame, ...]:
                 raise PQRError(f"{source} line {number}: MODEL {len(frames)} holds no atom.")
             frames.append(current)
             current = None
+        elif record == "END":
+            ended = True
         elif record in _RECORDS:
             atom = _read_line(line, number, source)
             if current is not None:
                 current.append(atom)
-            elif modelled:
-                raise PQRError(
-                    f"{source} line {number}: an atom outside any MODEL in a file with MODEL "
-                    "records."
-                )
             else:
+                _refuse_stray(f"{source} line {number}", modelled=modelled, ended=ended)
                 loose.append(atom)
     if current is not None:
         raise PQRError(f"{source}: MODEL {len(frames)} is not closed by ENDMDL.")

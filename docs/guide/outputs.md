@@ -17,6 +17,9 @@ are always mutually consistent.
 | `analyte_force` | Axial force on an embedded analyte computed by multiple routes | `run.json` and stdout |
 | `fields` | 2D spatial solution fields written during the report stage ([below](#exported-fields)) | Report artefact (`file`) |
 
+`eof_rate` and `analyte_force` need the flow, so a case with `physics.flow: false` must leave them
+out of `outputs:`.
+
 Every run also records the applied bias, the dual-route current agreement (below), how many times
 concentration clamping was triggered, and (when stabilisation is active) the stabilisation
 contribution to each species' current.

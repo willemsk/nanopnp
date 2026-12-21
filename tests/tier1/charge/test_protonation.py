@@ -887,6 +887,35 @@ def test_fr38_an_atom_with_no_residue_row_is_refused_not_edited_or_misfiled(
         apply_edits(orphan, [edit], TitratableGroups.load())
 
 
+def test_fr38_a_charge_change_on_two_copies_of_one_residue_is_refused_not_shared(
+    tmp_path: Path, fragment_2wcd: Fragment
+) -> None:
+    """Without chain identifiers, two copies shared one change, half of it on each."""
+    from nanopnp.charge.edits import EditError, TitratableGroups, apply_edits
+
+    table, _ = _run(tmp_path, _two_chains(fragment_2wcd))
+    single = table.residue_chain == "A"
+    blank = dataclasses.replace(
+        table,
+        chain=np.full_like(table.chain, ""),
+        residue_chain=table.residue_chain[single],
+        residue_resid=table.residue_resid[single],
+        residue_icode=table.residue_icode[single],
+        residue_name=table.residue_name[single],
+        residue_charge_e=table.residue_charge_e[:, single],
+        expected_charge_e=table.expected_charge_e[:, single],
+        unapplied=table.unapplied[:, single],
+    )
+    blank = dataclasses.replace(blank, residue_chain=np.full_like(blank.residue_chain, ""))
+    edit = ResolvedEdit(parent="ASP", resid=25, icode="", kind="charge", value=1)
+    groups = TitratableGroups.load()
+    assert apply_edits(table, [edit], groups).charge_e.sum() - table.charge_e.sum() == (
+        pytest.approx(2.0)
+    )
+    with pytest.raises(EditError, match="more than one ASP 25"):
+        apply_edits(blank, [edit], groups)
+
+
 def _two_chains_two_frames(fragment: Fragment) -> AlignedEnsemble:
     one = _two_chains(fragment)
     return dataclasses.replace(

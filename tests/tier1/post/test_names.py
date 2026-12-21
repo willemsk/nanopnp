@@ -250,6 +250,7 @@ def test_ver93_d_the_fields_a_model_lists_are_those_its_fields_file_stores(
     if not flow:
         text = text.replace("  model: epnp-ns\n", "  model: epnp-ns\n  flow: false\n", 1)
         text = text.replace("continuation: default_ladder", "continuation: none", 1)
+        text = text.replace("transport_numbers, eof_rate]", "transport_numbers]", 1)
     case = tmp_path / "case.yaml"
     case.write_text(text, encoding="utf-8")
     loaded = Case.load(case)

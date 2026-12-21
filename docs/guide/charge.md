@@ -117,7 +117,10 @@ inputs:
 Omit PDB2PQR/PROPKA keys under `charge:` when supplying a PQR file, but keep your `structure:`
 section so stages 1–6 can still build the pore geometry. Stage 7 superposes each PQR frame onto the
 aligned structure's C-alpha atoms and verifies that heavy atoms match and every atom carries a
-positive radius; mismatched structures or frame counts are rejected. Because deposition depends
+positive radius; mismatched structures or frame counts are rejected. To supply several frames, put
+each one between a `MODEL` and an `ENDMDL` record: files simply joined end to end are rejected,
+because their charges would add up. If you also use `charge.edits`, give each copy of a chain its own
+chain identifier. Because deposition depends
 only on atomic positions, charges, and radii, re-supplying an exported PQR reproduces the exact same
 charge field.
 

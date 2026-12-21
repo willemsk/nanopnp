@@ -178,6 +178,13 @@ def apply_edits(
                         f"({', '.join(groups.groups[edit.parent])}) on chain {chain!r}.",
                         rule=("FR-38",),
                     )
+                if len(set(names[group])) != int(group.sum()):
+                    raise EditError(
+                        f"In frame {frame}, chain {chain!r} holds more than one {edit.parent} "
+                        f"{edit.resid}{edit.icode}. A charge edit names one residue. Give each "
+                        "copy its own chain identifier.",
+                        rule=("FR-38",),
+                    )
                 charge[atoms][group] += float(edit.value) / int(group.sum())
     residue_charge = np.stack(
         [
