@@ -20,7 +20,7 @@ from nanopnp.charge.stage import (
     require_charge_artefact,
 )
 from nanopnp.core.errors import ComputedValueError, InvalidValueError
-from nanopnp.core.hashing import canonical
+from nanopnp.core.hashing import canonical, short
 from nanopnp.core.stages import (
     CancelToken,
     Progress,
@@ -36,9 +36,12 @@ from nanopnp.io.manifest import ManifestRecord, mapping_in
 from nanopnp.io.workspace import require_workspace, scratch_directory
 from nanopnp.mesh.ingest import IngestedMesh, deployed_mesh
 from nanopnp.mesh.primitives import CoupledBoundaries
+from nanopnp.numerics.gates import GateViolationError
+from nanopnp.numerics.iterative import IterativeSolveError
 from nanopnp.numerics.measures import AXISYMMETRIC
+from nanopnp.numerics.newton import NewtonDivergenceError
 from nanopnp.physics.registry import declaration
-from nanopnp.solve.continuation import Rung, RungResult, run_ladder
+from nanopnp.solve.continuation import LadderResult, Rung, RungResult, run_ladder
 from nanopnp.solve.state import (
     NEWTON_HISTORY_FILENAME,
     NEWTON_HISTORY_KEY,
@@ -68,6 +71,22 @@ logger = logging.getLogger(__name__)
 
 
 LOAD_FRACTION = 0.05
+
+# What a solve raises where its start is no usable one. A cancel is none of them.
+_FAILED_START = (ComputedValueError, GateViolationError, IterativeSolveError, NewtonDivergenceError)
+
+
+def _rising(progress: Progress | None) -> Progress | None:
+    # The ladder that follows a failed start begins again at its first rung; the bar holds.
+    if progress is None:
+        return None
+    reached = [0.0]
+
+    def raised(fraction: float, message: str) -> None:
+        reached[0] = max(reached[0], fraction)
+        progress(reached[0], message)
+
+    return raised
 
 
 def _field_norms(solution: ModelSolution, measures: Measures) -> dict[str, dict[str, float]]:
@@ -269,7 +288,7 @@ class SolveStage:
             resolved, supplied, fields_artefact, mesh, measures=measures, cancel=cancel
         )
 
-        rungs = ladder(resolved, mesh, measures, distance, fields)
+        path = ladder(resolved, mesh, measures, distance, fields)
         warm, cold_reason = self._warm(
             resolved,
             mesh,
@@ -278,28 +297,41 @@ class SolveStage:
             fields,
             mesh_content_hash=ingested.content_hash,
         )
-        if warm is not None:
-            # The ladder's last rung is the target point; the rest is a path the
-            # neighbour already supplies.
-            rungs = rungs[-1:]
         history: list[dict[str, Any]] = []
-        prepared, on_rung, on_solved = self._instrumented(
-            resolved, rungs, history, progress=progress, cancel=cancel
-        )
-        with _task_manager():
-            result = run_ladder(
-                prepared,
-                initial=None if warm is None else warm.solution,
-                on_rung=on_rung,
-                on_solved=on_solved,
+        rising = _rising(progress)
+
+        def climb(rungs: tuple[Rung, ...], initial: ModelSolution | None) -> LadderResult:
+            prepared, on_rung, on_solved = self._instrumented(
+                resolved, rungs, history, progress=rising, cancel=cancel
             )
+            with _task_manager():
+                return run_ladder(prepared, initial=initial, on_rung=on_rung, on_solved=on_solved)
+
+        result: LadderResult | None = None
+        if warm is not None:
+            try:
+                # The ladder's last rung is the target point; the rest is a path the
+                # neighbour already supplies.
+                result = climb(path[-1:], warm.solution)
+            except _FAILED_START as error:
+                logger.warning(
+                    "The solve from the warm start %s failed, and the ladder climbs cold: %s",
+                    short(warm.source),
+                    error,
+                )
+                cold_reason = f"the solve from the neighbour's state failed: {error}"
+        if result is None:
+            # After the handler, whose exception keeps the failed solve's matrix alive.
+            warm = None
+            history.clear()
+            result = climb(path, None)
         report(progress, 1.0, f"converged in {result.iterations} Newton iterations")
 
         payload = self._write(
             result.solution,
             resolved=resolved,
             mesh_content_hash=ingested.content_hash,
-            boundaries=prepared[-1].boundaries,
+            boundaries=path[-1].boundaries,
         )
         payload[NEWTON_HISTORY_KEY] = self._write_history(history)
         return SolutionArtefact(
