@@ -1,7 +1,7 @@
 # Phase 8: where the stream stands
 
 **Status: planned on 4 December 2026 and amended on 5, 6, 13, 14, 15, 16, 17, 18 and 20 December; WP8.01 to WP8.14,
-WP8.20 to WP8.25 and WP8.30 delivered and merged; WP8.26 planned on 21 December, its plan awaiting its review.**
+WP8.20 to WP8.25 and WP8.30 delivered and merged; WP8.26 planned and its plan reviewed on 21 December, awaiting its merge.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 8's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
@@ -48,6 +48,6 @@ usual, as you ruled.
   VER-117, WB-128 and WB-129; fourteen items, serial; the ledger's 4.2-1, 4.2-3 to 4.2-8 and 4.2-10 to 4.2-13. It
   builds on [WP8.09](wp8.09-meso.md), [WP8.21](wp8.21-the-shared-views-second-pass.md) and
   [WP8.22](wp8.22-undo-and-redo.md).
-- **Next:** `/np-plan wp 8.26 review`, the plan's review in a fresh context; then the plan's merge (the
-  author's), and `/np-implement wp 8.26`.
+- **Next:** the plan's merge (the author's), its review's fixes in
+  [the report](../../code_reviews/wp8.26.md); then `/np-implement wp 8.26`.
 - **Waiting on the author:** nothing.
