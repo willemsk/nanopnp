@@ -16,7 +16,7 @@ from shapely.geometry.base import BaseGeometry
 from shapely.validation import explain_validity
 from skimage.measure import find_contours
 
-from nanopnp.core.errors import EXIT_GATE, NanopnpError, numbered
+from nanopnp.core.errors import EXIT_GATE, InvalidValueError, NanopnpError, numbered
 from nanopnp.core.hashing import Canonicalisable
 from nanopnp.core.stages import (
     CancelToken,
@@ -356,6 +356,106 @@ def taubin(
             umbrella = 0.5 * (np.roll(points, 1, axis=0) + np.roll(points, -1, axis=0)) - points
             points = points + factor * umbrella
     return points
+
+
+def smooth_vertices(
+    loop: np.ndarray,
+    selected: Sequence[int],
+    *,
+    lam: float = TAUBIN_LAMBDA,
+    mu: float = TAUBIN_MU,
+    passes: int = TAUBIN_PASSES,
+) -> np.ndarray:
+    """Return the closed loop after Taubin passes that move the selected vertices alone.
+
+    The umbrella weights a vertex's two neighbours by the inverse lengths of their edges, so a
+    straight run unevenly spaced stays where it stands and an evenly spaced loop wholly selected
+    gives ``taubin(loop)``.
+
+    Raises
+    ------
+    InvalidValueError
+        If an index lies outside the loop, or a selected vertex lies on its neighbour.
+    """
+    import numpy as np
+
+    points = np.asarray(loop, dtype=np.float64).copy()
+    count = len(points)
+    indices = sorted({int(index) for index in selected})
+    for index in indices:
+        if not 0 <= index < count:
+            raise InvalidValueError(f"Vertex {index + 1} is not on the loop of {count} vertices.")
+    if not indices:
+        return points
+    chosen = np.asarray(indices, dtype=np.intp)
+    before, after = (chosen - 1) % count, (chosen + 1) % count
+    for _ in range(passes):
+        for factor in (lam, mu):
+            if factor == 0.0:
+                continue
+            previous, following, here = points[before], points[after], points[chosen]
+            lengths = np.column_stack(
+                (
+                    np.linalg.norm(here - previous, axis=1),
+                    np.linalg.norm(following - here, axis=1),
+                )
+            )
+            touching = np.flatnonzero(np.any(lengths == 0.0, axis=1))
+            if touching.size:
+                index = int(chosen[touching[0]])
+                r_nm, z_nm = points[index]
+                raise InvalidValueError(
+                    f"Vertex {index + 1}, {_at(float(r_nm), float(z_nm))}, lies on its "
+                    "neighbour. Delete one of the two, then smooth."
+                )
+            weights = 1.0 / lengths
+            mean = (weights[:, :1] * previous + weights[:, 1:] * following) / weights.sum(
+                axis=1, keepdims=True
+            )
+            points[chosen] = here + factor * (mean - here)
+    return points
+
+
+def isolines(
+    mean: np.ndarray, r_nm: np.ndarray, z_nm: np.ndarray, isolevel: float
+) -> list[np.ndarray]:
+    """Return every isolevel line of a ``[z, r]`` map, open or closed, in ``(r, z)`` nm.
+
+    Each line is placed as ``extract_loops`` places a loop's points, by the same contour call;
+    a closed line ends on its first point, so its closing edge is drawn and snapped to. Nothing
+    is refused: a level that crosses no value gives no line.
+    """
+    import numpy as np
+
+    values = np.asarray(mean, dtype=np.float64)
+    contours = find_contours(  # type: ignore[no-untyped-call]
+        values, isolevel, fully_connected=CONNECTIVITY, positive_orientation="high"
+    )
+    r0, dr = float(r_nm[0]), float(r_nm[1] - r_nm[0])
+    z0, dz = float(z_nm[0]), float(z_nm[1] - z_nm[0])
+    return [
+        np.column_stack((r0 + contour[:, 1] * dr, z0 + contour[:, 0] * dz))
+        for contour in contours
+        if len(contour) >= 2
+    ]
+
+
+def snap_to_lines(points: np.ndarray, lines: Sequence[np.ndarray]) -> np.ndarray:
+    """Return each ``(r, z)`` point moved to its nearest point on the lines.
+
+    Raises
+    ------
+    InvalidValueError
+        If no line is given.
+    """
+    import numpy as np
+
+    if not lines:
+        raise InvalidValueError("No contour at this isolevel.")
+    target = shapely.MultiLineString([np.asarray(line, dtype=np.float64) for line in lines])
+    shortest = shapely.shortest_line(shapely.points(np.asarray(points, dtype=np.float64)), target)
+    ends = shapely.get_coordinates(shortest).reshape(-1, 2, 2)
+    return np.asarray(ends[:, 1, :], dtype=np.float64)
 
 
 def simplify(loop: np.ndarray, tolerance_nm: float) -> np.ndarray:

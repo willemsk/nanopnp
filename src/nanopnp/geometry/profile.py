@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import hashlib
+import math
+import re
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -374,3 +376,44 @@ def profile_from_csv(
         ),
         vertices=rows,
     )
+
+
+def _numbers(fields: list[str]) -> list[float] | None:
+    try:
+        values = [float(field) for field in fields]
+    except ValueError:
+        return None
+    return values if all(math.isfinite(value) for value in values) else None
+
+
+def vertices_from_text(text: str) -> list[tuple[float, float]]:
+    """Read a loop's vertices from pasted rows, in nm.
+
+    A comma, a tab or spaces stand between numbers and ``#`` starts a comment. A first line
+    with no number is a header. A line of three numbers is a vertex's number, r and z; a line of
+    two is r and z.
+
+    Raises
+    ------
+    InvalidValueError
+        If a line is not two or three numbers, naming its line.
+    """
+    rows: list[tuple[float, float]] = []
+    first = True
+    for number, line in enumerate(text.splitlines(), start=1):
+        content = line.split("#", 1)[0].strip()
+        if not content:
+            continue
+        fields = [field.strip('"') for field in re.split(r"[,\s]+", content) if field]
+        values = _numbers(fields)
+        if first and not any(_numbers([field]) for field in fields):
+            first = False
+            continue
+        first = False
+        if values is None or len(values) not in (2, 3):
+            raise InvalidValueError(
+                f"Line {number} reads “{content}”. Write r and z in nm, or the vertex's "
+                "number, r and z."
+            )
+        rows.append((values[-2], values[-1]))
+    return rows
