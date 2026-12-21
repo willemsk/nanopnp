@@ -250,7 +250,7 @@ r and z as `f"{value:.6f}"`, columns *Vertex*, *r (nm)*, *z (nm)*.
   > actions missed until the states file was mended; the walk's two faults, a tooltip that Escape kept with the focus
   > elsewhere (1.4.13) and a *Vertices* box cut under the text spacing (1.4.12), are fixed, and VER-117 (k)'s Shift and
   > a click, which flaked under four workers, aims each press after the one before settles.
-- [ ] 13. Records: the ledger's lines; the design document's Outline and Charge map rows; `changelog.d/wp8.26.md`;
+- [x] 13. Records: the ledger's lines; the design document's Outline and Charge map rows; `changelog.d/wp8.26.md`;
   `docs/guide/geometry.md`, `docs/guide/charge.md` and `docs/guide/plugins.md` (`vertices.selected`,
   `marks.tools`, `places`, `TableWrites.paste`); `current.md`; done when the code and review say so.
   **Executor:** main
