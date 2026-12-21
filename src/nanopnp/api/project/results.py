@@ -5,7 +5,8 @@ from __future__ import annotations
 import logging
 import re
 import threading
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar
@@ -27,6 +28,7 @@ from nanopnp.io.project import (
     valid_name,
 )
 from nanopnp.io.results import (
+    RESULTS_FILENAME,
     Column,
     ComparisonNode,
     Cut,
@@ -127,14 +129,13 @@ class ProjectResults:
     # Held while a fields file is written: two threads restoring solves in NGSolve at once crash
     # the process, as two views read on one press do in the workbench's server.
     _writing: ClassVar[threading.Lock] = threading.Lock()
-    # Held while the defaults read the file and write it back, and around every write, so that
-    # no write lands between the defaults' read and their write.
-    _file: ClassVar[threading.RLock] = threading.RLock()
 
     def __init__(self, folder: ProjectFolder, runs: ProjectRuns) -> None:
         """Keep the results of the project in ``folder``, its runs found by ``runs``."""
         self._folder = folder
         self._runs = runs
+        self._last: ResultsFile | None = None
+        """The file as this object last read or wrote it; None where it did neither."""
 
     @property
     def root(self) -> Path:
@@ -174,13 +175,17 @@ class ProjectResults:
             found = read_results(self._folder.root)
         except ResultsFormatError as error:
             raise ProjectError(error.message, file=error.file, rule=error.rule) from None
-        return ResultsFile() if found is None else found
+        self._last = ResultsFile() if found is None else found
+        return self._last
 
     def _move_comparisons(self) -> None:
         folder = self._folder.root / FOLDERS["comparison"]
+        if folder.is_dir() and any(folder.glob("*.yaml")):
+            with self._folder.changing():
+                self._move_waiting(folder)
+
+    def _move_waiting(self, folder: Path) -> None:
         files = sorted(folder.glob("*.yaml")) if folder.is_dir() else []
-        if not files:
-            return
         results = read_results(self._folder.root) or ResultsFile()
         data: list[DataNode] = list(results.data)
         groups: list[PlotGroup] = list(results.plot_groups)
@@ -227,10 +232,12 @@ class ProjectResults:
     def _reserve_shown(self) -> None:
         # An entry shown that is no run, as a comparison read in before shown was reserved, takes
         # the id a comparison file of that name is read in as, its group and their readers with it.
-        with self._file:
+        if _shown_taken(read_results(self._folder.root)) is None:
+            return
+        with self.changing():
             results = read_results(self._folder.root)
-            held = None if results is None else _entry_named(results.data, SHOWN)
-            if results is None or held is None or isinstance(held, RunNode):
+            held = _shown_taken(results)
+            if results is None or held is None:
                 return
             free = _free_id(results.data, results.plot_groups, _stem(SHOWN))
             data = [
@@ -248,24 +255,28 @@ class ProjectResults:
             )
 
     def _forget(self, names: set[str]) -> None:
-        file = self._folder.file
-        indexed = self._folder.names("comparison")
-        kept = [name for name in indexed if name not in names]
         references = {item_reference("comparison", name) for name in names}
-        opened = [reference for reference in file.open if reference not in references]
-        if kept == indexed and opened == file.open and file.current not in references:
-            return
-        held = list(indexed), list(file.open), file.current
-        indexed[:] = kept
-        file.open[:] = opened
-        if file.current in references:
-            file.current = None
-        try:
-            self._folder.write()
-        except OSError:
-            # The index held in memory stays the one on disk, so the next read forgets again.
-            indexed[:], file.open[:], file.current = held
-            raise
+        with self._folder.changing() as file:
+            indexed = file.names("comparison")
+            indexed[:] = [name for name in indexed if name not in names]
+            file.open[:] = [reference for reference in file.open if reference not in references]
+            if file.current in references:
+                file.current = None
+
+    @contextmanager
+    def changing(self) -> Iterator[None]:
+        """Hold the project between a :meth:`read` and a :meth:`write` of the results.
+
+        No other program changes the results meanwhile, so what it saved before stays. Keep the
+        block short: every other program that changes the project waits for its end.
+
+        Raises
+        ------
+        ProjectError
+            If another program has held the project for too long.
+        """
+        with self._folder.locked():
+            yield
 
     def write(self, results: ResultsFile) -> Path:
         """Write the results file once it reads back as ``results``; return its path.
@@ -276,14 +287,26 @@ class ProjectResults:
         Raises
         ------
         ProjectError
-            If the file held is not one this release reads: it is never written over.
+            If the file held is not one this release reads: it is never written over. Also if
+            another program changed the file since this object last read or wrote it, so that
+            no change of the other is lost: :meth:`changing` keeps both.
         """
-        with self._file:
+        with self.changing():
             try:
-                read_results(self._folder.root)
-                return write_results(self._folder.root, results)
+                now = read_results(self._folder.root) or ResultsFile()
+                if self._last is not None and now != self._last:
+                    raise ProjectError(
+                        f"{RESULTS_FILENAME} was changed by another program since it was read "
+                        "here. Read the results again, make the change on them and write them, "
+                        "all inside project.results.changing().",
+                        file=str(self._folder.root / RESULTS_FILENAME),
+                        rule=("FR-32",),
+                    )
+                target = write_results(self._folder.root, results)
             except ResultsFormatError as error:
                 raise ProjectError(error.message, file=error.file, rule=error.rule) from None
+            self._last = results
+            return target
 
     def _folder_of(self, run: str | Path) -> Path:
         return Path(run) if Path(run).is_absolute() else self._folder.root / run
@@ -457,9 +480,9 @@ class ProjectResults:
         sweeps = [folder for folder in self._runs.sweeps(study) if valid_name(folder.name)]
         biased = self._biased(sweeps)
         record = RunData.open(run).record
-        # Read again and written under the file's lock, after the slow reads above: a write
+        # Read again and written under the project's lock, after the slow reads above: a write
         # made meanwhile is kept, not overwritten by the file as it was read first.
-        with self._file:
+        with self.changing():
             results = self.read()
             if results.defaults_written:
                 return False
@@ -551,14 +574,15 @@ class ProjectResults:
                 check_written(name, variable)
             except DefinitionError as error:
                 raise ProjectError(error.message, rule=error.rule) from None
-        results = self.read()
-        own = dict(results.definitions.own)
-        if variable is None:
-            own.pop(name, None)
-        else:
-            own[name] = variable
-        definitions = results.definitions.model_copy(update={"own": own})
-        return self.write(results.model_copy(update={"definitions": definitions}))
+        with self.changing():
+            results = self.read()
+            own = dict(results.definitions.own)
+            if variable is None:
+                own.pop(name, None)
+            else:
+                own[name] = variable
+            definitions = results.definitions.model_copy(update={"own": own})
+            return self.write(results.model_copy(update={"definitions": definitions}))
 
     def definitions(
         self, run: str | Path, *, names: Mapping[str, str] | None = None
@@ -736,7 +760,7 @@ class ProjectResults:
         """
         source = Path(path).expanduser().resolve()
         read_dataset(source, x, y, error)
-        with self._file:
+        with self.changing():
             results = self.read()
             stem = _id_of(source.stem)
             name = id or _free_id(
@@ -977,6 +1001,12 @@ def _taken(
 def _stem(stem: str) -> str:
     # The first id a comparison of this file stem takes: shown is the shown run's.
     return f"{SHOWN}-comparison" if stem == SHOWN else stem
+
+
+def _shown_taken(results: ResultsFile | None) -> DataNode | None:
+    # The entry that holds the shown run's id and is no run.
+    held = None if results is None else _entry_named(results.data, SHOWN)
+    return None if isinstance(held, RunNode) else held
 
 
 def _entry_named(data: list[DataNode], name: str) -> DataNode | None:

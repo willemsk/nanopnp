@@ -28,10 +28,13 @@ from nanopnp.io.models import MODEL_KINDS, leaves, owner_of, read_model_file
 from nanopnp.io.project import (
     ITEM_KINDS,
     ITEM_SUITES,
+    PROJECT_FILENAME,
     ComparisonFile,
     ItemKind,
+    ProjectFormatError,
     Suite,
     item_reference,
+    read_project,
 )
 from nanopnp.io.runs import RUN_RECORD_FILENAME, RunRecordError, read_record
 from nanopnp.pipeline.case import resolve
@@ -46,17 +49,18 @@ class Problem:
     Parameters
     ----------
     item
-        The item as ``<kind>/<name>``.
+        The item as ``<kind>/<name>``; ``None`` for the project file itself.
     path
         The dotted case path the refusal names; ``None`` where it names none.
     suite
-        The suite whose tool edits the item or the path: the library's, or a plugin's.
+        The suite whose tool edits the item or the path: the library's, or a plugin's; ``None``
+        for the project file itself.
     """
 
-    item: str
+    item: str | None
     path: str | None
     message: str
-    suite: str
+    suite: str | None
 
     def summary(self) -> dict[str, str | None]:
         """Return this problem as plain data."""
@@ -111,28 +115,43 @@ def reset(
     CaseValidationError
         If the fork is refused with the default.
     """
-    target_kind, target = kind, name
-    if kind == "study":
-        record = studies.case(name).models_record
-        owner = owner_of(path)
-        if record is not None and path not in record.overrides and owner in record.kinds:
-            file = next(f for f in record.files if f.kind == owner)
-            target_kind, target = owner, file.path.stem
-    body = _body(folder.path(target_kind, target))
-    if kind == "study" and target_kind in MODEL_KINDS and _linked(body):
-        ProjectModels(folder).set_values(target_kind, target, {}, defaults=(path,))
-        return
-    if not _delete(body, path):
-        raise ProjectError(f"{target_kind} {target!r} sets no {path}.", case_paths=(path,))
-    folder.write_item(target_kind, target, body)
+    with folder.changing():
+        target_kind, target = kind, name
+        if kind == "study":
+            record = studies.case(name).models_record
+            owner = owner_of(path)
+            if record is not None and path not in record.overrides and owner in record.kinds:
+                file = next(f for f in record.files if f.kind == owner)
+                target_kind, target = owner, file.path.stem
+        body = _body(folder.path(target_kind, target))
+        if kind == "study" and target_kind in MODEL_KINDS and _linked(body):
+            ProjectModels(folder).set_values(target_kind, target, {}, defaults=(path,))
+            return
+        if not _delete(body, path):
+            raise ProjectError(f"{target_kind} {target!r} sets no {path}.", case_paths=(path,))
+        folder.write_item(target_kind, target, body)
 
 
 def problems(folder: ProjectFolder, studies: ProjectStudies) -> tuple[Problem, ...]:
     """Return each missing file, mismatched name, refused item and missing input.
 
-    A plugin's item is listed only while its plugin is registered.
+    A plugin's item is listed only while its plugin is registered. A project file that no longer
+    reads comes first: the items are then those it held when it was last read.
     """
     found: list[Problem] = []
+    try:
+        read_project(folder.root)
+    except (ProjectFormatError, OSError) as error:
+        said = error.message if isinstance(error, ProjectFormatError) else str(error)
+        found.append(
+            Problem(
+                None,
+                None,
+                f"{PROJECT_FILENAME} does not read, so no change is saved to it. Repair the "
+                f"file first. {said}",
+                None,
+            )
+        )
     for kind in ITEM_KINDS:
         for name in folder.names(kind):
             found.extend(_problems_of(folder, studies, kind, name))
@@ -146,7 +165,11 @@ def problems(folder: ProjectFolder, studies: ProjectStudies) -> tuple[Problem, .
     for problem in found:
         message = problem.message.replace(f"{folder.root}/", "")
         # A study refused for a model's file repeats that model's problem: list the cause once.
-        if problem.item.startswith("study/") and any(other.message == message for other in shown):
+        if (
+            problem.item is not None
+            and problem.item.startswith("study/")
+            and any(other.message == message for other in shown)
+        ):
             continue
         shown.append(Problem(problem.item, problem.path, message, problem.suite))
     return tuple(shown)

@@ -42,6 +42,15 @@ meso suite (`Project.models.charge_case`) writes its record in the store, as
 `store/runs/<model>-upto-charge-<short key>`, from which its deployed charge is drawn; the store's
 clean-up keeps it while its key is the model's (§8.2.42 AR8). `api.Project` is the library's whole
 interface to it; the command line and the workbench add none.
+A change of a project, of its project file, an item or its results, SHALL hold the project's lock,
+`store/.locks/project`, an exclusive file lock as the store's (§5.3.2), and read the project file again first, so two
+programs with one project open both keep their changes; where both set the same key the later wins (RUL-p957-3). A
+change that raises leaves the file, and one that changes nothing writes nothing. The operating system frees the lock of
+a killed program; a change waits 10 s for another program's, then is refused; where the folder or its file system
+gives no lock, the change goes on after its read. A project file that does not read refuses each change, naming the
+file, is never replaced, and is the first of `Project.problems`, with no item. A rename and a deletion remove the old
+file only once the index is saved, under the same lock. A save to the user's library holds the library's lock too, from
+its look at the name to the library's index saved.
 A case file **imports** into a project (`Project.import_case`, `nanopnp project import`) split by the
 ownership table of §5.3.1's `models:` NOTE into a molecular model, a continuum model, a physics model and a study, and the
 study resolves to the case it was split from, so every stage's key but the first is the original's.
@@ -155,7 +164,9 @@ group and each group naming it, each rename said in the log, and no entry made o
 it (RUL-8.12-13). `Project.results.read` reads the file, an empty one where the project holds
 none, and moves the waiting comparisons first, which wait while the project's folder cannot be written; `write` replaces it only once the text reads back equal, and moves
 nothing, so a file built whole cannot drop a comparison; a file its reader refuses is never written over: each call
-raises, naming the file, and the project still opens. `set_definition` checks a definition's name, unit and grammar
+raises, naming the file, and the project still opens. `write` also refuses where another program changed the file since
+the same object last read or wrote it; `changing()` holds the project's lock over a read and its write, so that both
+changes stay (RUL-p957-3). `set_definition` checks a definition's name, unit and grammar
 with no run before writing it, and refuses `r`, `z` and `F`, which every run takes. `runs_of` gives an entry's run folders; `problems` lists, apart from
 `Project.problems`, each entry whose run holds no record this version reads, each sweep entry whose folder holds no
 sweep, each run entry naming a study the project does not index, a set once for each of its runs with no record and a
@@ -189,7 +200,7 @@ the project's store (§5.3.2's NOTE on reproduction), so its stage keys and ever
 back, compared at 10⁻⁶; a drift is returned, naming each value.
 `Project.changes` lists each value of an item away from its default (the schema's, or a switch's
 validated one) and each study override, with its kind, value, default and the model's value;
-`Project.reset` removes the key from the item that sets it. `Project.problems` lists each missing file,
+`Project.reset` removes the key from the item that sets it. `Project.problems` lists a project file that does not read, each missing file,
 mismatched name and item refused on loading, and each study whose case does not resolve, as a study
 its own physics model cannot run with (FR-35), with the case path of the refusal and the suite that
 owns it. The workbench shows both and computes neither (VER-60).

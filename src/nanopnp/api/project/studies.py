@@ -11,7 +11,14 @@ from pydantic import JsonValue
 from pydantic_core import to_jsonable_python
 
 from nanopnp.api.case import Case
-from nanopnp.api.project.folder import ProjectError, ProjectFolder, _body, _delete, _text
+from nanopnp.api.project.folder import (
+    ProjectError,
+    ProjectFolder,
+    _body,
+    _changing,
+    _delete,
+    _text,
+)
 from nanopnp.core.errors import UnknownNameError
 from nanopnp.io.case import SCHEMA, FieldValue, current
 from nanopnp.io.case_paths import (
@@ -70,6 +77,7 @@ class ProjectStudies:
         """Read a study as the one case it resolves to."""
         return Case.load(self._folder.path("study", name))
 
+    @_changing
     def new(self, name: str, molecular: str, continuum: str, physics: str) -> Path:
         """Create a study that pairs one model of each kind and sets no value; return its file.
 
@@ -83,10 +91,9 @@ class ProjectStudies:
         self._folder.free_name("study", name)
         named = dict(zip(MODEL_KINDS, (molecular, continuum, physics), strict=True))
         paths = {kind: self._model_path(kind, model) for kind, model in named.items()}
-        location = self._checked_study(name, {"schema": SCHEMA, "name": name, "models": paths})
-        self._folder.write()
-        return location
+        return self._checked_study(name, {"schema": SCHEMA, "name": name, "models": paths})
 
+    @_changing
     def set_value(self, name: str, path: str, value: FieldValue) -> None:
         """Set one value of a study, or with ``None`` remove it; nothing is written if refused.
 
@@ -127,6 +134,7 @@ class ProjectStudies:
             _put(body, path, value)
         self._checked_study(name, body)
 
+    @_changing
     def set_variable(
         self,
         name: str,
@@ -233,9 +241,7 @@ class ProjectStudies:
             staged.replace(location)
         finally:
             staged.unlink(missing_ok=True)
-        names = self._folder.names("study")
-        if name not in names:
-            names.append(name)
+        self._folder.add_to_index("study", name)
         return location
 
 

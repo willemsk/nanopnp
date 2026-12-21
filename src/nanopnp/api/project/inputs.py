@@ -7,7 +7,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Literal
 
-from nanopnp.api.project.folder import ProjectError, ProjectFolder
+from nanopnp.api.project.folder import ProjectError, ProjectFolder, _changing
 from nanopnp.core.hashing import file_hash
 from nanopnp.io.case_paths import input_paths, rewrite_inputs
 from nanopnp.io.project import INPUTS_FOLDER, ItemKind
@@ -68,6 +68,7 @@ class ProjectInputs:
                     found[resolved] = None
         return tuple(sorted(found))
 
+    @_changing
     def embed(self, path: str | Path) -> Path:
         """Copy a linked input into ``inputs/`` and make each item that names it name the copy."""
         wanted = Path(path).expanduser().resolve()

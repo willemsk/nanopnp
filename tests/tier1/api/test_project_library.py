@@ -14,6 +14,8 @@ from nanopnp.api.case import Case
 from nanopnp.api.project import ProjectError
 from nanopnp.core.paths import PRESETS_DIR
 from nanopnp.io.models import MODEL_KINDS, ModelKind, leaves, read_model_file
+from nanopnp.io.project import read_project
+from nanopnp.io.store import LOCKS
 from nanopnp.validation.charged_tube import write_charged_tube
 from tests.tier1.api.test_project import _identities
 
@@ -31,7 +33,9 @@ def shelf(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 
 def _bytes(root: Path) -> dict[Path, bytes]:
-    return {path: path.read_bytes() for path in root.rglob("*") if path.is_file()}
+    # A change holds the project's lock file, which no change of the project's files is.
+    files = (path for path in root.rglob("*") if path.is_file())
+    return {path: path.read_bytes() for path in files if path.parent.name != LOCKS}
 
 
 def _body(project: Project, kind: str, name: str) -> dict[str, Any]:
@@ -354,3 +358,32 @@ def test_ver119_i_the_shipped_models_hold_their_values_run_together_and_are_neve
     project.library.take_update("physics", "epnp-ns-nacl")
     assert _bytes(PRESETS_DIR) == before
     assert {model.name for model in library.models("user")} == {"pnp-nacl"}
+
+
+def test_fr32_forks_the_tidy_and_the_libraries_keep_what_another_program_saved(
+    tmp_path: Path,
+) -> None:
+    # A stale index written back whole undid the items another program had made meanwhile.
+    bench = _tube(tmp_path / "project")
+    notebook = Project.open(bench.root)
+
+    def physics() -> list[str]:
+        return read_project(bench.root).names("physics")
+
+    bench.models.new("physics", "one")
+    notebook.models.fork("physics", TUBE, "fork", {"electrolyte.concentration_M": 0.5})
+    assert physics() == [TUBE, "one", "fork"]
+    bench.models.new("physics", "two")
+    notebook.models.send_back("physics", "fork")
+    notebook.models.tidy([("physics", "fork")])
+    assert physics() == [TUBE, "one", "two"]
+    bench.models.new("physics", "three")
+    study = notebook.items("study")[0]
+    notebook.models.fork_for_study(study, "physics", "own")
+    assert physics() == [TUBE, "one", "two", "three", "own"]
+    bench.models.new("physics", "four")
+    notebook.library.save("physics", "own")
+    assert notebook.library.take("presets", "physics", "epnp-ns-nacl") == "epnp-ns-nacl"
+    assert physics() == [TUBE, "one", "two", "three", "own", "four", "epnp-ns-nacl"]
+    assert all(bench.path("physics", name).is_file() for name in physics())
+    assert not bench.path("physics", "fork").exists()

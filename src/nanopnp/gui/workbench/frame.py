@@ -396,7 +396,7 @@ def _problems(opened: Opened) -> tuple[ProblemView, ...]:
                 message=plain(p.message),
                 suite=p.suite,
                 label=None if p.path is None else label_of(p.path),
-                target=_target(project, p.item, p.path),
+                target=None if p.item is None else _target(project, p.item, p.path),
             )
             for p in every
         ]

@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 import yaml
 
+from nanopnp.api.project import ProjectError
 from nanopnp.core.errors import Refusal
 from nanopnp.gui.web import builds
 from nanopnp.gui.web.continuum import ContinuumModel
@@ -185,6 +186,44 @@ def test_ver115_d_a_change_made_while_a_write_runs_is_named_by_the_next_catch_up
     caught = bench.opened.follow.catch_up(bench.opened)
     assert set(TOPICS_OF["continuum"]) | set(TOPICS_OF["project"]) <= set(caught)
     assert "x" in bench.project.items("continuum")
+
+
+def test_ver115_d_a_change_a_write_takes_in_is_named_by_the_next_catch_up(bench: Bench) -> None:
+    # The write reads the project again and saves both changes; taken silently, the page would
+    # never show the other program's.
+    write = bench.set("physics", "electrolyte", f"physics/{NAME}", field=TEMPERATURE, value=310)
+
+    def late(context: Context) -> object:
+        _elsewhere(bench.root, "project.models.new('continuum', 'x')")
+        return write(context)
+
+    _served(bench, late)
+    assert "x" in bench.project.items("continuum")
+    caught = bench.opened.follow.catch_up(bench.opened)
+    assert set(TOPICS_OF["continuum"]) | set(TOPICS_OF["project"]) <= set(caught)
+    assert bench.opened.follow.catch_up(bench.opened) == ()
+
+
+def test_ver115_c_a_project_file_that_stops_reading_is_a_problem_until_it_reads(
+    bench: Bench,
+) -> None:
+    # The slip was only logged, and the page's next save replaced the file.
+    path = bench.root / PROJECT_FILENAME
+    good = path.read_bytes()
+    path.write_bytes(good + b"open: [\n")
+    assert set(TOPICS_OF["project"]) <= set(bench.opened.follow.catch_up(bench.opened))
+    problems = bench.frame.problems(bench.context())
+    assert isinstance(problems, list)
+    assert any(p["item"] is None and PROJECT_FILENAME in p["message"] for p in problems)
+    layout = bench.project.window.workspace.model_dump(mode="json")
+    with pytest.raises(ProjectError):
+        _served(bench, lambda c: bench.frame.save_workspace(c, layout, root=str(bench.root)))
+    assert path.read_bytes() == good + b"open: [\n"
+    path.write_bytes(good + b"\n")
+    assert set(TOPICS_OF["project"]) <= set(bench.opened.follow.catch_up(bench.opened))
+    problems = bench.frame.problems(bench.context())
+    assert isinstance(problems, list)
+    assert all(p["item"] is not None for p in problems)
 
 
 def test_ver115_e_an_item_another_process_added_stays_in_the_servers_next_index(

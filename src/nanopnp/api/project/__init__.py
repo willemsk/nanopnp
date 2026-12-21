@@ -115,8 +115,7 @@ class Project:
         """
         root = Path(folder).expanduser().resolve()
         project = cls(root, read_file(root))
-        if project._folder.index():
-            project._folder.write()
+        project._folder.index()
         return project
 
     def reload(self) -> None:
@@ -127,12 +126,15 @@ class Project:
         ProjectError
             If the folder no longer holds a project file of this release.
         """
-        self._folder.file = read_file(self.root)
+        self._folder.reload()
 
     def reads_back(self) -> bool:
-        """Whether the project file on disk reads as this object holds it; False where it fails."""
+        """Whether the project file on disk reads as this object holds it; False where it fails.
+
+        False too where a change took in what another program saved, until :meth:`reload`.
+        """
         try:
-            return read_project(self.root) == self._folder.file
+            return not self._folder.outside and read_project(self.root) == self._folder.file
         except (ProjectFormatError, OSError):
             return False
 

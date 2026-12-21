@@ -2,10 +2,15 @@
 
 from __future__ import annotations
 
+import logging
 import re
-from collections.abc import Mapping
+import threading
+import time
+from collections.abc import Iterator, Mapping
+from contextlib import contextmanager
+from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Annotated, Any, Literal, TypeGuard
+from typing import IO, Annotated, Any, Literal, TypeGuard
 
 import yaml
 from pydantic import (
@@ -22,7 +27,9 @@ from pydantic import (
 
 from nanopnp.core.errors import EXIT_CASE, InvalidValueError, NanopnpError
 from nanopnp.io.case import said
-from nanopnp.io.store import atomic_write_bytes
+from nanopnp.io.store import LOCKS, _lock, _unlock, atomic_write_bytes
+
+logger = logging.getLogger(__name__)
 
 PROJECT_SCHEMA = "nanopnp/project/v0.9"
 
@@ -86,6 +93,12 @@ ITEM_SUITES: dict[ItemKind, Suite] = {
 
 class ProjectFormatError(NanopnpError):
     """A project file is not a project file of this release."""
+
+    exit_code = EXIT_CASE
+
+
+class ProjectBusyError(NanopnpError):
+    """Another program held a project's lock for longer than a change of it takes."""
 
     exit_code = EXIT_CASE
 
@@ -372,6 +385,8 @@ def read_project(folder: str | Path) -> ProjectFile:
         raise ProjectFormatError(
             f"The file cannot be read as YAML: {error}", file=str(path)
         ) from None
+    except UnicodeDecodeError as error:
+        raise ProjectFormatError(f"The file is not UTF-8 text: {error}", file=str(path)) from None
     if not isinstance(raw, Mapping):
         raise ProjectFormatError("A project file must be a YAML mapping.", file=str(path))
     raw = {key: value for key, value in raw.items() if key not in RETIRED_KEYS}
@@ -397,6 +412,91 @@ def write_project(folder: str | Path, project: ProjectFile) -> Path:
     text = yaml.safe_dump(project.model_dump(by_alias=True, mode="json"), sort_keys=False)
     atomic_write_bytes(target, text.encode("utf-8"))
     return target
+
+
+LOCK_WAIT_S = 10.0
+"""How long a change of a project waits for another program's; a change takes a fraction of a
+second."""
+
+_LOCK_POLL_S = 0.02
+
+_LOCK_NAME = "project"
+
+
+@dataclass
+class _Turn:
+    # One project's lock in this process: the thread that holds it may take it again.
+    lock: threading.RLock = field(default_factory=threading.RLock)
+    depth: int = 0
+    handle: IO[bytes] | None = None
+
+
+_TURNS: dict[Path, _Turn] = {}
+_TURNS_GUARD = threading.Lock()
+
+
+@contextmanager
+def project_lock(folder: str | Path) -> Iterator[None]:
+    """Hold a project for one short change of its files: no other program or thread changes it.
+
+    The thread that holds the lock may take it again. The operating system frees the lock of a
+    program that ends or is killed. Where the folder cannot be written or its file system has no
+    locks, the change goes on without one.
+
+    Raises
+    ------
+    ProjectBusyError
+        If another program holds the lock for longer than :data:`LOCK_WAIT_S`.
+    """
+    root = Path(folder).resolve()
+    with _TURNS_GUARD:
+        turn = _TURNS.setdefault(root, _Turn())
+    with turn.lock:
+        if turn.depth == 0:
+            turn.handle = _taken(root)
+        turn.depth += 1
+        try:
+            yield
+        finally:
+            turn.depth -= 1
+            if turn.depth == 0 and turn.handle is not None:
+                handle, turn.handle = turn.handle, None
+                _unlock(handle)
+                handle.close()
+
+
+def _taken(root: Path) -> IO[bytes] | None:
+    if not root.is_dir():
+        return None
+    # Beside the store's own lock, which a walk holds for as long as it runs: a change of the
+    # project waits for no walk.
+    locks = root / STORE_FOLDER / LOCKS
+    try:
+        locks.mkdir(parents=True, exist_ok=True)
+        handle = (locks / _LOCK_NAME).open("a+b")
+    except OSError as error:
+        logger.debug("The project at %s takes no lock: %s", root, error)
+        return None
+    until = time.monotonic() + LOCK_WAIT_S
+    try:
+        while not _lock(handle, blocking=False):
+            if time.monotonic() >= until:
+                raise ProjectBusyError(
+                    f"Another program has been changing the project for {LOCK_WAIT_S:g} s, so "
+                    "nothing is saved. Try again. If this goes on, look for a stopped program that "
+                    "has the project open.",
+                    file=str(root),
+                    rule=("FR-32",),
+                )
+            time.sleep(_LOCK_POLL_S)
+    except OSError as error:
+        handle.close()
+        logger.debug("The project at %s takes no lock: %s", root, error)
+        return None
+    except BaseException:
+        handle.close()
+        raise
+    return handle
 
 
 def item_reference(kind: str, name: str) -> str:
