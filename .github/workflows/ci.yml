@@ -1,7 +1,8 @@
 # What CI runs, and when (SPECIFICATION.md section 7.6; section 8.2.13 N4):
 #
 # - a pull request: one ubuntu leg on Python 3.14. `lint`, `docs`, the per-push
-#   selection as two shards (Tier 1, Tier 2), and `CI result`, the one required check;
+#   selection as two shards (Tier 1, Tier 2), the browser suite in four legs, and
+#   `CI result`, the one required check;
 # - a push to `main`: the per-push selection on ubuntu, with the self-test; Windows and
 #   macOS wait for the night (RUL-8.30-7). A dispatch without `full`, which a phase's
 #   close makes, runs it on the three platforms, and Tier 3 (section 8.2.50 AZ8);
@@ -221,7 +222,8 @@ jobs:
 
   # A pull request's tests: the per-push selection (Tiers 1 and 2 without the
   # `nightly` walks; section 8.2.13 N4), in two shards: Tier 1 and Tier 2,
-  # selected by marker, so they partition the selection.
+  # selected by marker, so they partition the selection; and the browser suite
+  # (section 7.1) in four legs, which partition it by file.
   tests:
     name: tests (${{ matrix.shard }})
     needs: changes
@@ -232,13 +234,16 @@ jobs:
     # ubuntu-latest once Playwright's dependency list knows 26.04.
     runs-on: ubuntu-24.04
     # The browser suite took ~15-16 min on a fast 2-vCPU runner and ~22-24 min
-    # under runner CPU contention as one leg; it now runs as two side by side.
+    # under runner CPU contention as one leg. Its frame and views take ~9 min as
+    # one leg; its suites and states took ~16 min as another (882 s of pytest on
+    # PR #949), and now run as three, each ~5.5-6.5 min with ~55 s of set-up.
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        # Tiers 1 and 2, and the browser suite in two legs (SPECIFICATION.md
-        # section 7.1): its suites and states, and its frame and views.
+        # Tiers 1 and 2, and the browser suite in four legs (SPECIFICATION.md
+        # section 7.1): its suites and states in three, which GUI_SUITES_LEGS
+        # below splits by file, and its frame and views.
         include:
           - shard: tier1
             marker: tier1
@@ -246,7 +251,13 @@ jobs:
           - shard: tier2
             marker: tier2
             paths: ""
-          - shard: gui-suites
+          - shard: gui-suites-1
+            marker: gui
+            paths: tests/gui/suites tests/gui/states
+          - shard: gui-suites-2
+            marker: gui
+            paths: tests/gui/suites tests/gui/states
+          - shard: gui-suites-3
             marker: gui
             paths: tests/gui/suites tests/gui/states
           - shard: gui-frame
@@ -314,6 +325,14 @@ jobs:
           PATHS: ${{ matrix.paths }}
           NANOPNP_REQUIRE_BROWSER: ${{ env.FRONT_END == 'true' && '1' || '0' }}
           DIST: ${{ env.BROWSER == 'true' && 'worksteal' || 'loadfile' }}
+          # The files of tests/gui/suites and tests/gui/states that a suites leg
+          # runs, one leg a line, balanced by each file's measured time (WP8.27).
+          # `gui-suites-3` is named on no line: it runs every file the lines do
+          # not name, now Analysis, Continuum and Physics, so a new file runs
+          # there and none runs in no leg.
+          GUI_SUITES_LEGS: |
+            gui-suites-1 tests/gui/suites/test_gui_meso.py tests/gui/states/test_gui_states_charged.py tests/gui/states/test_gui_states_uncharged.py
+            gui-suites-2 tests/gui/suites/test_gui_molecular.py tests/gui/suites/test_gui_study.py tests/gui/states/test_gui_states_empty_refused.py
           # pytest-playwright keeps a failed browser test's trace and screenshot
           # under test-results/, which the next step uploads (RUL-8.30-6).
           BROWSER_FLAGS: >-
@@ -323,6 +342,25 @@ jobs:
         run: |
           start=$SECONDS
           status=0
+          # A suites leg narrows PATHS: a leg on a line of GUI_SUITES_LEGS to its
+          # files, any other to both folders less every file the lines name. A
+          # file named twice would run twice, so it fails every suites leg.
+          if [[ $SHARD == gui-suites-* ]]; then
+            named=$(awk '{ for (i = 2; i <= NF; i++) print $i }' <<<"$GUI_SUITES_LEGS")
+            twice=$(sort <<<"$named" | uniq -d)
+            if [[ -n $twice ]]; then
+              echo "::error::GUI_SUITES_LEGS names a file in two legs: $twice"
+              exit 1
+            fi
+            own=$(awk -v leg="$SHARD" '$1 == leg { $1 = ""; print }' <<<"$GUI_SUITES_LEGS")
+            if [[ -n $own ]]; then
+              PATHS=$own
+            else
+              # shellcheck disable=SC2086
+              PATHS+=$(printf ' --ignore=%s' $named)
+            fi
+            echo "pytest's paths: $PATHS"
+          fi
           # The browser legs are spread by worksteal: their slow files would each
           # hold one worker under loadfile. The tiers keep loadfile, since each
           # worker that stole a test would set its module's fixtures up again.
