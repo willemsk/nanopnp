@@ -10,6 +10,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+import tempfile
 from collections.abc import Iterator
 from pathlib import Path
 from subprocess import CompletedProcess
@@ -139,17 +140,22 @@ def _header(path: Path) -> dict[str, Any]:
     return dict(yaml.safe_load(path.read_text(encoding="utf-8").split("---\n")[1]))
 
 
+# The payload is a file, not a pipe. gmsh.initialize() puts SIGPIPE back to its default for the rest
+# of the process, so after a mesh test a write to a shell that exited unread would kill the worker.
 def _run(home: str, root: Path, payload: str, **environment: str) -> CompletedProcess[str]:
-    return subprocess.run(
-        ["/bin/sh", "-c", _hook(home)],
-        cwd=root,
-        env={**os.environ, "CLAUDE_PROJECT_DIR": str(root), **environment},
-        input=payload,
-        capture_output=True,
-        text=True,
-        timeout=60,
-        check=False,
-    )
+    with tempfile.TemporaryFile("w+", encoding="utf-8") as given:
+        given.write(payload)
+        given.seek(0)
+        return subprocess.run(
+            ["/bin/sh", "-c", _hook(home)],
+            cwd=root,
+            env={**os.environ, "CLAUDE_PROJECT_DIR": str(root), **environment},
+            stdin=given,
+            capture_output=True,
+            text=True,
+            timeout=60,
+            check=False,
+        )
 
 
 # Whether a home refuses the call, by the answer it reads.
