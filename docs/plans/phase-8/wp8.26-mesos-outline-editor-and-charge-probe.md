@@ -305,6 +305,10 @@ tool). The kept script `render_workbench.py --kit` measures K1 to K4 and K11 on 
 > **Outcome — the probe tested on `pore` alone ([the review](../../code_reviews/wp8.26-2.md)).** VER-117 (h)'s probe
 > is tested by `test_gui_meso_side.py` on `pore`'s walked charge, so `test_meso_charge.py` holds (j)'s drawing alone.
 
+> **Outcome — the review ([wp8.26-2](../../code_reviews/wp8.26-2.md)).** Nine findings, all fixed, none left for the
+> author beyond REV-8.26-1 to REV-8.26-3. Measured (claude-happy-hamilton-wtkgig): 1 session, 14 sub-agents, 4.6 agent
+> hours, 6 touches; claude-opus-5-5 0.78 M out, 185 M cached.
+
 ### Out of scope
 
 - A pick or a probe sending the grid again (ledger 4.2-9): WP8.15.

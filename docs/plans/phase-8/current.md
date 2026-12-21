@@ -1,7 +1,7 @@
 # Phase 8: where the stream stands
 
 **Status: planned on 4 December 2026 and amended on 5, 6, 13, 14, 15, 16, 17, 18 and 20 December; WP8.01 to WP8.14,
-WP8.20 to WP8.25 and WP8.30 delivered and merged; WP8.26 built on 21 December, its pull request awaiting its review.**
+WP8.20 to WP8.25 and WP8.30 delivered and merged; WP8.26 built and reviewed on 21 December, its pull request awaiting CI and your merge.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 8's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
@@ -19,7 +19,7 @@ the five residues adding most of it, as you chose. Four faults are fixed; your d
 undo restores. Three of your digest's notes wait: a leaner column for the map's colour bar and key, a term's
 meaning over a label, and every label kept whole.
 
-**Your call.** Nothing yet; the review runs next, then you merge.
+**Your call.** Merge the pull request once its checks pass.
 
 ## Position
 
@@ -42,11 +42,11 @@ meaning over a label, and every label kept whole.
 - **The order** ([RUL-P8.4-11](../../../specification/history/phase-8.4-the-workbench-audit-folded-in.md);
   [the ledger](audit-ledger.md)): WP8.14, WP8.26 to WP8.29, WP8.15 to WP8.18, then WP8.19; the project re-plans
   after the close (RUL-P8.4-13).
-- **WP8.26, built:** [Meso's outline editor and charge probe](wp8.26-mesos-outline-editor-and-charge-probe.md),
+- **WP8.26, reviewed:** [Meso's outline editor and charge probe](wp8.26-mesos-outline-editor-and-charge-probe.md),
   with [RUL-8.26-1 to RUL-8.26-3](../../../specification/history/wp8.26-mesos-outline-editor-and-charge-probe.md),
   VER-117, WB-128 and WB-129; fourteen items built, [the measures](../../design/audit/wp8.26.json) met, the
-  digest's round 2 collected ([its record](../../design/reviews/2026-12-21-meso.md)); the ledger's 4.2-1,
+  digest's round 2 collected ([its record](../../design/reviews/2026-12-21-meso.md)); [the review](../../code_reviews/wp8.26-2.md) fixed nine findings, three of them the hunt's; the ledger's 4.2-1,
   4.2-3 to 4.2-8 and 4.2-10 to 4.2-13 fixed. Open: REV-8.26-1 and REV-8.26-2 (the author's), REV-8.26-3 (its chore,
   RUL-p801-5). Its merge is tagged `v0.9.0-alpha.20` if first.
-- **Next:** `/np-ship wp 8.26`, then the merge (the author's); then REV-8.26-3's chore and WP8.27.
+- **Next:** CI, then the merge (the author's); then REV-8.26-3's chore and WP8.27.
 - **Waiting on the author:** nothing.
