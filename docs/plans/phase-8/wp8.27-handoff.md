@@ -1,50 +1,40 @@
 # WP8.27 hand-off
 
-**Step.** Plan, draft done: [the plan](wp8.27-continuum-and-physics-a-second-pass.md) holds its scope, fifteen drafted
-decisions and their grounding at `a2c71d6`; three decisions wait for the author (D1, D7, D8).
+**Step.** Plan, written: [the plan](wp8.27-continuum-and-physics-a-second-pass.md) is complete, its self-check run;
+next is the main session's fresh-context review of it.
 
-**Done.** `f09ba88` docs: WP8.27 plan draft (the plan file), then this note.
+**Done.**
+
+- `f09ba88` docs: WP8.27 plan draft; `d5a9bbf` docs: WP8.27 hand-off, plan draft (both landed in `f326ba4`).
+- `55ec409` docs: WP8.27 implementation plan, with VER-118 and Appendix A's rows, WB-130 and WB-131, the ruling
+  record `specification/history/wp8.27-continuum-and-physics-a-second-pass.md` and its holds, RUL-8.22-4's pointer,
+  and `docs/plans/phase-8/current.md`.
 
 **Measured.**
 
-- The draft: 3,149 words; 1,797 outside `### Grounding`, of which `### Decisions` is 1,547, against the caps' 1,650
-  for the whole plan outside Grounding and Implementation details.
-- `data/corrections/willems2020_nacl.yaml`: 176 lines, its sources and errata in comments.
-- `declaration(...).unread`: `pnp-ns` 19 leaves, `pnp` 8, `pb` 23, `pb-linear` 25, `poisson` 26, `epnp-ns` 0.
-- Shipped terms with no verifying case: 0, across the six registered models.
+- The plan (`wc -w`, headings included): 5,181 words in all; Grounding 1,393, Implementation details 695, 3,093
+  outside both (Decisions 1,551, Verification 610, Work items 350); In brief 271. Over the caps (3,850; 1,650;
+  1,100) by RUL-8.27-1.
+- `docs/plans/phase-8/current.md`: 448 words, its In brief 168.
+- `uv run pytest -m records`: 7 passed. `uv run just docs`: built, exit 0.
 
 **Decided.**
 
-- The planning model: Opus 5.5 at xhigh, to save Fable's quota; lanes: serial, by the author (D15).
-- Close calls taken by the plan, for the report: D10 draws f^w alone after a concentration is typed too, settled by
-  RUL-P8.4-12's "the wall factor is drawn"; D13 holds Physics' shown state per browser tab and leaves Continuum's
-  shared by project and model, as Meso's is, since the ledger names Physics alone; D2 keeps the form's band rows
-  beside the histogram's picking bars; D11 opens no field for the axis, an interface or the electrolyte.
-- New identifiers to claim at the finish: VER-118 (with Appendix A's rows), RUL-8.27-1 to RUL-8.27-3 in
-  `specification/history/wp8.27-continuum-and-physics-a-second-pass.md` and its `.holds.yaml`. VER-118, WB-130 and
-  RUL-8.27-* were free at `a2c71d6`.
+- The author's answers, recorded as RUL-8.27-1 (one package, over its caps), RUL-8.27-2 (the project's own set
+  edited as text in the workbench) and RUL-8.27-3 ("Folded away", against the recommended muting in place).
+- RUL-8.27-2's box saves as it is left, the form's rule for every field, so no separate *Save* button: the ruling
+  record and WB-130 say so.
+- RUL-8.27-3 takes REV-8.14-2 into item 7, since `Form.tsx` changes for folding sections.
+- D13's range with one end writes each end at once, so the range's held end goes: VER-111 (b) and WB-107 drop it in
+  item 5, with §5.3.1's NOTE.
+- Close calls for the summary: D10 (the wall factor alone after a concentration too, by RUL-P8.4-12), D13 (Physics'
+  shown state per tab, Continuum's and Meso's left shared), D2 (the form's band rows kept beside the histogram's
+  bars).
+- Models: planned by Opus 5.5 at xhigh, to save Fable's quota; built by Opus 5.5 at high; lanes serial.
 
-**Open.** Asked of the author, verbatim:
+**Open.** None.
 
-1. "WP8.27 carries sixteen of the audit's findings across two suites: Continuum (the mesh's quality, Region's grips,
-   Mesh's parts, the mesher, a label) and Physics (the electrolyte's parameter file, muting, the wall factor, clicks
-   on Conditions, variable names, ranges, picks per tab, unverified terms). Its plan needs fifteen decisions, so it
-   runs over the plan's word limits, as WP8.26's did by your ruling. Keep it one package, or make Physics' half a
-   package of its own? (the plan's caps; RUL-8.26-1)"
-2. "Physics › Electrolyte will let you choose the electrolyte's parameter file (its fitted values and corrections;
-   today only the shipped NaCl set), add one from your computer, or clone the chosen one into the project as your
-   own copy. How should you edit your copy? The phase plan says 'cloned and edited' and leaves how open. (ledger
-   4.4-2)"
-3. "When the chosen model does not use a control (pnp-ns reads no correction; a correction set to none makes its Bulk
-   and Wall switches meaningless), Electrolyte today shows those switches ON, a held note, and a blank chart, as the
-   audit's screenshot shows. How should such controls be muted? (ledger 2-4, 4.4-4)"
-
-**Next.** Record the answers in `specification/history/wp8.27-continuum-and-physics-a-second-pass.md` with its
-`.holds.yaml` (`np-plan/rulings.md`), RUL-8.27-1 to RUL-8.27-3 for D1, D7 and D8, and rewrite those three rows to the
-ruled choice, the status line, and drop the draft's blockquote under the normativity note. If D7 is ruled the recommended text edit, add a pointer in the first cell of RUL-8.22-4's row in
-`specification/history/wp8.22-undo-and-redo.md` and update its line in `wp8.22-undo-and-redo.holds.yaml`. If D1 is
-ruled a split, stop and run `/np-plan amend 8` first. Then follow `.claude/skills/np-plan/write.md`: write the In
-brief, Implementation details, Work items (the amendments with their items: WB-87 with D4, §5.3.1's NOTE with D13,
-VER-104 and VER-105 where changed), Verification (VER-118, new, defined with its rows), Out of scope and Open
-questions; update `docs/plans/phase-8/current.md`; run `.claude/skills/np-plan/self-check.md`; commit `docs: WP8.27
-implementation plan`.
+**Next.** The main session runs the plan's fresh-context review (`.claude/skills/np-plan/review.md`, step 2) on the
+plan's landed head of `docs/plans/phase-8/wp8.27-continuum-and-physics-a-second-pass.md`, after opening its pull
+request from `np-pr-title` and `np-pr.md` in the git common directory (RUL-p855-1). Findings go to a fresh fixer at
+step 3; none, and the *Fresh-context review* box is ticked.
