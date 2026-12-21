@@ -2,7 +2,8 @@
 
 **Status: planned, not started.** Drafted on 21 December 2026 at `6ea06be` and finished the same day at `fa6c082` by
 Fable 5.2 at high, for the package's signals, the drafting helper resumed with the author's answers; its review's
-findings fixed at `928ac93` by a fresh helper, Fable 5.2 at high. Lanes: serial (D11). Inherits the Phase 8 plan's
+findings fixed at `928ac93` by a fresh helper, Fable 5.2 at high, the plan then over its word caps as ruled
+(RUL-8.31-4). Lanes: serial (D11). Inherits the Phase 8 plan's
 entry, its criteria 22 and 23 and its open decision 14,
 [WP8.20](wp8.20-the-frame-tightened-and-made-robust.md)'s clone, rename and delete, [WP8.22](wp8.22-undo-and-redo.md)'s
 history and [WP8.27](wp8.27-continuum-and-physics-a-second-pass.md)'s parameter sets.
@@ -35,10 +36,10 @@ your three choices are in.
 ## Execution brief
 
 **Scope.** The entry: FR-50 in the library and on the command line, Tier 1, with no screen (BC11); criteria 22 and
-23. **Depends on** nothing unmerged. **Pointers:** FR-25, FR-32, FR-38, FR-39, FR-50; QR-13; §8.2.17 S11; §8.2.39
+23; one package, no check left out to meet the plan's caps (RUL-8.31-4). **Depends on** nothing unmerged. **Pointers:** FR-25, FR-32, FR-38, FR-39, FR-50; QR-13; §8.2.17 S11; §8.2.39
 AO3; VER-111 (a); WB-107, WB-130, WB-134 to WB-137, WB-139; RUL-P8.6-1, RUL-P8.6-2, RUL-P8.6-4; RUL-8.27-2.
 **Amended with the plan:** VER-119, new, with Appendix A's FR-50 row; [the ruling record](../../../specification/history/wp8.31-the-library-of-models.md)
-(RUL-8.31-1 to RUL-8.31-3); the Phase 8 plan's entry and open decision 14. **Amended with their items:** §5.3.1's NOTE
+(RUL-8.31-1 to RUL-8.31-4); the Phase 8 plan's entry and open decision 14. **Amended with their items:** §5.3.1's NOTE
 on model files (items 1, 3, 6 and 7) and §5.3.5's on the project (items 1, 2 and 5).
 
 ### Decisions

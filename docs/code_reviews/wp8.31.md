@@ -6,8 +6,7 @@ amendments (VER-119, Appendix A's FR-50 row, the ruling record, the Phase 8 plan
 against `SPECIFICATION.md`, RUL-8.31-1 to RUL-8.31-3, RUL-P8.6-1 to RUL-P8.6-4, criteria 22 and 23 of the Phase 8
 plan, the inherited plans of WP8.20, WP8.22 and WP8.27, and `np-plan/wp.md` · reviewer: the main session of
 `/np-carry`, `code-review` at medium on the landed head, reporting only (RUL-p855-1); the fixes by a fresh
-`np-planner`, Fable 5.2 at high, the author's choice · status: the fifteen findings fixed; the plan's word caps wait
-on the author (*The caps*).
+`np-planner`, Fable 5.2 at high, the author's choice · status: completed.
 
 Checks run by the fixer: each finding read against the code at `928ac93` (`io/models.py:_resolve`, `_prune`,
 `_compare`, `differences`, `study_layer`, `ModelRecord.carried` and `_read_model_file`; `io/case_paths.py:substitute`;
@@ -60,9 +59,10 @@ under a name that another model has since taken reads against that model.
 ## The caps
 
 After the fixes and one tightening pass, which moved each list of what makes a run stale from D2 into VER-119 (b)
-and cut repeated words: 4,115 words in the plan, 1,737 outside *Grounding* and *Implementation details*, 1,235 in
-the grounding, 1,143 in the details, the In brief 274. The caps with their allowance are 3,850, 1,650 and 1,100, so
-the plan is over all three, by 265, 87 and 43 words. The fifteen fixes added about 570 words, of which 290 are
-grounding facts. A further cut would drop a grounding fact or a check, so by `np-plan/wp.md` the package is split or
-its caps are waived, which is the author's to choose, as it was for WP8.26 and WP8.27 (RUL-8.26-1, RUL-8.27-1). The
-question is handed back with this report.
+and cut repeated words, the plan held 4,115 words, 1,737 outside *Grounding* and *Implementation details*, 1,235 in
+the grounding and 1,143 in the details, against caps of 3,850, 1,650 and 1,100 with their allowance. The fifteen
+fixes added about 570 words, of which 290 are grounding facts, and a further cut would have dropped a grounding fact
+or a check. By `np-plan/wp.md` the package is then split or its caps waived, which was put to the author as it was
+for WP8.26 and WP8.27 (RUL-8.26-1, RUL-8.27-1): the author kept WP8.31 one package over its caps (RUL-8.31-4). With
+the ruling named in it the plan holds 4,137 words, 1,759 outside its grounding and details, the In brief 274. The
+caps stand waived by RUL-8.31-4, no check left out to meet them. Open: none.
