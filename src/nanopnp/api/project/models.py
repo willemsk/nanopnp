@@ -23,12 +23,13 @@ from nanopnp.api.project.folder import (
     _linked,
     _text,
 )
+from nanopnp.api.project.runs import ProjectRuns
 from nanopnp.api.project.studies import ProjectStudies
 from nanopnp.api.project.window import without_views
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.io import case as schema
 from nanopnp.io.case import SCHEMA, CaseValidationError, FieldValue
-from nanopnp.io.case_paths import UnknownCasePathError, field_at, schema_default
+from nanopnp.io.case_paths import UnknownCasePathError, field_at, rebase_inputs, schema_default
 from nanopnp.io.models import (
     EARLIER_MODEL_SCHEMAS,
     EXPOSED,
@@ -58,6 +59,7 @@ __all__ = [
     "BUILD_UPTO",
     "OWN_OUTLINE",
     "BuiltOn",
+    "Impact",
     "ModelUsers",
     "ProjectModels",
     "own_outline",
@@ -163,6 +165,26 @@ class BuiltOn:
             "molecular": self.molecular,
             "origin": None if self.origin is None else self.origin.summary(),
         }
+
+
+@dataclass(frozen=True)
+class Impact:
+    """What an edit of a model reaches.
+
+    Parameters
+    ----------
+    studies
+        The studies that name the model or a fork of it, by a sweep too.
+    runs
+        The folders, relative to the project, of the finished runs the edit makes out of date.
+    """
+
+    studies: tuple[str, ...] = ()
+    runs: tuple[str, ...] = ()
+
+    def summary(self) -> dict[str, Any]:
+        """Return this record as plain data."""
+        return {"studies": list(self.studies), "runs": list(self.runs)}
 
 
 class ProjectModels:
@@ -552,6 +574,54 @@ class ProjectModels:
         for one in (users, *(self._users(namings, kind, fork) for fork in users.forks)):
             found.update(one.studies, one.sweeps)
         return tuple(study for study in self._folder.names("study") if study in found)
+
+    def impact(
+        self,
+        kind: ModelKind,
+        name: str,
+        values: Mapping[str, FieldValue] | None = None,
+    ) -> Impact:
+        """Return the studies and the finished runs an edit of a model reaches; write nothing.
+
+        The runs are those that recorded the model or a fork of it, a sweep's points among
+        them, and are not yet out of date. With ``values``, each as :meth:`set_values` takes
+        it, they are the ones those values would make out of date.
+
+        Raises
+        ------
+        ProjectError
+            If the project holds no such model, or another kind of model owns one of the paths.
+        CaseValidationError
+            If a value is refused.
+        """
+        self._held(kind, name)
+        forks = self.used_by(kind, name).forks
+        edited = None if values is None else self._layers_with(kind, name, values, forks)
+        runs = ProjectRuns(self._folder)
+        return Impact(self.studies_of(kind, name), runs._reached(kind, (name, *forks), edited))
+
+    def _layers_with(
+        self,
+        kind: ModelKind,
+        name: str,
+        values: Mapping[str, FieldValue],
+        forks: Sequence[str],
+    ) -> dict[tuple[ModelKind, str], Mapping[str, Any]]:
+        # What a study would merge of the model and of each fork of it, were the values set.
+        location = self._folder.path(kind, name)
+        body = self._edited(kind, name, values)
+        for path, value in values.items():
+            if value is not None:
+                _check_leaf(path, value, location)
+        own = _own_layer(body, location)
+        if _linked(body):
+            source = read_model_file(kind, location.parent / body["variant_of"]["model"]).body
+            own = merge_layers([source, own])
+        found: dict[tuple[ModelKind, str], Mapping[str, Any]] = {(kind, name): own}
+        for fork in forks:
+            beside = self._folder.path(kind, fork)
+            found[kind, fork] = merge_layers([own, _own_layer(_body(beside), beside)])
+        return found
 
     def unused(self) -> tuple[tuple[ModelKind, str], ...]:
         """Return the kind and name of each model not in use.
@@ -1090,6 +1160,12 @@ class ProjectModels:
 def own_outline(body: Mapping[str, Any]) -> str | None:
     """Return the value of :data:`OWN_OUTLINE` a continuum model's body sets, or None."""
     return next((path for path in OWN_OUTLINE if _holds(body, path)), None)
+
+
+def _own_layer(body: Mapping[str, Any], location: Path) -> dict[str, Any]:
+    # The values a model's file holds itself, each input path absolute, as a study merges them.
+    own = {key: _copied(value) for key, value in body.items() if key not in HEADER_KEYS}
+    return rebase_inputs(own, location.parent)
 
 
 def _listed(location: Path, body: Mapping[str, Any]) -> list[Any] | None:

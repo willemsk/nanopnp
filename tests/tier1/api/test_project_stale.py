@@ -1,0 +1,289 @@
+"""Which runs an edit of a model leaves out of date, and which it does not (VER-119)."""
+
+from __future__ import annotations
+
+import shutil
+from collections.abc import Callable
+from dataclasses import dataclass
+from pathlib import Path
+
+import pytest
+import yaml
+
+from nanopnp import Project
+from nanopnp.api.case import Case
+from nanopnp.api.project.runs import Staleness
+from nanopnp.core.paths import CORRECTIONS_DIR
+from nanopnp.io.case_paths import schema_default
+from nanopnp.io.models import MODEL_KINDS, ModelKind
+from nanopnp.sweep.collect import read_members
+from nanopnp.validation.charged_tube import write_charged_tube
+
+BIAS = "boundary_conditions.bias_V"
+SALT = "electrolyte.concentration_M"
+SCALE = "numerics.mesh.size_scale"
+PH = "charge.ph"
+TUBE = "charged-tube"
+SET = "inputs/salt.yaml"
+
+
+@dataclass
+class Solved:
+    # A project and its runs, each by a short name; `unsolved` stopped at its mesh.
+    project: Project
+    runs: dict[str, str]
+
+    def read(self, name: str) -> Staleness:
+        return self.project.runs.staleness(self.runs[name])
+
+    def stale(self) -> set[str]:
+        return {name for name in self.runs if self.read(name).stale}
+
+
+def _study(project: Project, name: str, models: tuple[str, str, str]) -> None:
+    if name not in project.items("study"):
+        project.studies.new(name, *models)
+    project.studies.set_value(name, "numerics.continuation", "none")
+    project.studies.set_value(name, "outputs", ["fields"])
+
+
+def _run(project: Project, study: str, upto: str | None = None) -> str:
+    result = project.session().run(project.studies.case(study), **({"upto": upto} if upto else {}))
+    return result.directory.relative_to(project.root).as_posix()
+
+
+@pytest.fixture(scope="module")
+def solved(tmp_path_factory: pytest.TempPathFactory) -> Solved:
+    # `own`: the tube's study, which overrides the concentration and writes the mesh's size at its
+    # model's own value. `at` and `off`: the points of its sweep of the bias, `at` the model's own.
+    # `forked`: a study of the tube's models but a fork of its physics model, which holds the
+    # concentration. `other`: a study of copies. `wide` and `narrow`: a sweep over two copies of
+    # the continuum model.
+    root = tmp_path_factory.mktemp("stale")
+    project = Project.create(root / "project")
+    project.import_case(Case.load(write_charged_tube(root / "tube")))
+    models, studies = project.models, project.studies
+    models.choose_physics(TUBE, "poisson")
+    for kind in MODEL_KINDS:
+        models.derive(kind, TUBE, "other", {})
+    models.derive("continuum", TUBE, "wide", {})
+    models.derive("continuum", TUBE, "narrow", {SCALE: 6.0})
+    shutil.copyfile(CORRECTIONS_DIR / "willems2020_nacl.yaml", project.root / SET)
+    models.set_value("physics", TUBE, "electrolyte.parameters", "../../inputs/salt.yaml")
+    models.fork("physics", TUBE, "half", {SALT: 0.5})
+    _study(project, TUBE, (TUBE, TUBE, TUBE))
+    studies.set_value(TUBE, SALT, 0.3)
+    studies.set_value(TUBE, SCALE, 5.0)
+    _study(project, "forked", (TUBE, TUBE, "half"))
+    _study(project, "other", ("other", "other", "other"))
+    _study(project, "sized", ("other", "wide", "other"))
+    session = project.session()
+    runs = {
+        "own": _run(project, TUBE),
+        "forked": _run(project, "forked"),
+        "other": _run(project, "other"),
+        "unsolved": _run(project, "other", "mesh"),
+    }
+    files = [f"../models/continuum/{name}.yaml" for name in ("wide", "narrow")]
+    for study, axis, values, names in (
+        (TUBE, BIAS, [0.05, 0.1], ("at", "off")),
+        ("sized", "models.continuum", files, ("wide", "narrow")),
+    ):
+        swept = session.sweep(studies.case(study), axis=axis, values=values)
+        for name, member in zip(names, read_members(swept.directory), strict=True):
+            assert member.directory is not None, member.error
+            found = project.runs.member(swept.directory, member.directory)
+            runs[name] = found.resolve().relative_to(project.root).as_posix()
+    return Solved(project, runs)
+
+
+@pytest.fixture
+def copied(solved: Solved, tmp_path: Path) -> Solved:
+    # A copy each test edits; its records keep the folder they were written in.
+    shutil.copytree(solved.project.root, tmp_path / "moved")
+    return Solved(Project.open(tmp_path / "moved"), solved.runs)
+
+
+def test_ver119_b_a_fresh_run_is_current_where_it_was_made_and_where_its_project_moved(
+    solved: Solved, copied: Solved
+) -> None:
+    for found in (solved, copied):
+        assert {name: found.read(name) for name in found.runs} == dict.fromkeys(
+            found.runs, Staleness()
+        )
+    # With every model's file written again, the values are compared and not the files' bytes.
+    for kind in MODEL_KINDS:
+        for name in copied.project.items(kind):
+            path = copied.project.path(kind, name)
+            path.write_text("# touched\n" + path.read_text("utf-8"), "utf-8")
+    assert {name: copied.read(name).changes for name in copied.runs} == dict.fromkeys(
+        copied.runs, ()
+    )
+
+
+type Edit = tuple[ModelKind, str, str, object]
+
+# Each edit of a model with the runs it leaves out of date, by hand.
+EDITS: dict[str, tuple[Edit, set[str]]] = {
+    "a value no study sets": (("physics", TUBE, BIAS, 0.2), {"own", "forked"}),
+    "a value the study overrides, and the fork holds": (("physics", TUBE, SALT, 2.0), set()),
+    "a value the study writes at its model's own": (("continuum", TUBE, SCALE, 6.0), {"forked"}),
+    "a value of the fork": (("physics", "half", SALT, 0.7), {"forked"}),
+    "a value of another study's model": (
+        ("physics", "other", SALT, 0.7),
+        {"other", "unsolved", "wide", "narrow"},
+    ),
+    "a value of one member's model": (("continuum", "narrow", SCALE, 7.0), {"narrow"}),
+}
+
+
+@pytest.mark.parametrize("name", EDITS)
+def test_ver119_b_c_an_edit_leaves_stale_the_runs_it_changes_and_its_impact_names_them(
+    copied: Solved, name: str
+) -> None:
+    (kind, model, path, value), stale = EDITS[name]
+    project = copied.project
+    before = {file: file.read_bytes() for file in project.root.rglob("*") if file.is_file()}
+    impact = project.models.impact(kind, model, {path: value})
+    assert set(impact.runs) == {copied.runs[run] for run in stale - {"unsolved"}}
+    after = {file: file.read_bytes() for file in project.root.rglob("*") if file.is_file()}
+    assert after == before, "the impact writes nothing"
+
+    project.models.set_value(kind, model, path, value)
+    assert copied.stale() == stale
+    for run in stale:
+        [change] = copied.read(run).changes
+        assert (change[0], change[2], change[4]) == (kind, path, value), run
+        assert change[1] == ("half" if run == "forked" and kind == "physics" else model)
+    assert project.models.impact(kind, model, {path: value}).runs == (), "no run is left to reach"
+
+
+def test_ver119_c_the_impact_without_values_names_the_studies_and_their_finished_runs(
+    copied: Solved,
+) -> None:
+    models = copied.project.models
+    impact = models.impact("physics", TUBE)
+    assert impact.studies == (TUBE, "forked")
+    assert set(impact.runs) == {copied.runs[name] for name in ("own", "forked", "at", "off")}
+    assert set(models.impact("physics", "half").runs) == {copied.runs["forked"]}
+    assert set(models.impact("physics", "other").runs) == {
+        copied.runs[name] for name in ("other", "wide", "narrow")
+    }, "an unsolved run holds no value to lose"
+
+
+def test_ver119_c_a_studys_stale_runs_are_its_finished_ones_and_its_sweeps_points(
+    copied: Solved,
+) -> None:
+    project = copied.project
+
+    def stale(study: str) -> set[str]:
+        return {run.relative_to(project.root).as_posix() for run in project.runs.stale(study)}
+
+    assert not any(stale(study) for study in project.items("study"))
+    project.models.set_value("continuum", "narrow", SCALE, 7.0)
+    project.models.set_value("physics", "other", BIAS, 0.2)
+    assert stale("other") == {copied.runs["other"]}, "the unsolved run is left out"
+    assert stale("sized") == {copied.runs["wide"], copied.runs["narrow"]}
+    assert stale(TUBE) == set()
+
+
+@pytest.mark.parametrize("deleted", [False, True])
+def test_ver119_b_a_changed_parameter_set_of_the_project_leaves_its_runs_stale(
+    copied: Solved, deleted: bool
+) -> None:
+    location = copied.project.root / SET
+    if deleted:
+        location.unlink()
+    else:
+        location.write_text(location.read_text("utf-8") + "# corrected\n", "utf-8")
+    for name in ("own", "at", "off", "forked"):
+        assert copied.read(name) == Staleness(sets=(SET,)), name
+    assert copied.stale() == {"own", "at", "off", "forked"}
+
+
+def test_ver119_b_a_deleted_model_leaves_its_run_stale_and_a_study_renamed_from_it_does_not(
+    copied: Solved,
+) -> None:
+    project = copied.project
+    for study in ("other", "sized"):
+        project.studies.set_value(study, "models.physics", TUBE)
+    assert copied.stale() == set(), "a study that names another model keeps its runs"
+    project.models.delete("physics", "other")
+    assert copied.read("other") == Staleness(missing=("physics/other",))
+    assert copied.stale() == {"other", "unsolved", "wide", "narrow"}
+
+
+def test_ver119_b_models_that_form_no_case_together_or_no_longer_read_are_named_and_not_raised(
+    copied: Solved,
+) -> None:
+    project = copied.project
+    # A mesh beside the outline: each model reads alone, and the case they form is refused.
+    project.models.set_values(
+        "continuum",
+        TUBE,
+        {"inputs.mesh.path": "../../inputs/none.msh", "inputs.mesh.format": "gmsh"},
+    )
+    for name in ("own", "forked", "at", "off"):
+        [(kind, model, _, recorded, now)] = copied.read(name).changes
+        assert (kind, model, recorded) == ("continuum", TUBE, None), name
+        assert "inputs.profile and inputs.mesh are both supplied" in str(now)
+
+    project.path("physics", "other").write_text("schema: [", "utf-8")
+    [(kind, model, path, _, now)] = copied.read("other").changes
+    assert (kind, model, path) == ("physics", "other", "models/physics/other.yaml")
+    assert "not valid YAML" in str(now)
+
+
+def _renamed(copied: Solved) -> None:
+    for kind in MODEL_KINDS:
+        copied.project.models.rename(kind, TUBE, f"{kind}-tube")
+
+
+def _imported_again(copied: Solved) -> None:
+    # Another model under the old name, and a run of it.
+    project = copied.project
+    project.models.rename("physics", "other", "salt")
+    project.models.derive("physics", "salt", "other", {SALT: 0.9})
+    project.studies.set_value("other", "models.physics", "other")
+    copied.runs = {"new": _run(project, "other")}
+
+
+KEPT: dict[str, Callable[[Solved], object]] = {
+    "a value of the study's own": lambda c: c.project.studies.set_value(TUBE, SALT, 0.6),
+    "a value the study did not set": lambda c: c.project.studies.set_value(TUBE, BIAS, 0.4),
+    "the exposed list": lambda c: c.project.models.set_exposed("physics", TUBE, BIAS, False),
+    "renamed": _renamed,
+    "another imported under the old name and run": _imported_again,
+}
+
+
+@pytest.mark.parametrize("name", KEPT)
+def test_ver119_b_what_changes_no_recorded_value_leaves_no_run_stale(
+    copied: Solved, name: str
+) -> None:
+    KEPT[name](copied)
+    assert copied.stale() == set()
+
+
+def test_ver119_b_a_block_the_models_share_counts_where_every_value_in_it_is_its_default(
+    copied: Solved,
+) -> None:
+    # A charge block switches the charge's stages on by standing there.
+    project, default = copied.project, schema_default(PH)[1]
+    impact = project.models.impact("molecular", "other", {PH: default})
+    assert set(impact.runs) == {copied.runs[name] for name in ("other", "wide", "narrow")}
+    project.models.set_value("molecular", "other", PH, default)
+    [change] = copied.read("other").changes
+    assert change[:4] == ("molecular", "other", "charge", None)
+
+    again = Solved(project, {"again": _run(project, "other", "mesh")})
+    assert again.stale() == set()
+    path = project.path("molecular", "other")
+    body = yaml.safe_load(path.read_text("utf-8"))
+    del body["charge"]
+    path.write_text(yaml.safe_dump(body), "utf-8")
+    [change] = again.read("again").changes
+    assert change[:3] == ("molecular", "other", "charge") and change[4] is None
+    # Once the study writes the block itself, at any value, the block is the study's.
+    project.studies.set_value("other", PH, default)
+    assert again.stale() == set()

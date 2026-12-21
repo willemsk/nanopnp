@@ -29,6 +29,7 @@ from nanopnp.io.project import (
     FOLDERS,
     ITEM_KINDS,
     PROJECT_FILENAME,
+    RENAMES_FILENAME,
     RUNS_FOLDER,
     STORE_FOLDER,
     SWEEPS_FOLDER,
@@ -358,6 +359,24 @@ def test_ver111_a_an_earlier_releases_layout_key_neither_refuses_the_undo_nor_co
     assert bench.undo() == step
     assert bench.project.items("physics") == (NAME,)
     assert "layout" not in yaml.safe_load(path.read_text(encoding="utf-8"))
+
+
+def test_ver119_b_an_undone_rename_leaves_the_renames_noted_and_the_run_made_between_current(
+    bench: Bench,
+) -> None:
+    before = bench.files()
+    rename = lambda c: bench.frame.rename_model(  # noqa: E731
+        c, f"physics/{NAME}", "renamed", root=str(bench.root)
+    )
+    step = bench.written(rename)
+    assert step is not None
+    noted = (bench.root / RENAMES_FILENAME).read_bytes()
+    project = bench.project
+    run = project.session().run(project.studies.case(NAME), upto="mesh").directory
+    assert bench.undo() == step
+    assert bench.files() == before
+    assert (bench.root / RENAMES_FILENAME).read_bytes() == noted
+    assert not bench.project.runs.staleness(run).stale, "it recorded the name the undo took back"
 
 
 def test_ver111_a_an_input_a_write_copied_stays_through_its_undo(bench: Bench) -> None:

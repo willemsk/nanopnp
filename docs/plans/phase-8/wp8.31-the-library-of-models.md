@@ -264,6 +264,12 @@ as `set_exposed` finds it. `suites/molecular.py:_put_edits` writes an emptied li
 `stale` and `impact` list a study's runs by `of` and by the members of each of `sweeps`. `impact(…, values=)` runs
 steps 4 and 5 with the model's body edited in memory as `set_values` would edit it.
 
+> **Outcome — the shared charge block, and a study that has since changed its models.** `charge` is the one optional
+> block that models share. Of a study's recorded values in it the defaults are left out, and the block's coming or going
+> counts as a change even where each value in it is its default, which `_compare` passes over. `impact` reads every
+> study's runs, so a run whose study has since named another model counts, as `staleness` reads it. A refusal of the
+> models together may name no case path; its change is then named after the first model whose file changed.
+
 **Item 6, send back:** the studies returned are `studies_of` each model, the source or another fork of it, whose
 merged body differs once the values are in the source. The source and the fork are staged, both checked, then both
 replaced.
@@ -304,7 +310,7 @@ and then:
 - [x] 2. `api/project/models.py`: `ModelUsers`, `BuiltOn`, `used_by`, `built_on`, `studies_of`, `unused`, `tidy`, `delete` over `used_by`; §5.3.5's NOTE (D1, D5); done when VER-119 (a) and (f) in `tests/tier1/api/test_project_forks.py` and `tests/tier1/api/test_project.py` pass. **Executor:** main
 - [x] 3. `io/models.py:_variant_of` and `_read_model_file`; `api/project/models.py`: `set_values`, `fork`, `fork_for_study`, `save_variant` over `fork`, and `choose_physics`, `physics_case` and `derive` on a fork; `gui/workbench/suites/molecular.py:_put_edits`; the two refusals of `test_fr38_a_linked_variant_follows_its_parent_and_a_copy_does_not` become writes; §5.3.1's NOTE and Appendix A's FR-38 row (D4, D5); done when VER-119 (d) and (j) in `tests/tier1/api/test_project_forks.py`, `tests/tier1/api/test_project.py`, `tests/tier1/api/test_models.py` and `tests/tier1/gui/test_gui_molecular_side.py` pass. **Executor:** main
 - [x] 4. Compaction checkpoint. **Executor:** main
-- [ ] 5. `api/project/runs.py`: `Staleness`, `staleness`, `stale`, with `api/project/scripts.py:_study`'s walk moved in; `api/project/models.py`: `Impact`, `impact`; §5.3.5's NOTE (D2, D3); done when VER-119 (b) and (c) in `tests/tier1/api/test_project_stale.py` and `tests/tier1/gui/test_gui_history.py` pass. **Executor:** main
+- [x] 5. `api/project/runs.py`: `Staleness`, `staleness`, `stale`, with `api/project/scripts.py:_study`'s walk moved in; `api/project/models.py`: `Impact`, `impact`; §5.3.5's NOTE (D2, D3); done when VER-119 (b) and (c) in `tests/tier1/api/test_project_stale.py` and `tests/tier1/gui/test_gui_history.py` pass. **Executor:** main
 - [ ] 6. `api/project/models.py`: `SentBack`, `send_back`; §5.3.1's NOTE (D5); done when VER-119 (e) in `tests/tier1/api/test_project_forks.py` passes. **Executor:** main
 - [ ] 7. `api/project/library.py`, `api/project/transfer.py` (`import_case`'s clean-up shared), `Project.library` in `api/project/__init__.py`, `core/public.py:PUBLIC` with `nanopnp/__init__.py`, `cli/reference.py:API_SECTIONS`, `data/library/`; §5.3.1's NOTE (D6, D8, D9); done when VER-119 (g), (h) and (i) in `tests/tier1/api/test_project_library.py` and `tests/tier1/api/test_public_api.py` pass. **Executor:** main
 - [ ] 8. Compaction checkpoint. **Executor:** main

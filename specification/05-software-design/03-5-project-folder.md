@@ -74,6 +74,17 @@ fork of it, by a sweep too. A model is **in use** where a study or a study's swe
 continuum model in use is paired with it, and `unused` lists the others. `delete` refuses a model with any user, naming
 each. `tidy` deletes the models it is given in one step, or refuses them all, naming each that a study, a sweep, or a
 fork or a pairing of a model not given names.
+The project also says which runs are out of date (FR-50; WP8.31). `Project.runs.staleness` reads the models a run
+recorded as they are now, under the values its study gave, and a run is **stale** where that is no longer the case it
+recorded: a value differs, a model is gone, no longer reads or no longer forms a case with the others, or a parameter
+set the run read from a file has other text or is gone. It names each, and raises for none of them. A value the run's
+study overrides or writes, or its sweep's point sets, stays the study's whatever its model now holds; any other input
+counts by its path; and a change that moves no value, such as a rename, a model's exposed list, the models or the
+values of the study now, or the project's place, leaves the run current. A sweep's point is read against the models of
+its own run. `Project.runs.stale` lists a study's finished runs that are stale, its sweeps' points among them.
+`Project.models.impact` names, before an edit, the model's studies and the finished runs that recorded the model or a
+fork of it and are not stale, whichever models their studies name now; with the values of the edit, only those it
+would make stale. It writes nothing.
 A project **exports** (`Project.export`, `nanopnp project export`) into a missing or empty folder as
 readable files: the project file, the items, each `notebooks/*.py` as it is, `inputs/` with each input at its path there and each linked
 input copied in and its items rewritten, each listed run's record, resolved case and manifest with its

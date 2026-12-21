@@ -283,9 +283,10 @@ def test_ver119_j_a_value_that_switches_on_a_block_its_source_lacks_is_kept(
     bare = MOLECULAR.replace("charge: {ph: 7.5}\n", "").replace("name: pore", "name: bare")
     project.path("molecular", "bare").write_text(bare, "utf-8")
     project = Project.open(project.root)
-    # 7.0 is the pH's default, but a source with no charge block protonates nothing.
-    project.models.fork("molecular", "bare", "charged", {"charge.ph": 7.0})
-    assert _body(project, "molecular", "charged")["charge"] == {"ph": 7.0}
+    # The value is the pH's default, but a source with no charge block protonates nothing.
+    default = schema_default("charge.ph")[1]
+    project.models.fork("molecular", "bare", "charged", {"charge.ph": default})
+    assert _body(project, "molecular", "charged")["charge"] == {"ph": default}
 
 
 def test_ver119_j_a_block_set_whole_on_a_fork_reads_back_as_set(tmp_path: Path) -> None:

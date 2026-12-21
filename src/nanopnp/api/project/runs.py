@@ -2,27 +2,98 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass
+from functools import cache
 from pathlib import Path
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Any, Literal
+
+import yaml
 
 from nanopnp.api.project.folder import (
     ProjectError,
     ProjectFolder,
+    _body,
+    _holds,
     _json_object,
 )
 from nanopnp.api.reproduce import Reproduction, reproduce
+from nanopnp.core.hashing import file_hash
+from nanopnp.io.case import CaseValidationError, FieldValue, validate_mapping
+from nanopnp.io.case_paths import block_paths, schema_default
+from nanopnp.io.manifest import MANIFEST_FILENAME
+from nanopnp.io.models import (
+    MODEL_KINDS,
+    OWNERS,
+    Kind,
+    ModelKind,
+    _blocks,
+    _compare,
+    _dump,
+    _is_default,
+    _put,
+    _value_in,
+    leaves,
+    merge_layers,
+    owner_of,
+    read_model_file,
+)
 from nanopnp.io.project import RUNS_FOLDER, SWEEPS_FOLDER
 from nanopnp.io.runs import RUN_RECORD_FILENAME, held_record, read_record
 from nanopnp.io.store import Store
+from nanopnp.pipeline.run import RecordedRun, read_run
+from nanopnp.sweep.collect import SweepCollectionError, read_members
 from nanopnp.sweep.plan import PLAN_FILENAME
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.core.stages import CancelToken, Progress
+    from nanopnp.sweep.run import MemberResult
 
-__all__ = ["ProjectRuns", "RunState"]
+__all__ = ["ProjectRuns", "RunState", "Staleness"]
 
 RunState = Literal["solved", "removed", "unsolved"]
 """A run's solve: in the store, recorded but cleaned from the store, or never reached."""
+
+type _Change = tuple[ModelKind, str, str, FieldValue, FieldValue]
+
+# A model's kind and name, and the values a study merges of it.
+type _Layers = Mapping[tuple[ModelKind, str], Mapping[str, Any]]
+
+
+@dataclass(frozen=True)
+class Staleness:
+    """What makes a run out of date: how its models read now against the case it recorded.
+
+    Parameters
+    ----------
+    changes
+        Each value that differs, as its model's kind, its model, its case path, the recorded
+        value and the value now. A model file that no longer reads, and models that no longer
+        form a case together, are each one change whose value now is the refusal.
+    sets
+        Each parameter set the run read that was changed or removed, relative to the project.
+    missing
+        Each recorded model the project no longer holds, as ``<kind>/<name>``.
+    """
+
+    changes: tuple[_Change, ...] = ()
+    sets: tuple[str, ...] = ()
+    missing: tuple[str, ...] = ()
+
+    @property
+    def stale(self) -> bool:
+        """Whether the run is out of date."""
+        return bool(self.changes or self.sets or self.missing)
+
+    def summary(self) -> dict[str, Any]:
+        """Return this record as plain data."""
+        keys = ("kind", "model", "path", "recorded", "now")
+        return {
+            "stale": self.stale,
+            "changes": [dict(zip(keys, change, strict=True)) for change in self.changes],
+            "sets": list(self.sets),
+            "missing": list(self.missing),
+        }
 
 
 class ProjectRuns:
@@ -104,6 +175,40 @@ class ProjectRuns:
         )
         return "solved" if found else "removed"
 
+    def staleness(self, run: str | Path) -> Staleness:
+        """Return what makes a run out of date, empty where its models still give its case.
+
+        The models the run recorded are read as they are now, each found by its new name where
+        it was renamed. A value the run's study sets itself, or its sweep's point, is the
+        study's, and no change to a model's value under it counts. A parameter set the run read
+        from a file counts by its text, and any other input by its path. A run that recorded no
+        model is never out of date.
+
+        Raises
+        ------
+        MissingFileError
+            The run's folder holds no run record.
+        RunRecordError, ManifestHashError
+            The run's own files are not ones this version reads, or disagree.
+        """
+        folder = self._run_folder(run)
+        study, member = self._listed_by(folder)
+        return self._staleness(read_run(folder), study, member, {})
+
+    def stale(self, study: str) -> tuple[Path, ...]:
+        """Return a study's finished runs that are out of date, its sweeps' points among them.
+
+        Raises
+        ------
+        RunRecordError, ManifestHashError
+            A run's own files are not ones this version reads, or disagree.
+        """
+        return tuple(
+            run
+            for run, member in self._finished(study).items()
+            if self._staleness(read_run(run), study, member, {}).stale
+        )
+
     def rebuild(
         self,
         run: str | Path,
@@ -127,6 +232,184 @@ class ProjectRuns:
             self._run_folder(run), store=self._folder.store(), progress=progress, cancel=cancel
         )
 
+    def _listed_by(self, run: Path) -> tuple[str, MemberResult | None]:
+        # The study whose own runs, or whose sweeps' points, list the run, and then the point; an
+        # empty name where none does.
+        run = run.resolve()
+        for study in self._folder.names("study"):
+            if run in self.of(study):
+                return study, None
+            member = self._points(study).get(run)
+            if member is not None:
+                return study, member
+        return "", None
+
+    def _points(self, study: str) -> dict[Path, MemberResult]:
+        # Each run folder a study's sweeps name, with the first point that names it.
+        found: dict[Path, MemberResult] = {}
+        for sweep in self.sweeps(study):
+            try:
+                members = read_members(sweep)
+            except SweepCollectionError:
+                continue
+            for member in members:
+                if member.directory is not None:
+                    found.setdefault(self.member(sweep, member.directory).resolve(), member)
+        return found
+
+    def _finished(self, study: str) -> dict[Path, MemberResult | None]:
+        # A study's own runs and its sweeps' points whose record names a solve.
+        listed: dict[Path, MemberResult | None] = {
+            **dict.fromkeys(self.of(study)),
+            **self._points(study),
+        }
+        records = {run: held_record(run) for run in listed}
+        return {
+            run: member
+            for run, member in listed.items()
+            if (record := records[run]) is not None and "solve" in record.artefacts
+        }
+
+    def _reached(
+        self, kind: ModelKind, names: Sequence[str], edited: _Layers | None
+    ) -> tuple[str, ...]:
+        # The finished runs, not out of date, that recorded one of the models; with ``edited``,
+        # only those it makes so.
+        found: dict[str, None] = {}
+        for study in self._folder.names("study"):
+            for run, member in self._finished(study).items():
+                inputs = _json_object(run / MANIFEST_FILENAME).get("inputs")
+                recorded = _recorded_models(_files(inputs if isinstance(inputs, dict) else {}))
+                if kind not in recorded or (
+                    self._folder.now_named(kind, recorded[kind]) not in names
+                ):
+                    continue
+                read = read_run(run)
+                if self._staleness(read, study, member, {}).stale:
+                    continue
+                if edited is None or self._staleness(read, study, member, edited).stale:
+                    found[self._relative(run)] = None
+        return tuple(found)
+
+    def _staleness(
+        self, run: RecordedRun, study: str, member: MemberResult | None, edited: _Layers
+    ) -> Staleness:
+        # ``edited`` holds values not yet written, each read in place of its model's file.
+        folder = self._folder
+        files = _files(run.manifest.inputs)
+        missing: list[str] = []
+        changes: list[_Change] = []
+        names: dict[ModelKind, str] = {}
+        layers: dict[ModelKind, Mapping[str, Any]] = {}
+        moved: list[ModelKind] = []
+        for kind, recorded in _recorded_models(files).items():
+            name = folder.now_named(kind, recorded)
+            if name is None:
+                missing.append(f"{kind}/{recorded}")
+                continue
+            location = folder.path(kind, name)
+            if (kind, name) in edited:
+                layers[kind], same = edited[kind, name], False
+            else:
+                try:
+                    found = read_model_file(kind, location.resolve())
+                except (CaseValidationError, OSError, ValueError) as error:
+                    changes.append((kind, name, self._relative(location), None, str(error)))
+                    continue
+                layers[kind] = found.body
+                parent = None if found.parent is None else file_hash(found.parent)
+                same = (found.sha256, parent) == (
+                    files[f"models.{kind}"][1],
+                    files.get(f"models.{kind}.parent", (None, None))[1],
+                )
+            names[kind] = name
+            if not same:
+                moved.append(kind)
+        # Files of the same bytes give the values they gave, whatever became of another model.
+        if moved:
+            changes += self._changes(run, study, member, names, layers, moved)
+        return Staleness(tuple(changes), self._changed_sets(run, files), tuple(missing))
+
+    def _changes(
+        self,
+        run: RecordedRun,
+        study: str,
+        member: MemberResult | None,
+        names: Mapping[ModelKind, str],
+        layers: Mapping[ModelKind, Mapping[str, Any]],
+        moved: list[ModelKind],
+    ) -> list[_Change]:
+        recorded = _dump(run.document)
+        kinds: frozenset[Kind] = frozenset(layers)
+        overrides = run.manifest.inputs.get("overrides")
+        given = set(overrides) if isinstance(overrides, Mapping) else set()
+        given |= {path for path, _ in leaves(self._study_body(study))}
+        if member is not None:
+            for path, value in member.assignments.items():
+                block = isinstance(value, Mapping) and path in _blocks()
+                given |= {leaf for leaf, _ in _within(value, path)} if block else {path}
+        kept = _study_layer(recorded, kinds, given)
+        merged = merge_layers([*(layers[kind] for kind in MODEL_KINDS if kind in layers), kept])
+        try:
+            now = _dump(validate_mapping(merged, str(run.directory)))
+        except (CaseValidationError, ValueError) as error:
+            paths = error.case_paths if isinstance(error, CaseValidationError) else ()
+            path = paths[0] if paths else ""
+            owner = owner_of(path)
+            blamed = owner if owner != "study" and owner in layers else moved[0]
+            said = error.message if isinstance(error, CaseValidationError) else str(error)
+            return [(blamed, names[blamed], path, None, said)]
+        found: dict[str, tuple[FieldValue, FieldValue]] = {}
+        _compare(recorded, now, "", kinds, found)
+        _compare_shared(recorded, now, found)
+        changes: list[_Change] = []
+        for path, (before, after) in found.items():
+            owner = owner_of(path)
+            if owner == "study":
+                # A block the models share came or went whole: the model that brought it, else
+                # the one that may have dropped it.
+                holding = [kind for kind in moved if _holds(layers[kind], path)]
+                owner = (holding or [kind for kind in moved if kind in _sharers(path)] or moved)[0]
+            changes.append((owner, names[owner], path, before, after))
+        return changes
+
+    def _changed_sets(
+        self, run: RecordedRun, files: Mapping[str, tuple[Path, str]]
+    ) -> tuple[str, ...]:
+        found: dict[str, None] = {}
+        for role, (path, digest) in files.items():
+            if not role.startswith("electrolyte."):
+                continue
+            here = self._place(run, path)
+            if not here.is_file() or file_hash(here) != digest:
+                found[self._relative(here)] = None
+        return tuple(found)
+
+    def _place(self, run: RecordedRun, path: Path) -> Path:
+        # Where a file of the project a run recorded stands now that the project was moved.
+        root = self._folder.root
+        here = run.directory.resolve()
+        old = Path(run.record.directory)
+        if not here.is_relative_to(root):
+            return path
+        inside = here.relative_to(root).parts
+        if old.parts[-len(inside) :] != inside:
+            return path
+        before = Path(*old.parts[: -len(inside)])
+        return root / path.relative_to(before) if path.is_relative_to(before) else path
+
+    def _study_body(self, study: str) -> dict[str, Any]:
+        if not study:
+            return {}
+        try:
+            return _body(self._folder.path("study", study))
+        except (ProjectError, OSError, ValueError, yaml.YAMLError):
+            return {}
+
+    def _relative(self, path: Path) -> str:
+        root = self._folder.root
+        return (path.relative_to(root) if path.is_relative_to(root) else path).as_posix()
+
     def _run_folder(self, run: str | Path) -> Path:
         folder = Path(run)
         folder = folder if folder.is_absolute() else self._folder.root / folder
@@ -141,3 +424,111 @@ def _written(directory: Path) -> float:
         return (directory / RUN_RECORD_FILENAME).stat().st_mtime
     except OSError:
         return 0.0
+
+
+def _files(inputs: Mapping[str, Any]) -> dict[str, tuple[Path, str]]:
+    # Each file a manifest's inputs record, by role, with its digest.
+    files = inputs.get("files")
+    return {
+        role: (Path(str(entry["path"])), str(entry["sha256"]))
+        for role, entry in (files.items() if isinstance(files, Mapping) else ())
+    }
+
+
+def _recorded_models(files: Mapping[str, tuple[Path, str]]) -> dict[ModelKind, str]:
+    # The name each model file a run read had then.
+    return {
+        kind: files[f"models.{kind}"][0].stem for kind in MODEL_KINDS if f"models.{kind}" in files
+    }
+
+
+def _study_layer(
+    recorded: Mapping[str, Any],
+    kinds: frozenset[Kind],
+    given: Iterable[str],
+) -> dict[str, Any]:
+    # What a run's study gave the case: the recorded value of each path no model of ``kinds`` owns,
+    # and of each path ``given``, that the study overrode, writes or sweeps.
+    layer: dict[str, Any] = {}
+    shared = _shared_blocks()
+    for path, value in leaves(recorded):
+        owner = owner_of(path)
+        if owner in kinds or (value is None and path in _blocks()):
+            continue
+        within = any(path.startswith(f"{block}.") for block in shared)
+        if owner == "study" and within and _is_default(path, value):
+            # The default of a block that a model may bring or drop whole; written here, it would
+            # hold the block after its model dropped it.
+            continue
+        _put(layer, path, value)
+    # A block goes before the values in it.
+    for path in sorted(given):
+        for leaf, value in _recorded_at(recorded, path):
+            if value != {} or not _holds(layer, leaf):
+                _put(layer, leaf, value)
+    return layer
+
+
+def _recorded_at(recorded: Mapping[str, Any], path: str) -> list[tuple[str, FieldValue]]:
+    # The recorded values that a path the study sets stands for: one leaf, or of a block each
+    # value away from its default. None within a block the case lacked, which the study has
+    # written since the run.
+    cursor: Any = recorded
+    parts = path.split(".")
+    for depth, part in enumerate(parts, start=1):
+        here = ".".join(parts[:depth])
+        if part not in cursor:
+            return []
+        cursor = cursor[part]
+        if here not in _blocks():
+            return [(here, cursor)]
+        if cursor is None:
+            return [(here, None)] if here == path else []
+    inner = [(leaf, value) for leaf, value in _within(cursor, path) if not _is_default(leaf, value)]
+    return [(path, {}), *inner]
+
+
+def _within(block: FieldValue, path: str) -> list[tuple[str, FieldValue]]:
+    whole: dict[str, Any] = {}
+    _put(whole, path, block)
+    return list(leaves(whole))
+
+
+def _compare_shared(
+    recorded: Mapping[str, Any],
+    now: Mapping[str, Any],
+    found: dict[str, tuple[FieldValue, FieldValue]],
+) -> None:
+    # An optional block the models share that came or went whole changes the case even where each
+    # value in it is its default, which the comparison leaf by leaf passes over.
+    for block in _shared_blocks():
+        before, after = _value_in(recorded, block), _value_in(now, block)
+        if (before is None) == (after is None):
+            continue
+        inside = [path for path in found if path.startswith(f"{block}.")]
+        kept = [path for path in inside if not _is_default(path, found[path][0])]
+        if after is None:
+            for path in inside:
+                if path not in kept:
+                    del found[path]
+        else:
+            kept = inside
+        if not kept:
+            found[block] = (before, after)
+
+
+@cache
+def _shared_blocks() -> tuple[str, ...]:
+    # The optional blocks of the case that no model owns whole and models hold values of.
+    return tuple(
+        path
+        for path in block_paths()
+        if owner_of(path) == "study" and schema_default(path) == (True, None) and _sharers(path)
+    )
+
+
+@cache
+def _sharers(block: str) -> frozenset[ModelKind]:
+    return frozenset(
+        kind for path, kind in OWNERS.items() if path.startswith(f"{block}.") and kind != "study"
+    )
