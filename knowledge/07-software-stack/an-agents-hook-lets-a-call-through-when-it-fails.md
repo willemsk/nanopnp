@@ -37,8 +37,11 @@ Read on 21 December 2026, in the documentation the sources name:
   than 0, a timeout and an answer it cannot read among them, and goes on as if the hook had said
   nothing. A guard refuses only by exiting 0 with `{"decision": "deny"}`.
 - **Claude Code** blocks on an exit of 2, or on an exit of 0 with a `deny` in its JSON. Any other exit,
-  and an exit of 0 with JSON it cannot read, lets the call go on. What a command hook's timeout does
-  is not stated.
+  an exit of 0 with JSON it cannot read, and a timeout (600 s unless the hook sets its own), lets the
+  call go on. From 2.1.295 a hook's `onFailure` settles it instead: `block` refuses the call on any of
+  these failures, and `continue` lets it go on.
+- **Claude Code on Windows without Git Bash** runs a shell-form hook in PowerShell, and there a
+  `PreToolUse` hook that fails with `onFailure` unset refuses the call.
 - **Claude Code** runs the hooks in a project agent's front matter only where the folder's trust
   dialog was accepted, and a `-p` session does not count as trusted. The agent still runs, without
   them. The hooks of the project's settings run inside sub-agents too, and their payload names the
@@ -61,4 +64,6 @@ nothing without it.
 A shell exits 2 for a script that is missing or that it cannot parse, and Claude Code reads an exit of 2
 as a refusal. A hook in the project's settings that matches every tool would then refuse every call of
 every session, the one that would repair it among them: after a switch to a branch without the script,
-or while a conflict marks it. The settings end such a command with `|| exit 1`.
+or while a conflict marks it. The settings end such a command with `|| exit 1`. On Windows
+without Git Bash an exit of 1 refuses too, unless the hook sets `"onFailure": "continue"`. `block` is no
+use on such a hook: it would refuse every session's calls, and not the guarded agent's alone.

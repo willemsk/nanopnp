@@ -63,6 +63,13 @@ def _driver(feedback: Path) -> Callable[..., str]:
     return run
 
 
+def _begun(driver: Callable[..., str]) -> str:
+    begun = driver("begin 02")
+    run = re.search(r"^run: (qa-\S+)$", begun, re.MULTILINE)
+    assert run is not None, begun
+    return run[1]
+
+
 @pytest.mark.skipif(os.name == "nt", reason="the QA agent runs on Linux and macOS")
 def test_a_walk_reads_the_page_files_a_finding_in_its_bundle_and_leaves_no_process(
     tmp_path: Path,
@@ -71,11 +78,9 @@ def test_a_walk_reads_the_page_files_a_finding_in_its_bundle_and_leaves_no_proce
     require_views()
     _wheel_or_skip()
     driver = _driver(tmp_path)
-    begun = driver("begin 02")
-    run = re.search(r"^run: (qa-\S+)$", begun, re.MULTILINE)
-    assert run is not None, begun
-    at = f"{run[1]} 02"
-    folder = tmp_path / run[1] / SCENARIO
+    run = _begun(driver)
+    at = f"{run} 02"
+    folder = tmp_path / run / SCENARIO
     try:
         assert f"{SCENARIO} is ready" in driver(f"serve {at} --state charged-tube")
         session = json.loads((folder / "session.json").read_text(encoding="utf-8"))
@@ -103,8 +108,33 @@ def test_a_walk_reads_the_page_files_a_finding_in_its_bundle_and_leaves_no_proce
     ]
     assert capture["annotations"][0]["anchor"]["field"] == "electrolyte.concentration_M"
     driver(f"grade {at} --functional PASS --physical PASS --look WARN --note 'Clipped labels.'")
-    driver(f"finish {run[1]}")
-    summary = json.loads((tmp_path / run[1] / "summary.json").read_text(encoding="utf-8"))
+    driver(f"finish {run}")
+    summary = json.loads((tmp_path / run / "summary.json").read_text(encoding="utf-8"))
     walked = summary["scenarios"][0]
     assert (walked["status"], walked["problems"]) == ("WARN", [])
     assert [each["session"] for each in walked["bundles"]] == [bundle.name]
+
+
+@pytest.mark.skipif(os.name == "nt", reason="the QA agent runs on Linux and macOS")
+def test_the_agent_cannot_run_code_through_the_console_of_the_workbench_it_drives(
+    tmp_path: Path,
+) -> None:
+    require_front_end()
+    _wheel_or_skip()
+    driver = _driver(tmp_path)
+    at = f"{_begun(driver)} 02"
+    made = tmp_path / "made"
+    try:
+        driver(f"serve {at} --state refused")
+        driver(f"press {at} Control+K")
+        search = "'role=searchbox[name=\"Search the commands\"]'"
+        driver(f"fill {at} {search} 'Show console'")
+        driver(f"click {at} 'role=option[name=/Show console/i]'")
+        box = "'role=textbox[name=\"Python to run\"]'"
+        driver(f"click {at} {box}")
+        driver(f'type {at} \'open("{made}", "w")\'')
+        driver(f"press {at} Enter")
+        driver(f"wait {at} 'text=/runs no code/'")
+    finally:
+        driver(f"stop {at}")
+    assert not made.exists()

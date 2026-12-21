@@ -13,18 +13,22 @@ that skipped the guard cannot use the driver.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import hashlib
 import json
 import math
 import os
 import re
+import shutil
+import signal
 import subprocess
 import sys
 import time
 import zipfile
 from collections.abc import Callable, Sequence
 from datetime import datetime
-from multiprocessing.connection import Client
+from multiprocessing import AuthenticationError
+from multiprocessing.connection import Client, Connection
 from pathlib import Path
 from typing import Any, NoReturn
 
@@ -43,8 +47,8 @@ SCHEMA = "nanopnp/qa/v1"
 RUN = re.compile(r"qa-\d{8}-\d{6}")
 """A run's id and its folder's name."""
 
-MARK_LASTS_S = 120.0
-"""How long after the guard vetted a command the driver still takes its mark."""
+MARK_LASTS_S = 3600.0
+"""How long the driver still takes a mark: a user may answer a prompt for the command late."""
 
 READY_WITHIN_S = 240.0
 """How long a scenario's workbench and browser may take to be ready: a state may be solved first."""
@@ -194,29 +198,75 @@ def at(options: argparse.Namespace) -> Path:
 # --- a scenario's workbench and browser
 
 
-def call(folder: Path, verb: str, **values: object) -> str:
-    """Send a verb to a scenario's session and return its answer, or refuse with its words."""
+def reach(folder: Path) -> Connection:
+    """Return a line to a scenario's session, or refuse: none answers."""
     try:
         there = load(folder / "session.json")
-        with Client(("127.0.0.1", there["port"]), authkey=bytes.fromhex(there["key"])) as line:
+        return Client(("127.0.0.1", there["port"]), authkey=bytes.fromhex(there["key"]))
+    except (OSError, EOFError, AuthenticationError) as error:
+        raise RefusedError(f"{folder.name} is not being served; `serve` starts it.") from error
+
+
+def call(folder: Path, verb: str, **values: object) -> str:
+    """Send a verb to a scenario's session and return its answer, or refuse with its words."""
+    with reach(folder) as line:
+        try:
             line.send_bytes(json.dumps({"verb": verb, **values}).encode())
             answer = json.loads(line.recv_bytes())
-    except (OSError, EOFError) as error:
-        raise RefusedError(f"{folder.name} is not being served; `serve` starts it.") from error
+        except (OSError, EOFError) as error:
+            log = folder / "session.log"
+            raise RefusedError(f"{folder.name} ended before it answered; see {log}.") from error
     if not answer["ok"]:
         raise RefusedError(answer["text"])
     return str(answer["text"])
 
 
+def end(folder: Path) -> bool:
+    """End what is left of a scenario's session, and return whether anything was.
+
+    It reaches a session that never came up, or that no longer answers; its workbench and its
+    browser end with it.
+    """
+    from nanopnp.gui.web.background import process_alive, process_started
+
+    kept = folder / "holder.json"
+    holder = load(kept) if kept.is_file() else {"pid": 0, "started": None}
+    pid = int(holder["pid"])
+
+    def runs() -> bool:
+        return pid > 0 and process_alive(pid) and process_started(pid) == holder["started"]
+
+    left = runs() or (folder / "session.json").is_file()
+    for how in ("SIGTERM", "SIGKILL"):
+        if runs():
+            with contextlib.suppress(ProcessLookupError):  # it ended meanwhile
+                os.killpg(pid, getattr(signal, how))  # it leads its own group
+        deadline = time.monotonic() + 15
+        while runs() and time.monotonic() < deadline:
+            time.sleep(0.1)
+    for name in ("session.json", "holder.json"):
+        (folder / name).unlink(missing_ok=True)
+    return left
+
+
+def whole(target: Path, fill: Callable[[Path], object]) -> Path:
+    """Fill a folder that is missing, and give it its name only once it is whole."""
+    if not target.is_dir():
+        part = target.with_name(f"{target.name}.part")
+        shutil.rmtree(part, ignore_errors=True)
+        part.mkdir()
+        fill(part / target.name)  # a project is named after its folder
+        (part / target.name).replace(target)
+        part.rmdir()
+    return target
+
+
 def comment_mode(folder: Path) -> Path:
     """Return the run's copy of Comment Mode, unpacked from the wheel ``just web`` built."""
     # It runs beside the environment, never installed into it (ADR-004's NOTE on the front end).
-    site = folder / "comment-mode"
-    if not site.is_dir():
-        newest = max(WHEELS.glob("*.whl"), key=lambda each: each.stat().st_mtime)
-        with zipfile.ZipFile(newest) as wheel:
-            wheel.extractall(site)
-    return site
+    newest = max(WHEELS.glob("*.whl"), key=lambda each: each.stat().st_mtime)
+    with zipfile.ZipFile(newest) as wheel:
+        return whole(folder / "comment-mode", wheel.extractall)
 
 
 def environment(folder: Path) -> dict[str, str]:
@@ -249,16 +299,23 @@ def nanopnp(folder: Path, *arguments: str) -> str:
 
 def serve(options: argparse.Namespace) -> str:
     """Start a scenario's workbench and its browser, and return once the page is ready."""
+    from nanopnp.gui.web.background import process_started
+
     folder = at(options)
     about = scenarios()[folder.name]
     folder.mkdir(exist_ok=True)
     session = folder / "session.json"
-    if session.is_file():
+    try:
+        reach(folder).close()
+    except RefusedError:
+        end(folder)  # one that was killed, or whose `serve` was cut off before it was ready
+    else:
         raise RefusedError(f"{folder.name} is being served already; `stop` it first.")
     if "case" in about:
-        project = folder / "project"
-        if not project.is_dir():
-            nanopnp(folder, "project", "import", str(REPOSITORY / about["case"]), str(project))
+        case = str(REPOSITORY / about["case"])
+        project = whole(
+            folder / "project", lambda made: nanopnp(folder, "project", "import", case, str(made))
+        )
         target = [str(project)]
     else:
         state = options.state or about["states"][0]
@@ -276,10 +333,12 @@ def serve(options: argparse.Namespace) -> str:
             stderr=out,
             start_new_session=True,
         )
+    started = {"pid": holder.pid, "started": process_started(holder.pid)}
+    write(folder / "holder.json", started)
     deadline = time.monotonic() + READY_WITHIN_S
     while not session.is_file():
         if holder.poll() is not None or time.monotonic() > deadline:
-            holder.kill()
+            end(folder)
             tail = log.read_text(encoding="utf-8", errors="replace")[-2000:]
             raise RefusedError(f"{folder.name} did not start; {log} ends: {tail}")
         time.sleep(0.1)
@@ -289,10 +348,16 @@ def serve(options: argparse.Namespace) -> str:
 def stop(options: argparse.Namespace) -> str:
     """Stop a scenario's browser and workbench, and wait until both have ended."""
     folder = at(options)
-    said = call(folder, "stop")
+    try:
+        said = call(folder, "stop")
+    except RefusedError:
+        if not end(folder):
+            raise
+        return "stopped; it no longer answered"
     deadline = time.monotonic() + 30
     while (folder / "session.json").is_file() and time.monotonic() < deadline:
         time.sleep(0.1)
+    end(folder)
     return said
 
 
@@ -388,12 +453,12 @@ def finish(options: argparse.Namespace) -> str:
     walked = []
     for name in about["scenarios"]:
         there = folder / name
-        if (there / "session.json").is_file():
-            try:
-                stop(argparse.Namespace(run=options.run, scenario=name))
-            except RefusedError:
-                (there / "session.json").unlink(missing_ok=True)
+        with contextlib.suppress(RefusedError):  # it is not being served
+            stop(argparse.Namespace(run=options.run, scenario=name))
         graded = load(there / "grade.json") if (there / "grade.json").is_file() else None
+        if graded and graded["functional"] == "PASS" and problems(there):
+            late = "The page failed after this was graded, so the functional tier is FAIL."
+            graded |= {"functional": "FAIL", "notes": [*graded["notes"], late]}
         grades = {tier: graded[tier] if graded else None for tier in TIERS}
         walked.append(
             {
