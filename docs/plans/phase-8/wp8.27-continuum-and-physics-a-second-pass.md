@@ -379,6 +379,13 @@ and `views()` spreads `...(view.beside ? { beside: view.beside } : {})` into eac
   > (Recommended)": a form one of whose labels would be cut beside its box stands them all above (`useLabelsAbove`).
   > REV-8.26-3 holds the rule's chore after the merge (RUL-p801-5).
 
+> **Outcome — the package's review ([the report](../../code_reviews/wp8.27-2.md)).** The hunt's two leads were real
+> and are fixed: a parameter set added or cloned from a missing or non-UTF-8 file is refused at the field (it was an
+> HTTP 500), and a range with one open end is refused where the filled-in ends are not increasing (§5.3.1's note says
+> so). Three smaller faults were fixed, and three tests outside the test scope were dropped. Two doubts are left to the
+> author: REV-8.27-1 (a duplicated tab shares its original's state) and REV-8.27-2 (the own sets are read at every
+> snapshot). Measured cost: not measured, the worktree kept no log.
+
 ### Verification
 
 | Test file | Tier | Identifiers | Oracle | Tolerance |
