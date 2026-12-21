@@ -19,7 +19,9 @@ from typing import Any
 import pytest
 import yaml
 
+from nanopnp.gui.web.background import process_started
 from nanopnp.gui.web.states import SOLVED, STATES
+from nanopnp.gui.workbench.suites import analysis, console
 from tests import REPOSITORY
 
 TOOL = REPOSITORY / "tools" / "qa-agent"
@@ -168,6 +170,7 @@ def _with_guard(root: Path, source: str) -> Path:
 
 
 @posix
+@pytest.mark.records
 @pytest.mark.parametrize("home", HOMES)
 def test_a_guard_that_fails_in_any_way_refuses_the_call_in_each_home(
     tmp_path: Path, home: str
@@ -202,6 +205,7 @@ def test_a_guard_that_fails_in_any_way_refuses_the_call_in_each_home(
 
 
 @posix
+@pytest.mark.records
 def test_a_missing_or_broken_guard_never_holds_up_another_agent_or_session(tmp_path: Path) -> None:
     broken = _with_guard(tmp_path / "broken", "raise RuntimeError")
     empty = tmp_path / "empty"
@@ -223,6 +227,7 @@ def test_a_missing_or_broken_guard_never_holds_up_another_agent_or_session(tmp_p
 
 
 @posix
+@pytest.mark.records
 def test_antigravity_refuses_the_call_where_the_wrapper_is_missing(tmp_path: Path) -> None:
     subprocess.run(["git", "init", "--quiet", str(tmp_path)], check=True)
     call = json.dumps(_shell("antigravity", f"{RUNS} begin"))
@@ -337,6 +342,11 @@ def test_a_run_never_passes_with_a_changed_tree_a_logged_error_or_a_scenario_not
     (folder / "03-region-and-mesh" / "problems.json").unlink()
     _grade(tool, "03", "PASS", "PASS")
     assert _finish(tool)["status"] == "WARN"
+    # An error that comes after the grade, as when the workbench dies before `stop`.
+    (folder / "summary.json").unlink()
+    tool.qa.write(folder / "03-region-and-mesh" / "problems.json", ["page error: late"])
+    assert _finish(tool)["scenarios"][1]["functional"] == "FAIL"
+    (folder / "03-region-and-mesh" / "problems.json").unlink()
     (folder / "summary.json").unlink()
     monkeypatch.setattr(tool.qa, "tree", lambda: {**same, "src/x.py": "?? 1"})
     changed = _finish(tool)
@@ -361,6 +371,70 @@ def test_a_server_error_or_a_logged_error_is_a_problem_and_a_refusal_is_not(
     ]
 
 
+def test_a_workbench_that_died_is_a_problem_once_and_one_that_was_quit_is_not(
+    tool: SimpleNamespace, tmp_path: Path
+) -> None:
+    page = SimpleNamespace(set_default_timeout=lambda _: None, on=lambda *_: None)
+    for exit_code, told in ((None, []), (0, []), (-9, ["the workbench ended by itself, exit -9"])):
+        folder = tmp_path / str(exit_code)
+        folder.mkdir()
+        server = SimpleNamespace(poll=lambda code=exit_code: code)
+        session = tool.session.Session(folder, page, server)
+        session.ended()
+        session.ended()
+        assert tool.qa.problems(folder) == told
+
+
+def test_every_write_that_runs_code_is_one_the_agents_browser_refuses(
+    tool: SimpleNamespace,
+) -> None:
+    def refused(plugin: str, name: str) -> bool:
+        return tool.session.CODE.search(f"http://127.0.0.1:1/api/write/{plugin}/{name}") is not None
+
+    opened: Any = None
+    assert all(refused(console.NAME, name) for name in console.ConsoleSide(opened).writes())
+    assert "notebook" in analysis.AnalysisSide(opened).writes()
+    assert refused("analysis", "notebook")
+    assert not refused("analysis", "set")
+
+
+def test_a_folder_whose_filling_was_cut_off_is_never_taken_for_a_whole_one(
+    tool: SimpleNamespace, tmp_path: Path
+) -> None:
+    def cut_off(made: Path) -> None:
+        made.mkdir()
+        (made / "half").write_text("x")
+        raise tool.qa.RefusedError("cut off")
+
+    def filled(made: Path) -> None:
+        made.mkdir()
+        (made / "all").write_text("x")
+
+    with pytest.raises(tool.qa.RefusedError):
+        tool.qa.whole(tmp_path / "project", cut_off)
+    assert not (tmp_path / "project").exists()
+    tool.qa.whole(tmp_path / "project", filled)
+    assert sorted(path.name for path in tmp_path.rglob("*")) == ["all", "project"]
+
+
+@posix
+def test_a_session_that_never_came_up_is_ended_and_another_program_under_its_id_is_not(
+    tool: SimpleNamespace, tmp_path: Path
+) -> None:
+    waits = [sys.executable, "-c", "import sys; sys.stdin.read()"]
+    with subprocess.Popen(waits, stdin=subprocess.PIPE, start_new_session=True) as holder:
+        kept = tmp_path / "holder.json"
+        started = process_started(holder.pid)
+        tool.qa.write(kept, {"pid": holder.pid, "started": "another"})
+        assert tool.qa.end(tmp_path) is False
+        assert holder.poll() is None, "a process that is not the session's was ended"
+        tool.qa.write(kept, {"pid": holder.pid, "started": started})
+        assert tool.qa.end(tmp_path) is True
+        assert holder.wait(10) != 0
+    assert not kept.exists()
+
+
+@pytest.mark.records
 def test_every_page_verb_of_the_driver_is_one_the_session_answers_with_the_same_arguments(
     tool: SimpleNamespace,
 ) -> None:

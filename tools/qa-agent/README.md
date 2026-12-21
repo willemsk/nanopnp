@@ -17,8 +17,10 @@ program opened in this folder:
 
 Leave the checkout alone while a pass runs: any change to the working tree fails the run.
 
-Claude Code finds an agent that a pull added when a session starts. The browser is the one the browser tests use: install it once with
-`uv run playwright install chromium`, or name one in `NANOPNP_CHROMIUM`.
+Claude Code finds an agent that a pull added when a session starts. The browser is the one the
+browser tests use: install it once with `uv run playwright install chromium`, or name one in
+`NANOPNP_CHROMIUM`. Start the program from a shell that does not set `UV_LOCKED`, which `uv` refuses
+beside the `--frozen` of the driver's command.
 
 ## What a run leaves
 
@@ -53,18 +55,22 @@ The driver refuses a functional pass where the page logged an error or a request
    command, the driver, and refuses everything else, commands joined to the driver's among them.
    Both programs let a call through when a hook fails, so the wrapper answers every failure with a
    refusal: a crash, no answer, a missing `uv`, or a deadline passed. In Claude Code the hook is in
-   `.claude/settings.json`, since an agent's own hooks are skipped in a folder that is not trusted. It
-   therefore starts for every call of every session, and ends at once, in about 3 ms, for any agent
-   but `np-qa`.
+   `.claude/settings.json`, since an agent's own hooks are skipped in a folder that is not trusted.
+   It therefore starts for every call of every session, and ends at once, in about 3 ms, for any
+   agent but `np-qa`. The driver's command runs without a prompt.
 3. **The driver checks that the guard ran.** The guard leaves a mark for each command it lets
    through, and the driver does nothing without it. A session that skips the hook cannot run it.
-4. **The working tree is compared.** The driver records the commit and every changed or untracked
+4. **The browser runs no code.** The workbench's console runs Python, and *Open in Marimo* starts a
+   server that does, with all that you may do yourself. The driver's browser refuses both requests,
+   so that no command the guard lets through can run code.
+5. **The working tree is compared.** The driver records the commit and every changed or untracked
    file before and after, and a difference fails the run and names the files.
 
 The bounds hold what the agent does by itself. The workbench it drives can write a project to any
 folder its user can, so the agent's instructions forbid it to save outside the scenario's own, and
-the fourth check catches a write into the checkout. The browser resolves no name but the loopback
-address.
+the fifth check catches a write into the checkout that git does not ignore. The browser resolves no
+name but the loopback address, while the workbench itself can still download a structure from the
+Protein Data Bank by its ID.
 
 In Antigravity, whether an agent's own hooks run for it alone is not documented, and this home has
 not been run yet. The third check covers it: if the hook does not run, no pass starts.

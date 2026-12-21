@@ -28,7 +28,7 @@ import guard
 import qa
 
 if TYPE_CHECKING:
-    from playwright.sync_api import ConsoleMessage, Locator, Page, Response
+    from playwright.sync_api import ConsoleMessage, Locator, Page, Response, Route
 
 IDLE_S = 45 * 60
 """How long a session that nothing asks lives, so that an agent that ends early leaves none."""
@@ -38,18 +38,23 @@ VIEWPORT = (1440, 900)
 
 ACTION_MS = 10_000
 READY_MS = 120_000
-WAIT_MOST_S = 540.0
+WAIT_MOST_S = 240.0
 SETTLE_MS = 5_000
 STOP_WITHIN_S = 15
 
 # Software WebGL, as the browser suite launches it; and no name but the loopback address resolves,
-# so that nothing the page or the agent asks for leaves this computer.
+# so that the page reaches the workbench alone.
 BROWSER = [
     "--enable-unsafe-swiftshader",
     "--use-gl=angle",
     "--use-angle=swiftshader",
     "--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1",
 ]
+
+CODE = re.compile(r"/api/write/(console/|analysis/notebook\b)")
+"""The workbench's writes that run code or start a server that does, with all its user may do."""
+
+NO_CODE = "The QA agent's browser runs no code, so its console and Open in Marimo are refused."
 
 POINT = re.compile(r"(\d+(?:\.\d+)?),(\d+(?:\.\d+)?)")
 """A target given as a point of the picture, ``x,y`` in pixels; any other is a selector."""
@@ -75,6 +80,11 @@ def point(text: str) -> tuple[float, float]:
     return float(found[1]), float(found[2])
 
 
+def refuse_code(route: Route) -> None:
+    """Refuse a write that would run code, in the workbench's own form of a refusal."""
+    route.fulfill(status=422, json={"refusal": NO_CODE})
+
+
 def narrowed(value: Any, path: str) -> str:  # noqa: ANN401 - whatever the page's hook reports
     """Return the part of a value that a dotted path names, as JSON."""
     for key in filter(None, path.split(".")):
@@ -89,9 +99,13 @@ def narrowed(value: Any, path: str) -> str:  # noqa: ANN401 - whatever the page'
 class Session:
     """A scenario's page, and what each verb does in it."""
 
-    def __init__(self, folder: Path, page: Page) -> None:
+    def __init__(
+        self, folder: Path, page: Page, server: subprocess.Popen[str] | None = None
+    ) -> None:
         self.folder = folder
         self.page = page
+        self.server = server
+        self.died = False
         self.pictures = len(list((folder / "pictures").glob("*.png")))
         self.problems: list[str] = qa.problems(folder)
         self.told = len(self.problems)
@@ -115,6 +129,13 @@ class Session:
         if response.status >= 500:
             path = response.url.split("?")[0].split("/", 3)[-1]
             self._problem(f"{response.status} from /{path}")
+
+    def ended(self) -> None:
+        """Note once a workbench that died; one that *Quit* ended exits 0."""
+        exit_code = self.server.poll() if self.server else None
+        if exit_code and not self.died:
+            self.died = True
+            self._problem(f"the workbench ended by itself, exit {exit_code}")
 
     def one(self, selector: str) -> Locator:
         """Return the element a selector names; Playwright refuses one that names several."""
@@ -160,9 +181,10 @@ class Session:
 
     def drag(self, start: str, end: str) -> str:
         """Drag from one target to another."""
+        there = self.where(end)  # before the button goes down, so that a wrong end holds nothing
         self.page.mouse.move(*self.where(start))
         self.page.mouse.down()
-        self.page.mouse.move(*self.where(end), steps=8)
+        self.page.mouse.move(*there, steps=8)
         self.page.mouse.up()
         return f"dragged {start} to {end}"
 
@@ -241,32 +263,44 @@ class Session:
 
     def file(self, **asked: Any) -> str:  # noqa: ANN401 - the verb's own arguments, all text
         """File one finding through Comment Mode, by its own keys and panel."""
-        page, (x, y) = self.page, self.where(asked["target"])
+        pinned = self.where(asked["target"])
+        to = self.where(asked["to"]) if asked["to"] else None
+        try:
+            return self._file(pinned, to, asked)
+        finally:
+            # An overlay left open would cover the page, and the next chord would close it.
+            overlay = self.page.locator("[data-comments]")
+            if overlay.count():
+                overlay.get_by_role("button", name="Close", exact=True).click()
+
+    def _file(
+        self, pinned: tuple[float, float], to: tuple[float, float] | None, asked: dict[str, Any]
+    ) -> str:
+        page, (x, y) = self.page, pinned
         width = (page.viewport_size or {"width": VIEWPORT[0]})["width"]
         page.keyboard.press("Control+Shift+K")
         page.wait_for_selector(FROZEN, timeout=READY_MS)
         page.wait_for_function(FROZEN_DRAWN, arg=FROZEN)
         if x > width - PANEL_PX:
             page.get_by_role("button", name="Move panel").click()
-        kind = "region" if asked["to"] else "view" if asked["view"] else "point"
+        kind = "region" if to else "view" if asked["view"] else "point"
         page.locator(f"[data-comments] input[value='{kind}']").check()
         page.mouse.move(x, y)
         page.mouse.down()
-        if asked["to"]:
-            page.mouse.move(*self.where(asked["to"]), steps=4)
+        if to:
+            page.mouse.move(*to, steps=4)
         page.mouse.up()
-        pinned = page.locator("[data-comment='1']")
-        pinned.get_by_label("Tag").select_option(asked["tag"] or "polish")
+        comment = page.locator("[data-comment='1']")
+        comment.get_by_label("Tag").select_option(asked["tag"] or "polish")
         if asked["checkpoint"]:  # nobody has to act on it, so it is filed as closed
-            pinned.get_by_label("Status").select_option("dismissed")
-        pinned.locator("textarea").fill(asked["text"])
+            comment.get_by_label("Status").select_option("dismissed")
+        comment.locator("textarea").fill(asked["text"])
         page.locator("[data-title]").fill(f"qa {self.folder.name}")
         page.locator("[data-save]").click()
         # The panel closes once the save is written, and offers to try again where it was refused.
         page.wait_for_function(ANSWERED, timeout=READY_MS)
         if page.locator("[data-comments]").count():
             said = page.locator("[data-comments] output").inner_text()
-            page.keyboard.press("Escape")
             raise qa.RefusedError(f"Comment Mode could not save, so nothing is filed: {said}")
         # The notice of the save would lie over the next pictures.
         notice = page.locator("[data-notice]").filter(has_text="Comment Mode saved")
@@ -283,7 +317,7 @@ class Session:
 
     def unmatched(self, asked: dict[str, Any]) -> str | None:
         """Return which of a failed verb's selectors names nothing, in place of a time-out."""
-        for name in ("target", "start", "end", "of"):
+        for name in ("target", "start", "end", "of", "to"):
             given = asked.get(name)
             if given and not POINT.fullmatch(given) and not self.one(given).count():
                 return f"Nothing on the page matches {given}."
@@ -300,6 +334,7 @@ class Session:
         except (Error, qa.RefusedError, ValueError) as error:
             missing = self.unmatched(asked) if "Timeout" in str(error) else None
             ok, text = False, missing or str(error)
+        self.ended()
         fresh, self.told = self.problems[self.told :], len(self.problems)
         return {"ok": ok, "text": "\n".join([text, *(f"PROBLEM: {each}" for each in fresh)])}
 
@@ -320,6 +355,14 @@ def ready_line(server: subprocess.Popen[str]) -> str:
     if not line:
         raise SystemExit("the workbench ended before it was ready")
     return str(json.loads(line)["ready"])
+
+
+def stopped(session: Session, server: subprocess.Popen[str]) -> dict[str, object]:
+    """Return the answer to ``stop``: whether the workbench still ran."""
+    session.ended()
+    ended = server.poll()
+    said = "" if ended is None else f"; the workbench had ended by itself, exit {ended}"
+    return {"ok": True, "text": f"stopped{said}"}
 
 
 def answer_until_stopped(session: Session, folder: Path, server: subprocess.Popen[str]) -> None:
@@ -346,17 +389,17 @@ def answer_until_stopped(session: Session, folder: Path, server: subprocess.Pope
             except Empty:
                 return
             with line:
-                asked = json.loads(line.recv_bytes())
-                if asked["verb"] == "stop":
-                    ended = server.poll()
-                    text = (
-                        "stopped"
-                        if ended is None
-                        else f"stopped; the workbench had ended by itself, exit {ended}"
-                    )
-                    line.send_bytes(json.dumps({"ok": True, "text": text}).encode())
-                    return
-                line.send_bytes(json.dumps(session.answer(asked)).encode())
+                # A caller that was killed, or that only asks whether this answers, hangs up.
+                try:
+                    asked = json.loads(line.recv_bytes())
+                except (OSError, EOFError):
+                    continue
+                stopping = asked["verb"] == "stop"
+                answer = stopped(session, server) if stopping else session.answer(asked)
+                with contextlib.suppress(OSError):
+                    line.send_bytes(json.dumps(answer).encode())
+            if stopping:
+                return
 
 
 def main(folder: Path, site: Path, target: list[str]) -> None:
@@ -387,7 +430,8 @@ def main(folder: Path, site: Path, target: list[str]) -> None:
             browser = playwright.chromium.launch(executable_path=path, args=BROWSER)
             width, height = VIEWPORT
             page = browser.new_page(viewport={"width": width, "height": height})
-            session = Session(folder, page)
+            page.context.route(CODE, refuse_code)
+            session = Session(folder, page, server)
             page.goto(address)
             session.ready()
             answer_until_stopped(session, folder, server)
