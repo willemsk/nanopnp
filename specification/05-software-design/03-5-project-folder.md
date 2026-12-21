@@ -18,6 +18,13 @@ the first shell's sizes of each suite, which an earlier release wrote, is droppe
 written), `models/molecular/`,
 `models/continuum/`, `models/physics/`, `studies/`, `comparisons/` (until Phase 8's tree of results, WP5.22 before §8.2.47 AW1; then `results.yaml`, below),
 `plugins/<plugin>/<noun>/` (the items of a kind a workbench plugin adds, below), `inputs/`, `runs/<study>/<run>/`, `sweeps/`, `store/` and `notebooks/` (the Marimo notebooks the workbench writes, `<group>.py`, below; WP8.25). An item's name is its file's stem and its `name:`, and matches `[A-Za-z0-9][A-Za-z0-9._-]{0,63}`.
+`renames.yaml`, beside the project file, lists each rename of a model as `{kind, from, to}`, in the order they were
+made: `Project.models.rename` appends to it, an export copies it, and the history does not track it, so an undone
+rename leaves it. By it a run, whose record keeps the name its model had, finds the model: the one of that name where
+the project holds one, else the first held one the renames lead to from it, else the nearest they lead to in either
+direction (FR-50; WP8.31). The **user's own library** of models is a project folder that holds models, their inputs and
+no study: `$NANOPNP_LIBRARY`, else `library/` in the user's nanopnp folder (`$NANOPNP_CONFIG`, else the operating
+system's configuration folder) (`core/paths.py:library_root`; RUL-8.31-1).
 The folder is the truth: a file the index lacks is appended on opening, and an indexed name without its
 file is a problem, never a refusal to open. A workbench plugin's kind of item, `<plugin>:<noun>` (§5.5), is files of the project as a model is
 (RUL-8.23-1; WP8.23): an item is `plugins/<plugin>/<noun>/<name>.yaml`, its `name:` its stem, indexed by kind under

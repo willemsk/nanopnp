@@ -330,8 +330,9 @@ class ProjectModels:
 
         Each study's ``models.<kind>``, each value of a study's sweep over it and each variant's
         ``variant_of`` that names the model follows it, as do its pairing, its place among the
-        open items and the current one. Its views leave the saved dock. Every file is read
-        before any is written.
+        open items and the current one. Its views leave the saved dock. The rename is noted
+        beside the project file, so that a run that recorded the old name finds the model. Every
+        file is read before any is written.
 
         Raises
         ------
@@ -352,6 +353,8 @@ class ProjectModels:
         # The new file first and the old last: a stop between any two writes leaves both files,
         # which the next opening indexes, and no name of a missing one; each write is whole.
         target = folder.path(kind, new)
+        # Noted before any other write: a noted rename of a model still held leads nowhere.
+        folder.note_rename(kind, old, new)
         atomic_write_bytes(target, _text(body).encode("utf-8"))
         for location, other in followers.items():
             atomic_write_bytes(location, _text(other).encode("utf-8"))

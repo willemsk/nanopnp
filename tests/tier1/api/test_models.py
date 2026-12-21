@@ -472,9 +472,18 @@ def test_fr39_a_model_file_carries_the_body_its_study_merges(tmp_path: Path) -> 
     location = tmp_path / "physics.yaml"
     raw = yaml.safe_load(location.read_text(encoding="utf-8"))
     raw["exposes"] = [{"name": "salt", "path": "electrolyte.concentration_M"}]
+    raw["version"] = 2
+    raw["origin"] = {
+        "library": "presets",
+        "name": "nacl",
+        "version": 0,
+        "values": {"electrolyte": {"concentration_M": 3.0}},
+    }
     location.write_text(yaml.safe_dump(raw), encoding="utf-8")
     found = read_model_file("physics", location)
-    assert not {"schema", "name", "exposes"} & set(found.body)
+    assert not {"schema", "name", "version", "exposes", "origin"} & set(found.body)
+    assert found.version == 2 and found.origin is not None
+    assert found.origin.summary() == raw["origin"]
     assert found.body["electrolyte"]["parameters"] == absolute
     assert found.body["electrolyte"]["corrections"]["diffusivity"]["model"] == absolute
     written = read_model_file("physics", location, rebase=False)

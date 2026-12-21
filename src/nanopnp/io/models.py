@@ -104,7 +104,12 @@ EXPOSED: dict[ModelKind, tuple[tuple[str, str], ...]] = {
 _EXPOSED_NAME = re.compile(r"[A-Za-z][A-Za-z0-9_]*")
 
 # Keys a model file holds beside the keys its kind owns; none of them enters the merge.
-HEADER_KEYS = ("schema", "name", "exposes", "variant_of")
+HEADER_KEYS = ("schema", "name", "version", "exposes", "variant_of", "origin")
+
+# The sources outside a project a model is taken from: the user's own library and the presets.
+LibrarySource = Literal["user", "presets"]
+
+LIBRARY_SOURCES: tuple[LibrarySource, ...] = ("user", "presets")
 
 # The one value a linked variant holds itself; every other it reads from its parent.
 VARIANT_PATH = "charge.edits"
@@ -157,12 +162,40 @@ class VariantOf:
     linked: bool
 
 
+@dataclass(frozen=True)
+class Origin:
+    """Where a model taken from outside its project came from, as its file's header records it.
+
+    Parameters
+    ----------
+    version
+        The source's version when the model was taken, 0 where the source carried none.
+    values
+        The source's values as they were taken, each input path as the project's copy names it.
+    """
+
+    library: LibrarySource
+    name: str
+    version: int
+    values: Mapping[str, Any]
+
+    def summary(self) -> dict[str, Any]:
+        """Return this record as plain data, key for key as the header holds it."""
+        return {
+            "library": self.library,
+            "name": self.name,
+            "version": self.version,
+            "values": copy.deepcopy(dict(self.values)),
+        }
+
+
 @dataclass(frozen=True, eq=False)
 class ModelFile:
     """One model file a study read: its kind, name, location, digest, exposed values and body.
 
     ``body`` is the layer a study merges: the keys the kind owns, without ``HEADER_KEYS``. A linked
-    variant's body is its own over its parent's, and ``parent`` is the parent's file.
+    variant's body is its own over its parent's, and ``parent`` is the parent's file. ``version`` is
+    a library model's own, 0 where the file holds none, and ``origin`` a taken model's source.
     """
 
     kind: ModelKind
@@ -173,6 +206,8 @@ class ModelFile:
     body: Mapping[str, Any] = field(default_factory=dict)
     variant_of: VariantOf | None = None
     parent: Path | None = None
+    version: int = 0
+    origin: Origin | None = None
 
 
 def exposed_values(
@@ -864,6 +899,8 @@ def _read_model_file(
                 file=str(location),
             )
     variant = _variant_of(kind, raw.get("variant_of"), location)
+    version = _version(raw.get("version"), location)
+    origin = _taken_from(raw.get("origin"), location)
     if child is not None and variant is not None:
         # Refused before its own parent is read, so a cycle of variants ends here.
         raise CaseValidationError(
@@ -877,7 +914,17 @@ def _read_model_file(
         exposed = exposed_values(kind, raw, str(location))
         if rebase:
             rebase_inputs(body, location.parent)
-        return ModelFile(kind, name, location, file_hash(location), exposed, body, variant)
+        return ModelFile(
+            kind,
+            name,
+            location,
+            file_hash(location),
+            exposed,
+            body,
+            variant,
+            version=version,
+            origin=origin,
+        )
     own = sorted(leaf for leaf in _leaves(body, "") if leaf != VARIANT_PATH)
     if own:
         raise CaseValidationError(
@@ -905,8 +952,51 @@ def _read_model_file(
     else:
         exposed = exposed_values(kind, {**merged, "exposes": listed}, str(location))
     return ModelFile(
-        kind, name, location, file_hash(location), exposed, merged, variant, parent.path
+        kind,
+        name,
+        location,
+        file_hash(location),
+        exposed,
+        merged,
+        variant,
+        parent.path,
+        version,
+        origin,
     )
+
+
+def _version(raw: object, location: Path) -> int:
+    if raw is None:
+        return 0
+    if isinstance(raw, bool) or not isinstance(raw, int) or raw < 1:
+        raise CaseValidationError(
+            f"version: you entered {raw}. The version of a model is a whole number > 0. Write "
+            "such a number, or remove version.",
+            file=str(location),
+        )
+    return raw
+
+
+def _taken_from(raw: object, location: Path) -> Origin | None:
+    if raw is None:
+        return None
+    if (
+        not isinstance(raw, Mapping)
+        or set(raw) != {"library", "name", "version", "values"}
+        or raw["library"] not in LIBRARY_SOURCES
+        or not isinstance(raw["name"], str)
+        or isinstance(raw["version"], bool)
+        or not isinstance(raw["version"], int)
+        or raw["version"] < 0
+        or not isinstance(raw["values"], Mapping)
+    ):
+        raise CaseValidationError(
+            "origin: this record of the model's source cannot be read. It holds four keys: "
+            "library, which is user or presets; name; version, a whole number ≥ 0; and values, "
+            "the source's values as taken. Write all four, or remove origin.",
+            file=str(location),
+        )
+    return Origin(raw["library"], raw["name"], raw["version"], raw["values"])
 
 
 def _variant_of(kind: ModelKind, raw: object, location: Path) -> VariantOf | None:

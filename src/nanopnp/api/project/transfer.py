@@ -29,6 +29,7 @@ from nanopnp.io.project import (
     ITEM_KINDS,
     NOTEBOOKS_FOLDER,
     PROJECT_FILENAME,
+    RENAMES_FILENAME,
     RUNS_FOLDER,
     STORE_FOLDER,
     SWEEPS_FOLDER,
@@ -254,8 +255,9 @@ def _write_export(
     root = folder.root
     partial.mkdir(parents=True)
     shutil.copyfile(root / PROJECT_FILENAME, partial / PROJECT_FILENAME)
-    if (root / RESULTS_FILENAME).is_file():
-        shutil.copyfile(root / RESULTS_FILENAME, partial / RESULTS_FILENAME)
+    for beside in (RESULTS_FILENAME, RENAMES_FILENAME):
+        if (root / beside).is_file():
+            shutil.copyfile(root / beside, partial / beside)
     for relative, body in plan.items.items():
         place = partial / relative
         place.parent.mkdir(parents=True, exist_ok=True)
