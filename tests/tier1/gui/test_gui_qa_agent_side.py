@@ -175,6 +175,8 @@ def test_a_guard_that_fails_in_any_way_refuses_the_call_in_each_home(
     feedback = {"NANOPNP_FEEDBACK": str(tmp_path / "feedback")}
     driver = json.dumps(_shell(home, f"{RUNS} begin"))
     assert not _refused(home, REPOSITORY, driver, **feedback)
+    # The push gate and CI set this, and uv refuses it beside --frozen.
+    assert not _refused(home, REPOSITORY, driver, UV_LOCKED="1", **feedback)
     assert _refused(home, REPOSITORY, json.dumps(_shell(home, "id")), **feedback)
     # A payload that is not whole, and one that names no tool.
     assert _refused(home, REPOSITORY, driver[:-1], **feedback)
