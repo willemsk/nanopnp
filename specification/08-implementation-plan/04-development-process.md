@@ -177,7 +177,7 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   first, with pins on a feel or detail card's picture; a card's verdict holds for the shots it stands
   for (the author, at WP5.15's collect; RUL-p782-1). A package that changes a screen uses it. Its `shell` target renders the browser
   workbench in every fixture state, and `nanopnp gui --dev` is the local live loop: it serves the
-  workbench and restarts on a change to its source (`CONTRIBUTING.md`). A suite's package opens with its
+  workbench and restarts on a change to a Python module under `src/nanopnp/gui/`, which an open page says (`CONTRIBUTING.md`). A suite's package opens with its
   tools prototyped over 2WCD's artefacts (Physics, which has no molecule, over example 01's NaCl case) and rendered in their states for the author's verdicts and a
   design round, then builds them. A package that moves a suite already designed onto the rebuilt front end
   opens with no such round and ends with a comparison digest, the new screen beside today's, each card

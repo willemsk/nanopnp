@@ -27,11 +27,10 @@ import { commands } from "../platform/commands";
 import { server } from "../platform/server";
 import { reasonOf } from "../platform/words";
 import { workspace } from "../platform/workspace";
-import { plainEntry } from "./BottomPanel";
 import { selectItem } from "./commands";
 import { oneOf } from "./Rail";
 import { RecentProject } from "./Recent";
-import { store, useFrame, type Dialog as Which } from "./store";
+import { plainEntry, store, useFrame, type Dialog as Which } from "./store";
 import { Term } from "./Term";
 
 interface Folders {

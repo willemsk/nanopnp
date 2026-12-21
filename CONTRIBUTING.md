@@ -141,8 +141,9 @@ uv run nanopnp gui --dev --state charged-tube
 ```
 
 This serves the workbench on `127.0.0.1` (add `--port` to pick a fixed port) and opens your
-browser. Under `--dev`, edits to Python files in `src/nanopnp/gui/workbench/` restart the server
-automatically. Edits to the front end under the repository's `web/` folder do not: rebuild it with
+browser. Under `--dev`, edits to Python files anywhere in `src/nanopnp/gui/` restart the server
+automatically, and an open page says that the server restarted, naming any run it lost: the queue
+lives in the server's memory, so queue such a run again. Edits to the front end under the repository's `web/` folder do not: rebuild it with
 `uv run just web`, then reload the page. `--state` accepts `empty`, `charged-tube`, `uncharged`,
 or `refused`. To open an existing project pass its folder to
 `nanopnp gui`, or launch directly from a case file with

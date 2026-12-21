@@ -87,6 +87,11 @@ export interface ArraysHead {
   arrays: { name: string; dtype: string; shape: number[]; offset: number }[];
 }
 
+/** `GET api/events`, the event `boot`, the stream's first: the server's boot, new at each start of its worker. */
+export interface Boot {
+  boot: string;
+}
+
 /** `GET api/events`, the event `changed`: the topics one write named. */
 export interface Changed {
   topics: string[];

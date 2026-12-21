@@ -512,7 +512,7 @@ def install(
     async def changes() -> AsyncIterator[ServerSentEvent]:
         """Send each write's topics as a ``changed`` event and each plugin's ``stream`` message.
 
-        A comment is sent first, once listening.
+        A comment is sent first, once listening, then a ``boot`` event naming the server's boot.
         """
         async for message in events.stream():
             if message.channel:
@@ -522,5 +522,6 @@ def install(
                 yield ServerSentEvent(event="changed", data={"topics": list(message.topics)})
             else:
                 yield ServerSentEvent(comment="listening")
+                yield ServerSentEvent(event="boot", data={"boot": events.boot})
 
     app.mount("/", StaticFiles(directory=static, html=True), name="host")

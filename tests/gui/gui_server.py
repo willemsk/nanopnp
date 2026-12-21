@@ -17,6 +17,7 @@ import json
 import os
 import queue
 import re
+import secrets
 import shutil
 import socket
 import subprocess
@@ -35,6 +36,7 @@ import pytest
 import yaml
 from filelock import FileLock
 
+import nanopnp.gui
 from nanopnp.api.project import Project
 from nanopnp.gui.web import server
 from nanopnp.gui.web.settings import SETTINGS_FILENAME
@@ -226,6 +228,38 @@ def _status(
     connection.request("GET", path, headers=headers)
     response = connection.getresponse()
     return response.status, response.getheader("Set-Cookie")
+
+
+def boot_of(url: str) -> str | None:
+    """Return the boot ``/api/health`` names at ``url``'s server, or None while none answers."""
+    port = int(re.search(r":(\d+)/", url).group(1))  # type: ignore[union-attr]
+    token = urlsplit(url).query.removeprefix("token=")
+    connection = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+    try:
+        connection.request("GET", f"/api/health?token={token}")
+        response = connection.getresponse()
+        if response.status != 200:
+            return None
+        found: str = json.loads(response.read())["boot"]
+    except OSError:
+        return None
+    finally:
+        connection.close()
+    return found
+
+
+@contextlib.contextmanager
+def changed_source() -> Iterator[None]:
+    """Add a module to ``nanopnp/gui/``, outside its server's folders, and remove it at the exit.
+
+    A ``--dev`` server reloads on each, and on the change of a server's own module alike.
+    """
+    added = Path(nanopnp.gui.__file__).parent / f"_reload_probe_{secrets.token_hex(4)}.py"
+    added.write_text('"""Added by a test that reloads a --dev server."""\n', encoding="utf-8")
+    try:
+        yield
+    finally:
+        added.unlink(missing_ok=True)
 
 
 def _outside_address() -> str | None:

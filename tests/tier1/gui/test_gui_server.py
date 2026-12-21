@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import http.client
 import json
 import os
 import re
@@ -11,6 +12,7 @@ import socket
 import sys
 import time
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import pytest
 
@@ -23,6 +25,8 @@ from tests.gui.gui_server import (
     _outside_address,
     _start,
     _status,
+    boot_of,
+    changed_source,
     require_front_end,
     until,
 )
@@ -122,6 +126,39 @@ def test_ver78_the_reloading_server_prints_its_line_and_stops_with_its_input(
                 return False
 
         until(answers, "the reloading server's answer", ANSWER_WAIT_S)
+        assert process.stdin is not None
+        process.stdin.close()
+        assert process.wait(STOP_WITHIN_S) == 0
+    finally:
+        process.kill()
+
+
+def test_ver78_a_dev_server_reloads_on_any_workbench_module_and_names_its_new_boot(
+    tmp_path: Path,
+) -> None:
+    # A page tells a restart by the boot its stream names first; a reload that kept the boot, or
+    # a change outside the server's own folders that did not reload, would leave a run looking
+    # as if it still ran.
+    require_front_end()
+    process, found = _start("--dev", "--port", "0", config=tmp_path)
+    try:
+        url = found.group(1)
+        until(lambda: boot_of(url) is not None, "the reloading server's answer", ANSWER_WAIT_S)
+        first = boot_of(url)
+        parts = urlsplit(url)
+        events = http.client.HTTPConnection("127.0.0.1", parts.port, timeout=ANSWER_WAIT_S)
+        events.request("GET", f"/api/events?{parts.query}")
+        stream = events.getresponse()
+        heard = [stream.readline().strip() for _ in range(5)]
+        events.close()
+        with changed_source():
+            until(
+                lambda: boot_of(url) not in (None, first),
+                "a new boot after a change to the workbench's source",
+                ANSWER_WAIT_S,
+            )
+        assert heard[0].startswith(b":")
+        assert heard[2:4] == [b"event: boot", f'data: {{"boot": "{first}"}}'.encode()]
         assert process.stdin is not None
         process.stdin.close()
         assert process.wait(STOP_WITHIN_S) == 0

@@ -1,4 +1,4 @@
-"""VER-102 (r): the frame over a cut stream, its reads, its models' dialogs, boxes and log."""
+"""VER-102 (r): the frame over a cut stream or a restart, its reads, dialogs, boxes and log."""
 
 from __future__ import annotations
 
@@ -28,7 +28,15 @@ from tests.gui.gui_frame import (
     state,
     writes,
 )
-from tests.gui.gui_server import quiet
+from tests.gui.gui_server import (
+    _start,
+    _stop,
+    boot_of,
+    changed_source,
+    quiet,
+    require_front_end,
+    until,
+)
 
 if TYPE_CHECKING:
     from playwright.sync_api import Page, Route
@@ -100,6 +108,65 @@ def test_ver102_r_a_cut_stream_is_said_and_once_it_reopens_each_topic_is_read_ag
     frame = {f"api/read/frame/{name}" for name in ("project", "problems", "changes", "queue")}
     assert frame <= {read.split("?")[0] for read in again}
     assert "api/read/panes/form" in again
+
+
+RESTART_WAIT_S = 60.0
+"""How long a ``--dev`` server may take to answer, at its start and after a reload."""
+
+RESTARTED = (
+    "The workbench's server restarted, so the page read everything again. The queue went with "
+    "it, so this did not finish: Run charged-tube. Queue it again to run it."
+)
+
+RUNNING = {
+    "number": 1,
+    "label": "charged-tube run",
+    "status": "running",
+    "cause": None,
+    "suite": "study",
+    "study": "charged-tube",
+    "progress": "",
+    "time": None,
+    "item": "",
+    "result": "",
+    "tool": "",
+    "steps": None,
+}
+
+
+def test_ver102_r_a_restarted_server_is_said_naming_the_run_its_queue_lost(
+    page: Page, tmp_path: Path
+) -> None:
+    # Without the notice the page reconnects silently, and a run the old server held looks as if
+    # it ran on, or vanishes from the queue unexplained.
+    require_front_end()
+    process, found = _start("--dev", "--port", "0", config=tmp_path)
+    try:
+        url = found.group(1)
+        until(lambda: boot_of(url) is not None, "the reloading server's answer", RESTART_WAIT_S)
+        first = boot_of(url)
+
+        # The page's queue holds a run, as the old server's did; the new one holds none.
+        def queue(route: Route) -> None:
+            route.fulfill(json={"value": {"entries": [RUNNING], "status": "Running"}})
+
+        page.route("**/api/read/frame/queue*", queue)
+        page.goto(url)
+        ready(page)
+        quiet(page)
+        page.unroute("**/api/read/frame/queue*")
+        reads: list[str] = []
+        page.on("request", lambda request: reads.append(api(request.url)))
+        with changed_source():
+            until(lambda: boot_of(url) not in (None, first), "a new boot", RESTART_WAIT_S)
+        page.wait_for_function(NOTICE_SAYS, arg=RESTARTED, timeout=WAIT_MS)
+        quiet(page)
+        said = [notice["text"] for notice in state(page)["notices"]]
+        assert said.count(RESTARTED) == 1
+        assert "api/read/frame/queue" in {read.split("?")[0] for read in reads}
+        assert state(page)["problems"] == 0
+    finally:
+        _stop(process)
 
 
 def test_ver102_r_a_served_write_reads_its_form_once_and_the_tree_its_states_once_a_suite(
