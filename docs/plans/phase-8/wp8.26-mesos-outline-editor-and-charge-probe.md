@@ -172,11 +172,12 @@ residue's `abs(density)` over the sum of every residue's, None where that sum is
 first n keys and densities.
 
 **Item 4.** `ProfileEditor.replace(vertices)` pushes one undo and sets the loop. `_Held.selected: tuple[int, ...]`
-beside `chosen`. Writes: `select` (`{index, span}`, `{box_nm: [r0, r1, z0, z1]}`, `{all}` or `{}` to clear),
-`shift` (`{dr_nm, dz_nm}`), `tool` (`{id}`), `paste` (`{text}`); each takes `root` and `model` as the others do.
-`scenes.MarkTool`: `id`, `label`, `icon` (`vertex-insert`, `vertex-delete`, `select-all`, `smooth`, `snap-contour`,
-`align-r`, `align-z`, `paste`, `undo`, `redo`), `held: str | None`. `Marks.tools`, `Writes.select`, `shift`, `tool`;
-`Vertices.selected`. *Undo* and *Redo* call `_step`. `_edited` and `_hold_outline` set the selection to
+beside `chosen`. Writes: `select` (`{index, span}`, `{extend: 1 | -1}` for Shift+`]` and Shift+`[`,
+`{box_nm: [r0, r1, z0, z1]}`, `{all}` or `{}` to clear), `shift` (`{dr_nm, dz_nm}`), `tool` (`{id}`), `paste`
+(`{text}`); each takes `root` and `model` as the others do. `scenes.MarkTool`: `id`, `label`, `icon`
+(`vertex-insert`, `vertex-delete`, `select-all`, `smooth`, `snap-contour`, `align-r`, `align-z`, `paste`, `undo`,
+`redo`), `held: str | None`, and `clipboard: bool`, set on *Paste vertices*, whose press reads the clipboard and sends
+`paste`. `Marks.tools`, `Writes.select`, `shift`, `tool`, `paste`; `Vertices.selected`. *Undo* and *Redo* call `_step`. `_edited` and `_hold_outline` set the selection to
 `(chosen,)` where the count changed, `paste` to the rows it placed. A tool's `held` is computed with the marks, so
 *Snap to isolevel* reads `isolines` there. Mirror each in `web/src/scenes.d.ts`. Each icon is a glyph
 of the pinned `lucide-static`, added to `icons.ts`; the digest judges them.
