@@ -1,0 +1,23 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "nanopnp-comment-mode"
+version = "0.1.0"
+description = "Comment Mode, a development plugin of the nanopnp workbench"
+license = "BSD-3-Clause"
+requires-python = ">=3.12"
+# Run beside nanopnp's development environment by `uv run just comment-mode`, never installed into it,
+# so it names no dependency and uv never looks for nanopnp on an index.
+dependencies = []
+
+[project.entry-points."nanopnp.extensions"]
+comments = "nanopnp_comment_mode:register"
+
+[tool.hatch.build]
+# The built front end is ignored by git; an editable install serves it from this folder.
+artifacts = ["nanopnp_comment_mode/static/**"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["nanopnp_comment_mode"]

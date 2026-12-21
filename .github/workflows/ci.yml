@@ -303,6 +303,7 @@ jobs:
           cache-dependency-path: |
             web/package-lock.json
             examples/plugin/package-lock.json
+            tools/comment-mode/package-lock.json
       - if: env.CODE == 'true' && env.FRONT_END == 'true'
         run: uv run just web
       - if: env.CODE == 'true'
@@ -478,6 +479,7 @@ jobs:
           cache-dependency-path: |
             web/package-lock.json
             examples/plugin/package-lock.json
+            tools/comment-mode/package-lock.json
       - run: uv run just web
         shell: bash
       - run: >-

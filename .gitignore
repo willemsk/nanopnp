@@ -240,3 +240,7 @@ node_modules/
 
 # A failed browser test's trace and screenshot, which pytest-playwright writes (WP8.30).
 test-results/
+
+# Comment Mode's bundles (tools/comment-mode/), beside the checkout the workbench was started from;
+# $NANOPNP_FEEDBACK names another folder (RUL-p941-4).
+.nanopnp/feedback/
