@@ -209,7 +209,7 @@ r and z as `f"{value:.6f}"`, columns *Vertex*, *r (nm)*, *z (nm)*.
 
 - [x] 1. The outline's library numbers (D3, D4, D7): `geometry/contour.py`, `geometry/profile.py`; done when
   `tests/tier1/geometry/test_contour.py` passes. **Executor:** main
-- [ ] 2. The probe's library numbers (D9): `plot/data.py`; done when `tests/tier1/structure/test_meso.py` passes.
+- [x] 2. The probe's library numbers (D9): `plot/data.py`; done when `tests/tier1/structure/test_meso.py` passes.
   **Executor:** main
 - [ ] 3. Compaction checkpoint. **Executor:** main
 - [ ] 4. The selection and the vertex tools on the server (D2 to D7): `gui/geometry.py`, `suites/meso.py`,
