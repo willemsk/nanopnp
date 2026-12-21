@@ -15,6 +15,7 @@ from nanopnp.core.errors import EXIT_CASE, NanopnpError
 from nanopnp.io.case import said
 from nanopnp.io.models import MODEL_KINDS, ModelKind
 from nanopnp.io.project import (
+    FOLDERS,
     INPUTS_FOLDER,
     ITEM_KINDS,
     PLUGINS_FOLDER,
@@ -24,8 +25,10 @@ from nanopnp.io.project import (
     SWEEPS_FOLDER,
     ItemKind,
     ProjectFile,
+    ProjectFormatError,
     is_plugin_kind,
     item_folder,
+    read_project,
     valid_name,
     write_project,
 )
@@ -221,6 +224,50 @@ class ProjectFolder:
         depth = len(Path(item_folder(kind)).parts)
         inside = target.resolve().relative_to((self.root / INPUTS_FOLDER).resolve())
         return str(Path(*[".."] * depth, INPUTS_FOLDER, inside).as_posix())
+
+
+def create_folder(root: Path, name: str) -> ProjectFolder:
+    """Create a project in a missing or empty folder.
+
+    Raises
+    ------
+    ProjectError
+        If the folder holds anything.
+    """
+    if root.exists() and (not root.is_dir() or any(root.iterdir())):
+        raise ProjectError(
+            f"{root} is not empty. A project cannot be created in it. Use an empty folder."
+        )
+    root.mkdir(parents=True, exist_ok=True)
+    # Comparisons are kept in the results file; a new project has no folder for them.
+    for sub in (*(FOLDERS[kind] for kind in FOLDERS if kind != "comparison"), INPUTS_FOLDER):
+        (root / sub).mkdir(parents=True, exist_ok=True)
+    folder = ProjectFolder(root, ProjectFile(name=name))
+    folder.write()
+    return folder
+
+
+def open_folder(root: Path) -> ProjectFolder:
+    """Read a project folder, its index completed in memory; nothing is written.
+
+    Raises
+    ------
+    ProjectError
+        If the folder holds no project file of this release.
+    """
+    folder = ProjectFolder(root, read_file(root))
+    folder.index()
+    return folder
+
+
+def read_file(root: Path) -> ProjectFile:
+    """Return a folder's project file; ProjectError if it holds none of this release."""
+    try:
+        return read_project(root)
+    except ProjectFormatError as error:
+        raise ProjectError(
+            error.message, case_paths=error.case_paths, file=error.file, rule=error.rule
+        ) from None
 
 
 def _first_error(error: Exception) -> str:

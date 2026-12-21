@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import copy
 import dataclasses
 import json
 import os
 import shutil
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterator, Mapping
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, cast
@@ -22,7 +24,16 @@ from nanopnp.core.hashing import Canonicalisable, canonical, decode_floats, file
 from nanopnp.io.case import SCHEMA
 from nanopnp.io.case_paths import moved_inputs, rewrite_inputs
 from nanopnp.io.manifest import CASE_FILENAME, MANIFEST_FILENAME, Manifest
-from nanopnp.io.models import MODEL_KINDS, SCHEMAS, ModelFile, read_model_file, split_case_layers
+from nanopnp.io.models import (
+    HEADER_KEYS,
+    MODEL_KINDS,
+    SCHEMAS,
+    LibrarySource,
+    ModelFile,
+    Origin,
+    read_model_file,
+    split_case_layers,
+)
 from nanopnp.io.project import (
     FOLDERS,
     INPUTS_FOLDER,
@@ -42,7 +53,7 @@ from nanopnp.io.store import LOCKS, Store, atomic_write_bytes
 from nanopnp.sweep.collect import DATASET_FILENAME
 from nanopnp.sweep.run import MEMBERS_DIRNAME, member_from_row
 
-__all__ = ["export", "import_case"]
+__all__ = ["export", "import_case", "importing"]
 
 _RUN_FILES = ("case.yaml", "manifest.json", "run.json")
 
@@ -72,15 +83,28 @@ def import_case(
             f"{label!r} is not an item name. Use letters, digits, '.', '_' or '-'. Start "
             "with a letter or a digit. Name the study with name=."
         )
+    with importing(folder, inputs, link=link) as importer:
+        record = case.models_record
+        study = importer.split(case, label) if record is None else importer.carry(case, label)
+        _verify(case, study, label)
+    return label
+
+
+@contextmanager
+def importing(
+    folder: ProjectFolder, inputs: ProjectInputs, *, link: bool = False
+) -> Iterator[_Importer]:
+    """Yield what copies items and inputs into a project, and write its index at the end.
+
+    An error inside leaves the folder and the index as they were: each new item's file and each
+    input copied is removed. A file replaced inside is the caller's, to replace last.
+    """
     importer = _Importer(folder, inputs, link=link)
     index = folder.file.library.model_copy(deep=True)
     kept = set((folder.root / INPUTS_FOLDER).glob("*"))
     try:
-        record = case.models_record
-        study = importer.split(case, label) if record is None else importer.carry(case, label)
-        _verify(case, study, label)
-    except Exception:
-        # A refused import leaves the folder and the index as they were.
+        yield importer
+    except BaseException:
         for target in importer.written:
             target.unlink(missing_ok=True)
         for copied in set((folder.root / INPUTS_FOLDER).glob("*")) - kept:
@@ -89,7 +113,6 @@ def import_case(
         raise
     folder.index()
     folder.write()
-    return label
 
 
 def export(
@@ -179,13 +202,26 @@ class _Importer:
         self.folder.put_item("study", label, body, self.written)
         return self.folder.path("study", label)
 
-    def copy_model(self, file: ModelFile) -> str:
+    def copy_model(self, file: ModelFile, *, origin: LibrarySource | None = None) -> str:
+        # With ``origin``, the copy records the library it was taken from, its version and values.
         body: dict[str, Any] = yaml.safe_load(file.path.read_text(encoding="utf-8"))
+        if origin is not None:
+            whole = read_model_file(file.kind, file.path, rebase=False)
+            values = copy.deepcopy(dict(whole.body))
+            self.rebase(values, file.path.parent, file.kind)
+            record = Origin(origin, file.path.stem, file.version, values)
+            head = {
+                key: value
+                for key, value in body.items()
+                if key in HEADER_KEYS and key not in ("version", "origin")
+            }
+            rest = {key: value for key, value in body.items() if key not in HEADER_KEYS}
+            body = {**head, "origin": record.summary(), **rest}
         self.rebase(body, file.path.parent, file.kind)
         if file.parent is not None:
             # A linked variant reads its parent beside it, so the parent comes along.
             parent = read_model_file(file.kind, file.parent)
-            carried = self.copy_model(parent)
+            carried = self.copy_model(parent, origin=origin)
             body["variant_of"] = {**body["variant_of"], "model": Path(carried).name}
         taken = self.model_name(file.kind, file.name, body)
         body["name"] = taken

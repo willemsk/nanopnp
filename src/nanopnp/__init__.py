@@ -12,9 +12,17 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only; resolved lazily below
     from nanopnp.api.case import Case as Case
     from nanopnp.api.project import Project as Project
     from nanopnp.api.project.inputs import ProjectInputs as ProjectInputs
+    from nanopnp.api.project.library import LibraryModel as LibraryModel
+    from nanopnp.api.project.library import ProjectLibrary as ProjectLibrary
+    from nanopnp.api.project.library import Update as Update
+    from nanopnp.api.project.models import BuiltOn as BuiltOn
+    from nanopnp.api.project.models import Impact as Impact
+    from nanopnp.api.project.models import ModelUsers as ModelUsers
     from nanopnp.api.project.models import ProjectModels as ProjectModels
+    from nanopnp.api.project.models import SentBack as SentBack
     from nanopnp.api.project.results import ProjectResults as ProjectResults
     from nanopnp.api.project.runs import ProjectRuns as ProjectRuns
+    from nanopnp.api.project.runs import Staleness as Staleness
     from nanopnp.api.project.storage import ProjectStorage as ProjectStorage
     from nanopnp.api.project.studies import ProjectStudies as ProjectStudies
     from nanopnp.api.project.window import ProjectWindow as ProjectWindow
@@ -29,6 +37,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only; resolved lazily below
     from nanopnp.core.stages import SolveHook as SolveHook
     from nanopnp.core.stages import StageHook as StageHook
     from nanopnp.io.artefact import Artefact as Artefact
+    from nanopnp.io.models import Origin as Origin
     from nanopnp.io.store import Store as Store
     from nanopnp.physics.interface import ModelDeclaration as ModelDeclaration
     from nanopnp.physics.interface import PhysicsModel as PhysicsModel

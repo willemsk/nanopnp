@@ -1,0 +1,8 @@
+# The models nanopnp ships. They are read and never written: a project takes a copy. Raise a
+# model's version whenever a value of it changes.
+schema: nanopnp/project/v0.9
+name: presets
+library:
+  molecular: [no-structure]
+  continuum: [cylinder-2nm]
+  physics: [epnp-ns-nacl, pnp-ns-nacl, pnp-nacl]

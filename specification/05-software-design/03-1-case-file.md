@@ -375,7 +375,20 @@ at its default is written there, as `choose_physics` does. `Project.models.fork_
 the fork in the study. `Project.models.send_back` moves every value a fork holds into its source, both files checked before
 either is replaced, so that the fork holds no value and its studies resolve as they did; with `check=True` it writes nothing. Either
 way it returns the values, the studies of each model they change, the source and any other fork that does not hold them all
-itself, and the finished runs they make stale (§5.3.5's NOTE on the project). A molecular model is also built alone,
+itself, and the finished runs they make stale (§5.3.5's NOTE on the project). `Project.library` lists the models of three sources: the
+project's own, the user's library's (§5.3.5's NOTE on the project) and the **shipped models**, a project folder in the wheel
+(`data/library/`) that no call writes. The shipped ones are the physics models `epnp-ns-nacl`, `pnp-ns-nacl` and `pnp-nacl`, each
+NaCl at 0.15 M and zero bias, the molecular model `no-structure`, which holds no value, and the continuum model `cylinder-2nm`, a toy
+geometry; a value of one changes only with its `version` raised (RUL-8.31-2). A study over `pnp-nacl` sets
+`numerics.continuation: none` itself, since the key is the study's. `take` copies a library's model into the project with its
+inputs, and the model a fork follows, and writes its `origin`; a file the project holds already is reused, and a different
+one of its name leaves the copy the next free name. `save` writes a project's model, every value of a fork's source in it,
+to the user's library, `version` 1 or with `replace=True` one more than the model it replaces, and gives the project's model the
+saved one as its `origin`. `update` lists each value whose source now differs from `origin.values`, as taken, in the project
+and at the source, whatever the source's `version`; `take_update` writes those rows, or the ones named, and moves
+`origin.values` to them, and `origin.version` once no row is left (RUL-8.31-3). A row naming another input brings that file
+in; the contents of a file changed under its old name are no row. A `take`, `save` or `take_update` that is refused, as where a
+different input file has one's name, leaves every file and the index as they were. A molecular model is also built alone,
 with no study (`Project.models.build_case`): its own values over 0.15 M NaCl at zero bias and the solid permittivities of that
 salt's parameter set, which no stage up to the protonation reads, so the stages it builds are the ones every study naming
 it reuses (FR-39 (c); WB-11). A continuum model is built alone to the mesh in the same way (§8.2.40 AP2), merged as a

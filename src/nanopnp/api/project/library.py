@@ -1,0 +1,373 @@
+"""A project's library of models: its own, the user's, and the ones nanopnp ships."""
+
+from __future__ import annotations
+
+import copy
+import shutil
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Literal
+
+from pydantic_core import to_jsonable_python
+
+from nanopnp.api.project.folder import (
+    ProjectError,
+    ProjectFolder,
+    _body,
+    _delete,
+    _holds,
+    _linked,
+    create_folder,
+    open_folder,
+)
+from nanopnp.api.project.inputs import ProjectInputs
+from nanopnp.api.project.models import ProjectModels, _listed
+from nanopnp.api.project.transfer import importing
+from nanopnp.core.errors import NanopnpError
+from nanopnp.core.paths import PRESETS_DIR, library_root
+from nanopnp.io.case import FieldValue
+from nanopnp.io.case_paths import rewrite_inputs, schema_default
+from nanopnp.io.models import (
+    LIBRARY_SOURCES,
+    MODEL_KINDS,
+    SCHEMAS,
+    LibrarySource,
+    ModelKind,
+    Origin,
+    _put,
+    _value_in,
+    leaves,
+    read_model_file,
+)
+from nanopnp.io.project import INPUTS_FOLDER, PROJECT_FILENAME, valid_name
+
+__all__ = ["LibraryModel", "ProjectLibrary", "Update"]
+
+ModelSource = Literal["project", LibrarySource]
+"""Where a model is kept: the project, the user's own library, or the models nanopnp ships."""
+
+# What a refusal calls each library.
+_CALLED: Mapping[LibrarySource, str] = {"user": "Your library", "presets": "nanopnp's own library"}
+
+
+@dataclass(frozen=True)
+class LibraryModel:
+    """One model of the project, the user's library or the shipped models.
+
+    Parameters
+    ----------
+    version
+        A library's model's own, 0 where its file holds none; None for a model of the project.
+    origin
+        The source outside its folder the model was taken from, or None.
+    newer
+        Whether the source of a project's model has changed since it was taken.
+    """
+
+    source: ModelSource
+    kind: ModelKind
+    name: str
+    version: int | None = None
+    origin: Origin | None = None
+    newer: bool = False
+
+    def summary(self) -> dict[str, Any]:
+        """Return this record as plain data."""
+        return {
+            "source": self.source,
+            "kind": self.kind,
+            "name": self.name,
+            "version": self.version,
+            "origin": None if self.origin is None else self.origin.summary(),
+            "newer": self.newer,
+        }
+
+
+@dataclass(frozen=True)
+class Update:
+    """What the source of a taken model has changed since the model was taken.
+
+    Parameters
+    ----------
+    version
+        The source's version now.
+    rows
+        Each value the source changed, as its case path, its value when the model was taken, the
+        project's now and the source's now, None where one holds none.
+    """
+
+    version: int
+    rows: tuple[tuple[str, FieldValue, FieldValue, FieldValue], ...]
+
+    def summary(self) -> dict[str, Any]:
+        """Return this record as plain data."""
+        keys = ("path", "taken", "here", "there")
+        return {
+            "version": self.version,
+            "rows": [dict(zip(keys, row, strict=True)) for row in self.rows],
+        }
+
+
+class ProjectLibrary:
+    """The models a project may use: its own, the user's library's and the shipped ones.
+
+    The user's library is a project folder that holds models and no study, in the user's nanopnp
+    folder or at ``$NANOPNP_LIBRARY``. The shipped models are read and never written.
+    """
+
+    def __init__(self, folder: ProjectFolder, inputs: ProjectInputs, models: ProjectModels) -> None:
+        self._folder = folder
+        self._inputs = inputs
+        self._models = models
+
+    def models(self, source: ModelSource | None = None) -> tuple[LibraryModel, ...]:
+        """Return the models of one source, or of all three, the project's first.
+
+        A model whose file is refused is listed with no origin, and refused where it is used.
+
+        Raises
+        ------
+        ProjectError
+            If the project file of the user's library is refused.
+        """
+        sources: Sequence[ModelSource] = (
+            ("project", *LIBRARY_SOURCES) if source is None else (source,)
+        )
+        return tuple(model for each in sources for model in self._listed(each))
+
+    def take(self, source: LibrarySource, kind: ModelKind, name: str) -> str:
+        """Copy a library's model into the project with its inputs; return the name it has there.
+
+        The copy records its source, the source's version and its values, by which
+        :meth:`update` later says what the source changed. The same model taken again is the
+        one the project holds; where the project holds a different one of its name, the copy
+        takes the next free name, as ``<name>-2``. A fork brings the model it follows.
+
+        Raises
+        ------
+        ProjectError
+            If the library holds no such model, or the project holds a different input file of
+            one's name; nothing is then written.
+        CaseValidationError
+            If the model's file is refused.
+        """
+        library = self._opened(source)
+        if library is None or name not in library.names(kind):
+            raise ProjectError(f"{_CALLED[source]} holds no {kind} model {name!r}.")
+        self._refuse_itself(library)
+        found = read_model_file(kind, library.path(kind, name))
+        with importing(self._folder, self._inputs) as importer:
+            taken = importer.copy_model(found, origin=source)
+        return Path(taken).stem
+
+    def save(
+        self, kind: ModelKind, name: str, *, as_name: str | None = None, replace: bool = False
+    ) -> Path:
+        """Save a model of the project to the user's library with its inputs; return its file.
+
+        The saved model holds every value itself, a fork's with its source's. It is version 1,
+        or with ``replace`` one more than the model it replaces. The project's model records the
+        saved one as its source. The library is made at the first save.
+
+        Parameters
+        ----------
+        as_name
+            The name in the library; the model's own when None.
+        replace
+            Whether to replace a model of that name in the library.
+
+        Raises
+        ------
+        ProjectError
+            If the project holds no such model, the name is refused or is taken without
+            ``replace``, or the library holds a different input file of one's name; nothing is
+            then written.
+        CaseValidationError
+            If the model's file, or the one it replaces, is refused.
+        """
+        folder = self._folder
+        self._models._held(kind, name)
+        location = folder.path(kind, name)
+        found = read_model_file(kind, location, rebase=False)
+        wanted = name if as_name is None else as_name
+        root = library_root()
+        library = self._opened("user")
+        self._refuse_itself(library)
+        existed, made = root.is_dir(), library is None
+        if library is None:
+            library = create_folder(root, "library")
+        try:
+            version = 1
+            if not (valid_name(wanted) and library.path(kind, wanted).is_file()):
+                library.free_name(kind, wanted)
+            elif replace:
+                version += read_model_file(kind, library.path(kind, wanted)).version
+            else:
+                raise ProjectError(
+                    f"Your library already holds a {kind} model named {wanted}. Choose another "
+                    "name, or replace the model."
+                )
+            exposes = _listed(location, _body(location))
+            values = copy.deepcopy(dict(found.body))
+            with importing(library, ProjectInputs(library)) as importer:
+                importer.rebase(values, location.parent, kind)
+                written = ProjectModels(library)._checked_write(
+                    kind,
+                    wanted,
+                    {
+                        "schema": SCHEMAS[kind],
+                        "name": wanted,
+                        "version": version,
+                        **({} if exposes is None else {"exposes": exposes}),
+                        **values,
+                    },
+                )
+        except BaseException:
+            if made:
+                shutil.rmtree(root, ignore_errors=True)
+                if existed:
+                    root.mkdir()
+            raise
+        self._record(kind, name, Origin("user", wanted, version, self._as_taken(kind, found.body)))
+        return written
+
+    def update(self, kind: ModelKind, name: str) -> Update | None:
+        """Return what the source of a taken model changed since it was taken, or None.
+
+        It is None where the model was taken from no library, where the source is gone, and where
+        the source holds the values it had. A value edited in the project is no change of the
+        source's, and neither are the contents of an input file under its old name.
+
+        Raises
+        ------
+        ProjectError
+            If the project holds no such model.
+        CaseValidationError
+            If the model's file or its source's is refused.
+        """
+        self._models._held(kind, name)
+        found = read_model_file(kind, self._folder.path(kind, name), rebase=False)
+        origin = found.origin
+        location = None if origin is None else self._source(kind, origin)
+        if origin is None or location is None:
+            return None
+        source = read_model_file(kind, location, rebase=False)
+        there = self._as_taken(kind, source.body)
+        paths = dict.fromkeys(path for body in (there, origin.values) for path, _ in leaves(body))
+        rows = tuple(
+            (path, _value_in(origin.values, path), _value_in(found.body, path), now)
+            for path in paths
+            if (now := _value_in(there, path)) != _value_in(origin.values, path)
+        )
+        return Update(source.version, rows) if rows else None
+
+    def take_update(self, kind: ModelKind, name: str, paths: Iterable[str] | None = None) -> None:
+        """Write what :meth:`update` lists into the project's model: every row, or those named.
+
+        Every other value stays as it is, one edited in the project among them. A row that
+        names another input file brings that file into the project. The model then records the
+        written values as taken, and the source's version once no row is left.
+
+        Raises
+        ------
+        ProjectError
+            If the project holds no such model, a path is no row of the update, or the project
+            holds a different input file of one's name; nothing is then written.
+        CaseValidationError
+            If the updated model is refused; nothing is then written.
+        """
+        update = self.update(kind, name)
+        rows = () if update is None else update.rows
+        listed = {path: there for path, _, _, there in rows}
+        chosen = list(listed) if paths is None else list(dict.fromkeys(paths))
+        unknown = [path for path in chosen if path not in listed]
+        if unknown:
+            raise ProjectError(
+                f"The update of {kind} model {name!r} lists no {' and no '.join(unknown)}.",
+                case_paths=tuple(unknown),
+            )
+        if update is None or not chosen:
+            return
+        body = _body(self._folder.path(kind, name))
+        origin = Origin(**body["origin"])
+        location = self._source(kind, origin)
+        assert location is not None
+        found = read_model_file(kind, self._folder.path(kind, name), rebase=False).body
+        source = read_model_file(kind, location, rebase=False).body
+        with importing(self._folder, self._inputs) as importer:
+            brought: dict[str, Any] = {}
+            for path in chosen:
+                if listed[path] is not None:
+                    _put(brought, path, copy.deepcopy(_value_in(source, path)))
+            importer.rebase(brought, location.parent, kind)
+            values: dict[str, FieldValue] = {}
+            taken = copy.deepcopy(dict(origin.values))
+            for path in chosen:
+                value = _value_in(brought, path)
+                if value is not None:
+                    values[path] = value
+                    _put(taken, path, listed[path])
+                    continue
+                _delete(taken, path)
+                if _holds(found, path):
+                    # A fork that lost its own value would read its source's; the default is
+                    # written there instead, and a value with none follows the source again.
+                    default = schema_default(path)[1] if _linked(body) else None
+                    if default is not None or _holds(body, path):
+                        values[path] = to_jsonable_python(default)
+            edited = self._models._edited(kind, name, values)
+            version = update.version if len(chosen) == len(rows) else origin.version
+            edited["origin"] = Origin(origin.library, origin.name, version, taken).summary()
+            self._models._checked_write(kind, name, edited)
+
+    def _refuse_itself(self, library: ProjectFolder | None) -> None:
+        if library is not None and library.root == self._folder.root:
+            raise ProjectError(
+                "The project is your own library. A model is taken from it, or saved to it, by "
+                "another project."
+            )
+
+    def _listed(self, source: ModelSource) -> list[LibraryModel]:
+        folder = self._folder if source == "project" else self._opened(source)
+        found: list[LibraryModel] = []
+        for kind in MODEL_KINDS if folder is not None else ():
+            assert folder is not None
+            for name in folder.names(kind):
+                version, origin, newer = 0, None, False
+                try:
+                    read = read_model_file(kind, folder.path(kind, name))
+                    version, origin = read.version, read.origin
+                    newer = source == "project" and self.update(kind, name) is not None
+                except (NanopnpError, ValueError, OSError):
+                    pass
+                shown = None if source == "project" else version
+                found.append(LibraryModel(source, kind, name, shown, origin, newer))
+        return found
+
+    def _opened(self, source: LibrarySource) -> ProjectFolder | None:
+        # Its index is completed in memory: a library is read here, and only a save writes one.
+        root = PRESETS_DIR if source == "presets" else library_root()
+        return open_folder(root) if (root / PROJECT_FILENAME).is_file() else None
+
+    def _source(self, kind: ModelKind, origin: Origin) -> Path | None:
+        library = self._opened(origin.library)
+        location = None if library is None else library.path(kind, origin.name)
+        return location if location is not None and location.is_file() else None
+
+    def _as_taken(self, kind: ModelKind, body: Mapping[str, Any]) -> dict[str, Any]:
+        # A model's values with each input at the place a copy of it takes in the project, so that
+        # two readings of one source compare whatever folder each was written for.
+        values = copy.deepcopy(dict(body))
+        inputs = self._folder.root / INPUTS_FOLDER
+        rewrite_inputs(
+            values, lambda _, value: self._folder.input_path(kind, inputs / Path(value).name)
+        )
+        return values
+
+    def _record(self, kind: ModelKind, name: str, origin: Origin) -> None:
+        body = _body(self._folder.path(kind, name))
+        head: dict[str, Any] = {key: body.pop(key) for key in ("schema", "name") if key in body}
+        body.pop("origin", None)
+        body.pop("version", None)
+        self._models._checked_write(kind, name, {**head, "origin": origin.summary(), **body})

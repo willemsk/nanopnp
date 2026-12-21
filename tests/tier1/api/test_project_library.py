@@ -1,0 +1,348 @@
+"""A model taken from outside a project, its offered update, and the shipped models (VER-119)."""
+
+from __future__ import annotations
+
+import shutil
+from pathlib import Path
+from typing import Any
+
+import pytest
+import yaml
+
+from nanopnp import LibraryModel, Project
+from nanopnp.api.case import Case
+from nanopnp.api.project import ProjectError
+from nanopnp.core.paths import PRESETS_DIR
+from nanopnp.io.models import MODEL_KINDS, ModelKind, leaves, read_model_file
+from nanopnp.validation.charged_tube import write_charged_tube
+from tests.tier1.api.test_project import _identities
+
+BIAS = "boundary_conditions.bias_V"
+SALT = "electrolyte.concentration_M"
+WARM = "electrolyte.temperature_K"
+TUBE = "charged-tube"
+
+
+@pytest.fixture(autouse=True)
+def shelf(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    # The user's library, which no test finds made.
+    monkeypatch.setenv("NANOPNP_LIBRARY", str(tmp_path / "shelf"))
+    return tmp_path / "shelf"
+
+
+def _bytes(root: Path) -> dict[Path, bytes]:
+    return {path: path.read_bytes() for path in root.rglob("*") if path.is_file()}
+
+
+def _body(project: Project, kind: str, name: str) -> dict[str, Any]:
+    body: dict[str, Any] = yaml.safe_load(project.path(kind, name).read_text("utf-8"))
+    return body
+
+
+def _tube(folder: Path) -> Project:
+    project = Project.create(folder / "project")
+    project.import_case(Case.load(write_charged_tube(folder / "tube")))
+    return project
+
+
+def _saved(folder: Path) -> Project:
+    # A project whose three models stand in the user's library, version 1.
+    project = _tube(folder)
+    for kind in MODEL_KINDS:
+        project.library.save(kind, TUBE)
+    return project
+
+
+def test_ver119_g_a_study_of_taken_models_needs_neither_library_after(
+    tmp_path: Path, shelf: Path
+) -> None:
+    saved = _saved(tmp_path / "a")
+    assert sorted(path.name for path in (shelf / "inputs").iterdir()) == [
+        "atoms.pqr",
+        "profile.yaml",
+    ], "the inputs a saved model names go with it"
+    project = Project.create(tmp_path / "b")
+    library = project.library
+    for kind in MODEL_KINDS:
+        assert library.take("user", kind, TUBE) == TUBE
+    assert library.take("presets", "physics", "pnp-ns-nacl") == "pnp-ns-nacl"
+    project.studies.new("own", TUBE, TUBE, TUBE)
+    project.studies.new("shipped", TUBE, TUBE, "pnp-ns-nacl")
+    keyed = {name: _identities(project, project.studies.case(name)) for name in ("own", "shipped")}
+    imported = _identities(saved, saved.studies.case(TUBE))
+    assert keyed["own"]["solve"] == imported["solve"], "as the project the models were saved from"
+
+    before = _bytes(project.root)
+    for kind in MODEL_KINDS:
+        assert library.take("user", kind, TUBE) == TUBE, "an unchanged model again"
+    assert _bytes(project.root) == before
+
+    shutil.rmtree(shelf)
+    copy = Project.open(project.export(tmp_path / "exported"))
+    for each in (Project.open(project.root), copy):
+        for name, key in keyed.items():
+            found = _identities(each, each.studies.case(name))
+            # The case's key holds where its inputs lie, and the forecast of the last two stages
+            # reads the case's.
+            moved = {"case", "qoi", "report"} if each is copy else set()
+            assert found.keys() == key.keys()
+            assert {stage: found[stage] for stage in found if stage not in moved} == {
+                stage: key[stage] for stage in key if stage not in moved
+            }, name
+        assert library.update("physics", TUBE) is None, "its source is gone"
+
+
+def test_ver119_g_a_different_model_or_input_of_the_same_name_is_never_overwritten(
+    tmp_path: Path, shelf: Path
+) -> None:
+    # `sets` names two parameter sets, so that the first is copied before the second is refused.
+    project = _tube(tmp_path / "a")
+    for name in ("first", "second"):
+        (project.root / "inputs" / f"{name}.yaml").write_text(f"{name}\n", "utf-8")
+    sets = {
+        "electrolyte.parameters": "../../inputs/first.yaml",
+        "electrolyte.corrections.diffusivity.model": "../../inputs/second.yaml",
+    }
+    project.models.derive("physics", TUBE, "sets", sets)
+    project.library.save("physics", "sets")
+    other = Project.create(tmp_path / "b")
+    (other.root / "inputs" / "second.yaml").write_text("another\n", "utf-8")
+    before = _bytes(other.root)
+    with pytest.raises(ProjectError, match=r"second\.yaml is a different file"):
+        other.library.take("user", "physics", "sets")
+    assert (_bytes(other.root), other.items("physics")) == (before, ())
+
+    for name in ("first", "third"):
+        (project.root / "inputs" / f"{name}.yaml").write_text(f"{name}\n", "utf-8")
+    (project.root / "inputs" / "second.yaml").write_text("another\n", "utf-8")
+    project.models.set_value("physics", "sets", "electrolyte.parameters", "../../inputs/third.yaml")
+    before, kept = _bytes(shelf), _bytes(project.root)
+    for named in ({"replace": True}, {"as_name": "again"}):
+        with pytest.raises(ProjectError, match=r"second\.yaml is a different file"):
+            project.library.save("physics", "sets", **named)
+    with pytest.raises(ProjectError, match="already holds a physics model"):
+        project.library.save("physics", "sets")
+    assert (_bytes(shelf), _bytes(project.root)) == (before, kept)
+    assert [model.name for model in project.library.models("user")] == ["sets"]
+
+    shutil.rmtree(shelf)
+    (project.root / "inputs" / "second.yaml").unlink()
+    with pytest.raises(ProjectError, match="is not a file"):
+        project.library.save("physics", "sets")
+    assert not shelf.exists(), "a refused first save makes no library"
+
+    other.library.take("presets", "physics", "pnp-nacl")
+    other.models.set_value("physics", "pnp-nacl", BIAS, 0.1)
+    assert other.library.take("presets", "physics", "pnp-nacl") == "pnp-nacl-2"
+    assert _body(other, "physics", "pnp-nacl")["boundary_conditions"]["bias_V"] == 0.1
+
+
+def test_ver119_g_a_library_model_written_by_hand_and_a_fork_are_taken_whole(
+    tmp_path: Path, shelf: Path
+) -> None:
+    project = _saved(tmp_path / "a")
+    location = shelf / "models" / "physics" / f"{TUBE}.yaml"
+    text = location.read_text("utf-8")
+    assert "version: 1\n" in text
+    location.write_text(text.replace("version: 1\n", ""), "utf-8")
+    Project.open(shelf).models.fork("physics", TUBE, "half", {SALT: 0.5})
+    other = Project.create(tmp_path / "b")
+    assert other.library.take("user", "physics", "half") == "half"
+    assert set(other.items("physics")) == {"half", TUBE}, "a fork brings the model it follows"
+    for name in ("half", TUBE):
+        origin = other.models.built_on("physics", name).origin
+        assert origin is not None
+        assert (origin.library, origin.name, origin.version) == ("user", name, 0)
+        read = read_model_file("physics", other.path("physics", name), rebase=False)
+        assert origin.values == read.body, "a fork's values are its source's too"
+
+    # A saved fork holds every value, and the project's own names the saved one as its source.
+    project.models.fork("physics", TUBE, "warm", {WARM: 310.0})
+    project.library.save("physics", "warm", as_name="hot")
+    saved = yaml.safe_load((shelf / "models" / "physics" / "hot.yaml").read_text("utf-8"))
+    assert "variant_of" not in saved and saved["electrolyte"]["concentration_M"] == 1.0
+    built = project.models.built_on("physics", "warm")
+    assert built.source == TUBE
+    assert built.origin is not None and built.origin.name == "hot"
+
+
+def test_ver119_h_an_update_lists_and_takes_only_what_the_source_changed(
+    tmp_path: Path, shelf: Path
+) -> None:
+    _saved(tmp_path / "a")
+    project = Project.create(tmp_path / "b")
+    library = project.library
+    library.take("user", "physics", TUBE)
+    project.models.set_value("physics", TUBE, BIAS, 0.2)
+    project.models.set_value("physics", TUBE, WARM, 305.0)
+    assert library.update("physics", TUBE) is None, "a value edited here is no update"
+
+    # Changed by hand, its version left.
+    source = Project.open(shelf)
+    source.models.set_value("physics", TUBE, SALT, 0.5)
+    source.models.set_value("physics", TUBE, WARM, 310.0)
+    before = _bytes(project.root)
+    update = library.update("physics", TUBE)
+    assert update is not None
+    assert update.version == 1
+    warm = (WARM, None, 305.0, 310.0)
+    assert set(update.rows) == {(SALT, 1.0, 1.0, 0.5), warm}, "where both changed it, all three"
+    newer = {model.name: model.newer for model in library.models("project")}
+    assert newer == {TUBE: True}
+    assert _bytes(project.root) == before, "an update read and left writes nothing"
+
+    with pytest.raises(ProjectError, match="lists no"):
+        library.take_update("physics", TUBE, [SALT, BIAS])
+    assert _bytes(project.root) == before
+    library.take_update("physics", TUBE, [SALT])
+    written = {path: raw for path, raw in _bytes(project.root).items() if before[path] != raw}
+    assert written.keys() == {project.path("physics", TUBE)}
+    values = dict(leaves(read_model_file("physics", project.path("physics", TUBE)).body))
+    assert (values[SALT], values[BIAS], values[WARM]) == (0.5, 0.2, 305.0)
+    update = library.update("physics", TUBE)
+    assert update is not None and update.rows == (warm,)
+
+    library.take_update("physics", TUBE)
+    values = dict(leaves(read_model_file("physics", project.path("physics", TUBE)).body))
+    assert (values[SALT], values[BIAS], values[WARM]) == (0.5, 0.2, 310.0)
+    assert library.update("physics", TUBE) is None
+    assert not any(model.newer for model in library.models("project"))
+
+    source.models.set_value("physics", TUBE, WARM, None)
+    library.take_update("physics", TUBE)
+    values = dict(leaves(read_model_file("physics", project.path("physics", TUBE)).body))
+    assert WARM not in values, "a value the source dropped is dropped"
+
+
+def test_ver119_h_an_update_brings_the_input_a_taken_row_names_and_not_a_files_new_contents(
+    tmp_path: Path, shelf: Path
+) -> None:
+    author = _saved(tmp_path / "a")
+    project = Project.create(tmp_path / "b")
+    library = project.library
+    for kind in MODEL_KINDS:
+        library.take("user", kind, TUBE)
+    project.studies.new("own", TUBE, TUBE, TUBE)
+    atoms = shelf / "inputs" / "atoms.pqr"
+    text = atoms.read_text("utf-8")
+    atoms.write_text(text + "REMARK changed\n", "utf-8")
+    assert library.update("molecular", TUBE) is None
+    atoms.write_text(text, "utf-8")
+
+    (author.root / "inputs" / "moved.pqr").write_text(text.replace("GLU", "ASP"), "utf-8")
+    author.models.set_value("molecular", TUBE, "inputs.pqr.path", "../../inputs/moved.pqr")
+    author.library.save("molecular", TUBE, replace=True)
+    path = "../../inputs/moved.pqr"
+    update = library.update("molecular", TUBE)
+    assert update is not None and update.version == 2
+    assert update.rows == (
+        ("inputs.pqr.path", "../../inputs/atoms.pqr", "../../inputs/atoms.pqr", path),
+    )
+
+    held = project.root / "inputs" / "moved.pqr"
+    held.write_text("another file\n", "utf-8")
+    before = _bytes(project.root)
+    with pytest.raises(ProjectError, match="is a different file"):
+        library.take_update("molecular", TUBE)
+    assert _bytes(project.root) == before
+    held.unlink()
+    library.take_update("molecular", TUBE)
+    assert held.read_bytes() == (shelf / "inputs" / "moved.pqr").read_bytes()
+    assert project.studies.case("own").inputs.pqr.path == held  # type: ignore[union-attr]
+    origin = project.models.built_on("molecular", TUBE).origin
+    assert origin is not None and origin.version == 2
+
+
+def test_ver119_h_an_update_of_a_taken_fork_leaves_the_model_it_follows(
+    tmp_path: Path, shelf: Path
+) -> None:
+    _saved(tmp_path / "a")
+    source = Project.open(shelf)
+    source.models.set_value("physics", TUBE, WARM, 310.0)
+    source.models.fork("physics", TUBE, "half", {SALT: 0.5})
+    project = Project.create(tmp_path / "b")
+    project.library.take("user", "physics", "half")
+    kept = project.path("physics", TUBE).read_bytes()
+    source.models.set_value("physics", TUBE, WARM, None)
+    project.library.take_update("physics", "half")
+    # The fork reads its own source here, which still holds 310 K: it holds the default itself.
+    read = read_model_file("physics", project.path("physics", "half"))
+    assert read.body["electrolyte"]["temperature_K"] == 298.15
+    assert project.path("physics", TUBE).read_bytes() == kept
+    assert project.library.update("physics", "half") is None
+
+
+NACL = [{"name": "Na+", "z": 1}, {"name": "Cl-", "z": -1}]
+FITTED = ("diffusivity", "mobility", "viscosity", "permittivity", "density")
+
+
+def _salt(model: str, corrections: str, steric: str) -> dict[str, object]:
+    return {
+        "electrolyte.species": NACL,
+        SALT: 0.15,
+        "electrolyte.parameters": "willems2020_nacl",
+        **{f"electrolyte.corrections.{name}.model": corrections for name in FITTED},
+        "electrolyte.corrections.steric.model": steric,
+        BIAS: 0.0,
+        "physics.model": model,
+        "physics.solid_permittivities": {"protein": 20.0, "membrane": 3.2},
+    }
+
+
+# Each shipped model's version and values. A value changed here raises the version beside it: a
+# project that took the model is offered the change by its values, and told it by its version.
+PRESETS: dict[tuple[ModelKind, str], tuple[int, dict[str, object]]] = {
+    ("molecular", "no-structure"): (1, {}),
+    ("continuum", "cylinder-2nm"): (
+        1,
+        {
+            "geometry.pore.shape": "cylinder",
+            "geometry.pore.radius_nm": 2,
+            "geometry.membrane.thickness_nm": 6,
+            "geometry.reservoir.radius_nm": 10,
+            "numerics.mesh.maxh_nm": 4,
+            "numerics.mesh.wall_h_nm": 0.35,
+        },
+    ),
+    ("physics", "epnp-ns-nacl"): (1, _salt("epnp-ns", "willems2020_nacl", "borukhov")),
+    ("physics", "pnp-ns-nacl"): (1, _salt("pnp-ns", "none", "none")),
+    ("physics", "pnp-nacl"): (
+        1,
+        _salt("pnp", "none", "none")
+        | {f"physics.{name}": False for name in ("flow", "variable_density", "inertia")},
+    ),
+}
+
+
+def test_ver119_i_the_shipped_models_hold_their_values_run_together_and_are_never_written(
+    tmp_path: Path, shelf: Path
+) -> None:
+    before = _bytes(PRESETS_DIR)
+    project = Project.create(tmp_path / "b")
+    library = project.library
+    shipped = library.models("presets")
+    assert set(shipped) == {
+        LibraryModel("presets", kind, name, version)
+        for (kind, name), (version, _) in PRESETS.items()
+    }
+    for (kind, name), (_, values) in PRESETS.items():
+        body = read_model_file(kind, PRESETS_DIR / "models" / kind / f"{name}.yaml").body
+        assert dict(leaves(body)) == values, name
+        assert library.take("presets", kind, name) == name
+    for physics in project.items("physics"):
+        project.studies.new(physics, "no-structure", "cylinder-2nm", physics)
+        if physics == "pnp-nacl":
+            # A model with no flow has no ladder to climb, and the continuation is the study's.
+            project.studies.set_value(physics, "numerics.continuation", "none")
+        assert project.studies.case(physics).structure is None
+        mesh = project.session().run(project.studies.case(physics), upto="mesh")
+        assert "mesh" in mesh.artefacts, physics
+    assert project.problems() == ()
+
+    project.models.set_value("physics", "pnp-nacl", SALT, 0.5)
+    project.library.save("physics", "pnp-nacl")
+    location = project.path("physics", "epnp-ns-nacl")
+    location.write_text(location.read_text("utf-8").replace("borukhov", "none"), "utf-8")
+    project.library.take_update("physics", "epnp-ns-nacl")
+    assert _bytes(PRESETS_DIR) == before
+    assert {model.name for model in library.models("user")} == {"pnp-nacl"}

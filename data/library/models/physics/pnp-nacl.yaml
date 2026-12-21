@@ -1,0 +1,25 @@
+# PNP for NaCl at 0.15 M and zero bias: no correction, no steric term and no flow.
+schema: nanopnp/physics-model/v0.8
+name: pnp-nacl
+version: 1
+electrolyte:
+  species: [{name: Na+, z: +1}, {name: Cl-, z: -1}]
+  concentration_M: 0.15
+  parameters: willems2020_nacl
+  corrections:
+    diffusivity: {model: none}
+    mobility: {model: none}
+    viscosity: {model: none}
+    permittivity: {model: none}
+    density: {model: none}
+    steric: {model: none}
+boundary_conditions:
+  bias_V: 0.0
+physics:
+  model: pnp
+  # The relative permittivities of the protein (Li et al., 2013) and of the membrane (Gramse et
+  # al., 2013), PHY-20.
+  solid_permittivities: {protein: 20.0, membrane: 3.2}
+  flow: false
+  variable_density: false
+  inertia: false

@@ -1,0 +1,23 @@
+# ePNP-NS for NaCl at 0.15 M and zero bias, with every correction of data/corrections/
+# willems2020_nacl.yaml and the steric term on.
+schema: nanopnp/physics-model/v0.8
+name: epnp-ns-nacl
+version: 1
+electrolyte:
+  species: [{name: Na+, z: +1}, {name: Cl-, z: -1}]
+  concentration_M: 0.15
+  parameters: willems2020_nacl
+  corrections:
+    diffusivity: {model: willems2020_nacl}
+    mobility: {model: willems2020_nacl}
+    viscosity: {model: willems2020_nacl}
+    permittivity: {model: willems2020_nacl}
+    density: {model: willems2020_nacl}
+    steric: {model: borukhov}
+boundary_conditions:
+  bias_V: 0.0
+physics:
+  model: epnp-ns
+  # The relative permittivities of the protein (Li et al., 2013) and of the membrane (Gramse et
+  # al., 2013), PHY-20.
+  solid_permittivities: {protein: 20.0, membrane: 3.2}

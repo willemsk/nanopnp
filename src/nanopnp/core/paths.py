@@ -33,6 +33,9 @@ CHARGE_DIR: Path = DATA_DIR / "charge"
 STRUCTURES_DIR: Path = DATA_DIR / "structures"
 
 
+PRESETS_DIR: Path = DATA_DIR / "library"
+
+
 def available_corrections() -> tuple[str, ...]:
     """Return the names of every installed correction parameter file, sorted."""
     if not CORRECTIONS_DIR.is_dir():

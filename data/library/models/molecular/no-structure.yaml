@@ -1,0 +1,4 @@
+# No molecule: beside an idealised pore, a study reads no structure and carries no fixed charge.
+schema: nanopnp/molecular-model/v0.6
+name: no-structure
+version: 1
