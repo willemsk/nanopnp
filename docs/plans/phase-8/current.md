@@ -1,25 +1,26 @@
 # Phase 8: where the stream stands
 
 **Status: planned on 4 December 2026 and amended on 5, 6, 13, 14, 15, 16, 17, 18 and 20 December; WP8.01 to WP8.14,
-WP8.20 to WP8.25 and WP8.30 delivered and merged; WP8.26 built and reviewed on 21 December, its pull request awaiting CI and your merge.**
+WP8.20 to WP8.26 and WP8.30 delivered and merged; WP8.27 planned on 21 December, its plan's pull request awaiting review
+and your merge.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 8's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
 ## In brief
 
-**What changes.** Meso's outline editor and charge probe are built. Select vertices with Shift and a click or a
-box, then smooth them, snap them onto the density's contour or line them up, by icons on the map's toolbar, as you
-chose. A table of vertices beside Residues takes typed and pasted positions. Zoom to finds the narrowest point, and
-the map draws the isolevel's contour. On Charge map a probe gives the charge density at a point, and Residues lists
-the five residues adding most of it, as you chose. Four faults are fixed; your digest's marks are acted on.
+**What changes.** Continuum and Physics get their second pass. Mesh shows its quality under the mesh, a bar picking
+its elements, with the ten worst elements one Zoom to away and a switch for the edges; Region gains a grip for the
+membrane's centre and Zoom to the whole region. In Physics you choose the electrolyte's parameter file, add your own
+or clone one and edit its text in the workbench, as you chose; controls the model does not read fold away, as you
+chose; the wall factor is drawn before a concentration; a click on Conditions opens its value; and an untested term
+is marked unverified.
 
-**Cost.** The build took 1 session, about 10 helpers and 4 agent hours; you marked one digest.
+**Cost.** About 2 sessions, 6 to 12 agent hours, and about 3 more times you act. Nothing new is installed.
 
-**What could go wrong.** A smoothing or a snap can make an outline cross itself, which the editor says, and one
-undo restores. Three of your digest's notes wait: a leaner column for the map's colour bar and key, a term's
-meaning over a label, and every label kept whole.
+**What could go wrong.** The parameter file is edited by hand in a narrow box; the form's layout changes with the
+model; the plan is long, as you ruled.
 
-**Your call.** Merge the pull request once its checks pass.
+**Your call.** Merge the plan's pull request once its review is done.
 
 ## Position
 
@@ -29,24 +30,20 @@ meaning over a label, and every label kept whole.
   [RUL-P8.3](../../../specification/history/phase-8.3-the-rebuild-planned.md),
   [RUL-P8.4](../../../specification/history/phase-8.4-the-workbench-audit-folded-in.md) and
   [RUL-P8.5](../../../specification/history/phase-8.5-the-gui-tests-made-fast-and-steady.md)), `v0.9`.
-- **Merged:** WP8.01 to WP8.14, WP8.20 to WP8.25 and WP8.30, the last
-  [the structure's layers and Molecular's second pass](wp8.14-the-structures-layers-and-moleculars-second-pass.md)
-  (PR #926, `v0.9.0-alpha.19`; [its review](../../code_reviews/wp8.14-2.md)); Windows and macOS run at night (RUL-8.30-7). Open: REV-8.06-1 and
-  REV-8.06-3 (WP8.16), REV-8.08-1 and REV-8.08-3 (WP8.17), REV-8.12-4 (WP8.16), REV-8.12-7 (its own package),
-  REV-8.10-5 (WP8.28), REV-274's point 5 (WP8.16), REV-8.05-2 (Phase 10), REV-8.20-1 (the
-  author's nit), REV-8.21-1 and REV-8.21-2 (WP8.16), REV-8.22-1 and REV-8.22-2 (the author's), REV-8.13-1 (the next
-  change of each screen), REV-8.30-2 (Continuum's next change), REV-8.24-1 (a browser-suite problem, cause not
-  found), REV-8.24-2 and REV-8.24-3 (the author's), REV-8.25-1 and REV-8.25-2 (the author's), REV-8.14-1 (an
-  assembly's chains lost in Prepare; the project's re-plan), REV-8.14-2 (the next change of `Form.tsx`), REV-8.14-3
-  (the layer list's space; the author's).
+- **Merged:** WP8.01 to WP8.14, WP8.20 to WP8.26 and WP8.30, the last
+  [Meso's outline editor and charge probe](wp8.26-mesos-outline-editor-and-charge-probe.md) (PR #935,
+  `v0.9.0-alpha.20`; [its review](../../code_reviews/wp8.26-2.md)); Windows and macOS run at night (RUL-8.30-7). Open:
+  REV-8.06-1 and REV-8.06-3 (WP8.16), REV-8.08-1 and REV-8.08-3 (WP8.17), REV-8.12-4 (WP8.16), REV-8.12-7 (its own
+  package), REV-8.10-5 (WP8.28), REV-274's point 5 (WP8.16), REV-8.05-2 (Phase 10), REV-8.20-1 (the author's nit),
+  REV-8.21-1 and REV-8.21-2 (WP8.16), REV-8.22-1 and REV-8.22-2 (the author's), REV-8.30-2 (WP8.27), REV-8.24-1 (a
+  browser-suite problem, cause not found), REV-8.24-2 and REV-8.24-3 (the author's), REV-8.25-1 and REV-8.25-2 (the
+  author's), REV-8.14-1 (the project's re-plan), REV-8.14-2 (WP8.27), REV-8.14-3 (the author's), REV-8.26-1 and
+  REV-8.26-2 (the author's), REV-8.26-3 (its chore, RUL-p801-5).
 - **The order** ([RUL-P8.4-11](../../../specification/history/phase-8.4-the-workbench-audit-folded-in.md);
   [the ledger](audit-ledger.md)): WP8.14, WP8.26 to WP8.29, WP8.15 to WP8.18, then WP8.19; the project re-plans
   after the close (RUL-P8.4-13).
-- **WP8.26, reviewed:** [Meso's outline editor and charge probe](wp8.26-mesos-outline-editor-and-charge-probe.md),
-  with [RUL-8.26-1 to RUL-8.26-3](../../../specification/history/wp8.26-mesos-outline-editor-and-charge-probe.md),
-  VER-117, WB-128 and WB-129; fourteen items built, [the measures](../../design/audit/wp8.26.json) met, the
-  digest's round 2 collected ([its record](../../design/reviews/2026-12-21-meso.md)); [the review](../../code_reviews/wp8.26-2.md) fixed nine findings, three of them the hunt's; the ledger's 4.2-1,
-  4.2-3 to 4.2-8 and 4.2-10 to 4.2-13 fixed. Open: REV-8.26-1 and REV-8.26-2 (the author's), REV-8.26-3 (its chore,
-  RUL-p801-5). Its merge is tagged `v0.9.0-alpha.20` if first.
-- **Next:** CI, then the merge (the author's); then REV-8.26-3's chore and WP8.27.
+- **WP8.27, planned:** [Continuum and Physics, a second pass](wp8.27-continuum-and-physics-a-second-pass.md), with
+  [RUL-8.27-1 to RUL-8.27-3](../../../specification/history/wp8.27-continuum-and-physics-a-second-pass.md), VER-118,
+  WB-130 and WB-131; the ledger's 2-4, 4.3-1, 4.3-5, 4.3-6, 4.3-8, 4.3-9 and 4.4-1 to 4.4-10.
+- **Next:** `/np-plan wp 8.27 review`, then the plan's merge (the author's); then `/np-implement` on Opus 5.5 at high.
 - **Waiting on the author:** nothing.
