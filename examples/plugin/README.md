@@ -10,8 +10,8 @@ in TypeScript and Python. It demonstrates these plugin patterns:
 
 - **A custom view** (*Example summary*) displaying data returned from Python (`nanopnp` version,
   active project, and studies) with a declarative properties-pane toggle (*List studies*).
-- **Two commands** registered in the command palette: *Open summary* and *Plot the
-  Debye length* (which opens the workbench's built-in `views:plot` over a Python-generated scene).
+- **Two commands** registered in the command palette: *Open summary* and *Plot Debye length*
+  (which opens the workbench's built-in `views:plot` over a Python-generated scene).
 - **A served suite tool** (*Debye length*) listed under every study in the project tree, whose
   form, confirmation dialog (*Forget every valence…*), and tree status badge are driven entirely
   from Python.

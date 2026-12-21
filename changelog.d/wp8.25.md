@@ -12,8 +12,8 @@ RUL-8.25-3). The [plan](../docs/plans/phase-8/wp8.25-python-beside-the-workbench
   browser tab. The workbench starts one `marimo edit` server per project, on the loopback with a token of its own
   kept off its command line, and stops it with itself. Without the `notebook` extra, the action is held and names
   it.
-- **Added**: in `nanopnp gui`, the *Console* tab, last in the bottom panel in every suite, and *Show the Python
-  console*: Python run in a process of its own per project, started by the first source sent, with the open project
+- **Added**: in `nanopnp gui`, the *Console* tab, last in the bottom panel in every suite, and *Show console*:
+  Python run in a process of its own per project, started by the first source sent, with the open project
   as `project` and the package as `nanopnp`; IPython's prompt where it is installed and a plain prompt otherwise,
   its status naming which; *Interrupt* (or `Escape`) and *Restart* (asked first), set in the box as icons; and the
   last 100 sources recalled by the arrow keys. Each source is coloured by Python's syntax, in the box as you type

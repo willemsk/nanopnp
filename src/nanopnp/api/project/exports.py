@@ -228,9 +228,7 @@ def _line(owner: ProjectResults, results: ResultsFile, group: LineGroup, root: P
                 )
             series.append(PlotSeries(run.name, along, held * factor))
         across = (
-            "distance from the first end (nm)"
-            if cut.axis == "points"
-            else f"{'z' if cut.axis == 'r' else 'r'} (nm)"
+            "distance (nm)" if cut.axis == "points" else f"{'z' if cut.axis == 'r' else 'r'} (nm)"
         )
         panels.append(PlotPanel(across, _axis_label(quantity_name(quantity), unit), tuple(series)))
     return _Plot(table, tuple(panels), runs)
@@ -301,7 +299,7 @@ def _section(owner: ProjectResults, group: SectionGroup, root: Path) -> _Plot:
         panels.append(
             PlotPanel(
                 "z (nm)",
-                _axis_label("Current through the section", unit),
+                _axis_label("current", unit),
                 tuple(series),
                 tuple(notes),
             )
