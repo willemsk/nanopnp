@@ -900,7 +900,6 @@ class ProjectResults:
             group,
             name=self._folder.file.name,
             runs=self._runs,
-            studies=tuple(self._folder.names("study")),
             point=point,
         )
 

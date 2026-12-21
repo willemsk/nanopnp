@@ -2,13 +2,11 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 from nanopnp.api.project import exports
 from nanopnp.core.public import __version__
-from nanopnp.sweep.collect import SweepCollectionError, read_members
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.api.project.results import ProjectResults
@@ -67,31 +65,12 @@ print(project.results.export_figure(GROUP, Path(f"{{GROUP}}.{suffix}"), point=PO
 """
 
 
-def _study(run: Path, runs: ProjectRuns, studies: Sequence[str]) -> str:
-    # The study whose own runs, or whose sweeps' points, list the run.
-    for study in studies:
-        if run in runs.of(study):
-            return study
-        for sweep in runs.sweeps(study):
-            try:
-                members = read_members(sweep)
-            except SweepCollectionError:
-                continue
-            if any(
-                member.directory is not None and runs.member(sweep, member.directory) == run
-                for member in members
-            ):
-                return study
-    return ""
-
-
 def notebook(
     owner: ProjectResults,
     group: str,
     *,
     name: str,
     runs: ProjectRuns,
-    studies: Sequence[str],
     point: int = 0,
 ) -> str:
     """Return a Marimo notebook of a plot group's calls, which finds its project from its place.
@@ -104,8 +83,8 @@ def notebook(
     ----------
     name
         The project's name, said in the notebook's first line.
-    runs, studies
-        The project's runs and its studies' names, which find the run's study.
+    runs
+        The project's runs, which find the run's study.
     point
         The point of a sweep a map draws, 0 for its first.
 
@@ -120,7 +99,7 @@ def notebook(
     drawn = exports.drawn_runs(owner, group, point=point)
     first = drawn[0] if drawn else None
     run = "" if first is None else _relative(first, owner.root)
-    study = "" if first is None else _study(first, runs, studies)
+    study = "" if first is None else runs._listed_by(first)[0]
     return f"""{head}
 
 import marimo
