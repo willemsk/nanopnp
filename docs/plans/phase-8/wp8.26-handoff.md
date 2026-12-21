@@ -1,43 +1,39 @@
-# WP8.26 hand-off, items 4 to 7
+# WP8.26 hand-off, items 8 and 9
 
-- **Step:** Implement, at the second compaction checkpoint: items 1 to 7 are built and ticked; item 8 is next.
-- **Done:** `a52c41b` feat: the outline's selection and vertex tools on the server (WP8.26 item 4); `3607b95` docs:
-  tick WP8.26 item 4; `2b6acc2` feat: Charge map's probe, the isolevel's preview and the map's places (WP8.26
-  item 5); `60f8efa` docs: tick WP8.26 item 5; `ab518b2` fix: the drawing's steps and cancel, the overlay's reset,
-  Density's probe and four labels (WP8.26 item 6); `58914a6` docs: tick WP8.26 item 6; `9934d7a` docs: tick
-  WP8.26 item 7, compaction checkpoint; `docs: WP8.26 hand-off, items 4 to 7` (this commit).
-- **Measured:** `test_gui_meso_side.py` 44 passed in 20 s; `test_meso_charge.py` 11 passed in 5 s; with four
-  neighbouring GUI files and the fast static checks, 175 passed in 53 s on 4 workers.
+- **Step:** Implement: items 1 to 9 are built and ticked; item 10 is next, then the checkpoint, item 11.
+- **Done:** `b614a44` feat: the map's selection, the strip's vertex tools and Zoom to (WP8.26 item 8); `1ef75f7`
+  docs: tick WP8.26 item 8; `87deaad` feat: Outline's Vertices table, its typed cells and its paste (WP8.26 item 9);
+  `e550aff` docs: tick WP8.26 item 9; `docs: WP8.26 hand-off, items 8 and 9` (this commit).
+- **Measured:** `test_gui_views_map.py` 28 passed in 55 s on 4 workers; `test_gui_meso.py` 21 of 22 passed in 97 s on
+  4 workers (VER-117's five new tests from 6 to 14 s each); `test_gui_views_others.py` with
+  `test_gui_frame_layout.py` 59 passed in 96 s; the Tier 1 GUI files with the fast static checks 164 passed in 27 s.
 - **Decided:**
-  - `select` also takes `{extend: 1 | -1}` (Shift+`]`, Shift+`[`): it adds the vertex past the chosen vertex's run.
-    A chosen vertex is always selected and none chosen selects none; a box keeps the chosen vertex where it lies
-    inside, else chooses the box's first, and a box holding no vertex clears; *Select all* keeps the chosen vertex,
-    else chooses vertex 0. A deleted selection leaves none chosen.
-  - Tool ids are `insert`, `delete`, `select-all`, `smooth`, `snap`, `align-r`, `align-z`, `paste`, `undo`, `redo`
-    (`OUTLINE_TOOLS` in `suites/meso.py`). `MarkTool.clipboard`, set on *Paste vertices*, tells the page to read the
-    clipboard and send `paste`, so the map knows no tool by its id; `Writes.paste` is on the marks; `tool` with
-    `paste` refuses. Held reasons: "Choose a vertex on the map first.", "Select more than one vertex." (aligns),
-    "A loop keeps three vertices.", "Select one run to paste over.", "Nothing to undo."/"Nothing to redo." (the
-    project's history; Outline's marks now also follow the history topic).
-  - A paste over a run across vertex 0 places the rows at the loop's end, after the rest; a paste leaving fewer than
-    three vertices, or holding no vertex, refuses.
-  - A case with no `geometry` block reads the isolevel at `Contour()`'s default, as `pipeline/case.py` does
-    (`gui/web/meso.py:isolevel`, `isolevel_lines`, kept by stage 3's hash and the level).
-  - The isolevel preview is one `segments` lines layer, id and role `isolevel`, title `Isolevel {level:g}`, over
-    the picture and under the outline. Its role colour (a new map token in `view.ts`'s `ROLES`) is item 10's.
-  - *Residues at the probe* keeps headers plain (*Residue*, *Density*, *Share*) with units in the cells, as the other
-    Residues columns do; *Others* is a keyless row only where its share is above 0. `ResidueCharges.name(key)` is
-    new. A charge probe is held only where the model has charges; the probe write places it linked or not.
-  - *Zoom to*'s *Constriction* reads the drawn `contour` layer (points rounded to 10⁻⁵ nm), so it follows the edit.
-    `gui/web/meso.py:Place`, `scenes.Place` and `MapHead.places` carry the places.
-  - `gui/render.py` gains `RenderStep` and `RENDER_STEPS`; `gui/web/meso.py:cancel_render`; *Cancel drawing* is an
-    action of Charge map's *View* section while the child runs; `STOPPED` is the stopped drawing's line.
-  - Outline's form still holds *Insert vertex*, *Delete vertex*, *Undo* and *Redo*; item 8 removes them.
+  - A Shift press is read at the press: `Gestured.hit(x, y, shift)` gives `{kind: "span"}` on a vertex and
+    `{kind: "box"}` on the plane where the marks take `select`; a Shift+click on empty canvas does nothing. A press
+    picks the nearest vertex within reach, not the last drawn: on `pore`'s 54-vertex loop fitted, vertex 53 lies
+    4.9 px from vertex 0.
+  - The arrows send `shift` where more than one vertex is selected, else `vertex` as before; Delete presses the
+    marks' `delete` tool where the marks have one, else `remove`.
+  - Strip tools carry the id `marks:<id>`, a rule before the first. A held tool is `aria-disabled`, not disabled, so
+    it keeps the toolbar's focus order; its reason is its `aria-description` and its tooltip "<label>: <reason>",
+    and a press says that in the readout. `Strip.hold(id, reason)` updates it in place; the strip is rebuilt only when
+    the tools' ids, labels or icons change, and keeps the focused tool.
+  - Icons (Lucide): `SquarePlus`, `SquareMinus`, `VectorSquare`, `Spline`, `Magnet`, `AlignCenterVertical` (Align
+    r), `AlignCenterHorizontal` (Align z), `ClipboardPaste`, `Undo2`, `Redo2`.
+  - *Zoom to* is a labelled `<select data-places>` in the strip's row, hidden with no place; its prompt "Choose a
+    place" returns after each choice; the readout says "Zoomed to <label>."
+  - A refused clipboard read says "The browser did not let the page read the clipboard. Press Ctrl+V on the Vertices
+    table."
+  - The form's `steps` and the `HISTORY` topic of Outline's form are gone with its Undo and Redo;
+    `test_ver111_b_meso_undo_runs_the_projects_history` presses the strip's `tool` write.
+  - *Vertices* stays open, with a note, when another tool is shown. Its writes are `meso/pick-vertex` and
+    `meso/edit-vertex`; its paste is `meso/paste`; a successful paste says "The pasted rows are placed."
+  - The gallery fixture gains `select-vertices`, `vertex-tool` and two tools, *Select all* and a held *Smooth*.
 - **Open:** None.
 - **Next:** The main session lands these commits. The next helper (Opus 5.5 at high) starts `/np-implement wp 8.26`
-  at item 8: run `uv run just web`, then read `web/plugins/views/map/gestures.ts` (`Gestured`, `keyAction`),
-  `web/plugins/views/map/furniture.ts` (`VERTEX_PX`), `web/plugins/views/map/view.ts` (`ROLES`, `refreshStrip`,
-  `stripKey`, `HIT_VERTEX_PX`, `fit`), `web/plugins/views/icons.ts`, `web/src/scenes.d.ts` (`MarkTool`, `Place`,
-  `MarkWrites.select`) and `src/nanopnp/gui/workbench/suites/meso.py:_MesoForm.editing`; then build the map's
-  selection, Shift keys, the strip's tools and *Zoom to*, with `tests/gui/views/test_gui_views_map.py` and
-  `tests/gui/suites/test_gui_meso.py` run under `NANOPNP_REQUIRE_BROWSER=1`.
+  at item 10: run `uv run just web`, set `NANOPNP_CHROMIUM` to
+  `/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell` where
+  Playwright's own browser is absent, then run `NANOPNP_REQUIRE_BROWSER=1 uv run pytest -n 4 --dist load
+  tests/gui/suites/test_gui_meso.py`: `test_ver107_f_…` fails at "the map's probe unlinked", since item 5's probe
+  write stays while unlinked (D9). Item 10 rewrites that test's end for VER-117 (n), adds the isolevel role's colour
+  to `view.ts:ROLES` (the line is black today), and writes (n) and (o).
