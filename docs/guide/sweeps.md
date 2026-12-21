@@ -66,6 +66,11 @@ to abort on the first failure instead.
 Every sweep point is a standard `nanopnp` run with its own run directory and provenance manifest,
 so you can inspect or verify any individual point with `nanopnp reproduce <member-run-dir>`.
 
+If the operating system kills a worker, usually because memory ran out, `nanopnp` runs the interrupted
+points again one at a time, then goes on in parallel. A point whose worker is killed a second time is
+recorded as failed, with a message that names memory as the likely cause, and the other points still
+run. To avoid it, use fewer `--workers`: each one holds a whole solve in memory.
+
 ### Runs an earlier version left in a project's store
 
 Earlier versions saved the runs of a project's parallel sweep (`--workers` above 1) in `store/runs`

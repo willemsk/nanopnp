@@ -6,6 +6,8 @@ import logging
 import multiprocessing
 import time
 from collections.abc import Callable, Iterator, Mapping, Sequence
+from concurrent.futures import FIRST_COMPLETED, Future, ProcessPoolExecutor, wait
+from concurrent.futures.process import BrokenProcessPool
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -15,7 +17,13 @@ import yaml
 
 from nanopnp.api.case import Case
 from nanopnp.api.session import Session
-from nanopnp.core.errors import InvalidValueError, MissingFileError, classify
+from nanopnp.core.errors import (
+    EXIT_UNEXPECTED,
+    InvalidValueError,
+    MissingFileError,
+    NanopnpError,
+    classify,
+)
 from nanopnp.core.hashing import Canonicalisable
 from nanopnp.core.stages import CancelToken, SolveHook, StageHook
 from nanopnp.io.artefact import SOLUTION_SCHEMA, SWEEP_SCHEMA, Artefact, StageInputs, SweepArtefact
@@ -51,6 +59,7 @@ __all__ = [
     "SWEEP_FILENAME",
     "Sweep",
     "SweepResult",
+    "WorkerKilledError",
     "mesh_error",
     "plan_sweep",
     "run_plan",
@@ -61,6 +70,16 @@ __all__ = [
 BASE_FILENAME = "base.case.yaml"
 
 SWEEP_FILENAME = "sweep.yaml"
+
+
+class WorkerKilledError(NanopnpError):
+    """A sweep's worker process ended without an answer, twice on the same point.
+
+    Exit 1: neither the case nor a gate nor the solve refused the point. The operating system
+    ended the process, and another run with more memory may pass.
+    """
+
+    exit_code = EXIT_UNEXPECTED
 
 
 @dataclass(frozen=True)
@@ -595,12 +614,102 @@ def _pool(
             f"A parallel sweep runs its workers from {plan_path}, which is not there. "
             "Write the plan into the sweep directory before dispatching it."
         )
-    context = multiprocessing.get_context("spawn")
-    with context.Pool(processes=workers, initializer=pin_threads) as pool:
+    held = _Workers(plan, directory, workers)
+    try:
+        yield held.run
+    except BaseException:
+        held.stop()
+        raise
+    held.close()
 
-        def parallel(batch: Sequence[int], session: Session) -> list[MemberResult]:
-            # The store itself: its root alone loses a project's runs and sweeps folders.
-            arguments = [(str(plan_path), index, session.store, str(directory)) for index in batch]
-            return [member_from_row(row) for row in pool.map(_worker, arguments)]
 
-        yield parallel
+class _Workers:
+    # The worker processes of one sweep. Not multiprocessing.Pool, whose map waits for ever on a
+    # point whose worker was killed, as the operating system does when memory runs out.
+
+    def __init__(self, plan: SweepPlan, directory: Path, workers: int) -> None:
+        self._plan = plan
+        self._directory = directory
+        self._workers = workers
+        self._pool = self._fresh()
+
+    def _fresh(self) -> ProcessPoolExecutor:
+        context = multiprocessing.get_context("spawn")
+        return ProcessPoolExecutor(self._workers, mp_context=context, initializer=pin_threads)
+
+    def run(self, batch: Sequence[int], session: Session) -> list[MemberResult]:
+        found: dict[int, MemberResult] = {}
+        waiting = list(batch)
+        while waiting:
+            killed = self._parallel(waiting, found, session)
+            if killed is None:
+                break
+            for index in killed:
+                logger.warning(
+                    "A worker process was killed while point %d (%s) ran. The point runs again "
+                    "alone.",
+                    index,
+                    self._plan.point(index).point_id,
+                )
+            self._renew()
+            for index in killed:
+                found[index] = self._alone(index, session)
+        return [found[index] for index in batch]
+
+    def _parallel(
+        self, waiting: list[int], found: dict[int, MemberResult], session: Session
+    ) -> list[int] | None:
+        # Empties ``waiting`` as it hands the points out, one to each worker at most, so that a
+        # killed worker interrupts only points that ran; None once every point has answered.
+        running: dict[Future[dict[str, Canonicalisable]], int] = {}
+        killed: list[int] = []
+        broken = False
+        while running or (waiting and not broken):
+            while waiting and not broken and len(running) < self._workers:
+                try:
+                    running[self._submit(waiting[0], session)] = waiting[0]
+                except BrokenProcessPool:  # a worker killed between two points
+                    broken = True
+                else:
+                    waiting.pop(0)
+            done, _ = wait(running, return_when=FIRST_COMPLETED)
+            for future in done:
+                index = running.pop(future)
+                try:
+                    found[index] = member_from_row(future.result())
+                except BrokenProcessPool:
+                    broken = True
+                    killed.append(index)
+        return sorted(killed) if broken else None
+
+    def _alone(self, index: int, session: Session) -> MemberResult:
+        started = time.perf_counter()
+        try:
+            return member_from_row(self._submit(index, session).result())
+        except BrokenProcessPool:
+            self._renew()
+        # FR-24
+        error = WorkerKilledError(
+            "The worker process of this point was killed twice, the second time with no other "
+            "point running. The most likely cause is that the computer ran out of memory. Use "
+            "fewer --workers, a coarser mesh, or a computer with more memory."
+        )
+        return _failed(self._plan.point(index), error, started, self._directory)
+
+    def _submit(self, index: int, session: Session) -> Future[dict[str, Canonicalisable]]:
+        # The store itself: its root alone loses a project's runs and sweeps folders.
+        plan_path = str(self._directory / PLAN_FILENAME)
+        return self._pool.submit(_worker, (plan_path, index, session.store, str(self._directory)))
+
+    def _renew(self) -> None:
+        self._pool.shutdown()
+        self._pool = self._fresh()
+
+    def close(self) -> None:
+        self._pool.shutdown()
+
+    def stop(self) -> None:
+        # An interrupted sweep ends its workers rather than wait for the points they run.
+        for process in list((self._pool._processes or {}).values()):
+            process.terminate()
+        self._pool.shutdown(cancel_futures=True)

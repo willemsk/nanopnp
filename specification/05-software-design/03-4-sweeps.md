@@ -56,7 +56,12 @@ at all, and the workspace-locality NOTE of §5.3.2 applies to each member indivi
 workers SHALL be independent: each worker SHALL be started with the thread counts of the underlying
 linear-algebra libraries pinned to one before those libraries are imported, and the pinning SHALL be
 recorded, because N workers sharing one thread pool are not N independent workers and QR-06's scaling
-claim would otherwise measure the pool.
+claim would otherwise measure the pool. A dispatch SHALL hand out no more points than it has workers. Where the
+operating system kills a worker, as when memory runs out, the points it interrupted SHALL run again one at a time in
+fresh workers, and the sweep then goes on in parallel. A point whose worker is killed again is recorded as failed, exit
+class `1`, its error naming memory as the likely cause and fewer `--workers` as the remedy, and the rest of the sweep
+goes on, each point warm-started from it running the full ladder (FR-24; RUL-p957-2). A cancelled dispatch ends its
+workers.
 
 The collected **dataset** is an artefact, `schema: nanopnp/sweep/v0.5`, written through the canonical
 serialisation of §5.3.2, carrying one record per point: its index and identity, its assignments, its

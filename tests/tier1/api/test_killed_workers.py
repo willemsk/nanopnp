@@ -1,0 +1,127 @@
+"""A sweep's worker killed by the operating system: its points run again, and the sweep goes on."""
+
+from __future__ import annotations
+
+import multiprocessing
+import os
+import signal
+from pathlib import Path
+
+import pytest
+
+from nanopnp.api import sweep as api_sweep
+from nanopnp.api.case import Case
+from nanopnp.api.session import Session
+from nanopnp.api.sweep import run_plan
+from nanopnp.core.errors import EXIT_UNEXPECTED
+from nanopnp.core.hashing import Canonicalisable
+from nanopnp.io.store import Store
+from nanopnp.sweep.collect import read_members
+from nanopnp.sweep.document import loads_sweep
+from nanopnp.sweep.plan import SweepPlan, build_plan, read_plan, write_plan
+from nanopnp.sweep.run import MEMBERS_DIRNAME, MemberResult
+from nanopnp.validation.charged_tube import write_charged_tube
+
+_SWEEP = """
+schema: nanopnp/sweep/v0.5
+name: killed
+base: {base}
+axes:
+  - {{name: bias, path: boundary_conditions.bias_V, values: [0.0, 0.02, 0.04]}}
+  - {{name: salt, path: electrolyte.concentration_M, values: [0.1, 0.2, 0.4]}}
+"""
+
+
+def _kill_self() -> None:
+    # As the operating system ends a process when memory runs out; Windows has no SIGKILL, and
+    # ends the process at once for SIGTERM.
+    os.kill(os.getpid(), getattr(signal, "SIGKILL", signal.SIGTERM))
+
+
+def _solved(arguments: tuple[str, int, Store, str]) -> dict[str, Canonicalisable]:
+    # A point without its solve, which writes one line per attempt. ``once`` and ``always`` name
+    # the points whose worker is killed on the first attempt, and on every one.
+    plan_path, index, _, directory = arguments
+    point = read_plan(Path(plan_path)).point(index)
+    attempts = Path(directory) / f"attempts-{index}"
+    with attempts.open("a", encoding="utf-8") as handle:
+        handle.write(f"{os.getpid()}\n")
+    times = len(attempts.read_text(encoding="utf-8").splitlines())
+    for name, last in (("once", 1), ("always", times)):
+        listed = (Path(directory) / name).read_text(encoding="utf-8").split()
+        if str(index) in listed and times <= last:
+            _kill_self()
+    member = MemberResult(
+        index=index,
+        point_id=point.point_id,
+        assignments=dict(point.assignments),
+        wave=point.wave,
+        status="ok",
+        quantities={"current_A": 1e-12 * index},
+    )
+    member.write(Path(directory) / MEMBERS_DIRNAME)
+    return member.row()
+
+
+def _planned(tmp_path: Path, *, once: str = "", always: str = "") -> tuple[SweepPlan, Path]:
+    case = write_charged_tube(tmp_path / "source")
+    text = _SWEEP.format(base=case.as_posix())
+    plan = build_plan(loads_sweep(text), base=Case.load(case), check_meshes=False)
+    directory = tmp_path / "sweep"
+    directory.mkdir()
+    write_plan(plan, directory)
+    (directory / "once").write_text(once, encoding="utf-8")
+    (directory / "always").write_text(always, encoding="utf-8")
+    return plan, directory
+
+
+def test_fr24_a_killed_workers_points_run_again_alone_and_the_sweep_goes_on(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The sweep waited for ever on the point, with no message.
+    monkeypatch.setattr(api_sweep, "_worker", _solved)
+    plan, directory = _planned(tmp_path)
+    middle = next(point.index for point in plan.points if point.wave == 1)
+    wide = [point.index for point in plan.points if point.wave == 2]
+    assert len(wide) == 3
+    (directory / "once").write_text(f"{wide[0]}", encoding="utf-8")
+    (directory / "always").write_text(f"{middle}", encoding="utf-8")
+
+    members = run_plan(plan, directory, session=Session(Store(tmp_path / "store")), workers=2)
+    assert [member.index for member in members] == [point.index for point in plan.points]
+    failed = members[middle]
+    assert (failed.status, failed.exit_class) == ("failed", EXIT_UNEXPECTED)
+    assert failed.quantities is None
+    assert "memory" in str(failed.error) and "--workers" in str(failed.error)
+    assert all(member.status == "ok" for member in members if member.index != middle)
+    # The record is on the disk too, so that a collection of the files finds the same.
+    assert read_members(directory) == members
+
+    tries = {
+        point.index: len((directory / f"attempts-{point.index}").read_text().splitlines())
+        for point in plan.points
+    }
+    assert tries[middle] == 2
+    assert tries[wide[0]] == 2
+    # Handed out one to a worker, no point waits in a queue to be interrupted with them: beside
+    # each point killed at most the one other running then ran again.
+    assert sum(tries.values()) <= len(plan.points) + 4
+    assert tries[wide[2]] == 1
+    assert not multiprocessing.active_children()
+
+
+def test_fr24_an_interrupted_parallel_sweep_leaves_no_worker_running(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A pool that waits for its workers kept solving after the sweep was cancelled.
+    monkeypatch.setattr(api_sweep, "_worker", _solved)
+    plan, directory = _planned(tmp_path)
+
+    def cancelled(*_: object, **__: object) -> None:
+        assert multiprocessing.active_children()
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(api_sweep, "member_from_row", cancelled)
+    with pytest.raises(KeyboardInterrupt):
+        run_plan(plan, directory, session=Session(Store(tmp_path / "store")), workers=2)
+    assert not multiprocessing.active_children()
