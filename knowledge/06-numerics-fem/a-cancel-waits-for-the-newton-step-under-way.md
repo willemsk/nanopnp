@@ -55,4 +55,4 @@ milliseconds of a walk; a child ended inside them leaves the directory part writ
 the system kills for its memory does. A child ended with SIGTERM inside compiled code stops at once
 ([5. GUI and packaging](../07-software-stack/05-gui-and-packaging.md#sigterm-stops-a-child-busy-inside-netgen-in-milliseconds)).
 
-[^hard-stop]: The hard stop's chore, 21 December 2026: each walk a `SolverProcess` timed from the events it posted, its timeline and its cancels recorded in the chore's pull request, *Verification*; `docs/project/speed-up.json`, `whole.factorisation`.
+[^hard-stop]: The hard stop's chore, 21 December 2026: each walk a `SolverProcess` timed from the events it posted, its timeline and its cancels recorded in pull request #944, *Measured*; `docs/project/speed-up.json`, `whole.factorisation`.
