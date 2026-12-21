@@ -238,8 +238,8 @@ export const folds = (frame: FrameSizes): { rail: boolean; properties: boolean; 
 });
 
 const OWNER = "frame";
-/** The tab's storage key of a restart's notice still open when a rebuild reloads the page. */
-const RESTART_CARRIED = "nanopnp/workbench/restart-notice";
+/** The tab's storage key of the restarts' notices still open when a rebuild reloads the page, as a JSON list of texts. */
+const RESTART_CARRIED = "nanopnp/workbench/restart-notices";
 
 /**
  * Read a value of the tab's storage, or with `value` write it, or with null remove it. A page whose storage is blocked
@@ -254,6 +254,17 @@ function sessionValue(key: string, value?: string | null): string | null {
     /* blocked or full: the notice is not carried */
   }
   return null;
+}
+
+/** The texts a reload carried, from the tab's storage; a value that is not a list of texts carries none. */
+function carriedTexts(value: string | null): string[] {
+  if (value === null) return [];
+  try {
+    const found: unknown = JSON.parse(value);
+    return Array.isArray(found) ? found.filter((each): each is string => typeof each === "string") : [];
+  } catch {
+    return [];
+  }
 }
 
 /** The frame's writes that act on the project open: each names the project this page laid out, by its folder. */
@@ -436,24 +447,22 @@ export const store = {
         said = null;
       }
     });
-    // A restart's notice stays until it is closed: what the queue lost is not seen anywhere else. One still open when a
-    // rebuild under `--dev` reloads the page is shown again after the reload.
-    let restartShown: number | null = null;
-    const carried = sessionValue(RESTART_CARRIED);
+    // A restart's notice stays until it is closed: what the queue lost is not seen anywhere else. Each still open when
+    // a rebuild under `--dev` reloads the page is shown again after the reload, an earlier restart's among them.
+    const restartsShown = new Set<number>();
+    const carried = carriedTexts(sessionValue(RESTART_CARRIED));
     sessionValue(RESTART_CARRIED, null);
-    if (carried !== null) restartShown = notices.notify(OWNER, carried, undefined, true).id;
-    notices.onWithdrawn((id) => {
-      if (id === restartShown) restartShown = null;
-    });
+    for (const text of carried) restartsShown.add(notices.notify(OWNER, text, undefined, true).id);
+    notices.onWithdrawn((id) => void restartsShown.delete(id));
     server.onRestart(() => {
-      restartShown = notices.notify(OWNER, restarted(unfinished), undefined, true).id;
+      restartsShown.add(notices.notify(OWNER, restarted(unfinished), undefined, true).id);
       unfinished = [];
     });
     // A rebuild under `--dev` changed the files this page loaded at its start; the layout is the project's, so a
     // reload loses the selection alone.
     server.onBuilt(() => {
-      const open = notices.list().find((notice) => notice.id === restartShown);
-      if (open !== undefined) sessionValue(RESTART_CARRIED, open.text);
+      const open = notices.list().filter((notice) => restartsShown.has(notice.id));
+      if (open.length > 0) sessionValue(RESTART_CARRIED, JSON.stringify(open.map((notice) => notice.text)));
       void commands.execute("app:reload").catch(() => window.location.reload());
     });
     await Promise.all([...Object.values(topics).map((each) => each()), store.glossary()]);
