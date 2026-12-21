@@ -155,6 +155,7 @@ export class Frozen {
   private readonly taken = new Date().toISOString();
   private readonly viewport: [number, number] = [window.innerWidth, window.innerHeight];
   private readonly dpr = window.devicePixelRatio || 1;
+  private shut = false;
 
   private constructor(
     private readonly workbench: WorkbenchApi,
@@ -444,6 +445,11 @@ export class Frozen {
       this.workbench.notify(`Comment Mode saved capture ${saved.capture} into ${saved.folder}.`);
     } catch (error) {
       const refusal = (error as { refusal?: string }).refusal ?? String(error);
+      // Closed while the save was on its way: no panel is left to say it, so the workbench does.
+      if (this.shut) {
+        this.workbench.notify(`Comment Mode's save failed: ${refusal}`);
+        return;
+      }
       this.saveButton.textContent = "Retry";
       this.saveButton.dataset.retry = "";
       this.tell(`The save failed: ${refusal}`, "error");
@@ -452,8 +458,11 @@ export class Frozen {
     }
   }
 
-  /** Close without saving: the page is live again. */
+  /** Close without saving: the page is live again. A save already sent still writes, and says so. */
   close(): void {
+    // Once only: a save that ends after a Close must not close the next freeze's overlay too.
+    if (this.shut) return;
+    this.shut = true;
     this.root.remove();
     URL.revokeObjectURL(this.address);
     this.closed();

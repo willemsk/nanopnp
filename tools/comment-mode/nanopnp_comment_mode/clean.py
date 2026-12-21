@@ -27,9 +27,17 @@ class Verdict:
     why: str
 
 
+def _changed(path: Path) -> float:
+    # A save's part file is moved over its target between the listing and this read.
+    try:
+        return path.stat().st_mtime
+    except FileNotFoundError:
+        return 0.0
+
+
 def newest(found: Path) -> float:
     """Return the newest modification time of the folder and the files in it, in seconds."""
-    return max([found.stat().st_mtime, *(path.stat().st_mtime for path in found.rglob("*"))])
+    return max([_changed(found), *(_changed(path) for path in found.rglob("*"))])
 
 
 def _resolved(found: Path) -> bool:

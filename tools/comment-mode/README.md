@@ -47,9 +47,10 @@ Each comment records where it points, read from the page under the picture:
 ## The bundle
 
 *Save* writes a capture into a session folder, and the panel closes once the write succeeds. If the
-write fails, the window stays frozen with your comments, and *Retry* tries again. Later saves from
-the same browser tab under the same title add captures to the same session; a new title starts a
-new session.
+write fails, the window stays frozen with your comments, and *Retry* tries again. If you close the
+window while a save is on its way, the save still completes, and the workbench tells you how it
+ended. Later saves from the same browser tab under the same title add captures to the same session;
+a new title starts a new session, as does a save into a session whose folder has been removed.
 
 Bundles go to `$NANOPNP_FEEDBACK`, or else to `.nanopnp/feedback/` under the folder the server
 was started from, which git ignores:

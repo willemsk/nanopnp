@@ -136,6 +136,8 @@ def test_a_session_numbers_its_captures_in_order_and_its_report_is_the_same_each
     assert not list(folder.rglob(".*.part")), "a part file was left behind"
     # A second session started in the same second, under the same title, takes a number.
     assert _save(bundle, tmp_path) == "20261221-143000-wrong-sign-2"
+    # A tab that kept the id of a session the clean-up removed starts a new one, not a refusal.
+    assert _save(bundle, tmp_path, "20261220-090000-removed") == "20261221-143000-wrong-sign-3"
 
 
 def test_the_clean_up_keeps_a_session_being_written_and_one_with_an_open_comment(
