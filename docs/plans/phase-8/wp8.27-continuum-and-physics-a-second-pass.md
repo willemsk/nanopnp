@@ -316,7 +316,7 @@ and `views()` spreads `...(view.beside ? { beside: view.beside } : {})` into eac
   `gui/web/physics.py`, `gui/web/plane.py:electrolyte_chart`, `gui/web/chart.py`, `gui/workbench/forms.py`,
   `gui/workbench/history.py`; WB-107's sentence on input files; done when `tests/tier1/gui/test_gui_physics_side.py`
   and `tests/tier1/gui/test_gui_history.py` pass. **Executor:** main
-- [ ] 5. Physics' rest on the server (D11 to D14): `suites/physics.py`, `gui/web/plane.py`, `suites/served.py`,
+- [x] 5. Physics' rest on the server (D11 to D14): `suites/physics.py`, `gui/web/plane.py`, `suites/served.py`,
   `suites/continuum.py` and `suites/molecular.py` (their holders), `io/models.py`, `api/project/models.py`,
   `gui/workbench/interface.py`, `gui/workbench/app.py`, `scenes.py`; §5.3.1's NOTE for a range with one end, VER-111
   (b) and WB-107 without the range's held end; done when `tests/tier1/gui/test_gui_physics_side.py`,
