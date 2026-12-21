@@ -389,7 +389,25 @@ edit="<plugin>/<write>", context={"root": ...})`. When the user presses Enter in
 leaves it with its text changed, the write receives `context` with the row's `key`, the cell's
 `field` and the text typed as `value`; read the number from that text yourself. Escape gives the
 cell back the text the table read. If your write refuses the text, the box is marked and the table
-says your message until it reads its scene again.
+says your message until it reads its scene again. To take rows pasted from a spreadsheet, name a
+second write with `paste="<plugin>/<write>"`: when the user presses `Ctrl+V` on the table, outside a
+cell's box, the write receives `context` with the clipboard's `text`. Parse the text yourself; for
+rows of r and z in nm, `nanopnp.geometry.profile.vertices_from_text` reads commas, tabs, or spaces
+and refuses a line that is not two or three numbers, naming the line.
+
+A map's marks, the probes, cuts, handles, and outline vertices that `scenes.marks(...)` returns, can
+also hold a selection of vertices and tools of your own. Pass `selected=[...]` with the indices of
+the vertices your plugin holds selected, which the map draws edged wider and half filled, and
+`tools=[{"id": ..., "label": ..., "icon": ..., "held": None}, ...]`, which the map's toolbar draws as
+icons after its own, each named by its label when the user points at it. `icon` is one of the map's
+own: `vertex-insert`, `vertex-delete`, `select-all`, `smooth`, `snap-contour`, `align-r`, `align-z`,
+`paste`, `undo`, or `redo`. `held`, where it is a sentence, holds the tool and says why it cannot
+act. A press sends the write named `tool` in the marks' `writes` with the tool's `id`, or, for a
+tool with `"clipboard": True`, reads the clipboard's text and sends it to the write `paste`; the writes `select`, `shift`, and `paste` take a selection
+made by Shift and a click or a drag, every selected vertex moved together by the arrow keys, and
+pasted text. A map's scene can also list places with `scenes.from_plane(..., places=[{"id": ...,
+"label": ..., "window_nm": [r_low, r_high, z_low, z_high]}])`; the toolbar lists them under *Zoom to*,
+and choosing one fits the map to its window without sending a write.
 
 A map's head and a plot's scene can also carry `choosers`, choices the view draws as lists under its
 tools, such as which run a plot shows. Build each with
@@ -457,12 +475,12 @@ workbench.views.open("views:plot", { source: "example/debye", valence: "1", titl
 
 | View kind | Scene helper | What it displays |
 |---|---|---|
-| `views:map` | `scenes.field(...)` or `scenes.from_plane(...)` | Interactive 2D `(r, z)` field, mesh, or geometry map with optional probes, cutlines, draggable handles, selectable layers, editable outline vertices, a ruler, the value under the pointer (`values=`), and colour bars the user can rescale (`colours=`) |
+| `views:map` | `scenes.field(...)` or `scenes.from_plane(...)` | Interactive 2D `(r, z)` field, mesh, or geometry map with optional probes, cutlines, draggable handles, selectable layers, editable outline vertices with a selection and tools of your own, places listed under *Zoom to*, a ruler, the value under the pointer (`values=`), and colour bars the user can rescale (`colours=`) |
 | `views:plot` | `scenes.plot(chart, ...)` | 1D charts (`Chart`, `Panel`, `Axis`, `Series`, `Band`, `Rule`) with box zoom, pan, legend toggling, a legend beside each panel or in one row above it (`Chart(key="above")`), a companion data table, and optional live cutline tracking (`follows=`) |
 | `views:molecule` | `scenes.molecule(...)` | Interactive 3D Mol* molecular viewer with residue picking, colour bars, legends, toolbar switches, view presets along the pore's axis (`axis=`), a camera kept while `framing=` is unchanged, a sentence shown when there is nothing to draw (`empty=`), and a place there that takes a file dropped on it (`drop=`) |
 | `views:revolved` | `scenes.revolved(...)` | A field turned about the pore's axis in 3D: the field on two cut faces, coloured part by part by the mesh's materials (`mesh=`), and the fluid's boundary swept between, a quarter cut away. Each part takes an opacity, and a material the field does not cover takes a colour (`looks=`). Drag or the arrow keys turn it, + and − zoom, and 0 fits it again |
 | `views:equations` | `scenes.equations(...)` | KaTeX-rendered equations with definitions, lists, and notes |
-| `views:table` | `scenes.table(...)` | Filterable, selectable data table with inline KaTeX, foldable row groups (`groups=`), header tooltips (`tips=`), columns sorted by the numbers in `values=` (otherwise by their text), and number cells the user can edit (`edits=` and `edit=`) |
+| `views:table` | `scenes.table(...)` | Filterable, selectable data table with inline KaTeX, foldable row groups (`groups=`), header tooltips (`tips=`), columns sorted by the numbers in `values=` (otherwise by their text), and number cells the user can edit (`edits=` and `edit=`), and pasted rows (`paste=`) |
 
 Every view adds copy and save buttons on its own: plots and tables copy as CSV and LaTeX, equations as
 LaTeX, and maps, plots and molecules save as PNG (plots also as SVG). Maps and molecules can be

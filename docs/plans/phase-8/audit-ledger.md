@@ -76,19 +76,19 @@ the ruling, before its merge. RUL-P8.4-12's corrections bind each line they name
 
 | # | Finding | At `b4703a0` | Package | Status |
 |---|---|---|---|---|
-| 4.2-1 | Ctrl+Z and Ctrl+Shift+Z in the outline editor | Partly: the buttons exist | WP8.26, through WP8.22 | open |
+| 4.2-1 | Ctrl+Z and Ctrl+Shift+Z in the outline editor | Partly: the buttons exist | WP8.26, through WP8.22: Ctrl+Z and Ctrl+Shift+Z on the focused map, and *Undo* and *Redo* on its strip (VER-117 (k)) | fixed |
 | 4.2-2 | A click on empty canvas moves the chosen vertex | Refuted as a fault: WCAG 2.2 2.5.7's path | WP8.21, a *Move* mode (WB-105) | fixed |
-| 4.2-3 | Box selection, smoothing, a snap, a vertex table, *Zoom to* | Holds: absent | WP8.26 | open |
-| 4.2-4 | Vertex marks of a fixed size | Holds | WP8.26 | open |
-| 4.2-5 | The vertex tools mixed with *Save* and *Discard* | Holds | WP8.26 | open |
-| 4.2-6 | Charge map's probe, its local charge density and ranked residues | Holds: no probe | WP8.26 | open |
-| 4.2-7 | The molecule's camera on a picked residue | Holds: absent | WP8.26 | open |
-| 4.2-8 | A live preview of the isolevel's contour | Holds: absent | WP8.26, drawn by the server (RUL-P8.4-12) | open |
+| 4.2-3 | Box selection, smoothing, a snap, a vertex table, *Zoom to* | Holds: absent | WP8.26: Shift and a click or a drag, *Smooth*, *Snap to isolevel*, *Align r* and *Align z*, *Vertices*, *Zoom to* (D2 to D8; VER-117 (a) to (g), (k) to (m)) | fixed |
+| 4.2-4 | Vertex marks of a fixed size | Holds | WP8.26: sized to the loop's edges on screen, 2 to 5 px (D11; VER-117 (m)) | fixed |
+| 4.2-5 | The vertex tools mixed with *Save* and *Discard* | Holds | WP8.26: the tools are icons on the map's strip (D6; RUL-8.26-2) | fixed |
+| 4.2-6 | Charge map's probe, its local charge density and ranked residues | Holds: no probe | WP8.26: `ResidueCharges.probe`, *Residues at the probe* (D9; RUL-8.26-3; VER-117 (e), (h), (n)) | fixed |
+| 4.2-7 | The molecule's camera on a picked residue | Holds: absent | WP8.26: *Focus picked*, WP8.21's, checked in Meso (D1; VER-117 (n)) | fixed |
+| 4.2-8 | A live preview of the isolevel's contour | Holds: absent | WP8.26, drawn by the server (RUL-P8.4-12): `isolines` at each written level (D10; VER-117 (i), (o)) | fixed |
 | 4.2-9 | A pick or a probe sends the grid again | Partly: the conversion is cached, the transfer is not | WP8.15 | open |
-| 4.2-10 | Overlay's Reset never shows | Holds | WP8.26 | open |
-| 4.2-11 | A probe at negative r moves to positive r | Holds | WP8.26 | open |
-| 4.2-12 | No progress or Cancel for the deployed charge | Holds | WP8.26 | open |
-| 4.2-13 | *stages 2 to 4*, *Stage 4's checks*, *Picture*, *Legs* | Holds | WP8.26 | open |
+| 4.2-10 | Overlay's Reset never shows | Holds | WP8.26 (D12; VER-117 (j), (o)) | fixed |
+| 4.2-11 | A probe at negative r moves to positive r | Holds | WP8.26 (D12; VER-117 (e), (h)) | fixed |
+| 4.2-12 | No progress or Cancel for the deployed charge | Holds | WP8.26: four steps said, *Cancel drawing* (D12; VER-117 (j), (o)) | fixed |
+| 4.2-13 | *stages 2 to 4*, *Stage 4's checks*, *Picture*, *Legs* | Holds | WP8.26 (D12; VER-117 (j)) | fixed |
 
 ## §4.3 Continuum
 
