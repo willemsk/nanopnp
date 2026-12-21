@@ -16,7 +16,8 @@ views and its console (RUL-8.25-1 to RUL-8.25-3). Amended on 20 December 2026 at
 its layer list and a new model's first structure (RUL-8.14-1 to RUL-8.14-5). Amended on 21 December 2026 to schedule
 the design round on the project tree and the library (RUL-P8.6-1 to RUL-P8.6-4): WP8.31 and WP8.32 added after WP8.27,
 WP8.17 and WP8.28 amended, by Opus 5.5 at `xhigh` effort, the author's choice against the recommendation of Fable 5.2 at
-high. Written by Fable 5.2 at high effort (RUL-P8.1-1 to RUL-P8.1-9;
+high. Amended on 21 December 2026 at WP8.31's plan for the user's library, the presets and an update's list
+(RUL-8.31-1 to RUL-8.31-3). Written by Fable 5.2 at high effort (RUL-P8.1-1 to RUL-P8.1-9;
 RUL-P8.2-1 to RUL-P8.2-14). Release: v0.9 (`v0.9.0`).**
 
 ## In brief
@@ -212,10 +213,11 @@ WP8.13 a library change that moves a screen is made in both shells.
   a molecular model's `charge.edits` alone, `io/models.py`), with *Fork for this study* and *Send back*, asked with
   each study named, and a fork of a preset saved to the user's library as a new model (WB-136); *Tidy unused*, one
   write, which WP8.32 records as one step of the history (WB-107); the user's library, model files shared by the
-  user's projects, and read-only presets shipped in the wheel, *ePNP-NS, NaCl* among them; a model taken from outside
-  copied in with its source and version recorded, a newer version offered with each value it changes, taken or
-  ignored, never applied unasked; the command line's model commands. It amends §5.3.1's NOTE on model files and
-  §5.3.5's on the project. Its plan asks where the user's library lives and which presets ship (open decision 14).
+  user's projects, in the user's nanopnp folder (RUL-8.31-1), and read-only presets shipped in the wheel, three physics
+  models, *ePNP-NS, NaCl* among them, and a starter pore (RUL-8.31-2); a model taken from outside
+  copied in with its source and version recorded, a newer version offered with each value its source changed since,
+  taken or ignored, never applied unasked (RUL-8.31-3); the command line's model commands. It amends §5.3.1's NOTE on model files and
+  §5.3.5's on the project. [The plan](wp8.31-the-library-of-models.md), with VER-119.
 - **WP8.32 — The project tree, the map and the Library** (WB-132 to WB-139; WB-20, WB-99, WB-103, WB-110, WB-126;
   FR-31, FR-50; RUL-P8.6-2 to RUL-P8.6-4). Every screen at once, from boards A, B, D and E
   (`docs/design/concepts/library/`), with no second design round (RUL-P8.6-3): the project tree by study, each with
@@ -285,7 +287,7 @@ the next steps, which reads [the audit's input note](../sessions/beyond-v1-the-a
 | 11 | The fetch's and the cluster script's command names; the console's process and its limits; Marimo's pin; the relative difference's floor | Each package's plan: WP8.14, WP8.29, WP8.25 and WP8.24. The fetch's **settled at [WP8.14's plan](wp8.14-the-structures-layers-and-moleculars-second-pass.md), 20 December 2026**: `nanopnp project fetch PROJECT PDB_ID`, the entry as deposited. The console's and Marimo's **settled at [WP8.25's plan](wp8.25-python-beside-the-workbench.md), 18 December 2026**: IPython's prompt where it is installed, by the author (RUL-8.25-3), one process per project folder with the plan's D6 for its limits, and the pin kept at `marimo>=0.26.0` |
 | 12 | The audit's multiscale workflow, its trajectory datasets, inverse design and a trial of another dock | The `/np-plan project` after Phase 8's close, from [the input note](../sessions/beyond-v1-the-audits-platform-vision.md) (RUL-P8.4-1, RUL-P8.4-13) |
 | 13 | How a shared server resets the state a test reads; the solved fixtures' key and lock; which polling helper, if any, keeps a `noqa` | **Settled by [WP8.30's plan](wp8.30-the-gui-tests-made-fast-and-steady.md), 17 December 2026**: a reset at each test's entry, built once per run under a lock by name, `gui_server.until` alone (its D2 to D4) |
-| 14 | Where the user's library lives and how it is reached; which presets ship; the keys of a recorded source and of a fork | WP8.31's plan (RUL-P8.6-4) |
+| 14 | Where the user's library lives and how it is reached; which presets ship; the keys of a recorded source and of a fork | **Settled at [WP8.31's plan](wp8.31-the-library-of-models.md), 21 December 2026**: by the author, the user's nanopnp folder, a project folder that `NANOPNP_LIBRARY` moves (RUL-8.31-1), three physics models and a starter pore (RUL-8.31-2), and an update that lists what its source changed (RUL-8.31-3); by the plan, the keys `version` and `origin`, a fork keeping `variant_of` (its D4, D9) |
 | 15 | The screens' details the boards leave open: the Library table's columns, the chooser's layout, the map with many studies | WP8.32's plan, its digest the verdict (RUL-P8.6-3) |
 | 16 | The library round: when and in how many packages it is built, a second design round, and what moves from WP8.28 and to WP8.17 | **Settled by the author, 21 December 2026** (WB-132 to WB-139; RUL-P8.6-1 to RUL-P8.6-4) |
 
@@ -300,7 +302,7 @@ the next steps, which reads [the audit's input note](../sessions/beyond-v1-the-a
 | The stored Google login, `NANOPNP_COLAB_ADC`, still valid (RUL-8.01-1) | WP8.15 | The software marks gate alone; the card's measure is carried (REV-258) |
 | Merges | Each package | It waits |
 | Nothing more for WP8.30: no screen changes, so no digest | WP8.30 | — |
-| Rulings at WP8.31's plan: where your own library lives, and which presets ship | WP8.31 | The plan waits |
+| Rulings at WP8.31's plan: where your own library lives, and which presets ship | WP8.31 | Given on 21 December 2026 (RUL-8.31-1 to RUL-8.31-3) |
 | No second design round: the boards of 21 December stand, and WP8.32's plan asks its details (RUL-P8.6-3) | WP8.32 | — |
 
 ## Verification
@@ -321,7 +323,7 @@ uv run just docs
 | WP8.23 | 1 | The kept plugin test, extended (criterion 19) |
 | WP8.25 | 1 | VER-115: a change from the console or a notebook reaches the workbench (criterion 20) |
 | WP8.30 | 1 | The guard test, reading `tests/gui/` and `tests/tier1/gui/` at any depth from the source tree, refuses a fixed wait; VER-79 holds each test the knowledge base and the specification name to the tree; the five steady runs are read from the pull request's checks on one head and recorded in WP8.30's plan, not a test (criterion 21) |
-| WP8.31 | 1 | FR-50 in the library: criteria 22 and 23 |
+| WP8.31 | 1 | FR-50 in the library: VER-119 (a) to (j), criteria 22 and 23 |
 | WP8.32 | 1 and the browser suite | VER-78 on the new tree; VER-108 (f) on the study's map; criterion 24; *Tidy unused* and *Send back*, written through the frame, undone byte for byte (VER-111) |
 
 The table is the tests in scope (N1), with a thin smoke test of each entry point; a package claims a new

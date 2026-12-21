@@ -1,44 +1,67 @@
 # WP8.31 — The library of models
 
-**Status: draft, its decisions not yet ruled.** Drafted on 21 December 2026 by Fable 5.2 at high, for the package's
-signals. Lanes: where they pay, by the author (D11). Inherits the Phase 8 plan's entry, its criteria 22 and 23, its
-open decision 14, [WP8.20](wp8.20-the-frame-tightened-and-made-robust.md)'s clone, rename and delete,
-[WP8.22](wp8.22-undo-and-redo.md)'s history and [WP8.27](wp8.27-continuum-and-physics-a-second-pass.md)'s parameter
-sets.
+**Status: planned, not started.** Drafted on 21 December 2026 at `6ea06be` and finished the same day at `fa6c082` by
+Fable 5.2 at high, for the package's signals, the drafting helper resumed with the author's answers. Lanes: serial
+(D11). Inherits the Phase 8 plan's entry, its criteria 22 and 23 and its open decision 14,
+[WP8.20](wp8.20-the-frame-tightened-and-made-robust.md)'s clone, rename and delete, [WP8.22](wp8.22-undo-and-redo.md)'s
+history and [WP8.27](wp8.27-continuum-and-physics-a-second-pass.md)'s parameter sets.
 
 This plan executes the [Phase 8 plan](phase-8-the-workbench-rebuilt.md)'s WP8.31 entry. `SPECIFICATION.md` governs;
 every identifier here is a pointer into it, and where they disagree the plan is wrong.
 
+## In brief
+
+**What changes.** nanopnp gains a library of models, with no screen yet: the screens are the next package. For any
+model it says which studies, sweeps and forks use it and what it is built on. A run is marked out of date when a
+model it used has changed in a way that would change the run, and you can ask first which studies and finished
+runs an edit would leave so. A model of any kind can be forked: the fork holds only what it changes,
+follows its source, and sends its changes back once you have seen which studies they change. Unused models are
+tidied in one step. As you chose, your own library lives in your nanopnp folder; three physics models and a starter
+pore ship ready-made; and an offered update lists only what its source changed, keeping your own edits. Commands do
+the same from a terminal.
+
+**Cost.** About 2 sessions, 8 to 16 agent hours, and 2 more times you act: this plan's merge and the package's. No
+screen changes, so no digest. Nothing new is installed.
+
+**What could go wrong.** A model taken from outside holds its values twice in its file, as taken and as now, so it is
+longer to read by hand. The starter pore is a toy geometry a new user may take for a recommended one; the guide
+says so. A molecular variant now accepts any change of its values; the screens hold those fields until the next
+package.
+
+**Your call.** Merge this plan's pull request to approve it, or name the decision to change. *Recommendation:* merge;
+your three choices are in.
+
 ## Execution brief
 
 **Scope.** The entry: FR-50 in the library and on the command line, Tier 1, with no screen (BC11); criteria 22 and
-23. **Depends on** nothing unmerged. **Pointers:** FR-25, FR-32, FR-38, FR-39, FR-50; QR-13; §5.3.1's NOTE on model
-files; §5.3.5's NOTE on the project; §8.2.17 S11; §8.2.39 AO3; WB-107, WB-130, WB-134 to WB-137, WB-139; RUL-P8.6-1,
-RUL-P8.6-2, RUL-P8.6-4; RUL-8.27-2. **Amended with the plan:** VER-119, new, (a) to (j), with Appendix A's FR-50 row.
-**Amended with their items:** §5.3.1's NOTE on model files and §5.3.5's on the project.
+23. **Depends on** nothing unmerged. **Pointers:** FR-25, FR-32, FR-38, FR-39, FR-50; QR-13; §8.2.17 S11; §8.2.39
+AO3; WB-107, WB-130, WB-134 to WB-137, WB-139; RUL-P8.6-1, RUL-P8.6-2, RUL-P8.6-4; RUL-8.27-2. **Amended with the
+plan:** VER-119, new, with Appendix A's FR-50 row; [the ruling record](../../../specification/history/wp8.31-the-library-of-models.md)
+(RUL-8.31-1 to RUL-8.31-3); the Phase 8 plan's entry and open decision 14. **Amended with their items:** §5.3.1's NOTE
+on model files (items 1, 3, 6 and 7) and §5.3.5's on the project (items 1, 2 and 5).
 
 ### Decisions
 
-Eleven rows: the entry holds six capabilities, each with its own choice, and open decision 14 adds three for the
-author. The calls' signatures and the records are in *Implementation details*.
+Eleven rows: six capabilities and the author's three choices. The calls and the records are in *Implementation
+details*.
 
 | Decision | Choice | Why/source |
 |---|---|---|
-| D1. Who uses a model | `ProjectModels.used_by`, `built_on`, `studies_of` and `unused` are public reads over `_naming` and `built_with`; `delete` refuses from `used_by`. A model is **in use** where a study or its sweep names it, a fork in use follows it, or a continuum model in use is built alone over it; a copy uses nothing | FR-50; QR-13; WB-137; decided by the plan |
-| D2. A stale run | A run is stale where the models it recorded, read now under its own recorded study, give another case than its record (`ProjectRuns.staleness`), so a value under the study's override, a study's own value, a swapped model, `exposes:` and a rename make none stale, and a sweep's point is judged by its own run. A recorded parameter set of the project whose text changed and a recorded model now gone make it stale; any other input counts by its path. The project file gains `renamed`, written by `rename` | FR-50; WB-139; criterion 22; RUL-8.27-2's line between a parameter set and any other input; decided by the plan |
-| D3. An edit's impact | `ProjectModels.impact(kind, name, values=None)` gives D1's studies and their finished runs, a record naming a solve, that record the model or a fork of it and are not stale. With `values` it gives exactly the runs D2 reads stale once they are set, and writes nothing | WB-139; criterion 22; decided by the plan |
-| D4. A fork | A fork is `variant_of` with `linked: true` on a model of any kind: it holds the values it changes over a source beside it that is no fork. Forking a fork makes a sibling on the same source. `set_values` on a fork writes its own value, drops one equal to the source's, and with `None` follows the source. AO3's two limits go: a molecular fork holds any value of its kind, and a source may hold `charge.edits`, which a fork setting its own replaces whole. `save_variant` and the key `variant_of` stay | FR-50 ("a model of any kind"); WB-136; §8.2.39 AO3 extended; one key reads every file since v0.6; one level leaves no cycle; decided by the plan |
-| D5. Fork for a study, send back, tidy | `fork_for_study` forks the model a study names and names the fork in the study. `send_back` writes each value the fork holds into its source and removes it from the fork; with `check` it writes nothing and returns the values, each study naming a model whose values the write changes, and D3's runs. `tidy` deletes the listed unused models, a fork before its source, or refuses all, naming each that is in use. Each stages every file, checks it as its reader does, then replaces them, in one call | WB-136, WB-137, WB-139; WB-107, one write a step; criterion 22; decided by the plan |
-| D6. The three sources | `Project.library` (`api/project/library.py:ProjectLibrary`, new) lists the project's models, the user's library and the presets. The latter two are project folders holding models, their inputs and no study, read through `Project.open`. `take` copies a model in with its inputs through the import's `copy_model`; `save` writes a project model's merged values whole into the user's library with its inputs, creating the library at the first save. No call writes the presets | FR-50; FR-32; §8.2.17 S11; WB-135; criterion 23; decided by the plan |
-| D7. Where the user's library lives | **The author's, open.** Recommended: `core/paths.py:library_root()`, `$NANOPNP_LIBRARY`, else `library/` in the user's folder (`config_root()`), printed by `nanopnp --env`; the setting and *Open my library* are WP8.32's | Open decision 14; RUL-P8.6-4 |
-| D8. The presets | **The author's, open.** Recommended: three physics models in `data/library/models/physics/`, `epnp-ns-nacl`, `pnp-ns-nacl` and `pnp-nacl`, each NaCl at 0.15 M and zero bias, as board D draws | Open decision 14; RUL-P8.6-4; WB-139 |
-| D9. The recorded source and an update | A model file gains two header keys that key nothing: `version`, a library model's positive integer, and `origin: {library, name, version, values}`, which `take` and `save` write. **The author's, open.** Recommended: `values` holds the source's values as taken, `update` lists each value the source changed since, as taken, here and there, and `take_update` writes those rows, so a value edited here stays unless its row is taken. An update carries values, never a file's contents | Open decision 14; FR-50; WB-135, WB-139; criterion 23 |
-| D10. The command line | `nanopnp model` with `list`, `users`, `stale`, `fork`, `send-back`, `tidy`, `take`, `save`, `updates` and `update`, each a thin call taking `--json`; `send-back`, `tidy` and `update` print what they would change and write only with `--yes` | The entry; QR-13; open decision 11's precedent; decided by the plan |
-| D11. Lanes | Written with the work items | Ruled by the author (RUL-p722-1) |
+| D1. Who uses a model | `ProjectModels.used_by`, `built_on`, `studies_of` and `unused` read `_naming` and `built_with`, and `delete` refuses from `used_by`. A model is **in use** where a study or its sweep names it, a fork in use follows it, or a continuum model in use is built alone over it; a copy uses nothing | FR-50; QR-13; WB-137; decided by the plan |
+| D2. A stale run | A run is stale where its recorded models, read now under its recorded study, give another case than its record. So a value under an override, a study's own value, a swapped model, `exposes:` and a rename make none stale, and a sweep's point is judged by its own run. A changed parameter set of the project and a recorded model now gone make it stale; any other input counts by its path. `rename` records itself in the project file's `renamed` | FR-50; WB-139; criterion 22; RUL-8.27-2's line between a parameter set and any other input; decided by the plan |
+| D3. An edit's impact | `impact` gives the model's studies and their finished runs, a record naming a solve, that record it or a fork of it and are not stale; with `values`, exactly the runs stale once they are set. It writes nothing | WB-139; criterion 22; decided by the plan |
+| D4. A fork | A fork is `variant_of` with `linked: true` on any kind: it holds what it changes over a source that is no fork, and forking a fork makes a sibling. `set_values` on a fork writes its own value, drops one equal to the source's, and with `None` follows the source. AO3's two limits go: a molecular fork holds any value of its kind, and a source may hold `charge.edits` | FR-50 ("a model of any kind"); WB-136; §8.2.39 AO3 extended; one key reads every file since v0.6; one level leaves no cycle; decided by the plan |
+| D5. Fork for a study, send back, tidy | `fork_for_study` forks a study's model and names the fork in the study. `send_back` moves the fork's values into its source; with `check` it writes nothing and returns the values, the studies of each model they change and D3's runs. `tidy` deletes the listed unused models or refuses all, naming each in use. Each is one call, its files staged and checked before one is replaced | WB-136, WB-137; WB-107, one write a step; criterion 22; decided by the plan |
+| D6. The three sources | `Project.library` lists the project's models, the user's library and the presets, the latter two project folders with no study. `take` copies a model in with its inputs through the import's `copy_model`; `save` writes a model's merged values whole into the user's library, made at the first save. No call writes the presets | FR-50; FR-32; §8.2.17 S11; WB-135; criterion 23; decided by the plan |
+| D7. Where the user's library lives | `core/paths.py:library_root()`: `$NANOPNP_LIBRARY`, else `library/` in `config_root()`, printed by `nanopnp --env`. The setting and *Open my library* are WP8.32's | Open decision 14; ruled by the author (RUL-8.31-1) |
+| D8. The presets | `data/library/` ships the physics models `epnp-ns-nacl`, `pnp-ns-nacl` and `pnp-nacl`, each NaCl at 0.15 M and zero bias, and a starter pore: the molecular model `no-structure`, which holds no value, and the continuum model `cylinder-2nm`, the quick-start's pore | Open decision 14; WB-139; ruled by the author (RUL-8.31-2) |
+| D9. The recorded source and an update | A model file gains `version`, a library model's positive integer, and `origin: {library, name, version, values}`, `values` the source's as taken; neither keys anything. `update` lists each value the source changed since, as taken, here and there, and `take_update` writes those rows, so a value edited here stays unless its row is taken. An update carries values, never a file's contents | Open decision 14; FR-50; WB-135; criterion 23; ruled by the author (RUL-8.31-3) |
+| D10. The command line | `nanopnp model` with ten actions, each a thin call that takes `--json`; `send-back`, `tidy` and `update` print what they would change and write only with `--yes` | The entry; QR-13; open decision 11's precedent; decided by the plan |
+| D11. Lanes | Serial: about 490 min. Lanes A (item 5, 80 min) and B (item 7, 110 min) come to about 425 min, and 65 min saved is under a quarter of serial; item 6 reads item 5, and item 7's update of a fork reads item 3, so no larger lane stands apart | *Does it pay* fails; ruled by the author (RUL-p722-1) and decided by the plan |
 
 ### Grounding
 
-Facts at `6ea06be`.
+Facts at `6ea06be`, which `fa6c082` leaves as they were.
 
 **D1.**
 
@@ -116,6 +139,9 @@ Facts at `6ea06be`.
   for `physics.solid_permittivities` empty; `physics/registry.py` registers `epnp-ns`, `pnp-ns`, `pnp`, `pb`,
   `pb-linear` and `poisson`; `data/corrections/` ships `willems2020_nacl` alone. `ProjectModels.choose_physics`
   writes what a registered model needs changed. A physics preset names no input file.
+- `Project.import_case` of `examples/01-quickstart/quickstart.case.yaml`, run at this commit, writes a molecular model
+  holding `schema` and `name` alone and a continuum model holding `geometry.pore`, `geometry.membrane`,
+  `geometry.reservoir` and `numerics.mesh: {maxh_nm: 4, wall_h_nm: 0.35}`; `ProjectStudies.new` pairs the three.
 - `api/project/transfer.py:_export_plan` copies each indexed item's file, rewriting only the input paths
   `rewrite_inputs` knows, so a header key goes with its file.
 
@@ -134,9 +160,7 @@ Facts at `6ea06be`.
 
 ### Implementation details
 
-Drafted with the decisions; the items that follow them are written once the author has ruled D7 to D9.
-
-**The calls** (`ProjectModels`, then `ProjectRuns`, then `ProjectLibrary`):
+**The calls** (`ProjectModels`, then `ProjectRuns`, then `ProjectLibrary`, new in `api/project/library.py`):
 
 | Call | Returns |
 |---|---|
@@ -147,7 +171,7 @@ Drafted with the decisions; the items that follow them are written once the auth
 | `staleness(run)`; `stale(study)` | `Staleness`; the study's finished runs that are stale |
 | `models(source=None)` | A tuple of `LibraryModel` |
 | `take(source, kind, name)` | The name taken: an identical file reused, a different one of its name stored as `<name>-2` |
-| `save(kind, name, *, as_name=None, replace=False)` | The library's file; a taken name is refused without `replace`, which writes the next `version` |
+| `save(kind, name, *, as_name=None, replace=False)` | The library's file; a taken name is refused without `replace`, which writes the next `version`; the project's model takes the saved one as its `origin` |
 | `update(kind, name)`; `take_update(kind, name, paths=None)` | `Update`, or None where the model has no origin, its source is gone or nothing changed; None |
 
 **The records** (frozen dataclasses, each with `summary()` as plain data, beside the class that returns them):
@@ -161,31 +185,13 @@ Drafted with the decisions; the items that follow them are written once the auth
 | `SentBack` | `values`, a tuple of `(path, source's value, fork's value)`; `studies`; `runs` |
 | `Origin` | `library` (`user` or `presets`), `name`, `version`, `values` |
 | `LibraryModel` | `source` (`project`, `user` or `presets`), `kind`, `name`, `version` (None for a project's own), `origin`, `newer` |
-| `Update` | `version`, the source's now; `rows`, a tuple of `(path, taken, here, there)` |
+| `Update` | `version`, the source's now; `rows`, a tuple of `(path, taken, here, there)`, one for each path where `there` differs from `taken` |
 
-**The staleness read** (`ProjectRuns.staleness`):
+**Item 1, the project file's `renamed`:** `dict[str, str]`, `<kind>/<old name>` to the new name, empty by default.
+`rename` adds its pair and re-points each value equal to the old name; `ProjectFolder.free_name`, passing for a name
+that is a key, removes that key, since the name is taken afresh.
 
-1. `read_run(run)`; `kinds` are the `models.<kind>` roles of `manifest.inputs["files"]`. With none, the run is
-   current.
-2. Find each recorded model: the stem of its recorded path, mapped through the project file's `renamed` until no key
-   matches, at `folder.path(kind, name)`. A missing file goes to `missing`.
-3. Fast path: where each found file's `file_hash` is the recorded one, each fork's source's is the recorded
-   `.parent`'s (neither side holding one counts as equal) and step 6 finds nothing, return an empty record.
-4. `study = _prune(dump of the recorded case, "", kinds)`, then the recorded case's value at each path of
-   `inputs.overrides`, put with `_put`.
-5. `now = validate_mapping(_merge_all(bodies in MODEL_KINDS order, study))`, each body `read_model_file(kind,
-   path).body`; `_compare(recorded dump, now dump, "", kinds, found)` gives `changes`, each path's kind from
-   `owner_of`. A model that no longer reads is a change at its file, with the reader's sentence as `now`.
-6. `sets`: each role beginning `electrolyte.` whose file, at its place under this project as `read_run` moved it,
-   has another `file_hash` than recorded.
-
-`impact(…, values=)` runs steps 4 and 5 with the model's body edited in memory as `set_values` would edit it.
-
-**The project file's `renamed`:** `dict[str, str]`, `<kind>/<old name>` to the new name, empty by default. `rename`
-adds its pair and re-points each value equal to the old name; `ProjectFolder.free_name` passing for a name that is a
-key removes that key, since the name is taken afresh.
-
-**A model file's header:**
+**Item 1, a model file's header:**
 
 ```yaml
 schema: nanopnp/physics-model/v0.8
@@ -199,17 +205,48 @@ origin:                         # written by take and save
   values: {electrolyte: {…}, boundary_conditions: {…}, physics: {…}}
 ```
 
-`version` and `origin` join `HEADER_KEYS`; a `version` that is no positive integer and an `origin` of another form
-are refused naming the file, as `variant_of` is.
+`version` and `origin` join `HEADER_KEYS`, and `ModelFile` carries both. A `version` that is no positive integer and
+an `origin` of another form are refused naming the file, as `variant_of` is. `values` is the source's
+`read_model_file(kind, path, rebase=False).body`, each input path written as the project's copy names it.
 
-**The presets** are `data/library/`: `nanopnp-project.yaml` indexing every file, and `models/physics/<name>.yaml`,
-each `version: 1`. `epnp-ns-nacl` holds NaCl's two species, `concentration_M: 0.15`, `parameters:
-willems2020_nacl`, the five property corrections' `model: willems2020_nacl` and `steric: {model: borukhov}`,
-`bias_V: 0.0`, `physics.model: epnp-ns` and `solid_permittivities: {protein: 20.0, membrane: 3.2}`, with a comment
-citing PHY-20. The other two are that file after `ProjectModels.choose_physics(name, "pnp-ns")` and `"pnp"`, each
-property correction's `model` set to `none` first, written once in a scratch project and committed.
+**Item 3, a fork read and written:** `_read_model_file` merges any linked variant over its source and keeps one
+refusal, a source that is itself linked. `fork` of a fork reads the fork's own body and its `variant_of.model`, and
+writes both under the new name. `set_values` compares a fork's value with the source's by `_compare` on the two
+merged bodies. `save_variant` calls `fork` with `charge.edits`, or `derive` with `copy`.
 
-**The commands** (`cli/models.py`, new, registered in `cli/parser.py`):
+**Item 5, the staleness read** (`ProjectRuns.staleness`):
+
+1. `read_run(run)`; `kinds` are the `models.<kind>` roles of `manifest.inputs["files"]`. With none, the run is
+   current.
+2. Find each recorded model: the stem of its recorded path, mapped through `renamed` until no key matches, at
+   `folder.path(kind, name)`. A missing file goes to `missing`.
+3. Fast path: where each found file's `file_hash` is the recorded one, each fork's source's is the recorded
+   `.parent`'s (neither side holding one counts as equal) and step 6 finds nothing, return an empty record.
+4. `study = _prune(dump of the recorded case, "", kinds)`, then the recorded case's value at each path of
+   `inputs.overrides`, put with `_put`.
+5. `now = validate_mapping(_merge_all(bodies in MODEL_KINDS order, study))`, each body `read_model_file(kind,
+   path).body`; `_compare(recorded dump, now dump, "", kinds, found)` gives `changes`, each path's kind from
+   `owner_of`. A model that no longer reads is a change at its file, with the reader's sentence as `now`.
+6. `sets`: each role beginning `electrolyte.` whose file, at its place under this project as `read_run` moved it,
+   has another `file_hash` than recorded.
+
+`impact(…, values=)` runs steps 4 and 5 with the model's body edited in memory as `set_values` would edit it.
+
+**Item 6, send back:** the studies returned are `studies_of` each model, the source or another fork of it, whose
+merged body differs once the values are in the source. The source and the fork are staged, both checked, then both
+replaced.
+
+**Item 7, the presets** are `data/library/`: `nanopnp-project.yaml` indexing every file, `models/molecular/no-structure.yaml`,
+`models/continuum/cylinder-2nm.yaml` and `models/physics/<name>.yaml`, each `version: 1`. `cylinder-2nm` holds the
+quick-start's `geometry` and `numerics.mesh`. `epnp-ns-nacl` holds NaCl's two species, `concentration_M: 0.15`,
+`parameters: willems2020_nacl`, the five property corrections' `model: willems2020_nacl`, `steric: {model:
+borukhov}`, `bias_V: 0.0`, `physics.model: epnp-ns` and `solid_permittivities: {protein: 20.0, membrane: 3.2}`, with
+a comment citing PHY-20. The other two are that file with each correction's `model` set to `none`, then after
+`ProjectModels.choose_physics(name, "pnp-ns")` and `"pnp"`, written once in a scratch project and committed.
+`ProjectLibrary` opens the presets and the user's library with `Project.open`, the latter only where its project
+file exists, and `save` makes it with `Project.create`.
+
+**Item 9, the commands** (`cli/models.py`, new, registered in `cli/parser.py`):
 
 | Command | Calls |
 |---|---|
@@ -226,51 +263,39 @@ property correction's `model` set to `none` first, written once in a scratch pro
 
 ### Work items
 
-A sketch for the writer of the items, in dependency order; not yet the checklist.
-
-1. The header keys `version` and `origin`, `ModelFile`'s fields, the records, `library_root()` and the project
-   file's `renamed`, with §5.3.1's and §5.3.5's NOTEs (D2, D7, D9): the seam both later groups read.
-2. `used_by`, `built_on`, `studies_of`, `unused`; `delete` over `used_by` (D1).
-3. Forks of every kind: `_variant_of`, `_read_model_file`, `set_values`, `fork`; the FR-38 test's two refusals
-   become writes (D4).
-4. `fork_for_study`, `send_back`, `tidy` (D5).
-5. `staleness`, `stale`, `impact` (D2, D3).
-6. `ProjectLibrary`: `models`, `take`, `save`, `update`, `take_update`; the presets' folder (D6, D8, D9).
-7. `nanopnp model` and `nanopnp --env`'s line (D10).
-8. The records: Appendix A's FR-50 row, the changelog fragment, the guide's page on projects, the knowledge note.
-
-Items 5 and 6 read item 1 alone and write disjoint files (`api/project/runs.py` against
-`api/project/library.py`, `core/paths.py` and `data/library/`), so they are the candidate lanes.
+- [ ] 1. `io/models.py` (`HEADER_KEYS`, `ModelFile.version` and `origin`, their refusals), `io/project.py:ProjectFile.renamed`, `api/project/models.py:rename`, `api/project/folder.py:free_name`, `core/paths.py:library_root`; §5.3.1's NOTE for the two keys and §5.3.5's for `renamed` and the library's place (D2, D7, D9); done when `tests/tier1/api/test_models.py` and `tests/tier1/api/test_project.py` pass. **Executor:** main
+- [ ] 2. `api/project/models.py`: `ModelUsers`, `BuiltOn`, `used_by`, `built_on`, `studies_of`, `unused`, `tidy`, `delete` over `used_by`; §5.3.5's NOTE (D1, D5); done when VER-119 (a) and (f) in `tests/tier1/api/test_project_forks.py` and `tests/tier1/api/test_project.py` pass. **Executor:** main
+- [ ] 3. `io/models.py:_variant_of` and `_read_model_file`, `api/project/models.py`: `set_values`, `fork`, `fork_for_study`, `save_variant` over `fork`; the two refusals of `test_fr38_a_linked_variant_follows_its_parent_and_a_copy_does_not` become writes; §5.3.1's NOTE and Appendix A's FR-38 row (D4, D5); done when VER-119 (d) and (j) in `tests/tier1/api/test_project_forks.py`, `tests/tier1/api/test_project.py` and `tests/tier1/api/test_models.py` pass. **Executor:** main
+- [ ] 4. Compaction checkpoint. **Executor:** main
+- [ ] 5. `api/project/runs.py`: `Staleness`, `staleness`, `stale`; `api/project/models.py`: `Impact`, `impact`; §5.3.5's NOTE (D2, D3); done when VER-119 (b) and (c) in `tests/tier1/api/test_project_stale.py` pass. **Executor:** main
+- [ ] 6. `api/project/models.py`: `SentBack`, `send_back`; §5.3.1's NOTE (D5); done when VER-119 (e) in `tests/tier1/api/test_project_forks.py` passes. **Executor:** main
+- [ ] 7. `api/project/library.py`, `Project.library` in `api/project/__init__.py`, `core/public.py:PUBLIC` with `nanopnp/__init__.py`, `cli/reference.py:API_SECTIONS`, `data/library/`; §5.3.1's NOTE (D6, D8, D9); done when VER-119 (g), (h) and (i) in `tests/tier1/api/test_project_library.py` and `tests/tier1/api/test_public_api.py` pass. **Executor:** main
+- [ ] 8. Compaction checkpoint. **Executor:** main
+- [ ] 9. `cli/models.py`, `cli/parser.py`, `cli/workbench.py:_env` and `_environment`; the command table's row in `docs/guide/running.md` (D7, D10); done when `tests/tier1/cli/test_cli.py` passes and `uv run just docs` builds. **Executor:** main
+- [ ] 10. `changelog.d/wp8.31.md`; a section *A project's library of models* in `docs/guide/python.md`, which says the starter pore is a toy geometry; a note in `knowledge/07-software-stack/` with its `knowledge/log.d/` entry; done when the code and review say so. **Executor:** main
 
 ### Verification
 
-VER-119's points, each one test of `tests/tier1/api/test_project_library.py` on a project built in `tmp_path` from
-`validation.charged_tube.write_charged_tube` (as `tests/tier1/api/test_project.py:_named_project` builds one), its
-runs walked by `project.session().run(case, upto="mesh")` and one solved for (c):
+Each test builds its project in `tmp_path` as `tests/tier1/api/test_project.py:_named_project` does, walks its runs
+with `project.session().run(case, upto="mesh")` and solves one; `monkeypatch.setenv("NANOPNP_LIBRARY", …)` names the
+user's library. The oracles are hand-written lists, files' bytes and stage keys (`test_project.py:_keys`), with no
+tolerance.
 
-| Point | Claim | Oracle |
-|---|---|---|
-| (a) | *Used by* names exactly each model's studies, sweeps, forks and pairings, and `delete` refuses on each | Lists written by hand in the test |
-| (b) | A run reads stale exactly where a recorded model gives another case: a model's value, a parameter set's text and a deleted model do; a value under an override, a study's own value, a swap, `exposes:`, a rename and a project moved do not; a sweep over models judges each point by its own member | Each case asserted apart, with the path named |
-| (c) | `impact(values=)` names exactly the runs that read stale after `set_values` | The two lists equal |
-| (d) | A study naming a fork of each kind keys as the study naming the fork's merged body written whole, and follows its source at the next read | Stage keys equal, as `test_project.py:_keys` reads them |
-| (e) | `send_back` writes the values it names into the source and no other file's values; `check` writes nothing | Bytes before and after; the source's differences are the named paths |
-| (f) | `tidy` deletes no model a study, sweep, fork or pairing names, and refuses whole | Bytes of the folder after a refusal |
-| (g) | A model taken from the user's library or a preset keys the same with that library removed, and an export holds it | Stage keys; the exported project reads back |
-| (h) | An update lists each value the source changed, taking writes exactly those, ignoring writes nothing | Rows by hand; bytes |
-| (i) | No call writes a preset, opening the presets writes nothing, and each preset runs in a study | The tree's bytes; each preset's `(version, values)` against a table in the test |
-| (j) | A fork of a fork follows the common source, and a value set equal to the source's leaves the fork's file without it | The files' mappings |
-
-`tests/tier1/cli/test_cli.py` gains one smoke test of `nanopnp model`'s actions on such a project (N1).
+| Test file | Tier | Identifiers | Command |
+|---|---|---|---|
+| `tests/tier1/api/test_project_forks.py` | 1 | VER-119 (a), (d), (e), (f), (j) | `uv run pytest tests/tier1/api/test_project_forks.py` |
+| `tests/tier1/api/test_project_stale.py` | 1 | VER-119 (b), (c) | `uv run pytest tests/tier1/api/test_project_stale.py` |
+| `tests/tier1/api/test_project_library.py` | 1 | VER-119 (g), (h), (i) | `uv run pytest tests/tier1/api/test_project_library.py` |
+| `tests/tier1/cli/test_cli.py` | 1 | One smoke test of `nanopnp model`'s actions (N1) | `uv run pytest tests/tier1/cli/test_cli.py` |
 
 ### Out of scope
 
-- Every screen: the tree, the map, the Library, the chooser, the stale mark and the setting for the library's
-  folder are WP8.32's.
-- A source in another project (WB-136 names it): the origin's `library` takes `user` and `presets` alone.
-- A structure, profile or mesh whose contents changed under its name: D2 and D9 read such an input by its path.
-- A title or description of a model beyond its name: WP8.32's table decides its columns (open decision 15).
+- Every screen, the stale mark and the setting for the library's folder: WP8.32.
+- A source in another project, which WB-136 names: the project's re-plan after Phase 8's close.
+- A structure, profile or mesh whose contents changed under its name, which D2 and D9 read by its path: the
+  project's re-plan.
+- A title or description of a model beyond its name: WP8.32's table (open decision 15).
 
 ### Open questions
 
-D7, D8 and D9, put to the author with this draft.
+None.
