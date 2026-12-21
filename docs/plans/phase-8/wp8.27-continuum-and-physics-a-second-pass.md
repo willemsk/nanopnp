@@ -361,7 +361,11 @@ and `views()` spreads `...(view.beside ? { beside: view.beside } : {})` into eac
   > workbench guide's undo section no longer lists a range typed at one end among held values, which item 5 made a
   > write; the plugins guide and the changelog also name `HandleMark.relative`, item 8's; `np-gui/render.md` names
   > `shoot.cjs`'s `{select, value}` step and the tab its `{write}` sends, item 10's.
-- [ ] 12. The digest (`/np-gui publish`); done when its marks are collected. **Executor:** main
+- [x] 12. The digest (`/np-gui publish`); done when its marks are collected. **Executor:** main
+  > **Outcome — round 1 collected and acted on ([the record](../../design/reviews/2026-12-21-continuum-physics.md)).**
+  > Asked how a form makes room for a label longer than its column, the author chose "Labels above their boxes
+  > (Recommended)": a form one of whose labels would be cut beside its box stands them all above (`useLabelsAbove`).
+  > REV-8.26-3 holds the rule's chore after the merge (RUL-p801-5).
 
 ### Verification
 
