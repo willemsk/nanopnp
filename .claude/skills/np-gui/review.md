@@ -8,7 +8,7 @@ Command: `/np-gui review [<r>]`, run after `render`. If `<r>` is omitted, use th
    - The job or screens under review, specified by shot id.
    - For a change, the diff file path generated via `git diff origin/main...HEAD > <r>/change.diff`.
 
-   Ask only for the agent's findings, including checks against the standing rules on its checklist (WB-80 to WB-86), so that any breach is caught before the author sees the screen.
+   Ask only for the agent's findings, including checks against the standing rules on its checklist (WB-80 to WB-86, WB-119, WB-120 and WB-127), so that any breach is caught before the author sees the screen.
 2. Save the reviewer's reply unedited to `<r>/review.md`.
 3. Resolve each finding as the caller:
    - Fix small findings immediately in the current item (§8.4.6; §8.2.58 BH1), answer questions or trade-offs in the gallery card, or leave an item open as a review item if it outlives the session.
