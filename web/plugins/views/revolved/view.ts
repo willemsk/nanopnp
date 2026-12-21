@@ -239,6 +239,11 @@ class Drawing {
     return true;
   }
 
+  /** Draw now and read the canvas in the same task, before the browser clears it; null where it has no area. */
+  read(): string | null {
+    return this.render() ? this.canvas.toDataURL("image/png") : null;
+  }
+
   /** Draw once at `scale` times the canvas's CSS size and return the picture as a PNG's data address. */
   async capture(scale: number): Promise<string> {
     const [width, height] = this.size;
@@ -493,6 +498,10 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     resize() {
       place();
       schedule();
+    },
+    drawings() {
+      const image = drawing.read();
+      return image === null ? [] : [{ canvas: drawing.canvas, image }];
     },
     probe() {
       return {

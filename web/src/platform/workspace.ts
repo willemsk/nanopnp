@@ -9,7 +9,7 @@
 
 import { MessageLoop } from "@lumino/messaging";
 import { type TabBar, Widget } from "@lumino/widgets";
-import type { Form, ViewContext, ViewHandle, ViewKind } from "../workbench-api";
+import type { Drawing, Form, ViewContext, ViewHandle, ViewKind } from "../workbench-api";
 import { Dock, restoreTree, type SavedArea, saveTree } from "./dock";
 import { state } from "./state";
 import { reasonOf } from "./words";
@@ -26,6 +26,8 @@ const propertyListeners = new Set<() => void>();
 const kindListeners = new Set<() => void>();
 /** The views shown outside the dock, as the bottom panel's tables are: each one's refusal, by its id. */
 const embedded = new Map<string, (reason: string | null) => void>();
+// The handles of the views mounted outside the dock, with the element each was mounted in.
+const embeddedHandles = new Map<string, { element: HTMLElement; handle: ViewHandle }>();
 const layoutListeners = new Set<() => void>();
 let active: string | null = null;
 let serial = 0;
@@ -407,7 +409,10 @@ export const workspace = {
       .then(() => viewKind.mount(element, { id, kind, subject: { ...subject } }))
       .then((mounted) => {
         if (disposed) mounted.dispose();
-        else handle = mounted;
+        else {
+          handle = mounted;
+          embeddedHandles.set(id, { element, handle });
+        }
       })
       .catch((error: unknown) => {
         console.error(`${id}: the view failed to open`, error);
@@ -416,6 +421,7 @@ export const workspace = {
     return () => {
       disposed = true;
       if (embedded.get(id) === refuse) embedded.delete(id);
+      if (handle !== null && embeddedHandles.get(id)?.handle === handle) embeddedHandles.delete(id);
       try {
         handle?.dispose();
       } catch (error) {
@@ -562,6 +568,23 @@ export const workspace = {
     } catch {
       return undefined;
     }
+  },
+
+  /** The drawings of every view shown, in the dock or outside it; a view whose `drawings` throws gives none. */
+  drawings(): Drawing[] {
+    const shown: [string, ViewHandle][] = [];
+    for (const [id, widget] of views) if (widget.handle !== null && widget.isVisible) shown.push([id, widget.handle]);
+    for (const [id, { element, handle }] of embeddedHandles) {
+      if (element.isConnected && element.getClientRects().length > 0) shown.push([id, handle]);
+    }
+    return shown.flatMap(([id, handle]) => {
+      try {
+        return handle.drawings?.() ?? [];
+      } catch (error) {
+        console.error(`${id}: its drawings failed`, error);
+        return [];
+      }
+    });
   },
 
   /** The view's measure `name`, found now; undefined where the view is not mounted or has no measure of that name. */

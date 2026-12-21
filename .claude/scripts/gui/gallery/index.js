@@ -109,6 +109,21 @@ export default {
       items: [SAMPLE],
       run: () => workbench.views.open(SAMPLES),
     });
+    // The window's picture as a PNG's data address, for the tests of the plugin interface's picture.
+    workbench.commands.register({
+      id: "gallery:picture",
+      label: "Take a picture of the window",
+      hidden: true,
+      run: async () => {
+        const blob = await workbench.picture();
+        return await new Promise((done, failed) => {
+          const reader = new FileReader();
+          reader.onload = () => done(reader.result);
+          reader.onerror = () => failed(reader.error);
+          reader.readAsDataURL(blob);
+        });
+      },
+    });
     workbench.commands.register({
       id: "gallery:clear",
       label: "Clear the gallery's marks",

@@ -205,12 +205,20 @@ built workbench and copied into the example plugin's `src/`):
 | `notify(text, link)` | Transient toast notification (also logged) with an optional command link |
 | `term(id, text)` | Inline glossary link that opens Help at the specified term |
 | `math(latex, display)` | Render LaTeX via the workbench's bundled KaTeX (inline or display block) |
+| `picture()` | A PNG of the window as shown, at the screen's pixel density, with each visible view's WebGL drawing in place |
 
 A view kind's `mount(element, context)` builds its UI inside `element` and returns a handle with
 `dispose()` for cleanup when closed. Views are uniquely identified by their kind plus sorted,
 URI-encoded `subject` parameters (e.g. `example:summary?study=a`), so reopening an already-open
 view simply brings it to the front. Errors thrown during mounting are caught and displayed inside
 the panel.
+
+A view that draws on a WebGL canvas without a kept drawing buffer should also return `drawings()`
+from its handle. The browser clears such a canvas once it has shown a frame, so a copy of the page
+would find it blank. `drawings()` draws each such canvas once and reads it in the same call, as
+`{ canvas, image }` with the image as a PNG data URL, and `picture()` puts each image at its
+canvas's place. The shared map and 3D revolution views already do this, and the molecule view's
+canvas keeps its buffer, so it needs nothing.
 
 ### Declarative property forms
 
