@@ -343,7 +343,7 @@ and `views()` spreads `...(view.beside ? { beside: view.beside } : {})` into eac
   `web/src/platform/server.ts`, `web/src/workbench-api.d.ts`, `web/plugins/views/{map/view,map/draw,plot/view,equations/view}.ts`,
   `.claude/scripts/gui/gallery/gallery.py`'s muted series, picking field and unverified block; done when, `ci`,
   `tests/gui/views/test_gui_views_map.py` and `tests/gui/views/test_gui_views_others.py` pass. **Executor:** main
-- [ ] 8. The two suites in the browser (D2 to D14): `web/plugins/continuum/index.ts`; VER-104 (b) drops its
+- [x] 8. The two suites in the browser (D2 to D14): `web/plugins/continuum/index.ts`; VER-104 (b) drops its
   `quiet(page)` (REV-8.14-2); done when, `ci`, `tests/gui/suites/test_gui_continuum.py` and
   `tests/gui/suites/test_gui_physics.py` pass. **Executor:** main
 - [ ] 9. Compaction checkpoint. **Executor:** main
