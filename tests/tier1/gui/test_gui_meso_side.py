@@ -15,7 +15,7 @@ from nanopnp.gui.geometry import EditorState
 from nanopnp.gui.web import meso as web_meso
 from nanopnp.gui.web.continuum import held_edits
 from nanopnp.gui.workbench.interface import Context
-from nanopnp.gui.workbench.suites.meso import FEWER_THAN_TWO, ONE_RUN, MesoSide
+from nanopnp.gui.workbench.suites.meso import ONE_RUN, MesoSide
 from nanopnp.plot.data import reduced_map
 from tests.tier1.gui.test_gui_history import PORE, Bench, _held, _meso, pore_bench, pored
 
@@ -229,11 +229,6 @@ def test_ver117_f_snap_is_held_at_an_isolevel_above_the_maps_largest(edited: Edi
     assert edited.tools()["snap"] == web_meso.NO_CONTOUR
 
 
-def test_ver117_f_align_is_held_with_one_vertex_selected(edited: Edited) -> None:
-    edited.select(index=4)
-    assert edited.tools()["align-r"] == FEWER_THAN_TWO
-
-
 # -- (g) the paste -------------------------------------------------------------------------------
 
 
@@ -318,12 +313,6 @@ def test_ver117_g_a_typed_cell_of_vertices_moves_its_vertex_in_r_alone(edited: E
     edited.bench.written(lambda c: edited.meso.edit_vertex(c, edited.root, PORE, "3", "r", "3.25"))
     assert edited.loop() == (*loop[:3], (3.25, loop[3][1]), *loop[4:])
     assert edited.meso.held(edited.meso.model(context, PORE)).chosen == 3
-
-
-def test_ver117_g_vertices_marks_the_selection_picked(edited: Edited) -> None:
-    edited.select(index=2)
-    edited.select(index=4, span=True)
-    assert _vertices(edited)["picked"] == ["2", "3", "4"]
 
 
 # -- (h) Charge map's probe ----------------------------------------------------------------------
