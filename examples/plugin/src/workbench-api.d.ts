@@ -352,6 +352,12 @@ export interface BottomTab {
   view: { kind: string; subject?: Record<string, string> };
 }
 
+/** A canvas of a view and its drawing as shown, a PNG's data address, for the window's picture. */
+export interface Drawing {
+  canvas: HTMLCanvasElement;
+  image: string;
+}
+
 /** What a mounted view gives back. The host calls these; each is optional but `dispose`. */
 export interface ViewHandle {
   /** The view's box changed, or it was shown again after being hidden. */
@@ -365,6 +371,11 @@ export interface ViewHandle {
   measures?: Record<string, () => unknown>;
   /** The values the properties pane shows, as one form, while this view is active; none where absent. */
   properties?(): Form;
+  /**
+   * The view's canvases whose drawing a copy of the page cannot read, as a WebGL canvas that keeps no drawing
+   * buffer, each drawn once now and read in the same task. The window's picture draws each at its canvas's box.
+   */
+  drawings?(): Drawing[];
   /** The view is closed for good. A move between groups, a split or a hidden tab never calls it. */
   dispose(): void;
 }
@@ -545,6 +556,11 @@ export interface WorkbenchApi {
    * first call. A formula KaTeX cannot read is drawn as its source, marked as an error.
    */
   math(latex: string, display?: boolean): Promise<HTMLElement>;
+  /**
+   * A picture of the window as shown, a PNG at the screen's pixels per CSS pixel: the page copied, each shown view's
+   * `drawings` at their canvases' boxes. A view whose `drawings` throws is copied as the page draws it.
+   */
+  picture(): Promise<Blob>;
 }
 
 export interface Plugin {

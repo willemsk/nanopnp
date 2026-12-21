@@ -22,8 +22,8 @@ export async function picture(): Promise<Blob> {
   return snapdom.toBlob(document.body, {
     format: "png",
     dpr: window.devicePixelRatio || 1,
-    width: window.innerWidth,
-    height: window.innerHeight,
+    // The part of the page the window shows: a stacked frame scrolls, and its body is taller than the window.
+    clip: "viewport",
     plugins: [swap],
   });
 }
