@@ -385,14 +385,14 @@ def test_ver102_q_a_tab_bars_menu_splits_maximises_restores_and_closes_the_other
     page.wait_for_function(GROUPS_ARE, arg=2)
     split = state(page)
     before = _areas(page)
-    _area_menu(page, "Pane 2", "Maximise the area")
+    _area_menu(page, "Pane 2", "Maximise or restore area")
     page.wait_for_function(GROUPS_ARE, arg=1)
     maximised = state(page)
     views = page.evaluate(VIEWS_WIDTH)
     _area_menu(page, "Pane 2", "Restore the areas")
     page.wait_for_function(GROUPS_ARE, arg=2)
     restored = _areas(page)
-    _area_menu(page, "Pane 1", "Close the other views")
+    _area_menu(page, "Pane 1", "Close other views")
     page.wait_for_function(
         f"() => window.__nanopnp.state().groups.find((g) => g.views.includes('{pane('1')}'))"
         ".views.length === 1"

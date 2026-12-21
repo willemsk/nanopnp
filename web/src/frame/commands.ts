@@ -250,7 +250,7 @@ const layoutCommands = new Map<string, { suite: string; remove: () => void }>();
 
 /**
  * Register a command per layout a tree offers, `<plugin>:lay-out-<id>`, and remove those of trees gone (WB-113). Each
- * applies while its suite is shown with a project open, asks first as *Reset the layout* does, closes the suite's
+ * applies while its suite is shown with a project open, asks first as *Reset layout* does, closes the suite's
  * views and runs the layout.
  */
 function syncLayoutCommands(): void {
@@ -496,7 +496,7 @@ const APP: Command[] = [
     run: () => open("import-case"),
   },
   { id: "app:export", label: "Export project…", enabled: hasProject, run: () => open("export") },
-  { id: "app:reload", label: "Reload this tab", run: () => window.location.reload() },
+  { id: "app:reload", label: "Reload tab", run: () => window.location.reload() },
   {
     id: "app:quit",
     label: "Quit",
@@ -504,25 +504,25 @@ const APP: Command[] = [
   },
   {
     id: "app:toggle-rail",
-    label: "Show or hide the project tree",
+    label: "Show or hide project tree",
     keys: ["Accel B"],
     run: (args) => frame(paneFrame("rail", args)),
   },
   {
     id: "app:toggle-properties",
-    label: "Show or hide the properties",
+    label: "Show or hide properties",
     keys: ["Accel Alt B"],
     run: (args) => frame(paneFrame("properties", args)),
   },
   {
     id: "app:toggle-bottom",
-    label: "Show or hide the bottom panel",
+    label: "Show or hide bottom panel",
     keys: ["Accel J"],
     run: () => frame({ bottom_folded: !folds(store.get().frame).bottom }),
   },
   {
     id: "app:focus",
-    label: "Focus on the views",
+    label: "Focus views",
     keys: ["Accel Shift F"],
     // A second press gives each pane back the fold it had.
     run: () => store.set({ frame: { ...store.get().frame, focus: !store.get().frame.focus } }),
@@ -536,7 +536,7 @@ const APP: Command[] = [
   ).map(
     ([word, sign]): Command => ({
       id: `app:bottom-${word}`,
-      label: `Make the bottom panel ${word}`,
+      label: `Make bottom panel ${word}`,
       run: () => {
         const [low, high] = LIMITS.bottom_px;
         const to = store.get().frame.bottom_px + sign * SIZE_STEP;
@@ -547,7 +547,7 @@ const APP: Command[] = [
   ...(["queue", "log", "problems", "changes"] as const).map(
     (tab): Command => ({
       id: `app:show-${tab}`,
-      label: `Show the ${tab === "changes" ? "changed values" : tab}`,
+      label: `Show ${tab === "changes" ? "changed values" : tab}`,
       keys: tab === "problems" ? ["Alt Shift P"] : undefined,
       run: () => frame({ bottom_folded: false, bottom_tab: tab }),
     }),
@@ -568,7 +568,7 @@ const APP: Command[] = [
   },
   {
     id: "app:changed-only",
-    label: "Show only the changed values in the tree and the form",
+    label: "Show changed values only",
     run: () => setChangedOnly(),
   },
 ];
@@ -610,25 +610,25 @@ function newItem(args?: Record<string, unknown>): void {
 const WORKSPACE: Command[] = [
   {
     id: "workspace:split-right",
-    label: "Split the view to the right",
+    label: "Split right",
     enabled: () => workspace.canSplit(),
     keys: ["Accel \\"],
     run: () => refuse(workspace.split("right"), "the active view is alone in its area"),
   },
   {
     id: "workspace:split-down",
-    label: "Split the view down",
+    label: "Split down",
     enabled: () => workspace.canSplit(),
     run: () => refuse(workspace.split("down"), "the active view is alone in its area"),
   },
   {
     id: "workspace:move-to-next",
-    label: "Move the view to the next area",
+    label: "Move view to next area",
     run: () => refuse(workspace.moveToNext(), "the workspace has one area"),
   },
   {
     id: "workspace:close-view",
-    label: "Close the view",
+    label: "Close view",
     // A chord that does not apply is left unrun, never thrown from the key's handler as the palette's refusal is.
     enabled: () => workspace.canClose(),
     keys: ["Accel Alt W"],
@@ -642,19 +642,19 @@ const WORKSPACE: Command[] = [
   },
   {
     id: "workspace:next-group",
-    label: "Go to the next area",
+    label: "Next area",
     enabled: () => workspace.areaCount() > 1,
     keys: ["Accel Alt G"],
     run: () => refuse(workspace.nextGroup(), "the workspace has one area"),
   },
   {
     id: "workspace:maximise",
-    label: "Maximise the area, or restore the areas",
+    label: "Maximise or restore area",
     run: () => refuse(workspace.maximise(), "the workspace has one area"),
   },
   {
     id: "workspace:close-others",
-    label: "Close the other views of the area",
+    label: "Close other views",
     run: () => refuse(workspace.closeOthers(), "the active view is alone in its area"),
   },
   ...(
@@ -665,20 +665,20 @@ const WORKSPACE: Command[] = [
   ).map(
     ([word, sign]): Command => ({
       id: `workspace:${word}-area`,
-      label: `${word === "grow" ? "Grow" : "Shrink"} the active view's area`,
+      label: `${word === "grow" ? "Grow" : "Shrink"} active area`,
       run: () => refuse(workspace.growActive(sign * SIZE_STEP), "the active view's area fills the view area"),
     }),
   ),
   {
     id: "workspace:reset-layout",
-    label: "Reset the layout",
+    label: "Reset layout",
     // `asked`: the caller has asked already, as a script that lays out a state does.
     run: (args) =>
       store.askFirst({
         asked: args?.asked === true,
-        title: "Reset the layout?",
+        title: "Reset layout?",
         text: "This suite's default views and pane sizes come back; its other views close.",
-        action: "Reset the layout",
+        action: "Reset layout",
         run: () => {
           workspace.closeAll();
           store.set({ frame: { ...FRAME_DEFAULTS } });
@@ -688,7 +688,7 @@ const WORKSPACE: Command[] = [
   },
   {
     id: "workspace:show-plugins",
-    label: "Show the plugins",
+    label: "Show plugins",
     enabled: () => commands.has("about:open"),
     run: () => commands.execute("about:open"),
   },

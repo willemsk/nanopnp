@@ -285,12 +285,12 @@ const plugin: Plugin = {
     });
     workbench.commands.register({
       id: `${NAME}:copy-python`,
-      label: "Copy Python of the plot in front",
+      label: "Copy Python",
       run: (args) => copyPython(workbench, groupOf(workbench, args)),
     });
     workbench.commands.register({
       id: `${NAME}:open-notebook`,
-      label: "Open the plot in front in Marimo",
+      label: "Open in Marimo",
       run: (args) => openNotebook(workbench, groupOf(workbench, args)),
     });
     workbench.commands.register({
@@ -336,7 +336,7 @@ const plugin: Plugin = {
     const quietly = (): void => void reread().catch(() => undefined);
     for (const topic of [...TOPICS, "frame:project"]) workbench.server.on(topic, quietly);
     quietly();
-    // A group a write made and selected at once, as *Turn it in 3D* does, is asked for its views before the tree's
+    // A group a write made and selected at once, as *Turn in 3D* does, is asked for its views before the tree's
     // read names it, and so before its drawing is known: its views open once the read names it, where it is still
     // selected.
     const openOnceNamed = async (item: string): Promise<void> => {

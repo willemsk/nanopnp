@@ -9,17 +9,17 @@ WB-26, WB-56; the Phase 8 plan's criterion 18; RUL-8.24-1 to RUL-8.24-3). The
 - **Added**: in `nanopnp gui`, a cut between two points. A cut along r or z becomes one by its form's *Line*; each
   end's r and z are typed in its form, and the last such cut's ends are dragged on a map. *Cut values* gains the
   average over the section for a cut along r at a fixed z.
-- **Added**: a `section` plot group, *Plot over the sections* on a run, a comparison or a set: each quantity's
+- **Added**: a `section` plot group, *Plot over sections* on a run, a comparison or a set: each quantity's
   average or integral over the pore's cross-section against z, a series per run. With *Current*, it adds the
   current through nine sections strictly between the membrane's faces, by the same exact method as the run's
   current, and states its largest departure from it; a section at or beyond a face has no current, and the plot
   says why.
-- **Added**: sets of runs. *Overlay with the shown run* makes a set of the two; a set's form checks its runs in and
+- **Added**: sets of runs. *Overlay on shown* makes a set of the two; a set's form checks its runs in and
   out, at least two. A line or section plot draws a series per run of a set, and the plot against the bias a
   marker per run.
 - **Added**: a comparison's fourth drawing, *Relative difference*: the second run less the first over the larger of
   the first's magnitude and a floor, in percent on a diverging bar, the floor a thousandth of the largest magnitude
-  unless typed in the form's *Floor*. A comparison's form tables *How their numbers differ*: each number both runs
+  unless typed in the form's *Floor*. A comparison's form tables *Numbers*: each number both runs
   record and each species' current, both values, their difference and its share.
 - **Added**: measured data. A global group's form, section *Measured data*, sends a CSV, TSV or text file and maps
   its columns by header and unit; the library reads it into SI, refusing a missing column, a cell that is no number

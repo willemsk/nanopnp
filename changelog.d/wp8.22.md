@@ -24,7 +24,7 @@ WP8.22: undo and redo (ADR-004's *Plugins*; FR-31, FR-32, FR-34; QR-16; VER-102 
   its inverse. A project's writes now run one at a time, so a long one, such as a large import, holds the next back.
 - **Changed**: a value's *Reset*, *Reset* in the changed values, *Stop exposing*, *Remove variable*, *Remove axis*
   and *Discard edit* act at once and ask nothing, Ctrl+Z bringing the value back; *Discard edit* loses its
-  ellipsis. Deleting a model, *Cancel all*, *Reset the layout*, *Quit* and a plugin's own `confirm` still ask.
+  ellipsis. Deleting a model, *Cancel all*, *Reset layout*, *Quit* and a plugin's own `confirm` still ask.
 - **Changed**: an undo never overwrites a file changed outside the workbench: a tracked file or project-file key
   changed since the edit refuses the undo, says why and empties the history. An undo that would remove an item
   while it builds is refused, the history kept. No build, run or stored result is undone, and a structure file

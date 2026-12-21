@@ -3,11 +3,11 @@ FR-32; CON-07, CON-09; VER-115, new; WB-108, WB-121 to WB-123; the Phase 8 plan'
 RUL-8.25-3). The [plan](../docs/plans/phase-8/wp8.25-python-beside-the-workbench.md) records the work, and
 [the audit's ledger](../docs/plans/phase-8/audit-ledger.md) the findings it fixes.
 
-- **Added**: in `nanopnp gui`, *Copy Python* at the end of each Analysis plot group's *Export*, and the command
-  *Copy Python of the plot in front*: a short script on the clipboard that opens the project by its folder, reads
+- **Added**: in `nanopnp gui`, *Copy Python* at the end of each Analysis plot group's *Export*, and as a command
+  in the palette: a short script on the clipboard that opens the project by its folder, reads
   the plot's numbers by `project.results.data` and saves its figure by `export_figure`, naming the group by its id
   and a map over a sweep by the scrubber's point.
-- **Added**: in `nanopnp gui`, *Open in Marimo* beside it, and *Open the plot in front in Marimo*: a marimo notebook
+- **Added**: in `nanopnp gui`, *Open in Marimo* beside it, and as a command in the palette: a marimo notebook
   of the same steps saved as `notebooks/<group>.py` in the project, never over a notebook there, and opened in a new
   browser tab. The workbench starts one `marimo edit` server per project, on the loopback with a token of its own
   kept off its command line, and stops it with itself. Without the `notebook` extra, the action is held and names

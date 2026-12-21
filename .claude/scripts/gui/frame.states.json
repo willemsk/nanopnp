@@ -135,7 +135,7 @@
       "palette-open-views": [{ "press": "Control+k" }, { "wait": 200 }, { "type": "Open the field map and the cut" }, { "wait": 200 }, { "press": "Enter" }],
       "split-right": [{ "press": "Control+\\" }],
       "resize": [{ "focus": "[data-region=\"views\"] [role=\"separator\"]" }, { "press": "ArrowRight" }, { "press": "ArrowRight" }, { "press": "ArrowRight" }],
-      "move-tab": [{ "press": "Control+k" }, { "wait": 200 }, { "type": "Move the view to the next area" }, { "wait": 200 }, { "press": "Enter" }],
+      "move-tab": [{ "press": "Control+k" }, { "wait": 200 }, { "type": "Move view to next area" }, { "wait": 200 }, { "press": "Enter" }],
       "close-view": [{ "focus": "[data-region=\"views\"] [role=\"tab\"][aria-selected=\"true\"]" }, { "press": "Delete" }],
       "toggle-rail": [{ "press": "Control+b" }],
       "toggle-bottom": [{ "press": "Control+j" }],

@@ -350,7 +350,7 @@ def test_ver102_w_a_suite_whose_plugin_did_not_load_says_so_and_shows_the_plugin
     banner = page.locator("[data-no-tools]")
     banner.wait_for()
     said = banner.inner_text()
-    banner.get_by_role("button", name="Show the plugins", exact=True).click()
+    banner.get_by_role("button", name="Show plugins", exact=True).click()
     page.wait_for_function("() => document.querySelector('[data-view-id]') !== null")
     listed = page.evaluate(
         "() => [...document.querySelectorAll('[data-view-id]')].map((e) => e.textContent ?? '')"

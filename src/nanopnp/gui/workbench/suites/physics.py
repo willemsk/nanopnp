@@ -595,9 +595,7 @@ class _Form:
             ),
             FormSection(title="Corrections", tables=[corrections]),
             FormSection(title="Steric flux", fields=[self.field(path) for path in STERIC]),
-            FormSection(
-                title="Distance to the wall", fields=[self.field(path) for path in WALL_DISTANCE]
-            ),
+            FormSection(title="Wall distance", fields=[self.field(path) for path in WALL_DISTANCE]),
         ]
 
     def _conditions(self) -> list[FormSection]:

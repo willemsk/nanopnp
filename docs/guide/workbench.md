@@ -158,7 +158,7 @@ its field; the workbench never switches suites on its own. Each line is also wri
 
 Because every edit can be undone, the workbench no longer asks before a field's reset, *Reset* in
 the changed values, *Stop exposing*, *Remove variable*, *Remove axis*, or *Discard edit*. Deleting
-a model, *Cancel all*, *Reset the layout*, and *Quit* still ask first; turn off *Ask before
+a model, *Cancel all*, *Reset layout*, and *Quit* still ask first; turn off *Ask before
 resetting or quitting* in Settings to skip those questions too.
 
 Keep these limits in mind:
@@ -221,7 +221,7 @@ Until the model has a structure file, its other values are held.
 
 **Fetching a structure by its PDB ID.** In Settings, under *Network*, switch on *Fetch structures
 by PDB ID* (it is off by default, and while it is off the workbench reaches no address outside the
-computer it runs on). **Prepare structure** then shows *Fetch by PDB ID*: type an ID such as `2WCD`
+computer it runs on). **Prepare structure** then shows *PDB ID*: type an ID such as `2WCD`
 and press *Fetch* to download the entry from the RCSB Protein Data Bank into the project and use
 it as the model's structure file. The entry is downloaded as deposited, not as a biological
 assembly, so for some pores it holds only part of the ring;
@@ -308,7 +308,7 @@ and physics model into a new study.
 - **Data:** *Shown run* first, then each study with its runs and sweeps (each sweep lists its
   points), then comparisons of two runs, sets of runs laid over one another, 3D revolutions, and
   measured files. *Shown run* follows the project's newest
-  run until you choose one with *Show this run*; *Follow newest* sets it back. A run whose solve
+  run until you choose one with *Show*; *Follow newest* sets it back. A run whose solve
   departs from the validated defaults carries a mark, and its form opens with one line counting the
   deviations, with a button (such as *Show the 7*) that lists them. A run whose solve has left the
   store offers *Solve again*.
@@ -327,7 +327,7 @@ and physics model into a new study.
 When you first open a solved project, Analysis adds default plot groups from what the run's model
 solves: maps of the potential, of each ion's concentration and, where flow is solved, of the flow
 with its arrows; the potential along the axis; and the current against the bias where a sweep
-varies it. Use a node's actions (for example *Plot a map*, *Compare with the shown run*, or *Turn it
+varies it. Use a node's actions (for example *Plot map*, *Compare with shown*, or *Turn it
 in 3D*) to add more.
 
 - **Streamlines:** choose a vector field under the map group's *Streamlines*, beside its arrows. The
@@ -338,12 +338,12 @@ in 3D*) to add more.
   percent. The relative difference divides by the first run's magnitude, or by a floor where that is
   smaller: a thousandth of its largest magnitude unless you type one in the form's *Floor*. Choose the
   drawing in the view's strip or the group's form; the open views redraw at once. The comparison's
-  form tables *How their numbers differ*: each number both runs record and each ion's current, with
+  form tables *Numbers*: each number both runs record and each ion's current, with
   their difference and its share of the first run's value.
-- **Sets of runs:** *Overlay with the shown run* on a run's node makes a set of the two; check runs
+- **Sets of runs:** *Overlay on shown* on a run's node makes a set of the two; check runs
   in or out in the set's form. A line or section plot of a set draws one series per run, and the plot
   against the bias one marker per run.
-- **Sections:** *Plot over the sections* plots each quantity's average or integral over the pore's
+- **Sections:** *Plot over sections* plots each quantity's average or integral over the pore's
   cross-section against z. For a current density or a velocity, the integral is labelled as a sum of
   the sampled field, which is not the run's current. Turn on *Current* to add the current through
   nine sections between the membrane's two faces, computed by the same method as the run's reported
@@ -358,9 +358,9 @@ in 3D*) to add more.
   points outside the solved biases are counted as left out. The bias must use the same sign
   convention as the run, the trans side less the cis side.
 - **Figures and data:** every plot group except a 3D revolution ends its form with *Export*. *Save
-  the figure* draws the group with Matplotlib as PDF, SVG, or PNG, 85 mm (one journal column) or
+  figure* draws the group with Matplotlib as PDF, SVG, or PNG, 85 mm (one journal column) or
   175 mm (a full page) wide, on white, with each drawn run's manifest, case and mesh hashes in the
-  file's metadata. *Save the data* saves the plotted numbers in SI: a plot as CSV or NPZ, a map as
+  file's metadata. *Save data* saves the plotted numbers in SI: a plot as CSV or NPZ, a map as
   NPZ or as VTU on the run's own mesh. The saved figure resembles the view without matching it
   exactly; a view's own *Save PNG* and *Save SVG* save what the browser drew. The same files come
   from `nanopnp project figure` and `nanopnp project data` ([Figures](outputs.md#figures)).
@@ -380,7 +380,7 @@ in 3D*) to add more.
 
 Analysis opens with the tree, the selected node's form, and its views; *Lay out as tiles* (in the
 View menu and the command palette) lays out a map, a line, the plot against the bias, and the
-quantities two by two, and *Reset the layout* returns to the default. Every change to the tree,
+quantities two by two, and *Reset layout* returns to the default. Every change to the tree,
 including a probe moved and the shown run set, is one step that `Ctrl+Z` undoes. The **Edit** menu
 and the notice after an undo name each step by what it did to which node, such as *Probe p1 placed*
 or *Shown run follows the newest*.
@@ -398,8 +398,7 @@ while you work in any of them.
 Each Analysis plot group except a 3D revolution ends its form's *Export* section with two more
 actions, each with its icon. The plot's own toolbar holds the same two icons after its save buttons,
 a code sign for *Copy Python* and a notebook with a pen for *Open in Marimo*, and with a plot in
-front, the command palette runs them too (*Copy Python of the plot in front* and *Open the plot in
-front in Marimo*).
+front, the command palette runs them too.
 
 - **Copy Python** puts a short script on your clipboard. It opens your project by its folder, reads the
   plot's numbers with `project.results.data(group)`, prints each array's name and shape, and saves the
@@ -425,7 +424,7 @@ the workbench.
 
 ### The console
 
-The **Console** tab, the last tab of the bottom panel in every suite (or *Show the Python console* in
+The **Console** tab, the last tab of the bottom panel in every suite (or *Show console* in
 the command palette), runs Python beside the workbench with your open project ready as `project` and
 the package as `nanopnp`:
 

@@ -503,7 +503,7 @@ const plugin: Plugin = {
     workbench.bottom.register({ id: TAB, title: "Console", view: { kind: KIND } });
     workbench.commands.register({
       id: `${NAME}:show`,
-      label: "Show the Python console",
+      label: "Show console",
       run: async () => {
         await workbench.commands.execute("app:show-bottom", { tab: TAB });
         // The tab's panel mounts its view a frame or more after the panel opens, and a palette that ran the command

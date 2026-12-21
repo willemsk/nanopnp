@@ -328,7 +328,7 @@ A tab of the bottom panel shows one of your views:
 "example:counts"}})` lists the tab after the panel's own four while its `suite` is shown, or in
 every suite where it names none, and mounts the view while the tab is shown; the workbench's Python
 console stays last. Run the hidden command `app:show-bottom` (`{tab}`, the tab's id) to open the
-panel on your tab, as the console's *Show the Python console* does; it refuses a tab the shown suite
+panel on your tab, as the console's *Show console* does; it refuses a tab the shown suite
 does not list. Within the page,
 `workbench.bus.publish(topic, value)` tells every listener of `topic`, one of your plugin's own
 topics written `<plugin>:<name>`, a value; any plugin can listen with `workbench.bus.on(topic,
@@ -364,7 +364,7 @@ its tree of results. Register it with
   to show another suite with a project item and its tool selected. The empty note's actions are
   sent with `node` set to `null`. The workbench reads the tree again on each of `topics`.
 - An optional `layOut()` function lays out the suite's views whenever its arrangement is empty: the
-  first time the suite is shown, and after *Reset the layout*. It replaces the views the suite's
+  first time the suite is shown, and after *Reset layout*. It replaces the views the suite's
   tools open for no item, and may open views, move them into areas of their own with
   `workspace:split-right` and `workspace:split-down`, and fold or size the side panes by running
   `app:toggle-rail` or `app:toggle-properties` with `{folded, px}` (`folded` true or false, `px` a

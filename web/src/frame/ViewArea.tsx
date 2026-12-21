@@ -83,7 +83,7 @@ function NoTools({ title }: { title: string }) {
         <strong>{title} has no tool: its plugin did not load.</strong>
       </p>
       <Button className="np-Button" onPress={() => void commands.execute("workspace:show-plugins")}>
-        Show the plugins
+        Show plugins
       </Button>
     </section>
   );
@@ -93,8 +93,8 @@ function NoTools({ title }: { title: string }) {
 const AREA_ACTIONS = [
   ["workspace:split-right", "Split to the right"],
   ["workspace:split-down", "Split down"],
-  ["workspace:maximise", "Maximise the area"],
-  ["workspace:close-others", "Close the other views"],
+  ["workspace:maximise", "Maximise or restore area"],
+  ["workspace:close-others", "Close other views"],
 ] as const;
 
 function AreaMenu() {

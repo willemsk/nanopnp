@@ -351,7 +351,7 @@
       "show-problems": [
         {"press": "Control+k"},
         {"wait": 200},
-        {"type": "Show the problems"},
+        {"type": "Show problems"},
         {"wait": 200},
         {"press": "Enter"}
       ],

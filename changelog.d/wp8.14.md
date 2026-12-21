@@ -19,7 +19,7 @@ records the work, [the record of the measures](../docs/design/audit/wp8.14.json)
   `Project.inputs.fetch` and `nanopnp.structure.fetch.fetch_structure` in Python. `NANOPNP_STRUCTURE_SERVER` names
   another server, and `nanopnp --env` lists it. A biological assembly is not fetched (REV-8.14-1). In the
   workbench, Settings gains *Network* with *Fetch structures by PDB ID*, the user's, off; once on, Prepare's form
-  holds *Fetch by PDB ID*, whose download becomes the model's structure file. With it off, the workbench reaches
+  holds *PDB ID*, whose download becomes the model's structure file. With it off, the workbench reaches
   no address outside the computer it runs on.
 - **Added**: each molecular model's *Layers*, at most eight, saved in the project file's `layers` (RUL-8.14-4) and
   drawn alike by Molecular's *Structure* and *Orientation* and by Meso's *Structure*. A layer draws everything, one

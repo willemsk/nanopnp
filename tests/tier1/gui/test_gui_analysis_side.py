@@ -429,7 +429,7 @@ def test_ver112_m_a_runs_form_counts_its_deviations_and_lists_them_one_press_awa
     count = len(listed)
     assert count > 1
     folded = _deviations(bench)
-    assert folded["title"] == f"{count} settings away from the validated model"
+    assert folded["title"] == f"{count} changed settings"
     assert folded.get("list") is None
     assert [action["label"] for action in folded["actions"]] == [f"Show the {count}"]
     before = bench.file.read_bytes()
@@ -1230,7 +1230,7 @@ def test_ver114_k_a_section_plots_series_are_the_librarys_section_values(
     y = np.asarray([np.nan if v is None else v for v in series["y"]], dtype=np.float64)
     assert np.isfinite(y).any()
     assert np.allclose(y, expected, rtol=1e-12, atol=0.0, equal_nan=True)
-    words = "average over the section" if measure == "average" else "integral over the section"
+    words = "section average" if measure == "average" else "section integral"
     assert words in plot["panels"][0]["y"]["label"]
 
 

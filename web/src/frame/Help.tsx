@@ -122,7 +122,7 @@ function About() {
           void commands.execute("workspace:show-plugins");
         }}
       >
-        Show the plugins
+        Show plugins
       </Button>
     </>
   );

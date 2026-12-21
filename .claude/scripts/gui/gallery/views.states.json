@@ -154,7 +154,7 @@
       "clear-marks": [{ "strip": "[data-view-id=\"views:map?quantity=potential&source=gallery%2Ffield\"]", "tool": "clear", "back": true }, { "press": "Enter" }],
       "open-outline": [{ "press": "Control+k" }, { "wait": 200 }, { "type": "Open the outline's map" }, { "wait": 200 }, { "press": "Enter" }],
       "vertex": [{ "focus": "[data-view-id=\"views:map?source=gallery%2Foutline\"] .np-map" }, { "press": "[" }, { "press": "ArrowUp" }],
-      "move-tab": [{ "press": "Control+k" }, { "wait": 200 }, { "type": "Move the view to the next area" }, { "wait": 200 }, { "press": "Enter" }],
+      "move-tab": [{ "press": "Control+k" }, { "wait": 200 }, { "type": "Move view to next area" }, { "wait": 200 }, { "press": "Enter" }],
       "open-molecule": [{ "press": "Control+k" }, { "wait": 200 }, { "type": "Open the molecule" }, { "wait": 200 }, { "press": "Enter" }],
       "turn-molecule": [{ "focus": "[data-view-id=\"views:molecule?source=gallery%2Fmolecule\"] .np-views-molecule-holder" }, { "press": "ArrowRight" }],
       "top-molecule": [{ "strip": "[data-view-id=\"views:molecule?source=gallery%2Fmolecule\"]", "tool": "top", "back": true }, { "press": "Enter" }],
