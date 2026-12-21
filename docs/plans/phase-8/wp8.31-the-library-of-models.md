@@ -319,7 +319,7 @@ and then:
 - [x] 5. `api/project/runs.py`: `Staleness`, `staleness`, `stale`, with `api/project/scripts.py:_study`'s walk moved in; `api/project/models.py`: `Impact`, `impact`; §5.3.5's NOTE (D2, D3); done when VER-119 (b) and (c) in `tests/tier1/api/test_project_stale.py` and `tests/tier1/gui/test_gui_history.py` pass. **Executor:** main
 - [x] 6. `api/project/models.py`: `SentBack`, `send_back`; §5.3.1's NOTE (D5); done when VER-119 (e) in `tests/tier1/api/test_project_forks.py` passes. **Executor:** main
 - [x] 7. `api/project/library.py`, `api/project/transfer.py` (`import_case`'s clean-up shared), `Project.library` in `api/project/__init__.py`, `core/public.py:PUBLIC` with `nanopnp/__init__.py`, `cli/reference.py:API_SECTIONS`, `data/library/`; §5.3.1's NOTE (D6, D8, D9); done when VER-119 (g), (h) and (i) in `tests/tier1/api/test_project_library.py` and `tests/tier1/api/test_public_api.py` pass. **Executor:** main
-- [ ] 8. Compaction checkpoint. **Executor:** main
+- [x] 8. Compaction checkpoint. **Executor:** main
 - [ ] 9. `cli/models.py`, `cli/parser.py`, `cli/workbench.py:_env` and `_environment`; the command table's row in `docs/guide/running.md` (D7, D10); done when `tests/tier1/cli/test_cli.py` passes and `uv run just docs` builds. **Executor:** main
 - [ ] 10. `changelog.d/wp8.31.md`; a section *A project's library of models* in `docs/guide/python.md`, which says the starter pore is a toy geometry; a note in `knowledge/07-software-stack/` with its `knowledge/log.d/` entry; done when the code and review say so. **Executor:** main
 
