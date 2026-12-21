@@ -75,6 +75,7 @@ __all__ = [
     "LabelsLayer",
     "LinesLayer",
     "MapHead",
+    "MarkTool",
     "Marks",
     "MoleculeBar",
     "MoleculeDrop",
@@ -410,13 +411,16 @@ class Vertices(_Head):
     ``closed`` joins the last to the first. ``layer`` names the scene's layer that draws the
     outline: the map hides it while a vertex is dragged and draws the outline's edges from the
     marks, following the pointer, until the scene is read again. ``chosen`` is the index of the
-    vertex the server holds chosen; None leaves the choice to the page.
+    vertex the server holds chosen; None leaves the choice to the page. ``selected`` are the
+    indices of the vertices the server holds selected, the chosen one among them, which the map
+    draws after the rest.
     """
 
     points: list[tuple[float, float]]
     closed: bool = True
     layer: str | None = None
     chosen: int | None = None
+    selected: list[int] = Field(default_factory=list)
 
 
 class HandleMark(_Head):
@@ -433,11 +437,40 @@ class HandleMark(_Head):
     text: str
 
 
+class MarkTool(_Head):
+    """A tool of the map's marks, which the map's strip draws as an icon alone after *Move*.
+
+    A press sends the write ``tool`` with ``id``; where ``clipboard`` is set, the press reads the
+    clipboard's text and sends the write ``paste`` with it instead. ``icon`` names one of the
+    map's own icons, ``label`` names the button in its tooltip and to assistive technology, and
+    ``held`` says why the tool cannot act, None where it can.
+    """
+
+    id: str
+    label: str
+    icon: Literal[
+        "vertex-insert",
+        "vertex-delete",
+        "select-all",
+        "smooth",
+        "snap-contour",
+        "align-r",
+        "align-z",
+        "paste",
+        "undo",
+        "redo",
+    ]
+    held: str | None = None
+    clipboard: bool = False
+
+
 class Writes(_Head):
     """The writes, ``<plugin>/<name>``, that place a probe, move a mark, pick and clear.
 
     ``choose``, ``insert`` and ``remove`` choose a vertex, insert one at the midpoint of an edge
-    and remove one: the map's keys and its double click send them.
+    and remove one: the map's keys and its double click send them. ``select`` selects vertices,
+    ``shift`` moves the selected ones together, ``tool`` presses a tool of the marks and
+    ``paste`` places rows of pasted text over the selected run.
     """
 
     probe: str | None = None
@@ -449,6 +482,10 @@ class Writes(_Head):
     choose: str | None = None
     insert: str | None = None
     remove: str | None = None
+    select: str | None = None
+    shift: str | None = None
+    tool: str | None = None
+    paste: str | None = None
 
 
 class Marks(_Head):
@@ -462,6 +499,7 @@ class Marks(_Head):
     cuts: list[CutMark]
     vertices: Vertices | None = None
     handles: list[HandleMark] = Field(default_factory=list)
+    tools: list[MarkTool] = Field(default_factory=list)
     writes: Writes
     topics: list[str] = Field(default_factory=list)
     context: dict[str, str] = Field(default_factory=dict)
@@ -1607,7 +1645,9 @@ def marks(  # noqa: PLR0913 - each mark kind is a keyword of its own
     closed: bool = True,
     outline: str | None = None,
     chosen: int | None = None,
+    selected: Sequence[int] = (),
     handles: Iterable[Mapping[str, object]] = (),
+    tools: Iterable[Mapping[str, object]] = (),
     writes: Mapping[str, str],
     topics: Sequence[str] = (),
     context: Mapping[str, str] | None = None,
@@ -1617,8 +1657,9 @@ def marks(  # noqa: PLR0913 - each mark kind is a keyword of its own
     Each probe is ``{r_nm, z_nm, value, text}``, its value None outside the field; each cut
     ``{id, axis, at_nm, text}``. ``vertices`` are an outline's in their order, ``closed`` where
     the last joins the first, ``outline`` the scene's layer that draws them, and ``chosen`` the
-    vertex the server holds chosen (`Vertices`).
-    Each handle is ``{id, label, axis, at_nm, span_nm, text}`` (`HandleMark`).
+    vertex the server holds chosen and ``selected`` those it holds selected (`Vertices`).
+    Each handle is ``{id, label, axis, at_nm, span_nm, text}`` (`HandleMark`), and each tool
+    ``{id, label, icon, held}`` (`MarkTool`).
     ``topics`` are those whose writes make the map read its marks again, and ``context`` the
     values the map sends back with each write.
     """
@@ -1641,8 +1682,10 @@ def marks(  # noqa: PLR0913 - each mark kind is a keyword of its own
             "closed": closed,
             "layer": outline,
             "chosen": chosen,
+            "selected": list(selected),
         },
         handles=list(handles),
+        tools=list(tools),
         writes=dict(writes),
         topics=list(topics),
         context=dict(context or {}),

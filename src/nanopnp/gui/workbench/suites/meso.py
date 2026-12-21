@@ -17,6 +17,8 @@ from urllib.parse import urlencode
 
 from nanopnp.charge.fields import ChargeFieldError
 from nanopnp.core.errors import InvalidValueError, UnknownNameError, listed
+from nanopnp.geometry.contour import smooth_vertices, snap_to_lines
+from nanopnp.geometry.profile import vertices_from_text
 from nanopnp.gui.assess import (
     Assessed,
     AssessFailed,
@@ -138,6 +140,23 @@ SKETCHER_LATER = "Drawing the pore's outline by hand comes in a later phase."
 WEDGE = "The overlay shows the charge in this subunit's wedge, a neighbour's share included."
 SUPPLIED_HELD = "The model supplies its outline. Save an edit as a new model to change it."
 NO_EDIT = "No edit of the outline is held. Press Edit outline first."
+NONE_CHOSEN = "Choose a vertex on the map first."
+FEWER_THAN_TWO = "Select more than one vertex."
+ONE_RUN = "Select one run to paste over."
+THREE_KEPT = "A loop keeps three vertices."
+OUTLINE_TOOLS = (
+    ("insert", "Insert vertex", "vertex-insert"),
+    ("delete", "Delete vertex", "vertex-delete"),
+    ("select-all", "Select all", "select-all"),
+    ("smooth", "Smooth", "smooth"),
+    ("snap", "Snap to isolevel", "snap-contour"),
+    ("align-r", "Align r", "align-r"),
+    ("align-z", "Align z", "align-z"),
+    ("paste", "Paste vertices", "paste"),
+    ("undo", "Undo", "undo"),
+    ("redo", "Redo", "redo"),
+)
+"""Outline's tools on the map's strip, in their order: each id, label and icon."""
 STALE = "The outline changed while it was measured. Measure it again."
 SHARPNESS = "geometry.density.sharpness"
 SHARPNESS_HELP = "Each atom's kernel width is its radius times the kernel sharpness."
@@ -178,6 +197,7 @@ class _Held:
     point: tuple[float, float] | None = None
     linked: bool = True
     chosen: int | None = None
+    selected: tuple[int, ...] = ()
     assess: AssessProcess | None = None
     folder: Path | None = None
     assessed: Assessment | str | None = None
@@ -185,6 +205,11 @@ class _Held:
     measuring: int = 0
     name: str = ""
     drawing: str | None = None
+
+    def choose(self, chosen: int | None, selected: Sequence[int] = ()) -> None:
+        """Hold ``chosen`` and the vertices ``selected`` with it; none chosen selects none."""
+        self.chosen = chosen
+        self.selected = () if chosen is None else tuple(sorted({*selected, chosen}))
 
 
 class MesoSide:
@@ -469,14 +494,38 @@ class MesoSide:
                 return scenes.marks(writes={}, topics=topics, context=where)
             count = len(editor.vertices)
             chosen = held.chosen if held.chosen is not None and held.chosen < count else None
+            with shown.keyed_once():
+                reasons = self._reasons(shown, editor)
             return scenes.marks(
                 vertices=[(float(r), float(z)) for r, z in editor.vertices],
                 outline="contour",
                 chosen=chosen,
+                selected=[index for index in held.selected if index < count],
+                tools=[
+                    {
+                        "id": id,
+                        "label": label,
+                        "icon": icon,
+                        "held": reasons[id],
+                        "clipboard": id == "paste",
+                    }
+                    for id, label, icon in OUTLINE_TOOLS
+                ],
                 writes={
-                    each: f"{NAME}/{each}" for each in ("vertex", "choose", "insert", "remove")
+                    each: f"{NAME}/{each}"
+                    for each in (
+                        "vertex",
+                        "choose",
+                        "insert",
+                        "remove",
+                        "select",
+                        "shift",
+                        "tool",
+                        "paste",
+                    )
                 },
-                topics=topics,
+                # The strip's Undo and Redo follow the project's history, which any write moves.
+                topics=[*topics, HISTORY],
                 context=where,
             )
         if held.tool == "density":
@@ -630,7 +679,7 @@ class MesoSide:
         editor = _editor(shown)
         at = _index(editor, index)
         editor.move(at, _float(r_nm, "A vertex's r"), _float(z_nm, "A vertex's z"))
-        self._edited(context, shown, at)
+        self._edited(context, shown, at, self.held(shown).selected)
         return True
 
     def choose(self, context: Context, root: str, model: str, index: int | None = None) -> object:
@@ -638,8 +687,130 @@ class MesoSide:
         project_of(context, root)
         shown = self.model(context, model)
         editor = _editor(shown)
-        self.held(shown).chosen = None if index is None else _index(editor, index)
+        at = None if index is None else _index(editor, index)
+        self.held(shown).choose(at, () if at is None else (at,))
         context.changed(CHOSEN)
+        return True
+
+    def select(
+        self,
+        context: Context,
+        root: str,
+        model: str,
+        index: int | None = None,
+        span: bool = False,
+        extend: int | None = None,
+        box_nm: Sequence[float] | None = None,
+        all: bool = False,
+    ) -> object:
+        """Select vertices of the held edit; with no keyword, clear the selection.
+
+        ``index`` chooses a vertex alone, or with ``span`` selects the run from the chosen
+        vertex to it the shorter way round, ties forward. ``extend``, 1 or -1, adds the next
+        vertex past the chosen vertex's run forward or back; ``box_nm``, ``[r0, r1, z0, z1]``,
+        selects every vertex inside; ``all`` every vertex.
+        """
+        project_of(context, root)
+        shown = self.model(context, model)
+        editor = _editor(shown)
+        held = self.held(shown)
+        count = len(editor.vertices)
+        chosen = held.chosen if held.chosen is not None and held.chosen < count else None
+        selected = tuple(index for index in held.selected if index < count)
+        if all:
+            held.choose(0 if chosen is None else chosen, range(count))
+        elif box_nm is not None:
+            inside = _boxed(editor, box_nm)
+            held.choose(chosen if chosen in inside else (inside[0] if inside else None), inside)
+        elif extend is not None:
+            if extend not in (1, -1) or isinstance(extend, bool):
+                raise InvalidValueError(f"A run is extended by 1 or -1, not {extend}.")
+            if chosen is None:
+                raise InvalidValueError(NONE_CHOSEN)
+            run = next(each for each in _runs(selected, count) if chosen in each)
+            added = (run[-1] + 1) % count if extend == 1 else (run[0] - 1) % count
+            held.choose(chosen, (*selected, added))
+        elif index is not None:
+            at = _index(editor, index)
+            if span and chosen is not None:
+                held.choose(chosen, _span(chosen, at, count))
+            else:
+                held.choose(at, (at,))
+        else:
+            held.choose(None)
+        context.changed(CHOSEN)
+        return True
+
+    def shift(self, context: Context, root: str, model: str, dr_nm: float, dz_nm: float) -> object:
+        """Move every selected vertex of the held edit by (dr, dz), as one step."""
+        project_of(context, root)
+        shown = self.model(context, model)
+        editor = _editor(shown)
+        held = self.held(shown)
+        dr, dz = _float(dr_nm, "A step in r"), _float(dz_nm, "A step in z")
+        selected = self._selected(editor, held)
+        editor.replace(
+            [
+                (r + dr, z + dz) if index in selected else (r, z)
+                for index, (r, z) in enumerate(editor.vertices)
+            ]
+        )
+        self._edited(context, shown, held.chosen, selected)
+        return True
+
+    def tool(self, context: Context, root: str, model: str, id: str) -> object:
+        """Press a tool of Outline's map strip on the held edit's selection."""
+        project_of(context, root)
+        shown = self.model(context, model)
+        editor = _editor(shown)
+        if id not in {each for each, _, _ in OUTLINE_TOOLS}:
+            named = listed([label for _, label, _ in OUTLINE_TOOLS], "or")
+            raise InvalidValueError(f"Outline's tools are {named}, not {id}.")
+        with shown.keyed_once():
+            reason = self._reasons(shown, editor)[id]
+            if reason is not None:
+                raise InvalidValueError(reason)
+            if id == "paste":
+                raise InvalidValueError(
+                    "Paste vertices sends the clipboard's text: press Ctrl+V on the Vertices table."
+                )
+            if id == "select-all":
+                return self.select(context, root, model, all=True)
+            if id in ("insert", "delete", "undo", "redo"):
+                self._step(context, shown, id)
+                return True
+            self._reshape(context, shown, editor, id)
+        return True
+
+    def paste(self, context: Context, root: str, model: str, text: str) -> object:
+        """Place the vertices of pasted rows over the selected run, or over the whole loop."""
+        project_of(context, root)
+        shown = self.model(context, model)
+        editor = _editor(shown)
+        held = self.held(shown)
+        rows = vertices_from_text(str(text))
+        if not rows:
+            raise InvalidValueError("The text holds no vertex. Paste rows of r and z in nm.")
+        count = len(editor.vertices)
+        runs = _runs(tuple(index for index in held.selected if index < count), count)
+        if len(runs) > 1:
+            raise InvalidValueError(ONE_RUN)
+        loop = list(editor.vertices)
+        if not runs or len(runs[0]) == count:
+            kept: list[tuple[float, float]] = []
+            loop = []
+        elif runs[0][0] <= runs[0][-1]:
+            first, last = runs[0][0], runs[0][-1]
+            kept, loop = loop[:first], loop[last + 1 :]
+        else:
+            # A run across the loop's first vertex: the rows close the loop after the rest.
+            kept, loop = loop[runs[0][-1] + 1 : runs[0][0]], []
+        placed = [*kept, *rows, *loop]
+        if len(placed) < 3:
+            raise InvalidValueError(THREE_KEPT)
+        editor.replace(placed)
+        indices = range(len(kept), len(kept) + len(rows))
+        self._edited(context, shown, indices[0], indices)
         return True
 
     def insert(self, context: Context, root: str, model: str, edge: int) -> object:
@@ -685,30 +856,49 @@ class MesoSide:
             "choose": self.choose,
             "insert": self.insert,
             "remove": self.remove,
+            "select": self.select,
+            "shift": self.shift,
+            "tool": self.tool,
+            "paste": self.paste,
         }
 
     # -- what the writes do ------------------------------------------------------------------
 
     def _hold_outline(self, root: Path, states: Mapping[str, object | None]) -> None:
         # An outline set back by the history moves as an edit does: its last measure no longer
-        # holds, and the vertex chosen stays inside the loop.
+        # holds, and the vertex chosen stays inside the loop. A step that changes the vertex
+        # count leaves the chosen vertex alone selected, so no index comes to name another.
+        before = held_edits(root)
         hold_edits(root, states)
+        after = held_edits(root)
         for name in states:
             with self.lock:
                 held = self.kept.setdefault((str(root), name), _Held())
-            state = held_edits(root).get(name)
+            state, old = after.get(name), before.get(name)
             held.edits += 1
             if held.assess is None:
                 held.assessed = None
             if not isinstance(state, EditorState) or held.chosen is None:
-                held.chosen = None
-            else:
-                held.chosen = min(held.chosen, len(state.vertices) - 1)
+                held.choose(None)
+                continue
+            count = len(state.vertices)
+            same = isinstance(old, EditorState) and len(old.vertices) == count
+            chosen = min(held.chosen, count - 1)
+            held.choose(chosen, held.selected if same else (chosen,))
 
-    def _edited(self, context: Context, model: MesoModel, chosen: int | None) -> None:
-        # An edit moved: its last measure no longer holds.
+    def _edited(
+        self,
+        context: Context,
+        model: MesoModel,
+        chosen: int | None,
+        selected: Sequence[int] | None = None,
+    ) -> None:
+        # An edit moved: its last measure no longer holds. A write that keeps the vertex count
+        # passes the selection it keeps, where the chosen vertex lies; any other selects the
+        # chosen vertex alone.
         held = self.held(model)
-        held.chosen = chosen
+        kept = selected is not None and chosen is not None and chosen in selected
+        held.choose(chosen, selected if kept and selected is not None else ())
         held.edits += 1
         if held.assess is None:
             held.assessed = None
@@ -772,13 +962,15 @@ class MesoSide:
         else:
             name = held.name.strip() or f"{model.name}-edit"
             model.save_edit(name)
-            held.chosen, held.assessed, held.name = None, None, ""
+            held.assessed, held.name = None, ""
+            held.choose(None)
             held.edits += 1
             file_changed(context, TOPIC)
             context.changed(LOOK)
             return {"select": f"continuum/{name}"}
         if verb in ("edit", "discard"):
-            held.chosen, held.assessed = None, None
+            held.assessed = None
+            held.choose(None)
             held.edits += 1
         # A held edit holds the model's build, which every continuum form says.
         context.changed(TOPIC)
@@ -787,16 +979,22 @@ class MesoSide:
 
     def _step(self, context: Context, model: MesoModel, verb: str) -> None:
         editor = _editor(model)
-        chosen = self.held(model).chosen
+        held = self.held(model)
+        chosen = held.chosen
         if verb in ("insert", "delete"):
             if chosen is None:
-                raise InvalidValueError("Choose a vertex on the map first.")
+                raise InvalidValueError(NONE_CHOSEN)
             at = _index(editor, chosen)
             if verb == "insert":
                 self._edited(context, model, editor.insert(at))
-            else:
-                editor.delete(at)
-                self._edited(context, model, None)
+                return
+            selected = self._selected(editor, held)
+            if len(editor.vertices) - len(selected) < 3:
+                raise InvalidValueError(THREE_KEPT)
+            editor.replace(
+                [vertex for index, vertex in enumerate(editor.vertices) if index not in selected]
+            )
+            self._edited(context, model, None)
             return
         # Undo and Redo here run the project's history, as Ctrl+Z does: the last edit may be
         # another model's or another suite's.
@@ -807,6 +1005,71 @@ class MesoSide:
         if step is None:
             raise InvalidValueError(f"There is no edit to {verb}.")
         context.changed(LOOK)
+
+    def _selected(self, editor: ProfileEditor, held: _Held) -> tuple[int, ...]:
+        count = len(editor.vertices)
+        selected = tuple(index for index in held.selected if index < count)
+        if not selected:
+            raise InvalidValueError(NONE_CHOSEN)
+        return selected
+
+    def _reasons(self, model: MesoModel, editor: ProfileEditor) -> dict[str, str | None]:
+        # Why each of Outline's strip tools cannot act on the held edit, None where it can.
+        held = self.held(model)
+        count = len(editor.vertices)
+        chosen = held.chosen if held.chosen is not None and held.chosen < count else None
+        selected = tuple(index for index in held.selected if index < count)
+        none = None if selected else NONE_CHOSEN
+        history = self.opened.history()
+        steps = (
+            (False, False)
+            if history is None
+            else (history.next_undo() is not None, history.next_redo() is not None)
+        )
+        snap = none
+        if snap is None:
+            lines = meso.isolevel_lines(model)
+            snap = lines if isinstance(lines, str) else None
+        align = none or (None if len(selected) > 1 else FEWER_THAN_TWO)
+        return {
+            "insert": None if chosen is not None else NONE_CHOSEN,
+            "delete": none or (THREE_KEPT if count - len(selected) < 3 else None),
+            "select-all": None,
+            "smooth": none,
+            "snap": snap,
+            "align-r": align,
+            "align-z": align,
+            "paste": ONE_RUN if len(_runs(selected, count)) > 1 else None,
+            "undo": None if steps[0] else "Nothing to undo.",
+            "redo": None if steps[1] else "Nothing to redo.",
+        }
+
+    def _reshape(
+        self,
+        context: Context,
+        model: MesoModel,
+        editor: ProfileEditor,
+        id: str,
+    ) -> None:
+        # Smooth, snap or align the selected vertices: one write, one step of the history.
+        import numpy as np
+
+        held = self.held(model)
+        selected = self._selected(editor, held)
+        loop = np.asarray(editor.vertices, dtype=np.float64)
+        if id == "smooth":
+            loop = smooth_vertices(loop, selected)
+        elif id == "snap":
+            lines = meso.isolevel_lines(model)
+            if isinstance(lines, str):
+                raise InvalidValueError(lines)
+            loop[list(selected)] = snap_to_lines(loop[list(selected)], lines)
+        else:
+            chosen = held.chosen if held.chosen is not None else selected[0]
+            axis = 0 if id == "align-r" else 1
+            loop[list(selected), axis] = loop[chosen, axis]
+        editor.replace([(float(r), float(z)) for r, z in loop])
+        self._edited(context, model, held.chosen, selected)
 
     def _assess(self, model: MesoModel, vertices: tuple[tuple[float, float], ...] | None) -> None:
         held = self.held(model)
@@ -850,7 +1113,8 @@ class MesoSide:
                 seed = event.seed
                 if model is not None:
                     traced = self._traced(model, seed.vertices, seed.digest, seed.name)
-                held.assessed, held.chosen = seed.assessment, None
+                held.assessed = seed.assessment
+                held.choose(None)
             elif isinstance(event, AssessFailed):
                 held.assessed = plain(event.message)
             ended = True
@@ -1004,7 +1268,7 @@ class MesoSide:
             editor.move(
                 at, number if field == "vertex.r" else r, z if field == "vertex.r" else number
             )
-            self._edited(context, model, at)
+            self._edited(context, model, at, held.selected)
         elif field == "edit.name":
             held.name = "" if value is None else str(value).strip()
         elif field == "map.range":
@@ -1704,3 +1968,44 @@ def _tool(tool: str) -> Tool:
 
 def _paths() -> frozenset[str]:
     return frozenset(path for tool in _suite_tools() for path in tool.fields)
+
+
+def _run(start: int, end: int, count: int) -> tuple[int, ...]:
+    # The vertices from ``start`` forward along the loop to ``end``, both kept.
+    return tuple((start + k) % count for k in range((end - start) % count + 1))
+
+
+def _span(chosen: int, index: int, count: int) -> tuple[int, ...]:
+    # The run between two vertices the shorter way round the loop, ties forward.
+    if (index - chosen) % count <= (chosen - index) % count:
+        return _run(chosen, index, count)
+    return _run(index, chosen, count)
+
+
+def _runs(selected: Sequence[int], count: int) -> list[tuple[int, ...]]:
+    # The selected vertices as runs along the loop, each in its forward order.
+    marked = set(selected)
+    if len(marked) == count:
+        return [tuple(range(count))]
+    runs = []
+    for start in sorted(marked):
+        if (start - 1) % count in marked:
+            continue
+        run = [start]
+        while (run[-1] + 1) % count in marked:
+            run.append((run[-1] + 1) % count)
+        runs.append(tuple(run))
+    return runs
+
+
+def _boxed(editor: ProfileEditor, box_nm: object) -> tuple[int, ...]:
+    # The vertices inside a box ``[r0, r1, z0, z1]`` in nm, its edges included.
+    if not isinstance(box_nm, Sequence) or isinstance(box_nm, str) or len(box_nm) != 4:
+        raise InvalidValueError("A box is four numbers in nm: r0, r1, z0 and z1.")
+    r0, r1, z0, z1 = (_float(value, "A box's edge") for value in box_nm)
+    (r_low, r_high), (z_low, z_high) = sorted((r0, r1)), sorted((z0, z1))
+    return tuple(
+        index
+        for index, (r, z) in enumerate(editor.vertices)
+        if r_low <= r <= r_high and z_low <= z <= z_high
+    )

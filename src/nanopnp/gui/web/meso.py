@@ -8,6 +8,7 @@ import math
 import threading
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
+from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar, Literal
 
@@ -22,6 +23,7 @@ from nanopnp.core.errors import (
     listed,
     refusal_of,
 )
+from nanopnp.geometry.contour import isolines
 from nanopnp.gui.charge import ChargeMap, ConservationView, Leg, charge_image
 from nanopnp.gui.render import (
     ELEMENTS_FILENAMES,
@@ -71,6 +73,7 @@ from nanopnp.gui.web.plane import (
 )
 from nanopnp.gui.web.plane import plane as section_plane
 from nanopnp.gui.web.study import STAGES, charge_record
+from nanopnp.io.case import Contour
 from nanopnp.io.project import STORE_FOLDER, Layer
 from nanopnp.io.runs import RUN_RECORD_FILENAME, held_record
 from nanopnp.plot.data import (
@@ -83,6 +86,7 @@ from nanopnp.plot.data import (
     chain_letters,
     charge_volumes,
     colour_scale,
+    reduced_map,
     residue_key,
 )
 from nanopnp.post.deployed import ChargeQuantity, ElementMeans
@@ -91,6 +95,8 @@ from nanopnp.structure.ensemble import AlignedEnsemble
 from nanopnp.validation.apbs import dx_text
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
+    import numpy as np
+
     from nanopnp.api.case import Case
     from nanopnp.gui.solver import RunRequest
     from nanopnp.io.resolved import ResolvedCase
@@ -103,6 +109,8 @@ __all__ = [
     "LAYER_QUANTITIES",
     "MOVED_LISTED",
     "NEAR_LISTED",
+    "NO_CONTOUR",
+    "NO_DENSITY",
     "OVERLAY_TITLES",
     "PORE_TOOLS",
     "TOOLS",
@@ -128,6 +136,8 @@ __all__ = [
     "figures",
     "group",
     "held_atoms",
+    "isolevel",
+    "isolevel_lines",
     "kept",
     "layer_sets",
     "layers_of",
@@ -1067,6 +1077,39 @@ def conservation_figures(view: ConservationView) -> list[Figure]:
 def measurable(model: MesoModel) -> bool:
     """Say whether an edit can be measured: the model walks stages 2 to 4 over a structure."""
     return "contour" in model.walked()
+
+
+NO_DENSITY = "Build the density first."
+NO_CONTOUR = "No contour at this isolevel."
+
+
+def isolevel(model: MesoModel) -> float | None:
+    """Return the isolevel the model's case holds, or None where its file forms no case."""
+    case = model.case()
+    if case is None:
+        return None
+    # A case with no geometry block walks stage 4 at its defaults, as the pipeline reads it.
+    return float((case.geometry.contour if case.geometry is not None else Contour()).isolevel)
+
+
+def isolevel_lines(model: MesoModel) -> list[np.ndarray] | str:
+    """Return the lines of stage 3's stored mean at the model's isolevel, or why there are none.
+
+    The reason is the one a snap to the isolevel is held with: no stage 3 is stored for the
+    model's values, or the level crosses no value of the map.
+    """
+    stored = model.artefacts().get("symmetry")
+    level = isolevel(model)
+    if stored is None or level is None:
+        return NO_DENSITY
+    reduced = kept(("reduced", stored.hash), partial(reduced_map, stored))
+    if reduced is None:
+        return NO_DENSITY
+    lines = kept(
+        ("isolines", stored.hash, repr(level)),
+        partial(isolines, reduced.mean, reduced.r_nm, reduced.z_nm, level),
+    )
+    return lines or NO_CONTOUR
 
 
 def group(model: MesoModel, tool: str, key: str) -> tuple[str, tuple[str, ...]] | None:

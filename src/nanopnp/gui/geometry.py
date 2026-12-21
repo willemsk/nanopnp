@@ -389,6 +389,11 @@ class ProfileEditor:
         self._push()
         self.vertices[index] = (float(r_nm), float(z_nm))
 
+    def replace(self, vertices: Sequence[Vertex]) -> None:
+        """Set the whole loop to ``vertices``: one undoable step, however many moved."""
+        self._push()
+        self.vertices = [(float(r), float(z)) for r, z in vertices]
+
     def insert(self, edge: int) -> int:
         """Insert a vertex at the midpoint of edge ``edge``; return its index."""
         self._check_index(edge)
