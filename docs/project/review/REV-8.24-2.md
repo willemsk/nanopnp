@@ -56,7 +56,8 @@ stands as WB-127 in `docs/design/workbench.md` and as item 10 of the GUI reviewe
   and *Seed from map*; Continuum's *Outline …*; the frame's *Split right*, *Split down*, *Close view*, *Close other
   views*, *Next area*, *Move view to next area*, *Maximise or restore area*, *Grow active area*, *Shrink active area*,
   *Show or hide project tree* (and *properties* and *bottom panel*), *Focus views*, *Show queue* (and *log*, *problems*
-  and *changed values*), *Show changed values only*, *Reset layout*, *Reload tab* and *Show plugins*; the plugins'
+  and *changed values*), *Show changed values only*, *Reset layout*, *Reload tab* and *Show plugins*, with the area
+  menu's *Maximise area* and *Restore areas*; the plugins'
   *Copy Python*, *Open in Marimo* and *Show console*; and the example plugin's *List studies*, *Open summary* and *Plot
   Debye length*.
 

@@ -371,9 +371,9 @@ its tree of results. Register it with
   width in CSS pixels, kept within the pane's limits).
 - An optional `layouts` list offers other layouts, each `{id, label, layOut}`. The workbench registers
   a command `<plugin>:lay-out-<id>` named *Lay out as `<label>`* for each, listed in the command
-  palette and at the end of the View menu while the suite is shown. Running it asks first, as *Reset
-  the layout* does, closes the suite's views and calls `layOut()`, which may do what the tree's own
-  `layOut()` may. Analysis offers *Lay out as tiles* this way.
+  palette and at the end of the View menu while the suite is shown. Running it asks first, as
+  *Reset layout* does, closes the suite's views and calls `layOut()`, which may do what the tree's
+  own `layOut()` may. Analysis offers *Lay out as tiles* this way.
 
 A plot can also send the point a user clicks, or picks with the arrow keys and Enter: pass
 `scenes.plot(chart, picks={series_id: [key, ...]}, pick="<plugin>/<write>", context={"root": ...})`,

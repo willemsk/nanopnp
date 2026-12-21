@@ -327,8 +327,8 @@ and physics model into a new study.
 When you first open a solved project, Analysis adds default plot groups from what the run's model
 solves: maps of the potential, of each ion's concentration and, where flow is solved, of the flow
 with its arrows; the potential along the axis; and the current against the bias where a sweep
-varies it. Use a node's actions (for example *Plot map*, *Compare with shown*, or *Turn it
-in 3D*) to add more.
+varies it. Use a node's actions (for example *Plot map*, *Compare with shown*, or *Turn in 3D*)
+to add more.
 
 - **Streamlines:** choose a vector field under the map group's *Streamlines*, beside its arrows. The
   library traces the lines across the map's window, each with an arrowhead at its middle, once for

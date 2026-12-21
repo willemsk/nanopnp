@@ -27,9 +27,9 @@ WB-26, WB-56; the Phase 8 plan's criterion 18; RUL-8.24-1 to RUL-8.24-3). The
   draws it as markers with error bars and, with *Residuals*, states under it the simulation less the measurement
   against each line of a sweep: RMSE, MAE, the largest and, with error bars, χ²; a measured point beyond a line's
   solved biases is counted as left out.
-- **Added**: *Export* at the end of each plot group's form (a revolution's aside): *Save the figure* as PDF, SVG or
+- **Added**: *Export* at the end of each plot group's form (a revolution's aside): *Save figure* as PDF, SVG or
   PNG, 85 or 175 mm wide, a PNG at 300 or 600 dpi, on white, drawn by Matplotlib with each drawn run's manifest, case
-  and mesh hashes in the file's metadata; and *Save the data*, a plot as CSV or NPZ and a map as NPZ or as VTU on
+  and mesh hashes in the file's metadata; and *Save data*, a plot as CSV or NPZ and a map as NPZ or as VTU on
   its run's own nodes, in SI under the stored keys. A view keeps *Save PNG* and *Save SVG*.
 - **Added**: `nanopnp project figure <project> <group> --out <file> [--width-mm] [--dpi]` and
   `nanopnp project data <project> <group> --out <file>`, the format chosen by the suffix.

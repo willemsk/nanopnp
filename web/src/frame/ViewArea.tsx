@@ -91,9 +91,9 @@ function NoTools({ title }: { title: string }) {
 
 /** The area menu's entries: the command each runs, and its label. */
 const AREA_ACTIONS = [
-  ["workspace:split-right", "Split to the right"],
+  ["workspace:split-right", "Split right"],
   ["workspace:split-down", "Split down"],
-  ["workspace:maximise", "Maximise or restore area"],
+  ["workspace:maximise", "Maximise area"],
   ["workspace:close-others", "Close other views"],
 ] as const;
 
@@ -149,7 +149,7 @@ function AreaMenu() {
       >
         {AREA_ACTIONS.map(([id, label]) => (
           <MenuItem key={id} id={id} className="np-MenuItem" data-command={id}>
-            {id === "workspace:maximise" && maximised ? "Restore the areas" : label}
+            {id === "workspace:maximise" && maximised ? "Restore areas" : label}
             {chordOf(id) && <kbd>{chordOf(id)}</kbd>}
           </MenuItem>
         ))}
