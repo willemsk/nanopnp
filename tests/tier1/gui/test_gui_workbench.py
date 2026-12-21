@@ -117,13 +117,16 @@ def test_gui_next_serves_the_host_and_a_plugins_read_write_and_event(
     assert json.loads(written.read()) == {"value": "touched", "topics": ["studies"]}
     writing.close()
     lines: list[bytes] = []
-    while len(lines) < 2:
+    while len(lines) < 4:
         line = stream.readline().strip()
         if line and not line.startswith(b":"):
             lines.append(line)
     events.close()
-    assert lines[0] == b"event: changed"
-    assert json.loads(lines[1].removeprefix(b"data:")) == {"topics": ["studies"]}
+    # The server's boot comes first, so that a page tells a restart from a stream opened again.
+    assert lines[0] == b"event: boot"
+    assert json.loads(lines[1].removeprefix(b"data:")).keys() == {"boot"}
+    assert lines[2] == b"event: changed"
+    assert json.loads(lines[3].removeprefix(b"data:")) == {"topics": ["studies"]}
 
 
 def _post(

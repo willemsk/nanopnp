@@ -307,6 +307,33 @@ async function latest<T>(name: string, take: (value: T) => void): Promise<void> 
 const LOST =
   "The connection to the workbench's server is lost. The page reconnects by itself, then reads again what changed.";
 
+/**
+ * A queue entry's label in plain words: `Build charged-tube, up to the charge stage`, `Run 3 of charged-tube`. A
+ * plugin's job keeps the label its plugin wrote, which may end in `to 500` as a build's does.
+ */
+export function plainEntry({ label, job }: { label: string; job?: boolean }): string {
+  if (job) return label;
+  const build = /^(.+) to (\w+)$/.exec(label);
+  if (build) return `Build ${build[1]}, up to the ${build[2]} stage`;
+  const placed = /^(.+) run (\d+)$/.exec(label);
+  if (placed) return `Run ${placed[2]} of ${placed[1]}`;
+  const run = /^(.+) run$/.exec(label);
+  return run ? `Run ${run[1]}` : label;
+}
+
+/**
+ * What the notice says once the server restarted: the page read everything again, and the entries that were waiting
+ * or running when the stream was lost went with the server's queue, which it keeps in memory alone.
+ */
+export function restarted(gone: { label: string; job?: boolean }[]): string {
+  const said = "The workbench's server restarted, so the page read everything again.";
+  if (gone.length === 0) return said;
+  const names = gone.map(plainEntry).join("; ");
+  return gone.length === 1
+    ? `${said} The queue went with it, so this did not finish: ${names}. Queue it again to run it.`
+    : `${said} The queue went with it, so these did not finish: ${names}. Queue them again to run them.`;
+}
+
 /** A project's write refused because the server holds another project than the page laid out; a notice told why. */
 export class Stale extends Refused {}
 
@@ -377,14 +404,24 @@ export const store = {
     for (const [topic, again] of Object.entries(topics)) {
       server.on(topic, () => void again().catch((error: unknown) => console.error(`${topic} failed`, error)));
     }
-    // A notice says the stream is lost until it opens again, when every topic is read again.
+    // A notice says the stream is lost until it opens again, when every topic is read again. The entries waiting or
+    // running when it was lost are kept, so that a restart's notice names those its queue lost.
     let said: number | null = null;
+    let unfinished: Entry[] = [];
     server.onLost((lost) => {
-      if (lost && said === null) said = notices.notify(OWNER, LOST, undefined, true).id;
+      if (lost && said === null) {
+        said = notices.notify(OWNER, LOST, undefined, true).id;
+        unfinished = current.queue.entries.filter((entry) => entry.status === "waiting" || entry.status === "running");
+      }
       if (!lost && said !== null) {
         notices.withdraw(said);
         said = null;
       }
+    });
+    // A restart's notice stays until it is closed: what the queue lost is not seen anywhere else.
+    server.onRestart(() => {
+      notices.notify(OWNER, restarted(unfinished), undefined, true);
+      unfinished = [];
     });
     await Promise.all([...Object.values(topics).map((each) => each()), store.glossary()]);
   },

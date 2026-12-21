@@ -1,7 +1,7 @@
 // The one channel to the server: the plugins' listing, their reads and writes, and the events of the
 // writes. Every address is relative to the page, so the host works wherever the server mounts it.
 
-import type { ArraysHead, Changed, Listing, Streamed } from "../wire";
+import type { ArraysHead, Boot, Changed, Listing, Streamed } from "../wire";
 import type { Arrays, NamedArray, Parameters, Sending } from "../workbench-api";
 
 const ARRAYS_MEDIA_TYPE = "application/vnd.nanopnp.arrays";
@@ -62,7 +62,10 @@ export function decodeArrays(body: ArrayBuffer): Arrays {
 const topics = new Map<string, Set<() => void>>();
 const channels = new Map<string, Set<(data: unknown) => void>>();
 const lostHeard = new Set<(lost: boolean) => void>();
+const restartHeard = new Set<() => void>();
 let events: EventSource | null = null;
+/** The server's boot the stream named first, or since its last restart; null until the stream names one. */
+let boot: string | null = null;
 let heard = 0;
 /** Whether the stream failed and has not opened since. */
 let lost = false;
@@ -106,7 +109,8 @@ function say(now: boolean): void {
 
 // The writes' events. A stream that ends is opened again by the browser after its `retry:` time; one the browser
 // closes, refused by a status, is opened again here. While it is lost no topic is heard, so once it opens each
-// topic's listeners run once and read again what changed meanwhile.
+// topic's listeners run once and read again what changed meanwhile. Each stream names the server's boot first: a
+// stream opened again on another boot says the server restarted, and what it held in memory alone, its queue, went.
 function listen(): void {
   if (events) return;
   const source = new EventSource(address("api/events"));
@@ -125,6 +129,19 @@ function listen(): void {
       events = null;
       listen();
     }, REOPEN_MS);
+  });
+  source.addEventListener("boot", (event) => {
+    const { boot: now } = JSON.parse((event as MessageEvent<string>).data) as Boot;
+    const before = boot;
+    boot = now;
+    if (before === null || before === now) return;
+    for (const listener of [...restartHeard]) {
+      try {
+        listener();
+      } catch (error) {
+        console.error("a listener of the server's restart failed", error);
+      }
+    }
   });
   source.addEventListener("changed", (event) => {
     const { topics: changed } = JSON.parse((event as MessageEvent<string>).data) as Changed;
@@ -258,6 +275,12 @@ export const server = {
   onLost(listener: (lost: boolean) => void): () => void {
     lostHeard.add(listener);
     return () => void lostHeard.delete(listener);
+  },
+
+  /** Listen for the server restarted, heard once the stream opens again on another boot. */
+  onRestart(listener: () => void): () => void {
+    restartHeard.add(listener);
+    return () => void restartHeard.delete(listener);
   },
 
   /** How many writes' topics the page has heard. */

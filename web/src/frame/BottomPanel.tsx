@@ -47,6 +47,7 @@ import {
   folds,
   type Line,
   type Problem,
+  plainEntry,
   Stale,
   setFrame,
   store,
@@ -115,20 +116,6 @@ const itemName = (reference: string): { name: string; kind: string } => {
   const [kind, name] = reference.split("/", 2);
   return { name: name ?? kind, kind: suitebox.kind(kind)?.one ?? kind };
 };
-
-/**
- * A queue entry's label in plain words: `Build charged-tube, up to the charge stage`, `Run 3 of charged-tube`. A
- * plugin's job keeps the label its plugin wrote, which may end in `to 500` as a build's does.
- */
-export function plainEntry({ label, job }: { label: string; job?: boolean }): string {
-  if (job) return label;
-  const build = /^(.+) to (\w+)$/.exec(label);
-  if (build) return `Build ${build[1]}, up to the ${build[2]} stage`;
-  const placed = /^(.+) run (\d+)$/.exec(label);
-  if (placed) return `Run ${placed[2]} of ${placed[1]}`;
-  const run = /^(.+) run$/.exec(label);
-  return run ? `Run ${run[1]}` : label;
-}
 
 /** Go to a value: its field in the form of the item that holds it, or the item where it names no path (D7). */
 function openField(item: string | null, path: string | null = null): void {

@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import re
+import secrets
 from collections.abc import AsyncIterator, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
@@ -44,6 +45,8 @@ class Events:
     """
 
     def __init__(self) -> None:
+        self.boot = secrets.token_hex(8)
+        """The server's boot, new at each start of a worker; a page hearing another, restarted."""
         self._queues: set[asyncio.Queue[Message | None]] = set()
         self._closed = False
         self._loop: asyncio.AbstractEventLoop | None = None

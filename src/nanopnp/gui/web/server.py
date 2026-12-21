@@ -47,6 +47,8 @@ from nanopnp.gui.workbench.events import Events
 from nanopnp.gui.workbench.opened import Opened, pump
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
+    from types import FrameType
+
     from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
     from nanopnp.gui.solver import SolverProcess
@@ -199,8 +201,8 @@ def build_app(token: str, bench: Workbench) -> Guard:
 
     @app.get("/api/health")
     def health() -> dict[str, str]:
-        """Say that the server is up, and which version of nanopnp runs it."""
-        return {"status": "ok", "version": __version__}
+        """Say that the server is up, which version of nanopnp runs it, and its boot."""
+        return {"status": "ok", "version": __version__, "boot": events.boot}
 
     @app.post("/api/stop")
     def stop() -> dict[str, str]:
@@ -337,6 +339,29 @@ def _boot(
     return boot(state or "empty", work)
 
 
+# A reload ends a --dev worker by SIGTERM, and its pages' event streams would hold its stop for the
+# whole grace; uvicorn's handler, installed before the app is built, runs once they are ended.
+def _end_streams_on_term(guard: Guard) -> None:
+    if threading.current_thread() is not threading.main_thread():
+        return
+    previous = signal.getsignal(signal.SIGTERM)
+
+    def ending(number: int, frame: FrameType | None) -> None:
+        try:
+            loop: asyncio.AbstractEventLoop | None = asyncio.get_running_loop()
+        except RuntimeError:
+            loop = None
+        for stop in guard.stopping:
+            if loop is None:
+                stop()
+            else:
+                loop.call_soon_threadsafe(stop)
+        if callable(previous):
+            previous(number, frame)
+
+    signal.signal(signal.SIGTERM, ending)
+
+
 def dev_app() -> Guard:
     """Return the app of a ``--dev`` worker, which the reloading supervisor starts afresh.
 
@@ -349,6 +374,7 @@ def dev_app() -> Guard:
     guard = build_app(token, bench)
     # A worker stops as the supervisor stops it: uvicorn's handler of SIGTERM ends its serving.
     guard.exit = lambda: _thread.interrupt_main(signal.SIGTERM)
+    _end_streams_on_term(guard)
     threading.Thread(target=_watch_supervisor, args=(Path(work) / _DEV_STOP,), daemon=True).start()
     port = int(os.environ["NANOPNP_GUI_PORT"])
     guard.hosts = frozenset({f"{HOST}:{port}", f"localhost:{port}"})
@@ -372,7 +398,8 @@ def _announce(url: str, port: int, *, browser: bool, as_json: bool) -> None:
         return
 
 
-# Serve with reload: a change to the server's Python restarts the worker.
+# Serve with reload: a change to the Python of `gui/` and its folders restarts the worker, which a
+# page hears as a new boot on its event stream.
 def _serve_dev(
     boot_environment: dict[str, str],
     port: int,
@@ -417,15 +444,14 @@ def _serve_dev(
         os.close(null)
         threading.Thread(target=_watch_input, args=(None, watched), daemon=True).start()
     # The rebuilt page is served from its built files as they are, so a rebuild needs a reload of
-    # the page alone; its event streams end at the worker's stop, which no hook of a reloading
-    # worker reaches, after a grace.
+    # the page alone; its event streams end at the worker's SIGTERM (`_end_streams_on_term`).
     uvicorn.run(
         "nanopnp.gui.web.server:dev_app",
         factory=True,
         host=HOST,
         port=port,
         reload=True,
-        reload_dirs=[str(Path(rebuilt_app.__file__).parent)],
+        reload_dirs=[str(Path(__file__).parents[1])],
         reload_includes=["*.py"],
         reload_excludes=["static/*"],
         timeout_graceful_shutdown=int(STOP_GRACE_S),

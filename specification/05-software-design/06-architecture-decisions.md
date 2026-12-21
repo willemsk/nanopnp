@@ -180,7 +180,11 @@ the author ruled the renderers below (RUL-P8.2-12; RUL-8.02-3).
   others load; what a refused plugin registered before it failed SHALL be removed. The page reaches the
   server by five routes and no other: the plugins' listing, a plugin's files, a named read, a named
   write, and one stream of events that names what a write changed. A plugin's Python side is its named
-  reads and writes, and it adds no route (WP8.03). The workbench's own plugin `views` SHALL offer the map
+  reads and writes, and it adds no route (WP8.03). The stream's first event, and the server's `/api/health`,
+  name the server's boot, new at each start of its worker; a page whose stream opens again on another boot
+  SHALL say, in a notice that stays until it is closed, that the server restarted, naming each entry its queue
+  showed waiting or running when the stream was lost, as the queue lives in the server's memory alone, and
+  SHALL read again what it shows. The workbench's own plugin `views` SHALL offer the map
   of the (r, z) plane, the plot, the molecule and the equations as view kinds that any plugin opens over a
   read of its own, named in the view's subject; the read returns a scene, whose layouts the guide states
   and the interface's version covers, and what a user moves in a view is written through the opening
