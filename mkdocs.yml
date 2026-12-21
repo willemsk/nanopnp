@@ -45,6 +45,7 @@ exclude_docs: |
   design/spike/
   design/trial/
   design/frame/
+  design/library/
   design/audit/
   design/workbench.md
 
