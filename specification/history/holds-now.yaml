@@ -340,7 +340,7 @@ AN8: '§8.4.5; its single implementing model amended by AY7'
 AN9: §8.4.5
 AO1: '§5.2''s NOTE on stage 1, §5.3.1''s NOTE on structure:, VER-48'
 AO2: the design document's Prepare row; REV-238
-AO3: the design document's Charge edit row; §5.3.1's NOTE on model files
+AO3: 'the design document''s Charge edit row; §5.3.1''s NOTE on model files; extended to every kind of model by WB-136 and FR-50, open: WP8.31'
 AO4: §5.2's NOTE on stage 1; VER-48; the IF-02 NOTE on preparation
 AP1: '§5.3.1''s NOTEs on inputs: and inputs.profile; VER-55''s restated NOTE; FR-33''s matrix row'
 AP2: the design document's Continuum rows; §5.3.1's NOTE on model files; §5.3.5's project file

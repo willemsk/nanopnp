@@ -639,3 +639,66 @@ entry read:
 
 WP8.17's entry named "REV-242's points 1 and 2", and the tests' row for WP8.14 named criterion 18 with no `VER-`.
 Decision 11's row left the fetch's command name to WP8.14's plan.
+
+## Amended 21 December 2026 (RUL-P8.6-1 to RUL-P8.6-4)
+
+After the design round on the project tree and the library ruled WB-132 to WB-139, the author scheduled its work
+next, after WP8.27, in two packages, the library of models (WP8.31) and every screen (WP8.32), with no second design
+round; Study's graph moved from WP8.28 into WP8.32, and a first study from a dropped structure joined WP8.17
+([the record](../../../specification/history/phase-8.6-the-library-of-models-scheduled.md)). The plan's status line, its
+In brief, its order of packages and the two amended entries read:
+
+> **Status: in progress. Delivered: WP8.01 to WP8.14, WP8.20 to WP8.26 and WP8.30. Amended on 6 December 2026 to plan the rebuild, after
+> the author's ruling on the trial and Phase 7's close (RUL-P8.3-1 to RUL-P8.3-7): WP8.03 to WP8.19 planned, WP8.03
+> delivered. Amended at WP8.04's plan for the look's reference (RUL-8.04-1) and the install pages' release
+> (RUL-8.04-3). Amended at WP8.11's plan for the comparison item's leaving (RUL-8.11-1). Amended on 13 December 2026
+> to fold in the workbench audit (RUL-P8.4-1 to RUL-P8.4-13), and at its review (RUL-P8.4-14 to RUL-P8.4-17):
+> WP8.20 to WP8.29 added, WP8.12 and WP8.14 to WP8.18 amended, the phase plan's cap waived for this plan, by Opus
+> 5.5 at `xhigh` effort. Amended on 16 December 2026 at WP8.12's measures for four pieces pulled into it
+> (RUL-8.12-7 to RUL-8.12-10), and at its ship for four of its review items (RUL-8.12-12 to RUL-8.12-15); at WP8.13's plan for the two
+> things of today's Settings it keeps (RUL-8.13-1, RUL-8.13-2). Amended on 17 December 2026 to add WP8.30, the workbench's tests made fast and steady, after WP8.23
+> (RUL-P8.5-1 to RUL-P8.5-4), by Opus 5.5 at high effort, and at WP8.30's plan for the browser's cache and the
+> page's count of requests (RUL-8.30-1, RUL-8.30-2), and at WP8.30's build for the tests' reorganisation folded into it
+> (RUL-8.30-3 to RUL-8.30-6) and its macOS check (RUL-8.30-8). Amended on 18 December 2026 at WP8.25's plan for its script, its
+> views and its console (RUL-8.25-1 to RUL-8.25-3). Amended on 20 December 2026 at WP8.14's plan for its two additions,
+> its layer list and a new model's first structure (RUL-8.14-1 to RUL-8.14-5). Written by Fable 5.2 at high effort (RUL-P8.1-1 to RUL-P8.1-9;
+> RUL-P8.2-1 to RUL-P8.2-14). Release: v0.9 (`v0.9.0`).**
+
+> **What changes.** The rebuilt workbench now holds every suite but the results. An audit on 13 December found a cramped
+> frame, repetitive forms, a camera that resets, a mesh resent at every click and missing tools; you asked for all of it. Phase 8 now does so in ten more steps among the eight left. First the frame is
+> tightened: a slim icon bar carries the tree's counts, the properties pane folds, a focus mode clears the screen, and a
+> lost connection recovers. Better maps, plots and tables and undo for every edit follow,
+> before the tree of results. After today's workbench leaves come plugins that can add suites, streamlines,
+> experimental data and figure export, a Python console with notebooks, a second pass of each suite, sweep generators
+> with a cluster script, then speed, the audit, the guided route and the composer. Right after the plugins step, one
+> more step makes the workbench's own tests faster and steadier, as you asked on 17 December.
+>
+> **Cost.** About 19 more sessions: Phase 8 is now about 41 sessions, 163 to 299 agent hours and about 228 times you
+> act, a verdict on each new step's screens among them. The release and validation move back by as much.
+>
+> **What could go wrong.** The frame's step is large and may take three sessions. Each new step could slip and delay
+> the release; any later step can be dropped by an amendment. The console and notebooks run your code beside the
+> workbench, and change a project only through the library. The structure fetch reaches the internet only once you
+> switch it on.
+>
+> **Your call.** Will you merge this amendment, so the frame's step can be planned? *Recommendation:* yes, as
+> reviewed; each step stays yours to change or drop.
+
+> Each is carried (`/np-carry wp <n>`) and takes `v0.9.0-alpha.N` in merge order. They are built in the order of the
+> sections below (RUL-P8.4-11): WP8.20, WP8.21, WP8.22, WP8.12, WP8.13, WP8.23, WP8.30, WP8.24, WP8.25, WP8.14,
+> WP8.26 to WP8.29, WP8.15 to WP8.18, and WP8.19 last; the packages added on 13 December keep the numbers from WP8.20
+> on, and WP8.30, added on 17 December, follows WP8.23 one package at a time (RUL-P8.5-1). Every
+> finding of the audit has its line in [the ledger](audit-ledger.md), which its package ticks and the close walks
+> (criterion 14). A package that builds a screen ends with its digest (§8.4.4).
+
+> - **WP8.28 — Study's runs and graph** (WB-98, WB-99, WB-102; REV-8.10-5; RUL-8.10-7, RUL-P8.4-16). *Runs* filtered, sorted and
+>   virtualised; a sweep's points folded under its row, each a row when unfolded and its queue line unfolding it, and
+>   sweeps found on disk listed after a restart (RUL-P8.4-16); an ended point's cells kept by its record's time
+>   (REV-8.10-5); repaints throttled and the live region
+>   quiet; *Cancel sweep*, *Retry failed*, a manifest's inspector and *Diff two runs*. The graph: each box's state and
+>   overrides, a model swapped in place, *Clone study*, the physics edge routed clear, *Outputs* as checkboxes in two
+>   columns, and a pre-flight summary under it.
+
+> - **WP8.17 — The guided route and the full guide** (FR-36; REV-240's safeguards, REV-241's PQR, REV-242's point 2,
+>   REV-249, REV-8.08-1, REV-8.08-3; AW3). A new molecular model's + and its first structure are WP8.14's (RUL-8.14-1). From the audit: an empty or unbuilt state with its next action in every
+>   suite, and the route led for an experimental user first.
