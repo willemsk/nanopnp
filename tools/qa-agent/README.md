@@ -57,7 +57,10 @@ The driver refuses a functional pass where the page logged an error or a request
    refusal: a crash, no answer, a missing `uv`, or a deadline passed. In Claude Code the hook is in
    `.claude/settings.json`, since an agent's own hooks are skipped in a folder that is not trusted.
    It therefore starts for every call of every session, and ends at once, in about 3 ms, for any
-   agent but `np-qa`. The driver's command runs without a prompt.
+   agent but `np-qa`. The driver's command runs without a prompt. Where Claude Code cannot start the
+   wrapper at all, because the file is missing or on Windows without Git Bash, the call goes on under
+   the session's own permissions: refusing it would stop every other session too. The guard then does
+   not bind the agent's tools, and the third check still stops the pass.
 3. **The driver checks that the guard ran.** The guard leaves a mark for each command it lets
    through, and the driver does nothing without it. A session that skips the hook cannot run it.
 4. **The browser runs no code.** The workbench's console runs Python, and *Open in Marimo* starts a
