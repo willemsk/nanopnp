@@ -409,7 +409,20 @@ Path("potential.py").write_text(project.results.notebook("potential"))  # a mari
 
 A script or a notebook that changes the project's files while the workbench has it open is followed:
 the workbench shows the change within about a second ([Python beside the
-workbench](workbench.md#python-beside-the-workbench)).
+workbench](workbench.md#python-beside-the-workbench)). Both can change the project: `nanopnp` reads
+the project again just before each change, so neither undoes what the other saved.
+
+The results file is the exception that needs a line from you, because `write` replaces it whole. Hold
+the project while you read, change, and write it:
+
+```python
+with project.results.changing():
+    results = project.results.read()
+    project.results.write(results.model_copy(update={"quantities": ["current_A"]}))
+```
+
+Without `changing()`, a `write` of results that another program has changed since you read them is
+refused with a message.
 
 ## A project's library of models {#a-projects-library-of-models}
 

@@ -292,6 +292,19 @@ class _Run:
         self.point = point
 
 
+def _results_held[F: Callable[..., object]](write: F) -> F:
+    # A write reads the results, changes them and writes them: what another program changes
+    # comes before its read or after its write, never between.
+    @functools.wraps(write)
+    def held(
+        self: AnalysisSide, context: Context, root: str, *args: object, **kwargs: object
+    ) -> object:
+        with project_of(context, root).results.changing():
+            return write(self, context, root, *args, **kwargs)
+
+    return cast(F, held)
+
+
 class AnalysisSide:
     """Analysis's reads and writes, each over the project ``opened`` holds when it is called.
 
@@ -1640,6 +1653,7 @@ class AnalysisSide:
             project.results.write(results)
         context.changed(TOPIC)
 
+    @_results_held
     def act(self, context: Context, root: str, node: str | None, action: str) -> object:
         """Run a node's or a head's action: delete, show, plot, add, move; answer what to select."""
         project = project_of(context, root)
@@ -2012,6 +2026,7 @@ class AnalysisSide:
         )
         return True
 
+    @_results_held
     def set(  # noqa: PLR0913 - a form's write names one of these
         self,
         context: Context,
@@ -2091,6 +2106,7 @@ class AnalysisSide:
         """Return how a global group's form maps a measured file's columns, else the defaults."""
         return dict(self.columns.get((str(project.root), group), MEASURED))
 
+    @_results_held
     def dataset(
         self,
         context: Context,
@@ -2155,6 +2171,7 @@ class AnalysisSide:
         )
         return True
 
+    @_results_held
     def probe(
         self,
         context: Context,
@@ -2190,6 +2207,7 @@ class AnalysisSide:
         """Set a mark's ``field`` to the text typed in its row, as its node's form sets it."""
         return self.set(context, root, node_id("marks", key), f"{NAME}:marks", field, value)
 
+    @_results_held
     def cut(
         self,
         context: Context,
@@ -2221,6 +2239,7 @@ class AnalysisSide:
         self._write(context, project, _validated(results, cuts=cuts), said=said)
         return True
 
+    @_results_held
     def ends(
         self,
         context: Context,
@@ -2255,6 +2274,7 @@ class AnalysisSide:
         self._write(context, project, _validated(results, cuts=cuts), said=said)
         return True
 
+    @_results_held
     def show(
         self,
         context: Context,
@@ -2331,6 +2351,7 @@ class AnalysisSide:
         context.changed(SCRUB_TOPIC)
         return {"point": index, "count": count}
 
+    @_results_held
     def choose(self, context: Context, root: str, group: str, data: str) -> object:
         """Set the data entry a plot group draws, as its view's strip chooses it: one step.
 

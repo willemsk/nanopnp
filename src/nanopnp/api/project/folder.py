@@ -4,9 +4,12 @@ from __future__ import annotations
 
 import copy
 import json
-from collections.abc import Mapping
+import threading
+from collections.abc import Callable, Iterator, Mapping
+from contextlib import contextmanager
+from functools import wraps
 from pathlib import Path
-from typing import Any
+from typing import Any, Concatenate, Protocol
 
 import yaml
 from pydantic import ValidationError
@@ -19,15 +22,18 @@ from nanopnp.io.project import (
     INPUTS_FOLDER,
     ITEM_KINDS,
     PLUGINS_FOLDER,
+    PROJECT_FILENAME,
     RENAMES_FILENAME,
     RUNS_FOLDER,
     STORE_FOLDER,
     SWEEPS_FOLDER,
     ItemKind,
+    ProjectBusyError,
     ProjectFile,
     ProjectFormatError,
     is_plugin_kind,
     item_folder,
+    project_lock,
     read_project,
     valid_name,
     write_project,
@@ -51,19 +57,24 @@ class ProjectFolder:
     root
         The project folder.
     file
-        The project file as read; the parts change it in place and :meth:`write` saves it.
+        The project file as read; the parts change it only inside :meth:`changing`.
     """
 
     def __init__(self, root: Path, file: ProjectFile) -> None:
         self.root = root
         self.file = file
+        self.outside = False
+        """Whether a change took in what another program saved since the last :meth:`reload`."""
+        self._changes = 0
+        self._gone: list[Path] = []
+        self._reading = threading.RLock()
 
     def path(self, kind: str, name: str) -> Path:
         """Return where an item's file is, whether or not it exists."""
         return self.root / item_folder(kind) / f"{name}.yaml"
 
     def names(self, kind: str) -> list[str]:
-        """Return the index's list of the items of one kind, which a caller may append to."""
+        """Return the index's list of the items of one kind, changed only in :meth:`changing`."""
         return self.file.names(kind)
 
     def store(self) -> Store:
@@ -74,9 +85,90 @@ class ProjectFolder:
             sweeps=self.root / SWEEPS_FOLDER,
         )
 
-    def write(self) -> None:
-        """Write the project file."""
-        write_project(self.root, self.file)
+    @contextmanager
+    def locked(self) -> Iterator[None]:
+        """Hold the project for a change of its files, so that no other program changes it.
+
+        Raises
+        ------
+        ProjectError
+            If another program has held it for too long.
+        """
+        try:
+            with project_lock(self.root):
+                yield
+        except ProjectBusyError as error:
+            raise ProjectError(error.message, file=error.file, rule=error.rule) from None
+
+    @contextmanager
+    def changing(self) -> Iterator[ProjectFile]:
+        """Hold the project, read its file again and yield it; save it where it was changed.
+
+        What another program saved since this object read the file is kept: the change is made
+        to the file as it is now. A change that raises leaves the file, on the disk and as this
+        object holds it. A change inside another is saved with the outer one.
+
+        Raises
+        ------
+        ProjectError
+            If the file does not read, which nothing then replaces, or another program has held
+            the project for too long.
+        """
+        with self.locked(), self._reading:
+            outer = self._changes == 0
+            if outer:
+                self._read_again()
+            before = self.file.model_copy(deep=True)
+            self._changes += 1
+            try:
+                yield self.file
+                if outer and _dumped(self.file) != _dumped(before):
+                    write_project(self.root, self.file)
+            except BaseException:
+                self.file = before
+                if outer:
+                    self._gone.clear()
+                raise
+            finally:
+                self._changes -= 1
+            if outer:
+                gone, self._gone = self._gone, []
+                for path in gone:
+                    path.unlink(missing_ok=True)
+
+    def gone(self, path: Path) -> None:
+        """Delete a file once the change under way is saved, so that no index names a missing one.
+
+        Several files go in the order they were given. The project is held until they are gone, so
+        no other change indexes one again.
+        """
+        self._gone.append(path)
+
+    def reload(self) -> None:
+        """Read the project file again, after a change of this object that is under way.
+
+        Raises
+        ------
+        ProjectError
+            If the folder no longer holds a project file of this release.
+        """
+        with self._reading:
+            self.file = read_file(self.root)
+            self.outside = False
+
+    def _read_again(self) -> None:
+        try:
+            found = read_project(self.root)
+        except ProjectFormatError as error:
+            raise ProjectError(
+                "The project file does not read, so the change is not saved. Repair the file "
+                f"first. {error.message}",
+                file=error.file or str(self.root / PROJECT_FILENAME),
+                rule=("FR-32",),
+            ) from None
+        if _dumped(found) != _dumped(self.file):
+            self.outside = True
+            self.file = found
 
     def plugin_kinds(self) -> list[str]:
         """Return each plugin's kind the index names or a folder holds, whether or not installed."""
@@ -88,26 +180,28 @@ class ProjectFolder:
                 found.append(kind)
         return found
 
-    def index(self) -> bool:
-        """Append each item file the index lacks to it; return whether one was.
+    def index(self) -> None:
+        """Append each item file the index lacks to it, reading nothing again where it lacks none.
 
         A plugin's item is indexed whether or not the plugin is installed.
         """
-        changed = False
-        kinds: list[str] = [*ITEM_KINDS, *self.plugin_kinds()]
-        for kind in kinds:
-            folder = self.root / item_folder(kind)
-            if not folder.is_dir():
-                continue
-            files = [file for file in sorted(folder.glob("*.yaml")) if valid_name(file.stem)]
-            if not files:
-                continue
-            indexed = self.file.names(kind)
-            for file in files:
-                if file.stem not in indexed:
-                    indexed.append(file.stem)
-                    changed = True
-        return changed
+        if self._unindexed():
+            with self.changing() as file:
+                for kind, name in self._unindexed():
+                    file.names(kind).append(name)
+
+    def _unindexed(self) -> list[tuple[str, str]]:
+        found: list[tuple[str, str]] = []
+        for kind in (*ITEM_KINDS, *self.plugin_kinds()):
+            files = [
+                file.stem
+                for file in sorted((self.root / item_folder(kind)).glob("*.yaml"))
+                if valid_name(file.stem)
+            ]
+            if files:
+                indexed = self.file.names(kind)
+                found += [(kind, name) for name in files if name not in indexed]
+        return found
 
     def bodies(self) -> list[tuple[ItemKind, str, dict[str, Any]]]:
         """Return each model's and each study's file as read, with its kind and name."""
@@ -141,11 +235,10 @@ class ProjectFolder:
         The file is replaced whole, so that a reader never finds it half written.
         """
         location = self.path(kind, name)
-        location.parent.mkdir(parents=True, exist_ok=True)
-        atomic_write_bytes(location, _text(body).encode("utf-8"))
-        names = self.file.names(kind)
-        if name not in names:
-            names.append(name)
+        with self.changing():
+            location.parent.mkdir(parents=True, exist_ok=True)
+            atomic_write_bytes(location, _text(body).encode("utf-8"))
+            self.add_to_index(kind, name)
         return location
 
     def note_rename(self, kind: ModelKind, old: str, new: str) -> None:
@@ -187,6 +280,13 @@ class ProjectFolder:
         forwards = [(entry["from"], entry["to"]) for entry in noted if entry.get("kind") == kind]
         either = [*forwards, *((after, before) for before, after in forwards)]
         return _reached(name, forwards, held) or _reached(name, either, held)
+
+    def add_to_index(self, kind: str, name: str) -> None:
+        """Append an item to the index where it lacks it."""
+        with self.changing() as file:
+            names = file.names(kind)
+            if name not in names:
+                names.append(name)
 
     def resolved(self, kind: str, value: str) -> Path:
         """Return the file an item of ``kind`` names by ``value``."""
@@ -242,9 +342,9 @@ def create_folder(root: Path, name: str) -> ProjectFolder:
     # Comparisons are kept in the results file; a new project has no folder for them.
     for sub in (*(FOLDERS[kind] for kind in FOLDERS if kind != "comparison"), INPUTS_FOLDER):
         (root / sub).mkdir(parents=True, exist_ok=True)
-    folder = ProjectFolder(root, ProjectFile(name=name))
-    folder.write()
-    return folder
+    file = ProjectFile(name=name)
+    write_project(root, file)
+    return ProjectFolder(root, file)
 
 
 def open_folder(root: Path) -> ProjectFolder:
@@ -256,7 +356,8 @@ def open_folder(root: Path) -> ProjectFolder:
         If the folder holds no project file of this release.
     """
     folder = ProjectFolder(root, read_file(root))
-    folder.index()
+    for kind, name in folder._unindexed():
+        folder.file.names(kind).append(name)
     return folder
 
 
@@ -268,6 +369,27 @@ def read_file(root: Path) -> ProjectFile:
         raise ProjectError(
             error.message, case_paths=error.case_paths, file=error.file, rule=error.rule
         ) from None
+
+
+class _Part(Protocol):
+    @property
+    def _folder(self) -> ProjectFolder: ...
+
+
+def _changing[S: _Part, **P, R](
+    method: Callable[Concatenate[S, P], R],
+) -> Callable[Concatenate[S, P], R]:
+    # The method changes the project: its file is read again first, and saved after if it moved.
+    @wraps(method)
+    def held(self: S, /, *args: P.args, **kwargs: P.kwargs) -> R:
+        with self._folder.changing():
+            return method(self, *args, **kwargs)
+
+    return held
+
+
+def _dumped(file: ProjectFile) -> dict[str, Any]:
+    return file.model_dump(by_alias=True, mode="json")
 
 
 def _first_error(error: Exception) -> str:

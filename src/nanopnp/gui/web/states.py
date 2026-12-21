@@ -28,6 +28,7 @@ from nanopnp.io.project import (
     FOLDERS,
     STORE_FOLDER,
     ComparisonFile,
+    project_lock,
     read_project,
     write_project,
 )
@@ -265,9 +266,10 @@ def legacy_comparison(
     location.parent.mkdir(parents=True, exist_ok=True)
     text = yaml.safe_dump(document.model_dump(by_alias=True, mode="json"), sort_keys=False)
     atomic_write_bytes(location, text.encode("utf-8"))
-    file = read_project(root)
-    if name not in file.library.comparisons:
-        file.library.comparisons.append(name)
-        write_project(root, file)
+    with project_lock(root):
+        file = read_project(root)
+        if name not in file.library.comparisons:
+            file.library.comparisons.append(name)
+            write_project(root, file)
     project.reload()
     return location

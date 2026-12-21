@@ -13,6 +13,7 @@ from nanopnp.api.project.folder import (
     ProjectError,
     ProjectFolder,
     _body,
+    _changing,
     _delete,
     _holds,
     create_folder,
@@ -158,6 +159,7 @@ class ProjectLibrary:
             taken = importer.copy_model(found, origin=source)
         return Path(taken).stem
 
+    @_changing
     def save(
         self, kind: ModelKind, name: str, *, as_name: str | None = None, replace: bool = False
     ) -> Path:
@@ -195,22 +197,23 @@ class ProjectLibrary:
         if library is None:
             library = create_folder(root, "library")
         try:
-            version = 1
-            if not valid_name(wanted):
-                library.free_name(kind, wanted)
-            elif not library.path(kind, wanted).is_file():
-                # A name the index holds whose file was removed by hand is free again.
-                pass
-            elif replace:
-                version += read_model_file(kind, library.path(kind, wanted)).version
-            else:
-                raise ProjectError(
-                    f"Your library already holds a {kind} model named {wanted}. Choose another "
-                    "name, or replace the model."
-                )
             exposes = _listed(location, _body(location))
             values = copy.deepcopy(dict(found.body))
+            # The library is held from the look at the name, so that no other save takes it.
             with importing(library, ProjectInputs(library)) as importer:
+                version = 1
+                if not valid_name(wanted):
+                    library.free_name(kind, wanted)
+                elif not library.path(kind, wanted).is_file():
+                    # A name the index holds whose file was removed by hand is free again.
+                    pass
+                elif replace:
+                    version += read_model_file(kind, library.path(kind, wanted)).version
+                else:
+                    raise ProjectError(
+                        f"Your library already holds a {kind} model named {wanted}. Choose "
+                        "another name, or replace the model."
+                    )
                 importer.rebase(values, location.parent, kind)
                 written = ProjectModels(library)._checked_write(
                     kind,
@@ -263,6 +266,7 @@ class ProjectLibrary:
         )
         return Update(source.version, rows) if rows else None
 
+    @_changing
     def take_update(self, kind: ModelKind, name: str, paths: Iterable[str] | None = None) -> None:
         """Write what :meth:`update` lists into the project's model: every row, or those named.
 

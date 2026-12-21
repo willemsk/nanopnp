@@ -41,42 +41,37 @@ class ProjectWindow:
 
     def save_setting(self, identifier: str, value: JsonValue) -> None:
         """Save one of the project's settings; ``None`` removes it, so the user's value holds."""
-        if value is None:
-            self._folder.file.settings.pop(identifier, None)
-        else:
-            self._folder.file.settings[identifier] = value
-        self._folder.write()
+        with self._folder.changing() as file:
+            if value is None:
+                file.settings.pop(identifier, None)
+            else:
+                file.settings[identifier] = value
 
     def open_item(self, item: str) -> None:
         """Open an item in the window and make it the current one; ``<kind>/<name>``."""
         kind, name = split_item(item)
-        file = self._folder.file
-        if name not in file.names(kind):
-            raise ProjectError(f"The project holds no {kind} {name!r}.")
-        if item not in file.open:
-            file.open.append(item)
-        file.current = item
-        self._folder.write()
+        with self._folder.changing() as file:
+            if name not in file.names(kind):
+                raise ProjectError(f"The project holds no {kind} {name!r}.")
+            if item not in file.open:
+                file.open.append(item)
+            file.current = item
 
     def close_item(self, item: str) -> None:
         """Take an item, ``<kind>/<name>``, from the open items, the current one and the views.
 
         The project file is written only where it named the item.
         """
-        file = self._folder.file
-        workspace = without_views(file.workspace, item)
-        if item not in file.open and file.current != item and workspace == file.workspace:
-            return
-        file.open[:] = [entry for entry in file.open if entry != item]
-        if file.current == item:
-            file.current = None
-        file.workspace = workspace
-        self._folder.write()
+        with self._folder.changing() as file:
+            file.open[:] = [entry for entry in file.open if entry != item]
+            if file.current == item:
+                file.current = None
+            file.workspace = without_views(file.workspace, item)
 
     def save_workspace(self, workspace: Workspace) -> None:
         """Save the rebuilt workbench's frame and dock."""
-        self._folder.file.workspace = workspace
-        self._folder.write()
+        with self._folder.changing() as file:
+            file.workspace = workspace
 
 
 def without_views(workspace: Workspace, item: str) -> Workspace:

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import filecmp
 import json
+import subprocess
+import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 from urllib.parse import quote
@@ -32,6 +34,7 @@ from nanopnp.io.project import (
 )
 from nanopnp.io.results import RESULTS_FILENAME, ResultsFile, RunNode
 from nanopnp.io.store import Store
+from nanopnp.io.variables import Variable
 from nanopnp.pipeline.case import resolve
 from nanopnp.pipeline.run import keyed_walk, read_run, selected_stages
 from nanopnp.sweep.document import load_sweep
@@ -857,3 +860,163 @@ def test_ver116_g_a_project_file_written_before_the_layers_reads_as_it_did(tmp_p
     path.write_text(yaml.safe_dump(body, sort_keys=False), encoding="utf-8")
     assert read_project(project.root) == current
     assert Project.open(project.root).models.layers("pore") == [Layer()]
+
+
+def test_fr32_two_open_copies_of_a_project_changed_in_turn_keep_each_others_changes(
+    tmp_path: Path,
+) -> None:
+    # A notebook that opened the project an hour ago saved its stale copy over the workbench's.
+    bench = Project.create(tmp_path / "project")
+    bench.models.new("continuum", "pore")
+    bench.models.new("molecular", "wild")
+    notebook = Project.open(bench.root)
+    bench.models.new("molecular", "mutant")
+    bench.models.set_built_with("pore", "mutant")
+    bench.models.set_layers("wild", [Layer(style="surface")])
+    bench.window.save_setting("significant_figures", 3)
+    bench.window.save_workspace(Workspace(frame=FrameSizes(rail_px=300)))
+    bench.window.open_item("continuum/pore")
+    held = read_project(bench.root)
+
+    notebook.models.new("physics", "high-salt")
+    notebook.window.save_setting("number_style", "powers")
+    saved = read_project(bench.root)
+    assert saved.names("physics") == ["high-salt"]
+    assert saved.names("molecular") == ["wild", "mutant"]
+    assert saved.built_with == {"pore": "mutant"}
+    assert saved.layers == held.layers
+    assert saved.workspace == held.workspace
+    assert saved.settings == {"significant_figures": 3, "number_style": "powers"}
+    assert (saved.open, saved.current) == (held.open, held.current)
+
+    # The other way round, with a deletion: no stale index names the file that went.
+    bench.models.delete("physics", "high-salt")
+    notebook.models.new("physics", "low-salt")
+    assert read_project(bench.root).names("physics") == ["low-salt"]
+
+
+_SAVING = """
+import sys
+from nanopnp.api.project import Project
+from nanopnp.io.variables import Variable
+project = Project.open(sys.argv[1])
+print("open", flush=True)
+sys.stdin.readline()
+for number in range(25):
+    project.window.save_setting(f"{sys.argv[2]}.{number}", number)
+    project.results.set_definition(f"{sys.argv[2]}{number}", Variable(value=1.0))
+"""
+
+
+def test_fr32_two_programs_saving_at_once_lose_no_change(tmp_path: Path) -> None:
+    # Without a lock each reads, changes and writes over what the other wrote between.
+    root = Project.create(tmp_path / "project").root
+    programs = [
+        subprocess.Popen(
+            [sys.executable, "-c", _SAVING, str(root), name],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            text=True,
+        )
+        for name in ("a", "b")
+    ]
+    try:
+        for program in programs:
+            assert program.stdout is not None
+            assert program.stdout.readline().strip() == "open"
+        for program in programs:
+            assert program.stdin is not None
+            program.stdin.write("\n")
+            program.stdin.flush()
+        assert [program.wait(timeout=120) for program in programs] == [0, 0]
+    finally:
+        for program in programs:
+            program.kill()
+            program.communicate()
+    project = Project.open(root)
+    assert set(project.window.settings) == {f"{n}.{k}" for n in "ab" for k in range(25)}
+    own = project.results.read().definitions.own
+    assert set(own) == {f"{n}{k}" for n in "ab" for k in range(25)}
+
+
+_HOLDING = """
+import sys
+from nanopnp.io.project import project_lock
+with project_lock(sys.argv[1]):
+    print("held", flush=True)
+    sys.stdin.readline()
+"""
+
+
+def test_fr32_a_program_that_holds_a_project_refuses_a_save_and_killed_frees_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A lock left by a killed program must not stop every later save, nor a held one be ignored.
+    monkeypatch.setattr("nanopnp.io.project.LOCK_WAIT_S", 0.2)
+    project = Project.create(tmp_path / "project")
+    program = subprocess.Popen(
+        [sys.executable, "-c", _HOLDING, str(project.root)],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        text=True,
+    )
+    try:
+        assert program.stdout is not None
+        assert program.stdout.readline().strip() == "held"
+        with pytest.raises(ProjectError, match="Another program"):
+            project.window.save_setting("significant_figures", 3)
+        assert read_project(project.root).settings == project.window.settings == {}
+    finally:
+        program.kill()
+        program.communicate()
+    project.window.save_setting("significant_figures", 3)
+    assert read_project(project.root).settings == {"significant_figures": 3}
+
+
+def test_fr32_a_project_file_that_does_not_read_is_replaced_by_no_save_and_is_a_problem(
+    tmp_path: Path,
+) -> None:
+    # A hand edit with a slip was replaced by the next save of the copy held in memory.
+    project = Project.create(tmp_path / "project")
+    project.models.new("physics", "salt")
+    path = project.root / PROJECT_FILENAME
+    good = path.read_text(encoding="utf-8")
+    slip = good.replace("settings: {}", "settings: {significant_figures: 3")
+    assert slip != good
+    path.write_text(slip, encoding="utf-8")
+    for change in (
+        lambda: project.window.save_setting("number_style", "powers"),
+        lambda: project.window.save_workspace(Workspace()),
+        lambda: project.models.new("physics", "other"),
+        lambda: project.models.rename("physics", "salt", "other"),
+        lambda: project.models.delete("physics", "salt"),
+    ):
+        with pytest.raises(ProjectError, match=PROJECT_FILENAME):
+            change()
+        assert path.read_text(encoding="utf-8") == slip
+    assert [file.name for file in (project.root / "models/physics").iterdir()] == ["salt.yaml"]
+    first = project.problems()[0]
+    assert (first.item, first.path, first.suite) == (None, None, None)
+    assert PROJECT_FILENAME in first.message
+    path.write_text(good, encoding="utf-8")
+    assert all(problem.item is not None for problem in project.problems())
+    project.window.save_setting("number_style", "powers")
+    assert read_project(project.root).settings == {"number_style": "powers"}
+
+
+def test_fr32_a_results_file_changed_elsewhere_is_written_over_by_no_stale_copy(
+    tmp_path: Path,
+) -> None:
+    # The results a program read an hour ago, written back whole, undid what the other added.
+    bench = Project.create(tmp_path / "project")
+    notebook = Project.open(bench.root)
+    stale = notebook.results.read()
+    bench.results.set_definition("k", Variable(value=2.0))
+    with pytest.raises(ProjectError, match="another program"):
+        notebook.results.write(stale.model_copy(update={"quantities": ["current_A"]}))
+    assert list(bench.results.read().definitions.own) == ["k"]
+    with notebook.results.changing():
+        held = notebook.results.read()
+        notebook.results.write(held.model_copy(update={"quantities": ["current_A"]}))
+    found = bench.results.read()
+    assert (list(found.definitions.own), found.quantities) == (["k"], ["current_A"])

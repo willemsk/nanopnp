@@ -33,6 +33,7 @@ from nanopnp.io.project import (
     ProjectFile,
     is_own_kind,
     is_plugin_kind,
+    project_lock,
     split_item,
     write_project,
 )
@@ -179,7 +180,7 @@ class Recording:
         # the files, is emptied.
         try:
             return self.history.snapshot()
-        except (OSError, yaml.YAMLError):
+        except (OSError, UnicodeDecodeError, yaml.YAMLError):
             self.history.clear()
             if self.context is not None:
                 self.context.changed(TOPIC)
@@ -425,7 +426,8 @@ class History:
             if not self.done:
                 return None
             step = self.done[-1]
-            self._apply(opened, step, context, back=True)
+            with project_lock(self.root):
+                self._apply(opened, step, context, back=True)
             self.done.pop()
             self.undone.append(step)
             self._said(opened, context, step, "undid")
@@ -443,7 +445,8 @@ class History:
             if not self.undone:
                 return None
             step = self.undone[-1]
-            self._apply(opened, step, context, back=False)
+            with project_lock(self.root):
+                self._apply(opened, step, context, back=False)
             self.undone.pop()
             self.done.append(step)
             self._said(opened, context, step, "redid")
@@ -461,7 +464,7 @@ class History:
         verb = "undone" if back else "redone"
         try:
             keys = self._keys()
-        except (OSError, yaml.YAMLError):
+        except (OSError, UnicodeDecodeError, yaml.YAMLError):
             self._emptied(context)
             raise InvalidValueError(
                 f"{PROJECT_FILENAME} cannot be read, so this edit is not {verb}. The history is "

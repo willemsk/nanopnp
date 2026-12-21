@@ -10,7 +10,7 @@ from typing import Any
 
 import yaml
 
-from nanopnp.api.project.folder import ProjectError, ProjectFolder, _body, _text
+from nanopnp.api.project.folder import ProjectError, ProjectFolder, _body, _changing, _text
 from nanopnp.api.project.window import without_views
 from nanopnp.core.errors import NanopnpError
 from nanopnp.core.plugins import PluginKind, plugin_kinds
@@ -43,6 +43,7 @@ class ProjectPluginItems:
             raise ProjectError(f"{kind} is not a plugin's kind of item, <plugin>:<noun>.")
         return tuple(self._folder.file.library.plugins.get(kind, ()))
 
+    @_changing
     def new(self, kind: str, name: str) -> Path:
         """Make an item of the kind's template named ``name``; return its file.
 
@@ -61,6 +62,7 @@ class ProjectPluginItems:
         body["name"] = name
         return self._put(found, name, body)
 
+    @_changing
     def clone(self, kind: str, name: str, new: str) -> Path:
         """Copy an item into a new item named ``new``; return the copy's file.
 
@@ -74,6 +76,7 @@ class ProjectPluginItems:
         self._folder.free_name(kind, new, found.one)
         return self._put(found, new, {**body, "name": new})
 
+    @_changing
     def rename(self, kind: str, old: str, new: str) -> Path:
         """Rename an item, its place among the open items and the current one; return its file.
 
@@ -100,10 +103,10 @@ class ProjectPluginItems:
         if file.current == before:
             file.current = after
         file.workspace = without_views(file.workspace, before)
-        folder.write()
-        folder.path(kind, old).unlink()
+        folder.gone(folder.path(kind, old))
         return target
 
+    @_changing
     def delete(self, kind: str, name: str) -> None:
         """Delete an item: its file, its index entry, its place among the open items and its views.
 
@@ -123,8 +126,7 @@ class ProjectPluginItems:
         if file.current == reference:
             file.current = None
         file.workspace = without_views(file.workspace, reference)
-        folder.write()
-        folder.path(kind, name).unlink(missing_ok=True)
+        folder.gone(folder.path(kind, name))
 
     def read(self, kind: str, name: str) -> dict[str, Any]:
         """Return an item's file as read.
@@ -146,6 +148,7 @@ class ProjectPluginItems:
         except (OSError, ValueError, yaml.YAMLError) as error:
             raise ProjectError(f"{location} is not readable: {error}") from None
 
+    @_changing
     def write(self, kind: str, name: str, body: Mapping[str, Any]) -> Path:
         """Write an indexed item's file, its ``name`` its own, once the kind's model takes it.
 
@@ -166,10 +169,7 @@ class ProjectPluginItems:
         target = folder.path(found.kind, name)
         target.parent.mkdir(parents=True, exist_ok=True)
         atomic_write_bytes(target, _text(body).encode("utf-8"))
-        names = folder.names(found.kind)
-        if name not in names:
-            names.append(name)
-            folder.write()
+        folder.add_to_index(found.kind, name)
         return target
 
 

@@ -517,5 +517,11 @@ after an undo.
 
 Code you run can change or delete a project's files, as it could from a terminal, and undo does not
 cover it: an undo of an edit to a file your code has changed since is refused with a message, and the
-history is cleared. The workbench and another program writing the same file at the same moment are
-not ordered, so the later write wins.
+history is cleared.
+
+The workbench and another program can both change a project: each reads it again just before it saves,
+so both changes stay. Where both change the same setting, the later one wins. If another program holds
+the project for more than ten seconds, a save is refused with a message, and you can try again.
+
+If the project file `nanopnp-project.yaml` no longer reads, for example after a slip in a text editor,
+*Problems* says so and no save replaces it. Repair the file, and the workbench reads it again.

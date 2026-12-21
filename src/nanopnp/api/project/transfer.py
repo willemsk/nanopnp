@@ -94,25 +94,24 @@ def import_case(
 def importing(
     folder: ProjectFolder, inputs: ProjectInputs, *, link: bool = False
 ) -> Iterator[_Importer]:
-    """Yield what copies items and inputs into a project, and write its index at the end.
+    """Yield what copies items and inputs into a project, held until its index is saved.
 
     An error inside leaves the folder and the index as they were: each new item's file and each
     input copied is removed. A file replaced inside is the caller's, to replace last.
     """
     importer = _Importer(folder, inputs, link=link)
-    index = folder.file.library.model_copy(deep=True)
-    kept = set((folder.root / INPUTS_FOLDER).glob("*"))
-    try:
-        yield importer
-    except BaseException:
-        for target in importer.written:
-            target.unlink(missing_ok=True)
-        for copied in set((folder.root / INPUTS_FOLDER).glob("*")) - kept:
-            copied.unlink(missing_ok=True)
-        folder.file.library = index
-        raise
-    folder.index()
-    folder.write()
+    with folder.changing():
+        kept = set((folder.root / INPUTS_FOLDER).glob("*"))
+        try:
+            yield importer
+        except BaseException:
+            # The change under way puts its index back itself.
+            for target in importer.written:
+                target.unlink(missing_ok=True)
+            for copied in set((folder.root / INPUTS_FOLDER).glob("*")) - kept:
+                copied.unlink(missing_ok=True)
+            raise
+        folder.index()
 
 
 def export(

@@ -17,6 +17,7 @@ from nanopnp.api.project.folder import (
     ProjectError,
     ProjectFolder,
     _body,
+    _changing,
     _copied,
     _delete,
     _holds,
@@ -355,6 +356,7 @@ class ProjectModels:
             source=f"<physics model {name} over continuum model {continuum}>",
         )
 
+    @_changing
     def choose_physics(self, name: str, model: str) -> dict[str, FieldValue | None]:
         """Set physics model ``name``'s registered model, and every value it must change with it.
 
@@ -420,6 +422,7 @@ class ProjectModels:
             self.set_values("physics", name, changed, defaults=defaults)
         return earlier
 
+    @_changing
     def set_built_with(self, name: str, molecular: str | None) -> None:
         """Choose the molecular model continuum model ``name`` is built alone over.
 
@@ -439,12 +442,12 @@ class ProjectModels:
             raise ProjectError(f"The project holds no molecular {molecular!r}.")
         else:
             file.built_with[name] = molecular
-        self._folder.write()
 
     def layers(self, name: str) -> list[Layer]:
         """Return the layers molecular model ``name`` is drawn in: its own, else one cartoon."""
         return list(self._folder.file.layers.get(name, [Layer()]))
 
+    @_changing
     def set_layers(self, name: str, layers: Sequence[Layer] | None) -> None:
         """Set the layers molecular model ``name`` is drawn in; ``None`` returns the default.
 
@@ -466,8 +469,8 @@ class ProjectModels:
             )
         else:
             file.layers[name] = list(layers)
-        self._folder.write()
 
+    @_changing
     def new(self, kind: ModelKind, name: str) -> Path:
         """Create a model that holds no value yet and exposes its kind's list; return its file.
 
@@ -478,12 +481,11 @@ class ProjectModels:
         """
         self._folder.free_name(kind, name)
         exposes = [{"name": label, "path": path} for label, path in EXPOSED[kind]]
-        location = self._folder.write_item(
+        return self._folder.write_item(
             kind, name, {"schema": SCHEMAS[kind], "name": name, "exposes": exposes}
         )
-        self._folder.write()
-        return location
 
+    @_changing
     def rename(self, kind: ModelKind, old: str, new: str) -> Path:
         """Rename a model, and every name of it the project holds; return its new file.
 
@@ -535,10 +537,10 @@ class ProjectModels:
         if file.current == before:
             file.current = after
         file.workspace = without_views(file.workspace, before)
-        folder.write()
-        source.unlink()
+        folder.gone(source)
         return target
 
+    @_changing
     def delete(self, kind: ModelKind, name: str, *, check: bool = False) -> None:
         """Delete a model that nothing in the project names: its file and its index entry.
 
@@ -695,6 +697,7 @@ class ProjectModels:
             used |= reached
         return tuple(model for model in users if model not in used)
 
+    @_changing
     def tidy(self, models: Sequence[tuple[ModelKind, str]]) -> None:
         """Delete the listed models in one step, or refuse them all.
 
@@ -748,6 +751,7 @@ class ProjectModels:
         """
         self.set_values(kind, name, {path: value})
 
+    @_changing
     def set_values(
         self,
         kind: ModelKind,
@@ -854,6 +858,7 @@ class ProjectModels:
                 )
             _put(body, leaf, to_jsonable_python(default))
 
+    @_changing
     def set_exposed(
         self,
         kind: ModelKind,
@@ -908,6 +913,7 @@ class ProjectModels:
         rest = {key: item for key, item in body.items() if key not in (*head, "exposes")}
         self._checked_write(kind, name, {**head, "exposes": kept, **rest})
 
+    @_changing
     def save_variant(
         self,
         parent: str,
@@ -940,6 +946,7 @@ class ProjectModels:
             return self._copy("molecular", parent, name, values, {"variant_of": link})
         return self.fork("molecular", parent, name, values)
 
+    @_changing
     def fork(
         self,
         kind: ModelKind,
@@ -977,10 +984,9 @@ class ProjectModels:
             body.update(own)
         else:
             body["variant_of"] = {"model": f"{source}.yaml", "linked": True}
-        written = self._checked_write(kind, name, self._edited(kind, name, values or {}, body))
-        folder.write()
-        return written
+        return self._checked_write(kind, name, self._edited(kind, name, values or {}, body))
 
+    @_changing
     def fork_for_study(self, study: str, kind: ModelKind, name: str) -> Path:
         """Fork the model of ``kind`` a study names, and name the fork in the study.
 
@@ -1011,12 +1017,12 @@ class ProjectModels:
         try:
             ProjectStudies(folder).set_value(study, f"models.{kind}", name)
         except Exception:
-            folder.names(kind).remove(name)
-            folder.write()
+            # The change under way puts its index back itself.
             written.unlink(missing_ok=True)
             raise
         return written
 
+    @_changing
     def send_back(self, kind: ModelKind, name: str, *, check: bool = False) -> SentBack:
         """Move every value a fork holds into the model it follows; return what that changes.
 
@@ -1084,6 +1090,7 @@ class ProjectModels:
                     ready.unlink(missing_ok=True)
         return sent
 
+    @_changing
     def derive(
         self,
         kind: ModelKind,
@@ -1138,9 +1145,7 @@ class ProjectModels:
                 _delete(body, path)
             else:
                 _put(body, path, _copied(value))
-        written = self._checked_write(kind, name, body)
-        folder.write()
-        return written
+        return self._checked_write(kind, name, body)
 
     def _build_case(self, kind: ModelKind, name: str, location: Path) -> Case:
         if kind not in BUILD_UPTO:
@@ -1265,9 +1270,8 @@ class ProjectModels:
             if file.current == reference:
                 file.current = None
             file.workspace = without_views(file.workspace, reference)
-        folder.write()
         for kind, name in listed:
-            folder.path(kind, name).unlink(missing_ok=True)
+            folder.gone(folder.path(kind, name))
 
     def _checked_write(self, kind: ModelKind, name: str, body: Mapping[str, Any]) -> Path:
         self._check_forks(kind, name, body)
@@ -1276,9 +1280,7 @@ class ProjectModels:
             staged.replace(location)
         finally:
             staged.unlink(missing_ok=True)
-        names = self._folder.names(kind)
-        if name not in names:
-            names.append(name)
+        self._folder.add_to_index(kind, name)
         return location
 
     def _check_forks(self, kind: ModelKind, name: str, body: Mapping[str, Any]) -> None:
