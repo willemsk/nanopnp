@@ -254,6 +254,10 @@ r and z as `f"{value:.6f}"`, columns *Vertex*, *r (nm)*, *z (nm)*.
   `docs/guide/geometry.md`, `docs/guide/charge.md` and `docs/guide/plugins.md` (`vertices.selected`,
   `marks.tools`, `places`, `TableWrites.paste`); `current.md`; done when the code and review say so.
   **Executor:** main
+  > **Outcome — the ledger's twelve lines fixed, the design document's Outline and Charge map rows, the changelog's
+  > fragment and four guides written; `current.md` waits for the finish (`finish.md`), as WP8.23's did.** The guides
+  > are `geometry.md`, `charge.md`, `plugins.md` and `workbench.md`, whose Meso section named Outline's *Undo* and
+  > *Redo* as form buttons.
 - [ ] 14. The digest (`/np-gui publish`); done when its marks are collected. **Executor:** main
 
 ### Verification
