@@ -65,6 +65,8 @@ API_SECTIONS: dict[str, str] = {
     "nanopnp.api.project.inputs": "Projects",
     "nanopnp.api.project.storage": "Projects",
     "nanopnp.api.project.window": "Projects",
+    "nanopnp.api.project.library": "Projects",
+    "nanopnp.io.models": "Projects",
     "nanopnp.api.sweep": "Sweeps",
     "nanopnp.io.artefact": "The artefact store",
     "nanopnp.io.store": "The artefact store",

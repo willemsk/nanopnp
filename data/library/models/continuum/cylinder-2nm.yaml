@@ -1,0 +1,12 @@
+# A cylindrical pore of 2 nm radius through a 6 nm membrane, the geometry of
+# examples/01-quickstart/quickstart.case.yaml. It is a toy geometry to start from, and is no
+# measured or recommended pore.
+schema: nanopnp/continuum-model/v0.6
+name: cylinder-2nm
+version: 1
+geometry:
+  pore: {shape: cylinder, radius_nm: 2}
+  membrane: {thickness_nm: 6}
+  reservoir: {radius_nm: 10}
+numerics:
+  mesh: {maxh_nm: 4, wall_h_nm: 0.35}

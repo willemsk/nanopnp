@@ -7,8 +7,9 @@ from pathlib import Path
 from nanopnp.api.case import Case
 from nanopnp.api.project import problems as _problems
 from nanopnp.api.project import transfer
-from nanopnp.api.project.folder import ProjectError, ProjectFolder
+from nanopnp.api.project.folder import ProjectError, ProjectFolder, create_folder, read_file
 from nanopnp.api.project.inputs import ProjectInputs
+from nanopnp.api.project.library import LibraryModel, ProjectLibrary, Update
 from nanopnp.api.project.models import BUILD_UPTO, ProjectModels, own_outline
 from nanopnp.api.project.plugins import ProjectPluginItems
 from nanopnp.api.project.problems import Problem
@@ -20,8 +21,6 @@ from nanopnp.api.project.window import ProjectWindow
 from nanopnp.api.session import Session
 from nanopnp.io.defaults import Change
 from nanopnp.io.project import (
-    FOLDERS,
-    INPUTS_FOLDER,
     ItemKind,
     ProjectFile,
     ProjectFormatError,
@@ -31,10 +30,12 @@ from nanopnp.io.project import (
 
 __all__ = [
     "BUILD_UPTO",
+    "LibraryModel",
     "Problem",
     "Project",
     "ProjectError",
     "ProjectInputs",
+    "ProjectLibrary",
     "ProjectModels",
     "ProjectPluginItems",
     "ProjectResults",
@@ -45,6 +46,7 @@ __all__ = [
     "ResultsProblem",
     "RunState",
     "StudyValue",
+    "Update",
     "own_outline",
 ]
 
@@ -54,22 +56,24 @@ class Project:
 
     The folder is the truth. The project file indexes the items in it and holds the window's
     layout and no physics. Its parts are reached as attributes: :attr:`models`,
-    :attr:`studies`, :attr:`runs`, :attr:`results`, :attr:`inputs`, :attr:`storage`,
-    :attr:`window` and :attr:`plugin_items`.
+    :attr:`library`, :attr:`studies`, :attr:`runs`, :attr:`results`, :attr:`inputs`,
+    :attr:`storage`, :attr:`window` and :attr:`plugin_items`.
     """
 
     def __init__(self, root: Path, document: ProjectFile) -> None:
         self._folder = ProjectFolder(root, document)
+        self.inputs = ProjectInputs(self._folder)
+        """The input files the items read."""
         self.models = ProjectModels(self._folder)
         """The molecular, continuum and physics models, and the cases built of them."""
+        self.library = ProjectLibrary(self._folder, self.inputs, self.models)
+        """The models the project may use: its own, the user's library's and the shipped ones."""
         self.studies = ProjectStudies(self._folder)
         """The studies, each pairing one model of each kind."""
         self.runs = ProjectRuns(self._folder)
         """The runs and sweeps the studies recorded, and the comparisons between runs."""
         self.results = ProjectResults(self._folder, self.runs)
         """The results file: the data the tree of results shows, its definitions and plots."""
-        self.inputs = ProjectInputs(self._folder)
-        """The input files the items read."""
         self.storage = ProjectStorage(self._folder, self.models)
         """The store: what the project keeps in it, its size and its clean-up."""
         self.window = ProjectWindow(self._folder)
@@ -97,18 +101,8 @@ class Project:
             If the folder holds anything.
         """
         root = Path(folder).expanduser().resolve()
-        if root.exists() and (not root.is_dir() or any(root.iterdir())):
-            raise ProjectError(
-                f"{root} is not empty. A project cannot be created in it. Use an empty folder."
-            )
-        root.mkdir(parents=True, exist_ok=True)
-        # Comparisons are kept in the results file; a new project has no folder for them.
-        for sub in (*(FOLDERS[kind] for kind in FOLDERS if kind != "comparison"), INPUTS_FOLDER):
-            (root / sub).mkdir(parents=True, exist_ok=True)
-        document = ProjectFile(name=name if name is not None else root.name or "project")
-        project = cls(root, document)
-        project._folder.write()
-        return project
+        made = create_folder(root, name if name is not None else root.name or "project")
+        return cls(root, made.file)
 
     @classmethod
     def open(cls, folder: str | Path) -> Project:
@@ -120,13 +114,7 @@ class Project:
             If the folder holds no project file of this release.
         """
         root = Path(folder).expanduser().resolve()
-        try:
-            document = read_project(root)
-        except ProjectFormatError as error:
-            raise ProjectError(
-                error.message, case_paths=error.case_paths, file=error.file, rule=error.rule
-            ) from None
-        project = cls(root, document)
+        project = cls(root, read_file(root))
         if project._folder.index():
             project._folder.write()
         return project
@@ -139,12 +127,7 @@ class Project:
         ProjectError
             If the folder no longer holds a project file of this release.
         """
-        try:
-            self._folder.file = read_project(self.root)
-        except ProjectFormatError as error:
-            raise ProjectError(
-                error.message, case_paths=error.case_paths, file=error.file, rule=error.rule
-            ) from None
+        self._folder.file = read_file(self.root)
 
     def reads_back(self) -> bool:
         """Whether the project file on disk reads as this object holds it; False where it fails."""
