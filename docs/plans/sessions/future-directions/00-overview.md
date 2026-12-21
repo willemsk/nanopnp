@@ -13,6 +13,7 @@ footnotes for its physical, mathematical, numerical, and methodological claims; 
 the `/np-plan project` sequencing handoff.)*
 
 - [Post-v1 sequencing and `/np-plan project` handoff](01-project-replan-input.md)
+- [Wave 0's spikes — protocol and pass marks](02-spike-protocol.md)
 - [Reverse nanopore design — Tier B (continuum shape and charge sculpting)](reverse-design-tier-b.md)
 - [Reverse nanopore design — Tier A (rational mutant engineering)](reverse-design-tier-a.md)
 - [Reverse nanopore design — Tier C (*de novo* protein nanopore generation)](reverse-design-tier-c.md)
@@ -95,6 +96,8 @@ is a ruling of `specification/history/` until `/np-plan project` records it (`RU
 | 2026-12-19 | Sequencing | **Post-v1 order (`1A`), two-stage Rung 3 (`2A`), and dedicated `/np-plan project` handoff (`3B`):** (1) Finish Wave 1 (Topic 4 Phase A multi-salt/buffer/pH/Stefan–Maxwell + BD-1 trends + `Study` graph) strictly before starting Wave 2 (automated curve fitting & Tier B/A reverse design), with Wave 0 (`SKILL.md`, `nanopnp[mcp]`, Spikes 1–5) running zero-kernel alongside Phases 9–12; (2) split Topic 4 Rung 3 into **Rung 3a** (published explicit-water MD + 1D cDFT/fMSA bootstrap in Wave 1, zero HPC) and **Rung 3b** (custom protein-wall MD-2 Mode B in Wave 3 before admitting optional research closures or replacing `PHY-10`); (3) record the provisional phase/concurrency/supply handoff in dedicated [01-project-replan-input.md](01-project-replan-input.md) formatted for `.claude/skills/np-plan/project.md`. | Settled | Serves the author's PlyAB and FraC pH datasets first without splitting focus or blocking Wave 1 on Wave 3's MD package, while giving `/np-plan project` (`RUL-P8.4-13`) a zero-translation scheduling input separated from technical rationale. |
 
 ## Pre-implementation technical spikes
+
+*(Procedure, budgets and proposed pass marks: [02-spike-protocol.md](02-spike-protocol.md).)*
 
 1. **Tier B Adjoint Spike:** Verify a hand-wired 3-stage `wall_distance` transpose adjoint + symbolic (non-`VoxelCoefficient`) `ChargeForm` + $\det(F)^{-1}$ `DepositedCharge` pullback against finite-difference Taylor remainders on a 2D test pore without tripping `WallDistanceGate` (`wall_h = 0.35 nm` cliff).
 2. **Tier B 1D ROM Spike:** Measure rank correlation of a 1D radial-PB + Maxwell–Hall access-resistance closure against 2D ePNP-NS across `[0.01, 1.0] M` and `R ∈ [0.5, 5] nm`.
