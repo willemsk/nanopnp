@@ -156,8 +156,8 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   other record. `/np-adopt <pr>` reads such a pull request through the API and never checks out its
   head: it reports the guard's result and what the pull request touches against this door, has
   `np-reviewer` read the diff without editing, and posts the review as one comment, marked with the
-  head it read. The author starts it, or a session acting for the author when asked by name
-  (RUL-p950-2). The author merges it, or says to take it over: `/np-adopt <pr> take` then cherry-picks
+  head it read. The author starts it, or a session acting for the author does when asked by name to
+  review that pull request (RUL-p950-2). The author merges it, or says to take it over: `/np-adopt <pr> take` then cherry-picks
   the reviewed commits, their authors kept, onto a chore's branch from `main`, never where a protected
   path is changed, and the chore adds the records and its review fixes what it confirms. Only the
   owner's comments and reviews are the author's word to a session; another person's new comment or

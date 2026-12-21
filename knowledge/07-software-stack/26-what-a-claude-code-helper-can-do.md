@@ -67,6 +67,8 @@ It takes `model` (`sonnet`, `opus`, `haiku`, `fable`) and `effort`. Its descript
   the next session. [verified][^agents]
 - **Opus 5.5 runs at `medium` effort where none is given**, Sonnet 5.5 at `high`; so a file of either
   names its effort. [verified][^api]
+- **Opus 5.6 and Sonnet 5.6 both run at `medium` effort where none is given**, Sonnet's default down
+  from 5.5's `high`; so a file of either still names its effort. [verified][^api56]
 - **The four helpers run as their files say, and start small.** Each probe's transcript records the
   model and the effort it ran at; a tool list keeps out every other tool, and the task tools and the
   GitHub tools a file names come deferred and load through `ToolSearch`. An agent cannot name its own
@@ -174,3 +176,5 @@ beside its parent. Probed with three children of one Opus 5.5 session, none of w
     the main session's model.
 [^api]: The Claude API skill bundled with Claude Code 2.1.332, its *Thinking & Effort* table: Opus 5.5's
     effort defaults to `medium`, Sonnet 5.5's to `high`.
+[^api56]: The Claude API skill bundled with Claude Code 2.1.354, `shared/models.md`: Claude Opus 5.6 has
+    "default effort `medium`", and Claude Sonnet 5.6's "default effort is `medium`, down from `high`".
