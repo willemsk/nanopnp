@@ -1,0 +1,213 @@
+{
+  "title": "Meso, the outline editor and the charge probe",
+  "lede": "Round 2 shows Meso's outline editor and Charge map's probe. Outline's vertex tools now stand as icons on the map's toolbar, beside a Zoom to list of places; several vertices can be selected at once and smoothed, snapped or aligned together; and a Vertices table beside Residues lists every vertex to type in, copy and paste. Charge map's probe gives the charge density at a point and the residues adding most of it, which Residues lists while the probe stands. Some cards show round 1's screen beside the new one. Write a note first if you have one, then mark each card.",
+  "round": 2,
+  "label": "Round 2, the outline editor and the charge probe",
+  "verdicts": [
+    "keep",
+    "drop",
+    "change"
+  ],
+  "earlier": {
+    "render": "docs/design/meso/round-1/shots",
+    "label": "Round 1"
+  },
+  "unjudged": {
+    "patterns": [
+      "*-dark"
+    ],
+    "why": "Dark is not this round's question: each dark screen passed its accessibility audit when the screens were measured."
+  },
+  "picks": [
+    {
+      "id": "outline-editor",
+      "kind": "feel",
+      "shot": "frame-outline-selected-light",
+      "title": "Outline's editor",
+      "question": "With the vertex tools on the map's toolbar and Outline's form beside the views, does editing an outline read well?",
+      "hint": "An edit is held and vertices 1 to 13 are selected. The form keeps Edit outline, Seed from map, the chosen vertex's r and z, Measure, Discard edit and Save edit further down.",
+      "stands_for": [
+        "frame-outline-selected-light",
+        "frame-outline-edit-light"
+      ],
+      "record": "D2, D6; RUL-8.26-2; WB-49."
+    },
+    {
+      "id": "vertex-tools",
+      "kind": "detail",
+      "shot": "frame-outline-selected-light",
+      "region": [
+        970,
+        86,
+        450,
+        106
+      ],
+      "before": {
+        "shot": "frame-outline-edit-light",
+        "region": [
+          1035,
+          86,
+          390,
+          34
+        ]
+      },
+      "title": "The vertex tools and Zoom to",
+      "question": "Can you tell the vertex tools on the map's toolbar apart by their icons alone?",
+      "hint": "After the hand, the ruler and Move come Insert vertex, Delete vertex, Select all, Smooth, Snap to isolevel, Align r, Align z, Paste vertices, Undo and Redo; each has a tooltip naming it, and a pale one says why it cannot act. Zoom to fits the map to a place such as the constriction.",
+      "record": "D6, D8; RUL-8.26-2; WB-122; the ledger's 4.2-3 and 4.2-5."
+    },
+    {
+      "id": "selection",
+      "kind": "detail",
+      "shot": "frame-outline-selected-light",
+      "region": [
+        1085,
+        540,
+        135,
+        125
+      ],
+      "before": {
+        "shot": "frame-outline-edit-light",
+        "region": [
+          1135,
+          470,
+          135,
+          130
+        ]
+      },
+      "title": "Vertex marks and a selected run",
+      "question": "Can you see which vertices are selected, and are the smaller marks easy to aim at?",
+      "hint": "Vertices 1 to 13, up the lower left side, are selected and drawn filled; the chosen vertex 1 sits at the bottom. A mark's size now follows the spacing of the vertices on screen. Round 1 is beside it.",
+      "record": "D2, D11; the ledger's 4.2-4."
+    },
+    {
+      "id": "isolevel-line",
+      "kind": "detail",
+      "shot": "frame-outline-edit-light",
+      "region": [
+        1035,
+        200,
+        398,
+        560
+      ],
+      "before": {
+        "shot": "frame-outline-edit-light",
+        "region": [
+          1097,
+          133,
+          330,
+          620
+        ]
+      },
+      "title": "The isolevel's line",
+      "question": "At the model's own isolevel its line lies under the outline and shows only in the key: is that clear enough?",
+      "hint": "Isolevel 0.25 in the key names the density's contour at the level typed in the form; a level typed away from the outline's own draws the line apart from it.",
+      "record": "D10; the ledger's 4.2-8; the measures' looks (wp8.26.json)."
+    },
+    {
+      "id": "outline-form",
+      "kind": "detail",
+      "shot": "frame-outline-edit-light",
+      "region": [
+        244,
+        45,
+        232,
+        820
+      ],
+      "before": {
+        "shot": "frame-outline-edit-light",
+        "region": [
+          320,
+          45,
+          282,
+          820
+        ]
+      },
+      "title": "Outline's form during an edit",
+      "question": "While an edit is held, is it fine that Edit outline, with the chosen vertex's r and z, Discard edit and Save edit, sits below Layers, out of sight until the form scrolls?",
+      "hint": "Round 1 put the edit's rows right after the view's. The form's words also changed: Map for what the map shows, where round 1 said Picture, and Outline checks passed, where it said Stage 4's checks passed.",
+      "record": "D6, D12; RUL-8.26-2; WB-52, WB-127; the form's order of sections, found while picking this round.",
+      "verdicts": [
+        "keep",
+        "change"
+      ]
+    },
+    {
+      "id": "label-cut",
+      "kind": "detail",
+      "shot": "frame-outline-edit-light",
+      "region": [
+        244,
+        140,
+        232,
+        110
+      ],
+      "title": "A label cut short in Outline's form",
+      "question": "Simplification is cut short by its box at this width: should the label wrap onto two lines, as Residues or chain does in Layers?",
+      "hint": "The form is narrower than in round 1. Only the label is cut; the value 0.02 and its unit show in full.",
+      "verdicts": [
+        "wrap it",
+        "mend it another way",
+        "leave it"
+      ],
+      "record": "A defect seen while picking this round; older than WP8.26, whose commits touch no form width; the cut check measures values, not labels."
+    },
+    {
+      "id": "vertices-table",
+      "kind": "detail",
+      "shot": "frame-outline-vertices-light",
+      "region": [
+        486,
+        455,
+        470,
+        400
+      ],
+      "title": "The Vertices table",
+      "question": "Does the Vertices table read well as the outline's vertices to type in, copy and paste?",
+      "hint": "Vertex 4 is chosen on the map and marked by the bar at its row's left. r and z are typed in their boxes; the first icon copies the rows as CSV, and Ctrl+V on the table pastes rows back over the selected run or the whole outline.",
+      "record": "D6, D7; RUL-8.26-2; WB-26, WB-49; the walk's number box width."
+    },
+    {
+      "id": "charge-probe",
+      "kind": "feel",
+      "shot": "frame-charge-probed-light",
+      "title": "Charge map with a probe",
+      "question": "With a probe placed on the map and its residues listed under the molecule, does Charge map read well?",
+      "hint": "The probe is linked, so its first residue, GLU 161, is picked on the molecule. Clear probe returns the list of every charged residue.",
+      "stands_for": [
+        "frame-charge-probed-light"
+      ],
+      "record": "D9; RUL-8.26-3; the ledger's 4.2-6."
+    },
+    {
+      "id": "probe-mark",
+      "kind": "detail",
+      "shot": "frame-charge-probed-light",
+      "region": [
+        1035,
+        470,
+        214,
+        90
+      ],
+      "title": "The probe's reading on the map",
+      "question": "Is the probe's reading easy to read where a check's line crosses it?",
+      "hint": "The text gives the charge density at the point, 1.309 e per cubic nanometre. The grey line is the mesh's worst conservation plane at z = -1.983 nm, drawn at the same height.",
+      "record": "D9; the measures' looks (wp8.26.json)."
+    },
+    {
+      "id": "probe-residues",
+      "kind": "detail",
+      "shot": "frame-charge-probed-light",
+      "region": [
+        486,
+        535,
+        470,
+        205
+      ],
+      "title": "Residues at the probe",
+      "question": "Is it clear that these are the residues adding most of the charge at the probe, each with its density and share?",
+      "hint": "Shares are of the residues' summed sizes, so residues of both signs count; Others holds every other residue, and the densities sum to the probe's reading.",
+      "record": "D9; RUL-8.26-3; the ledger's 4.2-6."
+    }
+  ]
+}
