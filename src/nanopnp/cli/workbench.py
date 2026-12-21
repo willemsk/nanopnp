@@ -583,7 +583,7 @@ def register(subparsers: Subparsers) -> None:
         "--no-browser", action="store_true", help="Print the address, and open nothing."
     )
     gui.add_argument(
-        "--dev", action="store_true", help="Reload on a change to the workbench's Python source."
+        "--dev", action="store_true", help="Reload on a change to the workbench's source."
     )
     gui.add_argument(
         "--detach",

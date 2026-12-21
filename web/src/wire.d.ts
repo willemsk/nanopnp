@@ -92,6 +92,11 @@ export interface Boot {
   boot: string;
 }
 
+/** `GET api/events`, the event `built`, sent by a `--dev` server alone: the front end's parts built again. */
+export interface Built {
+  built: string[];
+}
+
 /** `GET api/events`, the event `changed`: the topics one write named. */
 export interface Changed {
   topics: string[];

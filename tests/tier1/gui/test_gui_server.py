@@ -26,9 +26,12 @@ from tests.gui.gui_server import (
     _start,
     _status,
     boot_of,
+    change_front_end,
     change_source,
+    checkout_site,
     dev_site,
     require_front_end,
+    require_watch,
     until,
 )
 
@@ -162,6 +165,41 @@ def test_ver78_a_dev_server_reloads_on_any_workbench_module_and_names_its_new_bo
         )
         assert heard[0].startswith(b":")
         assert heard[2:4] == [b"event: boot", f'data: {{"boot": "{first}"}}'.encode()]
+        assert process.stdin is not None
+        process.stdin.close()
+        assert process.wait(STOP_WITHIN_S) == 0
+    finally:
+        process.kill()
+
+
+def test_ver78_k_dev_server_builds_again_the_plugin_a_change_reaches_and_names_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A page runs the files it loaded at its start: a rebuild it is not told of leaves it on the
+    # old ones, and a rebuild of every part on each change makes the loop slow.
+    require_watch()
+    site = checkout_site(tmp_path / "site")
+    static = site / "src" / "nanopnp" / "gui" / "workbench" / "static"
+    others = [static / "index.html", static / "plugins" / "views" / "index.js"]
+    before = [path.stat().st_mtime_ns for path in others]
+    monkeypatch.setenv("PYTHONPATH", str(site / "src"))
+    process, found = _start("--dev", "--port", "0", config=tmp_path / "config")
+    try:
+        parts = urlsplit(found.group(1))
+        events = http.client.HTTPConnection("127.0.0.1", parts.port, timeout=ANSWER_WAIT_S)
+        events.request("GET", f"/api/events?{parts.query}")
+        stream = events.getresponse()
+        heard = [stream.readline().strip()]
+        while heard[-1] != b"event: boot":
+            heard.append(stream.readline().strip())
+        probe = change_front_end(site)
+        while heard[-1] != b"event: built":
+            heard.append(stream.readline().strip())
+        data = stream.readline().strip()
+        events.close()
+        assert data == b'data: {"built": ["about"]}'
+        assert probe in (static / "plugins" / "about" / "index.js").read_text(encoding="utf-8")
+        assert [path.stat().st_mtime_ns for path in others] == before
         assert process.stdin is not None
         process.stdin.close()
         assert process.wait(STOP_WITHIN_S) == 0

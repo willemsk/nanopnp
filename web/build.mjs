@@ -8,12 +8,29 @@
 // remove what they built: a package npm installed and no build rendered ships nothing. `npm run
 // build` type-checks first.
 //
+// `node build.mjs --watch <file>` builds nothing at its start. On each change under web/src/, web/plugins/,
+// web/index.html or docs/design/tokens.css it rebuilds the host and the plugins that change reaches through
+// their imports, copies the design's tokens and the plugin interface's files again, and writes into <file>
+// the names of what it rebuilt. It checks the licences of what it rebuilt, removes nothing, type-checks
+// nothing, and ends at the end of its standard input. `nanopnp gui --dev` runs it from a checkout.
+//
 // A plugin's source plugin.json may hold `styles`, its style sheets relative to its folder, which are
 // copied as they are, and `copy`, a list of `{ from, to }`: `from` relative to the repository's root,
 // a file or a folder; `to` relative to the plugin's built folder, or to the built front end's own
 // folder where it starts with `/`. A missing `from` refuses the build.
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve, sep } from "node:path";
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  statSync,
+  watch,
+  writeFileSync,
+} from "node:fs";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "vite";
 
@@ -21,6 +38,8 @@ const web = dirname(fileURLToPath(import.meta.url));
 const root = resolve(web, "..");
 const out = join(root, "src", "nanopnp", "gui", "workbench", "static");
 const API = 0;
+const watched = process.argv[2] === "--watch" ? process.argv[3] : undefined;
+if (process.argv[2] === "--watch" && !watched) throw new Error("Usage: node build.mjs --watch <file>");
 
 /** The folder of the package a module id lies in: the last `node_modules/<package>` of its path. */
 function packageOf(id) {
@@ -91,21 +110,24 @@ function copied(from, to, plugin) {
 }
 
 const quiet = { configFile: false, logLevel: "warn" };
-
-const folders = new Set();
-const host = await build({
-  ...quiet,
-  root: web,
-  base: "./",
-  publicDir: false,
-  // The host is one module of about 750 kB, 215 kB compressed, served from the machine itself.
-  build: { outDir: out, emptyOutDir: true, chunkSizeWarningLimit: 1000 },
-});
-for (const folder of rendered(host)) folders.add(folder);
-
 const pluginsDir = join(web, "plugins");
-const plugins = existsSync(pluginsDir) ? readdirSync(pluginsDir).sort() : [];
-for (const name of plugins) {
+const tokens = join(root, "docs", "design", "tokens.css");
+
+/** Build the host. Under --watch it replaces its own files alone: emptying its folder would remove the plugins. */
+function buildHost() {
+  if (watched !== undefined) rmSync(join(out, "assets"), { recursive: true, force: true });
+  return build({
+    ...quiet,
+    root: web,
+    base: "./",
+    publicDir: false,
+    // The host is one module of about 750 kB, 215 kB compressed, served from the machine itself.
+    build: { outDir: out, emptyOutDir: watched === undefined, chunkSizeWarningLimit: 1000 },
+  });
+}
+
+/** Build one folder of plugins/, then copy what its plugin.json names and write the built plugin.json. */
+async function buildPlugin(name) {
   const source = join(pluginsDir, name);
   const dir = join(out, "plugins", name);
   const manifest = existsSync(join(source, "plugin.json"))
@@ -125,32 +147,212 @@ for (const name of plugins) {
       rolldownOptions: { output: { minify: true } },
     },
   });
-  for (const folder of rendered(built)) folders.add(folder);
   const styles = manifest.styles ?? [];
   for (const sheet of styles) copied(join("web", "plugins", name, sheet), join(dir, sheet), name);
   for (const { from, to } of manifest.copy ?? [])
     copied(from, to.startsWith("/") ? join(out, to) : join(dir, to), name);
   writeFileSync(join(dir, "plugin.json"), `${JSON.stringify({ api: API, module: "index.js", styles }, null, 2)}\n`);
+  return built;
 }
 
-let packages;
-try {
-  packages = licences(folders);
-} catch (error) {
-  // A refused build leaves nothing for the package to carry.
-  rmSync(out, { recursive: true, force: true });
-  throw error;
+/** Copy the design's tokens and the plugin interface's files, which no build renders. */
+function copyShared() {
+  copied(join("docs", "design", "tokens.css"), join(out, "tokens.css"), "host");
+  copied(join("web", "src", "workbench-api.d.ts"), join(out, "workbench-api.d.ts"), "host");
+  copied(join("web", "src", "scenes.d.ts"), join(out, "scenes.d.ts"), "host");
 }
-copied(join("docs", "design", "tokens.css"), join(out, "tokens.css"), "host");
-// The host's mathematics, `workbench.math`, which the page loads at its first formula.
-const katex = join("web", "vendor", "katex");
-for (const file of ["katex.min.js", "katex.min.css", "fonts"])
-  copied(join(katex, file), join(out, "katex", file), "host");
-copied(join(katex, "LICENSE.katex"), join(out, "licences", "LICENSE.katex"), "host");
-copied(join("web", "src", "workbench-api.d.ts"), join(out, "workbench-api.d.ts"), "host");
-copied(join("web", "src", "scenes.d.ts"), join(out, "scenes.d.ts"), "host");
-mkdirSync(join(out, "licences"), { recursive: true });
-for (const text of new Set(packages.map((p) => p.text)))
-  copied(join("web", "licences", text), join(out, "licences", text), "host");
-writeFileSync(join(out, "licences", "packages.json"), `${JSON.stringify(packages, null, 2)}\n`);
-console.log(`web: built the host and ${plugins.length} plugin(s) into ${out}; ${packages.length} bundled packages`);
+
+const plugins = () => (existsSync(pluginsDir) ? readdirSync(pluginsDir).sort() : []);
+
+// The watch. A change reaches the host or a plugin through the imports from its entry, found by reading the sources:
+// web/index.html's scripts for the host, plugins/<name>/index.ts for a plugin. An import of a declaration file
+// renders nothing and is not followed. A file no import reaches inside a plugin's folder, its plugin.json or a
+// style sheet it copies, is that plugin's.
+
+const SCRIPT = /\.(?:[cm]?[jt]sx?|css)$/;
+const IMPORTS = [
+  /\bfrom\s*["']([^"']+)["']/g,
+  /\bimport\s*["']([^"']+)["']/g,
+  /\bimport\(\s*["']([^"']+)["']\s*\)/g,
+  /@import\s+(?:url\()?["']([^"']+)["']/g,
+  /<script[^>]*\bsrc="([^"]+)"/g,
+];
+
+/** Every file under a folder, as absolute paths. */
+function filesUnder(folder) {
+  if (!existsSync(folder)) return [];
+  return readdirSync(folder, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => join(entry.parentPath, entry.name));
+}
+
+/** The file an import names, or undefined for a package's or one that is missing. */
+function resolved(importer, specifier) {
+  if (!specifier.startsWith(".") && !specifier.startsWith("/")) return undefined;
+  const base = specifier.startsWith("/") ? join(web, specifier) : resolve(dirname(importer), specifier);
+  const bare = base.replace(/\.[cm]?js$/, "");
+  const candidates = [base, `${bare}.ts`, `${bare}.tsx`, `${base}.ts`, `${base}.tsx`, `${base}.js`, `${base}.css`];
+  candidates.push(`${base}.d.ts`, join(base, "index.ts"), join(base, "index.tsx"));
+  return candidates.find((candidate) => existsSync(candidate) && statSync(candidate).isFile());
+}
+
+/** Each source file's importers. */
+function importers() {
+  const found = new Map();
+  const html = join(web, "index.html");
+  for (const file of [html, ...filesUnder(join(web, "src")), ...filesUnder(pluginsDir)]) {
+    if (file !== html && !SCRIPT.test(file)) continue;
+    const text = readFileSync(file, "utf8");
+    for (const pattern of IMPORTS) {
+      for (const [, specifier] of text.matchAll(pattern)) {
+        const target = resolved(file, specifier);
+        if (target === undefined || target.endsWith(".d.ts")) continue;
+        if (!found.has(target)) found.set(target, new Set());
+        found.get(target).add(file);
+      }
+    }
+  }
+  return found;
+}
+
+/** The host, `host`, or the plugin whose entry a file is. */
+function entryOf(file) {
+  if (file === join(web, "index.html")) return "host";
+  const parts = relative(pluginsDir, file).split(sep);
+  return parts.length === 2 && parts[1] === "index.ts" && !parts[0].startsWith("..") ? parts[0] : undefined;
+}
+
+/** What a change of these files rebuilds: the host and the plugins whose imports reach one. */
+function targetsOf(files) {
+  const by = importers();
+  const targets = new Set();
+  for (const file of files) {
+    const seen = new Set([file]);
+    const todo = [file];
+    let reached = false;
+    while (todo.length > 0) {
+      const next = todo.pop();
+      const entry = entryOf(next);
+      if (entry !== undefined) {
+        targets.add(entry);
+        reached = true;
+      }
+      for (const importer of by.get(next) ?? []) {
+        if (seen.has(importer)) continue;
+        seen.add(importer);
+        todo.push(importer);
+      }
+    }
+    const parts = relative(pluginsDir, file).split(sep);
+    const plugin = parts.length > 1 && !parts[0].startsWith("..") ? parts[0] : undefined;
+    if (!reached && plugin !== undefined && existsSync(join(pluginsDir, plugin, "index.ts"))) targets.add(plugin);
+  }
+  return [...targets].sort((a, b) => (a === "host" ? -1 : b === "host" ? 1 : a.localeCompare(b)));
+}
+
+/** Write the names of what a round rebuilt into the watched file whole, so that no reader sees it half written. */
+function announce(file, count, built) {
+  const partial = `${file}.partial`;
+  writeFileSync(partial, `${JSON.stringify({ count, built })}\n`);
+  renameSync(partial, file);
+}
+
+function watchSources(file) {
+  const pending = new Set();
+  let timer;
+  let running = false;
+  let count = 0;
+
+  async function rebuild(files) {
+    const shared = files.some((each) => each === tokens || each.endsWith(".d.ts"));
+    const targets = targetsOf(files);
+    if (targets.length === 0 && !shared) return;
+    const started = performance.now();
+    const built = [];
+    for (const target of targets) {
+      try {
+        const result = target === "host" ? await buildHost() : await buildPlugin(target);
+        licences(rendered(result));
+        built.push(target);
+      } catch (error) {
+        console.error(`web: the rebuild of ${target} failed: ${error instanceof Error ? error.message : error}`);
+      }
+    }
+    copyShared();
+    if (built.length === 0 && !shared) return;
+    count += 1;
+    announce(file, count, built);
+    const what = built.length > 0 ? built.join(", ") : "the shared files";
+    console.error(`web: rebuilt ${what} in ${((performance.now() - started) / 1000).toFixed(1)} s`);
+  }
+
+  async function round() {
+    if (running) return;
+    running = true;
+    try {
+      while (pending.size > 0) {
+        const files = [...pending];
+        pending.clear();
+        await rebuild(files);
+      }
+    } finally {
+      running = false;
+    }
+    if (pending.size > 0) later();
+  }
+
+  // An editor's save is several events: the round starts once they have settled.
+  function later() {
+    clearTimeout(timer);
+    timer = setTimeout(round, 150);
+  }
+
+  function heard(folder, only) {
+    return (_event, name) => {
+      if (!name) return;
+      const path = join(folder, name.toString());
+      const base = path.split(sep).at(-1);
+      if (only !== undefined && path !== only) return;
+      if (base.startsWith(".") || base.endsWith("~")) return;
+      pending.add(path);
+      later();
+    };
+  }
+
+  watch(join(web, "src"), { recursive: true }, heard(join(web, "src")));
+  if (existsSync(pluginsDir)) watch(pluginsDir, { recursive: true }, heard(pluginsDir));
+  watch(web, heard(web, join(web, "index.html")));
+  watch(dirname(tokens), heard(dirname(tokens), tokens));
+  console.log(`web: watching the front end's source; a change builds again what it reaches`);
+  process.stdin.on("end", () => process.exit(0));
+  process.stdin.on("error", () => process.exit(0));
+  process.stdin.resume();
+}
+
+if (watched === undefined) {
+  const folders = new Set();
+  for (const folder of rendered(await buildHost())) folders.add(folder);
+  const names = plugins();
+  for (const name of names) for (const folder of rendered(await buildPlugin(name))) folders.add(folder);
+  let packages;
+  try {
+    packages = licences(folders);
+  } catch (error) {
+    // A refused build leaves nothing for the package to carry.
+    rmSync(out, { recursive: true, force: true });
+    throw error;
+  }
+  copyShared();
+  // The host's mathematics, `workbench.math`, which the page loads at its first formula.
+  const katex = join("web", "vendor", "katex");
+  for (const file of ["katex.min.js", "katex.min.css", "fonts"])
+    copied(join(katex, file), join(out, "katex", file), "host");
+  copied(join(katex, "LICENSE.katex"), join(out, "licences", "LICENSE.katex"), "host");
+  mkdirSync(join(out, "licences"), { recursive: true });
+  for (const text of new Set(packages.map((p) => p.text)))
+    copied(join("web", "licences", text), join(out, "licences", text), "host");
+  writeFileSync(join(out, "licences", "packages.json"), `${JSON.stringify(packages, null, 2)}\n`);
+  console.log(`web: built the host and ${names.length} plugin(s) into ${out}; ${packages.length} bundled packages`);
+} else {
+  watchSources(watched);
+}
