@@ -231,7 +231,9 @@ and HIS, beside `titration: none`, under a force field other than `CHARMM` (whic
 `CYS⁻` or `TYR⁻`) and beside `inputs.pqr`. `charge_change_e` SHALL be refused on a residue with no
 titratable group. Every edit SHALL be refused beside `inputs.charge`, and any edit in a case with neither
 `structure:` nor `inputs.pqr`, naming both keys, because no step would apply it. A residue that a
-frame does not hold, or that has another parent name, SHALL be refused naming the frame and the chain.
+frame does not hold, or that has another parent name, SHALL be refused naming the frame and the chain. So SHALL a
+`charge_change_e` on a residue that a chain holds more than once, as the copies of an oligomer without chain
+identifiers are, because the copies would share one change (RUL-p957-6).
 The change of `charge_change_e` is spread evenly over the atoms of the residue's titratable group that the
 frame holds, the charge-centre atoms of PROPKA 3.5.1 (`data/charge/titratable_groups.yaml`, held equal to
 PROPKA's configuration by a Tier 1 test), so `Q_net` stays an integer; a terminal residue's charge
@@ -307,7 +309,9 @@ out, and FR-26 requires that dump to load back.
 NOTE (`inputs.pqr`): `inputs.pqr` is consumed by the `protonation` stage, the first half of stage 7
 (§8.2.4 D4). It is named by `path` with `format: pqr`, and `artefact:` or `groups` beside it is
 refused. The file is a PQR of one frame, or one `MODEL` per frame; every frame SHALL hold the same
-residues, and every atom a charge and a radius. Unlike `inputs.profile`, `inputs.pqr` stands beside
+residues, and every atom a charge and a radius. A file that holds an atom after `END` and no `MODEL`, as files
+joined end to end do, SHALL be refused naming the line, because read as one frame its charges add up
+(RUL-p957-6). Unlike `inputs.profile`, `inputs.pqr` stands beside
 `structure:`, because stage 1 still runs for the geometry chain: there the PQR SHALL hold exactly the ensemble's frames, in order, each registered to
 its stage-1 frame (§5.2's NOTE on reading a supplied PQR). Without
 `structure:` the coordinates are taken to be in stage 1's frame already, which is the frame the
@@ -866,7 +870,9 @@ silently ignored where it cannot be met. `current`, `transport_numbers` and `eof
 quantities of interest (§6.7). Each word names a registered output, and each output states what it
 needs of a model's declaration (§5.4.3; §8.2.32 AH1). A word the named model does not provide SHALL
 be refused when the case is resolved, naming the model and the outputs it provides, rather than when
-stage 11 reaches it (WP26); the electrostatic models provide `fields` alone, so a case naming one of
+stage 11 reaches it (WP26). An output that needs the flow, `eof_rate` and `analyte_force` among them, SHALL be
+refused the same way beside `physics.flow: false`, naming both keys, because the case solves no velocity
+(RUL-p957-6). The electrostatic models provide `fields` alone, so a case naming one of
 them writes `outputs: []` or `outputs: [fields]`. `fields` gates the IF-07 field export, which is off unless asked for:
 the export is of order ten megabytes per solve and an envelope sweep of thousands of points would
 otherwise write tens of gigabytes nobody requested. `analyte_force` requires the mesh to carry an

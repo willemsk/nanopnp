@@ -58,7 +58,8 @@ message naming the offending chain.
 ## Ensembles and MD trajectories
 
 Without a trajectory file, the ensemble consists of the models inside the structure file (one frame
-for most crystal structures, multiple models for NMR entries). To average over an MD trajectory,
+for most crystal structures, multiple models for NMR entries). Every model must list the same atoms
+in the same order as the first; other files are rejected. To average over an MD trajectory,
 add an `ensemble:` block:
 
 ```yaml

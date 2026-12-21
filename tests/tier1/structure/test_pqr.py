@@ -89,6 +89,16 @@ def test_ver57_model_records_are_frames_and_their_atoms_may_differ() -> None:
     assert [frame.atoms for frame in frames] == [7, 6]
 
 
+def test_ver57_files_joined_end_to_end_are_refused_not_added_up() -> None:
+    """Read as one frame, two copies of a protein carry twice its charge."""
+    with pytest.raises(PQRError, match=r"line 12: an atom after END"):
+        parse_pqr(PDB2PQR_LINES + PDB2PQR_LINES)
+    atoms = PDB2PQR_LINES.replace("END\n", "")
+    (once,) = parse_pqr(PDB2PQR_LINES)
+    frames = parse_pqr(_model(1, atoms) + "END\n" + _model(2, atoms))
+    assert [frame.charge_e.sum() for frame in frames] == [once.charge_e.sum()] * 2
+
+
 def test_ver57_a_patched_residue_is_named_by_its_variant() -> None:
     text = (
         "ATOM      1  CA  ASP A  21      -1.000   2.000  -3.000  0.0700 2.2750\n"

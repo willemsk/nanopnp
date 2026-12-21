@@ -119,6 +119,7 @@ def load_universe(source: Path, trajectory: Path | None = None) -> mda.Universe:
         if kind == "mmcif":
             universe = _universe_from_mmcif(source)
         else:
+            _check_pdb_models(source)
             universe = mda.Universe(str(source), topology_format="PDB", format="PDB")
         if trajectory is not None:
             try:
@@ -139,6 +140,38 @@ def load_universe(source: Path, trajectory: Path | None = None) -> mda.Universe:
                     case_paths=("structure.ensemble.trajectory",),
                 ) from error
     return universe
+
+
+def _check_pdb_models(path: Path) -> None:
+    # MDAnalysis takes the names from model 1 and each later model's coordinates by position.
+    first: list[str] = []
+    counts: list[int] = []
+    model, atom = 1, 0
+    with mda.lib.util.openany(str(path), mode="rt") as handle:
+        for line in handle:
+            if line.startswith(("ATOM", "HETATM")):
+                identity = line[12:27]
+                if model == 1:
+                    first.append(identity)
+                elif first[atom : atom + 1] != [identity]:
+                    raise StructureInputError(
+                        f"In {path.name!r}, the atom {atom + 1} of model {model} is not the atom "
+                        f"{atom + 1} of model 1. The models of an ensemble must hold the same "
+                        "atoms in the same order."
+                    )
+                atom += 1
+            elif line.startswith("ENDMDL"):
+                counts.append(atom)
+                model, atom = model + 1, 0
+    if atom:
+        # The file ends inside a model, or holds one structure and no model.
+        counts.append(atom)
+    for number, held in enumerate(counts, start=1):
+        if held != len(first):
+            raise StructureInputError(
+                f"In {path.name!r}, the model {number} holds {held} atoms and the model 1 "
+                f"holds {len(first)}. The models of an ensemble must hold the same atoms."
+            )
 
 
 def _universe_from_mmcif(path: Path) -> mda.Universe:

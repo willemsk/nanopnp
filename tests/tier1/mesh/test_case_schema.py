@@ -219,6 +219,16 @@ def test_phy16_case_steric_diameters_are_checked_against_the_parameter_file() ->
         resolve(loads_case(text))
 
 
+@pytest.mark.parametrize("key", ["a_ion_nm: 0.50", "a_water_nm: 0.311"])
+def test_phy16_a_steric_diameter_that_is_not_a_number_is_refused_not_recorded(key: str) -> None:
+    """No comparison with NaN is true, so the record held a NaN the solve never read."""
+    name = key.split(":")[0]
+    text = REFERENCE_CASE.replace(key, f"{name}: .nan", 1)
+    assert text != REFERENCE_CASE
+    with pytest.raises(CaseValidationError, match=name):
+        resolve(loads_case(text))
+
+
 def test_fr16_a_case_temperature_the_parameter_file_is_not_fitted_at_is_refused() -> None:
     text = REFERENCE_CASE.replace("temperature_K: 298.15", "temperature_K: 310.0")
     with pytest.raises(CaseValidationError, match=r"temperature_K is 310\.0 K.*298\.15 K"):

@@ -40,8 +40,9 @@ carry its element in the file, in the PDB element columns or the mmCIF `type_sym
 that leaves one blank SHALL be refused naming the atom: a guessed element is how a Cα becomes
 calcium. A selection carrying alternate locations SHALL be refused naming the first, because
 choosing between them is structure preparation, which the pipeline does not do. A trajectory that
-does not hold the structure's atoms, and an mmCIF model that does not list model 1's atoms in model
-1's order, SHALL be refused naming the file.
+does not hold the structure's atoms, and a model of an mmCIF or a PDB file that does not list model 1's atoms in
+model 1's order, SHALL be refused naming the file: a later model's coordinates are taken by position, so another
+order gives them to the wrong atoms (RUL-p957-6).
 
 A chain is identified by its chain identifier, or by its segment identifier where the chain column
 is blank. The selected chains SHALL number exactly `n`, and a listed chain that is absent SHALL be

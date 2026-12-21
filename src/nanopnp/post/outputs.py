@@ -150,12 +150,15 @@ def record_keys(words: Iterable[str]) -> frozenset[str]:
     return frozenset(keys)
 
 
-def provided(declaration: ModelDeclaration) -> tuple[str, ...]:
-    """Return the outputs a model declaration offers: those whose needs it meets."""
+def provided(declaration: ModelDeclaration, *, flow: bool = True) -> tuple[str, ...]:
+    """Return the outputs a model declaration offers: those whose needs it meets.
+
+    ``flow`` is the case's ``physics.flow``; where it is False, none that needs the flow is offered.
+    """
     offered: set[str] = set()
     if declaration.transport:
         offered.add("transport")
-    if True in declaration.switches["flow"]:
+    if flow and True in declaration.switches["flow"]:
         offered.add("flow")
     return tuple(sorted(name for name, found in OUTPUTS.items() if found.needs <= offered))
 

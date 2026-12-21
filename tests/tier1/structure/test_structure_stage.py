@@ -9,6 +9,7 @@ import math
 import subprocess
 import sys
 import warnings
+from collections.abc import Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -203,6 +204,44 @@ def test_ver48_2wcd_pdb_and_mmcif_agree() -> None:
         np.abs(positions_nm(from_pdb.group, [0]) - positions_nm(from_cif.group, [0]))
     )
     assert difference <= 5e-5
+
+
+def _models(*models: Sequence[tuple[str, str, float]]) -> str:
+    lines = []
+    for number, atoms in enumerate(models, start=1):
+        lines.append(f"MODEL     {number:4d}")
+        for serial, (name, chain, x) in enumerate(atoms, start=1):
+            lines.append(
+                f"ATOM  {serial:5d}  {name:<3s} ALA {chain}   1    {x:8.3f}{0.0:8.3f}{0.0:8.3f}"
+                f"  1.00  0.00          {name[0]:>2s}"
+            )
+        lines.append("ENDMDL")
+    return "\n".join([*lines, "END", ""])
+
+
+FIRST_MODEL = (("N", "A", 1.0), ("CA", "A", 2.0), ("N", "B", 3.0), ("CA", "B", 4.0))
+
+
+@pytest.mark.parametrize(
+    ("second", "named"),
+    [
+        ((*FIRST_MODEL[2:], *FIRST_MODEL[:2]), "atom 1 of model 2"),
+        ((FIRST_MODEL[1], FIRST_MODEL[0], *FIRST_MODEL[2:]), "atom 1 of model 2"),
+        (FIRST_MODEL[:3], "model 2 holds 3 atoms"),
+        ((*FIRST_MODEL, ("C", "B", 5.0)), "atom 5 of model 2"),
+    ],
+    ids=["chains", "atoms", "fewer", "more"],
+)
+def test_ver48_a_pdb_model_of_other_atoms_is_refused(
+    tmp_path: Path, second: Sequence[tuple[str, str, float]], named: str
+) -> None:
+    """Coordinates are read by position, so a reordered model moved atoms onto others."""
+    path = tmp_path / "ensemble.pdb"
+    path.write_text(_models(FIRST_MODEL, FIRST_MODEL), encoding="utf-8")
+    assert len(load_universe(path).trajectory) == 2
+    path.write_text(_models(FIRST_MODEL, second), encoding="utf-8")
+    with pytest.raises(StructureInputError, match=named):
+        load_universe(path)
 
 
 @pytest.fixture(scope="module")

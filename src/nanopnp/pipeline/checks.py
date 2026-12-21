@@ -279,7 +279,7 @@ def check_species(document: CaseDocument, electrolyte: Electrolyte) -> None:
     if steric.a_ion_nm is not None:
         for index, ion in enumerate(electrolyte.species):
             given_m = steric.a_ion_nm * 1e-9
-            if abs(ion.steric_diameter - given_m) > 1e-15:
+            if not abs(ion.steric_diameter - given_m) <= 1e-15:
                 paths.append("electrolyte.corrections.steric.a_ion_nm")
                 problems.append(
                     # FR-16
@@ -291,7 +291,7 @@ def check_species(document: CaseDocument, electrolyte: Electrolyte) -> None:
                 )
     if steric.a_water_nm is not None:
         given_m = steric.a_water_nm * 1e-9
-        if abs(electrolyte.water_steric_diameter - given_m) > 1e-15:
+        if not abs(electrolyte.water_steric_diameter - given_m) <= 1e-15:
             paths.append("electrolyte.corrections.steric.a_water_nm")
             problems.append(
                 f"electrolyte.corrections.steric.a_water_nm is {steric.a_water_nm} nm, but "
@@ -1179,12 +1179,20 @@ def _check_outputs(document: CaseDocument) -> None:
             case_paths=("outputs", "numerics.log_variables", *fitted),
             rule=("NUM-02",),
         )
-    offered = provided(declared)
+    offered = provided(declared, flow=document.physics.flow)
     unoffered = [
         word for word in document.outputs if word in OUTPUTS.names() and word not in offered
     ]
     if not unoffered:
         return
+    if not set(unoffered) - set(provided(declared)):
+        raise CaseValidationError(
+            f"The list outputs: asks for {', '.join(unoffered)} beside physics.flow: false. "
+            f"Without the flow there is no velocity to take them from. Remove "
+            f"{', '.join(unoffered)} from outputs, or set physics.flow: true.",
+            case_paths=("outputs", "physics.flow"),
+            rule=("§6.7",),
+        )
     raise CaseValidationError(
         f"The list outputs: asks for {', '.join(unoffered)}. physics.model {model!r} does not "
         f"provide these outputs. It provides {', '.join(offered)}. Remove "
