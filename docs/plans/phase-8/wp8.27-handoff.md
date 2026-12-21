@@ -1,11 +1,12 @@
-# WP8.27 hand-off, item 12's cards
+# WP8.27 hand-off, item 12's marks
 
 **Step.** Implement: items 1 to 11 built and ticked. Item 12, round 1 of the `continuum-physics` digest, is built
-and committed under `docs/design/continuum-physics/round-1/`, and is with the main session to publish (`PUBLISH`,
-`/np-gui publish` steps 7 and 8).
+under `docs/design/continuum-physics/round-1/` and published at https://claude.ai/artifact/WvJ5NJP1PwwdKgFhrhMHxS
+(saved in `<git common dir>/wp8.27/gallery/continuum-physics/url`). Its `verdicts` collection was empty when this
+step ran, so the step handed back `MARKS` for the main session to read once the author has marked.
 
-**Done.** `docs: WP8.27 hand-off, item 12's cards` (this commit), with the round's `picks.json`, `digest.json`,
-`earlier.json` and the eight light shots its cards show.
+**Done.** `dc86d274 docs: WP8.27 hand-off, item 12's cards` (the round's `picks.json`, `digest.json`, `earlier.json`
+and the eight light shots); `docs: WP8.27 hand-off, item 12's marks` (this note).
 
 **Measured.**
 
@@ -42,10 +43,11 @@ and committed under `docs/design/continuum-physics/round-1/`, and is with the ma
 
 **Open.** None.
 
-**Next.** The main session lands this commit, then publishes `<git common dir>/wp8.27/gallery/continuum-physics/`
-(`index.html`, `shots/`, `cards/`, `picks.json`) as round 1 of the `continuum-physics` topic (`/np-gui publish`
-steps 7 and 8), saves the URL as `<git common dir>/wp8.27/gallery/continuum-physics/url`, and reads the marks
-(`/np-gui collect`). The next helper (Opus 5.5 at high) starts `/np-implement wp 8.27` at item 12's collect with those
-rows (`.claude/skills/np-gui/collect.md` step 2), mends what the author asks (`worst-zoom` in
+**Next.** The main session gives the author the URL and round 1, and once the author confirms the marks are in, reads
+the page's `verdicts` rows for round 1 (`/np-gui collect` step 1) and passes them as JSON to the next helper (Opus 5.5
+at high). That helper starts `/np-implement wp 8.27` at item 12's collect, step 2
+(`.claude/skills/np-gui/collect.md`), writing `docs/design/reviews/<yyyy-mm-dd>-continuum-physics.md` from those rows
+and `docs/design/continuum-physics/round-1/digest.json`; mends what the author asks (`worst-zoom` in
 `web/plugins/views/map/`, `label-cut` in the form's stylesheet, `centre-grip`, `set-name-cut`, `set-text` and
-`edges-switch` as marked), ticks item 12, and goes on to the finish (`finish.md`).
+`edges-switch` as marked); renders again (`uv run just web` first); ticks item 12; and goes on to the finish
+(`finish.md`).
