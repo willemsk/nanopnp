@@ -238,6 +238,23 @@ export const folds = (frame: FrameSizes): { rail: boolean; properties: boolean; 
 });
 
 const OWNER = "frame";
+/** The tab's storage key of a restart's notice still open when a rebuild reloads the page. */
+const RESTART_CARRIED = "nanopnp/workbench/restart-notice";
+
+/**
+ * Read a value of the tab's storage, or with `value` write it, or with null remove it. A page whose storage is blocked
+ * reads nothing and writes nothing.
+ */
+function sessionValue(key: string, value?: string | null): string | null {
+  try {
+    if (value === undefined) return window.sessionStorage.getItem(key);
+    if (value === null) window.sessionStorage.removeItem(key);
+    else window.sessionStorage.setItem(key, value);
+  } catch {
+    /* blocked or full: the notice is not carried */
+  }
+  return null;
+}
 
 /** The frame's writes that act on the project open: each names the project this page laid out, by its folder. */
 const PROJECT_WRITES = new Set([
@@ -419,14 +436,26 @@ export const store = {
         said = null;
       }
     });
-    // A restart's notice stays until it is closed: what the queue lost is not seen anywhere else.
+    // A restart's notice stays until it is closed: what the queue lost is not seen anywhere else. One still open when a
+    // rebuild under `--dev` reloads the page is shown again after the reload.
+    let restartShown: number | null = null;
+    const carried = sessionValue(RESTART_CARRIED);
+    sessionValue(RESTART_CARRIED, null);
+    if (carried !== null) restartShown = notices.notify(OWNER, carried, undefined, true).id;
+    notices.onWithdrawn((id) => {
+      if (id === restartShown) restartShown = null;
+    });
     server.onRestart(() => {
-      notices.notify(OWNER, restarted(unfinished), undefined, true);
+      restartShown = notices.notify(OWNER, restarted(unfinished), undefined, true).id;
       unfinished = [];
     });
     // A rebuild under `--dev` changed the files this page loaded at its start; the layout is the project's, so a
     // reload loses the selection alone.
-    server.onBuilt(() => void commands.execute("app:reload").catch(() => window.location.reload()));
+    server.onBuilt(() => {
+      const open = notices.list().find((notice) => notice.id === restartShown);
+      if (open !== undefined) sessionValue(RESTART_CARRIED, open.text);
+      void commands.execute("app:reload").catch(() => window.location.reload());
+    });
     await Promise.all([...Object.values(topics).map((each) => each()), store.glossary()]);
   },
 

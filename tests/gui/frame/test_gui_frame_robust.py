@@ -114,6 +114,7 @@ def test_ver102_r_a_cut_stream_is_said_and_once_it_reopens_each_topic_is_read_ag
     assert "api/read/panes/form" in again
 
 
+RESTARTED_ALONE = "The workbench's server restarted, so the page read everything again."
 RESTART_WAIT_S = 60.0
 """How long a ``--dev`` server may take to answer, at its start and after a reload."""
 
@@ -199,6 +200,38 @@ def test_ver78_k_a_page_reloads_onto_its_front_end_built_again(
         quiet(page)
         about = [each for each in loaded if each.url.endswith("/plugins/about/index.js")]
         assert [probe in each.text() for each in about] == [True]
+        assert state(page)["problems"] == 0
+    finally:
+        _stop(process)
+
+
+def test_ver102_r_a_restart_notice_left_open_is_shown_again_after_a_rebuilds_reload(
+    page: Page, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The rebuild's reload would otherwise wipe the notice, and with it the runs the queue lost.
+    require_watch()
+    site = checkout_site(tmp_path / "site")
+    monkeypatch.setenv("PYTHONPATH", str(site / "src"))
+    process, found = _start("--dev", "--port", "0", config=tmp_path / "config")
+    try:
+        url = found.group(1)
+        page.goto(url)
+        ready(page)
+        quiet(page)
+        first = boot_of(url)
+        change_source(site / "src")
+        until(lambda: boot_of(url) not in (None, first), "a new boot", RESTART_WAIT_S)
+        page.wait_for_function(NOTICE_SAYS, arg=RESTARTED_ALONE, timeout=WAIT_MS)
+        page.evaluate("() => { window.npBeforeRebuild = true; }")
+        change_front_end(site)
+        page.wait_for_function(
+            "() => window.npBeforeRebuild === undefined", timeout=RESTART_WAIT_S * 1000
+        )
+        ready(page)
+        page.wait_for_function(NOTICE_SAYS, arg=RESTARTED_ALONE, timeout=WAIT_MS)
+        quiet(page)
+        said = [notice for notice in state(page)["notices"] if notice["text"] == RESTARTED_ALONE]
+        assert [notice.get("stays") for notice in said] == [True]
         assert state(page)["problems"] == 0
     finally:
         _stop(process)

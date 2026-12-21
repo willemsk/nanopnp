@@ -187,7 +187,8 @@ the author ruled the renderers below (RUL-P8.2-12; RUL-8.02-3).
   SHALL read again what it shows (RUL-p936-1). Under `nanopnp gui --dev` from a checkout, a change to the front end's
   source SHALL build again the host or each plugin it reaches through its imports, and a `built` event on the stream,
   naming them, SHALL reload a page, as SHALL a stream opened again whose first event names another count of
-  rebuilds than the page heard before. A file keeps its address across a rebuild and a plugin's upgrade, so the server
+  rebuilds than the page heard before; a restart's notice still open SHALL show again after that reload (RUL-p941-5).
+  A file keeps its address across a rebuild and a plugin's upgrade, so the server
   SHALL serve the page's and the plugins' files to be asked for again at each load (`Cache-Control: no-cache`). The workbench's own plugin `views` SHALL offer the map
   of the (r, z) plane, the plot, the molecule and the equations as view kinds that any plugin opens over a
   read of its own, named in the view's subject; the read returns a scene, whose layouts the guide states
