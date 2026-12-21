@@ -18,6 +18,7 @@
     "aria-hidden": "aria-hidden.txt",
     "clsx": "clsx.txt",
     "tslib": "tslib.txt",
+    "@zumer/snapdom": "snapdom.txt",
     "@kitware/vtk.js": "vtk.txt",
     "fast-deep-equal": "fast-deep-equal.txt",
     "gl-matrix": "gl-matrix.txt",

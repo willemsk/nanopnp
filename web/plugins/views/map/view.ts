@@ -1902,6 +1902,10 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       place();
       schedule();
     },
+    drawings() {
+      const image = drawing.read();
+      return image === null ? [] : [{ canvas: drawing.canvas, image }];
+    },
     properties,
     // A coloured layer's values are as many as its points, megabytes on a charge map: the probe names the layers.
     measures: { values: () => drawing.coloured() },

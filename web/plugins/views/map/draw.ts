@@ -347,6 +347,11 @@ export class Drawing {
     return found;
   }
 
+  /** Draw now and read the canvas in the same task, before the browser clears it; null where it has no area. */
+  read(): string | null {
+    return this.render() ? this.canvas.toDataURL("image/png") : null;
+  }
+
   /**
    * Draw once at `scale` times the canvas's CSS size and return the picture as a PNG's data address, the canvas
    * given back its size after.

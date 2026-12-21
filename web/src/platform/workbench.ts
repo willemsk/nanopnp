@@ -9,6 +9,7 @@ import { bottombox } from "./bottom";
 import { bus } from "./bus";
 import { commands } from "./commands";
 import { notices } from "./notices";
+import { picture } from "./picture";
 import { server } from "./server";
 import { state } from "./state";
 import { toolbox } from "./tools";
@@ -136,6 +137,7 @@ export function handTo(owner: string, plugins: () => PluginEntry[]): Handed {
       revs[viewId] = (revs[viewId] ?? 0) + 1;
     },
     math: (latex, display) => typeset(latex, display === true),
+    picture: () => picture(),
   };
 
   return {
