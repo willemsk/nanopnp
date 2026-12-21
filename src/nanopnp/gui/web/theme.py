@@ -66,6 +66,7 @@ COLOUR_TITLES = {
     "canvas-3d-ink": "3D view text",
     "canvas-plot": "Plot background",
     "canvas-plot-ink": "Plot text",
+    "canvas-plot-isolevel": "Plot: isolevel line",
     "code-keyword": "Code: keywords",
     "code-string": "Code: strings",
     "code-number": "Code: numbers",

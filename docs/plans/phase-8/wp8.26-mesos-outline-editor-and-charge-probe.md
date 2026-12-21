@@ -195,6 +195,12 @@ unanswered, sets `drawing` to "The drawing stopped before it finished."; the rec
 starts no other. `_Held.drawing_step`; `cancel-drawing` calls `terminate`, drops `_RENDERS`' entry and sets the
 layer to `lattice`.
 
+> **Outcome — each step said as it begins (item 10).** `_poll_render` named no topic while the child lived, so the
+> browser's form kept "Drawing the deployed charge…" through every step; it now names `LOOK` on a step drained.
+> VER-117 (o)'s browser test holds the drawing at its fourth step with a pipe in place of its partial file, since the
+> whole drawing of `pore` takes 0.66 s. The isolevel's colour is the token `--canvas-plot-isolevel`, `#c2185b` light
+> and `#ff7ab6` dark, 5.9:1 and 6.8:1 on `--canvas-plot`.
+
 **Item 8.** `Gestured.drag` and `click` take `shift: boolean`. Shift+press on the plane in the select mode draws a
 dashed rectangle and sends `select` with its box on release. Read `[` and `]` by `event.code`
 (`BracketLeft`, `BracketRight`) so Shift extends. Strip tools are rebuilt when `marks.tools` changes (join it

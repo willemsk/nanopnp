@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 import math
+import os
+import re
 import tempfile
 import urllib.parse
 import urllib.request
@@ -16,9 +19,10 @@ import pytest
 import yaml
 
 from nanopnp.api.project import Project
-from nanopnp.geometry.contour import ContourGateError, smooth_vertices, snap_to_lines
+from nanopnp.geometry.contour import ContourGateError, isolines, smooth_vertices, snap_to_lines
 from nanopnp.gui.assess import AssessRequest, assess
 from nanopnp.gui.geometry import ProfileEditor
+from nanopnp.gui.render import CHARGE_ELEMENTS_FILENAME, VIEWER_DIRNAME
 from nanopnp.gui.web import meso
 from nanopnp.gui.web.checks import said
 from nanopnp.gui.web.meso import MesoLook, MesoModel
@@ -26,7 +30,7 @@ from nanopnp.gui.web.plane import ROUND_NM
 from nanopnp.gui.web.settings import SETTINGS
 from nanopnp.gui.workbench.interface import Look
 from nanopnp.io.project import STORE_FOLDER
-from nanopnp.plot.data import CLIP_PERCENTILE
+from nanopnp.plot.data import CLIP_PERCENTILE, reduced_map
 from tests.gui.gui_meso import (
     BUILD_WAIT_MS,
     PORE,
@@ -46,6 +50,7 @@ from tests.gui.gui_meso import (
     write,
 )
 from tests.gui.gui_physics import FOCUSED, WRITTEN_WAIT_MS
+from tests.gui.gui_server import quiet
 from tests.gui.gui_views import click_residue, drawn_points, measure, read, still
 
 if TYPE_CHECKING:
@@ -229,6 +234,7 @@ def _restore(served: Served, root: Path, text: str) -> None:
         act("charge", action=f"overlay:{which}")
     act("charge", action="link")
     act("charge", action="unpick")
+    act("charge", action="clear-probe")
     act("charge", field="look.layer", value="lattice")
     act("charge", field="map.range", reset=True)
     act("density", action="cancel")
@@ -624,6 +630,34 @@ def _click_a_residue(
     pytest.fail("no click on the molecule picked a charged residue")
 
 
+def _probe_by_keys(shown: Shown, target: tuple[float, ...]) -> tuple[float, float]:
+    # The probe starts at the camera's centre, to hundredths; Shift and an arrow step it 0.1 nm,
+    # an arrow alone 0.01 nm. Returns the point placed.
+    page = shown.page
+    camera = probe(page, shown.map)["camera"]["centre"]
+    _focus_map(shown)
+    page.keyboard.press("p")
+    start = (_hundredths(camera[0]), _hundredths(camera[1]))
+    steps = [round((target[k] - start[k]) / 0.01) for k in (0, 1)]
+    for count, (plus, minus) in zip(
+        steps, (("ArrowRight", "ArrowLeft"), ("ArrowUp", "ArrowDown")), strict=True
+    ):
+        coarse, fine = divmod(abs(count), 10)
+        key = plus if count > 0 else minus
+        for _ in range(coarse):
+            page.keyboard.press(f"Shift+{key}")
+        for _ in range(fine):
+            page.keyboard.press(key)
+    page.keyboard.press("Enter")
+    return (round(start[0] + steps[0] * 0.01, 2), round(start[1] + steps[1] * 0.01, 2))
+
+
+def _probed_at(shown: Shown, point: tuple[float, float]) -> bool:
+    # The page rounds the keyed point to hundredths as JavaScript does, within a last bit of this.
+    probes = shown.marks()["probes"]
+    return len(probes) == 1 and math.dist((probes[0]["r_nm"], probes[0]["z_nm"]), point) < 1e-9
+
+
 def test_ver107_f_charge_maps_residues_are_the_charges_and_picks_follow_until_unlinked(
     shown: Shown,
 ) -> None:
@@ -662,26 +696,7 @@ def test_ver107_f_charge_maps_residues_are_the_charges_and_picks_follow_until_un
 
     # A point probed by keys on an atom of another charged residue picks what adds most there.
     other = next(key for key in keys if key != clicked)
-    target = charges.markers(other)[0]
-    camera = probe(page, shown.map)["camera"]["centre"]
-    _focus_map(shown)
-    page.keyboard.press("p")
-    start = (_hundredths(camera[0]), _hundredths(camera[1]))
-    steps = [round((target[k] - start[k]) / 0.01) for k in (0, 1)]
-    for count, (plus, minus) in zip(
-        steps, (("ArrowRight", "ArrowLeft"), ("ArrowUp", "ArrowDown")), strict=True
-    ):
-        coarse, fine = divmod(abs(count), 10)
-        key = plus if count > 0 else minus
-        for _ in range(coarse):
-            page.keyboard.press(f"Shift+{key}")
-        for _ in range(fine):
-            page.keyboard.press(key)
-    page.keyboard.press("Enter")
-    placed = (
-        round(start[0] + steps[0] * 0.01, 2),
-        round(start[1] + steps[1] * 0.01, 2),
-    )
+    placed = _probe_by_keys(shown, charges.markers(other)[0])
     with model.keyed_once():
         at_point = charges.at(*placed)
         assert at_point
@@ -696,9 +711,10 @@ def test_ver107_f_charge_maps_residues_are_the_charges_and_picks_follow_until_un
 
     page.locator(action("charge", "unlink")).click()
     page.locator(action("charge", "link")).wait_for(timeout=WRITTEN_WAIT_MS)
+    # Unlinked, the molecule takes no pick; the map keeps its probe, which then picks nothing.
     until(
-        lambda: read(page, "meso/marks", {"model": PORE})["writes"]["probe"] is None,
-        "the map's probe unlinked",
+        lambda: shown.scene()["writes"].get("pick") is None,
+        "the molecule's pick unlinked",
         WRITTEN_WAIT_MS,
     )
     before = probe(page, shown.structure)["picked"]
@@ -706,6 +722,10 @@ def test_ver107_f_charge_maps_residues_are_the_charges_and_picks_follow_until_un
     unlinked_rows = [each["key"] for each in _cells(page, shown.residues) if each["picked"]]
     unlinked_molecule = probe(page, shown.structure)["picked"]
     scene_pick = shown.scene()["writes"].get("pick")
+    again = _probe_by_keys(shown, charges.markers(clicked)[0])
+    until(lambda: _probed_at(shown, again), "the unlinked probe placed", WRITTEN_WAIT_MS)
+    quiet(page)
+    probed_unlinked = probe(page, shown.structure)["picked"]
     assert [each["key"] for each in rows] == keys
     assert [each["cells"] for each in rows] == expected
     assert marked == [clicked]
@@ -715,6 +735,121 @@ def test_ver107_f_charge_maps_residues_are_the_charges_and_picks_follow_until_un
     assert unlinked_pick is None
     assert unlinked_molecule == before
     assert scene_pick is None
+    assert probed_unlinked == before
+    assert shown.errors == []
+
+
+def _rows_at(charges: Any, found: Any) -> tuple[list[str | None], list[list[str]]]:  # noqa: ANN401
+    # The rows *Residues at the probe* holds, from the library's probe, as the workbench says them.
+    keys: list[str | None] = [key for key, _, _ in found.rows]
+    cells = [
+        [
+            f"{key} {charges.name(key)}".strip(),
+            LOOK.text(density, meso.DENSITY_UNIT),
+            "" if share is None else LOOK.text(100.0 * share, "%"),
+        ]
+        for key, density, share in found.rows
+    ]
+    if found.others_share:
+        keys.append(None)
+        cells.append(
+            [
+                "Others",
+                LOOK.text(found.others_e_nm3, meso.DENSITY_UNIT),
+                LOOK.text(100.0 * found.others_share, "%"),
+            ]
+        )
+    return keys, cells
+
+
+def _camera_target_nm(shown: Shown) -> tuple[float, float, float]:
+    # Mol* places the structure in angstroms.
+    x, y, z = probe(shown.page, shown.structure)["camera"]["target"]
+    return x / 10.0, y / 10.0, z / 10.0
+
+
+def _within_ring(target: tuple[float, float, float], markers: list[tuple[float, ...]]) -> bool:
+    # Every copy of a residue lies at its atoms' r and z about the axis, so the sphere about them
+    # that Mol* frames is centred within their z and within their largest r of the axis.
+    r_nm = [each[0] for each in markers]
+    z_nm = [each[1] for each in markers]
+    x, y, z = target
+    return min(z_nm) <= z <= max(z_nm) and math.hypot(x, y) <= max(r_nm)
+
+
+def test_ver117_n_a_charge_probe_shows_its_density_and_residues_at_the_probe(
+    shown: Shown,
+) -> None:
+    page = shown.page
+    _show(shown, "charge")
+    model = shown.model()
+    with model.keyed_once():
+        charges = model.charges()
+        assert charges is not None
+        listed = [key for key, _, _, _ in charges.residues()]
+    _wait_rows(shown, listed)
+    placed = _probe_by_keys(shown, charges.markers(listed[0])[0])
+    until(lambda: _probed_at(shown, placed), "the probe placed", WRITTEN_WAIT_MS)
+    with model.keyed_once():
+        found = charges.probe(*placed, meso.PROBE_LISTED)
+    keys, cells = _rows_at(charges, found)
+    _wait_rows(shown, keys)  # type: ignore[arg-type]
+    words = page.wait_for_function(
+        "(id) => document.querySelector(`[data-view-id='${id}'] .np-map-probe text`)"
+        "?.textContent || null",
+        arg=shown.map,
+        timeout=WRITTEN_WAIT_MS,
+    ).json_value()
+    caption = page.locator(f"[data-view-id='{shown.residues}'] caption").inner_text()
+    rows = _cells(page, shown.residues)
+    assert (
+        words == f"\N{GREEK SMALL LETTER RHO} = {LOOK.text(found.density_e_nm3, meso.DENSITY_UNIT)}"
+    )
+    assert caption == f"Residues at the probe, {PORE}"
+    assert [each["cells"] for each in rows] == cells
+    assert shown.errors == []
+
+
+def test_ver117_n_focus_picked_moves_the_molecules_camera_onto_the_residue_the_probe_picked(
+    shown: Shown,
+) -> None:
+    page = shown.page
+    _show(shown, "charge")
+    model = shown.model()
+    with model.keyed_once():
+        charges = model.charges()
+        residue_atoms = model.residue_atoms()
+        assert charges is not None and residue_atoms is not None
+        listed = [key for key, _, _, _ in charges.residues()]
+    _wait_rows(shown, listed)
+    still(page, shown.structure)
+    # The residue lying farthest along the axis from the structure's middle, which the fitted
+    # camera faces, so that a camera left where it was cannot pass for one moved onto it.
+    with model.keyed_once():
+        heights = {key: charges.markers(key)[0][1] for key in listed}
+    middle = float(np.median(list(heights.values())))
+    target = max(listed, key=lambda key: abs(heights[key] - middle))
+    placed = _probe_by_keys(shown, charges.markers(target)[0])
+    with model.keyed_once():
+        found = charges.probe(*placed, meso.PROBE_LISTED)
+        group = meso.group(model, "charge", found.rows[0][0])
+        assert group is not None
+        markers = residue_atoms.markers(group[0])
+    _wait_picked(shown, list(group[1]))
+    still(page, shown.structure)
+    before = _camera_target_nm(shown)
+    page.locator(f"[data-view-id='{shown.structure}'] button[data-tool='focus']").focus()
+    page.keyboard.press("Enter")
+    page.wait_for_function(
+        "([id, before]) => JSON.stringify(window.__nanopnp.probe(id)?.camera?.target)"
+        " !== JSON.stringify(before)",
+        arg=[shown.structure, [each * 10.0 for each in before]],
+        timeout=WRITTEN_WAIT_MS,
+    )
+    still(page, shown.structure)
+    after = _camera_target_nm(shown)
+    assert not _within_ring(before, markers)
+    assert _within_ring(after, markers)
     assert shown.errors == []
 
 
@@ -817,6 +952,144 @@ def test_ver107_h_the_scale_opens_on_the_percentile_a_typed_range_sets_it_and_de
     assert "lattice" not in deployed
     assert still_here
     assert canvases == 1
+    assert shown.errors == []
+
+
+def _charge_field(shown: Shown, path: str) -> dict[str, Any]:
+    pane = read(shown.page, "meso/pane", {"item": shown.item, "tool": "meso:charge"})
+    for section in pane["sections"]:
+        for each in section.get("fields", []):
+            if each["id"] == path:
+                return dict(each)
+        for table in section.get("tables", []):
+            for line in table.get("rows", []):
+                for each in line.get("fields", []):
+                    if each["id"] == path:
+                        return dict(each)
+    raise AssertionError(f"Charge map's form has no field {path}")
+
+
+def test_ver117_o_reset_shows_on_a_typed_overlay_level_and_resets_it(shown: Shown) -> None:
+    page = shown.page
+    _show(shown, "charge")
+    _press(page, form("charge", "[data-table='volumes'] [data-row='full'] button.np-TableToggle"))
+    box = field("charge", "overlay.full")
+    page.locator(f"{box} input").wait_for(timeout=WRITTEN_WAIT_MS)
+    opened = float(_charge_field(shown, "overlay.full")["value"])
+    reset = page.locator(box).get_by_role("button", name=re.compile(r"^Reset "))
+    unchanged = reset.count()
+    _type(page, box, repr(2.0 * opened))
+    reset.wait_for(timeout=WRITTEN_WAIT_MS)
+    typed = float(_charge_field(shown, "overlay.full")["value"])
+    reset.focus()
+    page.keyboard.press("Enter")
+    until(
+        lambda: _charge_field(shown, "overlay.full").get("changed") is None,
+        "the level reset",
+        WRITTEN_WAIT_MS,
+    )
+    reset.wait_for(state="detached", timeout=WRITTEN_WAIT_MS)
+    restored = float(_charge_field(shown, "overlay.full")["value"])
+    assert unchanged == 0
+    # The form shows a level to three figures.
+    assert typed == float(f"{2.0 * opened:.3g}")
+    assert restored == opened
+    assert shown.errors == []
+
+
+@contextlib.contextmanager
+def _drawing_held(shown: Shown, model: MesoModel) -> Iterator[None]:
+    # The drawing ends within a second of its start, which would race the press of *Cancel
+    # drawing*. Its last step writes the drawing, of over a megabyte, through a partial file
+    # beside the drawn one; a pipe of that name stands in its place, which the drawing opens for
+    # reading and writing alike and fills, so that it waits at its fourth step until it is ended.
+    # A drawing already drawn is put aside, as none would start, and put back on the way out.
+    record = model.charge_record()
+    assert record is not None
+    folder = record / VIEWER_DIRNAME
+    drawn_file = folder / CHARGE_ELEMENTS_FILENAME
+    kept = drawn_file.with_name(f"{drawn_file.name}.kept")
+    partial = drawn_file.with_suffix(".partial.npz")
+    made = not folder.is_dir()
+    folder.mkdir(exist_ok=True)
+    if drawn_file.is_file():
+        drawn_file.replace(kept)
+    os.mkfifo(partial)
+    try:
+        yield
+    finally:
+        # A drawing still waiting is ended by the server, as the press would end it.
+        shown.set("charge", action="cancel-drawing")
+        partial.unlink(missing_ok=True)
+        if kept.is_file():
+            kept.replace(drawn_file)
+        if made and not any(folder.iterdir()):
+            folder.rmdir()
+
+
+def test_ver117_o_cancel_drawing_stops_the_deployed_drawing_and_returns_to_the_lattice(
+    shown: Shown,
+) -> None:
+    page = shown.page
+    _show(shown, "charge")
+    _wait_layers(shown, "layers.includes('lattice')")
+    notes = form("charge", "[data-note='drawing'] .np-FormNoteLine")
+    cancel = page.locator(action("charge", "cancel-drawing"))
+    with _drawing_held(shown, shown.model()):
+        page.locator(f"{field('charge', 'look.layer')} button.np-SelectButton").click()
+        page.locator("[role='option'][data-key='deployed']").click()
+        page.wait_for_function(
+            "(selector) => document.querySelector(selector)?.textContent.includes('step 4 of 4')",
+            arg=notes,
+            timeout=WRITTEN_WAIT_MS,
+        )
+        step = page.locator(notes).inner_text()
+        _press(page, action("charge", "cancel-drawing"))
+        cancel.wait_for(state="detached", timeout=WRITTEN_WAIT_MS)
+        _wait_layers(shown, "layers.includes('lattice')")
+        layer = _charge_field(shown, "look.layer")["value"]
+        left = page.locator(notes).count()
+    assert (
+        step
+        == "Drawing the deployed charge: step 4 of 4, writing the drawing\N{HORIZONTAL ELLIPSIS}"
+    )
+    assert layer == "lattice"
+    assert left == 0
+    assert shown.errors == []
+
+
+def test_ver117_o_a_typed_isolevel_draws_its_line_in_its_own_colour(shown: Shown) -> None:
+    page = shown.page
+    _show(shown, "outline")
+    level = 0.3
+    _type(page, field("outline", ISOLEVEL), str(level))
+    until(lambda: shown.value(ISOLEVEL) == level, "typed", WRITTEN_WAIT_MS)
+    _wait_layers(shown, "layers.includes('isolevel')")
+    model = shown.model()
+    with model.keyed_once():
+        reduced = reduced_map(model.artefacts()["symmetry"])
+    assert reduced is not None
+    lines = isolines(reduced.mean, reduced.r_nm, reduced.z_nm, level)
+    pairs = [point for line in lines for k in range(len(line) - 1) for point in line[k : k + 2]]
+    drawn_pairs = _points(_map_scene(shown), "isolevel")
+    shown_layers = probe(page, shown.map)["shown"]
+    key = page.evaluate(
+        """(id) => { const view = document.querySelector(`[data-view-id='${id}']`);
+          const row = [...view.querySelectorAll('.np-map-key li')]
+            .find((each) => each.textContent.trim() === 'Isolevel 0.3');
+          const line = row?.querySelector('.np-map-key-line');
+          const probe = document.createElement('span');
+          probe.style.color = 'var(--canvas-plot-isolevel)';
+          view.append(probe);
+          const token = getComputedStyle(probe).color;
+          probe.remove();
+          return line ? [getComputedStyle(line).borderTopColor, token] : null; }""",
+        shown.map,
+    )
+    assert drawn_pairs == _as_drawn([(float(r), float(z)) for r, z in pairs])
+    assert "isolevel" in shown_layers
+    assert key is not None
+    assert key[0] == key[1]
     assert shown.errors == []
 
 
@@ -1074,6 +1347,35 @@ def test_ver117_k_shift_click_and_shift_drag_select_and_ctrl_z_on_the_map_undoes
     assert spanned == start
     assert 0 < len(boxed) < count
     assert boxed_loop == start
+    assert shown.errors == []
+
+
+def test_ver117_k_move_puts_the_chosen_vertex_at_a_click_and_an_empty_click_lets_it_go(
+    shown: Shown,
+) -> None:
+    # Under *Move*, a click that panned or chose nothing would leave the vertex where it stood;
+    # with no mode pressed, a click on empty canvas that moved the vertex would move it unasked.
+    page = shown.page
+    start = _edit(shown)
+    _focus_map(shown)
+    page.keyboard.press("]")
+    _until_selected(shown, [0])
+    page.keyboard.press("m")
+    # A vertex chosen is brought into view, which may move the camera.
+    found = _settled_map(shown)
+    plot = found["plot"]
+    aimed = (plot["left"] + 6, plot["top"] + 6)
+    page.mouse.click(*aimed)
+    until(lambda: shown.loop()[0] != start[0], "the chosen vertex moved", WRITTEN_WAIT_MS)
+    moved = shown.loop()
+    r_nm, z_nm = _plane(found, *aimed)
+    page.mouse.click(plot["left"] + plot["width"] - 6, plot["top"] + 6)
+    _until_selected(shown, [])
+    quiet(page)
+    kept = shown.loop()
+    assert moved[0] == (_hundredths(r_nm), _hundredths(z_nm))
+    assert moved[1:] == start[1:]
+    assert kept == moved
     assert shown.errors == []
 
 
