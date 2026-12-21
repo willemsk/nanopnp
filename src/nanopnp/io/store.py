@@ -11,6 +11,7 @@ import re
 import secrets
 import shutil
 import sys
+import tempfile
 import time
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass
@@ -48,6 +49,14 @@ BUSY_MESSAGE = (
 
 FANOUT = 2
 
+WORKSPACE_DIRNAME = "tmp"
+"""The folder of the store's root that each walk's scratch folder is made in."""
+
+_SCRATCH = "run-"
+
+_UNSEEN_SCRATCH = "unseen-"
+"""The prefix of the scratch folder of a walk that could take no lock, so runs unseen."""
+
 STALE_STAGING_SECONDS = 24 * 3600
 """Age after which a hidden staging directory is a killed put's, not a slow copy."""
 
@@ -80,12 +89,17 @@ class StaleEntry:
 
 @dataclass(frozen=True)
 class StoreUsage:
-    """What a store holds on disk, and how much of it a kept set names."""
+    """What a store holds on disk, and how much of it a kept set names.
+
+    ``total_bytes`` counts the walks' scratch folders too, ``scratch_bytes`` of it: a killed
+    walk leaves its folder, which the next clean-up removes.
+    """
 
     total_bytes: int
     entries: int
     kept_bytes: int
     kept_entries: int
+    scratch_bytes: int = 0
 
 
 @dataclass(frozen=True)
@@ -140,8 +154,8 @@ class Store:
 
         if self._runs is not None:
             leaf = f"upto-{upto}-{short(digest)}" if upto is not None else short(digest)
-            return self._runs / name / leaf
-        label = f"{name}-upto-{upto}" if upto is not None else name
+            return self._runs / _folder_name(name) / leaf
+        label = _folder_name(name if upto is None else f"{name}-upto-{upto}")
         return self._root / "runs" / f"{label}-{short(digest)}"
 
     def sweep_directory(self, name: str, digest: str) -> Path:
@@ -149,7 +163,7 @@ class Store:
         from nanopnp.core.hashing import short
 
         base = self._sweeps if self._sweeps is not None else self._root / "sweeps"
-        return base / f"{name}-{short(digest)}"
+        return base / f"{_folder_name(name)}-{short(digest)}"
 
     def contains(self, artefact: Artefact, *, mark: bool = True) -> bool:
         """Whether an artefact with this key is already stored; ``mark`` records the read."""
@@ -294,12 +308,42 @@ class Store:
         return tuple(found)
 
     def remove(self, entries: Iterable[StaleEntry]) -> int:
-        """Delete the given entries, and return how many were removed.
+        """Delete the given entries and killed walks' scratch folders; return the entries' count.
 
         Raises StoreBusy, removing nothing, while a walk holds the store.
         """
         with self.cleaning():
+            self._sweep_scratch()
             return len(self._remove(entries))
+
+    def scratch(self, *, held: bool) -> Path:
+        """Make a walk's own scratch folder, which the walk removes at its end.
+
+        Parameters
+        ----------
+        held
+            Whether the walk's lock is seen by a clean-up, as :meth:`using` returns it. The
+            folder of a walk that no clean-up sees is never cleaned.
+        """
+        folder = self._root / WORKSPACE_DIRNAME
+        folder.mkdir(parents=True, exist_ok=True)
+        return Path(tempfile.mkdtemp(prefix=_SCRATCH if held else _UNSEEN_SCRATCH, dir=folder))
+
+    def _scratch_bytes(self) -> int:
+        total = 0
+        for file in (self._root / WORKSPACE_DIRNAME).rglob("*"):
+            with contextlib.suppress(OSError):  # a walk ended between the listing and here
+                total += file.stat().st_size if file.is_file() else 0
+        return total
+
+    def _sweep_scratch(self) -> None:
+        # Called with the store held for a clean-up: no walk runs, so each folder left here is a
+        # killed walk's. Without the lock folder no walk was asked, and none is removed.
+        if not (self._root / LOCKS).is_dir():
+            return
+        for left in (self._root / WORKSPACE_DIRNAME).glob(f"{_SCRATCH}*"):
+            shutil.rmtree(left, ignore_errors=True)
+            logger.info("removed the scratch folder %s, which a killed run left", left)
 
     def _remove(self, entries: Iterable[StaleEntry]) -> list[StaleEntry]:
         removed: list[StaleEntry] = []
@@ -346,11 +390,13 @@ class Store:
         """Return the store's size on disk, and the part of it the digests in ``keep`` hold."""
         entries = [item.entry for item in self._entries()]
         kept = [entry for entry in entries if entry.hash in keep]
+        scratch = self._scratch_bytes()
         return StoreUsage(
-            total_bytes=sum(entry.size_bytes for entry in entries),
+            total_bytes=sum(entry.size_bytes for entry in entries) + scratch,
             entries=len(entries),
             kept_bytes=sum(entry.size_bytes for entry in kept),
             kept_entries=len(kept),
+            scratch_bytes=scratch,
         )
 
     def evict(self, *, keep: frozenset[str], to_bytes: int | None = None) -> tuple[StaleEntry, ...]:
@@ -358,10 +404,11 @@ class Store:
 
         Entries go, oldest read first, until the store holds at most ``to_bytes``; every entry
         outside ``keep`` goes when it is None. Each is renamed away before it is deleted, so a
-        reader finds it whole or not at all. Raises StoreBusy, removing nothing, while a walk
-        holds the store.
+        reader finds it whole or not at all. A killed walk's scratch folder goes too, and is not
+        among those returned. Raises StoreBusy, removing nothing, while a walk holds the store.
         """
         with self.cleaning():
+            self._sweep_scratch()
             held = self._entries()
             total = sum(item.entry.size_bytes for item in held)
             chosen: list[StaleEntry] = []
@@ -402,8 +449,10 @@ class Store:
         return frozenset(closed)
 
     @contextlib.contextmanager
-    def using(self) -> Iterator[None]:
+    def using(self) -> Iterator[bool]:
         """Hold the store for a walk: a clean-up in any program removes nothing meanwhile.
+
+        Yields whether it is held, so that a clean-up sees the walk.
 
         A walk that starts during a clean-up waits for it. A store that cannot be written, or
         whose filesystem takes no file lock, takes none, and the walk runs.
@@ -411,7 +460,7 @@ class Store:
         folder = self._lock_folder()
         held = None if folder is None else _hold_walk(folder)
         try:
-            yield
+            yield held is not None
         finally:
             if held is not None:
                 handle, path = held
@@ -468,6 +517,11 @@ class Store:
             logger.debug("no lock folder at %s: %s", folder, error)
             return None
         return folder
+
+
+def _folder_name(name: str) -> str:
+    # A name is free text of a file someone else may have written: one folder, never a path.
+    return re.sub(r'[\x00-\x1f/\\:*?"<>|]', "_", name).lstrip(".") or "_"
 
 
 def _current_schemas() -> tuple[str, ...]:

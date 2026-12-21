@@ -93,10 +93,14 @@ def _rows(path: Path) -> tuple[list[str], list[tuple[int, list[str]]]]:
     header = lines[0][1]
     delimiter = max(_DELIMITERS, key=header.count)
     # The csv module drops the quotes a spreadsheet or R's write.csv puts round a cell.
-    read = csv.reader((line for _, line in lines), delimiter=delimiter)
-    cells = [[cell.strip() for cell in row] for row in read]
-    names = cells[0]
-    rows = [(number, row) for (number, _), row in zip(lines[1:], cells[1:], strict=True)]
+    read = csv.reader((f"{line}\n" for _, line in lines), delimiter=delimiter)
+    cells: list[tuple[int, list[str]]] = []
+    first = 0
+    for row in read:
+        # A quoted cell can hold a line break, so a row starts where the one before it ended.
+        cells.append((lines[first][0], [cell.strip() for cell in row]))
+        first = read.line_num
+    names, rows = cells[0][1], cells[1:]
     if not rows:
         raise _refused(path, "the file holds no rows under its header. Add the measured points.")
     return names, rows
@@ -188,7 +192,9 @@ def residuals(dataset: Dataset, x_sim: np.ndarray, y_sim: np.ndarray) -> Residua
     order = np.argsort(x_line[finite], kind="stable")
     x_line, y_line = x_line[finite][order], y_line[finite][order]
     if len(x_line):
-        inside = (dataset.x >= x_line[0]) & (dataset.x <= x_line[-1])
+        # 350 mV in volts rounds to just past 0.35, which is the line's end, not beyond it.
+        slack = 1e-9 * max(abs(x_line[0]), abs(x_line[-1]))
+        inside = (dataset.x >= x_line[0] - slack) & (dataset.x <= x_line[-1] + slack)
     else:
         inside = np.zeros(len(dataset.x), dtype=bool)
     x = dataset.x[inside]

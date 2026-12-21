@@ -9,7 +9,8 @@ description: "Specifies the provenance manifest emitted with every result, suffi
 Emitted with every result artefact (FR-25, IF-08) and sufficient alone to reconstruct the run
 (QR-08). The run directory holding it is `runs/<name>-<short hash>`, or
 `runs/<name>-upto-<stage>-<short hash>` for a walk stopped early (in a project, `runs/<study>/<short
-key>`, §5.3.5), the hash covering the case
+key>`, §5.3.5), where `<name>` is one folder's name whatever the case's `name:` holds, each character that a path
+or a file system reads otherwise replaced by `_`, the hash covering the case
 hash and the sha256 of every recorded input file, and the Inputs group's `extensions` where it lists one,
 so an input regenerated at the same path, or an extension of another version or code, yields a
 new directory rather than overwriting the earlier run. The directory's `case.yaml` is the source

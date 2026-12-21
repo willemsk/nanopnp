@@ -6,7 +6,6 @@ import hashlib
 import json
 import logging
 import shutil
-import tempfile
 import threading
 import time
 from collections.abc import Iterator, Mapping, Sequence
@@ -146,16 +145,8 @@ _KEPT_SECTIONS = 8
 
 FORECAST_SCHEMA = "nanopnp/forecast/v0.6"
 
-WORKSPACE_DIRNAME = "tmp"
-
 EXPORT_DIRNAME = "export"
 """The folder of a run's directory its export goes to by default."""
-
-
-def _scratch(store: Store) -> Path:
-    root = store.root / WORKSPACE_DIRNAME
-    root.mkdir(parents=True, exist_ok=True)
-    return Path(tempfile.mkdtemp(prefix="run-", dir=root))
 
 
 class MissingUpstreamError(NanopnpError):
@@ -708,6 +699,7 @@ class _Walk:
     records_manifest: bool = True
     base: Path | None = None
     scratch: Path | None = None
+    held: bool = False
     overwrite_workspace: bool = False
     own: Mapping[str, FunctionStage] = field(default_factory=dict)
     mark: bool = True
@@ -735,7 +727,7 @@ class _Walk:
         root = self.workspace
         if root is None:
             if self.scratch is None:
-                self.scratch = _scratch(self.store)
+                self.scratch = self.store.scratch(held=self.held)
             root = self.scratch
         directory = root / name
         directory.mkdir(parents=True, exist_ok=True)
@@ -1190,7 +1182,7 @@ def run_document(  # noqa: PLR0913
         text = case_text.encode("utf-8")
         walk.digests[case_path.resolve()] = hashlib.sha256(text).hexdigest()
     try:
-        with target.using():
+        with target.using() as walk.held:
             return _walk(
                 walk,
                 upto=upto,
@@ -1296,7 +1288,7 @@ def stage_inputs(
         records_manifest=False,
     )
     try:
-        with target.using():
+        with target.using() as walk.held:
             for name in selected_stages(walk.resolved, stage, stages=walk.own)[:-1]:
                 check_cancelled(cancel, f"stage {name!r}")
                 _build_stage(

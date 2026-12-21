@@ -475,6 +475,8 @@ to the field's unit (50 mV at `bias_V` is 0.05; 25 °C at `temperature_K` is 298
 another dimension SHALL be refused at the field, naming the field, the expression and both units. A
 field of integer type takes only an integral value. A numeric field the case schema gains has a
 suffix of the table or is listed dimensionless in `io/variables.py`, and a test fails otherwise.
+The registry computes a unit in exact fractions, so a unit whose powers take its factor past 10⁵ digits, such as
+`nm**99999999`, SHALL be refused before it is computed, as a unit the library does not know is (QR-12).
 
 The case resolves its own `variables:` and expressions to numbers before it merges any model, so
 every stage and every identity reads numbers only: `L: 2*a` with `a` = 2 nm keys as `L: 4`, the same

@@ -498,7 +498,16 @@ def resolve(raw: FieldValue, source: str) -> tuple[FieldValue, Resolution | None
     units = {name: variable.unit for name, variable in definitions.items()}
     for name in order(uses, _Cycles(source)):
         env[name] = _variable_value(name, definitions[name], trees[name], env, units, source)
-    values = {name: float(in_unit(env[name], definitions[name].unit)) for name in definitions}
+    values = {
+        name: _as_field(
+            in_unit(env[name], variable.unit),
+            "float",
+            _Where(source, f"variables.{name}"),
+            variable.expression or repr(variable.value),
+            variable.unit,
+        )
+        for name, variable in definitions.items()
+    }
 
     resolved = _copy(raw)
     resolved.pop("variables", None)

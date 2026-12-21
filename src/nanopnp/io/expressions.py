@@ -4,14 +4,17 @@ from __future__ import annotations
 
 import ast
 import math
+import operator
 import re
-from collections.abc import Mapping, Sequence
+import tokenize
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
 from functools import cache
+from tokenize import TokenInfo
 from typing import Any, Protocol, TypeAlias
 
-from nanopnp.core.errors import NanopnpError
+from nanopnp.core.errors import InvalidValueError, NanopnpError
 
 FUNCTIONS: tuple[str, ...] = ("sqrt", "exp", "log", "abs", "min", "max")
 
@@ -26,6 +29,12 @@ DIMENSIONLESS = "dimensionless"
 _EXACT_BITS = 2048
 
 _EXACT_POWER = 64
+
+# The most digits a unit's exact factor may take: each name counts for as many as the largest
+# prefix has, and a power multiplies them, so a power of 1000 on a name or two stays below it.
+_UNIT_DIGITS = 100_000
+
+_NAME_DIGITS = 30
 
 _UNIT_DENOMINATOR = 1000
 
@@ -66,8 +75,97 @@ def registry() -> Registry:
     return pint.UnitRegistry(non_int_type=Fraction)
 
 
+@dataclass(frozen=True)
+class _Extent:
+    # How many digits a part of a unit's text can take as an exact fraction, and the number it is.
+    digits: float
+    number: float | None = None
+
+
+def _sized(digits: float, number: float | None = None) -> _Extent:
+    if not digits <= _UNIT_DIGITS:
+        raise InvalidValueError("The powers of the unit are too large.")
+    return _Extent(digits, number)
+
+
+def _token_extent(token: TokenInfo) -> _Extent:
+    if token.type != tokenize.NUMBER:
+        return _Extent(_NAME_DIGITS)
+    mantissa, _, exponent = token.string.lower().partition("e")
+    return _sized(len(mantissa) + abs(int(exponent or 0)), float(token.string))
+
+
+def _power_extent(base: _Extent, power: _Extent) -> _Extent:
+    if power.number is None:
+        raise InvalidValueError("The power of a unit must be a number.")
+    digits = base.digits * max(1.0, abs(power.number))
+    if base.number is None:
+        return _sized(digits)
+    sized = _sized(digits)
+    try:
+        found = base.number**power.number
+    except (OverflowError, ZeroDivisionError):
+        return sized
+    return _Extent(digits, found if isinstance(found, float) else None)
+
+
+def _joined_extent(apply: Callable[[float, float], float]) -> Callable[..., _Extent]:
+    def joined(left: _Extent, right: _Extent) -> _Extent:
+        digits = left.digits + right.digits
+        if left.number is None or right.number is None:
+            return _sized(digits)
+        try:
+            return _sized(digits, float(apply(left.number, right.number)))
+        except (OverflowError, ZeroDivisionError):
+            return _sized(digits)
+
+    return joined
+
+
+_UNIT_BINARY: dict[str, Callable[..., _Extent]] = {
+    "**": _power_extent,
+    "*": _joined_extent(operator.mul),
+    "": _joined_extent(operator.mul),
+    "/": _joined_extent(operator.truediv),
+    "+": _joined_extent(operator.add),
+    "-": _joined_extent(operator.sub),
+    "%": _joined_extent(operator.mod),
+    "//": _joined_extent(operator.floordiv),
+}
+
+_UNIT_UNARY: dict[str, Callable[[_Extent], _Extent]] = {
+    "+": lambda part: part,
+    "-": lambda part: _Extent(part.digits, None if part.number is None else -part.number),
+}
+
+
+@cache
+def _bounded(unit: str) -> str:
+    # The library reads a unit in exact fractions, where a power such as nm**99999999 is an
+    # integer of as many digits. Its own tree is measured first, so no text it reads is misread.
+    from pint import pint_eval
+    from pint.util import string_preprocessor
+
+    text = unit
+    for prepare in registry().preprocessors:
+        text = prepare(text)
+    text = string_preprocessor(text).replace("[", "_").replace("]", "_")
+    if text.strip():
+        tree = pint_eval.build_eval_tree(pint_eval.tokenizer(text))
+        tree.evaluate(_token_extent, _UNIT_BINARY, _UNIT_UNARY)
+    return unit
+
+
 def quantity(number: Magnitude, unit: str | Unit) -> Quantity:
-    """Return ``number`` in ``unit``, a registry's unit or the text that writes one."""
+    """Return ``number`` in ``unit``, a registry's unit or the text that writes one.
+
+    Raises
+    ------
+    InvalidValueError
+        If the powers a text writes are too large to compute exactly.
+    """
+    if isinstance(unit, str):
+        _bounded(unit)
     units = registry()
     return units.Quantity(number, units.parse_units(unit) if isinstance(unit, str) else unit)
 
@@ -460,7 +558,13 @@ class _Walk:
                 return Value(self.ops.negative(operand.magnitude), operand.unit)
             return operand
         if isinstance(node, ast.BinOp):
-            return self._binary(node)
+            try:
+                return self._binary(node)
+            except ZeroDivisionError:
+                # A divisor that is not zero as a fraction can round to zero as a float.
+                raise self.fault.problem("The expression divides by zero.") from None
+            except OverflowError:
+                raise self.fault.problem("The result is too large for a float.") from None
         if isinstance(node, ast.Call):
             return self._call(node)
         raise self.fault.problem(
