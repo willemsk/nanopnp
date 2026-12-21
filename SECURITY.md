@@ -22,6 +22,11 @@ store credentials of its own, the security issues we care most about are:
   arbitrary code or writes files outside the designated result store when loaded.
 - **Workbench exposure:** the local browser workbench (`nanopnp gui`) accepting connections or
   performing actions from outside the local machine without explicit user opt-in.
+  One exposure is known and accepted: `nanopnp gui` passes the workbench's address, which holds its
+  secret access code, to your browser as an argument, and other users of the same computer can read it
+  from the list of running programs. With the code they can open your workbench and run code as you. On
+  a computer that other people use, start with `nanopnp gui --no-browser` and paste the printed address
+  into your browser yourself.
 - **CI workflow safety:** a GitHub Actions workflow under `.github/workflows/` executing untrusted
   pull-request code with repository credentials.
 - **Supply-chain issues:** a dependency on the installed end-user path with a known security

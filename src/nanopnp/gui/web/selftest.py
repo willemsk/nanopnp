@@ -205,7 +205,7 @@ def _exercise_console(scratch: Path) -> str:
     )
     environment = {**os.environ, "IPYTHONDIR": str(scratch / "ipython")}
     ran = subprocess.run(
-        [sys.executable, "-c", code],
+        [sys.executable, "-P", "-c", code],
         capture_output=True,
         text=True,
         encoding="utf-8",
@@ -342,7 +342,8 @@ def _exercise_workbench(static: Path) -> str:
         require_built(static)
     except MissingFileError as error:
         raise PayloadError(WORKBENCH, error) from error
-    command = [sys.executable, "-m", SERVER_MODULE, "--no-browser", "--state", "empty"]
+    # -P, as the console's process above: neither imports from the current folder first.
+    command = [sys.executable, "-P", "-m", SERVER_MODULE, "--no-browser", "--state", "empty"]
     served: dict[str, bytes] = {}
     with subprocess.Popen(
         command,

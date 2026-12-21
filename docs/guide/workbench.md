@@ -51,6 +51,19 @@ This starts the local server and opens your browser. If you omit `<project-folde
 reopens your most recent project; a missing or empty directory is initialised as a new project. Pass
 `--no-browser` to print the URL without opening a browser tab.
 
+!!! warning "On a computer that other people use"
+
+    The address that opens the workbench holds a secret code. `nanopnp gui` hands this address to your
+    browser, and any other user of the same computer can read it from the list of running programs.
+    With it they can open your workbench and run code as you. On a shared workstation or a cluster login
+    node, start with `--no-browser` and paste the printed address into your browser yourself:
+
+    ```console
+    $ nanopnp gui --no-browser
+    ```
+
+    On a computer that only you use, this does not matter.
+
 Closing the browser tab leaves the server and any queued runs active; use **File → Quit**,
 `Ctrl+C`, or close the terminal to stop the server. All open browser tabs share the server's active
 project—if another tab switches projects, stale tabs notify you to reload rather than writing to

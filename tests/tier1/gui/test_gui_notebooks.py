@@ -24,6 +24,8 @@ from tests.tier1.gui.test_gui_history import Bench
 pytest.importorskip("marimo")
 psutil = pytest.importorskip("psutil")
 
+PLANTED = "raise SystemExit('planted')\n"
+
 NOTEBOOK = """import marimo
 
 app = marimo.App()
@@ -63,6 +65,8 @@ def test_ver115_k_a_notebook_server_serves_by_its_token_alone_once_and_ends_at_i
     root = tmp_path / "project"
     (root / NOTEBOOKS_FOLDER).mkdir(parents=True)
     (root / NOTEBOOKS_FOLDER / "a.py").write_text(NOTEBOOK, encoding="utf-8")
+    # A module of a received project, named as one Marimo imports, ran before any notebook opened.
+    (root / NOTEBOOKS_FOLDER / "click.py").write_text(PLANTED, encoding="utf-8")
     notebooks = Notebooks()
     try:
         address = notebooks.address(root, "a.py")
