@@ -237,6 +237,14 @@ def exposed_values(
         # An open end, or no range, is the field's schema bound, or none.
         low = bounds[0] if written is None or written[0] is None else written[0]
         high = bounds[1] if written is None or written[1] is None else written[1]
+        if written is not None and low is not None and high is not None and not low < high:
+            # An end written alone may lie past the field's bound at the open end.
+            raise CaseValidationError(
+                f"{where}: the range {_range_words(low, high)} is not in increasing order, its "
+                "open end being the field's bound. Write an end inside the field's bounds.",
+                case_paths=(path,),
+                file=source,
+            )
         if written is not None and isinstance(own, int | float) and not _within(own, low, high):
             raise CaseValidationError(
                 f"{where}: the value {own!r} of the model is outside its range "

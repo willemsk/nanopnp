@@ -82,7 +82,6 @@ const PAN_SHARE = 0.1;
 const SCALE_LIMITS = [1e-3, 1e7];
 // How long a pan or a zoom by the pointer rests, in ms, before a slow map is drawn again.
 const REST_MS = 150;
-/** The map's keys in words, those its marks' writes take alone. */
 /** Whether a pick's answer names a field to show. */
 const isPickAnswer = (answer: unknown): answer is PickAnswer =>
   typeof answer === "object" &&
@@ -90,6 +89,7 @@ const isPickAnswer = (answer: unknown): answer is PickAnswer =>
   typeof (answer as PickAnswer).item === "string" &&
   typeof (answer as PickAnswer).field === "string";
 
+/** The map's keys in words, those its marks' writes take alone. */
 function hintOf(writes: Marks["writes"]): string {
   const placing =
     writes.probe && writes.cut

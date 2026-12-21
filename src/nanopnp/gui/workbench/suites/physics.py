@@ -442,7 +442,7 @@ class PhysicsSide:
         # A file that is no parameter set is refused before it is copied into the inputs.
         if source.suffix != ".yaml":
             raise InvalidValueError(f"{source.name} is not a parameter set. One is a .yaml file.")
-        _read_set(source.read_bytes().decode("utf-8"), source.name)
+        _read_set(_set_text(source), source.name)
         copied = model.project.inputs.add(source)
         self._choose_set(model, model.project.inputs.path_for("physics", copied))
 
@@ -454,9 +454,11 @@ class PhysicsSide:
         while (folder / f"{stem}.yaml").exists():
             count += 1
             stem = f"{source.stem}-copy-{count}"
-        text = source.read_bytes().decode("utf-8")
+        text = _set_text(source)
         # The copy names itself; every other byte, its comments with them, is the set's.
-        cloned = re.sub(r"^name: [^\r\n]*", f"name: {stem}", text, count=1, flags=re.MULTILINE)
+        named = f"name: {stem}"
+        cloned = re.sub(r"^name: [^\r\n]*", lambda _: named, text, count=1, flags=re.MULTILINE)
+        _read_set(cloned, f"{INPUTS_FOLDER}/{stem}.yaml")
         folder.mkdir(parents=True, exist_ok=True)
         target = folder / f"{stem}.yaml"
         atomic_write_bytes(target, cloned.encode("utf-8"))
@@ -1216,6 +1218,19 @@ def _presets_held(model: PhysicsModel) -> str | None:
     if read or not model.unread(STERIC[0]):
         return None
     return f"{model.shown(MODEL)} reads no correction. Choose another model in Equations."
+
+
+# Return a parameter set's text; a file that is missing or is not UTF-8 text is refused.
+def _set_text(source: Path) -> str:
+    try:
+        return source.read_bytes().decode("utf-8")
+    except OSError:
+        message = f"{source.name} cannot be read. Choose a file that exists."
+        raise InvalidValueError(message) from None
+    except UnicodeDecodeError:
+        raise InvalidValueError(
+            f"{source.name} is not UTF-8 text. A parameter set is a UTF-8 .yaml file."
+        ) from None
 
 
 # Check a parameter set's text as the library reads it; refuse it in the reader's words.
