@@ -104,6 +104,8 @@ class ResolvedCase:
     wall_charge_C_m2: float = 0.0
     trans_concentration_M: float | None = None
     correction_files: Mapping[str, Path] = dataclass_field(default_factory=dict)
+    # Each file's sha256 as it was read, by its path: a later edit is another file.
+    correction_digests: Mapping[str, str] = dataclass_field(default_factory=dict)
     outline_spacing_nm: float | None = None
     outline_h_c_nm: float | None = None
     extensions: tuple[Registration, ...] = ()

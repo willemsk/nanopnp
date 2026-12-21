@@ -91,6 +91,10 @@ From v1.0 the version rises by one with a change that an extension written for i
 these removed, renamed or changed in meaning; an addition raises nothing, and a package that needs a later door
 states the `nanopnp` it needs in its own dependencies (RUL-6.17-3). Each registration is recorded with its package and version, and a run's manifest names every
 extension whose registration the run used (FR-25).
+A correction model may declare `use_wall`, whether it reads the wall distance, which must equal the case's `wall`
+switch for its property; one that declares none is taken to read it, so the walk computes the distance and hands
+it over, and the electrolyte's record lists the property under `wall_reading_undeclared`, which keys the solve
+apart from one that handed such a model a constant (FR-16, FR-25).
 A workbench plugin comes through the door `workbench_plugin` (ADR-004's NOTE on the front end rebuilt, its
 *Plugins*; from WP8.03): the package names the plugin, the folder of its prebuilt front-end files, the version of
 the plugin interface it was written for, and the named reads and writes of its Python side. From WP8.23 it may also

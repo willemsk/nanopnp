@@ -11,6 +11,7 @@ from typing import Any
 import pytest
 
 from nanopnp.charge.stage import ResolvedFields
+from nanopnp.core.paths import correction_file
 from nanopnp.geometry.pore import CylinderPore
 from nanopnp.io.artefact import CASE_SCHEMA, SOLUTION_SCHEMA, Artefact
 from nanopnp.io.case import CaseDocument
@@ -20,6 +21,7 @@ from nanopnp.mesh.ingest import ingest
 from nanopnp.mesh.primitives import CoupledBoundaries, mesh_cylinder_pore
 from nanopnp.numerics.measures import AXISYMMETRIC
 from nanopnp.physics.interface import ModelSolution
+from nanopnp.physics.registry import build_case_model
 from nanopnp.pipeline.case import loads_case, resolve
 from nanopnp.pipeline.run import stage_inputs
 from nanopnp.post.indicator import axial_indicator
@@ -339,6 +341,46 @@ def test_ver34_a_case_differing_only_in_what_it_reports_restores(solved: Solved)
     assert resolve(other).solve_provenance == resolve(solved.document).solve_provenance
 
     restored = restore(solved.path, resolved=resolve(other))
+    assert restored.space.ndof == solved.solution.space.ndof
+
+
+@pytest.mark.parametrize("earlier", [False, True], ids=["this-version", "an-earlier-version"])
+def test_ver34_a_state_restores_beside_a_copy_of_its_correction_file(
+    solved: Solved, tmp_path: Path, earlier: bool
+) -> None:
+    """The key names a file by its content, so a path in the record stopped a cached run."""
+    documents = []
+    for folder in ("first", "copy"):
+        (tmp_path / folder).mkdir()
+        fits = tmp_path / folder / "fits.yaml"
+        fits.write_text(correction_file("willems2020_nacl").read_text("utf-8"), "utf-8")
+        text = CASE.format(
+            mesh_path=solved.work / "pore.vol", concentration_M=CONCENTRATION_M, bias_V=BIAS_V
+        )
+        documents.append(
+            resolve(loads_case(text.replace("willems2020_nacl", json.dumps(str(fits)))))
+        )
+    first, copied = documents
+    assert first.solve_provenance == copied.solve_provenance
+    # The state's own numbers are not in question, so the solved ones stand in for a new solve.
+    solution = replace(
+        solved.solution,
+        model=build_case_model(
+            first.model, first.electrolyte, first.concentration_M, first.model_options
+        ),
+    )
+    path = save(
+        solution,
+        tmp_path / STATE_FILENAME,
+        resolved=first,
+        mesh_content_hash=_stored_descriptor(solved)["mesh_content_hash"],
+    )
+    if earlier:
+        descriptor = _stored_descriptor(replace(solved, path=path))
+        descriptor["model"] = json.loads(json.dumps(dict(solution.model.provenance)))
+        assert str(tmp_path / "first") in json.dumps(descriptor)
+        path = _with_descriptor(solved, tmp_path, descriptor)
+    restored = restore(path, resolved=copied)
     assert restored.space.ndof == solved.solution.space.ndof
 
 

@@ -103,6 +103,23 @@ still run, but are flagged as `unverified` in the manifest and beside the workbe
 the [terms and verification ledger](../_generated/reference/terms.md) for how built-in terms are
 verified.
 
+### Correction models and the wall distance
+
+The function passed to `correction_model` is called as
+`builder(property_kind, species, concentration, wall)`, where the last two are the case's switches
+for that property. It returns an object with `name`, `parameters`, `provenance`, and
+`evaluate(c_avg_M, wall_distance_nm, ops)`, as the `CorrectionModel` protocol in
+`nanopnp.materials.models` describes. The object may also declare a boolean `use_wall`:
+
+- **`use_wall = True`, or not declared:** `nanopnp` computes the wall-distance field and passes it
+  to `evaluate`.
+- **`use_wall = False`:** the model does not read the distance. If no other correction reads it,
+  `nanopnp` skips the field and passes a constant distance far from the wall.
+
+Set `use_wall` from the builder's `wall` argument: `nanopnp` rejects a case whose `wall` switch
+differs from it. Cases that use a model which never reads the distance must therefore set
+`wall: false` for that property, unless the model leaves `use_wall` out.
+
 ## Pore shapes, charge forms, and stages {#a-pore-shape-a-charge-form-and-a-stage}
 
 ### Idealised pore shapes

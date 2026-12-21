@@ -12,6 +12,7 @@ from nanopnp.charge.stage import ResolvedFields, case_fields, read_fields
 from nanopnp.core.constants import thermal_voltage
 from nanopnp.core.errors import EXIT_GATE, NanopnpError, listed
 from nanopnp.core.hashing import Canonicalisable, content_hash
+from nanopnp.core.paths import correction_identity
 from nanopnp.io.artefact import SOLUTION_SCHEMA, Artefact
 from nanopnp.mesh.ingest import deployed_mesh
 from nanopnp.mesh.primitives import DEFAULT_BOUNDARIES, ELECTROLYTE_DOMAINS, CoupledBoundaries
@@ -20,7 +21,7 @@ from nanopnp.numerics.measures import AXISYMMETRIC, Measures
 from nanopnp.physics.coefficients import SATURATED_WALL_DISTANCE_NM
 from nanopnp.physics.distance import wall_distance
 from nanopnp.physics.interface import ModelSolution, PhysicsModel
-from nanopnp.physics.registry import case_model, declaration
+from nanopnp.physics.registry import case_model, declaration, solves_transport, transport_model
 from nanopnp.solve.continuation import (
     Rung,
     default_ladder,
@@ -367,6 +368,14 @@ def _canonical(value: Canonicalisable) -> Canonicalisable:
     return json.loads(json.dumps(value, sort_keys=True))
 
 
+def _model_record(model: PhysicsModel) -> dict[str, Any]:
+    record = dict(model.provenance)
+    if solves_transport(model):
+        # By identity, as the solve key has it, so a state restores beside a copy of its files.
+        record["materials"] = dict(transport_model(model).electrolyte.identity)
+    return record
+
+
 def _descriptor(
     *,
     resolved: ResolvedCase,
@@ -392,7 +401,7 @@ def _descriptor(
                 "max_distance_nm": resolved.wall_distance_max_nm,
                 "ndof": wall_distance_ndof,
             },
-            "model": dict(model.provenance),
+            "model": _model_record(model),
             "fields": _field_record(model, space),
             "ndof": int(space.ndof),
         }
@@ -511,7 +520,26 @@ def _load_descriptor(path: Path, data: Mapping[str, Any]) -> dict[str, Any]:
         raise StateMismatchError(
             f"{path} carries a descriptor that is a {type(stored).__name__}, not an object."
         )
-    return dict(stored)
+    return _named_by_identity(stored)
+
+
+def _named_by_identity(stored: dict[str, Any]) -> dict[str, Any]:
+    # An earlier version wrote each correction file's path; the solve key hashes what it holds.
+    materials = _leaf_at(stored, "model.materials")
+    if not isinstance(materials, Mapping):
+        return stored
+    named: dict[str, Any] = dict(materials)
+    if "parameter_file" in named:
+        named["parameter_file"] = correction_identity(str(named["parameter_file"]))
+    corrections = named.get("corrections")
+    if isinstance(corrections, Mapping):
+        named["corrections"] = {
+            key: {**model, "model": correction_identity(str(model["model"]))}
+            if isinstance(model, Mapping) and "model" in model
+            else model
+            for key, model in corrections.items()
+        }
+    return {**stored, "model": {**stored["model"], "materials": named}}
 
 
 def _restore_distance(

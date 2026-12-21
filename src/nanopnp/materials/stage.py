@@ -19,7 +19,15 @@ from nanopnp.io.artefact import MaterialsArtefact
 from nanopnp.materials.electrolyte import NO_STERIC_MODEL
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
+    from collections.abc import Mapping
+
     from nanopnp.io.artefact import StageInputs
+
+
+def _digest(name: str, read: Mapping[str, str]) -> str:
+    # As the case read it: an edit made since then is not in the coefficients.
+    held = read.get(name)
+    return held if held is not None else file_hash(correction_source(name))
 
 
 class MaterialsStage:
@@ -51,22 +59,23 @@ class MaterialsStage:
         electrolyte = resolved.electrolyte
         parameter_file = electrolyte.parameter_file
         # the documents carry no version field, so the content hash is the version
-        digest = file_hash(correction_source(parameter_file)) if parameter_file else ""
+        digest = _digest(parameter_file, resolved.correction_digests) if parameter_file else ""
         # a model may name a file other than the reference one; it is an input too
         named = {model.name for model in electrolyte.corrections.values()}
         read = {name for name in named if reads_a_file(name)} - {parameter_file}
+        reference = correction_identity(parameter_file)
         others: dict[str, str] = {}
         for name in sorted(read):
             # By identity, so the same two files beside two copies of one case key one artefact.
             identity = correction_identity(name)
-            if identity in others:
+            if identity in others or identity == reference:
                 raise InvalidValueError(
                     f"This case names two correction files called {identity!r} by different "
                     "paths. The materials key cannot tell them apart. Give them "
                     "distinct file names, or install them and name them without a path.",
                     rule=("FR-16", "QR-12"),
                 )
-            others[identity] = file_hash(correction_source(name))
+            others[identity] = _digest(name, resolved.correction_digests)
         return MaterialsArtefact(
             electrolyte,
             concentration_M=resolved.concentration_M,

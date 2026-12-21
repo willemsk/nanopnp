@@ -8,6 +8,7 @@ import pytest
 
 from nanopnp.api.case import Case
 from nanopnp.api.session import Session
+from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.paths import correction_file
 from nanopnp.io.case import CaseValidationError
 
@@ -56,3 +57,15 @@ def test_fr16_a_correction_file_that_is_not_there_is_refused_naming_the_key(
     session = Session(tmp_path / "store", write=False)
     with pytest.raises(CaseValidationError, match=r"electrolyte\.parameters"):
         session.run(_case(str(tmp_path / "missing.yaml")), upto="materials")
+
+
+def test_fr16_a_second_file_of_the_parameter_files_name_is_refused(tmp_path: Path) -> None:
+    """Keyed by name, two files in opposite roles gave two cases one key and one solution."""
+    for folder in ("one", "two"):
+        (tmp_path / folder).mkdir()
+    reference = _copy(tmp_path / "one", "fits.yaml")
+    other = _copy(tmp_path / "two", "fits.yaml", edit=True)
+    case = _case(str(reference)).with_({"electrolyte.corrections.viscosity.model": str(other)})
+    session = Session(tmp_path / "store", write=False)
+    with pytest.raises(InvalidValueError, match="two correction files"):
+        session.run(case, upto="materials")

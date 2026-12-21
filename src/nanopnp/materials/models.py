@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from typing import Literal, Protocol, TypeAlias
 
 from nanopnp.core.errors import InvalidValueError, UnknownNameError
-from nanopnp.core.paths import available_corrections, names_a_path
+from nanopnp.core.paths import available_corrections, names_a_path, reads_a_file
 from nanopnp.core.registry import Registry
 from nanopnp.io.case import CORRECTION_PROPERTIES
 from nanopnp.materials.corrections import (
@@ -25,7 +25,12 @@ SPECIES_PROPERTIES: frozenset[str] = frozenset({"diffusivity", "mobility"})
 
 
 class CorrectionModel(Protocol):
-    """One property's correction; immutable, carrying its provenance."""
+    """One property's correction; immutable, carrying its provenance.
+
+    A model may also declare ``use_wall``, a bool: whether ``evaluate`` reads the wall distance.
+    It must equal the case's ``wall`` switch for the property, which the builder receives. A model
+    without it is taken to read the distance, so the solver computes and passes it.
+    """
 
     @property
     def name(self) -> str:
@@ -228,6 +233,9 @@ def applied_parts(model_name: str, property_kind: PropertyKind) -> frozenset[str
     """Return the parts ('concentration', 'wall') that a model applies to a property."""
     if model_name == "none":
         return frozenset()
+    if not reads_a_file(model_name):
+        # An installed package's model declares no parts, so it may apply either.
+        return frozenset({"concentration", "wall"})
     document = _document(model_name)
     parts: set[str] = set()
     if property_kind in SPECIES_PROPERTIES:

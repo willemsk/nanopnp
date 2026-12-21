@@ -207,14 +207,21 @@ def environment() -> dict[str, Canonicalisable]:
     }
 
 
+def _digest(path: Path, digests: Mapping[Path, str] | None) -> str:
+    held = (digests or {}).get(path.resolve())
+    return held if held is not None else file_hash(path)
+
+
 def input_group(
     *,
     case_hash: str,
     files: Mapping[str, Path] | None = None,
+    base: Path | None = None,
     upstream: Mapping[str, Artefact] | None = None,
     overrides: Mapping[str, tuple[Canonicalisable, Canonicalisable]] | None = None,
     variables: Mapping[str, Canonicalisable] | None = None,
     extensions: Sequence[Mapping[str, str]] = (),
+    digests: Mapping[Path, str] | None = None,
 ) -> dict[str, Canonicalisable]:
     """Return the Inputs group: the content hash of every input, and each file's path.
 
@@ -229,11 +236,14 @@ def input_group(
     extensions
         Each installed extension's registration the case selects; the group holds them only
         where there is one.
+    digests
+        Each file's sha256 by its resolved path, taken before the run read it; a file it does
+        not hold is hashed here.
     """
     group: dict[str, Canonicalisable] = {
         "case": case_hash,
         "files": {
-            role: {"path": str(path), "sha256": file_hash(path)}
+            role: {"path": str(path), "sha256": _digest(path, digests)}
             for role, path in sorted((files or {}).items())
         },
         "artefacts": {
@@ -252,6 +262,9 @@ def input_group(
         }
     if variables is not None:
         group["variables"] = dict(variables)
+    if base is not None and "case" not in (files or {}):
+        # A case held in memory: its relative paths are read against this directory.
+        group["base"] = str(base.resolve())
     if extensions:
         group["extensions"] = [dict(each) for each in extensions]
     return group
@@ -261,6 +274,7 @@ def materials_group(
     electrolyte: Electrolyte,
     *,
     clamp_activations: int | None = None,
+    digests: Mapping[Path, str] | None = None,
 ) -> dict[str, Canonicalisable]:
     """Return the Materials group: correction models, file hashes and clamp counts.
 
@@ -287,7 +301,7 @@ def materials_group(
                 "and its record read one file.",
                 rule=("FR-25",),
             ) from None
-        files[each] = file_hash(path)
+        files[each] = _digest(path, digests)
     provenance["parameter_file_hashes"] = files
     provenance["clamp_activations"] = (
         clamp_activations
@@ -518,6 +532,7 @@ def build(  # noqa: PLR0913
     case_hash: str,
     records: ManifestRecord | None = None,
     input_files: Mapping[str, Path] | None = None,
+    base: Path | None = None,
     upstream: Mapping[str, Artefact] | None = None,
     protonation_reason: str | None = None,
     charge_reason: str | None = None,
@@ -527,6 +542,7 @@ def build(  # noqa: PLR0913
     variables: Mapping[str, Canonicalisable] | None = None,
     extensions: Sequence[Mapping[str, str]] = (),
     terms: Sequence[tuple[str, str, str]] | None = None,
+    digests: Mapping[Path, str] | None = None,
 ) -> Manifest:
     """Assemble a manifest from the run's outputs; absent stage outputs are recorded as not run.
 
@@ -560,7 +576,7 @@ def build(  # noqa: PLR0913
             record.charge, record.protonation, protonation_reason, charge_reason
         ),
         "materials": (
-            materials_group(electrolyte, clamp_activations=clamps)
+            materials_group(electrolyte, clamp_activations=clamps, digests=digests)
             if electrolyte is not None
             else not_run("no electrolyte was resolved")
         ),
@@ -593,10 +609,12 @@ def build(  # noqa: PLR0913
         inputs=input_group(
             case_hash=case_hash,
             files=input_files,
+            base=base,
             upstream=upstream,
             overrides=overrides,
             variables=variables,
             extensions=extensions,
+            digests=digests,
         ),
         environment=environment(),
         geometry_and_mesh=groups["geometry_and_mesh"],

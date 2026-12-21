@@ -208,7 +208,8 @@ class LadderResult:
 def reads_wall(electrolyte: Electrolyte) -> bool:
     """Return whether any resolved correction of ``electrolyte`` reads the distance field."""
     return any(
-        bool(getattr(correction, "use_wall", False))
+        # A model that does not say, as an installed package's need not, is taken to read it.
+        correction.name != "none" and bool(getattr(correction, "use_wall", True))
         for correction in electrolyte.corrections.values()
     )
 
@@ -498,6 +499,8 @@ def run_ladder(
             record.minimum_damping_used,
         )
         previous = solution
+        # The loop's own name would keep the released solution alive through the next solve.
+        del solution
 
     if previous is None:  # pragma: no cover - the empty ladder was refused above
         raise InvalidValueError("A continuation ladder needs at least one rung.")

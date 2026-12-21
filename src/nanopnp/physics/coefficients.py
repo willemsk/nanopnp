@@ -186,8 +186,10 @@ class NondimensionalCoefficients:
 
     def _reads_wall(self, kind: PropertyKind) -> bool:
         correction = self.electrolyte.correction(kind)
-        return bool(getattr(correction, "use_wall", False)) and (
-            getattr(correction, "wall_form", None) is not None
+        return (
+            correction.name != "none"
+            and bool(getattr(correction, "use_wall", True))
+            and getattr(correction, "wall_form", "") is not None
         )
 
     def permittivity_sensitivity(self, species: str) -> Expression:
