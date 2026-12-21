@@ -1,8 +1,8 @@
 # Phase 8: where the stream stands
 
 **Status: planned on 4 December 2026 and amended on 5, 6, 13, 14, 15, 16, 17, 18, 20 and 21 December; WP8.01 to WP8.14,
-WP8.20 to WP8.27 and WP8.30 delivered and merged; WP8.31 planned on 21 December, its plan waiting on its review and
-the author's merge.**
+WP8.20 to WP8.27 and WP8.30 delivered and merged; WP8.31 planned on 21 December, its plan reviewed, waiting on the author's
+ruling on its length and merge.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 8's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
@@ -49,6 +49,6 @@ accepts any change of its values, while the screens hold those fields until the 
 - **WP8.31, planned:** [the library of models](wp8.31-the-library-of-models.md), with
   [RUL-8.31-1 to RUL-8.31-3](../../../specification/history/wp8.31-the-library-of-models.md) and VER-119, for FR-50
   in the library and on the command line; WP8.32, its screens, follows (RUL-P8.6-1 to RUL-P8.6-4; WB-132 to WB-139).
-- **Next:** `/np-plan wp 8.31 review`, in a fresh context, then the author's merge of the plan's pull request, then
-  `/np-implement wp 8.31`.
-- **Waiting on the author:** the plan's merge, after its review.
+- **Next:** the author's ruling on the plan's length, then the merge of its pull request, then
+  `/np-implement wp 8.31`; [its review](../../code_reviews/wp8.31.md)'s fifteen findings are fixed.
+- **Waiting on the author:** one package over the plan's word caps or a split, then the plan's merge.
