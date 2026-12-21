@@ -383,6 +383,14 @@ class Electrolyte:
             if steric_model not in (NO_STERIC_MODEL, VALIDATED_STERIC_MODEL)
             else {}
         )
+        # Such a model is given the wall distance. Its entry keys its solves apart from those of
+        # earlier versions, which gave it a constant one.
+        undeclared = sorted(
+            key
+            for key, model in self.corrections.items()
+            if model.name != "none" and not hasattr(model, "use_wall")
+        )
+        assumed = {"wall_reading_undeclared": undeclared} if undeclared else {}
         return {
             "parameter_file": self.parameter_file,
             "temperature_K": self.temperature_K,
@@ -390,6 +398,7 @@ class Electrolyte:
             "species": [ion.name for ion in self.species],
             "steric": self.switches.steric != NO_STERIC_MODEL,
             **named,
+            **assumed,
             "validity_M": list(self.validity_M),
             "corrections": {
                 key: dict(model.provenance) for key, model in sorted(self.corrections.items())

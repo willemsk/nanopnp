@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import shutil
@@ -24,7 +25,14 @@ from nanopnp.core.errors import (
     NanopnpError,
     UnknownNameError,
 )
-from nanopnp.core.hashing import Canonicalisable, JSONValue, canonical, content_hash, decode_floats
+from nanopnp.core.hashing import (
+    Canonicalisable,
+    JSONValue,
+    canonical,
+    content_hash,
+    decode_floats,
+    file_hash,
+)
 from nanopnp.core.registry import Registry
 from nanopnp.core.stages import (
     ArtefactHook,
@@ -620,7 +628,7 @@ def _moved_case(text: str, recorded: Path, source: Path, name: str) -> CaseDocum
 
 
 def recorded_base(inputs: Mapping[str, Canonicalisable]) -> Path | None:
-    """Return the directory of the case file a run read, or None for a case held in memory.
+    """Return the directory a run read its case's relative paths against, or None if unrecorded.
 
     Parameters
     ----------
@@ -629,7 +637,11 @@ def recorded_base(inputs: Mapping[str, Canonicalisable]) -> Path | None:
     """
     files = inputs.get("files")
     record = files.get("case") if isinstance(files, Mapping) else None
-    return Path(str(record["path"])).parent if isinstance(record, Mapping) else None
+    if isinstance(record, Mapping):
+        return Path(str(record["path"])).parent
+    # A sweep's member is a case held in memory, read beside the sweep's base case.
+    base = inputs.get("base")
+    return Path(str(base)) if base is not None else None
 
 
 def open_run(directory: str | Path, *, store: Store | None = None) -> RunResult:
@@ -694,10 +706,12 @@ class _Walk:
     contributed: list[ContributedDeviation] = field(default_factory=list)
     manifest_records: list[tuple[str, ManifestRecord]] = field(default_factory=list)
     records_manifest: bool = True
+    base: Path | None = None
     scratch: Path | None = None
     overwrite_workspace: bool = False
     own: Mapping[str, FunctionStage] = field(default_factory=dict)
     mark: bool = True
+    digests: dict[Path, str] = field(default_factory=dict)
 
     def describe(self, name: str) -> StageDescription:
         found = self.own.get(name)
@@ -1023,6 +1037,7 @@ def _manifest(walk: _Walk, *, case_text: str, case_path: Path | None) -> Manifes
         case_hash=case.hash if case is not None else CaseArtefact(walk.document).hash,
         records=records,
         input_files=input_files(walk.resolved, case_path),
+        base=walk.base,
         overrides=None if record is None else record.overrides,
         variables=None if written is None else written.manifest(walk.document),
         upstream=dict(walk.artefacts),
@@ -1031,6 +1046,7 @@ def _manifest(walk: _Walk, *, case_text: str, case_path: Path | None) -> Manifes
         electrolyte=walk.resolved.electrolyte,
         contributed_deviations=tuple(walk.contributed),
         extensions=_extension_records(walk),
+        digests=walk.digests,
         terms=[
             (term.name, term.clause, term.verified_by)
             for term in terms_in_force(case_model(walk.resolved))
@@ -1154,6 +1170,7 @@ def run_document(  # noqa: PLR0913
     walk = _Walk(
         document=document,
         resolved=_given(document, resolved, base),
+        base=base,
         store=target,
         arguments=dict(arguments or {}),
         workspace=Path(workspace) if workspace is not None else None,
@@ -1161,6 +1178,17 @@ def run_document(  # noqa: PLR0913
         overwrite_workspace=overwrite_workspace,
         own=with_installed(stages),
     )
+    # Taken before the stages read them: a file edited while the solve runs is not the one it read.
+    read = walk.resolved.correction_digests
+    walk.digests = {
+        path.resolve(): read[str(path)] if str(path) in read else file_hash(path)
+        for path in input_files(walk.resolved, case_path).values()
+        if path.is_file()
+    }
+    if case_path is not None and document.models_record is None:
+        # The run folder's case.yaml is this text, and a reproduction hashes that file.
+        text = case_text.encode("utf-8")
+        walk.digests[case_path.resolve()] = hashlib.sha256(text).hexdigest()
     try:
         with target.using():
             return _walk(

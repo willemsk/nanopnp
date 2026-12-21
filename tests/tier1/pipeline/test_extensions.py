@@ -34,7 +34,8 @@ from nanopnp.io.case import CORRECTION_PROPERTIES, ChargeForm, SuppliedCharge
 from nanopnp.io.case_paths import field_at
 from nanopnp.io.store import Store
 from nanopnp.materials import models as corrections
-from nanopnp.materials.electrolyte import NO_STERIC_MODEL
+from nanopnp.materials.electrolyte import NO_STERIC_MODEL, Electrolyte
+from nanopnp.materials.forms import NUMPY_OPS, MathOps, Numeric
 from nanopnp.mesh import meshers
 from nanopnp.numerics import linear
 from nanopnp.physics import nernst_planck, registry, stabilisation, steric
@@ -48,6 +49,7 @@ from nanopnp.pipeline.checks import REGISTRIES
 from nanopnp.pipeline.registrar import Registrar, handed_digest
 from nanopnp.pipeline.run import WALK_RECORDED
 from nanopnp.post import outputs
+from nanopnp.solve.continuation import reads_wall
 from nanopnp.sweep import forecast as forecast_module
 from nanopnp.validation.ledger import CORRECTION_CASES, ESTIMATE_CASES, STERIC_CASES, read_ledger
 from tests import REPOSITORY, TESTS
@@ -661,6 +663,79 @@ def test_fr27_an_installed_stage_walks_before_a_sessions_own_which_reads_it(
     )
     with pytest.raises(InvalidValueError, match="installed package"):
         session.register_stage(_elements, name=installed_stage)
+
+
+@dataclass(frozen=True)
+class _NearWall:
+    name: str = "near-wall"
+
+    @property
+    def parameters(self) -> dict[str, float]:
+        return {"depth": 0.9}
+
+    @property
+    def provenance(self) -> dict[str, str]:
+        return {"model": self.name}
+
+    def evaluate(
+        self, c_avg_M: Numeric, wall_distance_nm: Numeric, ops: MathOps = NUMPY_OPS
+    ) -> Numeric:
+        return 1.0 - 0.9 * ops.exp(-wall_distance_nm)
+
+
+@dataclass(frozen=True)
+class _Declares(_NearWall):
+    use_wall: bool = True
+
+
+def _near_wall(*_: object) -> _NearWall:
+    return _NearWall()
+
+
+def _reads(*_: object) -> _NearWall:
+    return _Declares("reads")
+
+
+def _ignores(*_: object) -> _NearWall:
+    return _Declares("ignores", use_wall=False)
+
+
+def test_fr16_a_model_that_does_not_say_whether_it_reads_the_wall_is_given_the_distance(
+    isolated: ExtensionState,
+) -> None:
+    """Handed a constant distance, a wall model answers as if in the bulk, 83 % too high."""
+    with corrections.CORRECTION_MODELS.scoped():
+        for name, builder in (("near-wall", _near_wall), ("reads", _reads), ("ignores", _ignores)):
+            _declared().correction_model(name, builder)
+        kinds = ("diffusivity", "mobility", "viscosity", "permittivity")
+
+        def electrolyte(name: str) -> Electrolyte:
+            chosen: dict[str, object] = {
+                f"electrolyte.corrections.{each}.model": "none" for each in kinds
+            }
+            chosen["electrolyte.corrections.density.model"] = name
+            chosen["electrolyte.corrections.density.wall"] = name != "ignores"
+            return resolve(
+                Case.cylinder(concentration_M=0.1, bias_V=0.05).with_(chosen)
+            ).electrolyte
+
+        said = {name: electrolyte(name) for name in ("near-wall", "reads", "ignores", "none")}
+        assert {name: reads_wall(each) for name, each in said.items()} == {
+            "near-wall": True,
+            "reads": True,
+            "ignores": False,
+            "none": False,
+        }
+        # A solve an earlier version made of such a model is not served again; no other key moves.
+        undeclared = {
+            name: each.identity.get("wall_reading_undeclared") for name, each in said.items()
+        }
+        assert undeclared == {
+            "near-wall": ["density"],
+            "reads": None,
+            "ignores": None,
+            "none": None,
+        }
 
 
 def test_fr27_the_stage_door_refuses_a_pipeline_stages_name(isolated: ExtensionState) -> None:

@@ -2,13 +2,23 @@
 
 from __future__ import annotations
 
+import weakref
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import pytest
+
 from nanopnp import Case, Session
 from nanopnp.core.stages import SolveReporting, create, walk_order
+from nanopnp.geometry.pore import CylinderPore
 from nanopnp.io.store import Store
+from nanopnp.mesh.primitives import mesh_cylinder_pore
+from nanopnp.numerics.measures import AXISYMMETRIC
 from nanopnp.numerics.newton import DEFAULT_SETTINGS
+from nanopnp.physics.interface import ModelSolution
+from nanopnp.physics.registry import create as create_model
+from nanopnp.solve.continuation import Rung, electrode_potential, run_ladder
 
 
 @dataclass
@@ -152,3 +162,40 @@ def test_ver44_the_hook_is_not_reachable_from_the_stage_key(
     watched = bare.with_solve_hook(Recorder())
 
     assert watched.key(inputs).hash == bare.key(inputs).hash  # type: ignore[attr-defined]
+
+
+def test_num18_a_rungs_solution_is_released_before_the_next_rung_solves(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A name left on the last solution keeps its factorised matrix, and doubles the memory."""
+    pore = CylinderPore(pore_radius_nm=2.0, membrane_thickness_nm=4.0, reservoir_radius_nm=6.0)
+    mesh = mesh_cylinder_pore(pore, maxh_nm=3.0)
+    model = create_model("pnp", concentration_M=0.05)
+    solve: Callable[..., ModelSolution] = type(model).solve
+    solutions: list[weakref.ref[ModelSolution]] = []
+    alive: list[int] = []
+
+    def watched(*arguments: object, **options: object) -> ModelSolution:
+        alive.append(sum(each() is not None for each in solutions))
+        solution = solve(*arguments, **options)
+        solutions.append(weakref.ref(solution))
+        return solution
+
+    monkeypatch.setattr(type(model), "solve", watched)
+    rungs = [
+        Rung(
+            name=str(index),
+            stage=5,
+            model=model,
+            mesh=mesh,
+            measures=AXISYMMETRIC,
+            solve_kwargs={
+                "potential_values": electrode_potential(
+                    mesh, ground="cis", bias_V=0.01 * index, ratio=None, thermal_V=0.0257
+                )
+            },
+        )
+        for index in range(1, 4)
+    ]
+    run_ladder(rungs)
+    assert alive == [0, 0, 0]

@@ -12,6 +12,7 @@ import yaml
 
 from nanopnp.core import extensions
 from nanopnp.core.errors import InvalidValueError, MissingFileError
+from nanopnp.core.hashing import file_hash
 from nanopnp.core.paths import correction_source, names_a_path
 from nanopnp.core.stages import (
     CancelToken,
@@ -168,6 +169,18 @@ def _correction_files(electrolyte: schema.Electrolyte, base: Path) -> dict[str, 
         except MissingFileError as error:
             raise CaseValidationError(f"{key}: {error}", case_paths=(key,)) from None
     return found
+
+
+def _with_correction_files(document: CaseDocument, files: Mapping[str, Path]) -> CaseDocument:
+    # The run checks read a correction file's parts, so they are handed the files found.
+    corrections = document.electrolyte.corrections
+    for name in CORRECTION_PROPERTIES:
+        path = files.get(f"electrolyte.corrections.{name}.model")
+        if path is not None:
+            choice = getattr(corrections, name).model_copy(update={"model": str(path)})
+            corrections = corrections.model_copy(update={name: choice})
+    electrolyte = document.electrolyte.model_copy(update={"corrections": corrections})
+    return document.model_copy(update={"electrolyte": electrolyte})
 
 
 def _resolve_structure(document: CaseDocument, base: Path) -> ResolvedStructure | None:
@@ -376,7 +389,8 @@ def resolve(document: CaseDocument, *, base: Path | None = None) -> ResolvedCase
     check_document(document)
     where = (base if base is not None else Path.cwd()).resolve()
     files = _correction_files(document.electrolyte, where)
-    mesh = _rebased(require_runnable(document), where)
+    digests = {str(path): file_hash(path) for path in files.values()}
+    mesh = _rebased(require_runnable(_with_correction_files(document, files)), where)
     structure = _resolve_structure(document, where)
     density = _resolve_density(document)
     contour = _resolve_contour(document, density)
@@ -450,6 +464,7 @@ def resolve(document: CaseDocument, *, base: Path | None = None) -> ResolvedCase
         wall_charge_C_m2=document.boundary_conditions.wall_charge_C_m2,
         trans_concentration_M=document.electrolyte.trans_concentration_M,
         correction_files=files,
+        correction_digests=digests,
         outline_spacing_nm=spacing,
         outline_h_c_nm=_outline_h_c(spacing),
         extensions=_extensions(document),
