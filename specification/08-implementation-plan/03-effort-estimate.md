@@ -42,7 +42,7 @@ is set for the author's touches, and each package reports its own (§8.2.62 BL10
 | Phase 12, validation and release: about four packages, the class of each run against the validated range (§8.2.53 BC19), and the machine time of its Tier 3 and Tier 4 runs (the datum below) | 26 | 22 to 43 | 44 |
 
 A ruling round, a plan and a ship session on Fable 5.2 cost about a quarter to a half more in model spend than on
-Opus 5.6 (§8.2.49 AY7); the units above do not change.
+Opus 5.6 (§8.2.49 AY7; RUL-p950-1); the units above do not change.
 
 Factors making the work more tractable:
 
