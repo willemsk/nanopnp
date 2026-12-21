@@ -43,14 +43,18 @@ _NUDGE = {0: (0.0, 0.0), 1: (0.05, 0.02), 2: (-0.04, -0.03)}
 
 
 def _table(
-    chains: tuple[str, ...], *, frames: int = 2, header: dict | None = None
+    chains: tuple[str, ...],
+    *,
+    frames: int = 2,
+    header: dict | None = None,
+    atoms: tuple[tuple[str, int, str, float, float, float], ...] = _ATOMS,
 ) -> ProtonationTable:
     rows = []
     for frame in range(frames):
         for unit, chain in enumerate(chains):
             phi = 2.0 * math.pi * unit / len(chains) + 0.1 * frame
             dr, dz = _NUDGE[unit % 3]
-            for resname, resid, name, charge, r, z in _ATOMS:
+            for resname, resid, name, charge, r, z in atoms:
                 rr, zz = r + dr + 0.01 * frame, z + dz - 0.01 * frame
                 rows.append(
                     (
@@ -175,6 +179,62 @@ def test_ver60_a_point_names_a_cn_residue_once_its_value_the_copies_sum() -> Non
     assert np.array_equal(ResidueAtoms(table).z_nm, table.positions_nm[:, 2])
     assert charges.copies("C:12") == ("A:12", "B:12", "C:12")
     assert "C:30" in charges
+
+
+def _direct(table: ProtonationTable, r: float, z: float) -> tuple[float, float]:
+    # Every charged atom's q / frames times the closed-form kernel, and the bound on those the
+    # probe's reach leaves out.
+    width = SHARPNESS * 0.15
+    rows = np.flatnonzero(table.charge_e != 0.0)
+    positions = table.positions_nm[rows]
+    r_i, z_i = np.hypot(positions[:, 0], positions[:, 1]), positions[:, 2]
+    q = table.charge_e[rows] / table.frames
+    density = float(np.sum(q * volume_density(np.array(abs(r)), np.array(z), r_i, z_i, width)))
+    far = (np.abs(r_i - abs(r)) >= REACH_WIDTHS * width) | (np.abs(z_i - z) >= REACH_WIDTHS * width)
+    bound = float(np.sum(np.abs(q[far]))) * math.pi**-1.5 * width**-3 * math.exp(-16.0)
+    return density, bound
+
+
+def test_ver117_probe_rows_and_others_sum_to_the_density_of_every_atom() -> None:
+    table = _table(("A", "B", "C"))
+    charges = _charges(table, None)
+    probe = charges.probe(3.0, 1.0, n=2)
+    assert len(probe.rows) == 2
+    assert probe.others_e_nm3 != 0.0, "the third copy of GLU 12 must fall to Others"
+    summed = math.fsum([value for _, value, _ in probe.rows] + [probe.others_e_nm3])
+    assert summed == pytest.approx(probe.density_e_nm3, rel=1e-12)
+    density, bound = _direct(table, 3.0, 1.0)
+    assert abs(probe.density_e_nm3 - density) <= bound
+
+
+def test_ver117_probe_ranks_by_size_and_at_gives_its_first_rows() -> None:
+    charges = _charges(_table(("A", "B", "C")), None)
+    probe = charges.probe(3.02, 0.99, n=3)
+    sizes = [abs(value) for _, value, _ in probe.rows]
+    assert sizes == sorted(sizes, reverse=True)
+    assert charges.at(3.02, 0.99, n=2) == [(key, value) for key, value, _ in probe.rows[:2]]
+
+
+def test_ver117_probe_shares_stay_within_one_where_charges_cancel() -> None:
+    atoms = (("GLU", 12, "OE1", -1.0, 3.0, 1.0), ("LYS", 30, "NZ", 1.0, 3.0, 1.05))
+    table = _table(("A",), frames=1, atoms=atoms)
+    probe = _charges(table, None).probe(3.0, 1.025)
+    shares = [share for _, _, share in probe.rows]
+    magnitude = math.fsum(abs(value) for _, value, _ in probe.rows)
+    assert abs(probe.density_e_nm3) < 0.05 * magnitude, "the two residues must nearly cancel"
+    assert all(share is not None and 0.0 <= share <= 1.0 for share in shares)
+    assert probe.others_share is not None
+    assert math.fsum([*shares, probe.others_share]) == pytest.approx(1.0, abs=1e-12)  # type: ignore[list-item]
+    density, bound = _direct(table, 3.0, 1.025)
+    assert abs(probe.density_e_nm3 - density) <= bound
+
+
+def test_ver117_probe_at_negative_r_reads_as_at_r() -> None:
+    charges = _charges(_table(("A", "B", "C")), None)
+    mirrored, probe = charges.probe(-3.0, 1.0), charges.probe(3.0, 1.0)
+    assert mirrored.rows == probe.rows
+    assert mirrored.density_e_nm3 == probe.density_e_nm3
+    assert mirrored.r_nm == -3.0
 
 
 def test_ver60_under_c1_each_chains_residue_stands_alone() -> None:
