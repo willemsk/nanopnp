@@ -30,7 +30,7 @@ from nanopnp.core.public import __version__
 from nanopnp.gui.web import settings
 from nanopnp.gui.web.fields import plain
 from nanopnp.gui.workbench import console, frame
-from nanopnp.gui.workbench.events import Events
+from nanopnp.gui.workbench.events import Events, Message
 from nanopnp.gui.workbench.history import TOPIC as HISTORY_TOPIC
 from nanopnp.gui.workbench.history import Holder
 from nanopnp.gui.workbench.interface import (
@@ -45,6 +45,11 @@ from nanopnp.gui.workbench.suites import OWN, SIDES
 from nanopnp.io.project import ITEM_KINDS
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
+    import os
+    from os import PathLike
+
+    from starlette.types import Scope
+
     from nanopnp.gui.workbench.history import Recording
     from nanopnp.gui.workbench.opened import Opened
 
@@ -422,6 +427,39 @@ def _write_followed(
             follow.settle(opened, context.topics)
 
 
+# A file keeps its address across a rebuild of the front end and an upgrade of a plugin, so the
+# browser asks again for each, answered 304 where unchanged, rather than reuse one it guessed fresh.
+_REVALIDATE = "no-cache"
+
+
+class _Revalidated(StaticFiles):
+    def file_response(
+        self,
+        full_path: PathLike[str] | str,
+        stat_result: os.stat_result,
+        scope: Scope,
+        status_code: int = 200,
+    ) -> Response:
+        response = super().file_response(full_path, stat_result, scope, status_code)
+        response.headers["Cache-Control"] = _REVALIDATE
+        return response
+
+
+def _sent(message: Message, boot: str) -> list[ServerSentEvent]:
+    if message.channel:
+        return [
+            ServerSentEvent(event="stream", data={"channel": message.channel, "data": message.data})
+        ]
+    if message.topics:
+        return [ServerSentEvent(event="changed", data={"topics": list(message.topics)})]
+    if message.built is not None:
+        return [ServerSentEvent(event="built", data={"built": list(message.built)})]
+    return [
+        ServerSentEvent(comment="listening"),
+        ServerSentEvent(event="boot", data={"boot": boot}),
+    ]
+
+
 def install(
     app: FastAPI,
     opened: Opened,
@@ -460,7 +498,7 @@ def install(
             folder = found.folder.resolve()
             target = (folder / path).resolve()
             if target.is_relative_to(folder) and target.is_file():
-                return FileResponse(target)
+                return FileResponse(target, headers={"Cache-Control": _REVALIDATE})
         return _refusal(f"The workbench plugin {name!r} has no file {path!r}.", 404)
 
     @app.get("/api/read/{plugin}/{name}")
@@ -510,18 +548,14 @@ def install(
 
     @app.get("/api/events", response_class=EventSourceResponse)
     async def changes() -> AsyncIterator[ServerSentEvent]:
-        """Send each write's topics as a ``changed`` event and each plugin's ``stream`` message.
+        """Send each write's topics, each plugin's stream message and each rebuild as an event.
 
         A comment is sent first, once listening, then a ``boot`` event naming the server's boot.
+        Under ``--dev`` a ``built`` event names the front end's parts built again: the page
+        reloads.
         """
         async for message in events.stream():
-            if message.channel:
-                data = {"channel": message.channel, "data": message.data}
-                yield ServerSentEvent(event="stream", data=data)
-            elif message.topics:
-                yield ServerSentEvent(event="changed", data={"topics": list(message.topics)})
-            else:
-                yield ServerSentEvent(comment="listening")
-                yield ServerSentEvent(event="boot", data={"boot": events.boot})
+            for each in _sent(message, events.boot):
+                yield each
 
-    app.mount("/", StaticFiles(directory=static, html=True), name="host")
+    app.mount("/", _Revalidated(directory=static, html=True), name="host")

@@ -8,12 +8,15 @@ import asyncio
 import hashlib
 import hmac
 import json
+import logging
 import multiprocessing
 import os
 import re
 import secrets
+import shutil
 import signal
 import socket
+import subprocess
 import sys
 import tempfile
 import threading
@@ -23,7 +26,7 @@ from collections.abc import AsyncIterator, Callable, Sequence
 from contextlib import asynccontextmanager, suppress
 from http import cookies
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import IO, TYPE_CHECKING
 from urllib.parse import parse_qs
 
 import uvicorn
@@ -172,14 +175,15 @@ class Guard:
         await self.app(scope, receive, with_cookie)
 
 
-def build_app(token: str, bench: Workbench) -> Guard:
+def build_app(token: str, bench: Workbench, events: Events | None = None) -> Guard:
     """Return the FastAPI app, serving the workbench of ``bench``, behind its guard.
 
-    The app serves the workbench's page and its plugins' channel. The guard learns its allowed
-    Host values once the port is bound, so the caller sets ``guard.hosts`` before serving.
+    The app serves the workbench's page and its plugins' channel, and sends its pages ``events``,
+    new ones unless given. The guard learns its allowed Host values once the port is bound, so the
+    caller sets ``guard.hosts`` before serving.
     """
     opened = Opened(bench)
-    events = Events()
+    events = Events() if events is None else events
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
@@ -271,6 +275,15 @@ STOP_GRACE_S = 5.0
 """How long a ``--dev`` worker has to stop on its own before its supervisor terminates it."""
 
 _DEV_STOP = "dev-stop"
+_DEV_BUILT = "dev-built"
+
+BUILT_POLL_S = 0.2
+"""How often a ``--dev`` worker looks for a rebuild of the front end."""
+
+WATCH_WAIT_S = 30.0
+"""How long ``--dev`` waits for the front end's watch to start before it serves without one."""
+
+_log = logging.getLogger(__name__)
 
 _DEV_ENVIRONMENT = (
     "NANOPNP_GUI_TOKEN",
@@ -376,7 +389,11 @@ def dev_app() -> Guard:
     token, work, case, state, project, walk = (os.environ.get(name) for name in _DEV_ENVIRONMENT)
     assert token is not None and work is not None
     bench = _boot(case, state, Path(work), project, walk=bool(walk))
-    guard = build_app(token, bench)
+    events = Events()
+    guard = build_app(token, bench, events)
+    threading.Thread(
+        target=_watch_built, args=(Path(work) / _DEV_BUILT, events), daemon=True
+    ).start()
     # A worker stops as the supervisor stops it: uvicorn's handler of SIGTERM ends its serving.
     guard.exit = lambda: _thread.interrupt_main(signal.SIGTERM)
     _end_streams_on_stop(guard)
@@ -384,6 +401,73 @@ def dev_app() -> Guard:
     port = int(os.environ["NANOPNP_GUI_PORT"])
     guard.hosts = frozenset({f"{HOST}:{port}", f"localhost:{port}"})
     return guard
+
+
+# The front end's watch writes the names of what each rebuild built into a file the supervisor
+# and its workers share; a worker sends each new one to its pages. A worker started by a reload
+# takes the file as it finds it, so a rebuild is sent once.
+def _watch_built(built: Path, events: Events) -> None:
+    seen = _read_built(built)
+    while True:
+        time.sleep(BUILT_POLL_S)
+        text = _read_built(built)
+        if text is None or text == seen:
+            continue
+        seen = text
+        try:
+            parts = json.loads(text)["built"]
+        except (ValueError, KeyError, TypeError):
+            continue
+        events.rebuilt([str(part) for part in parts])
+
+
+def _read_built(built: Path) -> str | None:
+    try:
+        return built.read_text(encoding="utf-8")
+    except OSError:
+        return None
+
+
+def _watch_front_end(work: Path) -> subprocess.Popen[str] | None:
+    # Only a checkout's package has the front end's source beside it, and only there does the
+    # build write the files this server serves. An installed package has none: nothing to watch.
+    package = Path(__file__).parents[2]
+    web = package.parents[1] / "web"
+    if package.parent.name != "src" or not (web / "build.mjs").is_file():
+        return None
+    node = shutil.which("node")
+    if node is None or not (web / "node_modules" / "vite").is_dir():
+        _log.warning(
+            "A change to the front end is not built again, as Node.js or the front end's "
+            "packages are missing. Install Node.js 22.12 or later, then run uv run just web."
+        )
+        return None
+    # The watch ends at the end of its input, which ends with this process however it stops.
+    # Its first line says that it watches, which the ready line waits for: a change made once
+    # the ready line is printed is built.
+    watch = subprocess.Popen(
+        [node, str(web / "build.mjs"), "--watch", str(work / _DEV_BUILT)],
+        cwd=web,
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+    watching = threading.Event()
+    threading.Thread(target=_pass_on, args=(watch.stdout, watching), daemon=True).start()
+    if not watching.wait(WATCH_WAIT_S):
+        _log.warning("The front end's watch did not start: a change to it is not built again.")
+    return watch
+
+
+# The watch's output goes to standard error, which keeps standard output's ready line first.
+def _pass_on(output: IO[str], watching: threading.Event) -> None:
+    for line in output:
+        watching.set()
+        sys.stderr.write(line)
+        sys.stderr.flush()
+    watching.set()
 
 
 def _announce(url: str, port: int, *, browser: bool, as_json: bool) -> None:
@@ -404,7 +488,8 @@ def _announce(url: str, port: int, *, browser: bool, as_json: bool) -> None:
 
 
 # Serve with reload: a change to the Python of `gui/` and its folders restarts the worker, which a
-# page hears as a new boot on its event stream.
+# page hears as a new boot on its event stream. From a checkout a change to the front end's
+# source builds again what it reaches, which a page hears as a `built` event.
 def _serve_dev(
     boot_environment: dict[str, str],
     port: int,
@@ -425,6 +510,7 @@ def _serve_dev(
         **boot_environment,
     )
     url = f"http://{HOST}:{port}/?token={token}"
+    watch = _watch_front_end(work)
     threading.Thread(
         target=_announce,
         args=(url, port),
@@ -448,20 +534,26 @@ def _serve_dev(
         os.dup2(null, stdin)
         os.close(null)
         threading.Thread(target=_watch_input, args=(None, watched), daemon=True).start()
-    # The rebuilt page is served from its built files as they are, so a rebuild needs a reload of
-    # the page alone; its event streams end once the worker is signalled (`_end_streams_on_stop`).
-    uvicorn.run(
-        "nanopnp.gui.web.server:dev_app",
-        factory=True,
-        host=HOST,
-        port=port,
-        reload=True,
-        reload_dirs=[str(Path(__file__).parents[1])],
-        reload_includes=["*.py"],
-        reload_excludes=["static/*"],
-        timeout_graceful_shutdown=int(STOP_GRACE_S),
-        log_level="warning",
-    )
+    # The page is served from its built files as they are, so a rebuild of the front end needs a
+    # reload of the page alone, which its `built` event asks; the worker's event streams end once
+    # it is signalled (`_end_streams_on_stop`).
+    try:
+        uvicorn.run(
+            "nanopnp.gui.web.server:dev_app",
+            factory=True,
+            host=HOST,
+            port=port,
+            reload=True,
+            reload_dirs=[str(Path(__file__).parents[1])],
+            reload_includes=["*.py"],
+            reload_excludes=["static/*"],
+            timeout_graceful_shutdown=int(STOP_GRACE_S),
+            log_level="warning",
+        )
+    finally:
+        if watch is not None and watch.stdin is not None:
+            with suppress(OSError):
+                watch.stdin.close()
 
 
 def serve(  # noqa: PLR0913

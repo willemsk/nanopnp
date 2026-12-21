@@ -1,4 +1,4 @@
-"""VER-102 (r): the frame over a cut stream or a restart, its reads, dialogs, boxes and log."""
+"""VER-102 (r), VER-78 (k): the frame over a cut stream, restart or rebuild; reads, boxes, log."""
 
 from __future__ import annotations
 
@@ -32,15 +32,18 @@ from tests.gui.gui_server import (
     _start,
     _stop,
     boot_of,
+    change_front_end,
     change_source,
+    checkout_site,
     dev_site,
     quiet,
     require_front_end,
+    require_watch,
     until,
 )
 
 if TYPE_CHECKING:
-    from playwright.sync_api import Page, Route
+    from playwright.sync_api import Page, Response, Route
 
     from tests.gui.gui_server import Served, Servers
 
@@ -168,6 +171,34 @@ def test_ver102_r_a_restarted_server_is_said_naming_the_run_its_queue_lost(
         said = [notice for notice in state(page)["notices"] if notice["text"] == RESTARTED]
         assert [notice.get("stays") for notice in said] == [True]
         assert "api/read/frame/queue" in {read.split("?")[0] for read in reads}
+        assert state(page)["problems"] == 0
+    finally:
+        _stop(process)
+
+
+def test_ver78_k_a_page_reloads_onto_its_front_end_built_again(
+    page: Page, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A page not told of a rebuild runs on the files it loaded at its start, the change unseen.
+    require_watch()
+    site = checkout_site(tmp_path / "site")
+    monkeypatch.setenv("PYTHONPATH", str(site / "src"))
+    process, found = _start("--dev", "--port", "0", config=tmp_path / "config")
+    try:
+        page.goto(found.group(1))
+        ready(page)
+        quiet(page)
+        page.evaluate("() => { window.npBeforeRebuild = true; }")
+        loaded: list[Response] = []
+        page.on("response", lambda response: loaded.append(response))
+        probe = change_front_end(site)
+        page.wait_for_function(
+            "() => window.npBeforeRebuild === undefined", timeout=RESTART_WAIT_S * 1000
+        )
+        ready(page)
+        quiet(page)
+        about = [each for each in loaded if each.url.endswith("/plugins/about/index.js")]
+        assert [probe in each.text() for each in about] == [True]
         assert state(page)["problems"] == 0
     finally:
         _stop(process)

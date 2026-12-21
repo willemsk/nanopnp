@@ -1,7 +1,7 @@
 // The one channel to the server: the plugins' listing, their reads and writes, and the events of the
 // writes. Every address is relative to the page, so the host works wherever the server mounts it.
 
-import type { ArraysHead, Boot, Changed, Listing, Streamed } from "../wire";
+import type { ArraysHead, Boot, Built, Changed, Listing, Streamed } from "../wire";
 import type { Arrays, NamedArray, Parameters, Sending } from "../workbench-api";
 
 const ARRAYS_MEDIA_TYPE = "application/vnd.nanopnp.arrays";
@@ -63,6 +63,7 @@ const topics = new Map<string, Set<() => void>>();
 const channels = new Map<string, Set<(data: unknown) => void>>();
 const lostHeard = new Set<(lost: boolean) => void>();
 const restartHeard = new Set<() => void>();
+const builtHeard = new Set<(built: string[]) => void>();
 let events: EventSource | null = null;
 /** The server's boot the stream named first, or since its last restart; null until the stream names one. */
 let boot: string | null = null;
@@ -111,6 +112,7 @@ function say(now: boolean): void {
 // closes, refused by a status, is opened again here. While it is lost no topic is heard, so once it opens each
 // topic's listeners run once and read again what changed meanwhile. Each stream names the server's boot first: a
 // stream opened again on another boot says the server restarted, and what it held in memory alone, its queue, went.
+// A `--dev` server's watch says each rebuild of the front end, whose files the page loaded at its start.
 function listen(): void {
   if (events) return;
   const source = new EventSource(address("api/events"));
@@ -140,6 +142,16 @@ function listen(): void {
         listener();
       } catch (error) {
         console.error("a listener of the server's restart failed", error);
+      }
+    }
+  });
+  source.addEventListener("built", (event) => {
+    const { built } = JSON.parse((event as MessageEvent<string>).data) as Built;
+    for (const listener of [...builtHeard]) {
+      try {
+        listener(built);
+      } catch (error) {
+        console.error("a listener of the front end's rebuild failed", error);
       }
     }
   });
@@ -281,6 +293,12 @@ export const server = {
   onRestart(listener: () => void): () => void {
     restartHeard.add(listener);
     return () => void restartHeard.delete(listener);
+  },
+
+  /** Listen for the front end built again, which a `--dev` server's watch says with the parts it built. */
+  onBuilt(listener: (built: string[]) => void): () => void {
+    builtHeard.add(listener);
+    return () => void builtHeard.delete(listener);
   },
 
   /** How many writes' topics the page has heard. */

@@ -28,14 +28,16 @@ _CHANNEL_NAME = re.compile(r"[a-z0-9][a-z0-9-]*")
 
 @dataclass(frozen=True)
 class Message:
-    """One event: a write's ``changed`` topics, or a plugin's ``stream`` message on its channel.
+    """One event: a write's ``changed`` topics, a plugin's ``stream`` message, or a rebuild.
 
-    A message with neither topics nor a channel says that the page listens.
+    A rebuild names the parts of the front end that a ``--dev`` server's watch ``built`` again. A
+    message with none of them says that the page listens.
     """
 
     topics: tuple[str, ...] = ()
     channel: str = ""
     data: JsonValue = None
+    built: tuple[str, ...] | None = None
 
 
 class Events:
@@ -61,6 +63,10 @@ class Events:
         """Send one ``changed`` event of ``topics`` to every page listening, from any thread."""
         self.published += 1
         self._put(Message(topics=tuple(topics)))
+
+    def rebuilt(self, parts: Sequence[str]) -> None:
+        """Send one ``built`` event, naming the front end's parts built again, from any thread."""
+        self._put(Message(built=tuple(parts)))
 
     def send(self, plugin: str, channel: str, data: JsonValue) -> None:
         """Send a ``stream`` message of ``plugin``'s on ``channel``, ``<plugin>:<name>``.

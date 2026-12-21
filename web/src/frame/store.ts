@@ -3,6 +3,7 @@
 // are heard again after their stream was lost. Of two reads of one name, the later one's answer is kept once it comes.
 
 import { useSyncExternalStore } from "react";
+import { commands } from "../platform/commands";
 import { notices } from "../platform/notices";
 import { Refused, server } from "../platform/server";
 
@@ -423,6 +424,9 @@ export const store = {
       notices.notify(OWNER, restarted(unfinished), undefined, true);
       unfinished = [];
     });
+    // A rebuild under `--dev` changed the files this page loaded at its start; the layout is the project's, so a
+    // reload loses the selection alone.
+    server.onBuilt(() => void commands.execute("app:reload").catch(() => window.location.reload()));
     await Promise.all([...Object.values(topics).map((each) => each()), store.glossary()]);
   },
 

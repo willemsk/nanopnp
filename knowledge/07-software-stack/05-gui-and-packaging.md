@@ -460,6 +460,18 @@ Two Windows behaviours held the screens test's server for three weeks:
   is no longer alive, and uvicorn's handler runs the shutdown. On Linux a worker outlived its killed supervisor by
   more than 5 s before, and 0.3 s after.
 
+### A page reloaded onto a rebuilt plugin needs the plugin's file served to be asked for again **[tested: tests/gui/frame/test_gui_frame_robust.py::test_ver78_k_a_page_reloads_onto_its_front_end_built_again]** {#a-page-reloaded-onto-a-rebuilt-plugin-needs-the-plugins-file-served-to-be-asked-for-again}
+
+Chromium's `location.reload()` asks again for the page itself but takes its other files from the cache while they
+are fresh by the cache's own guess (RFC 9111 §4.2.2), which a file served with `Last-Modified` and no
+`Cache-Control` is. A plugin's module keeps one address, `plugins/<name>/index.js`, across a rebuild, so a page
+reloaded after `nanopnp gui --dev` rebuilt the plugin ran the old module; the host's script, whose name carries a
+hash of its content, did not. Served with `Cache-Control: no-cache`, each file is asked for again at each load and
+answered 304 where unchanged. Measured 21 December 2026 in the Linux development container, Playwright's Chromium,
+at the chore that added `--dev`'s front-end watch. In the same container Node.js 22's recursive `fs.watch` saw a
+change made as soon as the watch had started, in five runs of five, so `--dev` prints its ready line once the watch
+says that it watches.
+
 ### From NiceGUI 4.0 a pool call raises `CancelledError` at shutdown, and never returns `None` **[verified][^wp701-nicegui]** {#from-nicegui-40-a-pool-call-raises-cancellederror-at-shutdown-and-never-returns-none}
 
 NiceGUI 3.18's `run.io_bound` and `run.cpu_bound` returned `None` when the call was cancelled or the app was

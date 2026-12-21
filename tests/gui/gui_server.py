@@ -55,6 +55,7 @@ BROWSER_ARGS = ["--enable-unsafe-swiftshader", "--use-gl=angle", "--use-angle=sw
 VIEWPORT: ViewportSize = {"width": 1440, "height": 900}
 """The size of every browser test's page: the workbench's desktop layout."""
 READY_WAIT_S = 120
+WEB = REPOSITORY / "web"
 STOP_WITHIN_S = 10
 TAIL_CHARACTERS = 4000
 
@@ -272,6 +273,47 @@ def change_source(site: Path) -> None:
     """Add a module to ``site``'s ``nanopnp/gui/``, outside its server's folders: a reload."""
     added = site / "nanopnp" / "gui" / f"_reload_probe_{secrets.token_hex(4)}.py"
     added.write_text('"""Added by a test that reloads a --dev server."""\n', encoding="utf-8")
+
+
+def require_watch() -> None:
+    """Skip, or fail under ``NANOPNP_REQUIRE_BROWSER=1``, where the front end cannot be built."""
+    require_front_end()
+    if shutil.which("node") is not None and (WEB / "node_modules" / "vite").is_dir():
+        return
+    message = "Node.js or the front end's packages are missing: run `uv run just web`"
+    if os.environ.get("NANOPNP_REQUIRE_BROWSER") == "1":
+        pytest.fail(f"NANOPNP_REQUIRE_BROWSER=1 and {message}")
+    pytest.skip(message)
+
+
+def checkout_site(folder: Path) -> Path:
+    """Lay out a checkout in ``folder``: ``src/nanopnp``, as built, and the front end's source.
+
+    A ``--dev`` server run from its ``src`` watches the copy's front end and builds it into the
+    copy's package, so a change a test makes builds and reloads that server's pages alone. The
+    packages and the vendored libraries are linked, never changed.
+    """
+    dev_site(folder / "src")
+    web = folder / "web"
+    web.mkdir()
+    for name in ("src", "plugins", "licences"):
+        shutil.copytree(WEB / name, web / name)
+    for name in ("index.html", "build.mjs", "package.json"):
+        shutil.copyfile(WEB / name, web / name)
+    for name in ("node_modules", "vendor"):
+        (web / name).symlink_to(WEB / name, target_is_directory=True)
+    design = folder / "docs" / "design"
+    design.mkdir(parents=True)
+    shutil.copyfile(REPOSITORY / "docs" / "design" / "tokens.css", design / "tokens.css")
+    return folder
+
+
+def change_front_end(site: Path) -> str:
+    """Add an export to the plugin ``about``'s source in ``site``; return the text it holds."""
+    probe = f"rebuilt-{secrets.token_hex(4)}"
+    with (site / "web" / "plugins" / "about" / "index.ts").open("a", encoding="utf-8") as source:
+        source.write(f'\nexport const reloadProbe = "{probe}";\n')
+    return probe
 
 
 def _outside_address() -> str | None:

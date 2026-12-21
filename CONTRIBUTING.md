@@ -144,9 +144,12 @@ This serves the workbench on `127.0.0.1` (add `--port` to pick a fixed port) and
 browser. Under `--dev`, edits to Python files anywhere in `src/nanopnp/gui/` restart the server
 automatically, and an open workbench page tells you that the server restarted. The queue lives
 only in the server's memory, so the notice names each build or run that was waiting or running;
-queue it again. Edits to the front end under the repository's `web/` folder do not restart the
-server: rebuild it with `uv run just web`, then reload the page. `--state` accepts `empty`, `charged-tube`, `uncharged`,
-or `refused`. To open an existing project pass its folder to
+queue it again. Edits to the front end in `web/src/`, `web/plugins/` or `web/index.html` do
+not restart the server. Instead, `--dev` rebuilds the host or each plugin that the edit reaches
+through its imports, usually within a second or two, and an open page then reloads itself. This
+needs Node.js and the packages that `uv run just web` installs; without them, `--dev` warns you
+and you rebuild by hand. The watch does not type-check, so run `uv run just web` before you
+commit. `--state` accepts `empty`, `charged-tube`, `uncharged`, or `refused`. To open an existing project pass its folder to
 `nanopnp gui`, or launch directly from a case file with
 `uv run python -m nanopnp.gui.web.server --dev my.case.yaml`.
 
