@@ -1,12 +1,24 @@
 # WP8.27 — Continuum and Physics, a second pass
 
-**Status: planned, not started.** Drafted on 21 December 2026 at `a2c71d6` and finished on 21 December 2026 at
+**Status: delivered, 21 December 2026.** Drafted on 21 December 2026 at `a2c71d6` and finished on 21 December 2026 at
 `f326ba4` by Opus 5.5 at xhigh, to save Fable's quota, the drafting helper resumed with the author's answers. Reviewed on 21 December
-2026 at `3a74bfa`, its five findings fixed by Opus 5.5 at high ([the review](../../code_reviews/wp8.27.md)). Lanes:
-serial, by the author (D15). Inherits the Phase 8 plan's entry, [the audit's ledger](audit-ledger.md)'s lines 2-4,
+2026 at `3a74bfa`, its five findings fixed by Opus 5.5 at high ([the review](../../code_reviews/wp8.27.md)); built by
+Opus 5.5 at high. Lanes: serial, by the author (D15). Inherits the Phase 8 plan's entry, [the audit's ledger](audit-ledger.md)'s lines 2-4,
 4.3-1, 4.3-5, 4.3-6, 4.3-8, 4.3-9 and 4.4-1 to 4.4-10, [WP8.06](wp8.06-physics.md), [WP8.07](wp8.07-continuum.md),
 [WP8.21](wp8.21-the-shared-views-second-pass.md), [WP8.22](wp8.22-undo-and-redo.md),
 [WP8.23](wp8.23-the-plugin-interface-opened.md) and [WP8.26](wp8.26-mesos-outline-editor-and-charge-probe.md).
+
+**Delivered.** Continuum's *Mesh quality* opens under the mesh, SICN and gamma whatever the colouring, a bar picking
+its elements; *Worst elements* lists the ten of least min(SICN, gamma) (`mesh.quality.worst_elements`), each one
+*Zoom to* away, and *Edges* hides the cells' edges. Region gains the grip *Membrane centre*, *Zoom to* › *Whole
+region* and *Pore*, and a picked domain's values first; *Mesh parts* is one table, and `gmsh` is held where its extra
+is absent, unimported (CON-10). Physics' Electrolyte chooses, adds or clones a parameter set and edits the project's
+own as text, each save a step of the history (RUL-8.27-2; WB-130); a section the model reads none of folds under one
+sentence (RUL-8.27-3; WB-131); the wall factor is drawn alone (PHY-10); a click on Conditions opens its value; and an
+untested term is marked unverified (FR-45). A form one of whose labels would be cut beside its box stands them all
+above. VER-118 (a) to (p) is new; the ledger's sixteen lines and REV-8.30-2 and REV-8.14-2 are fixed.
+[The measures](../../design/audit/wp8.27.json) meet K1 to K4, K11 and the cut mark; round 1's cards are acted on
+([the record](../../design/reviews/2026-12-21-continuum-physics.md)). Open: REV-8.26-3's chore (RUL-p801-5).
 
 This plan executes the [Phase 8 plan](phase-8-the-workbench-rebuilt.md)'s WP8.27 entry. `SPECIFICATION.md` governs;
 every identifier here is a pointer into it, and where they disagree the plan is wrong.
