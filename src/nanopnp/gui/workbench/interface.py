@@ -159,6 +159,9 @@ class Context:
     host
         The workbench's means, which the server hands each call; None outside the workbench,
         where :meth:`setting`, :meth:`queue` and :meth:`send` are refused.
+    tab
+        The browser tab that sent the call, an id its page keeps for the tab's life, or the
+        empty text where none was sent. A plugin holds what a tab shows by it.
     """
 
     project: Project | None = None
@@ -166,6 +169,7 @@ class Context:
     look: Look = field(default_factory=Look)
     steps: list[str] = field(default_factory=list)
     host: Host | None = field(default=None, repr=False, compare=False)
+    tab: str = ""
 
     def changed(self, topic: str) -> None:
         """Name a topic the write changed, which every page listening on it reads again."""

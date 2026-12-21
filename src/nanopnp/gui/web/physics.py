@@ -27,6 +27,7 @@ from nanopnp.core.paths import correction_source, names_a_path
 from nanopnp.gui.web.builds import REFUSED, BuiltModel, StageState, relative
 from nanopnp.gui.web.fields import FIELDS, label_of
 from nanopnp.gui.web.plane import (
+    STAND_IN_M,
     Plane,
     Stored,
     electrolyte_chart,
@@ -45,7 +46,7 @@ from nanopnp.io.switches import SWITCHES, Conflict, Switch, conflicts, governing
 from nanopnp.materials.corrections import load_corrections, own_sets
 from nanopnp.mesh.ingest import SOLID_MATERIALS
 from nanopnp.mesh.primitives import PERMITTIVITY_EXEMPT
-from nanopnp.physics.registry import case_model, declaration
+from nanopnp.physics.registry import build_case_model, case_model, declaration
 from nanopnp.physics.terms import Term, held_by
 from nanopnp.pipeline.case import block_electrolyte, resolve
 from nanopnp.pipeline.run import keyed_walk
@@ -57,6 +58,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.io.artefact import Artefact
     from nanopnp.io.resolved import ResolvedCase
     from nanopnp.materials.electrolyte import Electrolyte
+    from nanopnp.physics.interface import PhysicsModel as CaseModel
 
 __all__ = [
     "CONCENTRATION",
@@ -534,13 +536,16 @@ class PhysicsModel(BuiltModel):
             return None
         return f"Type the {label_of(path).lower()}. It has no default."
 
-    def status(self) -> str:
-        """Return what the shown study makes of the model, in one sentence."""
+    def status(self) -> str | None:
+        """Return what the shown study makes of the model, in one sentence, or None.
+
+        A study that names the model says nothing: its use is what *Shown in* says.
+        """
         study = self.within()
         if study is None:
             return "No study: shown over its continuum model."
         if self.names_this(study):
-            return "The study uses this model."
+            return None
         return "A preview; the study does not change."
 
     def card(self, problem: Refusal) -> Card:
@@ -680,30 +685,49 @@ class PhysicsModel(BuiltModel):
         """Return the shown case resolved, each field it stores with its components, and its words.
 
         A table that clashes refuses the case: the fields are then read with no table, so that
-        the clash can be corrected.
+        the clash can be corrected. A case that does not resolve without it either is read from
+        the model built from its own block, at the chart's stand-in salt, with its own switches.
         """
         resolved = self.resolved()
-        source = resolved
-        if source is None:
-            case = self.shown_case()
-            if case is None:
-                return None, {}, {}
-            unnamed = case.physics.model_copy(update={"names": {}})
-            plain = case.model_copy(update={"physics": unnamed})
-            try:
-                source = resolve(plain, base=case.source.base)
-            except REFUSED:
-                return None, {}, {}
+        built = None
         try:
-            built = case_model(source)
+            built = case_model(resolved) if resolved is not None else self._unnamed_model()
         except REFUSED:
-            return None, {}, {}
+            built = None
+        if built is None:
+            built = self._own_model()
+        if built is None:
+            return resolved, {}, {}
         words = {current_density_name(ion): f"Current density of {ion}" for ion in built.species}
         for field in built.fields:
             ion = field.name.removeprefix("c_")
             said = f"Concentration of {ion}" if ion != field.name else field.name.capitalize()
             words[attribute_name(field.name)] = FIELD_WORDS.get(field.name, said)
         return resolved, field_keys(built), words
+
+    def _unnamed_model(self) -> CaseModel | None:
+        case = self.shown_case()
+        if case is None:
+            return None
+        unnamed = case.physics.model_copy(update={"names": {}})
+        plain = case.model_copy(update={"physics": unnamed})
+        return case_model(resolve(plain, base=case.source.base))
+
+    def _own_model(self) -> CaseModel | None:
+        electrolyte = self.own_electrolyte()
+        name = str(self.shown(MODEL))
+        if electrolyte is None:
+            return None
+        try:
+            options = declaration(name).options
+            switches = {
+                record.name: bool(self.shown(record.path))
+                for record in SWITCHES
+                if record.name in options
+            }
+            return build_case_model(name, electrolyte, STAND_IN_M, switches)
+        except REFUSED:
+            return None
 
     # -- a change of model --------------------------------------------------------------------
 

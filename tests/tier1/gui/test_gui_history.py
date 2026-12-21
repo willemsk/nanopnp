@@ -212,6 +212,22 @@ EDITS: dict[str, tuple[Prepare | None, Callable[[Bench], Call]]] = {
             "physics", "exposed", f"physics/{NAME}", action=f"unexpose:{CONCENTRATION}"
         ),
     ),
+    # An end typed alone is written at once: a file's step, no longer a held one.
+    "range written at one end": (
+        lambda b: (
+            b.set("physics", "exposed", f"physics/{NAME}", field="expose", value=CONCENTRATION)(
+                b.context()
+            )
+            and None
+        ),
+        lambda b: b.set(
+            "physics",
+            "exposed",
+            f"physics/{NAME}",
+            field=f"exposed:{CONCENTRATION}:low",
+            value=0.1,
+        ),
+    ),
 }
 
 
@@ -657,15 +673,6 @@ def test_ver111_b_meso_undo_runs_the_projects_history(bench: Bench) -> None:
     history = bench.opened.history()
     assert history is not None
     assert history.next_redo() is not None
-
-
-def test_ver111_b_one_typed_end_of_a_range_is_set_back_and_forward(bench: Bench) -> None:
-    item = f"physics/{NAME}"
-    bench.set("physics", "exposed", item, field="expose", value=CONCENTRATION)(bench.context())
-    _undone_and_redone_held(
-        bench,
-        bench.set("physics", "exposed", item, field=f"exposed:{CONCENTRATION}:low", value=0.1),
-    )
 
 
 def test_ver111_b_the_note_of_a_model_chosen_is_set_back_and_forward(bench: Bench) -> None:

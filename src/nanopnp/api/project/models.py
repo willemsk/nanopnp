@@ -511,7 +511,7 @@ class ProjectModels:
         on: bool,
         *,
         label: str | None = None,
-        span: tuple[float, float] | None = None,
+        span: tuple[float | None, float | None] | None = None,
     ) -> None:
         """List a value of a model among those its studies see first, or take it off the list.
 
@@ -522,7 +522,8 @@ class ProjectModels:
         label
             The entry's name; the last part of its path when None.
         span
-            The entry's range, low then high; the field's schema bounds when None.
+            The entry's range, low then high, an open end None, written ``null``; the field's
+            schema bounds when None.
 
         Raises
         ------

@@ -33,7 +33,7 @@ from nanopnp.gui.web.physics import (
     held_chosen,
     hold_chosen,
 )
-from nanopnp.gui.web.plane import ROLE_TITLES, ion_text, mesh_stored
+from nanopnp.gui.web.plane import ROLE_TITLES, SOLID_PICK, ion_text, mesh_stored
 from nanopnp.gui.web.screens import CORRECTED, SUITES
 from nanopnp.gui.workbench import scenes
 from nanopnp.gui.workbench.forms import (
@@ -68,7 +68,7 @@ from nanopnp.io.switches import SWITCHES
 from nanopnp.materials.corrections import CorrectionDocument, load_corrections, parse_corrections
 from nanopnp.materials.electrolyte import NO_STERIC_MODEL, VALIDATED_STERIC_MODEL
 from nanopnp.mesh.ingest import BOUNDARY_VOCABULARY
-from nanopnp.physics.registry import case_model, declaration, role_conditions
+from nanopnp.physics.registry import case_model, declaration, role_conditions, terms_in_force
 from nanopnp.physics.terms import CONDITIONS, symbols_in, written
 from nanopnp.pipeline.checks import APPLIED_WALLS, options_at
 from nanopnp.post.definitions import DefinitionError, field_names
@@ -93,6 +93,10 @@ SCENE_TOPICS = (TOPIC, "frame:queue")
 
 SHOWN_IN = "shown-in"
 MESH = "mesh"
+GROUND = "boundary_conditions.ground"
+BIAS = "boundary_conditions.bias_V"
+ION_FLUX = "boundary_conditions.walls.ion_flux"
+SLIP = "boundary_conditions.walls.slip"
 WALL_CHARGE = "boundary_conditions.wall_charge_C_m2"
 WALL_DISTANCE = ("numerics.wall_distance.sources", "numerics.wall_distance.max_distance_nm")
 UNLISTED = "Not listed while the study cannot run"
@@ -122,18 +126,17 @@ class PhysicsSide:
 
     A read takes the item, ``physics/<name>``, or the model's name, and a write the folder of the
     project its page laid out, ``root``: one that names another project acts on nothing. What is
-    shown, the study a model is shown in, the boundary picked and the mesh, is held here by
-    project and model: every tab shares it, and a restart forgets it.
+    shown, the study a model is shown in, the part picked and the mesh, is held here by browser
+    tab, project and model (``Context.tab``): each tab keeps its own, and a restart forgets it.
     """
 
     def __init__(self, opened: Opened) -> None:
         self.opened = opened
         self.lock = threading.Lock()
-        self.shown_in: dict[tuple[str, str], str] = {}
-        self.picked: dict[tuple[str, str], str] = {}
-        self.meshed: set[tuple[str, str]] = set()
+        self.shown_in: dict[tuple[str, str, str], str] = {}
+        self.picked: dict[tuple[str, str, str], str] = {}
+        self.meshed: set[tuple[str, str, str]] = set()
         self.exposing = Exposing("physics")
-        opened.hold("physics:ends", self.exposing.holder())
         opened.hold("chosen", Holder("Model chosen", "physics", held_chosen, hold_chosen))
 
     # -- the model a call names ------------------------------------------------------------
@@ -147,15 +150,18 @@ class PhysicsSide:
         if name not in project.items("physics"):
             raise UnknownNameError(f"The project has no physics model {name!r}.")
         with self.lock:
-            shown_in = self.shown_in.get((str(project.root), name))
+            shown_in = self.shown_in.get((context.tab, str(project.root), name))
         return PhysicsModel(project, name, self.opened.bench.queue, shown_in=shown_in)
 
-    def _key(self, model: PhysicsModel) -> tuple[str, str]:
-        return str(model.project.root), model.name
+    def _key(self, context: Context, model: PhysicsModel) -> tuple[str, str, str]:
+        return context.tab, str(model.project.root), model.name
 
-    def look(self, model: PhysicsModel) -> tuple[str | None, bool]:
-        """Return the boundary picked on the model's map, or None, and whether its mesh shows."""
-        key = self._key(model)
+    def look(self, context: Context, model: PhysicsModel) -> tuple[str | None, bool]:
+        """Return the part picked on the model's map in the calling tab, and whether its mesh shows.
+
+        The part is a boundary's role or ``solid:<name>``, or None.
+        """
+        key = self._key(context, model)
         with self.lock:
             return self.picked.get(key), key in self.meshed
 
@@ -178,7 +184,7 @@ class PhysicsSide:
         found = _tool(tool)
         model = self.model(context, item)
         with model.keyed_once():
-            picked, meshed = self.look(model)
+            picked, meshed = self.look(context, model)
             sections = _Form(self, model, found, picked, meshed, context.look).sections()
         return ServedForm(sections=sections).model_dump(mode="json")
 
@@ -197,7 +203,7 @@ class PhysicsSide:
     def conditions(self, context: Context, model: str, **view: str) -> object:
         """Return the map's scene of the boundaries ``model`` sets, on the shown study's plane."""
         shown = self.model(context, model)
-        picked, meshed = self.look(shown)
+        picked, meshed = self.look(context, shown)
         with shown.keyed_once():
             plane = shown.plane(pick=picked, mesh=meshed)
             return scenes.from_plane(
@@ -219,23 +225,39 @@ class PhysicsSide:
         )
 
     def names(self, context: Context, model: str, **_view: str) -> object:
-        """Return the table of the names a formula reads ``model``'s fields by."""
+        """Return the table of the names a formula reads ``model``'s fields by, with their units.
+
+        Where the shown study cannot run, its note says why, and the fields are the model's own.
+        """
         shown = self.model(context, model)
-        columns = ("Name", "Library name", "Field")
+        columns = ("Name", "Library name", "Field", "Unit")
+        notes = []
         with shown.keyed_once():
             resolved, keys, words = shown.named_fields()
+            problem = shown.problem()
         if resolved is None:
-            note = f"{CANNOT_RUN}. Its problem is shown in the tool's form."
-            return scenes.table("Variable names", columns, [], notes=[note], topics=SCENE_TOPICS)
+            why = "" if problem is None else f" {plain(problem.message)}"
+            notes.append(f"{CANNOT_RUN}.{why}")
+        table = shown.names_table() if resolved is None else resolved.document.physics.names
         try:
-            read = field_names(keys, resolved.document.physics.names)
+            read = field_names(keys, table)
             library = field_names(keys, {})
         except DefinitionError as error:
             return scenes.table(
-                "Variable names", columns, [], notes=[str(error)], topics=SCENE_TOPICS
+                "Variable names", columns, [], notes=[*notes, str(error)], topics=SCENE_TOPICS
             )
-        rows = [(read[key], library[key], words.get(key, key)) for key in keys]
-        return scenes.table("Variable names", columns, rows, topics=SCENE_TOPICS)
+        rows = [
+            (
+                _components(read[key], keys[key]),
+                _components(library[key], keys[key]),
+                words.get(key, key),
+                _unit(key),
+            )
+            for key in keys
+        ]
+        if not rows:
+            notes.append("No field is listed.")
+        return scenes.table("Variable names", columns, rows, notes=notes, topics=SCENE_TOPICS)
 
     def exposed(self, context: Context, model: str, **_view: str) -> object:
         """Return the table of the values ``model`` exposes: each field's label, then its name."""
@@ -275,21 +297,29 @@ class PhysicsSide:
         return True
 
     def pick(self, context: Context, root: str, model: str, id: str | None = None) -> object:
-        """Pick the boundary ``id`` on ``model``'s map, or none; the one picked again unpicks.
+        """Pick the part ``id`` on ``model``'s map, or none; the one picked again unpicks.
 
-        An ``id`` that names no boundary, as a click inside a region sends, picks none.
+        ``id`` is a boundary's role or ``solid:<name>``; one that names neither, as a click on the
+        electrolyte sends, picks none. A pick of a part that has a value answers
+        ``{item, field}``, the field the map then shows; any other answers None.
         """
         project_of(context, root)
         shown = self.model(context, model)
-        return self._pick(context, shown, id)
+        picked = self._pick(context, shown, id)
+        field = None if picked is None else _picked_field(shown, picked)
+        return None if field is None else {"item": f"{NAME}/{shown.name}", "field": field}
 
-    def _pick(self, context: Context, model: PhysicsModel, role: str | None) -> str | None:
-        key = self._key(model)
+    def _pick(self, context: Context, model: PhysicsModel, part: str | None) -> str | None:
+        key = self._key(context, model)
+        solid = (part or "").removeprefix(SOLID_PICK)
+        known = part in BOUNDARY_VOCABULARY or (
+            part is not None and part.startswith(SOLID_PICK) and solid in model.solids()
+        )
         with self.lock:
-            if role is None or role not in BOUNDARY_VOCABULARY or self.picked.get(key) == role:
+            if not known or self.picked.get(key) == part:
                 self.picked.pop(key, None)
             else:
-                self.picked[key] = role
+                self.picked[key] = str(part)
             picked = self.picked.get(key)
         context.changed(TOPIC)
         return picked
@@ -325,7 +355,7 @@ class PhysicsSide:
     def _write(
         self, context: Context, model: PhysicsModel, field: str, value: object, *, reset: bool
     ) -> None:
-        key = self._key(model)
+        key = self._key(context, model)
         if field == SHOWN_IN:
             studies = model.project.items("study")
             with self.lock:
@@ -606,7 +636,8 @@ class _Form:
         return FormSection(fields=[shown_in])
 
     def notes(self) -> FormSection:
-        notes = [FormNote(id="status", tone="info", lines=[self.model.status()])]
+        status = self.model.status()
+        notes = [] if status is None else [FormNote(id="status", tone="info", lines=[status])]
         if self.problem is not None and self.card is not None:
             lead = self.model.lead(self.card.path)
             message = plain(self.problem.message)
@@ -859,6 +890,7 @@ class _Form:
                 TableRow(
                     id=solid,
                     label=solid,
+                    pressed=self.picked == f"{SOLID_PICK}{solid}",
                     fields=[
                         FormField(
                             id=path,
@@ -1046,6 +1078,19 @@ def _equations(model: PhysicsModel) -> dict[str, Any]:
                 ],
             )
         )
+    # A term no analytic case verifies is marked on its block (FR-45).
+    unchecked = {
+        term.display.name
+        for term in declared.kernel_terms
+        if term.display is not None and not term.verified_by
+    }
+    marks = {
+        item.term.name: names
+        for item in shown
+        if (
+            names := [term.name for term in (item.declared, *item.joined) if term.name in unchecked]
+        )
+    }
     texts = [item.equation for item in shown]
     texts += [each for item in shown for each in (*item.defines, *item.notes)]
     tables: list[tuple[str, str, list[str], list[list[str]]]] = [
@@ -1067,12 +1112,21 @@ def _equations(model: PhysicsModel) -> dict[str, Any]:
                 ],
             )
         )
-        return scenes.equations(shown, lists=lists, tables=tables, topics=SCENE_TOPICS)
+        return scenes.equations(
+            shown, lists=lists, tables=tables, topics=SCENE_TOPICS, unverified=marks
+        )
     try:
         built = case_model(resolved)
     except (NanopnpError, KeyError, ValueError) as error:
         lists.append(("Fields", [f"The model does not build: {plain(str(error))}"]))
-        return scenes.equations(shown, lists=lists, tables=tables, topics=SCENE_TOPICS)
+        return scenes.equations(
+            shown, lists=lists, tables=tables, topics=SCENE_TOPICS, unverified=marks
+        )
+    hidden = [
+        term.name for term in terms_in_force(built) if term.display is None and not term.verified_by
+    ]
+    if hidden:
+        lists.append(("Terms not verified", hidden))
     tables.append(
         (
             "fields",
@@ -1091,7 +1145,34 @@ def _equations(model: PhysicsModel) -> dict[str, Any]:
     )
     lists.append(("Corrections used", corrections_in_force(resolved) or ["No correction is used."]))
     lists.append(("Stabilisation", [resolved.stabilisation]))
-    return scenes.equations(shown, lists=lists, tables=tables, topics=SCENE_TOPICS)
+    return scenes.equations(
+        shown, lists=lists, tables=tables, topics=SCENE_TOPICS, unverified=marks
+    )
+
+
+# Return a field's name as a formula reads it: a vector's by its components.
+def _components(name: str, count: int) -> str:
+    return f"{name}_r, {name}_z" if count == 2 else name
+
+
+def _unit(key: str) -> str:
+    unit = unit_of(key)
+    return "" if unit is None else unit.symbol
+
+
+# Return the field a part picked on the Conditions map sets, or None for one that sets none.
+def _picked_field(model: PhysicsModel, picked: str) -> str | None:
+    if picked.startswith(SOLID_PICK):
+        return f"{PERMITTIVITIES}.{picked.removeprefix(SOLID_PICK)}"
+    resolved = model.resolved()
+    if picked in ("cis", "trans"):
+        ground = resolved.ground if resolved is not None else model.shown(GROUND)
+        return GROUND if picked == ground else BIAS
+    if picked == "wall":
+        geometry = None if resolved is None else resolved.document.geometry
+        idealised = geometry is not None and geometry.pore is not None
+        return WALL_CHARGE if idealised else ION_FLUX
+    return SLIP if picked == "membrane" else None
 
 
 def _suite_tools() -> tuple[Tool, ...]:

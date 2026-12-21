@@ -8,8 +8,7 @@ it reads or writes a model's file, so that Physics' side and Continuum's call th
 from __future__ import annotations
 
 import math
-import threading
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from typing import TYPE_CHECKING, Any, Protocol, cast
 
@@ -20,15 +19,12 @@ from nanopnp.gui.web.builds import REFUSED
 from nanopnp.gui.web.fields import FIELDS, label_of, plain
 from nanopnp.gui.workbench import scenes
 from nanopnp.gui.workbench.forms import Action, Choice, FormField, FormSection, FormTable, TableRow
-from nanopnp.gui.workbench.history import Holder
 from nanopnp.io.case import asked
 from nanopnp.io.case_paths import UnknownCasePathError, schema_default
 from nanopnp.io.models import exposable_paths, read_model_file
-from nanopnp.io.variables import typed_number
+from nanopnp.io.variables import typed_number, unit_symbol
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
-    from pathlib import Path
-
     from nanopnp.api.project import Project
     from nanopnp.gui.workbench.interface import Context
     from nanopnp.io.models import ExposedValue, ModelKind
@@ -38,7 +34,6 @@ __all__ = [
     "EXPOSE",
     "FILE_TOPICS",
     "NO_LIMIT",
-    "UNITS",
     "UNLOADED",
     "Exposing",
     "Named",
@@ -67,9 +62,6 @@ NO_LIMIT = "no limit set"
 """What an end of a range that is not set says, as a hint and in words."""
 
 UNLOADED = "The model's file does not load. Correct it, and its values can be set here."
-
-UNITS = {"molar": "M", "volt": "V", "kelvin": "K", "nanometre": "nm", "dimensionless": ""}
-"""The symbol each unit an exposed value names in words is written with; none for a ratio."""
 
 
 class Named(Protocol):
@@ -280,42 +272,11 @@ def range_text(low: float | None, high: float | None) -> str:
 class Exposing:
     """A kind's exposed values: their form, their table and their writes.
 
-    An exposed value's range typed at one end is held here, by project, model and path, until
-    the other end is typed: a range is written whole.
+    Each end of a range is written as it is typed; an end not typed stays open.
     """
 
     def __init__(self, kind: ModelKind) -> None:
         self.kind = kind
-        self.lock = threading.Lock()
-        self.ends: dict[tuple[str, str, str], tuple[float | None, float | None]] = {}
-
-    def _held(self, model: Named, path: str) -> tuple[str, str, str]:
-        return str(model.project.root), model.name, path
-
-    def held(self, root: Path) -> dict[str, object]:
-        """Return each range typed at one end in a project, by ``<model>:<path>``."""
-        with self.lock:
-            return {
-                f"{name}:{path}": ends
-                for (where, name, path), ends in self.ends.items()
-                if where == str(root)
-            }
-
-    def hold(self, root: Path, states: Mapping[str, object | None]) -> None:
-        """Set each range named by ``<model>:<path>`` to the ends given; None forgets it."""
-        with self.lock:
-            for key, ends in states.items():
-                name, _, path = key.partition(":")
-                if ends is None:
-                    self.ends.pop((str(root), name, path), None)
-                else:
-                    self.ends[(str(root), name, path)] = cast(
-                        "tuple[float | None, float | None]", ends
-                    )
-
-    def holder(self) -> Holder:
-        """Return the holder by which a history sets the ranges typed at one end back."""
-        return Holder("Range", self.kind, self.held, self.hold)
 
     def expose(self, model: Named, value: object) -> None:
         """List ``value``, a case path, among the values the model exposes."""
@@ -324,10 +285,8 @@ class Exposing:
         model.project.models.set_exposed(self.kind, model.name, value, True)
 
     def unexpose(self, model: Named, path: str) -> None:
-        """Stop exposing ``path``, and forget an end typed of its range."""
+        """Stop exposing ``path``."""
         model.project.models.set_exposed(self.kind, model.name, path, False)
-        with self.lock:
-            self.ends.pop(self._held(model, path), None)
 
     def write(self, model: Named, field: str, value: object) -> None:
         """Set an exposed value's name or an end of its range, ``exposed:<path>:<part>``."""
@@ -335,14 +294,12 @@ class Exposing:
         entry = next((each for each in exposed(self.kind, model) or () if each.path == path), None)
         if entry is None:
             raise InvalidValueError(f"The model does not expose {path!r}.")
-        held = self._held(model, path)
         if part == "name":
             label = None if value is None else str(value).strip()
             if label == "":
                 raise InvalidValueError("An exposed value's name cannot be blank.")
-            span = None if entry.low is None or entry.high is None else (entry.low, entry.high)
             model.project.models.set_exposed(
-                self.kind, model.name, path, True, label=label, span=span
+                self.kind, model.name, path, True, label=label, span=entry.span
             )
             return
         if part not in ("low", "high"):
@@ -351,15 +308,11 @@ class Exposing:
             value = number_typed(value, path)
         if value is not None and (not isinstance(value, int | float) or isinstance(value, bool)):
             raise InvalidValueError(f"An end of a range is a number, not {value!r}.")
-        with self.lock:
-            low, high = self.ends.get(held, (entry.low, entry.high))
-            low, high = (value, high) if part == "low" else (low, value)
-            if (low is None) != (high is None):
-                # A range is written whole: the end typed waits for the other.
-                self.ends[held] = (low, high)
-                return
-            self.ends.pop(held, None)
-        span = None if low is None or high is None else (float(low), float(high))
+        low, high = entry.span or (None, None)
+        typed_end = None if value is None else float(value)
+        low, high = (typed_end, high) if part == "low" else (low, typed_end)
+        # An end typed alone is written alone, the other left open; both open is no range.
+        span = None if low is None and high is None else (low, high)
         model.project.models.set_exposed(
             self.kind, model.name, path, True, label=entry.name, span=span
         )
@@ -398,9 +351,8 @@ class Exposing:
         rows = []
         for entry in listed or ():
             label = label_of(entry.path)
-            unit = UNITS.get(entry.unit, entry.unit)
-            with self.lock:
-                low, high = self.ends.get(self._held(model, entry.path), (entry.low, entry.high))
+            unit = unit_symbol(entry.unit)
+            low, high = entry.span or (None, None)
             rows.append(
                 TableRow(
                     id=entry.path,
@@ -419,7 +371,7 @@ class Exposing:
                             label=f"Lowest {label}",
                             kind="number",
                             value=low,
-                            hint=NO_LIMIT,
+                            hint=_open_end(entry.low),
                             resets=low is not None,
                         ),
                         FormField(
@@ -428,7 +380,7 @@ class Exposing:
                             kind="number",
                             value=high,
                             unit=unit or None,
-                            hint=NO_LIMIT,
+                            hint=_open_end(entry.high),
                             resets=high is not None,
                         ),
                     ],
@@ -458,7 +410,7 @@ class Exposing:
                 label_of(entry.path),
                 entry.name,
                 value_text(context, entry.default),
-                UNITS.get(entry.unit, entry.unit),
+                unit_symbol(entry.unit),
                 range_text(entry.low, entry.high),
             )
             for entry in listed or ()
@@ -470,3 +422,8 @@ class Exposing:
             notes=[] if rows else [none_exposed(listed)],
             topics=topics,
         )
+
+
+# Return what an open end of a range says: the field's own bound, else that none is set.
+def _open_end(bound: float | None) -> str:
+    return NO_LIMIT if bound is None else f"{bound:g}"

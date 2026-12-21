@@ -89,6 +89,10 @@ def closed(context):
     return KEPT[-1].closed
 
 
+def tab(context, file=None):
+    return context.tab
+
+
 def register(registrar):
     registrar.written_for(0)
     registrar.workbench_plugin(
@@ -96,8 +100,8 @@ def register(registrar):
         Path(__file__).parent / "probe_front",
         api=0,
         title="Probe",
-        reads={"setting": setting, "closed": closed},
-        writes={"queue": queue, "release": release, "send": send, "take": take},
+        reads={"setting": setting, "closed": closed, "tab": tab},
+        writes={"queue": queue, "release": release, "send": send, "take": take, "tab": tab},
         suites=[PluginSuite("probe", "Probe", "use", "notes.svg", "probe:note")],
         kinds=[
             PluginKind(
@@ -371,3 +375,37 @@ def test_ver113_i_a_70_mb_file_sent_as_a_part_reaches_the_write_whole_and_is_clo
         "note": "kept",
     }
     assert served.read("probe", "closed") is True
+
+
+TAB = "5f0c1d2e-tab-one"
+
+
+def _sent(served: Served, method: str, path: str, body: bytes, headers: dict[str, str]) -> object:
+    connection = http.client.HTTPConnection(served.host, served.port, timeout=30)
+    connection.request(
+        method, path, body=body or None, headers={"Cookie": served.cookie, **headers}
+    )
+    answer = connection.getresponse()
+    read = json.loads(answer.read())
+    connection.close()
+    assert answer.status == 200, read
+    return read["value"]
+
+
+def test_ver118_l_a_read_a_json_write_and_a_file_write_hand_the_tab_to_the_handler(
+    served: Served,
+) -> None:
+    # A tab lost on one route would show one tab's picks in every other.
+    tabbed = {"X-Nanopnp-Tab": TAB}
+    assert _sent(served, "GET", "/api/read/probe/tab", b"", tabbed) == TAB
+    json_body = json.dumps({}).encode()
+    json_headers = {**tabbed, "Content-Type": "application/json"}
+    assert _sent(served, "POST", "/api/write/probe/tab", json_body, json_headers) == TAB
+    body, boundary = _multipart({}, "small.bin", b"probe")
+    parts = {**tabbed, "Content-Type": f"multipart/form-data; boundary={boundary}"}
+    assert _sent(served, "POST", "/api/write/probe/tab", body, parts) == TAB
+
+
+def test_ver118_l_a_call_sent_without_a_tab_answers_the_empty_tab(served: Served) -> None:
+    assert served.read("probe", "tab") == ""
+    assert served.write("probe", "tab", {}) == ""

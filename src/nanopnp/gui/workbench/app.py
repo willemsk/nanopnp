@@ -57,6 +57,7 @@ __all__ = [
     "INTERFACE",
     "PACKAGE",
     "STATIC",
+    "TAB_HEADER",
     "KindEntry",
     "Listing",
     "PluginEntry",
@@ -79,6 +80,11 @@ INTERFACE = 0
 
 PACKAGE = "nanopnp"
 """The package the project's own plugins are listed under."""
+
+TAB_HEADER = "X-Nanopnp-Tab"
+"""The header a page sends its tab's id in with each read and write (``Context.tab``)."""
+TAB_MOST = 64
+"""The longest tab id taken; a longer one is cut, as a page sends a 36-character UUID."""
 
 Kind = Literal["reads", "writes"]
 
@@ -298,6 +304,10 @@ def listing() -> Listing:
     )
 
 
+def _tab(request: Request) -> str:
+    return request.headers.get(TAB_HEADER, "")[:TAB_MOST]
+
+
 def _refusal(message: str, status: int) -> JSONResponse:
     return JSONResponse({"refusal": message}, status_code=status)
 
@@ -509,7 +519,7 @@ def install(
         parameters: dict[str, object] = dict(request.query_params)
         parameters.pop("token", None)
         host = Host(opened, plugin, events)
-        context = Context(opened.project, look=frame.look(opened), host=host)
+        context = Context(opened.project, look=frame.look(opened), host=host, tab=_tab(request))
         return await run_in_threadpool(_read, opened, plugin, name, context, parameters)
 
     @app.post("/api/write/{plugin}/{name}")
@@ -525,15 +535,15 @@ def install(
             return _refusal(read, 422)
         values, form = read
         try:
-            return await _write(plugin, name, values)
+            return await _write(plugin, name, values, _tab(request))
         finally:
             # Each file sent is closed, its spooled copy freed, once the write has returned.
             if form is not None:
                 await form.close()
 
-    async def _write(plugin: str, name: str, values: dict[str, object]) -> Response:
+    async def _write(plugin: str, name: str, values: dict[str, object], tab: str) -> Response:
         host = Host(opened, plugin, events)
-        context = Context(opened.project, look=frame.look(opened), host=host)
+        context = Context(opened.project, look=frame.look(opened), host=host, tab=tab)
         # Recorded over the history of the project open when the write arrives.
         history = None if (plugin, name) in frame.UNRECORDED else opened.history()
         recording = None if history is None else history.recording(context, values)

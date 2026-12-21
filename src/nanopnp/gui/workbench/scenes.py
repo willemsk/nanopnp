@@ -634,7 +634,9 @@ class EquationBlock(_Head):
     """One equation's LaTeX, the symbols it defines and the notes under it.
 
     It names no clause and no verifying case: the specification's identifiers mean nothing to a
-    user, and the documentation's reference lists them.
+    user, and the documentation's reference lists them. ``unverified`` names the block's terms,
+    its own and the parts joined to it, that no analytic case verifies; the view marks the block
+    *Unverified* where it names any.
     """
 
     id: str
@@ -642,6 +644,7 @@ class EquationBlock(_Head):
     latex: str
     defines: list[str]
     notes: list[str]
+    unverified: list[str] = Field(default_factory=list)
 
 
 class SentenceList(_Head):
@@ -1495,7 +1498,7 @@ def _plane_layer(
             **common,
             rings=rings,
             role="picked" if layer.get("picked") else layer["role"],
-            pick=layer.get("domain"),
+            pick=layer.get("pick", layer.get("domain")),
             **filled,
         )
     if kind == "points":
@@ -1873,11 +1876,14 @@ def equations(
     topics: Sequence[str] = (),
     lists: Sequence[tuple[str, Sequence[str]]] = (),
     tables: Sequence[tuple[str, str, Sequence[str], Sequence[Sequence[str]]]] = (),
+    unverified: Mapping[str, Sequence[str]] | None = None,
 ) -> dict[str, Any]:
     """Return a model's equations as its terms in force write them, one block each.
 
     Parameters
     ----------
+    unverified
+        The names of each block's terms that no analytic case verifies, by the block's id.
     lists
         ``(title, sentences)`` written after the blocks, such as the terms not in force.
     tables
@@ -1892,6 +1898,7 @@ def equations(
                 latex=each.equation,
                 defines=list(each.defines),
                 notes=list(each.notes),
+                unverified=list((unverified or {}).get(each.term.name, ())),
             )
         )
     return _checked(
