@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import gc
 import importlib
 
@@ -10,7 +11,7 @@ import pytest
 
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.stages import FIGURE_FREE, STAGES, figure_target, walk_order
-from nanopnp.materials.electrolyte import Electrolyte
+from nanopnp.materials.electrolyte import CorrectionChoice, CorrectionSwitches, Electrolyte
 from nanopnp.mesh.adapter import MeshData
 from nanopnp.mesh.quality import element_quality
 from nanopnp.plot import data
@@ -78,6 +79,61 @@ def test_correction_curve_follows_the_declared_driver(driver: str) -> None:
         assert curve.distance_m[0] == 0.0
         assert curve.validity_M == model.validity_M
         assert ("ionic strength" in curve.driver_label) == (driver == "ionic_strength")
+
+
+def _ion_wall(d_nm: np.ndarray) -> np.ndarray:
+    # The shipped set's ion wall function, 1 - exp(-6.2 (d + 0.01)) (PHY-10).
+    return 1.0 - np.exp(-6.2 * (d_nm + 0.01))
+
+
+def _viscosity_wall(d_nm: np.ndarray) -> np.ndarray:
+    # The viscosity's own wall form, 1 + exp(-3.36 (d - 0.147)), with a minus sign.
+    return 1.0 + np.exp(-3.36 * (d_nm - 0.147))
+
+
+@pytest.mark.parametrize("concentration_M", [0.15, 2.0])
+def test_ver118_wall_factor_is_the_wall_form_alone_at_any_driver(concentration_M: float) -> None:
+    # A wall factor carrying f^c would move with the driver and miss the closed form.
+    electrolyte = Electrolyte.from_parameter_file("willems2020_nacl")
+    curves = {curve.name: curve for curve in data.case_curves(electrolyte, concentration_M)}
+    d_nm = curves["viscosity"].distance_m * 1e9
+    for name in ("diffusivity:Na+", "diffusivity:Cl-", "mobility:Na+", "mobility:Cl-"):
+        np.testing.assert_allclose(curves[name].wall_factor, _ion_wall(d_nm), rtol=1e-12)
+    np.testing.assert_allclose(curves["viscosity"].wall_factor, _viscosity_wall(d_nm), rtol=1e-12)
+    for name in ("density", "permittivity"):
+        assert np.all(curves[name].wall_factor == 1.0), name
+
+
+def test_ver118_wall_factor_is_bit_for_bit_the_same_at_two_drivers() -> None:
+    electrolyte = Electrolyte.from_parameter_file("willems2020_nacl")
+    low = {curve.name: curve.wall_factor for curve in data.case_curves(electrolyte, 0.15)}
+    high = {curve.name: curve.wall_factor for curve in data.case_curves(electrolyte, 2.0)}
+    for name, factor in low.items():
+        assert np.array_equal(factor, high[name]), name
+
+
+def test_ver118_wall_factor_is_one_where_the_wall_part_is_off() -> None:
+    switches = CorrectionSwitches.for_model("willems2020_nacl")
+    off = CorrectionChoice(model="willems2020_nacl", wall=False)
+    electrolyte = Electrolyte.from_parameter_file(
+        "willems2020_nacl", switches=dataclasses.replace(switches, diffusivity=off, viscosity=off)
+    )
+    curves = {curve.name: curve for curve in data.case_curves(electrolyte, 0.15)}
+    for name in ("viscosity", "diffusivity:Na+", "diffusivity:Cl-"):
+        assert np.all(curves[name].wall_factor == 1.0), name
+    np.testing.assert_allclose(
+        curves["mobility:Na+"].wall_factor,
+        _ion_wall(curves["mobility:Na+"].distance_m * 1e9),
+        rtol=1e-12,
+    )
+
+
+def test_ver118_wall_factor_leaves_the_curves_against_the_driver_as_they_were() -> None:
+    electrolyte = Electrolyte.from_parameter_file("willems2020_nacl")
+    for curve in data.case_curves(electrolyte, 0.15):
+        model = electrolyte.corrections[curve.name]
+        far = np.full_like(curve.driver_M, data.FAR_FROM_WALL_NM)
+        assert np.array_equal(curve.factor_vs_driver, model.evaluate(curve.driver_M, far))
 
 
 def test_sweep_curves_keep_failed_points() -> None:

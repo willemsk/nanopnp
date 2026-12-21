@@ -29,7 +29,7 @@ from nanopnp.geometry.region import read_region
 from nanopnp.geometry.shapes import CHAIN_TOL_NM, edge_points
 from nanopnp.io.artefact import SWEEP_SCHEMA, Artefact, StageInputs
 from nanopnp.io.results import Cut
-from nanopnp.materials.electrolyte import MOLAR_PER_SI
+from nanopnp.materials.electrolyte import MOLAR_PER_SI, CorrectionSwitches
 from nanopnp.mesh.adapter import MeshData
 from nanopnp.mesh.adapter import read as read_mesh
 from nanopnp.mesh.ingest import FLUID_MATERIALS, MESH_PAYLOAD, deployed_mesh
@@ -131,6 +131,7 @@ __all__ = [
     "lumen_window_nm",
     "map_scale",
     "mesh_elements",
+    "muted_curves",
     "newton_history",
     "pore_window",
     "protonation_charges",
@@ -1432,6 +1433,8 @@ class CorrectionCurves:
         Distances to the nearest pore boundary, from 0.
     at_driver_M
         The driver value the distance curve is drawn at.
+    wall_factor
+        The wall part alone, f^w(d), at ``distance_m``: 1 where the wall part is off.
     """
 
     name: str
@@ -1443,6 +1446,7 @@ class CorrectionCurves:
     distance_m: np.ndarray
     factor_vs_distance: np.ndarray
     at_driver_M: float
+    wall_factor: np.ndarray
 
     @property
     def driver_label(self) -> str:
@@ -1463,8 +1467,16 @@ def correction_curves(
     driver: str,
     concentration_M: float,
     validity_M: tuple[float, float],
+    walls: Mapping[str, CorrectionModel] | None = None,
 ) -> list[CorrectionCurves]:
-    """Return every non-trivial correction's curves, evaluated by the model itself."""
+    """Return every non-trivial correction's curves, evaluated by the model itself.
+
+    Parameters
+    ----------
+    walls
+        Each correction built with its concentration part off, whose factor is the wall part
+        alone; without them each wall factor is 1.
+    """
     import numpy as np
 
     curves = []
@@ -1489,6 +1501,13 @@ def correction_curves(
                     model.evaluate(np.full_like(d_nm, concentration_M), d_nm)
                 ),
                 at_driver_M=concentration_M,
+                wall_factor=np.broadcast_to(
+                    np.asarray(
+                        1.0 if walls is None else walls[name].evaluate(concentration_M, d_nm),
+                        dtype=np.float64,
+                    ),
+                    d_nm.shape,
+                ).copy(),
             )
         )
     return curves
@@ -1510,7 +1529,39 @@ def case_curves(electrolyte: Electrolyte, concentration_M: float) -> list[Correc
         driver=electrolyte.driver,
         concentration_M=driver_M,
         validity_M=electrolyte.validity_M,
+        walls=_wall_parts(electrolyte),
     )
+
+
+def _wall_parts(electrolyte: Electrolyte) -> dict[str, CorrectionModel]:
+    # PHY-10 writes X = X0 f^c f^w, so the wall part reads no concentration: each correction
+    # built with its concentration part off is its wall factor alone.
+    switches = electrolyte.switches
+    walls: dict[str, CorrectionModel] = {
+        kind: dataclasses.replace(getattr(switches, kind), concentration=False).build(kind)
+        for kind in ("viscosity", "density", "permittivity")
+    }
+    for ion in electrolyte.species:
+        for kind in ("diffusivity", "mobility"):
+            choice = dataclasses.replace(getattr(switches, kind), concentration=False)
+            walls[f"{kind}:{ion.name}"] = choice.build(kind, ion.name)
+    return walls
+
+
+def muted_curves(
+    electrolyte: Electrolyte, properties: Iterable[str], concentration_M: float
+) -> list[CorrectionCurves]:
+    """Return the parameter set's own curves of the named properties, as if each were applied.
+
+    The workbench draws them faded where a correction is not applied, so a chart is never blank.
+    """
+    named = set(properties)
+    applied = electrolyte.with_switches(CorrectionSwitches.for_model(electrolyte.parameter_file))
+    return [
+        curve
+        for curve in case_curves(applied, concentration_M)
+        if curve.name.partition(":")[0] in named
+    ]
 
 
 # --- stage 10 --------------------------------------------------------------------------------

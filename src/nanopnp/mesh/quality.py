@@ -61,6 +61,21 @@ def quality_histogram(values: np.ndarray, *, bins: int = QUALITY_BINS) -> Qualit
     )
 
 
+WORST_ELEMENTS = 10
+"""How many of the worst elements the workbench lists by default."""
+
+
+def worst_elements(sicn: np.ndarray, gamma: np.ndarray, n: int = WORST_ELEMENTS) -> np.ndarray:
+    """Return the ``n`` elements of least ``min(sicn, gamma)``, worst first, ties by index.
+
+    The gate checks each measure apart, so an element is as bad as its lesser measure.
+    """
+    import numpy as np
+
+    least = np.minimum(np.asarray(sicn, dtype=np.float64), np.asarray(gamma, dtype=np.float64))
+    return np.lexsort((np.arange(least.size), least))[:n]
+
+
 class MeshQualityError(NanopnpError):
     """A mesh fails a geometric gate, naming the gate, the quantity and where."""
 
