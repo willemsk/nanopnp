@@ -28,6 +28,7 @@ from types import FrameType
 from typing import TYPE_CHECKING, Literal, cast
 
 from nanopnp.api.project import Project, ProjectError
+from nanopnp.gui.processes import own_group
 from nanopnp.io.project import PROJECT_FILENAME
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
@@ -307,9 +308,8 @@ def main(root: str, connection: Connection, prompt: Prompt) -> None:
     counted from 1, where it runs or is still to run.
     """
     os.chdir(root)
-    if sys.platform != "win32":
-        # A group of its own, so that the workbench ends it whole, with what its sources start.
-        os.setsid()
+    # A group of its own, so that the workbench ends it whole, with what its sources start.
+    own_group()
     # Figures are drawn to no window: the console shows text alone.
     os.environ["MPLBACKEND"] = "Agg"
     send = _Sender(connection)

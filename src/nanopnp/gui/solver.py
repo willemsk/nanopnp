@@ -5,11 +5,13 @@ from __future__ import annotations
 import logging
 import multiprocessing
 import queue as queue_module
+import threading
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, TypeAlias
 
 from nanopnp.core.errors import EXIT_CANCELLED, EXIT_OK, EXIT_UNEXPECTED, Refusal, refusal_of
+from nanopnp.gui.processes import end_tree, own_group
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from multiprocessing.process import BaseProcess
@@ -20,7 +22,15 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
 
 logger = logging.getLogger(__name__)
 
+CANCEL_GRACE_S = 5.0
+"""How long a cancelled child is given to reach its next check before it is ended, in seconds."""
+
+STOP_S = 5.0
+"""How long an ended child is given to exit after each signal, in seconds."""
+
 __all__ = [
+    "CANCEL_GRACE_S",
+    "STOP_S",
     "Cancelled",
     "EventCancel",
     "Failed",
@@ -307,6 +317,9 @@ def failure_event(error: BaseException) -> Failed:
 
 
 def _worker(request: RunRequest, events: Queue[RunEvent], cancel: EventType) -> None:
+    # A group of its own, so that a hard stop ends it whole, with what a stage of its starts.
+    own_group()
+
     from nanopnp.sweep.run import pin_threads
 
     # First: the count reaches the linear-algebra libraries only before they load.
@@ -394,6 +407,11 @@ def _member(
 class SolverProcess:
     """One background solve: start it, cancel it, drain what it has said.
 
+    A cancelled child stops at its next check. One that has not ended :data:`CANCEL_GRACE_S`
+    after the cancel, inside a factorisation or another step that checks for none, is ended
+    with every process it started, and :meth:`drain` then gives a :class:`Cancelled` in place
+    of its last word.
+
     Parameters
     ----------
     request
@@ -404,6 +422,10 @@ class SolverProcess:
     _process: BaseProcess | None = field(default=None, repr=False)
     _events: Queue[RunEvent] | None = field(default=None, repr=False)
     _cancel: EventType | None = field(default=None, repr=False)
+    _lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
+    _held: list[RunEvent] = field(default_factory=list, repr=False)
+    _timer: threading.Timer | None = field(default=None, repr=False)
+    _stopped: bool = field(default=False, repr=False)
 
     def start(self) -> None:
         """Spawn the child and begin the run; raise RuntimeError if already started."""
@@ -425,20 +447,61 @@ class SolverProcess:
         logger.info("solving %s in process %s", self.request.case, self._process.pid)
 
     def cancel(self) -> None:
-        """Ask the child to stop at its next cancellation check; nothing is written."""
-        if self._cancel is not None:
-            self._cancel.set()
+        """Ask the child to stop at its next cancellation check; nothing is written.
+
+        A child still running :data:`CANCEL_GRACE_S` later is ended, with what it started.
+        """
+        if self._cancel is None:
+            return
+        self._cancel.set()
+        with self._lock:
+            if self._timer is None:
+                self._timer = threading.Timer(CANCEL_GRACE_S, self._stop)
+                self._timer.daemon = True
+                self._timer.start()
 
     def drain(self) -> tuple[RunEvent, ...]:
         """Return every event posted since the last call, oldest first."""
-        if self._events is None:
-            return ()
+        with self._lock:
+            found = [*self._held, *self._read()]
+            self._held.clear()
+            return tuple(found)
+
+    @property
+    def stopped(self) -> bool:
+        """Whether the child was ended after its cancel's grace, rather than stopping itself."""
+        return self._stopped
+
+    def _read(self) -> list[RunEvent]:
+        # Never once the child is ended: one killed while it wrote leaves the queue's pipe
+        # holding part of a message, which a read waits on for ever.
         found: list[RunEvent] = []
+        if self._events is None or self._stopped:
+            return found
         while True:
             try:
                 found.append(self._events.get_nowait())
             except queue_module.Empty:
-                return tuple(found)
+                return found
+
+    def _stop(self) -> None:
+        with self._lock:
+            process = self._process
+            if process is None or process.exitcode is not None:
+                return
+            self._held.extend(self._read())
+            if any(isinstance(event, (Finished, Failed, Cancelled)) for event in self._held):
+                # Its last word came in the grace: it is exiting, and its result stands.
+                return
+            self._stopped = True
+            end_tree(process, STOP_S)
+            self._held.append(
+                Cancelled(
+                    where=f"The run was ended, as it was still running {CANCEL_GRACE_S:g} s "
+                    "after its cancel."
+                )
+            )
+        logger.info("ended process %s %g s after its cancel", process.pid, CANCEL_GRACE_S)
 
     @property
     def running(self) -> bool:
