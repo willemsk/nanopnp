@@ -406,10 +406,19 @@ def _store_prune(args: argparse.Namespace) -> int:
     total = sum(entry.size_bytes for entry in entries)
     size = _size(total)
     if args.remove:
+        scratch = store.usage().scratch_bytes
         removed = store.remove(entries)
-        payload: dict[str, Canonicalisable] = {"removed": removed, "bytes": total}
+        freed = scratch - store.usage().scratch_bytes
+        payload: dict[str, Canonicalisable] = {
+            "removed": removed,
+            "bytes": total,
+            "scratch_bytes": freed,
+        }
         lines = [f"removed {removed} stale entries ({size}) from {store.root}"]
+        if freed:
+            lines.append(f"removed {_size(freed)} of scratch files that killed runs left")
     else:
+        scratch = store.usage().scratch_bytes
         payload = {
             "stale": [
                 {"schema": entry.schema, "hash": entry.hash, "bytes": entry.size_bytes}
@@ -417,6 +426,7 @@ def _store_prune(args: argparse.Namespace) -> int:
             ],
             "count": len(entries),
             "bytes": total,
+            "scratch_bytes": scratch,
         }
         lines = [
             f"{entry.schema}  {entry.hash[:12]}  {_size(entry.size_bytes)}" for entry in entries
@@ -425,6 +435,10 @@ def _store_prune(args: argparse.Namespace) -> int:
             f"{len(entries)} stale entries ({size}) in {store.root}"
             + ("; --remove deletes them" if entries else "")
         )
+        if scratch:
+            lines.append(
+                f"{_size(scratch)} of scratch files; --remove deletes those that killed runs left"
+            )
     _emit(payload, lines, as_json=_as_json(args))
     return EXIT_OK
 

@@ -40,12 +40,15 @@ origin), skipping the full continuation ladder whenever possible.
 Points at the same graph distance from the origin form a **wave** and can run completely in
 parallel. Place `origin` at the numerically easiest point (typically the lowest bias and lowest
 salt concentration) so every step outward is small. If a parent fails or has not been run yet, its
-child automatically falls back to the full continuation ladder and notes why in its manifest.
+child automatically falls back to the full continuation ladder and notes why in its manifest. If the
+solve that starts from the parent's solution fails, the point is solved again from scratch, and its
+manifest says why.
 
 Certain axes act as **warm-start barriers** because solutions cannot transfer cleanly across them:
 changing the mesh (`inputs.mesh`, `numerics.mesh`), element orders, stabilisation mode, physics
 model, flow switch, or grounded electrode starts an independent tree at each value along that
-axis.
+axis. For a mesh built from a protein structure with protonated atoms, the pH, the titration method,
+the force field, and edits of a residue's state or radius do so too, because they move the mesh.
 
 ## Running a sweep locally
 

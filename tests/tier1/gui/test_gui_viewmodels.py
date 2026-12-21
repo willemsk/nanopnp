@@ -6,6 +6,7 @@ import ast
 import subprocess
 import sys
 
+from nanopnp.gui.convergence import ConvergenceModel
 from tests import REPOSITORY
 
 VOCABULARY = (
@@ -94,3 +95,20 @@ def test_if09_no_option_list_is_written_in_the_shell() -> None:
         f"{sorted(offenders)} name case-file values inside gui/; every enumeration must come "
         "from the schema or from a live registry, through nanopnp.pipeline.checks.options_at"
     )
+
+
+# FR-24
+def test_a_warm_start_that_failed_is_not_shown_as_a_rung_that_converged() -> None:
+    """The ladder starting again looked like a ladder moving on, so the failed rung closed."""
+    model = ConvergenceModel()
+    model.rung("target", stage=10, index=0, total=1, reporting=True, tolerance=1e-6)
+    model.step(1, 1e-3, 1e-1, 1.0, 1, False)
+    for index in range(2):
+        model.rung(f"rung-{index}", stage=index, index=index, total=2, reporting=True, tolerance=1)
+    model.settle(finished=True)
+    assert [(band.failed, band.closed) for band in model.bands] == [
+        (True, False),
+        (False, True),
+        (False, True),
+    ]
+    assert "failed" in model.bands[0].note()

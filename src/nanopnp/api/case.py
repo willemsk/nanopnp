@@ -30,7 +30,7 @@ from nanopnp.io.case_paths import (
     value_at,
 )
 from nanopnp.io.defaults import VALIDATED_DEFAULT_CASE
-from nanopnp.io.models import Override, read_case_text, study_layer
+from nanopnp.io.models import Override, read_case_file, read_case_text, study_layer
 from nanopnp.materials.corrections import CorrectionDocument, load_corrections
 from nanopnp.mesh.defaults import (
     DEFAULT_CYLINDER_MEMBRANE_THICKNESS_NM,
@@ -81,7 +81,7 @@ class Case(CaseDocument):
         """
         given = Path(path)
         resolved = given.resolve()
-        text = given.read_bytes().decode("utf-8")
+        text = read_case_file(given)
         case = cls.loads(text, base=resolved.parent if base is None else base, source=str(given))
         case._path = resolved
         return case
