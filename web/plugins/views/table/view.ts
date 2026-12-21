@@ -78,9 +78,10 @@ const RULES = `
 }
 .np-views-sheet-note { margin: var(--gap) var(--pad); color: var(--muted); }
 .np-views-table-body[data-picks] .np-views-sheet tr[data-key] { cursor: pointer; }
-/* A number cell's box: end-aligned as its column, its figures as wide as each other. */
+/* A number cell's box: end-aligned as its column, its figures as wide as each other, ten characters wide, as
+   -12.345678, under WCAG's text spacing (letters 0.12 em apart) as well as without it. */
 .np-views-sheet input.np-views-cell-box {
-  width: 7em; min-height: var(--target-min, 24px); box-sizing: border-box; padding: 0 4px; font: inherit;
+  width: calc(10ch + 1.2em + 10px); min-height: var(--target-min, 24px); box-sizing: border-box; padding: 0 4px; font: inherit;
   text-align: end; font-variant-numeric: tabular-nums; color: var(--ink); background: var(--bg);
   border: 1px solid var(--control-edge, var(--line)); border-radius: 4px;
 }
@@ -484,6 +485,23 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       },
     );
   };
+  // Text pasted on the table, out of a cell's box, is sent to the scene's `paste`, as rows copied from a spreadsheet
+  // onto an outline's *Vertices*.
+  const pasted = (event: ClipboardEvent): void => {
+    const name = scene?.writes?.paste;
+    if (!name || boxOf(event.target) !== null) return;
+    const text = event.clipboardData?.getData("text/plain") ?? "";
+    event.preventDefault();
+    if (text.trim() === "") {
+      line.set("The clipboard holds no text to paste.");
+      return;
+    }
+    void workbench.server.write(name, { ...(scene?.context ?? {}), text }).then(
+      () => line.set("The pasted rows are placed."),
+      (error: unknown) => line.set(`Refused: ${reasonOf(error)}`),
+    );
+  };
+  element.addEventListener("paste", pasted);
   body.addEventListener("focusout", (event) => {
     const box = boxOf(event.target);
     if (drawing || box === null || !box.isConnected) return;
@@ -691,6 +709,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       return { ...shown, picked: [...picked], draws, sort, folded: [...folded] };
     },
     dispose() {
+      element.removeEventListener("paste", pasted);
       source.dispose();
     },
   };

@@ -75,6 +75,7 @@ __all__ = [
     "LabelsLayer",
     "LinesLayer",
     "MapHead",
+    "MarkTool",
     "Marks",
     "MoleculeBar",
     "MoleculeDrop",
@@ -84,6 +85,7 @@ __all__ = [
     "MoleculeWrites",
     "Panel",
     "PickWrites",
+    "Place",
     "PlotScene",
     "PointsLayer",
     "ProbeMark",
@@ -360,6 +362,17 @@ class SceneCommand(_Head):
     hint: str | None = None
 
 
+class Place(_Head):
+    """A place the map's strip lists under *Zoom to*: choosing it fits the camera to its window.
+
+    ``window_nm`` is ``[r_low, r_high, z_low, z_high]`` in nm, placed by the server.
+    """
+
+    id: str
+    label: str
+    window_nm: tuple[float, float, float, float]
+
+
 class MapHead(_Head):
     """The head of a map's scene; its strings name the read's arrays."""
 
@@ -374,6 +387,7 @@ class MapHead(_Head):
     notes: list[str]
     choosers: list[Chooser] = Field(default_factory=list)
     commands: list[SceneCommand] = Field(default_factory=list)
+    places: list[Place] = Field(default_factory=list)
 
 
 class Hovered(_Head):
@@ -387,7 +401,11 @@ class Hovered(_Head):
 
 
 class ProbeMark(_Head):
-    """A probe and the server's value there in the display unit; None outside the field."""
+    """A probe and the server's value there in the display unit.
+
+    The value is None outside the field, or where the probe reads another quantity than the
+    map's, which its text names.
+    """
 
     r_nm: float
     z_nm: float
@@ -410,13 +428,16 @@ class Vertices(_Head):
     ``closed`` joins the last to the first. ``layer`` names the scene's layer that draws the
     outline: the map hides it while a vertex is dragged and draws the outline's edges from the
     marks, following the pointer, until the scene is read again. ``chosen`` is the index of the
-    vertex the server holds chosen; None leaves the choice to the page.
+    vertex the server holds chosen; None leaves the choice to the page. ``selected`` are the
+    indices of the vertices the server holds selected, the chosen one among them, which the map
+    draws after the rest.
     """
 
     points: list[tuple[float, float]]
     closed: bool = True
     layer: str | None = None
     chosen: int | None = None
+    selected: list[int] = Field(default_factory=list)
 
 
 class HandleMark(_Head):
@@ -433,11 +454,40 @@ class HandleMark(_Head):
     text: str
 
 
+class MarkTool(_Head):
+    """A tool of the map's marks, which the map's strip draws as an icon alone after *Move*.
+
+    A press sends the write ``tool`` with ``id``; where ``clipboard`` is set, the press reads the
+    clipboard's text and sends the write ``paste`` with it instead. ``icon`` names one of the
+    map's own icons, ``label`` names the button in its tooltip and to assistive technology, and
+    ``held`` says why the tool cannot act, None where it can.
+    """
+
+    id: str
+    label: str
+    icon: Literal[
+        "vertex-insert",
+        "vertex-delete",
+        "select-all",
+        "smooth",
+        "snap-contour",
+        "align-r",
+        "align-z",
+        "paste",
+        "undo",
+        "redo",
+    ]
+    held: str | None = None
+    clipboard: bool = False
+
+
 class Writes(_Head):
     """The writes, ``<plugin>/<name>``, that place a probe, move a mark, pick and clear.
 
     ``choose``, ``insert`` and ``remove`` choose a vertex, insert one at the midpoint of an edge
-    and remove one: the map's keys and its double click send them.
+    and remove one: the map's keys and its double click send them. ``select`` selects vertices,
+    ``shift`` moves the selected ones together, ``tool`` presses a tool of the marks and
+    ``paste`` places rows of pasted text over the selected run.
     """
 
     probe: str | None = None
@@ -449,6 +499,10 @@ class Writes(_Head):
     choose: str | None = None
     insert: str | None = None
     remove: str | None = None
+    select: str | None = None
+    shift: str | None = None
+    tool: str | None = None
+    paste: str | None = None
 
 
 class Marks(_Head):
@@ -462,6 +516,7 @@ class Marks(_Head):
     cuts: list[CutMark]
     vertices: Vertices | None = None
     handles: list[HandleMark] = Field(default_factory=list)
+    tools: list[MarkTool] = Field(default_factory=list)
     writes: Writes
     topics: list[str] = Field(default_factory=list)
     context: dict[str, str] = Field(default_factory=dict)
@@ -509,9 +564,10 @@ class PickWrites(_Head):
 
 
 class TableWrites(PickWrites):
-    """The writes of a table: a row picked, and a number cell's text typed with its field."""
+    """The writes of a table: a row picked, a number cell's text typed, and text pasted."""
 
     edit: str | None = None
+    paste: str | None = None
 
 
 class MoleculeSwitch(_Head):
@@ -1556,7 +1612,7 @@ def _plane_layer(
     raise InvalidValueError(f"The plane's layer {identifier!r} is of a kind no map draws: {kind}.")
 
 
-def from_plane(
+def from_plane(  # noqa: PLR0913 - each part of the map is a keyword of its own
     plane: Plane,
     *,
     look: Look,
@@ -1566,6 +1622,7 @@ def from_plane(
     marks: str = "",
     values: str = "",
     topics: Sequence[str] = (),
+    places: Iterable[Mapping[str, object]] = (),
 ) -> Arrays:
     """Return a drawing of the (r, z) view as a map's scene, each of its layers as a map draws it.
 
@@ -1575,7 +1632,7 @@ def from_plane(
     theirs; a label and names as labels. A picture is the grid of its id in ``grids``, drawn from
     its values, and is refused where none is given. A bar's colours are those ``colours`` gives
     for the layer's id, its values drawn in the bar's coordinate; ``values`` names the read that
-    gives the value under the pointer.
+    gives the value under the pointer. Each place is ``{id, label, window_nm}`` (`Place`).
     """
     arrays: dict[str, Any] = {}
     bars: dict[str, Bar] = {}
@@ -1595,6 +1652,7 @@ def from_plane(
         values=values or None,
         topics=list(topics),
         notes=[*plane.notes, *_fell_back(chosen, bars)],
+        places=list(places),
     )
     return Arrays(head=head.model_dump(mode="json"), arrays=arrays)
 
@@ -1607,7 +1665,9 @@ def marks(  # noqa: PLR0913 - each mark kind is a keyword of its own
     closed: bool = True,
     outline: str | None = None,
     chosen: int | None = None,
+    selected: Sequence[int] = (),
     handles: Iterable[Mapping[str, object]] = (),
+    tools: Iterable[Mapping[str, object]] = (),
     writes: Mapping[str, str],
     topics: Sequence[str] = (),
     context: Mapping[str, str] | None = None,
@@ -1617,8 +1677,9 @@ def marks(  # noqa: PLR0913 - each mark kind is a keyword of its own
     Each probe is ``{r_nm, z_nm, value, text}``, its value None outside the field; each cut
     ``{id, axis, at_nm, text}``. ``vertices`` are an outline's in their order, ``closed`` where
     the last joins the first, ``outline`` the scene's layer that draws them, and ``chosen`` the
-    vertex the server holds chosen (`Vertices`).
-    Each handle is ``{id, label, axis, at_nm, span_nm, text}`` (`HandleMark`).
+    vertex the server holds chosen and ``selected`` those it holds selected (`Vertices`).
+    Each handle is ``{id, label, axis, at_nm, span_nm, text}`` (`HandleMark`), and each tool
+    ``{id, label, icon, held, clipboard}`` (`MarkTool`).
     ``topics`` are those whose writes make the map read its marks again, and ``context`` the
     values the map sends back with each write.
     """
@@ -1641,8 +1702,10 @@ def marks(  # noqa: PLR0913 - each mark kind is a keyword of its own
             "closed": closed,
             "layer": outline,
             "chosen": chosen,
+            "selected": list(selected),
         },
         handles=list(handles),
+        tools=list(tools),
         writes=dict(writes),
         topics=list(topics),
         context=dict(context or {}),
@@ -1859,6 +1922,7 @@ def table(  # noqa: PLR0913 - each part of the scene is a keyword of its own
     values: Sequence[Sequence[float | None]] | None = None,
     edits: Sequence[Sequence[str | None]] | None = None,
     edit: str | None = None,
+    paste: str | None = None,
 ) -> dict[str, Any]:
     """Return a table alone as ``views:table`` draws it: its cells sentences, every number text.
 
@@ -1869,6 +1933,7 @@ def table(  # noqa: PLR0913 - each part of the scene is a keyword of its own
     a number that is not finite) for a cell that holds none: a column sorts by them. ``edits``,
     where given, holds per cell of each keyed row the field it edits, None for a cell drawn as
     text: the text typed in one is sent to ``edit`` with ``context``, the row's key and the field.
+    ``paste``, where given, takes the text pasted on the table, sent with ``context``.
     """
     listed = [list(map(str, row)) for row in rows]
     ragged = next((k for k, row in enumerate(listed) if len(row) != len(columns)), None)
@@ -1894,7 +1959,7 @@ def table(  # noqa: PLR0913 - each part of the scene is a keyword of its own
         keys=None if keys is None else list(keys),
         picked=list(picked),
         filter=filter,
-        writes={"pick": pick, "edit": edit},
+        writes={"pick": pick, "edit": edit, "paste": paste},
         context=dict(context or {}),
         groups=None if groups is None else list(groups),
         tips=None if tips is None else list(tips),

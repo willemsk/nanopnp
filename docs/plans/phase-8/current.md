@@ -1,26 +1,25 @@
 # Phase 8: where the stream stands
 
 **Status: planned on 4 December 2026 and amended on 5, 6, 13, 14, 15, 16, 17, 18 and 20 December; WP8.01 to WP8.14,
-WP8.20 to WP8.25 and WP8.30 delivered and merged; WP8.26 planned and its plan reviewed on 21 December, awaiting its merge.**
+WP8.20 to WP8.25 and WP8.30 delivered and merged; WP8.26 built and reviewed on 21 December, its pull request awaiting CI and your merge.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 8's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
 ## In brief
 
-**What changes.** Meso's outline editor and charge probe are planned. A run of vertices is selected with Shift and
-a click or a box, then smoothed without shrinking the pore, snapped onto the density's contour or lined up in r or
-z, by icons on the map's toolbar, as you chose. A table of vertices beside Residues takes typed positions and
-pasted rows. Zoom to finds the narrowest point or a failed check, and the map draws an isolevel's contour as you
-type it. Charge map gains a probe whose five strongest residues Residues lists, as you chose. Four faults are
-fixed.
+**What changes.** Meso's outline editor and charge probe are built. Select vertices with Shift and a click or a
+box, then smooth them, snap them onto the density's contour or line them up, by icons on the map's toolbar, as you
+chose. A table of vertices beside Residues takes typed and pasted positions. Zoom to finds the narrowest point, and
+the map draws the isolevel's contour. On Charge map a probe gives the charge density at a point, and Residues lists
+the five residues adding most of it, as you chose. Four faults are fixed; your digest's marks are acted on.
 
-**Cost.** About 3 sessions, 14 to 22 agent hours and about 5 more times you act.
+**Cost.** The build took 1 session, about 10 helpers and 4 agent hours; you marked one digest.
 
-**What could go wrong.** Icons without words take learning; each is named when you point at it. A smoothing or a
-snap can make an outline cross itself, which the editor says, and one undo restores. The plan is longer than
-usual, as you ruled.
+**What could go wrong.** A smoothing or a snap can make an outline cross itself, which the editor says, and one
+undo restores. Three of your digest's notes wait: a leaner column for the map's colour bar and key, a term's
+meaning over a label, and every label kept whole.
 
-**Your call.** Merge the plan's pull request once its review is done.
+**Your call.** Merge the pull request once its checks pass.
 
 ## Position
 
@@ -43,11 +42,11 @@ usual, as you ruled.
 - **The order** ([RUL-P8.4-11](../../../specification/history/phase-8.4-the-workbench-audit-folded-in.md);
   [the ledger](audit-ledger.md)): WP8.14, WP8.26 to WP8.29, WP8.15 to WP8.18, then WP8.19; the project re-plans
   after the close (RUL-P8.4-13).
-- **WP8.26, planned:** [Meso's outline editor and charge probe](wp8.26-mesos-outline-editor-and-charge-probe.md),
+- **WP8.26, reviewed:** [Meso's outline editor and charge probe](wp8.26-mesos-outline-editor-and-charge-probe.md),
   with [RUL-8.26-1 to RUL-8.26-3](../../../specification/history/wp8.26-mesos-outline-editor-and-charge-probe.md),
-  VER-117, WB-128 and WB-129; fourteen items, serial; the ledger's 4.2-1, 4.2-3 to 4.2-8 and 4.2-10 to 4.2-13. It
-  builds on [WP8.09](wp8.09-meso.md), [WP8.21](wp8.21-the-shared-views-second-pass.md) and
-  [WP8.22](wp8.22-undo-and-redo.md).
-- **Next:** the plan's merge (the author's), its review's fixes in
-  [the report](../../code_reviews/wp8.26.md); then `/np-implement wp 8.26`.
+  VER-117, WB-128 and WB-129; fourteen items built, [the measures](../../design/audit/wp8.26.json) met, the
+  digest's round 2 collected ([its record](../../design/reviews/2026-12-21-meso.md)); [the review](../../code_reviews/wp8.26-2.md) fixed nine findings, three of them the hunt's; the ledger's 4.2-1,
+  4.2-3 to 4.2-8 and 4.2-10 to 4.2-13 fixed. Open: REV-8.26-1 and REV-8.26-2 (the author's), REV-8.26-3 (its chore,
+  RUL-p801-5). Its merge is tagged `v0.9.0-alpha.20` if first.
+- **Next:** CI, then the merge (the author's); then REV-8.26-3's chore and WP8.27.
 - **Waiting on the author:** nothing.

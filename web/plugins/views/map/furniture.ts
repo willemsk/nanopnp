@@ -29,6 +29,8 @@ export interface MarksDrawn {
    */
   ruler?: { ends: [number, number][]; to: [number, number] | null; text: string | null } | null;
   chosen: Chosen | null;
+  /** The box a Shift and a drag draws to select the vertices inside it: its two corners in pixels of the plot. */
+  box?: [number, number, number, number] | null;
   dragged:
     | { kind: "cut"; id: string; at: number }
     | { kind: "handle"; id: string; at: number }
@@ -57,6 +59,25 @@ export function handleOf(
   const middle = (along[0] + along[1]) / 2;
   const grip: [number, number] | null = seen ? (handle.axis === "r" ? [across, middle] : [middle, across]) : null;
   return { ends: [ax, ay, bx, by], grip };
+}
+
+/**
+ * The half-side, in CSS pixels, of the square drawn at each vertex of a loop: 0.35 times the median length of its
+ * edges on screen, from 2 to 5 px; the largest where it has no edge.
+ */
+export function vertexHalf(points: [number, number][], closed: boolean, camera: Camera): number {
+  const lengths: number[] = [];
+  const edges = closed ? points.length : points.length - 1;
+  for (let index = 0; index < edges && points.length >= 2; index += 1) {
+    const [ar, az] = points[index];
+    const [br, bz] = points[(index + 1) % points.length];
+    lengths.push(Math.hypot(br - ar, bz - az) * camera.scale);
+  }
+  if (lengths.length === 0) return VERTEX_MOST_PX;
+  lengths.sort((a, b) => a - b);
+  const middle = lengths.length >> 1;
+  const median = lengths.length % 2 === 1 ? lengths[middle] : (lengths[middle - 1] + lengths[middle]) / 2;
+  return Math.min(VERTEX_MOST_PX, Math.max(VERTEX_LEAST_PX, VERTEX_SHARE * median));
 }
 
 /** A box in CSS pixels within the map's element. */
@@ -89,7 +110,13 @@ const TICK_GAP_PX = 72;
 const POINT_R = 5;
 const PROBE_R = 4;
 const CROSS_PX = 8;
-const VERTEX_PX = 5;
+// A vertex's square has a half-side of this share of the median length of the loop's edges on screen, within
+// these bounds: crowded vertices shrink as the map zooms out, apart (D11).
+const VERTEX_SHARE = 0.35;
+const VERTEX_LEAST_PX = 2;
+const VERTEX_MOST_PX = 5;
+/** A press within this of a vertex's square, in CSS pixels, lands on the vertex. */
+export const VERTEX_REACH_PX = 3;
 // A handle's grip: a bar across the segment, long along it.
 const GRIP_LONG_PX = 14;
 const GRIP_WIDE_PX = 8;
@@ -695,21 +722,33 @@ export class Furniture {
       const tag = marks?.vertices?.closed === false ? "polyline" : "polygon";
       parts.push(shape(tag, { points, "data-outline": "moving" }, "np-map-outline"));
     }
-    // The chosen vertex is drawn last, over the neighbours that crowd it on a loop of many vertices.
+    // The selected vertices are drawn after the rest and the chosen one last, over the neighbours that crowd them on
+    // a loop of many vertices.
+    const half = vertexHalf(vertices, marks?.vertices?.closed !== false, camera);
+    const selected = new Set(marks?.vertices?.selected ?? []);
+    const selectedSquares: SVGElement[] = [];
     let chosenSquare: SVGElement | null = null;
     for (const [index, [r, z]] of vertices.entries()) {
       const moving = dragged?.kind === "vertex" && dragged.index === index;
       const [x, y] = dragged?.kind === "vertex" && moving ? pixel(...dragged.at) : pixel(r, z);
       const isChosen = (chosen?.kind === "vertex" && chosen.index === index) || moving;
+      const isSelected = selected.has(index);
       const square = shape(
         "rect",
-        { x: x - VERTEX_PX, y: y - VERTEX_PX, width: 2 * VERTEX_PX, height: 2 * VERTEX_PX, "data-vertex": index },
-        `np-map-vertex${isChosen ? " np-map-mark-chosen" : ""}`,
+        { x: x - half, y: y - half, width: 2 * half, height: 2 * half, "data-vertex": index },
+        `np-map-vertex${isSelected ? " np-map-vertex-selected" : ""}${isChosen ? " np-map-mark-chosen" : ""}`,
       );
       if (isChosen) chosenSquare = square;
+      else if (isSelected) selectedSquares.push(square);
       else parts.push(square);
     }
+    parts.push(...selectedSquares);
     if (chosenSquare !== null) parts.push(chosenSquare);
+    if (drawn.box) {
+      const [x0, y0, x1, y1] = drawn.box;
+      const corner = { x: Math.min(x0, x1), y: Math.min(y0, y1), width: Math.abs(x1 - x0), height: Math.abs(y1 - y0) };
+      parts.push(shape("rect", { ...corner, "data-box": "" }, "np-map-box"));
+    }
     const ruler = drawn.ruler ?? null;
     if (ruler !== null && ruler.ends.length > 0) {
       const group = shape("g", { "data-ruler": ruler.ends.length }, "np-map-ruler");

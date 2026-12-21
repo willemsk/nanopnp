@@ -27,9 +27,12 @@ from nanopnp.geometry.contour import (
     exterior,
     extract_loops,
     gate,
+    isolines,
     measure,
     resample,
     simplify,
+    smooth_vertices,
+    snap_to_lines,
     taubin,
 )
 from nanopnp.geometry.probe import probe_radius_profile
@@ -39,6 +42,7 @@ from nanopnp.geometry.profile import (
     min_feature_size,
     min_vertex_spacing,
     signed_area,
+    vertices_from_text,
     write_profile,
 )
 from nanopnp.gui.web.checks import Said, said
@@ -108,6 +112,112 @@ def test_ver51_taubin_keeps_area_laplace_shrinks() -> None:
     laplace_ratio = abs(signed_area(taubin(polygon, mu=0.0))) / area
     assert taubin_ratio == pytest.approx(expected_taubin, rel=1e-12)
     assert laplace_ratio == pytest.approx(expected_laplace, rel=1e-12)
+
+
+def test_ver117_smoothing_every_vertex_is_stage_4s_taubin() -> None:
+    polygon = _ngon(64, 1.0)
+    smoothed = smooth_vertices(polygon, range(64))
+    assert np.max(np.abs(smoothed - taubin(polygon))) <= 1e-12
+
+
+def test_ver117_smoothing_a_run_moves_no_other_vertex() -> None:
+    polygon = _ngon(32, 1.0) + np.column_stack((0.02 * np.sin(np.arange(32) * 1.7), np.zeros(32)))
+    run = [5, 6, 7, 8, 9]
+    smoothed = smooth_vertices(polygon, run)
+    held = np.setdiff1d(np.arange(32), run)
+    assert np.array_equal(smoothed[held], polygon[held])
+    assert not np.array_equal(smoothed[run], polygon[run]), "the run itself must move"
+
+
+@pytest.mark.parametrize("steps_nm", [(0.5, 0.5, 0.5), (0.1, 0.1, 1.0)])
+def test_ver117_smoothing_leaves_a_straight_run_where_it_stands(
+    steps_nm: tuple[float, float, float],
+) -> None:
+    z = np.concatenate(([0.0], np.cumsum(steps_nm)))
+    side = np.column_stack((np.full(4, 1.0), z))
+    loop = np.vstack((side, [[2.0, z[-1]], [2.0, 0.0]]))
+    smoothed = smooth_vertices(loop, [1, 2])
+    assert np.max(np.abs(smoothed - loop)) <= 1e-12
+
+
+def test_ver117_smoothing_one_vertex_decays_at_stage_4s_rate() -> None:
+    d = 0.3
+    loop = np.array([[1.0, 0.0], [1.0 + d, 0.5], [1.0, 1.0], [2.0, 1.0], [2.0, 0.0]])
+    smoothed = smooth_vertices(loop, [1])
+    rate = (1.0 - contour.TAUBIN_LAMBDA) * (1.0 - contour.TAUBIN_MU)
+    assert smoothed[1, 0] - 1.0 == pytest.approx(d * rate**contour.TAUBIN_PASSES, abs=1e-12)
+    assert smoothed[1, 1] == pytest.approx(0.5, abs=1e-12)
+
+
+def test_ver117_smoothing_refuses_a_vertex_on_its_neighbour() -> None:
+    loop = np.array([[1.0, 0.0], [1.0, 0.5], [1.0, 0.5], [2.0, 1.0], [2.0, 0.0]])
+    with pytest.raises(InvalidValueError, match="Vertex 2"):
+        smooth_vertices(loop, [1])
+
+
+def _linear_in_r(slope: float = 0.4) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    r_nm, z_nm = _axes()
+    r, _ = np.meshgrid(r_nm, z_nm)
+    return slope * r, r_nm, z_nm
+
+
+def test_ver117_isolines_returns_an_open_line_rather_than_refusing() -> None:
+    field, r_nm, z_nm = _linear_in_r()
+    level = 0.83
+    lines = isolines(field, r_nm, z_nm, level)
+    assert len(lines) == 1
+    line = lines[0]
+    assert np.max(np.abs(line[:, 0] - level / 0.4)) <= 1e-12
+    ends = sorted((float(line[0, 1]), float(line[-1, 1])))
+    assert ends == pytest.approx([float(z_nm[0]), float(z_nm[-1])], abs=1e-12), "open at both ends"
+    assert isolines(field, r_nm, z_nm, 10.0) == []
+
+
+def test_ver117_isolines_closes_a_loop_on_extract_loops_points() -> None:
+    r_nm, z_nm = _axes()
+    r, z = np.meshgrid(r_nm, z_nm)
+    field = 1.0 - np.maximum(np.abs(r - 3.0), np.abs(z - 5.0)) / 0.7
+    (line,) = isolines(field, r_nm, z_nm, 0.25)
+    (loop,) = extract_loops(field, r_nm, z_nm, 0.25)
+    assert np.array_equal(line[0], line[-1])
+    assert np.array_equal(line[:-1], loop)
+
+
+def test_ver117_snap_puts_points_on_the_line_keeping_z() -> None:
+    field, r_nm, z_nm = _linear_in_r()
+    lines = isolines(field, r_nm, z_nm, 0.83)
+    points = np.array([[1.0, 0.123], [3.7, 4.56], [2.07, -1.5], [5.9, 9.9]])
+    snapped = snap_to_lines(points, lines)
+    assert np.max(np.abs(snapped[:, 0] - 0.83 / 0.4)) <= 1e-12
+    assert np.max(np.abs(snapped[:, 1] - points[:, 1])) <= 1e-12
+    with pytest.raises(InvalidValueError):
+        snap_to_lines(points, [])
+
+
+@pytest.mark.parametrize("sorted_by_r", [False, True])
+def test_ver117_vertices_read_back_from_the_tables_own_copy(sorted_by_r: bool) -> None:
+    # The table copies its rows as shown: sorted by r, a copy read in its rows' order would
+    # scramble the loop.
+    loop = _ngon(17, 1.234567891)
+    listed = [[str(k + 1), f"{r:.6f}", f"{z:.6f}"] for k, (r, z) in enumerate(loop)]
+    if sorted_by_r:
+        listed.sort(key=lambda row: float(row[1]))
+    rows = [["Vertex", "r (nm)", "z (nm)"], *listed]
+    copied = "".join(",".join(row) + "\r\n" for row in rows)
+    read = np.asarray(vertices_from_text(copied))
+    assert read.shape == loop.shape
+    assert np.max(np.abs(read - loop)) <= 5e-7
+
+
+def test_ver117_vertices_read_tab_and_space_separated_pairs_alike() -> None:
+    tabbed = vertices_from_text("1.5\t2.5\n3.5\t4.5  # a comment\n")
+    spaced = vertices_from_text("1.5 2.5\n\n3.5   4.5\n")
+    assert tabbed == spaced == [(1.5, 2.5), (3.5, 4.5)]
+
+
+def test_ver117_vertices_refuse_a_line_of_one_number_naming_it() -> None:
+    with pytest.raises(InvalidValueError, match="Line 3 "):
+        vertices_from_text("r,z\n1.0,2.0\n3.0\n4.0,5.0\n")
 
 
 def test_ver51_resample_is_uniform() -> None:

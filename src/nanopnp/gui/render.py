@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import multiprocessing
 import queue as queue_module
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, TypeAlias
@@ -31,10 +32,12 @@ __all__ = [
     "CHARGE_ELEMENTS_FILENAME",
     "CHI_ELEMENTS_FILENAME",
     "ELEMENTS_FILENAMES",
+    "RENDER_STEPS",
     "VIEWER_DIRNAME",
     "ChargeRequest",
     "RenderFailed",
     "RenderProcess",
+    "RenderStep",
     "RenderedElements",
     "render_charge_elements",
 ]
@@ -98,7 +101,26 @@ class RenderedElements:
     elements: int
 
 
-RenderEvent: TypeAlias = RenderedElements | RenderFailed
+@dataclass(frozen=True)
+class RenderStep:
+    """A step of the drawing begun: its index from 1, the steps' count and what it does."""
+
+    index: int
+    count: int
+    words: str
+
+
+RENDER_STEPS = (
+    "Reading the run",
+    "Placing {what} on the mesh",
+    "Averaging each element",
+    "Writing the drawing",
+)
+"""The steps of a drawing on the mesh, in order; ``{what}`` names the quantity drawn."""
+
+_PLACED: dict[ChargeQuantity, str] = {"charge": "the charge", "chi": "the solid fraction"}
+
+RenderEvent: TypeAlias = RenderedElements | RenderFailed | RenderStep
 
 
 def _recorded_artefact(
@@ -154,8 +176,14 @@ def _stage7_need(resolved: ResolvedCase) -> str | None:
     return None
 
 
-def _deployed(run: Path, quantity: ChargeQuantity, store: str | None) -> DeployedCoefficient:
+def _deployed(
+    run: Path,
+    quantity: ChargeQuantity,
+    store: str | None,
+    step: Callable[[int], None] = lambda _: None,
+) -> DeployedCoefficient:
     # The run's artefacts, found and refused here; the coefficient is the library's.
+    step(1)
     resolved = _resolved_run(run)
     mesh_artefact = _recorded_artefact(run, "mesh", needed=_mesh_need(resolved.mesh), store=store)
     if mesh_artefact is None and _mesh_need(resolved.mesh) is not None:
@@ -170,16 +198,29 @@ def _deployed(run: Path, quantity: ChargeQuantity, store: str | None) -> Deploye
             f"{run} records no stage-7 artefact, and case {resolved.name!r} reads {stage7} from "
             "one; run the build through 'charge' first"
         )
+    step(2)
     return deployed_coefficient(resolved, mesh_artefact, charge_artefact, quantity)
 
 
-def render_charge_elements(request: ChargeRequest) -> RenderedElements:
+def render_charge_elements(
+    request: ChargeRequest, posted: Callable[[RenderStep], None] | None = None
+) -> RenderedElements:
     """Write each element's mean of a run's deployed charge or ``chi`` into its ``viewer/``.
 
-    The means are :func:`nanopnp.post.deployed.element_means`'.
+    The means are :func:`nanopnp.post.deployed.element_means`'. ``posted`` is given each of
+    :data:`RENDER_STEPS` as it begins.
     """
+
+    def step(index: int) -> None:
+        if posted is not None:
+            words = RENDER_STEPS[index - 1].format(what=_PLACED[request.quantity])
+            posted(RenderStep(index, len(RENDER_STEPS), words))
+
     run = Path(request.run)
-    means = element_means(_deployed(run, request.quantity, request.store))
+    deployed = _deployed(run, request.quantity, request.store, step)
+    step(3)
+    means = element_means(deployed)
+    step(4)
     directory = run / VIEWER_DIRNAME
     directory.mkdir(parents=True, exist_ok=True)
     path = means.write(directory / ELEMENTS_FILENAMES[request.quantity])
@@ -195,7 +236,7 @@ def render_charge_elements(request: ChargeRequest) -> RenderedElements:
 
 def _worker(request: ChargeRequest, events: Queue[RenderEvent]) -> None:
     try:
-        events.put(render_charge_elements(request))
+        events.put(render_charge_elements(request, events.put))
     except BaseException as error:
         events.put(RenderFailed(error=type(error).__qualname__, message=str(error)))
 
@@ -207,8 +248,8 @@ class RenderProcess:
     request: ChargeRequest
     _process: BaseProcess | None = field(default=None, repr=False)
     _events: Queue[RenderEvent] | None = field(default=None, repr=False)
-    # The child always ends by posting one event, so an exit before any was drained means it died
-    # unanswered.
+    # The child always ends by posting its drawing or its failure, after its steps, so an exit
+    # before either was drained means it died unanswered.
     answered: bool = field(default=False, repr=False)
 
     def start(self) -> None:
@@ -237,7 +278,9 @@ class RenderProcess:
             try:
                 found.append(self._events.get_nowait())
             except queue_module.Empty:
-                self.answered = self.answered or bool(found)
+                self.answered = self.answered or any(
+                    isinstance(event, RenderedElements | RenderFailed) for event in found
+                )
                 return tuple(found)
 
     @property

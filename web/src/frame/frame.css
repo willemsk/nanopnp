@@ -2458,6 +2458,39 @@ code {
   max-width: 100%;
 }
 
+/* In a narrow form, where a row of several fields stands one field a line, each column's head stands in the row
+   label's column and each field in the first field's, so that the row's boxes start at one edge; the two columns
+   share the room as a field's label and its control do. */
+@container (width < 400px) {
+  .np-FormTable[data-stacked] > .np-TableBox {
+    grid-template-columns: minmax(4em, 2fr) minmax(min-content, 3fr);
+  }
+
+  .np-FormTable[data-stacked] > .np-TableBox:has(.np-TableActions) {
+    grid-template-columns: minmax(4em, 2fr) minmax(min-content, 3fr) max-content;
+  }
+
+  .np-TableStack > .np-TableMore {
+    display: grid;
+    grid-template-columns: subgrid;
+    align-items: center;
+    /* The row's own column gap, so that a field's column starts where the first field's does. */
+    gap: 4px normal;
+  }
+
+  .np-TableStack .np-TablePart {
+    display: contents;
+  }
+
+  .np-TableStack .np-TablePart > .np-TableKey {
+    grid-column: 1;
+  }
+
+  .np-TableStack .np-TablePart > .np-Field {
+    grid-column: 2 / -1;
+  }
+}
+
 /* A cell's box holds a number of seven figures whole, as a form's field beside its label does (WB-120). */
 .np-TableCell .np-Number > .np-Input,
 .np-TableCell .np-Text > .np-Input {

@@ -183,6 +183,15 @@ export interface MapHead {
   choosers?: Chooser[];
   /** The commands the view's strip draws after its tools. */
   commands?: SceneCommand[];
+  /** The places the strip lists under *Zoom to*, each fitting the camera to its window. */
+  places?: Place[];
+}
+
+/** A place of a map *Zoom to* lists: `window_nm` is `[r_low, r_high, z_low, z_high]` in nm, placed by the server. */
+export interface Place {
+  id: string;
+  label: string;
+  window_nm: [number, number, number, number];
 }
 
 /**
@@ -227,7 +236,7 @@ export interface Hovered {
 
 /** The probes, cuts, an outline's vertices and the handles of a map, and the writes that move them. */
 export interface Marks {
-  /** Each probe and the server's value there, null outside the field. */
+  /** Each probe and the server's value there, null outside the field or where the probe reads another quantity. */
   probes: { r_nm: number; z_nm: number; value: number | null; text: string }[];
   /** A cut is the line at `axis` = `at_nm`. */
   cuts: { id: string; axis: "r" | "z"; at_nm: number; text: string }[];
@@ -235,18 +244,28 @@ export interface Marks {
    * An outline's vertices in their order along it; `closed` joins the last to the first. `layer` names
    * the scene's layer that draws the outline: the map hides it while a vertex is dragged and draws the
    * outline's edges from these points, following the pointer, until the scene is read again. `chosen` is the index
-   * of the vertex the server holds chosen, which the map draws chosen; the page's own choice where absent.
+   * of the vertex the server holds chosen, which the map draws chosen; the page's own choice where absent. `selected`
+   * are the indices of the vertices the server holds selected, the chosen one among them, drawn after the rest.
    */
-  vertices?: { points: [number, number][]; closed?: boolean; layer?: string | null; chosen?: number | null };
+  vertices?: {
+    points: [number, number][];
+    closed?: boolean;
+    layer?: string | null;
+    chosen?: number | null;
+    selected?: number[];
+  };
   /**
    * A handle is the segment at `axis` = `at_nm` over `span_nm` of the other axis, which moves along its axis
    * alone: dragged, stepped by the arrow keys once `[` or `]` chose it, or moved by a click. `text` says its
    * label and position.
    */
   handles?: { id: string; label: string; axis: "r" | "z"; at_nm: number; span_nm: [number, number]; text: string }[];
+  /** The tools the map's strip draws after *Move* as icons alone, each pressed to act on the selected vertices. */
+  tools?: MarkTool[];
   /**
    * The writes, `<plugin>/<name>`, that place a probe, move a cut, a vertex or a handle, pick and clear; and that
-   * choose a vertex, insert one on an edge and remove one, which the map's keys and its double click send.
+   * choose a vertex, insert one on an edge and remove one, which the map's keys and its double click send; and that
+   * select vertices, move the selected ones together, press a tool and paste rows over the selected run.
    */
   writes: {
     probe?: string;
@@ -258,6 +277,10 @@ export interface Marks {
     choose?: string;
     insert?: string;
     remove?: string;
+    select?: string;
+    shift?: string;
+    tool?: string;
+    paste?: string;
   };
   /** The topics whose writes make the view read its marks again. */
   topics: string[];
@@ -266,6 +289,29 @@ export interface Marks {
    * and the model the map shows; none where absent.
    */
   context?: Record<string, string>;
+}
+
+/**
+ * A tool of a map's marks, drawn on the strip as its icon alone and named by `label` in its tooltip and to assistive
+ * technology. A press sends the write `tool` with `id`, or, where `clipboard` is set, reads the clipboard's text and
+ * sends the write `paste` with it. `held` says why it cannot act, and holds it; null where it can.
+ */
+export interface MarkTool {
+  id: string;
+  label: string;
+  icon:
+    | "vertex-insert"
+    | "vertex-delete"
+    | "select-all"
+    | "smooth"
+    | "snap-contour"
+    | "align-r"
+    | "align-z"
+    | "paste"
+    | "undo"
+    | "redo";
+  held?: string | null;
+  clipboard?: boolean;
 }
 
 /**
@@ -288,6 +334,25 @@ export interface MarkWrites {
   insert: { edge: number };
   /** A vertex removed. */
   remove: { index: number };
+  /**
+   * Vertices selected: `index` chosen alone, or with `span` the run from the chosen vertex to it the shorter way round;
+   * `extend` adds the next vertex past the chosen vertex's run, 1 forward or -1 back; `box_nm`, `[r0, r1, z0, z1]`,
+   * selects every vertex inside; `all` every vertex; none of them clears the selection.
+   */
+  select: { index?: number; span?: boolean; extend?: 1 | -1; box_nm?: [number, number, number, number]; all?: boolean };
+  /** Every selected vertex moved by `(dr_nm, dz_nm)` as one step. */
+  shift: { dr_nm: number; dz_nm: number };
+  /** A tool of `Marks.tools` pressed. */
+  tool: { id: string };
+  /** The rows of pasted text placed over the selected run, or over the whole loop where none is selected. */
+  paste: { text: string };
+}
+
+/** The writes of a table, each `<plugin>/<name>`: a row picked, a number cell's text typed, and text pasted. */
+export interface TableWrites {
+  pick?: string | null;
+  edit?: string | null;
+  paste?: string | null;
 }
 
 /** One axis of a plot's panel. */
@@ -433,9 +498,10 @@ export interface TableScene {
   filter?: boolean;
   /**
    * A row picked sends `{...context, key}` to `pick`, `<plugin>/<name>`; a number cell's text typed sends
-   * `{...context, key, field, value}` to `edit`, `value` the text as typed.
+   * `{...context, key, field, value}` to `edit`, `value` the text as typed; text pasted on the table, out of a cell's
+   * box, by Ctrl+V sends `{...context, text}` to `paste`.
    */
-  writes?: { pick?: string | null; edit?: string | null };
+  writes?: TableWrites;
   context?: Record<string, string>;
   /**
    * Each row's group, null for a row in none: a header row stands over the first row of each run of a group, and

@@ -2,11 +2,14 @@
 // text's colour. Only the icons named here are bundled.
 
 import {
+  AlignCenterHorizontal,
+  AlignCenterVertical,
   ArrowDownToLine,
   ArrowUpToLine,
   Box,
   Check,
   ClipboardCopy,
+  ClipboardPaste,
   CodeXml,
   Copy,
   Crosshair,
@@ -17,16 +20,23 @@ import {
   Hand,
   ImageDown,
   Link,
+  Magnet,
   Maximize,
   Move,
   NotebookPen,
+  Redo2,
   RotateCcw,
   RotateCw,
   Ruler,
   SeparatorVertical,
   Sigma,
+  Spline,
   SquareDashed,
+  SquareMinus,
+  SquarePlus,
   Table,
+  Undo2,
+  VectorSquare,
   ZoomIn,
   ZoomOut,
 } from "lucide-static";
@@ -62,6 +72,17 @@ export const ICONS = {
   focus: Focus,
   python: CodeXml,
   notebook: NotebookPen,
+  // An outline's vertex tools, as a map's marks name them.
+  "vertex-insert": SquarePlus,
+  "vertex-delete": SquareMinus,
+  "select-all": VectorSquare,
+  smooth: Spline,
+  "snap-contour": Magnet,
+  "align-r": AlignCenterVertical,
+  "align-z": AlignCenterHorizontal,
+  paste: ClipboardPaste,
+  undo: Undo2,
+  redo: Redo2,
 } as const;
 
 export type IconName = keyof typeof ICONS;

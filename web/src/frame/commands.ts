@@ -75,7 +75,8 @@ export const BESIDE_MIN_PX = 640;
  * Open each view a tool names for an item that is not open, then bring its first forward; false where it names none.
  * Where the dock held one area or none and the view area is `BESIDE_MIN_PX` wide or more, each view after the first
  * named `beside` and newly opened stands in an area of its own, split from the first view's: the second to the right
- * over the full height, a third under the first. In a narrower view area each opens as a tab of the one area.
+ * over the full height, a third under the first. In a narrower view area each opens as a tab of the one area. A view
+ * named `beside: "tab"` opens as a tab of the area of the view named before it.
  */
 export function openViews(tool: Tool, item: string | null): boolean {
   const views = tool.views?.(item) ?? [];
@@ -96,6 +97,15 @@ export function openViews(tool: Tool, item: string | null): boolean {
   for (const view of fresh.filter((each) => each !== first)) {
     opened(view, () => {
       const beside = view.beside;
+      if (beside === "tab") {
+        // A tab of the area of the view named before it, as Outline's *Vertices* beside *Residues*: that view is
+        // made active so the tab joins its area, and is brought forward again after.
+        const before = views[views.indexOf(view) - 1];
+        workspace.open(before.kind, before.subject);
+        workspace.open(view.kind, view.subject);
+        workspace.open(before.kind, before.subject);
+        return;
+      }
       if (beside === undefined || !single) {
         workspace.open(view.kind, view.subject);
         return;

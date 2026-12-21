@@ -21,6 +21,7 @@ colors:
   canvas-3d-ink: "#e8eaef"
   canvas-plot: "#ffffff"
   canvas-plot-ink: "#16181d"
+  canvas-plot-isolevel: "#c2185b"
   code-keyword: "#a3229d"
   code-string: "#1d7536"
   code-number: "#985000"
@@ -91,6 +92,7 @@ keep their light value.
 | `--canvas-3d-ink` | `#e8eaef` | `same` |  |
 | `--canvas-plot` | `#ffffff` | `#1c2027` |  |
 | `--canvas-plot-ink` | `#16181d` | `#e8eaef` |  |
+| `--canvas-plot-isolevel` | `#c2185b` | `#ff7ab6` | the isolevel's line on a map, 5.9:1 on --canvas-plot, apart from the outline's --accent |
 | `--code-keyword` | `#a3229d` | `#e591e3` | 6.4:1 on --panel |
 | `--code-string` | `#1d7536` | `#9ad48a` | 5.8:1 |
 | `--code-number` | `#985000` | `#f0b46b` | 6.0:1 |

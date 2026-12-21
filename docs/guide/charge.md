@@ -214,6 +214,12 @@ the model's value. Meso's **Charge map** sets *Dielectric transition width* and,
 zero, draws the solid fraction on the mesh as its *Dielectric on the mesh* layer
 ([The workbench](workbench.md#meso)).
 
+To see which residues make up the charge at a point, place a probe on the Charge map. The workbench
+reports the deposit's volume charge density there and lists the five residues that contribute most,
+each with its signed density and its share. A share is the residue's magnitude over the sum of all
+residues' magnitudes, so the shares stay between 0 and 1 where positive and negative charges nearly
+cancel. The same numbers are available in Python from `ResidueCharges.probe` in `nanopnp.plot.data`.
+
 ## Which physics models accept fixed charge {#which-models-take-a-charge}
 
 Stage 7 queries each physics model's declaration rather than hard-coding model names. Among the

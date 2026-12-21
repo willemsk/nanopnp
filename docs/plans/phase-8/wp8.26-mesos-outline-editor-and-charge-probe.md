@@ -1,11 +1,25 @@
 # WP8.26 — Meso's outline editor and charge probe
 
-**Status: planned, not started.** Drafted on 21 December 2026 at `4a97857` and finished on 21 December 2026 at
+**Status: delivered, 21 December 2026.** Drafted on 21 December 2026 at `4a97857` and finished on 21 December 2026 at
 `7ddafe6` by Opus 5.5 at xhigh, to save Fable's quota; its review's fixes ([wp8.26](../../code_reviews/wp8.26.md)) by
-Opus 5.5 at high. Lanes: serial (D13). Inherits the Phase 8 plan's entry,
+Opus 5.5 at high; built by Opus 5.5 at high. Lanes: serial (D13). Inherits the Phase 8 plan's entry,
 [the audit's ledger](audit-ledger.md)'s lines 4.2-1, 4.2-3 to 4.2-8 and 4.2-10 to 4.2-13,
 [WP8.09](wp8.09-meso.md), [WP8.21](wp8.21-the-shared-views-second-pass.md), [WP8.22](wp8.22-undo-and-redo.md) and
 [WP8.23](wp8.23-the-plugin-interface-opened.md).
+
+**Delivered.** Meso's Outline edits long outlines: a selection of vertices held by the server, made by a click,
+Shift and a click, Shift+`[` and Shift+`]` or a Shift-drag box and moved by the arrows; *Smooth*
+(`geometry.contour.smooth_vertices`, a Taubin pass over the selected vertices alone), *Snap to isolevel* (`isolines`,
+`snap_to_lines`), *Align r* and *Align z*, each one step of the history; the vertex tools as icons on the map's strip
+and a *Vertices* table beside *Residues* that copies and pastes (`geometry.profile.vertices_from_text`; RUL-8.26-2;
+WB-128); *Zoom to*, vertex marks sized to the loop and the isolevel's contour drawn by the server. Charge map's probe
+gives the deposit's charge density, and *Residues at the probe* its five largest residues
+(`plot.data.ResidueCharges.probe`; RUL-8.26-3; WB-129). The overlay's *Reset*, a probe at negative x, the drawing's
+steps with *Cancel drawing*, and four labels are fixed. VER-117 (a) to (o) is new and VER-107 (i) amended; the
+ledger's twelve lines are fixed. [The measures](../../design/audit/wp8.26.json) meet K1 to K4, K11 and the cut mark,
+and round 2's cards are acted on ([the record](../../design/reviews/2026-12-21-meso.md)). Open: REV-8.26-1 (the map's
+column of bar and key, a choice panel for the author), REV-8.26-2 (a label's term on hover) and REV-8.26-3 (labels cut
+by their box; its chore folds two pins into the design document and the GUI reviewer's checklist, RUL-p801-5).
 
 This plan executes the [Phase 8 plan](phase-8-the-workbench-rebuilt.md)'s WP8.26 entry. `SPECIFICATION.md` governs;
 every identifier here is a pointer into it, and where they disagree the plan is wrong.
@@ -166,17 +180,22 @@ list[np.ndarray]` is `extract_loops`' placement with no refusal, a closed line n
 shapely.MultiLineString(lines))` and returns each line's second end; no lines raise `InvalidValueError`. `vertices_from_text(text: str) ->
 list[tuple[float, float]]` raises `InvalidValueError` naming the line number. Add each to its module's `__all__`.
 
+> **Outcome — a closed line ends on its first point; numbered rows in their order
+> ([the review](../../code_reviews/wp8.26-2.md)).** `isolines` keeps `find_contours`' repeated point, so the closing edge is drawn and snapped to. `vertices_from_text`
+> places rows that all carry a vertex's number in its order, since *Copy CSV* copies a sorted table as shown.
+
 **Item 2.** `ChargeProbe` is a frozen dataclass: `r_nm`, `z_nm`, `density_e_nm3`, `rows: tuple[tuple[str, float,
 float | None], ...]` (residue key, signed e nm⁻³, share), `others_e_nm3` and `others_share`; a share is a
 residue's `abs(density)` over the sum of every residue's, None where that sum is zero. `at` becomes `probe(...)`'s
 first n keys and densities.
 
 **Item 4.** `ProfileEditor.replace(vertices)` pushes one undo and sets the loop. `_Held.selected: tuple[int, ...]`
-beside `chosen`. Writes: `select` (`{index, span}`, `{box_nm: [r0, r1, z0, z1]}`, `{all}` or `{}` to clear),
-`shift` (`{dr_nm, dz_nm}`), `tool` (`{id}`), `paste` (`{text}`); each takes `root` and `model` as the others do.
-`scenes.MarkTool`: `id`, `label`, `icon` (`vertex-insert`, `vertex-delete`, `select-all`, `smooth`, `snap-contour`,
-`align-r`, `align-z`, `paste`, `undo`, `redo`), `held: str | None`. `Marks.tools`, `Writes.select`, `shift`, `tool`;
-`Vertices.selected`. *Undo* and *Redo* call `_step`. `_edited` and `_hold_outline` set the selection to
+beside `chosen`. Writes: `select` (`{index, span}`, `{extend: 1 | -1}` for Shift+`]` and Shift+`[`,
+`{box_nm: [r0, r1, z0, z1]}`, `{all}` or `{}` to clear), `shift` (`{dr_nm, dz_nm}`), `tool` (`{id}`), `paste`
+(`{text}`); each takes `root` and `model` as the others do. `scenes.MarkTool`: `id`, `label`, `icon`
+(`vertex-insert`, `vertex-delete`, `select-all`, `smooth`, `snap-contour`, `align-r`, `align-z`, `paste`, `undo`,
+`redo`), `held: str | None`, and `clipboard: bool`, set on *Paste vertices*, whose press reads the clipboard and sends
+`paste`. `Marks.tools`, `Writes.select`, `shift`, `tool`, `paste`; `Vertices.selected`. *Undo* and *Redo* call `_step`. `_edited` and `_hold_outline` set the selection to
 `(chosen,)` where the count changed, `paste` to the rows it placed. A tool's `held` is computed with the marks, so
 *Snap to isolevel* reads `isolines` there. Mirror each in `web/src/scenes.d.ts`. Each icon is a glyph
 of the pinned `lucide-static`, added to `icons.ts`; the digest judges them.
@@ -194,51 +213,80 @@ unanswered, sets `drawing` to "The drawing stopped before it finished."; the rec
 starts no other. `_Held.drawing_step`; `cancel-drawing` calls `terminate`, drops `_RENDERS`' entry and sets the
 layer to `lattice`.
 
+> **Outcome — a stopped drawing is cancelled too ([the review](../../code_reviews/wp8.26-2.md)).** *Cancel drawing*
+> stands beside "The drawing stopped before it finished.", so the record is dropped and the layer chosen again draws
+> anew; nothing restarts it unasked.
+
+> **Outcome — each step said as it begins (item 10).** `_poll_render` named no topic while the child lived, so the
+> browser's form kept "Drawing the deployed charge…" through every step; it now names `LOOK` on a step drained.
+> VER-117 (o)'s browser test holds the drawing at its fourth step with a pipe in place of its partial file, since the
+> whole drawing of `pore` takes 0.66 s. The isolevel's colour is the token `--canvas-plot-isolevel`, `#c2185b` light
+> and `#ff7ab6` dark, 5.9:1 and 6.8:1 on `--canvas-plot`.
+
 **Item 8.** `Gestured.drag` and `click` take `shift: boolean`. Shift+press on the plane in the select mode draws a
 dashed rectangle and sends `select` with its box on release. Read `[` and `]` by `event.code`
-(`BracketLeft`, `BracketRight`) so Shift extends. Strip tools are rebuilt when `marks.tools` changes (join it
+(`BracketLeft`, `BracketRight`) so Shift extends. *Outcome ([the review](../../code_reviews/wp8.26-2.md)):* read by
+`event.key`, `[` or `{` and `]` or `}`, since German's `BracketRight` types `+`, which zooms. Strip tools are rebuilt when `marks.tools` changes (join it
 into `stripKey`). *Paste vertices* calls `navigator.clipboard.readText()`; where refused, the readout says
 "Press Ctrl+V on the Vertices table."
 
 **Item 9.** `VIEWS` for `meso:outline` adds `{kind: "views:table", read: "vertices", title: "Vertices", beside:
-"down"}`, opening as a tab of the *Residues* area. The table view listens for `paste` on its element when
+"tab"}`, opening as a tab of the *Residues* area.
+
+> **Outcome — `beside: "tab"`, new.** `beside: "down"` splits a new area under the first view, or opens a tab of
+> the active area, *Structure*'s, so `ViewRef.beside` gains `tab`: a tab of the area of the view named before it,
+> which stays in front (`frame/commands.ts:openViews`). The table view listens for `paste` on its element when
 `writes.paste` is given and sends `event.clipboardData.getData("text/plain")`. `MesoSide.vertices` writes each
 r and z as `f"{value:.6f}"`, columns *Vertex*, *r (nm)*, *z (nm)*.
 
 ### Work items
 
-- [ ] 1. The outline's library numbers (D3, D4, D7): `geometry/contour.py`, `geometry/profile.py`; done when
+- [x] 1. The outline's library numbers (D3, D4, D7): `geometry/contour.py`, `geometry/profile.py`; done when
   `tests/tier1/geometry/test_contour.py` passes. **Executor:** main
-- [ ] 2. The probe's library numbers (D9): `plot/data.py`; done when `tests/tier1/structure/test_meso.py` passes.
+- [x] 2. The probe's library numbers (D9): `plot/data.py`; done when `tests/tier1/structure/test_meso.py` passes.
   **Executor:** main
-- [ ] 3. Compaction checkpoint. **Executor:** main
-- [ ] 4. The selection and the vertex tools on the server (D2 to D7): `gui/geometry.py`, `suites/meso.py`,
+- [x] 3. Compaction checkpoint. **Executor:** main
+- [x] 4. The selection and the vertex tools on the server (D2 to D7): `gui/geometry.py`, `suites/meso.py`,
   `gui/workbench/scenes.py`, `web/src/scenes.d.ts`; done when `tests/tier1/gui/test_gui_meso_side.py`, new, and
   `tests/tier1/gui/test_gui_scenes.py` pass. **Executor:** main
-- [ ] 5. The charge probe, the preview and the places on the server (D8 to D10): `suites/meso.py`,
+- [x] 5. The charge probe, the preview and the places on the server (D8 to D10): `suites/meso.py`,
   `gui/web/meso.py`, `gui/web/plane.py`, `scenes.py`; done when `tests/tier1/gui/test_gui_meso_side.py` and
   `tests/tier1/gui/test_meso_charge.py` pass. **Executor:** main
-- [ ] 6. The faults and the words (D12): `gui/render.py`, `gui/web/meso.py`, `suites/meso.py`, `plane.py`; done
+- [x] 6. The faults and the words (D12): `gui/render.py`, `gui/web/meso.py`, `suites/meso.py`, `plane.py`; done
   when `tests/tier1/gui/test_gui_meso_side.py` and `tests/tier1/gui/test_meso_charge.py` pass. **Executor:** main
-- [ ] 7. Compaction checkpoint. **Executor:** main
-- [ ] 8. The map: selection, keys, marks, the strip's tools and *Zoom to* (D2, D6, D8, D11):
+- [x] 7. Compaction checkpoint. **Executor:** main
+- [x] 8. The map: selection, keys, marks, the strip's tools and *Zoom to* (D2, D6, D8, D11):
   `views/map/{gestures,furniture,view}.ts`, `views/icons.ts`; Outline's form (`suites/meso.py:_MesoForm.editing`)
   loses its vertex tools; VER-107 (i) amended for the strip's *Undo* and *Redo*, and QR-16's NOTE to say Insert
   and Delete are also controls of the map's strip (WP8.26), no longer of the form; done when `tests/tier1/gui/test_gui_meso_side.py` and, `ci`,
   `tests/gui/views/test_gui_views_map.py` and `tests/gui/suites/test_gui_meso.py` pass. **Executor:** main
-- [ ] 9. *Vertices* and the table's paste (D6, D7): `web/plugins/meso/index.ts`, `MesoSide.vertices`,
+- [x] 9. *Vertices* and the table's paste (D6, D7): `web/plugins/meso/index.ts`, `MesoSide.vertices`,
   `views/table/view.ts`; done when, `ci`, `tests/gui/suites/test_gui_meso.py` passes. **Executor:** main
-- [ ] 10. Charge map's probe, the preview, the faults and the live items in the browser (D1, D9, D10, D12); done
+- [x] 10. Charge map's probe, the preview, the faults and the live items in the browser (D1, D9, D10, D12); done
   when, `ci`, `tests/gui/suites/test_gui_meso.py` passes. **Executor:** main
-- [ ] 11. Compaction checkpoint. **Executor:** main
-- [ ] 12. The measures: states `outline-selected`, `outline-vertices` and `charge-probed` in `meso.states.json`; a
+- [x] 11. Compaction checkpoint. **Executor:** main
+- [x] 12. The measures: states `outline-selected`, `outline-vertices` and `charge-probed` in `meso.states.json`; a
   `RUN`, a miss fixed or put to the author (RUL-P7.1-8); done when `docs/design/audit/wp8.26.json` holds K1 to K4
   and K11 and the land's push gate passes. **Executor:** main
-- [ ] 13. Records: the ledger's lines; the design document's Outline and Charge map rows; `changelog.d/wp8.26.md`;
+  > **Outcome — K1 to K4 and K11 met ([the measures](../../design/audit/wp8.26.json), [the
+  > walk](../../design/audit/wp8.26-criteria.md)), run by the helper, each run within 6 minutes.** K3's two new
+  > actions missed until the states file was mended; the walk's two faults, a tooltip that Escape kept with the focus
+  > elsewhere (1.4.13) and a *Vertices* box cut under the text spacing (1.4.12), are fixed, and VER-117 (k)'s Shift and
+  > a click, which flaked under four workers, aims each press after the one before settles.
+- [x] 13. Records: the ledger's lines; the design document's Outline and Charge map rows; `changelog.d/wp8.26.md`;
   `docs/guide/geometry.md`, `docs/guide/charge.md` and `docs/guide/plugins.md` (`vertices.selected`,
   `marks.tools`, `places`, `TableWrites.paste`); `current.md`; done when the code and review say so.
   **Executor:** main
-- [ ] 14. The digest (`/np-gui publish`); done when its marks are collected. **Executor:** main
+  > **Outcome — the ledger's twelve lines fixed, the design document's Outline and Charge map rows, the changelog's
+  > fragment and four guides written; `current.md` waits for the finish (`finish.md`), as WP8.23's did.** The guides
+  > are `geometry.md`, `charge.md`, `plugins.md` and `workbench.md`, whose Meso section named Outline's *Undo* and
+  > *Redo* as form buttons.
+- [x] 14. The digest (`/np-gui publish`); done when its marks are collected. **Executor:** main
+  > **Outcome — round 2's ten cards marked: nine `keep`, `label-cut` `mend it another way`; one note and five pins
+  > acted on ([the record](../../design/reviews/2026-12-21-meso.md)).** Outline's *Simplification* reads *Tolerance*;
+  > a narrow form's rows of several fields start their boxes at one edge, a layer's among them; REV-8.26-1 (the map's
+  > column of bar and key), REV-8.26-2 (a label's term on hover) and REV-8.26-3 (labels cut by their box, and the
+  > `cut` mark for labels) are filed. The `cut` mark lists none in 40 runs.
 
 ### Verification
 
@@ -253,6 +301,13 @@ r and z as `f"{value:.6f}"`, columns *Vertex*, *r (nm)*, *z (nm)*.
 
 Each test name states its silent failure, and each assertion stands alone (D2's *every* by (f)'s one assertion per
 tool). The kept script `render_workbench.py --kit` measures K1 to K4 and K11 on item 12's states.
+
+> **Outcome — the probe tested on `pore` alone ([the review](../../code_reviews/wp8.26-2.md)).** VER-117 (h)'s probe
+> is tested by `test_gui_meso_side.py` on `pore`'s walked charge, so `test_meso_charge.py` holds (j)'s drawing alone.
+
+> **Outcome — the review ([wp8.26-2](../../code_reviews/wp8.26-2.md)).** Nine findings, all fixed, none left for the
+> author beyond REV-8.26-1 to REV-8.26-3. Measured (claude-happy-hamilton-wtkgig): 1 session, 14 sub-agents, 4.6 agent
+> hours, 6 touches; claude-opus-5-5 0.78 M out, 185 M cached.
 
 ### Out of scope
 

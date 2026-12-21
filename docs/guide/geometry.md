@@ -175,7 +175,13 @@ into `inputs.profile`:
 - **In the browser workbench (recommended).** Open the **Meso** suite's **Outline** tool to edit
   vertex coordinates, add or remove points, verify the geometry gates interactively, and save the
   edited profile alongside a derived case file. The workbench automatically recomputes polygon
-  metrics and sets `provenance.source: hand-edit` (see [The workbench](workbench.md)).
+  metrics and sets `provenance.source: hand-edit` (see [The workbench](workbench.md#meso)). For a
+  long outline, select a run of vertices and smooth it, snap it onto the density's contour at the
+  model's isolevel, or line it up in r or in z; or paste rows of r and z from a spreadsheet onto the
+  *Vertices* table. Smoothing moves only the selected vertices, by the same Taubin pass that stage 4
+  uses, so it rounds a run without shrinking the pore. Smoothing or a snap can make the outline cross
+  itself; the form then warns that the loop is not loaded, *Save edit* is held until you correct
+  it, and one undo restores it.
 - **By editing the YAML file directly.** Export stage 4's profile, edit `vertices`, and pass the
   file to `inputs.profile`. Note that the loader verifies four summary fields in the `provenance`
   block (`vertex_count`, `min_vertex_spacing_nm`, `min_feature_size_nm`, and `signed_area_nm2`)

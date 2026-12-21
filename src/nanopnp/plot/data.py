@@ -79,6 +79,7 @@ __all__ = [
     "SICN_FLOOR",
     "SYMLOG_SHARE",
     "Arrows",
+    "ChargeProbe",
     "ChargeVolumes",
     "ColourScale",
     "CorrectionCurves",
@@ -578,6 +579,23 @@ class ResidueCopies:
         return tuple(f"{member}:{rest}" for member in self._members.get(chain, (chain,)))
 
 
+@dataclass(frozen=True)
+class ChargeProbe:
+    """The deposit's charge density at a point and the residues adding most of it.
+
+    Each row is a residue's key, its signed density in e nm^-3 and its share: its magnitude over
+    the sum of every residue's, None where that sum is zero. The rows and *Others* sum to the
+    density.
+    """
+
+    r_nm: float
+    z_nm: float
+    density_e_nm3: float
+    rows: tuple[tuple[str, float, float | None], ...]
+    others_e_nm3: float
+    others_share: float | None
+
+
 class ResidueCharges:
     """Each charged atom of a deposit, by residue: where it sits in (r, z) and what it carries.
 
@@ -661,6 +679,11 @@ class ResidueCharges:
         """Return the keys of a residue's copies that carry charge, its first unit's first."""
         return self._present.get(self._copies.group(key), ())
 
+    def name(self, key: str) -> str:
+        """Return the residue name of a charged residue, as ``ASP``; "" for a key not listed."""
+        rows = self._rows.get(self._copies.group(key))
+        return "" if rows is None else self._names[int(rows[0])]
+
     def residues(self) -> list[tuple[str, str, float, int]]:
         """Return ``(key, name, charge_e, copies)`` of each strongly charged residue, named once.
 
@@ -687,18 +710,43 @@ class ResidueCharges:
 
         A residue's density is its copies' sum.
         """
+        return [(key, density) for key, density, _ in self.probe(r_nm, z_nm, n).rows]
+
+    def probe(self, r_nm: float, z_nm: float, n: int = 5) -> ChargeProbe:
+        """Return the charge density at a point and the ``n`` residues adding most of it.
+
+        The density sums every charged atom within :data:`REACH_WIDTHS` widths of the point; the
+        rest of the residues are summed as *Others*. A point at negative r reads as at ``|r|``.
+        """
         import numpy as np
 
+        radius = abs(r_nm)
         reach = REACH_WIDTHS * self._width
-        near = np.flatnonzero((np.abs(self._z - z_nm) < reach) & (np.abs(self._r - r_nm) < reach))
+        near = np.flatnonzero((np.abs(self._z - z_nm) < reach) & (np.abs(self._r - radius) < reach))
         densities = volume_density(
-            np.array(r_nm), np.array(z_nm), self._r[near], self._z[near], self._width[near]
+            np.array(radius), np.array(z_nm), self._r[near], self._z[near], self._width[near]
         )
         totals: dict[str, float] = {}
         for i, density in zip(near, np.atleast_1d(densities), strict=True):
             key = self._keys[i]
             totals[key] = totals.get(key, 0.0) + float(self._weight[i]) * float(density)
-        return sorted(totals.items(), key=lambda item: -abs(item[1]))[:n]
+        ranked = sorted(totals.items(), key=lambda item: -abs(item[1]))
+        magnitude = math.fsum(abs(value) for value in totals.values())
+
+        def share(value: float) -> float | None:
+            return abs(value) / magnitude if magnitude > 0.0 else None
+
+        shown, rest = ranked[:n], [value for _, value in ranked[n:]]
+        return ChargeProbe(
+            r_nm=r_nm,
+            z_nm=z_nm,
+            density_e_nm3=math.fsum(totals.values()),
+            rows=tuple((key, value, share(value)) for key, value in shown),
+            others_e_nm3=math.fsum(rest),
+            others_share=(math.fsum(abs(value) for value in rest) / magnitude)
+            if magnitude > 0.0
+            else None,
+        )
 
 
 def inside_outline(loop: np.ndarray, r_nm: np.ndarray, z_nm: np.ndarray) -> np.ndarray:

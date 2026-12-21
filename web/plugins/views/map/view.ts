@@ -4,7 +4,7 @@
 // marks are the opener's: a light read lists them, a named write moves one, and the view draws what it
 // reads back. A dragged cut tells the plugin where it is as it moves (D6).
 
-import type { Hovered, Marks, MarkWrites } from "../../../src/scenes";
+import type { Hovered, Marks, MarkTool, MarkWrites, Place } from "../../../src/scenes";
 import type { Field, Form, Parameters, ViewContext, ViewHandle, WorkbenchApi } from "../../../src/workbench-api";
 import { isPinned, moved, pin, unpin } from "../cameras";
 import { choosers, commandTools, fileName, frame, readout, type StripTool, saveFile, strip } from "../chrome";
@@ -22,6 +22,8 @@ import {
   type MarksDrawn,
   toPixel,
   toPlane,
+  VERTEX_REACH_PX,
+  vertexHalf,
 } from "./furniture";
 import { gestures, type Hit, type KeyAction, keyAction, ZOOM_STEP } from "./gestures";
 import { type MapScene, sceneOf } from "./scene";
@@ -45,6 +47,7 @@ const ROLES: Record<string, [string, number]> = {
   edited: ["--accent", 2],
   mesh: ["--muted", 0.5],
   cut: ["--canvas-plot-ink", 1.5],
+  isolevel: ["--canvas-plot-isolevel", 1.5],
 };
 
 /** The colour maps a bar offers, the scene's own first. */
@@ -69,7 +72,6 @@ const PICTURE_SCALE = 2;
 
 const HIT_CUT_PX = 6;
 const HIT_LINE_PX = 6;
-const HIT_VERTEX_PX = 8;
 const HIT_PROBE_PX = 8;
 // An arrow moves a mark by 0.01 nm, with Shift by 0.1 nm: the writes keep 0.01 nm.
 const FINE_NM = 0.01;
@@ -107,7 +109,10 @@ function hintOf(writes: Marks["writes"]): string {
         : writes.remove
           ? "Delete removes the chosen vertex"
           : "";
-  const marks = [placing, choosing, moving ? "M moves the chosen mark to the next click" : "", editing]
+  const selecting = writes.select
+    ? "Shift with [ and ] or a click on a vertex selects a run, Shift and a drag a box of them"
+    : "";
+  const marks = [placing, choosing, moving ? "M moves the chosen mark to the next click" : "", editing, selecting]
     .filter(Boolean)
     .join("; ");
   return `Arrows pan, + and − zoom, 0 fits, R measures.${marks ? ` ${marks}.` : ""}`;
@@ -123,6 +128,7 @@ function keysOf(writes: Marks["writes"]): string {
   if (writes.probe || writes.cut || writes.pick) keys.push("Enter");
   keys.push("Escape");
   if (writes.cut || writes.vertex || writes.handle || writes.pick) keys.push("[", "]");
+  if (writes.select) keys.push("Shift+[", "Shift+]");
   if (writes.insert) keys.push("Insert");
   if (writes.remove) keys.push("Delete");
   return keys.join(" ");
@@ -359,6 +365,8 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   let target: { chosen: Chosen; at: [number, number] } | null = null;
   // A probe or a cut just written, said in the readout once the marks read back hold it.
   let placed: { mark: "probe" | "cut"; at: [number, number] } | null = null;
+  // The box a Shift and a drag is drawing, its first corner and the pointer in pixels of the plot.
+  let box: [number, number, number, number] | null = null;
   // A pick just written, said in the readout once the scene read back draws it (WCAG 2.2 4.1.3).
   let pickSaid = false;
   let writing: Promise<unknown> = Promise.resolve();
@@ -386,14 +394,19 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
         (layer.kind === "regions" && Boolean(layer.fill)),
     ) || found.head.notes.length > (found.head.layers.length === 0 ? 1 : 0);
 
-  const fit = (): void => {
-    if (scene === null || at.plot.width <= 0 || at.plot.height <= 0) return;
-    const [r0, r1, z0, z1] = scene.head.window_nm;
+  // The camera that fits a window, `[r_low, r_high, z_low, z_high]` in nm, to the plot; null before it is laid out.
+  const framing = ([r0, r1, z0, z1]: [number, number, number, number]): Camera | null => {
+    if (at.plot.width <= 0 || at.plot.height <= 0) return null;
     const scale = Math.min(at.plot.width / Math.max(r1 - r0, 1e-9), at.plot.height / Math.max(z1 - z0, 1e-9));
     // A window on one side of the axis starts at its left edge, the plot's spare width to its right: the space at
     // r < 0 holds nothing.
     const r = r0 >= 0 ? r0 + at.plot.width / (2 * scale) : (r0 + r1) / 2;
-    camera = { centre: [r, (z0 + z1) / 2], scale };
+    return { centre: [r, (z0 + z1) / 2], scale };
+  };
+  const fit = (): void => {
+    const framed = scene === null ? null : framing(scene.head.window_nm);
+    if (framed === null) return;
+    camera = framed;
     fitted = true;
   };
 
@@ -437,7 +450,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
             to: pending?.mark === "ruler" ? pending.at : ruler.to,
             text: ruler.texts?.distance ?? null,
           };
-    furniture.drawMarks({ marks, pending, chosen, dragged, outline, ruler: drawnRuler }, camera, at.plot);
+    furniture.drawMarks({ marks, pending, chosen, dragged, outline, ruler: drawnRuler, box }, camera, at.plot);
   };
 
   // The column fits its content: once drawn, a content of another width lays the map out again.
@@ -501,11 +514,27 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     drawMarks();
   };
   const movesMarks = (writes: Marks["writes"]): boolean => Boolean(writes.cut || writes.vertex || writes.handle);
+  const selectedCount = (): number => marks?.vertices?.selected?.length ?? 0;
+  // The marks' tools, each on the strip by the id `marks:<id>`, held with its reason in place as the marks change.
+  const markTools = (): MarkTool[] => (marks?.writes.tool || marks?.writes.paste ? (marks.tools ?? []) : []);
+  const holdTools = (): void => {
+    for (const each of markTools()) tools?.hold(`marks:${each.id}`, each.held ?? null);
+  };
   const refreshStrip = (): void => {
     const writes = marks?.writes ?? {};
-    const key = `${Boolean(writes.probe)}${Boolean(writes.cut)}${movesMarks(writes)}${Boolean(writes.clear)}`;
-    if (key === stripKey && tools !== null) return;
+    const given = markTools();
+    const key = `${Boolean(writes.probe)}${Boolean(writes.cut)}${movesMarks(writes)}${Boolean(writes.clear)}${JSON.stringify(
+      given.map(({ id, label, icon }) => [id, label, icon]),
+    )}`;
+    if (key === stripKey && tools !== null) {
+      holdTools();
+      return;
+    }
     stripKey = key;
+    // A strip drawn again keeps the focus on the tool it was on.
+    const focusedTool = top.contains(document.activeElement)
+      ? (document.activeElement as HTMLElement | null)?.dataset.tool
+      : undefined;
     // The pan's mode moves the map by a click as well as a drag, and the zoom's buttons by single
     // presses: a pointer that cannot drag or wheel still pans and zooms (WCAG 2.2 2.5.7).
     const listed: StripTool[] = [
@@ -558,6 +587,16 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
         disabled: chosen === null || chosen.kind === "pick",
         run: () => act({ kind: "move" }),
       });
+    // The marks' tools, as an outline's vertex tools, stand after *Move* as icons alone (WB-128).
+    for (const [index, each] of given.entries())
+      listed.push({
+        id: `marks:${each.id}`,
+        icon: each.icon,
+        label: each.label,
+        held: each.held ?? null,
+        separator: index === 0,
+        run: () => pressTool(each.id),
+      });
     if (writes.clear)
       listed.push({
         id: "clear",
@@ -596,8 +635,85 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     tools = strip("Map tools", listed);
     command();
     tools.enable(!blank);
-    top.replaceChildren(tools.element, chooser.element);
+    top.replaceChildren(tools.element, chooser.element, places.element);
+    if (focusedTool !== undefined) top.querySelector<HTMLElement>(`[data-tool="${focusedTool}"]`)?.focus();
   };
+
+  // A tool of the marks pressed: one held says its reason; *Paste vertices* reads the clipboard and sends its text.
+  function pressTool(id: string): void {
+    const each = marks?.tools?.find((tool) => tool.id === id);
+    if (each === undefined) return;
+    if (each.held) {
+      line.set(`${each.label}: ${each.held}`);
+      return;
+    }
+    target = null;
+    if (each.clipboard) {
+      void pasteClipboard();
+      return;
+    }
+    void write("tool", { id });
+  }
+  async function pasteClipboard(): Promise<void> {
+    let text: string;
+    try {
+      text = await navigator.clipboard.readText();
+    } catch {
+      line.set("The browser did not let the page read the clipboard. Press Ctrl+V on the Vertices table.");
+      return;
+    }
+    void write("paste", { text });
+  }
+
+  // *Zoom to*: the scene's places, each fitting the camera to its window; nothing is written.
+  const places = ((): { element: HTMLElement; draw(given: Place[] | undefined): void } => {
+    const element = document.createElement("label");
+    element.className = "np-views-chooser";
+    const words = document.createElement("span");
+    words.textContent = "Zoom to";
+    const select = document.createElement("select");
+    select.dataset.places = "";
+    element.append(words, select);
+    element.hidden = true;
+    let drawn = "";
+    let listed: Place[] = [];
+    select.addEventListener("change", () => {
+      const place = listed.find((each) => each.id === select.value);
+      // The list shows its prompt again, so that the same place can be chosen once more.
+      select.value = "";
+      const framed = place === undefined ? null : framing(place.window_nm);
+      if (place === undefined || framed === null) return;
+      camera = framed;
+      fitted = false;
+      cameraMoved();
+      schedule();
+      line.set(`Zoomed to ${place.label}.`);
+    });
+    return {
+      element,
+      draw(given) {
+        const key = JSON.stringify(given ?? []);
+        if (key === drawn) return;
+        drawn = key;
+        listed = given ?? [];
+        const prompt = document.createElement("option");
+        prompt.value = "";
+        prompt.textContent = "Choose a place";
+        prompt.disabled = true;
+        select.replaceChildren(
+          prompt,
+          ...listed.map((place) => {
+            const option = document.createElement("option");
+            option.value = place.id;
+            option.textContent = place.label;
+            return option;
+          }),
+        );
+        select.value = "";
+        element.hidden = listed.length === 0;
+      },
+    };
+  })();
 
   // Each write carries the marks' context, such as the project and the model the map shows.
   const write = <K extends keyof MarkWrites>(kind: K, values: MarkWrites[K]): Promise<unknown> => {
@@ -992,6 +1108,11 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
           drawMarks();
           return true;
         }
+        // Several vertices selected step together, one write a press.
+        if (chosen?.kind === "vertex" && selectedCount() > 1 && marks?.writes.shift) {
+          void write("shift", { dr_nm: action.dr * step, dz_nm: action.dz * step });
+          return true;
+        }
         if (chosen !== null && chosen.kind !== "pick") {
           const start = target !== null && same(target.chosen, chosen) ? target.at : positionOf(chosen);
           if (start === null) return true;
@@ -1141,6 +1262,16 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
         drawMarks();
         return true;
       }
+      case "extend": {
+        if (!marks?.writes.select) return false;
+        if (chosen?.kind !== "vertex") {
+          line.set("No vertex is chosen: [ and ] choose one, as a click on it does.");
+          return true;
+        }
+        target = null;
+        void write("select", { extend: action.step });
+        return true;
+      }
       case "insert": {
         if (chosen?.kind !== "vertex" || !marks?.writes.insert) return false;
         target = null;
@@ -1150,6 +1281,11 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       case "remove": {
         if (chosen?.kind !== "vertex" || !marks?.writes.remove) return false;
         target = null;
+        // Where the marks have a tool that deletes, Delete removes every selected vertex, held with its reason.
+        if (marks.tools?.some((each) => each.id === "delete") && marks.writes.tool) {
+          pressTool("delete");
+          return true;
+        }
         void write("remove", { index: chosen.index });
         return true;
       }
@@ -1181,17 +1317,25 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     return best;
   };
 
-  const hitAt = (x: number, y: number): Hit => {
+  const hitAt = (x: number, y: number, shift = false): Hit => {
     // In the pan's mode a drag moves the map wherever it starts; in the probe's and the cut's, a
     // click on a mark places one there.
     if (camera === null || tool !== "select") return { kind: "plane" };
-    if (marks?.writes.vertex) {
-      const points = marks.vertices?.points ?? [];
-      for (let index = points.length - 1; index >= 0; index -= 1) {
-        const [px, py] = toPixel(camera, at.plot, points[index][0], points[index][1]);
-        if (Math.hypot(px - x, py - y) <= HIT_VERTEX_PX) return { kind: "vertex", index };
+    // With Shift, a press on a vertex selects the run to it, and one on the plane draws a box.
+    const selects = shift && Boolean(marks?.writes.select);
+    if (marks?.writes.vertex || selects) {
+      const points = marks?.vertices?.points ?? [];
+      // The nearest vertex within reach: on a long loop zoomed out, several squares are within reach of one pixel.
+      let nearest: number | null = null;
+      let nearestPx = vertexHalf(points, marks?.vertices?.closed !== false, camera) + VERTEX_REACH_PX;
+      for (const [index, [r, z]] of points.entries()) {
+        const [px, py] = toPixel(camera, at.plot, r, z);
+        const distance = Math.hypot(px - x, py - y);
+        if (distance <= nearestPx) [nearest, nearestPx] = [index, distance];
       }
+      if (nearest !== null) return selects ? { kind: "span", index: nearest } : { kind: "vertex", index: nearest };
     }
+    if (selects) return { kind: "box" };
     if (marks?.writes.handle) {
       for (const handle of marks.handles ?? []) {
         const { ends } = handleOf(handle, handle.at_nm, camera, at.plot);
@@ -1328,6 +1472,29 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     },
     drag(hit, x, y, phase) {
       if (camera === null || hit.kind === "plane") return;
+      if (hit.kind === "span") {
+        // Shift and a press on a vertex select the run from the chosen vertex to it, the shorter way round.
+        if (phase === "end" || phase === "cancel") {
+          target = null;
+          void write("select", { index: hit.index, span: true });
+        }
+        return;
+      }
+      if (hit.kind === "box") {
+        if (phase === "start") box = [x, y, x, y];
+        else if (phase === "move" && box !== null) box = [box[0], box[1], x, y];
+        else if (phase === "end" && box !== null) {
+          const [r0, z0] = toPlane(camera, at.plot, box[0], box[1]);
+          const [r1, z1] = toPlane(camera, at.plot, x, y);
+          box = null;
+          target = null;
+          void write("select", {
+            box_nm: [Math.min(r0, r1), Math.max(r0, r1), Math.min(z0, z1), Math.max(z0, z1)],
+          });
+        } else box = null;
+        drawMarks();
+        return;
+      }
       // The point under the pointer by the camera it was held with; a map fitted before the press fits again
       // once the mark is let go.
       const [r, z] = toPlane(camera, at.plot, x, y);
@@ -1676,6 +1843,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       scene = found;
       root.setAttribute("aria-label", `Map of ${found.head.title || "the (r, z) plane"}`);
       chooser.draw(found.head.choosers);
+      places.draw(found.head.places);
       if (JSON.stringify(found.head.commands ?? []) !== commanded) command();
       blank = found.head.layers.length === 0;
       empty.hidden = !blank;
@@ -1773,6 +1941,14 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
         cuts: marks?.cuts.map(({ id, axis, at_nm }) => ({ id, axis, at_nm })) ?? [],
         scene: sceneDraws,
         vertices: marks?.vertices?.points ?? null,
+        selected: marks?.vertices?.selected ?? [],
+        vertexHalf:
+          camera === null || !marks?.vertices
+            ? null
+            : vertexHalf(marks.vertices.points, marks.vertices.closed !== false, camera),
+        box,
+        places: scene?.head.places ?? [],
+        tools: markTools().map(({ id, held }) => ({ id, held: held ?? null })),
         handles: marks?.handles?.map(({ id, axis, at_nm, span_nm }) => ({ id, axis, at_nm, span_nm })) ?? [],
         chosen,
         pending,
