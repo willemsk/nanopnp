@@ -126,7 +126,7 @@ agents, models, and maintained scripts. Any choice presented to the author follo
 
 **Models:** Fixed by role in `.claude/agents/` and `.claude/workflow/core.md` (*Models and
 executors*, §8.4.5). Every session and agent states its effort level. Delegate scoped items to a
-Sonnet 5.5 sub-agent; reserve Haiku 5.5 for mechanical, repetitive, fully specified work under 100k
+Sonnet 5.6 sub-agent; reserve Haiku 5.5 for mechanical, repetitive, fully specified work under 100k
 tokens of context.
 
 ## Git

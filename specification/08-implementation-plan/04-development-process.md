@@ -140,8 +140,8 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   record, review items and report, and marks it ready after the review. A package is claimed by its
   plan on `main`, and while the title of an open pull request of the owner names it, the mirror labels its issue
   `in-progress` (`.github/scripts/mirror_items.py`). Of a failed land or a red CI the session fixes
-  only format and lint, and `np-builder` every other failure. It runs on Sonnet 5.5 at medium effort,
-  and on Opus 5.5 at high where it touches `src/` or `tests/` or its paths start the `/code-review`
+  only format and lint, and `np-builder` every other failure. It runs on Sonnet 5.6 at medium effort,
+  and on Opus 5.6 at high where it touches `src/` or `tests/` or its paths start the `/code-review`
   hunt (RUL-p927-8). An open package is brought up to date
   with `main` at its ship, as below. A numbered item that a chore adds takes the next number on
   `origin/main`; CI runs `duplicates.py`, and a chore behind a `main` that moved before its land
@@ -355,7 +355,7 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
 #### 8.4.5 Agents and models
 
 * The model follows the role, fixed in the role's agent file, not proposed by a plan. Each level of
-  `/np-plan` and its review run on Fable 5.2 at high effort or on Opus 5.5 at `xhigh`, as the author
+  `/np-plan` and its review run on Fable 5.2 at high effort or on Opus 5.6 at `xhigh`, as the author
   picks when asked at the plan's start. For a work package the question recommends Fable when the
   package decides a physics, numerics, tolerance or solver question or amends a `PHY-`, `NUM-`,
   `VER-` or `VAL-` clause; designs a public interface, a schema or a file format that others will
@@ -366,19 +366,19 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   `to save Fable's quota`, `for speed`, `judged small` or `judged harder` (RUL-p927-1, RUL-p927-2,
   RUL-p927-7). Under `/np-carry`
   that model runs the plan's helpers until its draft is committed; each later one, which goes on
-  from its note and writes, self-checks or changes the plan or fixes its review's findings, runs on Sonnet 5.5, Opus 5.5 or Fable 5.2
+  from its note and writes, self-checks or changes the plan or fixes its review's findings, runs on Sonnet 5.6, Opus 5.6 or Fable 5.2
   at high, as the author picks just before it starts, on the main session's recommendation from the
-  work left (RUL-p683-1; RUL-p855-1). Opus 5.5 at high effort builds and reviews, and no option
-  builds a whole package on Sonnet (RUL-p927-4). Opus 5.5 at high effort also runs `/np-carry`'s
+  work left (RUL-p683-1; RUL-p855-1). Opus 5.6 at high effort builds and reviews, and no option
+  builds a whole package on Sonnet (RUL-p927-4). Opus 5.6 at high effort also runs `/np-carry`'s
   main session and a standalone `/np-ship`, because each runs the `/code-review` hunt, whose agents
-  take the session's model (RUL-p927-6); Sonnet 5.5 at medium effort runs `np-shipper`. A
-  `/np-chore` runs on Sonnet 5.5 at medium effort, and on Opus 5.5 at high where it touches `src/` or `tests/`
-  or its paths start the hunt (§8.2.57 BG6; RUL-p927-8); `/np-adopt` reads on Sonnet 5.5 at medium, and its take-over runs as a chore.
+  take the session's model (RUL-p927-6); Sonnet 5.6 at medium effort runs `np-shipper`. A
+  `/np-chore` runs on Sonnet 5.6 at medium effort, and on Opus 5.6 at high where it touches `src/` or `tests/`
+  or its paths start the hunt (§8.2.57 BG6; RUL-p927-8); `/np-adopt` reads on Sonnet 5.6 at medium, and its take-over runs as a chore.
   Of a red CI the ship fixes only format and lint and reruns a flaky runner once; every other failure,
   the docs, a stale lock, `mypy`, a test or a numerical gate, goes to Opus with its classified log. Each session and
-  agent names its effort, because Opus 5.5's default is medium. The author picks the model when a
+  agent names its effort, because the default of Opus 5.6 and Sonnet 5.6 is medium. The author picks the model when a
   session starts, and a pause's prompt names the next step's. A scoped item, one that a sub-agent
-  takes whole with its checks, runs on Sonnet 5.5 at high effort; WP6.04's three blind designers are
+  takes whole with its checks, runs on Sonnet 5.6 at high effort; WP6.04's three blind designers are
   excepted and run on Fable 5.2 and Opus 5.5, as its plan names them. Haiku 5.5 takes only
   mechanical, repetitive work that is fully specified and whose expected context stays under 100,000
   tokens; RUL-p927-5 trials it for a builder's locating surveys on one package. An item a sub-agent
@@ -387,7 +387,7 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
 * A helper of `/np-carry` is a project agent: `np-planner` for the plan, `np-builder` for each
   stretch, each lane and its join (§8.4.4; RUL-p722-1) and a red CI's fix, `np-shipper` for the ship, each with its model, effort and tool list in
   its front matter, so the main session passes neither model nor effort, but Opus at `xhigh` for a
-  plan's draft the author put on it and the model the author picks for a plan's later helper. The review is `np-reviewer`, on Opus 5.5 at high effort: one pass over
+  plan's draft the author put on it and the model the author picks for a plan's later helper. The review is `np-reviewer`, on Opus 5.6 at high effort: one pass over
   standards, the specification and the physics and numerics, which fixes and commits what it
   confirms, the `/code-review` hunt's findings among them, and reviews a pulled-in finding's diff at
   medium; at `/np-adopt` it reads an outside pull request's diff read-only and replies with its

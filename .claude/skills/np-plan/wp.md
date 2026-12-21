@@ -26,7 +26,7 @@ can carry out without re-deciding anything that matters. Deliver the plan as a c
 
 ## Grounding the plan
 
-The implementer is `np-builder` running on Opus 5.5 at high effort without access to this session's
+The implementer is `np-builder` running on Opus 5.6 at high effort without access to this session's
 context, while any sub-agent item is executed by the Sonnet or Haiku model assigned to it (§8.2.16
 R11; §8.2.38 AN8; §8.2.56 BF1). Once the decisions are drafted and before you commit, read the code
 that each decision and work item modifies or relies on, and settle every point the implementer would

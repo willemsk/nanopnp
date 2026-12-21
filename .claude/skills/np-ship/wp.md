@@ -1,6 +1,6 @@
 # Ship a work package
 
-`/np-ship [wp <n>]` runs the review after `/np-implement` and drives CI to green in a single sequence, pausing only to wait on CI until the author responds (§5). It runs on Opus 5.5 at high effort, because it runs the `/code-review` hunt, whose agents take this session's model; as `np-shipper` under `/np-carry`, it runs on Sonnet 5.5 at medium effort (§8.2.56 BF1; RUL-p927-6). It fixes only formatting and lint errors from a red CI run; `np-reviewer` and `np-builder` write all other fixes. When running as `np-shipper` under `/np-carry`, swap each applicable step according to the table in `.claude/workflow/helper.md`.
+`/np-ship [wp <n>]` runs the review after `/np-implement` and drives CI to green in a single sequence, pausing only to wait on CI until the author responds (§5). It runs on Opus 5.6 at high effort, because it runs the `/code-review` hunt, whose agents take this session's model; as `np-shipper` under `/np-carry`, it runs on Sonnet 5.6 at medium effort (§8.2.56 BF1; RUL-p927-6). It fixes only formatting and lint errors from a red CI run; `np-reviewer` and `np-builder` write all other fixes. When running as `np-shipper` under `/np-carry`, swap each applicable step according to the table in `.claude/workflow/helper.md`.
 
 ## 0. The PR and branch
 

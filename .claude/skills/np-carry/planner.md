@@ -6,7 +6,7 @@
 
 When no `docs: WP<n> plan draft` commit exists yet, ask both questions in a single `AskUserQuestion` call (§8.2.56 BF9; RUL-p722-1):
 
-- Which model should plan: `"Fable 5.2 at high"` or `"Opus 5.5 at xhigh"` (this model runs every `np-planner` until the draft's commit; for Opus, pass `model: "opus"` and `effort: "xhigh"`). Judge from the package's entry in the phase plan and the ledger lines it inherits, and recommend Fable when any of the following holds; otherwise recommend Opus (§8.4.5; RUL-p927-1):
+- Which model should plan: `"Fable 5.2 at high"` or `"Opus 5.6 at xhigh"` (this model runs every `np-planner` until the draft's commit; for Opus, pass `model: "opus"` and `effort: "xhigh"`). Judge from the package's entry in the phase plan and the ledger lines it inherits, and recommend Fable when any of the following holds; otherwise recommend Opus (§8.4.5; RUL-p927-1):
   - The package decides a physics, numerics, tolerance, or solver question, or amends a `PHY-`, `NUM-`, `VER-`, or `VAL-` clause.
   - It designs a public interface, a schema, or a file format that others will build on, rather than opening one that an earlier package designed.
   - It is the first package in its area, with no earlier plan or design of that area to follow.
@@ -25,8 +25,8 @@ Before starting each fresh `np-planner` after the draft's commit (once the answe
 
 | Option | Pass | Recommend it for |
 |---|---|---|
-| Sonnet 5.5 at high | `model: "sonnet"`, `effort: "high"` | Changes to an already written plan—such as wording, a count, or one decision's text—with no new survey in **Next** (RUL-p683-2). |
-| Opus 5.5 at high | `model: "opus"`, `effort: "high"` | Writing the plan from its draft when the author accepted every recommendation and **Next** names no new survey, or when answers pick another offered option or rework one or two decisions without naming new code, files, or choices. |
+| Sonnet 5.6 at high | `model: "sonnet"`, `effort: "high"` | Changes to an already written plan—such as wording, a count, or one decision's text—with no new survey in **Next** (RUL-p683-2). |
+| Opus 5.6 at high | `model: "opus"`, `effort: "high"` | Writing the plan from its draft when the author accepted every recommendation and **Next** names no new survey, or when answers pick another offered option or rework one or two decisions without naming new code, files, or choices. |
 | Fable 5.2 at high | `model: "fable"`, `effort: "high"` | Answers that move the scope, add a decision, or name code, a file, or a physics or numerics choice not offered by any option, or when **Next** is still a survey. |
 
 Include the chosen model in the prompt as `On <model> at <effort>, chosen for this follow-up.` for **Decided** and the plan's status line. The helper that writes the plan runs its self-check on that model.
