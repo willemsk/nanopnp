@@ -1077,6 +1077,8 @@ def _handle_mark(model: ContinuumModel, handle: Any, look: Look) -> dict[str, ob
         "span_nm": list(handle.span_nm),
         "text": f"{handle.label} at {handle.axis} = {place}: {SETS[handle.path]} "
         f"{look.text(value, 'nm')}",
+        # The centre stands at z = 0 whatever its value, so a move gives the centre plus its step.
+        "relative": handle.path == CENTRE,
     }
 
 

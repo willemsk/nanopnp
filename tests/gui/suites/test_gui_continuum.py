@@ -9,10 +9,13 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 import pytest
 import yaml
+from playwright.sync_api import expect
 
 from nanopnp.api.project import Project
 from nanopnp.gui.web.continuum import DOMAIN_FIELDS, ContinuumModel
 from nanopnp.gui.web.fields import label_of
+from nanopnp.gui.web.plane import mesh_worst, parse_band
+from nanopnp.gui.workbench.suites.continuum import GROUPS
 from nanopnp.mesh.quality import in_band, quality_histogram
 from nanopnp.plot.data import mesh_of, region_drawing, region_faces
 from tests.gui.gui_continuum import (
@@ -45,6 +48,7 @@ if TYPE_CHECKING:
     from tests.gui.gui_server import Served, Servers
 
 THICKNESS = "geometry.membrane.thickness_nm"
+CENTRE = "geometry.membrane.centre_z_nm"
 RESERVOIR = "geometry.reservoir.radius_nm"
 ARC = "numerics.mesh.sizes.arc_nm"
 VIEW_REFUSAL = ".np-ViewRefusal:not([hidden])"
@@ -142,6 +146,9 @@ def shown(charged_tube: Served, page: Page) -> Iterator[Shown]:
         for tool in ("region", "mesh"):
             found.write("pick", model=found.name, tool=tool, id=None)
         found.write("clear", model=found.name, tool="mesh")
+        # An element outlined drops the band; outlined again, it drops itself.
+        for _ in range(2):
+            found.write("set", item=found.item, tool="continuum:mesh", action="element:0")
         found.write("set", item=found.item, tool="continuum:mesh", field="colour", value="material")
         until(
             lambda: found.states()["region"] == found.states()["mesh"] == "built",
@@ -357,8 +364,10 @@ def test_ver105_d_a_grip_stepped_by_keys_and_one_dragged_write_their_values_and_
     found = probe(page, view)
     grip = next(each for each in found["handles"] if each["id"] == "reservoir")
     low, high = grip["span_nm"]
-    start = pixel(found, grip["at_nm"], (low + high) / 2)
-    end = pixel(found, grip["at_nm"] - 2.5, (low + high) / 2)
+    # Pressed off z = 0, where the membrane centre's grip ends on the reservoir's edge.
+    along = low + 0.75 * (high - low)
+    start = pixel(found, grip["at_nm"], along)
+    end = pixel(found, grip["at_nm"] - 2.5, along)
     box = found["plot"]
     assert box["left"] < start[0] < box["left"] + box["width"], (start, box)
     page.mouse.move(*start)
@@ -407,6 +416,27 @@ def _first_fields(page: Page, domain: str) -> None:
     )
 
 
+CLEAR_OF_GRIPS_PX = 12
+"""How far from a grip's or a line's place a click lands, in pixels: twice the reach of either."""
+
+
+def _click_clear(page: Page, view: str, r: float, z: float, depth_nm: float) -> None:
+    # A click within reach of a grip moves the grip: the wheel zooms in on the point first.
+    page.mouse.move(*pixel(probe(page, view), r, z))
+    for _ in range(20):
+        scale = probe(page, view)["camera"]["scale"]
+        if depth_nm * scale >= CLEAR_OF_GRIPS_PX:
+            break
+        page.mouse.wheel(0, -200)
+        page.wait_for_function(
+            "([id, scale]) => window.__nanopnp.probe(id)?.camera.scale > scale",
+            arg=[view, scale],
+            timeout=WRITTEN_WAIT_MS,
+        )
+    assert depth_nm * probe(page, view)["camera"]["scale"] >= CLEAR_OF_GRIPS_PX
+    page.mouse.click(*pixel(probe(page, view), r, z))
+
+
 def _region_paths() -> set[str]:
     return {THICKNESS, "geometry.membrane.centre_z_nm", RESERVOIR, "charge.exclusion_offset_nm"}
 
@@ -433,11 +463,17 @@ def test_ver105_e_a_domain_picked_by_keys_and_by_a_click_is_drawn_picked_its_val
     fields_keys = _form_fields(page, "region")
     page.keyboard.press("Escape")
 
-    # A point well inside another domain: the membrane's middle, else the reservoir's water.
-    other, (r, z) = (
-        ("membrane", (20.0, 0.0)) if by_keys != "membrane" else ("electrolyte", (20.0, 10.0))
+    # A point well inside another domain: the membrane between its centre's grip and its cis
+    # face's, else the reservoir's water.
+    case = shown.model().case()
+    assert case is not None and case.geometry is not None
+    quarter = case.geometry.membrane.thickness_nm / 4
+    other, (r, z), depth = (
+        ("membrane", (20.0, quarter), quarter)
+        if by_keys != "membrane"
+        else ("electrolyte", (20.0, 10.0), 5.0)
     )
-    page.mouse.click(*pixel(probe(page, view), r, z))
+    _click_clear(page, view, r, z, depth)
     _picked(page, view, other)
     _first_fields(page, other)
     fields_click = _form_fields(page, "region")
@@ -459,7 +495,7 @@ def test_ver105_f_a_part_drawn_and_sized_in_its_row_a_band_outlined_and_the_hist
     view, plot = shown.view("mesh"), shown.view("mesh", 1)
     select_tool(page, shown.item, "mesh")
     drawn(page, view)
-    arc = form("mesh", "[data-table='parts-boundaries'] [data-row='arc']")
+    arc = form("mesh", "[data-table='parts'] [data-row='arc']")
     page.locator(f"{arc} [aria-pressed]").first.click()
     page.wait_for_selector(f"{arc} [aria-pressed='true']", timeout=WRITTEN_WAIT_MS)
     page.wait_for_function(
@@ -490,7 +526,8 @@ def test_ver105_f_a_part_drawn_and_sized_in_its_row_a_band_outlined_and_the_hist
     # The bands are tabled once the colour is chosen and the mesh is measured again.
     until(lambda: bool(banded()), "the bands tabled", WRITTEN_WAIT_MS)
     band = max(banded(), key=lambda each: int(each["lines"][0].split()[0]))
-    low, high = (float(each) for each in band["id"].split(","))
+    measure, low, high = parse_band(band["id"])
+    assert measure == "sicn"
     page.locator(
         form("mesh", f"[data-table='bands'] [data-row='{band['id']}'] [aria-pressed]")
     ).first.click()
@@ -508,15 +545,22 @@ def test_ver105_f_a_part_drawn_and_sized_in_its_row_a_band_outlined_and_the_hist
     page.locator(f"{panel} .np-views-strip button[data-tool='table']").click()
     page.wait_for_selector(f"{panel} .np-views-plot-table tbody tr", timeout=WRITTEN_WAIT_MS)
     counts = quality_histogram(elements.sicn).counts.tolist()
+    # SICN's and gamma's steps and bars stand at their own x: each point is a row, named by its
+    # series, and SICN's bars hold the counts.
+    scene = read(page, "continuum/quality", {"model": shown.name})
+    points = len(scene["table"]["rows"])
     page.wait_for_function(
         "([selector, n]) => document.querySelectorAll(selector).length === n",
-        arg=[f"{panel} .np-views-plot-table tbody tr", len(counts)],
+        arg=[f"{panel} .np-views-plot-table tbody tr", points],
         timeout=WRITTEN_WAIT_MS,
     )
+    (bars,) = [each["label"] for each in scene["series"] if each["id"] == "bars-sicn"]
     tabled = page.evaluate(
-        """(selector) => [...document.querySelectorAll(selector)].map((row) =>
-          Number(row.querySelectorAll('td')[1].dataset.value))""",
-        f"{panel} .np-views-plot-table tbody tr",
+        """([selector, bars]) => [...document.querySelectorAll(selector)]
+          .map((row) => [...row.querySelectorAll('td')])
+          .filter((cells) => cells[0].textContent === bars)
+          .map((cells) => Number(cells[2].dataset.value))""",
+        [f"{panel} .np-views-plot-table tbody tr", bars],
     )
     assert part_drawn
     assert outlined > 0
@@ -682,4 +726,233 @@ def test_ver105_j_a_blocked_builds_link_shows_its_field_and_the_full_message_unf
     assert title.endswith("The pore reaches outside the reservoir")
     assert not folded
     assert message.startswith("Stage 5 junction gate, profile inside the reservoir")
+    assert shown.errors == []
+
+
+def test_ver118_n_mesh_quality_opens_under_mesh_and_its_last_sicn_bar_entered_outlines_its_elements(
+    shown: Shown,
+) -> None:
+    # A plot opened as a tab hides the map it outlines on; a bar's key of the wrong measure or
+    # ends outlines elements of another bar, which the map would still draw as plausible.
+    page = shown.page
+    view, plot = shown.view("mesh"), shown.view("mesh", 1)
+    select_tool(page, shown.item, "mesh")
+    drawn(page, view)
+    drawn(page, plot)
+    mapped = page.locator(f"[data-view-id='{view}']").bounding_box()
+    plotted = page.locator(f"[data-view-id='{plot}']").bounding_box()
+    scene = read(page, "continuum/quality", {"model": shown.name})
+    ids = [each["id"] for each in scene["series"]]
+    key = scene["picks"]["bars-sicn"][-1]
+    measure, low, high = parse_band(key)
+    page.locator(f"[data-view-id='{plot}'] [role='application']").focus()
+    # From no point, down reaches the second series, SICN's bars, and End its last bar.
+    page.keyboard.press("ArrowDown")
+    page.keyboard.press("End")
+    page.keyboard.press("Enter")
+    elements = mesh_of(shown.model().artefacts()["mesh"], None)
+    assert elements is not None
+    outlined = int(np.count_nonzero(in_band(elements.sicn, low, high)))
+    page.wait_for_function(
+        "([id, n]) => window.__nanopnp.probe(id)?.outlined === n",
+        arg=[view, outlined],
+        timeout=WRITTEN_WAIT_MS,
+    )
+    row_pressed = form("mesh", f"[data-table='bands'] [data-row='{key}'] [aria-pressed='true']")
+    page.wait_for_selector(row_pressed, timeout=WRITTEN_WAIT_MS)
+    assert mapped is not None and plotted is not None
+    assert plotted["y"] >= mapped["y"] + mapped["height"] - 1, (mapped, plotted)
+    assert plotted["x"] < mapped["x"] + mapped["width"], (mapped, plotted)
+    assert ids[1] == "bars-sicn"
+    assert (measure, high) == ("sicn", 1.0)
+    assert outlined > 0
+    assert shown.errors == []
+
+
+def test_ver118_n_the_edges_check_pressed_by_keys_hides_and_shows_the_cells_edges(
+    shown: Shown,
+) -> None:
+    # A check that writes but leaves the cells' edges drawn, or one that cannot draw them again.
+    page = shown.page
+    view = shown.view("mesh")
+    select_tool(page, shown.item, "mesh")
+    drawn(page, view)
+    check = page.locator(f"[data-view-id='{view}'] [data-chooser='edges:edges']")
+    edged = "([id, n]) => (window.__nanopnp.probe(id)?.edged ?? []).length === n"
+    page.wait_for_function(
+        "(id) => (window.__nanopnp.probe(id)?.edged ?? []).length > 0",
+        arg=view,
+        timeout=WRITTEN_WAIT_MS,
+    )
+    before = probe(page, view)["edged"]
+    try:
+        check.focus()
+        page.keyboard.press("Enter")
+        page.wait_for_function(edged, arg=[view, 0], timeout=WRITTEN_WAIT_MS)
+        expect(check).to_have_attribute("aria-pressed", "false", timeout=WRITTEN_WAIT_MS)
+        check.focus()
+        page.keyboard.press("Enter")
+        page.wait_for_function(edged, arg=[view, len(before)], timeout=WRITTEN_WAIT_MS)
+        expect(check).to_have_attribute("aria-pressed", "true", timeout=WRITTEN_WAIT_MS)
+        after = probe(page, view)["edged"]
+    finally:
+        # What is shown is the server's, shared by every page: the edges are drawn again.
+        quiet(page)
+        if check.get_attribute("aria-pressed") == "false":
+            shown.write("edges", model=shown.name, key="edges")
+    assert after == before
+    assert shown.errors == []
+
+
+def _settled(page: Page, view: str) -> dict[str, Any]:
+    # A camera read while the map still moves is no fit of the window chosen.
+    page.wait_for_function(
+        """(id) => new Promise((resolve) => {
+          const key = () => {
+            const p = window.__nanopnp.probe(id);
+            return JSON.stringify([p.camera, p.plot]);
+          };
+          let last = key();
+          let held = 0;
+          const tick = () => {
+            const now = key();
+            held = now === last ? held + 1 : 0;
+            last = now;
+            if (held >= 5) resolve(true);
+            else requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+        })""",
+        arg=view,
+        timeout=WRITTEN_WAIT_MS,
+    )
+    return probe(page, view)
+
+
+def _zoom_to(page: Page, view: str, label: str) -> tuple[dict[str, Any], list[float]]:
+    page.wait_for_function(
+        "([id, label]) => (window.__nanopnp.probe(id)?.places ?? [])"
+        ".some((each) => each.label === label)",
+        arg=[view, label],
+        timeout=WRITTEN_WAIT_MS,
+    )
+    (place,) = [each for each in probe(page, view)["places"] if each["label"] == label]
+    page.locator(f"[data-view-id='{view}'] select[data-places]").select_option(label=label)
+    page.wait_for_function(
+        "([id, said]) => window.__nanopnp.probe(id)?.readout === said",
+        arg=[view, f"Zoomed to {label}."],
+        timeout=WRITTEN_WAIT_MS,
+    )
+    window: list[float] = place["window_nm"]
+    return _settled(page, view), window
+
+
+def _fit_misses(found: dict[str, Any], window: list[float]) -> list[str]:
+    # The camera fits the window as the map frames one: the scale the tighter side allows, a
+    # window right of the axis drawn from its left edge.
+    r0, r1, z0, z1 = window
+    plot, camera = found["plot"], found["camera"]
+    pixel = 0.5 / camera["scale"]
+    scale = min(plot["width"] / (r1 - r0), plot["height"] / (z1 - z0))
+    centre_r = r0 + plot["width"] / (2 * camera["scale"]) if r0 >= 0 else (r0 + r1) / 2
+    misses = []
+    if camera["scale"] != pytest.approx(scale, rel=1e-3):
+        misses.append(f"scale {camera['scale']} against {scale}")
+    if camera["centre"][0] != pytest.approx(centre_r, abs=pixel):
+        misses.append(f"r {camera['centre'][0]} against {centre_r}")
+    if camera["centre"][1] != pytest.approx((z0 + z1) / 2, abs=pixel):
+        misses.append(f"z {camera['centre'][1]} against {(z0 + z1) / 2}")
+    return misses
+
+
+def test_ver118_n_zoom_to_the_worst_element_and_the_whole_region_fit_the_servers_windows(
+    shown: Shown,
+) -> None:
+    # A place fitted by the page's own window, or the worst element of another ranking, frames
+    # elements the user did not ask for.
+    page = shown.page
+    view = shown.view("mesh")
+    select_tool(page, shown.item, "mesh")
+    drawn(page, view)
+    worst = mesh_worst(shown.model())
+    assert worst
+    label = f"Worst element 1: {worst[0].index}"
+    on_mesh, worst_window = _zoom_to(page, view, label)
+
+    region = shown.view("region")
+    select_tool(page, shown.item, "region")
+    drawn(page, region)
+    on_region, whole_window = _zoom_to(page, region, "Whole region")
+    case = shown.model().case()
+    assert case is not None and case.geometry is not None
+    radius = case.geometry.reservoir.radius_nm
+    assert worst_window == pytest.approx(list(worst[0].window_nm), rel=1e-12, abs=0.0)
+    assert whole_window == [0.0, radius, -radius, radius]
+    assert _fit_misses(on_mesh, worst_window) == []
+    assert _fit_misses(on_region, whole_window) == []
+    assert shown.errors == []
+
+
+def test_ver118_n_the_membrane_centre_grip_stepped_twice_by_keys_writes_the_centre_plus_both_steps(
+    shown: Shown,
+) -> None:
+    # The grip stands at z = 0 whatever the centre: a step sent from the step before, not from
+    # the grip's place, adds the first step twice.
+    page = shown.page
+    view = shown.view("region")
+    select_tool(page, shown.item, "region")
+    drawn(page, view)
+    case = shown.model().case()
+    assert case is not None and case.geometry is not None
+    before = case.geometry.membrane.centre_z_nm
+    entered = len(shown.entries("region"))
+    _choose_handle(page, view, "centre")
+    page.keyboard.press("ArrowUp")
+    page.keyboard.press("ArrowUp")
+    stepped = round(before + 0.02, 2)
+    until(lambda: shown.value(CENTRE) == stepped, "the stepped centre written")
+    _rebuilt(shown, view, entered)
+    page.wait_for_function(
+        "([selector, value]) => Number((document.querySelector(selector)?.value ?? '')"
+        ".replace(/\\u2212/g, '-')) === value",
+        arg=[f"{field('region', CENTRE)} input", stepped],
+        timeout=WRITTEN_WAIT_MS,
+    )
+    assert shown.value(CENTRE) == stepped
+    assert shown.errors == []
+
+
+GROUPED = (
+    "(table) => [...table.querySelectorAll('[data-group]')].map((group) => ({"
+    "group: group.dataset.group,"
+    "expanded: group.querySelector('[data-fold]').getAttribute('aria-expanded'),"
+    "rows: [...group.querySelectorAll('[data-row]')]"
+    ".filter((row) => row.offsetParent !== null).length}))"
+)
+
+
+def test_ver118_n_mesh_parts_is_one_table_whose_groups_fold_and_unfold_by_keys(
+    shown: Shown,
+) -> None:
+    # Three tables, or a group header that folds another group's rows.
+    page = shown.page
+    select_tool(page, shown.item, "mesh")
+    table = page.locator(form("mesh", "[data-table='parts']"))
+    table.wait_for(timeout=WRITTEN_WAIT_MS)
+    tables = page.locator(form("mesh", "[data-table^='parts']")).count()
+    opened = table.evaluate(GROUPED)
+    header = table.locator("[data-group='Boundaries'] [data-fold]")
+    header.focus()
+    page.keyboard.press("Enter")
+    expect(header).to_have_attribute("aria-expanded", "false", timeout=WRITTEN_WAIT_MS)
+    folded = table.evaluate(GROUPED)
+    page.keyboard.press("Enter")
+    expect(header).to_have_attribute("aria-expanded", "true", timeout=WRITTEN_WAIT_MS)
+    unfolded = table.evaluate(GROUPED)
+    counts = {each["group"]: each["rows"] for each in opened}
+    assert tables == 1
+    assert [each["group"] for each in opened] == list(GROUPS)
+    assert all(each["expanded"] == "true" and each["rows"] > 0 for each in opened), opened
+    assert {each["group"]: each["rows"] for each in folded} == {**counts, "Boundaries": 0}
+    assert unfolded == opened
     assert shown.errors == []

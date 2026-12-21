@@ -345,6 +345,9 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   let camera: Camera | null = null;
   // Whether the camera is still the window's fit, which a resize fits again.
   let fitted = true;
+  // The window of the place *Zoom to* chose, while the camera is still its fit: a resize, as the readout's line
+  // saying it, fits it again.
+  let zoomed: [number, number, number, number] | null = null;
   let at: Layout = layout(0, 0, false);
   let frameAsked = 0;
   let disposed = false;
@@ -415,6 +418,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     if (framed === null) return;
     camera = framed;
     fitted = true;
+    zoomed = null;
   };
 
   const place = (): void => {
@@ -437,6 +441,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
         scale,
       };
     } else if (fitted || camera === null) fit();
+    else if (zoomed !== null) camera = framing(zoomed) ?? camera;
   };
 
   const drawMarks = (): void => {
@@ -692,6 +697,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       if (place === undefined || framed === null) return;
       camera = framed;
       fitted = false;
+      zoomed = place.window_nm;
       cameraMoved();
       schedule();
       line.set(`Zoomed to ${place.label}.`);
@@ -943,6 +949,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     if (camera === null) return;
     camera = { centre: [camera.centre[0] + dr, camera.centre[1] + dz], scale: camera.scale };
     fitted = false;
+    zoomed = null;
     cameraMoved();
     schedule();
   };
@@ -957,6 +964,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     const applied = scale / camera.scale;
     camera = { centre: [r - (r - camera.centre[0]) / applied, z - (z - camera.centre[1]) / applied], scale };
     fitted = false;
+    zoomed = null;
     cameraMoved();
     schedule();
   };
@@ -968,6 +976,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
         const shared = given as Camera;
         camera = { centre: [shared.centre[0], shared.centre[1]], scale: shared.scale };
         fitted = false;
+        zoomed = null;
         schedule();
       });
       cameraMoved();
@@ -1102,6 +1111,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     );
     camera = { centre: [(box[0] + box[1]) / 2, (box[2] + box[3]) / 2], scale };
     fitted = false;
+    zoomed = null;
     cameraMoved();
     schedule();
   }
@@ -1133,7 +1143,11 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
           return true;
         }
         if (chosen !== null && chosen.kind !== "pick") {
-          const start = target !== null && same(target.chosen, chosen) ? target.at : positionOf(chosen);
+          // A relative grip's value counts from its drawn place, which already holds the server's last move: each
+          // step starts there, not from the step before.
+          const relative = chosen.kind === "handle" && handleNamed(chosen.id)?.relative === true;
+          const kept = target !== null && same(target.chosen, chosen) && !relative;
+          const start = kept && target !== null ? target.at : positionOf(chosen);
           if (start === null) return true;
           if (chosen.kind === "handle") {
             const handle = handleNamed(chosen.id);
@@ -1417,6 +1431,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       if (tool === "pan") {
         camera = { centre: [r, z], scale: camera.scale };
         fitted = false;
+        zoomed = null;
         cameraMoved();
         line.set(`Centred at r = ${nm(r)}, z = ${nm(z)}.`);
         schedule();

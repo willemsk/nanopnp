@@ -259,9 +259,18 @@ export interface Marks {
   /**
    * A handle is the segment at `axis` = `at_nm` over `span_nm` of the other axis, which moves along its axis
    * alone: dragged, stepped by the arrow keys once `[` or `]` chose it, or moved by a click. `text` says its
-   * label and position.
+   * label and position. A `relative` grip's value counts from its drawn place, as the membrane's centre in the
+   * region's own frame: each arrow key's step is sent from there, not from the step before.
    */
-  handles?: { id: string; label: string; axis: "r" | "z"; at_nm: number; span_nm: [number, number]; text: string }[];
+  handles?: {
+    id: string;
+    label: string;
+    axis: "r" | "z";
+    at_nm: number;
+    span_nm: [number, number];
+    text: string;
+    relative?: boolean;
+  }[];
   /** The tools the map's strip draws after *Move* as icons alone, each pressed to act on the selected vertices. */
   tools?: MarkTool[];
   /**

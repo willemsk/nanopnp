@@ -312,6 +312,14 @@ Equations view: a span *Unverified*, tone `warning`, its `title` and accessible 
 **Item 8.** `VIEWS`' element type gains `beside?: "right" | "down" | "tab"`, `VIEWS.mesh[1]` takes `beside: "down"`,
 and `views()` spreads `...(view.beside ? { beside: view.beside } : {})` into each `ViewRef`, as `meso/index.ts` does.
 
+> **Outcome — two faults the browser found.** The centre's grip stands at z = 0 whatever the centre, yet the map
+> stepped a grip from its last step's place, so two arrow presses wrote the centre plus 0.03 nm: `HandleMark.relative`,
+> new (plugin interface version 0), marks the centre's grip, and the map steps a relative grip from its drawn place.
+> *Zoom to* fitted the window to the plot as it stood, and the readout's new line then shrank the plot under the
+> half-height mesh map, cropping 6 % of the window: the map keeps the place's window while the camera is its fit, and
+> a resize fits it again. VER-105 (d) and (e) press and click clear of the centre's grip, which ends on the
+> reservoir's edge at z = 0 and spans the membrane's middle.
+
 ### Work items
 
 - [x] 1. The library's numbers (D3, D10): `mesh/quality.py`, `plot/data.py`; done when
