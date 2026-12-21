@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import errno
 import filecmp
 import json
 import shutil
@@ -1132,3 +1133,83 @@ def test_fr32_a_projects_parallel_sweep_puts_its_runs_in_the_project(tmp_path: P
     )
     assert len(list(project.root.glob("runs/*/*/run.json"))) == 2
     assert not (project.root / STORE_FOLDER / "runs").exists()
+
+
+def test_fr32_a_renamed_projects_export_holds_every_result_file(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    # A run names its results by absolute paths: once the folder moved, the copy silently had none.
+    source = write_charged_tube(tmp_path / "source")
+    source.write_text(source.read_text(encoding="utf-8") + "outputs: [current, fields]\n")
+    project = Project.create(tmp_path / "before")
+    study = project.import_case(Case.load(source))
+    run = project.session().run(project.studies.case(study))
+    whole = {path.name: path.read_bytes() for path in map(Path, read_record(run.directory).files)}
+    assert whole
+    project.root.rename(tmp_path / "after")
+    moved = Project.open(tmp_path / "after")
+    copy = moved.export(tmp_path / "copy")
+    found = {path.name: path.read_bytes() for path in copy.glob("runs/*/*/results/**/*.*")}
+    assert found == whole
+    (record,) = (read_record(path.parent) for path in copy.glob("runs/*/*/run.json"))
+    assert all(Path(file).is_file() for file in record.files)
+
+    # A result no store holds any more is left out aloud.
+    (own,) = moved.runs.of(study)
+    report = read_record(own).artefacts["report"]
+    shutil.rmtree(moved.session().store.location(report.schema_, report.hash))
+    with caplog.at_level("WARNING"):
+        moved.export(tmp_path / "less")
+    assert sum("lacks its result" in line.getMessage() for line in caplog.records) == len(whole)
+
+
+@pytest.mark.parametrize("kind", ["physics", "plugins"])
+def test_fr32_an_item_name_that_leads_out_of_a_received_project_is_refused_on_opening(
+    tmp_path: Path, kind: str
+) -> None:
+    # Such a name had an export write, and a deletion remove, a file outside the project.
+    root = Project.create(tmp_path / "project").root
+    path = root / PROJECT_FILENAME
+    body = yaml.safe_load(path.read_text(encoding="utf-8"))
+    names = ["../../../outside/planted"]
+    body["library"][kind] = {"notes:note": names} if kind == "plugins" else names
+    path.write_text(yaml.safe_dump(body, sort_keys=False), encoding="utf-8")
+    with pytest.raises(ProjectError, match="not an item name"):
+        Project.open(root)
+    with pytest.raises(ProjectError, match="not an item name"):
+        Project.create(tmp_path / "other").path("physics", names[0])
+
+
+def test_fr32_a_copy_of_an_input_that_fails_leaves_no_half_file_that_refuses_the_next(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source = tmp_path / "big.pqr"
+    source.write_text("ATOM\n" * 1000, encoding="utf-8")
+    project = Project.create(tmp_path / "project")
+
+    def full(found: Path, target: Path) -> None:
+        Path(target).write_bytes(Path(found).read_bytes()[:100])
+        raise OSError(errno.ENOSPC, "No space left on device")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(shutil, "copyfile", full)
+        with pytest.raises(OSError, match="No space"):
+            project.inputs.add(source)
+    assert list((project.root / "inputs").iterdir()) == []
+    assert project.inputs.add(source).read_bytes() == source.read_bytes()
+
+
+def test_fr32_a_project_a_failed_import_left_empty_goes_and_one_that_holds_a_file_stays(
+    tmp_path: Path,
+) -> None:
+    # The empty project refused the second try; taking it away must take no file of the user's.
+    project = Project.create(tmp_path / "project")
+    project.window.save_setting("significant_figures", 3)
+    kept = project.root / "inputs" / "mine.pqr"
+    kept.write_text("ATOM\n", encoding="utf-8")
+    before = sorted(project.root.rglob("*"))
+    assert not project.discard()
+    assert sorted(project.root.rglob("*")) == before
+    kept.unlink()
+    assert project.discard()
+    assert Project.create(project.root).problems() == ()

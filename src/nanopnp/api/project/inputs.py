@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import shutil
 from collections.abc import Callable
 from pathlib import Path
@@ -43,7 +44,14 @@ class ProjectInputs:
                 f"inputs/{source.name} is a different file from {source}. Rename one of them."
             )
         target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(source, target)
+        # Copied whole before it takes its name: half a file, as a full disk leaves, would be the
+        # different file that refuses the next try.
+        partial = target.with_name(f".{target.name}.{os.getpid()}.partial")
+        try:
+            shutil.copyfile(source, partial)
+            partial.replace(target)
+        finally:
+            partial.unlink(missing_ok=True)
         return target
 
     def fetch(self, pdb_id: str, *, form: Literal["cif", "pdb"] = "cif") -> Path:

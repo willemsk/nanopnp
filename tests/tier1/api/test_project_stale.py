@@ -275,7 +275,8 @@ def test_ver119_b_a_run_kept_elsewhere_by_a_link_is_still_its_studys(
     models.set_value("physics", TUBE, "electrolyte.temperature_K", 298.15)
     named = yaml.safe_load(project.path("study", TUBE).read_text("utf-8"))
     for kind in MODEL_KINDS:
-        shared = tmp_path / f"{kind}.yaml"
+        # A file beside the project may have a name no item of a project takes.
+        shared = tmp_path / f"shared {kind}.yaml"
         body = read_model_file(kind, project.path(kind, TUBE)).body
         whole = {"schema": SCHEMAS[kind], "name": kind, **body}
         shared.write_text(yaml.safe_dump(whole), "utf-8")

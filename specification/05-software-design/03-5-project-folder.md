@@ -17,7 +17,8 @@ holds and the history undoes, a file without the key reading as one with none; W
 the first shell's sizes of each suite, which an earlier release wrote, is dropped as the file is read and never
 written), `models/molecular/`,
 `models/continuum/`, `models/physics/`, `studies/`, `comparisons/` (until Phase 8's tree of results, WP5.22 before §8.2.47 AW1; then `results.yaml`, below),
-`plugins/<plugin>/<noun>/` (the items of a kind a workbench plugin adds, below), `inputs/`, `runs/<study>/<run>/`, `sweeps/`, `store/` and `notebooks/` (the Marimo notebooks the workbench writes, `<group>.py`, below; WP8.25). An item's name is its file's stem and its `name:`, and matches `[A-Za-z0-9][A-Za-z0-9._-]{0,63}`.
+`plugins/<plugin>/<noun>/` (the items of a kind a workbench plugin adds, below), `inputs/`, `runs/<study>/<run>/`, `sweeps/`, `store/` and `notebooks/` (the Marimo notebooks the workbench writes, `<group>.py`, below; WP8.25). An item's name is its file's stem and its `name:`, and matches `[A-Za-z0-9][A-Za-z0-9._-]{0,63}`; a project file
+whose index holds any other name is refused on reading, since such a name could lead out of the folder (RUL-p957-6).
 `renames.yaml`, beside the project file, lists each rename of a model as `{kind, from, to}`, in the order they were
 made: `Project.models.rename` appends to it, an export copies it, and the history does not track it, so an undone
 rename leaves it. By it a run, whose record keeps the name its model had, finds the model: the one of that name where
@@ -67,7 +68,7 @@ A case whose `models:` names files imports those files too, each under its `name
 is reused, a different file of a taken name is stored as `<name>-2`, and the study names the copies. An
 input file is **copied** into `inputs/` and written relative to the item, or **linked** where it lies
 (`link=True`) and written absolute; `Project.inputs.embed` copies a linked input in and rewrites each item that
-names it. A different file of a taken input name is refused, naming both. A key hashes an input's
+names it. An input is copied whole before it takes its name, so a copy that fails leaves no file. A different file of a taken input name is refused, naming both. A key hashes an input's
 contents and not its path (§5.3.2), so neither choice moves a key. `Project.inputs.fetch` (`nanopnp
 project fetch`, WP8.14; WB-109) downloads a deposited entry by its PDB ID, four characters, a digit then three letters or
 digits, from `$NANOPNP_STRUCTURE_SERVER` (by default `https://files.rcsb.org/download`) into `inputs/` as
@@ -112,7 +113,9 @@ input copied in and its items rewritten, each listed run's record, resolved case
 `results/`, each result at its path in the stored report it belongs to, and each sweep's records, each member's run
 folder named at its place in the copy, in its member record and its sweep's dataset alike (RUL-8.12-12). The
 copied run record names the copy's directory and files, and the copy's store, which goes only with
-`store=True`, and keeps the original record's time, by which a study's newest run is found. The copied run's case
+`store=True`, and keeps the original record's time, by which a study's newest run is found. A result is taken from
+the project's own store or run folder, at its place under the one the record names, so a moved project exports whole;
+one held nowhere is left out with a warning that names it. The copied run's case
 names each input under the project's folder at its place in the copy, in its `case.yaml` and in the case its manifest
 embeds alike; the manifest's hash covers neither and is unchanged, and its Inputs group keeps the original's paths
 and hashes (RUL-8.12-8). A run read where its record was not written (`pipeline/run.py:read_run`) takes each input its

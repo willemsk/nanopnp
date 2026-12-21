@@ -905,7 +905,12 @@ class FrameSide:
         """
         loaded = Case.load(Path(case)) if case else None
         project = Project.create(path, name or None)
-        study = None if loaded is None else project.import_case(loaded, link=link)
+        try:
+            study = None if loaded is None else project.import_case(loaded, link=link)
+        except BaseException:
+            # A second try with the case put right finds the folder empty again.
+            project.discard()
+            raise
         root = self.switched(context, project)
         if study is not None:
             # Said in the new project's own log, which its queue keeps.

@@ -583,7 +583,7 @@ class ProjectRuns:
     def _outside(self, kind: ModelKind, path: Path) -> bool:
         # Whether a model file a run recorded is one beside the project, such as a shared one its
         # study names by its path, and no model of the project or of where the project stood.
-        if path.parent == self._folder.path(kind, path.stem).parent.resolve():
+        if path.parent == (self._folder.root / item_folder(kind)).resolve():
             return False
         if not _in_models(kind, path):
             return True

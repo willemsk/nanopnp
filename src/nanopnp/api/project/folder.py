@@ -21,6 +21,7 @@ from nanopnp.io.project import (
     FOLDERS,
     INPUTS_FOLDER,
     ITEM_KINDS,
+    NAME_HINT,
     PLUGINS_FOLDER,
     PROJECT_FILENAME,
     RENAMES_FILENAME,
@@ -70,7 +71,15 @@ class ProjectFolder:
         self._reading = threading.RLock()
 
     def path(self, kind: str, name: str) -> Path:
-        """Return where an item's file is, whether or not it exists."""
+        """Return where an item's file is, whether or not it exists.
+
+        Raises
+        ------
+        ProjectError
+            If ``name`` is no item name, which could lead out of the project.
+        """
+        if not valid_name(name):
+            raise ProjectError(f"{name!r} is not an item name. {NAME_HINT}", rule=("FR-32",))
         return self.root / item_folder(kind) / f"{name}.yaml"
 
     def names(self, kind: str) -> list[str]:
@@ -308,10 +317,7 @@ class ProjectFolder:
             If the name is refused.
         """
         if not valid_name(name):
-            raise ProjectError(
-                f"{name!r} is not an item name. Use letters, digits, '.', '_' or '-'. Start "
-                "with a letter or a digit."
-            )
+            raise ProjectError(f"{name!r} is not an item name. {NAME_HINT}")
         if name in self.file.names(kind) or self.path(kind, name).exists():
             if noun is None:
                 noun = kind if kind in ("study", "comparison") else f"{kind} model"
