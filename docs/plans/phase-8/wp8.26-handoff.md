@@ -1,32 +1,43 @@
-# WP8.26 hand-off, items 1 to 3
+# WP8.26 hand-off, items 4 to 7
 
-- **Step:** Implement, at the first compaction checkpoint: items 1, 2 and 3 are built and ticked; item 4 is next.
-- **Done:** `f215216` feat: smoothing, isolines, snapping and pasted vertices in the library (WP8.26 item 1);
-  `74fd734` docs: tick WP8.26 item 1; `d5c142a` feat: the charge probe's density, ranked residues and shares
-  (WP8.26 item 2); `2f8eaff` docs: tick WP8.26 item 2; `ed50741` docs: tick WP8.26 item 3, compaction checkpoint;
-  `docs: WP8.26 hand-off, items 1 to 3` (this commit).
-- **Measured:** `tests/tier1/geometry/test_contour.py` 32 passed; `tests/tier1/structure/test_meso.py` 19 passed;
-  the fast static Tier 1 checks (VER-88, VER-61, VER-45) 38 passed in 43 s. In the cancelling case of VER-117 (e),
-  −1 e and +1 e 0.05 nm apart probed at their midpoint, the density is under 5 % of the residues' summed
-  magnitude.
+- **Step:** Implement, at the second compaction checkpoint: items 1 to 7 are built and ticked; item 8 is next.
+- **Done:** `a52c41b` feat: the outline's selection and vertex tools on the server (WP8.26 item 4); `3607b95` docs:
+  tick WP8.26 item 4; `2b6acc2` feat: Charge map's probe, the isolevel's preview and the map's places (WP8.26
+  item 5); `60f8efa` docs: tick WP8.26 item 5; `ab518b2` fix: the drawing's steps and cancel, the overlay's reset,
+  Density's probe and four labels (WP8.26 item 6); `58914a6` docs: tick WP8.26 item 6; `9934d7a` docs: tick
+  WP8.26 item 7, compaction checkpoint; `docs: WP8.26 hand-off, items 4 to 7` (this commit).
+- **Measured:** `test_gui_meso_side.py` 44 passed in 20 s; `test_meso_charge.py` 11 passed in 5 s; with four
+  neighbouring GUI files and the fast static checks, 175 passed in 53 s on 4 workers.
 - **Decided:**
-  - `isolines` returns a closed line ending on its first point, unlike `extract_loops`' loops, so that the
-    preview draws the closing edge and `snap_to_lines` snaps to it; the plan's item 1 details are corrected.
-  - `geometry/contour.py` and `geometry/profile.py` hold no `__all__`, so none was added (plan corrected).
-  - `snap_to_lines([])` raises `InvalidValueError` with "No contour at this isolevel.", the held reason D4 names,
-    so the server can show the library's own words.
-  - `vertices_from_text` splits on commas and whitespace together (`[,\s]+`), strips double quotes from a field,
-    takes only the first content line as a header (a line none of whose fields is a number), and treats NaN and
-    infinity as not numbers.
-  - `ResidueCharges.at` now returns `probe(...)`'s first rows, so it too reads a point at negative r as at |r|
-    (it filtered atoms by the signed r before). `ChargeProbe` is exported from `plot.data`.
-  - `smooth_vertices` takes `lam`, `mu` and `passes` keywords as `taubin` does, defaulting to stage 4's, and
-    refuses an index outside the loop.
+  - `select` also takes `{extend: 1 | -1}` (Shift+`]`, Shift+`[`): it adds the vertex past the chosen vertex's run.
+    A chosen vertex is always selected and none chosen selects none; a box keeps the chosen vertex where it lies
+    inside, else chooses the box's first, and a box holding no vertex clears; *Select all* keeps the chosen vertex,
+    else chooses vertex 0. A deleted selection leaves none chosen.
+  - Tool ids are `insert`, `delete`, `select-all`, `smooth`, `snap`, `align-r`, `align-z`, `paste`, `undo`, `redo`
+    (`OUTLINE_TOOLS` in `suites/meso.py`). `MarkTool.clipboard`, set on *Paste vertices*, tells the page to read the
+    clipboard and send `paste`, so the map knows no tool by its id; `Writes.paste` is on the marks; `tool` with
+    `paste` refuses. Held reasons: "Choose a vertex on the map first.", "Select more than one vertex." (aligns),
+    "A loop keeps three vertices.", "Select one run to paste over.", "Nothing to undo."/"Nothing to redo." (the
+    project's history; Outline's marks now also follow the history topic).
+  - A paste over a run across vertex 0 places the rows at the loop's end, after the rest; a paste leaving fewer than
+    three vertices, or holding no vertex, refuses.
+  - A case with no `geometry` block reads the isolevel at `Contour()`'s default, as `pipeline/case.py` does
+    (`gui/web/meso.py:isolevel`, `isolevel_lines`, kept by stage 3's hash and the level).
+  - The isolevel preview is one `segments` lines layer, id and role `isolevel`, title `Isolevel {level:g}`, over
+    the picture and under the outline. Its role colour (a new map token in `view.ts`'s `ROLES`) is item 10's.
+  - *Residues at the probe* keeps headers plain (*Residue*, *Density*, *Share*) with units in the cells, as the other
+    Residues columns do; *Others* is a keyless row only where its share is above 0. `ResidueCharges.name(key)` is
+    new. A charge probe is held only where the model has charges; the probe write places it linked or not.
+  - *Zoom to*'s *Constriction* reads the drawn `contour` layer (points rounded to 10⁻⁵ nm), so it follows the edit.
+    `gui/web/meso.py:Place`, `scenes.Place` and `MapHead.places` carry the places.
+  - `gui/render.py` gains `RenderStep` and `RENDER_STEPS`; `gui/web/meso.py:cancel_render`; *Cancel drawing* is an
+    action of Charge map's *View* section while the child runs; `STOPPED` is the stopped drawing's line.
+  - Outline's form still holds *Insert vertex*, *Delete vertex*, *Undo* and *Redo*; item 8 removes them.
 - **Open:** None.
-- **Next:** The main session lands these commits. The next helper (Opus 5.5 at high) starts
-  `/np-implement wp 8.26` at item 4: read `src/nanopnp/gui/workbench/suites/meso.py` (`_Held`, `MesoSide.vertex`,
-  `choose`, `insert`, `remove`, `_edited`, `_hold_outline`, `marks`), `src/nanopnp/gui/geometry.py:ProfileEditor`
-  and `src/nanopnp/gui/workbench/scenes.py` (`Vertices`, `Marks`, `Writes`), then add `ProfileEditor.replace`, the
-  selection and the writes `select`, `shift`, `tool` and `paste`, with the new
-  `tests/tier1/gui/test_gui_meso_side.py` built on `tests/tier1/gui/test_gui_history.py`'s `pore_bench` and
-  `_meso`.
+- **Next:** The main session lands these commits. The next helper (Opus 5.5 at high) starts `/np-implement wp 8.26`
+  at item 8: run `uv run just web`, then read `web/plugins/views/map/gestures.ts` (`Gestured`, `keyAction`),
+  `web/plugins/views/map/furniture.ts` (`VERTEX_PX`), `web/plugins/views/map/view.ts` (`ROLES`, `refreshStrip`,
+  `stripKey`, `HIT_VERTEX_PX`, `fit`), `web/plugins/views/icons.ts`, `web/src/scenes.d.ts` (`MarkTool`, `Place`,
+  `MarkWrites.select`) and `src/nanopnp/gui/workbench/suites/meso.py:_MesoForm.editing`; then build the map's
+  selection, Shift keys, the strip's tools and *Zoom to*, with `tests/gui/views/test_gui_views_map.py` and
+  `tests/gui/suites/test_gui_meso.py` run under `NANOPNP_REQUIRE_BROWSER=1`.
