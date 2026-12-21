@@ -25,11 +25,11 @@ RUL-P8.2-1 to RUL-P8.2-14). Release: v0.9 (`v0.9.0`).**
 the structure's layers. Left are the second pass of Continuum and Physics; then, as you ruled on 21 December, a
 library of models and the screens over it: the list on the left by study, a click opening the screen that edits what
 you clicked, a map of the project's studies, and a Library with a chooser, holding this project's models, your own
-library shared by all your projects and presets shipped with nanopnp. After them come Study's runs, the sweep
+library shared by your projects and presets shipped with nanopnp. After them come Study's runs, the sweep
 generators, speed, polish, the guided route, the composer and the close.
 
-**Cost.** The library work adds about 5 sessions, 24 to 46 agent hours and 18 times you act, one verdict on its
-screens among them: Phase 8 is now about 47 sessions, 191 to 349 agent hours and about 254 times you act. The release
+**Cost.** The library work adds about 5 sessions, 24 to 46 agent hours and 18 times you act; with this amendment and
+the 17 December tests, Phase 8 is now about 47 sessions, 191 to 349 agent hours and 254 times you act. The release
 moves back by as much.
 
 **What could go wrong.** The screens' step is large, about three sessions, since you chose two steps rather than four;
@@ -214,15 +214,17 @@ WP8.13 a library change that moves a screen is made in both shells.
 - **WP8.31 — The library of models** (FR-50, FR-25, FR-32, FR-38; QR-13; WB-134 to WB-137, WB-139; §8.2.39 AO3;
   RUL-P8.6-1, RUL-P8.6-2). The library and the command line, Tier 1, with no screen (BC11). Which studies, sweeps,
   forks and pairings use a model and what it is built on, as public reads (today only `ProjectModels.delete`'s
-  refusal knows, through `_naming`); a study's runs stale where its case now keys otherwise than a run's record, and
-  an edit's impact, the studies and finished runs it would leave stale; a fork of every kind, holding the values it
-  changes over its source and following a source in the project at once (today `variant_of` is a molecular model's
-  `charge.edits` alone, `io/models.py`), with *Fork for this study* and *Send back*, asked with each study named;
-  *Tidy unused*, one step of the history (WB-107); the user's library, model files shared by the user's projects, and
-  read-only presets shipped in the wheel, *ePNP-NS, NaCl* among them; a model taken from outside copied in with its
-  source and version recorded, a newer version offered with each value it changes, taken or ignored, never applied
-  unasked; the command line's model commands. It amends §5.3.1's NOTE on model files and §5.3.5's on the project. Its
-  plan asks where the user's library lives and which presets ship (open decision 14).
+  refusal knows, through `_naming`); a run stale where a model file it recorded now gives other values than its
+  record, a sweep's point against its own member and not the study's base, a change of the study's own value leaving
+  none stale (WB-139); an edit's impact, the studies and finished runs it would leave stale; a fork of every kind,
+  holding the values it changes over its source and following a source in the project at once (today `variant_of` is
+  a molecular model's `charge.edits` alone, `io/models.py`), with *Fork for this study* and *Send back*, asked with
+  each study named, and a fork of a preset saved to the user's library as a new model (WB-136); *Tidy unused*, one
+  write, which WP8.32 records as one step of the history (WB-107); the user's library, model files shared by the
+  user's projects, and read-only presets shipped in the wheel, *ePNP-NS, NaCl* among them; a model taken from outside
+  copied in with its source and version recorded, a newer version offered with each value it changes, taken or
+  ignored, never applied unasked; the command line's model commands. It amends §5.3.1's NOTE on model files and
+  §5.3.5's on the project. Its plan asks where the user's library lives and which presets ship (open decision 14).
 - **WP8.32 — The project tree, the map and the Library** (WB-132 to WB-139; WB-20, WB-99, WB-103, WB-110, WB-126;
   FR-31, FR-50; RUL-P8.6-2 to RUL-P8.6-4). Every screen at once, from boards A, B, D and E
   (`docs/design/concepts/library/`), with no second design round (RUL-P8.6-3): the project tree by study, each with
@@ -231,10 +233,12 @@ WP8.13 a library change that moves a screen is made in both shells.
   WB-137); a row bringing up its suite at its tool, and *Back* (WB-133); the project map at the tree's root, a project
   opening on it, a model's downstream cells lit and each study's headline result (WB-138, WB-139); the study's graph
   as the map narrowed to one study, with its cells' states, *Change…* and *Clone study* (from WP8.28; RUL-P8.6-4); the
-  Library suite heading the bar, its table by source, use and kind with the matrix beside it, where models are made,
-  cloned, renamed and deleted, the tree's + leaving for it, with *Tidy unused*, an update shown as its differences and
-  the chooser behind *Change…* (WB-134 to WB-136, WB-139); stale runs in WB-20's amber. VER-78's state tests follow
-  the new tree. About three sessions and one digest.
+  Library suite heading the bar, its table by source, use and kind with the matrix beside it, a dot changed only when
+  asked first, where models are made, cloned, renamed and deleted, the tree's + leaving for it, with *Tidy unused*
+  and *Send back* as undoable steps, an update shown as its differences, a model's properties showing its source and
+  version, and the chooser behind *Change…* (WB-134 to WB-136, WB-139); stale runs in WB-20's amber. VER-78's state
+  tests follow the new tree, and VER-108 (f) the map narrowed to one study, which draws no line. About three sessions
+  and one digest.
 - **WP8.28 — Study's runs and setup** (WB-98, WB-102; REV-8.10-5; RUL-8.10-7, RUL-P8.4-16, RUL-P8.6-4). *Runs*
   filtered, sorted and virtualised; a sweep's points folded under its row, each a row when unfolded and its queue line
   unfolding it, and sweeps found on disk listed after a restart (RUL-P8.4-16); an ended point's cells kept by its
@@ -326,8 +330,8 @@ uv run just docs
 | WP8.23 | 1 | The kept plugin test, extended (criterion 19) |
 | WP8.25 | 1 | VER-115: a change from the console or a notebook reaches the workbench (criterion 20) |
 | WP8.30 | 1 | The guard test, reading `tests/gui/` and `tests/tier1/gui/` at any depth from the source tree, refuses a fixed wait; VER-79 holds each test the knowledge base and the specification name to the tree; the five steady runs are read from the pull request's checks on one head and recorded in WP8.30's plan, not a test (criterion 21) |
-| WP8.31 | 1 | FR-50 in the library: criteria 22 and 23; *Tidy unused* and *Send back* undone byte for byte (VER-111) |
-| WP8.32 | 1 and the browser suite | VER-78 on the new tree; criterion 24 |
+| WP8.31 | 1 | FR-50 in the library: criteria 22 and 23 |
+| WP8.32 | 1 and the browser suite | VER-78 on the new tree; VER-108 (f) on the study's map; criterion 24; *Tidy unused* and *Send back*, written through the frame, undone byte for byte (VER-111) |
 
 The table is the tests in scope (N1), with a thin smoke test of each entry point; a package claims a new
 `VER-` in its own plan. The kept scripts, not tests, measure the audit and speed marks.
@@ -422,17 +426,18 @@ The trial's seventeen marks, K1 to K11, C1 to C3 and P1 to P3, are [as registere
     > 931 s and within the predicted 10 to 12 min. Each attempt's seconds are in
     > [the plan](wp8.30-the-gui-tests-made-fast-and-steady.md), item 23. Both pass.
 
-22. **The library answers for its models** (WP8.31; FR-50; RUL-P8.6-4), Tier 1: *used by* names exactly the studies,
-    sweeps, forks and pairings on which `ProjectModels.delete` refuses, for each kind; a study's run reads stale exactly
-    when the study's case now keys otherwise than the run's record, and an edit's impact names those runs before it is
-    made; a fork of each kind keys as the case its merged body gives, equal by content hash to that body written whole,
-    follows its source in the project at the next read, and *Send back* writes the source's values it names and no
-    other; *Tidy unused* deletes no model that a study, sweep, fork or pairing names, and its undo restores the files
-    byte for byte (VER-111). Predicted: passes.
+22. **The library answers for its models** (WP8.31; FR-50; RUL-P8.6-4), Tier 1, on a fixture project whose users of
+    each model are listed by hand in the test: *used by* names exactly those studies, sweeps, linked forks and
+    pairings, for each kind, and `ProjectModels.delete` refuses on each; a run reads stale exactly when a model file it
+    recorded now gives other values than its record, a sweep's point against its own member, so that a fresh sweep
+    reads no point stale and a study's own value alone makes none stale, and an edit's impact names those runs before
+    it is made; a study naming a fork of each kind keys as the same study naming the fork's merged body written whole,
+    the fork follows its source in the project at the next read, and *Send back* writes the source's values it names
+    and no other; *Tidy unused* deletes no model that a study, sweep, fork or pairing names. Predicted: passes.
 23. **A project stays whole** (WP8.31; FR-32, FR-50; §8.2.17 S11; RUL-P8.6-4), Tier 1: a model taken from the user's
-    library or a preset keys the same with the user's library folder removed, and an export holds it; an offered
-    update lists each value it changes, old and new, taking it writes exactly those values, and ignoring it writes
-    nothing; a preset's file is never written. Predicted: passes.
+    library or a preset keys the same with the user's library folder, a temporary one the test names, removed, and an
+    export holds it; an offered update lists each value it changes, old and new, taking it writes exactly those values,
+    and ignoring it writes nothing; a preset's file is never written. Predicted: passes.
 24. **A row brings up its screen** (WP8.32; WB-132, WB-133, WB-138; RUL-P8.6-4), in the browser suite: in each fixture
     state, selecting each row of the project tree brings up its suite at its tool, and *Back* returns to the earlier
     one; a project opens on the map; the tree's, the map's and the Library's lists and counts equal the library's

@@ -2,7 +2,7 @@
 
 **Status: planned on 4 December 2026 and amended on 5, 6, 13, 14, 15, 16, 17, 18, 20 and 21 December; WP8.01 to WP8.14,
 WP8.20 to WP8.26 and WP8.30 delivered and merged; WP8.27 planned, its plan merged on 21 December; WP8.31 and WP8.32
-added on 21 December, the amendment's pull request awaiting its review and your merge.**
+added on 21 December, the amendment reviewed and its pull request awaiting your merge.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 8's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
@@ -19,7 +19,7 @@ the screen that edits it, a map of the project, and a Library with a chooser.
 **What could go wrong.** The screens' step is large, about three sessions, as you chose. Where your own library's
 files go is settled when its step is planned; moving them later means moving your files.
 
-**Your call.** Merge the amendment once its review's findings are fixed. *Recommendation:* yes; each step stays yours
+**Your call.** Merge the amendment; its review's ten findings are fixed. *Recommendation:* yes; each step stays yours
 to change or drop.
 
 ## Position
@@ -47,6 +47,6 @@ to change or drop.
   with RUL-8.27-1 to RUL-8.27-3, VER-118, WB-130 and WB-131; [its review](../../code_reviews/wp8.27.md).
 - **WP8.31 and WP8.32, added:** the library of models and its screens (RUL-P8.6-1 to RUL-P8.6-4; FR-50; WB-132 to
   WB-139).
-- **Next:** `/np-plan amend 8 review` on Opus 5.5 at `xhigh`, then the amendment's merge; WP8.27's `/np-implement`,
-  on Opus 5.5 at high, need not wait.
+- **Next:** the amendment's merge (PR #946; [its review](../../code_reviews/pr946.md)); WP8.27's `/np-implement`, on
+  Opus 5.5 at high, need not wait.
 - **Waiting on the author:** the amendment's merge.

@@ -358,9 +358,10 @@ its body is its own over its parent's, read each time, so a change to the parent
 parent as it then is. Its parent SHALL be a model that is no variant and holds no `charge.edits`, and a linked variant
 that holds another value, or names such a parent, SHALL be refused naming the file and the key. Without `exposes:` of
 its own it exposes what its parent does. A **copy** (`linked: false`) holds every value itself and only names its
-parent. `variant_of` on a continuum or physics model, or in another form, SHALL be refused. It keys nothing and enters
-no merge: a linked variant keys as the one case its merged body gives, and the manifest's input files gain the parent
-as `models.molecular.parent`. The workbench writes a model's values, its `exposes:` list and its variants through the
+parent. `variant_of` on a continuum or physics model, or in another form, SHALL be refused, until WP8.31 builds
+FR-50's forks of every kind and amends this NOTE (RUL-P8.6-2). It keys nothing and enters no merge: a linked variant
+keys as the one case its merged body gives, and the manifest's input files gain the parent as
+`models.molecular.parent`. The workbench writes a model's values, its `exposes:` list and its variants through the
 project (`Project.models.set_value`, `set_exposed`, `new`, `save_variant`), which checks the edited file as a study
 would read it before replacing the old one, so a refused edit writes nothing. A molecular model is also built alone,
 with no study (`Project.models.build_case`): its own values over 0.15 M NaCl at zero bias and the solid permittivities of that
