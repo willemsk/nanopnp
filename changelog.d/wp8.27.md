@@ -38,8 +38,5 @@ exposed values; VER-118, new; WB-130, WB-131; the Phase 8 plan's criteria 8 and 
   label above its box, as a narrow pane does, so no label runs under its box.
 - **Changed**: the history tracks each parameter set of the project's own in `inputs/`; every other input stays
   untracked.
-- **Changed**: for contributors, a pull request's browser suites and states run in three CI legs, `tests
-  (gui-suites-1)` to `tests (gui-suites-3)`, split by file and balanced by each file's measured time, where one
-  leg took about 16 minutes; a file no leg names runs in the third.
 - **Removed**: Physics' note "The study uses this model."
 - **Fixed**: a field's refusal no longer vanishes when the reads of an earlier write land after it.
