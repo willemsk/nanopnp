@@ -32,7 +32,8 @@ from tests.gui.gui_server import (
     _start,
     _stop,
     boot_of,
-    changed_source,
+    change_source,
+    dev_site,
     quiet,
     require_front_end,
     until,
@@ -135,12 +136,14 @@ RUNNING = {
 
 
 def test_ver102_r_a_restarted_server_is_said_naming_the_run_its_queue_lost(
-    page: Page, tmp_path: Path
+    page: Page, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # Without the notice the page reconnects silently, and a run the old server held looks as if
     # it ran on, or vanishes from the queue unexplained.
     require_front_end()
-    process, found = _start("--dev", "--port", "0", config=tmp_path)
+    site = dev_site(tmp_path / "site")
+    monkeypatch.setenv("PYTHONPATH", str(site))
+    process, found = _start("--dev", "--port", "0", config=tmp_path / "config")
     try:
         url = found.group(1)
         until(lambda: boot_of(url) is not None, "the reloading server's answer", RESTART_WAIT_S)
@@ -157,8 +160,8 @@ def test_ver102_r_a_restarted_server_is_said_naming_the_run_its_queue_lost(
         page.unroute("**/api/read/frame/queue*")
         reads: list[str] = []
         page.on("request", lambda request: reads.append(api(request.url)))
-        with changed_source():
-            until(lambda: boot_of(url) not in (None, first), "a new boot", RESTART_WAIT_S)
+        change_source(site)
+        until(lambda: boot_of(url) not in (None, first), "a new boot", RESTART_WAIT_S)
         page.wait_for_function(NOTICE_SAYS, arg=RESTARTED, timeout=WAIT_MS)
         quiet(page)
         said = [notice["text"] for notice in state(page)["notices"]]
