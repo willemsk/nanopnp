@@ -860,9 +860,11 @@ def test_ver114_f_measured_files_residuals_are_read_against_each_swept_line_it_s
         assert isinstance(bias, float) and isinstance(current, float)
         records.append((bias, current))
     (b1, i1), (b2, i2) = records
-    middle = 0.5 * (b1 + b2)
+    # A quarter of the way: at the middle of the two opposite biases the currents cancel, and only
+    # their rounding is left to compare.
+    between = b1 + 0.25 * (b2 - b1)
     measured = tmp_path / "iv.csv"
-    measured.write_text(f"V,I\n{middle!r},0.0\n{max(b1, b2) + 1.0!r},0.0\n", encoding="utf-8")
+    measured.write_text(f"V,I\n{between!r},0.0\n{max(b1, b2) + 1.0!r},0.0\n", encoding="utf-8")
     project.results.add_dataset(
         measured,
         x=Column(column="V", key="bias_V", unit="V"),
@@ -876,7 +878,7 @@ def test_ver114_f_measured_files_residuals_are_read_against_each_swept_line_it_s
     [found] = project.results.residuals("iv-bias")
     assert (found.dataset, found.sweep, found.line) == ("iv", "bias", "")
     assert (found.residuals.count, found.residuals.left_out) == (1, 1)
-    hand = i1 + (i2 - i1) * (middle - b1) / (b2 - b1)
+    hand = i1 + (i2 - i1) * (between - b1) / (b2 - b1)
     np.testing.assert_allclose(found.residuals.residual, [hand], rtol=1e-12)
     no_current = GlobalGroup(id="iv-bias", data=["bias", "iv"], quantities=["conductance_S"])
     project.results.write(held.model_copy(update={"plot_groups": [no_current]}))
