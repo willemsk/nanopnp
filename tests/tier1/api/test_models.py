@@ -13,6 +13,7 @@ from nanopnp.api.session import Session
 from nanopnp.api.sweep import plan_sweep
 from nanopnp.core.hashing import file_hash
 from nanopnp.io.artefact import CaseArtefact
+from nanopnp.io.case import CaseValidationError
 from nanopnp.io.case_paths import block_paths, case_fields, substitute
 from nanopnp.io.defaults import mapping_changes
 from nanopnp.io.models import (
@@ -300,6 +301,39 @@ def test_fr39_a_model_exposes_its_kinds_list_unless_its_file_replaces_it(tmp_pat
     }
     assert CaseArtefact(declared).hash == CaseArtefact(case).hash, "exposes: keys nothing"
     assert declared.overrides == {}
+
+
+@pytest.mark.parametrize(
+    ("kind", "path", "span", "ends"),
+    [
+        ("physics", "electrolyte.concentration_M", [0.1, None], (0.1, None)),
+        ("continuum", "numerics.mesh.size_scale", [None, 4.0], (0.0, 4.0)),
+    ],
+)
+def test_ver118_l_a_range_with_one_end_reads_back_the_other_as_the_schema_bound(
+    tmp_path: Path, kind: str, path: str, span: list[float | None], ends: tuple[object, object]
+) -> None:
+    # A range refused unless both ends were numbers forced a typed end to wait off the file.
+    study = split_case(QUICKSTART, tmp_path)
+    body = yaml.safe_load((tmp_path / f"{kind}.yaml").read_text(encoding="utf-8"))
+    body["exposes"] = [{"name": "value", "path": path, "range": span}]
+    (tmp_path / f"{kind}.yaml").write_text(yaml.safe_dump(body), encoding="utf-8")
+    (value,) = read_model_file(kind, tmp_path / f"{kind}.yaml").exposed
+    assert (value.low, value.high) == ends
+    assert value.span == tuple(span)
+    assert _exposed(Case.load(study))[kind]["value"][2:4] == ends
+
+
+@pytest.mark.parametrize("span", [[None, None], [2.0, 1.0], [None, float("inf")], [1.0]])
+def test_ver118_l_a_range_with_no_number_or_out_of_order_is_refused(
+    tmp_path: Path, span: list[float | None]
+) -> None:
+    split_case(QUICKSTART, tmp_path)
+    body = yaml.safe_load((tmp_path / "physics.yaml").read_text(encoding="utf-8"))
+    body["exposes"] = [{"name": "salt", "path": "electrolyte.concentration_M", "range": span}]
+    (tmp_path / "physics.yaml").write_text(yaml.safe_dump(body), encoding="utf-8")
+    with pytest.raises(CaseValidationError, match="range"):
+        read_model_file("physics", tmp_path / "physics.yaml")
 
 
 def test_fr39_a_continuum_models_wall_follows_the_physics_salt_unless_pinned(

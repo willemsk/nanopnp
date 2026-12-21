@@ -83,6 +83,7 @@ __all__ = [
     "ROLE_COLOURS",
     "ROLE_TITLES",
     "SERIES",
+    "SOLID_PICK",
     "Failed",
     "Handle",
     "Plane",
@@ -207,6 +208,8 @@ ROLE_COLOURS: dict[str, str] = {
 }
 """Each boundary role's line in the Conditions view, unless it is picked: that takes the accent."""
 
+SOLID_PICK = "solid:"
+"""The prefix of a domain's pick on the Conditions map: ``solid:<name>``."""
 ROLE_TITLES: dict[str, str] = {
     "cis": "Cis boundary",
     "trans": "Trans boundary",
@@ -1918,9 +1921,14 @@ def _conditions_plane(
     if stored is None:
         return Plane("model", axes, _extent([], blank), (), (REFUSED_SHOWN,))
     held, key = stored.artefacts, stored.mesh_key
-    domains, drawing = _region_layers(held, filled=True)
+    domains, drawing = _region_layers(held, filled=True, picked=pick.removeprefix(SOLID_PICK))
     if drawing is None:
         return Plane("model", axes, _extent([], blank), (), (UNBUILT_REGION,))
+    for layer in domains:
+        if layer["kind"] == "domain":
+            # A click inside a domain picks it as a solid, told apart from a boundary's role.
+            layer["pick"] = f"{SOLID_PICK}{layer['domain']}"
+            layer["picked"] = pick == layer["pick"]
     edges = _region_boundaries(held["region"], drawing.record)
     lines = _role_lines(roles, edges, ground=resolved.ground, pick=pick)
     # The whole region opens, so that every boundary is in view.
@@ -2034,7 +2042,7 @@ def physics_plane(
     tool
         ``conditions``, the boundaries; Electrolyte draws a chart (:func:`physics_chart`).
     pick
-        The boundary role the Conditions tool draws picked.
+        The boundary role the Conditions tool draws picked, or ``solid:<name>``, a domain.
     mesh_held
         The content hash of the mesh whose vertices, triangles and materials the view holds,
         which the drawing then leaves out.
@@ -2051,8 +2059,10 @@ def physics_plane(
     """
     if tool != "conditions":
         raise InvalidValueError(f"tool {tool!r} is not a Physics tool the (r, z) view draws")
-    if pick and pick not in BOUNDARY_VOCABULARY:
-        raise InvalidValueError(f"pick {pick!r} is not one of {', '.join(BOUNDARY_VOCABULARY)}")
+    if pick and pick not in BOUNDARY_VOCABULARY and not pick.startswith(SOLID_PICK):
+        raise InvalidValueError(
+            f"pick {pick!r} is not one of {', '.join(BOUNDARY_VOCABULARY)} or a solid's"
+        )
     blank = (0.0, 10.0, -10.0, 10.0)
     axes, empty = ("r (nm)", "z (nm)"), _extent([], blank)
     if resolved is None:

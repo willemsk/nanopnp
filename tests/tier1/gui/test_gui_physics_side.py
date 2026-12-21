@@ -22,7 +22,8 @@ from nanopnp.gui.workbench.opened import Opened
 from nanopnp.gui.workbench.suites.physics import TOPIC, PhysicsSide
 from nanopnp.io.switches import SWITCHES
 from nanopnp.materials.corrections import load_corrections
-from nanopnp.physics.registry import declaration
+from nanopnp.physics.registry import MODELS, declaration
+from tests.tier1.pipeline.test_extensions import _added, _declared, isolated  # noqa: F401
 
 TOOLS = next(suite for suite in SUITES if suite.id == "physics").tools
 ROWS = (PERMITTIVITIES, NAMES)
@@ -574,3 +575,206 @@ def test_ver118_i_the_wall_graph_draws_equal_curves_once_and_none_that_is_one(
     assert any(label.startswith("Viscosity") for label in labels)
     assert not any("Density" in label or "Permittivity" in label for label in labels)
     assert all(each["muted"] for each in lower)
+
+
+SOLIDS = "physics.solid_permittivities"
+BIAS = "boundary_conditions.bias_V"
+PICKS = {
+    "cis": GROUND,
+    "trans": BIAS,
+    "wall": "boundary_conditions.walls.ion_flux",
+    "membrane": "boundary_conditions.walls.slip",
+    "solid:membrane": f"{SOLIDS}.membrane",
+    "solid:protein": f"{SOLIDS}.protein",
+    "axis": None,
+    "interface": None,
+}
+"""What each part of the charged tube's Conditions map answers when picked: the field it sets."""
+
+
+def _pick(bench: Bench, part: str | None, context: Context | None = None) -> object:
+    return bench.side.pick(context or bench.context(), bench.root, bench.name, part)
+
+
+@pytest.mark.parametrize("part", list(PICKS))
+def test_ver118_j_a_conditions_pick_answers_the_field_its_part_sets(
+    bench: Bench, part: str
+) -> None:
+    # The charged tube grounds cis and lines its pore with a wall that is no idealised pore's.
+    _pick(bench, None)
+    field = PICKS[part]
+    expected = None if field is None else {"item": bench.item, "field": field}
+    assert _pick(bench, part) == expected
+
+
+def test_ver118_j_a_solid_picked_presses_its_row_and_no_boundary(bench: Bench) -> None:
+    _pick(bench, None)
+    _pick(bench, "solid:membrane")
+    form = bench.pane("conditions")
+    solids = {row["id"]: row["pressed"] for row in _table(form, "solids")["rows"]}
+    assert solids == {"protein": False, "membrane": True}
+    roles = {row["id"]: row["pressed"] for row in _table(form, "roles")["rows"]}
+    assert not any(roles.values())
+
+
+def test_ver118_j_the_solid_and_the_boundary_named_membrane_are_told_apart(bench: Bench) -> None:
+    # One id for both would answer the slip for a click inside the membrane, or the reverse.
+    _pick(bench, None)
+    _pick(bench, "membrane")
+    form = bench.pane("conditions")
+    assert {row["id"] for row in _table(form, "roles")["rows"] if row["pressed"]} == {"membrane"}
+    assert not any(row["pressed"] for row in _table(form, "solids")["rows"])
+    scene = bench.side.conditions(bench.context(), bench.name)
+    assert isinstance(scene, Arrays)
+    picks = {layer["id"]: layer.get("pick") for layer in scene.head["layers"]}
+    assert picks["domain-membrane"] == "solid:membrane"
+    assert picks["role-membrane"] == "membrane"
+
+
+def test_ver118_j_a_click_on_the_electrolyte_picks_none(bench: Bench) -> None:
+    _pick(bench, "solid:membrane")
+    assert _pick(bench, "solid:electrolyte") is None
+    assert bench.side.look(bench.context(), bench.model()) == (None, False)
+
+
+def _study_file(bench: Bench) -> Path:
+    (study,) = bench.project.items("study")
+    return bench.project.path("study", study)
+
+
+def test_ver118_k_names_lists_the_fields_where_the_shown_study_does_not_resolve(
+    bench: Bench,
+) -> None:
+    # A study whose own continuum value the schema refuses forms no case: the names were blank.
+    (study,) = bench.project.items("study")
+    bench.set("conditions", field="shown-in", value=study)
+    location = _study_file(bench)
+    text = location.read_text(encoding="utf-8")
+    body = yaml.safe_load(text)
+    body.setdefault("geometry", {}).setdefault("membrane", {})["thickness_nm"] = -1.0
+    location.write_text(yaml.safe_dump(body, sort_keys=False), encoding="utf-8")
+    try:
+        assert bench.side.model(bench.context(), bench.item).resolved() is None
+        scene = bench.side.names(bench.context(), bench.name)
+    finally:
+        location.write_text(text, encoding="utf-8")
+        bench.set("conditions", field="shown-in", value=None)
+    assert isinstance(scene, dict)
+    assert scene["columns"] == ["Name", "Library name", "Field", "Unit"]
+    rows = {row[2]: row for row in scene["rows"]}
+    assert rows["Electric potential"] == ["phi", "phi", "Electric potential", "V"]
+    assert rows["Flow velocity"][:2] == ["u_r, u_z", "u_r, u_z"]
+    assert rows["Flow velocity"][3] == "m/s"
+    assert rows["Concentration of Na+"][3] == "mol/m\u00b3"
+    assert len(scene["notes"]) == 1
+    assert scene["notes"][0].startswith("The shown study cannot run with the model.")
+
+
+def test_ver118_k_names_follow_the_names_table_and_list_a_vectors_components(
+    bench: Bench,
+) -> None:
+    bench.set("names", field=f"{NAMES}.u", value="v")
+    scene = bench.side.names(bench.context(), bench.name)
+    assert isinstance(scene, dict)
+    rows = {row[2]: row for row in scene["rows"]}
+    assert rows["Flow velocity"][:2] == ["v_r, v_z", "u_r, u_z"]
+    assert scene["notes"] == []
+
+
+CONCENTRATION = "electrolyte.concentration_M"
+
+
+def _exposed_row(bench: Bench, path: str) -> dict[str, Any]:
+    (row,) = [row for row in _table(bench.pane("exposed"), "exposed")["rows"] if row["id"] == path]
+    return row
+
+
+@pytest.mark.parametrize(("part", "written"), [("low", [0.1, None]), ("high", [None, 2.0])])
+def test_ver118_l_an_end_of_a_range_typed_alone_is_written_alone_and_read_back_open(
+    bench: Bench, part: str, written: list[float | None]
+) -> None:
+    # A range written whole held a lone end off the file, where no study or sweep could read it.
+    bench.set("exposed", field="expose", value=CONCENTRATION)
+    bench.set("exposed", field=f"exposed:{CONCENTRATION}:{part}", value=written[part == "high"])
+    (entry,) = [each for each in bench.body()["exposes"] if each["path"] == CONCENTRATION]
+    assert entry["range"] == written
+    by_id = {field["id"]: field for field in _exposed_row(bench, CONCENTRATION)["fields"]}
+    for end, value in zip(("low", "high"), written, strict=True):
+        assert by_id[f"exposed:{CONCENTRATION}:{end}"]["value"] == value, end
+
+
+def test_ver118_l_both_ends_cleared_write_no_range(bench: Bench) -> None:
+    bench.set("exposed", field="expose", value=CONCENTRATION)
+    bench.set("exposed", field=f"exposed:{CONCENTRATION}:low", value=0.1)
+    bench.set("exposed", field=f"exposed:{CONCENTRATION}:low", value=None)
+    (entry,) = [each for each in bench.body()["exposes"] if each["path"] == CONCENTRATION]
+    assert "range" not in entry
+
+
+@pytest.mark.parametrize(
+    ("path", "unit"),
+    [
+        (CONCENTRATION, "M"),
+        (BIAS, "V"),
+        ("electrolyte.temperature_K", "K"),
+        ("boundary_conditions.wall_charge_C_m2", "C/m\u00b2"),
+    ],
+)
+def test_ver118_l_each_exposed_unit_is_its_fields_symbol(
+    bench: Bench, path: str, unit: str
+) -> None:
+    # A unit named in words, as pint's "nanometer" was, shows a word where a symbol belongs.
+    bench.set("exposed", field="expose", value=path)
+    by_id = {field["id"]: field for field in _exposed_row(bench, path)["fields"]}
+    assert by_id[f"exposed:{path}:high"]["unit"] == unit
+    scene = bench.side.exposed(bench.context(), bench.name)
+    assert isinstance(scene, dict)
+    (row,) = [row for row in scene["rows"] if row[1] == path.rpartition(".")[2]]
+    assert row[3] == unit
+
+
+def test_ver118_l_two_tabs_hold_two_picks_two_studies_and_two_meshes(bench: Bench) -> None:
+    first, second = Context(project=bench.project, tab="a"), Context(project=bench.project, tab="b")
+    (study,) = bench.project.items("study")
+    side, root, item = bench.side, bench.root, bench.item
+    side.pick(first, root, bench.name, "cis")
+    side.pick(second, root, bench.name, "solid:membrane")
+    side.set(first, root, item, "physics:conditions", field="shown-in", value=study)
+    side.set(first, root, item, "physics:conditions", field="mesh", value=True)
+    assert side.look(first, side.model(first, item)) == ("cis", True)
+    assert side.look(second, side.model(second, item)) == ("solid:membrane", False)
+    assert side.shown_in == {("a", root, bench.name): study}
+    side.pick(first, root, bench.name, None)
+    side.pick(second, root, bench.name, None)
+    side.set(first, root, item, "physics:conditions", field="shown-in", value=None)
+    side.set(first, root, item, "physics:conditions", field="mesh", value=False)
+
+
+def test_ver118_l_the_status_says_nothing_of_a_study_that_uses_the_model(bench: Bench) -> None:
+    (study,) = bench.project.items("study")
+    bench.set("conditions", field="shown-in", value=study)
+    try:
+        assert bench.model().names_this(study)
+        assert "status" not in _notes(bench.pane("conditions"))
+    finally:
+        bench.set("conditions", field="shown-in", value=None)
+
+
+@pytest.mark.usefixtures("isolated")
+def test_ver118_m_a_term_that_states_no_case_marks_its_block_unverified(bench: Bench) -> None:
+    # A term with no analytic case drawn like a verified one hides that its equation is untested.
+    _declared().variant("pnp-unverified", of="pnp", add=(_added("Extra drift", case=""),))
+    bench.set("equations", field=MODEL, value="pnp-unverified")
+    scene = bench.side.equations(bench.context(), bench.name)
+    assert isinstance(scene, dict)
+    marked = {block["id"]: block["unverified"] for block in scene["blocks"] if block["unverified"]}
+    assert list(marked.values()) == [["Extra drift"]]
+
+
+@pytest.mark.parametrize("name", MODELS.names())
+def test_ver118_m_no_shipped_model_marks_a_block_unverified(bench: Bench, name: str) -> None:
+    bench.set("equations", field=MODEL, value=name)
+    scene = bench.side.equations(bench.context(), bench.name)
+    assert isinstance(scene, dict)
+    assert [block["id"] for block in scene["blocks"] if block["unverified"]] == []
+    assert "Terms not verified" not in [each["title"] for each in scene["lists"]]

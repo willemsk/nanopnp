@@ -214,7 +214,6 @@ class MolecularSide:
         self.edits: dict[Key, dict[str, Any]] = {}
         self.dismissed: dict[Key, set[str]] = {}
         self.exposing = Exposing("molecular")
-        opened.hold("molecular:ends", self.exposing.holder())
         opened.hold("prepare", Holder("Prepare's values", "molecular", held_drafts, hold_drafts))
         opened.hold("staged", Holder("Staged edits", "molecular", held_staged, hold_staged))
 

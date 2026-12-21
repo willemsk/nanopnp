@@ -144,7 +144,6 @@ class ContinuumSide:
         self.edgeless: set[Key] = set()
         self.probes: dict[Key, tuple[float, float]] = {}
         self.exposing = Exposing("continuum")
-        opened.hold("continuum:ends", self.exposing.holder())
 
     # -- the model a call names ------------------------------------------------------------
 

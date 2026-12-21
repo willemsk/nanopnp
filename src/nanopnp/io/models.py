@@ -136,6 +136,8 @@ class ExposedValue:
     low: float | None
     high: float | None
     default: FieldValue
+    span: tuple[float | None, float | None] | None = None
+    """The range as the file writes it, an open end None; None where the file writes none."""
 
 
 @dataclass(frozen=True)
@@ -230,18 +232,19 @@ def exposed_values(
         if own is None:
             has_default, own = schema_default(generic)
             own = own if has_default else None
-        if span is None:
-            low, high = schema_bounds(generic)
-        else:
-            low, high = _range(span, where, source)
-            if isinstance(own, int | float) and not low <= own <= high:
-                raise CaseValidationError(
-                    f"{where}: the value {own!r} of the model is outside its range "
-                    f"[{low}, {high}]. Change the range or the value.",
-                    case_paths=(path,),
-                    file=source,
-                )
-        found.append(ExposedValue(name, path, field_unit(generic), low, high, own))
+        bounds = schema_bounds(generic)
+        written = None if span is None else _range(span, where, source)
+        # An open end, or no range, is the field's schema bound, or none.
+        low = bounds[0] if written is None or written[0] is None else written[0]
+        high = bounds[1] if written is None or written[1] is None else written[1]
+        if written is not None and isinstance(own, int | float) and not _within(own, low, high):
+            raise CaseValidationError(
+                f"{where}: the value {own!r} of the model is outside its range "
+                f"{_range_words(low, high)}. Change the range or the value.",
+                case_paths=(path,),
+                file=source,
+            )
+        found.append(ExposedValue(name, path, field_unit(generic), low, high, own, written))
     return tuple(found)
 
 
@@ -281,22 +284,40 @@ def _exposed_entry(entry: object, source: str) -> tuple[object, str, object]:
     return name, path, entry.get("range")
 
 
-def _range(span: object, where: str, source: str) -> tuple[float, float]:
-    if (
-        isinstance(span, list)
-        and len(span) == 2
-        and all(
-            isinstance(bound, int | float) and not isinstance(bound, bool) and math.isfinite(bound)
-            for bound in span
+def _range(span: object, where: str, source: str) -> tuple[float | None, float | None]:
+    # One end may be open, written null; at least one is a finite number.
+    if isinstance(span, list) and len(span) == 2:
+        low, high = (_finite(bound) for bound in span)
+        each_read = all(
+            end is not None or bound is None for end, bound in zip((low, high), span, strict=True)
         )
-        and span[0] < span[1]
-    ):
-        return float(span[0]), float(span[1])
+        some = low is not None or high is not None
+        if each_read and some and (low is None or high is None or low < high):
+            return low, high
     raise CaseValidationError(
-        f"{where}: range: {span!r} is not two finite numbers in increasing order. "
-        "Write the low number first.",
+        f"{where}: the range is not two ends in increasing order, each a finite number or null "
+        "for an open end, at least one a number. Write the low end first, as [0.1, 2] or "
+        "[0.1, null].",
         file=source,
     )
+
+
+def _finite(bound: object) -> float | None:
+    if isinstance(bound, int | float) and not isinstance(bound, bool) and math.isfinite(bound):
+        return float(bound)
+    return None
+
+
+def _within(value: float, low: float | None, high: float | None) -> bool:
+    return (low is None or low <= value) and (high is None or value <= high)
+
+
+def _range_words(low: float | None, high: float | None) -> str:
+    if low is None and high is None:
+        return "any value"
+    if high is None:
+        return f"from {low:g}"
+    return f"up to {high:g}" if low is None else f"{low:g} to {high:g}"
 
 
 def _value_in(raw: Mapping[str, Any], path: str) -> FieldValue:
