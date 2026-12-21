@@ -65,5 +65,7 @@ A shell exits 2 for a script that is missing or that it cannot parse, and Claude
 as a refusal. A hook in the project's settings that matches every tool would then refuse every call of
 every session, the one that would repair it among them: after a switch to a branch without the script,
 or while a conflict marks it. The settings end such a command with `|| exit 1`. On Windows
-without Git Bash an exit of 1 refuses too, unless the hook sets `"onFailure": "continue"`, as this one does. `block` is no
-use on such a hook: it would refuse every session's calls, and not the guarded agent's alone.
+without Git Bash an exit of 1 refuses too, unless the hook sets `"onFailure": "continue"`, as this
+one does. The guarded agent's calls then go on as well, under the session's own permissions, and only
+the mark its program asks for still binds it. `block` is no use on such a hook: it would refuse every
+session's calls, and not the guarded agent's alone.
