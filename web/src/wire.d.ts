@@ -87,9 +87,13 @@ export interface ArraysHead {
   arrays: { name: string; dtype: string; shape: number[]; offset: number }[];
 }
 
-/** `GET api/events`, the event `boot`, the stream's first: the server's boot, new at each start of its worker. */
+/**
+ * `GET api/events`, the event `boot`, the stream's first: the server's boot, new at each start of its worker, and how
+ * many rebuilds of the front end a `--dev` server's watch has made, 0 elsewhere.
+ */
 export interface Boot {
   boot: string;
+  builds: number;
 }
 
 /** `GET api/events`, the event `built`, sent by a `--dev` server alone: the front end's parts built again. */

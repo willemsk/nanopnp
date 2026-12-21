@@ -116,10 +116,12 @@ def test_ver78_the_command_line_entry_writes_its_ready_line_as_json(tmp_path: Pa
 
 
 def test_ver78_the_reloading_server_prints_its_line_and_stops_with_its_input(
-    tmp_path: Path,
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     require_front_end()
-    process, found = _start("--dev", "--port", "0", config=tmp_path)
+    # From the source tree it would watch, and build into, the checkout's own front end.
+    monkeypatch.setenv("PYTHONPATH", str(dev_site(tmp_path / "site")))
+    process, found = _start("--dev", "--port", "0", config=tmp_path / "config")
     try:
         token = found.group(1).split("token=")[1]
 
@@ -164,7 +166,8 @@ def test_ver78_a_dev_server_reloads_on_any_workbench_module_and_names_its_new_bo
             ANSWER_WAIT_S,
         )
         assert heard[0].startswith(b":")
-        assert heard[2:4] == [b"event: boot", f'data: {{"boot": "{first}"}}'.encode()]
+        boot = f'data: {{"boot": "{first}", "builds": 0}}'.encode()
+        assert heard[2:4] == [b"event: boot", boot]
         assert process.stdin is not None
         process.stdin.close()
         assert process.wait(STOP_WITHIN_S) == 0
@@ -197,7 +200,15 @@ def test_ver78_k_dev_server_builds_again_the_plugin_a_change_reaches_and_names_i
             heard.append(stream.readline().strip())
         data = stream.readline().strip()
         events.close()
+        # A page whose stream was closed meanwhile hears the rebuild in the count its boot names.
+        again = http.client.HTTPConnection("127.0.0.1", parts.port, timeout=ANSWER_WAIT_S)
+        again.request("GET", f"/api/events?{parts.query}")
+        reopened = again.getresponse()
+        named = [reopened.readline().strip() for _ in range(4)]
+        again.close()
         assert data == b'data: {"built": ["about"]}'
+        assert named[2] == b"event: boot"
+        assert json.loads(named[3].removeprefix(b"data:"))["builds"] == 1
         assert probe in (static / "plugins" / "about" / "index.js").read_text(encoding="utf-8")
         assert [path.stat().st_mtime_ns for path in others] == before
         assert process.stdin is not None

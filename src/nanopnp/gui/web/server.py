@@ -390,6 +390,8 @@ def dev_app() -> Guard:
     assert token is not None and work is not None
     bench = _boot(case, state, Path(work), project, walk=bool(walk))
     events = Events()
+    found = _builds(_read_built(Path(work) / _DEV_BUILT))
+    events.builds = 0 if found is None else found[1]
     guard = build_app(token, bench, events)
     threading.Thread(
         target=_watch_built, args=(Path(work) / _DEV_BUILT, events), daemon=True
@@ -403,9 +405,10 @@ def dev_app() -> Guard:
     return guard
 
 
-# The front end's watch writes the names of what each rebuild built into a file the supervisor
-# and its workers share; a worker sends each new one to its pages. A worker started by a reload
-# takes the file as it finds it, so a rebuild is sent once.
+# The front end's watch writes the names of what each rebuild built, and how many rebuilds it has
+# made, into a file the supervisor and its workers share; a worker sends each new one to its pages.
+# A worker started by a reload takes the file as it finds it, its count named by its stream's boot
+# event, so a page that missed a rebuild meanwhile hears another count there.
 def _watch_built(built: Path, events: Events) -> None:
     seen = _read_built(built)
     while True:
@@ -414,17 +417,25 @@ def _watch_built(built: Path, events: Events) -> None:
         if text is None or text == seen:
             continue
         seen = text
-        try:
-            parts = json.loads(text)["built"]
-        except (ValueError, KeyError, TypeError):
-            continue
-        events.rebuilt([str(part) for part in parts])
+        found = _builds(text)
+        if found is not None:
+            events.rebuilt(*found)
 
 
 def _read_built(built: Path) -> str | None:
     try:
         return built.read_text(encoding="utf-8")
     except OSError:
+        return None
+
+
+def _builds(text: str | None) -> tuple[list[str], int] | None:
+    if text is None:
+        return None
+    try:
+        record = json.loads(text)
+        return [str(part) for part in record["built"]], int(record["count"])
+    except (ValueError, KeyError, TypeError):
         return None
 
 
