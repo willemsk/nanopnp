@@ -44,8 +44,14 @@ const without =
 export function Notices() {
   const [shown, setShown] = useState<Notice[]>([]);
   const [held, setHeld] = useState(false);
-  const close = (id: number): void => setShown(without(id));
-  useEffect(() => notices.on((notice) => setShown((now) => [...now, notice])), []);
+  // Closing withdraws it, so that its owner hears it closed.
+  const close = (id: number): void => notices.withdraw(id);
+  // A notice that stays, sent before this listened, as at the page's start, is shown too.
+  useEffect(() => {
+    const off = notices.on((notice) => setShown((now) => [...now, notice]));
+    setShown((now) => [...now, ...notices.staying().filter((each) => !now.some((shown) => shown.id === each.id))]);
+    return off;
+  }, []);
   useEffect(() => notices.onWithdrawn((id) => setShown(without(id))), []);
   // The first notice that does not stay goes after a while; one that stays waits to be withdrawn or closed.
   const going = shown.find((notice) => !notice.stays);

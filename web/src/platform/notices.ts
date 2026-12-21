@@ -15,6 +15,7 @@ export interface Notice {
 const kept: Notice[] = [];
 const listeners = new Set<(notice: Notice) => void>();
 const withdrawn = new Set<(id: number) => void>();
+const gone = new Set<number>();
 let serial = 0;
 
 export const notices = {
@@ -42,6 +43,7 @@ export const notices = {
 
   /** Stop showing a notice; the tab's list keeps it. */
   withdraw(id: number): void {
+    gone.add(id);
     for (const listener of [...withdrawn]) {
       try {
         listener(id);
@@ -57,6 +59,9 @@ export const notices = {
   },
 
   list: (): Notice[] => kept.map((each) => ({ ...each })),
+
+  /** The notices that stay and are not withdrawn, sent before whoever shows them listened among them. */
+  staying: (): Notice[] => kept.filter((each) => each.stays && !gone.has(each.id)).map((each) => ({ ...each })),
 
   on(listener: (notice: Notice) => void): () => void {
     listeners.add(listener);
