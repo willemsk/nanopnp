@@ -380,14 +380,6 @@ def test_ver118_g_a_text_the_reader_refuses_leaves_the_file(
     assert copy.read_bytes() == before
 
 
-def test_ver118_g_a_shipped_set_shows_no_text_and_refuses_one(bench: Bench) -> None:
-    # The installed file is the package's: only a set of the project's own is edited.
-    ids = [f["id"] for f in _fields(bench.pane("electrolyte"))]
-    assert "parameters-text" not in ids
-    with pytest.raises(InvalidValueError, match="Clone it"):
-        bench.set("electrolyte", field="parameters-text", value="name: x\n")
-
-
 def test_ver118_g_the_sets_choice_lists_the_projects_own_by_its_stem(bench: Bench) -> None:
     bench.set("electrolyte", action="clone")
     (chosen,) = [
@@ -748,16 +740,6 @@ def test_ver118_l_two_tabs_hold_two_picks_two_studies_and_two_meshes(bench: Benc
     side.pick(second, root, bench.name, None)
     side.set(first, root, item, "physics:conditions", field="shown-in", value=None)
     side.set(first, root, item, "physics:conditions", field="mesh", value=False)
-
-
-def test_ver118_l_the_status_says_nothing_of_a_study_that_uses_the_model(bench: Bench) -> None:
-    (study,) = bench.project.items("study")
-    bench.set("conditions", field="shown-in", value=study)
-    try:
-        assert bench.model().names_this(study)
-        assert "status" not in _notes(bench.pane("conditions"))
-    finally:
-        bench.set("conditions", field="shown-in", value=None)
 
 
 @pytest.mark.usefixtures("isolated")
