@@ -311,6 +311,8 @@ and physics model into a new study.
   a *Runs* list with bias, current, and conductance columns. Clicking a row in *Runs* or the
   bottom queue jumps directly to that run's convergence history. *Show result* on a run, or
   *Result* on an ended run's line in the bottom queue, opens that run in **Analysis**.
+  Cancelling a run stops it at its next check, which in a solve comes after each Newton step; a
+  run still going 5 seconds after you cancel it is ended, and the queue shows it cancelled.
 
 ![The Runs tool of the Study suite: the picked run's state beside a convergence plot of residual and update against Newton step, the table of continuation rungs, and the list of runs with bias, current and conductance](img/workbench-study.png)
 

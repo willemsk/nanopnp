@@ -5,16 +5,13 @@ from __future__ import annotations
 import contextlib
 import logging
 import multiprocessing
-import os
-import signal
-import subprocess
-import sys
 import threading
 from collections import deque
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
 from nanopnp.core.errors import InvalidValueError
+from nanopnp.gui.processes import end_tree
 from nanopnp.gui.workbench import console_worker
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
@@ -296,23 +293,7 @@ def _batches(lines: list[Line]) -> list[list[JsonValue]]:
 
 def _end(process: SpawnProcess) -> None:
     pid = process.pid
-    if pid is not None and process.is_alive():
-        if sys.platform == "win32":
-            # Neither terminate() nor kill() reaches a child on Windows; taskkill ends the tree.
-            subprocess.run(
-                ["taskkill", "/PID", str(pid), "/T", "/F"], check=False, capture_output=True
-            )
-        else:
-            with contextlib.suppress(ProcessLookupError, PermissionError):
-                os.killpg(pid, signal.SIGTERM)
-        process.join(STOP_S)
-    if sys.platform != "win32" and pid is not None:
-        # What a source started stays in the group once the console has gone: killed whole.
-        with contextlib.suppress(ProcessLookupError, PermissionError):
-            os.killpg(pid, signal.SIGKILL)
-    if process.is_alive():
-        process.kill()
-        process.join(STOP_S)
+    end_tree(process, STOP_S)
     with contextlib.suppress(ValueError):
         process.close()
     logger.debug("A console's process ended: process %s", pid)

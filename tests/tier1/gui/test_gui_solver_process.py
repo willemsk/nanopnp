@@ -3,9 +3,17 @@
 from __future__ import annotations
 
 import json
+import subprocess
+import sys
+import threading
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+import pytest
 
 from nanopnp.core.hashing import decode_floats
+from nanopnp.gui import solver
+from nanopnp.gui.processes import end_tree, own_group
 from nanopnp.gui.run_model import RunModel
 from nanopnp.gui.solver import (
     Cancelled,
@@ -20,11 +28,18 @@ from nanopnp.gui.solver import (
     Stage,
     Started,
 )
+from nanopnp.gui.web.background import process_alive
 from nanopnp.io.manifest import CASE_FILENAME, MANIFEST_FILENAME
 from nanopnp.pipeline.run import RUN_RECORD_FILENAME, open_run
 from tests.gui.gui_server import until
 
+if TYPE_CHECKING:
+    from multiprocessing.queues import Queue
+    from multiprocessing.synchronize import Event as EventType
+
 TIMEOUT_S = 300.0
+GRACE_S = 0.5
+STARTED_WAIT_S = 60.0
 
 
 def _settle(process: SolverProcess) -> tuple[RunEvent, ...]:
@@ -139,3 +154,41 @@ def test_fr25_a_run_records_its_thread_count_and_keys_as_at_one_thread(
     stages = served["stages"]
     assert isinstance(stages, list) and all(stage["cached"] for stage in stages)
     assert served["threads"] == 2, "a served solve states the count it was solved with"
+
+
+def _deaf_to_its_cancel(request: RunRequest, events: Queue[RunEvent], cancel: EventType) -> None:
+    # A walk inside a step that checks for no cancel, having started a process of its own, whose
+    # id goes to the file the request names as its case.
+    own_group()
+    started = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(600)"])
+    Path(request.case).write_text(str(started.pid), encoding="utf-8")
+    threading.Event().wait()
+
+
+def test_fr27_a_child_deaf_to_its_cancel_is_ended_whole_after_the_grace_and_reads_cancelled(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(solver, "_worker", _deaf_to_its_cancel)
+    monkeypatch.setattr(solver, "CANCEL_GRACE_S", GRACE_S)
+    told = tmp_path / "started.pid"
+    process = SolverProcess(RunRequest(case=str(told)))
+    process.start()
+    started = 0
+    try:
+        until(
+            lambda: told.is_file() and told.read_text(encoding="utf-8"), "the start", STARTED_WAIT_S
+        )
+        started = int(told.read_text(encoding="utf-8"))
+        process.cancel()
+        until(lambda: process.ended, "the child's end", STARTED_WAIT_S)
+        until(lambda: not process_alive(started), "the end of what it started", STARTED_WAIT_S)
+        events = process.drain()
+        assert process.stopped
+        assert isinstance(events[-1], Cancelled), events
+        model = RunModel()
+        model.consume(events)
+        assert model.state == "cancelled"
+    finally:
+        # Ended whole whatever the test found: the child, and what it started with it.
+        if process._process is not None:
+            end_tree(process._process, STARTED_WAIT_S)
