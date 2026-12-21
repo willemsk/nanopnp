@@ -66,6 +66,20 @@ to abort on the first failure instead.
 Every sweep point is a standard `nanopnp` run with its own run directory and provenance manifest,
 so you can inspect or verify any individual point with `nanopnp reproduce <member-run-dir>`.
 
+### Runs an earlier version left in a project's store
+
+Earlier versions saved the runs of a project's parallel sweep (`--workers` above 1) in `store/runs`
+instead of `runs`, where the project does not list or export them. `nanopnp` says so when you open such
+a project, and one command moves them:
+
+```console
+$ nanopnp project adopt-runs <project-folder>
+```
+
+The command also corrects the sweeps and the results that name the moved runs. It never replaces a run
+the project already holds, and it names each run whose results were removed from the store: run the sweep
+again to rebuild those. Nothing moves until you run the command.
+
 ## Running a sweep on an HPC cluster
 
 `nanopnp` keeps cluster integration simple and scheduler-agnostic: no scheduler libraries are

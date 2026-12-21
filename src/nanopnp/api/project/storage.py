@@ -8,11 +8,12 @@ from pathlib import Path
 from nanopnp.api.case import Case
 from nanopnp.api.project.folder import ProjectFolder, _json_object
 from nanopnp.api.project.models import BUILD_UPTO, ProjectModels
+from nanopnp.api.project.runs import ProjectRuns
 from nanopnp.core.errors import NanopnpError
 from nanopnp.io.case_paths import input_paths
 from nanopnp.io.models import ModelKind
 from nanopnp.io.project import RUNS_FOLDER, SWEEPS_FOLDER
-from nanopnp.io.runs import RUN_RECORD_FILENAME, held_record
+from nanopnp.io.runs import RUN_RECORD_FILENAME, held_record, read_record
 from nanopnp.io.store import StaleEntry, StoreUsage
 from nanopnp.pipeline.case import resolve
 from nanopnp.pipeline.run import keyed_walk, selected_stages
@@ -64,6 +65,9 @@ class ProjectStorage:
                 solution = _json_object(member).get("solution")
                 if isinstance(solution, str):
                     named.add(solution)
+        for run in ProjectRuns(folder).strays():
+            # Not the project's until its user moves them, but no clean-up empties them first.
+            named.update(entry.hash for entry in read_record(run).artefacts.values())
         return folder.store().inputs_closure(named)
 
     def usage(self, holding: frozenset[str] = frozenset()) -> StoreUsage:

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+import shlex
 from pathlib import Path
 
 from nanopnp.api.case import Case
@@ -14,7 +16,7 @@ from nanopnp.api.project.models import BUILD_UPTO, ProjectModels, own_outline
 from nanopnp.api.project.plugins import ProjectPluginItems
 from nanopnp.api.project.problems import Problem
 from nanopnp.api.project.results import ProjectResults, ResultsProblem
-from nanopnp.api.project.runs import ProjectRuns, RunState
+from nanopnp.api.project.runs import AdoptedRuns, ProjectRuns, RunState
 from nanopnp.api.project.storage import ProjectStorage
 from nanopnp.api.project.studies import ProjectStudies, StudyValue
 from nanopnp.api.project.window import ProjectWindow
@@ -28,8 +30,11 @@ from nanopnp.io.project import (
     read_project,
 )
 
+logger = logging.getLogger(__name__)
+
 __all__ = [
     "BUILD_UPTO",
+    "AdoptedRuns",
     "LibraryModel",
     "Problem",
     "Project",
@@ -49,6 +54,10 @@ __all__ = [
     "Update",
     "own_outline",
 ]
+
+
+_SAID: set[Path] = set()
+# The projects whose stray runs this program has named in its log.
 
 
 class Project:
@@ -116,7 +125,21 @@ class Project:
         root = Path(folder).expanduser().resolve()
         project = cls(root, read_file(root))
         project._folder.index()
+        project._say_strays()
         return project
+
+    def _say_strays(self) -> None:
+        if self.root in _SAID:
+            return
+        strays = len(self.runs.strays())
+        if strays:
+            _SAID.add(self.root)
+            logger.warning(
+                "%s Move them with: nanopnp project adopt-runs %s",
+                _problems.said_strays(strays),
+                shlex.quote(str(self.root)),
+                extra={"rule": ("FR-32",)},
+            )
 
     def reload(self) -> None:
         """Read the project file again, after it was written outside this object.
@@ -186,7 +209,7 @@ class Project:
 
     def problems(self) -> tuple[Problem, ...]:
         """Return each missing file, mismatched name, refused item and missing input."""
-        return _problems.problems(self._folder, self.studies)
+        return _problems.problems(self._folder, self.studies, len(self.runs.strays()))
 
     def changes(self, kind: ItemKind, name: str) -> tuple[Change, ...]:
         """Return each value of an item away from its default, and each override of a study.

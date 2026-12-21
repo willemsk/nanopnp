@@ -513,10 +513,10 @@ def _failed(
     return member
 
 
-def _worker(arguments: tuple[str, int, str | None, str]) -> dict[str, Canonicalisable]:
-    plan_path, index, root, directory = arguments
+def _worker(arguments: tuple[str, int, Store, str]) -> dict[str, Canonicalisable]:
+    plan_path, index, store, directory = arguments
     plan = read_plan(Path(plan_path))
-    return run_point(plan, index, session=Session(Store(root)), directory=Path(directory)).row()
+    return run_point(plan, index, session=Session(store), directory=Path(directory)).row()
 
 
 def run_plan(
@@ -599,9 +599,8 @@ def _pool(
     with context.Pool(processes=workers, initializer=pin_threads) as pool:
 
         def parallel(batch: Sequence[int], session: Session) -> list[MemberResult]:
-            arguments = [
-                (str(plan_path), index, str(session.store.root), str(directory)) for index in batch
-            ]
+            # The store itself: its root alone loses a project's runs and sweeps folders.
+            arguments = [(str(plan_path), index, session.store, str(directory)) for index in batch]
             return [member_from_row(row) for row in pool.map(_worker, arguments)]
 
         yield parallel

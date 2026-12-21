@@ -2,11 +2,17 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping, Sequence
+import dataclasses
+import errno
+import json
+import os
+import re
+import shutil
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Any, Literal, cast
 
 import yaml
 
@@ -18,7 +24,13 @@ from nanopnp.api.project.folder import (
     _json_object,
 )
 from nanopnp.api.reproduce import Reproduction, reproduce
-from nanopnp.core.hashing import file_hash
+from nanopnp.core.hashing import (
+    SHORT_LENGTH,
+    Canonicalisable,
+    canonical,
+    decode_floats,
+    file_hash,
+)
 from nanopnp.io.case import CaseValidationError, FieldValue, validate_mapping
 from nanopnp.io.case_paths import block_paths, moved_inputs, schema_default
 from nanopnp.io.manifest import MANIFEST_FILENAME
@@ -45,17 +57,27 @@ from nanopnp.io.project import (
     SWEEPS_FOLDER,
     item_folder,
 )
-from nanopnp.io.runs import RUN_RECORD_FILENAME, held_record, read_record
-from nanopnp.io.store import Store
+from nanopnp.io.results import (
+    ComparisonNode,
+    DataNode,
+    ResultsFormatError,
+    RunNode,
+    SetNode,
+    read_results,
+    write_results,
+)
+from nanopnp.io.runs import RUN_RECORD_FILENAME, held_record, read_record, write_record
+from nanopnp.io.store import Store, StoreError, atomic_write_bytes
 from nanopnp.pipeline.run import RecordedRun, read_run
-from nanopnp.sweep.collect import SweepCollectionError, read_members
-from nanopnp.sweep.plan import PLAN_FILENAME
+from nanopnp.sweep.collect import DATASET_FILENAME, SweepCollectionError, read_members
+from nanopnp.sweep.plan import ID_LENGTH, PLAN_FILENAME
+from nanopnp.sweep.run import MEMBERS_DIRNAME, member_from_row
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.core.stages import CancelToken, Progress
     from nanopnp.sweep.run import MemberResult
 
-__all__ = ["ProjectRuns", "RunState", "Staleness"]
+__all__ = ["AdoptedRuns", "ProjectRuns", "RunState", "Staleness"]
 
 RunState = Literal["solved", "removed", "unsolved"]
 """A run's solve: in the store, recorded but cleaned from the store, or never reached."""
@@ -100,6 +122,34 @@ class Staleness:
             "sets": list(self.sets),
             "missing": list(self.missing),
         }
+
+
+# A sweep's point runs as ``<study>-<point>``, both ids of fixed length, which tells its folder
+# in the store from a continuum model's charge built alone, ``<model>-upto-charge-<key>``.
+_STRAY = re.compile(
+    rf"(?P<name>.+-[0-9a-f]{{{ID_LENGTH}}})(?:-upto-(?P<upto>[a-z_-]+))?"
+    rf"-(?P<key>[0-9a-f]{{{SHORT_LENGTH}}})"
+)
+
+
+@dataclass(frozen=True)
+class AdoptedRuns:
+    """What :meth:`ProjectRuns.adopt` did with the runs an earlier parallel sweep left.
+
+    Parameters
+    ----------
+    moved
+        Each run's folder where it is now.
+    without_results
+        Those of ``moved`` whose solve an earlier clean-up took from the store;
+        :meth:`ProjectRuns.rebuild` computes it again.
+    skipped
+        Each run left where it was, since the project already holds a run of its place.
+    """
+
+    moved: tuple[Path, ...]
+    without_results: tuple[Path, ...]
+    skipped: tuple[Path, ...]
 
 
 class ProjectRuns:
@@ -156,6 +206,92 @@ class ProjectRuns:
             if held_record(own) is not None:
                 return own
         return named
+
+    def strays(self) -> tuple[Path, ...]:
+        """Return the runs an earlier parallel sweep left in the store, which :meth:`adopt` moves.
+
+        They lie in ``store/runs/``, where the project neither lists nor exports them.
+        """
+        return tuple(run for run, place in _strays(self._folder) if not place.exists())
+
+    def adopt(self) -> AdoptedRuns:
+        """Move the runs an earlier parallel sweep left in the store into ``runs/``.
+
+        Each sweep and each entry of the results that names such a run names its new folder.
+        No run held is written over. A move that is interrupted loses nothing: calling this
+        again finishes it.
+
+        Raises
+        ------
+        ProjectError
+            If a run is active in another program, the store takes no lock, or the results file
+            is not one this release reads; nothing is moved.
+        """
+        folder = self._folder
+        with folder.locked():
+            try:
+                with folder.store().cleaning():
+                    return self._adopt()
+            except StoreError as error:
+                raise ProjectError(
+                    "The runs are not moved, because another program is using the project's "
+                    "store or the store takes no lock. Wait for its run to end, then try again.",
+                    file=str(folder.root),
+                    rule=("FR-32",),
+                ) from error
+            except ResultsFormatError as error:
+                raise ProjectError(error.message, file=error.file, rule=error.rule) from None
+
+    def _adopt(self) -> AdoptedRuns:
+        store = self._folder.store().root
+        found = _strays(self._folder)
+        skipped = [run for run, place in found if place.exists()]
+        moves = {run: place for run, place in found if not place.exists()}
+        # Every file that names a run names its new folder before the run moves in one step, so
+        # that a stop in between leaves the run in the store, where the next call finds it.
+        self._rename(moves)
+        for run, place in moves.items():
+            try:
+                _redirect(run, place, store)
+                _move(run, place)
+            except BaseException:
+                left = {to: source for source, to in moves.items() if source.is_dir()}
+                self._rename(left)
+                if run.is_dir():
+                    _redirect(run, run, store)
+                raise
+        moved = tuple(moves.values())
+        return AdoptedRuns(
+            moved=moved,
+            without_results=tuple(run for run in moved if self.state(run) == "removed"),
+            skipped=tuple(skipped),
+        )
+
+    def _rename(self, moves: dict[Path, Path]) -> None:
+        root = self._folder.root
+        exact = {str(run): str(place) for run, place in moves.items()}
+        # A project moved or copied since its sweep keeps the old folder's name in its members,
+        # so a run is known by its place under the project.
+        placed = {run.relative_to(root).parts: str(place) for run, place in moves.items()}
+
+        def named(directory: str) -> str:
+            place = placed.get(Path(directory).parts[-3:])
+            return exact.get(directory, directory) if place is None else place
+
+        for base in (root / SWEEPS_FOLDER, root / STORE_FOLDER / SWEEPS_FOLDER):
+            for sweep in sorted(base.iterdir()) if base.is_dir() else ():
+                if sweep.is_dir():
+                    rename_members(sweep, named)
+        relative = {
+            run.relative_to(root).as_posix(): place.relative_to(root).as_posix()
+            for run, place in moves.items()
+        }
+        results = read_results(root)
+        if results is None:
+            return
+        data = [_renamed(node, relative) for node in results.data]
+        if data != results.data:
+            write_results(root, results.model_copy(update={"data": data}))
 
     def state(self, run: str | Path) -> RunState:
         """Return whether a run's solve is in the store, cleaned from it, or never reached.
@@ -471,6 +607,96 @@ class ProjectRuns:
         if not (folder / RUN_RECORD_FILENAME).is_file():
             raise ProjectError(f"{folder} holds no {RUN_RECORD_FILENAME}. It is not a run.")
         return folder
+
+
+def _strays(folder: ProjectFolder) -> list[tuple[Path, Path]]:
+    # Each run a parallel sweep left in the store, and its place in the project.
+    base = folder.root / STORE_FOLDER / RUNS_FOLDER
+    found: list[tuple[Path, Path]] = []
+    for run in sorted(base.iterdir()) if base.is_dir() else ():
+        match = _STRAY.fullmatch(run.name)
+        if match is None or held_record(run) is None:
+            continue
+        name, upto, key = match["name"], match["upto"], match["key"]
+        if upto == "charge" and name in folder.names("continuum"):
+            continue
+        leaf = key if upto is None else f"upto-{upto}-{key}"
+        found.append((run, folder.root / RUNS_FOLDER / name / leaf))
+    return found
+
+
+def _redirect(run: Path, place: Path, store: Path) -> None:
+    # The record names the folder it is about to stand in, and the store it lay in, which a
+    # project moved since has under another name. A study's newest run is found by its record's
+    # time, which stays.
+    record = read_record(run)
+    folders = [(Path(record.directory), place)]
+    if record.store is not None:
+        folders.append((Path(record.store), store))
+
+    def moved(file: str) -> str:
+        for old, new in folders:
+            if Path(file).is_relative_to(old):
+                return str(new / Path(file).relative_to(old))
+        return file
+
+    update = {
+        "directory": str(place),
+        "store": str(store),
+        "files": tuple(moved(file) for file in record.files),
+    }
+    written = (run / RUN_RECORD_FILENAME).stat()
+    path = write_record(run, record.model_copy(update=update))
+    os.utime(path, ns=(written.st_atime_ns, written.st_mtime_ns))
+
+
+def _move(run: Path, place: Path) -> None:
+    place.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        run.rename(place)
+    except OSError as error:
+        if error.errno != errno.EXDEV:
+            raise
+        # The store is linked to another disk: the copy is whole before it takes the place.
+        partial = place.with_name(f".{place.name}.partial")
+        shutil.rmtree(partial, ignore_errors=True)
+        shutil.copytree(run, partial)
+        partial.rename(place)
+        shutil.rmtree(run)
+
+
+def _renamed(node: DataNode, named: dict[str, str]) -> DataNode:
+    if isinstance(node, RunNode) and node.run in named:
+        return node.model_copy(update={"run": named[node.run]})
+    if isinstance(node, ComparisonNode):
+        first, second = (named.get(run, run) for run in node.runs)
+        return node.model_copy(update={"runs": (first, second)})
+    if isinstance(node, SetNode):
+        return node.model_copy(update={"runs": [named.get(run, run) for run in node.runs]})
+    return node
+
+
+def rename_members(sweep: Path, named: Callable[[str], str]) -> None:
+    """Write a sweep's member records and its dataset with each run folder as ``named`` gives it."""
+    for path in sorted((sweep / MEMBERS_DIRNAME).glob("*.json")):
+        raw = decode_floats(json.loads(path.read_bytes()))
+        if not isinstance(raw, dict):
+            continue
+        member = member_from_row(raw)
+        if member.directory is not None and named(member.directory) != member.directory:
+            dataclasses.replace(member, directory=named(member.directory)).write(path.parent)
+    dataset = sweep / DATASET_FILENAME
+    if not dataset.is_file():
+        return
+    before = dataset.read_bytes()
+    document = decode_floats(json.loads(before))
+    rows = document.get("rows") if isinstance(document, dict) else None
+    for row in rows if isinstance(rows, list) else ():
+        if isinstance(row, dict) and isinstance(directory := row.get("directory"), str):
+            row["directory"] = named(directory)
+    after = canonical(cast("Canonicalisable", document)) + b"\n"
+    if after != before:
+        atomic_write_bytes(dataset, after)
 
 
 def _written(directory: Path) -> float:

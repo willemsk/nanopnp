@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import filecmp
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -15,6 +16,7 @@ import yaml
 
 from nanopnp.api.case import Case
 from nanopnp.api.project import Project, ProjectError
+from nanopnp.api.project import runs as project_runs
 from nanopnp.api.session import Session
 from nanopnp.core.threads import PINNING_VARIABLES
 from nanopnp.io.artefact import SWEEP_SCHEMA, CaseArtefact
@@ -33,10 +35,12 @@ from nanopnp.io.project import (
     write_project,
 )
 from nanopnp.io.results import RESULTS_FILENAME, ResultsFile, RunNode
+from nanopnp.io.runs import read_record
 from nanopnp.io.store import Store
 from nanopnp.io.variables import Variable
 from nanopnp.pipeline.case import resolve
 from nanopnp.pipeline.run import keyed_walk, read_run, selected_stages
+from nanopnp.sweep.collect import read_members
 from nanopnp.sweep.document import load_sweep
 from nanopnp.validation.charged_tube import write_charged_tube
 from tests import REPOSITORY
@@ -1020,3 +1024,111 @@ def test_fr32_a_results_file_changed_elsewhere_is_written_over_by_no_stale_copy(
         notebook.results.write(held.model_copy(update={"quantities": ["current_A"]}))
     found = bench.results.read()
     assert (list(found.definitions.own), found.quantities) == (["k"], ["current_A"])
+
+
+@pytest.fixture(scope="module")
+def strayed(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, str]:
+    # A project as an earlier release left it: its parallel sweep's workers held the store's root
+    # alone, so the sweep is the project's and its runs are not.
+    folder = tmp_path_factory.mktemp("strayed")
+    project = Project.create(folder / "project")
+    study = project.import_case(Case.load(write_charged_tube(folder / "source")))
+    store = Store(project.root / STORE_FOLDER, sweeps=project.root / SWEEPS_FOLDER)
+    Session(store).sweep(project.studies.case(study), axis="bias_V", values=[0.02, 0.05])
+    return project.root, study
+
+
+def test_fr32_runs_left_in_the_store_are_adopted_exported_and_kept_by_a_clean_up(
+    strayed: tuple[Path, str], tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    # The project neither exports nor keeps a run it does not know, and a clean-up empties it.
+    source, study = strayed
+    root = tmp_path / "moved" / "project"
+    shutil.copytree(source, root)
+    strays = sorted((root / STORE_FOLDER / "runs").iterdir())
+    assert len(strays) == 2
+    charge = root / STORE_FOLDER / "runs" / f"{study}-upto-charge-{'0' * 12}"
+    shutil.copytree(strays[0], charge)
+    before = {path: path.read_bytes() for path in root.rglob("*") if path.is_file()}
+    with caplog.at_level("WARNING"):
+        project = Project.open(root)
+        Project.open(root)
+    assert sum("adopt-runs" in record.getMessage() for record in caplog.records) == 1
+    assert {path: path.read_bytes() for path in before} == before, "an opening moves nothing"
+    assert any("adopt-runs" in problem.message for problem in project.problems())
+    assert project.storage.clean() == ()
+
+    named = strays[1].relative_to(root).as_posix()
+    project.results.write(ResultsFile(data=[RunNode(id="shown", study=study, run=named)]))
+    times = {path.name: (path / "run.json").stat().st_mtime_ns for path in strays}
+    adopted = project.runs.adopt()
+    assert (len(adopted.moved), adopted.without_results, adopted.skipped) == (2, (), ())
+    assert sorted((root / STORE_FOLDER / "runs").iterdir()) == [charge]
+    assert project.runs.strays() == ()
+    for run in adopted.moved:
+        assert read_run(run).directory == run
+        assert (run / "run.json").stat().st_mtime_ns == times[f"{run.parent.name}-{run.name}"]
+    (sweep,) = project.runs.sweeps(study)
+    rows = json.loads((sweep / "dataset.json").read_bytes())["rows"]
+    members = [json.loads(path.read_bytes()) for path in sorted(sweep.glob("members/*.json"))]
+    for held in (rows, members):
+        assert sorted(row["directory"] for row in held) == sorted(map(str, adopted.moved))
+    (shown,) = project.results.runs_of("shown")
+    assert shown in adopted.moved
+    assert project.storage.clean() == ()
+    copy = project.export(tmp_path / "copy")
+    assert len(list(copy.glob("runs/*/*/run.json"))) == 2
+
+
+def test_fr32_an_interrupted_adoption_loses_no_run_and_the_next_one_ends_it(
+    strayed: tuple[Path, str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source, study = strayed
+    root = tmp_path / "project"
+    shutil.copytree(source, root)
+    project = Project.open(root)
+    first, second = project.runs.strays()
+    solve = read_record(second).artefacts["solve"]
+    shutil.rmtree(project.session().store.location(solve.schema_, solve.hash))
+    move = project_runs._move
+
+    def stopped(run: Path, place: Path) -> None:
+        if run == second:
+            raise OSError("the disk is full")
+        move(run, place)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(project_runs, "_move", stopped)
+        with pytest.raises(OSError, match="full"):
+            project.runs.adopt()
+    assert not first.exists()
+    assert project.runs.strays() == (second,)
+    assert read_record(second).directory == str(second)
+    (sweep,) = project.runs.sweeps(study)
+    held = [Path(member.directory or "") for member in read_members(sweep)]
+    assert second in held
+    assert all((run / "run.json").is_file() for run in held)
+
+    with project.session().store.using(), pytest.raises(ProjectError, match="another program"):
+        project.runs.adopt()
+    assert project.runs.strays() == (second,)
+    adopted = project.runs.adopt()
+    assert adopted.moved == adopted.without_results != ()
+    # A run the project holds already is never written over.
+    (moved,) = adopted.moved
+    shutil.copytree(moved, second)
+    kept = {path: path.read_bytes() for path in moved.iterdir() if path.is_file()}
+    assert project.runs.adopt().skipped == (second,)
+    assert second.is_dir()
+    assert {path: path.read_bytes() for path in kept} == kept
+
+
+def test_fr32_a_projects_parallel_sweep_puts_its_runs_in_the_project(tmp_path: Path) -> None:
+    # The workers were given the store's root alone, so the project never saw their runs.
+    project = Project.create(tmp_path / "project")
+    study = project.import_case(Case.load(write_charged_tube(tmp_path / "source")))
+    project.session().sweep(
+        project.studies.case(study), axis="bias_V", values=[0.02, 0.05], workers=2
+    )
+    assert len(list(project.root.glob("runs/*/*/run.json"))) == 2
+    assert not (project.root / STORE_FOLDER / "runs").exists()
