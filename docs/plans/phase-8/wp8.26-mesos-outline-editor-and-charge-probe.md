@@ -219,7 +219,7 @@ r and z as `f"{value:.6f}"`, columns *Vertex*, *r (nm)*, *z (nm)*.
 - [x] 5. The charge probe, the preview and the places on the server (D8 to D10): `suites/meso.py`,
   `gui/web/meso.py`, `gui/web/plane.py`, `scenes.py`; done when `tests/tier1/gui/test_gui_meso_side.py` and
   `tests/tier1/gui/test_meso_charge.py` pass. **Executor:** main
-- [ ] 6. The faults and the words (D12): `gui/render.py`, `gui/web/meso.py`, `suites/meso.py`, `plane.py`; done
+- [x] 6. The faults and the words (D12): `gui/render.py`, `gui/web/meso.py`, `suites/meso.py`, `plane.py`; done
   when `tests/tier1/gui/test_gui_meso_side.py` and `tests/tier1/gui/test_meso_charge.py` pass. **Executor:** main
 - [ ] 7. Compaction checkpoint. **Executor:** main
 - [ ] 8. The map: selection, keys, marks, the strip's tools and *Zoom to* (D2, D6, D8, D11):
