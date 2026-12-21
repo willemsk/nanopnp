@@ -10,10 +10,10 @@ import yaml
 
 from nanopnp.api.case import Case
 from nanopnp.api.project import Project, ProjectError
-from nanopnp.api.project.models import BuiltOn, ModelUsers
+from nanopnp.api.project.models import BuiltOn, ModelUsers, SentBack
 from nanopnp.io.case import CaseValidationError
 from nanopnp.io.case_paths import schema_default
-from nanopnp.io.models import SCHEMAS, ModelKind, read_model_file
+from nanopnp.io.models import SCHEMAS, ModelKind, leaves, read_model_file
 from nanopnp.io.project import PROJECT_FILENAME, read_project
 from nanopnp.validation.charged_tube import write_charged_tube
 from tests.tier1.api.test_project import MOLECULAR, _identities, _named_project
@@ -298,3 +298,63 @@ def test_ver119_j_a_block_set_whole_on_a_fork_reads_back_as_set(tmp_path: Path) 
     location = project.path("continuum", "coarse")
     mesh = read_model_file("continuum", location).body["numerics"]["mesh"]
     assert mesh == {"size_scale": 8.0, "wall_h_nm": schema_default("numerics.mesh.wall_h_nm")[1]}
+
+
+def test_ver119_e_a_fork_sent_back_changes_its_source_alone_and_not_its_own_study(
+    tmp_path: Path,
+) -> None:
+    project = _forked_study(tmp_path)
+    models, studies = project.models, project.studies
+    bias, salt = "boundary_conditions.bias_V", "electrolyte.concentration_M"
+    models.choose_physics("charged-tube", "poisson")
+    models.set_value("physics", "tube-half", bias, 0.1)
+    # Beside the fork's study: one of the source, one of a fork that holds both values itself, and
+    # one of a fork that holds one of them.
+    models.fork("physics", "charged-tube", "both", {salt: 0.7, bias: 0.2})
+    models.fork("physics", "charged-tube", "one", {salt: 0.7})
+    named = {"source": "charged-tube", "both": "both", "one": "one"}
+    runs = {}
+    for name, physics in named.items():
+        studies.new(name, "charged-tube", "charged-tube", physics)
+    for name in ("charged-tube", *named):
+        studies.set_value(name, "numerics.continuation", "none")
+        studies.set_value(name, "outputs", ["fields"])
+        run = project.session().run(studies.case(name)).directory
+        runs[name] = run.relative_to(project.root).as_posix()
+    keyed = _identities(project, studies.case("charged-tube"))
+    before = _bytes(project)
+
+    sent = models.send_back("physics", "tube-half", check=True)
+    assert _bytes(project) == before
+    assert set(sent.values) == {(salt, 1.0, 0.5), (bias, 0.05, 0.1)}
+    assert sent.studies == ("source", "one")
+    assert set(sent.runs) == {runs["source"], runs["one"]}
+
+    assert models.send_back("physics", "tube-half") == sent
+    after = _bytes(project)
+    source, fork = (project.path("physics", name) for name in ("charged-tube", "tube-half"))
+    assert before.keys() == after.keys()
+    assert {path for path in after if after[path] != before[path]} == {source, fork}
+    written = dict(leaves(yaml.safe_load(after[source])))
+    earlier = dict(leaves(yaml.safe_load(before[source])))
+    assert {path for path in written if written[path] != earlier.get(path)} == {salt, bias}
+    assert earlier.keys() == written.keys()
+    assert _body(project, "physics", "tube-half").keys() == {"schema", "name", "variant_of"}
+    assert _identities(project, studies.case("charged-tube")) == keyed
+    stale = {name for name, run in runs.items() if project.runs.staleness(run).stale}
+    assert stale == {"source", "one"}, "as it was named before the write"
+    assert models.send_back("physics", "tube-half") == SentBack(), "nothing is left to send"
+
+
+def test_ver119_e_a_source_that_refuses_the_values_leaves_both_files(tmp_path: Path) -> None:
+    project = _forked_study(tmp_path)
+    models = project.models
+    # The range the source lists its concentration with holds its own 1.0 M and not the fork's.
+    salt = "electrolyte.concentration_M"
+    models.set_exposed("physics", "tube-half", salt, True)
+    models.set_exposed("physics", "charged-tube", salt, True, span=(0.9, 2.0))
+    before = _bytes(project)
+    for check in (True, False):
+        with pytest.raises(CaseValidationError):
+            models.send_back("physics", "tube-half", check=check)
+    assert _bytes(project) == before
