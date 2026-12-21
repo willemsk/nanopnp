@@ -529,7 +529,7 @@ class Servers:
     def get(self, state: str, site: Site | None = None, own: str | None = None) -> Served:
         """Return the server of ``state`` with ``site``'s plugin, started on first use.
 
-        ``own`` names a server for one file's tests alone, to which ``reset`` is not sent.
+        ``own`` names a server for one file's tests alone, which no other file's test resets.
         """
         key = (state, None if site is None else site.name, own)
         if key not in self._running:
