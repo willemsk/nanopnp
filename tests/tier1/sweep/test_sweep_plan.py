@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 
 from nanopnp.core.hashing import file_hash
+from nanopnp.core.paths import correction_file
 from nanopnp.pipeline.case import loads_case
 from nanopnp.sweep.document import loads_sweep
 from nanopnp.sweep.plan import (
@@ -502,6 +503,75 @@ def test_ver36_an_axis_over_the_mesh_warns_and_does_not_refuse(base: Path) -> No
     assert len(plan.warnings) == 1
     assert "inputs.mesh.path" in plan.warnings[0]
     assert "cold" in plan.warnings[0] or "full NUM-18 ladder" in plan.warnings[0]
+
+
+PROTEIN = """
+schema: nanopnp/case/v0.8
+name: protein
+structure:
+  source: {{path: fragment.pdb}}
+  symmetry: {{point_group: C12}}
+geometry:
+  density: {{atoms: {atoms}}}
+electrolyte:
+  species: [{{name: Na+, z: +1}}, {{name: Cl-, z: -1}}]
+  concentration_M: 0.15
+  parameters: willems2020_nacl
+charge: {{ph: 7.5}}
+boundary_conditions: {{bias_V: 0.05, ground: cis}}
+physics: {{model: epnp-ns, solid_permittivities: {{protein: 20.0, membrane: 3.2}}}}
+"""
+
+_EDIT = "residue: ASP 21"
+
+
+@pytest.mark.parametrize(
+    ("atoms", "path", "values", "meshes"),
+    [
+        ("protonated", "charge.ph", "[5.0, 6.0, 7.0]", 3),
+        ("as_loaded", "charge.ph", "[5.0, 6.0, 7.0]", 1),
+        ("protonated", "charge.edits", f"[[], [{{{_EDIT}, state: neutral}}]]", 2),
+        ("protonated", "charge.edits", f"[[], [{{{_EDIT}, radius_scale: 1.1}}]]", 2),
+        ("protonated", "charge.edits", f"[[], [{{{_EDIT}, charge_change_e: 1}}]]", 1),
+    ],
+    ids=["ph", "ph-as-loaded", "state", "radius", "charge"],
+)
+def test_fr24_points_whose_protonated_atoms_differ_share_no_warm_start(
+    tmp_path: Path, atoms: str, path: str, values: str, meshes: int
+) -> None:
+    """Each pH has its own mesh, so its points waited in line for a start that was refused."""
+    base = tmp_path / "base.yaml"
+    base.write_text(PROTEIN.format(atoms=atoms), encoding="utf-8")
+    plan = _plan(base, f"  - {{name: probe, path: {path}, values: {values}}}\n")
+    assert sum(point.parent is None for point in plan.points) == meshes
+    assert sum(point.wave == 0 for point in plan.points) == meshes
+    assert len(plan.warnings) == (meshes > 1)
+
+
+def test_fr24_the_wall_sizes_read_the_parameter_file_beside_the_case(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Read where the user stood, another file's permittivity decided which points share a mesh."""
+    base = tmp_path / "base.yaml"
+    text = PROTEIN.format(atoms="protonated").replace("willems2020_nacl", "fits.yaml")
+    base.write_text(text, encoding="utf-8")
+    shipped = correction_file("willems2020_nacl").read_text(encoding="utf-8")
+    (tmp_path / "fits.yaml").write_text(shipped, encoding="utf-8")
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    monkeypatch.chdir(elsewhere)
+    plan = _plan(
+        base, "  - {name: salt, path: electrolyte.concentration_M, values: [0.05, 0.5, 3.0]}\n"
+    )
+    assert sum(point.parent is None for point in plan.points) > 1
+
+
+def test_fr24_an_axis_over_a_list_entry_the_case_lacks_is_refused_by_its_path(base: Path) -> None:
+    with pytest.raises(SweepPlanError, match=r"electrolyte\.species\.2.*holds 2 entries"):
+        _plan(
+            base,
+            "  - {name: ion, path: electrolyte.species.2, values: [{name: K+, z: 1}]}\n",
+        )
 
 
 # -- the plan file ------------------------------------------------------------

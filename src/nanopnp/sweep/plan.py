@@ -20,6 +20,7 @@ from nanopnp.core.hashing import (
     file_hash,
     short,
 )
+from nanopnp.core.paths import correction_source
 from nanopnp.io.artefact import SWEEP_SCHEMA, CaseArtefact
 from nanopnp.io.case import (
     CaseDocument,
@@ -113,6 +114,11 @@ WARM_START_BARRIERS: tuple[str, ...] = (
     # It moves which degrees of freedom are constrained without moving any count.
     "boundary_conditions.ground",
 )
+
+PROTONATION_BARRIERS: tuple[str, ...] = ("charge.ph", "charge.titration", "charge.forcefield")
+"""Barriers too where stage 2 smears the protonated atoms: the hydrogens then move the mesh."""
+
+CHARGE_EDITS = "charge.edits"
 
 
 class SweepPlanError(NanopnpError):
@@ -425,15 +431,51 @@ def _moved_paths(axis: Axis, base: CaseDocument) -> tuple[str, ...]:
     return tuple(found)
 
 
-def _barriers(document: SweepDocument, base: CaseDocument) -> tuple[bool, ...]:
-    return tuple(
-        any(
-            path == barrier or path.startswith(f"{barrier}.")
-            for path in _moved_paths(axis, base)
-            for barrier in WARM_START_BARRIERS
+def _under(path: str, entries: Sequence[str]) -> bool:
+    return any(path == entry or path.startswith(f"{entry}.") for entry in entries)
+
+
+def _smears_protonated(base: CaseDocument) -> bool:
+    # A supplied mesh or profile leaves the density nothing to move.
+    generated = base.inputs.mesh is None and base.inputs.profile is None
+    if base.structure is None or not generated:
+        return False
+    return base.geometry is None or base.geometry.density.atoms == "protonated"
+
+
+def _edits_move_atoms(axis: Axis, base: CaseDocument) -> bool:
+    # A charge edit moves no atom, so its variants share a mesh; a state or a radius moves it.
+    found: set[tuple[tuple[str, str, FieldValue], ...]] = set()
+    for assignments in axis.points():
+        try:
+            member = substitute(base, assignments)
+        except (CaseValidationError, UnknownCasePathError, InvalidValueError):
+            continue
+        edits = member.charge.edits if member.charge is not None else []
+        found.add(
+            tuple(
+                sorted(
+                    (edit.residue, edit.kind, edit.value) for edit in edits if edit.kind != "charge"
+                )
+            )
         )
-        for axis in document.axes
-    )
+    return len(found) > 1
+
+
+def _crossed(axis: Axis, base: CaseDocument) -> tuple[str, ...]:
+    # The fields this axis moves that no warm start crosses.
+    moved = _moved_paths(axis, base)
+    barriers = WARM_START_BARRIERS
+    if _smears_protonated(base):
+        if base.inputs.pqr is None:
+            barriers = (*barriers, *PROTONATION_BARRIERS)
+        if any(_under(path, (CHARGE_EDITS,)) for path in moved) and _edits_move_atoms(axis, base):
+            barriers = (*barriers, CHARGE_EDITS)
+    return tuple(path for path in moved if _under(path, barriers))
+
+
+def _barriers(document: SweepDocument, base: CaseDocument) -> tuple[bool, ...]:
+    return tuple(bool(_crossed(axis, base)) for axis in document.axes)
 
 
 WALL_SIZE_PATHS: tuple[str, ...] = (
@@ -450,16 +492,13 @@ def _wall_size_barriers(
     base: CaseDocument,
     grid: Sequence[tuple[int, ...]],
     barriers: Sequence[bool],
+    beside: Path,
 ) -> tuple[bool, ...]:
     candidates = [
         index
         for index, axis in enumerate(document.axes)
         if not barriers[index]
-        and any(
-            path == entry or path.startswith(f"{entry}.")
-            for path in _moved_paths(axis, base)
-            for entry in WALL_SIZE_PATHS
-        )
+        and any(_under(path, WALL_SIZE_PATHS) for path in _moved_paths(axis, base))
     ]
     if not candidates:
         return tuple(barriers)
@@ -478,7 +517,9 @@ def _wall_size_barriers(
             sizes[coordinates] = None
             continue
         try:
-            parameters = load_corrections(member.electrolyte.parameters)
+            parameters = load_corrections(
+                correction_source(member.electrolyte.parameters, base=beside)
+            )
             sizes[coordinates] = resolve_wall_size(
                 member, permittivity_0=parameters.solvent.permittivity.eps_r0
             ).wall_h_nm
@@ -574,12 +615,8 @@ def _warnings(
     for axis, barrier in zip(document.axes, barriers, strict=True):
         if not barrier:
             continue
-        crossed = sorted(
-            path
-            for path in _moved_paths(axis, base)
-            for entry in (*WARM_START_BARRIERS, *WALL_SIZE_PATHS)
-            if path == entry or path.startswith(f"{entry}.")
-        )
+        resized = (path for path in _moved_paths(axis, base) if _under(path, WALL_SIZE_PATHS))
+        crossed = sorted({*_crossed(axis, base), *resized})
         found.append(
             # §5.3.2; NUM-18 for the ladder
             f"axis {axis.name!r} varies {', '.join(crossed)}, which a warm "
@@ -758,7 +795,7 @@ def build_plan(
     shape = document.shape()
     origins = document.origins()
     grid = list(product(*(range(length) for length in shape))) if shape else [()]
-    barriers = _wall_size_barriers(document, base, grid, _barriers(document, base))
+    barriers = _wall_size_barriers(document, base, grid, _barriers(document, base), beside)
 
     seen: dict[str, Mapping[str, FieldValue]] = {}
     enumerated: list[tuple[int, tuple[int, ...], str, Mapping[str, FieldValue]]] = []

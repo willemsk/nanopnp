@@ -668,6 +668,7 @@ def _set_at(payload: dict[str, FieldValue], path: str, value: FieldValue) -> Non
         cursor = cursor[component]
     last = components[-1]
     if isinstance(cursor, list):
+        _sequence_entry(cursor, last, path, components)
         cursor[int(last)] = value
     else:
         cursor[last] = value
