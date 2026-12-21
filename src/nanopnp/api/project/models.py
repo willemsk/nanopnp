@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, replace
 from functools import cache
 from pathlib import Path
 from typing import Any, Literal
@@ -29,9 +30,11 @@ from nanopnp.io.case_paths import UnknownCasePathError, field_at, schema_default
 from nanopnp.io.models import (
     EARLIER_MODEL_SCHEMAS,
     EXPOSED,
+    MODEL_KINDS,
     SCHEMAS,
     VARIANT_PATH,
     ModelKind,
+    Origin,
     _holder,
     _put,
     leaves,
@@ -45,7 +48,15 @@ from nanopnp.io.switches import SWITCHES
 from nanopnp.materials.corrections import load_corrections
 from nanopnp.physics.registry import declaration
 
-__all__ = ["BUILD_LAYER", "BUILD_UPTO", "OWN_OUTLINE", "ProjectModels", "own_outline"]
+__all__ = [
+    "BUILD_LAYER",
+    "BUILD_UPTO",
+    "OWN_OUTLINE",
+    "BuiltOn",
+    "ModelUsers",
+    "ProjectModels",
+    "own_outline",
+]
 
 # What a model lacks of a whole case, so that it validates and walks alone. No stage up to a
 # kind's ``BUILD_UPTO`` reads a value of it, so a model built alone keys as its studies do.
@@ -60,15 +71,93 @@ BUILD_LAYER: Mapping[str, Any] = {
 # A study's sweep is kept in the sweeps folder under the study's name and this suffix.
 _SWEEP_SUFFIX = ".sweep.yaml"
 
-# What names a model: its file, its body, the mapping or list and the key holding the name, and
-# whether the file is a study, a study's sweep or a variant.
-type _Naming = tuple[Path, dict[str, Any], Any, str | int, Literal["study", "sweep", "variant"]]
+type _Role = Literal["study", "sweep", "fork", "copy"]
 
 # The last stage a model of each kind builds alone; a kind without a row is built by its studies.
 BUILD_UPTO: Mapping[ModelKind, str] = {"molecular": "protonation", "continuum": "mesh"}
 
 OWN_OUTLINE: tuple[str, ...] = ("geometry.pore", "inputs.profile", "inputs.mesh")
 """The values with which a continuum model draws its own pore, and reads no molecular model."""
+
+
+@dataclass(frozen=True)
+class _Naming:
+    # One place a file names a model: the model's kind and file, and the item naming it, whose
+    # file, body, and the mapping or list and key holding the name let a caller rewrite it in place.
+    kind: ModelKind
+    target: Path
+    role: _Role
+    name: str
+    location: Path
+    body: dict[str, Any]
+    holder: Any
+    key: str | int
+
+
+@dataclass(frozen=True)
+class ModelUsers:
+    """What uses a model, each by its name.
+
+    Parameters
+    ----------
+    sweeps
+        Each study whose sweep names the model.
+    forks
+        The linked variants that read their other values from the model.
+    pairings
+        The continuum models built alone over the model by choice.
+    """
+
+    studies: tuple[str, ...] = ()
+    sweeps: tuple[str, ...] = ()
+    forks: tuple[str, ...] = ()
+    pairings: tuple[str, ...] = ()
+
+    @property
+    def any(self) -> bool:
+        """Whether anything uses the model."""
+        return bool(self.studies or self.sweeps or self.forks or self.pairings)
+
+    def summary(self) -> dict[str, Any]:
+        """Return this record as plain data."""
+        return {
+            "studies": list(self.studies),
+            "sweeps": list(self.sweeps),
+            "forks": list(self.forks),
+            "pairings": list(self.pairings),
+        }
+
+
+@dataclass(frozen=True)
+class BuiltOn:
+    """What a model is built on.
+
+    Parameters
+    ----------
+    source
+        The model a fork follows, or None.
+    copy_of
+        The model a full copy was made from, or None.
+    molecular
+        The molecular model a continuum model is built alone over; None where it draws its own
+        outline, the project holds none, or the model is of another kind.
+    origin
+        The source outside the project the model was taken from, or None.
+    """
+
+    source: str | None = None
+    copy_of: str | None = None
+    molecular: str | None = None
+    origin: Origin | None = None
+
+    def summary(self) -> dict[str, Any]:
+        """Return this record as plain data."""
+        return {
+            "source": self.source,
+            "copy_of": self.copy_of,
+            "molecular": self.molecular,
+            "origin": None if self.origin is None else self.origin.summary(),
+        }
 
 
 class ProjectModels:
@@ -347,9 +436,9 @@ class ProjectModels:
         source = folder.path(kind, old)
         body = {key: (new if key == "name" else item) for key, item in _read(source).items()}
         followers: dict[Path, dict[str, Any]] = {}
-        for location, other, holder, key, _ in self._naming(kind, old):
-            holder[key] = _renamed(holder[key], new)
-            followers[location] = other
+        for naming in self._naming(kind, old):
+            naming.holder[naming.key] = _renamed(naming.holder[naming.key], new)
+            followers[naming.location] = naming.body
         # The new file first and the old last: a stop between any two writes leaves both files,
         # which the next opening indexes, and no name of a missing one; each write is whole.
         target = folder.path(kind, new)
@@ -393,61 +482,133 @@ class ProjectModels:
             If the project holds no such model, or a study, a study's sweep, a linked variant
             or a continuum model's pairing names it; the refusal names each, and nothing is written.
         """
-        folder = self._folder
-        if name not in folder.names(kind):
-            raise ProjectError(f"The project holds no {kind} model {name!r}.")
-        studies: list[str] = []
-        sweeps: list[str] = []
-        linked: list[str] = []
-        copies: list[tuple[Path, dict[str, Any]]] = []
-        for location, other, holder, _, role in self._naming(kind, name):
-            if role == "study":
-                studies.append(location.stem)
-            elif role == "sweep":
-                study = location.name.removesuffix(_SWEEP_SUFFIX)
-                if study not in sweeps:
-                    sweeps.append(study)
-            elif holder.get("linked") is True:
-                linked.append(location.stem)
-            else:
-                copies.append((location, other))
-        file = folder.file
-        paired = (
-            [key for key, value in file.built_with.items() if value == name]
-            if kind == "molecular"
-            else []
+        self._held(kind, name)
+        namings = self._naming(kind, name)
+        said = _used_by(name, self._users(namings, kind, name))
+        if said:
+            raise ProjectError(f"{said} Choose another model there first.")
+        if not check:
+            self._remove([(kind, name)], namings)
+
+    def used_by(self, kind: ModelKind, name: str) -> ModelUsers:
+        """Return what uses a model: its studies, their sweeps, its forks and its pairings.
+
+        A copy of the model holds every value itself, so it is no user.
+
+        Raises
+        ------
+        ProjectError
+            If the project holds no such model, or a file that may name it cannot be read.
+        """
+        self._held(kind, name)
+        return self._users(self._naming(kind, name), kind, name)
+
+    def built_on(self, kind: ModelKind, name: str) -> BuiltOn:
+        """Return what a model is built on: its source, its molecular model and its origin.
+
+        Raises
+        ------
+        ProjectError
+            If the project holds no such model.
+        CaseValidationError
+            If the model's file is refused.
+        """
+        self._held(kind, name)
+        found = read_model_file(kind, self._folder.path(kind, name), rebase=False)
+        named = Path(found.variant_of.model).stem if found.variant_of is not None else None
+        linked = found.variant_of is not None and found.variant_of.linked
+        alone = kind == "continuum" and own_outline(found.body) is None
+        return BuiltOn(
+            source=named if linked else None,
+            copy_of=None if linked else named,
+            molecular=self.molecular_for(name) if alone else None,
+            origin=found.origin,
         )
-        users = [
-            words
-            for words in (
-                _named("the study", "the studies", studies),
-                _named("the sweep of the study", "the sweeps of the studies", sweeps),
-                _named("the linked variant", "the linked variants", linked),
-                _named("the continuum model", "the continuum models", paired),
+
+    def studies_of(self, kind: ModelKind, name: str) -> tuple[str, ...]:
+        """Return each study that names a model or a fork of it, itself or by its sweep.
+
+        Raises
+        ------
+        ProjectError
+            If the project holds no such model, or a file that may name it cannot be read.
+        """
+        self._held(kind, name)
+        namings = self._namings((kind,))
+        users = self._users(namings, kind, name)
+        found: set[str] = set()
+        for one in (users, *(self._users(namings, kind, fork) for fork in users.forks)):
+            found.update(one.studies, one.sweeps)
+        return tuple(study for study in self._folder.names("study") if study in found)
+
+    def unused(self) -> tuple[tuple[ModelKind, str], ...]:
+        """Return the kind and name of each model not in use.
+
+        A model is in use where a study or its sweep names it, a fork in use follows it, or a
+        continuum model in use is paired with it.
+
+        Raises
+        ------
+        ProjectError
+            If a file that may name a model cannot be read.
+        """
+        namings = self._namings()
+        users = {
+            (kind, name): self._users(namings, kind, name)
+            for kind in MODEL_KINDS
+            for name in self._folder.names(kind)
+        }
+        used = {model for model, found in users.items() if found.studies or found.sweeps}
+        grown = True
+        while grown:
+            reached = {
+                (kind, name)
+                for (kind, name), found in users.items()
+                if any((kind, fork) in used for fork in found.forks)
+                or any(("continuum", pairing) in used for pairing in found.pairings)
+            }
+            grown = not reached <= used
+            used |= reached
+        return tuple(model for model in users if model not in used)
+
+    def tidy(self, models: Sequence[tuple[ModelKind, str]]) -> None:
+        """Delete the listed models in one step, or refuse them all.
+
+        A model may be listed with the forks that follow it and the continuum models paired
+        with it, as :meth:`unused` lists them.
+
+        Raises
+        ------
+        ProjectError
+            If the project holds no such model, or a study, a study's sweep, or a fork or a
+            pairing of a model not listed names one; the refusal names each, and nothing is
+            written.
+        """
+        listed = list(dict.fromkeys(models))
+        for kind, name in listed:
+            self._held(kind, name)
+        namings = self._namings()
+        refused: list[str] = []
+        forks: set[tuple[ModelKind, str]] = set()
+        for kind, name in listed:
+            users = self._users(namings, kind, name)
+            forks.update((kind, fork) for fork in users.forks)
+            kept = replace(
+                users,
+                forks=tuple(fork for fork in users.forks if (kind, fork) not in listed),
+                pairings=tuple(key for key in users.pairings if ("continuum", key) not in listed),
             )
-            if words
-        ]
-        if users:
+            said = _used_by(name, kept)
+            if said:
+                refused.append(said)
+        if refused:
             raise ProjectError(
-                f"{name} is used by {_and(users)}. Choose another model there first."
+                f"{' '.join(refused)} No model was deleted. Choose another model there first, or "
+                "leave the used models out."
             )
-        if check:
-            return
-        for location, other in copies:
-            del other["variant_of"]
-            atomic_write_bytes(location, _text(other).encode("utf-8"))
-        folder.names(kind).remove(name)
-        if kind == "continuum":
-            file.built_with.pop(name, None)
-        if kind == "molecular":
-            file.layers.pop(name, None)
-        reference = item_reference(kind, name)
-        file.open[:] = [entry for entry in file.open if entry != reference]
-        if file.current == reference:
-            file.current = None
-        file.workspace = without_views(file.workspace, reference)
-        folder.write()
-        folder.path(kind, name).unlink(missing_ok=True)
+        # A model goes before the one it reads, so a stop between two leaves none without it.
+        listed.sort(key=lambda model: (model[0] == "molecular", model not in forks))
+        self._remove(listed, namings)
 
     def set_value(self, kind: ModelKind, name: str, path: str, value: FieldValue) -> None:
         """Set one value of a model, or with ``None`` remove it; nothing is written if refused.
@@ -706,24 +867,24 @@ class ProjectModels:
         return found
 
     def _naming(self, kind: ModelKind, name: str) -> list[_Naming]:
-        # Each study, study's sweep and variant that names the model: its file, its body, the
-        # mapping or list and the key that hold the name, so that a caller may rewrite it in
-        # place, and which of the three it is.
+        # Each naming of one model; a file that names it twice stands in each with the one body.
+        target = self._folder.path(kind, name).resolve()
+        return [naming for naming in self._namings((kind,)) if naming.target == target]
+
+    def _namings(self, kinds: Sequence[ModelKind] = MODEL_KINDS) -> list[_Naming]:
         folder = self._folder
-        target = folder.path(kind, name).resolve()
-        path = f"models.{kind}"
         found: list[_Naming] = []
         for study in folder.names("study"):
             location = folder.path("study", study)
             if location.is_file():
                 body = _read(location)
                 named = body.get("models")
-                if (
-                    isinstance(named, dict)
-                    and isinstance(named.get(kind), str)
-                    and folder.resolved("study", named[kind]) == target
-                ):
-                    found.append((location, body, named, kind, "study"))
+                for kind in kinds:
+                    if isinstance(named, dict) and isinstance(named.get(kind), str):
+                        target = folder.resolved("study", named[kind])
+                        found.append(
+                            _Naming(kind, target, "study", study, location, body, named, kind)
+                        )
             sweep = folder.root / SWEEPS_FOLDER / f"{study}{_SWEEP_SUFFIX}"
             if not sweep.is_file():
                 continue
@@ -731,23 +892,73 @@ class ProjectModels:
             # A sweep's model files are named from beside its base, the study.
             base = body.get("base")
             beside = (sweep.parent / base).parent if isinstance(base, str) else location.parent
-            for holder, key in _sweep_names(body, path):
-                value = Path(holder[key])
-                if (value if value.is_absolute() else beside / value).resolve() == target:
-                    found.append((sweep, body, holder, key, "sweep"))
-        for other in folder.names(kind):
-            location = folder.path(kind, other)
-            if other == name or not location.is_file():
-                continue
-            body = _read(location)
-            link = body.get("variant_of")
-            if (
-                isinstance(link, dict)
-                and isinstance(link.get("model"), str)
-                and folder.resolved(kind, link["model"]) == target
-            ):
-                found.append((location, body, link, "model", "variant"))
+            for kind in kinds:
+                for holder, key in _sweep_names(body, f"models.{kind}"):
+                    value = Path(holder[key])
+                    target = (value if value.is_absolute() else beside / value).resolve()
+                    found.append(_Naming(kind, target, "sweep", study, sweep, body, holder, key))
+        for kind in kinds:
+            for other in folder.names(kind):
+                location = folder.path(kind, other)
+                if not location.is_file():
+                    continue
+                body = _read(location)
+                link = body.get("variant_of")
+                if isinstance(link, dict) and isinstance(link.get("model"), str):
+                    target = folder.resolved(kind, link["model"])
+                    if target != location.resolve():
+                        role: _Role = "fork" if link.get("linked") is True else "copy"
+                        found.append(
+                            _Naming(kind, target, role, other, location, body, link, "model")
+                        )
         return found
+
+    def _users(self, namings: Sequence[_Naming], kind: ModelKind, name: str) -> ModelUsers:
+        target = self._folder.path(kind, name).resolve()
+        by_role: dict[str, dict[str, None]] = {"study": {}, "sweep": {}, "fork": {}, "copy": {}}
+        for naming in namings:
+            if naming.kind == kind and naming.target == target:
+                by_role[naming.role][naming.name] = None
+        built_with = self._folder.file.built_with
+        return ModelUsers(
+            studies=tuple(by_role["study"]),
+            sweeps=tuple(by_role["sweep"]),
+            forks=tuple(by_role["fork"]),
+            pairings=tuple(key for key, value in built_with.items() if value == name)
+            if kind == "molecular"
+            else (),
+        )
+
+    def _held(self, kind: ModelKind, name: str) -> None:
+        if name not in self._folder.names(kind):
+            raise ProjectError(f"The project holds no {kind} model {name!r}.")
+
+    def _remove(self, listed: Sequence[tuple[ModelKind, str]], namings: Sequence[_Naming]) -> None:
+        # The models' files, index entries and every name of them the project keeps, in one write
+        # of the project file. Nothing listed may still be in use.
+        folder = self._folder
+        file = folder.file
+        targets = {folder.path(kind, name).resolve() for kind, name in listed}
+        for naming in namings:
+            if naming.role == "copy" and naming.target in targets:
+                if naming.location.resolve() in targets:
+                    continue
+                del naming.body["variant_of"]
+                atomic_write_bytes(naming.location, _text(naming.body).encode("utf-8"))
+        for kind, name in listed:
+            folder.names(kind).remove(name)
+            if kind == "continuum":
+                file.built_with.pop(name, None)
+            if kind == "molecular":
+                file.layers.pop(name, None)
+            reference = item_reference(kind, name)
+            file.open[:] = [entry for entry in file.open if entry != reference]
+            if file.current == reference:
+                file.current = None
+            file.workspace = without_views(file.workspace, reference)
+        folder.write()
+        for kind, name in listed:
+            folder.path(kind, name).unlink(missing_ok=True)
 
     def _checked_write(self, kind: ModelKind, name: str, body: Mapping[str, Any]) -> Path:
         # Staged beside the item, where a linked variant finds its parent, and moved into place
@@ -818,13 +1029,28 @@ def _sweep_names(body: Mapping[str, Any], path: str) -> list[tuple[Any, str | in
     return found
 
 
-def _named(one: str, many: str, names: list[str]) -> str:
+def _used_by(name: str, users: ModelUsers) -> str:
+    # The sentence that names a model's users; empty where it has none.
+    words = [
+        words
+        for words in (
+            _named("the study", "the studies", users.studies),
+            _named("the sweep of the study", "the sweeps of the studies", users.sweeps),
+            _named("the linked variant", "the linked variants", users.forks),
+            _named("the continuum model", "the continuum models", users.pairings),
+        )
+        if words
+    ]
+    return f"{name} is used by {_and(words)}." if words else ""
+
+
+def _named(one: str, many: str, names: Sequence[str]) -> str:
     if not names:
         return ""
     return f"{one if len(names) == 1 else many} {_and(names)}"
 
 
-def _and(words: list[str]) -> str:
+def _and(words: Sequence[str]) -> str:
     return words[0] if len(words) == 1 else f"{', '.join(words[:-1])} and {words[-1]}"
 
 

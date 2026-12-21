@@ -67,6 +67,13 @@ override, each with its owner, unit, range, the model's value and the study's. A
 in the same way: `Project.models.set_value` sets one value, and `Project.models.set_values` several in one write
 checked once with all of them in place (WP8.14; RUL-8.14-5), so a new molecular model's first structure file and its
 point group, neither of which forms a case alone, are written together; a refused write leaves the file's bytes.
+The project answers who uses a model (FR-50; WP8.31): `Project.models.used_by` names its studies, the studies whose sweep
+names it, its forks and the continuum models paired with it (`built_with`), a copy being no user; `built_on` names what
+it follows, was copied from, was taken from and is built alone over; `studies_of` names the studies that name it or a
+fork of it, by a sweep too. A model is **in use** where a study or a study's sweep names it, a fork in use follows it, or a
+continuum model in use is paired with it, and `unused` lists the others. `delete` refuses a model with any user, naming
+each. `tidy` deletes the models it is given in one step, or refuses them all, naming each that a study, a sweep, or a
+fork or a pairing of a model not given names.
 A project **exports** (`Project.export`, `nanopnp project export`) into a missing or empty folder as
 readable files: the project file, the items, each `notebooks/*.py` as it is, `inputs/` with each input at its path there and each linked
 input copied in and its items rewritten, each listed run's record, resolved case and manifest with its
