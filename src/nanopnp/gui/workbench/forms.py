@@ -273,12 +273,13 @@ class ViewRef(_Part):
     """A view a tool opens: its kind, its subject, and where a newly opened one stands.
 
     ``beside`` puts the view in a second area, to the ``right`` of or ``down`` from the first,
-    where the dock has one area; None opens it as a tab of the active area.
+    where the dock has one area; ``tab`` opens it as a tab of the area of the view named before
+    it, which stays in front; None opens it as a tab of the active area.
     """
 
     kind: str
     subject: dict[str, str] = Field(default_factory=dict)
-    beside: Literal["right", "down"] | None = None
+    beside: Literal["right", "down", "tab"] | None = None
 
 
 class ToolEntry(_Part):
