@@ -24,7 +24,6 @@ import time
 import webbrowser
 from collections.abc import AsyncIterator, Callable, Sequence
 from contextlib import asynccontextmanager, suppress
-from http import cookies
 from pathlib import Path
 from typing import IO, TYPE_CHECKING
 from urllib.parse import parse_qs
@@ -135,10 +134,13 @@ class Guard:
         query = parse_qs(scope["query_string"].decode("latin-1")).get("token", [""])[0]
         if self._is_token(query):
             return True, True
-        jar: cookies.SimpleCookie = cookies.SimpleCookie()
-        jar.load(headers.get(b"cookie", b"").decode("latin-1"))
-        morsel = jar.get(self.cookie)
-        return morsel is not None and self._is_token(morsel.value), False
+        # Split by hand: every port of 127.0.0.1 shares its cookies, and SimpleCookie stops at the
+        # first one of another program that it cannot read, or raises.
+        for sent in headers.get(b"cookie", b"").decode("latin-1").split(";"):
+            name, _, value = sent.strip().partition("=")
+            if name == self.cookie and self._is_token(value):
+                return True, False
+        return False, False
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         """Pass an allowed request on; answer any other with 403."""

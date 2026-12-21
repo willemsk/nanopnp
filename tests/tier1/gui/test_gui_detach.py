@@ -73,11 +73,15 @@ def start(told):
 CHILD_END_WAIT_S = 10.0
 
 
-def _run(config: Path, *arguments: str) -> subprocess.CompletedProcess[str]:
+def _run(
+    config: Path, *arguments: str, cwd: Path | None = None
+) -> subprocess.CompletedProcess[str]:
     environment = {**os.environ, "NANOPNP_CONFIG": str(config)}
     environment.pop(background.DETACHED_VARIABLE, None)
     return subprocess.run(
-        [sys.executable, *ENTRY, "--no-browser", *arguments],
+        # -P, as the installed command, which imports nothing from the current folder.
+        [sys.executable, "-P", *ENTRY, "--no-browser", *arguments],
+        cwd=cwd,
         # A foreground server, which a refusal that failed would start, stops on its closed input.
         stdin=subprocess.DEVNULL,
         capture_output=True,
@@ -111,7 +115,10 @@ def detached(
 ) -> Iterator[tuple[Path, str, dict[str, Any]]]:
     require_front_end()
     config = tmp_path_factory.mktemp("config")
-    started = _run(config, "--detach")
+    # A module of a received project, named as one the server imports, ran in place of it.
+    received = tmp_path_factory.mktemp("received")
+    (received / "yaml.py").write_text("raise SystemExit('planted')\n", encoding="utf-8")
+    started = _run(config, "--detach", cwd=received)
     assert started.returncode == 0, started.stdout + started.stderr
     record = json.loads((config / background.RECORD_FILENAME).read_text(encoding="utf-8"))
     yield config, started.stdout, record

@@ -124,7 +124,11 @@ arrives and copies into the project (WB-40; RUL-P8.4-15; RUL-8.23-2). `nanopnp g
 write one ready line naming its address to standard output, and stop its builds and their child
 processes when its standard input closes or it receives an interrupt or termination signal. The server
 SHALL refuse a request whose `Host` is not a loopback name, and one that carries neither the
-per-launch token of the address it printed nor the cookie that token sets.
+per-launch token of the address it printed nor the cookie that token sets, which it finds among whatever cookies
+the other programs of the loopback address have set. The address given to the browser carries the token, which another
+user of the computer can read from the list of processes; the guide and `SECURITY.md` say so and name `--no-browser` as
+the remedy (RUL-p957-4). A process the workbench or its command starts SHALL import no module from the current folder
+or from a project's folder in place of an installed one, so Python is started there with `-P`.
 
 NOTE (the background server, v0.9; RUL-8.04-4; WB-69). From WP8.04, `nanopnp gui --detach` SHALL start
 the server apart from its terminal, on the loopback interface, and return once the server is ready,

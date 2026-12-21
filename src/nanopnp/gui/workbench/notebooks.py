@@ -124,6 +124,8 @@ def _start(folder: Path) -> _Served:
     token = secrets.token_urlsafe(16)
     command = [
         sys.executable,
+        # `-m` alone imports from the project's notebooks/ first.
+        "-P",
         "-m",
         "marimo",
         "-q",

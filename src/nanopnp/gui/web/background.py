@@ -309,7 +309,8 @@ def start(arguments: Sequence[str], ready: Callable[[str], re.Match[str] | None]
     """
     log = log_path()
     log.parent.mkdir(parents=True, exist_ok=True)
-    command = [sys.executable, "-c", _ENTRY, "gui", "--no-browser", *arguments]
+    # -P: `-c` alone imports from the current folder first, which may be a project received.
+    command = [sys.executable, "-P", "-c", _ENTRY, "gui", "--no-browser", *arguments]
     environment = {**os.environ, DETACHED_VARIABLE: "1"}
     # The ready line names the token, so the log is the user's alone, as the record is.
     descriptor = os.open(log, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)

@@ -58,7 +58,12 @@ def test_ver78_the_server_keeps_its_contract(tmp_path: Path) -> None:
         assert status == 200
         assert cookie is not None and "HttpOnly" in cookie and "SameSite=Strict" in cookie
         assert cookie.startswith(f"{server.COOKIE}_")
-        assert _status(url, "/api/health", cookie=cookie.split(";")[0])[0] == 200
+        own = cookie.split(";")[0]
+        assert _status(url, "/api/health", cookie=own)[0] == 200
+        # Every program of 127.0.0.1 shares its cookies: another's must not hide the workbench's.
+        for other in ('prefs={"theme":"dark"}', "flag", "a/b=1", 'user="2|1:0|10:1|4:aa="'):
+            assert _status(url, "/api/health", cookie=f"{other}; {own}")[0] == 200
+            assert _status(url, "/api/health", cookie=other)[0] == 403
         assert _status(url, "/api/health?token=%C3%A9")[0] == 403
         assert process.stdin is not None
         started = time.monotonic()
