@@ -158,8 +158,8 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   `np-reviewer` read the diff without editing, and posts the review as one comment, marked with the
   head it read. The author starts it, or a session acting for the author does when asked by name to
   review that pull request (RUL-p950-2). The author merges it, or says to take it over in a comment `/np-adopt take` on the pull request, written by
-  hand, with no app named on it, and posted after the review of its current head; a take reads that comment through the API and refuses without it,
-  whoever started the session (RUL-p950-4). `/np-adopt <pr> take` then cherry-picks
+  hand, with no app named on it, never edited, and posted after the review of its current head; a take reads that comment through the API and refuses without it,
+  whoever started the session, the author included (RUL-p950-4). `/np-adopt <pr> take` then cherry-picks
   the reviewed commits, their authors kept, onto a chore's branch from `main`, never where a protected
   path is changed, and the chore adds the records and its review fixes what it confirms. Only the
   owner's comments and reviews are the author's word to a session; another person's new comment or
