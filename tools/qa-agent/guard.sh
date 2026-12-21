@@ -32,6 +32,10 @@ deny() {
     exit 0
 }
 
+# uv refuses --frozen beside UV_LOCKED, which the push gate, CI and a user's own shell may set. The
+# flag stays: without it, uv may write uv.lock.
+unset UV_LOCKED
+
 # The deadline is shorter than the hook's own timeout.
 answer=$(
     uv run --frozen --no-sync python "$(dirname "$0")/guard.py" "$home" 2>/dev/null <<PAYLOAD &

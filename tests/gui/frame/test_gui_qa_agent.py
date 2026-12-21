@@ -31,6 +31,8 @@ def _wheel_or_skip() -> None:
 # A verb as Claude Code runs it: the guard first, then the command where the guard approved it.
 def _driver(feedback: Path) -> Callable[..., str]:
     environment = {**os.environ, "NANOPNP_FEEDBACK": str(feedback)}
+    # The agent's shell is a user's. CI's UV_LOCKED is not in it, and uv refuses that with --frozen.
+    shell = {name: value for name, value in environment.items() if name != "UV_LOCKED"}
 
     def run(arguments: str, refused: bool = False) -> str:
         command = f"uv run --frozen tools/qa-agent/qa.py {arguments}"
@@ -48,7 +50,7 @@ def _driver(feedback: Path) -> Callable[..., str]:
         assert '"allow"' in vetted.stdout, vetted.stdout
         done = subprocess.run(
             ["sh", "-c", command],
-            env=environment,
+            env=shell,
             cwd=REPOSITORY,
             capture_output=True,
             text=True,
