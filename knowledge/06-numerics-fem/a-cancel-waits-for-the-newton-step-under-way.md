@@ -54,8 +54,7 @@ stop at the check would keep: a cancelled run writes no artefact, the store writ
 temporary name and renames it into place, and a store's lock is a file lock the system lets go with
 the process. A run directory is written file by file, each file atomically, in the last
 milliseconds of a walk; a child ended inside them leaves the directory part written, as a child
-the system kills for its memory does. A child ended with SIGTERM inside compiled code stops at
-once
+the system kills for its memory does. A child ended with SIGTERM inside compiled code stops at once
 ([5. GUI and packaging](../07-software-stack/05-gui-and-packaging.md#sigterm-stops-a-child-busy-inside-netgen-in-milliseconds)).
 
 ### A child whose workbench has gone ends itself **[tested: tests/tier1/gui/test_gui_solver_process.py::test_fr27_a_solve_whose_workbench_dies_ends_with_what_it_started]** {#a-child-whose-workbench-has-gone-ends-itself}

@@ -228,8 +228,13 @@ def _end_whole(pid: int) -> None:
     if sys.platform == "win32":
         subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], check=False, capture_output=True)
     else:
+        # The group outlives its leader while a process it started runs; a process that leads
+        # no group is killed alone.
         with contextlib.suppress(ProcessLookupError, PermissionError):
             os.killpg(pid, signal.SIGKILL)
+        if process_alive(pid):
+            with contextlib.suppress(ProcessLookupError, PermissionError):
+                os.kill(pid, signal.SIGKILL)
 
 
 def test_fr27_a_solve_whose_workbench_dies_ends_with_what_it_started(tmp_path: Path) -> None:
@@ -252,6 +257,12 @@ def test_fr27_a_solve_whose_workbench_dies_ends_with_what_it_started(tmp_path: P
     finally:
         holder.kill()
         holder.wait(STARTED_WAIT_S)
-        for pid in (child, started):
-            if pid and process_alive(pid):
-                _end_whole(pid)
+        if not child and child_file.is_file():
+            child = int(child_file.read_text(encoding="utf-8") or 0)
+        if not started and told.is_file():
+            started = int(told.read_text(encoding="utf-8") or 0)
+        # The child's group is ended even once the child has gone: what it started stays in it.
+        if child:
+            _end_whole(child)
+        if started and process_alive(started):
+            _end_whole(started)
