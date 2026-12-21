@@ -383,19 +383,19 @@ class AnalysisSide:
             return group.label
         if isinstance(group, GlobalGroup):
             named = listed_words([recorded_name(q) for q in group.quantities]) or "nothing"
-            return f"{named.capitalize()} against {self._swept(project, results, group)}"
+            return f"{_initial(named)} against {self._swept(project, results, group)}"
         of = self._entry_words(project, results, group.data)
         if isinstance(group, MapGroup):
-            return f"{quantity_name(group.quantity).capitalize()} map, {of}"
+            return f"{_initial(quantity_name(group.quantity))} map, {of}"
         if isinstance(group, LineGroup):
             named = listed_words([quantity_name(q) for q in group.quantities]) or "nothing"
             cut = next((each for each in results.cuts if each.id == group.cut), None)
             along = "along lost cut" if cut is None else _along(cut)
-            return f"{named.capitalize()} {along}, {of}"
+            return f"{_initial(named)} {along}, {of}"
         if isinstance(group, SectionGroup):
             named = listed_words([quantity_name(q) for q in group.quantities]) or "nothing"
-            return f"{named.capitalize()}, section {group.measure}, {of}"
-        return f"{quantity_name(group.quantity).capitalize()} at probes, {of}"
+            return f"{_initial(named)}, section {group.measure}, {of}"
+        return f"{_initial(quantity_name(group.quantity))} at probes, {of}"
 
     def _entry_words(self, project: Project, results: ResultsFile, key: str) -> str:
         if key == SHOWN:
@@ -3233,6 +3233,11 @@ def _sweep_study(project: Project, sweep: Path) -> str:
         if any(each.resolve() == held for each in project.runs.sweeps(study)):
             return study
     return ""
+
+
+def _initial(words: str) -> str:
+    # The words with their first letter raised alone: str.capitalize would lower "Na" and "SO4".
+    return words[:1].upper() + words[1:]
 
 
 def _along(cut: Cut) -> str:

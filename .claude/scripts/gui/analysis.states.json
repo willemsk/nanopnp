@@ -93,7 +93,7 @@
         {
           "wait": 1500
         },
-        "[data-region=\"properties\"] button:has-text(\"Show the\")",
+        "[data-region=\"properties\"] button:has-text(\"Show list\")",
         {
           "wait": 1000
         }
