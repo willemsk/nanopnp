@@ -173,6 +173,15 @@
         ],
         "createdAt": "2026-12-21T16:23:37.240Z",
         "reason": "The tree's guide lines between levels (WB-83's --tree-guide), not decoration"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "docs/design/concepts/library/e-library-picker.html"
+        ],
+        "createdAt": "2026-12-21T17:53:45.798Z",
+        "reason": "The board draws the built frame's dense type scale from docs/design/tokens.css (WB-21, WB-22); the tree round's boards carry the same ignore"
       }
     ]
   }
