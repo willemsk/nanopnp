@@ -1,33 +1,33 @@
-# WP8.26 hand-off, items 10 and 11
+# WP8.26 hand-off, items 12 and 13
 
-- **Step:** Implement: items 1 to 11 are built and ticked; item 12, the measures, is next, then items 13 and 14.
-- **Done:** `ffc9537` feat: Charge map's probe, the isolevel's colour and Cancel drawing in the browser (WP8.26
-  item 10); `cccab4f` docs: tick WP8.26 item 10; `52a593b` docs: tick WP8.26 item 11; `docs: WP8.26 hand-off, items
-  10 and 11` (this commit).
-- **Measured:** `test_gui_meso.py` with `test_gui_meso_side.py` and `test_meso_charge.py`, 86 passed in 143 s on
-  4 workers; `test_gui_views_map.py` with the fast static checks and `test_fixed_waits.py`, 69 passed in 75 s; the
-  deployed drawing of `pore` in-process, 0.66 s over 32 328 elements, its file 1.56 MB.
+- **Step:** Implement: items 1 to 13 are built and ticked; item 14, the digest, is next.
+- **Done:** `5bfc77f` test: Meso's measures and walk for the outline editor and charge probe (WP8.26 item 12);
+  `2f21a5e` test: Analysis's number boxes measured again after their width (WP8.26 item 12); `ef65e84` docs: tick
+  WP8.26 item 12; `b71c8ae` docs: WP8.26's records, the ledger, the design rows, the changelog and the guides (WP8.26
+  item 13); `12dcaa1` docs: tick WP8.26 item 13; `docs: WP8.26 hand-off, items 12 and 13` (this commit).
+- **Measured:** the kit over Meso's 19 states, 5 min 49 s: K1 0 of 38 runs failing, K2 0 of 76, cut 0 of 76, K11
+  met; K3 26 of 26 in each theme after the states file was mended (2 min 19 s); after the walk's fixes K1 0 of 8 and
+  K2 0 of 16 over four states; Analysis's K2 and cut 0 of 80 each (2 min 58 s); K4 39 pass, 16 not applicable. The
+  pore's project built into the shared cache (`<git dir>/wp8.08/pore-9e4dc0b6acdb`) in 3 min 46 s. Browser tests:
+  `test_gui_views_map.py` 29 passed; `test_gui_meso.py` 28 passed twice on 4 workers after the re-aim (2 of 3 runs
+  failed before); `test_gui_views_others.py` and `test_gui_analysis.py` passed; the fast static checks 41 passed;
+  `records` 7 passed; `just docs` passed.
 - **Decided:**
-  - The isolevel's line takes a new token, `--canvas-plot-isolevel` (`#c2185b` light, `#ff7ab6` dark; 5.9:1 and
-    6.8:1 on `--canvas-plot`), titled "Plot: isolevel line" in the theme's colours; `DESIGN.md` is regenerated.
-  - A fault found: `_poll_render` named no topic while the child lived, so the browser's form never showed a
-    drawing's steps. It now names `LOOK` on each step drained (the plan's Outcome under item 6).
-  - VER-117 (o)'s *Cancel drawing* test holds the drawing at its fourth step by a pipe (`os.mkfifo`) in place of
-    `viewer/charge.elements.partial.npz`: `np.savez` opens it for reading and writing and blocks once 64 KiB fill
-    it. The mesh and the run's files cannot hold it, since each is read after an `is_file` check.
-  - VER-107 (f)'s end: unlinked, the molecule's scene has no `pick` write; a probe placed unlinked leaves the
-    molecule's pick as it was. `_restore` also presses `clear-probe`.
-  - VER-117 (n)'s *Focus picked* check takes the residue farthest along the axis from the residues' median height,
-    and asserts the camera's target, in Å over 10, within the residue's z range and its largest r of the axis, and
-    the target before outside it.
-  - D1's live item *Move* in Meso is `test_ver117_k_move_…`: `]`, M, a click puts vertex 0 at the click's
-    hundredths, and a click on empty canvas clears the selection and moves nothing. Ctrl+Z is item 8's (k), *Focus
-    picked* (n); the ledger's 4.2-1 and 4.2-7 close with item 13.
-  - `/np-gui render` was not run for item 10; item 12's states and item 14's digest show the isolevel's colour.
+  - The helper ran the measures itself rather than handing back `RUN`, each run under 6 minutes, as WP8.25's did.
+  - `charge-probed` probes at r = 3.75 nm, z = −1.88 nm, chosen from `ResidueCharges.probe` over the pore's charged
+    residues: five residues of both signs with shares from 36 % to 1.6 %, a showcase for the digest.
+  - The walk's two faults were fixed in the item, both older than WP8.26: the tooltip's Escape (`chrome.ts`, a
+    capture listener that hides it without consuming Escape) and a number box's width, `calc(10ch + 1.2em + 10px)`.
+  - VER-117 (k)'s flake was a stale aim, fixed in the test; the product's writes are already serialised.
+  - `current.md` waits for the finish, as in WP8.23. `docs/guide/workbench.md` was also amended (Outline's *Undo*
+    and *Redo* had moved off the form).
+  - The digest's looks are in `wp8.26.json`: the probe's text crossed by a check's line, and the isolevel's line
+    hidden under the outline at the model's own level.
 - **Open:** None.
 - **Next:** The main session lands these commits. The next helper (Opus 5.5 at high) starts `/np-implement wp 8.26`
-  at item 12: run `uv run just web`, set `NANOPNP_CHROMIUM` to
-  `/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell` where
-  Playwright's own browser is absent, then add the states `outline-selected`, `outline-vertices` and `charge-probed`
-  to `.claude/scripts/gui/meso.states.json` and hand back `RUN` for
-  `.claude/scripts/gui/render_workbench.py --kit`'s K1 to K4 and K11 into `docs/design/audit/wp8.26.json`.
+  at item 14: run `uv run just web`, `npm ci` in `.claude/scripts/gui` if `node_modules` is absent there (axe-core),
+  set `NANOPNP_CHROMIUM` to
+  `/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell`, then read
+  `.claude/skills/np-gui/publish.md` and build the digest on the topic `meso` from `outline-selected`,
+  `outline-vertices`, `charge-probed` and `outline-edit` of `meso.states.json` (steps 1 to 6 and 9), and hand back
+  `PUBLISH`.
