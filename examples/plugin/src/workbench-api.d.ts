@@ -207,9 +207,10 @@ export interface ViewRef {
   /**
    * Opened newly where the dock has one area and the view area is 640 CSS px wide or more, the view stands in a
    * second area to the right of or under the first; it opens as a tab of the active area where absent, where the
-   * dock is split already, or where the view area is narrower.
+   * dock is split already, or where the view area is narrower. `tab` opens it, newly, as a tab of the area of the view
+   * named before it, which stays in front.
    */
-  beside?: "right" | "down";
+  beside?: "right" | "down" | "tab";
 }
 
 /**
