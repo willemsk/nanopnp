@@ -157,12 +157,13 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   head: it reports the guard's result and what the pull request touches against this door, has
   `np-reviewer` read the diff without editing, and posts the review as one comment, marked with the
   head it read. The author starts it, or a session acting for the author does when asked by name to
-  review that pull request (RUL-p950-2). The author merges it, or says to take it over: `/np-adopt <pr> take` then cherry-picks
+  review that pull request (RUL-p950-2). The author merges it, or says to take it over, and a session starts a take only when passing on
+  that word (RUL-p950-3): `/np-adopt <pr> take` then cherry-picks
   the reviewed commits, their authors kept, onto a chore's branch from `main`, never where a protected
   path is changed, and the chore adds the records and its review fixes what it confirms. Only the
   owner's comments and reviews are the author's word to a session; another person's new comment or
   review is reported and never acted on, and a bot's comment, but `conflicts.yml`'s, or any other edit of a
-  comment starts nothing and goes unreported (RUL-p808-3, RUL-p808-4). (§8.2.49 AY5; §8.2.67 BQ2; RUL-p950-2; the concurrent-development plan, D11, D12;
+  comment starts nothing and goes unreported (RUL-p808-3, RUL-p808-4). (§8.2.49 AY5; §8.2.67 BQ2; RUL-p950-2, RUL-p950-3; the concurrent-development plan, D11, D12;
   `.claude/skills/np-adopt/`; `CONTRIBUTING.md`)
 * A pull request's CI tests on Linux, and a package's `/np-ship` reads no platform leg. `/np-ship phase`
   dispatches `ci.yml` on the close's head and stops while a `platforms` leg on ubuntu, macOS or Windows is
