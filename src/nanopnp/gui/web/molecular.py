@@ -455,7 +455,7 @@ class MolecularModel(BuiltModel):
             count = len(listed) if isinstance(listed, list) else 0
             rows.append(
                 (
-                    "States left unapplied",
+                    "Unapplied states",
                     f"{count} states…" if count else "0",
                     "unapplied" if count else None,
                 )
@@ -463,7 +463,7 @@ class MolecularModel(BuiltModel):
             warned = len(_warnings(table.get("warnings")))
             rows.append(
                 (
-                    "PDB2PQR and PROPKA warnings",
+                    "Warnings",
                     f"{warned} warnings…" if warned else "0",
                     "warnings" if warned else None,
                 )
@@ -783,7 +783,7 @@ def _record_rows(table: Mapping[str, Any], *, titrated: bool) -> list[Readout]:
     variant = table.get("variant")
     return [
         (
-            "Chains' differences",
+            "Differences",
             f"{count} residues…" if count else "0",
             "differences" if count else None,
         ),

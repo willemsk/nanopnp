@@ -458,7 +458,7 @@ def _revolved(shown: Shown) -> tuple[str, str]:
     # A run turned in 3D from its node's menu: its revolution's map group, selected, and its view.
     page = shown.page
     page.locator(f"[data-node-menu='{SHOWN}']").click()
-    page.get_by_role("menuitem", name="Turn it in 3D").click()
+    page.get_by_role("menuitem", name="Turn in 3D").click()
     page.wait_for_function(
         "() => (window.__nanopnp.state().selection ?? '').includes('-3d-')",
         timeout=WRITTEN_WAIT_MS,
@@ -849,7 +849,7 @@ def test_a_groups_save_the_figure_downloads_the_figure_its_export_draws(shown: S
     # A thin smoke test of WP8.24's saves: the file's numbers are the side test's (VER-114 (k)).
     page = shown.page
     select(page, AXIAL, "group")
-    button = page.locator(form("group", "button"), has_text="Save the figure")
+    button = page.locator(form("group", "button"), has_text="Save figure")
     with page.expect_download(timeout=WRITTEN_WAIT_MS) as waited:
         button.click()
     download = waited.value
@@ -1059,6 +1059,6 @@ def test_ver112_m_the_runs_node_carries_its_deviations_and_its_form_heads_with_o
     assert word == f"{count} deviations from the validated model"
     assert str(count) in marked
     assert head == "deviations"
-    assert title.endswith(f"{count} settings away from the validated model")
+    assert title.endswith(f"{count} changed settings")
     assert folded == 0
     assert len(items) == count

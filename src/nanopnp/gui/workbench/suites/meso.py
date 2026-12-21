@@ -1224,13 +1224,11 @@ class _MesoForm(_Form):
                 actions.append(
                     Action(
                         id="seed",
-                        label="Seed from the map",
+                        label="Seed from map",
                         held=busy or (None if mapped else "Build the density first."),
                     )
                 )
-                lines.append(
-                    "Where the outline does not build, Seed from the map traces one to edit."
-                )
+                lines.append("Where the outline does not build, Seed from map traces one to edit.")
             notes = [FormNote(id="edit", tone="info", lines=lines), *self.measured(), later]
             return FormSection(title="Edit outline", notes=notes, actions=actions)
         count = len(editor.vertices)
@@ -1297,7 +1295,7 @@ class _MesoForm(_Form):
                 FormNote(
                     id="problem",
                     tone="warning",
-                    title="The loop would not load",
+                    title="Loop not loaded",
                     lines=[plain(editor.problem)],
                 )
             )
@@ -1372,7 +1370,7 @@ class _MesoForm(_Form):
             FormNote(
                 id="measure",
                 tone="error",
-                title=f"The outline fails {count} check{'s' if count != 1 else ''}",
+                title=f"{count} failed check{'s' if count != 1 else ''}",
                 lines=lines,
                 verdict=True,
             )
@@ -1403,8 +1401,7 @@ class _MesoForm(_Form):
             )
         legs = FormTable(
             id="legs",
-            # The frame hides a table's heads from a screen reader: the title says each line.
-            title="Legs: relative error, against its tolerance",
+            title="Legs",
             columns=[],
             rows=[
                 TableRow(
@@ -1512,7 +1509,7 @@ class _MesoForm(_Form):
                 FormNote(
                     id="drawing",
                     tone="error",
-                    title=f"{drawn[:1].upper()}{drawn[1:]} was not drawn",
+                    title=f"{drawn[:1].upper()}{drawn[1:]} not drawn",
                     lines=[held.drawing],
                 )
             ]
@@ -1596,7 +1593,7 @@ class _MesoForm(_Form):
             )
         ]
         if held.residue:
-            actions.append(Action(id="unpick", label="Clear the pick"))
+            actions.append(Action(id="unpick", label="Clear pick"))
         return FormSection(
             title="Residue",
             notes=[FormNote(id="residue", tone="info", lines=[picked, linked])],

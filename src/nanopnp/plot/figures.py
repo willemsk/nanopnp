@@ -279,7 +279,7 @@ def materials_figure(artefact: Artefact, inputs: StageInputs | None = None) -> F
         left.set_ylabel(f"{curve.name} factor")
         left.set_title(f"{curve.name}: {curve.model} (fitted range shaded)")
         right.plot(curve.distance_m * NM, curve.factor_vs_distance)
-        right.set_xlabel(axis_label("distance d to the pore wall", "length"))
+        right.set_xlabel(axis_label("wall distance d", "length"))
         right.set_title(f"at {curve.driver_label} = {curve.at_driver_M:g} M")
     return figure
 

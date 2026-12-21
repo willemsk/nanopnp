@@ -468,7 +468,7 @@ class AnalysisSide:
                     _node("definitions", name, name, "definition", actions=[_delete(name)])
                     for name in results.definitions.own
                 ],
-                "add": Action(id="add", label="Add a definition").model_dump(mode="json"),
+                "add": Action(id="add", label="Add definition").model_dump(mode="json"),
             },
             {
                 "id": "marks",
@@ -489,7 +489,7 @@ class AnalysisSide:
                     )
                     for cut in results.cuts
                 ],
-                "add": Action(id="add", label="Add a probe").model_dump(mode="json"),
+                "add": Action(id="add", label="Add probe").model_dump(mode="json"),
             },
             {
                 "id": "quantities",
@@ -521,7 +521,7 @@ class AnalysisSide:
                     }
                     for group in results.plot_groups
                 ],
-                "add": Action(id="add", label="Add a map of the shown run").model_dump(mode="json"),
+                "add": Action(id="add", label="Add map").model_dump(mode="json"),
             },
         ]
         studies = project.items("study")
@@ -606,13 +606,13 @@ class AnalysisSide:
             word=word,
             count=count,
             actions=[
-                Action(id="show", label="Show this run"),
-                Action(id="compare", label="Compare with the shown run"),
-                Action(id="overlay", label="Overlay with the shown run"),
-                Action(id="map", label="Plot a map"),
-                Action(id="line", label="Plot along the axis"),
-                Action(id="section", label="Plot over the sections"),
-                Action(id="revolve", label="Turn it in 3D"),
+                Action(id="show", label="Show"),
+                Action(id="compare", label="Compare with shown"),
+                Action(id="overlay", label="Overlay on shown"),
+                Action(id="map", label="Plot map"),
+                Action(id="line", label="Plot along axis"),
+                Action(id="section", label="Plot over sections"),
+                Action(id="revolve", label="Turn in 3D"),
             ],
         )
 
@@ -629,14 +629,14 @@ class AnalysisSide:
                 if node.run is not None:
                     actions.append(Action(id="follow", label="Follow newest"))
             else:
-                actions.append(Action(id="show", label="Show this run"))
-                actions.append(Action(id="compare", label="Compare with the shown run"))
-                actions.append(Action(id="overlay", label="Overlay with the shown run"))
+                actions.append(Action(id="show", label="Show"))
+                actions.append(Action(id="compare", label="Compare with shown"))
+                actions.append(Action(id="overlay", label="Overlay on shown"))
             actions += [
-                Action(id="map", label="Plot a map"),
-                Action(id="line", label="Plot along the axis"),
-                Action(id="section", label="Plot over the sections"),
-                Action(id="revolve", label="Turn it in 3D"),
+                Action(id="map", label="Plot map"),
+                Action(id="line", label="Plot along axis"),
+                Action(id="section", label="Plot over sections"),
+                Action(id="revolve", label="Turn in 3D"),
             ]
             try:
                 read = project.results.runs_of(node.id)
@@ -654,14 +654,14 @@ class AnalysisSide:
                 if run.point and run.folder.resolve() in members
             ]
         elif isinstance(node, ComparisonNode):
-            actions.append(Action(id="map", label="Plot a map"))
-            actions.append(Action(id="section", label="Plot over the sections"))
+            actions.append(Action(id="map", label="Plot map"))
+            actions.append(Action(id="section", label="Plot over sections"))
         elif isinstance(node, SetNode):
-            actions.append(Action(id="line", label="Plot along the axis"))
-            actions.append(Action(id="section", label="Plot over the sections"))
-            actions.append(Action(id="global", label="Plot the current against the bias"))
+            actions.append(Action(id="line", label="Plot along axis"))
+            actions.append(Action(id="section", label="Plot over sections"))
+            actions.append(Action(id="global", label="Plot current against bias"))
         elif isinstance(node, DatasetNode):
-            actions.append(Action(id="global", label="Plot the measured points"))
+            actions.append(Action(id="global", label="Plot measured points"))
         if node.id != SHOWN:
             actions.append(_delete(label))
         return _node(
@@ -2367,13 +2367,13 @@ class AnalysisSide:
                         ),
                         FormTable(
                             id="differences",
-                            title="How they differ",
+                            title="Differences",
                             rows=rows,
                             empty="The two cases are equal.",
                         ),
                         FormTable(
                             id="numbers",
-                            title="How their numbers differ",
+                            title="Numbers",
                             rows=numbers,
                             empty="The two runs record no number in common.",
                         ),
@@ -2443,7 +2443,7 @@ class AnalysisSide:
                 FormNote(
                     id="removed",
                     tone="warning",
-                    title="The solve was cleaned from the store",
+                    title="Solve removed",
                     lines=["Its fields cannot be read until it is solved again."],
                     actions=[Action(id="again", label="Solve again")],
                 )
@@ -2462,7 +2462,7 @@ class AnalysisSide:
             if node.run is not None:
                 actions.append(Action(id="follow", label="Follow newest"))
         else:
-            actions.append(Action(id="show", label="Show this run"))
+            actions.append(Action(id="show", label="Show"))
         actions.append(Action(id="runs", label="Open in Runs"))
         facts = [
             *heading,
@@ -2478,7 +2478,7 @@ class AnalysisSide:
                 tables=[
                     FormTable(
                         id="quantities",
-                        title="Recorded quantities",
+                        title="Quantities",
                         rows=rows,
                         empty="The run recorded no quantity.",
                     ),
@@ -2507,7 +2507,7 @@ class AnalysisSide:
         return FormNote(
             id="deviations",
             tone="warning",
-            title=f"{count} setting{'' if count == 1 else 's'} away from the validated model",
+            title=f"{count} changed setting{'' if count == 1 else 's'}",
             list=lines if unfolded else None,
             terms=TERMS["deviations"],
             actions=[
@@ -3026,7 +3026,7 @@ def _export_section(group: PlotGroup) -> FormSection:
             *(
                 Action(
                     id=f"save-{kind}",
-                    label=f"Save the {kind}",
+                    label=f"Save {kind}",
                     command=f"{NAME}:save",
                     args={"group": group.id, "kind": kind},
                 )
@@ -3121,8 +3121,8 @@ def _moves(keys: Sequence[str], key: str) -> list[Action]:
 
 def _sweep_actions() -> list[Action]:
     return [
-        Action(id="global", label="Plot the current against the bias"),
-        Action(id="map", label="Plot a map"),
+        Action(id="global", label="Plot current against bias"),
+        Action(id="map", label="Plot map"),
     ]
 
 

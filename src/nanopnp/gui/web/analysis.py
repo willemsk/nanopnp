@@ -692,7 +692,7 @@ def cut_chart(
     if cut.ends_nm is not None:
         (r0, z0), (r1, z1) = cut.ends_nm
         panel = Panel(
-            Axis("distance from the first end (nm)"),
+            Axis("distance (nm)"),
             Axis(f"{name} ({unit})" if unit else name),
         )
         label = f"{name} from (r, z) = ({r0:.3g}, {z0:.3g}) to ({r1:.3g}, {z1:.3g}) nm"
@@ -793,7 +793,7 @@ def section_current_chart(
             f"{' and '.join(spans)}: a section at or beyond a face does not part the two "
             "electrodes, so it has no current here.",
         )
-    panel = Panel(Axis("z (nm)"), Axis(f"current through the section ({unit})"))
+    panel = Panel(Axis("z (nm)"), Axis(f"current ({unit})"))
     return Chart(
         (panel,),
         tuple(series),

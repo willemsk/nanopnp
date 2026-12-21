@@ -729,7 +729,7 @@ class MolecularSide:
             recorded = _recorded_frames(shown)
             note = None if recorded is not None else _no_rmsd(shown)
         title = "Each frame's RMSD from the first, after superposition"
-        rmsd_label = "RMSD from the first frame (nm)"
+        rmsd_label = "RMSD (nm)"
         if recorded is None:
             empty = Panel(Axis("frame", range=(0.0, 1.0)), Axis(rmsd_label, range=(0.0, 1.0)))
             chart = Chart((empty,), notes=(note or UNBUILT_RMSD,), label=f"{title}: nothing drawn")
@@ -749,7 +749,7 @@ class MolecularSide:
             series=(
                 Series(
                     "rmsd",
-                    "RMSD from the first frame",
+                    "RMSD",
                     numbers,
                     recorded.rmsd_nm,
                     SERIES[0],
@@ -1344,7 +1344,7 @@ class _Form:
                 FormNote(
                     id="problem",
                     tone="error",
-                    title="The model's file forms no case",
+                    title="No case",
                     lines=[plain(self.problem.message)],
                 )
             )
@@ -1563,7 +1563,7 @@ class _Form:
         toggles = held or (GROUPED_HELD if "+" in chosen else None)
         chains = FormTable(
             id="chains",
-            title="Chains in the file",
+            title="Chains",
             columns=["Chain"],
             rows=[
                 TableRow(
@@ -1679,7 +1679,7 @@ class _Form:
             label="Fetch",
             held=held or (None if typed else FETCH_UNTYPED),
         )
-        return [FormSection(title="Fetch by PDB ID", fields=[pdb_id], actions=[action])]
+        return [FormSection(title="PDB ID", fields=[pdb_id], actions=[action])]
 
     def _ensemble(self) -> list[FormSection]:
         count = frame_count(self.model) if self.structure else 1
@@ -1699,14 +1699,14 @@ class _Form:
         )
         overlay = self.own(
             "look.overlay",
-            f"Overlay the frames, the first {OVERLAY_MOST}",
+            f"Overlay first {OVERLAY_MOST} frames",
             "toggle",
             bool(self.look["overlay"]),
             held=None if count > 1 else ONE_FRAME,
         )
         return [
             FormSection(fields=[self.field(path) for path in self.tool.fields]),
-            FormSection(title="Frames shown", fields=[frame, overlay]),
+            FormSection(title="Frames", fields=[frame, overlay]),
         ]
 
     def frame_hint(self, at: int, count: int) -> str | None:
@@ -1734,14 +1734,14 @@ class _Form:
         picked = set(self.look["picked"])
         states = FormTable(
             id="unapplied",
-            title="States left unapplied",
+            title="Unapplied states",
             columns=["State"],
             rows=[
                 TableRow(
                     id=key,
                     label=line,
                     pressed=key in picked,
-                    actions=[Action(id=f"pick:{key}", label="Pick its residue")],
+                    actions=[Action(id=f"pick:{key}", label="Pick residue")],
                 )
                 for line, key in unapplied
             ],
@@ -1751,7 +1751,7 @@ class _Form:
         warned = self.model.protonation_warnings() if self.usable else []
         warnings = FormTable(
             id="warnings",
-            title="PDB2PQR and PROPKA warnings",
+            title="Warnings",
             columns=["Warning"],
             rows=[
                 TableRow(id=str(k), label=line.removeprefix("● ")) for k, line in enumerate(warned)
@@ -1762,7 +1762,7 @@ class _Form:
         differed = self.model.chain_differences() if self.usable else []
         differences = FormTable(
             id="differences",
-            title="Chains' differences",
+            title="Differences",
             columns=["Residue"],
             rows=[TableRow(id=str(k), label=line) for k, line in enumerate(differed)],
             empty="None.",
@@ -1771,7 +1771,7 @@ class _Form:
         return [
             FormSection(fields=[self.field(path) for path in self.tool.fields]),
             FormSection(
-                title="The molecule",
+                title="Molecule",
                 fields=[self.colour(), self.find()],
                 notes=self.picked_residue(),
                 tables=[states, warnings, differences],
@@ -1890,7 +1890,7 @@ class _Form:
             change = [line for line in said[-1:] if line]
         sections = [
             FormSection(
-                title="Edit a residue",
+                title="New edit",
                 notes=[
                     FormNote(
                         id="every",
@@ -1923,8 +1923,8 @@ class _Form:
                 label="Save as variant",
                 held=None if staged else "Add an edit first: a variant holds its edits.",
             )
-            sections.append(FormSection(title="Save as variant", fields=variant, actions=[save]))
-        sections.append(FormSection(title="The molecule", fields=[self.colour()]))
+            sections.append(FormSection(title="Variant", fields=variant, actions=[save]))
+        sections.append(FormSection(title="Molecule", fields=[self.colour()]))
         return sections
 
     def net_change(self, found: NetChange | None) -> str | None:

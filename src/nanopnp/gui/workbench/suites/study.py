@@ -1420,7 +1420,7 @@ class _Form:
                 FormNote(
                     id="refused",
                     tone="error",
-                    title="The sweep does not plan",
+                    title="Sweep refused",
                     lines=[plain(plan.refusal)],
                 )
             )
@@ -1456,7 +1456,7 @@ class _Form:
                 ],
             ),
             FormSection(
-                title="Add axis",
+                title="New axis",
                 fields=[
                     FormField(
                         id=ADD_AXIS,
@@ -1551,7 +1551,7 @@ class _Form:
             actions.append(shown)
         return [
             FormSection(
-                title="Run picked",
+                title="Picked run",
                 notes=[FormNote(id="picked", tone="info", title=title, lines=lines)],
                 actions=actions,
             )

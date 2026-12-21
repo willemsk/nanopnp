@@ -321,7 +321,7 @@ export interface Tree {
   /**
    * Other layouts of the suite, each one command away while the suite is shown: the host registers
    * `<plugin>:lay-out-<id>`, labelled `Lay out as <label>`, in the palette and the View menu. Run, it asks first as
-   * *Reset the layout* does, closes the suite's views and runs `layOut`, which may do what the tree's `layOut` may.
+   * *Reset layout* does, closes the suite's views and runs `layOut`, which may do what the tree's `layOut` may.
    */
   layouts?: TreeLayout[];
 }

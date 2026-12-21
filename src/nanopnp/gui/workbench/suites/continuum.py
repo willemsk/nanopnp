@@ -610,7 +610,7 @@ class _Form:
                 FormNote(
                     id="problem",
                     tone="error",
-                    title="The model's file forms no case",
+                    title="No case",
                     lines=[plain(self.problem.message)],
                 )
             )
@@ -903,7 +903,7 @@ class _Form:
                         actions=[
                             Action(
                                 id=f"band:{float(low)},{float(high)}",
-                                label=f"Outline the elements from {said}",
+                                label=f"Outline {said}",
                             )
                         ],
                     )

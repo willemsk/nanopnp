@@ -118,7 +118,7 @@ const plugin: Plugin = {
     });
     workbench.commands.register({
       id: "about:open",
-      label: "Show the plugins",
+      label: "Show plugins",
       run: () => workbench.views.open(KIND),
     });
   },

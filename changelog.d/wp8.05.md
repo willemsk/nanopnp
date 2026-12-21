@@ -31,7 +31,7 @@ the views against WCAG 2.2.
 - **Added**: each view's tools above it are Lucide's icons, each named in a tooltip with its key on hover and
   on the keyboard's focus. The map's four pan buttons are one *Pan* mode, in which a drag moves the map
   wherever it starts and a click centres it there; Escape leaves it.
-- **Added**: the example plugin opens `views:plot` over a read of its own, *Plot the Debye length*.
+- **Added**: the example plugin opens `views:plot` over a read of its own, *Plot Debye length*.
 - **Changed** (development): vtk.js 38.2.13 and `plotly.js-dist-min` 4.3.1 are pinned in `web/`, each a chunk
   the `views` plugin loads at its view's first mount, and `lucide-static` 1.89.0 (ISC), whose strip icons
   alone are bundled; the build's licence guard reads the packages a build bundled, not those npm installed,

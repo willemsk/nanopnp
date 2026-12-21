@@ -127,7 +127,7 @@ const plugin: Plugin = {
                   fields: [
                     {
                       id: SHOW_STUDIES,
-                      label: "List the studies",
+                      label: "List studies",
                       kind: "toggle",
                       value: shown,
                       default: true,
@@ -149,14 +149,14 @@ const plugin: Plugin = {
     });
     workbench.commands.register({
       id: "example:open",
-      label: "Open the example summary",
+      label: "Open summary",
       run: () => workbench.views.open(KIND),
     });
     // A shared view's subject names the read that returns its scene; its other keys are the read's
     // parameters, and `title` the view's title.
     workbench.commands.register({
       id: "example:plot",
-      label: "Plot the Debye length",
+      label: "Plot Debye length",
       run: () => workbench.views.open("views:plot", { source: "example/debye", valence: "1", title: "Debye length" }),
     });
     // The counts, in a tab of the bottom panel while the suite Example is shown.

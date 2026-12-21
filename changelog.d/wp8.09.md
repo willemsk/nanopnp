@@ -21,7 +21,7 @@ Meso against WCAG 2.2.
   marked on the map (RUL-8.09-3). `ContourGateError` and `ChargeFieldError` carry their `criterion` and `numbers`,
   and `gui.assess.Refusal` its `numbers`.
 - **Added**: the properties pane's one polite status says a note that appears or changes once a form is drawn, for
-  a screen reader; Meso's *Measure*, *Seed from the map* and the deployed charge's drawing say their start and end in
+  a screen reader; Meso's *Measure*, *Seed from map* and the deployed charge's drawing say their start and end in
   notes (RUL-8.09-4).
 - **Added**: kernel width, kernel sharpness and deployed charge in the glossary, each marked on Meso's fields.
 - **Added** (the plugin interface, version 0; [Plugins](../docs/guide/plugins.md)): a served tool's `shown`, the

@@ -133,7 +133,7 @@ const TONE_WORDS: Record<Note["tone"], string> = {
 // A sentence's mathematics is read as its source, without the signs that mark it.
 const spoken = (text: string): string => text.replaceAll("$", "").trim();
 
-/** A note as the pane's status says it: "Error: The outline fails 3 checks. The outline crosses itself: …". */
+/** A note as the pane's status says it: "Error: 3 failed checks. The outline crosses itself: …". */
 export function noteWords(note: Note): string {
   const parts = [note.title, note.lines[0]].filter((each): each is string => Boolean(each)).map(spoken);
   const said = parts.map((each) => (/[.:!?…]$/.test(each) ? each : `${each}.`)).join(" ");

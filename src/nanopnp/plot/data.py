@@ -1942,10 +1942,10 @@ def section_words(quantity: str, measure: str) -> str:
     sum of the sampled field over the section, which is not the run's current or flow.
     """
     if measure == "average":
-        return ", average over the section"
+        return ", section average"
     if field_unit(quantity) in _SAMPLED_SUM_UNITS:
-        return ", sum of the sampled field over the section"
-    return ", integral over the section"
+        return ", section sum of samples"
+    return ", section integral"
 
 
 def section_heights_nm(

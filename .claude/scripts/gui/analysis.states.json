@@ -698,7 +698,7 @@
           "wait": 200
         },
         {
-          "type": "Reset the layout"
+          "type": "Reset layout"
         },
         {
           "wait": 300

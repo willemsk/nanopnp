@@ -1548,7 +1548,7 @@ def electrolyte_chart(electrolyte: Electrolyte, concentration_M: float | None) -
     ]
     notes: tuple[str, ...] = ()
     if operating:
-        distance = axis_label("distance d to the pore wall", "length")
+        distance = axis_label("wall distance d", "length")
         d_high = float(np.nanmax(curves[0].distance_m)) * 1e9
         panels.append(
             Panel(

@@ -106,7 +106,7 @@ export function TitleBar() {
       <span className="np-Brand">nanopnp</span>
       <nav className="np-Menus" aria-label="Menus">
         {MENUS.map(([title, menu, ids]) => {
-          // The shown suite's other layouts follow *Reset the layout* (WB-113).
+          // The shown suite's other layouts follow *Reset layout* (WB-113).
           const own =
             menu === "view"
               ? [...ids, ...layoutCommandsOf(state.suite)]

@@ -72,7 +72,7 @@ def test_ver115_l_by_keys_alone_a_source_runs_a_loop_is_interrupted_and_a_restar
     page.keyboard.press("Control+K")
     # The palette's search takes the focus a frame after it opens; a key typed first is lost.
     expect(page.get_by_role("searchbox", name="Search the commands")).to_be_focused(timeout=WAIT_MS)
-    page.keyboard.type("Show the Python console")
+    page.keyboard.type("Show console")
     page.keyboard.press("Enter")
     box = page.get_by_role("textbox", name="Python to run")
     expect(box).to_be_focused(timeout=WAIT_MS)

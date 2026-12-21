@@ -978,7 +978,7 @@ def test_ver107_j_an_edit_on_the_axis_measured_lists_each_failed_check_marked_an
     title = note.locator(".np-FormNoteTitle").inner_text()
     said_selector = "[data-region='properties'] [data-said='notes']"
     page.wait_for_function(
-        "(selector) => document.querySelector(selector)?.textContent.includes('The outline fails')",
+        "(selector) => document.querySelector(selector)?.textContent.includes('failed check')",
         arg=said_selector,
         timeout=WRITTEN_WAIT_MS,
     )
@@ -1013,12 +1013,12 @@ def test_ver107_j_an_edit_on_the_axis_measured_lists_each_failed_check_marked_an
     _wait_rows(shown, moved_keys)
     count = len(answer.failures)
     assert count >= 1
-    assert title.endswith(f"The outline fails {count} check{'s' if count != 1 else ''}")
+    assert title.endswith(f"{count} failed check{'s' if count != 1 else ''}")
     first = worded[0]
     assert first is not None
     first_line = f"{first.title}: {first.lines[0]}" if first.lines else first.title
     assert status is not None
-    assert f"Error: The outline fails {count} check" in status
+    assert f"Error: {count} failed check" in status
     assert first_line.replace("$", "") in status
     assert lines == [
         *[
