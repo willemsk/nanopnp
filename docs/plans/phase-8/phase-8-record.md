@@ -702,3 +702,23 @@ In brief, its order of packages and the two amended entries read:
 > - **WP8.17 — The guided route and the full guide** (FR-36; REV-240's safeguards, REV-241's PQR, REV-242's point 2,
 >   REV-249, REV-8.08-1, REV-8.08-3; AW3). A new molecular model's + and its first structure are WP8.14's (RUL-8.14-1). From the audit: an empty or unbuilt state with its next action in every
 >   suite, and the route led for an experimental user first.
+
+## Amended 21 December 2026 (RUL-8.31-1 to RUL-8.31-3)
+
+At WP8.31's plan, the author ruled where the user's library lives, which presets ship and what an offered update
+lists, the three points open decision 14 left to it. The entry read:
+
+> - **WP8.31 — The library of models** (FR-50, FR-25, FR-32, FR-38; QR-13; WB-134 to WB-137, WB-139; §8.2.39 AO3;
+>   RUL-P8.6-1, RUL-P8.6-2). The library and the command line, Tier 1, with no screen (BC11). Which studies, sweeps,
+>   forks and pairings use a model and what it is built on, as public reads (today only `ProjectModels.delete`'s
+>   refusal knows, through `_naming`); a run stale where a model file it recorded now gives other values than its
+>   record, a sweep's point against its own member and not the study's base, a change of the study's own value leaving
+>   none stale (WB-139); an edit's impact, the studies and finished runs it would leave stale; a fork of every kind,
+>   holding the values it changes over its source and following a source in the project at once (today `variant_of` is
+>   a molecular model's `charge.edits` alone, `io/models.py`), with *Fork for this study* and *Send back*, asked with
+>   each study named, and a fork of a preset saved to the user's library as a new model (WB-136); *Tidy unused*, one
+>   write, which WP8.32 records as one step of the history (WB-107); the user's library, model files shared by the
+>   user's projects, and read-only presets shipped in the wheel, *ePNP-NS, NaCl* among them; a model taken from outside
+>   copied in with its source and version recorded, a newer version offered with each value it changes, taken or
+>   ignored, never applied unasked; the command line's model commands. It amends §5.3.1's NOTE on model files and
+>   §5.3.5's on the project. Its plan asks where the user's library lives and which presets ship (open decision 14).
