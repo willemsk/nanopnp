@@ -35,6 +35,7 @@ let tip: HTMLElement | null = null;
 let tipOf: HTMLElement | null = null;
 let showing = 0;
 let hiding = 0;
+let escapes = false;
 
 function tooltip(): HTMLElement {
   if (tip?.isConnected) return tip;
@@ -45,6 +46,18 @@ function tooltip(): HTMLElement {
   tip.addEventListener("pointerenter", () => window.clearTimeout(hiding));
   tip.addEventListener("pointerleave", () => hideTip());
   document.body.append(tip);
+  if (!escapes) {
+    // A tooltip shown by the pointer's rest while the focus is elsewhere hides on Escape too; Escape still reaches
+    // the focused element, since the tooltip only adds to what the page shows.
+    escapes = true;
+    document.addEventListener(
+      "keydown",
+      (event) => {
+        if (event.key === "Escape" && tip !== null && !tip.hidden && tipOf !== document.activeElement) hideTip(true);
+      },
+      true,
+    );
+  }
   return tip;
 }
 

@@ -78,9 +78,10 @@ const RULES = `
 }
 .np-views-sheet-note { margin: var(--gap) var(--pad); color: var(--muted); }
 .np-views-table-body[data-picks] .np-views-sheet tr[data-key] { cursor: pointer; }
-/* A number cell's box: end-aligned as its column, its figures as wide as each other. */
+/* A number cell's box: end-aligned as its column, its figures as wide as each other, ten characters wide, as
+   -12.345678, under WCAG's text spacing (letters 0.12 em apart) as well as without it. */
 .np-views-sheet input.np-views-cell-box {
-  width: 7em; min-height: var(--target-min, 24px); box-sizing: border-box; padding: 0 4px; font: inherit;
+  width: calc(10ch + 1.2em + 10px); min-height: var(--target-min, 24px); box-sizing: border-box; padding: 0 4px; font: inherit;
   text-align: end; font-variant-numeric: tabular-nums; color: var(--ink); background: var(--bg);
   border: 1px solid var(--control-edge, var(--line)); border-radius: 4px;
 }
