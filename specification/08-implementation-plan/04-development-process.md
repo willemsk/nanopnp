@@ -142,11 +142,13 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   `in-progress` (`.github/scripts/mirror_items.py`). Of a failed land or a red CI the session fixes
   only format and lint, and `np-builder` every other failure. It runs on Sonnet 5.6 at medium effort,
   and on Opus 5.6 at high where it touches `src/` or `tests/` or its paths start the `/code-review`
-  hunt (RUL-p927-8). An open package is brought up to date
+  hunt (RUL-p927-8; RUL-p950-1). The author starts it with `/np-chore`, or a session acting for the
+  author starts it when asked by name for a chore, never for a change mentioned in passing
+  (RUL-p950-2). An open package is brought up to date
   with `main` at its ship, as below. A numbered item that a chore adds takes the next number on
   `origin/main`; CI runs `duplicates.py`, and a chore behind a `main` that moved before its land
   lands with `--onto-main`. (§8.2.57 BG1 to BG6; §8.2.58 BH1; §8.2.61 BK3 to BK5;
-  §8.2.67 BQ3; the concurrent-development plan, D13; `.claude/skills/np-chore/`)
+  §8.2.67 BQ3; RUL-p950-1, RUL-p950-2; the concurrent-development plan, D13; `.claude/skills/np-chore/`)
 * Work comes through two doors. The author's own Claude Code sessions run the workflow, unattended
   where the author starts them so. Every other contributor, another tool's agent or a person, sends a
   pull request of code, its tests and one note, `changelog.d/<name>.md`, that touches no plan, register
@@ -154,12 +156,13 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   other record. `/np-adopt <pr>` reads such a pull request through the API and never checks out its
   head: it reports the guard's result and what the pull request touches against this door, has
   `np-reviewer` read the diff without editing, and posts the review as one comment, marked with the
-  head it read. The author merges it, or says to take it over: `/np-adopt <pr> take` then cherry-picks
+  head it read. The author starts it, or a session acting for the author when asked by name
+  (RUL-p950-2). The author merges it, or says to take it over: `/np-adopt <pr> take` then cherry-picks
   the reviewed commits, their authors kept, onto a chore's branch from `main`, never where a protected
   path is changed, and the chore adds the records and its review fixes what it confirms. Only the
   owner's comments and reviews are the author's word to a session; another person's new comment or
   review is reported and never acted on, and a bot's comment, but `conflicts.yml`'s, or any other edit of a
-  comment starts nothing and goes unreported (RUL-p808-3, RUL-p808-4). (§8.2.49 AY5; §8.2.67 BQ2; the concurrent-development plan, D11, D12;
+  comment starts nothing and goes unreported (RUL-p808-3, RUL-p808-4). (§8.2.49 AY5; §8.2.67 BQ2; RUL-p950-2; the concurrent-development plan, D11, D12;
   `.claude/skills/np-adopt/`; `CONTRIBUTING.md`)
 * A pull request's CI tests on Linux, and a package's `/np-ship` reads no platform leg. `/np-ship phase`
   dispatches `ci.yml` on the close's head and stops while a `platforms` leg on ubuntu, macOS or Windows is
@@ -383,7 +386,7 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   mechanical, repetitive work that is fully specified and whose expected context stays under 100,000
   tokens; RUL-p927-5 trials it for a builder's locating surveys on one package. An item a sub-agent
   fails goes to a new worker once, then to the next model. (§8.2.11 L6; §8.2.38 AN8; §8.2.49 AY7;
-  §8.2.52 BB3; §8.2.56 BF1, BF9; RUL-p927-1 to RUL-p927-6)
+  §8.2.52 BB3; §8.2.56 BF1, BF9; RUL-p927-1 to RUL-p927-6; RUL-p950-1)
 * A helper of `/np-carry` is a project agent: `np-planner` for the plan, `np-builder` for each
   stretch, each lane and its join (§8.4.4; RUL-p722-1) and a red CI's fix, `np-shipper` for the ship, each with its model, effort and tool list in
   its front matter, so the main session passes neither model nor effort, but Opus at `xhigh` for a
