@@ -239,7 +239,7 @@ r and z as `f"{value:.6f}"`, columns *Vertex*, *r (nm)*, *z (nm)*.
   `tests/gui/views/test_gui_views_map.py` and `tests/gui/suites/test_gui_meso.py` pass. **Executor:** main
 - [x] 9. *Vertices* and the table's paste (D6, D7): `web/plugins/meso/index.ts`, `MesoSide.vertices`,
   `views/table/view.ts`; done when, `ci`, `tests/gui/suites/test_gui_meso.py` passes. **Executor:** main
-- [ ] 10. Charge map's probe, the preview, the faults and the live items in the browser (D1, D9, D10, D12); done
+- [x] 10. Charge map's probe, the preview, the faults and the live items in the browser (D1, D9, D10, D12); done
   when, `ci`, `tests/gui/suites/test_gui_meso.py` passes. **Executor:** main
 - [ ] 11. Compaction checkpoint. **Executor:** main
 - [ ] 12. The measures: states `outline-selected`, `outline-vertices` and `charge-probed` in `meso.states.json`; a
