@@ -159,6 +159,10 @@ window, lets you pin comments on points, regions or whole views, and saves them 
 the window to `.nanopnp/feedback/`, which git ignores. `uv run just clean-feedback` removes old
 bundles. See [`tools/comment-mode/README.md`](tools/comment-mode/README.md).
 
+If you use Claude Code or Antigravity, `/np-qa` sends a read-only agent through the workbench to test
+it as a scientist would and file what it finds the same way, and `/np-triage` turns the bundles into
+fixes and tests. See [`tools/qa-agent/README.md`](tools/qa-agent/README.md).
+
 The browser tests live in `tests/gui/` and use Playwright with Chromium through pytest-playwright.
 To run them locally, install Chromium once with `uv run playwright install chromium` (or set
 `NANOPNP_CHROMIUM` to an existing browser executable), then run

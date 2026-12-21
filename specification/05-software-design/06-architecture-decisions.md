@@ -194,6 +194,13 @@ the author ruled the renderers below (RUL-P8.2-12; RUL-8.02-3).
   that neither a user's workbench nor the wheel carries it. It freezes the window with the interface's picture, anchors each comment in the workbench's own
   terms, and writes a bundle through its plugin's write alone into `$NANOPNP_FEEDBACK`, else `.nanopnp/feedback/`
   under the starting folder, which git ignores and `uv run just clean-feedback` empties (RUL-p941-1, RUL-p941-4).
+  An exploratory QA agent, `np-qa`, MAY walk the workbench through the scenarios of `tools/qa-agent/` and file what it
+  finds through Comment Mode. It SHALL run in Claude Code and in Antigravity from the one source in that folder, of
+  which `.claude/` and `.agents/` hold a pointer, a front matter and a hook (RUL-p941-3), and SHALL change nothing of the
+  repository: it is given no tool that writes, its hook SHALL refuse every tool but reading and every command but its
+  driver's, and SHALL refuse where it fails, its driver SHALL do nothing for a command the hook did not pass, and a run
+  whose working tree differs at its end SHALL fail. It holds each quantity on the screen to the run's own record, which
+  judges the workbench and never the physics (RUL-p941-1).
   A file keeps its address across a rebuild and a plugin's upgrade, so the server
   SHALL serve the page's and the plugins' files to be asked for again at each load (`Cache-Control: no-cache`). The workbench's own plugin `views` SHALL offer the map
   of the (r, z) plane, the plot, the molecule and the equations as view kinds that any plugin opens over a

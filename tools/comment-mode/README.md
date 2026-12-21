@@ -70,6 +70,15 @@ reports it (its notices say when the event stream was lost or the server restart
 project's name and folder, and the window's size and device pixel ratio. It never holds a field's
 arrays.
 
+## Closing a comment
+
+```bash
+uv run just resolve-feedback 20261221-143000-map-key 2.1 resolved 'fixed in 1a2b3c4'
+```
+
+This sets the status of capture 2's first comment, keeps the note with it, and writes `REPORT.md`
+again.
+
 ## Cleaning up
 
 ```bash
@@ -77,9 +86,10 @@ uv run just clean-feedback --dry-run
 uv run just clean-feedback
 ```
 
-`just clean-feedback` removes every session except one written in the last 10 minutes.
+`just clean-feedback` removes every session, and every run of the [QA agent](../qa-agent/README.md),
+except one written in the last 10 minutes.
 `--older-than-days N` keeps sessions whose newest file is newer than N days, and
-`--resolved-only` removes only sessions whose every comment is resolved or dismissed.
+`--resolved-only` removes only sessions whose every comment is resolved or dismissed, and no QA run.
 
 ## Layout
 
@@ -92,6 +102,7 @@ uv run just clean-feedback
 | `nanopnp_comment_mode/__init__.py` | The Python side: its registration and the write `save` |
 | `nanopnp_comment_mode/bundle.py` | The bundle: its folder's guards, `session.json` and `REPORT.md` |
 | `nanopnp_comment_mode/clean.py` | `just clean-feedback` |
+| `nanopnp_comment_mode/resolve.py` | `just resolve-feedback` |
 
 The front end imports the types of the workbench's own `web/src/workbench-api.d.ts`, so it follows
 the interface as it changes. The tests are `tests/tier1/gui/test_gui_comment_mode_side.py`, which
