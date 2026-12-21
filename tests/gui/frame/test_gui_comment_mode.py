@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import struct
 import zipfile
 from dataclasses import dataclass
@@ -46,6 +47,9 @@ FIELD = """() => {
   return null;
 }"""
 OFFSET_PX = 20.0
+# The map's own readout of the point under the pointer, which it works out from its drawing.
+READOUT = re.compile(r"r = ([\u2212-]?[\d.]+) nm, z = ([\u2212-]?[\d.]+) nm")
+READ_OUT = "(id) => /^r = /.test(window.__nanopnp.probe(id).readout ?? '')"
 
 
 @dataclass(frozen=True)
@@ -95,6 +99,9 @@ def _drive(page: Page, url: str, feedback: Path) -> Saved:
     plot = shown["plot"]
     x = plot["left"] + plot["width"] / 2 + OFFSET_PX
     y = plot["top"] + plot["height"] / 2 - OFFSET_PX
+    page.mouse.move(x, y)
+    page.wait_for_function(READ_OUT, arg=shown["id"], timeout=WAIT_MS)
+    readout = page.evaluate("(id) => window.__nanopnp.probe(id).readout", shown["id"])
     _freeze(page)
     page.mouse.click(x, y)
     _comment(page, 1, "The potential is too high here.")
@@ -133,7 +140,7 @@ def _drive(page: Page, url: str, feedback: Path) -> Saved:
         report=(folder / "REPORT.md").read_text(encoding="utf-8"),
         raw=(captures / "01-raw.png").read_bytes(),
         annotated=(captures / "01-annotated.png").read_bytes(),
-        map={**shown, "x": x, "y": y},
+        map={**shown, "x": x, "y": y, "readout": readout},
         field=field,
         token=parse_qs(urlsplit(url).query)["token"][0],
         retried=retried,
@@ -197,14 +204,16 @@ def test_a_comment_on_a_field_map_is_anchored_at_its_r_and_z_and_its_view(saved:
         "view",
         "point",
     ]
-    camera, plot = saved.map["camera"], saved.map["plot"]
-    r = camera["centre"][0] + (saved.map["x"] - plot["left"] - plot["width"] / 2) / camera["scale"]
-    z = camera["centre"][1] - (saved.map["y"] - plot["top"] - plot["height"] / 2) / camera["scale"]
+    read = READOUT.search(saved.map["readout"])
+    assert read is not None, f"the map's readout names no r and z: {saved.map['readout']!r}"
+    r, z = (float(each.replace("\u2212", "-")) for each in read.groups())
     for each in (point, region, view):
         assert each["anchor"]["view"]["id"] == saved.map["id"]
         assert each["anchor"]["view"]["kind"] == "views:map"
-    assert point["anchor"]["map"]["r_nm"] == pytest.approx(r, abs=1e-3)
-    assert point["anchor"]["map"]["z_nm"] == pytest.approx(z, abs=1e-3)
+    # The readout keeps the user's three figures: the anchor agrees with it to that precision.
+    assert point["anchor"]["map"]["r_nm"] == pytest.approx(r, rel=5e-3, abs=5e-3)
+    assert point["anchor"]["map"]["z_nm"] == pytest.approx(z, rel=5e-3, abs=5e-3)
+    assert z != 0.0, "the point lies off the axis z = 0, so a sign of z is checked"
     assert region["box"] == pytest.approx([saved.map["x"] - 40, saved.map["y"] - 30, 80, 60])
     assert view["box"] == pytest.approx(saved.map["box"])
     assert point["text"] == "The potential is too high here."
