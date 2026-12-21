@@ -285,3 +285,138 @@ def test_ver117_g_a_bad_line_leaves_the_loop(edited: Edited) -> None:
     with pytest.raises(InvalidValueError, match="Line 2"):
         edited.meso.paste(Context(project=edited.bench.project), edited.root, PORE, "1,2\n3\n")
     assert edited.loop() == loop
+
+
+# -- (h) Charge map's probe ----------------------------------------------------------------------
+
+
+@pytest.fixture
+def charged(pore_bench: Bench) -> Edited:
+    meso = _meso(pore_bench)
+    root = str(pore_bench.root)
+    meso.shown(pore_bench.context(), root, f"continuum/{PORE}", "meso:charge")
+    return Edited(pore_bench, meso, root)
+
+
+def _charged_point(edited: Edited) -> tuple[float, float]:
+    # A charged atom's place, mirrored to negative r: a probe read at the signed r would miss it.
+    charges = edited.meso.model(edited.bench.context(), PORE).charges()
+    assert charges is not None
+    key = charges.residues()[0][0]
+    r_nm, z_nm, _ = charges.markers(key)[0]
+    return -r_nm, z_nm
+
+
+def _probe(edited: Edited, point: tuple[float, float]) -> None:
+    edited.meso.probe(edited.bench.context(), edited.root, PORE, *point)
+
+
+def test_ver117_h_the_charge_probe_mark_holds_the_point_as_placed(charged: Edited) -> None:
+    point = _charged_point(charged)
+    _probe(charged, point)
+    (mark,) = charged.marks()["probes"]
+    assert (mark["r_nm"], mark["z_nm"]) == point
+
+
+def test_ver117_h_the_charge_probe_mark_holds_no_value_of_the_maps(charged: Edited) -> None:
+    _probe(charged, _charged_point(charged))
+    (mark,) = charged.marks()["probes"]
+    assert mark["value"] is None
+
+
+def test_ver117_h_the_charge_probe_text_says_its_density(charged: Edited) -> None:
+    point = _charged_point(charged)
+    _probe(charged, point)
+    model = charged.meso.model(charged.bench.context(), PORE)
+    charges = model.charges()
+    assert charges is not None
+    density = charged.bench.context().look.text(
+        charges.probe(*point).density_e_nm3, web_meso.DENSITY_UNIT
+    )
+    (mark,) = charged.marks()["probes"]
+    assert mark["text"] == f"\N{GREEK SMALL LETTER RHO} = {density}"
+
+
+def _residues(edited: Edited) -> dict[str, Any]:
+    found = edited.meso.residues(edited.bench.context(), PORE)
+    assert isinstance(found, dict)
+    return found
+
+
+def test_ver117_h_residues_at_the_probe_hold_the_probes_rows(charged: Edited) -> None:
+    point = _charged_point(charged)
+    _probe(charged, point)
+    charges = charged.meso.model(charged.bench.context(), PORE).charges()
+    assert charges is not None
+    found = charges.probe(*point, web_meso.PROBE_LISTED)
+    expected = [
+        [density, None if share is None else 100.0 * share] for _, density, share in found.rows
+    ]
+    if found.others_share:
+        expected.append([found.others_e_nm3, 100.0 * found.others_share])
+    table = _residues(charged)
+    values = [row[1:] for row in table["values"]]
+    assert table["title"].startswith("Residues at the probe")
+    assert np.allclose(np.asarray(values, dtype=float), expected, rtol=1e-12, atol=0.0)
+
+
+def test_ver117_h_residues_at_the_probe_are_keyed_but_others(charged: Edited) -> None:
+    point = _charged_point(charged)
+    _probe(charged, point)
+    charges = charged.meso.model(charged.bench.context(), PORE).charges()
+    assert charges is not None
+    found = charges.probe(*point, web_meso.PROBE_LISTED)
+    keys = [key for key, _, _ in found.rows] + ([None] if found.others_share else [])
+    assert _residues(charged)["keys"] == keys
+
+
+def test_ver117_h_clear_probe_returns_every_charged_residue(charged: Edited) -> None:
+    _probe(charged, _charged_point(charged))
+    charged.meso.set(
+        charged.bench.context(),
+        charged.root,
+        f"continuum/{PORE}",
+        "meso:charge",
+        action="clear-probe",
+    )
+    charges = charged.meso.model(charged.bench.context(), PORE).charges()
+    assert charges is not None
+    assert _residues(charged)["keys"] == [key for key, _, _, _ in charges.residues()]
+
+
+# -- (i) the isolevel's line and the places ------------------------------------------------------
+
+
+def _map(edited: Edited) -> tuple[dict[str, Any], dict[str, Any]]:
+    found = edited.meso.map(edited.bench.context(), PORE)
+    return found.head, found.arrays  # type: ignore[attr-defined]
+
+
+def test_ver117_i_the_isolevel_line_is_isolines_at_the_level_written(edited: Edited) -> None:
+    edited.meso.set(
+        edited.bench.context(),
+        edited.root,
+        f"continuum/{PORE}",
+        "meso:outline",
+        field=ISOLEVEL,
+        value=0.3,
+    )
+    model = edited.meso.model(edited.bench.context(), PORE)
+    reduced = reduced_map(model.artefacts()["symmetry"])
+    assert reduced is not None
+    lines = isolines(reduced.mean, reduced.r_nm, reduced.z_nm, 0.3)
+    pairs = [point for line in lines for k in range(len(line) - 1) for point in line[k : k + 2]]
+    head, arrays = _map(edited)
+    (layer,) = [layer for layer in head["layers"] if layer["id"] == "isolevel"]
+    assert layer["title"] == "Isolevel 0.3"
+    expected = np.round(np.asarray(pairs), 5).astype(np.float32)
+    assert np.array_equal(arrays[layer["points"]], expected)
+
+
+def test_ver117_i_the_constriction_window_is_about_the_least_r_vertex(edited: Edited) -> None:
+    loop = np.asarray(edited.loop())
+    r_nm, z_nm = loop[np.argmin(loop[:, 0])]
+    head, _ = _map(edited)
+    (place,) = [place for place in head["places"] if place["id"] == "constriction"]
+    window = (0.0, r_nm + 2.0, z_nm - 2.0, z_nm + 2.0)
+    assert np.allclose(place["window_nm"], window, rtol=0.0, atol=1e-5)

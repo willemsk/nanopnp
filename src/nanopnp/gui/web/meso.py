@@ -78,6 +78,7 @@ from nanopnp.io.project import STORE_FOLDER, Layer
 from nanopnp.io.runs import RUN_RECORD_FILENAME, held_record
 from nanopnp.plot.data import (
     CLIP_PERCENTILE,
+    ChargeProbe,
     ChargeVolumes,
     DensityAtoms,
     Moved,
@@ -103,6 +104,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
 
 __all__ = [
     "COLOURINGS",
+    "DENSITY_UNIT",
     "DX_DIGITS",
     "IMAGE_TITLES",
     "LAYERS",
@@ -113,6 +115,8 @@ __all__ = [
     "NO_DENSITY",
     "OVERLAY_TITLES",
     "PORE_TOOLS",
+    "PROBE_COLUMNS",
+    "PROBE_LISTED",
     "TOOLS",
     "VOLUMES",
     "Atoms",
@@ -123,10 +127,12 @@ __all__ = [
     "MesoLook",
     "MesoModel",
     "Overlay",
+    "Place",
     "ResidueRow",
     "Residues",
     "Scene",
     "annotation",
+    "charge_probe",
     "colouring",
     "conservation_figures",
     "conservation_rows",
@@ -145,6 +151,7 @@ __all__ = [
     "measurable",
     "molecular_model",
     "near",
+    "places",
     "plane",
     "plane_note",
     "power",
@@ -493,6 +500,9 @@ class MesoLook:
         the layer's clip.
     point
         Density's point, ``(r_nm, z_nm)``, whose nearest residues *Residues* lists.
+    probe
+        Charge map's probe, ``(r_nm, z_nm)`` as placed, whose residues adding most charge
+        density *Residues* lists.
     measured
         The checks the held edit's last measure failed, marked on the map.
     """
@@ -506,6 +516,7 @@ class MesoLook:
     layer: Literal["lattice", "deployed", "dielectric"] = "lattice"
     span: float | None = None
     point: tuple[float, float] | None = None
+    probe: tuple[float, float] | None = None
     measured: tuple[Refusal, ...] = ()
 
     def __post_init__(self) -> None:
@@ -806,6 +817,52 @@ def failed_places(
     return tuple(places)
 
 
+CONSTRICTION_MARGIN_NM = 2.0
+"""How far *Zoom to*'s *Constriction* shows past the narrowest vertex in r and either side in z."""
+FAILED_MARGIN_NM = 1.0
+"""How far *Zoom to* shows about a failed check's place."""
+
+
+@dataclass(frozen=True)
+class Place:
+    """A place of the map *Zoom to* lists: its id, its label and its window in nm."""
+
+    id: str
+    label: str
+    window_nm: tuple[float, float, float, float]
+
+
+def places(
+    model: MesoModel, look: MesoLook, drawn: Plane, text: Callable[[float, str], str] = _plain
+) -> tuple[Place, ...]:
+    """Return the places *Zoom to* lists on a Meso tool's map, each with its window.
+
+    Outline's first is *Constriction*: the shown outline's vertex of least r, from the axis to
+    past it and either side in z. Each tool then lists each failed check's place, about it.
+    """
+    found = []
+    shown = next((layer for layer in drawn.layers if layer["id"] == "contour"), None)
+    if look.tool == "outline" and shown is not None and len(shown["points_nm"]) >= 2:
+        flat = shown["points_nm"]
+        r_nm, z_nm = min(zip(flat[0::2], flat[1::2], strict=True), key=lambda point: point[0])
+        margin = CONSTRICTION_MARGIN_NM
+        found.append(
+            Place(
+                "constriction", "Constriction", (0.0, r_nm + margin, z_nm - margin, z_nm + margin)
+            )
+        )
+    margin = FAILED_MARGIN_NM
+    found += [
+        Place(
+            f"failed-{k}",
+            each.title,
+            (each.r_nm - margin, each.r_nm + margin, each.z_nm - margin, each.z_nm + margin),
+        )
+        for k, each in enumerate(failed_places(model, look, text))
+    ]
+    return tuple(found)
+
+
 def plane(model: MesoModel, look: MesoLook, text: Callable[[float, str], str] = _plain) -> Plane:
     """Return what a Meso tool's map draws, the residue picked marked and each failed check's place.
 
@@ -825,12 +882,15 @@ def plane(model: MesoModel, look: MesoLook, text: Callable[[float, str], str] = 
             )
         atoms = model.residue_atoms() if look.residue else None
         markers = [] if atoms is None else atoms.markers(look.residue)
+        level = isolevel(model) if look.tool == "outline" else None
+        lines = isolevel_lines(model) if level is not None else NO_CONTOUR
         return section_plane(
             model,
             look.tool,
             image=look.picture,
             marked=(atoms.group(look.residue), markers) if atoms and markers else None,
             failed=failed,
+            isolevel=None if level is None or isinstance(lines, str) else (level, lines),
         )
     charge = model.artefacts().get("charge")
     charges = model.charges()
@@ -1162,9 +1222,9 @@ def _names(model: MesoModel) -> Callable[[str], str]:
 
 @dataclass(frozen=True)
 class ResidueRow:
-    """One row of *Residues*: the key it picks, and its cells, each a word or a number."""
+    """One row of *Residues*: the key it picks, none for a row that picks nothing, and its cells."""
 
-    key: str
+    key: str | None
     cells: tuple[str | float, ...]
 
 
@@ -1180,11 +1240,16 @@ class Residues:
     rows: tuple[ResidueRow, ...]
     note: str = ""
     filter: bool = False
+    title: str = "Residues"
 
 
 DENSITY_COLUMNS = ("Residue", "Distance (kernel widths)")
 OUTLINE_COLUMNS = ("Residue", "Moved", "Copies", "Atoms", "Charge per copy")
 CHARGE_COLUMNS = ("Residue", "Charge per copy", "Copies")
+PROBE_COLUMNS = ("Residue", "Density", "Share")
+PROBE_LISTED = 5
+"""How many residues adding most charge density at Charge map's probe *Residues* lists."""
+DENSITY_UNIT = "e nm\N{SUPERSCRIPT MINUS}\N{SUPERSCRIPT THREE}"
 
 
 def residues(model: MesoModel, look: MesoLook) -> Residues:
@@ -1198,7 +1263,41 @@ def residues(model: MesoModel, look: MesoLook) -> Residues:
         return _near_rows(model, look)
     if look.tool == "outline":
         return _moved_rows(model)
+    charges = model.charges()
+    if look.probe is not None and charges is not None:
+        return _probe_rows(model, charges, look.probe)
     return _charge_rows(model)
+
+
+def charge_probe(model: MesoModel, r_nm: float, z_nm: float) -> ChargeProbe | None:
+    """Return the charge density at a point of Charge map and the residues adding most of it."""
+    charges = model.charges()
+    return None if charges is None else charges.probe(r_nm, z_nm, PROBE_LISTED)
+
+
+def _probe_rows(model: MesoModel, charges: ResidueCharges, point: tuple[float, float]) -> Residues:
+    found = charges.probe(*point, PROBE_LISTED)
+    rows = [
+        ResidueRow(
+            key,
+            (
+                f"{key} {charges.name(key)}".strip(),
+                density,
+                "" if share is None else 100.0 * share,
+            ),
+        )
+        for key, density, share in found.rows
+    ]
+    if found.others_share:
+        rows.append(ResidueRow(None, ("Others", found.others_e_nm3, 100.0 * found.others_share)))
+    note = "" if rows else "No charged atom reaches the probe."
+    return Residues(
+        PROBE_COLUMNS,
+        ("", DENSITY_UNIT, "%"),
+        tuple(rows),
+        note,
+        title="Residues at the probe",
+    )
 
 
 def _near_rows(model: MesoModel, look: MesoLook) -> Residues:
