@@ -23,15 +23,13 @@ from nanopnp.core.stages import STAGES, StageDescription, StageEntry, describe, 
 from nanopnp.io.artefact import CASE_SCHEMA, StageInputs
 from nanopnp.io.manifest import CASE_FILENAME, MANIFEST_FILENAME, MANIFEST_SCHEMA
 from nanopnp.io.resolved import ResolvedCase
-from nanopnp.io.store import Store
+from nanopnp.io.store import WORKSPACE_DIRNAME, Store
 from nanopnp.mesh.ingest import IngestedMesh, exclusion_deviations
 from nanopnp.mesh.stage import MeshStage
-from nanopnp.pipeline import run as run_module
 from nanopnp.pipeline.case import loads_case, resolve
 from nanopnp.pipeline.run import (
     RUN_RECORD_FILENAME,
     RUN_SCHEMA,
-    WORKSPACE_DIRNAME,
     MissingUpstreamError,
     UnknownStageError,
 )
@@ -295,13 +293,14 @@ def test_ver32_a_run_writes_its_scratch_inside_the_store_it_was_given(
     # The scratch is removed when the walk ends, so where it was made is
     # recorded as it is made.
     made: list[Path] = []
-    original = run_module._scratch
+    original = Store.scratch
 
-    def watched(store: Store) -> Path:
-        made.append(original(store))
+    def watched(store: Store, *, held: bool) -> Path:
+        assert held, "a clean-up cannot see this walk"
+        made.append(original(store, held=held))
         return made[-1]
 
-    monkeypatch.setattr(run_module, "_scratch", watched)
+    monkeypatch.setattr(Store, "scratch", watched)
 
     store = Store(tmp_path / "store")
     result = Session(store).run(Case.load(cylindrical_pore_case), upto="mesh")
@@ -321,7 +320,7 @@ def test_ver32_a_run_removes_its_scratch_once_the_store_holds_the_payloads(
 ) -> None:
     store = Store(tmp_path / "store")
     result = Session(store).run(Case.load(cylindrical_pore_case), upto="mesh")
-    assert list((store.root / WORKSPACE_DIRNAME).glob("run-*")) == []
+    assert list((store.root / WORKSPACE_DIRNAME).iterdir()) == []
     assert Path(str(result.artefacts["mesh"].payload["mesh"])).is_file()
 
     named = tmp_path / "work"

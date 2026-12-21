@@ -17,7 +17,13 @@ from nanopnp.core.errors import InvalidValueError, UnknownNameError
 from nanopnp.io import variables
 from nanopnp.io.artefact import CaseArtefact
 from nanopnp.io.case import CaseValidationError, FieldValue, dumps_case
-from nanopnp.io.variables import field_unit, numeric_paths, resolve, typed_number
+from nanopnp.io.variables import (
+    field_unit,
+    known_unit,
+    numeric_paths,
+    resolve,
+    typed_number,
+)
 from nanopnp.sweep.document import load_sweep
 from nanopnp.sweep.plan import SweepPlanError, build_plan
 from tests import REPOSITORY
@@ -373,3 +379,46 @@ def test_ver110_c_a_number_typed_with_its_unit_is_read_exactly_in_its_fields_uni
     assert type(other.value) is InvalidValueError and other.value.case_paths == (thickness,)
     with pytest.raises(UnknownNameError, match=r"^v is not a number"):
         typed_number("v")
+
+
+@pytest.mark.parametrize(
+    "unit",
+    [
+        "nm**99999999",
+        "nm**-99999999",
+        "1e999999999 nm",
+        "9**9**9",
+        "((nm**99)**99)**99",
+        "nm⁹⁹⁹⁹⁹⁹⁹",
+    ],
+)
+def test_fr39_a_unit_whose_power_cannot_be_computed_is_refused_at_once(unit: str) -> None:
+    """In exact fractions such a unit is an integer of its power's digits: the read never ended."""
+    assert not known_unit(unit)
+    with pytest.raises(CaseValidationError, match="is not a unit"):
+        resolve(_case({"a": {"value": 1, "unit": unit}}), SOURCE)
+
+
+@pytest.mark.parametrize(
+    "unit",
+    [
+        "(m/s)**2",
+        "m^2",
+        "cm³",
+        "m**0.5",
+        "m**(1/2)",
+        "((m**2)**3)**4",
+        "1/s",
+        "%",
+        "in**2",
+        "S/m",
+        "J/(mol K)",
+        "W·m⁻¹·K⁻¹",
+        "nm**1000/s",
+        "degC",
+        "dimensionless",
+    ],
+)
+def test_fr39_the_bound_on_a_units_power_refuses_no_unit_in_use(unit: str) -> None:
+    """A bound read off the text alone refused valid units, such as a power on brackets."""
+    assert known_unit(unit)

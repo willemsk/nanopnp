@@ -691,8 +691,34 @@ def read_case[D: CaseDocument](path: str | Path, *, model: type[D] = CaseDocumen
     source = Path(path)
     resolved = source.resolve()
     return read_case_text(
-        resolved.read_text(encoding="utf-8"), base=resolved.parent, source=str(source), model=model
+        read_case_file(resolved, source=str(source)),
+        base=resolved.parent,
+        source=str(source),
+        model=model,
     )
+
+
+def read_case_file(path: str | Path, *, source: str | None = None) -> str:
+    """Return the text of a case or a model file as its bytes write it, line ends included.
+
+    Parameters
+    ----------
+    source
+        The file's name in a refusal; ``path`` where None.
+
+    Raises
+    ------
+    CaseValidationError
+        If the file is not UTF-8 text.
+    """
+    try:
+        return Path(path).read_bytes().decode("utf-8")
+    except UnicodeDecodeError as error:
+        raise CaseValidationError(
+            f"The file is not UTF-8 text: its byte {error.start + 1} is not valid. Save the "
+            "file as UTF-8.",
+            file=str(path) if source is None else source,
+        ) from None
 
 
 def read_case_text[D: CaseDocument](
@@ -709,7 +735,11 @@ def read_case_text[D: CaseDocument](
     CaseValidationError
         If the text, a model file it names or the resolved case is refused.
     """
-    return read_mapping(yaml.safe_load(text), base=base, source=source, model=model)
+    try:
+        raw = yaml.safe_load(text)
+    except yaml.YAMLError as error:
+        raise CaseValidationError(f"The case is not valid YAML: {error}", file=source) from None
+    return read_mapping(raw, base=base, source=source, model=model)
 
 
 def read_mapping[D: CaseDocument](
@@ -849,7 +879,7 @@ def _model_mapping(kind: ModelKind, location: Path, source: str | None) -> Mappi
             file=str(source if source is not None else location),
         )
     try:
-        raw = yaml.safe_load(location.read_text(encoding="utf-8"))
+        raw = yaml.safe_load(read_case_file(location))
     except yaml.YAMLError as error:
         raise CaseValidationError(
             f"The {kind} model is not valid YAML: {error}", file=str(location)

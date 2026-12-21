@@ -433,6 +433,10 @@ def load_document(path: str | Path) -> FieldDocument:
         raise MissingFileError(f"There is no field document at {str(source)!r}.")
     try:
         payload = yaml.safe_load(source.read_text(encoding="utf-8"))
+    except UnicodeDecodeError:
+        raise FieldDocumentError(
+            f"{source.name}: the file is not UTF-8 text. Save it as UTF-8."
+        ) from None
     except yaml.YAMLError as error:
         raise FieldDocumentError(f"{source.name}: not valid YAML: {error}") from error
     if not isinstance(payload, dict):

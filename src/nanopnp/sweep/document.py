@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_valida
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.io.artefact import SWEEP_SCHEMA
 from nanopnp.io.case import CaseValidationError, FieldValue, render_problems
+from nanopnp.io.models import read_case_file
 
 __all__ = [
     "SCHEMA",
@@ -175,7 +176,7 @@ def _check_schema(parsed: Mapping[str, object], source: str) -> None:
 def load_sweep(path: str | Path) -> SweepDocument:
     """Read and validate a sweep document from path."""
     source = Path(path)
-    return loads_sweep(source.read_text(encoding="utf-8"), source=str(source))
+    return loads_sweep(read_case_file(source), source=str(source))
 
 
 def merged(assignments: Sequence[Assignment], axes: Sequence[Axis]) -> dict[str, FieldValue]:

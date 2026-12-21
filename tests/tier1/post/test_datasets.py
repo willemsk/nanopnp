@@ -53,6 +53,16 @@ def test_ver114_f_no_error_bars_give_no_chi_square_and_points_beyond_the_line_no
     assert math.isnan(found.rmse) and math.isnan(found.mae) and math.isnan(found.largest)
 
 
+def test_ver114_f_an_end_point_that_rounds_past_the_line_keeps_its_place() -> None:
+    """350 mV is 0.35000000000000003 V, just past a line's end at 0.35, and was left out."""
+    mV = np.array([-350.0, 0.0, 350.0])
+    measured = Dataset("bias_V", "current_A", mV * 0.001, np.zeros(3), None)
+    assert measured.x[-1] > 0.35
+    found = residuals(measured, np.array([-0.35, 0.35]), np.array([-1.0, 1.0]))
+    assert (found.count, found.left_out) == (3, 0)
+    np.testing.assert_allclose(found.residual, [-1.0, 0.0, 1.0], rtol=0.0, atol=1e-12)
+
+
 def _written(tmp_path: Path, text: str) -> Path:
     path = tmp_path / "measured.csv"
     path.write_text(text, encoding="utf-8")
@@ -77,6 +87,22 @@ def test_ver114_g_a_file_in_mv_and_pa_reads_as_si(tmp_path: Path, delimiter: str
     np.testing.assert_allclose(found.y, [-12.5e-12, 40e-12], rtol=1e-12, atol=0.0)
     assert found.error is not None
     np.testing.assert_allclose(found.error, [0.5e-12, 2e-12], rtol=1e-12, atol=0.0)
+
+
+def test_ver114_g_a_line_break_inside_a_quoted_cell_keeps_the_rows_and_their_lines(
+    tmp_path: Path,
+) -> None:
+    """Paired line by line, a cell of two lines put every later row beside another row's line."""
+    text = 'V,I,note\n0.1,2,"first\nsecond"\n0.2,3,plain\n0.3,{},last\n'
+    columns = (
+        Column(column="V", key="bias_V", unit="V"),
+        Column(column="I", key="current_A", unit="A"),
+    )
+    found = read_dataset(_written(tmp_path, text.format(4)), *columns)
+    np.testing.assert_array_equal(found.x, [0.1, 0.2, 0.3])
+    np.testing.assert_array_equal(found.y, [2.0, 3.0, 4.0])
+    with pytest.raises(InvalidValueError, match=r"\b5\b"):
+        read_dataset(_written(tmp_path, text.format("none")), *columns)
 
 
 def test_ver114_g_a_unit_of_another_dimension_is_refused_naming_the_column(

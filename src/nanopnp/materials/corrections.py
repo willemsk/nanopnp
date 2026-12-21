@@ -199,7 +199,13 @@ def load_corrections(name_or_path: str | Path) -> CorrectionDocument:
         if Path(name_or_path).suffix == ".yaml"
         else correction_file(str(name_or_path))
     )
-    return parse_corrections(path.read_text(encoding="utf-8"), str(path))
+    try:
+        text = path.read_text(encoding="utf-8")
+    except UnicodeDecodeError:
+        raise InvalidValueError(
+            "The file is not UTF-8 text. Save the file as UTF-8.", file=str(path)
+        ) from None
+    return parse_corrections(text, str(path))
 
 
 def parse_corrections(text: str, source: str) -> CorrectionDocument:

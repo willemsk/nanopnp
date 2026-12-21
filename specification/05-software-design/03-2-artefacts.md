@@ -180,4 +180,6 @@ program left is cleared by the next clean-up. A store that cannot be written tak
 lock cannot be taken, as on a filesystem with no file locks, a walk runs without it and logs a warning,
 and a clean-up raises `StoreError` and removes nothing. An entry that cannot be renamed away (a file of it
 held open) is left whole and reported, and a renamed directory that could not be deleted is deleted by the
-next clean-up.
+next clean-up. A clean-up also removes the run scratch a killed walk left in `<store>/tmp/`, which the store's
+reported size counts: no walk holds the store then, so none uses it. The scratch of a walk that took no lock has
+a name of its own, and no clean-up removes it.
