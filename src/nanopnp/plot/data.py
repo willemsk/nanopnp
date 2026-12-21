@@ -679,6 +679,11 @@ class ResidueCharges:
         """Return the keys of a residue's copies that carry charge, its first unit's first."""
         return self._present.get(self._copies.group(key), ())
 
+    def name(self, key: str) -> str:
+        """Return the residue name of a charged residue, as ``ASP``; "" for a key not listed."""
+        rows = self._rows.get(self._copies.group(key))
+        return "" if rows is None else self._names[int(rows[0])]
+
     def residues(self) -> list[tuple[str, str, float, int]]:
         """Return ``(key, name, charge_e, copies)`` of each strongly charged residue, named once.
 

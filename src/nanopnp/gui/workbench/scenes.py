@@ -85,6 +85,7 @@ __all__ = [
     "MoleculeWrites",
     "Panel",
     "PickWrites",
+    "Place",
     "PlotScene",
     "PointsLayer",
     "ProbeMark",
@@ -361,6 +362,17 @@ class SceneCommand(_Head):
     hint: str | None = None
 
 
+class Place(_Head):
+    """A place the map's strip lists under *Zoom to*: choosing it fits the camera to its window.
+
+    ``window_nm`` is ``[r_low, r_high, z_low, z_high]`` in nm, placed by the server.
+    """
+
+    id: str
+    label: str
+    window_nm: tuple[float, float, float, float]
+
+
 class MapHead(_Head):
     """The head of a map's scene; its strings name the read's arrays."""
 
@@ -375,6 +387,7 @@ class MapHead(_Head):
     notes: list[str]
     choosers: list[Chooser] = Field(default_factory=list)
     commands: list[SceneCommand] = Field(default_factory=list)
+    places: list[Place] = Field(default_factory=list)
 
 
 class Hovered(_Head):
@@ -388,7 +401,11 @@ class Hovered(_Head):
 
 
 class ProbeMark(_Head):
-    """A probe and the server's value there in the display unit; None outside the field."""
+    """A probe and the server's value there in the display unit.
+
+    The value is None outside the field, or where the probe reads another quantity than the
+    map's, which its text names.
+    """
 
     r_nm: float
     z_nm: float
@@ -1594,7 +1611,7 @@ def _plane_layer(
     raise InvalidValueError(f"The plane's layer {identifier!r} is of a kind no map draws: {kind}.")
 
 
-def from_plane(
+def from_plane(  # noqa: PLR0913 - each part of the map is a keyword of its own
     plane: Plane,
     *,
     look: Look,
@@ -1604,6 +1621,7 @@ def from_plane(
     marks: str = "",
     values: str = "",
     topics: Sequence[str] = (),
+    places: Iterable[Mapping[str, object]] = (),
 ) -> Arrays:
     """Return a drawing of the (r, z) view as a map's scene, each of its layers as a map draws it.
 
@@ -1613,7 +1631,7 @@ def from_plane(
     theirs; a label and names as labels. A picture is the grid of its id in ``grids``, drawn from
     its values, and is refused where none is given. A bar's colours are those ``colours`` gives
     for the layer's id, its values drawn in the bar's coordinate; ``values`` names the read that
-    gives the value under the pointer.
+    gives the value under the pointer. Each place is ``{id, label, window_nm}`` (`Place`).
     """
     arrays: dict[str, Any] = {}
     bars: dict[str, Bar] = {}
@@ -1633,6 +1651,7 @@ def from_plane(
         values=values or None,
         topics=list(topics),
         notes=[*plane.notes, *_fell_back(chosen, bars)],
+        places=list(places),
     )
     return Arrays(head=head.model_dump(mode="json"), arrays=arrays)
 

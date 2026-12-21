@@ -183,6 +183,15 @@ export interface MapHead {
   choosers?: Chooser[];
   /** The commands the view's strip draws after its tools. */
   commands?: SceneCommand[];
+  /** The places the strip lists under *Zoom to*, each fitting the camera to its window. */
+  places?: Place[];
+}
+
+/** A place of a map *Zoom to* lists: `window_nm` is `[r_low, r_high, z_low, z_high]` in nm, placed by the server. */
+export interface Place {
+  id: string;
+  label: string;
+  window_nm: [number, number, number, number];
 }
 
 /**
@@ -227,7 +236,7 @@ export interface Hovered {
 
 /** The probes, cuts, an outline's vertices and the handles of a map, and the writes that move them. */
 export interface Marks {
-  /** Each probe and the server's value there, null outside the field. */
+  /** Each probe and the server's value there, null outside the field or where the probe reads another quantity. */
   probes: { r_nm: number; z_nm: number; value: number | null; text: string }[];
   /** A cut is the line at `axis` = `at_nm`. */
   cuts: { id: string; axis: "r" | "z"; at_nm: number; text: string }[];

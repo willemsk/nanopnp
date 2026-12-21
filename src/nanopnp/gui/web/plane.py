@@ -10,6 +10,7 @@ import threading
 import zlib
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
+from itertools import pairwise
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
 
@@ -1309,6 +1310,12 @@ def _edited(model: ContinuumModel, layers: list[dict[str, Any]]) -> list[dict[st
     return [*kept, *original, edit]
 
 
+def _isolevel_layer(level: float, lines: Sequence[np.ndarray]) -> dict[str, Any]:
+    # Every line at the level as segments of one layer, named by its level in the map's key.
+    pairs = [point for line in lines for pair in pairwise(line) for point in pair]
+    return {**_line("isolevel", "isolevel", pairs, f"Isolevel {level:g}"), "segments": True}
+
+
 def plane(  # noqa: PLR0913 - each a view's look, keyword alone
     model: ContinuumModel | None,
     tool: str,
@@ -1321,6 +1328,7 @@ def plane(  # noqa: PLR0913 - each a view's look, keyword alone
     marked: tuple[str, Sequence[tuple[float, float, float]]] | None = None,
     labels: bool = True,
     failed: Sequence[Failed] = (),
+    isolevel: tuple[float, Sequence[np.ndarray]] | None = None,
 ) -> Plane:
     """Return what the (r, z) view draws for one tool of a continuum model, Meso's or its own.
 
@@ -1349,6 +1357,8 @@ def plane(  # noqa: PLR0913 - each a view's look, keyword alone
     failed
         The places where a check of the outline failed, at its build or its measure, marked on
         Density's and Outline's drawings with their titles.
+    isolevel
+        The isolevel and stage 3's lines at it, drawn on Outline's picture under the outline.
 
     Raises
     ------
@@ -1375,6 +1385,9 @@ def plane(  # noqa: PLR0913 - each a view's look, keyword alone
     if tool in MESO_TOOLS:
         outlined = tool == "outline"
         layers, notes, axis, loop = _outline_layers(model, held, image=image, outlined=outlined)
+        if outlined and isolevel is not None:
+            at = 1 if layers and layers[0]["kind"] == "image" else 0
+            layers.insert(at, _isolevel_layer(*isolevel))
         if outlined:
             layers = _edited(model, layers)
         membrane, _, _ = _values(model)

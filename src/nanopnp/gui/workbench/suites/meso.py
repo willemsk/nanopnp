@@ -195,6 +195,7 @@ class _Held:
     layer: LayerName = "lattice"
     spans: dict[str, float | None] = field(default_factory=dict)
     point: tuple[float, float] | None = None
+    charge_point: tuple[float, float] | None = None
     linked: bool = True
     chosen: int | None = None
     selected: tuple[int, ...] = ()
@@ -269,6 +270,7 @@ class MesoSide:
             layer=held.layer,
             span=held.spans.get(held.layer),
             point=held.point,
+            probe=held.charge_point,
             measured=tuple(
                 failure.refusal() for failure in (() if measured is None else measured.failures)
             ),
@@ -455,6 +457,7 @@ class MesoSide:
             drawn = meso.plane(shown, look, context.look.text)
             if look.tool == "charge" and shown.artefacts().get("charge") is None:
                 drawn = dataclasses.replace(drawn, notes=(meso.plane_note(shown),))
+            places = meso.places(shown, look, drawn, context.look.text)
             return scenes.from_plane(
                 drawn,
                 look=context.look,
@@ -464,6 +467,7 @@ class MesoSide:
                 marks=f"{NAME}/marks",
                 values=f"{NAME}/value",
                 topics=SCENE_TOPICS,
+                places=[dataclasses.asdict(place) for place in places],
             )
 
     def value(
@@ -543,8 +547,26 @@ class MesoSide:
             return scenes.marks(
                 probes=probes, writes={"probe": f"{NAME}/probe"}, topics=topics, context=where
             )
-        writes = {"probe": f"{NAME}/probe"} if held.linked else {}
-        return scenes.marks(writes=writes, topics=topics, context=where)
+        probes = []
+        if held.charge_point is not None:
+            with shown.keyed_once():
+                found = meso.charge_probe(shown, *held.charge_point)
+            if found is not None:
+                r_nm, z_nm = held.charge_point
+                density = context.look.text(found.density_e_nm3, VOLUME_UNIT)
+                # The map draws C m⁻² or C m⁻³; the probe reads a volume density, which its
+                # text names, so it holds no value of the map's.
+                probes.append(
+                    {
+                        "r_nm": r_nm,
+                        "z_nm": z_nm,
+                        "value": None,
+                        "text": f"\N{GREEK SMALL LETTER RHO} = {density}",
+                    }
+                )
+        return scenes.marks(
+            probes=probes, writes={"probe": f"{NAME}/probe"}, topics=topics, context=where
+        )
 
     def residues(self, context: Context, model: str, **_view: str) -> object:
         """Return *Residues* of the tool shown: near Density's point, the edit's or the charge's."""
@@ -569,7 +591,7 @@ class MesoSide:
             for row in found.rows
         ]
         return scenes.table(
-            f"Residues, {shown.name}",
+            f"{found.title}, {shown.name}",
             found.columns,
             rows,
             values=values,
@@ -639,7 +661,10 @@ class MesoSide:
         return named or None
 
     def probe(self, context: Context, root: str, model: str, r_nm: float, z_nm: float) -> object:
-        """Take a point of the map: Density's point, or the residue adding most charge there."""
+        """Take a point of the map: Density's point, or Charge map's probe.
+
+        Linked, Charge map's probe picks the residue adding most charge density there.
+        """
         project_of(context, root)
         shown = self.model(context, model)
         held = self.held(shown)
@@ -651,9 +676,14 @@ class MesoSide:
                 near = meso.near(shown, abs(r), z)
                 found = meso.group(shown, "density", near[0][0]) if near else None
             elif held.tool == "charge":
-                charges = shown.charges()
-                at = [] if charges is None or not held.linked else charges.at(r, z)
-                found = meso.group(shown, "charge", at[0][0]) if at else None
+                probed = meso.charge_probe(shown, r, z)
+                held.charge_point = None if probed is None else (r, z)
+                first = probed.rows[0][0] if probed is not None and probed.rows else None
+                found = (
+                    meso.group(shown, "charge", first)
+                    if first is not None and held.linked
+                    else None
+                )
             else:
                 raise InvalidValueError("Outline takes no point: choose a vertex.")
         if found is not None:
@@ -934,6 +964,9 @@ class MesoSide:
             context.changed(LOOK)
         elif verb == "unpick":
             held.residue = ""
+            context.changed(LOOK)
+        elif verb == "clear-probe":
+            held.charge_point = None
             context.changed(LOOK)
         elif verb in ("add-layer", "remove-layer", "reset-layers"):
             self._set_layers(context, model, acted(meso.layers_of(model), action))
@@ -1858,6 +1891,8 @@ class _MesoForm(_Form):
         ]
         if held.residue:
             actions.append(Action(id="unpick", label="Clear pick"))
+        if held.charge_point is not None:
+            actions.append(Action(id="clear-probe", label="Clear probe"))
         return FormSection(
             title="Residue",
             notes=[FormNote(id="residue", tone="info", lines=[picked, linked])],
