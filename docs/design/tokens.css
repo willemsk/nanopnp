@@ -35,6 +35,7 @@
   --canvas-3d-ink: #e8eaef;
   --canvas-plot: #ffffff;
   --canvas-plot-ink: #16181d;
+  --canvas-plot-isolevel: #c2185b; /* the isolevel's line on a map, 5.9:1 on --canvas-plot, apart from the outline's --accent */
   --colourbar-outline: var(--ink);  /* every colour bar is outlined at 3:1, so its low end never dissolves */
 
   /* Code (WB-124): Python's syntax in the console, each 4.5:1 or more on --panel and on --bg; none is a status's tone */
@@ -122,6 +123,7 @@
     --changed: #5fd0d9;
     --canvas-plot: #1c2027;
     --canvas-plot-ink: #e8eaef;
+    --canvas-plot-isolevel: #ff7ab6; /* 6.8:1 on --canvas-plot */
     --code-keyword: #e591e3;  /* 7.4:1 on --panel */
     --code-string: #9ad48a;   /* 9.5:1 */
     --code-number: #f0b46b;   /* 8.9:1 */
@@ -150,6 +152,7 @@
   --changed: #5fd0d9;
   --canvas-plot: #1c2027;
   --canvas-plot-ink: #e8eaef;
+  --canvas-plot-isolevel: #ff7ab6; /* 6.8:1 on --canvas-plot */
   --code-keyword: #e591e3;  /* 7.4:1 on --panel */
   --code-string: #9ad48a;   /* 9.5:1 */
   --code-number: #f0b46b;   /* 8.9:1 */

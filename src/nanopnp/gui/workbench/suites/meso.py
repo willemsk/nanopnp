@@ -1271,11 +1271,12 @@ class MesoSide:
         # Whether the child lives is read before what it posted: a child that posts its answer
         # and exits between the two is then read answered.
         alive = process.running
+        stepped = False
         for event in process.drain():
             if isinstance(event, RenderFailed):
                 held.drawing = plain(event.message)
             elif isinstance(event, RenderStep):
-                held.drawing_step = event
+                held.drawing_step, stepped = event, True
         if not alive and not process.answered:
             # The record keeps the drawing, so it is not started again until it is cancelled.
             held.drawing = STOPPED
@@ -1285,7 +1286,8 @@ class MesoSide:
                 POLL_S,
                 lambda: self._poll_render(root, name, quantity),
             )
-            return ()
+            # A step begun is said in the form, which reads again on the look.
+            return (LOOK,) if stepped else ()
         return (TOPIC, LOOK)
 
     def _overlay(self, context: Context, model: MesoModel, which: str, *, on: bool) -> None:
