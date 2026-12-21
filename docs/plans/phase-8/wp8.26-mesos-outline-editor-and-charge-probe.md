@@ -258,7 +258,12 @@ r and z as `f"{value:.6f}"`, columns *Vertex*, *r (nm)*, *z (nm)*.
   > fragment and four guides written; `current.md` waits for the finish (`finish.md`), as WP8.23's did.** The guides
   > are `geometry.md`, `charge.md`, `plugins.md` and `workbench.md`, whose Meso section named Outline's *Undo* and
   > *Redo* as form buttons.
-- [ ] 14. The digest (`/np-gui publish`); done when its marks are collected. **Executor:** main
+- [x] 14. The digest (`/np-gui publish`); done when its marks are collected. **Executor:** main
+  > **Outcome — round 2's ten cards marked: nine `keep`, `label-cut` `mend it another way`; one note and five pins
+  > acted on ([the record](../../design/reviews/2026-12-21-meso.md)).** Outline's *Simplification* reads *Tolerance*;
+  > a narrow form's rows of several fields start their boxes at one edge, a layer's among them; REV-8.26-1 (the map's
+  > column of bar and key), REV-8.26-2 (a label's term on hover) and REV-8.26-3 (labels cut by their box, and the
+  > `cut` mark for labels) are filed. The `cut` mark lists none in 40 runs.
 
 ### Verification
 
