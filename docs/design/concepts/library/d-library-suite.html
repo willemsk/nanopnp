@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>D The library as a suite</title>
+<link rel="stylesheet" href="board.css">
+<script src="icons.js"></script>
+<script src="outline.js"></script>
+<script src="frame.js"></script>
+<style>
+  .filters { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px 10px; border-bottom: 1px solid var(--line); background: var(--panel); font-size: 12.5px; }
+  .filters .box { width: 200px; height: 26px; color: var(--muted); }
+  .filters .sep { width: 1px; height: 18px; background: var(--line); }
+  .listing { flex: 1; min-height: 0; overflow: auto; background: var(--canvas-plot); }
+  table.t td { height: 38px; }
+  .mol { background: #10131a url("../../molecular/round-3/shots/frame-view-layered-light.png") no-repeat; background-size: 196px auto; background-position: -79px -47px; border-color: transparent; }
+  .phys { color: var(--muted); }
+  td.what { white-space: normal; max-width: 210px; }
+  .key { padding: 8px 10px; color: var(--muted); font-size: 12px; display: flex; gap: 16px; }
+  .src { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); }
+  .upd { color: var(--info); display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; }
+  .big { margin: 4px 10px 8px; height: 132px; border: 1px solid var(--line); border-radius: 4px; background: var(--canvas-plot); display: flex; align-items: center; justify-content: center; }
+  .big svg { width: 100%; height: 100%; }
+  .acts { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; }
+  .acts .btn { justify-content: flex-start; }
+  .nostudy { font-style: italic; }
+</style>
+</head>
+<body>
+<div class="board" data-screen>
+  <div class="caption">
+    <h1>D · The library as a suite</h1>
+    <p>A Library suite above the others holds every model: those of this project, your own library shared by all your projects, and those shipped with nanopnp. It shows what each model is, what it is built on, which studies use it, and where it came from. In the other suites the tree is A's, its Unused fold a link to here. A model is put to use from here, or from a study's slot in the tree.</p>
+    <span class="tag">2wcd · your library · shipped</span>
+  </div>
+  <div class="screen" data-suite="library" data-where="Library" data-bar="library">
+    <div class="body">
+      <div class="area">
+        <aside class="pane" data-region="tree">
+          <div class="phead"><i data-i="library" class="s"></i>Library<span class="tools"><span class="btn quiet" title="New model"><i data-i="add" class="s"></i></span><span class="btn quiet" title="Import a case"><i data-i="import" class="s"></i></span></span></div>
+          <div class="pbody tree">
+            <div class="node sel"><span class="tw"></span><span class="lab"><b>All models</b></span><span class="meta">14</span></div>
+            <div class="node"><span class="tw"></span><span class="ic"><i data-i="project"></i></span><span class="lab">This project</span><span class="meta">8</span></div>
+            <div class="node"><span class="tw"></span><span class="ic"><i data-i="user"></i></span><span class="lab">My library</span><span class="meta">3</span></div>
+            <div class="node"><span class="tw"></span><span class="ic"><i data-i="shipped"></i></span><span class="lab">Shipped</span><span class="meta">3</span></div>
+            <div class="node head" style="margin-top:8px"><span class="tw"><i data-i="open"></i></span>Shortcuts</div>
+            <div class="node" style="--d:1"><span class="tw"></span><span class="ic"><i data-i="unused"></i></span><span class="lab">Unused</span><span class="meta">3</span></div>
+            <div class="node" style="--d:1"><span class="tw"></span><span class="ic"><i data-i="update"></i></span><span class="lab">Updates</span><span class="meta">1</span></div>
+          </div>
+        </aside>
+        <section class="pane" data-region="properties">
+          <div class="phead"><i data-i="continuum" class="s"></i>2wcd-ref<span class="tools"><span class="btn quiet"><i data-i="more" class="s"></i></span></span></div>
+          <div class="pbody">
+            <div class="big"><svg data-outline data-view="13 -4 14" data-membrane data-width="0.16"></svg></div>
+            <dl class="kv">
+              <dt>Kind</dt><dd>Continuum model</dd>
+              <dt>Built on</dt><dd><a>2wcd-ph7.5</a></dd>
+              <dt>Used by</dt><dd><a>2wcd-charged</a>, <a>asp21-neutral</a>, <a>2wcd-low-salt</a></dd>
+              <dt>Changed</dt><dd><span style="color:var(--changed)">◆</span> 2 values</dd>
+              <dt>Source</dt><dd>This project</dd>
+              <dt>File</dt><dd class="muted" style="overflow-wrap:anywhere">models/continuum/ 2wcd-ref.yaml</dd>
+            </dl>
+            <div class="acts">
+              <span class="btn"><i data-i="study" class="s"></i> Use in a study…</span>
+              <span class="btn"><i data-i="copy" class="s"></i> Clone</span>
+              <span class="btn"><i data-i="user" class="s"></i> Save to my library</span>
+              <span class="btn"><i data-i="delete" class="s"></i> Delete…</span>
+            </div>
+          </div>
+          <div class="pfoot"><span style="color:var(--ok)">✓ Built</span><span class="btn primary">Open in Continuum</span></div>
+        </section>
+        <section class="views" data-region="views">
+          <div class="tabs"><span class="on">All models</span></div>
+          <div class="filters"><span class="box"><i data-i="search" class="s"></i>&nbsp;Find a model</span><span class="sep"></span><span class="chip on">All</span><span class="chip">In use</span><span class="chip">Unused</span></div>
+          <div class="listing">
+            <table class="t">
+              <thead><tr><th></th><th>Model</th><th>What it is</th><th>Used by</th><th>State</th><th>Source</th></tr></thead>
+              <tbody>
+                <tr class="group"><td colspan="6">Molecular models</td></tr>
+                <tr><td><span class="thumb mol"></span></td><td><span class="name">2wcd-ph7.5</span></td><td class="what">2WCD, 12 chains, pH 7.5</td><td>2 studies</td><td style="color:var(--ok)">✓</td><td><span class="src"><i data-i="project" class="s"></i>This project</span></td></tr>
+                <tr><td><span class="thumb mol"></span></td><td><span class="name"><i data-i="variant" class="s"></i>2wcd-asp21n</span></td><td class="what">variant of 2wcd-ph7.5, ASP 21 neutral</td><td>asp21-neutral</td><td style="color:var(--changed)">◆</td><td><span class="src"><i data-i="project" class="s"></i>This project</span></td></tr>
+                <tr class="dim"><td><span class="thumb mol"></span></td><td><span class="name">2wcd-frames</span></td><td class="what">2WCD, 10 frames</td><td class="nostudy">unused</td><td>✓</td><td><span class="src"><i data-i="project" class="s"></i>This project</span></td></tr>
+                <tr><td><span class="thumb"><i data-i="molecular"></i></span></td><td><span class="name">frac-4tsy</span></td><td class="what">FraC, 4TSY, pH 7.0</td><td>—</td><td>✓</td><td><span class="src"><i data-i="user" class="s"></i>My library</span></td></tr>
+                <tr class="group"><td colspan="6">Continuum models</td></tr>
+                <tr class="sel"><td><span class="thumb"><svg class="outline" data-outline data-view="13 -4 14" data-width="0.5"></svg></span></td><td><span class="name">2wcd-ref</span></td><td class="what">on 2wcd-ph7.5, size scale 5</td><td>3 studies</td><td style="color:var(--changed)">◆</td><td><span class="src"><i data-i="project" class="s"></i>This project</span></td></tr>
+                <tr class="dim"><td><span class="thumb"><svg class="outline" data-outline data-view="13 -4 14" data-width="0.5"></svg></span></td><td><span class="name">2wcd-fine</span></td><td class="what">on 2wcd-ph7.5, size scale 2</td><td class="nostudy">unused</td><td>○</td><td><span class="src"><i data-i="project" class="s"></i>This project</span></td></tr>
+                <tr><td><span class="thumb"><i data-i="continuum"></i></span></td><td><span class="name">reservoirs-50nm</span></td><td class="what">region and mesh, no structure yet</td><td>—</td><td>—</td><td><span class="src"><i data-i="user" class="s"></i>My library</span></td></tr>
+                <tr class="group"><td colspan="6">Physics models</td></tr>
+                <tr><td><span class="thumb phys"><i data-i="physics"></i></span></td><td><span class="name">nacl-1m</span><span class="upd" title="A newer version is shipped"><i data-i="update" class="s"></i>newer</span></td><td class="what">ePNP-NS, NaCl 1 M</td><td>2 studies</td><td style="color:var(--ok)">✓</td><td><span class="src"><i data-i="shipped" class="s"></i>From Shipped</span></td></tr>
+                <tr><td><span class="thumb phys"><i data-i="physics"></i></span></td><td><span class="name">nacl-0.15m</span></td><td class="what">ePNP-NS, NaCl 0.15 M</td><td>2wcd-low-salt</td><td style="color:var(--ok)">✓</td><td><span class="src"><i data-i="project" class="s"></i>This project</span></td></tr>
+                <tr class="dim"><td><span class="thumb phys"><i data-i="physics"></i></span></td><td><span class="name">pnp-plain</span></td><td class="what">PNP-NS, NaCl 1 M</td><td class="nostudy">unused</td><td>✓</td><td><span class="src"><i data-i="project" class="s"></i>This project</span></td></tr>
+                <tr><td><span class="thumb phys"><i data-i="physics"></i></span></td><td><span class="name">kcl-1m</span></td><td class="what">PNP-NS, KCl 1 M</td><td>—</td><td>—</td><td><span class="src"><i data-i="user" class="s"></i>My library</span></td></tr>
+                <tr><td><span class="thumb phys"><i data-i="physics"></i></span></td><td><span class="name">ePNP-NS, NaCl</span></td><td class="what">with willems2020_nacl corrections</td><td>—</td><td>—</td><td><span class="src"><i data-i="lock" class="s"></i>Shipped</span></td></tr>
+                <tr><td><span class="thumb phys"><i data-i="physics"></i></span></td><td><span class="name">PNP-NS</span></td><td class="what">no corrections</td><td>—</td><td>—</td><td><span class="src"><i data-i="lock" class="s"></i>Shipped</span></td></tr>
+                <tr><td><span class="thumb phys"><i data-i="physics"></i></span></td><td><span class="name">PNP</span></td><td class="what">no flow</td><td>—</td><td>—</td><td><span class="src"><i data-i="lock" class="s"></i>Shipped</span></td></tr>
+              </tbody>
+            </table>
+            <div class="key"><span>✓ built</span><span>◆ values changed</span><span>○ not built</span><span>— not in this project</span><span><i data-i="update" class="s"></i> newer at its source</span></div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

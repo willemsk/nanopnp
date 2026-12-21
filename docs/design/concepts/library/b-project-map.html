@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>B A project map</title>
+<link rel="stylesheet" href="board.css">
+<script src="icons.js"></script>
+<script src="outline.js"></script>
+<script src="frame.js"></script>
+<style>
+  .map { position: absolute; inset: 0; overflow: auto; padding: 14px 16px; }
+  .grid { display: grid; grid-template-columns: 118px repeat(3, minmax(0, 1fr)) 84px; gap: 8px 10px; align-items: stretch; }
+  .colhead { font-weight: 600; white-space: nowrap; overflow: hidden; min-width: 0; display: flex; align-items: center; gap: 6px; padding: 4px 2px 2px; border-bottom: 2px solid var(--line); }
+  .colhead .muted { font-weight: 400; font-size: 12px; margin-left: auto; }
+  .colhead.new { color: var(--muted); font-weight: 400; border-bottom-style: dashed; }
+  .rowhead { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 12.5px; padding-left: 2px; }
+  .cell { border: 1px solid var(--control-edge); border-radius: 6px; background: var(--panel); padding: 7px 9px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .cell .top { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+  .cell .top .st { margin-left: auto; font-weight: 400; }
+  .cell .top .sh { color: var(--info); font-weight: 400; font-size: 12px; display: inline-flex; gap: 1px; align-items: center; }
+  .cell .sub { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cell .sub.wrap { white-space: normal; }
+  .cell .top { white-space: nowrap; overflow: hidden; }
+  .cell .tools { display: flex; flex-wrap: wrap; gap: 3px 10px; font-size: 12px; }
+  .cell .tools span::before { content: "✓ "; color: var(--ok); }
+  .cell .tools span.changed::before { content: "◆ "; color: var(--changed); font-size: 10px; }
+  .cell.sel { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), inset 0 0 0 999px var(--sel); }
+  .cell.todo { border-style: dashed; background: transparent; }
+  .cell.empty { border: none; background: transparent; color: var(--muted); justify-content: center; }
+  .ok { color: var(--ok); }
+  .changed { color: var(--changed); }
+  .span2 { grid-column: span 2; }
+  .span3 { grid-column: span 3; }
+  .flow { grid-column: 1 / -1; height: 0; }
+  .hint { margin-top: 14px; color: var(--muted); font-size: 12.5px; display: flex; flex-wrap: wrap; gap: 4px 18px; }
+  .hint > span { white-space: nowrap; }
+  .drag { opacity: .55; }
+</style>
+</head>
+<body>
+<div class="board" data-screen>
+  <div class="caption">
+    <h1>B · A project map</h1>
+    <p>The project opens on a map, like Ansys Workbench's project schematic. Each study has a column and each stage from molecule to results has a row. A model that neighbouring studies share spans their columns; one shared by studies apart, as nacl-1m here, sits in each with a link mark. A cell shows its tools' states, and clicking it opens its suite at that tool. The tree pane holds the library as a toolbox: drag a model onto a study's cell to use it. Inside the suites, the tree is A's.</p>
+    <span class="tag">2wcd, three studies</span>
+  </div>
+  <div class="screen" data-suite="map" data-where="Project map" data-bar="map">
+    <div class="body">
+      <div class="area">
+        <aside class="pane" data-region="tree">
+          <div class="phead"><i data-i="library" class="s"></i>Library<span class="tools"><span class="btn quiet"><i data-i="search" class="s"></i></span><span class="btn quiet"><i data-i="add" class="s"></i></span></span></div>
+          <div class="pbody tree">
+            <div class="node head"><span class="tw"><i data-i="open"></i></span><i data-i="project" class="s"></i>&nbsp;This project<span class="count">8</span></div>
+            <div class="node" style="--d:1"><span class="tw"></span><span class="ic"><i data-i="molecular"></i></span><span class="lab">2wcd-ph7.5</span><span class="sh"><i data-i="shared"></i>2</span></div>
+            <div class="node" style="--d:1"><span class="tw"></span><span class="ic"><i data-i="variant"></i></span><span class="lab">2wcd-asp21n</span></div>
+            <div class="node dim" style="--d:1"><span class="tw"></span><span class="ic"><i data-i="molecular"></i></span><span class="lab">2wcd-frames</span><span class="meta">unused</span></div>
+            <div class="node" style="--d:1"><span class="tw"></span><span class="ic"><i data-i="continuum"></i></span><span class="lab">2wcd-ref</span><span class="sh"><i data-i="shared"></i>3</span></div>
+            <div class="node dim" style="--d:1"><span class="tw"></span><span class="ic"><i data-i="continuum"></i></span><span class="lab">2wcd-fine</span><span class="meta">unused</span></div>
+            <div class="node" style="--d:1"><span class="tw"></span><span class="ic"><i data-i="physics"></i></span><span class="lab">nacl-1m</span><span class="sh"><i data-i="shared"></i>2</span></div>
+            <div class="node" style="--d:1"><span class="tw"></span><span class="ic"><i data-i="physics"></i></span><span class="lab">nacl-0.15m</span></div>
+            <div class="node dim" style="--d:1"><span class="tw"></span><span class="ic"><i data-i="physics"></i></span><span class="lab">pnp-plain</span><span class="meta">unused</span></div>
+            <div class="node head"><span class="tw"><i data-i="chevron"></i></span><i data-i="user" class="s"></i>&nbsp;My library<span class="count">3</span></div>
+            <div class="node head"><span class="tw"><i data-i="chevron"></i></span><i data-i="shipped" class="s"></i>&nbsp;Shipped<span class="count">3</span></div>
+          </div>
+        </aside>
+        <section class="pane" data-region="properties">
+          <div class="phead"><i data-i="physics" class="s"></i>nacl-1m<span class="tools"><span class="btn quiet"><i data-i="more" class="s"></i></span></span></div>
+          <div class="pbody">
+            <dl class="kv" style="margin-top:6px">
+              <dt>Kind</dt><dd>Physics model</dd>
+              <dt>Equations</dt><dd>ePNP-NS</dd>
+              <dt>Electrolyte</dt><dd>NaCl, 1 M</dd>
+              <dt>Corrections</dt><dd>willems2020_nacl</dd>
+              <dt>Bias</dt><dd>+50 mV</dd>
+              <dt>Used by</dt><dd><a>2wcd-charged</a>, <a>asp21-neutral</a></dd>
+              <dt>File</dt><dd class="muted" style="overflow-wrap:anywhere">models/physics/ nacl-1m.yaml</dd>
+            </dl>
+            <div class="note shared"><b><i data-i="shared" class="s"></i> Shared by 2 studies.</b> A change reaches both.</div>
+            <div style="display:flex; flex-direction:column; gap:6px; padding: 6px 10px">
+              <span class="btn">Replace in a study…</span>
+              <span class="btn">Clone for a study…</span>
+            </div>
+          </div>
+          <div class="pfoot"><span class="ok">✓ Built</span><span class="btn primary">Open in Physics</span></div>
+        </section>
+        <section class="views" data-region="views">
+          <div class="tabs"><span class="on">Project map</span></div>
+          <div class="strip"><span class="btn"><i data-i="add" class="s"></i> New study</span><span class="btn">Run all not run</span></div>
+          <div class="canvas">
+            <div class="map">
+              <div class="grid">
+                <div></div>
+                <div class="colhead" title="2wcd-charged"><i data-i="study" class="s"></i>2wcd-charged</div>
+                <div class="colhead" title="2wcd-low-salt"><i data-i="study" class="s"></i>2wcd-low-salt</div>
+                <div class="colhead" title="asp21-neutral"><i data-i="study" class="s"></i>asp21-neutral</div>
+                <div class="colhead new" title="New study"><i data-i="add" class="s"></i>New</div>
+
+                <div class="rowhead"><i data-i="molecular" class="s"></i>Molecular model</div>
+                <div class="cell span2"><div class="top"><i data-i="molecular" class="s"></i>2wcd-ph7.5<span class="st ok">✓</span></div><div class="sub" title="2WCD, protonated at pH 7.5">2WCD, pH 7.5</div><div class="tools"><span>Prepare structure</span><span>Ensemble</span><span>Protonation</span></div></div>
+                <div class="cell"><div class="top"><i data-i="variant" class="s"></i>2wcd-asp21n<span class="st changed">◆</span></div><div class="sub" title="Variant of 2wcd-ph7.5, ASP 21 neutral">ASP 21 neutral</div><div class="tools"><span class="changed">Charge edit</span></div></div>
+                <div class="cell todo empty" title="Drop a model here to start a study">drop</div>
+
+                <div class="rowhead"><i data-i="continuum" class="s"></i>Continuum model</div>
+                <div class="cell span3"><div class="top"><i data-i="continuum" class="s"></i>2wcd-ref<span class="muted" style="font-weight:400">· built on 2wcd-ph7.5</span><span class="st changed">◆</span></div><div class="tools"><span>Density</span><span>Outline</span><span>Region</span><span class="changed">Mesh</span></div></div>
+                <div></div>
+
+                <div class="rowhead"><i data-i="meso" class="s"></i>Charge map</div>
+                <div class="cell"><div class="top">Charge map<span class="st ok">✓</span></div><div class="sub wrap">2wcd-ph7.5 on 2wcd-ref</div></div>
+                <div class="cell"><div class="top">Charge map<span class="st ok">✓</span></div><div class="sub wrap">2wcd-ph7.5 on 2wcd-ref</div></div>
+                <div class="cell"><div class="top">Charge map<span class="st ok">✓</span></div><div class="sub wrap">2wcd-asp21n on 2wcd-ref</div></div>
+                <div></div>
+
+                <div class="rowhead"><i data-i="physics" class="s"></i>Physics model</div>
+                <div class="cell sel"><div class="top"><i data-i="physics" class="s"></i>nacl-1m<span class="sh" title="Also in asp21-neutral"><i data-i="shared" class="s"></i>2</span><span class="st ok">✓</span></div><div class="sub" title="ePNP-NS, NaCl 1 M, willems2020_nacl">ePNP-NS, NaCl 1 M</div><div class="tools"><span>Equations</span><span>Electrolyte</span></div></div>
+                <div class="cell"><div class="top"><i data-i="physics" class="s"></i>nacl-0.15m<span class="st ok">✓</span></div><div class="sub">ePNP-NS, NaCl 0.15 M</div></div>
+                <div class="cell"><div class="top"><i data-i="physics" class="s"></i>nacl-1m<span class="sh" title="Also in 2wcd-charged"><i data-i="shared" class="s"></i>2</span><span class="st ok">✓</span></div><div class="sub">ePNP-NS, NaCl 1 M</div></div>
+                <div></div>
+
+                <div class="rowhead"><i data-i="study" class="s"></i>Setup</div>
+                <div class="cell"><div class="top">Study setup<span class="st ok">✓</span></div><div class="sub">bias sweep, 4 points</div></div>
+                <div class="cell"><div class="top">Study setup<span class="st ok">✓</span></div><div class="sub">no sweep</div></div>
+                <div class="cell"><div class="top">Study setup<span class="st ok">✓</span></div><div class="sub">no sweep</div></div>
+                <div></div>
+
+                <div class="rowhead"><i data-i="run" class="s"></i>Runs</div>
+                <div class="cell"><div class="top">5 runs<span class="st ok">✓</span></div><div class="sub" title="Last run +50 mV, 12 Dec 14:03">+50 mV, 12 Dec</div></div>
+                <div class="cell todo"><div class="top">Not run<span class="st">○</span></div><div><span class="btn primary"><i data-i="run" class="s"></i> Run</span></div></div>
+                <div class="cell"><div class="top">1 run<span class="st ok">✓</span></div><div class="sub" title="+50 mV, 12 Dec 15:20">+50 mV, 12 Dec</div></div>
+                <div></div>
+
+                <div class="rowhead"><i data-i="analysis" class="s"></i>Results</div>
+                <div class="cell"><div class="top">6 plot groups</div><div class="sub" title="Current against bias, maps">I–V, maps</div></div>
+                <div class="cell todo empty">none yet</div>
+                <div class="cell"><div class="top">Compared</div><div class="sub" title="Compared with 2wcd-charged">with 2wcd-charged</div></div>
+                <div></div>
+
+                </div>
+              <div class="hint"><span><span class="ok">✓</span> built</span><span><span class="changed">◆</span> values changed</span><span>○ not built or not run</span><span>– nothing to build</span><span><i data-i="variant" class="s"></i> linked variant</span><span>A wide cell, or a link mark, is one model shared by several studies</span></div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

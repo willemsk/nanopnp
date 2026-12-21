@@ -47,6 +47,132 @@
         ],
         "createdAt": "2026-12-07T22:56:18.488Z",
         "reason": "the workbench's own UI face, --font-ui in docs/design/tokens.css; the digest wears the workbench's tokens so its cards read as the screens they judge"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "docs/design/concepts/library/board.css"
+        ],
+        "createdAt": "2026-12-21T16:23:37.120Z",
+        "reason": "The built frame's selected-row marker and note edge (web/src/frame), drawn as the shell draws them; the tree round's boards carry the same ignore"
+      },
+      {
+        "rule": "repeating-stripes-gradient",
+        "value": "*",
+        "files": [
+          "docs/design/concepts/library/board.css"
+        ],
+        "createdAt": "2026-12-21T16:23:37.128Z",
+        "reason": "The tree's guide lines between levels (WB-83's --tree-guide), not decoration"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "docs/design/concepts/library/a-study-tree.html"
+        ],
+        "createdAt": "2026-12-21T16:23:37.135Z",
+        "reason": "The built frame's selected-row marker and note edge (web/src/frame), drawn as the shell draws them; the tree round's boards carry the same ignore"
+      },
+      {
+        "rule": "repeating-stripes-gradient",
+        "value": "*",
+        "files": [
+          "docs/design/concepts/library/a-study-tree.html"
+        ],
+        "createdAt": "2026-12-21T16:23:37.145Z",
+        "reason": "The tree's guide lines between levels (WB-83's --tree-guide), not decoration"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "docs/design/concepts/library/b-project-map.html"
+        ],
+        "createdAt": "2026-12-21T16:23:37.153Z",
+        "reason": "The built frame's selected-row marker and note edge (web/src/frame), drawn as the shell draws them; the tree round's boards carry the same ignore"
+      },
+      {
+        "rule": "repeating-stripes-gradient",
+        "value": "*",
+        "files": [
+          "docs/design/concepts/library/b-project-map.html"
+        ],
+        "createdAt": "2026-12-21T16:23:37.162Z",
+        "reason": "The tree's guide lines between levels (WB-83's --tree-guide), not decoration"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "docs/design/concepts/library/c-trimmed-tree.html"
+        ],
+        "createdAt": "2026-12-21T16:23:37.171Z",
+        "reason": "The built frame's selected-row marker and note edge (web/src/frame), drawn as the shell draws them; the tree round's boards carry the same ignore"
+      },
+      {
+        "rule": "repeating-stripes-gradient",
+        "value": "*",
+        "files": [
+          "docs/design/concepts/library/c-trimmed-tree.html"
+        ],
+        "createdAt": "2026-12-21T16:23:37.181Z",
+        "reason": "The tree's guide lines between levels (WB-83's --tree-guide), not decoration"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "docs/design/concepts/library/d-library-suite.html"
+        ],
+        "createdAt": "2026-12-21T16:23:37.190Z",
+        "reason": "The built frame's selected-row marker and note edge (web/src/frame), drawn as the shell draws them; the tree round's boards carry the same ignore"
+      },
+      {
+        "rule": "repeating-stripes-gradient",
+        "value": "*",
+        "files": [
+          "docs/design/concepts/library/d-library-suite.html"
+        ],
+        "createdAt": "2026-12-21T16:23:37.199Z",
+        "reason": "The tree's guide lines between levels (WB-83's --tree-guide), not decoration"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "docs/design/concepts/library/e-library-picker.html"
+        ],
+        "createdAt": "2026-12-21T16:23:37.209Z",
+        "reason": "The built frame's selected-row marker and note edge (web/src/frame), drawn as the shell draws them; the tree round's boards carry the same ignore"
+      },
+      {
+        "rule": "repeating-stripes-gradient",
+        "value": "*",
+        "files": [
+          "docs/design/concepts/library/e-library-picker.html"
+        ],
+        "createdAt": "2026-12-21T16:23:37.220Z",
+        "reason": "The tree's guide lines between levels (WB-83's --tree-guide), not decoration"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "docs/design/concepts/library/index.html"
+        ],
+        "createdAt": "2026-12-21T16:23:37.230Z",
+        "reason": "The built frame's selected-row marker and note edge (web/src/frame), drawn as the shell draws them; the tree round's boards carry the same ignore"
+      },
+      {
+        "rule": "repeating-stripes-gradient",
+        "value": "*",
+        "files": [
+          "docs/design/concepts/library/index.html"
+        ],
+        "createdAt": "2026-12-21T16:23:37.240Z",
+        "reason": "The tree's guide lines between levels (WB-83's --tree-guide), not decoration"
       }
     ]
   }
