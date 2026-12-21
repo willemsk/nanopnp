@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib.util
 import threading
 import time
 from typing import TYPE_CHECKING, Any, Literal
@@ -20,16 +21,23 @@ from nanopnp.gui.web.continuum import (
 )
 from nanopnp.gui.web.fields import FIELDS, label_of, plain
 from nanopnp.gui.web.plane import (
+    CENTRE,
     COLOURINGS,
     DOMAINS,
     PARTS,
     QUALITY_TITLES,
+    RESERVOIR,
+    THICKNESS,
+    band_key,
     handle_value,
     mesh_element_at,
     mesh_material,
     mesh_quality,
+    mesh_worst,
+    parse_band,
     plane,
     quality_chart,
+    quality_picks,
     region_handles,
     region_preview,
 )
@@ -60,6 +68,7 @@ from nanopnp.gui.workbench.suites.served import (
     shown_default,
     typed,
 )
+from nanopnp.mesh.meshers import GMSH_EXTRA
 from nanopnp.mesh.quality import QUALITY_FLOOR, quality_histogram
 from nanopnp.mesh.sizing import SIZES
 from nanopnp.pipeline.checks import options_at
@@ -99,6 +108,11 @@ REGION_LATER = "Drawing the domains by hand comes in a later phase."
 MESH_LATER = "Refinement regions and boundary layers come in a later phase."
 WALL_HINT = f"Blank: a fifth of the Debye length, at most 0.05 nm, {TIMES} the size scale."
 IDEALISED_HELD = "An idealised pore sits at z = 0 and is meshed by netgen."
+MESHER = "numerics.mesh.backend"
+GMSH_HELD = "Not installed. Install the gmsh extra."
+"""Why the mesher ``gmsh`` cannot be chosen where its extra's module is not found."""
+SETS = {THICKNESS: "thickness", CENTRE: "centre", RESERVOIR: "radius", PORE_RADIUS: "radius"}
+"""What each grip's value is, as its text names it."""
 UNREAD_HELD = "The model supplies its outline, so this value is not read."
 TERMS = {
     BUILT_OVER: ["molecular-model"],
@@ -115,8 +129,8 @@ class ContinuumSide:
 
     A read takes the item, ``continuum/<name>``, or the model's name, and a write the folder of
     the project its page laid out, ``root``: one that names another project acts on nothing.
-    What is shown, Region's domain, Mesh's part, colouring, band and probe, is held here by
-    project and model: every tab shares it, and a restart forgets it.
+    What is shown, Region's domain, Mesh's part, colouring, band, element, edges and probe, is
+    held here by project and model: every tab shares it, and a restart forgets it.
     """
 
     def __init__(self, opened: Opened) -> None:
@@ -125,7 +139,9 @@ class ContinuumSide:
         self.domain: dict[Key, str] = {}
         self.part: dict[Key, str] = {}
         self.colour: dict[Key, str] = {}
-        self.band: dict[Key, tuple[float, float]] = {}
+        self.bands: dict[Key, tuple[str, float, float]] = {}
+        self.element: dict[Key, int] = {}
+        self.edgeless: set[Key] = set()
         self.probes: dict[Key, tuple[float, float]] = {}
         self.exposing = Exposing("continuum")
         opened.hold("continuum:ends", self.exposing.holder())
@@ -146,14 +162,20 @@ class ContinuumSide:
         return str(model.project.root), model.name
 
     def look(self, model: ContinuumModel) -> dict[str, Any]:
-        """Return what is shown of the model: domain, part, colouring, band and probe."""
+        """Return what is shown of the model: domain, part, colouring, band, element, edges, probe.
+
+        The band is ``(measure, low, high)``; the element the one outlined alone, where no band
+        is; the edges whether the mesh's cells' edges are drawn.
+        """
         key = self._key(model)
         with self.lock:
             return {
                 "domain": self.domain.get(key, ""),
                 "part": self.part.get(key, ""),
                 "colour": self.colour.get(key, "material"),
-                "band": self.band.get(key),
+                "band": self.bands.get(key),
+                "element": self.element.get(key),
+                "edges": key not in self.edgeless,
                 "probe": self.probes.get(key),
             }
 
@@ -206,6 +228,19 @@ class ContinuumSide:
                 if "region" in shown.artefacts()
                 else region_preview(shown)
             )
+            case = shown.case()
+            places = []
+            if case is not None and case.geometry is not None and drawn.layers:
+                # The region opens on the pore; the reservoir's edge stands out of that view.
+                radius = case.geometry.reservoir.radius_nm
+                places = [
+                    {
+                        "id": "whole",
+                        "label": "Whole region",
+                        "window_nm": [0.0, radius, -radius, radius],
+                    },
+                    {"id": "pore", "label": "Pore", "window_nm": list(drawn.extent_nm)},
+                ]
             return scenes.from_plane(
                 drawn,
                 look=context.look,
@@ -213,6 +248,7 @@ class ContinuumSide:
                 colours=scenes.colours_of(view),
                 marks=f"{NAME}/marks",
                 topics=SCENE_TOPICS,
+                places=places,
             )
 
     def mesh(self, context: Context, model: str, **view: str) -> object:
@@ -221,7 +257,32 @@ class ContinuumSide:
         look = self.look(shown)
         with shown.keyed_once():
             drawn = plane(
-                shown, "mesh", colour=look["colour"], band=look["band"], pick=look["part"]
+                shown,
+                "mesh",
+                colour=look["colour"],
+                band=look["band"],
+                element=look["element"],
+                edges=look["edges"],
+                pick=look["part"],
+            )
+            worst = mesh_worst(shown) or []
+            places = [
+                {
+                    "id": f"worst-{k}",
+                    "label": f"Worst element {k}: {each.index}",
+                    "window_nm": list(each.window_nm),
+                }
+                for k, each in enumerate(worst, start=1)
+            ]
+            edges = scenes.chooser(
+                "edges",
+                "Edges",
+                "edges",
+                [("edges", "Edges")],
+                write=f"{NAME}/edges",
+                context={"root": str(shown.project.root), "model": shown.name},
+                key="key",
+                checked=["edges"] if look["edges"] else [],
             )
             return scenes.from_plane(
                 drawn,
@@ -231,14 +292,22 @@ class ContinuumSide:
                 marks=f"{NAME}/marks",
                 values=f"{NAME}/value",
                 topics=SCENE_TOPICS,
+                places=places,
+                choosers=[edges],
             )
 
     def quality(self, context: Context, model: str, **_view: str) -> object:
-        """Return the histogram of the quality the elements are coloured by."""
+        """Return the histograms of SICN and gamma, whatever the colouring; a bar picks its band."""
         shown = self.model(context, model)
-        colour = self.look(shown)["colour"]
         with shown.keyed_once():
-            return scenes.plot(quality_chart(shown, colour), look=context.look, topics=SCENE_TOPICS)
+            return scenes.plot(
+                quality_chart(shown),
+                look=context.look,
+                topics=SCENE_TOPICS,
+                picks=quality_picks(shown),
+                pick=f"{NAME}/band",
+                context={"root": str(shown.project.root), "model": shown.name, "tool": "mesh"},
+            )
 
     def marks(self, context: Context, model: str, tool: str = "region", **_view: str) -> object:
         """Return the map's marks: Region's grips and its pick, Mesh's probe, pick and clear."""
@@ -247,7 +316,9 @@ class ContinuumSide:
         where = {"root": str(shown.project.root), "model": shown.name, "tool": noun}
         if noun == "region":
             with shown.keyed_once():
-                handles = [_handle_mark(handle, context.look) for handle in region_handles(shown)]
+                handles = [
+                    _handle_mark(shown, handle, context.look) for handle in region_handles(shown)
+                ]
             return scenes.marks(
                 handles=handles,
                 writes={"handle": f"{NAME}/handle", "pick": f"{NAME}/pick"},
@@ -388,6 +459,28 @@ class ContinuumSide:
         context.changed(TOPIC)
         return True
 
+    def band(self, context: Context, root: str, model: str, key: str, tool: str = "mesh") -> object:
+        """Outline the elements of the bar ``key``, ``<measure>:<low>,<high>``; again, none."""
+        project_of(context, root)
+        _tool(tool)
+        self._band(context, self.model(context, model), key)
+        return True
+
+    def edges(
+        self, context: Context, root: str, model: str, key: str = "edges", tool: str = "mesh"
+    ) -> object:
+        """Hide the mesh's cells' edges, or draw them again."""
+        project_of(context, root)
+        _tool(tool)
+        held = self._key(self.model(context, model))
+        with self.lock:
+            if held in self.edgeless:
+                self.edgeless.discard(held)
+            else:
+                self.edgeless.add(held)
+        context.changed(TOPIC)
+        return True
+
     def clear(self, context: Context, root: str, model: str, tool: str = "mesh") -> object:
         """Remove Mesh's probe."""
         project_of(context, root)
@@ -420,6 +513,8 @@ class ContinuumSide:
             "handle": self.handle,
             "probe": self.probe,
             "clear": self.clear,
+            "band": self.band,
+            "edges": self.edges,
         }
 
     # -- what the writes do ------------------------------------------------------------------
@@ -473,6 +568,8 @@ class ContinuumSide:
             self._pick(context, model, tool.id, what)
         elif verb == "band" and what:
             self._band(context, model, what)
+        elif verb == "element" and what:
+            self._element(context, model, what)
         elif verb == "unexpose" and what:
             self.exposing.unexpose(model, what)
             file_changed(context, TOPIC)
@@ -480,17 +577,28 @@ class ContinuumSide:
             raise InvalidValueError(f"Continuum's forms have no action {action!r}.")
 
     def _band(self, context: Context, model: ContinuumModel, what: str) -> None:
-        low, _, high = what.partition(",")
-        try:
-            band = (float(low), float(high))
-        except ValueError:
-            raise InvalidValueError(f"A band is two numbers, not {what!r}.") from None
+        band = parse_band(what)
         key = self._key(model)
         with self.lock:
-            if self.band.get(key) == band:
-                self.band.pop(key)
+            self.element.pop(key, None)
+            if self.bands.get(key) == band:
+                self.bands.pop(key)
             else:
-                self.band[key] = band
+                self.bands[key] = band
+        context.changed(TOPIC)
+
+    def _element(self, context: Context, model: ContinuumModel, what: str) -> None:
+        try:
+            element = int(what)
+        except ValueError:
+            raise InvalidValueError(f"An element is a whole number, not {what}.") from None
+        key = self._key(model)
+        with self.lock:
+            self.bands.pop(key, None)
+            if self.element.get(key) == element:
+                self.element.pop(key)
+            else:
+                self.element[key] = element
         context.changed(TOPIC)
 
     def _write(self, context: Context, model: ContinuumModel, field: str, value: object) -> None:
@@ -504,7 +612,6 @@ class ContinuumSide:
                 raise InvalidValueError(f"The elements are coloured by {titles}, not {value}.")
             with self.lock:
                 self.colour[key] = str(value or "material")
-                self.band.pop(key, None)
             context.changed(TOPIC)
             return
         if field == BUILT_OVER:
@@ -580,13 +687,16 @@ class _Form:
         chosen = model.molecular() if self.loads else None
         built_over = FormField(
             id=BUILT_OVER,
-            label="Built over",
+            label="Molecular model",
             kind="choice",
             value=chosen if chosen in names else None,
             choices=[Choice(value=name, label=name) for name in names],
             terms=TERMS[BUILT_OVER],
             held=held,
-            help="The molecular model used outside a study.",
+            help=(
+                "The molecular model this model is built over outside a study. "
+                "A study names its own."
+            ),
         )
         return FormSection(fields=[built_over])
 
@@ -701,7 +811,10 @@ class _Form:
             )
         elif options:
             kind, value = "choice", None if shown is None else str(shown)
-            choices = [Choice(value=option, label=option) for option in options]
+            choices = [
+                Choice(value=option, label=option, held=_option_held(path, option))
+                for option in options
+            ]
         else:
             kind, value = "text", None if shown is None else str(shown)
         if hint is None and value is None and spec.hint:
@@ -778,9 +891,19 @@ class _Form:
             # An idealised pore is declared by its radius, which only such a model holds.
             paths.append(PORE_RADIUS)
         first = [path for path in DOMAIN_FIELDS.get(picked, ()) if path in paths]
-        ordered = [*first, *(path for path in paths if path not in first)]
+        rest = [path for path in paths if path not in first]
+        # A picked domain's values stand first, under its name; the rest under Other values.
+        values = (
+            [
+                FormSection(fields=[domain]),
+                FormSection(title=DOMAINS[picked], fields=[self.field(path) for path in first]),
+                FormSection(title="Other values", fields=[self.field(path) for path in rest]),
+            ]
+            if first and picked in DOMAINS
+            else [FormSection(fields=[domain, *(self.field(path) for path in rest)])]
+        )
         return [
-            FormSection(fields=[domain, *(self.field(path) for path in ordered)]),
+            *values,
             FormSection(notes=[FormNote(id="later", tone="info", lines=[REGION_LATER])]),
             self.built(),
         ]
@@ -804,7 +927,7 @@ class _Form:
         wall_used = model.built_wall_nm() if usable else None
         said = "Size used" if built else "Size the build uses"
         column = f"{said}, {TIMES} {scale:g}"
-        rows: dict[str, list[TableRow]] = {group: [] for group in GROUPS}
+        rows: list[TableRow] = []
         for part, group, path, row in PART_ROWS:
             base, source = sizes.get(part, (None, ""))
             if not usable:
@@ -825,7 +948,7 @@ class _Form:
                 lines.append("The model supplies its mesh, so no size is read.")
             else:
                 lines.append("An idealised pore's mesh reads only the global and wall sizes.")
-            rows[group or "Global"].append(
+            rows.append(
                 TableRow(
                     id=part,
                     label=PARTS[part],
@@ -833,18 +956,13 @@ class _Form:
                     fields=fields,
                     pressed=self.look["part"] == part,
                     actions=[Action(id=f"pick:{part}", label=f"Pick {PARTS[part].lower()}")],
+                    group=group or "Global",
                 )
             )
-        tables = [
-            FormTable(
-                id=f"parts-{group.lower()}",
-                title=group,
-                columns=["Part", column],
-                rows=rows[group],
-                folds=True,
-            )
-            for group in GROUPS
-        ]
+        # One table under one header row; each group's header folds its rows.
+        order = {group: k for k, group in enumerate(GROUPS)}
+        rows.sort(key=lambda row: order[row.group or "Global"])
+        tables = [FormTable(id="parts", columns=["Part", column], rows=rows, folds=True)]
         notes = []
         case = model.case() if usable else None
         if case is not None and case.electrolyte is not None:
@@ -880,13 +998,10 @@ class _Form:
             held=None if self.usable else UNLOADED,
             help="SICN and gamma measure each element's quality.",
         )
+        # The bars list the colouring's measure, and SICN under Material, as the probe reads it.
+        measure = colour if colour in QUALITY_TITLES else "sicn"
+        quality = mesh_quality(self.model, measure) if self.usable else None
         rows = []
-        quality = (
-            mesh_quality(self.model, colour) if self.usable and colour in QUALITY_TITLES else None
-        )
-        empty = "Colour the elements by SICN or gamma to see their spread."
-        if quality is None and colour in QUALITY_TITLES:
-            empty = "The mesh is not built yet: build it to see its quality."
         if quality is not None:
             histogram = quality_histogram(quality)
             band = self.look["band"]
@@ -894,30 +1009,55 @@ class _Form:
                 histogram.edges[:-1], histogram.edges[1:], histogram.counts, strict=True
             ):
                 said = f"{low:.1f} to {high:.1f}"
+                key = band_key(measure, low, high)
                 rows.append(
                     TableRow(
-                        id=f"{float(low)},{float(high)}",
+                        id=key,
                         label=said,
                         lines=[f"{int(count)} elements"],
-                        pressed=band == (float(low), float(high)),
-                        actions=[
-                            Action(
-                                id=f"band:{float(low)},{float(high)}",
-                                label=f"Outline {said}",
-                            )
-                        ],
+                        pressed=band == (measure, float(low), float(high)),
+                        actions=[Action(id=f"band:{key}", label=f"Outline {said}")],
                     )
                 )
         bands = FormTable(
             id="bands",
-            title=COLOUR_TITLES[colour],
+            title=COLOUR_TITLES[measure],
             # Each band's count stands under its range, so one head names the column.
             columns=["Quality"],
             rows=rows,
-            empty=empty,
+            empty="The mesh is not built yet: build it to see its quality.",
             folds=True,
         )
-        return FormSection(title="Elements", fields=[choice], tables=[bands])
+        return FormSection(title="Elements", fields=[choice], tables=[bands, self.worst()])
+
+    def worst(self) -> FormTable:
+        found = (mesh_worst(self.model) if self.usable else None) or []
+        picked = self.look["element"]
+        rows = []
+        for each in found:
+            text = self.context.look.text
+            rows.append(
+                TableRow(
+                    id=f"element-{each.index}",
+                    label=f"Element {each.index}",
+                    lines=[
+                        f"SICN {text(each.sicn, '')}, gamma {text(each.gamma, '')}",
+                        f"At r = {text(each.r_nm, 'nm')}, z = {text(each.z_nm, 'nm')}",
+                    ],
+                    pressed=picked == each.index,
+                    actions=[
+                        Action(id=f"element:{each.index}", label=f"Outline element {each.index}")
+                    ],
+                )
+            )
+        return FormTable(
+            id="worst",
+            title="Worst elements",
+            columns=["Element"],
+            rows=rows,
+            empty="The mesh is not built yet: build it to see its worst elements.",
+            folds=True,
+        )
 
     def _exposed(self) -> list[FormSection]:
         if self.exposing is None:
@@ -925,16 +1065,19 @@ class _Form:
         return [self.exposing.section(self.model, loads=self.loads, terms=TERMS[EXPOSE])]
 
 
-def _handle_mark(handle: Any, look: Look) -> dict[str, object]:  # noqa: ANN401
-    # The grip stands at the file's value: a face at t/2, an edge or a wall at its radius.
-    value = 2.0 * abs(handle.at_nm) if handle.id.startswith("thickness:") else handle.at_nm
+def _handle_mark(model: ContinuumModel, handle: Any, look: Look) -> dict[str, object]:  # noqa: ANN401
+    # The grip's text names its place and the value it sets: a face's thickness 2|z|, the
+    # centre's z in the file, an edge's or a wall's radius.
+    _, value = handle_value(model, handle.id, handle.at_nm)
+    place = look.text(handle.at_nm, "nm")
     return {
         "id": handle.id,
         "label": handle.label,
         "axis": handle.axis,
         "at_nm": handle.at_nm,
         "span_nm": list(handle.span_nm),
-        "text": f"{FIELDS[handle.path].label} {look.text(value, 'nm')}",
+        "text": f"{handle.label} at {handle.axis} = {place}: {SETS[handle.path]} "
+        f"{look.text(value, 'nm')}",
     }
 
 
@@ -957,6 +1100,13 @@ def _held_reason(model: ContinuumModel, path: str) -> str:
     if path in IDEALISED_FIXED and model.own_outline() == "geometry.pore":
         return IDEALISED_HELD
     return UNREAD_HELD
+
+
+def _option_held(path: str, option: str) -> str | None:
+    # Only the spec is looked for: the GPL mesher is never imported to read a form.
+    if path == MESHER and option == GMSH_EXTRA and importlib.util.find_spec(GMSH_EXTRA) is None:
+        return GMSH_HELD
+    return None
 
 
 def _symbol(unit: str) -> str:
