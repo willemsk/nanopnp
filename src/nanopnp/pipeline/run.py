@@ -8,7 +8,7 @@ import logging
 import shutil
 import threading
 import time
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from functools import cached_property
 from pathlib import Path
@@ -144,6 +144,15 @@ _SECTIONS_LOCK = threading.Lock()
 _KEPT_SECTIONS = 8
 
 FORECAST_SCHEMA = "nanopnp/forecast/v0.6"
+
+_READ_BY: Mapping[str, tuple[str, ...]] = {
+    "structure": ("structure", "trajectory"),
+    "protonation": ("pqr",),
+    "region": ("profile",),
+    "mesh": ("mesh",),
+    "charge": ("charge", "eps_r"),
+}
+"""The input files each stage reads, by role; every other is read as the case resolves."""
 
 EXPORT_DIRNAME = "export"
 """The folder of a run's directory its export goes to by default."""
@@ -705,6 +714,13 @@ class _Walk:
     mark: bool = True
     digests: dict[Path, str] = field(default_factory=dict)
 
+    def hash_inputs(self, roles: Iterable[str]) -> None:
+        # The case file is given by its own text, so no role here is it.
+        files = input_files(self.resolved, None)
+        for path in (files[role] for role in roles if role in files):
+            if path.is_file():
+                self.digests[path.resolve()] = file_hash(path)
+
     def describe(self, name: str) -> StageDescription:
         found = self.own.get(name)
         return found.describe() if found is not None else describe(name)
@@ -1170,17 +1186,17 @@ def run_document(  # noqa: PLR0913
         overwrite_workspace=overwrite_workspace,
         own=with_installed(stages),
     )
-    # Taken before the stages read them: a file edited while the solve runs is not the one it read.
+    # Taken before they are read: a file edited while the solve runs is not the one it read.
+    late = {role for roles in _READ_BY.values() for role in roles}
+    walk.hash_inputs(role for role in input_files(walk.resolved, None) if role not in late)
     read = walk.resolved.correction_digests
-    walk.digests = {
-        path.resolve(): read[str(path)] if str(path) in read else file_hash(path)
-        for path in input_files(walk.resolved, case_path).values()
-        if path.is_file()
-    }
+    walk.digests |= {Path(path).resolve(): digest for path, digest in read.items()}
     if case_path is not None and document.models_record is None:
         # The run folder's case.yaml is this text, and a reproduction hashes that file.
         text = case_text.encode("utf-8")
         walk.digests[case_path.resolve()] = hashlib.sha256(text).hexdigest()
+    elif case_path is not None and case_path.is_file():
+        walk.digests[case_path.resolve()] = file_hash(case_path)
     try:
         with target.using() as walk.held:
             return _walk(
@@ -1485,6 +1501,7 @@ def _walk(  # noqa: PLR0913
         if on_stage is not None:
             on_stage(name, index, len(stages))
         report(progress, low, f"stage {name}")
+        walk.hash_inputs(_READ_BY.get(name, ()))
         record = _build_stage(
             walk,
             name,

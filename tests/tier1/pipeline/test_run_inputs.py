@@ -66,6 +66,28 @@ def test_fr25_a_correction_file_edited_before_its_stage_does_not_key_the_solve(
     assert session.run(case, upto="materials").artefacts["materials"].hash != before
 
 
+def test_fr25_a_file_edited_before_its_stage_reads_it_is_recorded_as_the_run_read_it(
+    cylindrical_pore_case: Path, tmp_path: Path
+) -> None:
+    """Hashed at the run's start, the edit gave the new mesh's run the folder of the old one's."""
+    text = cylindrical_pore_case.read_text(encoding="utf-8")
+    source = cylindrical_pore_case.parent / "pore.vol"
+    mesh = tmp_path / "pore.vol"
+    mesh.write_bytes(source.read_bytes())
+    (tmp_path / "case.yaml").write_text(text.replace(str(source), str(mesh)), encoding="utf-8")
+    case = Case.load(tmp_path / "case.yaml")
+    session = Session(tmp_path / "store")
+    before = session.run(case, upto="mesh")
+
+    def edit(name: str, *_: object) -> None:
+        if name == "case":
+            mesh.write_bytes(mesh.read_bytes() + b"\n")
+
+    during = session.run(case, upto="mesh", on_artefact=edit)
+    assert during.manifest.inputs["files"]["mesh"]["sha256"] == file_hash(mesh)
+    assert during.directory != before.directory
+
+
 def test_qr08_a_case_held_in_memory_reopens_from_any_directory(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
