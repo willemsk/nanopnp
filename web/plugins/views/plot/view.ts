@@ -195,6 +195,9 @@ const suffix = (panel: number) => (panel === 0 ? "" : String(panel + 1));
 
 type Drawn = PlotScene["series"][number];
 
+/** The opacity of a muted series, a curve of what is not applied. */
+const MUTED_OPACITY = 0.35;
+
 /** A series' samples the table holds: a stepped one's last x only closes its last interval. */
 const samplesOf = (each: Drawn): number => (each.steps ? each.x.length - 1 : each.x.length);
 
@@ -280,6 +283,8 @@ function figure(
             },
           }
         : {}),
+      // A curve of what is not applied stands faded, its key's entry with it; its label says so.
+      ...(each.muted ? { opacity: MUTED_OPACITY } : {}),
       connectgaps: false,
       hoverinfo: "none",
       // A series its key hid stays hidden, its entry still in the key.

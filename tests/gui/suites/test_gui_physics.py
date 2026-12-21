@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 import yaml
+from playwright.sync_api import expect
 
 from nanopnp.api.project import Project
 from nanopnp.gui.web.fields import FIELDS, label_of
@@ -184,13 +185,12 @@ def test_ver104_b_a_typed_value_stands_in_the_file_with_its_marks_and_a_refused_
         ),
         "permittivity set",
     )
-    # The form read again shows the value before the next is typed over it.
     page.wait_for_selector(
         f"{field('conditions', PROTEIN)} [data-changed='value']", timeout=WRITTEN_WAIT_MS
     )
     written = shown.file.read_bytes()
-    # The reads the first write set off land before the second is typed (REV-8.14-2).
-    quiet(page)
+    # The second is typed at once: the read that shows the first may land after its refusal,
+    # which then stands (REV-8.14-2).
     solid.fill("-2")
     solid.press("Enter")
     refusal = page.locator(f"{field('conditions', PROTEIN)} .np-Refusal")
@@ -202,6 +202,10 @@ def test_ver104_b_a_typed_value_stands_in_the_file_with_its_marks_and_a_refused_
     assert "> 0" in refused
     assert shown.file.read_bytes() == written
     assert shown.errors == [] or all("status of 422" in error for error in shown.errors)
+    # Once the first write's reads have landed, the refusal and the text refused still stand.
+    quiet(page)
+    expect(refusal).to_be_visible()
+    expect(solid).to_have_value("-2")
 
 
 def test_ver104_c_another_model_changes_the_file_as_choose_physics_and_undo_restores_it(

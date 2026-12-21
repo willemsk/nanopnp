@@ -4,7 +4,7 @@
 // marks are the opener's: a light read lists them, a named write moves one, and the view draws what it
 // reads back. A dragged cut tells the plugin where it is as it moves (D6).
 
-import type { Hovered, Marks, MarkTool, MarkWrites, Place } from "../../../src/scenes";
+import type { Hovered, Marks, MarkTool, MarkWrites, PickAnswer, Place } from "../../../src/scenes";
 import type { Field, Form, Parameters, ViewContext, ViewHandle, WorkbenchApi } from "../../../src/workbench-api";
 import { isPinned, moved, pin, unpin } from "../cameras";
 import { choosers, commandTools, fileName, frame, readout, type StripTool, saveFile, strip } from "../chrome";
@@ -83,6 +83,13 @@ const SCALE_LIMITS = [1e-3, 1e7];
 // How long a pan or a zoom by the pointer rests, in ms, before a slow map is drawn again.
 const REST_MS = 150;
 /** The map's keys in words, those its marks' writes take alone. */
+/** Whether a pick's answer names a field to show. */
+const isPickAnswer = (answer: unknown): answer is PickAnswer =>
+  typeof answer === "object" &&
+  answer !== null &&
+  typeof (answer as PickAnswer).item === "string" &&
+  typeof (answer as PickAnswer).field === "string";
+
 function hintOf(writes: Marks["writes"]): string {
   const placing =
     writes.probe && writes.cut
@@ -732,6 +739,18 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     return writing;
   };
 
+  // A pick written, said in the readout once the scene read back draws it; where it answers the field the part picked
+  // sets, the properties pane shows that field, focused.
+  const pickTo = (id: string | null): void => {
+    pickSaid = true;
+    void write("pick", { id }).then((answer) => {
+      if (disposed || !isPickAnswer(answer)) return;
+      void workbench.commands
+        .execute("app:show-field", { item: answer.item, path: answer.field })
+        .catch((error: unknown) => line.set(`Not shown: ${reasonOf(error)}`));
+    });
+  };
+
   // Listen on the marks' topics; returns whether any is newly listened on.
   const listenMarks = (topics: string[]): boolean => {
     const key = [...topics].sort().join("\n");
@@ -1194,8 +1213,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       }
       case "place": {
         if (pending === null && chosen?.kind === "pick") {
-          pickSaid = true;
-          void write("pick", { id: chosen.id });
+          pickTo(chosen.id);
           return true;
         }
         if (pending === null) return false;
@@ -1465,8 +1483,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
           )
             picked = layer.pick;
         }
-        pickSaid = true;
-        void write("pick", { id: picked });
+        pickTo(picked);
       }
       drawMarks();
     },
@@ -1916,6 +1933,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
         shown: scene?.head.layers.filter((layer) => shown(layer.id)).map((layer) => layer.id) ?? [],
         triangles: drawing.triangles(),
         outlined: drawing.outlined(),
+        edged: drawing.edged(),
         picked:
           scene?.head.layers
             .filter((layer) => (layer.kind === "lines" || layer.kind === "regions") && layer.role === "picked")

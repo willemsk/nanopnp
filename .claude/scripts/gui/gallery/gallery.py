@@ -12,16 +12,18 @@ Reads: ``run``, the run's folder; ``field``, a field's map; ``revolved``, a fiel
 the axis; ``marks``, the map's marks; ``value``,
 the field's value under the pointer; ``cut``, the plot along a cut; ``plane``, the Conditions
 view's drawing, and ``plane-marks``, its pick; ``outline``, an outline whose vertices move;
-``scales``, a cells layer and a grid with a bar each; ``chart``, ``electrolyte`` or ``iv``;
-``molecule``; ``equations``; ``table``, a table alone. A map's reads take each bar's colours as
+``scales``, a cells layer and a grid with a bar each; ``chart``, ``electrolyte``, ``muted``, its
+viscosity's curves drawn not applied, or ``iv``; ``molecule``; ``equations``, its first block
+marked unverified; ``table``, a table alone. A map's reads take each bar's colours as
 the shared views send them. Writes: ``place``, a probe; ``move-cut``; ``move-vertex``;
 ``choose-vertex``, ``insert-vertex`` and ``remove-vertex``; ``select-vertices`` and
 ``vertex-tool``, the outline's selection and its two strip tools, *Select all* and *Smooth*, the
 latter held with its reason and doing nothing; ``widen-outline``, the outline's window
 grown; ``switch``, a molecule's switch; ``refile``, the molecule's framing renewed; ``clear``;
 ``reset``, ``clear`` with the outline's vertices and the framing taken back too; ``pick``, a
-boundary of the plane. The writes keep the marks in memory, rounded to 0.01 nm, and
-each names ``gallery:marks``.
+boundary of the plane; ``pick-region``, a region of the handles' map, the right one answering
+the field the page then shows, the first physics model's temperature. The writes keep the
+marks in memory, rounded to 0.01 nm, and each names ``gallery:marks``.
 
 The gallery also adds what a plugin may add to the frame (WP8.23): the suite *Gallery*, its icon
 ``gallery.svg`` of its front end; a kind of item, a sample, kept as
@@ -620,10 +622,18 @@ class Gallery:
         return at
 
     def pick_region(self, context: Context, id: str | None = None, source: str = "") -> object:
-        """Pick a region of the handles' map, or none."""
+        """Pick a region of the handles' map, or none; the right one answers a field to show.
+
+        The right region answers ``{item, field}``, the open project's first physics model and
+        its temperature, which the map then shows, focused; any other pick answers its id.
+        """
         with self.lock:
             self.region = id or None
         context.changed(TOPIC)
+        project = context.project
+        models = [] if project is None else project.items("physics")
+        if self.region == "right" and models:
+            return {"item": f"physics/{models[0]}", "field": "electrolyte.temperature_K"}
         return self.region
 
     def steps(self, context: Context) -> object:
@@ -642,11 +652,17 @@ class Gallery:
     # The others.
 
     def chart(self, context: Context, which: str = "electrolyte") -> object:
-        """Return Electrolyte's chart of the project's first study, or the I-V of its runs."""
+        """Return Electrolyte's chart of the project's first study, or the I-V of its runs.
+
+        ``muted`` draws Electrolyte's chart with every correction of the set applied but the
+        viscosity's, as a model that reads none of it has it: its curves faded and named not
+        applied.
+        """
         from nanopnp.core.errors import InvalidValueError
         from nanopnp.gui.web.analysis import AnalysisModel, iv_chart
         from nanopnp.gui.web.plane import electrolyte_chart
         from nanopnp.gui.workbench import scenes
+        from nanopnp.materials.electrolyte import CorrectionSwitches
         from nanopnp.pipeline.case import resolve
 
         project = context.project
@@ -655,12 +671,19 @@ class Gallery:
         study = project.items("study")[0]
         if which == "iv":
             chart = iv_chart(AnalysisModel(project).choices(study))
-        elif which == "electrolyte":
+        elif which in ("electrolyte", "muted"):
             case = project.studies.case(study)
             resolved = resolve(case, base=case.source.base)
-            chart = electrolyte_chart(resolved.electrolyte, resolved.concentration_M)
+            electrolyte, unread = resolved.electrolyte, frozenset[str]()
+            if which == "muted":
+                # Every correction applied from the set, the viscosity's left unread.
+                switches = CorrectionSwitches.for_model(electrolyte.parameter_file)
+                electrolyte, unread = electrolyte.with_switches(switches), frozenset({"viscosity"})
+            chart = electrolyte_chart(electrolyte, resolved.concentration_M, unread=unread)
         else:
-            raise InvalidValueError(f"The gallery's charts are electrolyte and iv, not {which!r}.")
+            raise InvalidValueError(
+                f"The gallery's charts are electrolyte, muted and iv, not {which!r}."
+            )
         return scenes.plot(chart, look=context.look)
 
     def molecule(self, context: Context, representation: str = "", empty: str = "") -> object:
@@ -716,7 +739,11 @@ class Gallery:
         )
 
     def equations(self, context: Context) -> object:
-        """Return the equations of the project's first study's model, every term in force."""
+        """Return the equations of the project's first study's model, every term in force.
+
+        The first block is marked unverified, naming its own term, as a block of a term that states
+        no analytic case is: every shipped term states one.
+        """
         from nanopnp.core.errors import InvalidValueError
         from nanopnp.gui.workbench import scenes
         from nanopnp.physics.registry import declaration
@@ -731,10 +758,12 @@ class Gallery:
         declared = declaration(resolved.model)
         shown = written(declared.terms, lambda _term: True)
         texts = [each.equation for each in shown]
+        first = shown[0].term.name if shown else ""
         return scenes.equations(
             shown,
             lists=[("Terms", [each.term.name for each in shown])],
             tables=[("symbols", "Symbols", ("Symbol", "Meaning", "Unit"), self.symbols(texts))],
+            unverified={first: [first]} if shown else None,
         )
 
     @staticmethod

@@ -16,6 +16,7 @@ const OPENS = [
   ["mesh", "Open the Conditions view's map with the mesh", "views:map", { source: "gallery/plane", mesh: "true" }],
   ["outline", "Open the outline's map", "views:map", { source: "gallery/outline" }],
   ["electrolyte", "Open the electrolyte's chart", "views:plot", { source: "gallery/chart", which: "electrolyte" }],
+  ["muted", "Open the electrolyte's chart with a correction not applied", "views:plot", { source: "gallery/chart", which: "muted" }],
   ["iv", "Open the I-V chart", "views:plot", { source: "gallery/chart", which: "iv" }],
   ["molecule", "Open the molecule", "views:molecule", { source: "gallery/molecule" }],
   ["molecule-empty", "Open a molecule with no structure", "views:molecule", { source: "gallery/molecule", empty: "1" }],

@@ -193,6 +193,13 @@ export interface Section {
   fields: Field[];
   tables?: Table[];
   actions?: Action[];
+  /**
+   * Where true, the section's title is a button that folds away all but its notes and shows them again; a field's
+   * link unfolds it. A held reason its note says is for a reader alone at each field.
+   */
+  folds?: boolean;
+  /** Where true, a section that folds opens folded, its notes shown; it folds again where a read folds it anew. */
+  folded?: boolean;
 }
 
 /** The host's one form: sections, each with its title. */
