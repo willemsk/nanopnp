@@ -50,7 +50,7 @@ from tests.gui.gui_meso import (
     write,
 )
 from tests.gui.gui_physics import FOCUSED, WRITTEN_WAIT_MS
-from tests.gui.gui_server import quiet
+from tests.gui.gui_server import quiet, reset
 from tests.gui.gui_views import click_residue, drawn_points, measure, read, still
 
 if TYPE_CHECKING:
@@ -178,13 +178,17 @@ class Shown:
         ]
 
 
-def _open(page: Page, url: str) -> tuple[Page, list[str], list[str]]:
+def _open(page: Page, found: Served) -> tuple[Page, list[str], list[str]]:
+    # The module's servers outlive each test: the project's files, its saved layout and any model a
+    # test saved among them, are put back first, so no tab a test before brought forward hides the
+    # map whose keys a test presses.
+    reset(found)
     errors: list[str] = []
     asked: list[str] = []
     page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.on("request", lambda request: asked.append(request.url))
-    page.goto(url)
+    page.goto(found.url)
     page.wait_for_function(
         "() => ['true', 'failed'].includes(document.body.dataset.ready)", timeout=90_000
     )
@@ -249,7 +253,7 @@ def _restore(served: Served, root: Path, text: str) -> None:
 
 @pytest.fixture
 def shown(pore_served: Served, page: Page) -> Iterator[Shown]:
-    page, errors, asked = _open(page, pore_served.url)
+    page, errors, asked = _open(page, pore_served)
     found = Shown(page, errors, asked)
     text = found.file().read_text(encoding="utf-8")
     try:
@@ -355,7 +359,7 @@ def test_ver107_a_each_state_shows_each_tools_form_and_three_views_with_no_error
     state_name: str, request: pytest.FixtureRequest, page: Page
 ) -> None:
     found: Served = request.getfixturevalue(state_name)
-    page, errors, asked = _open(page, found.url)
+    page, errors, asked = _open(page, found)
     try:
         item = show_meso(page)
         item = f"continuum/{PORE}" if state_name == "pore_served" else item
@@ -1848,7 +1852,7 @@ def test_ver107_m_a_typed_density_value_unbuilds_the_rows_and_build_charge_map_b
 def test_ver107_n_a_supplied_outlines_rows_show_no_state_held_and_edit_opens_its_loop(
     charged_tube: Served, page: Page
 ) -> None:
-    page, errors, _ = _open(page, charged_tube.url)
+    page, errors, _ = _open(page, charged_tube)
     item = show_meso(page)
     root = Path(read(page, "frame/project")["root"])
     name = item.removeprefix("continuum/")
