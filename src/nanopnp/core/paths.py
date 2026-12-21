@@ -166,6 +166,19 @@ def config_root() -> Path:
     return (base / "nanopnp").resolve()
 
 
+LIBRARY_VARIABLE = "NANOPNP_LIBRARY"
+
+LIBRARY_DIRNAME = "library"
+
+
+def library_root() -> Path:
+    """Return the user's library of models: ``$NANOPNP_LIBRARY``, else in :func:`config_root`."""
+    configured = os.environ.get(LIBRARY_VARIABLE)
+    if configured:
+        return Path(configured).expanduser().resolve()
+    return config_root() / LIBRARY_DIRNAME
+
+
 RECENT_PROJECTS_FILENAME = "recent-projects"
 
 RECENT_PROJECTS_KEPT = 30

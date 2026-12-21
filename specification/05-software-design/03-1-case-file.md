@@ -359,7 +359,11 @@ its body is its own over its parent's, read each time, so a change to the parent
 parent as it then is. Its parent SHALL be a model that is no variant and holds no `charge.edits`, and a linked variant
 that holds another value, or names such a parent, SHALL be refused naming the file and the key. Without `exposes:` of
 its own it exposes what its parent does. A **copy** (`linked: false`) holds every value itself and only names its
-parent. `variant_of` on a continuum or physics model, or in another form, SHALL be refused, until WP8.31 builds
+parent. A model file may hold `version`, a whole number of at least 1 that a library's model carries and that reads as
+0 where absent, and `origin: {library: user | presets, name, version, values}`, the source of a model taken from outside
+its project, that source's version, 0 where it had none, and its values as they were taken, each input path as the
+project's copy names it (FR-50, FR-32; RUL-8.31-3). A `version` that is no such number and an `origin` in another form
+SHALL be refused, naming the file. Neither keys anything nor enters the merge. `variant_of` on a continuum or physics model, or in another form, SHALL be refused, until WP8.31 builds
 FR-50's forks of every kind and amends this NOTE (RUL-P8.6-2). It keys nothing and enters no merge: a linked variant
 keys as the one case its merged body gives, and the manifest's input files gain the parent as
 `models.molecular.parent`. The workbench writes a model's values, its `exposes:` list and its variants through the

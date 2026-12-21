@@ -13,11 +13,12 @@ from pydantic import ValidationError
 
 from nanopnp.core.errors import EXIT_CASE, NanopnpError
 from nanopnp.io.case import said
-from nanopnp.io.models import MODEL_KINDS
+from nanopnp.io.models import MODEL_KINDS, ModelKind
 from nanopnp.io.project import (
     INPUTS_FOLDER,
     ITEM_KINDS,
     PLUGINS_FOLDER,
+    RENAMES_FILENAME,
     RUNS_FOLDER,
     STORE_FOLDER,
     SWEEPS_FOLDER,
@@ -144,6 +145,46 @@ class ProjectFolder:
             names.append(name)
         return location
 
+    def note_rename(self, kind: ModelKind, old: str, new: str) -> None:
+        """Append a model's rename to the project's ``renames.yaml``, which no undo rewrites.
+
+        Raises
+        ------
+        ProjectError
+            If the file of the renames cannot be read; it is left as it is.
+        """
+        location = self.root / RENAMES_FILENAME
+        try:
+            held = _renames(location)
+        except (OSError, yaml.YAMLError):
+            held = None
+        if held is None:
+            raise ProjectError(
+                f"{RENAMES_FILENAME} cannot be read as the list of the project's renamed "
+                "models. Repair or remove the file first.",
+                file=str(location),
+            )
+        text = yaml.safe_dump([*held, {"kind": kind, "from": old, "to": new}], sort_keys=False)
+        atomic_write_bytes(location, text.encode("utf-8"))
+
+    def now_named(self, kind: ModelKind, name: str) -> str | None:
+        """Return the held model that a name a run recorded stands for now, or None.
+
+        It is the model of that name where the project holds one; else the first held one that
+        the renames lead to from it, forwards; else the nearest they lead to either way, as
+        after a rename was undone.
+        """
+        held = {other for other in self.names(kind) if self.path(kind, other).is_file()}
+        if name in held:
+            return name
+        try:
+            noted = _renames(self.root / RENAMES_FILENAME) or []
+        except (OSError, yaml.YAMLError):
+            return None
+        forwards = [(entry["from"], entry["to"]) for entry in noted if entry.get("kind") == kind]
+        either = [*forwards, *((after, before) for before, after in forwards)]
+        return _reached(name, forwards, held) or _reached(name, either, held)
+
     def resolved(self, kind: str, value: str) -> Path:
         """Return the file an item of ``kind`` names by ``value``."""
         path = Path(value)
@@ -198,6 +239,35 @@ def _json_object(path: Path) -> dict[str, Any]:
     except (OSError, ValueError):
         return {}
     return found if isinstance(found, dict) else {}
+
+
+def _renames(location: Path) -> list[dict[str, str]] | None:
+    # The noted renames in the order they were made; None where the file is no list of them.
+    if not location.is_file():
+        return []
+    raw = yaml.safe_load(location.read_text(encoding="utf-8"))
+    if raw is None:
+        return []
+    if not isinstance(raw, list) or not all(
+        isinstance(entry, dict)
+        and set(entry) == {"kind", "from", "to"}
+        and all(isinstance(value, str) for value in entry.values())
+        for entry in raw
+    ):
+        return None
+    return raw
+
+
+def _reached(name: str, links: list[tuple[str, str]], held: set[str]) -> str | None:
+    # Breadth first, so the fewest renames away wins, and of two as near the earlier noted.
+    queue = [name]
+    for at in queue:
+        for before, after in links:
+            if before == at and after not in queue:
+                if after in held:
+                    return after
+                queue.append(after)
+    return None
 
 
 def _text(body: Mapping[str, Any]) -> str:

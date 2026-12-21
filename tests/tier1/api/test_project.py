@@ -579,6 +579,25 @@ def test_ver110_a_a_renamed_model_is_named_by_its_new_name_everywhere_and_by_its
     assert clone == {**parent, "name": "physics-copy"}, "a clone holds its parent's own values"
 
 
+def test_ver119_b_a_recorded_name_leads_to_the_model_it_was_renamed_to(tmp_path: Path) -> None:
+    project = Project.create(tmp_path / "project")
+    folder = project._folder
+    project.models.new("physics", "first")
+    project.models.rename("physics", "first", "second")
+    project.models.rename("physics", "second", "third")
+    assert folder.now_named("physics", "first") == "third", "a chain of renames is followed"
+    assert folder.now_named("continuum", "first") is None, "a rename is its own kind's"
+    project.models.new("physics", "first")
+    assert folder.now_named("physics", "first") == "first", "a model holding the name is itself"
+    # An undo puts the file and the index back and leaves the noted renames.
+    project.path("physics", "third").rename(project.path("physics", "second"))
+    project = Project.open(project.root)
+    project._folder.names("physics").remove("third")
+    assert project._folder.now_named("physics", "third") == "second", "an undone rename leads back"
+    copy = project.export(tmp_path / "copy")
+    assert (copy / "renames.yaml").read_bytes() == (project.root / "renames.yaml").read_bytes()
+
+
 def test_ver110_b_a_model_in_use_is_refused_deletion_and_an_unused_one_leaves_no_name(
     tmp_path: Path,
 ) -> None:
