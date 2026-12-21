@@ -47,8 +47,8 @@ stands as WB-127 in `docs/design/workbench.md` and as item 10 of the GUI reviewe
   to *… not drawn*, *N settings away from the validated model* to *N changed settings* and *The outline fails N checks*
   to *N failed checks*.
 - *Plot-group names:* *Map of potential, …* to *Potential map, …*, *… along the axis, …* to *… along axis, …*,
-  *…, average over the sections, …* to *…, section average, …*, *… at the probes, …* to *… at probes, …* and *the
-  swept value* to *swept value*; the deviations button *Show the N* and *Hide them* to *Show list* and *Hide list*.
+  *…, average over the sections, …* to *…, section average, …*, *… at the probes, …* to *… at probes, …*, *along a
+  lost cut* to *along lost cut* and *the swept value* to *swept value*; the deviations button *Show the N* and *Hide them* to *Show list* and *Hide list*.
 - *Plot keys and axes:* the RMSD key to *RMSD* and its axis to *RMSD (nm)*; the axes *current through the section* to
   *current*, *distance from the first end* to *distance*, *…, average over the section* to *…, section average* (with
   *section integral* and *section sum of samples*), and *distance d to the pore wall* to *wall distance d*, in the
