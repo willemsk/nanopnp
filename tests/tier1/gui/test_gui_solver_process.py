@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
+import os
+import signal
 import subprocess
 import sys
 import threading
@@ -32,6 +35,7 @@ from nanopnp.gui.web.background import process_alive
 from nanopnp.io.manifest import CASE_FILENAME, MANIFEST_FILENAME
 from nanopnp.pipeline.run import RUN_RECORD_FILENAME, open_run
 from nanopnp.sweep import run as sweep_run
+from tests import REPOSITORY
 from tests.gui.gui_server import until
 
 if TYPE_CHECKING:
@@ -200,3 +204,54 @@ def test_fr27_a_child_deaf_to_its_cancel_is_ended_whole_after_the_grace_and_read
         # Ended whole whatever the test found: the child, and what it started with it.
         if process._process is not None:
             end_tree(process._process, STARTED_WAIT_S)
+
+
+# A workbench holding a solve in its first step, as `_deaf_to_its_cancel` holds one; the child's
+# process id goes to the second file named, and what the child starts names itself in the first.
+HOLDER = """
+import sys
+import threading
+from pathlib import Path
+
+from nanopnp.gui import solver
+from tests.tier1.gui.test_gui_solver_process import _deaf_to_its_cancel
+
+solver._worker = _deaf_to_its_cancel
+process = solver.SolverProcess(solver.RunRequest(case=sys.argv[1]))
+process.start()
+Path(sys.argv[2]).write_text(str(process._process.pid), encoding="utf-8")
+threading.Event().wait()
+"""
+
+
+def _end_whole(pid: int) -> None:
+    if sys.platform == "win32":
+        subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], check=False, capture_output=True)
+    else:
+        with contextlib.suppress(ProcessLookupError, PermissionError):
+            os.killpg(pid, signal.SIGKILL)
+
+
+def test_fr27_a_solve_whose_workbench_dies_ends_with_what_it_started(tmp_path: Path) -> None:
+    told, child_file = tmp_path / "started.pid", tmp_path / "child.pid"
+    holder = subprocess.Popen(
+        [sys.executable, "-c", HOLDER, str(told), str(child_file)], cwd=REPOSITORY
+    )
+    child = started = 0
+    try:
+        until(
+            lambda: told.is_file() and told.read_text(encoding="utf-8"), "the start", STARTED_WAIT_S
+        )
+        child = int(child_file.read_text(encoding="utf-8"))
+        started = int(told.read_text(encoding="utf-8"))
+        # Killed outright, as a closed terminal or a supervisor ends a workbench: no clean-up runs.
+        holder.kill()
+        holder.wait(STARTED_WAIT_S)
+        until(lambda: not process_alive(child), "the solve's end", STARTED_WAIT_S)
+        until(lambda: not process_alive(started), "the end of what it started", STARTED_WAIT_S)
+    finally:
+        holder.kill()
+        holder.wait(STARTED_WAIT_S)
+        for pid in (child, started):
+            if pid and process_alive(pid):
+                _end_whole(pid)
