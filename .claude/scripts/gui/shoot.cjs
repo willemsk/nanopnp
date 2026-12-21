@@ -411,7 +411,8 @@ class Seat {
 // clicked where the canvas draws it, since a vertex has no element of its own; `{press}`, a key
 // pressed, as Playwright names it (`Control+K`); `{hover, x, y}`, the pointer rested on the fraction
 // (x, y) of the selector's box, the middle by default; `{execute, args}`, a command of the rebuilt
-// workbench run through `window.__nanopnp`; or `{until}`, a JavaScript expression waited on until it
+// workbench run through `window.__nanopnp`; `{select, value}`, the option of that value chosen in the
+// select the selector names, as a map's *Zoom to* place by its id; or `{until}`, a JavaScript expression waited on until it
 // is true, as `window.__nanopnp.state().history.undo !== null` once a write's step reaches the page.
 async function act(page, step) {
   if (typeof step === "string") {
@@ -420,6 +421,9 @@ async function act(page, step) {
   } else if (step.fill !== undefined) {
     await page.waitForSelector(step.fill, { state: "visible", timeout: 30000 });
     await page.fill(step.fill, String(step.value), { timeout: 30000 });
+  } else if (step.select !== undefined) {
+    await page.waitForSelector(step.select, { state: "visible", timeout: 30000 });
+    await page.selectOption(step.select, String(step.value), { timeout: 30000 });
   } else if (step.press !== undefined) {
     await page.keyboard.press(step.press);
   } else if (step.focus !== undefined) {
@@ -446,7 +450,8 @@ async function act(page, step) {
     // a first run of the state did; one with `unless` is skipped where that selector finds an element,
     // as a toggle the state's run in the other theme already turned on. A write that `reloads` a view,
     // its id, waits until the view has loaded again and is no longer busy: the server's work after a
-    // write takes longer on a loaded host.
+    // write takes longer on a loaded host. The write names the page's browser tab, as the page's own do,
+    // since the server holds what each tab shows (Physics' pick, mesh and study).
     if (step.unless !== undefined && (await page.$(step.unless)) !== null) return;
     const loads = (id) => window.__nanopnp.state().probes[id]?.loads ?? 0;
     const before = step.reloads === undefined ? 0 : await page.evaluate(loads, step.reloads);
@@ -455,7 +460,9 @@ async function act(page, step) {
         const at = (tail) => new URL(tail, document.baseURI);
         const root = Object.values(values).includes("@root") ? (await (await fetch(at("api/read/frame/project"))).json()).value.root : null;
         const body = Object.fromEntries(Object.entries(values).map(([key, value]) => [key, value === "@root" ? root : value]));
-        const answer = await fetch(at(`api/write/${name}`), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+        const tab = sessionStorage.getItem("nanopnp/workbench/tab");
+        const headers = { "Content-Type": "application/json", ...(tab === null ? {} : { "X-Nanopnp-Tab": tab }) };
+        const answer = await fetch(at(`api/write/${name}`), { method: "POST", headers, body: JSON.stringify(body) });
         if (!answer.ok && !refusable) throw new Error(`the write ${name} was refused: ${await answer.text()}`);
       },
       [step.write, step.values || {}, Boolean(step.refusable)],
@@ -494,7 +501,7 @@ async function act(page, step) {
     }
   } else {
     throw new Error(
-      `a click step is a selector, {fill, value}, {plane_vertex}, {press}, {focus}, {hover, x?, y?}, {execute, args}, {drawn}, {wait} or {write, values, refusable?, unless?, reloads?}: ${JSON.stringify(step)}`,
+      `a click step is a selector, {fill, value}, {select, value}, {plane_vertex}, {press}, {focus}, {hover, x?, y?}, {execute, args}, {drawn}, {wait} or {write, values, refusable?, unless?, reloads?}: ${JSON.stringify(step)}`,
     );
   }
 }
