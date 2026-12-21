@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import queue
 import shutil
 from dataclasses import replace
 from pathlib import Path
@@ -22,6 +23,8 @@ from nanopnp.gui.render import (
     CHI_ELEMENTS_FILENAME,
     VIEWER_DIRNAME,
     ChargeRequest,
+    RenderProcess,
+    RenderStep,
     render_charge_elements,
 )
 from nanopnp.gui.web import meso
@@ -31,7 +34,7 @@ from nanopnp.gui.web.states import Workbench
 from nanopnp.gui.workbench.interface import Context
 from nanopnp.gui.workbench.opened import Opened
 from nanopnp.gui.workbench.scenes import grid_of
-from nanopnp.gui.workbench.suites.meso import MesoSide
+from nanopnp.gui.workbench.suites.meso import STOPPED, MesoSide
 from nanopnp.io.project import STORE_FOLDER
 from nanopnp.io.store import Store
 from nanopnp.pipeline.run import RunResult
@@ -299,3 +302,90 @@ def test_ver116_o_a_charge_with_no_solid_fraction_holds_the_dielectrics_layer(ch
     (layer,) = (field for field in view["fields"] if field["id"] == "look.layer")
     held = {choice["value"]: choice.get("held") for choice in layer["choices"]}
     assert held == {"lattice": None, "deployed": None, "dielectric": NO_SOLID_FRACTION}
+
+
+def test_ver117_j_the_deployed_drawing_posts_its_four_steps_in_order(walked) -> None:
+    # A drawing that posted no step, or its steps out of order, would leave the form saying nothing
+    # of how far it is.
+    assert walked.directory is not None
+    posted: list[RenderStep] = []
+    render_charge_elements(ChargeRequest(run=str(walked.directory)), posted.append)
+    assert [(step.index, step.count) for step in posted] == [(1, 4), (2, 4), (3, 4), (4, 4)]
+
+
+class _Ended:
+    # A child that has exited: the process a kill leaves.
+    def is_alive(self) -> bool:
+        return False
+
+    def join(self, timeout: float | None = None) -> None:
+        return None
+
+
+def _killed_after_a_step(run: Path) -> RenderProcess:
+    process = RenderProcess(ChargeRequest(run=str(run)))
+    events: queue.Queue[object] = queue.Queue()
+    events.put(RenderStep(1, 4, "Reading the run"))
+    process._events = events  # type: ignore[assignment]
+    process._process = _Ended()  # type: ignore[assignment]
+    return process
+
+
+def test_ver117_j_a_child_killed_after_its_first_step_is_not_answered(walked) -> None:
+    assert walked.directory is not None
+    process = _killed_after_a_step(walked.directory)
+    assert process.drain() and not process.answered
+
+
+def _side(model: MesoModel) -> tuple[MesoSide, Context, str]:
+    side = MesoSide(Opened(Workbench("charged", project=model.project)))
+    context = Context(project=model.project)
+    item = f"continuum/{model.name}"
+    side.shown(context, str(model.project.root), item, "meso:charge")
+    return side, context, item
+
+
+def test_ver117_j_a_drawing_killed_after_a_step_is_said_stopped_and_not_restarted(
+    charged,
+) -> None:
+    model, walked = charged
+    side, _, _ = _side(model)
+    process = _killed_after_a_step(walked.directory)
+    meso._RENDERS[walked.directory, "charge"] = process
+    try:
+        side._poll_render(str(model.project.root), model.name, "charge")
+        said = side.held(model).drawing
+        again = meso.start_render(model) if model.elements() is None else process
+        assert (said, again) == (STOPPED, process)
+    finally:
+        meso._RENDERS.pop((walked.directory, "charge"), None)
+
+
+def test_ver117_j_cancel_drawing_ends_the_process_and_returns_to_the_lattice(charged) -> None:
+    model, walked = charged
+    side, context, item = _side(model)
+    drawn = walked.directory / VIEWER_DIRNAME / CHARGE_ELEMENTS_FILENAME
+    kept = drawn.with_suffix(".kept")
+    if drawn.is_file():
+        drawn.replace(kept)
+    try:
+        side.set(
+            context,
+            str(model.project.root),
+            item,
+            "meso:charge",
+            field="look.layer",
+            value="deployed",
+        )
+        process = meso.render_of(model)
+        assert process is not None
+        side.set(context, str(model.project.root), item, "meso:charge", action="cancel-drawing")
+        assert (process.running, meso.render_of(model), side.held(model).layer) == (
+            False,
+            None,
+            "lattice",
+        )
+    finally:
+        meso.cancel_render(model)
+        if kept.is_file():
+            kept.replace(drawn)
