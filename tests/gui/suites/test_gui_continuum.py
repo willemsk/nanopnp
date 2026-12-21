@@ -39,7 +39,7 @@ from tests.gui.gui_continuum import (
     write,
 )
 from tests.gui.gui_physics import SELECTED_ROWS, WRITTEN_WAIT_MS
-from tests.gui.gui_server import quiet
+from tests.gui.gui_server import quiet, reset
 from tests.gui.gui_views import execute, read
 
 if TYPE_CHECKING:
@@ -115,13 +115,16 @@ class Shown:
         ]
 
 
-def _open(page: Page, url: str) -> tuple[Page, list[str], list[str]]:
+def _open(page: Page, found: Served) -> tuple[Page, list[str], list[str]]:
+    # The module's servers outlive each test: the project's files, its saved layout among them, are
+    # put back first, so no view a test before left open, or a tab it brought forward, stands in.
+    reset(found)
     errors: list[str] = []
     asked: list[str] = []
     page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.on("request", lambda request: asked.append(request.url))
-    page.goto(url)
+    page.goto(found.url)
     page.wait_for_function(
         "() => ['true', 'failed'].includes(document.body.dataset.ready)", timeout=90_000
     )
@@ -131,7 +134,7 @@ def _open(page: Page, url: str) -> tuple[Page, list[str], list[str]]:
 
 @pytest.fixture
 def shown(charged_tube: Served, page: Page) -> Iterator[Shown]:
-    page, errors, asked = _open(page, charged_tube.url)
+    page, errors, asked = _open(page, charged_tube)
     found = Shown(page, errors, asked)
     # Every test leaves the model's file, and what the server shows of it, as it found them.
     text = found.file.read_text(encoding="utf-8")
@@ -192,7 +195,7 @@ def test_ver105_a_each_state_shows_each_tools_form_and_views_with_no_error_or_ou
     state_name: str, request: pytest.FixtureRequest, page: Page
 ) -> None:
     found: Served = request.getfixturevalue(state_name)
-    page, errors, asked = _open(page, found.url)
+    page, errors, asked = _open(page, found)
     try:
         shown = Shown(page, errors, asked)
         drawn_views: dict[str, int] = {}
@@ -677,7 +680,7 @@ def test_ver105_h_a_value_exposed_stands_under_its_leaf_and_is_listed_under_its_
 def test_ver105_i_refused_rows_read_blocked_and_the_problems_link_selects_regions_row(
     refused: Served, page: Page
 ) -> None:
-    page, errors, asked = _open(page, refused.url)
+    page, errors, asked = _open(page, refused)
     shown = Shown(page, errors, asked)
     row_state(page, shown.item, "region", "blocked")
     row_state(page, shown.item, "mesh", "blocked")
