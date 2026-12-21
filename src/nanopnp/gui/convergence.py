@@ -66,6 +66,8 @@ class Band:
     tolerance: float
     steps: list[Step] = field(default_factory=list)
     closed: bool = False
+    failed: bool = False
+    """Whether the ladder left this rung unsolved and started again from scratch."""
     forced_known: bool = True
     """False for a recorded rung whose steps do not say whether they were forced."""
 
@@ -102,6 +104,8 @@ class Band:
 
     def note(self) -> str:
         """Return the sentence the panel prints under this band."""
+        if self.failed:
+            return "failed from the neighbour's solution; the ladder starts again from scratch"
         if self.reporting is None and not self.steps:
             return "no step recorded; this record does not say which silence"
         if self.reporting is False:
@@ -168,8 +172,11 @@ class ConvergenceModel:
         """Open a band for a rung the solve has announced; ``total`` is accepted and ignored."""
         del total
         if self.bands:
-            # The ladder moved past the previous rung, so that rung converged.
-            self.bands[-1].closed = True
+            last = self.bands[-1]
+            # A ladder that moves past a rung has solved it. One that goes back to an earlier rung,
+            # or to the same one, starts again after a warm start that failed.
+            last.failed = int(index) <= last.index
+            last.closed = not last.failed
         self.state = "running"
         self.bands.append(
             Band(
@@ -226,7 +233,7 @@ class ConvergenceModel:
             self.state = "stopped"
             return
         for band in self.bands:
-            band.closed = True
+            band.closed = not band.failed
         self.state = "served" if not self.bands else "complete"
 
     @property

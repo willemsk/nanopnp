@@ -49,7 +49,10 @@ SHALL order its points by depth, so that each wave is a contiguous range of indi
 be submitted over. A member whose parent's stage-10 artefact is not in the store SHALL run the full
 NUM-18 ladder and SHALL record that it did, with the reason: a member must be runnable alone, in any
 order, on a machine that has seen nothing else, and the warm start is an optimisation the store may
-or may not be able to supply.
+or may not be able to supply. A member whose solve from its parent's state fails SHALL do the same
+(NUM-18's NOTE; RUL-p957-1). Where the mesh is built from a structure's protonated atoms, an axis over
+`charge.ph`, `charge.titration`, `charge.forcefield` or a `charge.edits` entry that sets a residue's state or
+radius moves the mesh, so each of its values starts a warm-start component of its own (FR-24).
 
 Members SHALL share one artefact store, which is what makes a neighbour's converged state reachable
 at all, and the workspace-locality NOTE of §5.3.2 applies to each member individually. Independent
