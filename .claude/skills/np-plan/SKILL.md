@@ -11,7 +11,7 @@ argument-hint: <project | phase n | amend n | wp n> [review]
    level other than `project`, print `Usage: /np-plan <project | phase n | amend n | wp n> [review]`
    and stop.
 2. **The planning model** (§8.2.56 BF9; RUL-p927-1, RUL-p927-2, RUL-p927-7). First, ask with `AskUserQuestion`
-   which model should plan: "Fable 5.2 at high" or "Opus 5.5 at xhigh". For `wp`, recommend and word
+   which model should plan: "Fable 5.2 at high" or "Opus 5.6 at xhigh". For `wp`, recommend and word
    the options as *At the plan's start* in `${CLAUDE_SKILL_DIR}/../np-carry/planner.md` specifies,
    and take the reason as it specifies when the author picks against the recommendation. At the
    other levels, recommend Fable unless Fable's quota is spent. For

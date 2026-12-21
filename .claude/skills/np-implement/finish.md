@@ -33,5 +33,5 @@ Next, read `.claude/workflow/finish.md`, and open or reuse the PR according to i
 
 Report the PR link, the identifiers discharged, and the tag the repository assigns on merge—counted in merge order from the last version tag, so a package merged earlier takes it (or note that it gets none; §8.4.1)—and state that the package is ready for `/np-ship`. Do not start the review or monitor CI in this turn. Then pause (§8.2.33 AI4):
 
-1. Write a resumption prompt inside a `text` block. Include `/compact`, the package, the PR, its head, every decision this session took that the plan does not hold, any values the review needs that are absent from the plan and `git log`, the ship's model (Opus 5.5 at high effort; RUL-p927-6), and "resume with `/np-ship wp <n>`".
+1. Write a resumption prompt inside a `text` block. Include `/compact`, the package, the PR, its head, every decision this session took that the plan does not hold, any values the review needs that are absent from the plan and `git log`, the ship's model (Opus 5.6 at high effort; RUL-p927-6), and "resume with `/np-ship wp <n>`".
 2. End the turn, because `/np-ship` never chains automatically (RUL-p821-5). The author compacts and resumes here or starts `/np-ship` in a fresh session; if this session runs on a different model from the ship's model, the author switches models first.
