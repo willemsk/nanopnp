@@ -111,7 +111,7 @@ LibrarySource = Literal["user", "presets"]
 
 LIBRARY_SOURCES: tuple[LibrarySource, ...] = ("user", "presets")
 
-# The one value a linked variant holds itself; every other it reads from its parent.
+# The residue edits, the value the Molecular suite saves a variant with.
 VARIANT_PATH = "charge.edits"
 
 # A file's metadata, never one of its values: the header and a study's `models:`.
@@ -154,7 +154,7 @@ class VariantOf:
     model
         The parent's file name, beside the variant's own file.
     linked
-        Whether the variant holds only its residue edits and reads every other value from its
+        Whether the variant holds only the values it changes and reads every other from its
         parent; a copy holds every value itself.
     """
 
@@ -898,16 +898,14 @@ def _read_model_file(
                 case_paths=(leaf,),
                 file=str(location),
             )
-    variant = _variant_of(kind, raw.get("variant_of"), location)
+    variant = _variant_of(raw.get("variant_of"), location)
     version = _version(raw.get("version"), location)
     origin = _taken_from(raw.get("origin"), location)
-    if child is not None and variant is not None:
-        # Refused before its own parent is read, so a cycle of variants ends here.
+    if child is not None and variant is not None and variant.linked:
+        # Refused before its own source is read, so a cycle of linked variants ends here.
         raise CaseValidationError(
-            f"variant_of.model: {location.name} is itself a variant or holds "
-            f"{VARIANT_PATH}. The parent of a linked variant must be an unedited model. "
-            "Choose another parent.",
-            case_paths=(VARIANT_PATH,),
+            f"variant_of.model: {location.name} is itself a linked variant. A linked variant "
+            "reads its values from a model that holds its own. Choose another model.",
             file=str(child),
         )
     if variant is None or not variant.linked:
@@ -925,32 +923,24 @@ def _read_model_file(
             version=version,
             origin=origin,
         )
-    own = sorted(leaf for leaf in _leaves(body, "") if leaf != VARIANT_PATH)
-    if own:
-        raise CaseValidationError(
-            f"{own[0]}: a linked variant holds only {VARIANT_PATH}. It reads every "
-            f"other value from {variant.model}. Set the value there, or make the variant a "
-            "full copy (variant_of.linked: false).",
-            case_paths=(own[0],),
-            file=str(location),
-        )
     parent = _read_model_file(
         kind, location.parent / variant.model, rebase=rebase, source=source, child=location
     )
-    if _value_in(parent.body, VARIANT_PATH):
-        raise CaseValidationError(
-            f"variant_of.model: {variant.model} is itself a variant or holds "
-            f"{VARIANT_PATH}. The parent of a linked variant must be an unedited model. "
-            "Choose another parent.",
-            case_paths=(VARIANT_PATH,),
-            file=str(location),
-        )
+    if rebase:
+        rebase_inputs(body, location.parent)
     merged = _merge(parent.body, body, "")
     listed = raw.get("exposes")
     if listed is None:
-        exposed = parent.exposed
-    else:
-        exposed = exposed_values(kind, {**merged, "exposes": listed}, str(location))
+        # The source's list, read against the variant's own values.
+        listed = [
+            {
+                "name": value.name,
+                "path": value.path,
+                **({} if value.span is None else {"range": list(value.span)}),
+            }
+            for value in parent.exposed
+        ]
+    exposed = exposed_values(kind, {**merged, "exposes": listed}, str(location))
     return ModelFile(
         kind,
         name,
@@ -999,15 +989,9 @@ def _taken_from(raw: object, location: Path) -> Origin | None:
     return Origin(raw["library"], raw["name"], raw["version"], raw["values"])
 
 
-def _variant_of(kind: ModelKind, raw: object, location: Path) -> VariantOf | None:
+def _variant_of(raw: object, location: Path) -> VariantOf | None:
     if raw is None:
         return None
-    if kind != "molecular":
-        raise CaseValidationError(
-            f"variant_of: only a molecular model can be a variant, not a {kind} "
-            "model. Remove variant_of.",
-            file=str(location),
-        )
     if (
         not isinstance(raw, Mapping)
         or set(raw) != {"model", "linked"}

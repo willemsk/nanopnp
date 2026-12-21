@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 import yaml
+from pydantic_core import to_jsonable_python
 
 from nanopnp.api.case import Case
 from nanopnp.api.project.folder import (
@@ -22,6 +23,7 @@ from nanopnp.api.project.folder import (
     _linked,
     _text,
 )
+from nanopnp.api.project.studies import ProjectStudies
 from nanopnp.api.project.window import without_views
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.io import case as schema
@@ -30,13 +32,16 @@ from nanopnp.io.case_paths import UnknownCasePathError, field_at, schema_default
 from nanopnp.io.models import (
     EARLIER_MODEL_SCHEMAS,
     EXPOSED,
+    HEADER_KEYS,
     MODEL_KINDS,
     SCHEMAS,
     VARIANT_PATH,
     ModelKind,
     Origin,
     _holder,
+    _is_default,
     _put,
+    _value_in,
     leaves,
     merge_layers,
     owner_of,
@@ -283,7 +288,8 @@ class ProjectModels:
             )
         continuum = self._shown_continuum()
         models = {"continuum": str(folder.path("continuum", continuum).resolve()), "physics": model}
-        if own_outline(_body(folder.path("continuum", continuum))) is None:
+        shown = read_model_file("continuum", folder.path("continuum", continuum))
+        if own_outline(shown.body) is None:
             molecular = self.molecular_for(continuum)
             if molecular is not None:
                 models["molecular"] = str(folder.path("molecular", molecular).resolve())
@@ -299,13 +305,15 @@ class ProjectModels:
 
         Each switch the model does not honour takes the first value it honours, and each value
         it refuses is removed: a leaf it does not read set away from its default, the solid
-        permittivities where it carries no solid, and a wall charge where it takes none. All are
-        written at once; nothing is written if refused.
+        permittivities where it carries no solid, and a wall charge where it takes none. A fork
+        holds its default instead, so that it does not read its source's. All are written at
+        once; nothing is written if refused.
 
         Returns
         -------
         dict
-            Each changed path's earlier value, None where it was unset; :meth:`set_value` with
+            Each changed path's earlier value, None where the model's own file held none;
+            :meth:`set_value` with
             each restores the model.
 
         Raises
@@ -316,8 +324,9 @@ class ProjectModels:
             If the edited model is refused.
         """
         declared = declaration(model)
-        body = _body(self._folder.path("physics", name))
-        own = dict(leaves(body))
+        location = self._folder.path("physics", name)
+        held = _body(location)
+        own = dict(leaves(read_model_file("physics", location, rebase=False).body))
         wanted: dict[str, FieldValue | None] = {"physics.model": model}
         for record in SWITCHES:
             path = record.path
@@ -338,16 +347,19 @@ class ProjectModels:
         ):
             wanted["boundary_conditions.wall_charge_C_m2"] = None
         earlier: dict[str, FieldValue | None] = {}
+        changed: dict[str, FieldValue] = {}
+        linked = _linked(held)
+        itself = dict(leaves(held))
         for path, value in wanted.items():
+            if value is None and linked:
+                # Without a value of its own a fork reads its source's, the one refused here.
+                value = to_jsonable_python(schema_default(path)[1])
             if own.get(path) == value:
                 continue
-            earlier[path] = own.get(path)
-            if value is None:
-                _delete(body, path)
-            else:
-                _put(body, path, value)
-        if earlier:
-            self._checked_write("physics", name, body)
+            earlier[path] = itself.get(path)
+            changed[path] = value
+        if changed:
+            self.set_values("physics", name, changed)
         return earlier
 
     def set_built_with(self, name: str, molecular: str | None) -> None:
@@ -613,11 +625,12 @@ class ProjectModels:
     def set_value(self, kind: ModelKind, name: str, path: str, value: FieldValue) -> None:
         """Set one value of a model, or with ``None`` remove it; nothing is written if refused.
 
+        On a fork, ``None`` removes the fork's own value, so that it follows its source again.
+
         Raises
         ------
         ProjectError
-            If another kind of model owns the path, the model sets no such value to remove, or
-            the value is one a linked variant reads from its parent or leaves to its variants.
+            If another kind of model owns the path, or the model sets no such value to remove.
         CaseValidationError
             If the edited model is refused, or its values no longer form a case.
         """
@@ -628,18 +641,29 @@ class ProjectModels:
 
         Each value is checked as :meth:`set_value` checks it, and the model is checked once
         with every value in place, so a pair that forms a case only together, such as a first
-        structure file and its point group, is written as one edit.
+        structure file and its point group, is written as one edit. A fork keeps no value equal
+        to its source's.
 
         Raises
         ------
         ProjectError
-            If another kind of model owns a path, the model sets no such value to remove, or
-            a value is one a linked variant reads from its parent or leaves to its variants.
+            If another kind of model owns a path, the model sets no such value to remove, or a
+            block set on a fork leaves out a value of its source that has no default.
         CaseValidationError
             If the edited model is refused, or its values no longer form a case.
         """
-        body = _body(self._folder.path(kind, name))
-        children = self._linked_variants(kind, name)
+        self._checked_write(kind, name, self._edited(kind, name, values))
+
+    def _edited(
+        self,
+        kind: ModelKind,
+        name: str,
+        values: Mapping[str, FieldValue],
+        body: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        # The model's file, or ``body`` in its place, with the values set and nothing written. A
+        # linked variant keeps no value equal to its source's.
+        body = _body(self._folder.path(kind, name)) if body is None else body
         for path, value in values.items():
             if owner_of(path) != kind:
                 raise ProjectError(
@@ -647,25 +671,46 @@ class ProjectModels:
                     f"{name!r}.",
                     case_paths=(path,),
                 )
-            if _linked(body) and path != VARIANT_PATH:
-                raise ProjectError(
-                    f"{kind} {name!r} is a linked variant of {body['variant_of']['model']} and "
-                    f"reads {path} from it. Set the value there, or save the variant as a full "
-                    "copy.",
-                    case_paths=(path,),
-                )
-            if children and path == VARIANT_PATH:
-                raise ProjectError(
-                    f"{kind} {name!r} is the parent of the linked variant {children[0]!r}. The "
-                    f"variant holds its own {VARIANT_PATH}. Edit the variant.",
-                    case_paths=(VARIANT_PATH,),
-                )
             if value is None:
                 if not _delete(body, path):
                     raise ProjectError(f"{kind} {name!r} sets no {path}.", case_paths=(path,))
             else:
-                _put(body, path, value)
-        self._checked_write(kind, name, body)
+                _put(body, path, _copied(value))
+        if _linked(body):
+            beside = self._folder.path(kind, name).parent
+            source = read_model_file(kind, beside / body["variant_of"]["model"], rebase=False).body
+            self._cover(kind, name, body, source, values)
+            for leaf, value in list(leaves(body)):
+                if any(leaf == path or leaf.startswith(f"{path}.") for path in values) and (
+                    _same_as_source(source, leaf, value)
+                ):
+                    _delete(body, leaf)
+        return body
+
+    def _cover(
+        self,
+        kind: ModelKind,
+        name: str,
+        body: dict[str, Any],
+        source: Mapping[str, Any],
+        values: Mapping[str, FieldValue],
+    ) -> None:
+        # A fork merges a block key by key, so a value of the source that a block set whole leaves
+        # out is written at its default; else the fork would read the source's.
+        blocks = [path for path, value in values.items() if isinstance(value, Mapping)]
+        for leaf, value in leaves(source):
+            if value is None or _holds(body, leaf):
+                continue
+            if not any(leaf.startswith(f"{path}.") for path in blocks):
+                continue
+            has_default, default = schema_default(leaf)
+            if not has_default:
+                raise ProjectError(
+                    f"{kind} {name!r} reads {leaf} from its source, and the value has no default "
+                    "to leave it out by. Set it, or save the model as a full copy.",
+                    case_paths=(leaf,),
+                )
+            _put(body, leaf, to_jsonable_python(default))
 
     def set_exposed(
         self,
@@ -698,10 +743,7 @@ class ProjectModels:
         """
         location = self._folder.path(kind, name)
         body = _body(location)
-        listed = body.get("exposes")
-        if not isinstance(listed, list) and _linked(body):
-            # A linked variant without a list of its own exposes its parent's, as a study reads it.
-            listed = _body(location.parent / str(body["variant_of"].get("model"))).get("exposes")
+        listed = _listed(location, body)
         if not isinstance(listed, list):
             listed = [{"name": label, "path": default} for label, default in EXPOSED[kind]]
         kept = [entry for entry in listed if not _exposes(entry, path)]
@@ -733,8 +775,9 @@ class ProjectModels:
     ) -> Path:
         """Save a molecular model with residue edits as a variant of ``parent``; return its file.
 
-        A linked variant holds only ``edits`` and reads every other value from its parent, so a
-        change to the parent reaches it. With ``copy`` the variant holds every value itself.
+        A linked variant is a :meth:`fork` that holds only ``edits`` and reads every other value
+        from its parent, so a change to the parent reaches it. With ``copy`` the variant holds
+        every value itself.
 
         Parameters
         ----------
@@ -744,37 +787,92 @@ class ProjectModels:
         Raises
         ------
         ProjectError
-            If the name is taken or is not an item name, or a linked variant is asked of a
-            parent that is itself a variant or holds edits.
+            If the name is taken or is not an item name, or the project holds no such parent.
         CaseValidationError
             If the variant is refused, or its values form no case; nothing is written.
         """
-        kind: ModelKind = "molecular"
+        values = {VARIANT_PATH: edits}
+        if copy:
+            link = {"model": f"{parent}.yaml", "linked": False}
+            return self._copy("molecular", parent, name, values, {"variant_of": link})
+        return self.fork("molecular", parent, name, values)
+
+    def fork(
+        self,
+        kind: ModelKind,
+        source: str,
+        name: str,
+        values: Mapping[str, FieldValue] | None = None,
+    ) -> Path:
+        """Fork a model: a new one that follows ``source`` and holds only what it changes.
+
+        A fork of a fork follows the first one's source and holds the first one's own values.
+
+        Parameters
+        ----------
+        values
+            The values the fork changes, each as :meth:`set_values` sets it.
+
+        Raises
+        ------
+        ProjectError
+            If the name is taken or is not an item name, the project holds no such source, or
+            another kind of model owns one of the paths.
+        CaseValidationError
+            If the fork is refused; nothing is written.
+        """
         folder = self._folder
         folder.free_name(kind, name)
-        if parent not in folder.names(kind):
-            raise ProjectError(f"The project holds no {kind} {parent!r}.")
-        source = read_model_file(kind, folder.path(kind, parent), rebase=False)
-        head: dict[str, Any] = {"schema": SCHEMAS[kind], "name": name}
-        link = {"model": f"{parent}.yaml", "linked": not copy}
-        body: dict[str, Any]
-        if copy:
-            exposes = _body(folder.path(kind, parent)).get("exposes")
-            if exposes is not None:
-                head["exposes"] = exposes
-            body = {**head, "variant_of": link, **_copied(source.body)}
+        self._held(kind, source)
+        body: dict[str, Any] = {"schema": SCHEMAS[kind], "name": name}
+        held = _body(folder.path(kind, source))
+        if _linked(held):
+            own = {key: item for key, item in held.items() if key not in HEADER_KEYS}
+            if "exposes" in held:
+                body["exposes"] = held["exposes"]
+            body["variant_of"] = {"model": held["variant_of"]["model"], "linked": True}
+            body.update(own)
         else:
-            if source.variant_of is not None or source.body.get("charge", {}).get("edits"):
-                raise ProjectError(
-                    f"{kind} {parent!r} is itself a variant or holds {VARIANT_PATH}. A linked "
-                    "variant follows an unedited model. Save a full copy instead.",
-                    case_paths=(VARIANT_PATH,),
-                )
-            body = {**head, "variant_of": link}
-        _put(body, VARIANT_PATH, _copied(edits))
-        location = self._checked_write(kind, name, body)
+            body["variant_of"] = {"model": f"{source}.yaml", "linked": True}
+        written = self._checked_write(kind, name, self._edited(kind, name, values or {}, body))
         folder.write()
-        return location
+        return written
+
+    def fork_for_study(self, study: str, kind: ModelKind, name: str) -> Path:
+        """Fork the model of ``kind`` a study names, and name the fork in the study.
+
+        The study keeps its values and resolves as it did; its models stay as they were for
+        every other study.
+
+        Raises
+        ------
+        ProjectError
+            If the project holds no such study, the study names no model of the kind that the
+            project holds, or the new name is refused.
+        CaseValidationError
+            If the study or the fork is refused; nothing is written.
+        """
+        folder = self._folder
+        if study not in folder.names("study"):
+            raise ProjectError(f"The project holds no study {study!r}.")
+        named = _body(folder.path("study", study)).get("models")
+        value = named.get(kind) if isinstance(named, dict) else None
+        location = folder.resolved("study", value) if isinstance(value, str) else None
+        source = next(
+            (held for held in folder.names(kind) if folder.path(kind, held).resolve() == location),
+            None,
+        )
+        if source is None:
+            raise ProjectError(f"The study {study} names no {kind} model of the project.")
+        written = self.fork(kind, source, name)
+        try:
+            ProjectStudies(folder).set_value(study, f"models.{kind}", name)
+        except Exception:
+            folder.names(kind).remove(name)
+            folder.write()
+            written.unlink(missing_ok=True)
+            raise
+        return written
 
     def derive(
         self,
@@ -785,8 +883,9 @@ class ProjectModels:
     ) -> Path:
         """Save a copy of ``parent`` with values set or removed as a new model; return its file.
 
-        The copy holds the parent's own values and exposed list. Each entry of ``values`` sets
-        its path, or with ``None`` removes it where the parent sets it.
+        The copy holds the parent's own values, and a fork's with its source's, and the exposed
+        list. Each entry of ``values`` sets its path, or with ``None`` removes it where the
+        parent sets it.
 
         Raises
         ------
@@ -797,6 +896,16 @@ class ProjectModels:
             If the derived model is refused: a molecular model whose values form no case, or a
             continuum model one of whose values is refused alone; nothing is written.
         """
+        return self._copy(kind, parent, name, values, {})
+
+    def _copy(
+        self,
+        kind: ModelKind,
+        parent: str,
+        name: str,
+        values: Mapping[str, FieldValue | None],
+        header: Mapping[str, Any],
+    ) -> Path:
         folder = self._folder
         folder.free_name(kind, name)
         if parent not in folder.names(kind):
@@ -809,9 +918,10 @@ class ProjectModels:
                 )
         location = folder.path(kind, parent)
         body: dict[str, Any] = {"schema": SCHEMAS[kind], "name": name}
-        exposes = _body(location).get("exposes")
+        exposes = _listed(location, _body(location))
         if exposes is not None:
             body["exposes"] = exposes
+        body.update(header)
         body.update(_copied(read_model_file(kind, location, rebase=False).body))
         for path, value in values.items():
             if value is None:
@@ -854,17 +964,6 @@ class ProjectModels:
             if kind == "continuum" and held in names:
                 return held
         return names[0]
-
-    def _linked_variants(self, kind: ModelKind, name: str) -> list[str]:
-        found: list[str] = []
-        for other in self._folder.names(kind):
-            location = self._folder.path(kind, other)
-            if other == name or not location.is_file():
-                continue
-            body = _body(location)
-            if _linked(body) and body["variant_of"].get("model") == f"{name}.yaml":
-                found.append(other)
-        return found
 
     def _naming(self, kind: ModelKind, name: str) -> list[_Naming]:
         # Each naming of one model; a file that names it twice stands in each with the one body.
@@ -991,6 +1090,30 @@ class ProjectModels:
 def own_outline(body: Mapping[str, Any]) -> str | None:
     """Return the value of :data:`OWN_OUTLINE` a continuum model's body sets, or None."""
     return next((path for path in OWN_OUTLINE if _holds(body, path)), None)
+
+
+def _listed(location: Path, body: Mapping[str, Any]) -> list[Any] | None:
+    # The exposed list a study reads: the file's, else for a linked variant its source's.
+    listed = body.get("exposes")
+    if not isinstance(listed, list) and _linked(body):
+        listed = _body(location.parent / str(body["variant_of"].get("model"))).get("exposes")
+    return listed if isinstance(listed, list) else None
+
+
+def _same_as_source(source: Mapping[str, Any], path: str, value: FieldValue) -> bool:
+    # Whether a linked variant reads the value from its source without holding it. A source with
+    # no value reads the schema's default, unless it lacks an optional block that the value would
+    # switch on, as `charge` for the pH.
+    if _holds(source, path):
+        return bool(_value_in(source, path) == value)
+    if value in ([], {}):
+        return _is_default(path, value)
+    parts = path.split(".")
+    for depth in range(1, len(parts)):
+        block = ".".join(parts[:depth])
+        if not _holds(source, block) and schema_default(block) == (True, None):
+            return False
+    return _is_default(path, value)
 
 
 def _read(location: Path) -> dict[str, Any]:

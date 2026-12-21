@@ -353,22 +353,26 @@ an open end the field's schema bound, are not in increasing order, or when the m
 override. `exposes:` keys nothing: it is left out of the merge, so no artefact or stage key reads it.
 A relative path in a model file is read beside that file, and one in `models:` beside the case.
 
-A molecular model file may hold `variant_of: {model: <file name>, linked: true | false}`, which names the model it was
-made from, a file beside its own (FR-38; §8.2.39 AO3). A **linked variant** holds `charge.edits` and no other value:
-its body is its own over its parent's, read each time, so a change to the parent reaches it and its run records the
-parent as it then is. Its parent SHALL be a model that is no variant and holds no `charge.edits`, and a linked variant
-that holds another value, or names such a parent, SHALL be refused naming the file and the key. Without `exposes:` of
-its own it exposes what its parent does. A **copy** (`linked: false`) holds every value itself and only names its
-parent. A model file may hold `version`, a whole number of at least 1 that a library's model carries and that reads as
+A model file of any kind may hold `variant_of: {model: <file name>, linked: true | false}`, which names the model it was
+made from, a file beside its own (FR-38, FR-50; §8.2.39 AO3; WB-136). A **linked variant**, or **fork**, holds the
+values it changes, any its kind owns: its body is its own over its parent's, merged as a study merges, read each time, so a
+change to the parent reaches it, a value it holds stays, and its run records the parent as it then is. Its parent, its
+source, SHALL be no linked variant, and one that names such a parent SHALL be refused naming the file; a fork of a fork
+therefore follows the first one's source and holds the first one's own values. Without `exposes:` of its own it exposes
+what its parent does, read against its own values. A **copy** (`linked: false`) holds every value itself and only names
+its parent. A model file may hold `version`, a whole number of at least 1 that a library's model carries and that reads as
 0 where absent, and `origin: {library: user | presets, name, version, values}`, the source of a model taken from outside
 its project, that source's version, 0 where it had none, and its values as they were taken, each input path as the
 project's copy names it (FR-50, FR-32; RUL-8.31-3). A `version` that is no such number and an `origin` in another form
-SHALL be refused, naming the file. Neither keys anything nor enters the merge. `variant_of` on a continuum or physics model, or in another form, SHALL be refused, until WP8.31 builds
-FR-50's forks of every kind and amends this NOTE (RUL-P8.6-2). It keys nothing and enters no merge: a linked variant
+SHALL be refused, naming the file. Neither keys anything nor enters the merge. `variant_of` in another
+form SHALL be refused. It keys nothing and enters no merge: a linked variant
 keys as the one case its merged body gives, and the manifest's input files gain the parent as
-`models.molecular.parent`. The workbench writes a model's values, its `exposes:` list and its variants through the
-project (`Project.models.set_value`, `set_exposed`, `new`, `save_variant`), which checks the edited file as a study
-would read it before replacing the old one, so a refused edit writes nothing. A molecular model is also built alone,
+`models.<kind>.parent`. The workbench writes a model's values, its `exposes:` list and its forks through the
+project (`Project.models.set_value`, `set_exposed`, `new`, `fork`, `save_variant`), which checks the edited file as a study
+would read it before replacing the old one, so a refused edit writes nothing. A value set on a fork equal to its
+source's leaves the fork's file, and removing a value makes the fork follow its source again, so a value a fork is to hold
+at its default is written there, as `choose_physics` does. `Project.models.fork_for_study` forks a study's model and names
+the fork in the study. A molecular model is also built alone,
 with no study (`Project.models.build_case`): its own values over 0.15 M NaCl at zero bias and the solid permittivities of that
 salt's parameter set, which no stage up to the protonation reads, so the stages it builds are the ones every study naming
 it reuses (FR-39 (c); WB-11). A continuum model is built alone to the mesh in the same way (§8.2.40 AP2), merged as a
