@@ -52,6 +52,7 @@ CUT = _id("views:plot", source="gallery/cut", quantity="potential", cut="c1")
 ELECTROLYTE = _id("views:plot", source="gallery/chart", which="electrolyte")
 MOLECULE = _id("views:molecule", source="gallery/molecule")
 EQUATIONS = _id("views:equations", source="gallery/equations")
+MUTED = _id("views:plot", source="gallery/chart", which="muted")
 STEPS = _id("views:plot", source="gallery/steps")
 TURNED = _id("views:revolved", source="gallery/revolved", quantity="c_Na+_mol_m3")
 # The grey a part the field does not map takes on the light theme's canvas, #b4b4b4.
@@ -263,6 +264,55 @@ def test_ver103_g_the_equations_view_draws_each_block_with_mathml(page: Page) ->
     assert scene["blocks"]
     assert [each["id"] for each in shown] == [each["id"] for each in scene["blocks"]]
     assert all(each["mathml"] == 1 and each["errors"] == 0 for each in shown)
+
+
+# Each trace's name and opacity, and each entry of the key with its text and its swatch's opacity.
+TRACES_AND_KEY = """(id) => {
+  const panel = [...document.querySelectorAll("[data-view-id]")]
+    .find((node) => node.dataset.viewId === id);
+  const graph = panel.querySelector(".js-plotly-plot");
+  return {
+    traces: graph.data.map((trace) => ({ name: trace.name, opacity: trace.opacity ?? 1 })),
+    key: [...graph.querySelectorAll(".legend .traces")].map((entry) => ({
+      text: entry.querySelector(".legendtext")?.textContent ?? "",
+      opacity: Number(getComputedStyle(entry.querySelector(".layers") ?? entry).opacity),
+    })),
+  };
+}"""
+
+
+def test_ver118_p_a_muted_series_is_drawn_faded_and_its_key_says_not_applied(
+    page: Page,
+) -> None:
+    execute(page, "gallery:muted")
+    _drawn(page, MUTED)
+    scene = read(page, "gallery/chart", {"which": "muted"})
+    muted = [each["label"] for each in scene["series"] if each.get("muted")]
+    applied = [each["label"] for each in scene["series"] if not each.get("muted")]
+    found = page.evaluate(TRACES_AND_KEY, MUTED)
+    faded = {each["name"]: each["opacity"] for each in found["traces"]}
+    keyed = {each["text"]: each["opacity"] for each in found["key"]}
+    assert muted
+    assert all(label.endswith("not applied") for label in muted)
+    assert all(faded[label] == pytest.approx(0.35) for label in muted)
+    assert all(faded[label] == 1 for label in applied)
+    assert all(label in keyed for label in muted)
+    assert all(keyed[label] < 1 for label in muted)
+
+
+def test_ver118_p_an_unverified_block_draws_its_mark_named_by_its_sentence(page: Page) -> None:
+    execute(page, "gallery:equations")
+    _drawn(page, EQUATIONS)
+    scene = read(page, "gallery/equations")
+    marked = [each for each in scene["blocks"] if each["unverified"]]
+    assert len(marked) == 1
+    block = page.locator(f"{_panel(EQUATIONS)} [data-block='{marked[0]['id']}']")
+    names = marked[0]["unverified"]
+    words = f"No analytic case verifies {names[0]}."
+    mark = block.get_by_role("note", name=words)
+    expect(mark).to_have_text("Unverified")
+    expect(mark).to_have_attribute("title", words)
+    assert page.locator(f"{_panel(EQUATIONS)} [data-unverified]").count() == 1
 
 
 # What a molecule shown again may change: its mounts, and its probe's canvas and builds.

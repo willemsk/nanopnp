@@ -381,6 +381,16 @@ export class Drawing {
     return total;
   }
 
+  /** The ids of the cells layers drawn with every cell's edges. */
+  edged(): string[] {
+    const scene = this.scene;
+    if (scene === null) return [];
+    const cells = new Set(scene.head.layers.filter((layer) => layer.kind === "cells").map((layer) => layer.id));
+    return this.drawn
+      .filter((each) => cells.has(each.id) && each.actors[0]?.getProperty().getEdgeVisibility())
+      .map((each) => each.id);
+  }
+
   dispose(): void {
     this.gl.setContainer(null);
     this.window.delete();
@@ -430,7 +440,8 @@ export class Drawing {
         }
         mapper.setScalarModeToUseCellData();
         const actor = actorOf(mapper);
-        actor.getProperty().setEdgeVisibility(!layer.outlined);
+        // A band's own outline stands in place of every cell's edges; the scene may hide the edges (`edges` false).
+        actor.getProperty().setEdgeVisibility(!layer.outlined && layer.edges !== false);
         actor.getProperty().setLineWidth(CELL_EDGE_WIDTH * devicePixelRatio);
         const actors = [actor];
         if (layer.outlined) {

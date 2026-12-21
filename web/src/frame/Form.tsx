@@ -483,6 +483,7 @@ function Control({
   field,
   commit,
   kept,
+  keep = false,
   refuse,
   described,
   inputId,
@@ -490,6 +491,8 @@ function Control({
   field: FieldSpec;
   commit: (value: Value | null) => void;
   kept: () => void;
+  /** Whether the box keeps its text over a value read again: its commit is out, or refused. */
+  keep?: boolean;
   refuse: (reason: string) => void;
   described?: string;
   inputId: string;
@@ -574,7 +577,15 @@ function Control({
       );
     default:
       return (
-        <TypedControl field={field} commit={commit} kept={kept} described={described} unit={unit} inputId={inputId} />
+        <TypedControl
+          field={field}
+          commit={commit}
+          kept={kept}
+          keep={keep}
+          described={described}
+          unit={unit}
+          inputId={inputId}
+        />
       );
   }
 }
@@ -632,11 +643,15 @@ function SearchControl({
 // `1e-6` or `100 mM`, for the library to read in the field's unit, and an emptied number as null, which removes it.
 // The text last committed is kept, so leaving the box after Enter writes nothing again; text typed back to the value
 // the box holds writes nothing, and a refusal of what was typed before no longer stands. Escape puts the value back.
-// A number's minus is shown U+2212 and sent as the hyphen-minus every reader of a number parses.
+// A number's minus is shown U+2212 and sent as the hyphen-minus every reader of a number parses. A value read again
+// takes the box's place, unless `keep` says it is the field's own earlier write landing after a refusal of what was
+// typed since, or while its commit is out: the text stays with its refusal, or until the commit is answered. Text
+// typed and not yet sent stays too, until it is sent or Escape puts the value back.
 function TypedControl({
   field,
   commit,
   kept,
+  keep,
   described,
   unit,
   inputId,
@@ -644,6 +659,7 @@ function TypedControl({
   field: FieldSpec;
   commit: (value: Value | null) => void;
   kept: () => void;
+  keep: boolean;
   described?: string;
   unit: ReactNode;
   inputId: string;
@@ -652,10 +668,16 @@ function TypedControl({
   const given = number ? shownNumber(field.value, field.digits) : field.value === null ? "" : String(field.value);
   const [typed, setTyped] = useState(given);
   const sent = useRef(given);
+  // The value the box last took; one read while it keeps its text, or while what is typed is not yet sent, is taken
+  // once neither holds.
+  const taken = useRef(given);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: text typed and not sent is read as it stands
   useEffect(() => {
+    if (keep || typed !== sent.current || given === taken.current) return;
+    taken.current = given;
     setTyped(given);
     sent.current = given;
-  }, [given]);
+  }, [given, keep]);
   const done = (): void => {
     if (typed === sent.current) return;
     sent.current = typed;
@@ -726,20 +748,52 @@ export function FieldRow({
   const [refusal, setRefusal] = useState<string | null>(field.refusal ?? null);
   const [tone, setTone] = useState<FieldSpec["tone"]>(field.tone);
   const id = useId();
-  // A value read again brings its own refusal; a commit refused keeps its refusal shown until then.
+  // Whether the refusal shown is of a commit of this row, whose text the box keeps.
+  const [refusedHere, setRefusedHere] = useState(false);
+  // The commits of this row not yet answered.
+  const [sending, setSending] = useState(0);
+  // A value read again brings its own refusal; a commit refused keeps its refusal shown until the field's value differs
+  // from the value it was refused at, the value the server held. The value is told by its text, as a range's or a
+  // multiple choice's list is a new array at each read. The server holds the field's own last write once it is taken,
+  // though the read that shows it may land after a later commit is refused: that read leaves the refusal, and the text
+  // refused, standing.
+  const valueKey = JSON.stringify(field.value ?? null);
+  const shownKey = useRef(valueKey);
+  // The value shown while the field's last write was taken, until a read brings another: that read is the write's.
+  const wroteAt = useRef<string | null>(null);
+  const ownLanding =
+    valueKey !== shownKey.current && wroteAt.current === shownKey.current && refusedHere && !field.refusal;
+  // The box keeps what was typed while its commit is out, and while that commit's refusal stands.
+  const keep = sending > 0 || (refusedHere && (valueKey === shownKey.current || ownLanding));
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new value is a new reading, whose refusal is shown
   useEffect(() => {
+    const own = ownLanding;
+    if (valueKey !== shownKey.current) wroteAt.current = null;
+    shownKey.current = valueKey;
+    if (own) return;
     setRefusal(field.refusal ?? null);
     setTone(field.tone);
-  }, [field.refusal, field.tone, field.value]);
-  const run = (work: () => void | Promise<void>): Promise<void> =>
-    Promise.resolve()
+    setRefusedHere(false);
+  }, [field.refusal, field.tone, valueKey]);
+  const run = (work: () => void | Promise<void>): Promise<void> => {
+    const sentAt = shownKey.current;
+    setSending((n) => n + 1);
+    return Promise.resolve()
       .then(work)
-      .then(() => setRefusal(null))
+      .then(() => {
+        // Taken before a read showed it: the next value read is this write's.
+        if (shownKey.current === sentAt) wroteAt.current = sentAt;
+        setRefusal(null);
+        setRefusedHere(false);
+        setSending((n) => n - 1);
+      })
       .catch((error: unknown) => {
         setRefusal(refusalOf(error));
         setTone("blocks");
+        setRefusedHere(true);
+        setSending((n) => n - 1);
       });
+  };
   // A default in its control's own words: a switch's on or off, a range's two ends, a multiple choice's labels, an
   // empty text's word.
   const labelOf = (value: string): string => field.choices?.find((choice) => choice.value === value)?.label ?? value;
@@ -808,14 +862,17 @@ export function FieldRow({
         <Control
           field={field}
           inputId={boxId}
+          keep={keep}
           commit={(value) => void run(() => field.set?.(value))}
           kept={() => {
             setRefusal(field.refusal ?? null);
             setTone(field.tone);
+            setRefusedHere(false);
           }}
           refuse={(reason) => {
             setRefusal(reason);
             setTone("blocks");
+            setRefusedHere(false);
           }}
           described={described}
         />
@@ -977,6 +1034,69 @@ const filled = (section: Section): boolean =>
   (section.tables?.length ?? 0) > 0 ||
   (section.actions?.length ?? 0) > 0;
 
+/**
+ * One section: its title, then its notes, its fields, its tables and its actions. A section that folds has its title
+ * as a button that folds away all but its notes, which stay in the page, hidden, so that a link to a field finds them
+ * and unfolds the section; it opens folded where it says so, and folds again where a read folds it anew. Its notes say
+ * why its controls are held, so each held reason is for a reader alone.
+ */
+function SectionView({
+  section,
+  quiet,
+}: {
+  section: Section;
+  quiet: { fields: boolean[]; actions: ReadonlySet<string> } | undefined;
+}) {
+  const folds = Boolean(section.folds && section.title);
+  const [open, setOpen] = useState(!section.folded);
+  useEffect(() => setOpen(!section.folded), [section.folded]);
+  const shown = open || !folds;
+  const said = folds && (section.notes?.length ?? 0) > 0;
+  const title = section.title && (
+    <h3 className="np-SubHead">
+      {folds ? (
+        <Button
+          className="np-TableFold np-SectionFold"
+          aria-expanded={shown}
+          data-expanded={shown || undefined}
+          data-fold
+          onPress={() => setOpen(!open)}
+        >
+          <span className="np-Chevron" aria-hidden="true">
+            <Icon name="chevron" size={14} />
+          </span>
+          {symbolsKept(section.title)}
+        </Button>
+      ) : (
+        symbolsKept(section.title)
+      )}
+    </h3>
+  );
+  const allQuiet = new Set((section.actions ?? []).map((action) => action.id));
+  return (
+    <section
+      className="np-FormSection"
+      aria-label={section.title}
+      data-folds={folds || undefined}
+      data-folded={shown ? undefined : true}
+    >
+      {title}
+      {(section.notes ?? []).map((note) => (
+        <FormNoteView key={note.id} note={note} />
+      ))}
+      <div className="np-SectionBody" hidden={!shown}>
+        {section.fields.map((field, at) => (
+          <FieldRow key={field.id} field={field} repeated={said || quiet?.fields[at]} />
+        ))}
+        {(section.tables ?? []).map((table) => (
+          <FormTableView key={table.id} table={table} section={section.title} quiet={said} />
+        ))}
+        <Actions actions={section.actions ?? []} quiet={said ? allQuiet : quiet?.actions} />
+      </div>
+    </section>
+  );
+}
+
 /** A form's sections, each with its title, then its notes, its fields, its tables and its actions. A held
  * reason is said once a form, at its first field or action: a later one that repeats it is for a reader alone. */
 export function FormView({ form, empty }: { form: FormSpec | null; empty: string }) {
@@ -984,7 +1104,8 @@ export function FormView({ form, empty }: { form: FormSpec | null; empty: string
     return <p className="np-Empty">{empty}</p>;
   }
   const sections = form.sections.filter(filled);
-  // Read in the order the form draws them: a section's fields, then its actions.
+  // Read in the order the form draws them: a section's fields, then its actions. A folding section's note says its
+  // reasons, which then count as said.
   const said = new Set<string>();
   const repeated = (held: string | null | undefined): boolean => {
     if (!held) return false;
@@ -999,19 +1120,7 @@ export function FormView({ form, empty }: { form: FormSpec | null; empty: string
   return (
     <div className="np-Form">
       {sections.map((section, index) => (
-        <section key={section.title ?? index} className="np-FormSection" aria-label={section.title}>
-          {section.title && <h3 className="np-SubHead">{symbolsKept(section.title)}</h3>}
-          {(section.notes ?? []).map((note) => (
-            <FormNoteView key={note.id} note={note} />
-          ))}
-          {section.fields.map((field, at) => (
-            <FieldRow key={field.id} field={field} repeated={quiet[index]?.fields[at]} />
-          ))}
-          {(section.tables ?? []).map((table) => (
-            <FormTableView key={table.id} table={table} section={section.title} />
-          ))}
-          <Actions actions={section.actions ?? []} quiet={quiet[index]?.actions} />
-        </section>
+        <SectionView key={section.title ?? index} section={section} quiet={quiet[index]} />
       ))}
     </div>
   );

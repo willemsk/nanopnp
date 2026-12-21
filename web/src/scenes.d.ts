@@ -316,6 +316,12 @@ export interface MarkTool {
   clipboard?: boolean;
 }
 
+/** What a map's pick may answer: the item and the case path of the field the part picked sets. */
+export interface PickAnswer {
+  item: string;
+  field: string;
+}
+
 /**
  * The values each of `Marks.writes` takes. The server rounds a position to 0.01 nm and names a topic
  * of `Marks.topics`; the view draws what it reads back, never what it sent.
@@ -327,7 +333,10 @@ export interface MarkWrites {
   vertex: { index: number; r_nm: number; z_nm: number };
   /** A handle moved to `at_nm` along its axis. */
   handle: { id: string; at_nm: number };
-  /** A region picked by its `pick`, or null for none. */
+  /**
+   * A line or a region picked by its `pick`, or null for none. A pick that answers a `PickAnswer` has the map show
+   * that field, focused (`app:show-field`).
+   */
   pick: { id: string | null };
   clear: Record<string, never>;
   /** A vertex chosen by `[`, `]` or a click, or null for none. */
@@ -389,6 +398,8 @@ export interface PlotScene {
     errors?: (number | null)[] | null;
     /** Whether the samples are joined by a line; false draws markers alone. Absent is true. */
     joined?: boolean;
+    /** Drawn faded, as a curve of what is not applied, its label saying so. Absent is false. */
+    muted?: boolean;
   }[];
   bands: {
     id: string;
@@ -471,6 +482,8 @@ export interface EquationBlock {
   defines: string[];
   /** Sentences, each with its mathematics between `$` signs. */
   notes: string[];
+  /** The names of the block's terms, its own and the parts joined to it, that no analytic case verifies. */
+  unverified?: string[];
 }
 
 /** The equations' blocks, then their lists and tables, each cell a sentence with its mathematics between `$` signs. */

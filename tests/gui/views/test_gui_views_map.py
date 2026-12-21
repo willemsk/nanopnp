@@ -653,6 +653,28 @@ def test_ver103_j_a_region_chosen_by_keys_is_picked(page: Page, served: Served) 
     assert errors == []
 
 
+def test_ver118_p_a_pick_that_answers_a_field_shows_that_field_focused(
+    page: Page, served: Served
+) -> None:
+    page, errors, _ = opened(page, served)
+    execute(page, "gallery:clear")
+    execute(page, "gallery:handles")
+    view = _view(page, HANDLES)
+    _wait_probe(page, view, "probe.handles.length === 2")
+    _focus(page, view)
+    for _ in range(4):
+        page.keyboard.press("]")
+        if _probe(page, view)["chosen"] == {"kind": "pick", "id": "right"}:
+            break
+    page.keyboard.press("Enter")
+    # The gallery's right region answers the first physics model's temperature.
+    shown = page.locator(
+        "[data-region='properties'] [data-field='electrolyte.temperature_K'] input"
+    )
+    expect(shown).to_be_focused(timeout=DRAWN_WAIT_MS)
+    assert errors == []
+
+
 # WCAG 2.2's 1.4.12: the text spacing a reader may set, which no text may lose under.
 TEXT_SPACING = (
     "* { line-height: 1.5 !important; letter-spacing: 0.12em !important;"

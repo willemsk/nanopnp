@@ -300,6 +300,15 @@ REV-8.14-2: keep a field's refusal until its `value` differs from the value it w
 with `item` and `field` runs `app:show-field`; `cells` layers read `edges`. Plot: `muted` series at 0.35 opacity.
 Equations view: a span *Unverified*, tone `warning`, its `title` and accessible name the sentence.
 
+> **Outcome — REV-8.14-2's cause.** Traced in the page, the late read was not of the same value: VER-104 (b) typed
+> `-2` while the form still showed the protein's earlier 20 (already marked changed), so the read bringing the 4 just
+> written reset the box and the refusal, and in a few runs it landed between the fill and Enter, so nothing was sent.
+> `FieldRow` keeps a refusal until the value's JSON text differs from the one it was refused at, and also over the
+> read of the field's own last write taken before it; `TypedControl` keeps its text while the text is unsent, while
+> its commit is out, and while that commit's refusal stands. VER-104 (b) drops `quiet(page)` here, in item 7, and
+> asserts that the refusal and `-2` still stand once the reads settle: 24 of 24 runs passed, against 6 of 8 failing
+> before.
+
 **Item 8.** `VIEWS`' element type gains `beside?: "right" | "down" | "tab"`, `VIEWS.mesh[1]` takes `beside: "down"`,
 and `views()` spreads `...(view.beside ? { beside: view.beside } : {})` into each `ViewRef`, as `meso/index.ts` does.
 

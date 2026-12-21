@@ -44,11 +44,13 @@ function TableRowView({
   columns,
   stacked,
   acted,
+  quiet,
 }: {
   row: Row;
   columns: string[];
   stacked: boolean;
   acted: boolean;
+  quiet: boolean;
 }) {
   const rest = restOf(row);
   const named = row.label.replaceAll("$", "");
@@ -62,8 +64,10 @@ function TableRowView({
       ))}
     </div>
   );
-  // Why the row's fields are held, each reason once, across the row's width.
-  const reasons = [...new Set(row.fields.map((field) => field.held).filter((held): held is string => Boolean(held)))];
+  // Why the row's fields are held, each reason once, across the row's width; none where the section's note says it.
+  const reasons = quiet
+    ? []
+    : [...new Set(row.fields.map((field) => field.held).filter((held): held is string => Boolean(held)))];
   const held = reasons.length > 0 && (
     <div className="np-TableCell np-TableSpan" aria-hidden="true">
       {reasons.map((reason) => (
@@ -175,8 +179,11 @@ function GroupRun({
   );
 }
 
-/** One table of a form's section; its title is left out where the section's says the same. */
-export function FormTableView({ table, section }: { table: Table; section?: string }) {
+/**
+ * One table of a form's section; its title is left out where the section's says the same. `quiet` keeps its rows'
+ * held reasons for a reader alone, as a folding section's note says why.
+ */
+export function FormTableView({ table, section, quiet = false }: { table: Table; section?: string; quiet?: boolean }) {
   const stacked = table.rows.some((row) => row.fields.length > 1);
   const acted = table.rows.some((row) => restOf(row).length > 0);
   // A row of several fields: its label, then its first field at that field's own width, then its actions.
@@ -256,7 +263,14 @@ export function FormTableView({ table, section }: { table: Table; section?: stri
           <ul className="np-TableRows" aria-label={table.title ?? inWords(table.columns)}>
             {runsOf(table.rows).map((run) => {
               const views = run.rows.map((row) => (
-                <TableRowView key={row.id} row={row} columns={table.columns} stacked={stacked} acted={acted} />
+                <TableRowView
+                  key={row.id}
+                  row={row}
+                  columns={table.columns}
+                  stacked={stacked}
+                  acted={acted}
+                  quiet={quiet}
+                />
               ));
               if (run.group === null) return views;
               const group = run.group;

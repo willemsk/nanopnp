@@ -2631,6 +2631,21 @@ code {
   container-type: inline-size;
 }
 
+/* A section that folds: its head a button with the tree's chevron, in the head's own small capitals; folded, its
+   notes alone stand under it. */
+.np-SectionFold {
+  margin-left: -6px;
+  color: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+}
+
+.np-SectionBody[hidden] {
+  display: none;
+}
+
 .np-FieldHead {
   display: grid;
   gap: 4px;

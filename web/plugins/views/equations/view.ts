@@ -7,7 +7,7 @@ import type { ViewContext, ViewHandle, WorkbenchApi } from "../../../src/workben
 import { copyText, frame, readout, rules, strip } from "../chrome";
 import { sentence } from "../sentence";
 import { Source } from "../source";
-import { reasonOf } from "../words";
+import { inWords, reasonOf } from "../words";
 
 const RULES = `
 .np-views-equations-body { overflow: auto; }
@@ -17,6 +17,10 @@ const RULES = `
 .np-views-equation, .np-views-equations-part { padding: var(--gap) var(--pad); border-bottom: 1px solid var(--line); }
 .np-views-equation h3, .np-views-equations-part h3 { margin: 0; font-size: var(--text-md); }
 .np-views-equation-note { margin: var(--gap) 0 0; color: var(--muted); }
+.np-views-equation-unverified {
+  margin-inline-start: var(--gap); padding: 0 6px; border: 1px solid var(--warn); border-radius: var(--radius);
+  color: var(--warn); font-size: var(--text-xs); font-weight: 600; vertical-align: middle; cursor: help;
+}
 .np-views-equation-list ul { margin: var(--gap) 0 0; padding-inline-start: 1.25em; }
 .np-views-equation-table table { border-collapse: collapse; }
 .np-views-equation-table caption { text-align: start; font-weight: 600; padding-bottom: var(--gap); }
@@ -40,13 +44,28 @@ async function formula(workbench: WorkbenchApi, latex: string, className: string
   return element;
 }
 
-/** One block: its title, its equation, what it defines, and its notes. */
+/** The mark beside a block's title that no analytic case verifies the terms it names: its sentence its name. */
+function unverified(names: string[]): HTMLElement {
+  const mark = document.createElement("span");
+  const words = `No analytic case verifies ${inWords(names)}.`;
+  mark.className = "np-views-equation-unverified";
+  mark.dataset.tone = "warning";
+  mark.dataset.unverified = "";
+  mark.setAttribute("role", "note");
+  mark.setAttribute("aria-label", words);
+  mark.title = words;
+  mark.textContent = "Unverified";
+  return mark;
+}
+
+/** One block: its title, marked where a term of it is unverified, its equation, what it defines, and its notes. */
 async function block(workbench: WorkbenchApi, each: EquationBlock): Promise<HTMLElement> {
   const section = document.createElement("section");
   section.className = "np-views-equation";
   section.dataset.block = each.id;
   const title = document.createElement("h3");
   title.textContent = each.title;
+  if ((each.unverified ?? []).length > 0) title.append(unverified(each.unverified ?? []));
   const [equation, defined, notes] = await Promise.all([
     formula(workbench, each.latex, "np-views-equation-math"),
     Promise.all(each.defines.map((define) => formula(workbench, define, "np-views-equation-define"))),

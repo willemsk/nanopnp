@@ -16,6 +16,38 @@ export class Refused extends Error {
 
 const address = (path: string): string => new URL(path, document.baseURI).href;
 
+/** The header naming the browser tab a request comes from, by which the server holds what each tab shows. */
+const TAB_HEADER = "X-Nanopnp-Tab";
+/** Where the tab's id stands in its session storage, which a reload keeps and a new tab does not share. */
+const TAB_KEY = "nanopnp/workbench/tab";
+
+let tabId: string | null = null;
+
+/** A fresh id: `crypto.randomUUID` where the page is a secure context, as the workbench's own address is. */
+const freshId = (): string =>
+  typeof crypto.randomUUID === "function"
+    ? crypto.randomUUID()
+    : Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, "0")).join("");
+
+/** This tab's id: made once, kept in its session storage, or for the page's life where the storage is closed. */
+function tab(): string {
+  if (tabId !== null) return tabId;
+  try {
+    tabId = window.sessionStorage.getItem(TAB_KEY);
+    if (tabId === null) {
+      tabId = freshId();
+      window.sessionStorage.setItem(TAB_KEY, tabId);
+    }
+  } catch {
+    tabId ??= freshId();
+  }
+  return tabId;
+}
+
+/** Fetch with this tab's id. */
+const sent = (url: string, init: RequestInit = {}): Promise<Response> =>
+  fetch(url, { ...init, headers: { ...(init.headers as Record<string, string> | undefined), [TAB_HEADER]: tab() } });
+
 async function answer(response: Response): Promise<Response> {
   if (response.ok) return response;
   const body = (await response.json().catch(() => ({}))) as { refusal?: unknown; error?: unknown };
@@ -184,19 +216,19 @@ function listen(): void {
 
 export const server = {
   listing(): Promise<Listing> {
-    return counted(async () => (await (await answer(await fetch(address("api/plugins")))).json()) as Listing);
+    return counted(async () => (await (await answer(await sent(address("api/plugins")))).json()) as Listing);
   },
 
   read<T>(owner: string, name: string, parameters?: Parameters): Promise<T> {
     return counted(async () => {
-      const response = await answer(await fetch(route("read", owner, name, parameters)));
+      const response = await answer(await sent(route("read", owner, name, parameters)));
       return ((await response.json()) as { value: T }).value;
     });
   },
 
   arrays(owner: string, name: string, parameters?: Parameters): Promise<Arrays> {
     return counted(async () => {
-      const response = await answer(await fetch(route("read", owner, name, parameters)));
+      const response = await answer(await sent(route("read", owner, name, parameters)));
       const type = response.headers.get("content-type") ?? "";
       if (!type.startsWith(ARRAYS_MEDIA_TYPE)) throw new Error(`the read ${name} returned ${type}, not arrays`);
       return decodeArrays(await response.arrayBuffer());
@@ -211,7 +243,7 @@ export const server = {
   send<T>(owner: string, name: string, values: Record<string, unknown> = {}): Promise<{ value: T; topics: string[] }> {
     return counted(async () => {
       const response = await answer(
-        await fetch(route("write", owner, name), {
+        await sent(route("write", owner, name), {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(values),
@@ -246,6 +278,7 @@ export const server = {
         return;
       }
       request.open("POST", route("write", owner, name));
+      request.setRequestHeader(TAB_HEADER, tab());
       request.responseType = "text";
       request.upload.onprogress = (event) => {
         if (event.lengthComputable && event.total > 0) sending.progress?.(event.loaded / event.total);
