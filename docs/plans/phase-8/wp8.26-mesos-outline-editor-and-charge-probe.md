@@ -1,11 +1,25 @@
 # WP8.26 — Meso's outline editor and charge probe
 
-**Status: planned, not started.** Drafted on 21 December 2026 at `4a97857` and finished on 21 December 2026 at
+**Status: delivered, 21 December 2026.** Drafted on 21 December 2026 at `4a97857` and finished on 21 December 2026 at
 `7ddafe6` by Opus 5.5 at xhigh, to save Fable's quota; its review's fixes ([wp8.26](../../code_reviews/wp8.26.md)) by
-Opus 5.5 at high. Lanes: serial (D13). Inherits the Phase 8 plan's entry,
+Opus 5.5 at high; built by Opus 5.5 at high. Lanes: serial (D13). Inherits the Phase 8 plan's entry,
 [the audit's ledger](audit-ledger.md)'s lines 4.2-1, 4.2-3 to 4.2-8 and 4.2-10 to 4.2-13,
 [WP8.09](wp8.09-meso.md), [WP8.21](wp8.21-the-shared-views-second-pass.md), [WP8.22](wp8.22-undo-and-redo.md) and
 [WP8.23](wp8.23-the-plugin-interface-opened.md).
+
+**Delivered.** Meso's Outline edits long outlines: a selection of vertices held by the server, made by a click,
+Shift and a click, Shift+`[` and Shift+`]` or a Shift-drag box and moved by the arrows; *Smooth*
+(`geometry.contour.smooth_vertices`, a Taubin pass over the selected vertices alone), *Snap to isolevel* (`isolines`,
+`snap_to_lines`), *Align r* and *Align z*, each one step of the history; the vertex tools as icons on the map's strip
+and a *Vertices* table beside *Residues* that copies and pastes (`geometry.profile.vertices_from_text`; RUL-8.26-2;
+WB-128); *Zoom to*, vertex marks sized to the loop and the isolevel's contour drawn by the server. Charge map's probe
+gives the deposit's charge density, and *Residues at the probe* its five largest residues
+(`plot.data.ResidueCharges.probe`; RUL-8.26-3; WB-129). The overlay's *Reset*, a probe at negative x, the drawing's
+steps with *Cancel drawing*, and four labels are fixed. VER-117 (a) to (o) is new and VER-107 (i) amended; the
+ledger's twelve lines are fixed. [The measures](../../design/audit/wp8.26.json) meet K1 to K4, K11 and the cut mark,
+and round 2's cards are acted on ([the record](../../design/reviews/2026-12-21-meso.md)). Open: REV-8.26-1 (the map's
+column of bar and key, a choice panel for the author), REV-8.26-2 (a label's term on hover) and REV-8.26-3 (labels cut
+by their box; its chore folds two pins into the design document and the GUI reviewer's checklist, RUL-p801-5).
 
 This plan executes the [Phase 8 plan](phase-8-the-workbench-rebuilt.md)'s WP8.26 entry. `SPECIFICATION.md` governs;
 every identifier here is a pointer into it, and where they disagree the plan is wrong.
