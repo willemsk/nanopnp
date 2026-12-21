@@ -339,12 +339,15 @@ def _boot(
     return boot(state or "empty", work)
 
 
-# A reload ends a --dev worker by SIGTERM, and its pages' event streams would hold its stop for the
-# whole grace; uvicorn's handler, installed before the app is built, runs once they are ended.
-def _end_streams_on_term(guard: Guard) -> None:
+# A reload ends a --dev worker by SIGTERM, or on Windows by a Ctrl+C event the worker hears as
+# SIGINT, and its pages' event streams would hold its stop for the whole grace; uvicorn's handlers,
+# installed before the app is built, run once they are ended.
+def _end_streams_on_stop(guard: Guard) -> None:
     if threading.current_thread() is not threading.main_thread():
         return
-    previous = signal.getsignal(signal.SIGTERM)
+    previous: dict[int, object] = {
+        number: signal.getsignal(number) for number in (signal.SIGINT, signal.SIGTERM)
+    }
 
     def ending(number: int, frame: FrameType | None) -> None:
         try:
@@ -356,10 +359,12 @@ def _end_streams_on_term(guard: Guard) -> None:
                 stop()
             else:
                 loop.call_soon_threadsafe(stop)
-        if callable(previous):
-            previous(number, frame)
+        handler = previous[number]
+        if callable(handler):
+            handler(number, frame)
 
-    signal.signal(signal.SIGTERM, ending)
+    for number in previous:
+        signal.signal(number, ending)
 
 
 def dev_app() -> Guard:
@@ -374,7 +379,7 @@ def dev_app() -> Guard:
     guard = build_app(token, bench)
     # A worker stops as the supervisor stops it: uvicorn's handler of SIGTERM ends its serving.
     guard.exit = lambda: _thread.interrupt_main(signal.SIGTERM)
-    _end_streams_on_term(guard)
+    _end_streams_on_stop(guard)
     threading.Thread(target=_watch_supervisor, args=(Path(work) / _DEV_STOP,), daemon=True).start()
     port = int(os.environ["NANOPNP_GUI_PORT"])
     guard.hosts = frozenset({f"{HOST}:{port}", f"localhost:{port}"})
@@ -444,7 +449,7 @@ def _serve_dev(
         os.close(null)
         threading.Thread(target=_watch_input, args=(None, watched), daemon=True).start()
     # The rebuilt page is served from its built files as they are, so a rebuild needs a reload of
-    # the page alone; its event streams end at the worker's SIGTERM (`_end_streams_on_term`).
+    # the page alone; its event streams end once the worker is signalled (`_end_streams_on_stop`).
     uvicorn.run(
         "nanopnp.gui.web.server:dev_app",
         factory=True,

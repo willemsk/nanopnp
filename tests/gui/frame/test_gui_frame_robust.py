@@ -164,8 +164,9 @@ def test_ver102_r_a_restarted_server_is_said_naming_the_run_its_queue_lost(
         until(lambda: boot_of(url) not in (None, first), "a new boot", RESTART_WAIT_S)
         page.wait_for_function(NOTICE_SAYS, arg=RESTARTED, timeout=WAIT_MS)
         quiet(page)
-        said = [notice["text"] for notice in state(page)["notices"]]
-        assert said.count(RESTARTED) == 1
+        # A notice that does not stay is shown for 8 s, so its text alone would pass here too.
+        said = [notice for notice in state(page)["notices"] if notice["text"] == RESTARTED]
+        assert [notice.get("stays") for notice in said] == [True]
         assert "api/read/frame/queue" in {read.split("?")[0] for read in reads}
         assert state(page)["problems"] == 0
     finally:
