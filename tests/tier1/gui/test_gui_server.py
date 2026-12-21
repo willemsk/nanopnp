@@ -196,7 +196,10 @@ def test_ver78_k_dev_server_builds_again_the_plugin_a_change_reaches_and_names_i
         while heard[-1] != b"event: boot":
             heard.append(stream.readline().strip())
         probe = change_front_end(site)
+        # The stream's keep-alive comments come within any read's timeout: the wait has its own.
+        deadline = time.monotonic() + ANSWER_WAIT_S
         while heard[-1] != b"event: built":
+            assert time.monotonic() < deadline, heard
             heard.append(stream.readline().strip())
         data = stream.readline().strip()
         events.close()

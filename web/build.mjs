@@ -11,8 +11,9 @@
 // `node build.mjs --watch <file>` builds nothing at its start. On each change under web/src/, web/plugins/,
 // web/index.html or docs/design/tokens.css it rebuilds the host and the plugins that change reaches through
 // their imports, copies the design's tokens and the plugin interface's files again, and writes into <file>
-// the names of what it rebuilt. It checks the licences of what it rebuilt, removes nothing, type-checks
-// nothing, and ends at the end of its standard input. `nanopnp gui --dev` runs it from a checkout.
+// the names of what it rebuilt. It checks the licences of what it rebuilt but removes nothing they refuse,
+// type-checks nothing, and ends at the end of its standard input or on an interrupt. `nanopnp gui --dev` runs it
+// from a checkout.
 //
 // A plugin's source plugin.json may hold `styles`, its style sheets relative to its folder, which are
 // copied as they are, and `copy`, a list of `{ from, to }`: `from` relative to the repository's root,
@@ -312,7 +313,7 @@ function watchSources(file) {
     console.error(`web: rebuilt ${what} in ${((performance.now() - started) / 1000).toFixed(1)} s`);
   }
 
-  // A round that fails says why and leaves the watch running; one under way when the input ends is let finish, so
+  // A round that fails says why and leaves the watch running; one under way when the watch ends is let finish, so
   // that the end leaves no build half written.
   async function round() {
     if (running) return;
@@ -367,6 +368,9 @@ function watchSources(file) {
   console.log(`web: watching the front end's source; a change builds again what it reaches`);
   process.stdin.on("end", end);
   process.stdin.on("error", end);
+  // A terminal's Ctrl+C reaches the watch as it reaches `nanopnp gui --dev`, whose process group it shares.
+  process.on("SIGINT", end);
+  process.on("SIGTERM", end);
   process.stdin.resume();
 }
 
