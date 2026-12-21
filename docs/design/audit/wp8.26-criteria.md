@@ -16,7 +16,7 @@ changes, and says where it rests on theirs.
 The walk found two faults a small edit fixes, each walked again after. 1.4.13: a strip's tooltip shown by the
 pointer's rest hid on Escape only while its own button held the focus, so with the focus in the edit's name it stayed
 over the map; Escape anywhere now hides it, and still reaches the focused element (`plugins/views/chrome.ts:49-60`;
-`test_ver117_k_a_tools_tooltip_the_pointer_shows_hides_on_escape_with_the_focus_elsewhere`). 1.4.12: under the
+its test was dropped at the review as outside the test scope). 1.4.12: under the
 criterion's spacing a *Vertices* z box, 7 em wide, cut the last figure of "-7.445683" by 3 px; a number box is ten
 characters wide with the spacing's letters (`plugins/views/table/view.ts:84`), and none of the 312 is cut after.
 Both are older than WP8.26 in their code, the tooltip WP8.21's and the box WP8.14's; WP8.26's tools and table showed
