@@ -390,11 +390,14 @@ def dev_app() -> Guard:
     assert token is not None and work is not None
     bench = _boot(case, state, Path(work), project, walk=bool(walk))
     events = Events()
-    found = _builds(_read_built(Path(work) / _DEV_BUILT))
+    # One reading gives both the count and what the watcher compares with, so that a rebuild
+    # between two readings is neither missed nor left out of the count.
+    seen = _read_built(Path(work) / _DEV_BUILT)
+    found = _builds(seen)
     events.builds = 0 if found is None else found[1]
     guard = build_app(token, bench, events)
     threading.Thread(
-        target=_watch_built, args=(Path(work) / _DEV_BUILT, events), daemon=True
+        target=_watch_built, args=(Path(work) / _DEV_BUILT, events, seen), daemon=True
     ).start()
     # A worker stops as the supervisor stops it: uvicorn's handler of SIGTERM ends its serving.
     guard.exit = lambda: _thread.interrupt_main(signal.SIGTERM)
@@ -409,8 +412,7 @@ def dev_app() -> Guard:
 # made, into a file the supervisor and its workers share; a worker sends each new one to its pages.
 # A worker started by a reload takes the file as it finds it, its count named by its stream's boot
 # event, so a page that missed a rebuild meanwhile hears another count there.
-def _watch_built(built: Path, events: Events) -> None:
-    seen = _read_built(built)
+def _watch_built(built: Path, events: Events, seen: str | None) -> None:
     while True:
         time.sleep(BUILT_POLL_S)
         text = _read_built(built)

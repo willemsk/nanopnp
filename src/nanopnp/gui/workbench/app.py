@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
 from fastapi import FastAPI, Request
-from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.responses import JSONResponse, Response
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -490,15 +490,17 @@ def install(
         """List the plugins the page loads."""
         return listing()
 
+    plugin_files = _Revalidated(directory=None)
+
     @app.get("/plugins/{name}/{path:path}")
-    def plugin_file(name: str, path: str) -> Response:
+    def plugin_file(name: str, path: str, request: Request) -> Response:
         """Serve a file of a plugin's folder; anything outside the folder is not found."""
         found = WORKBENCH_PLUGINS.find(name)
         if found is not None:
             folder = found.folder.resolve()
             target = (folder / path).resolve()
             if target.is_relative_to(folder) and target.is_file():
-                return FileResponse(target, headers={"Cache-Control": _REVALIDATE})
+                return plugin_files.file_response(target, target.stat(), request.scope)
         return _refusal(f"The workbench plugin {name!r} has no file {path!r}.", 404)
 
     @app.get("/api/read/{plugin}/{name}")
