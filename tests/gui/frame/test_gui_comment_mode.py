@@ -210,9 +210,10 @@ def test_a_comment_on_a_field_map_is_anchored_at_its_r_and_z_and_its_view(saved:
     for each in (point, region, view):
         assert each["anchor"]["view"]["id"] == saved.map["id"]
         assert each["anchor"]["view"]["kind"] == "views:map"
-    # The readout keeps the user's three figures: the anchor agrees with it to that precision.
-    assert point["anchor"]["map"]["r_nm"] == pytest.approx(r, rel=5e-3, abs=5e-3)
-    assert point["anchor"]["map"]["z_nm"] == pytest.approx(z, rel=5e-3, abs=5e-3)
+    # The readout writes r and z to 0.01 nm and the anchor to 0.001 nm: they differ by at most half
+    # of the one and half of the other.
+    assert point["anchor"]["map"]["r_nm"] == pytest.approx(r, rel=0, abs=5.5e-3)
+    assert point["anchor"]["map"]["z_nm"] == pytest.approx(z, rel=0, abs=5.5e-3)
     assert z != 0.0, "the point lies off the axis z = 0, so a sign of z is checked"
     assert region["box"] == pytest.approx([saved.map["x"] - 40, saved.map["y"] - 30, 80, 60])
     assert view["box"] == pytest.approx(saved.map["box"])
