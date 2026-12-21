@@ -25,7 +25,7 @@ from pydantic import (
     model_validator,
 )
 
-from nanopnp.core.errors import EXIT_CASE, InvalidValueError, NanopnpError
+from nanopnp.core.errors import EXIT_CASE, InvalidValueError, NanopnpError, RuledValueError
 from nanopnp.io.case import said
 from nanopnp.io.store import LOCKS, _lock, _unlock, atomic_write_bytes
 
@@ -46,6 +46,8 @@ RENAMES_FILENAME = "renames.yaml"
 
 ITEM_NAME = r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
 """What an item's name may be: it is the item's file stem."""
+
+NAME_HINT = "Use at most 64 letters, digits, '.', '_' or '-'. Start with a letter or a digit."
 
 ItemKind = Literal["molecular", "continuum", "physics", "study", "comparison"]
 
@@ -194,12 +196,23 @@ class Library(_Strict):
     comparisons: list[str] = Field(default_factory=list)
     plugins: dict[str, list[str]] = Field(default_factory=dict)
 
+    @field_validator("molecular", "continuum", "physics", "studies", "comparisons")
+    @classmethod
+    def _names(cls, value: list[str]) -> list[str]:
+        # A name is a file's stem, so one such as ``../../notes`` in a project received from
+        # someone else would have an export write, and a deletion remove, a file outside it.
+        for name in value:
+            if not valid_name(name):
+                raise RuledValueError(f"{name!r} is not an item name. {NAME_HINT}", rule=("FR-32",))
+        return value
+
     @field_validator("plugins")
     @classmethod
     def _kinds(cls, value: dict[str, list[str]]) -> dict[str, list[str]]:
-        for kind in value:
+        for kind, names in value.items():
             if not is_plugin_kind(kind):
                 raise ValueError(f"A plugin's kind of item is <plugin>:<noun>. It is {kind!r}.")
+            cls._names(names)
         return value
 
     @model_serializer(mode="wrap")
@@ -420,7 +433,8 @@ second."""
 
 _LOCK_POLL_S = 0.02
 
-_LOCK_NAME = "project"
+LOCK_NAME = "project"
+"""The project's lock file, beside the store's own locks."""
 
 
 @dataclass
@@ -473,7 +487,7 @@ def _taken(root: Path) -> IO[bytes] | None:
     locks = root / STORE_FOLDER / LOCKS
     try:
         locks.mkdir(parents=True, exist_ok=True)
-        handle = (locks / _LOCK_NAME).open("a+b")
+        handle = (locks / LOCK_NAME).open("a+b")
     except OSError as error:
         logger.debug("The project at %s takes no lock: %s", root, error)
         return None

@@ -5,6 +5,7 @@ from __future__ import annotations
 import copy
 import dataclasses
 import json
+import logging
 import os
 import shutil
 from collections.abc import Callable, Iterator, Mapping
@@ -38,6 +39,7 @@ from nanopnp.io.project import (
     FOLDERS,
     INPUTS_FOLDER,
     ITEM_KINDS,
+    NAME_HINT,
     NOTEBOOKS_FOLDER,
     PROJECT_FILENAME,
     RENAMES_FILENAME,
@@ -52,6 +54,8 @@ from nanopnp.io.runs import RUN_RECORD_FILENAME, RunRecord, read_record, write_r
 from nanopnp.io.store import LOCKS, Store
 
 __all__ = ["export", "import_case", "importing"]
+
+logger = logging.getLogger(__name__)
 
 _RUN_FILES = ("case.yaml", "manifest.json", "run.json")
 
@@ -77,10 +81,7 @@ def import_case(
     """
     label = name if name is not None else case.name
     if not valid_name(label):
-        raise ProjectError(
-            f"{label!r} is not an item name. Use letters, digits, '.', '_' or '-'. Start "
-            "with a letter or a digit. Name the study with name=."
-        )
+        raise ProjectError(f"{label!r} is not an item name. {NAME_HINT} Name the study with name=.")
     with importing(folder, inputs, link=link) as importer:
         record = case.models_record
         study = importer.split(case, label) if record is None else importer.carry(case, label)
@@ -399,10 +400,16 @@ def _export_runs(
             _moved_case(root, run, place, partial, target)
             files: list[str] = []
             for entry in record.files:
-                result = Path(entry)
-                if not result.is_file():
+                result = _result_here(root, run, record, Path(entry))
+                if result is None:
+                    logger.warning(
+                        "The copy of the run %s lacks its result %s. The file is gone from the "
+                        "project's store. Rebuild the run, then export again.",
+                        relative.as_posix(),
+                        Path(entry).name,
+                    )
                     continue
-                inside = Path("results", _report_path(record, result, run))
+                inside = Path("results", _report_path(record, Path(entry), run))
                 (place / inside).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(result, place / inside)
                 files.append(str(target / relative / inside))
@@ -416,6 +423,17 @@ def _export_runs(
             # A study's newest run is its record's time, so the copy keeps the original's.
             written = (run / RUN_RECORD_FILENAME).stat()
             os.utime(write_record(place, copied), ns=(written.st_atime_ns, written.st_mtime_ns))
+
+
+def _result_here(root: Path, run: Path, record: RunRecord, result: Path) -> Path | None:
+    # A project moved or copied since the run holds the result in its own store or run folder,
+    # under the place the record names from the old one.
+    for was, now in ((record.store, root / STORE_FOLDER), (record.directory, run)):
+        if was is not None and result.is_relative_to(was):
+            own = now / result.relative_to(was)
+            if own.is_file():
+                return own
+    return result if result.is_file() else None
 
 
 def _moved_case(root: Path, run: Path, place: Path, partial: Path, target: Path) -> None:
