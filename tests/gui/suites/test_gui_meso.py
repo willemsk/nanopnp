@@ -1065,6 +1065,14 @@ def test_ver117_o_a_typed_isolevel_draws_its_line_in_its_own_colour(shown: Shown
     _type(page, field("outline", ISOLEVEL), str(level))
     until(lambda: shown.value(ISOLEVEL) == level, "typed", WRITTEN_WAIT_MS)
     _wait_layers(shown, "layers.includes('isolevel')")
+    # The probe lists a layer once the scene is set; the key is drawn on a later frame.
+    page.wait_for_function(
+        """(id) => [...(document.querySelector(`[data-view-id='${id}']`)
+            ?.querySelectorAll('.np-map-key li') ?? [])]
+          .some((each) => each.textContent.trim() === 'Isolevel 0.3')""",
+        arg=shown.map,
+        timeout=WRITTEN_WAIT_MS,
+    )
     model = shown.model()
     with model.keyed_once():
         reduced = reduced_map(model.artefacts()["symmetry"])
