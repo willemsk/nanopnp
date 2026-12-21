@@ -1,17 +1,32 @@
-# WP8.26 hand-off, plan reviewed
+# WP8.26 hand-off, items 1 to 3
 
-- **Step:** Plan, reviewed: `np-plan/review.md` steps 3 to 5 done by a fresh `np-planner` on Opus 5.5 at high, from
-  the nine findings the main session's review reported on `c516fc6`. PR #933's body is updated; its *Fresh-context
-  review* box is left for the main session to tick once the fixes have landed.
-- **Done:** `57c2132` docs: WP8.26 implementation plan, review fixes; `docs: WP8.26 hand-off, plan reviewed` (this
-  commit).
-- **Measured:** 4,528 words in the plan, 3,125 outside `### Grounding` and `### Implementation details`, 851 in
-  the grounding, 552 in the details, 273 in the In brief (caps waived by RUL-8.26-1).
-- **Decided:** The author asked the carry to run autonomously, so each finding's choice was the plan's, recorded
-  in `docs/code_reviews/wp8.26.md`: a probe's share is a residue's magnitude over the sum of every residue's; the
-  charge probe's mark carries `value` None and the density as its text; the selection's smoothing uses the
-  inverse-edge-length (scale-dependent) umbrella rather than resampling; a count-changing edit leaves the chosen
-  vertex alone selected; QR-16's NOTE is amended with item 8. No ruling changed.
+- **Step:** Implement, at the first compaction checkpoint: items 1, 2 and 3 are built and ticked; item 4 is next.
+- **Done:** `f215216` feat: smoothing, isolines, snapping and pasted vertices in the library (WP8.26 item 1);
+  `74fd734` docs: tick WP8.26 item 1; `d5c142a` feat: the charge probe's density, ranked residues and shares
+  (WP8.26 item 2); `2f8eaff` docs: tick WP8.26 item 2; `ed50741` docs: tick WP8.26 item 3, compaction checkpoint;
+  `docs: WP8.26 hand-off, items 1 to 3` (this commit).
+- **Measured:** `tests/tier1/geometry/test_contour.py` 32 passed; `tests/tier1/structure/test_meso.py` 19 passed;
+  the fast static Tier 1 checks (VER-88, VER-61, VER-45) 38 passed in 43 s. In the cancelling case of VER-117 (e),
+  −1 e and +1 e 0.05 nm apart probed at their midpoint, the density is under 5 % of the residues' summed
+  magnitude.
+- **Decided:**
+  - `isolines` returns a closed line ending on its first point, unlike `extract_loops`' loops, so that the
+    preview draws the closing edge and `snap_to_lines` snaps to it; the plan's item 1 details are corrected.
+  - `geometry/contour.py` and `geometry/profile.py` hold no `__all__`, so none was added (plan corrected).
+  - `snap_to_lines([])` raises `InvalidValueError` with "No contour at this isolevel.", the held reason D4 names,
+    so the server can show the library's own words.
+  - `vertices_from_text` splits on commas and whitespace together (`[,\s]+`), strips double quotes from a field,
+    takes only the first content line as a header (a line none of whose fields is a number), and treats NaN and
+    infinity as not numbers.
+  - `ResidueCharges.at` now returns `probe(...)`'s first rows, so it too reads a point at negative r as at |r|
+    (it filtered atoms by the signed r before). `ChargeProbe` is exported from `plot.data`.
+  - `smooth_vertices` takes `lam`, `mu` and `passes` keywords as `taubin` does, defaulting to stage 4's, and
+    refuses an index outside the loop.
 - **Open:** None.
-- **Next:** The main session lands `57c2132` and this commit, ticks PR #933's *Fresh-context review* box, merges
-  the plan as the author asked, and starts `/np-implement wp 8.26` at item 1, `src/nanopnp/geometry/contour.py`.
+- **Next:** The main session lands these commits. The next helper (Opus 5.5 at high) starts
+  `/np-implement wp 8.26` at item 4: read `src/nanopnp/gui/workbench/suites/meso.py` (`_Held`, `MesoSide.vertex`,
+  `choose`, `insert`, `remove`, `_edited`, `_hold_outline`, `marks`), `src/nanopnp/gui/geometry.py:ProfileEditor`
+  and `src/nanopnp/gui/workbench/scenes.py` (`Vertices`, `Marks`, `Writes`), then add `ProfileEditor.replace`, the
+  selection and the writes `select`, `shift`, `tool` and `paste`, with the new
+  `tests/tier1/gui/test_gui_meso_side.py` built on `tests/tier1/gui/test_gui_history.py`'s `pore_bench` and
+  `_meso`.
