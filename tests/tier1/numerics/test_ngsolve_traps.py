@@ -366,6 +366,7 @@ def test_ngsolve_trap_structured_mesh_cpu_features_sampler_and_gate_constants() 
     assert (2.0 / lam_3m) ** 2 == pytest.approx(130.0, rel=0.02)
 
     src_run = inspect.getsource(sweep_run.run_plan)
-    src_pool = inspect.getsource(sweep_run._pool)
+    src_pool = inspect.getsource(sweep_run._Workers)
     assert "with _pool(plan, directory, workers=workers) as run_wave:" in src_run
-    assert "with context.Pool(processes=workers, initializer=pin_threads) as pool:" in src_pool
+    assert 'multiprocessing.get_context("spawn")' in src_pool
+    assert "mp_context=context, initializer=pin_threads)" in src_pool
