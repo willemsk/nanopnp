@@ -355,6 +355,12 @@ and `views()` spreads `...(view.beside ? { beside: view.beside } : {})` into eac
   `{item, field}`, `Context.tab`, `EquationBlock.unverified`, `Series.muted`, `from_plane(choosers=)`); `knowledge/07-software-stack/the-continuum-suite-in-the-rebuilt-workbench.md` (REV-8.30-2's tag) and
   `the-physics-suite-served-to-the-rebuilt-workbench.md`; REV-8.30-2 and REV-8.14-2 fixed; `current.md`; done when the code and
   review say so. **Executor:** main
+  > **Outcome — the ledger's sixteen lines fixed; the design document's Region, Mesh, Equations, Electrolyte,
+  > Conditions and Variable names rows; the changelog's fragment, the two knowledge notes and their log note; the
+  > workbench and plugins guides; REV-8.30-2 and REV-8.14-2 fixed; `current.md` moved to the digest.** The
+  > workbench guide's undo section no longer lists a range typed at one end among held values, which item 5 made a
+  > write; the plugins guide and the changelog also name `HandleMark.relative`, item 8's; `np-gui/render.md` names
+  > `shoot.cjs`'s `{select, value}` step and the tab its `{write}` sends, item 10's.
 - [ ] 12. The digest (`/np-gui publish`); done when its marks are collected. **Executor:** main
 
 ### Verification

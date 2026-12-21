@@ -248,6 +248,12 @@ Forms consist of sections containing:
   sending a write, such as Study's *Show result*, which runs `analysis:show-run` with
   `{"run": "<folder>"}`.
 
+A section can also fold. Set `folds: true` and its title becomes a button that hides everything in
+the section except its notes and shows it again; add `folded: true` to open it folded. Physics folds
+each section its chosen model does not read, its one note saying why and where to choose another
+model, and draws the section's fields held when the user unfolds it. A link to a field inside a
+folded section unfolds it.
+
 The five newer kinds of field take these values:
 
 | Kind | Value | What the user sees |
@@ -418,8 +424,16 @@ pasted text. A map's scene can also list places with `scenes.from_plane(..., pla
 "label": ..., "window_nm": [r_low, r_high, z_low, z_high]}])`; the toolbar lists them under *Zoom to*,
 and choosing one fits the map to its window without sending a write.
 
+A handle marked `relative=True` counts its value from where it is drawn rather than from its last
+step: the map sends each arrow key's step from the drawn place, as Continuum's *Membrane centre*
+grip does, which always stands at z = 0 in the region's own frame. When the user picks a part of a
+map, the map sends the marks' `pick` write. If your write answers
+`{"item": "<item id>", "field": "<field path>"}`, the properties pane opens that item's field and
+focuses it, as a click on a boundary or a solid of Physics' *Conditions* does.
+
 A map's head and a plot's scene can also carry `choosers`, choices the view draws as lists under its
-tools, such as which run a plot shows. Build each with
+tools, such as which run a plot shows; for a map, pass them as
+`scenes.from_plane(..., choosers=[...])`, as Continuum's *Edges* switch is passed. Build each with
 `scenes.chooser(id, label, value, [(value, label), ...], write="<plugin>/<write>", context={...},
 key="<name>")` and put the list in the head's or the scene's `choosers`. When the user makes a
 choice, the view sends the write `context` with `key` set to the value chosen, and reads its scene
@@ -458,9 +472,11 @@ export default {
 Read handlers receive URL query parameters (as strings; `token` is reserved for launch
 authentication), and write handlers receive parsed JSON bodies. Every handler receives `context`
 as its first argument, exposing `context.project` (the open project or `None`) and
-`context.changed(topic)` to notify subscribed browser tabs (`workbench.server.on(topic, ...)`). The
-server stays stateless with respect to individual tabs; use `workbench.server.heard()` to detect
-concurrent writes during an in-flight read.
+`context.changed(topic)` to notify subscribed browser tabs (`workbench.server.on(topic, ...)`). Each
+call also carries `context.tab`, an id that the browser tab which sent it keeps for its lifetime (an
+empty string where none was sent), so a plugin can hold what each tab shows apart, as Physics holds
+each tab's pick, shown study and *Show mesh*. Use `workbench.server.heard()` to detect concurrent
+writes during an in-flight read.
 
 Handlers return:
 - plain JSON-serialisable data (no `NaN` or `Infinity`);
@@ -485,10 +501,10 @@ workbench.views.open("views:plot", { source: "example/debye", valence: "1", titl
 | View kind | Scene helper | What it displays |
 |---|---|---|
 | `views:map` | `scenes.field(...)` or `scenes.from_plane(...)` | Interactive 2D `(r, z)` field, mesh, or geometry map with optional probes, cutlines, draggable handles, selectable layers, editable outline vertices with a selection and tools of your own, places listed under *Zoom to*, a ruler, the value under the pointer (`values=`), and colour bars the user can rescale (`colours=`) |
-| `views:plot` | `scenes.plot(chart, ...)` | 1D charts (`Chart`, `Panel`, `Axis`, `Series`, `Band`, `Rule`) with box zoom, pan, legend toggling, a legend beside each panel or in one row above it (`Chart(key="above")`), a companion data table, and optional live cutline tracking (`follows=`) |
+| `views:plot` | `scenes.plot(chart, ...)` | 1D charts (`Chart`, `Panel`, `Axis`, `Series`, `Band`, `Rule`), a series with `muted=True` drawn faded as a curve of what is not applied, with box zoom, pan, legend toggling, a legend beside each panel or in one row above it (`Chart(key="above")`), a companion data table, and optional live cutline tracking (`follows=`) |
 | `views:molecule` | `scenes.molecule(...)` | Interactive 3D Mol* molecular viewer with residue picking, colour bars, legends, toolbar switches, view presets along the pore's axis (`axis=`), a camera kept while `framing=` is unchanged, a sentence shown when there is nothing to draw (`empty=`), and a place there that takes a file dropped on it (`drop=`) |
 | `views:revolved` | `scenes.revolved(...)` | A field turned about the pore's axis in 3D: the field on two cut faces, coloured part by part by the mesh's materials (`mesh=`), and the fluid's boundary swept between, a quarter cut away. Each part takes an opacity, and a material the field does not cover takes a colour (`looks=`). Drag or the arrow keys turn it, + and − zoom, and 0 fits it again |
-| `views:equations` | `scenes.equations(...)` | KaTeX-rendered equations with definitions, lists, and notes |
+| `views:equations` | `scenes.equations(...)` | KaTeX-rendered equations with definitions, lists, and notes; `unverified=` names, by block, the terms no analytic case verifies, and the view marks each such block *Unverified* |
 | `views:table` | `scenes.table(...)` | Filterable, selectable data table with inline KaTeX, foldable row groups (`groups=`), header tooltips (`tips=`), columns sorted by the numbers in `values=` (otherwise by their text), and number cells the user can edit (`edits=` and `edit=`), and pasted rows (`paste=`) |
 
 Every view adds copy and save buttons on its own: plots and tables copy as CSV and LaTeX, equations as

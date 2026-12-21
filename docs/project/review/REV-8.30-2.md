@@ -3,8 +3,8 @@ id: REV-8.30-2
 title: No test matches every criterion the region and mesh gates raise against the workbench's wording table
 area: verification
 severity: low
-status: open
-ruling: none; owned by the Continuum suite's next change; found by WP8.30's item 18, VER-79 (d)
+status: fixed
+ruling: 'fixed by WP8.27''s item 2 (D5; VER-118 (f)): `test_gui_continuum_side.py::test_ver118_each_stage_five_and_six_criterion_is_worded_and_each_entry_names_one` matches each criterion against the table, and the note is tagged with it'
 ---
 
 # REV-8.30-2: every gate criterion against the workbench's wording table
@@ -23,3 +23,8 @@ here.
 *Recommendation:* add the test the note first named, a Tier 1 test that lists each `criterion` the region and mesh
 gates can raise, asserts that `checks.said` words each, and asserts that each entry of `CHECKS` names a criterion
 some gate raises; then tag the note's claim with it and close this item.
+
+*Fixed by WP8.27* ([the plan](../../plans/phase-8/wp8.27-continuum-and-physics-a-second-pass.md), D5, item 2).
+`test_ver118_each_stage_five_and_six_criterion_is_worded_and_each_entry_names_one` reads by `ast` each criterion the
+gates of `geometry/*.py` and `mesh/*.py` raise, the pore shapes' included, asserts that `CHECKS` words each, and
+asserts that each of its stage-5 and stage-6 entries names one raised. The knowledge note's claim is tagged with it.

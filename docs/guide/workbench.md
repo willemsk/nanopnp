@@ -151,8 +151,8 @@ type there, or once you leave the box, it undoes the last project edit.
 
 The history covers every edit except your settings: values set or reset, models and studies created,
 renamed, or deleted, study variables and sweep axes, outline vertices, a molecular model's layers,
-and the values a tool holds before you save them (such as the orientation in **Prepare structure**,
-staged charge edits, and a range typed at one end). After an undo or redo, a notice states what
+the text of a parameter set you cloned into the project, and the values a tool holds before you
+save them (such as the orientation in **Prepare structure** and staged charge edits). After an undo or redo, a notice states what
 changed and offers *Show*, which opens the edited model or study and, for a changed value, focuses
 its field; the workbench never switches suites on its own. Each line is also written to the log.
 
@@ -170,7 +170,9 @@ Keep these limits in mind:
   a file the edit touched has changed since, the undo is refused with a message naming the file, and
   the history is cleared. A change made outside is never an edit the history can undo.
 - Undo restores project files only: it never cancels a build or run or deletes stored results, and a
-  structure file copied into the project during an import stays there after the import is undone.
+  file copied into the project during an import or a *Clone* stays there after it is undone. Of the
+  files in the project's `inputs/`, only its own parameter sets are tracked; a structure, a profile,
+  or a saved outline edit is not.
   An undo that would remove a model while it is still building is refused until the build finishes
   or you cancel it.
 
@@ -182,16 +184,46 @@ curves with data tables, and interactive `(r, z)` boundary maps (select boundari
 with `[`, `]`, and `Enter`, and toggle *Show mesh*). Incompatible fields are marked in place, and
 clicking an item in Problems or Changed values jumps straight to the corresponding field.
 
+- **Equations** marks *Unverified* beside an equation holding a term that no analytic test case
+  verifies, and lists a term in force with no equation of its own under *Terms not verified*.
+- In **Electrolyte**, *Parameter set* lists the shipped parameter sets and those in the project's
+  `inputs/` folder. Add your own with *From this computer…*, or press *Clone* to copy the chosen set
+  into the project; the corrections that used the old set move to the new one. A set of the
+  project's own shows its whole text in the *Text* box, comments included: edit it there, and leaving
+  the box saves it. A text the parameter file reader refuses is not saved, and its message says why.
+  Each save is one step you can undo. The folded *Parameter set* table summarises the set's ions,
+  solvent, temperature, fitted range, and solid permittivities. *All corrections* switches on every
+  correction the model reads, and *No corrections* switches them off.
+- A section of a form whose values the chosen model does not read opens folded, with one sentence
+  saying so; click its title to see its controls, which stay disabled. A correction's *Bulk* and
+  *Wall* switches beside `none` are off and disabled. The Electrolyte plot always shows the set's
+  curves: a correction that is not applied is drawn faded and named "not applied", and the lower
+  graph shows each wall factor alone, whether or not you have typed a concentration.
+- Clicking a part of the **Conditions** map opens the value it sets: cis and trans the bias, the
+  grounded side the ground, the pore wall its wall charge or ion flux, the membrane's faces the
+  walls' slip, and a solid domain its permittivity.
+- **Variable names** lists each field's unit and a vector's components (such as `u_r, u_z`), and
+  still lists the model's fields when the shown study cannot run, with a note saying why.
+- In **Exposed values**, you can type one end of a range alone; the other end stays open.
+- Each browser tab keeps its own pick, shown study, and *Show mesh* setting.
+
 ![The Electrolyte tool of the Physics suite: the electrolyte's parameter set, ions, concentration, temperature and corrections beside a plot of correction factor against average concentration](img/workbench-physics.png)
 
 ### Continuum
 
 **Region**, **Mesh**, and **Exposed values** display build status badges and progress bars. In
 **Region**, drag interactive handles—or step them via `[`, `]` and arrow keys (0.01 nm per step,
-0.1 nm with `Shift`)—to adjust membrane thickness, reservoir radius, or idealised pore radius, with
-automatic debounced rebuilds. **Mesh** colours elements by material, SICN, or gamma, provides
-element probes and per-part sizing controls, and plots element-quality histograms with interactive
-band highlighting.
+0.1 nm with `Shift`)—to adjust membrane thickness, membrane centre, reservoir radius, or idealised
+pore radius, with automatic debounced rebuilds. Each handle's label names its place and the value it
+sets, such as "Cis face at z = 1.40 nm: thickness 2.80 nm". *Zoom to* on the map's toolbar fits the
+whole region or the pore, and picking a domain lists its own values first under its name.
+
+**Mesh** colours elements by material, SICN, or gamma, and provides element probes and per-part
+sizing controls in one *Mesh parts* table whose domain, boundary, and global groups fold. *Mesh
+quality* opens under the mesh and plots SICN and gamma histograms whatever the colouring; picking a
+bar outlines its elements. *Worst elements* lists the ten elements of lowest quality, and *Zoom to*
+fits the map to each of them. The *Edges* switch on the map's toolbar hides or draws the elements'
+edges. The mesher `gmsh` is offered only when its optional extra is installed.
 
 ![The Mesh tool of the Continuum suite: the mesher, size scale and mesh parts with the quality gate passed, beside a mesh in r and z coloured by protein, membrane and electrolyte](img/workbench-continuum.png)
 
