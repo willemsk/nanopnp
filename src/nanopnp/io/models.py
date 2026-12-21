@@ -960,8 +960,8 @@ def _version(raw: object, location: Path) -> int:
         return 0
     if isinstance(raw, bool) or not isinstance(raw, int) or raw < 1:
         raise CaseValidationError(
-            f"version: you entered {raw}. The version of a model is a whole number > 0. Write "
-            "such a number, or remove version.",
+            f"The version of a model is a whole number > 0. You entered {raw}. Write such a "
+            "number, or remove version.",
             file=str(location),
         )
     return raw
@@ -981,7 +981,7 @@ def _taken_from(raw: object, location: Path) -> Origin | None:
         or not isinstance(raw["values"], Mapping)
     ):
         raise CaseValidationError(
-            "origin: this record of the model's source cannot be read. It holds four keys: "
+            "The origin, the record of the model's source, cannot be read. It holds four keys: "
             "library, which is user or presets; name; version, a whole number ≥ 0; and values, "
             "the source's values as taken. Write all four, or remove origin.",
             file=str(location),
