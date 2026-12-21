@@ -865,3 +865,22 @@ def test_ver116_n_the_fetch_is_offered_only_switched_on_and_its_download_becomes
     assert bench.named(_value(body, SOURCE)) == fetched.resolve()
     assert _value(body, POINT_GROUP) == f"C{DEPOSITED_CHAINS}"
     assert _prepare_fields(bench, item)["fetch.id"]["value"] == "2wcd"
+
+
+def test_ver119_j_a_forks_last_edit_removed_reads_no_edit_of_its_edited_source(
+    bench: Bench,
+) -> None:
+    models = bench.project.models
+    edit = [{"residue": "ASP 64", "state": "neutral"}]
+    other = [{"residue": "GLU 7", "state": "neutral"}]
+    models.set_value("molecular", PREPARED, "charge.edits", edit)
+    models.save_variant(PREPARED, "forked", other)
+    bench.set("molecular/forked", "edit", action="remove-edit:0")
+    assert bench.body("forked")["charge"] == {"edits": []}
+    assert models.build_case("molecular", "forked").charge.edits == []
+    assert bench.body(PREPARED)["charge"]["edits"] == edit
+    # Over a source with no edit, a fork whose last edit goes holds nothing.
+    models.set_value("molecular", PREPARED, "charge.edits", None)
+    models.set_value("molecular", "forked", "charge.edits", other)
+    bench.set("molecular/forked", "edit", action="remove-edit:0")
+    assert bench.body("forked").keys() == {"schema", "name", "variant_of"}

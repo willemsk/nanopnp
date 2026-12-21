@@ -1015,7 +1015,11 @@ class MolecularSide:
         self, context: Context, model: MolecularModel, edits: list[dict[str, Any]]
     ) -> None:
         if model.in_place():
-            model.project.models.set_value("molecular", model.name, "charge.edits", edits or None)
+            # A linked variant without a list of its own reads its source's edits.
+            emptied: list[dict[str, Any]] | None = [] if model.parent() is not None else None
+            model.project.models.set_value(
+                "molecular", model.name, "charge.edits", edits or emptied
+            )
             model.dismiss()
             file_changed(context, TOPIC)
             return

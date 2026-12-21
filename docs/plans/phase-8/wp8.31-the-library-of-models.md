@@ -235,6 +235,12 @@ merged body and writes through `set_values`, on a fork giving each value it woul
 `physics_case` reads `own_outline` from the merged body; `derive` and `save_variant`'s copy take the exposed list
 as `set_exposed` finds it. `suites/molecular.py:_put_edits` writes an emptied list as `[]` on a linked variant.
 
+> **Outcome — a fork's value compared leaf by leaf.** `set_values` drops a leaf that is the source's or, where the
+> source holds none, the schema's default, unless the source lacks an optional block the leaf would switch on (`charge`,
+> for the pH). A block set whole writes the default of each value of the source it leaves out, which the merge would
+> else bring back, and refuses where one has no default. A copied variant keeps its `variant_of`, by a helper `derive`
+> shares.
+
 **Item 5, the staleness read** (`ProjectRuns.staleness`):
 
 1. `read_run(run)`; `kinds` are the `models.<kind>` roles of `manifest.inputs["files"]`. With none, the run is
@@ -296,7 +302,7 @@ and then:
 
 - [x] 1. `io/models.py` (`HEADER_KEYS`, `ModelFile.version` and `origin`, their refusals), `io/project.py:RENAMES_FILENAME`, `api/project/folder.py` (`note_rename`, `now_named`), `api/project/models.py:rename`, `api/project/transfer.py:_write_export`, `core/paths.py:library_root`; §5.3.1's NOTE for the two keys and §5.3.5's for `renames.yaml` and the library's place (D2, D7, D9); done when `tests/tier1/api/test_models.py` and `tests/tier1/api/test_project.py` pass. **Executor:** main
 - [x] 2. `api/project/models.py`: `ModelUsers`, `BuiltOn`, `used_by`, `built_on`, `studies_of`, `unused`, `tidy`, `delete` over `used_by`; §5.3.5's NOTE (D1, D5); done when VER-119 (a) and (f) in `tests/tier1/api/test_project_forks.py` and `tests/tier1/api/test_project.py` pass. **Executor:** main
-- [ ] 3. `io/models.py:_variant_of` and `_read_model_file`; `api/project/models.py`: `set_values`, `fork`, `fork_for_study`, `save_variant` over `fork`, and `choose_physics`, `physics_case` and `derive` on a fork; `gui/workbench/suites/molecular.py:_put_edits`; the two refusals of `test_fr38_a_linked_variant_follows_its_parent_and_a_copy_does_not` become writes; §5.3.1's NOTE and Appendix A's FR-38 row (D4, D5); done when VER-119 (d) and (j) in `tests/tier1/api/test_project_forks.py`, `tests/tier1/api/test_project.py`, `tests/tier1/api/test_models.py` and `tests/tier1/gui/test_gui_molecular_side.py` pass. **Executor:** main
+- [x] 3. `io/models.py:_variant_of` and `_read_model_file`; `api/project/models.py`: `set_values`, `fork`, `fork_for_study`, `save_variant` over `fork`, and `choose_physics`, `physics_case` and `derive` on a fork; `gui/workbench/suites/molecular.py:_put_edits`; the two refusals of `test_fr38_a_linked_variant_follows_its_parent_and_a_copy_does_not` become writes; §5.3.1's NOTE and Appendix A's FR-38 row (D4, D5); done when VER-119 (d) and (j) in `tests/tier1/api/test_project_forks.py`, `tests/tier1/api/test_project.py`, `tests/tier1/api/test_models.py` and `tests/tier1/gui/test_gui_molecular_side.py` pass. **Executor:** main
 - [ ] 4. Compaction checkpoint. **Executor:** main
 - [ ] 5. `api/project/runs.py`: `Staleness`, `staleness`, `stale`, with `api/project/scripts.py:_study`'s walk moved in; `api/project/models.py`: `Impact`, `impact`; §5.3.5's NOTE (D2, D3); done when VER-119 (b) and (c) in `tests/tier1/api/test_project_stale.py` and `tests/tier1/gui/test_gui_history.py` pass. **Executor:** main
 - [ ] 6. `api/project/models.py`: `SentBack`, `send_back`; §5.3.1's NOTE (D5); done when VER-119 (e) in `tests/tier1/api/test_project_forks.py` passes. **Executor:** main

@@ -449,11 +449,12 @@ def test_fr38_a_linked_variant_follows_its_parent_and_a_copy_does_not(tmp_path: 
             project.models.set_value("molecular", "pore", path, value)
     with pytest.raises(ProjectError, match="electrolyte"):
         project.models.set_value("molecular", "pore", "electrolyte.concentration_M", 1.0)
-    with pytest.raises(ProjectError, match="linked variant"):
-        project.models.set_value("molecular", "pore-d21n", "charge.ph", 3.0)
-    with pytest.raises(ProjectError, match="parent of the linked variant"):
-        project.models.set_value("molecular", "pore", "charge.edits", edits)
     assert project.path("molecular", "pore").read_bytes() == before, "a refusal writes nothing"
+    project.models.set_value("molecular", "pore-d21n", "charge.ph", 3.0)
+    assert resolved("pore-d21n")["charge"]["ph"] == 3.0, "a variant holds any value of its kind"
+    assert project.path("molecular", "pore").read_bytes() == before
+    project.models.set_value("molecular", "pore", "charge.edits", edits)
+    assert resolved("pore")["charge"]["edits"], "a variant's parent may hold edits"
     assert sorted(p.name for p in project.path("molecular", "pore").parent.iterdir()) == [
         "pore-copy.yaml",
         "pore-d21n.yaml",

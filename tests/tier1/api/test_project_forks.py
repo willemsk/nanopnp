@@ -3,15 +3,20 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
 import pytest
 import yaml
 
+from nanopnp.api.case import Case
 from nanopnp.api.project import Project, ProjectError
 from nanopnp.api.project.models import BuiltOn, ModelUsers
-from nanopnp.io.models import SCHEMAS, ModelKind
+from nanopnp.io.case import CaseValidationError
+from nanopnp.io.case_paths import schema_default
+from nanopnp.io.models import SCHEMAS, ModelKind, read_model_file
 from nanopnp.io.project import PROJECT_FILENAME, read_project
-from tests.tier1.api.test_project import _named_project
+from nanopnp.validation.charged_tube import write_charged_tube
+from tests.tier1.api.test_project import MOLECULAR, _identities, _named_project
 
 
 def _bytes(project: Project) -> dict[Path, bytes]:
@@ -144,3 +149,151 @@ def test_ver119_f_a_stopped_tidy_leaves_no_model_whose_source_is_gone(
     project.models.tidy(project.models.unused())
     assert removed.index("pore-d21n") < removed.index("pore")
     assert removed.index("spare") < removed.index("alone")
+
+
+def _body(project: Project, kind: str, name: str) -> dict[str, Any]:
+    body: dict[str, Any] = yaml.safe_load(project.path(kind, name).read_text("utf-8"))
+    return body
+
+
+def _tube(tmp_path: Path) -> Project:
+    project = Project.create(tmp_path / "project")
+    project.import_case(Case.load(write_charged_tube(tmp_path / "tube")))
+    return project
+
+
+FORKED: dict[ModelKind, str] = {
+    "molecular": "tube-atoms",
+    "continuum": "tube-fine",
+    "physics": "tube-half",
+}
+
+
+def _forked_study(tmp_path: Path) -> Project:
+    # The charged tube's study, named `charged-tube`, with a fork of each kind of its models.
+    project = _tube(tmp_path)
+    atoms = (project.root / "inputs" / "atoms.pqr").read_text("utf-8")
+    (project.root / "inputs" / "moved.pqr").write_text(atoms.replace("GLU", "ASP"), "utf-8")
+    for kind, name in FORKED.items():
+        project.models.fork_for_study("charged-tube", kind, name)
+    project.models.set_value("molecular", "tube-atoms", "inputs.pqr.path", "../../inputs/moved.pqr")
+    project.models.set_value("continuum", "tube-fine", "numerics.mesh.size_scale", 4.0)
+    project.models.set_value("physics", "tube-half", "electrolyte.concentration_M", 0.5)
+    return project
+
+
+def test_ver119_d_a_study_of_forks_keys_as_one_of_their_merged_values_and_follows_the_source(
+    tmp_path: Path,
+) -> None:
+    project = _forked_study(tmp_path)
+    models, studies = project.models, project.studies
+    for kind, name in FORKED.items():
+        body = _body(project, kind, name)
+        assert body["variant_of"] == {"model": "charged-tube.yaml", "linked": True}, kind
+    assert _body(project, "physics", "tube-half")["electrolyte"] == {"concentration_M": 0.5}
+    keyed = _identities(project, studies.case("charged-tube"))
+    assert {"mesh", "charge", "solve"} <= keyed.keys()
+    for kind, name in FORKED.items():
+        models.derive(kind, name, f"{name}-whole", {})
+        assert "variant_of" not in _body(project, kind, f"{name}-whole")
+        studies.set_value("charged-tube", f"models.{kind}", f"{name}-whole")
+    assert _identities(project, studies.case("charged-tube")) == keyed
+    for kind, name in FORKED.items():
+        studies.set_value("charged-tube", f"models.{kind}", name)
+
+    models.set_value("physics", "charged-tube", "boundary_conditions.bias_V", 0.1)
+    models.set_value("physics", "charged-tube", "electrolyte.concentration_M", 2.0)
+    case = studies.case("charged-tube")
+    assert case.boundary_conditions.bias_V == 0.1, "the source's value reaches the fork's study"
+    assert case.electrolyte.concentration_M == 0.5, "the fork's own value stays"
+
+
+def test_ver119_d_a_refused_fork_for_a_study_leaves_no_fork(tmp_path: Path) -> None:
+    project = _tube(tmp_path)
+    study = project.path("study", "charged-tube")
+    # The study is refused by its own value, whatever model it names.
+    study.write_text(study.read_text("utf-8") + "numerics: {linear: nonsense}\n", "utf-8")
+    before = _bytes(project)
+    with pytest.raises(CaseValidationError):
+        project.models.fork_for_study("charged-tube", "physics", "mine")
+    assert _bytes(project) == before
+    assert project.items("physics") == ("charged-tube",)
+
+
+def test_ver119_d_a_forked_continuum_model_is_shown_with_its_sources_outline(
+    tmp_path: Path,
+) -> None:
+    project = _tube(tmp_path)
+    project.models.fork("continuum", "charged-tube", "tube-fine", {"numerics.mesh.size_scale": 4.0})
+    project.window.open_item("continuum/tube-fine")
+    case = project.models.physics_case("charged-tube")
+    assert case.inputs.profile is not None, "the source's outline is drawn"
+    assert case.inputs.pqr is None, "and no molecular model is read"
+    assert case.numerics.mesh.size_scale == 4.0
+
+
+def test_ver119_d_a_physics_model_chosen_on_a_fork_drops_the_sources_refused_corrections(
+    tmp_path: Path,
+) -> None:
+    project = _tube(tmp_path)
+    models = project.models
+    corrected = "electrolyte.corrections.diffusivity.model"
+    models.choose_physics("charged-tube", "epnp-ns")
+    models.set_value("physics", "charged-tube", corrected, "willems2020_nacl")
+    models.fork("physics", "charged-tube", "plain")
+    source = project.path("physics", "charged-tube").read_bytes()
+    earlier = models.choose_physics("plain", "poisson")
+    project.studies.set_value("charged-tube", "models.physics", "plain")
+    case = project.studies.case("charged-tube")
+    assert case.physics.model == "poisson"
+    assert case.electrolyte.corrections.diffusivity.model == "none"
+    assert models.choose_physics("plain", "poisson") == {}, "nothing is left to change"
+    assert project.path("physics", "charged-tube").read_bytes() == source
+
+    models.set_values("physics", "plain", dict(earlier))
+    assert _body(project, "physics", "plain").keys() == {"schema", "name", "variant_of"}
+
+
+def test_ver119_j_a_fork_holds_only_what_differs_from_the_one_source_it_follows(
+    tmp_path: Path,
+) -> None:
+    project = _tube(tmp_path)
+    models = project.models
+    bias, salt = "boundary_conditions.bias_V", "electrolyte.concentration_M"
+    models.fork("physics", "charged-tube", "first", {bias: 0.2, salt: 0.5})
+    models.fork("physics", "first", "second", {salt: 0.25})
+    second = _body(project, "physics", "second")
+    assert second["variant_of"] == {"model": "charged-tube.yaml", "linked": True}
+    assert second["boundary_conditions"] == {"bias_V": 0.2}, "the first's own values"
+    assert second["electrolyte"] == {"concentration_M": 0.25}
+
+    models.set_value("physics", "second", bias, 0.05)
+    assert "boundary_conditions" not in _body(project, "physics", "second"), "as its source's"
+    models.set_value("physics", "second", salt, None)
+    assert "electrolyte" not in _body(project, "physics", "second"), "it follows again"
+    order = "numerics.elements.phi"
+    models.set_value("physics", "first", order, schema_default(order)[1])
+    assert "numerics" not in _body(project, "physics", "first"), "the default its source reads"
+
+
+def test_ver119_j_a_value_that_switches_on_a_block_its_source_lacks_is_kept(
+    tmp_path: Path,
+) -> None:
+    project = _tube(tmp_path)
+    bare = MOLECULAR.replace("charge: {ph: 7.5}\n", "").replace("name: pore", "name: bare")
+    project.path("molecular", "bare").write_text(bare, "utf-8")
+    project = Project.open(project.root)
+    # 7.0 is the pH's default, but a source with no charge block protonates nothing.
+    project.models.fork("molecular", "bare", "charged", {"charge.ph": 7.0})
+    assert _body(project, "molecular", "charged")["charge"] == {"ph": 7.0}
+
+
+def test_ver119_j_a_block_set_whole_on_a_fork_reads_back_as_set(tmp_path: Path) -> None:
+    project = _tube(tmp_path)
+    models = project.models
+    models.set_value("continuum", "charged-tube", "numerics.mesh.wall_h_nm", 0.5)
+    models.fork("continuum", "charged-tube", "coarse")
+    models.set_value("continuum", "coarse", "numerics.mesh", {"size_scale": 8.0})
+    location = project.path("continuum", "coarse")
+    mesh = read_model_file("continuum", location).body["numerics"]["mesh"]
+    assert mesh == {"size_scale": 8.0, "wall_h_nm": schema_default("numerics.mesh.wall_h_nm")[1]}
