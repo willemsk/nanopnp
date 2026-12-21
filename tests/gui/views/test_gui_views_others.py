@@ -1316,6 +1316,27 @@ CANVAS_SHARE = 0.01
 SEEN = 16
 
 
+def _pictured_as_shown(page: Page, view: str) -> None:
+    page.mouse.move(0, 0)
+    screen = np.asarray(Image.open(io.BytesIO(page.screenshot())).convert("RGB")).astype(int)
+    address = page.evaluate("() => window.__nanopnp.execute('gallery:picture')")
+    head, data = address.split(",", 1)
+    assert head == "data:image/png;base64"
+    picture = np.asarray(Image.open(io.BytesIO(base64.b64decode(data))).convert("RGB")).astype(int)
+    assert picture.shape == screen.shape
+    seen = np.abs(picture - screen).max(axis=2) > SEEN
+    assert seen.mean() < WINDOW_SHARE
+    left, top, right, bottom = page.evaluate(
+        "(selector) => { const b = document.querySelector(selector).getBoundingClientRect();"
+        " return [b.left, b.top, b.right, b.bottom].map(Math.round); }",
+        f"{_panel(view)} canvas",
+    )
+    rows, columns = screen.shape[:2]
+    top, left, bottom, right = max(top, 0), max(left, 0), min(bottom, rows), min(right, columns)
+    assert right > left and bottom > top
+    assert seen[top:bottom, left:right].mean() < CANVAS_SHARE
+
+
 @pytest.mark.parametrize(
     ("command", "view"),
     [("gallery:map", MAP), ("gallery:revolved", REVOLVED), ("gallery:molecule", MOLECULE)],
@@ -1328,20 +1349,22 @@ def test_ver103_y_the_windows_picture_holds_each_webgl_view_as_the_screen_shows_
     if view == MOLECULE:
         still(page, MOLECULE)
     quiet(page)
-    page.mouse.move(0, 0)
-    screen = np.asarray(Image.open(io.BytesIO(page.screenshot())).convert("RGB")).astype(int)
-    canvas = f"{_panel(view)} canvas"
-    address = page.evaluate("() => window.__nanopnp.execute('gallery:picture')")
-    head, data = address.split(",", 1)
-    assert head == "data:image/png;base64"
-    picture = np.asarray(Image.open(io.BytesIO(base64.b64decode(data))).convert("RGB")).astype(int)
-    assert picture.shape == screen.shape
-    seen = np.abs(picture - screen).max(axis=2) > SEEN
-    assert seen.mean() < WINDOW_SHARE
-    left, top, width, height = page.evaluate(
-        "(selector) => { const b = document.querySelector(selector).getBoundingClientRect();"
-        " return [b.left, b.top, b.width, b.height].map(Math.round); }",
-        canvas,
+    _pictured_as_shown(page, view)
+
+
+# Below 768 px the frame stacks and the page scrolls: the picture is the part the window shows, not
+# the whole page shrunk into it.
+def test_ver103_y_a_scrolled_narrow_windows_picture_is_the_part_it_shows(
+    page: Page, served: Served
+) -> None:
+    page.set_viewport_size({"width": 700, "height": 900})
+    opened(page, served)
+    execute(page, "gallery:map")
+    _drawn(page, MAP, wait_ms=BUILT_WAIT_MS)
+    page.evaluate(
+        "(selector) => document.querySelector(selector).scrollIntoView({ block: 'center' })",
+        f"{_panel(MAP)} canvas",
     )
-    assert width > 0 and height > 0
-    assert seen[top : top + height, left : left + width].mean() < CANVAS_SHARE
+    assert page.evaluate("() => document.scrollingElement.scrollTop") > 0
+    quiet(page)
+    _pictured_as_shown(page, MAP)
