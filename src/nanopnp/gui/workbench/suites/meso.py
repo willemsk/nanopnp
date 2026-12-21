@@ -1837,9 +1837,11 @@ class _MesoForm(_Form):
             if built and held.layer in meso.LAYER_QUANTITIES
             else None
         )
+        # A drawing that stopped unanswered is cancelled too: its record is then dropped, so the
+        # layer chosen again draws anew.
         actions = (
             [Action(id="cancel-drawing", label="Cancel drawing")]
-            if process is not None and process.running
+            if process is not None and (process.running or held.drawing == STOPPED)
             else []
         )
         tables = []

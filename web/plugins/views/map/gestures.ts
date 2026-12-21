@@ -164,9 +164,9 @@ export function keyAction(event: KeyboardEvent): KeyAction | null {
   if (event.ctrlKey || event.metaKey || event.altKey) return null;
   const arrow = ARROWS[event.key];
   if (arrow) return { kind: "arrow", dr: arrow[0], dz: arrow[1], fine: !event.shiftKey };
-  // The brackets are read by the key's place, so that Shift, which makes them braces, extends the run.
-  const bracket =
-    event.code === "BracketLeft" || event.key === "[" ? -1 : event.code === "BracketRight" || event.key === "]" ? 1 : 0;
+  // A bracket or the brace Shift makes of it: Shift extends the run. The key's place is not read, since on other
+  // layouts it types another character, as + on German's.
+  const bracket = event.key === "[" || event.key === "{" ? -1 : event.key === "]" || event.key === "}" ? 1 : 0;
   if (bracket !== 0) return { kind: event.shiftKey ? "extend" : "choose", step: bracket };
   switch (event.key) {
     case "+":

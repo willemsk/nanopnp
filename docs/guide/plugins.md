@@ -265,7 +265,8 @@ project tree (molecular models under Molecular, continuum models under Meso and 
 models under Physics, studies under Study, and a plugin's items under its own suite).
 
 - `views(item)` declares which views open when the tool is selected, with optional `beside`
-  (`right` or `down`) split placement on wide viewports (falling back to tabs below 640 px).
+  (`right` or `down`) split placement on wide viewports (falling back to tabs below 640 px), or
+  `tab`, which opens the view as a tab of the area of the view listed before it.
 - `paths` maps case-file paths to the tool so links from the Problems or Changed-values panes jump
   straight to the relevant tool and focus its field. Plugins can also navigate directly via
   `app:show-tool` (`{item, tool, entry?}`) or `app:show-item` (`{item}`, which shows the item in its

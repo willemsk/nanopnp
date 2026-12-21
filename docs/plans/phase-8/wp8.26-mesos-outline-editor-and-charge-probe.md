@@ -180,6 +180,10 @@ list[np.ndarray]` is `extract_loops`' placement with no refusal, a closed line n
 shapely.MultiLineString(lines))` and returns each line's second end; no lines raise `InvalidValueError`. `vertices_from_text(text: str) ->
 list[tuple[float, float]]` raises `InvalidValueError` naming the line number. Add each to its module's `__all__`.
 
+> **Outcome — a closed line ends on its first point; numbered rows in their order
+> ([the review](../../code_reviews/wp8.26-2.md)).** `isolines` keeps `find_contours`' repeated point, so the closing edge is drawn and snapped to. `vertices_from_text`
+> places rows that all carry a vertex's number in its order, since *Copy CSV* copies a sorted table as shown.
+
 **Item 2.** `ChargeProbe` is a frozen dataclass: `r_nm`, `z_nm`, `density_e_nm3`, `rows: tuple[tuple[str, float,
 float | None], ...]` (residue key, signed e nm⁻³, share), `others_e_nm3` and `others_share`; a share is a
 residue's `abs(density)` over the sum of every residue's, None where that sum is zero. `at` becomes `probe(...)`'s
@@ -209,6 +213,10 @@ unanswered, sets `drawing` to "The drawing stopped before it finished."; the rec
 starts no other. `_Held.drawing_step`; `cancel-drawing` calls `terminate`, drops `_RENDERS`' entry and sets the
 layer to `lattice`.
 
+> **Outcome — a stopped drawing is cancelled too ([the review](../../code_reviews/wp8.26-2.md)).** *Cancel drawing*
+> stands beside "The drawing stopped before it finished.", so the record is dropped and the layer chosen again draws
+> anew; nothing restarts it unasked.
+
 > **Outcome — each step said as it begins (item 10).** `_poll_render` named no topic while the child lived, so the
 > browser's form kept "Drawing the deployed charge…" through every step; it now names `LOOK` on a step drained.
 > VER-117 (o)'s browser test holds the drawing at its fourth step with a pipe in place of its partial file, since the
@@ -217,7 +225,8 @@ layer to `lattice`.
 
 **Item 8.** `Gestured.drag` and `click` take `shift: boolean`. Shift+press on the plane in the select mode draws a
 dashed rectangle and sends `select` with its box on release. Read `[` and `]` by `event.code`
-(`BracketLeft`, `BracketRight`) so Shift extends. Strip tools are rebuilt when `marks.tools` changes (join it
+(`BracketLeft`, `BracketRight`) so Shift extends. *Outcome ([the review](../../code_reviews/wp8.26-2.md)):* read by
+`event.key`, `[` or `{` and `]` or `}`, since German's `BracketRight` types `+`, which zooms. Strip tools are rebuilt when `marks.tools` changes (join it
 into `stripKey`). *Paste vertices* calls `navigator.clipboard.readText()`; where refused, the readout says
 "Press Ctrl+V on the Vertices table."
 

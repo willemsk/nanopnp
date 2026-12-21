@@ -1679,7 +1679,7 @@ def marks(  # noqa: PLR0913 - each mark kind is a keyword of its own
     the last joins the first, ``outline`` the scene's layer that draws them, and ``chosen`` the
     vertex the server holds chosen and ``selected`` those it holds selected (`Vertices`).
     Each handle is ``{id, label, axis, at_nm, span_nm, text}`` (`HandleMark`), and each tool
-    ``{id, label, icon, held}`` (`MarkTool`).
+    ``{id, label, icon, held, clipboard}`` (`MarkTool`).
     ``topics`` are those whose writes make the map read its marks again, and ``context`` the
     values the map sends back with each write.
     """
