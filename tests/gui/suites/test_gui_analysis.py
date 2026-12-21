@@ -1046,11 +1046,11 @@ def test_ver112_m_the_runs_node_carries_its_deviations_and_its_form_heads_with_o
     head = note.get_attribute("data-note")
     title = note.locator(".np-FormNoteTitle").inner_text()
     folded = note.locator("li").count()
-    note.get_by_role("button", name=f"Show the {count}").click()
+    note.get_by_role("button", name="Show list").click()
     page.wait_for_selector(form("data", "[data-note='deviations'] li"), timeout=WRITTEN_WAIT_MS)
     items = page.locator(form("data", "[data-note='deviations'] li")).all_inner_texts()
     page.locator(form("data", "[data-note='deviations']")).get_by_role(
-        "button", name="Hide them"
+        "button", name="Hide list"
     ).click()
     page.wait_for_selector(
         form("data", "[data-note='deviations'] li"), state="detached", timeout=WRITTEN_WAIT_MS

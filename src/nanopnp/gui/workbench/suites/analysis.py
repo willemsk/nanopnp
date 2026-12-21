@@ -386,16 +386,16 @@ class AnalysisSide:
             return f"{named.capitalize()} against {self._swept(project, results, group)}"
         of = self._entry_words(project, results, group.data)
         if isinstance(group, MapGroup):
-            return f"Map of {quantity_name(group.quantity)}, {of}"
+            return f"{quantity_name(group.quantity).capitalize()} map, {of}"
         if isinstance(group, LineGroup):
             named = listed_words([quantity_name(q) for q in group.quantities]) or "nothing"
             cut = next((each for each in results.cuts if each.id == group.cut), None)
-            along = "along a lost cut" if cut is None else _along(cut)
+            along = "along lost cut" if cut is None else _along(cut)
             return f"{named.capitalize()} {along}, {of}"
         if isinstance(group, SectionGroup):
             named = listed_words([quantity_name(q) for q in group.quantities]) or "nothing"
-            return f"{named.capitalize()}, {group.measure} over the sections, {of}"
-        return f"{quantity_name(group.quantity).capitalize()} at the probes, {of}"
+            return f"{named.capitalize()}, section {group.measure}, {of}"
+        return f"{quantity_name(group.quantity).capitalize()} at probes, {of}"
 
     def _entry_words(self, project: Project, results: ResultsFile, key: str) -> str:
         if key == SHOWN:
@@ -410,7 +410,7 @@ class AnalysisSide:
                 axes = _swept_axes(project.root / node.sweep)
                 if axes:
                     return listed_words([recorded_name(path.rsplit(".", 1)[-1]) for path in axes])
-        return "the swept value"
+        return "swept value"
 
     def _study_of_entry(self, project: Project, results: ResultsFile, node: DataNode) -> str:
         # The study an entry belongs to, for Data grouped by study; "" where it belongs to none.
@@ -2510,9 +2510,7 @@ class AnalysisSide:
             title=f"{count} changed setting{'' if count == 1 else 's'}",
             list=lines if unfolded else None,
             terms=TERMS["deviations"],
-            actions=[
-                Action(id="deviations", label="Hide them" if unfolded else f"Show the {count}")
-            ],
+            actions=[Action(id="deviations", label="Hide list" if unfolded else "Show list")],
         )
 
     def _solve_again(self, context: Context, project: Project, run: Path) -> object:
@@ -3244,7 +3242,7 @@ def _along(cut: Cut) -> str:
     if cut.axis == "points":
         return f"from {_ends_words(cut)}"
     if cut.axis == "r":
-        return "along the axis" if cut.at_nm == 0.0 else f"along z at r = {cut.at_nm:.4g} nm"
+        return "along axis" if cut.at_nm == 0.0 else f"along z at r = {cut.at_nm:.4g} nm"
     return f"along r at z = {cut.at_nm:.4g} nm"
 
 

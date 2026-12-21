@@ -4,7 +4,7 @@ title: Analysis's table titles are worded as phrases where a plain noun would do
 area: interface
 severity: low
 status: fixed
-ruling: 'fixed by the chore of PR 932 (RUL-p932-1 to RUL-p932-8): the rule stands as WB-127 and in the GUI reviewer''s standing rules, and the workbench''s titles, keys and commands are renamed under it'
+ruling: 'fixed by the chore of PR 932 (RUL-p932-1 to RUL-p932-10): the rule stands as WB-127 and in the GUI reviewer''s standing rules, and the workbench''s titles, keys and commands are renamed under it'
 ---
 
 # REV-8.24-2: table titles worded as phrases where a plain noun would do
@@ -34,7 +34,7 @@ rule, renames them, and then folds the rule into `docs/design/workbench.md` and 
 *Resolution:* the chore of PR 932 did this item's work in place of a planned package, at the author's request. The rule
 stands as WB-127 in `docs/design/workbench.md` and as item 10 of the GUI reviewer's standing rules
 (`.claude/agents/gui-reviewer.md`; `.claude/skills/np-gui/review.md`). The author ruled on eight representative examples
-(RUL-p932-1 to RUL-p932-8), and the sweep renamed every string of each kind:
+(RUL-p932-1 to RUL-p932-10), and the sweep renamed every string of each kind:
 
 - *Section, form and table titles:* *How they differ* to *Differences*, *How their numbers differ* to *Numbers*,
   *Recorded quantities* to *Quantities*, *Chains in the file* to *Chains*, *States left unapplied* to *Unapplied
@@ -46,6 +46,9 @@ stands as WB-127 in `docs/design/workbench.md` and as item 10 of the GUI reviewe
   case*, *The sweep does not plan* to *Sweep refused*, *The loop would not load* to *Loop not loaded*, *… was not drawn*
   to *… not drawn*, *N settings away from the validated model* to *N changed settings* and *The outline fails N checks*
   to *N failed checks*.
+- *Plot-group names:* *Map of potential, …* to *Potential map, …*, *… along the axis, …* to *… along axis, …*,
+  *…, average over the sections, …* to *…, section average, …*, *… at the probes, …* to *… at probes, …* and *the
+  swept value* to *swept value*; the deviations button *Show the N* and *Hide them* to *Show list* and *Hide list*.
 - *Plot keys and axes:* the RMSD key to *RMSD* and its axis to *RMSD (nm)*; the axes *current through the section* to
   *current*, *distance from the first end* to *distance*, *…, average over the section* to *…, section average* (with
   *section integral* and *section sum of samples*), and *distance d to the pore wall* to *wall distance d*, in the
