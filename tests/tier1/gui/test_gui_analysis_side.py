@@ -431,7 +431,7 @@ def test_ver112_m_a_runs_form_counts_its_deviations_and_lists_them_one_press_awa
     folded = _deviations(bench)
     assert folded["title"] == f"{count} changed settings"
     assert folded.get("list") is None
-    assert [action["label"] for action in folded["actions"]] == [f"Show the {count}"]
+    assert [action["label"] for action in folded["actions"]] == ["Show list"]
     before = bench.file.read_bytes()
     step = bench.written(
         lambda c: bench.side.set(
@@ -441,7 +441,7 @@ def test_ver112_m_a_runs_form_counts_its_deviations_and_lists_them_one_press_awa
     unfolded = _deviations(bench)
     assert step is None and bench.file.read_bytes() == before
     assert unfolded["list"] == listed
-    assert [action["label"] for action in unfolded["actions"]] == ["Hide them"]
+    assert [action["label"] for action in unfolded["actions"]] == ["Hide list"]
     tree = bench.side.tree(bench.context())
     assert isinstance(tree, dict)
     [shown] = [node for node in tree["branches"][0]["nodes"] if node["id"].endswith(":shown")]

@@ -1,7 +1,7 @@
 ---
 type: Ruling Record
 title: "8.2 p932: Plain names for the workbench's titles, plot keys and commands, agreed 21 December 2026"
-description: "Records the author's rulings at the chore of pull request 932: eight representative examples of the naming rule of REV-8.24-2, each deciding how a kind of title, key, axis or command is shortened across the workbench."
+description: "Records the author's rulings at the chore of pull request 932: eight representative examples of the naming rule of REV-8.24-2, each deciding how a kind of title, key, axis or command is shortened across the workbench, and two rulings on the review's findings: automatic plot-group names and the deviations button."
 ---
 
 #### 8.2 p932: Plain names for the workbench's titles, plot keys and commands, agreed 21 December 2026
@@ -14,7 +14,7 @@ things, features, and titles)"). Partway through the sweep the author asked: "Pu
 give me several options to choose from to ensure we agree on how things will be changed." The session put eight
 examples to them in two `AskUserQuestion` calls of four questions each, every question offering a recommended option,
 an alternative and leaving the text as it is. The author took the recommendation on five and chose otherwise on three
-(RUL-p932-3, RUL-p932-4 and RUL-p932-8). The sweep applied each ruling to every string of its kind.
+(RUL-p932-3, RUL-p932-4 and RUL-p932-8). The sweep applied each ruling to every string of its kind. The chore's review (`docs/code_reviews/pr932.md`, findings 5 and 6) left two more questions, put to the author together with `AskUserQuestion`: they ruled the automatic plot-group names under the rule against the recommendation to defer them (RUL-p932-9), and chose *Show list* for the deviations button against the recommendation to keep *Show the 7* (RUL-p932-10).
 
 | # | Decision | Consequence | Clause changed, and when |
 |---|---|---|---|
@@ -26,3 +26,5 @@ an alternative and leaving the text as it is. The author took the recommendation
 | RUL-p932-6 | **A plot or add command keeps its verb and object and drops the articles** (recommended). *Plot a map* becomes *Plot map*, *Plot along the axis* *Plot along axis*, *Plot over the sections* *Plot over sections*, *Plot the current against the bias* *Plot current against bias*, *Add a definition* *Add definition* and *Add a map of the shown run* *Add map* | Commands stay verbs, as every other command is | WB-127, in this pull request |
 | RUL-p932-7 | **The frame's commands in its menus and palette are short verb phrases** (recommended). *Split the view to the right* becomes *Split right*, *Close the other views of the area* *Close other views*, *Maximise the area, or restore the areas* *Maximise or restore area*, *Show only the changed values in the tree and the form* *Show changed values only*, *Reset the layout* *Reset layout* and *Show the plugins* *Show plugins*, with the plugins' own commands (*Copy Python*, *Open in Marimo*, *Show console*) and the example plugin's | Hidden commands that no menu or palette lists keep their descriptive labels | WB-127; VER-102's and VER-112's quoted names; in this pull request |
 | RUL-p932-8 | **A table title is shortened even where it spoke for a screen reader** (*against the recommendation*, which was *Legs' errors and tolerances*). Meso's conservation table is titled *Legs*, and the example plugin's commands become *List studies*, *Open summary* and *Plot Debye length* | A screen reader hears *Legs* and then each row's own text | WB-127, in this pull request |
+| RUL-p932-9 | **An automatic plot-group name falls under the rule and is shortened now** (*against the recommendation*, which was to defer it to a review item). *Map of potential, shown run* becomes *Potential map, shown run*, *Potential along the axis, …* *Potential along axis, …*, *Potential, average over the sections, …* *Potential, section average, …* and *Potential at the probes, …* *Potential at probes, …*; *the swept value* becomes *swept value* | A group without its own label is named the new way in the tree, the view's tab and the properties' head, in existing projects too, since the name is generated on each read | WB-127, in this pull request |
+| RUL-p932-10 | **The deviations button reads *Show list* and *Hide list*** (*against the recommendation*, which was to keep *Show the 7*). The count stays in the note's title (*7 changed settings*) | The button no longer repeats the count | WB-116; WB-127; VER-112 (m); in this pull request |

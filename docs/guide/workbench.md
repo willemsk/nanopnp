@@ -310,7 +310,7 @@ and physics model into a new study.
   measured files. *Shown run* follows the project's newest
   run until you choose one with *Show*; *Follow newest* sets it back. A run whose solve
   departs from the validated defaults carries a mark, and its form opens with one line counting the
-  deviations, with a button (such as *Show the 7*) that lists them. A run whose solve has left the
+  deviations, with a button, *Show list*, that lists them. A run whose solve has left the
   store offers *Solve again*.
 - **Definitions:** your own constants and expressions, evaluated by the library over a run.
 - **Probes and cuts:** points and lines of the `(r, z)` plane. A cut runs along z at a fixed r,
