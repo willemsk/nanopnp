@@ -3,8 +3,8 @@ id: REV-8.14-2
 title: A refusal at a field vanishes when an earlier write's reads land after it
 area: gui
 severity: low
-status: open
-ruling: 'none; found at WP8.14''s item 14, tightening VER-104 (b)'
+status: fixed
+ruling: 'fixed by WP8.27''s item 7 (D8): a field keeps its refusal until its value differs from the value it was refused at, and VER-104 (b) drops its `quiet(page)`'
 ---
 
 # REV-8.14-2: a refusal at a field vanishes when an earlier write's reads land after it
@@ -24,3 +24,11 @@ second value after those reads have landed, so the fault is seen only within abo
 
 *Recommendation:* the package that next changes `web/src/frame/Form.tsx` finds which member of the field changes
 between the two reads and keeps a refusal until the field's value does. VER-104 (b) then drops its `quiet(page)`.
+
+*Fixed by WP8.27* ([the plan](../../plans/phase-8/wp8.27-continuum-and-physics-a-second-pass.md), D8, item 7's
+Outcome). Traced in the page, the late read was not of the same value: VER-104 (b) typed `-2` while the form still
+showed the protein's earlier value, so the read bringing the `4` just written reset the box and its refusal. `FieldRow`
+keeps a refusal until the value's JSON text differs from the one it was refused at, and over the read of the field's
+own last write; `TypedControl` keeps its text while it is unsent, while its commit is out, and while that commit's
+refusal stands. VER-104 (b) asserts without `quiet(page)` that the refusal and `-2` still stand once the reads settle:
+24 of 24 runs passed, against 6 of 8 failing before.

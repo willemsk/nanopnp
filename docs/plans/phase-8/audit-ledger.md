@@ -18,7 +18,7 @@ the ruling, before its merge. RUL-P8.4-12's corrections bind each line they name
 | 2-1 | *Continuum* clips against the suite bar's edge | Render; the bar is 76 px | WP8.20 (WB-103, 52 px icons) | fixed |
 | 2-2 | *From this computer…* overflows the properties pane | Partly: the buttons wrap, and the render touches the edge | WP8.20 | fixed |
 | 2-3 | The palette clips its last group and lists internal commands | Holds for the commands; render for the clip | WP8.20 | fixed |
-| 2-4 | Correction switches show on beside *none*, a note repeated under each, a blank chart | Partly: a held note per field, no muting | WP8.27; REV-249's mark of a new model stays WP8.17's | open |
+| 2-4 | Correction switches show on beside *none*, a note repeated under each, a blank chart | Partly: a held note per field, no muting | WP8.27: a section the model reads none of folds under one sentence, *Bulk* and *Wall* beside `none` are off and held, and the chart draws a correction not applied faded (D8; RUL-8.27-3; VER-118 (i), (o), (p)); REV-249's mark of a new model stays WP8.17's | fixed |
 | 2-5 | A passed quality gate shows an info icon | Holds: `FormNote` has no `ok` tone | WP8.20 | fixed |
 | 2-6 | Every tab title ends with its model's name | Holds: five plugins append it | WP8.20 | fixed |
 | 2-7 | A plot stays white after a change to the dark theme | Refuted: `plot/view.ts` redraws on `theme` | WP8.21: a test pins it (RUL-P8.4-12) | fixed |
@@ -94,30 +94,30 @@ the ruling, before its merge. RUL-P8.4-12's corrections bind each line they name
 
 | # | Finding | At `b4703a0` | Package | Status |
 |---|---|---|---|---|
-| 4.3-1 | *Mesh quality* beside *Mesh*, its histogram always, a bar that picks, the worst elements, a wireframe switch | Partly for the tab; holds for the rest | WP8.27 | open |
+| 4.3-1 | *Mesh quality* beside *Mesh*, its histogram always, a bar that picks, the worst elements, a wireframe switch | Partly for the tab; holds for the rest | WP8.27: *Mesh quality* under *Mesh* in every colouring, a bar that picks, *Worst elements* and their *Zoom to*, the strip's *Edges* (D2, D3; VER-118 (a), (c), (n)) | fixed |
 | 4.3-2 | A mark on the mesh sends every triangle again | Holds: `mesh_held` unused | WP8.15 (criterion 16) | open |
 | 4.3-3 | Old vtk.js objects are not deleted | Holds | WP8.15 | open |
 | 4.3-4 | The probe's `clear` write is never called | Holds | WP8.21 | fixed |
-| 4.3-5 | A grip for the membrane's centre, *Fit region*, a grip's label and value, a picked domain | Holds; partly for *Fit* | WP8.27 | open |
-| 4.3-6 | *Mesh parts* in one table | Holds: three | WP8.27 (WB-106) | open |
+| 4.3-5 | A grip for the membrane's centre, *Fit region*, a grip's label and value, a picked domain | Holds; partly for *Fit* | WP8.27: the grip *Membrane centre*, *Zoom to* › *Whole region* and *Pore*, each grip's text naming its place and value, the picked domain's own section (D4; VER-118 (d), (n); VER-105 (e)) | fixed |
+| 4.3-6 | *Mesh parts* in one table | Holds: three | WP8.27 (WB-106): one table, its groups folding rows (D5; VER-118 (e), (n)) | fixed |
 | 4.3-7 | A passed gate in green | Holds | WP8.20 | fixed |
-| 4.3-8 | Whether `gmsh` is installed | Holds: not said | WP8.27 | open |
-| 4.3-9 | *Built over* | Holds | WP8.27 | open |
+| 4.3-8 | Whether `gmsh` is installed | Holds: not said | WP8.27: `gmsh` held with "Not installed. Install the gmsh extra.", nothing imported (D5; VER-118 (e)) | fixed |
+| 4.3-9 | *Built over* | Holds | WP8.27: it reads *Molecular model*, its help saying a study names its own (D5) | fixed |
 
 ## §4.4 Physics
 
 | # | Finding | At `b4703a0` | Package | Status |
 |---|---|---|---|---|
-| 4.4-1 | Equations marks no unverified term, though `kernel.md` asks it | Holds | WP8.27; the chips that switch a term WP8.18 | open |
-| 4.4-2 | The electrolyte's parameter file picked, or cloned and edited | Holds: a choice | WP8.27 | open |
-| 4.4-3 | Its species' parameters summarised; presets | Holds: absent | WP8.27 | open |
-| 4.4-4 | Controls a model does not read, muted | Partly: held notes, no muting | WP8.27; REV-249 stays WP8.17's | open |
-| 4.4-5 | The wall factor drawn before a concentration | Holds | WP8.27 (PHY-10; RUL-P8.4-12) | open |
-| 4.4-6 | A click on a boundary or a solid domain of *Conditions* | Partly: cis and trans mark the row, regions send nothing | WP8.27 | open |
-| 4.4-7 | *Variable names* emptied by an unrelated error | Partly | WP8.27 | open |
-| 4.4-8 | *The study uses this model.* | Holds | WP8.27 | open |
-| 4.4-9 | One-sided bounds in *Exposing*; five units | Holds, by design | WP8.27 | open |
-| 4.4-10 | Picks shared by every tab | Holds | WP8.27 | open |
+| 4.4-1 | Equations marks no unverified term, though `kernel.md` asks it | Holds | WP8.27: `EquationBlock.unverified` and *Unverified* beside the block's title, *Terms not verified* for a term with no display record (D14; VER-118 (m), (p)); the chips that switch a term WP8.18 | fixed |
+| 4.4-2 | The electrolyte's parameter file picked, or cloned and edited | Holds: a choice | WP8.27: the shipped sets and the project's own, *From this computer…*, *Clone*, and the own set's *Text*, each save a step (D6, D7; RUL-8.27-2; VER-118 (g), (o)) | fixed |
+| 4.4-3 | Its species' parameters summarised; presets | Holds: absent | WP8.27: the folding table *Parameter set*, *All corrections* and *No corrections* (D9; VER-118 (h)) | fixed |
+| 4.4-4 | Controls a model does not read, muted | Partly: held notes, no muting | WP8.27, as 2-4 (D8; RUL-8.27-3; VER-118 (i)); REV-249 stays WP8.17's | fixed |
+| 4.4-5 | The wall factor drawn before a concentration | Holds | WP8.27 (PHY-10; RUL-P8.4-12): the lower graph draws f^w alone, with or without a concentration (D10; VER-118 (b), (i)) | fixed |
+| 4.4-6 | A click on a boundary or a solid domain of *Conditions* | Partly: cis and trans mark the row, regions send nothing | WP8.27: each part with a value shows its field, a solid its permittivity (D11; VER-118 (j), (o), (p)) | fixed |
+| 4.4-7 | *Variable names* emptied by an unrelated error | Partly | WP8.27: the fields read from the model where the study does not resolve, with *Unit* and a vector's components (D12; VER-118 (k)) | fixed |
+| 4.4-8 | *The study uses this model.* | Holds | WP8.27: the note is gone (D13) | fixed |
+| 4.4-9 | One-sided bounds in *Exposing*; five units | Holds, by design | WP8.27: an end typed alone is written alone, each unit its field's symbol (D13; §5.3.1's NOTE; VER-118 (l)) | fixed |
+| 4.4-10 | Picks shared by every tab | Holds | WP8.27: *Shown in*, the pick and *Show mesh* held per browser tab, `Context.tab` (D13; VER-118 (l)) | fixed |
 
 ## §4.5 Study
 
