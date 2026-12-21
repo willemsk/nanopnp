@@ -79,6 +79,17 @@
     "cut": {
       "runs": 16,
       "failing": 0
+    },
+    "analysis": {
+      "about": "K2 and cut over all of analysis.states.json, whose Probes table also holds number boxes, after the box's width changed (2 min 58 s).",
+      "K2": {
+        "runs": 80,
+        "failing": 0
+      },
+      "cut": {
+        "runs": 80,
+        "failing": 0
+      }
     }
   },
   "looks": [
