@@ -144,6 +144,8 @@ NONE_CHOSEN = "Choose a vertex on the map first."
 FEWER_THAN_TWO = "Select more than one vertex."
 ONE_RUN = "Select one run to paste over."
 THREE_KEPT = "A loop keeps three vertices."
+VERTEX_COLUMNS = ("Vertex", "r (nm)", "z (nm)")
+"""*Vertices*' columns: each unit in its header alone, so that a copy of the rows reads back."""
 OUTLINE_TOOLS = (
     ("insert", "Insert vertex", "vertex-insert"),
     ("delete", "Delete vertex", "vertex-delete"),
@@ -591,6 +593,43 @@ class MesoSide:
             context={"root": str(shown.project.root), "model": shown.name},
         )
 
+    def vertices(self, context: Context, model: str, **_view: str) -> object:
+        """Return *Vertices*: a row a vertex of the held edit, its r and z plain decimals in nm.
+
+        The cells are not the workbench's text of a number, so that the table's copy reads back
+        as typed rows (`vertices_from_text`); r and z are typed in their cells.
+        """
+        shown = self.model(context, model)
+        held = self.held(shown)
+        editor = shown.editor() if held.tool == "outline" else None
+        where = {"root": str(shown.project.root), "model": shown.name}
+        topics = [*SCENE_TOPICS, CHOSEN]
+        if editor is None:
+            note = (
+                "Press Edit outline to list the vertices of the outline."
+                if held.tool == "outline"
+                else "Show Outline and press Edit outline to list its vertices."
+            )
+            return scenes.table(
+                f"Vertices, {shown.name}", VERTEX_COLUMNS, [], notes=[note], topics=topics
+            )
+        loop = [(float(r), float(z)) for r, z in editor.vertices]
+        count = len(loop)
+        return scenes.table(
+            f"Vertices, {shown.name}",
+            VERTEX_COLUMNS,
+            [[str(k + 1), f"{r:.6f}", f"{z:.6f}"] for k, (r, z) in enumerate(loop)],
+            topics=topics,
+            keys=[str(k) for k in range(count)],
+            picked=[str(k) for k in held.selected if k < count],
+            values=[[float(k + 1), r, z] for k, (r, z) in enumerate(loop)],
+            edits=[[None, "r", "z"]] * count,
+            pick=f"{NAME}/pick-vertex",
+            edit=f"{NAME}/edit-vertex",
+            paste=f"{NAME}/paste",
+            context=where,
+        )
+
     # -- the writes --------------------------------------------------------------------------
 
     def set(
@@ -699,6 +738,30 @@ class MesoSide:
         editor.move(at, _float(r_nm, "A vertex's r"), _float(z_nm, "A vertex's z"))
         self._edited(context, shown, at, self.held(shown).selected)
         return True
+
+    def pick_vertex(self, context: Context, root: str, model: str, key: str) -> object:
+        """Choose the vertex of *Vertices*' row ``key``, as a click on it on the map does."""
+        return self.choose(context, root, model, _row(key))
+
+    def edit_vertex(
+        self, context: Context, root: str, model: str, key: str, field: str, value: object
+    ) -> object:
+        """Move the vertex of *Vertices*' row ``key`` to the r or z typed in its cell."""
+        if field not in ("r", "z"):
+            raise InvalidValueError(f"A vertex's cell is its r or its z, not {field}.")
+        shown = self.model(context, model)
+        editor = _editor(shown)
+        index = _index(editor, _row(key))
+        r_nm, z_nm = editor.vertices[index]
+        typed = _float(value, f"A vertex's {field}")
+        return self.vertex(
+            context,
+            root,
+            model,
+            index,
+            typed if field == "r" else float(r_nm),
+            typed if field == "z" else float(z_nm),
+        )
 
     def choose(self, context: Context, root: str, model: str, index: int | None = None) -> object:
         """Choose vertex ``index`` of the held edit, or none."""
@@ -860,6 +923,7 @@ class MesoSide:
             "marks": self.marks,
             "value": self.value,
             "residues": self.residues,
+            "vertices": self.vertices,
         }
 
     def writes(self) -> dict[str, Handler]:
@@ -878,6 +942,8 @@ class MesoSide:
             "shift": self.shift,
             "tool": self.tool,
             "paste": self.paste,
+            "pick-vertex": self.pick_vertex,
+            "edit-vertex": self.edit_vertex,
         }
 
     # -- what the writes do ------------------------------------------------------------------
@@ -1990,6 +2056,13 @@ def _index(editor: ProfileEditor, index: object) -> int:
     if not 0 <= index < count:
         raise InvalidValueError(f"The outline has {count} vertices: 0 ≤ index < {count}.")
     return index
+
+
+def _row(key: object) -> int:
+    # *Vertices*' row key is its vertex's index, as text.
+    if isinstance(key, str) and key.isdigit():
+        return int(key)
+    raise InvalidValueError(f"A row of Vertices is keyed by its vertex's index, not {key}.")
 
 
 def _float(value: object, label: str) -> float:

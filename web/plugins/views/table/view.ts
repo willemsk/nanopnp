@@ -484,6 +484,23 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       },
     );
   };
+  // Text pasted on the table, out of a cell's box, is sent to the scene's `paste`, as rows copied from a spreadsheet
+  // onto an outline's *Vertices*.
+  const pasted = (event: ClipboardEvent): void => {
+    const name = scene?.writes?.paste;
+    if (!name || boxOf(event.target) !== null) return;
+    const text = event.clipboardData?.getData("text/plain") ?? "";
+    event.preventDefault();
+    if (text.trim() === "") {
+      line.set("The clipboard holds no text to paste.");
+      return;
+    }
+    void workbench.server.write(name, { ...(scene?.context ?? {}), text }).then(
+      () => line.set("The pasted rows are placed."),
+      (error: unknown) => line.set(`Refused: ${reasonOf(error)}`),
+    );
+  };
+  element.addEventListener("paste", pasted);
   body.addEventListener("focusout", (event) => {
     const box = boxOf(event.target);
     if (drawing || box === null || !box.isConnected) return;
@@ -691,6 +708,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       return { ...shown, picked: [...picked], draws, sort, folded: [...folded] };
     },
     dispose() {
+      element.removeEventListener("paste", pasted);
       source.dispose();
     },
   };

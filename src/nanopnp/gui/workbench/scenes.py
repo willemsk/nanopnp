@@ -564,9 +564,10 @@ class PickWrites(_Head):
 
 
 class TableWrites(PickWrites):
-    """The writes of a table: a row picked, and a number cell's text typed with its field."""
+    """The writes of a table: a row picked, a number cell's text typed, and text pasted."""
 
     edit: str | None = None
+    paste: str | None = None
 
 
 class MoleculeSwitch(_Head):
@@ -1921,6 +1922,7 @@ def table(  # noqa: PLR0913 - each part of the scene is a keyword of its own
     values: Sequence[Sequence[float | None]] | None = None,
     edits: Sequence[Sequence[str | None]] | None = None,
     edit: str | None = None,
+    paste: str | None = None,
 ) -> dict[str, Any]:
     """Return a table alone as ``views:table`` draws it: its cells sentences, every number text.
 
@@ -1931,6 +1933,7 @@ def table(  # noqa: PLR0913 - each part of the scene is a keyword of its own
     a number that is not finite) for a cell that holds none: a column sorts by them. ``edits``,
     where given, holds per cell of each keyed row the field it edits, None for a cell drawn as
     text: the text typed in one is sent to ``edit`` with ``context``, the row's key and the field.
+    ``paste``, where given, takes the text pasted on the table, sent with ``context``.
     """
     listed = [list(map(str, row)) for row in rows]
     ragged = next((k for k, row in enumerate(listed) if len(row) != len(columns)), None)
@@ -1956,7 +1959,7 @@ def table(  # noqa: PLR0913 - each part of the scene is a keyword of its own
         keys=None if keys is None else list(keys),
         picked=list(picked),
         filter=filter,
-        writes={"pick": pick, "edit": edit},
+        writes={"pick": pick, "edit": edit, "paste": paste},
         context=dict(context or {}),
         groups=None if groups is None else list(groups),
         tips=None if tips is None else list(tips),

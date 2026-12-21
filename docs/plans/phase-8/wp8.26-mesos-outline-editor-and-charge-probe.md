@@ -202,7 +202,11 @@ into `stripKey`). *Paste vertices* calls `navigator.clipboard.readText()`; where
 "Press Ctrl+V on the Vertices table."
 
 **Item 9.** `VIEWS` for `meso:outline` adds `{kind: "views:table", read: "vertices", title: "Vertices", beside:
-"down"}`, opening as a tab of the *Residues* area. The table view listens for `paste` on its element when
+"tab"}`, opening as a tab of the *Residues* area.
+
+> **Outcome — `beside: "tab"`, new.** `beside: "down"` splits a new area under the first view, or opens a tab of
+> the active area, *Structure*'s, so `ViewRef.beside` gains `tab`: a tab of the area of the view named before it,
+> which stays in front (`frame/commands.ts:openViews`). The table view listens for `paste` on its element when
 `writes.paste` is given and sends `event.clipboardData.getData("text/plain")`. `MesoSide.vertices` writes each
 r and z as `f"{value:.6f}"`, columns *Vertex*, *r (nm)*, *z (nm)*.
 

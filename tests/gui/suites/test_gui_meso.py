@@ -1172,6 +1172,82 @@ def test_ver117_k_insert_delete_paste_and_select_all_on_the_strip_act_on_the_sel
     assert shown.errors == []
 
 
+def _vertices_view(shown: Shown) -> str:
+    subject = {
+        "item": shown.item,
+        "model": PORE,
+        "source": "meso/vertices",
+        "title": f"Vertices, {PORE}",
+    }
+    query = "&".join(
+        f"{key}={urllib.parse.quote(value, safe='')}" for key, value in sorted(subject.items())
+    )
+    return f"views:table?{query}"
+
+
+def test_ver117_l_vertices_lists_the_loop_takes_a_typed_r_and_its_copy_pastes_back(
+    shown: Shown,
+) -> None:
+    # Cells that were the workbench's text of a number, or a paste that read them as other
+    # places, would bring the loop back moved.
+    page = shown.page
+    page.context.grant_permissions(["clipboard-read", "clipboard-write"])
+    start = _edit(shown)
+    view = _vertices_view(shown)
+    panel = f"[data-view-id='{view}']"
+    page.wait_for_function(
+        "([selector, count]) => document.querySelectorAll(selector).length === count",
+        arg=[f"{panel} tbody tr[data-key]", len(start)],
+        timeout=WRITTEN_WAIT_MS,
+    )
+    rows = _cells(page, view)
+    # *Vertices* opens as a tab behind *Residues*, which stays in front.
+    behind = page.locator(f"{panel} tbody").is_visible()
+    beside = (
+        page.locator(
+            ".lm-DockPanel-tabBar", has=page.locator(f".lm-TabBar-tab[title='Residues, {PORE}']")
+        )
+        .locator(".lm-TabBar-tab")
+        .evaluate_all("(tabs) => tabs.map((tab) => tab.title)")
+    )
+    page.locator(f".lm-TabBar-tab[title='Vertices, {PORE}']").click()
+    _type(page, f"{panel} tbody tr[data-key='3'] td:has(input[data-field='r'])", "3.25")
+    typed = [*start[:3], (3.25, start[3][1]), *start[4:]]
+    _until_loop(shown, typed)
+    page.wait_for_function(
+        "(selector) => document.querySelector(selector)?.value === '3.250000'",
+        arg=f"{panel} tbody tr[data-key='3'] input[data-field='r']",
+        timeout=WRITTEN_WAIT_MS,
+    )
+
+    page.evaluate("() => navigator.clipboard.writeText('')")
+    page.locator(f"{panel} .np-views-strip button[data-tool='copy-csv']").click()
+    clipboard = "() => navigator.clipboard.readText()"
+    until(lambda: page.evaluate(clipboard) != "", "the rows on the clipboard", WRITTEN_WAIT_MS)
+    copied: str = page.evaluate(clipboard)
+    # The loop moved, and nothing selected, the copy pasted puts the whole loop back.
+    _type(page, f"{panel} tbody tr[data-key='0'] td:has(input[data-field='z'])", "-3")
+    _until_loop(shown, [(typed[0][0], -3.0), *typed[1:]])
+    _focus_map(shown)
+    page.keyboard.press("Escape")
+    _until_selected(shown, [])
+    page.locator(f"{panel} .np-views-table-body").focus()
+    page.keyboard.press("Control+v")
+    until(
+        lambda: np.allclose(shown.loop(), typed, rtol=0.0, atol=5e-7),
+        "the pasted loop",
+        WRITTEN_WAIT_MS,
+    )
+    _until_selected(shown, list(range(len(start))))
+    assert not behind
+    assert beside == [f"Residues, {PORE}", f"Vertices, {PORE}"]
+    assert [each["key"] for each in rows] == [str(k) for k in range(len(start))]
+    assert [each["cells"][0] for each in rows] == [str(k + 1) for k in range(len(start))]
+    assert copied.splitlines()[0] == "Vertex,r (nm),z (nm)"
+    assert np.allclose(shown.loop(), typed, rtol=0.0, atol=5e-7)
+    assert shown.errors == []
+
+
 def test_ver117_m_zoom_to_constriction_fits_the_servers_window_and_squares_follow_the_edges(
     shown: Shown,
 ) -> None:
