@@ -346,7 +346,7 @@ and `views()` spreads `...(view.beside ? { beside: view.beside } : {})` into eac
 - [x] 8. The two suites in the browser (D2 to D14): `web/plugins/continuum/index.ts`; VER-104 (b) drops its
   `quiet(page)` (REV-8.14-2); done when, `ci`, `tests/gui/suites/test_gui_continuum.py` and
   `tests/gui/suites/test_gui_physics.py` pass. **Executor:** main
-- [ ] 9. Compaction checkpoint. **Executor:** main
+- [x] 9. Compaction checkpoint. **Executor:** main
 - [ ] 10. The measures: states `mesh-quality`, `region-places`, `electrolyte-own`, `electrolyte-folded` and
   `conditions-solid` in `.claude/scripts/gui/continuum.states.json` and `physics.states.json`; a `RUN`, a miss fixed or put to the author (RUL-P7.1-8); done when
   `docs/design/audit/wp8.27.json` holds K1 to K4 and K11 and the land's push gate passes. **Executor:** main
