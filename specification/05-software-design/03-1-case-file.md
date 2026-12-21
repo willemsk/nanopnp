@@ -348,8 +348,8 @@ replaces its kind's list. An entry's unit is its field's (the `variables:` NOTE'
 one, each open or undeclared end the field's schema bound or none, and its default the model's own value at the path,
 else the schema's default. An entry SHALL be refused, naming the file and the entry, when its name repeats or does not
 match `[A-Za-z][A-Za-z0-9_]*`, when its path is not a numeric field of the case or is owned by another kind, when its
-range is not two ends in increasing order, each a finite number or `null` and at least one a number, or when the
-model's own value lies outside it. A range guides the suites and the sweep and refuses no study's
+range is not two ends in increasing order, each a finite number or `null` and at least one a number, when its ends,
+an open end the field's schema bound, are not in increasing order, or when the model's own value lies outside it. A range guides the suites and the sweep and refuses no study's
 override. `exposes:` keys nothing: it is left out of the merge, so no artefact or stage key reads it.
 A relative path in a model file is read beside that file, and one in `models:` beside the case.
 
