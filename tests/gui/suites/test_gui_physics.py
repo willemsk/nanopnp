@@ -725,3 +725,57 @@ def test_ver118_o_a_click_inside_the_protein_shows_its_permittivity_focused_and_
             )
     assert pressed == 1
     assert shown.errors == []
+
+
+LABELS = """(tool) => {
+  const form = document.querySelector(`[data-region='properties'] [data-tool='${tool}'] .np-Form`);
+  const heads = [...form.querySelectorAll('.np-FieldHead')]
+    .filter((head) => head.closest('.np-Form') === form);
+  // A label runs past its column where its words, each measured as a range, or its changed mark
+  // end beyond its own box.
+  const end = (node) => {
+    if (node.nodeType !== Node.TEXT_NODE) return node.getBoundingClientRect().right;
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    return range.getBoundingClientRect().right;
+  };
+  const cut = () => heads.filter((head) => {
+    const label = head.querySelector(':scope > .np-Label');
+    const right = Math.max(...[...label.childNodes].map(end));
+    return right > label.getBoundingClientRect().right + 0.5;
+  }).length;
+  const above = form.hasAttribute('data-labels-above');
+  const cutAsDrawn = cut();
+  const stacked = heads.filter((head) => {
+    const label = head.querySelector(':scope > .np-Label').getBoundingClientRect();
+    const control = head.querySelector(':scope > .np-FieldControl').getBoundingClientRect();
+    return label.height > 0 && label.bottom <= control.top + 0.5;
+  }).length;
+  const shown = heads.filter((head) => head.getBoundingClientRect().height > 0).length;
+  form.removeAttribute('data-labels-above');
+  const cutBeside = cut();
+  if (above) form.setAttribute('data-labels-above', '');
+  return { above, cutAsDrawn, cutBeside, stacked, shown };
+}"""
+"""Reads a tool's form: whether it stands its labels above their boxes, how many labels run past
+their column as drawn and with every label beside its box, and how many stand above their box."""
+
+
+def test_a_form_stands_its_labels_above_their_boxes_exactly_where_one_beside_would_be_cut(
+    shown: Shown,
+) -> None:
+    # A label wider than its column ran under its box (Electrolyte's *Concentration*); a form
+    # that stood its labels above with none cut beside would move them for nothing.
+    page = shown.page
+    read_forms: dict[str, dict[str, Any]] = {}
+    for tool in TOOLS:
+        select_tool(page, shown.item, tool)
+        read_forms[tool] = page.evaluate(LABELS, f"physics:{tool}")
+    electrolyte = read_forms["electrolyte"]
+    assert electrolyte["above"], electrolyte
+    assert electrolyte["cutAsDrawn"] == 0, electrolyte
+    assert electrolyte["stacked"] == electrolyte["shown"] > 0, electrolyte
+    assert all(each["above"] == (each["cutBeside"] > 0) for each in read_forms.values()), read_forms
+    assert any(not each["above"] and each["shown"] > 0 for each in read_forms.values()), read_forms
+    assert all(each["cutAsDrawn"] == 0 for each in read_forms.values()), read_forms
+    assert shown.errors == []

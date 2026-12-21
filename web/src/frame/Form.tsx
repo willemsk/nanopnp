@@ -3,7 +3,7 @@
 // a value set aside; a section's notes, tables of rows and actions. Beside a number, a text, a choice, a toggle and
 // a file, a field is a slider, a range, a multiple choice, a code box or a colour (D9).
 
-import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { type ReactNode, type RefObject, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import {
   Button,
   Checkbox,
@@ -1097,10 +1097,52 @@ function SectionView({
   );
 }
 
+/** Whether a label beside its box runs past its column: a word of it wider than the column, which no wrap mends. */
+function cut(label: Element): boolean {
+  return label.scrollWidth > label.clientWidth + 0.5;
+}
+
+/** Stands every label of the form above its box wherever one label beside its box would run past its column, so
+ * that a form keeps one rule for all its fields, as a narrow pane does. Measured with the labels beside their boxes
+ * each time the form's width or its content changes, before the change is drawn. The ruler, an empty line across
+ * the form, tells the width alone: the labels' moves change the form's height and never the ruler's size. */
+function useLabelsAbove(
+  form: RefObject<HTMLDivElement | null>,
+  ruler: RefObject<HTMLDivElement | null>,
+  shown: boolean,
+): void {
+  useLayoutEffect(() => {
+    const host = form.current;
+    // An empty form draws no fields, and holds neither the form's box nor its ruler.
+    if (!shown || !host || !ruler.current) return;
+    const measure = (): void => {
+      host.removeAttribute("data-labels-above");
+      const labels = [...host.querySelectorAll(".np-FieldHead > .np-Label")].filter(
+        (label) => label.closest(".np-Form") === host,
+      );
+      if (labels.some(cut)) host.setAttribute("data-labels-above", "");
+    };
+    measure();
+    const resized = new ResizeObserver(measure);
+    resized.observe(ruler.current);
+    const changed = new MutationObserver(measure);
+    // A section's body unfolds by its hidden attribute; the form's own attribute is not watched.
+    changed.observe(host, { childList: true, subtree: true, characterData: true, attributeFilter: ["hidden"] });
+    return () => {
+      resized.disconnect();
+      changed.disconnect();
+    };
+  }, [form, ruler, shown]);
+}
+
 /** A form's sections, each with its title, then its notes, its fields, its tables and its actions. A held
  * reason is said once a form, at its first field or action: a later one that repeats it is for a reader alone. */
 export function FormView({ form, empty }: { form: FormSpec | null; empty: string }) {
-  if (!form?.sections.some(filled)) {
+  const host = useRef<HTMLDivElement>(null);
+  const ruler = useRef<HTMLDivElement>(null);
+  const shown = form?.sections.some(filled) ?? false;
+  useLabelsAbove(host, ruler, shown);
+  if (!form || !shown) {
     return <p className="np-Empty">{empty}</p>;
   }
   const sections = form.sections.filter(filled);
@@ -1118,7 +1160,8 @@ export function FormView({ form, empty }: { form: FormSpec | null; empty: string
     actions: new Set((section.actions ?? []).filter((action) => repeated(action.held)).map((action) => action.id)),
   }));
   return (
-    <div className="np-Form">
+    <div className="np-Form" ref={host}>
+      <div className="np-FormRuler" ref={ruler} aria-hidden="true" />
       {sections.map((section, index) => (
         <SectionView key={section.title ?? index} section={section} quiet={quiet[index]} />
       ))}

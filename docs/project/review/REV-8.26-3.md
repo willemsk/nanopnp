@@ -4,7 +4,7 @@ title: A one-word label longer than its column is cut short by its box
 area: interface
 severity: low
 status: open
-ruling: 'none; the author''s pin and verdict on WP8.26''s round 2, the cards outline-form and label-cut: this screen mended, the rest not yet planned'
+ruling: 'none; the author''s pin and verdict on WP8.26''s round 2, the cards outline-form and label-cut, and the author''s answer on WP8.27''s round 1, the card label-cut: labels above their boxes, built in WP8.27, its chore after the merge'
 ---
 
 # REV-8.26-3: a one-word label longer than its column is cut short by its box
@@ -20,7 +20,12 @@ WP8.26 renamed Outline's label *Tolerance*, which fits. The same cut stands on M
 runs into its box (seen in WP8.14's round 3 and not marked then), and the walk cannot find others: the kit's `cut`
 mark measures a box's value against its box, never a label against its column.
 
-*Recommendation:* a chore extends `kit.cjs`'s `cut` mark to a label wider than its column, runs it over every states
-file, and renames each label it lists with a shorter plain noun (WB-52, WB-127), without wrapping it, as the author
-asked here. It then folds the rule, a label stands whole beside its box, into `docs/design/workbench.md` and the GUI
-reviewer's checklist (RUL-p801-5).
+*Recommendation:* the author has since ruled how a form makes room, on WP8.27's round 1, the card `label-cut`
+([the record](../../design/reviews/2026-12-21-continuum-physics.md)): asked "How should the workbench's forms make room
+for a label longer than its column? (WB-120, WB-103; REV-8.26-3)", the author chose "Labels above their boxes
+(Recommended)". WP8.27 builds it in the frame: a form one of whose labels beside its box would run past its column
+stands every label above its box (`useLabelsAbove` in `web/src/frame/Form.tsx`), so no label is renamed for its
+length. After WP8.27's merge, a chore folds the rule into `docs/design/workbench.md` beside WB-120, amending WB-79's
+"labels sit inline beside their controls" wherever the form is at least 220 px wide, and into the GUI reviewer's
+checklist, and extends `kit.cjs`'s `cut` mark to a label wider than its column, run over every states
+file (RUL-p801-5).

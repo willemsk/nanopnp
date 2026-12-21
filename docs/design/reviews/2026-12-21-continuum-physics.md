@@ -15,9 +15,14 @@ clear`, `edges-switch` `drop the name`, `set-text` `widen it`, `label-cut` `wrap
 **What the marks ask.** Three mends are made as marked. The chosen grip's text stands past its segment's end, clear
 of the membrane's faces; Mesh's *Edges* switch stands without its group's name; and a parameter set's text stands under
 its label across the form's width. `label-cut`'s note asks whether the boxes could move further right and how other
-programs solve this consistently. Its answer is in the table below. The way to make room in every form is put to the
-author before it is built, because each way changes every form or the frame's default widths. Variable names' units,
-which the same card stands for, now stand under each field beside its library name, so the table's edge cuts none.
+programs solve this consistently. Its answer is in the table below. The way to make room in every form was put to the
+author, because each way changes every form or the frame's default widths. Asked "How should the workbench's forms
+make room for a label longer than its column? (WB-120, WB-103; REV-8.26-3)", and offered the label column as wide as
+the longest label, each label above its box when the panel is narrow (*the recommendation*), and a split the user
+drags, the author chose "Labels above their boxes (Recommended)". It is built: a form one of whose labels beside its
+box would run past its column stands every label above its box, as a pane narrower than 220 px already does. Variable
+names' units, which the same card stands for, now stand under each field beside its library name, so the table's edge
+cuts none.
 
 **What is fixed.** `mesh-quality` and `region-places` were shot again (`render_workbench.py --kit … --states
 continuum.states.json --only k1`), as were `electrolyte-own`, `names` and `electrolyte-folded`
@@ -25,6 +30,19 @@ continuum.states.json --only k1`), as were `electrolyte-own`, `names` and `elect
 centre at z = 0 nm: centre 0 nm* stands right of the reservoir's edge on the grip's line. *Edges* stands alone on
 Mesh's strip. The set's text box is 206 px wide, up from 132. *c_Na, mol/m³* stands under *Concentration of Na+*, and
 each name box ends inside the table.
+
+After the author's answer, `electrolyte`, `electrolyte-folded`, `electrolyte-own`, `names`, `equations` and
+`conditions` (`physics.states.json`), `region`, `region-places` and `mesh` (`continuum.states.json`) and Molecular's
+`view` and `prepare` were shot again (`--only k1,cut`): K1 0 of 22 runs failing, `cut` 0 of 44, no page error. By eye,
+Electrolyte's *Concentration*, *Trans concentration* and *Temperature* stand whole above their boxes, as do Region's
+*Membrane thickness* and View's *Background*; Variable names' form, whose labels fit, keeps them beside its boxes.
+
+**Rules beyond the screen.** The answer states a rule for every form: where one label would run past its column, the
+form's labels all stand above their boxes. The frame's forms hold it here (`useLabelsAbove` in
+`web/src/frame/Form.tsx`). The follow-up chore is [REV-8.26-3](../../project/review/REV-8.26-3.md)'s, now reworded:
+after the merge it folds the rule into `docs/design/workbench.md` beside WB-120, amending WB-79's labels beside their
+controls, and into the GUI reviewer's checklist,
+and extends the kit's `cut` mark to a label wider than its column (RUL-p801-5).
 
 | Card | Question | Stands for | Verdict | Direction | Pins | For the record | Disposition |
 |---|---|---|---|---|---|---|---|
@@ -42,4 +60,4 @@ each name box ends inside the table.
 | `wall-factor`, detail | The lower graph now draws each correction's wall factor alone against the distance from the wall: does it read well? | 1 | keep | — | — | D10; ledger 4.4-5; criterion 18. |  |
 | `conditions-pick`, detail | Picking the protein on the map opens its permittivity in the form, its row marked: is it clear what the pick chose? | 1 | keep | — | — | D11; WB-42; ledger 4.4-6. |  |
 | `names-unit`, detail | The table now gives each field's unit and names a vector's two parts: does it read well? | 1 | keep | — | — | D12; ledger 4.4-7. |  |
-| `label-cut`, detail | Concentration, Trans concentration and Temperature are cut short by their boxes: should the labels wrap or the boxes give way? | 1 | wrap or make room | "Can the boxes not move further to the right? How do other programs solve this in a consistent manner?" | — | A defect seen while picking this round; the cut check measures values, not labels or units. | Variable names' units are fixed: each now stands under its field beside the library name (*c_Na, mol/m³*), not beside the box, so the table's edge cuts none (`suites/physics.py`). Shot again. The answer: the boxes can move right only if they narrow or the form widens. At the form's usual 232 px, the boxes' column keeps seven figures, a short unit and the reset's place (134 px, WB-120), which leaves a label 64 px; *Concentration* needs about 85. Desktop programs keep one rule for a whole form. Qt's form layout and ParaView size the label column to the longest label and give the boxes the rest; COMSOL's Settings window and Qt's "wrap rows" policy put each label above its box in a narrow panel; Visual Studio's and Qt Designer's property grids let the user drag the split. Which rule the workbench takes is put to the author (*pending*) |
+| `label-cut`, detail | Concentration, Trans concentration and Temperature are cut short by their boxes: should the labels wrap or the boxes give way? | 1 | wrap or make room | "Can the boxes not move further to the right? How do other programs solve this in a consistent manner?" | — | A defect seen while picking this round; the cut check measures values, not labels or units. | Variable names' units are fixed: each now stands under its field beside the library name (*c_Na, mol/m³*), not beside the box, so the table's edge cuts none (`suites/physics.py`). Shot again. The answer: the boxes can move right only if they narrow or the form widens. At the form's usual 232 px, the boxes' column keeps seven figures, a short unit and the reset's place (134 px, WB-120), which leaves a label 64 px; *Concentration* needs about 85. Desktop programs keep one rule for a whole form. Qt's form layout and ParaView size the label column to the longest label and give the boxes the rest; COMSOL's Settings window and Qt's "wrap rows" policy put each label above its box in a narrow panel; Visual Studio's and Qt Designer's property grids let the user drag the split. Asked, the author chose "Labels above their boxes (Recommended)": a form one of whose labels beside its box would run past its column stands every label above its box, measured each time the form's width or content changes (`useLabelsAbove`, `.np-Form[data-labels-above]`). Shot again; the three labels stand whole. The rule's chore is REV-8.26-3's (RUL-p801-5) |
