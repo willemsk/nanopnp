@@ -2869,6 +2869,21 @@ code {
   }
 }
 
+/* Where one label beside its box would run past its column, every label of the form stands above its box, as in a
+   narrow pane: one rule for the whole form (`useLabelsAbove`). */
+.np-Form[data-labels-above] .np-FieldHead {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.np-Form[data-labels-above] .np-FieldHead > .np-Label > .np-Mark {
+  margin-left: 0;
+}
+
+/* The form's ruler: an empty line across it, whose size is the form's width alone. */
+.np-FormRuler {
+  height: 0;
+}
+
 .np-ActionSlot {
   display: inline-flex;
   flex-direction: column;

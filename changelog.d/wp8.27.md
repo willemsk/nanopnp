@@ -34,6 +34,8 @@ exposed values; VER-118, new; WB-130, WB-131; the Phase 8 plan's criteria 8 and 
   permittivity; *Variable names* gains *Unit*, names a vector's components and lists the model's fields where the
   shown study does not resolve; an end of an exposed range typed alone is written alone, its other end open, and each
   unit is its field's symbol; and *Shown in*, the pick and *Show mesh* are held per browser tab.
+- **Changed**: in `nanopnp gui`, a form one of whose labels would run past its column beside its box stands every
+  label above its box, as a narrow pane does, so no label runs under its box.
 - **Changed**: the history tracks each parameter set of the project's own in `inputs/`; every other input stays
   untracked.
 - **Removed**: Physics' note "The study uses this model."
