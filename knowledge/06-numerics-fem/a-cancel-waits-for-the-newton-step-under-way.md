@@ -19,6 +19,8 @@ generated:
 verified:
 - by: process:tests/tier1/gui/test_gui_solver_process.py::test_fr27_a_child_deaf_to_its_cancel_is_ended_whole_after_the_grace_and_reads_cancelled
   at: '2026-12-21T00:00:00Z'
+- by: process:tests/tier1/gui/test_gui_solver_process.py::test_fr27_a_solve_whose_workbench_dies_ends_with_what_it_started
+  at: '2026-12-21T00:00:00Z'
 ---
 
 ## A cancel waits for the Newton step under way
@@ -52,7 +54,15 @@ stop at the check would keep: a cancelled run writes no artefact, the store writ
 temporary name and renames it into place, and a store's lock is a file lock the system lets go with
 the process. A run directory is written file by file, each file atomically, in the last
 milliseconds of a walk; a child ended inside them leaves the directory part written, as a child
-the system kills for its memory does. A child ended with SIGTERM inside compiled code stops at once
+the system kills for its memory does. A child ended with SIGTERM inside compiled code stops at
+once
 ([5. GUI and packaging](../07-software-stack/05-gui-and-packaging.md#sigterm-stops-a-child-busy-inside-netgen-in-milliseconds)).
+
+### A child whose workbench has gone ends itself **[tested: tests/tier1/gui/test_gui_solver_process.py::test_fr27_a_solve_whose_workbench_dies_ends_with_what_it_started]** {#a-child-whose-workbench-has-gone-ends-itself}
+
+The child takes a process group of its own, so that it is ended with what it starts, and so no
+longer shares a signal that ends its workbench, such as a closed terminal's hangup. A thread in the
+child waits on its parent's sentinel and ends the child's group once the parent has gone, however it
+went, a parent killed outright included.
 
 [^hard-stop]: The hard stop's chore, 21 December 2026: each walk a `SolverProcess` timed from the events it posted, its timeline and its cancels recorded in pull request #944, *Measured*; `docs/project/speed-up.json`, `whole.factorisation`.
