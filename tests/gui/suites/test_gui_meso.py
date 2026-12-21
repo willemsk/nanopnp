@@ -1299,12 +1299,16 @@ def test_ver117_k_shift_click_and_shift_drag_select_and_ctrl_z_on_the_map_undoes
     found = _settled_map(shown)
     page.mouse.click(*_pixel(found, *start[0]))
     _until_selected(shown, [0])
+    # The click focuses the map and its readout says the vertex chosen, which can wrap and move
+    # the plot: each press is aimed by the map as it stands after the one before.
+    found = _settled_map(shown)
     page.keyboard.down("Shift")
     page.mouse.click(*_pixel(found, *start[3]))
     page.keyboard.up("Shift")
     _until_selected(shown, [0, 1, 2, 3])
     spanned = shown.loop()
 
+    found = _settled_map(shown)
     plot = found["plot"]
     corners = [
         (plot["left"] + 4, plot["top"] + 4),

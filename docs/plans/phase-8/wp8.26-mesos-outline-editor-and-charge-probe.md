@@ -245,6 +245,11 @@ r and z as `f"{value:.6f}"`, columns *Vertex*, *r (nm)*, *z (nm)*.
 - [ ] 12. The measures: states `outline-selected`, `outline-vertices` and `charge-probed` in `meso.states.json`; a
   `RUN`, a miss fixed or put to the author (RUL-P7.1-8); done when `docs/design/audit/wp8.26.json` holds K1 to K4
   and K11 and the land's push gate passes. **Executor:** main
+  > **Outcome — K1 to K4 and K11 met ([the measures](../../design/audit/wp8.26.json), [the
+  > walk](../../design/audit/wp8.26-criteria.md)), run by the helper, each run within 6 minutes.** K3's two new
+  > actions missed until the states file was mended; the walk's two faults, a tooltip that Escape kept with the focus
+  > elsewhere (1.4.13) and a *Vertices* box cut under the text spacing (1.4.12), are fixed, and VER-117 (k)'s Shift and
+  > a click, which flaked under four workers, aims each press after the one before settles.
 - [ ] 13. Records: the ledger's lines; the design document's Outline and Charge map rows; `changelog.d/wp8.26.md`;
   `docs/guide/geometry.md`, `docs/guide/charge.md` and `docs/guide/plugins.md` (`vertices.selected`,
   `marks.tools`, `places`, `TableWrites.paste`); `current.md`; done when the code and review say so.

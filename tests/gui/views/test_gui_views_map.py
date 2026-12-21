@@ -1016,6 +1016,29 @@ def test_ver117_k_the_marks_tools_are_named_held_with_their_reason_and_pressed_b
     assert errors == []
 
 
+def test_ver117_k_a_tools_tooltip_the_pointer_shows_hides_on_escape_with_the_focus_elsewhere(
+    page: Page, served: Served
+) -> None:
+    # A tooltip that only its own focused button's Escape hid would stay over the map while the
+    # pointer rests on the strip and the keys work in the map (WCAG 2.2 1.4.13).
+    page, errors, _ = opened(page, served)
+    view = _outline(page)
+    page.locator(f"[data-view-id='{view}'] .np-map").focus()
+    page.locator(
+        f"[data-view-id='{view}'] .np-views-strip button[data-tool='marks:select-all']"
+    ).hover()
+    tip = page.locator(".np-views-tooltip")
+    expect(tip).to_be_visible()
+    expect(tip).to_contain_text("Select all")
+    page.keyboard.press("Escape")
+    expect(tip).to_be_hidden()
+    focused = page.locator(f"[data-view-id='{view}'] .np-map").evaluate(
+        "(map) => map === document.activeElement"
+    )
+    assert focused
+    assert errors == []
+
+
 def _middle_drag(page: Page, start: tuple[float, float], end: tuple[float, float]) -> None:
     page.mouse.move(*start)
     page.mouse.down(button="middle")

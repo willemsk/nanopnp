@@ -1,0 +1,90 @@
+{
+  "about": "WP8.26's screens measured against the Phase 8 plan's criterion 4 (item 12), on 21 December 2026, at 1440 x 900 in Playwright's Chromium 158.0.8127.88 on SwiftShader, four cores, on e8eef5b with this item's states. Three states were added to .claude/scripts/gui/meso.states.json, each on a server of its own over the pore's project: outline-selected, an edit held with the run of vertices 0 to 12 selected (meso/select, index 0, then index 12 with span), the strip's vertex tools acting; outline-vertices, an edit held with vertex 3 chosen and the Vertices tab brought in front of Residues; and charge-probed, Charge map's probe written at r = 3.75 nm, z = -1.88 nm, where ResidueCharges.probe gives 1.309 e/nm^3 from A:161 GLU, A:51 LYS, A:158 ASP, A:50 PHE and A:162 LYS, so Residues lists them at the probe. K3's walk gained four actions: extend-run (] then Shift+]), smooth (the strip's Smooth by Enter), probe-charge (P, two Shift-arrows, Enter) and clear-probe; as-booted clears the probe. The helper ran it itself, each run within a few minutes: render_workbench.py --kit <r> --states meso.states.json --json --only k1,k2,cut,k3,k11 --shots <r>/shots over all 19 of Meso's states, since the strip's tools, the Vertices tab and the isolevel's line reach every Outline and Charge map state (5 min 49 s); K3 and K11 again over a copy holding the state density alone, once the two new actions were mended (2 min 19 s); and K1, K2 and cut again over outline-edit, outline-selected, outline-vertices and charge-probed after the walk's two fixes. K4 is the walk (wp8.26-criteria.md). The pore's project was built once into the shared cache (3 min 46 s).",
+  "marks": {
+    "K1": {
+      "met": true,
+      "runs": 38,
+      "failing": 0,
+      "states": "Meso's 19 states in both themes, outline-selected, outline-vertices and charge-probed among them"
+    },
+    "K2": {
+      "met": true,
+      "runs": 76,
+      "failing": 0
+    },
+    "cut": {
+      "met": true,
+      "runs": 76,
+      "failing": 0,
+      "listed": 0
+    },
+    "K3": {
+      "met": true,
+      "good": {
+        "meso": {
+          "light": 26,
+          "dark": 26,
+          "of": 26
+        }
+      },
+      "regions": "the six reached both ways, 56 presses each way, none unringed",
+      "before_fix": "24 of 26 in each theme: the states file's extend-run pressed Shift+] after delete-vertex, which leaves no vertex chosen, so the map said 'No vertex is chosen' and selected nothing; and smooth looked for the tool id smooth, which the strip names marks:smooth. Each action was mended in the states file, not the workbench: extend-run presses ] first, smooth names marks:smooth."
+    },
+    "K4": {
+      "met": true,
+      "pass": 39,
+      "fail": 0,
+      "not_applicable": 16,
+      "walk": "wp8.26-criteria.md"
+    },
+    "K11": {
+      "met": true,
+      "dock": {
+        "tabs": 3,
+        "tabsWired": 3,
+        "separators": 2,
+        "separatorsGood": 2
+      },
+      "keys": {
+        "found": true,
+        "orientation": "vertical",
+        "moved": true,
+        "valueBefore": "50",
+        "valueAfter": "57"
+      }
+    }
+  },
+  "view_area": {
+    "outline-selected": 962,
+    "outline-vertices": 962,
+    "charge-probed": 962,
+    "charge-2560": 1757,
+    "the other 15 states": 962
+  },
+  "faults_fixed": [
+    "1.4.13 (K4): a strip's tooltip shown by the pointer's rest hid on Escape only while its own button held the focus; Escape anywhere hides it and still reaches the focused element (web/plugins/views/chrome.ts).",
+    "1.4.12 (K4): a Vertices z box, 7 em wide, cut the last figure of -7.445683 by 3 px under the criterion's spacing; a number box is ten characters wide with the spacing's letters (web/plugins/views/table/view.ts), none of 312 cut after.",
+    "VER-117 (k)'s Shift and a click failed 2 of 3 runs of test_gui_meso.py on four workers, the selection staying at vertex 0: its second press was aimed by the map as it stood before the first, whose readout can wrap and move the plot. It aims each press once the map has settled after the one before; 2 of 2 runs pass after."
+  ],
+  "remeasured": {
+    "about": "K1, K2 and cut over outline-edit, outline-selected, outline-vertices and charge-probed after the two fixes, same browser and size.",
+    "K1": {
+      "runs": 8,
+      "failing": 0
+    },
+    "K2": {
+      "runs": 16,
+      "failing": 0
+    },
+    "cut": {
+      "runs": 16,
+      "failing": 0
+    }
+  },
+  "looks": [
+    "A probe's text, haloed in the plot's colour, is crossed between its words by a conservation check's line drawn at its height (charge-probed: the worst plane (mesh) at z = -1.983 nm). For the digest.",
+    "At the model's own isolevel the isolevel's line lies under the built outline and its vertex marks, so outline and outline-edit show it only in the key; a typed level moves it into view (VER-117 (o)). For the digest.",
+    "At 1440 x 900 the map's strip holds its 18 tools and Zoom to in three rows over the map in Outline's edit, two in Charge map."
+  ],
+  "page_errors": 0
+}
