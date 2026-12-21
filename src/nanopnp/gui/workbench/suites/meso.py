@@ -17,7 +17,6 @@ from urllib.parse import urlencode
 
 from nanopnp.charge.fields import ChargeFieldError
 from nanopnp.core.errors import InvalidValueError, UnknownNameError, listed
-from nanopnp.geometry.contour import smooth_vertices, snap_to_lines
 from nanopnp.geometry.profile import vertices_from_text
 from nanopnp.gui.assess import (
     Assessed,
@@ -1093,7 +1092,11 @@ class MesoSide:
         id: str,
     ) -> None:
         # Smooth, snap or align the selected vertices: one write, one step of the history.
+        # The contour module loads shapely and scikit-image, which the server's import must not
+        # load (VER-43), so it is imported here.
         import numpy as np
+
+        from nanopnp.geometry.contour import smooth_vertices, snap_to_lines
 
         held = self.held(model)
         selected = self._selected(editor, held)

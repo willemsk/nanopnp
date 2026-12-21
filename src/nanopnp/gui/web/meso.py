@@ -23,7 +23,6 @@ from nanopnp.core.errors import (
     listed,
     refusal_of,
 )
-from nanopnp.geometry.contour import isolines
 from nanopnp.gui.charge import ChargeMap, ConservationView, Leg, charge_image
 from nanopnp.gui.render import (
     ELEMENTS_FILENAMES,
@@ -1159,6 +1158,9 @@ def isolevel_lines(model: MesoModel) -> list[np.ndarray] | str:
     The reason is the one a snap to the isolevel is held with: no stage 3 is stored for the
     model's values, or the level crosses no value of the map.
     """
+    # The contour module loads shapely and scikit-image, which the server's import must not load.
+    from nanopnp.geometry.contour import isolines
+
     stored = model.artefacts().get("symmetry")
     level = isolevel(model)
     if stored is None or level is None:
