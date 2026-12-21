@@ -222,7 +222,7 @@ r and z as `f"{value:.6f}"`, columns *Vertex*, *r (nm)*, *z (nm)*.
 - [x] 6. The faults and the words (D12): `gui/render.py`, `gui/web/meso.py`, `suites/meso.py`, `plane.py`; done
   when `tests/tier1/gui/test_gui_meso_side.py` and `tests/tier1/gui/test_meso_charge.py` pass. **Executor:** main
 - [x] 7. Compaction checkpoint. **Executor:** main
-- [ ] 8. The map: selection, keys, marks, the strip's tools and *Zoom to* (D2, D6, D8, D11):
+- [x] 8. The map: selection, keys, marks, the strip's tools and *Zoom to* (D2, D6, D8, D11):
   `views/map/{gestures,furniture,view}.ts`, `views/icons.ts`; Outline's form (`suites/meso.py:_MesoForm.editing`)
   loses its vertex tools; VER-107 (i) amended for the strip's *Undo* and *Redo*, and QR-16's NOTE to say Insert
   and Delete are also controls of the map's strip (WP8.26), no longer of the form; done when `tests/tier1/gui/test_gui_meso_side.py` and, `ci`,
