@@ -231,7 +231,7 @@ r and z as `f"{value:.6f}"`, columns *Vertex*, *r (nm)*, *z (nm)*.
   loses its vertex tools; VER-107 (i) amended for the strip's *Undo* and *Redo*, and QR-16's NOTE to say Insert
   and Delete are also controls of the map's strip (WP8.26), no longer of the form; done when `tests/tier1/gui/test_gui_meso_side.py` and, `ci`,
   `tests/gui/views/test_gui_views_map.py` and `tests/gui/suites/test_gui_meso.py` pass. **Executor:** main
-- [ ] 9. *Vertices* and the table's paste (D6, D7): `web/plugins/meso/index.ts`, `MesoSide.vertices`,
+- [x] 9. *Vertices* and the table's paste (D6, D7): `web/plugins/meso/index.ts`, `MesoSide.vertices`,
   `views/table/view.ts`; done when, `ci`, `tests/gui/suites/test_gui_meso.py` passes. **Executor:** main
 - [ ] 10. Charge map's probe, the preview, the faults and the live items in the browser (D1, D9, D10, D12); done
   when, `ci`, `tests/gui/suites/test_gui_meso.py` passes. **Executor:** main
