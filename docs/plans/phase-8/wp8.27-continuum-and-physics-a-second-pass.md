@@ -331,7 +331,7 @@ and `views()` spreads `...(view.beside ? { beside: view.beside } : {})` into eac
   (b) and WB-107 without the range's held end; done when `tests/tier1/gui/test_gui_physics_side.py`,
   `tests/tier1/gui/test_gui_plugin_side.py`, `tests/tier1/api/test_models.py` and `tests/tier1/gui/test_gui_history.py` pass. **Executor:** main
 - [x] 6. Compaction checkpoint. **Executor:** main
-- [ ] 7. The host and the shared views (D3, D8, D10, D11, D13, D14; REV-8.14-2): `web/src/frame/Form.tsx`,
+- [x] 7. The host and the shared views (D3, D8, D10, D11, D13, D14; REV-8.14-2): `web/src/frame/Form.tsx`,
   `web/src/platform/server.ts`, `web/src/workbench-api.d.ts`, `web/plugins/views/{map/view,map/draw,plot/view,equations/view}.ts`,
   `.claude/scripts/gui/gallery/gallery.py`'s muted series, picking field and unverified block; done when, `ci`,
   `tests/gui/views/test_gui_views_map.py` and `tests/gui/views/test_gui_views_others.py` pass. **Executor:** main
