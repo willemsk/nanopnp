@@ -389,7 +389,7 @@ def test_ver117_h_clear_probe_returns_every_charged_residue(charged: Edited) -> 
 
 def _map(edited: Edited) -> tuple[dict[str, Any], dict[str, Any]]:
     found = edited.meso.map(edited.bench.context(), PORE)
-    return found.head, found.arrays  # type: ignore[attr-defined]
+    return found.head, found.arrays
 
 
 def test_ver117_i_the_isolevel_line_is_isolines_at_the_level_written(edited: Edited) -> None:
@@ -420,3 +420,94 @@ def test_ver117_i_the_constriction_window_is_about_the_least_r_vertex(edited: Ed
     (place,) = [place for place in head["places"] if place["id"] == "constriction"]
     window = (0.0, r_nm + 2.0, z_nm - 2.0, z_nm + 2.0)
     assert np.allclose(place["window_nm"], window, rtol=0.0, atol=1e-5)
+
+
+# -- (h) Density's probe, and (j) the faults and the words ---------------------------------------
+
+
+def _pane(edited: Edited, tool: str, item: str = PORE) -> list[dict[str, Any]]:
+    found = edited.meso.pane(edited.bench.context(), f"continuum/{item}", f"meso:{tool}")
+    assert isinstance(found, dict)
+    return found["sections"]
+
+
+def _field(sections: list[dict[str, Any]], identifier: str) -> dict[str, Any]:
+    for section in sections:
+        for field in section.get("fields", []):
+            if field["id"] == identifier:
+                return field
+        for table in section.get("tables", []):
+            for row in table.get("rows", []):
+                for field in row.get("fields", []):
+                    if field["id"] == identifier:
+                        return field
+    raise AssertionError(f"no field {identifier}")
+
+
+def test_ver117_h_densitys_probe_at_negative_x_stays_where_placed(pore_bench: Bench) -> None:
+    meso = _meso(pore_bench)
+    edited = Edited(pore_bench, meso, str(pore_bench.root))
+    meso.probe(pore_bench.context(), edited.root, PORE, -3.0, 1.0)
+    (mark,) = edited.marks()["probes"]
+    assert (mark["r_nm"], mark["z_nm"]) == (-3.0, 1.0)
+
+
+def test_ver117_h_densitys_probe_at_negative_x_lists_the_residues_of_x(
+    pore_bench: Bench,
+) -> None:
+    meso = _meso(pore_bench)
+    edited = Edited(pore_bench, meso, str(pore_bench.root))
+    meso.probe(pore_bench.context(), edited.root, PORE, 3.0, 1.0)
+    mirrored = _residues(edited)["rows"]
+    meso.probe(pore_bench.context(), edited.root, PORE, -3.0, 1.0)
+    assert _residues(edited)["rows"] == mirrored
+
+
+def test_ver117_j_a_typed_overlay_level_reads_changed(charged: Edited) -> None:
+    item, context = f"continuum/{PORE}", charged.bench.context()
+    charged.meso.set(context, charged.root, item, "meso:charge", action="overlay:full")
+    opened = _field(_pane(charged, "charge"), "overlay.full")
+    charged.meso.set(
+        context, charged.root, item, "meso:charge", field="overlay.full", value=2 * opened["value"]
+    )
+    assert (opened.get("changed"), _field(_pane(charged, "charge"), "overlay.full")["changed"]) == (
+        None,
+        "value",
+    )
+
+
+def test_ver117_j_outlines_picture_is_labelled_map(edited: Edited) -> None:
+    assert _field(_pane(edited, "outline"), "look.image")["label"] == "Map"
+
+
+def test_ver117_j_the_conservation_table_is_labelled_conservation_checks(charged: Edited) -> None:
+    titles = [
+        table["title"]
+        for section in _pane(charged, "charge")
+        for table in section.get("tables", [])
+        if table.get("id") == "legs"
+    ]
+    assert titles == ["Conservation checks"]
+
+
+def test_ver117_j_the_built_outline_is_keyed_outline(pore_bench: Bench) -> None:
+    meso = _meso(pore_bench)
+    meso.shown(pore_bench.context(), str(pore_bench.root), f"continuum/{PORE}", "meso:outline")
+    head, _ = _map(Edited(pore_bench, meso, str(pore_bench.root)))
+    (layer,) = [layer for layer in head["layers"] if layer["id"] == "contour"]
+    assert layer["title"] == "Outline"
+
+
+def test_ver117_j_a_supplied_outline_says_density_and_outline_do_not_run(edited: Edited) -> None:
+    context, item = edited.bench.context(), f"continuum/{PORE}"
+    r_nm, z_nm = edited.loop()[0]
+    edited.meso.vertex(context, edited.root, PORE, 0, r_nm + 0.01, z_nm)
+    edited.meso.set(context, edited.root, item, "meso:outline", field="edit.name", value="kept")
+    edited.meso.set(context, edited.root, item, "meso:outline", action="save")
+    lines = [
+        line
+        for section in _pane(edited, "outline", "kept")
+        for note in section.get("notes", [])
+        for line in note.get("lines", [])
+    ]
+    assert any("so Density and Outline do not run" in line for line in lines)

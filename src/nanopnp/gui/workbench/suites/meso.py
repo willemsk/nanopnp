@@ -28,7 +28,7 @@ from nanopnp.gui.assess import (
     Seeded,
 )
 from nanopnp.gui.geometry import EditorState, ProfileEditor
-from nanopnp.gui.render import RenderFailed
+from nanopnp.gui.render import RenderFailed, RenderStep
 from nanopnp.gui.web import meso
 from nanopnp.gui.web.builds import BUILDS, tool_states
 from nanopnp.gui.web.checks import POINT_GROUP, said
@@ -140,6 +140,7 @@ SKETCHER_LATER = "Drawing the pore's outline by hand comes in a later phase."
 WEDGE = "The overlay shows the charge in this subunit's wedge, a neighbour's share included."
 SUPPLIED_HELD = "The model supplies its outline. Save an edit as a new model to change it."
 NO_EDIT = "No edit of the outline is held. Press Edit outline first."
+STOPPED = "The drawing stopped before it finished."
 NONE_CHOSEN = "Choose a vertex on the map first."
 FEWER_THAN_TWO = "Select more than one vertex."
 ONE_RUN = "Select one run to paste over."
@@ -206,6 +207,7 @@ class _Held:
     measuring: int = 0
     name: str = ""
     drawing: str | None = None
+    drawing_step: RenderStep | None = None
 
     def choose(self, chosen: int | None, selected: Sequence[int] = ()) -> None:
         """Hold ``chosen`` and the vertices ``selected`` with it; none chosen selects none."""
@@ -671,8 +673,9 @@ class MesoSide:
         r, z = _float(r_nm, "A point's r"), _float(z_nm, "A point's z")
         with shown.keyed_once():
             if held.tool == "density":
-                # The section's x is r on its right half; its left half is the same pore.
-                held.point = (abs(r), z)
+                # The section's x is r on its right half; its left half is the same pore, read at
+                # |x|, and the point stays where it was placed.
+                held.point = (r, z)
                 near = meso.near(shown, abs(r), z)
                 found = meso.group(shown, "density", near[0][0]) if near else None
             elif held.tool == "charge":
@@ -968,6 +971,11 @@ class MesoSide:
         elif verb == "clear-probe":
             held.charge_point = None
             context.changed(LOOK)
+        elif verb == "cancel-drawing":
+            if held.layer in meso.LAYER_QUANTITIES:
+                meso.cancel_render(model, meso.LAYER_QUANTITIES[held.layer])
+            held.layer, held.drawing, held.drawing_step = "lattice", None, None
+            context.changed(LOOK)
         elif verb in ("add-layer", "remove-layer", "reset-layers"):
             self._set_layers(context, model, acted(meso.layers_of(model), action))
         else:
@@ -1192,7 +1200,8 @@ class MesoSide:
         process = meso.start_render(model, quantity)
         if process is None or model.elements(quantity) is not None:
             return
-        self.held(model).drawing = None
+        held = self.held(model)
+        held.drawing, held.drawing_step = None, None
         root, name = self._key(model)
         self.opened.later(
             (NAME, "render", quantity, root, name),
@@ -1205,10 +1214,19 @@ class MesoSide:
         process = None if model is None else meso.render_of(model, quantity)
         if model is None or process is None:
             return ()
+        held = self.held(model)
+        # Whether the child lives is read before what it posted: a child that posts its answer
+        # and exits between the two is then read answered.
+        alive = process.running
         for event in process.drain():
             if isinstance(event, RenderFailed):
-                self.held(model).drawing = plain(event.message)
-        if process.running:
+                held.drawing = plain(event.message)
+            elif isinstance(event, RenderStep):
+                held.drawing_step = event
+        if not alive and not process.answered:
+            # The record keeps the drawing, so it is not started again until it is cancelled.
+            held.drawing = STOPPED
+        if alive:
             self.opened.later(
                 (NAME, "render", quantity, root, name),
                 POLL_S,
@@ -1285,7 +1303,7 @@ class MesoSide:
         elif field in ("point.r", "point.z"):
             r, z = held.point or (0.0, 0.0)
             number = 0.0 if value is None else _float(value, "A point's place")
-            r, z = (abs(number), z) if field == "point.r" else (r, number)
+            r, z = (number, z) if field == "point.r" else (r, number)
             held.point = (r, z)
             near = meso.near(model, r, z)
             found = meso.group(model, "density", near[0][0]) if near else None
@@ -1371,7 +1389,7 @@ class _MesoForm(_Form):
         supplied = self.meso.own_outline()
         said = SUPPLIED.get(supplied or "", "reads no structure")
         where = "here" if self.tool.id == "outline" else "in Outline"
-        line = f"This model {said}, so stages 2 to 4 do not run. Edit the outline {where}."
+        line = f"This model {said}, so Density and Outline do not run. Edit the outline {where}."
         return FormSection(
             fields=[*head.fields], notes=[FormNote(id="supplied", tone="info", lines=[line])]
         )
@@ -1396,7 +1414,7 @@ class _MesoForm(_Form):
         drawn = "density" in stored if self.tool.id == "density" else "symmetry" in stored
         return FormField(
             id="look.image",
-            label="Picture",
+            label="Map",
             kind="choice",
             value=self.shown.picture,
             choices=[
@@ -1698,7 +1716,7 @@ class _MesoForm(_Form):
             )
         legs = FormTable(
             id="legs",
-            title="Legs",
+            title="Conservation checks",
             columns=[],
             rows=[
                 TableRow(
@@ -1769,6 +1787,16 @@ class _MesoForm(_Form):
                 )
             )
         notes = self.drawing() if built and held.layer in meso.LAYER_QUANTITIES else []
+        process = (
+            meso.render_of(model, meso.LAYER_QUANTITIES[held.layer])
+            if built and held.layer in meso.LAYER_QUANTITIES
+            else None
+        )
+        actions = (
+            [Action(id="cancel-drawing", label="Cancel drawing")]
+            if process is not None and process.running
+            else []
+        )
         tables = []
         if solid is not None and held.layer == "dielectric":
             dielectric = meso.dielectric(solid)
@@ -1788,7 +1816,7 @@ class _MesoForm(_Form):
                     ],
                 )
             )
-        return FormSection(title="View", fields=fields, notes=notes, tables=tables)
+        return FormSection(title="View", fields=fields, notes=notes, tables=tables, actions=actions)
 
     def drawing(self) -> list[FormNote]:
         # The drawing of the layer on the mesh: none yet, running, refused or ended.
@@ -1800,7 +1828,13 @@ class _MesoForm(_Form):
         if model.charge_record() is None or (quantity == "chi" and model.solid_fraction() is None):
             line = meso.deployed_note(model, held.layer)
         elif elements is None and process is not None and process.running:
-            line = f"Drawing {drawn}\N{HORIZONTAL ELLIPSIS}"
+            step = held.drawing_step
+            line = (
+                f"Drawing {drawn}\N{HORIZONTAL ELLIPSIS}"
+                if step is None
+                else f"Drawing {drawn}: step {step.index} of {step.count}, "
+                f"{step.words[:1].lower()}{step.words[1:]}\N{HORIZONTAL ELLIPSIS}"
+            )
         elif elements is None and held.drawing is not None:
             return [
                 FormNote(
@@ -1833,6 +1867,10 @@ class _MesoForm(_Form):
                         kind="number",
                         value=float(f"{overlay.shown[which]:.3g}"),
                         unit=VOLUME_UNIT,
+                        changed="value"
+                        if overlay.levels is not None
+                        and overlay.shown[which] != overlay.levels[which]
+                        else None,
                         resets=True,
                         hint=f"Largest {meso.figures(overlay.peaks[which])} {VOLUME_UNIT}.",
                     )

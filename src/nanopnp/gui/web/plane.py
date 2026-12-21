@@ -528,12 +528,14 @@ def _outline_layers(
     supplied = _supplied(model)
     loop = built * 1e9 if built is not None else supplied
     if built is not None and outlined:
-        layers.append(_polygon("contour", "contour", built * 1e9, "Outline, stage 4"))
+        layers.append(_polygon("contour", "contour", built * 1e9, "Outline"))
         layers += _probe(held["contour"])
     elif supplied is not None:
         if outlined:
             layers.append(_polygon("contour", "contour", supplied, "Outline, supplied"))
-        notes.append("The model supplies its outline (inputs.profile): stages 2 to 4 do not run.")
+        notes.append(
+            "The model supplies its outline (inputs.profile): Density and Outline do not run."
+        )
     if not layers and supplied is None:
         built_by = "the outline" if outlined else "the density"
         notes.append(_unbuilt(model, f"Nothing is built yet: build {built_by} to draw it."))

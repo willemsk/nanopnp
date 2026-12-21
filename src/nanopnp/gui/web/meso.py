@@ -132,6 +132,7 @@ __all__ = [
     "Residues",
     "Scene",
     "annotation",
+    "cancel_render",
     "charge_probe",
     "colouring",
     "conservation_figures",
@@ -1431,3 +1432,16 @@ def render_of(model: MesoModel, quantity: ChargeQuantity = "charge") -> RenderPr
     """Return the drawing of the deployed charge or ``chi`` of the model's record, or None."""
     record = model.charge_record()
     return None if record is None else _RENDERS.get((record, quantity))
+
+
+def cancel_render(model: MesoModel, quantity: ChargeQuantity = "charge") -> bool:
+    """End the drawing of the model's record and forget it; say whether one was held.
+
+    A drawing cancelled is started again only when its layer is chosen again.
+    """
+    record = model.charge_record()
+    process = None if record is None else _RENDERS.pop((record, quantity), None)
+    if process is None:
+        return False
+    process.terminate()
+    return True
