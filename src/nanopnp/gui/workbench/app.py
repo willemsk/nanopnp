@@ -445,7 +445,7 @@ class _Revalidated(StaticFiles):
         return response
 
 
-def _sent(message: Message, boot: str) -> list[ServerSentEvent]:
+def _sent(message: Message, events: Events) -> list[ServerSentEvent]:
     if message.channel:
         return [
             ServerSentEvent(event="stream", data={"channel": message.channel, "data": message.data})
@@ -456,7 +456,7 @@ def _sent(message: Message, boot: str) -> list[ServerSentEvent]:
         return [ServerSentEvent(event="built", data={"built": list(message.built)})]
     return [
         ServerSentEvent(comment="listening"),
-        ServerSentEvent(event="boot", data={"boot": boot}),
+        ServerSentEvent(event="boot", data={"boot": events.boot, "builds": events.builds}),
     ]
 
 
@@ -550,12 +550,12 @@ def install(
     async def changes() -> AsyncIterator[ServerSentEvent]:
         """Send each write's topics, each plugin's stream message and each rebuild as an event.
 
-        A comment is sent first, once listening, then a ``boot`` event naming the server's boot.
-        Under ``--dev`` a ``built`` event names the front end's parts built again: the page
-        reloads.
+        A comment is sent first, once listening, then a ``boot`` event naming the server's boot and
+        how many rebuilds of the front end it has seen. Under ``--dev`` a ``built`` event names
+        the front end's parts built again: the page reloads.
         """
         async for message in events.stream():
-            for each in _sent(message, events.boot):
+            for each in _sent(message, events):
                 yield each
 
     app.mount("/", _Revalidated(directory=static, html=True), name="host")

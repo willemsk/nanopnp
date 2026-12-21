@@ -52,6 +52,8 @@ class Events:
         self._queues: set[asyncio.Queue[Message | None]] = set()
         self._closed = False
         self._loop: asyncio.AbstractEventLoop | None = None
+        self.builds = 0
+        """How many rebuilds of the front end a ``--dev`` server's watch has made; 0 elsewhere."""
         self.published = 0
         """How many ``changed`` events were sent: a read worked out once keeps until the next."""
 
@@ -64,8 +66,13 @@ class Events:
         self.published += 1
         self._put(Message(topics=tuple(topics)))
 
-    def rebuilt(self, parts: Sequence[str]) -> None:
-        """Send one ``built`` event, naming the front end's parts built again, from any thread."""
+    def rebuilt(self, parts: Sequence[str], builds: int) -> None:
+        """Send one ``built`` event, naming the front end's parts built again, from any thread.
+
+        ``builds`` counts the watch's rebuilds so far, which the stream's ``boot`` event names: a
+        page that missed a rebuild, its stream closed meanwhile, hears another count there.
+        """
+        self.builds = builds
         self._put(Message(built=tuple(parts)))
 
     def send(self, plugin: str, channel: str, data: JsonValue) -> None:

@@ -113,10 +113,13 @@ const quiet = { configFile: false, logLevel: "warn" };
 const pluginsDir = join(web, "plugins");
 const tokens = join(root, "docs", "design", "tokens.css");
 
-/** Build the host. Under --watch it replaces its own files alone: emptying its folder would remove the plugins. */
-function buildHost() {
-  if (watched !== undefined) rmSync(join(out, "assets"), { recursive: true, force: true });
-  return build({
+/**
+ * Build the host. Under --watch it replaces its own files alone, as emptying its folder would remove the plugins: once
+ * the build has written its files, it removes those of its folder `assets/` that the build did not write, so that a
+ * build that fails leaves the files it found, which the page in `index.html` names.
+ */
+async function buildHost() {
+  const result = await build({
     ...quiet,
     root: web,
     base: "./",
@@ -124,6 +127,12 @@ function buildHost() {
     // The host is one module of about 750 kB, 215 kB compressed, served from the machine itself.
     build: { outDir: out, emptyOutDir: watched === undefined, chunkSizeWarningLimit: 1000 },
   });
+  if (watched !== undefined) {
+    const written = new Set([result].flat().flatMap((each) => each.output.map((item) => item.fileName)));
+    for (const name of readdirSync(join(out, "assets")))
+      if (!written.has(`assets/${name}`)) rmSync(join(out, "assets", name), { recursive: true, force: true });
+  }
+  return result;
 }
 
 /** Build one folder of plugins/, then copy what its plugin.json names and write the built plugin.json. */
@@ -202,7 +211,12 @@ function importers() {
   const html = join(web, "index.html");
   for (const file of [html, ...filesUnder(join(web, "src")), ...filesUnder(pluginsDir)]) {
     if (file !== html && !SCRIPT.test(file)) continue;
-    const text = readFileSync(file, "utf8");
+    let text;
+    try {
+      text = readFileSync(file, "utf8");
+    } catch {
+      continue; // removed since the folder was listed
+    }
     for (const pattern of IMPORTS) {
       for (const [, specifier] of text.matchAll(pattern)) {
         const target = resolved(file, specifier);
@@ -250,17 +264,29 @@ function targetsOf(files) {
   return [...targets].sort((a, b) => (a === "host" ? -1 : b === "host" ? 1 : a.localeCompare(b)));
 }
 
-/** Write the names of what a round rebuilt into the watched file whole, so that no reader sees it half written. */
-function announce(file, count, built) {
+/**
+ * Write the names of what a round rebuilt into the watched file whole, so that no reader sees it half written. On
+ * Windows a file a reader holds open cannot be replaced, so the rename is tried again for a while.
+ */
+async function announce(file, count, built) {
   const partial = `${file}.partial`;
   writeFileSync(partial, `${JSON.stringify({ count, built })}\n`);
-  renameSync(partial, file);
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      renameSync(partial, file);
+      return;
+    } catch (error) {
+      if (attempt >= 50 || !["EPERM", "EBUSY", "EACCES"].includes(error?.code)) throw error;
+      await new Promise((done) => setTimeout(done, 20));
+    }
+  }
 }
 
 function watchSources(file) {
   const pending = new Set();
   let timer;
   let running = false;
+  let ending = false;
   let count = 0;
 
   async function rebuild(files) {
@@ -281,24 +307,34 @@ function watchSources(file) {
     copyShared();
     if (built.length === 0 && !shared) return;
     count += 1;
-    announce(file, count, built);
+    await announce(file, count, built);
     const what = built.length > 0 ? built.join(", ") : "the shared files";
     console.error(`web: rebuilt ${what} in ${((performance.now() - started) / 1000).toFixed(1)} s`);
   }
 
+  // A round that fails says why and leaves the watch running; one under way when the input ends is let finish, so
+  // that the end leaves no build half written.
   async function round() {
     if (running) return;
     running = true;
     try {
-      while (pending.size > 0) {
+      while (pending.size > 0 && !ending) {
         const files = [...pending];
         pending.clear();
         await rebuild(files);
       }
+    } catch (error) {
+      console.error(`web: a rebuild failed: ${error instanceof Error ? error.message : error}`);
     } finally {
       running = false;
     }
+    if (ending) process.exit(0);
     if (pending.size > 0) later();
+  }
+
+  function end() {
+    ending = true;
+    if (!running) process.exit(0);
   }
 
   // An editor's save is several events: the round starts once they have settled.
@@ -319,13 +355,18 @@ function watchSources(file) {
     };
   }
 
-  watch(join(web, "src"), { recursive: true }, heard(join(web, "src")));
-  if (existsSync(pluginsDir)) watch(pluginsDir, { recursive: true }, heard(pluginsDir));
-  watch(web, heard(web, join(web, "index.html")));
-  watch(dirname(tokens), heard(dirname(tokens), tokens));
+  // A folder removed under a watcher, as a checkout of another branch does, ends that watcher alone; it is said.
+  const watchers = [
+    watch(join(web, "src"), { recursive: true }, heard(join(web, "src"))),
+    ...(existsSync(pluginsDir) ? [watch(pluginsDir, { recursive: true }, heard(pluginsDir))] : []),
+    watch(web, heard(web, join(web, "index.html"))),
+    watch(dirname(tokens), heard(dirname(tokens), tokens)),
+  ];
+  for (const watcher of watchers)
+    watcher.on("error", (error) => console.error(`web: a folder is no longer watched: ${error.message}`));
   console.log(`web: watching the front end's source; a change builds again what it reaches`);
-  process.stdin.on("end", () => process.exit(0));
-  process.stdin.on("error", () => process.exit(0));
+  process.stdin.on("end", end);
+  process.stdin.on("error", end);
   process.stdin.resume();
 }
 

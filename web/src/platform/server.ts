@@ -67,6 +67,8 @@ const builtHeard = new Set<(built: string[]) => void>();
 let events: EventSource | null = null;
 /** The server's boot the stream named first, or since its last restart; null until the stream names one. */
 let boot: string | null = null;
+/** How many rebuilds of the front end the stream named at its last opening; null until it names them. */
+let builds: number | null = null;
 let heard = 0;
 /** Whether the stream failed and has not opened since. */
 let lost = false;
@@ -96,6 +98,16 @@ function run(topic: string): void {
   }
 }
 
+function rebuilt(built: string[]): void {
+  for (const listener of [...builtHeard]) {
+    try {
+      listener(built);
+    } catch (error) {
+      console.error("a listener of the front end's rebuild failed", error);
+    }
+  }
+}
+
 function say(now: boolean): void {
   if (now === lost) return;
   lost = now;
@@ -112,7 +124,8 @@ function say(now: boolean): void {
 // closes, refused by a status, is opened again here. While it is lost no topic is heard, so once it opens each
 // topic's listeners run once and read again what changed meanwhile. Each stream names the server's boot first: a
 // stream opened again on another boot says the server restarted, and what it held in memory alone, its queue, went.
-// A `--dev` server's watch says each rebuild of the front end, whose files the page loaded at its start.
+// A `--dev` server's watch says each rebuild of the front end, whose files the page loaded at its start, and a stream
+// opened again on another count of rebuilds says one the page missed meanwhile.
 function listen(): void {
   if (events) return;
   const source = new EventSource(address("api/events"));
@@ -133,27 +146,24 @@ function listen(): void {
     }, REOPEN_MS);
   });
   source.addEventListener("boot", (event) => {
-    const { boot: now } = JSON.parse((event as MessageEvent<string>).data) as Boot;
+    const { boot: now, builds: made } = JSON.parse((event as MessageEvent<string>).data) as Boot;
     const before = boot;
+    const madeBefore = builds;
     boot = now;
-    if (before === null || before === now) return;
-    for (const listener of [...restartHeard]) {
-      try {
-        listener();
-      } catch (error) {
-        console.error("a listener of the server's restart failed", error);
+    builds = made;
+    if (before !== null && before !== now) {
+      for (const listener of [...restartHeard]) {
+        try {
+          listener();
+        } catch (error) {
+          console.error("a listener of the server's restart failed", error);
+        }
       }
     }
+    if (madeBefore !== null && madeBefore !== made) rebuilt([]);
   });
   source.addEventListener("built", (event) => {
-    const { built } = JSON.parse((event as MessageEvent<string>).data) as Built;
-    for (const listener of [...builtHeard]) {
-      try {
-        listener(built);
-      } catch (error) {
-        console.error("a listener of the front end's rebuild failed", error);
-      }
-    }
+    rebuilt((JSON.parse((event as MessageEvent<string>).data) as Built).built);
   });
   source.addEventListener("changed", (event) => {
     const { topics: changed } = JSON.parse((event as MessageEvent<string>).data) as Changed;

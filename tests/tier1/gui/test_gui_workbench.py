@@ -124,7 +124,7 @@ def test_gui_next_serves_the_host_and_a_plugins_read_write_and_event(
     events.close()
     # The server's boot comes first, so that a page tells a restart from a stream opened again.
     assert lines[0] == b"event: boot"
-    assert json.loads(lines[1].removeprefix(b"data:")).keys() == {"boot"}
+    assert json.loads(lines[1].removeprefix(b"data:")).keys() == {"boot", "builds"}
     assert lines[2] == b"event: changed"
     assert json.loads(lines[3].removeprefix(b"data:")) == {"topics": ["studies"]}
 
