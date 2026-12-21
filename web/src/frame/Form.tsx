@@ -1073,6 +1073,10 @@ function SectionView({
     </h3>
   );
   const allQuiet = new Set((section.actions ?? []).map((action) => action.id));
+  // A section of notes alone draws no body: an empty block past its last note's margin stands below the section's
+  // box, and SnapDOM, taking the section for one whose height its content does not fill, fixes that height in the
+  // window's picture, which then draws all below it a margin higher than the screen (VER-103 (y)).
+  const bodied = section.fields.length > 0 || (section.tables?.length ?? 0) > 0 || (section.actions?.length ?? 0) > 0;
   return (
     <section
       className="np-FormSection"
@@ -1084,15 +1088,17 @@ function SectionView({
       {(section.notes ?? []).map((note) => (
         <FormNoteView key={note.id} note={note} />
       ))}
-      <div className="np-SectionBody" hidden={!shown}>
-        {section.fields.map((field, at) => (
-          <FieldRow key={field.id} field={field} repeated={said || quiet?.fields[at]} />
-        ))}
-        {(section.tables ?? []).map((table) => (
-          <FormTableView key={table.id} table={table} section={section.title} quiet={said} />
-        ))}
-        <Actions actions={section.actions ?? []} quiet={said ? allQuiet : quiet?.actions} />
-      </div>
+      {bodied && (
+        <div className="np-SectionBody" hidden={!shown}>
+          {section.fields.map((field, at) => (
+            <FieldRow key={field.id} field={field} repeated={said || quiet?.fields[at]} />
+          ))}
+          {(section.tables ?? []).map((table) => (
+            <FormTableView key={table.id} table={table} section={section.title} quiet={said} />
+          ))}
+          <Actions actions={section.actions ?? []} quiet={said ? allQuiet : quiet?.actions} />
+        </div>
+      )}
     </section>
   );
 }

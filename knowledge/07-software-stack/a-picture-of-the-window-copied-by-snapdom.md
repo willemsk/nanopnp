@@ -56,6 +56,18 @@ code review of #945, it differs in 0.01 % of a stacked 700 x 900 window at the t
 scrolled 600 px down, and at 1440 x 900 in 0.35 % (map), 0.46 % (revolution) and 0.46 %
 (molecule), none inside a view's canvas.
 
+### An empty block past a collapsed margin moves the copy **[verified][^empty-body]** {#an-empty-block-past-a-collapsed-margin-moves-the-copy}
+
+SnapDOM 3.11.0 keeps a block's computed `height` in the copy unless its content's bottom, the
+lowest bottom of its children's boxes, lies within 2 px of that height. An empty block after a
+last child whose bottom margin collapses through its parent lies a margin below the parent's box.
+The copy then fixes the parent's height and contains that margin, so all below it draws a margin
+higher than the screen. WP8.27 item 7 gave every form section a body that a section of notes alone
+left empty, and the Molecular pane's notes-only first section drew the pane's form 6 px higher in
+the copy. The differing share grew to 1.85 to 1.98 % locally and 3.37 to 3.58 % on CI, against
+VER-103 (y)'s 3 %. With the body drawn only where the section holds fields, tables or actions,
+the share falls back to 0.36 % (map), 0.47 % (revolution) and 0.49 % (molecule) locally.
+
 ### A canvas read in the same task as its draw keeps its drawing **[tested: tests/gui/views/test_gui_views_others.py::test_ver103_y_the_windows_picture_holds_each_webgl_view_as_the_screen_shows_it]** {#a-canvas-read-in-the-same-task-as-its-draw-keeps-its-drawing}
 
 Two animation frames after the map's last draw, its canvas reads blank, in headless Chromium as on
@@ -63,5 +75,7 @@ a GPU. A picture taken with no view's `drawings` has the map and the revolution 
 (y) fails for both; the molecule passes either way. A plain copy right after a view's own draw,
 in the same task, would read the drawing, so a test that does not withhold the drawings cannot
 tell the swap from luck.
+
+[^empty-body]: The fix of the red `tests (gui-frame)` job on pull request #949, 21 December 2026: the picture and the screenshot of VER-103 (y) compared region by region at 1440 x 900, the moved rows traced to the section's fixed height in SnapDOM's `dist/snapdom.mjs`.
 
 [^window-picture]: The window picture's chore, 21 December 2026: each of five screens shot in both themes by a throwaway browser test, the picture against `page.screenshot()`; pull request #945, *Measured*.
