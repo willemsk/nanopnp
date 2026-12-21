@@ -48,6 +48,14 @@ The differing pixels lie in the scrollbars, which SnapDOM draws as classic bars 
 screen draws none, in one pane title's ellipsis, and in a pane footer drawn about 15 px higher in
 the copy. Text, icons, the views' furniture and their WebGL drawings match.
 
+The table's copies were sized by SnapDOM's `width` and `height`, which scale the whole body to that
+size. Below 768 px the frame stacks and the page scrolls, so at 700 x 900 such a copy shrank the
+whole page into the window and differed in 74 % of its pixels. The picture now copies with
+`clip: "viewport"`, the part of the page the window shows. Re-measured on the light theme by the
+code review of #945, it differs in 0.01 % of a stacked 700 x 900 window at the top and 0.15 %
+scrolled 600 px down, and at 1440 x 900 in 0.35 % (map), 0.46 % (revolution) and 0.46 %
+(molecule), none inside a view's canvas.
+
 ### A canvas read in the same task as its draw keeps its drawing **[tested: tests/gui/views/test_gui_views_others.py::test_ver103_y_the_windows_picture_holds_each_webgl_view_as_the_screen_shows_it]** {#a-canvas-read-in-the-same-task-as-its-draw-keeps-its-drawing}
 
 Two animation frames after the map's last draw, its canvas reads blank, in headless Chromium as on
