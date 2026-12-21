@@ -312,7 +312,7 @@ and `views()` spreads `...(view.beside ? { beside: view.beside } : {})` into eac
   VER-105 (e) to say the picked domain's own section; done when `tests/tier1/gui/test_gui_continuum_side.py` passes.
   **Executor:** main
 - [x] 3. Compaction checkpoint. **Executor:** main
-- [ ] 4. Electrolyte on the server (D6 to D10): `materials/corrections.py`, `suites/physics.py`,
+- [x] 4. Electrolyte on the server (D6 to D10): `materials/corrections.py`, `suites/physics.py`,
   `gui/web/physics.py`, `gui/web/plane.py:electrolyte_chart`, `gui/web/chart.py`, `gui/workbench/forms.py`,
   `gui/workbench/history.py`; WB-107's sentence on input files; done when `tests/tier1/gui/test_gui_physics_side.py`
   and `tests/tier1/gui/test_gui_history.py` pass. **Executor:** main
