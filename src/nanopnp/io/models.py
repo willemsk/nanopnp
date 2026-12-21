@@ -981,9 +981,9 @@ def _taken_from(raw: object, location: Path) -> Origin | None:
         or not isinstance(raw["values"], Mapping)
     ):
         raise CaseValidationError(
-            "The origin, the record of the model's source, cannot be read. It holds four keys: "
-            "library, which is user or presets; name; version, a whole number ≥ 0; and values, "
-            "the source's values as taken. Write all four, or remove origin.",
+            "The origin, the record of the model's source, cannot be read. It holds four keys. "
+            "library is user or presets, and name is the source's. version is a whole number ≥ 0, "
+            "and values holds the source's values as taken. Write all four, or remove origin.",
             file=str(location),
         )
     return Origin(raw["library"], raw["name"], raw["version"], raw["values"])
