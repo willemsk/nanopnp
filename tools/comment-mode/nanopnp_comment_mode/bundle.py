@@ -151,7 +151,19 @@ def read_session(found: Path) -> Session:
     try:
         return Session.model_validate_json(path.read_bytes())
     except (OSError, ValidationError) as error:
-        raise InvalidValueError(f"The session {found.name} cannot be read: {error}") from error
+        raise InvalidValueError(
+            f"The session {found.name} cannot be read: {problem(error)}"
+        ) from None
+
+
+def problem(error: OSError | ValidationError) -> str:
+    """Return what a read or a validation found wrong as a sentence, without its raw values."""
+    if isinstance(error, OSError):
+        return f"{error.strerror or 'the file cannot be opened'}."
+    first = error.errors()[0]
+    where = ".".join(str(part) for part in first["loc"])
+    words = str(first["msg"]).rstrip(".")
+    return f"{where}: {words}." if where else f"{words}."
 
 
 def save(
@@ -164,21 +176,23 @@ def save(
     base: Path | None = None,
     now: datetime | None = None,
 ) -> tuple[Session, int]:
-    """Add a capture to a session, a new one where ``session`` is empty; return it and the number.
+    """Add a capture to a session, a new one where ``session`` is empty or its folder is gone.
 
-    The pictures, ``session.json`` and ``REPORT.md`` are each written whole, then moved into place.
+    Return the session and the capture's number. The pictures, ``session.json`` and ``REPORT.md``
+    are each written whole, then moved into place.
     """
     pictures = (_picture(raw, "frozen"), _picture(annotated, "annotated"))
     top = (base or root()).resolve()
     with _WRITING:
         top.mkdir(parents=True, exist_ok=True)
-        if session:
-            found = folder(session, top)
+        found = folder(session, top) if session else top
+        if session and found.is_dir():
             kept = read_session(found)
         else:
+            # A new session, or one whose folder the clean-up removed while the tab kept its id.
             made = _new_session(title, top, now or datetime.now())
             found = folder(made, top)
-            kept = Session(session=made, title=title.strip())
+            kept = Session(session=made, title=" ".join(title.split()))
         number = len(kept.captures) + 1
         (found / CAPTURES).mkdir(parents=True, exist_ok=True)
         _atomic(found / CAPTURES / f"{number:02d}-raw.png", pictures[0])

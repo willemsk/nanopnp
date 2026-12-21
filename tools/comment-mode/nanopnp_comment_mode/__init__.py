@@ -47,7 +47,7 @@ def save(
     try:
         capture = bundle.Capture.model_validate(payload.get("capture"))
     except ValidationError as error:
-        raise InvalidValueError(f"The capture cannot be read: {error}") from error
+        raise InvalidValueError(f"The capture cannot be read: {bundle.problem(error)}") from None
     kept, number = bundle.save(title, session, capture, raw, annotated)
     found = bundle.folder(kept.session)
     return {"session": kept.session, "capture": number, "folder": str(found)}

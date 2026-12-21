@@ -8,12 +8,14 @@ data/** -text
 # structure file's digest enters the stage-1 artefact key (WP18 D11, D16).
 tests/data/** -text
 
-# The front end and the example plugin check out with LF on every platform: `just web` runs
-# Biome's format check, whose default line ending is LF, on each OS of the tier 1-2 matrix,
-# and a Windows checkout with core.autocrlf would give every file CRLF. The licence texts are
-# copied into the build verbatim as their packages ship them, so they keep their own bytes.
+# The front end, the example plugin and Comment Mode check out with LF on every platform:
+# `just web` runs Biome's format check, whose default line ending is LF, on each OS of the
+# tier 1-2 matrix, and a Windows checkout with core.autocrlf would give every file CRLF. The
+# licence texts are copied into the build verbatim as their packages ship them, so they keep
+# their own bytes.
 web/** text=auto eol=lf
 examples/plugin/** text=auto eol=lf
+tools/comment-mode/** text=auto eol=lf
 web/licences/*.txt -text
 
 # Vendored Mol* and KaTeX: identified byte for byte against the sha256 in each NOTICE.md
