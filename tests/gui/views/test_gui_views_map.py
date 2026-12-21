@@ -11,6 +11,7 @@ from urllib.parse import urlsplit
 import numpy as np
 import pytest
 from PIL import Image
+from playwright.sync_api import expect
 
 from nanopnp.api.results import RunData
 from nanopnp.gui.workbench.interface import Look
@@ -977,6 +978,41 @@ def test_ver103_s_clear_marks_writes_the_marks_clear(page: Page, served: Served)
         clear.click()
     quiet(page)
     assert sent == ["gallery/clear"]
+    assert errors == []
+
+
+def test_ver117_k_the_marks_tools_are_named_held_with_their_reason_and_pressed_by_enter(
+    page: Page, served: Served
+) -> None:
+    # A held tool that acted, or one drawn with no name or reason, would leave the strip's icons
+    # unreadable and their refusals unsaid.
+    page, errors, _ = opened(page, served)
+    view = _outline(page)
+    count = len(_stored(page)["points"])
+    strip = f"[data-view-id='{view}'] .np-views-strip"
+    select_all = page.locator(f"{strip} button[data-tool='marks:select-all']")
+    smooth = page.locator(f"{strip} button[data-tool='marks:smooth']")
+    expect(smooth).to_have_attribute("aria-disabled", "true")
+    held = smooth.get_attribute("aria-description")
+    names = [select_all.get_attribute("aria-label"), smooth.get_attribute("aria-label")]
+    sent = _writes(page)
+    smooth.focus()
+    page.keyboard.press("Enter")
+    _wait_probe(page, view, "probe.readout === argument", f"Smooth: {held}")
+    quiet(page)
+    refused = list(sent)
+    select_all.focus()
+    page.keyboard.press("Enter")
+    _wait_probe(page, view, "probe.selected.length === argument", count)
+    expect(smooth).not_to_have_attribute("aria-disabled", "true")
+    stored = _stored(page)["selected"]
+    focused = select_all.evaluate("(button) => button === document.activeElement")
+    assert names == ["Select all", "Smooth"]
+    assert held == "Select more than one vertex."
+    assert refused == []
+    assert sent == ["gallery/vertex-tool"]
+    assert stored == list(range(count))
+    assert focused
     assert errors == []
 
 

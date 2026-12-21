@@ -338,6 +338,18 @@
 .np-map-vertex.np-map-mark-chosen {
   fill: var(--accent);
 }
+/* A selected vertex is edged wider and half filled; the chosen one among them stays filled whole. */
+.np-map-vertex-selected {
+  fill: color-mix(in srgb, var(--accent) 45%, var(--canvas-plot));
+  stroke-width: 2.5;
+}
+/* The box a Shift and a drag draws round the vertices it selects. */
+.np-map-box {
+  fill: color-mix(in srgb, var(--accent) 10%, transparent);
+  stroke: var(--accent);
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+}
 /* A handle's grip: filled with the canvas, edged in ink, in the accent once chosen. */
 .np-map-grip {
   fill: var(--canvas-plot);
