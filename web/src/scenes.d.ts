@@ -348,6 +348,13 @@ export interface MarkWrites {
   paste: { text: string };
 }
 
+/** The writes of a table, each `<plugin>/<name>`: a row picked, a number cell's text typed, and text pasted. */
+export interface TableWrites {
+  pick?: string | null;
+  edit?: string | null;
+  paste?: string | null;
+}
+
 /** One axis of a plot's panel. */
 export interface PlotAxis {
   label: string;
@@ -491,9 +498,10 @@ export interface TableScene {
   filter?: boolean;
   /**
    * A row picked sends `{...context, key}` to `pick`, `<plugin>/<name>`; a number cell's text typed sends
-   * `{...context, key, field, value}` to `edit`, `value` the text as typed.
+   * `{...context, key, field, value}` to `edit`, `value` the text as typed; text pasted on the table, out of a cell's
+   * box, by Ctrl+V sends `{...context, text}` to `paste`.
    */
-  writes?: { pick?: string | null; edit?: string | null };
+  writes?: TableWrites;
   context?: Record<string, string>;
   /**
    * Each row's group, null for a row in none: a header row stands over the first row of each run of a group, and

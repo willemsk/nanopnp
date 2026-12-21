@@ -10,6 +10,7 @@ import pytest
 
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.geometry.contour import isolines, smooth_vertices
+from nanopnp.geometry.profile import vertices_from_text
 from nanopnp.gui.geometry import EditorState
 from nanopnp.gui.web import meso as web_meso
 from nanopnp.gui.web.continuum import held_edits
@@ -285,6 +286,44 @@ def test_ver117_g_a_bad_line_leaves_the_loop(edited: Edited) -> None:
     with pytest.raises(InvalidValueError, match="Line 2"):
         edited.meso.paste(Context(project=edited.bench.project), edited.root, PORE, "1,2\n3\n")
     assert edited.loop() == loop
+
+
+def _vertices(edited: Edited) -> dict[str, Any]:
+    found = edited.meso.vertices(edited.bench.context(), PORE)
+    assert isinstance(found, dict)
+    return found
+
+
+def _csv(rows: list[list[str]]) -> str:
+    # As `chrome.ts:csv` joins the rows the table's Copy CSV copies: commas, CRLF ends.
+    def field(text: str) -> str:
+        quoted = any(each in text for each in '",\r\n')
+        return '"' + text.replace('"', '""') + '"' if quoted else text
+
+    return "".join(",".join(field(cell) for cell in row) + "\r\n" for row in rows)
+
+
+def test_ver117_g_the_vertices_tables_copy_reads_back_as_the_loop(edited: Edited) -> None:
+    # Cells written through the workbench's number text, or a unit beside each number, would read
+    # back as no vertex or as another place.
+    found = _vertices(edited)
+    text = _csv([found["columns"], *found["rows"]])
+    read = vertices_from_text(text)
+    assert np.allclose(read, edited.loop(), rtol=0.0, atol=5e-7)
+
+
+def test_ver117_g_a_typed_cell_of_vertices_moves_its_vertex_in_r_alone(edited: Edited) -> None:
+    loop = edited.loop()
+    context = edited.bench.context()
+    edited.bench.written(lambda c: edited.meso.edit_vertex(c, edited.root, PORE, "3", "r", "3.25"))
+    assert edited.loop() == (*loop[:3], (3.25, loop[3][1]), *loop[4:])
+    assert edited.meso.held(edited.meso.model(context, PORE)).chosen == 3
+
+
+def test_ver117_g_vertices_marks_the_selection_picked(edited: Edited) -> None:
+    edited.select(index=2)
+    edited.select(index=4, span=True)
+    assert _vertices(edited)["picked"] == ["2", "3", "4"]
 
 
 # -- (h) Charge map's probe ----------------------------------------------------------------------
