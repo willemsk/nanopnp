@@ -372,7 +372,10 @@ project (`Project.models.set_value`, `set_exposed`, `new`, `fork`, `save_variant
 would read it before replacing the old one, so a refused edit writes nothing. A value set on a fork equal to its
 source's leaves the fork's file, and removing a value makes the fork follow its source again, so a value a fork is to hold
 at its default is written there, as `choose_physics` does. `Project.models.fork_for_study` forks a study's model and names
-the fork in the study. A molecular model is also built alone,
+the fork in the study. `Project.models.send_back` moves every value a fork holds into its source, both files checked before
+either is replaced, so that the fork holds no value and its studies resolve as they did; with `check=True` it writes nothing. Either
+way it returns the values, the studies of each model they change, the source and any other fork that does not hold them all
+itself, and the finished runs they make stale (§5.3.5's NOTE on the project). A molecular model is also built alone,
 with no study (`Project.models.build_case`): its own values over 0.15 M NaCl at zero bias and the solid permittivities of that
 salt's parameter set, which no stage up to the protonation reads, so the stages it builds are the ones every study naming
 it reuses (FR-39 (c); WB-11). A continuum model is built alone to the mesh in the same way (§8.2.40 AP2), merged as a

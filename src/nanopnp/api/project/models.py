@@ -43,6 +43,7 @@ from nanopnp.io.models import (
     _is_default,
     _put,
     _value_in,
+    exposed_values,
     leaves,
     merge_layers,
     owner_of,
@@ -62,6 +63,7 @@ __all__ = [
     "Impact",
     "ModelUsers",
     "ProjectModels",
+    "SentBack",
     "own_outline",
 ]
 
@@ -185,6 +187,37 @@ class Impact:
     def summary(self) -> dict[str, Any]:
         """Return this record as plain data."""
         return {"studies": list(self.studies), "runs": list(self.runs)}
+
+
+@dataclass(frozen=True)
+class SentBack:
+    """What a fork's values, sent back, change in the model it follows.
+
+    Parameters
+    ----------
+    values
+        Each value the fork held, as its case path, the source's value, None where the source
+        held none, and the fork's.
+    studies
+        The studies whose models the values change: the source's, and those of its other forks
+        that do not hold every one of the values themselves. A study's sweep counts too.
+    runs
+        The folders, relative to the project, of the finished runs the values make out of date.
+    """
+
+    values: tuple[tuple[str, FieldValue, FieldValue], ...] = ()
+    studies: tuple[str, ...] = ()
+    runs: tuple[str, ...] = ()
+
+    def summary(self) -> dict[str, Any]:
+        """Return this record as plain data."""
+        return {
+            "values": [
+                {"path": path, "source": source, "fork": fork} for path, source, fork in self.values
+            ],
+            "studies": list(self.studies),
+            "runs": list(self.runs),
+        }
 
 
 class ProjectModels:
@@ -617,10 +650,16 @@ class ProjectModels:
         if _linked(body):
             source = read_model_file(kind, location.parent / body["variant_of"]["model"]).body
             own = merge_layers([source, own])
-        found: dict[tuple[ModelKind, str], Mapping[str, Any]] = {(kind, name): own}
+        return self._layers_over(kind, name, own, forks)
+
+    def _layers_over(
+        self, kind: ModelKind, name: str, layer: Mapping[str, Any], forks: Sequence[str]
+    ) -> dict[tuple[ModelKind, str], Mapping[str, Any]]:
+        # The model's layer, and with it each fork's as the fork's file now holds its own values.
+        found: dict[tuple[ModelKind, str], Mapping[str, Any]] = {(kind, name): layer}
         for fork in forks:
             beside = self._folder.path(kind, fork)
-            found[kind, fork] = merge_layers([own, _own_layer(_body(beside), beside)])
+            found[kind, fork] = merge_layers([layer, _own_layer(_body(beside), beside)])
         return found
 
     def unused(self) -> tuple[tuple[ModelKind, str], ...]:
@@ -897,7 +936,7 @@ class ProjectModels:
         body: dict[str, Any] = {"schema": SCHEMAS[kind], "name": name}
         held = _body(folder.path(kind, source))
         if _linked(held):
-            own = {key: item for key, item in held.items() if key not in HEADER_KEYS}
+            own = _without_header(held)
             if "exposes" in held:
                 body["exposes"] = held["exposes"]
             body["variant_of"] = {"model": held["variant_of"]["model"], "linked": True}
@@ -943,6 +982,70 @@ class ProjectModels:
             written.unlink(missing_ok=True)
             raise
         return written
+
+    def send_back(self, kind: ModelKind, name: str, *, check: bool = False) -> SentBack:
+        """Move every value a fork holds into the model it follows; return what that changes.
+
+        The fork then holds no value and reads as it did. Its source and each other fork of it
+        read the values, so their studies change with them. With ``check`` nothing is written.
+
+        Raises
+        ------
+        ProjectError
+            If the project holds no such model, or the model is no fork.
+        CaseValidationError
+            If the fork no longer reads, or the source is refused with the values; nothing is
+            written.
+        """
+        self._held(kind, name)
+        folder = self._folder
+        location = folder.path(kind, name)
+        body = _body(location)
+        if not _linked(body):
+            raise ProjectError(
+                f"{kind} {name!r} is no fork. Only a fork sends its values back to its source."
+            )
+        # Refuses a fork whose source is gone or is itself a fork.
+        read_model_file(kind, location, rebase=False)
+        source = Path(body["variant_of"]["model"]).stem
+        beside = folder.path(kind, source)
+        own = _without_header(body)
+        if not own:
+            return SentBack()
+        held = _body(beside)
+        merged = {**held, **merge_layers([_without_header(held), own])}
+        exposed_values(kind, merged, str(beside))
+        namings = self._namings((kind,))
+        forks = self._users(namings, kind, source).forks
+        after = self._layers_over(kind, source, _own_layer(merged, beside), forks)
+        changed = [
+            other
+            for (_, other), layer in after.items()
+            if read_model_file(kind, folder.path(kind, other)).body != layer
+        ]
+        studies: set[str] = set()
+        for other in changed:
+            users = self._users(namings, kind, other)
+            studies.update(users.studies, users.sweeps)
+        sent = SentBack(
+            tuple((path, _value_in(held, path), value) for path, value in leaves(own)),
+            tuple(study for study in folder.names("study") if study in studies),
+            ProjectRuns(folder)._reached(kind, changed, after),
+        )
+        if not check:
+            emptied = {key: value for key, value in body.items() if key in HEADER_KEYS}
+            staged: list[tuple[Path, Path]] = []
+            try:
+                for model, written in ((source, merged), (name, emptied)):
+                    staged.append(self._staged(kind, model, written))
+                # The source first: a stop between the two leaves the fork's values in both files,
+                # and every study reading what it is to read.
+                for ready, place in staged:
+                    ready.replace(place)
+            finally:
+                for ready, _ in staged:
+                    ready.unlink(missing_ok=True)
+        return sent
 
     def derive(
         self,
@@ -1130,8 +1233,19 @@ class ProjectModels:
             folder.path(kind, name).unlink(missing_ok=True)
 
     def _checked_write(self, kind: ModelKind, name: str, body: Mapping[str, Any]) -> Path:
-        # Staged beside the item, where a linked variant finds its parent, and moved into place
-        # only once it reads as a model and, for a kind built alone, as a case.
+        staged, location = self._staged(kind, name, body)
+        try:
+            staged.replace(location)
+        finally:
+            staged.unlink(missing_ok=True)
+        names = self._folder.names(kind)
+        if name not in names:
+            names.append(name)
+        return location
+
+    def _staged(self, kind: ModelKind, name: str, body: Mapping[str, Any]) -> tuple[Path, Path]:
+        # Written beside the item, where a linked variant finds its parent, and kept only where it
+        # reads as a model and, for a kind built alone, as a case. Returns it and its place.
         location = self._folder.path(kind, name)
         location.parent.mkdir(parents=True, exist_ok=True)
         if body.get("schema") in EARLIER_MODEL_SCHEMAS.get(kind, ()):
@@ -1148,13 +1262,10 @@ class ProjectModels:
             else:
                 for path, value in leaves(read_model_file(kind, staged, rebase=False).body):
                     _check_leaf(path, value, location)
-            staged.replace(location)
-        finally:
+        except BaseException:
             staged.unlink(missing_ok=True)
-        names = self._folder.names(kind)
-        if name not in names:
-            names.append(name)
-        return location
+            raise
+        return staged, location
 
 
 def own_outline(body: Mapping[str, Any]) -> str | None:
@@ -1164,8 +1275,11 @@ def own_outline(body: Mapping[str, Any]) -> str | None:
 
 def _own_layer(body: Mapping[str, Any], location: Path) -> dict[str, Any]:
     # The values a model's file holds itself, each input path absolute, as a study merges them.
-    own = {key: _copied(value) for key, value in body.items() if key not in HEADER_KEYS}
-    return rebase_inputs(own, location.parent)
+    return rebase_inputs(_copied(_without_header(body)), location.parent)
+
+
+def _without_header(body: Mapping[str, Any]) -> dict[str, Any]:
+    return {key: value for key, value in body.items() if key not in HEADER_KEYS}
 
 
 def _listed(location: Path, body: Mapping[str, Any]) -> list[Any] | None:
