@@ -68,3 +68,26 @@ Line numbers are the reviewed head's. Leads 1 to 3 are the hunt's, in its order.
   plan's D1 browser checks (ledger 4.2-1 and 4.2-7) or the plan's verification rows.
 - **Physics and numerics.** The diff changes no form, flux, boundary condition or solver tolerance; its numbers are
   the library's geometry and the charge kernel's existing sum.
+
+## Follow-up: the interface's `tab` fixes
+
+2026-12-21 · head `9e0d2fbe` on base `6575c77f` · scope: `git diff 6575c77f...9e0d2fbe` (`9ee0c4e4` and
+`1a1371a4`; `9e0d2fbe` logs the measures alone), VER-101 (h), WB-128 and the plan's item 9 · reviewer:
+`np-reviewer`, Opus 5.5, effort medium, no hunt (§8.2.58 BH1) · status: completed.
+
+Checks run: `cmp` of `web/src/workbench-api.d.ts` and `examples/plugin/src/workbench-api.d.ts` (equal by bytes, as
+VER-101 (h)'s `test_ver101_h_the_examples_interface_file_is_the_workbenchs` asserts); `ViewRef(beside="tab")`
+built and dumped, and `beside="up"` refused, through the library. No test run beyond these: the diff changes a type
+copy and one `Literal`, and VER-101's browser suite needs the built front end. No benchmark, no gate, no `--nightly`.
+
+No findings.
+
+### Checked and found true
+
+- **The example's copy (`9ee0c4e4`; VER-101 (h)).** The copy now carries `beside?: "right" | "down" | "tab"` and its
+  sentence, byte for byte the workbench's file, so the example builds against the interface the workbench serves.
+- **The Python view reference (`1a1371a4`; WB-128).** `ViewRef.beside` takes `tab`, matching the TypeScript
+  interface and `openViews` in `web/src/frame/commands.ts`, which opens a `tab` view in the area of the view named
+  before it and brings that view forward again; the docstring says the same. Nothing in `src/` builds a `ViewRef`
+  with `beside`, so no caller changes; the plugins guide and the changelog already name `tab` (finding 5).
+- **Physics and numerics.** The diff touches no form, flux, boundary condition, gate or tolerance.
