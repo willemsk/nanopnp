@@ -348,17 +348,27 @@ def _side(model: MesoModel) -> tuple[MesoSide, Context, str]:
 def test_ver117_j_a_drawing_killed_after_a_step_is_said_stopped_and_not_restarted(
     charged,
 ) -> None:
+    # The drawing another test wrote is moved aside: drawn, `start_render` keeps the record
+    # whatever its child did.
     model, walked = charged
     side, _, _ = _side(model)
+    drawn = walked.directory / VIEWER_DIRNAME / CHARGE_ELEMENTS_FILENAME
+    kept = drawn.with_suffix(".kept")
+    if drawn.is_file():
+        drawn.replace(kept)
     process = _killed_after_a_step(walked.directory)
     meso._RENDERS[walked.directory, "charge"] = process
     try:
         side._poll_render(str(model.project.root), model.name, "charge")
         said = side.held(model).drawing
-        again = meso.start_render(model) if model.elements() is None else process
+        again = meso.start_render(model)
         assert (said, again) == (STOPPED, process)
     finally:
-        meso._RENDERS.pop((walked.directory, "charge"), None)
+        left = meso._RENDERS.pop((walked.directory, "charge"), None)
+        if left is not None and left is not process:
+            left.terminate()
+        if kept.is_file():
+            kept.replace(drawn)
 
 
 def test_ver117_j_cancel_drawing_ends_the_process_and_returns_to_the_lattice(charged) -> None:

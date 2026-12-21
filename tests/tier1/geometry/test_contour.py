@@ -194,10 +194,15 @@ def test_ver117_snap_puts_points_on_the_line_keeping_z() -> None:
         snap_to_lines(points, [])
 
 
-def test_ver117_vertices_read_back_from_the_tables_own_copy() -> None:
+@pytest.mark.parametrize("sorted_by_r", [False, True])
+def test_ver117_vertices_read_back_from_the_tables_own_copy(sorted_by_r: bool) -> None:
+    # The table copies its rows as shown: sorted by r, a copy read in its rows' order would
+    # scramble the loop.
     loop = _ngon(17, 1.234567891)
-    rows = [["Vertex", "r (nm)", "z (nm)"]]
-    rows += [[str(k + 1), f"{r:.6f}", f"{z:.6f}"] for k, (r, z) in enumerate(loop)]
+    listed = [[str(k + 1), f"{r:.6f}", f"{z:.6f}"] for k, (r, z) in enumerate(loop)]
+    if sorted_by_r:
+        listed.sort(key=lambda row: float(row[1]))
+    rows = [["Vertex", "r (nm)", "z (nm)"], *listed]
     copied = "".join(",".join(row) + "\r\n" for row in rows)
     read = np.asarray(vertices_from_text(copied))
     assert read.shape == loop.shape

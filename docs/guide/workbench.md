@@ -276,7 +276,8 @@ constriction or to a failed check, and the map draws the isolevel's contour each
 isolevel. The *Vertices* table, a tab beside *Residues*, lists every vertex's r and z in nm: type a
 value into a cell, copy the rows with *Copy CSV*, or paste rows of r and z (or of the vertex's
 number, r, and z) with `Ctrl+V` to replace the selected run, or the whole outline when nothing is
-selected.
+selected. Rows that all carry the vertex's number are placed in that order, so a copy of the table
+sorted by r or z pastes back as the outline it came from.
 **Charge map** displays full conservation metrics, adjustable colour-bar percentiles, a 3D charge
 overlay over the structure, and a *One subunit* wedge toggle. A probe placed on its map (click, or
 press `P` and the arrow keys) shows the deposited charge density at that point in e nm⁻³, and
