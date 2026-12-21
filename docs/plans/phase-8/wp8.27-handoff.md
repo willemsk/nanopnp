@@ -1,36 +1,51 @@
-# WP8.27 hand-off
+# WP8.27 hand-off, item 12's cards
 
-**Step.** Implement: items 1 to 11 built and ticked; next is item 12 of
-[the plan](wp8.27-continuum-and-physics-a-second-pass.md), the digest.
+**Step.** Implement: items 1 to 11 built and ticked. Item 12, round 1 of the `continuum-physics` digest, is built
+and committed under `docs/design/continuum-physics/round-1/`, and is with the main session to publish (`PUBLISH`,
+`/np-gui publish` steps 7 and 8).
 
-**Done.**
+**Done.** `docs: WP8.27 hand-off, item 12's cards` (this commit), with the round's `picks.json`, `digest.json`,
+`earlier.json` and the eight light shots its cards show.
 
-- `f86b035b` docs: WP8.27's records, the ledger, the design rows, the changelog, the guides and the notes (WP8.27 item 11).
-- `2b901539` docs: tick WP8.27 item 11.
+**Measured.**
 
-**Measured.** Nothing new; item 10's numbers stand in `docs/design/audit/wp8.27.json`.
+- `render_workbench.py --kit <r> --states <copy> --json --only k1 --state-ids <ids> --shots <r>/shots` over copies of
+  the two states files without their `measures`: Continuum's `mesh-quality`, `region-places`, `mesh-part` and
+  `region-domain` in 34 s, K1 0 of 8 runs failing; Physics' `electrolyte`, `electrolyte-own`, `electrolyte-folded`,
+  `conditions-solid`, `names` and `exposed` in 36 s, K1 0 of 12 failing; no page error.
+- `digest.py build`: 15 cards (3 `feel`, 12 `detail`) over 9 of 20 shots; the dark shots and `frame-exposed-light`
+  `unjudged`.
 
 **Decided.**
 
-- The design document's Physics › Equations row also gained the *Unverified* mark and *Terms not verified* (D14),
-  beside the five rows the item names.
-- The knowledge log note is `knowledge/log.d/2026-12-21-wp8.27.md`; the changelog fragment is `changelog.d/wp8.27.md`.
-- `current.md` now reads "built to its records, its digest next", with REV-8.30-2 and REV-8.14-2 dropped from its
-  open list. The plan's **Status** line, the delivered summary and the phase plan's `### WP8.27` line wait for the
-  finish (`finish.md`), as WP8.26's did.
-- The branch was behind `main` by about ten commits of another stream when this step started, so the hand-back asks
-  for `onto-main`.
+- The topic is `continuum-physics`, its round 1, one page for both suites. `earlier` is
+  `docs/design/continuum-physics/round-1/earlier.json`, an index naming three round-1 shots of `continuum/` and
+  `physics/` (the build's `Render` takes one source), so `mesh-parts`, `wall-factor` and `names-unit` show round 1
+  beside them.
+- Steps 2 and 6 (Haiku describers, crop check) were replaced by my own inspection of every shot and crop, as a
+  helper starts no agents (as WP8.26's round 2).
+- Cards: `mesh`, `electrolyte-own`, `electrolyte-folded` (feel; the last stands for `frame-electrolyte-light`, the
+  same screen under `pnp-ns`); `quality-bars` (D2), `worst-zoom` (D3), `edges-switch` (look 1), `centre-grip` (D4,
+  look 4), `domain-values` (D4), `mesh-parts` (D5), `set-name-cut` (D6, look 2), `set-text` (D7, look 3),
+  `wall-factor` (D10), `conditions-pick` (D11), `names-unit` (D12), `label-cut`. D8 and D9 are judged on the
+  `electrolyte-folded` feel card, D6's adding on `electrolyte-own`'s; D13's one-ended range does not show on a screen.
+- `npm ci` in `.claude/scripts/gui/` was needed in this worktree (`axe-core`).
+- Two findings came from picking. Neither is mended; the author is asked on its card:
+  - `worst-zoom`: Zoom to *Worst element 1* leaves element 1020 (r = 11.3 nm) near the map's left edge; the map
+    spans r from 3 to 73 nm, past the reservoir at 30 nm, so the window is not centred on the centroid as D3 says.
+    The z axis shows only its 0 tick. The *Zoom to* chooser reads *Choose a place* after the zoom.
+  - `label-cut`: Electrolyte's form cuts *Concentration*, *Trans concentration* and *Temperature* by their boxes,
+    and Variable names' form cuts the units mol/m³ and A/m² at the table's right edge; the `cut` mark measures
+    values, not labels or units.
+- Seen, not carded: with an element or a bar picked, only its cells are edged though *Edges* reads on
+  (`web/plugins/views/map/draw.ts`, by design); `edges-switch`'s hint says so.
 
 **Open.** None.
 
-**Next.** The main session lands these commits onto `main`. The next helper, on Opus 5.5 at high, does item 12:
-read `.claude/skills/np-gui/SKILL.md` and its `publish` steps, build the digest of the four looks in
-`docs/design/audit/wp8.27.json`'s `looks`, and hand back `PUBLISH` (steps 7 and 8 are the main session's):
-
-- *Edges* read twice on Mesh's map;
-- the set's name cut in *Parameter set*'s chooser;
-- the 132 px *Text* box;
-- the centre grip's text drawn over the cis face's line at *Whole region*.
-
-After the marks are collected, the finish (`finish.md`, *Keeping the record straight* and *Finishing*) writes the
-plan's delivered summary and both **Status** lines, and the PR body goes to `np-pr.md`.
+**Next.** The main session lands this commit, then publishes `<git common dir>/wp8.27/gallery/continuum-physics/`
+(`index.html`, `shots/`, `cards/`, `picks.json`) as round 1 of the `continuum-physics` topic (`/np-gui publish`
+steps 7 and 8), saves the URL as `<git common dir>/wp8.27/gallery/continuum-physics/url`, and reads the marks
+(`/np-gui collect`). The next helper (Opus 5.5 at high) starts `/np-implement wp 8.27` at item 12's collect with those
+rows (`.claude/skills/np-gui/collect.md` step 2), mends what the author asks (`worst-zoom` in
+`web/plugins/views/map/`, `label-cut` in the form's stylesheet, `centre-grip`, `set-name-cut`, `set-text` and
+`edges-switch` as marked), ticks item 12, and goes on to the finish (`finish.md`).

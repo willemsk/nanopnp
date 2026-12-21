@@ -1,0 +1,552 @@
+{
+ "title": "Continuum and Physics, a second pass",
+ "lede": "This round shows Continuum's and Physics' second pass. Mesh now shows its quality under the map, lists its worst elements and can hide the cells' edges; Region gains a grip for the membrane's centre and lists a picked domain's values first. In Physics you choose the electrolyte's parameter set, add your own or clone one and edit its text; controls the model does not read fold away, the chart fades the corrections not applied, and the lower graph draws the wall factor alone. Some cards show round 1's screen beside the new one. Write a note first if you have one, then mark each card.",
+ "round": 1,
+ "label": "Round 1, Continuum and Physics, a second pass",
+ "verdicts": [
+  "keep",
+  "drop",
+  "change"
+ ],
+ "earlier": {
+  "render": "docs/design/continuum-physics/round-1/earlier.json",
+  "label": "Round 1 of Continuum and of Physics"
+ },
+ "unjudged": {
+  "patterns": [
+   "*-dark",
+   "frame-exposed-light"
+  ],
+  "why": "Dark is not this round's question: each dark screen passed its accessibility audit when the screens were measured. Exposed values changes only where a range is typed with one end, which its screen does not show; the tests read it.",
+  "members": [
+   "frame-conditions-solid-dark",
+   "frame-electrolyte-dark",
+   "frame-electrolyte-folded-dark",
+   "frame-electrolyte-own-dark",
+   "frame-exposed-dark",
+   "frame-exposed-light",
+   "frame-mesh-part-dark",
+   "frame-mesh-quality-dark",
+   "frame-names-dark",
+   "frame-region-domain-dark",
+   "frame-region-places-dark"
+  ]
+ },
+ "picks": [
+  {
+   "id": "mesh",
+   "kind": "feel",
+   "shot": "frame-mesh-quality-light",
+   "title": "Mesh with its quality and worst elements",
+   "question": "With Mesh quality under the map and the ten worst elements listed in the form, does Mesh read well?",
+   "hint": "The map is coloured by SICN and zoomed to the worst element, 1020, which its row in the form outlines. Each row gives the element's SICN, gamma and place.",
+   "stands_for": [
+    "frame-mesh-quality-light"
+   ],
+   "record": "D2, D3; ledger 4.3-1; criteria 8 and 18.",
+   "file": "shots/frame-mesh-quality-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "members": [
+    "frame-mesh-quality-light"
+   ]
+  },
+  {
+   "id": "electrolyte-own",
+   "kind": "feel",
+   "shot": "frame-electrolyte-own-light",
+   "title": "Electrolyte with your own parameter set",
+   "question": "With a cloned parameter set chosen and its text open in the form, does Electrolyte read well?",
+   "hint": "Clone copied the shipped set into the project and chose the copy. Browse and From this computer add a set from a file. The form scrolls on to the electrolyte's values and the corrections.",
+   "stands_for": [
+    "frame-electrolyte-own-light"
+   ],
+   "record": "D6, D7, D9; RUL-8.27-2; WB-130; ledger 4.4-2, 4.4-3.",
+   "file": "shots/frame-electrolyte-own-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "members": [
+    "frame-electrolyte-own-light"
+   ]
+  },
+  {
+   "id": "electrolyte-folded",
+   "kind": "feel",
+   "shot": "frame-electrolyte-folded-light",
+   "title": "Electrolyte under a model that reads no correction",
+   "question": "Under pnp-ns, the corrections fold away under one sentence and the chart's curves fade: is it clear that they do not apply?",
+   "hint": "Corrections is folded, its sentence shown under its title; Steric flux and Wall distance fold the same way further down. Each faded curve is named not applied. The parameter set's summary is folded under Parameter set.",
+   "stands_for": [
+    "frame-electrolyte-folded-light",
+    "frame-electrolyte-light"
+   ],
+   "record": "D8, D9; RUL-8.27-3; WB-131; ledger 2-4, 4.4-3, 4.4-4.",
+   "file": "shots/frame-electrolyte-folded-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "members": [
+    "frame-electrolyte-folded-light",
+    "frame-electrolyte-light"
+   ]
+  },
+  {
+   "id": "quality-bars",
+   "kind": "detail",
+   "shot": "frame-mesh-quality-light",
+   "region": [
+    485,
+    455,
+    950,
+    380
+   ],
+   "title": "Mesh quality's bars",
+   "question": "SICN and gamma are drawn together whatever the map's colouring, each bar with a dot to pick its elements: is that clear?",
+   "hint": "A dot picked outlines that bar's elements on the map. The dashed line is the quality floor, 0.3.",
+   "record": "D2; ledger 4.3-1.",
+   "file": "shots/frame-mesh-quality-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    473,
+    443,
+    967,
+    404
+   ],
+   "after": "cards/quality-bars-after.png",
+   "where": "cards/quality-bars-where.png",
+   "members": [
+    "frame-mesh-quality-light"
+   ]
+  },
+  {
+   "id": "worst-zoom",
+   "kind": "detail",
+   "shot": "frame-mesh-quality-light",
+   "region": [
+    490,
+    155,
+    945,
+    285
+   ],
+   "title": "Zoom to the worst element",
+   "question": "Zoom to Worst element 1 puts the element near the map's left edge, with empty room to its right: should it sit in the middle?",
+   "hint": "The green triangle at r = 11 nm is element 1020; the map spans r from 3 to 73 nm, past the reservoir's edge at 30 nm.",
+   "verdicts": [
+    "centre it",
+    "leave it",
+    "change it another way"
+   ],
+   "record": "D3; a defect seen while picking this round.",
+   "file": "shots/frame-mesh-quality-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    478,
+    143,
+    962,
+    309
+   ],
+   "after": "cards/worst-zoom-after.png",
+   "where": "cards/worst-zoom-where.png",
+   "members": [
+    "frame-mesh-quality-light"
+   ]
+  },
+  {
+   "id": "edges-switch",
+   "kind": "detail",
+   "shot": "frame-mesh-quality-light",
+   "region": [
+    493,
+    125,
+    260,
+    60
+   ],
+   "title": "The Edges switch",
+   "question": "The switch reads Edges beside its group's name, also Edges: should the group's name go?",
+   "hint": "The switch draws or hides the cells' edges. While an element or a bar is picked, only its cells are edged.",
+   "verdicts": [
+    "drop the name",
+    "leave it",
+    "change it another way"
+   ],
+   "record": "D3; the measures' looks (wp8.27.json).",
+   "file": "shots/frame-mesh-quality-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    481,
+    113,
+    284,
+    84
+   ],
+   "after": "cards/edges-switch-after.png",
+   "where": "cards/edges-switch-where.png",
+   "members": [
+    "frame-mesh-quality-light"
+   ]
+  },
+  {
+   "id": "centre-grip",
+   "kind": "detail",
+   "shot": "frame-region-places-light",
+   "region": [
+    560,
+    430,
+    440,
+    70
+   ],
+   "title": "The membrane centre's grip",
+   "question": "The chosen grip's text is drawn over the membrane's upper face: should it move clear of the line?",
+   "hint": "The membrane centre's grip, filled, is chosen by the keys; its text reads Membrane centre at z = 0 nm: centre 0 nm. The map is zoomed to the whole region.",
+   "verdicts": [
+    "move it clear",
+    "leave it",
+    "change it another way"
+   ],
+   "record": "D4; WB-87; ledger 4.3-5; the measures' looks (wp8.27.json).",
+   "file": "shots/frame-region-places-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    548,
+    418,
+    464,
+    94
+   ],
+   "after": "cards/centre-grip-after.png",
+   "where": "cards/centre-grip-where.png",
+   "members": [
+    "frame-region-places-light"
+   ]
+  },
+  {
+   "id": "domain-values",
+   "kind": "detail",
+   "shot": "frame-region-domain-light",
+   "region": [
+    256,
+    210,
+    206,
+    330
+   ],
+   "title": "A picked domain's values",
+   "question": "With the membrane picked, its values stand first under its name and the rest under Other values: is that clear?",
+   "record": "D4; ledger 4.3-5.",
+   "file": "shots/frame-region-domain-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    244,
+    198,
+    230,
+    354
+   ],
+   "after": "cards/domain-values-after.png",
+   "where": "cards/domain-values-where.png",
+   "members": [
+    "frame-region-domain-light"
+   ]
+  },
+  {
+   "id": "mesh-parts",
+   "kind": "detail",
+   "shot": "frame-mesh-part-light",
+   "region": [
+    256,
+    488,
+    206,
+    230
+   ],
+   "before": {
+    "shot": "continuum-frame-mesh-part-light",
+    "region": [
+     332,
+     720,
+     256,
+     145
+    ],
+    "crop": [
+     320,
+     708,
+     280,
+     169
+    ],
+    "file": "cards/mesh-parts-before.png"
+   },
+   "title": "Mesh's part sizes",
+   "question": "The part sizes are now one table with one header, Domains, Boundaries and Global its folding groups: does it read well?",
+   "hint": "Boundaries and Global are further down. Round 1 is beside it.",
+   "record": "D5; ledger 4.3-6.",
+   "file": "shots/frame-mesh-part-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    244,
+    476,
+    230,
+    254
+   ],
+   "after": "cards/mesh-parts-after.png",
+   "where": "cards/mesh-parts-where.png",
+   "members": [
+    "frame-mesh-part-light"
+   ]
+  },
+  {
+   "id": "set-name-cut",
+   "kind": "detail",
+   "shot": "frame-electrolyte-own-light",
+   "region": [
+    256,
+    120,
+    206,
+    80
+   ],
+   "title": "The parameter set's name",
+   "question": "The chooser cuts the copy's name, willems2020_nacl-copy, to willems2: should the name show whole?",
+   "hint": "The list shows the name whole when opened.",
+   "verdicts": [
+    "show it whole",
+    "leave it",
+    "change it another way"
+   ],
+   "record": "D6; ledger 4.4-2; the measures' looks (wp8.27.json).",
+   "file": "shots/frame-electrolyte-own-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    244,
+    108,
+    230,
+    104
+   ],
+   "after": "cards/set-name-cut-after.png",
+   "where": "cards/set-name-cut-where.png",
+   "members": [
+    "frame-electrolyte-own-light"
+   ]
+  },
+  {
+   "id": "set-text",
+   "kind": "detail",
+   "shot": "frame-electrolyte-own-light",
+   "region": [
+    256,
+    355,
+    206,
+    475
+   ],
+   "title": "Your parameter set's text",
+   "question": "The set's text stands in a box 132 pixels wide and 24 rows tall at the form's usual width: is it wide enough to edit?",
+   "hint": "Leaving the box saves the text; a text the reader refuses is not saved and the file stays as it was. Each line runs on past the box's right edge.",
+   "verdicts": [
+    "keep",
+    "widen it",
+    "change it another way"
+   ],
+   "record": "D7; RUL-8.27-2; WB-130; the measures' looks (wp8.27.json).",
+   "file": "shots/frame-electrolyte-own-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    244,
+    343,
+    230,
+    499
+   ],
+   "after": "cards/set-text-after.png",
+   "where": "cards/set-text-where.png",
+   "members": [
+    "frame-electrolyte-own-light"
+   ]
+  },
+  {
+   "id": "wall-factor",
+   "kind": "detail",
+   "shot": "frame-electrolyte-own-light",
+   "region": [
+    493,
+    495,
+    940,
+    335
+   ],
+   "before": {
+    "shot": "physics-frame-electrolyte-corrected-light",
+    "region": [
+     620,
+     500,
+     810,
+     335
+    ],
+    "crop": [
+     608,
+     488,
+     832,
+     359
+    ],
+    "file": "cards/wall-factor-before.png"
+   },
+   "title": "The wall factor",
+   "question": "The lower graph now draws each correction's wall factor alone against the distance from the wall: does it read well?",
+   "hint": "The four ion curves are equal and drawn once, their names joined. Round 1, beside it, drew the whole correction at the typed concentration.",
+   "record": "D10; ledger 4.4-5; criterion 18.",
+   "file": "shots/frame-electrolyte-own-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    481,
+    483,
+    959,
+    359
+   ],
+   "after": "cards/wall-factor-after.png",
+   "where": "cards/wall-factor-where.png",
+   "members": [
+    "frame-electrolyte-own-light"
+   ]
+  },
+  {
+   "id": "conditions-pick",
+   "kind": "detail",
+   "shot": "frame-conditions-solid-light",
+   "region": [
+    256,
+    325,
+    400,
+    180
+   ],
+   "title": "A click on a solid in Conditions",
+   "question": "Picking the protein on the map opens its permittivity in the form, its row marked: is it clear what the pick chose?",
+   "hint": "The protein was picked by the keys. A boundary opens its own value the same way, such as the bias at the trans side.",
+   "record": "D11; WB-42; ledger 4.4-6.",
+   "file": "shots/frame-conditions-solid-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    244,
+    313,
+    424,
+    204
+   ],
+   "after": "cards/conditions-pick-after.png",
+   "where": "cards/conditions-pick-where.png",
+   "members": [
+    "frame-conditions-solid-light"
+   ]
+  },
+  {
+   "id": "names-unit",
+   "kind": "detail",
+   "shot": "frame-names-light",
+   "region": [
+    500,
+    130,
+    450,
+    220
+   ],
+   "before": {
+    "shot": "physics-frame-names-light",
+    "region": [
+     620,
+     95,
+     370,
+     215
+    ],
+    "crop": [
+     608,
+     83,
+     394,
+     239
+    ],
+    "file": "cards/names-unit-before.png"
+   },
+   "title": "Variable names with units",
+   "question": "The table now gives each field's unit and names a vector's two parts: does it read well?",
+   "hint": "Flow velocity reads u_r, u_z. Round 1 is beside it.",
+   "record": "D12; ledger 4.4-7.",
+   "file": "shots/frame-names-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    488,
+    118,
+    474,
+    244
+   ],
+   "after": "cards/names-unit-after.png",
+   "where": "cards/names-unit-where.png",
+   "members": [
+    "frame-names-light"
+   ]
+  },
+  {
+   "id": "label-cut",
+   "kind": "detail",
+   "shot": "frame-electrolyte-folded-light",
+   "region": [
+    250,
+    425,
+    225,
+    220
+   ],
+   "title": "Labels cut short in the form",
+   "question": "Concentration, Trans concentration and Temperature are cut short by their boxes: should the labels wrap or the boxes give way?",
+   "hint": "Variable names' form also cuts its units, mol per cubic metre and A per square metre, at the table's right edge.",
+   "verdicts": [
+    "wrap or make room",
+    "leave it",
+    "change it another way"
+   ],
+   "stands_for": [
+    "frame-names-light"
+   ],
+   "record": "A defect seen while picking this round; the cut check measures values, not labels or units.",
+   "file": "shots/frame-electrolyte-folded-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    238,
+    413,
+    249,
+    244
+   ],
+   "after": "cards/label-cut-after.png",
+   "where": "cards/label-cut-where.png",
+   "members": [
+    "frame-electrolyte-folded-light"
+   ]
+  }
+ ],
+ "total": 20
+}
