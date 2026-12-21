@@ -65,10 +65,14 @@ web:
 comment-mode *args:
     NANOPNP_DEV_TOOLS=1 uv run --with-editable ./tools/comment-mode nanopnp gui --dev "$@"
 
-# Remove Comment Mode's bundles from $NANOPNP_FEEDBACK, else .nanopnp/feedback/, except those written in
-# the last 10 minutes; --older-than-days N, --resolved-only and --dry-run narrow it (RUL-p941-4)
+# Remove Comment Mode's bundles and the QA agent's runs from $NANOPNP_FEEDBACK, else .nanopnp/feedback/,
+# except those written in the last 10 minutes; --older-than-days N, --resolved-only and --dry-run narrow it (RUL-p941-4)
 clean-feedback *args:
     PYTHONPATH=tools/comment-mode uv run python -m nanopnp_comment_mode.clean "$@"
+
+# Close a comment of a bundle, as in `just resolve-feedback <session> 2.1 resolved "fixed in 1a2b3c4"`
+resolve-feedback *args:
+    PYTHONPATH=tools/comment-mode uv run python -m nanopnp_comment_mode.resolve "$@"
 
 # Write the decisions pages, the review register and the indexes of the plans and reviews into
 # docs/_generated/project/ for a local read; the site builds them, and none is committed

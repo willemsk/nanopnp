@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import re
 import shutil
 import sys
 import time
@@ -16,6 +17,9 @@ ACTIVE_S = 10 * 60
 """A session with a file written this recently is being written: it is never removed."""
 
 DAY_S = 24 * 60 * 60
+
+RUN = re.compile(r"^qa-\d{8}-\d{6}$")
+"""A run of the QA agent, ``tools/qa-agent/``, whose folder lies beside the sessions it filed."""
 
 
 @dataclass(frozen=True)
@@ -57,13 +61,14 @@ def judge(
     resolved_only: bool = False,
     now: float | None = None,
 ) -> list[Verdict]:
-    """Judge each session's folder under ``base``; a folder not named as a session is not one."""
+    """Judge each session's and QA run's folder under ``base``; any other folder is left alone."""
     if not base.is_dir():
         return []
     at = time.time() if now is None else now
     verdicts: list[Verdict] = []
     for found in sorted(base.iterdir()):
-        if not found.is_dir() or bundle.SESSION.fullmatch(found.name) is None:
+        named = bundle.SESSION.fullmatch(found.name) or RUN.fullmatch(found.name)
+        if not found.is_dir() or named is None:
             continue
         age = at - newest(found)
         if age < ACTIVE_S:
@@ -84,7 +89,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="just clean-feedback",
         description=(
-            "Remove Comment Mode's bundles from $NANOPNP_FEEDBACK, else .nanopnp/feedback/. "
+            "Remove Comment Mode's bundles and the QA agent's runs from $NANOPNP_FEEDBACK, "
+            "else .nanopnp/feedback/. "
             "A session written in the last 10 minutes is always kept."
         ),
     )
@@ -97,7 +103,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--resolved-only",
         action="store_true",
-        help="Remove only sessions whose every comment is resolved or dismissed.",
+        help="Remove only sessions whose every comment is resolved or dismissed, and no QA run.",
     )
     parser.add_argument("--dry-run", action="store_true", help="Say what would go; remove nothing.")
     options = parser.parse_args(argv)

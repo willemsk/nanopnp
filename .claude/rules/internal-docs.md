@@ -7,6 +7,8 @@ paths:
   - ".claude/agents/**"
   - ".claude/workflow/**"
   - ".claude/skills/**"
+  - ".agents/**"
+  - "tools/qa-agent/**"
   - "docs/design/workbench.md"
   - "docs/design/kernel.md"
   - "docs/plans/**"

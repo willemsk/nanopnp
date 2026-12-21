@@ -1,0 +1,17 @@
+{
+  "np-qa-guard": {
+    "enabled": true,
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"$(git rev-parse --show-toplevel)/tools/qa-agent/guard.sh\" antigravity || echo '{\"decision\":\"deny\",\"reason\":\"The QA agent has no guard here, so the call is refused.\"}'",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

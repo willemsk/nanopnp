@@ -148,14 +148,37 @@ def test_the_clean_up_keeps_a_session_being_written_and_one_with_an_open_comment
     resolved = tmp_path / _save(bundle, tmp_path, status="resolved")
     open_ = tmp_path / _save(bundle, tmp_path, status="pending")
     (tmp_path / "notes").mkdir()
-    for folder in (resolved, open_):
+    walked = tmp_path / "qa-20261221-143000"
+    walked.mkdir()
+    for folder in (resolved, open_, walked):
         _age(folder, 3 * HOUR_S)
     verdicts = {each.folder: each.remove for each in clean.judge(tmp_path, resolved_only=True)}
-    assert verdicts == {fresh: False, resolved: True, open_: False}
+    assert verdicts == {fresh: False, resolved: True, open_: False, walked: False}
     verdicts = {each.folder: each.remove for each in clean.judge(tmp_path, older_than_days=1)}
-    assert verdicts == {fresh: False, resolved: False, open_: False}
+    assert verdicts == {fresh: False, resolved: False, open_: False, walked: False}
     monkeypatch.setenv(bundle.FEEDBACK, str(tmp_path))
     assert clean.main(["--dry-run"]) == 0
-    assert resolved.is_dir() and open_.is_dir()
+    assert resolved.is_dir() and open_.is_dir() and walked.is_dir()
     assert clean.main([]) == 0
     assert sorted(path.name for path in tmp_path.iterdir()) == [fresh.name, "notes"]
+
+
+def test_a_closed_comment_keeps_why_and_leaves_every_other_comment_open(
+    tool: SimpleNamespace, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    bundle = tool.bundle
+    session = _save(bundle, tmp_path)
+    _save(bundle, tmp_path, session)
+    monkeypatch.setenv(bundle.FEEDBACK, str(tmp_path))
+    resolve = importlib.import_module("nanopnp_comment_mode.resolve")
+    before = bundle.read_session(tmp_path / session)
+    for missing in ("3.1", "1.2", "0.1", "1.0"):
+        assert resolve.main([session, missing, "resolved", "x"]) == 1
+    assert bundle.read_session(tmp_path / session) == before
+    assert resolve.main([session, "2.1", "resolved", "fixed in 1a2b3c4"]) == 0
+    after = bundle.read_session(tmp_path / session)
+    said = [(each.annotations[0].status, each.annotations[0].note) for each in after.captures]
+    assert said == [("pending", ""), ("resolved", "fixed in 1a2b3c4")]
+    report = (tmp_path / session / "REPORT.md").read_text(encoding="utf-8")
+    assert "Since: fixed in 1a2b3c4" in report
+    assert not tool.clean._resolved(tmp_path / session)

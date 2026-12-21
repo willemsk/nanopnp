@@ -38,6 +38,16 @@
             "statusMessage": "Running the CLAUDE.md gate before committing..."
           }
         ]
+      },
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel)}/tools/qa-agent/guard.sh\" claude || exit 1",
+            "timeout": 30
+          }
+        ]
       }
     ],
     "PostToolUse": [

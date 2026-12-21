@@ -61,6 +61,8 @@ class Annotation(BaseModel):
     """Its box in the window, ``x, y, width, height`` in CSS pixels; a point's is empty."""
     anchor: dict[str, JsonValue]
     """What it points at, in the workbench's own terms: the view, the field's case path, r and z."""
+    note: str = Field(default="", max_length=20_000)
+    """What became of it: the commit that fixed it, or why nobody will."""
 
 
 class Capture(BaseModel):
@@ -203,6 +205,24 @@ def save(
     return kept, number
 
 
+def close(
+    session: str, capture: int, comment: int, status: Status, note: str, *, base: Path | None = None
+) -> Path:
+    """Set a comment's status and what became of it, and write ``REPORT.md`` again."""
+    found = folder(session, (base or root()).resolve())
+    kept = read_session(found)
+    try:
+        if min(capture, comment) < 1:
+            raise IndexError
+        chosen = kept.captures[capture - 1].annotations[comment - 1]
+    except IndexError:
+        raise InvalidValueError(f"{session} has no comment {capture}.{comment}.") from None
+    chosen.status, chosen.note = status, note
+    _atomic(found / "session.json", dumped(kept).encode())
+    _atomic(found / "REPORT.md", report(kept).encode())
+    return found / "REPORT.md"
+
+
 def dumped(session: Session) -> str:
     """Return ``session.json``'s text: keys in order, two spaces, one newline at the end."""
     data = session.model_dump(mode="json", by_alias=True)
@@ -268,4 +288,6 @@ def report(session: Session) -> str:
             text = " ".join(each.text.split()) or "(no words)"
             lines.append(f"{index}. **{each.tag}**, {each.status}, a {each.kind}: {text}")
             lines.append(f"   Where: {_where(each.anchor)}.")
+            if each.note:
+                lines.append(f"   Since: {' '.join(each.note.split())}")
     return "\n".join(lines) + "\n"

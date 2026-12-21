@@ -404,8 +404,10 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   (§8.4.4). An agent file is loaded when a session starts. The note
   `knowledge/07-software-stack/26-what-a-claude-code-helper-can-do.md` holds what was measured, and
   on which version of Claude Code. (§8.2.54 BD2; §8.2.56 BF1, BF2, BF4, BF6, BF8, BF11; §8.2.61 BK1)
-* Seven agents are kept: the three helpers and the reviewer above; the physics reviewer and the GUI
-  reviewer, both read-only and on Opus at high effort (§8.2.38 AN9); and the CI-log classifier, on
+* Eight agents are kept: the three helpers and the reviewer above; the physics reviewer and the GUI
+  reviewer, both read-only and on Opus at high effort (§8.2.38 AN9); the QA agent `np-qa`, on Opus at high
+  effort, which `/np-qa` starts and whose findings `/np-triage` sorts, both on the author's word alone
+  (ADR-004's NOTE on the front end rebuilt; RUL-p941-1, RUL-p941-3); and the CI-log classifier, on
   Haiku. A plugin of the author's account is the author's to disable: a project's settings do not
   reach it, and a helper's tool list keeps its tools out (§8.2.56 BF6).
   Eight scripts are kept in `.claude/scripts/`,

@@ -33,7 +33,7 @@ analyse` pipeline, targeting Python 3.12–3.14 (developed on 3.14).
     `notebooks/*/README.md`).
   - `.claude/rules/internal-docs.md` governs internal instructions, workflows, skills, plans, and
     living design docs (`CLAUDE.md`, `SPECIFICATION.md`, `knowledge/index.md`, `.claude/**`,
-    `docs/design/{workbench,kernel}.md`, `docs/plans/**`).
+    `.agents/**`, `tools/qa-agent/**`, `docs/design/{workbench,kernel}.md`, `docs/plans/**`).
   - Agents that do not auto-load `.claude/rules/` by path must read `.claude/rules/user-docs.md`
     before editing user-facing Markdown and `.claude/rules/internal-docs.md` before editing
     internal instructions, workflows, skills, plans, or design docs.
@@ -123,6 +123,8 @@ agents, models, and maintained scripts. Any choice presented to the author follo
   `chore:` PR for the author to merge.
 - `/np-adopt <pr> [take]` reviews an external PR (code, tests, and one review note) without checking
   it out; with `take`, a chore cherry-picks its reviewed commits and updates the records.
+- `/np-qa` walks the workbench with the read-only QA agent, and `/np-triage` sorts what it filed; run
+  either only when the author asks (`tools/qa-agent/README.md`).
 
 **Models:** Fixed by role in `.claude/agents/` and `.claude/workflow/core.md` (*Models and
 executors*, §8.4.5). Every session and agent states its effort level. Delegate scoped items to a

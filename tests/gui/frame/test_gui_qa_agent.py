@@ -1,0 +1,108 @@
+"""The QA agent's driver walks a scenario: it serves, reads, acts, files, records and stops."""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import subprocess
+from collections.abc import Callable
+from pathlib import Path
+
+import pytest
+
+from tests import REPOSITORY
+from tests.gui.gui_server import require_front_end, require_views
+
+TOOL = REPOSITORY / "tools" / "qa-agent"
+SCENARIO = "02-values-and-refusals"
+VERB_WAIT_S = 120
+
+
+def _wheel_or_skip() -> None:
+    if list((REPOSITORY / "tools" / "comment-mode" / "dist").glob("*.whl")):
+        return
+    message = "Comment Mode's wheel is not built: run `uv run just web`"
+    if os.environ.get("NANOPNP_REQUIRE_BROWSER") == "1":
+        pytest.fail(f"NANOPNP_REQUIRE_BROWSER=1 and {message}")
+    pytest.skip(message)
+
+
+# A verb as Claude Code runs it: the guard first, then the command where the guard approved it.
+def _driver(feedback: Path) -> Callable[..., str]:
+    environment = {**os.environ, "NANOPNP_FEEDBACK": str(feedback)}
+
+    def run(arguments: str, refused: bool = False) -> str:
+        command = f"uv run --frozen tools/qa-agent/qa.py {arguments}"
+        call = {"tool_name": "Bash", "tool_input": {"command": command}, "agent_type": "np-qa"}
+        vetted = subprocess.run(
+            ["sh", str(TOOL / "guard.sh"), "claude"],
+            input=json.dumps({**call, "cwd": str(REPOSITORY)}),
+            env=environment,
+            cwd=REPOSITORY,
+            capture_output=True,
+            text=True,
+            timeout=VERB_WAIT_S,
+            check=True,
+        )
+        assert '"allow"' in vetted.stdout, vetted.stdout
+        done = subprocess.run(
+            ["sh", "-c", command],
+            env=environment,
+            cwd=REPOSITORY,
+            capture_output=True,
+            text=True,
+            timeout=VERB_WAIT_S,
+            check=False,
+        )
+        assert (done.returncode != 0) is refused, done.stdout + done.stderr
+        return done.stdout
+
+    return run
+
+
+@pytest.mark.skipif(os.name == "nt", reason="the QA agent runs on Linux and macOS")
+def test_a_walk_reads_the_page_files_a_finding_in_its_bundle_and_leaves_no_process(
+    tmp_path: Path,
+) -> None:
+    require_front_end()
+    require_views()
+    _wheel_or_skip()
+    driver = _driver(tmp_path)
+    begun = driver("begin 02")
+    run = re.search(r"^run: (qa-\S+)$", begun, re.MULTILINE)
+    assert run is not None, begun
+    at = f"{run[1]} 02"
+    folder = tmp_path / run[1] / SCENARIO
+    try:
+        assert f"{SCENARIO} is ready" in driver(f"serve {at} --state charged-tube")
+        session = json.loads((folder / "session.json").read_text(encoding="utf-8"))
+        driver(f"press {at} Control+Alt+4")
+        driver(f"click {at} '[data-tool-row*=\"electrolyte\"]'")
+        box = "'role=textbox[name=\"Concentration\"]'"
+        driver(f"fill {at} {box} abc")
+        assert "abc is not a number" in driver(f"read {at} --of '[data-region=\"properties\"]'")
+        driver(f"fill {at} {box} 0.5")
+        driver(f"wait {at} 'text=/is not a number/' --gone")
+        # A selector that names several elements is refused with their list, never clicked.
+        assert "strict mode violation" in driver(f"click {at} '[data-tool-row]'", refused=True)
+        filed = driver(f"file {at} {box} --tag ux --text 'What I saw; 1 > 0.'")
+        picture = re.search(r"^picture: (.+)$", driver(f"look {at}"), re.MULTILINE)
+        assert picture is not None and Path(picture[1]).read_bytes().startswith(b"\x89PNG")
+    finally:
+        driver(f"stop {at}")
+    # The session waits for the workbench it started, so an ended one has no process left.
+    with pytest.raises(ProcessLookupError):
+        os.kill(session["workbench"], 0)
+    bundle = Path(filed.split("filed in ")[1].splitlines()[0])
+    capture = json.loads((bundle / "session.json").read_text(encoding="utf-8"))["captures"][0]
+    assert [(each["tag"], each["text"]) for each in capture["annotations"]] == [
+        ("ux", "What I saw; 1 > 0.")
+    ]
+    assert capture["annotations"][0]["anchor"]["field"] == "electrolyte.concentration_M"
+    driver(f"grade {at} --functional PASS --physical PASS --look WARN --note 'Clipped labels.'")
+    driver(f"finish {run[1]}")
+    summary = json.loads((tmp_path / run[1] / "summary.json").read_text(encoding="utf-8"))
+    walked = summary["scenarios"][0]
+    assert (walked["status"], walked["problems"]) == ("WARN", [])
+    assert [each["session"] for each in walked["bundles"]] == [bundle.name]
