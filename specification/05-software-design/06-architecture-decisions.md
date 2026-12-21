@@ -201,8 +201,8 @@ the author ruled the renderers below (RUL-P8.2-12; RUL-8.02-3).
   command but its driver's, and SHALL refuse where its decision fails, its driver SHALL do nothing for a command the
   hook did not pass, its browser SHALL refuse the workbench's console and *Open in Marimo*, which run code, and a run whose working
   tree differs at its end SHALL fail. Where Claude Code cannot start the hook at all, as on Windows without Git Bash, the
-  call goes on under the session's own permissions, so that a broken hook holds up no other session (the author's choice
-  at pull request 952). It holds each quantity on the screen to the run's own record, which
+  call goes on under the session's own permissions, so that a broken hook holds up no other session
+  (RUL-p952-1). It holds each quantity on the screen to the run's own record, which
   judges the workbench and never the physics (RUL-p941-1).
   A file keeps its address across a rebuild and a plugin's upgrade, so the server
   SHALL serve the page's and the plugins' files to be asked for again at each load (`Cache-Control: no-cache`). The workbench's own plugin `views` SHALL offer the map
