@@ -15,7 +15,9 @@ view's drawing, and ``plane-marks``, its pick; ``outline``, an outline whose ver
 ``scales``, a cells layer and a grid with a bar each; ``chart``, ``electrolyte`` or ``iv``;
 ``molecule``; ``equations``; ``table``, a table alone. A map's reads take each bar's colours as
 the shared views send them. Writes: ``place``, a probe; ``move-cut``; ``move-vertex``;
-``choose-vertex``, ``insert-vertex`` and ``remove-vertex``; ``widen-outline``, the outline's window
+``choose-vertex``, ``insert-vertex`` and ``remove-vertex``; ``select-vertices`` and
+``vertex-tool``, the outline's selection and its two strip tools, *Select all* and *Smooth*, the
+latter held with its reason and doing nothing; ``widen-outline``, the outline's window
 grown; ``switch``, a molecule's switch; ``refile``, the molecule's framing renewed; ``clear``;
 ``reset``, ``clear`` with the outline's vertices and the framing taken back too; ``pick``, a
 boundary of the plane. The writes keep the marks in memory, rounded to 0.01 nm, and
@@ -57,6 +59,8 @@ FIXTURE = "NANOPNP_GALLERY_FIXTURE"
 
 ROUND = 2
 """A mark's coordinates are written to 0.01 nm."""
+SMOOTH_HELD = "Select more than one vertex."
+"""Why the outline's *Smooth* is held: the gallery smooths nothing, and holds it below two."""
 
 STRUCTURE = "structure.pdb"
 STRUCTURE_ADDRESS = f"plugins/{NAME}/{STRUCTURE}"
@@ -182,6 +186,7 @@ class Gallery:
         self.cuts: dict[str, tuple[str, float]] = {"c1": ("r", 0.0)}
         self.vertices: list[tuple[float, float]] | None = None
         self.chosen: int | None = None
+        self.selected: list[int] = []
         self.wide = False
         self.switches: dict[str, bool] = {"one": False}
         self.held: dict[Path, SolutionFields] = {}
@@ -313,6 +318,7 @@ class Gallery:
             cuts = dict(self.cuts)
             vertices = None if self.vertices is None else list(self.vertices)
             chosen = self.chosen
+            selected = list(self.selected)
         listed = []
         for r_nm, z_nm in probes:
             value = (
@@ -341,6 +347,19 @@ class Gallery:
             vertices=vertices,
             outline="edited",
             chosen=chosen,
+            selected=selected,
+            # The outline's strip tools stand while it is drawn.
+            tools=[]
+            if vertices is None
+            else [
+                {"id": "select-all", "label": "Select all", "icon": "select-all", "held": None},
+                {
+                    "id": "smooth",
+                    "label": "Smooth",
+                    "icon": "smooth",
+                    "held": None if len(selected) > 1 else SMOOTH_HELD,
+                },
+            ],
             writes={
                 "probe": f"{NAME}/place",
                 "cut": f"{NAME}/move-cut",
@@ -348,6 +367,8 @@ class Gallery:
                 "choose": f"{NAME}/choose-vertex",
                 "insert": f"{NAME}/insert-vertex",
                 "remove": f"{NAME}/remove-vertex",
+                "select": f"{NAME}/select-vertices",
+                "tool": f"{NAME}/vertex-tool",
                 "clear": f"{NAME}/clear",
             },
             topics=[TOPIC],
@@ -826,8 +847,43 @@ class Gallery:
             if index is not None and not 0 <= int(index) < count:
                 raise InvalidValueError(f"The outline has no vertex {index}.")
             self.chosen = None if index is None else int(index)
+            self.selected = [] if index is None else [int(index)]
         context.changed(TOPIC)
         return self.chosen
+
+    def select_vertices(
+        self,
+        context: Context,
+        index: int | None = None,
+        box_nm: list[float] | None = None,
+        all: bool = False,
+        **_rest: object,
+    ) -> object:
+        """Select every vertex, those inside ``box_nm``, vertex ``index`` alone, or none."""
+        with self.lock:
+            points = self.vertices or []
+            if all:
+                self.selected = list(range(len(points)))
+            elif box_nm is not None:
+                r0, r1, z0, z1 = (float(each) for each in box_nm)
+                self.selected = [
+                    k for k, (r, z) in enumerate(points) if r0 <= r <= r1 and z0 <= z <= z1
+                ]
+            else:
+                self.selected = [] if index is None else [int(index)]
+            self.chosen = self.selected[0] if self.selected else None
+        context.changed(TOPIC)
+        return self.selected
+
+    def vertex_tool(self, context: Context, id: str) -> object:
+        """Press the outline's strip tool ``id``: *Select all* selects every vertex."""
+        from nanopnp.core.errors import InvalidValueError
+
+        if id == "select-all":
+            return self.select_vertices(context, all=True)
+        if id == "smooth":
+            raise InvalidValueError(SMOOTH_HELD)
+        raise InvalidValueError(f"The outline has no tool {id}.")
 
     def insert_vertex(self, context: Context, edge: int) -> object:
         """Insert a vertex at the middle of the edge from vertex ``edge`` to the next; choose it."""
@@ -950,6 +1006,7 @@ class Gallery:
             self.handles = dict(HANDLES)
             self.region = None
             self.chosen = None
+            self.selected = []
             self.wide = False
             self.switches = {"one": False}
         context.changed(TOPIC)
@@ -1075,6 +1132,16 @@ def insert_vertex(context: Context, edge: int) -> object:
 def remove_vertex(context: Context, index: int) -> object:
     """Remove an outline's vertex."""
     return HELD.remove_vertex(context, index)
+
+
+def select_vertices(context: Context, **values: object) -> object:
+    """Select an outline's vertices."""
+    return HELD.select_vertices(context, **values)  # type: ignore[arg-type]
+
+
+def vertex_tool(context: Context, id: str) -> object:
+    """Press a tool of the outline's strip."""
+    return HELD.vertex_tool(context, id)
 
 
 def widen_outline(context: Context, wide: bool = True) -> object:
@@ -1288,6 +1355,8 @@ def register(registrar: Registrar) -> None:
             "choose-vertex": choose_vertex,
             "insert-vertex": insert_vertex,
             "remove-vertex": remove_vertex,
+            "select-vertices": select_vertices,
+            "vertex-tool": vertex_tool,
             "widen-outline": widen_outline,
             "switch": switch,
             "clear": clear,

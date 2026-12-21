@@ -593,7 +593,7 @@ def test_ver111_b_meso_undo_runs_the_projects_history(bench: Bench) -> None:
     bench.written(lambda c: meso.set(c, root, item, "meso:outline", action="edit"))
     before = _held(bench)
     bench.written(lambda c: meso.vertex(c, root, NAME, 0, 3.25, 1.5))
-    assert bench.written(lambda c: meso.set(c, root, item, "meso:outline", action="undo")) is None
+    assert bench.written(lambda c: meso.tool(c, root, NAME, "undo")) is None
     assert _held(bench) == before
     history = bench.opened.history()
     assert history is not None

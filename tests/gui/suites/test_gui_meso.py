@@ -16,7 +16,7 @@ import pytest
 import yaml
 
 from nanopnp.api.project import Project
-from nanopnp.geometry.contour import ContourGateError
+from nanopnp.geometry.contour import ContourGateError, smooth_vertices, snap_to_lines
 from nanopnp.gui.assess import AssessRequest, assess
 from nanopnp.gui.geometry import ProfileEditor
 from nanopnp.gui.web import meso
@@ -922,18 +922,294 @@ def test_ver107_i_an_outlines_vertex_is_chosen_stepped_typed_inserted_and_delete
     page.keyboard.press("Delete")
     _agree(shown, typed, None)
 
-    # Delete leaves no vertex chosen, and Undo and Redo choose none.
-    _press(page, action("outline", "undo"))
+    # Delete leaves no vertex chosen, and the strip's Undo and Redo choose none.
+    _press(page, _strip_tool(shown, "undo"))
     _agree(shown, inserted, None)
-    _press(page, action("outline", "undo"))
+    _press(page, _strip_tool(shown, "undo"))
     _agree(shown, typed, None)
-    _press(page, action("outline", "redo"))
+    _press(page, _strip_tool(shown, "redo"))
     _agree(shown, inserted, None)
-    _press(page, action("outline", "redo"))
+    _press(page, _strip_tool(shown, "redo"))
     _agree(shown, typed, None)
     assert chosen_label == f"Vertex 1 of {count}, r"
     assert chosen_server == 0
     assert len(inserted) == count + 1
+    assert shown.errors == []
+
+
+def _strip_tool(shown: Shown, id: str) -> str:
+    return f"[data-view-id='{shown.map}'] .np-views-strip button[data-tool='marks:{id}']"
+
+
+def _selected(shown: Shown) -> list[int]:
+    found: list[int] = shown.marks()["vertices"]["selected"]
+    return found
+
+
+def _until_selected(shown: Shown, wanted: list[int]) -> None:
+    until(lambda: _selected(shown) == wanted, f"the selection {wanted}", WRITTEN_WAIT_MS)
+    shown.page.wait_for_function(
+        "([id, wanted]) => JSON.stringify(window.__nanopnp.probe(id)?.selected)"
+        " === JSON.stringify(wanted)",
+        arg=[shown.map, wanted],
+        timeout=WRITTEN_WAIT_MS,
+    )
+
+
+def _until_loop(shown: Shown, loop: list[tuple[float, float]]) -> None:
+    """Wait until the server holds ``loop`` within 10^-12 nm and the map draws the server's."""
+
+    def near() -> bool:
+        held = shown.loop()
+        return len(held) == len(loop) and np.allclose(held, loop, rtol=0.0, atol=1e-12)
+
+    until(near, f"the server's loop {loop[:3]}", WRITTEN_WAIT_MS)
+    shown.page.wait_for_function(
+        "([id, loop]) => JSON.stringify(window.__nanopnp.probe(id)?.vertices)"
+        " === JSON.stringify(loop)",
+        arg=[shown.map, [list(each) for each in shown.loop()]],
+        timeout=WRITTEN_WAIT_MS,
+    )
+
+
+def _settled_map(shown: Shown) -> dict[str, Any]:
+    # A press aimed at a vertex lands only on a map whose camera and plot have stopped moving.
+    shown.page.wait_for_function(
+        """(id) => new Promise((resolve) => {
+          const key = () => {
+            const p = window.__nanopnp.probe(id);
+            return JSON.stringify([p.camera, p.plot, p.vertices]);
+          };
+          let last = key();
+          let held = 0;
+          const tick = () => {
+            const now = key();
+            held = now === last ? held + 1 : 0;
+            last = now;
+            if (held >= 5) resolve(true);
+            else requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+        })""",
+        arg=shown.map,
+        timeout=WRITTEN_WAIT_MS,
+    )
+    return probe(shown.page, shown.map)
+
+
+def _pixel(found: dict[str, Any], r: float, z: float) -> tuple[float, float]:
+    camera, plot = found["camera"], found["plot"]
+    (centre_r, centre_z), scale = camera["centre"], camera["scale"]
+    return (
+        plot["left"] + plot["width"] / 2 + (r - centre_r) * scale,
+        plot["top"] + plot["height"] / 2 - (z - centre_z) * scale,
+    )
+
+
+def _plane(found: dict[str, Any], x: float, y: float) -> tuple[float, float]:
+    camera, plot = found["camera"], found["plot"]
+    (centre_r, centre_z), scale = camera["centre"], camera["scale"]
+    return (
+        centre_r + (x - plot["left"] - plot["width"] / 2) / scale,
+        centre_z - (y - plot["top"] - plot["height"] / 2) / scale,
+    )
+
+
+def test_ver117_k_shift_click_and_shift_drag_select_and_ctrl_z_on_the_map_undoes_a_step(
+    shown: Shown,
+) -> None:
+    # A Shift press that moved a vertex or panned, or a chord the map kept from the page, would
+    # leave the selection unmade and the step not undone.
+    page = shown.page
+    start = _edit(shown)
+    count = len(start)
+    found = _settled_map(shown)
+    page.mouse.click(*_pixel(found, *start[0]))
+    _until_selected(shown, [0])
+    page.keyboard.down("Shift")
+    page.mouse.click(*_pixel(found, *start[3]))
+    page.keyboard.up("Shift")
+    _until_selected(shown, [0, 1, 2, 3])
+    spanned = shown.loop()
+
+    plot = found["plot"]
+    corners = [
+        (plot["left"] + 4, plot["top"] + 4),
+        (plot["left"] + plot["width"] - 4, plot["top"] + plot["height"] / 2),
+    ]
+    (r0, z0), (r1, z1) = (_plane(found, *corner) for corner in corners)
+    boxed = [
+        k
+        for k, (r, z) in enumerate(start)
+        if min(r0, r1) <= r <= max(r0, r1) and min(z0, z1) <= z <= max(z0, z1)
+    ]
+    page.keyboard.down("Shift")
+    page.mouse.move(*corners[0])
+    page.mouse.down()
+    for k in range(1, 11):
+        page.mouse.move(
+            corners[0][0] + (corners[1][0] - corners[0][0]) * k / 10,
+            corners[0][1] + (corners[1][1] - corners[0][1]) * k / 10,
+        )
+    page.mouse.up()
+    page.keyboard.up("Shift")
+    _until_selected(shown, boxed)
+    boxed_loop = shown.loop()
+
+    _focus_map(shown)
+    page.keyboard.press("Escape")
+    _until_selected(shown, [])
+    page.keyboard.press("]")
+    _until_selected(shown, [0])
+    page.keyboard.press("ArrowUp")
+    stepped = [(_hundredths(start[0][0]), _hundredths(start[0][1] + 0.01)), *start[1:]]
+    _until_loop(shown, stepped)
+    _focus_map(shown)
+    page.keyboard.press("Control+z")
+    _until_loop(shown, start)
+    _focus_map(shown)
+    page.keyboard.press("Control+Shift+z")
+    _until_loop(shown, stepped)
+    assert count > 8
+    assert spanned == start
+    assert 0 < len(boxed) < count
+    assert boxed_loop == start
+    assert shown.errors == []
+
+
+def test_ver117_k_each_reshaping_tool_of_the_strip_acts_on_the_selection_and_undoes(
+    shown: Shown,
+) -> None:
+    # A tool that acted on the chosen vertex alone, or on every vertex, would leave the run's other
+    # vertices where they stood, or move the rest of the loop.
+    page = shown.page
+    start = _edit(shown)
+    _focus_map(shown)
+    page.keyboard.press("]")
+    page.keyboard.press("Shift+BracketRight")
+    page.keyboard.press("Shift+BracketRight")
+    _until_selected(shown, [0, 1, 2])
+    run = [0, 1, 2]
+    loop = np.asarray(start)
+    model = shown.model()
+    with model.keyed_once():
+        lines = meso.isolevel_lines(model)
+    assert not isinstance(lines, str)
+    snapped = loop.copy()
+    snapped[run] = snap_to_lines(loop[run], lines)
+    expected = {
+        "align-r": [(start[0][0], z) if k in run else (r, z) for k, (r, z) in enumerate(start)],
+        "align-z": [(r, start[0][1]) if k in run else (r, z) for k, (r, z) in enumerate(start)],
+        "smooth": [tuple(each) for each in smooth_vertices(loop, run).tolist()],
+        "snap": [tuple(each) for each in snapped.tolist()],
+    }
+    acted: dict[str, list[tuple[float, float]]] = {}
+    for id, wanted in expected.items():
+        _press(page, _strip_tool(shown, id))
+        _until_loop(shown, wanted)
+        acted[id] = shown.loop()
+        _press(page, _strip_tool(shown, "undo"))
+        _until_loop(shown, start)
+        _until_selected(shown, run)
+    _press(page, _strip_tool(shown, "redo"))
+    _until_loop(shown, expected["snap"])
+    redone = shown.loop()
+    for id, wanted in expected.items():
+        assert np.allclose(acted[id], wanted, rtol=0.0, atol=1e-12), id
+    assert np.allclose(redone, expected["snap"], rtol=0.0, atol=1e-12)
+    assert shown.errors == []
+
+
+def test_ver117_k_insert_delete_paste_and_select_all_on_the_strip_act_on_the_selection(
+    shown: Shown,
+) -> None:
+    # A tool that changed the count and left an index naming another vertex selected, or a paste
+    # that replaced the whole loop for a run, would edit vertices the user did not select.
+    page = shown.page
+    page.context.grant_permissions(["clipboard-read", "clipboard-write"])
+    start = _edit(shown)
+    count = len(start)
+    _focus_map(shown)
+    page.keyboard.press("]")
+    _until_selected(shown, [0])
+    _press(page, _strip_tool(shown, "insert"))
+    middle = (0.5 * (start[0][0] + start[1][0]), 0.5 * (start[0][1] + start[1][1]))
+    _until_loop(shown, [start[0], middle, *start[1:]])
+    _until_selected(shown, [1])
+    _press(page, _strip_tool(shown, "undo"))
+    _until_loop(shown, start)
+
+    # Escape lets the chosen vertex go, so that ] chooses the first again.
+    _focus_map(shown)
+    page.keyboard.press("Escape")
+    _until_selected(shown, [])
+    page.keyboard.press("]")
+    page.keyboard.press("Shift+BracketRight")
+    page.keyboard.press("Shift+BracketRight")
+    _until_selected(shown, [0, 1, 2])
+    _press(page, _strip_tool(shown, "delete"))
+    _until_loop(shown, start[3:])
+    _press(page, _strip_tool(shown, "undo"))
+    _until_loop(shown, start)
+
+    _focus_map(shown)
+    page.keyboard.press("Escape")
+    _until_selected(shown, [])
+    page.keyboard.press("]")
+    page.keyboard.press("Shift+BracketRight")
+    _until_selected(shown, [0, 1])
+    rows = [(round(r + 0.01, 6), round(z, 6)) for r, z in start[:2]]
+    text = "".join(f"{r:.6f}\t{z:.6f}\n" for r, z in rows)
+    page.evaluate("(text) => navigator.clipboard.writeText(text)", text)
+    _press(page, _strip_tool(shown, "paste"))
+    _until_loop(shown, [*rows, *start[2:]])
+    _until_selected(shown, [0, 1])
+    _press(page, _strip_tool(shown, "undo"))
+    _until_loop(shown, start)
+
+    _press(page, _strip_tool(shown, "select-all"))
+    _until_selected(shown, list(range(count)))
+    assert shown.errors == []
+
+
+def test_ver117_m_zoom_to_constriction_fits_the_servers_window_and_squares_follow_the_edges(
+    shown: Shown,
+) -> None:
+    # A place fitted by the page's own window, or a square of fixed size, would frame another part
+    # of the pore or crowd the vertices of a long loop.
+    page = shown.page
+    _edit(shown)
+    head = page.evaluate(GRID_ARRAYS, PORE)["head"]
+    (constriction,) = [each for each in head["places"] if each["label"] == "Constriction"]
+    page.locator(f"[data-view-id='{shown.map}'] select[data-places]").select_option(
+        label="Constriction"
+    )
+    r0, r1, z0, z1 = constriction["window_nm"]
+    page.wait_for_function(
+        "(id) => window.__nanopnp.probe(id)?.readout === 'Zoomed to Constriction.'",
+        arg=shown.map,
+        timeout=WRITTEN_WAIT_MS,
+    )
+    found = _settled_map(shown)
+    plot, camera = found["plot"], found["camera"]
+    # The plot's box is read to 1/64 px: the camera fits the window within half a pixel.
+    pixel = 0.5 / camera["scale"]
+    scale = min(plot["width"] / (r1 - r0), plot["height"] / (z1 - z0))
+    centre_r = r0 + plot["width"] / (2 * camera["scale"]) if r0 >= 0 else (r0 + r1) / 2
+    points = found["vertices"]
+    edges = [
+        math.hypot(b[0] - a[0], b[1] - a[1]) * camera["scale"]
+        for a, b in zip(points, [*points[1:], points[0]], strict=True)
+    ]
+    half = min(5.0, max(2.0, 0.35 * float(np.median(edges))))
+    drawn_half = page.locator(f"[data-view-id='{shown.map}'] rect[data-vertex]").first.evaluate(
+        "(square) => Number(square.getAttribute('width')) / 2"
+    )
+    assert camera["scale"] == pytest.approx(scale, rel=1e-3)
+    assert camera["centre"][0] == pytest.approx(centre_r, abs=pixel)
+    assert camera["centre"][1] == pytest.approx((z0 + z1) / 2, abs=pixel)
+    assert found["vertexHalf"] == pytest.approx(half, rel=1e-12)
+    assert drawn_half == pytest.approx(half, rel=1e-9)
     assert shown.errors == []
 
 

@@ -6,7 +6,9 @@ import { ICONS, type IconName } from "./icons";
 
 /**
  * One tool of a view's strip. `pressed` makes it a toggle; `keys` is the key named in its tooltip; `disabled` draws it
- * disabled until the strip's `able` enables it, as *Move* with nothing chosen. `separator` stands a rule before it.
+ * disabled until the strip's `able` enables it, as *Move* with nothing chosen. `held` says why it cannot act: it keeps
+ * the focus, its tooltip and its description say the reason, and a press runs it to say so, as the strip's `hold`
+ * sets it. `separator` stands a rule before it.
  */
 export interface StripTool {
   id: string;
@@ -18,6 +20,7 @@ export interface StripTool {
   hint?: string;
   pressed?: boolean;
   disabled?: boolean;
+  held?: string | null;
   separator?: boolean;
   /** Runs the tool; `button` is the strip's button, where a copy says *Copied* beside it. */
   run(button: HTMLButtonElement): void;
@@ -76,10 +79,12 @@ function hideTip(now = false): void {
  * hidden by Escape while it shows. The button's accessible name is its own.
  */
 export function tipped(button: HTMLElement, said: string): void {
-  button.addEventListener("pointerenter", () => showTip(button, said, SHOW_MS));
+  // A strip's tool held with its reason says it in its tooltip, as `hold` sets it.
+  const shown = (): string => button.dataset.held ?? said;
+  button.addEventListener("pointerenter", () => showTip(button, shown(), SHOW_MS));
   button.addEventListener("pointerleave", () => hideTip());
   button.addEventListener("focus", () => {
-    if (button.matches(":focus-visible")) showTip(button, said, 0);
+    if (button.matches(":focus-visible")) showTip(button, shown(), 0);
   });
   button.addEventListener("blur", () => hideTip(true));
   button.addEventListener("keydown", (event) => {
@@ -127,6 +132,8 @@ export interface Strip {
   enable(on: boolean): void;
   /** Enable or disable the tool `id` on its own, as *Move* while something is chosen and while nothing is. */
   able(id: string, on: boolean): void;
+  /** Hold the tool `id` with its reason, or with null let it act. */
+  hold(id: string, reason: string | null): void;
   /** Draw `tools` after the strip's own, in place of those the last call drew, as the commands a scene gives. */
   tail(tools: StripTool[]): void;
 }
@@ -165,6 +172,7 @@ export function strip(title: string, tools: StripTool[]): Strip {
     }
     const said = `${tool.label}${tool.keys ? ` (${tool.keys})` : ""}${tool.hint ? `: ${tool.hint}` : ""}`;
     button.dataset.tip = said;
+    holding(button, tool.label, tool.held ?? null);
     if (tool.pressed !== undefined) button.setAttribute("aria-pressed", String(tool.pressed));
     button.disabled = off.has(tool.id);
     button.tabIndex = index === 0 ? 0 : -1;
@@ -228,6 +236,10 @@ export function strip(title: string, tools: StripTool[]): Strip {
       else off.add(id);
       draw();
     },
+    hold(id, reason) {
+      const button = buttons.find((each) => each.dataset.tool === id);
+      if (button !== undefined) holding(button, button.getAttribute("aria-label") ?? id, reason);
+    },
     tail(more) {
       for (const each of tailed) each.remove();
       tailed = [];
@@ -235,6 +247,22 @@ export function strip(title: string, tools: StripTool[]): Strip {
       draw();
     },
   };
+}
+
+/**
+ * Draw a strip's tool held with `reason`, or acting where it is null: a held tool stays in the toolbar's focus order
+ * (`aria-disabled`), its reason its description and its tooltip.
+ */
+function holding(button: HTMLElement, label: string, reason: string | null): void {
+  if (reason === null) {
+    button.removeAttribute("aria-disabled");
+    button.removeAttribute("aria-description");
+    delete button.dataset.held;
+    return;
+  }
+  button.setAttribute("aria-disabled", "true");
+  button.setAttribute("aria-description", reason);
+  button.dataset.held = `${label}: ${reason}`;
 }
 
 /** A command a scene gives for its view's strip, as a plot group's Python: an icon alone that runs `command`. */

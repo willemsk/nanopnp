@@ -370,8 +370,9 @@ what can be counted (RUL-7.14-3). The workbench's own words follow it with Phase
 NOTE (QR-16, the keyboard; §8.2.47 AW1, AW8): v0.6 shipped with three keyboard gaps, which the workbench does not
 have, each closed by the Phase 8 package that rebuilt its screen. A chord is unbound in Settings (WP8.04; REV-236);
 Continuum's grips are chosen by `[` and `]` and stepped by the arrows (WP8.07; WB-87; REV-245); and Meso's Outline
-chooses a vertex by `[` and `]`, steps it by the arrows, and adds and deletes one by Insert and Delete, each also a
-control of its form (WP8.09; VER-107 (i); REV-266) (§8.2.49 AY1; §8.2.53 BC7; RUL-P8.3-4).
+chooses a vertex by `[` and `]`, steps it by the arrows, and adds and deletes one by Insert and Delete, which are
+also controls of the map's strip (WP8.26; RUL-8.26-2), no longer of its form (WP8.09; VER-107 (i); REV-266)
+(§8.2.49 AY1; §8.2.53 BC7; RUL-P8.3-4).
 
 NOTE (QR-07; §8.2.53 BC12; RUL-7.16-2): the problem is user-testing session 03's tube, `wall-0175.case.yaml`, at
 `numerics.mesh` `maxh_nm` and `wall_h_nm` 0.068: 108,512 cells, about 10⁶ unknowns, its run timed from the case to its

@@ -286,15 +286,7 @@ class MesoSide:
                 id=f"{NAME}:{tool.id}",
                 title=tool.title,
                 paths=[*tool.fields, *tool.parts, *tool.conditional],
-                # Outline's Undo and Redo follow the project's history, which any write moves.
-                topics=[
-                    TOPIC,
-                    LAYERS_TOPIC,
-                    "frame:queue",
-                    LOOK,
-                    CHOSEN,
-                    *((HISTORY,) if tool.id == "outline" else ()),
-                ],
+                topics=[TOPIC, LAYERS_TOPIC, "frame:queue", LOOK, CHOSEN],
             ).model_dump(mode="json")
             for tool in _suite_tools()
         ]
@@ -308,13 +300,7 @@ class MesoSide:
         # change, and a view read before it would keep drawing the tool before.
         with model.keyed_once():
             look = self.look(context, model, found.id)
-            history = self.opened.history()
-            steps = (
-                (None, None)
-                if history is None
-                else (history.next_undo() is not None, history.next_redo() is not None)
-            )
-            sections = _MesoForm(context, model, found, held, look, steps).sections()
+            sections = _MesoForm(context, model, found, held, look).sections()
         return ServedForm(sections=sections).model_dump(mode="json")
 
     def states(self, context: Context, item: str = "") -> object:
@@ -957,8 +943,6 @@ class MesoSide:
             context.changed("frame:problems")
         elif verb in ("edit", "seed", "measure", "discard", "save"):
             return self._outline(context, model, verb)
-        elif verb in ("insert", "delete", "undo", "redo"):
-            self._step(context, model, verb)
         elif verb == "overlay" and what in OVERLAY_TITLES:
             self._overlay(context, model, what, on=what not in held.overlay.shown)
         elif verb in ("link", "unlink"):
@@ -1368,11 +1352,8 @@ class _MesoForm(_Form):
         tool: Tool,
         held: _Held,
         shown: MesoLook,
-        steps: tuple[bool | None, bool | None] = (None, None),
     ) -> None:
         super().__init__(context, model, tool, {})
-        self.steps = steps
-        """Whether the project's history holds a step to undo and one to redo."""
         self.meso = model
         self.held = held
         self.shown = shown
@@ -1570,7 +1551,8 @@ class _MesoForm(_Form):
                     tone="info",
                     lines=[
                         "Click a vertex or press [ and ]. Drag it or press the arrows to move it; "
-                        "double-click an edge to insert one."
+                        "double-click an edge to insert one. Shift and a click or a drag selects "
+                        "several, which the tools on the map's strip act on."
                     ],
                 )
             )
@@ -1587,16 +1569,8 @@ class _MesoForm(_Form):
                 )
                 for axis, value in (("r", r_nm), ("z", z_nm))
             ]
-        none_chosen = "Choose a vertex on the map first." if chosen is None else None
+        # The vertex tools, Insert to Redo, stand on the map's strip, apart from the form (WB-128).
         actions = [
-            Action(id="insert", label="Insert vertex", held=none_chosen),
-            Action(
-                id="delete",
-                label="Delete vertex",
-                held=none_chosen or ("A loop keeps three vertices." if count <= 3 else None),
-            ),
-            Action(id="undo", label="Undo", held=None if self.steps[0] else "Nothing to undo."),
-            Action(id="redo", label="Redo", held=None if self.steps[1] else "Nothing to redo."),
             Action(
                 id="measure",
                 label="Measure",
