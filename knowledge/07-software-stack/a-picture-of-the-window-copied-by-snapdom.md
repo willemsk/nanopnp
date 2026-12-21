@@ -1,0 +1,59 @@
+---
+type: Software
+title: A picture of the window copied by SnapDOM
+description: How faithful the workbench's picture of its window is. SnapDOM copies the page through an SVG foreignObject, and each WebGL view draws its canvas afresh and reads it in the same task, so the picture differs from the browser's screenshot in under 0.9 % of the window's pixels, none of them inside a view's canvas; a picture takes 0.3 to 0.7 s at 1440 x 900.
+tags:
+- workbench
+- front-end
+- webgl
+sources:
+- id: snapdom
+  resource: https://github.com/zumerlab/snapdom
+  title: SnapDOM, its README and its type declarations (3.11.0)
+- id: ver-103
+  resource: specification/07-verification/02-tier-1.md
+  title: SPECIFICATION.md VER-103 (y), the window's picture
+generated:
+  by: claude-code/0.8.0-alpha.16
+  at: '2026-12-21T00:00:00Z'
+verified:
+- by: process:tests/gui/views/test_gui_views_others.py::test_ver103_y_the_windows_picture_holds_each_webgl_view_as_the_screen_shows_it
+  at: '2026-12-21T00:00:00Z'
+---
+
+## A picture of the window copied by SnapDOM
+
+The plugin interface's `picture()` copies the page with SnapDOM (`@zumer/snapdom`, MIT, no runtime
+dependencies), which clones the page, inlines its styles and fonts, and draws the clone through an
+SVG `foreignObject`. A WebGL canvas that keeps no drawing buffer, as vtk.js's, reads blank once the
+browser has shown its frame, so each such view gives the host `drawings()`: the canvas drawn afresh
+and read with `toDataURL` in the same task, put in the copy at the canvas's box through SnapDOM's
+`resolveNode` hook. Mol* keeps its drawing buffer by default, so SnapDOM reads the molecule's
+canvas as it stands.
+
+### How faithful the picture is **[verified][^window-picture]** {#how-faithful-the-picture-is}
+
+Measured 21 December 2026 in headless Chromium under SwiftShader, at 1440 x 900 and a device pixel
+ratio of 1, on the workbench in the state `solved` with the gallery's views, each picture against
+Playwright's screenshot taken just before it, in the light and the dark theme:
+
+| Shown | Pixels differing by more than 16 of 255 | Of them, inside a view's canvas | Time for the picture |
+|---|---|---|---|
+| The potential's map | 0.74 % | none | 0.61 to 0.63 s |
+| The potential turned in 3D | 0.85 % | none | 0.65 to 0.67 s |
+| The molecule | 0.85 % | none | 0.29 to 0.34 s |
+| The plot along the cut | 0.85 % | no canvas | 0.30 to 0.32 s |
+
+The differing pixels lie in the scrollbars, which SnapDOM draws as classic bars where the headless
+screen draws none, in one pane title's ellipsis, and in a pane footer drawn about 15 px higher in
+the copy. Text, icons, the views' furniture and their WebGL drawings match.
+
+### A canvas read in the same task as its draw keeps its drawing **[tested: tests/gui/views/test_gui_views_others.py::test_ver103_y_the_windows_picture_holds_each_webgl_view_as_the_screen_shows_it]** {#a-canvas-read-in-the-same-task-as-its-draw-keeps-its-drawing}
+
+Two animation frames after the map's last draw, its canvas reads blank, in headless Chromium as on
+a GPU. A picture taken with no view's `drawings` has the map and the revolution blank, and VER-103
+(y) fails for both; the molecule passes either way. A plain copy right after a view's own draw,
+in the same task, would read the drawing, so a test that does not withhold the drawings cannot
+tell the swap from luck.
+
+[^window-picture]: The window picture's chore, 21 December 2026: each of five screens shot in both themes by a throwaway browser test, the picture against `page.screenshot()`; pull request #945, *Measured*.
