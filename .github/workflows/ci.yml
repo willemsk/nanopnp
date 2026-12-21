@@ -236,7 +236,8 @@ jobs:
     # The browser suite took ~15-16 min on a fast 2-vCPU runner and ~22-24 min
     # under runner CPU contention as one leg. Its frame and views take ~9 min as
     # one leg; its suites and states took ~16 min as another (882 s of pytest on
-    # PR #949), and now run as three, each ~5.5-6.5 min with ~55 s of set-up.
+    # PR #949), and now run as three, each estimated from that run's file times
+    # at ~5.5-6.5 min with ~55 s of set-up.
     timeout-minutes: 30
     strategy:
       fail-fast: false
@@ -329,7 +330,8 @@ jobs:
           # runs, one leg a line, balanced by each file's measured time (WP8.27).
           # `gui-suites-3` is named on no line: it runs every file the lines do
           # not name, now Analysis, Continuum and Physics, so a new file runs
-          # there and none runs in no leg.
+          # there and none runs in no leg. Each other suites leg has one line,
+          # which the step below checks.
           GUI_SUITES_LEGS: |
             gui-suites-1 tests/gui/suites/test_gui_meso.py tests/gui/states/test_gui_states_charged.py tests/gui/states/test_gui_states_uncharged.py
             gui-suites-2 tests/gui/suites/test_gui_molecular.py tests/gui/suites/test_gui_study.py tests/gui/states/test_gui_states_empty_refused.py
@@ -343,11 +345,21 @@ jobs:
           start=$SECONDS
           status=0
           # A suites leg narrows PATHS: a leg on a line of GUI_SUITES_LEGS to its
-          # files, any other to both folders less every file the lines name. A
-          # file named twice would run twice, so it fails every suites leg.
+          # files, and gui-suites-3 to both folders less every file the lines
+          # name. Every suites leg fails unless the lines name each leg before
+          # gui-suites-3 once and no file twice, and a leg with no line other
+          # than gui-suites-3 fails: a line for any other leg would leave its
+          # files in no leg, and a file named twice would run twice.
           if [[ $SHARD == gui-suites-* ]]; then
+            rest=gui-suites-3
+            legs=$(awk 'NF { print $1 }' <<<"$GUI_SUITES_LEGS" | sort)
+            want=$(seq -f 'gui-suites-%g' 1 $((${rest##*-} - 1)) | sort)
+            if [[ $legs != "$want" ]]; then
+              echo "::error::GUI_SUITES_LEGS must name each leg before $rest once, not: $(paste -sd ' ' <<<"$legs")"
+              exit 1
+            fi
             named=$(awk '{ for (i = 2; i <= NF; i++) print $i }' <<<"$GUI_SUITES_LEGS")
-            twice=$(sort <<<"$named" | uniq -d)
+            twice=$(sort <<<"$named" | uniq -d | paste -sd ' ')
             if [[ -n $twice ]]; then
               echo "::error::GUI_SUITES_LEGS names a file in two legs: $twice"
               exit 1
@@ -355,9 +367,12 @@ jobs:
             own=$(awk -v leg="$SHARD" '$1 == leg { $1 = ""; print }' <<<"$GUI_SUITES_LEGS")
             if [[ -n $own ]]; then
               PATHS=$own
-            else
+            elif [[ $SHARD == "$rest" ]]; then
               # shellcheck disable=SC2086
               PATHS+=$(printf ' --ignore=%s' $named)
+            else
+              echo "::error::GUI_SUITES_LEGS has no line for $SHARD"
+              exit 1
             fi
             echo "pytest's paths: $PATHS"
           fi
