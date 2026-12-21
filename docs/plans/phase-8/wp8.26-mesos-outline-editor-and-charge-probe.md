@@ -242,7 +242,7 @@ r and z as `f"{value:.6f}"`, columns *Vertex*, *r (nm)*, *z (nm)*.
 - [x] 10. Charge map's probe, the preview, the faults and the live items in the browser (D1, D9, D10, D12); done
   when, `ci`, `tests/gui/suites/test_gui_meso.py` passes. **Executor:** main
 - [x] 11. Compaction checkpoint. **Executor:** main
-- [ ] 12. The measures: states `outline-selected`, `outline-vertices` and `charge-probed` in `meso.states.json`; a
+- [x] 12. The measures: states `outline-selected`, `outline-vertices` and `charge-probed` in `meso.states.json`; a
   `RUN`, a miss fixed or put to the author (RUL-P7.1-8); done when `docs/design/audit/wp8.26.json` holds K1 to K4
   and K11 and the land's push gate passes. **Executor:** main
   > **Outcome — K1 to K4 and K11 met ([the measures](../../design/audit/wp8.26.json), [the
