@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import contextlib
 import math
+import re
 import shutil
 from collections.abc import Iterator
 from pathlib import Path
@@ -14,6 +15,7 @@ import yaml
 from playwright.sync_api import expect
 
 from nanopnp.api.project import Project
+from nanopnp.core.paths import correction_file
 from nanopnp.gui.web.fields import FIELDS, label_of
 from nanopnp.gui.web.physics import PhysicsModel
 from nanopnp.gui.web.plane import electrolyte_chart
@@ -390,9 +392,15 @@ def test_ver104_f_a_boundary_picked_by_keys_and_by_a_click_is_drawn_picked_and_t
     lines = {layer["id"]: layer for layer in plane.layers if layer["id"].startswith("role-")}
     try:
         page.locator(f"[data-view-id='{view}'] .np-map").focus()
-        page.keyboard.press("]")
-        chosen = _probe(page, view)["chosen"]
-        assert chosen is not None and chosen["kind"] == "pick"
+        # The keys reach the solids' domains too: the first boundary is chosen.
+        chosen: dict[str, Any] | None = None
+        for _ in range(12):
+            page.keyboard.press("]")
+            chosen = _probe(page, view)["chosen"]
+            if chosen is not None and chosen["kind"] == "pick" and f"role-{chosen['id']}" in lines:
+                break
+        assert chosen is not None and chosen["kind"] == "pick", chosen
+        assert f"role-{chosen['id']}" in lines, chosen
         page.keyboard.press("Enter")
         by_keys = chosen["id"]
         _picked(page, view, by_keys)
@@ -544,15 +552,12 @@ def test_ver104_h_another_study_shown_in_changes_the_note_and_each_open_view_rea
             drawn(page, shown.view(tool))
         select_tool(page, shown.item, "equations")
         note = form("equations", "[data-note='status']")
-        before_note = page.locator(note).text_content()
+        # The model's own study says nothing; another study shown in says it is a preview.
+        before_notes = page.locator(note).count()
         revs = {tool: state(page)["revs"][shown.view(tool)] for tool in TOOLS}
         try:
             choose(page, field("equations", "shown-in"), "other")
-            page.wait_for_function(
-                "([selector, before]) => document.querySelector(selector)?.textContent !== before",
-                arg=[note, before_note],
-                timeout=WRITTEN_WAIT_MS,
-            )
+            page.wait_for_selector(note, timeout=WRITTEN_WAIT_MS)
             after_note = page.locator(note).text_content()
             for tool, rev in revs.items():
                 drawn(page, shown.view(tool), rev + 1)
@@ -564,5 +569,159 @@ def test_ver104_h_another_study_shown_in_changes_the_note_and_each_open_view_rea
                                         field: 'shown-in', value: study})})""",
                 [str(shown.root), shown.name, project.items("study")[0]],
             )
-        assert before_note is not None and "uses this model" in before_note
+        assert before_notes == 0
         assert after_note is not None and "preview" in after_note
+
+
+SET_TEXT = "parameters-text"
+SHIPPED_SET = "willems2020_nacl"
+
+
+def test_ver118_o_a_clone_then_its_text_edited_and_left_stand_in_the_copys_own_file(
+    shown: Shown,
+) -> None:
+    # A clone left naming the shipped set, or a text saved to the shipped file or not at all as
+    # the box is left, would each leave the page showing the text typed.
+    page = shown.page
+    select_tool(page, shown.item, "electrolyte")
+    clone = page.locator(form("electrolyte", "[data-action='clone']"))
+    clone.wait_for(timeout=WRITTEN_WAIT_MS)
+    clone.focus()
+    page.keyboard.press("Enter")
+    box = page.locator(f"{field('electrolyte', SET_TEXT)} textarea")
+    box.wait_for(timeout=WRITTEN_WAIT_MS)
+    own = shown.model().own_set()
+    assert own is not None
+    copied = own.read_bytes()
+    edited = copied.decode("utf-8") + "# Edited in the workbench.\n"
+    box.fill(edited)
+    page.keyboard.press("Tab")
+    until(lambda: own.read_bytes() == edited.encode("utf-8"), "the edited text saved")
+    expect(box).to_have_value(edited, timeout=WRITTEN_WAIT_MS)
+    shipped = correction_file(SHIPPED_SET)
+    renamed = re.sub(
+        r"^name: [^\r\n]*",
+        f"name: {SHIPPED_SET}-copy",
+        shipped.read_bytes().decode("utf-8"),
+        count=1,
+        flags=re.MULTILINE,
+    )
+    assert own == (shown.root / "inputs" / f"{SHIPPED_SET}-copy.yaml").resolve()
+    assert copied == renamed.encode("utf-8")
+    assert shipped.read_bytes() != own.read_bytes()
+    assert shown.errors == []
+
+
+def test_ver118_o_a_section_pnp_ns_reads_none_of_shows_its_sentence_folded_and_unfolds_by_a_click(
+    shown: Shown,
+) -> None:
+    # A section open with its controls on, or folded with no word of why, is the audit's finding.
+    page = shown.page
+    select_tool(page, shown.item, "electrolyte")
+    section = page.locator(form("electrolyte", "section[data-folds][aria-label='Corrections']"))
+    section.wait_for(timeout=WRITTEN_WAIT_MS)
+    pane = read(page, "physics/pane", {"item": shown.item, "tool": "physics:electrolyte"})
+    (corrections,) = [each for each in pane["sections"] if each["title"] == "Corrections"]
+    (note,) = corrections["notes"]
+    sentence = " ".join(note["lines"])
+    body = section.locator(".np-SectionBody")
+    header = section.locator("[data-fold]")
+    expect(section).to_have_attribute("data-folded", "true")
+    expect(body).to_be_hidden()
+    expect(section).to_contain_text(sentence)
+    header.click()
+    expect(header).to_have_attribute("aria-expanded", "true", timeout=WRITTEN_WAIT_MS)
+    expect(body).to_be_visible()
+    expect(section.locator(f"[data-field='{DIFFUSIVITY}'][data-held]")).to_be_visible()
+    assert _leaf(shown.body(), "physics.model") == "pnp-ns"
+    assert sentence.endswith("reads none of these values. Choose another model in Equations.")
+    assert shown.errors == []
+
+
+def _segment_distance(
+    at: tuple[float, float], a: tuple[float, float], b: tuple[float, float]
+) -> float:
+    (x, y), (x0, y0), (x1, y1) = at, a, b
+    length = (x1 - x0) ** 2 + (y1 - y0) ** 2
+    t = (
+        0.0
+        if length == 0
+        else max(0.0, min(1.0, ((x - x0) * (x1 - x0) + (y - y0) * (y1 - y0)) / length))
+    )
+    return math.dist(at, (x0 + t * (x1 - x0), y0 + t * (y1 - y0)))
+
+
+def _inside(ring: list[float]) -> tuple[float, float, float]:
+    # The grid point inside the ring farthest from its edges, and that distance: a click there
+    # lands on no boundary's line once the map is zoomed in far enough.
+    points = [(ring[k], ring[k + 1]) for k in range(0, len(ring), 2)]
+    edges = list(zip(points, [*points[1:], points[0]], strict=True))
+    rs, zs = [p[0] for p in points], [p[1] for p in points]
+
+    def holds(r: float, z: float) -> bool:
+        inside = False
+        for (r0, z0), (r1, z1) in edges:
+            if (z0 > z) != (z1 > z) and r < r0 + (z - z0) * (r1 - r0) / (z1 - z0):
+                inside = not inside
+        return inside
+
+    grid = [
+        (min(rs) + (max(rs) - min(rs)) * i / 40, min(zs) + (max(zs) - min(zs)) * j / 40)
+        for i in range(1, 40)
+        for j in range(1, 40)
+    ]
+    depth = {at: min(_segment_distance(at, a, b) for a, b in edges) for at in grid if holds(*at)}
+    assert depth, ring
+    r, z = max(depth, key=lambda at: depth[at])
+    return r, z, depth[(r, z)]
+
+
+CLEAR_OF_LINES_PX = 12
+"""How far inside the protein a click lands, in pixels: twice the reach of a line's pick."""
+
+
+def test_ver118_o_a_click_inside_the_protein_shows_its_permittivity_focused_and_its_row_pressed(
+    shown: Shown,
+) -> None:
+    # A click inside a solid read as the boundary of its name, or one that picks with no field
+    # shown, would draw a plausible pick.
+    page = shown.page
+    view = shown.view("conditions")
+    select_tool(page, shown.item, "conditions")
+    drawn(page, view)
+    plane = shown.model().plane(pick=None, mesh=False)
+    (protein,) = [layer for layer in plane.layers if layer.get("pick") == "solid:protein"]
+    r, z, depth = _inside(protein["rings"][0])
+    # The protein is a thin strip beside the pore: the wheel zooms in on it until a click there
+    # is clear of its lines.
+    page.mouse.move(*_pixel(_probe(page, view), r, z))
+    for _ in range(20):
+        scale = _probe(page, view)["camera"]["scale"]
+        if depth * scale >= CLEAR_OF_LINES_PX:
+            break
+        page.mouse.wheel(0, -200)
+        page.wait_for_function(
+            "([id, scale]) => window.__nanopnp.probe(id)?.camera.scale > scale",
+            arg=[view, scale],
+            timeout=WRITTEN_WAIT_MS,
+        )
+    assert depth * _probe(page, view)["camera"]["scale"] >= CLEAR_OF_LINES_PX
+    try:
+        page.mouse.click(*_pixel(_probe(page, view), r, z))
+        page.wait_for_selector(
+            form("conditions", "[data-table='solids'] [data-row='protein'][data-pressed]"),
+            timeout=WRITTEN_WAIT_MS,
+        )
+        page.wait_for_function(f"() => ({FOCUSED})() === {PROTEIN!r}", timeout=WRITTEN_WAIT_MS)
+        pressed = page.locator(form("conditions", "[data-pressed]")).count()
+    finally:
+        # What is picked is the server's, kept by the page's tab: a click on the protein again
+        # leaves none picked.
+        quiet(page)
+        if page.locator(form("conditions", "[data-pressed]")).count():
+            page.mouse.click(*_pixel(_probe(page, view), r, z))
+            page.wait_for_selector(
+                form("conditions", "[data-pressed]"), state="detached", timeout=WRITTEN_WAIT_MS
+            )
+    assert pressed == 1
+    assert shown.errors == []

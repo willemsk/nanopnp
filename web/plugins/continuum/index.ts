@@ -14,12 +14,20 @@ interface Listed {
   topics: string[];
 }
 
-/** The views each tool opens, by its noun: each kind, the read of this plugin that gives its scene, and its title. */
-const VIEWS: Record<string, { kind: string; read: string; title?: string }[]> = {
+/** A view a tool opens: its kind, the read of this plugin that gives its scene, its title, and where it opens. */
+interface Opened {
+  kind: string;
+  read: string;
+  title?: string;
+  beside?: "right" | "down" | "tab";
+}
+
+/** The views each tool opens, by its noun; *Mesh quality* opens under the mesh's map (D2). */
+const VIEWS: Record<string, Opened[]> = {
   region: [{ kind: "views:map", read: "region" }],
   mesh: [
     { kind: "views:map", read: "mesh" },
-    { kind: "views:plot", read: "quality", title: "Mesh quality" },
+    { kind: "views:plot", read: "quality", title: "Mesh quality", beside: "down" },
   ],
   exposed: [{ kind: "views:table", read: "exposed" }],
 };
@@ -31,6 +39,7 @@ function views(noun: string, title: string, item: string | null): ViewRef[] {
   return (VIEWS[noun] ?? []).map((view) => ({
     kind: view.kind,
     subject: { source: `${NAME}/${view.read}`, item, model, tool: noun, title: `${view.title ?? title}, ${model}` },
+    ...(view.beside ? { beside: view.beside } : {}),
   }));
 }
 

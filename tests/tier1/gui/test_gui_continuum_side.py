@@ -349,6 +349,17 @@ def test_ver118_each_grips_text_names_its_place_and_the_value_it_sets(bench: Ben
     )
 
 
+def test_ver118_the_centre_grip_alone_steps_from_its_drawn_place(bench: Bench) -> None:
+    # The centre stands at z = 0 whatever its value: a map stepping it from its last step's place
+    # would add each step again to a centre that already holds it.
+    marks = bench.side.marks(bench.context(), bench.name, tool="region")
+    assert isinstance(marks, dict)
+    relative = {each["id"]: each["relative"] for each in marks["handles"]}
+    assert relative.pop("centre") is True
+    assert relative
+    assert not any(relative.values())
+
+
 def test_ver118_regions_places_hold_the_whole_region_and_the_pore(bench: Bench) -> None:
     drawn = bench.side.region(bench.context(), bench.name)
     assert isinstance(drawn, Arrays)

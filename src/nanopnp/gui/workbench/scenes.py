@@ -444,7 +444,9 @@ class Vertices(_Head):
 class HandleMark(_Head):
     """A handle: the segment at ``axis`` = ``at_nm`` over ``span_nm`` of the other axis.
 
-    It moves along its axis alone, and ``text`` says its label and position.
+    It moves along its axis alone, and ``text`` says its label and position. A ``relative`` grip's
+    value counts from its drawn place, as the membrane's centre in the region's own frame: the map
+    sends each arrow key's step from there, not from the step before.
     """
 
     id: str
@@ -453,6 +455,7 @@ class HandleMark(_Head):
     at_nm: float
     span_nm: tuple[float, float]
     text: str
+    relative: bool = False
 
 
 class MarkTool(_Head):
