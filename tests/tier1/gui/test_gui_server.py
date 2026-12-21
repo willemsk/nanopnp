@@ -26,7 +26,8 @@ from tests.gui.gui_server import (
     _start,
     _status,
     boot_of,
-    changed_source,
+    change_source,
+    dev_site,
     require_front_end,
     until,
 )
@@ -134,13 +135,15 @@ def test_ver78_the_reloading_server_prints_its_line_and_stops_with_its_input(
 
 
 def test_ver78_a_dev_server_reloads_on_any_workbench_module_and_names_its_new_boot(
-    tmp_path: Path,
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # A page tells a restart by the boot its stream names first; a reload that kept the boot, or
     # a change outside the server's own folders that did not reload, would leave a run looking
     # as if it still ran.
     require_front_end()
-    process, found = _start("--dev", "--port", "0", config=tmp_path)
+    site = dev_site(tmp_path / "site")
+    monkeypatch.setenv("PYTHONPATH", str(site))
+    process, found = _start("--dev", "--port", "0", config=tmp_path / "config")
     try:
         url = found.group(1)
         until(lambda: boot_of(url) is not None, "the reloading server's answer", ANSWER_WAIT_S)
@@ -151,12 +154,12 @@ def test_ver78_a_dev_server_reloads_on_any_workbench_module_and_names_its_new_bo
         stream = events.getresponse()
         heard = [stream.readline().strip() for _ in range(5)]
         events.close()
-        with changed_source():
-            until(
-                lambda: boot_of(url) not in (None, first),
-                "a new boot after a change to the workbench's source",
-                ANSWER_WAIT_S,
-            )
+        change_source(site)
+        until(
+            lambda: boot_of(url) not in (None, first),
+            "a new boot after a change to the workbench's source",
+            ANSWER_WAIT_S,
+        )
         assert heard[0].startswith(b":")
         assert heard[2:4] == [b"event: boot", f'data: {{"boot": "{first}"}}'.encode()]
         assert process.stdin is not None

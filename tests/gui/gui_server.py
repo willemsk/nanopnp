@@ -36,11 +36,13 @@ import pytest
 import yaml
 from filelock import FileLock
 
-import nanopnp.gui
+import nanopnp
 from nanopnp.api.project import Project
+from nanopnp.core.paths import DATA_DIR
 from nanopnp.gui.web import server
 from nanopnp.gui.web.settings import SETTINGS_FILENAME
 from nanopnp.gui.web.states import SOLVED, boot
+from nanopnp.gui.web.theme import TOKENS
 from nanopnp.gui.workbench.app import STATIC, built
 from nanopnp.io.project import STORE_FOLDER
 from tests import REPOSITORY
@@ -248,18 +250,28 @@ def boot_of(url: str) -> str | None:
     return found
 
 
-@contextlib.contextmanager
-def changed_source() -> Iterator[None]:
-    """Add a module to ``nanopnp/gui/``, outside its server's folders, and remove it at the exit.
+def dev_site(folder: Path) -> Path:
+    """Copy the ``nanopnp`` that runs into ``folder``, the site a test's ``--dev`` server imports.
 
-    A ``--dev`` server reloads on each, and on the change of a server's own module alike.
+    The server watches its copy's ``gui/``, so a change a test makes reloads that server alone, and
+    no other ``--dev`` server, a developer's own or another test's, that watches the source tree.
     """
-    added = Path(nanopnp.gui.__file__).parent / f"_reload_probe_{secrets.token_hex(4)}.py"
+    package = Path(nanopnp.__file__).parent
+    copy = folder / "nanopnp"
+    shutil.copytree(package, copy, ignore=shutil.ignore_patterns("__pycache__"))
+    # A checkout's data and tokens lie outside its package, where the wheel puts them inside.
+    if not (copy / "data").is_dir():
+        shutil.copytree(DATA_DIR, copy / "data")
+    beside = copy / "gui" / "web" / "tokens.css"
+    if not beside.is_file():
+        shutil.copyfile(TOKENS, beside)
+    return folder
+
+
+def change_source(site: Path) -> None:
+    """Add a module to ``site``'s ``nanopnp/gui/``, outside its server's folders: a reload."""
+    added = site / "nanopnp" / "gui" / f"_reload_probe_{secrets.token_hex(4)}.py"
     added.write_text('"""Added by a test that reloads a --dev server."""\n', encoding="utf-8")
-    try:
-        yield
-    finally:
-        added.unlink(missing_ok=True)
 
 
 def _outside_address() -> str | None:
