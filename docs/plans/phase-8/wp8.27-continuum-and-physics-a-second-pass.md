@@ -350,7 +350,7 @@ and `views()` spreads `...(view.beside ? { beside: view.beside } : {})` into eac
 - [x] 10. The measures: states `mesh-quality`, `region-places`, `electrolyte-own`, `electrolyte-folded` and
   `conditions-solid` in `.claude/scripts/gui/continuum.states.json` and `physics.states.json`; a `RUN`, a miss fixed or put to the author (RUL-P7.1-8); done when
   `docs/design/audit/wp8.27.json` holds K1 to K4 and K11 and the land's push gate passes. **Executor:** main
-- [ ] 11. Records: the ledger's lines; the design document's Region, Mesh, Electrolyte, Conditions and Variable names
+- [x] 11. Records: the ledger's lines; the design document's Region, Mesh, Electrolyte, Conditions and Variable names
   rows; `changelog.d/wp8.27.md`; `docs/guide/workbench.md` and `docs/guide/plugins.md` (`FormSection.folds`, a pick's
   `{item, field}`, `Context.tab`, `EquationBlock.unverified`, `Series.muted`, `from_plane(choosers=)`); `knowledge/07-software-stack/the-continuum-suite-in-the-rebuilt-workbench.md` (REV-8.30-2's tag) and
   `the-physics-suite-served-to-the-rebuilt-workbench.md`; REV-8.30-2 and REV-8.14-2 fixed; `current.md`; done when the code and
