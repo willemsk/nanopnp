@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The library round's boards</title>
+<link rel="stylesheet" href="board.css">
+<style>
+  body { overflow: auto; }
+  main { max-width: 820px; margin: 0 auto; padding: 24px 16px 40px; font-size: 14px; line-height: 1.5; }
+  h1 { font-size: 20px; } h2 { font-size: 16px; margin-top: 26px; }
+  li { margin: 5px 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+</style>
+</head>
+<body>
+<main>
+  <h1>The project tree and the library: the design round's boards</h1>
+  <p class="muted">These boards were drawn after the author tried the workbench on 21 December 2026 and noted that "the tree was not as useful as I expected, as it merely lists the different components", and that "clicking on a component does not open its suite". They also asked whether "a 'library' suite that holds and organises all the components" would be better, with a project tree that "would then only hold and show things it actually uses". Every board shows the same project, 2wcd, with three studies, eight models, and three models that no study uses.</p>
+
+  <h2>What the tree does today</h2>
+  <ul>
+    <li>It lists models by kind and nothing more. It does not show which study uses a model, or what a continuum model is built on (WB-110).</li>
+    <li>Every model of the shown suite's kind unfolds all of its tools (WB-75). Three molecular models give eighteen tool rows, which push the other kinds below the fold.</li>
+    <li>Selecting a model of another kind leaves the suite where it is, so the selection seems to do nothing.</li>
+    <li>Analysis replaces the whole tree with its tree of results (WB-54).</li>
+  </ul>
+
+  <h2>How similar programs do it</h2>
+  <table>
+    <tr><th>Pattern</th><th>Who</th><th>Trade-off</th></tr>
+    <tr><td>A picker that copies a library item into the project</td><td>COMSOL <i>Add Material</i>, Ansys Engineering Data, Blender <i>Append</i>, KiCad</td><td>The project stays self-contained, but it can drift from the library without anyone noticing</td></tr>
+    <tr><td>One definition, used in many places</td><td>Abaqus parts and instances, STAR-CCM+ continua and regions, Figma, Unity prefabs</td><td>One edit reaches every use, which risks wide edits made by accident</td></tr>
+    <tr><td>An update offered, never applied by itself</td><td>Figma <i>Review updates</i>, KiCad <i>Update symbols from library</i></td><td>The user checks a change before taking it, but a stale copy must be marked</td></tr>
+    <tr><td>Selection switches the context</td><td>Abaqus <i>Switch Context</i>, COMSOL's settings window, Ansys double-click on a cell</td><td>Fewer clicks, as long as free switching stays available</td></tr>
+    <tr><td>A project schematic</td><td>Ansys Workbench</td><td>Shows the flow from stage to stage and what is shared at a glance, but takes room</td></tr>
+    <tr><td>Global and project libraries</td><td>KiCad library tables, COMSOL user and built-in libraries, Blender asset libraries</td><td>Easy sharing, but the order of precedence must be stated</td></tr>
+    <tr><td>An unused view, and purge</td><td>Blender <i>Orphan Data</i>, Resolve <i>Remove Unused Clips</i></td><td>Keeps a project tidy, but a purge needs a preview and undo</td></tr>
+  </table>
+
+  <h2>The boards</h2>
+  <p>The first three boards answer what the project tree shows. The last two answer where the library lives. A tree board and a library board can be combined.</p>
+  <ul>
+    <li><a href="a-study-tree.html">A · Studies at the root</a>: the COMSOL model tree. Studies hold their three models, each with its tools, and any row brings up its suite.</li>
+    <li><a href="b-project-map.html">B · A project map</a>: the Ansys schematic. Each study has a column and each stage has a row, with shared models spanning columns and the library as a toolbox.</li>
+    <li><a href="c-trimmed-tree.html">C · Today's tree, trimmed</a>: the branches by kind stay, narrowed to one study, with tools unfolding only under the selected model.</li>
+    <li><a href="d-library-suite.html">D · The library as a suite</a>: the author's idea. Every model, from this project, your library and the shipped presets, in one catalogue.</li>
+    <li><a href="e-library-picker.html">E · The library as a picker</a>: the library opens from a study's model slot and copies in what you choose.</li>
+  </ul>
+  <p class="muted">The boards' 2WCD outline is the tree round's (<code>../tree/data.js</code>), and the molecule is cropped from Molecular round 3's shot. <code>../../generators/library/build.py</code> writes <code>icons.js</code> and <code>outline.js</code>.</p>
+</main>
+</body>
+</html>

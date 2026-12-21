@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E The library as a picker</title>
+<link rel="stylesheet" href="board.css">
+<script src="icons.js"></script>
+<script src="frame.js"></script>
+<style>
+  .screen { position: relative; }
+  .graph { position: absolute; inset: 0; padding: 26px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px 26px; align-content: start; }
+  .gbox { border: 1px solid var(--control-edge); border-radius: 6px; background: var(--panel); padding: 8px 10px; font-size: 12.5px; }
+  .gbox b { display: flex; gap: 6px; align-items: center; }
+  .gbox span { color: var(--muted); }
+  .shade { position: absolute; inset: 0; background: rgba(15, 18, 28, .38); z-index: 5; }
+  .dialog { position: absolute; z-index: 6; left: 50%; top: 50%; transform: translate(-42%, -50%); width: 820px; height: 560px; background: var(--panel); border: 1px solid var(--control-edge); border-radius: 8px; box-shadow: 0 18px 48px rgba(0,0,0,.28); display: grid; grid-template-rows: auto 1fr auto; }
+  .dialog header { display: flex; align-items: center; gap: 8px; padding: 12px 14px 10px; border-bottom: 1px solid var(--line); }
+  .dialog header h2 { font-size: 15px; margin: 0; }
+  .dialog header .muted { font-size: 12.5px; }
+  .dialog header .x { margin-left: auto; }
+  .dialog .cols { display: grid; grid-template-columns: 190px 1fr 250px; min-height: 0; }
+  .dialog .cols > * { min-height: 0; overflow: auto; border-right: 1px solid var(--line); }
+  .dialog .cols > *:last-child { border-right: none; }
+  .pick { display: grid; grid-template-columns: 18px 1fr auto; gap: 1px 8px; padding: 7px 10px; border-bottom: 1px solid var(--line); align-items: center; }
+  .pick .r { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid var(--control-edge); }
+  .pick.on { background: var(--sel); box-shadow: inset 3px 0 0 var(--accent); }
+  .pick.on .r { border: 4px solid var(--accent); }
+  .pick b { font-weight: 600; }
+  .pick .s { grid-column: 2 / 4; color: var(--muted); font-size: 12px; }
+  .pick .where { color: var(--muted); font-size: 12px; display: inline-flex; gap: 4px; align-items: center; }
+  .pick.cur b::after { content: "  · in use"; font-weight: 400; color: var(--muted); font-size: 12px; }
+  .grouph { font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 600; padding: 8px 10px 4px; background: var(--bg); border-bottom: 1px solid var(--line); }
+  .diff td.v { text-align: right; }
+  .diff tr.d td { color: var(--ink); }
+  .diff tr.d td.v { font-weight: 600; }
+  .dialog footer { display: flex; gap: 8px; align-items: center; padding: 10px 14px; border-top: 1px solid var(--line); }
+  .dialog footer .grow { flex: 1; }
+  .namebox { display: flex; align-items: center; gap: 6px; }
+  .namebox .box { width: 140px; }
+</style>
+</head>
+<body>
+<div class="board" data-screen>
+  <div class="caption">
+    <h1>E · The library as a picker</h1>
+    <p>There is no Library suite. The library opens wherever a model is needed, as COMSOL's <i>Add Material</i> window and KiCad's symbol chooser do. Each model of a study has <i>Change…</i>, in the tree's row menu and in the study's overview, which opens this chooser over this project, your library and the models shipped with nanopnp. A model from outside the project is copied in and remembers where it came from; one already in the project is used as it is, and shared. Models that no study uses fold under <i>Unused</i>, as in A.</p>
+    <span class="tag">2wcd · your library · shipped</span>
+  </div>
+  <div class="screen" data-suite="study" data-where="Study">
+    <div class="body">
+      <div class="area">
+        <aside class="pane" data-region="tree">
+          <div class="phead">2wcd<span class="tools"><span class="btn quiet"><i data-i="add" class="s"></i></span><span class="btn quiet"><i data-i="more" class="s"></i></span></span></div>
+          <div class="pbody tree">
+            <div class="node"><span class="tw"><i data-i="chevron"></i></span><span class="ic"><i data-i="study"></i></span><span class="lab"><b>2wcd-charged</b></span><span class="st ok">✓</span></div>
+            <div class="node"><span class="tw"><i data-i="chevron"></i></span><span class="ic"><i data-i="study"></i></span><span class="lab"><b>asp21-neutral</b></span><span class="st ok">✓</span></div>
+            <div class="node"><span class="tw"><i data-i="open"></i></span><span class="ic"><i data-i="study"></i></span><span class="lab"><b>2wcd-low-salt</b></span><span class="st">○</span></div>
+            <div class="node" style="--d:1"><span class="tw"><i data-i="chevron"></i></span><span class="ic"><i data-i="molecular"></i></span><span class="lab">2wcd-ph7.5</span><span class="sh"><i data-i="shared"></i>2</span><span class="st ok">✓</span></div>
+            <div class="node" style="--d:1"><span class="tw"><i data-i="chevron"></i></span><span class="ic"><i data-i="continuum"></i></span><span class="lab">2wcd-ref</span><span class="sh"><i data-i="shared"></i>3</span><span class="st changed">◆</span></div>
+            <div class="node sel" style="--d:1"><span class="tw"><i data-i="chevron"></i></span><span class="ic"><i data-i="physics"></i></span><span class="lab">nacl-0.15m</span><span class="btn quiet"><i data-i="more" class="s"></i></span></div>
+            <div class="node tool gap" style="--d:1"><span class="tw"></span><span class="suite-ic"><i data-i="meso"></i></span><span class="lab">Charge map</span><span class="st">○</span></div>
+            <div class="node tool" style="--d:1"><span class="tw"></span><span class="suite-ic"><i data-i="study"></i></span><span class="lab">Study setup</span><span class="st ok">✓</span></div>
+            <div class="node tool" style="--d:1"><span class="tw"></span><span class="suite-ic"><i data-i="sweep"></i></span><span class="lab">Sweep</span><span class="meta">none</span></div>
+            <div class="node tool" style="--d:1"><span class="tw"></span><span class="suite-ic"><i data-i="run"></i></span><span class="lab">Runs</span><span class="st">○</span></div>
+            <div class="node head" style="margin-top:10px"><span class="tw"><i data-i="chevron"></i></span>Unused<span class="count">3</span></div>
+          </div>
+        </aside>
+        <section class="pane" data-region="properties">
+          <div class="phead"><i data-i="study" class="s"></i>2wcd-low-salt <span class="crumb">› Overview</span></div>
+          <div class="pbody">
+            <div class="sec">Models</div>
+            <div class="field"><label>Molecular</label><span>2wcd-ph7.5 <span class="btn quiet">Change…</span></span></div>
+            <div class="field"><label>Continuum</label><span>2wcd-ref <span class="btn quiet">Change…</span></span></div>
+            <div class="field"><label>Physics</label><span>nacl-0.15m <span class="btn quiet">Change…</span></span></div>
+          </div>
+          <div class="pfoot"><span class="muted">Not run</span><span class="btn primary"><i data-i="run" class="s"></i> Run</span></div>
+        </section>
+        <section class="views" data-region="views">
+          <div class="tabs"><span class="on">Study, 2wcd-low-salt</span></div>
+          <div class="canvas">
+            <div class="graph">
+              <div class="gbox"><b><i data-i="molecular" class="s"></i>2wcd-ph7.5</b><span>molecular model</span></div>
+              <div class="gbox"><b>Charge map</b><span>onto 2wcd-ref</span></div>
+              <div class="gbox"><b>Solve</b><span>continuation</span></div>
+              <div class="gbox"><b>Outputs</b><span>current, conductance</span></div>
+              <div class="gbox"><b><i data-i="continuum" class="s"></i>2wcd-ref</b><span>continuum model</span></div>
+              <div></div><div></div><div></div>
+              <div class="gbox"><b><i data-i="physics" class="s"></i>nacl-0.15m</b><span>physics model</span></div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+    <div class="shade"></div>
+    <div class="dialog" role="dialog" aria-label="Physics model for 2wcd-low-salt" data-region="dialog">
+      <header><i data-i="physics"></i><h2>Physics model for 2wcd-low-salt</h2><span class="muted">now nacl-0.15m</span><span class="btn quiet x"><i data-i="close" class="s"></i></span></header>
+      <div class="cols">
+        <div class="tree">
+          <div class="node sel" style="margin-top:6px"><span class="tw"></span><span class="lab"><b>Everywhere</b></span><span class="meta">7</span></div>
+          <div class="node"><span class="tw"></span><span class="ic"><i data-i="project"></i></span><span class="lab">This project</span><span class="meta">3</span></div>
+          <div class="node"><span class="tw"></span><span class="ic"><i data-i="user"></i></span><span class="lab">My library</span><span class="meta">1</span></div>
+          <div class="node"><span class="tw"></span><span class="ic"><i data-i="shipped"></i></span><span class="lab">Shipped</span><span class="meta">3</span></div>
+          <div class="field" style="padding:10px 4px 0 6px; grid-template-columns:1fr"><div class="box" style="color:var(--muted)"><i data-i="search" class="s"></i>&nbsp;Find</div></div>
+        </div>
+        <div>
+          <div class="grouph">This project</div>
+          <div class="pick cur"><span class="r"></span><b>nacl-0.15m</b><span class="where">2wcd-low-salt</span><span class="s">ePNP-NS, NaCl 0.15 M</span></div>
+          <div class="pick"><span class="r"></span><b>nacl-1m</b><span class="where">2 studies</span><span class="s">ePNP-NS, NaCl 1 M</span></div>
+          <div class="pick"><span class="r"></span><b>pnp-plain</b><span class="where">unused</span><span class="s">PNP-NS, NaCl 1 M</span></div>
+          <div class="grouph">My library</div>
+          <div class="pick on"><span class="r"></span><b>kcl-1m</b><span class="where"><i data-i="user" class="s"></i>yours</span><span class="s">PNP-NS, KCl 1 M</span></div>
+          <div class="grouph">Shipped with nanopnp</div>
+          <div class="pick"><span class="r"></span><b>ePNP-NS, NaCl</b><span class="where"><i data-i="lock" class="s"></i></span><span class="s">with willems2020_nacl corrections</span></div>
+          <div class="pick"><span class="r"></span><b>PNP-NS</b><span class="where"><i data-i="lock" class="s"></i></span><span class="s">no corrections</span></div>
+          <div class="pick"><span class="r"></span><b>PNP</b><span class="where"><i data-i="lock" class="s"></i></span><span class="s">no flow</span></div>
+        </div>
+        <div>
+          <div class="sec plain">Differences from nacl-0.15m</div>
+          <table class="t diff">
+            <tbody>
+              <tr class="d"><td>Equations</td><td class="v">PNP-NS</td></tr>
+              <tr class="d"><td>Salt</td><td class="v">KCl</td></tr>
+              <tr class="d"><td>Concentration</td><td class="v num">1 M</td></tr>
+              <tr class="d"><td>Corrections</td><td class="v">none</td></tr>
+              <tr><td>Temperature</td><td class="v num">298.15 K</td></tr>
+              <tr><td>Bias</td><td class="v num">+50 mV</td></tr>
+              <tr><td>Grounded side</td><td class="v">cis</td></tr>
+            </tbody>
+          </table>
+          <div class="note">Copied into the project; your library's later changes are offered.</div>
+        </div>
+      </div>
+      <footer><span class="btn"><i data-i="add" class="s"></i> New physics model…</span><span class="grow"></span><span class="namebox"><span class="muted">Name in the project</span><span class="box">kcl-1m</span></span><span class="btn">Cancel</span><span class="btn primary">Copy in and use</span></footer>
+    </div>
+  </div>
+</div>
+</body>
+</html>

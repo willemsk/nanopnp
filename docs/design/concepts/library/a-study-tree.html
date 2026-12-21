@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A Studies at the root</title>
+<link rel="stylesheet" href="board.css">
+<script src="icons.js"></script>
+<script src="outline.js"></script>
+<script src="frame.js"></script>
+<style>
+  .parts td:nth-child(2), .parts td:nth-child(3) { text-align: right; }
+  .canvas svg { position: absolute; inset: 12px; width: calc(100% - 24px); height: calc(100% - 24px); }
+  .legend { position: absolute; right: 14px; bottom: 10px; font-size: 12px; color: var(--muted); background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 4px 8px; }
+</style>
+</head>
+<body>
+<div class="board" data-screen>
+  <div class="caption">
+    <h1>A · Studies at the root</h1>
+    <p>The tree holds the project's studies. Under each study sit the three models it uses, with their tools, then the study's own charge map, setup, runs and results, as COMSOL's model tree does. Selecting any row brings up its suite. Here <i>Mesh</i> under 2wcd-ref has brought up Continuum. A model that several studies share sits under each of them with a link mark. Models that no study uses fold under <i>Unused</i>. A new model is made from a study's model row or in a library (D, E).</p>
+    <span class="tag">2wcd, three studies</span>
+  </div>
+  <div class="screen" data-suite="continuum" data-where="Continuum" data-bar="">
+    <div class="body">
+      <div class="area">
+        <aside class="pane" data-region="tree">
+          <div class="phead">2wcd<span class="tools"><span class="btn quiet" title="New study"><i data-i="add" class="s"></i></span><span class="btn quiet"><i data-i="more" class="s"></i></span></span></div>
+          <div class="pbody tree">
+            <div class="node"><span class="tw"><i data-i="open"></i></span><span class="ic"><i data-i="study"></i></span><span class="lab"><b>2wcd-charged</b></span><span class="st ok">✓</span></div>
+            <div class="node" style="--d:1"><span class="tw"><i data-i="chevron"></i></span><span class="ic"><i data-i="molecular"></i></span><span class="lab">2wcd-ph7.5</span><span class="sh" title="Shared by 2 studies"><i data-i="shared"></i>2</span><span class="st ok">✓</span></div>
+            <div class="node" style="--d:1"><span class="tw"><i data-i="open"></i></span><span class="ic"><i data-i="continuum"></i></span><span class="lab">2wcd-ref</span><span class="sh" title="Shared by 3 studies"><i data-i="shared"></i>3</span><span class="st changed">◆</span></div>
+            <div class="node tool" style="--d:2"><span class="tw"></span><span class="suite-ic" title="Meso"><i data-i="meso"></i></span><span class="lab">Density</span><span class="st ok">✓</span></div>
+            <div class="node tool" style="--d:2"><span class="tw"></span><span class="suite-ic" title="Meso"><i data-i="meso"></i></span><span class="lab">Outline</span><span class="st ok">✓</span></div>
+            <div class="node tool" style="--d:2"><span class="tw"></span><span class="suite-ic" title="Continuum"><i data-i="continuum"></i></span><span class="lab">Region</span><span class="st ok">✓</span></div>
+            <div class="node tool sel" style="--d:2"><span class="tw"></span><span class="suite-ic" title="Continuum"><i data-i="continuum"></i></span><span class="lab">Mesh</span><span class="st changed">◆</span></div>
+            <div class="node" style="--d:1"><span class="tw"><i data-i="chevron"></i></span><span class="ic"><i data-i="physics"></i></span><span class="lab">nacl-1m</span><span class="sh" title="Shared by 2 studies"><i data-i="shared"></i>2</span><span class="st ok">✓</span></div>
+            <div class="node tool gap" style="--d:1"><span class="tw"></span><span class="suite-ic" title="Meso"><i data-i="meso"></i></span><span class="lab">Charge map</span><span class="st ok">✓</span></div>
+            <div class="node tool" style="--d:1"><span class="tw"></span><span class="suite-ic" title="Study"><i data-i="study"></i></span><span class="lab">Study setup</span><span class="st ok">✓</span></div>
+            <div class="node tool" style="--d:1"><span class="tw"></span><span class="suite-ic" title="Study"><i data-i="sweep"></i></span><span class="lab">Sweep</span><span class="meta">4 points</span></div>
+            <div class="node tool" style="--d:1"><span class="tw"></span><span class="suite-ic" title="Study"><i data-i="run"></i></span><span class="lab">Runs</span><span class="meta">5</span><span class="st ok">✓</span></div>
+            <div class="node tool" style="--d:1"><span class="tw"></span><span class="suite-ic" title="Analysis"><i data-i="analysis"></i></span><span class="lab">Results</span><span class="meta">6 plots</span></div>
+            <div class="node"><span class="tw"><i data-i="chevron"></i></span><span class="ic"><i data-i="study"></i></span><span class="lab"><b>asp21-neutral</b></span><span class="st ok">✓</span></div>
+            <div class="node"><span class="tw"><i data-i="chevron"></i></span><span class="ic"><i data-i="study"></i></span><span class="lab"><b>2wcd-low-salt</b></span><span class="st">○</span></div>
+            <div class="node head" style="margin-top:10px"><span class="tw"><i data-i="chevron"></i></span>Unused<span class="count">3</span></div>
+          </div>
+        </aside>
+        <section class="pane" data-region="properties">
+          <div class="phead"><i data-i="continuum" class="s"></i>2wcd-ref <span class="crumb">› Mesh</span><span class="tools"><span class="btn quiet"><i data-i="more" class="s"></i></span></span></div>
+          <div class="pbody">
+            <div class="note shared"><b><i data-i="shared" class="s"></i> Shared by 3 studies.</b> 2wcd-charged, asp21-neutral and 2wcd-low-salt use it, so a change here reaches all three.
+              <div style="margin-top:6px"><span class="btn">Clone for this study</span></div></div>
+            <div class="sec">Mesh</div>
+            <div class="field"><label>Mesher</label><div class="box sel">Built-in</div></div>
+            <div class="field"><label>Size scale</label><div class="box num">5<span class="u">×</span></div></div>
+            <div class="sec">Mesh parts</div>
+            <table class="t parts">
+              <thead><tr><th>Part</th><th>Size</th><th>Used</th></tr></thead>
+              <tbody>
+                <tr class="group"><td colspan="3">Domains</td></tr>
+                <tr><td>Fluid</td><td class="num">0.25 nm</td><td class="num">0.25</td></tr>
+                <tr><td>Protein</td><td class="num">1.0 nm</td><td class="num">1.0</td></tr>
+                <tr><td>Membrane</td><td class="num">1.0 nm</td><td class="num">1.0</td></tr>
+                <tr class="group"><td colspan="3">Boundaries</td></tr>
+                <tr><td>Pore wall</td><td class="num">0.1 nm</td><td class="num">0.1</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="pfoot"><span style="color:var(--ok)">✓ 12,480 triangles</span><span class="btn primary">Build mesh</span></div>
+        </section>
+        <section class="views" data-region="views">
+          <div class="tabs"><span class="on">Mesh, 2wcd-ref</span><span>Region, 2wcd-ref</span></div>
+          <div class="strip"><span class="btn">Pan</span><span class="btn">Fit</span><span class="btn">Quality</span></div>
+          <div class="canvas">
+            <svg data-outline data-view="13 -6 15" data-mesh data-membrane data-axis></svg>
+            <span class="legend">2wcd-ref · built on 2wcd-ph7.5</span>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

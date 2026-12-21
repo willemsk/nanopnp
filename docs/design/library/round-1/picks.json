@@ -1,0 +1,61 @@
+{
+  "title": "The project tree and the library, the design round",
+  "lede": "You found that the project tree only lists models, and that selecting one does not bring up its suite. These five boards draw other ways to do it, all on the same project of three studies and eight models. Boards A to C cover what the tree shows. Boards D and E cover where a library of models lives. A tree board and a library board can be combined. Mark each board prefer, borrow or reject, and add a note on what you would keep. The questions in the chat build on your marks.",
+  "round": 1,
+  "label": "Round 1, the library",
+  "full": true,
+  "verdicts": ["prefer", "borrow", "reject"],
+  "unjudged": {"patterns": [], "why": "Every shot is a size or theme of one board, and its board's card stands for it."},
+  "picks": [
+    {
+      "id": "a-study-tree",
+      "kind": "feel",
+      "shot": "concepts-library-a-study-tree-1440-light",
+      "title": "A · Studies at the root",
+      "question": "The tree holds your studies, each with the three models it uses and their tools, and any row brings up its suite. Would this tree serve you better than today's?",
+      "hint": "The link mark with a number says how many studies share a model. The small suite icon on each tool row says where that row takes you.",
+      "stands_for": ["concepts-library-a-study-tree-*"],
+      "record": "WB-11, WB-67, WB-75, WB-110; the author's note of 21 December 2026."
+    },
+    {
+      "id": "b-project-map",
+      "kind": "feel",
+      "shot": "concepts-library-b-project-map-1440-light",
+      "title": "B · A project map",
+      "question": "Studies across the top, stages from molecule to results down the side, and shared models spanning the studies that use them. Would you want this as the project's home page?",
+      "hint": "Each wide cell is one model shared by the studies it spans. The rail at the left is the library as a toolbox.",
+      "stands_for": ["concepts-library-b-project-map-*"],
+      "record": "WB-11, WB-99; Ansys Workbench's project schematic."
+    },
+    {
+      "id": "c-trimmed-tree",
+      "kind": "feel",
+      "shot": "concepts-library-c-trimmed-tree-1440-light",
+      "title": "C · Today's tree, trimmed",
+      "question": "Today's branches by kind, narrowed to one study, with only the selected model's tools unfolded. Is this enough of a fix?",
+      "hint": "The switch at the tree's head shows one study or all of them.",
+      "stands_for": ["concepts-library-c-trimmed-tree-*"],
+      "record": "WB-75, WB-110; the smallest change."
+    },
+    {
+      "id": "d-library-suite",
+      "kind": "feel",
+      "shot": "concepts-library-d-library-suite-1440-light",
+      "title": "D · The library as a suite",
+      "question": "A Library suite above the others that holds every model: this project's, your own library's and those shipped with nanopnp. Is this the library you had in mind?",
+      "hint": "The rail lists where models come from. The table says which studies use each model, and the word newer marks a copy whose source has changed.",
+      "stands_for": ["concepts-library-d-library-suite-*"],
+      "record": "WB-11; the author's note of 21 December 2026."
+    },
+    {
+      "id": "e-library-picker",
+      "kind": "feel",
+      "shot": "concepts-library-e-library-picker-1440-light",
+      "title": "E · The library as a picker",
+      "question": "A chooser that opens from a study's model slot and copies in what you pick. Would you rather reach the library this way, or as well?",
+      "hint": "kcl-1m comes from your own library, so choosing it copies it into the project, and the right column shows how it differs from the model in use.",
+      "stands_for": ["concepts-library-e-library-picker-*"],
+      "record": "WB-110, WB-126; COMSOL's Add Material, KiCad's symbol chooser."
+    }
+  ]
+}

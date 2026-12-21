@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C Today's tree trimmed</title>
+<link rel="stylesheet" href="board.css">
+<script src="icons.js"></script>
+<script src="frame.js"></script>
+<style>
+  .scope { display: flex; align-items: center; gap: 6px; padding: 0 10px 8px; font-size: 12.5px; }
+  .scope .box { flex: 1; height: 26px; }
+  .scope .seg { display: inline-flex; border: 1px solid var(--control-edge); border-radius: var(--radius, 4px); overflow: hidden; height: 26px; }
+  .scope .seg span { padding: 4px 8px; }
+  .scope .seg span.on { background: var(--sel); box-shadow: inset 0 -2px 0 var(--accent); }
+  .canvas.mol { background: var(--canvas-3d, #10131a); display: flex; align-items: center; justify-content: center; }
+  .shot { width: 452px; height: 630px; background: url("../../molecular/round-3/shots/frame-view-layered-light.png") no-repeat -495px -165px; }
+  .hover { position: absolute; left: 12px; bottom: 12px; font-size: 12px; color: var(--canvas-3d-ink, #ddd); opacity: .85; }
+</style>
+</head>
+<body>
+<div class="board" data-screen>
+  <div class="caption">
+    <h1>C · Today's tree, trimmed</h1>
+    <p>Today's branches by kind are kept, with four changes. Only the selected model unfolds its tools. A switch at the head narrows the tree to one study's models, or shows all of them. Each model shared by several studies carries a link mark with their count. Selecting a model of another kind, here 2wcd-ref or nacl-1m, brings up its suite. This is the smallest change, and there is no library apart from the tree.</p>
+    <span class="tag">2wcd, three studies</span>
+  </div>
+  <div class="screen" data-suite="molecular" data-where="Molecular">
+    <div class="body">
+      <div class="area">
+        <aside class="pane" data-region="tree">
+          <div class="phead">2wcd<span class="tools"><span class="btn quiet"><i data-i="more" class="s"></i></span></span></div>
+          <div class="scope"><span class="muted">Show</span><span class="seg"><span class="on">One study</span><span>All</span></span></div>
+          <div class="scope" style="padding-top:0"><span class="box sel"><i data-i="study" class="s"></i>&nbsp;2wcd-charged</span></div>
+          <div class="pbody tree">
+            <div class="node head"><span class="tw"><i data-i="open"></i></span>Molecular<span class="count">1/3</span><span class="btn quiet"><i data-i="add" class="s"></i></span></div>
+            <div class="node" style="--d:1"><span class="tw"><i data-i="open"></i></span><span class="ic"><i data-i="molecular"></i></span><span class="lab">2wcd-ph7.5</span><span class="sh" title="Shared by 2 studies"><i data-i="shared"></i>2</span><span class="st ok">✓</span></div>
+            <div class="node tool" style="--d:2"><span class="tw"></span><span class="lab">Prepare structure</span><span class="st ok">✓</span></div>
+            <div class="node tool" style="--d:2"><span class="tw"></span><span class="lab">Ensemble</span><span class="st ok">✓</span></div>
+            <div class="node tool" style="--d:2"><span class="tw"></span><span class="lab">Protonation</span><span class="st ok">✓</span></div>
+            <div class="node tool" style="--d:2"><span class="tw"></span><span class="lab">Charge edit</span><span class="st">–</span></div>
+            <div class="node tool sel" style="--d:2"><span class="tw"></span><span class="lab">View</span><span class="st">–</span></div>
+            <div class="node tool" style="--d:2"><span class="tw"></span><span class="lab">Exposed values</span><span class="st">–</span></div>
+            <div class="node head"><span class="tw"><i data-i="open"></i></span>Continuum<span class="count">1/2</span><span class="btn quiet"><i data-i="add" class="s"></i></span></div>
+            <div class="node" style="--d:1"><span class="tw"><i data-i="chevron"></i></span><span class="ic"><i data-i="continuum"></i></span><span class="lab">2wcd-ref</span><span class="sh" title="Shared by 3 studies"><i data-i="shared"></i>3</span><span class="st changed">◆</span></div>
+            <div class="node head"><span class="tw"><i data-i="open"></i></span>Physics<span class="count">1/3</span><span class="btn quiet"><i data-i="add" class="s"></i></span></div>
+            <div class="node" style="--d:1"><span class="tw"><i data-i="chevron"></i></span><span class="ic"><i data-i="physics"></i></span><span class="lab">nacl-1m</span><span class="sh" title="Shared by 2 studies"><i data-i="shared"></i>2</span><span class="st ok">✓</span></div>
+            <div class="node head"><span class="tw"><i data-i="open"></i></span>Studies<span class="count">1/3</span><span class="btn quiet"><i data-i="add" class="s"></i></span></div>
+            <div class="node" style="--d:1"><span class="tw"><i data-i="chevron"></i></span><span class="ic"><i data-i="study"></i></span><span class="lab">2wcd-charged</span><span class="st ok">✓</span></div>
+            <div class="node foot" style="margin-top:10px"><span class="tw"></span><span class="lab link">Show all, 7 more</span></div>
+          </div>
+        </aside>
+        <section class="pane" data-region="properties">
+          <div class="phead"><i data-i="molecular" class="s"></i>2wcd-ph7.5 <span class="crumb">› View</span><span class="tools"><span class="btn quiet"><i data-i="more" class="s"></i></span></span></div>
+          <div class="pbody">
+            <div class="field"><label>Colour by</label><div class="box sel">Charge</div></div>
+            <div class="field"><label>Background</label><div class="box sel">From settings</div></div>
+            <div class="field"><label>Find a residue</label><div class="box"></div></div>
+            <div class="sec">Layers</div>
+            <div class="field"><label>Layer 1</label><div class="box sel">Everything</div></div>
+            <div class="field"><label>Style</label><div class="box sel">Cartoon</div></div>
+            <div class="field"><label>Layer 2</label><div class="box sel">One chain</div></div>
+            <div class="field"><label>Chain</label><div class="box">A</div></div>
+            <div class="field"><label>Style</label><div class="box sel">Surface</div></div>
+          </div>
+          <div class="pfoot"><span class="ok" style="color:var(--ok)">✓ Built</span></div>
+        </section>
+        <section class="views" data-region="views">
+          <div class="tabs"><span class="on">Structure, 2wcd-ph7.5</span><span>Titratable groups, 2wcd-ph7.5</span></div>
+          <div class="canvas mol"><div class="shot" role="img" aria-label="2WCD seen down its axis, chain A as a surface"></div></div>
+        </section>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>
