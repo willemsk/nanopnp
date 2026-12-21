@@ -1,78 +1,47 @@
-# Nanopnp E2E Coarse-Mesh Fixtures & Reference Bounds
+# The QA scenarios' states and projects
 
-This directory holds lightweight, committed `nanopnp` case fixtures and their CLI-generated physical reference summaries used by `.agents/e2e/scenarios/*.md` and surfaced in the dev UI via `/api/dev/fixtures`.
+Draft (status: planned). The design is `docs/plans/sessions/dev-tooling-and-qa.md` (D5).
 
-## Design Rules
-1. **Real Solver, Fast Runtime:** Fixtures must run the **real** NGSolve ePNPNS solver—never mocks—using coarse meshes calibrated so canonical solves complete in **under 8 seconds** on a standard developer laptop.
-2. **Deterministic Cancellation Target:** Because fast coarse solves can finish faster than an LLM computer-use turn ($2\text{–}5\,\text{s}$), cancellation testing uses a dedicated bounded fixture (`cylindrical-cancel-test.json`) and/or the dev-only solver step delay (`dev-step-delay-ms`) rather than ad-hoc mesh coarsening/refinement.
-3. **Anchored Physical Sanity:** Every solvable fixture is paired with a `<fixture>.ref.json` generated directly from the verified CLI solver (`nanopnp` core) so the `Physical Sanity` rubric tier grades UI readouts against concrete bounds rather than guesswork.
-4. **Wide-Enough Tolerances:** Bounds are derived from actual CLI solver extrema with generous padding (e.g., $\pm 15\,\text{mV}$ on potential bounds, wide order-of-magnitude/factor bands on current) to catch genuine regressions (wrong sign, factor-of-10 unit error, NaN/Inf, broken BC) without flaking on minor mesher version differences.
+The scenarios add no fixture files of their own. They open what the workbench and its tests already use, so that the
+exploratory pass and the browser suite (VER-78) exercise the same projects, and a change to a fixture reaches both.
 
----
+## Fixture states
 
-## Electrokinetic Conventions (Recorded Explicitly in `*.ref.json`)
+`uv run nanopnp gui --state <state>` imports its case into a project in the server's temporary work folder
+(`src/nanopnp/gui/web/states.py`):
 
-To prevent false-positive `physics` failures during QA reviews, every `.ref.json` explicitly declares:
-* **Voltage & Current Sign Convention:**
-  * Applied bias is defined as $\Delta V = V_{\text{cis}} - V_{\text{trans}}$.
-  * Ionic current $I > 0$ corresponds to **net positive charge flowing from `cis` to `trans`** under $\Delta V > 0$.
-  * Reversing $\Delta V$ to $-\Delta V$ must invert the sign of $I$.
-* **Surface Charge Regime (`surface_charge_regime`):**
-  * `"uncharged"` ($\sigma = 0\,\text{mC/m}^2$): Ohmic baseline where $\phi$ stays bounded near $[V_{\text{trans}}, V_{\text{cis}}]$ and transitions monotonically along the centerline.
-  * `"charged"` ($\sigma \ne 0\,\text{mC/m}^2$): Electrical double layer (EDL) and Donnan potential wells allow $\phi$ near charged walls to extend significantly outside $[V_{\text{trans}}, V_{\text{cis}}]$ and may produce non-monotonic centerline potential profiles at pore entrances. Potential bounds in `.ref.json` are therefore always computed directly from the CLI solver's actual $(\phi_{\min}, \phi_{\max})$ with padding.
+| State | What it holds | Used by |
+|---|---|---|
+| `empty` | No project: the start page | 01 |
+| `uncharged` | The dielectric tube, walked to a stage 7 that carries no charge | 01 |
+| `charged-tube` | The two-atom charged tube (a four-vertex parallelogram profile, 1 M, `bias_V` 0.05 V, `size_scale` 5), walked to its charge | 02 |
+| `refused` | The charged tube with a continuum model the schema refuses (`radius_nm: wide`) | 02 |
+| `solved` | The charged tube solved at 0.05 V, a sweep of its bias over −0.05 and 0.05 V, and comparison `tube-bias` of the two runs | 05 |
 
----
+The tube is not a cylinder: its profile comes from `src/nanopnp/validation/charged_tube.py`.
 
-## Planned Fixture Inventory
+## Projects from the examples
 
-| Fixture File | Reference File | Regime & Purpose | Target Runtime |
-| :--- | :--- | :--- | :--- |
-| `cylindrical-coarse.json` | `cylindrical-coarse.ref.json` | Canonical axisymmetric/3D cylindrical nanopore, uncharged ($\sigma = 0$) or weakly charged baseline (declared in `.ref.json`), $100\,\text{mM}$ KCl, $\Delta V = +100\,\text{mV}$. | $< 8\,\text{s}$ |
-| `cylindrical-reverse-bias.json` | `cylindrical-reverse-bias.ref.json` | Same geometry and charge regime at $\Delta V = -100\,\text{mV}$ to verify ionic current sign inversion and reversed potential gradient. | $< 8\,\text{s}$ |
-| `cylindrical-cancel-test.json` | *(none required)* | Slightly denser bounded mesh with a hard iteration cap calibrated to run $\sim 15\text{–}20\,\text{s}$ (preventing OOM/hangs) specifically for reliable mid-run cancellation in Scenario 04. | $15\text{–}20\,\text{s}$ |
-| `invalid-schema-sample.json` | *(none)* | Deliberately malformed case (negative pore radius, non-positive bulk concentration, out-of-range voltage) to exercise backend `422` validation on case load in Scenario 02. | N/A |
-
----
-
-## Reference Summary JSON Schema (`*.ref.json`)
-
-```json
-{
-  "schema_version": "1.1",
-  "fixture": "cylindrical-coarse.json",
-  "generated_by": "python -m nanopnp.dev.generate_e2e_refs",
-  "generated_at": "2026-12-21T00:00:00Z",
-  "conventions": {
-    "voltage_definition": "V_cis - V_trans",
-    "positive_current_direction": "net positive charge from cis to trans"
-  },
-  "geometry": {
-    "pore_radius_nm": 2.0,
-    "membrane_thickness_nm": 10.0,
-    "expected_mesh_nodes_min": 500,
-    "expected_mesh_nodes_max": 15000
-  },
-  "physics": {
-    "surface_charge_regime": "uncharged",
-    "surface_charge_mC_m2": 0.0,
-    "applied_voltage_mV": 100.0,
-    "bulk_concentration_mM": 100.0,
-    "expected_current_sign": "positive",
-    "current_nA_range": [0.05, 5.0],
-    "potential_mV_range": [-15.0, 115.0],
-    "expect_monotonic_centerline_potential": true,
-    "concentration_mM_min": 0.0,
-    "concentration_mM_max": 2000.0,
-    "require_finite_fields": true
-  }
-}
-```
-
-*(Note: For a charged-wall fixture where $\sigma \ne 0$, `generate_e2e_refs` computes `potential_mV_range` directly from $[\phi_{\min}^{\text{CLI}} - 15, \phi_{\max}^{\text{CLI}} + 15]\,\text{mV}$ and sets `expect_monotonic_centerline_potential: false` if Donnan entrance wells occur.)*
-
-## Regenerating Reference Bounds
-When intentional physics or discretization changes shift coarse-mesh outputs, regenerate reference summaries from the verified Python backend and commit the updated `.ref.json` alongside the solver change:
+Scenarios 03, 04 and 06 import the quickstart cylinder (`examples/01-quickstart/quickstart.case.yaml`: radius 2 nm,
+membrane 6 nm, reservoir 10 nm, 0.1 M NaCl, `bias_V` 0.05 V, `epnp-ns`, `maxh_nm` 4, `wall_h_nm` 0.35) into a project
+inside the QA run's folder, so that every write stays under the feedback root:
 
 ```bash
-python -m nanopnp.dev.generate_e2e_refs .agents/e2e/fixtures/
+uv run nanopnp project import examples/01-quickstart/quickstart.case.yaml .nanopnp/feedback/qa-<timestamp>/projects/quickstart
 ```
+
+Its mesh is the 392-element mesh of the idealised-pore recipe
+(`specification/05-software-design/02-pipeline-stages.md:555-567`), and its solve takes about 9 s
+(`docs/project/speed-up.json`).
+
+## The reference is the run record
+
+Physical sanity is judged against the run's own record, not against padded bounds written in advance: every quantity
+the screen shows must equal the value under `runs/<study>/<run>/` to the figures displayed, in the record's units
+(`current_A`, `conductance_S`, `currents_A`), shown as nA and nS. Signs follow the specification:
+
+- PHY-09: cis is grounded and `bias_V` is applied on trans (or on cis under `ground: trans`).
+- NUM-24 and its NOTEs: the current is referenced to cis, positive from trans to cis, so `G = I/V_bias > 0` at either
+  sign of the bias (VER-17); under `ground: trans` every quantity records the cis-referenced bias, `−bias_V`.
+
+Whether the values agree with theory or with experiment is Tier 2's and Tier 3's work, not the QA pass's.

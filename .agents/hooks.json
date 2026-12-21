@@ -1,4 +1,5 @@
 {
+  "_comment": "Draft (status: planned). The schema of this file is Antigravity's as the original blueprint described it and is unverified. The guard script does not exist yet; docs/plans/sessions/dev-tooling-and-qa.md (D5) specifies it: deny any write or edit whose path is outside the feedback root, deny any shell command off the allowlist, and deny on any error (fail closed).",
   "nanopnp-qa-readonly-guard": {
     "enabled": false,
     "PreToolUse": [
@@ -7,7 +8,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 .agents/hooks/qa_readonly_guard.py",
+            "command": "uv run python .agents/hooks/qa_readonly_guard.py",
             "timeout": 10
           }
         ]
