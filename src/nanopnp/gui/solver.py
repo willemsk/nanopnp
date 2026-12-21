@@ -453,12 +453,15 @@ class SolverProcess:
         """
         if self._cancel is None:
             return
-        self._cancel.set()
         with self._lock:
-            if self._timer is None:
-                self._timer = threading.Timer(CANCEL_GRACE_S, self._stop)
-                self._timer.daemon = True
-                self._timer.start()
+            if self._timer is not None:
+                # Set once already. A child ended inside its check can leave the event's lock
+                # held, and setting it again would then wait for ever.
+                return
+            timer = self._timer = threading.Timer(CANCEL_GRACE_S, self._stop)
+            timer.daemon = True
+        self._cancel.set()
+        timer.start()
 
     def drain(self) -> tuple[RunEvent, ...]:
         """Return every event posted since the last call, oldest first."""
@@ -494,13 +497,15 @@ class SolverProcess:
                 # Its last word came in the grace: it is exiting, and its result stands.
                 return
             self._stopped = True
-            end_tree(process, STOP_S)
             self._held.append(
                 Cancelled(
                     where=f"The run was ended, as it was still running {CANCEL_GRACE_S:g} s "
                     "after its cancel."
                 )
             )
+        # Outside the lock: an end can wait twice STOP_S, and drain() is called under the
+        # queue's lock. The Cancelled is held first, so a child seen ended reads cancelled.
+        end_tree(process, STOP_S)
         logger.info("ended process %s %g s after its cancel", process.pid, CANCEL_GRACE_S)
 
     @property

@@ -13,7 +13,7 @@ import pytest
 
 from nanopnp.core.hashing import decode_floats
 from nanopnp.gui import solver
-from nanopnp.gui.processes import end_tree, own_group
+from nanopnp.gui.processes import end_tree
 from nanopnp.gui.run_model import RunModel
 from nanopnp.gui.solver import (
     Cancelled,
@@ -31,6 +31,7 @@ from nanopnp.gui.solver import (
 from nanopnp.gui.web.background import process_alive
 from nanopnp.io.manifest import CASE_FILENAME, MANIFEST_FILENAME
 from nanopnp.pipeline.run import RUN_RECORD_FILENAME, open_run
+from nanopnp.sweep import run as sweep_run
 from tests.gui.gui_server import until
 
 if TYPE_CHECKING:
@@ -157,12 +158,19 @@ def test_fr25_a_run_records_its_thread_count_and_keys_as_at_one_thread(
 
 
 def _deaf_to_its_cancel(request: RunRequest, events: Queue[RunEvent], cancel: EventType) -> None:
-    # A walk inside a step that checks for no cancel, having started a process of its own, whose
-    # id goes to the file the request names as its case.
-    own_group()
-    started = subprocess.Popen([sys.executable, "-c", "import threading; threading.Event().wait()"])
-    Path(request.case).write_text(str(started.pid), encoding="utf-8")
-    threading.Event().wait()
+    # The child's own worker, held in its first step, which checks for no cancel, having started
+    # a process of its own, whose id goes to the file the request names as its case. The worker
+    # runs as it is, so a worker that never takes a group of its own leaves that process alive.
+    def held(count: int = 1) -> dict[str, str]:
+        started = subprocess.Popen(
+            [sys.executable, "-c", "import threading; threading.Event().wait()"]
+        )
+        Path(request.case).write_text(str(started.pid), encoding="utf-8")
+        threading.Event().wait()
+        return {}
+
+    sweep_run.pin_threads = held
+    solver._worker(request, events, cancel)
 
 
 def test_fr27_a_child_deaf_to_its_cancel_is_ended_whole_after_the_grace_and_reads_cancelled(

@@ -26,7 +26,9 @@ def own_group() -> None:
 
 
 def end_tree(process: BaseProcess, wait_s: float) -> None:
-    """End ``process`` and what it started: asked first, then killed, each waited for ``wait_s``.
+    """End ``process`` and what it started, waiting up to ``wait_s`` after each signal.
+
+    On POSIX it is asked first, then killed; on Windows ``taskkill /F`` ends it at once.
 
     A child that called :func:`own_group` is ended with its whole group, a process its own started
     included, even once the child itself has gone.
