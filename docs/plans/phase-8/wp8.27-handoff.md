@@ -1,52 +1,45 @@
 # WP8.27 hand-off
 
-**Step.** Implement: items 1 to 9 built and ticked; next is item 10 of
-[the plan](wp8.27-continuum-and-physics-a-second-pass.md), the measures.
+**Step.** Implement: items 1 to 10 built and ticked; next is item 11 of
+[the plan](wp8.27-continuum-and-physics-a-second-pass.md), the records.
 
 **Done.**
 
-- `6a6e6b3a` feat: Continuum's and Physics' second pass in the browser (WP8.27 item 8).
-- `5584d6fe` docs: tick WP8.27 item 8.
-- `0f785ea0` docs: tick WP8.27 item 9.
+- `425b2c16` test: Continuum's and Physics' measures and walk (WP8.27 item 10).
+- `0f400530` docs: tick WP8.27 item 10.
 
-**Measured.**
-
-- `tests/gui/suites/test_gui_continuum.py` and `test_gui_physics.py`, `-n 4 --dist load`, browser required: 31 passed
-  in 70 s, twice in a row.
-- `tests/gui/views/test_gui_views_map.py` with both suites: passed. `tests/gui/suites/test_gui_meso.py`: 28 passed;
-  in one earlier run of the file, `test_ver117_k_shift_click_and_shift_drag_select_and_ctrl_z_on_the_map_undoes_a_step`
-  failed once and then passed alone and in a second full run. It is not investigated and does not touch this
-  package's change; watch it in CI.
-- `tests/tier1/gui/test_gui_continuum_side.py` and the static VER-88, VER-61 and VER-45 files: 56 passed.
-- *Zoom to* before the fix: the scale 10.63 against the window's fit 9.98, a 6 % crop.
+**Measured.** The numbers stand in `docs/design/audit/wp8.27.json`, and the walk in `wp8.27-criteria.md`, which
+reads 38 pass, 0 fail and 17 not applicable. Each kit run took about 2 minutes.
 
 **Decided.**
 
-- Two faults that the browser found are fixed in item 8, with the plan's Outcome under item 8. `HandleMark.relative`
-  is new (`scenes.py`, `scenes.d.ts`), set on the centre's grip, and the map steps a relative grip from its drawn
-  place. The map also keeps a *Zoom to* place's window (`zoomed`) while the camera is its fit, and fits it again on
-  a resize.
-- A solid's row in Conditions has no toggle, so its pressed state is `data-pressed` on the row and not
-  `aria-pressed`. The protein is a thin strip about 9 px wide, so the test zooms in with the wheel before it clicks
-  (`CLEAR_OF_LINES_PX`). VER-105 (e) does the same for the membrane at z = t/4, because the centre's grip spans
-  the membrane's middle at z = 0 and ends on the reservoir's edge.
-- VER-104 (h): before another study is shown, the status note is now absent.
-- The continuum fixture's teardown now outlines and un-outlines element 0, so no band or element stays picked
-  between tests.
+- `shoot.cjs`'s `{write}` now sends the page's `X-Nanopnp-Tab`, which it reads from session storage. Without it,
+  `conditions-picked`'s pick and *Show mesh* landed on the empty tab (D13). The new step `{select, value}` chooses a
+  *Zoom to* place by its id (`worst-1`, `whole`).
+- Continuum's `dock` drops `workspace:split-right`, which no longer applies because `@mesh` opens *Mesh quality* in an
+  area of its own.
+- `charged-tube`'s physics model is `pnp-ns`, so the plain `electrolyte` state is already folded. `electrolyte-folded`
+  therefore unfolds *Corrections* by Enter: a click left a hover fill at 1.07:1, which K2 counts. `electrolyte-own`
+  chooses `epnp-ns` and *All corrections* before *Clone*, so the chart is drawn unmuted.
+- `conditions-solid` picks the protein by keys alone: `[` three times reaches it, because the solids are the map's last
+  picks (Protein, Membrane, Electrolyte), and Enter picks it. No zoom is needed.
+- The kit ran over copies of the states files with `measures` removed, because the `fixture` server needs
+  `fixture.sh`'s run, which the frame's marks do not read.
 
 **Open.** None.
 
-**Next.** The main session lands these commits. The next helper, on Opus 5.5 at high, does item 10, the measures.
-It adds the states `mesh-quality`, `region-places`, `electrolyte-own`, `electrolyte-folded` and `conditions-solid`
-to `.claude/scripts/gui/continuum.states.json` and `physics.states.json`. It also updates `band:0.7,0.8` to
-`band:sicn:0.7,0.8` and `parts-boundaries` to `parts` in `continuum.states.json` (near lines 309 and 562). The kit
-needs `npm ci` in `.claude/scripts/gui/` and every server named by its states file's `dock`, `keys` and `measures`.
-The `electrolyte-folded` state was already drawn once at item 7 (pnp-ns, then `@electrolyte`). A `conditions-solid`
-state that clicks the protein must zoom in first, as `test_gui_physics.py`'s protein test does. Hand back `RUN` for
-the kit's run if it takes longer than about 4 minutes.
-
-Item 11 must:
+**Next.** The main session lands these commits. The next helper, on Opus 5.5 at high, does item 11, the records, as
+the plan lists them. Item 11 must also:
 
 - fix `docs/guide/workbench.md` line 155, which still lists "a range typed at one end" among held values;
 - set REV-8.14-2's `status` to `fixed`;
-- name `HandleMark.relative` in `docs/guide/plugins.md` and in `changelog.d/wp8.27.md`, beside the plan's list.
+- name `HandleMark.relative` in `docs/guide/plugins.md` and in `changelog.d/wp8.27.md`, beside the plan's list;
+- add the `{select, value}` step and the write's tab header to `.claude/skills/np-gui/render.md`'s list of steps, if
+  it lists them.
+
+Item 12's digest takes the four looks in `wp8.27.json`'s `looks`:
+
+- *Edges* read twice on Mesh's map;
+- the set's name cut in *Parameter set*'s chooser;
+- the 132 px *Text* box;
+- the centre grip's text drawn over the cis face's line at *Whole region*.
