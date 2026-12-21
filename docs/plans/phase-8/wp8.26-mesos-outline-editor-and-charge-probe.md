@@ -216,7 +216,7 @@ r and z as `f"{value:.6f}"`, columns *Vertex*, *r (nm)*, *z (nm)*.
 - [x] 4. The selection and the vertex tools on the server (D2 to D7): `gui/geometry.py`, `suites/meso.py`,
   `gui/workbench/scenes.py`, `web/src/scenes.d.ts`; done when `tests/tier1/gui/test_gui_meso_side.py`, new, and
   `tests/tier1/gui/test_gui_scenes.py` pass. **Executor:** main
-- [ ] 5. The charge probe, the preview and the places on the server (D8 to D10): `suites/meso.py`,
+- [x] 5. The charge probe, the preview and the places on the server (D8 to D10): `suites/meso.py`,
   `gui/web/meso.py`, `gui/web/plane.py`, `scenes.py`; done when `tests/tier1/gui/test_gui_meso_side.py` and
   `tests/tier1/gui/test_meso_charge.py` pass. **Executor:** main
 - [ ] 6. The faults and the words (D12): `gui/render.py`, `gui/web/meso.py`, `suites/meso.py`, `plane.py`; done
