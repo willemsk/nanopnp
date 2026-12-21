@@ -302,6 +302,9 @@ r and z as `f"{value:.6f}"`, columns *Vertex*, *r (nm)*, *z (nm)*.
 Each test name states its silent failure, and each assertion stands alone (D2's *every* by (f)'s one assertion per
 tool). The kept script `render_workbench.py --kit` measures K1 to K4 and K11 on item 12's states.
 
+> **Outcome — the probe tested on `pore` alone ([the review](../../code_reviews/wp8.26-2.md)).** VER-117 (h)'s probe
+> is tested by `test_gui_meso_side.py` on `pore`'s walked charge, so `test_meso_charge.py` holds (j)'s drawing alone.
+
 ### Out of scope
 
 - A pick or a probe sending the grid again (ledger 4.2-9): WP8.15.
