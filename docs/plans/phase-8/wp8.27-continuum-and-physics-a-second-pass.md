@@ -1,7 +1,8 @@
 # WP8.27 — Continuum and Physics, a second pass
 
 **Status: planned, not started.** Drafted on 21 December 2026 at `a2c71d6` and finished on 21 December 2026 at
-`f326ba4` by Opus 5.5 at xhigh, to save Fable's quota, the drafting helper resumed with the author's answers. Lanes:
+`f326ba4` by Opus 5.5 at xhigh, to save Fable's quota, the drafting helper resumed with the author's answers. Reviewed on 21 December
+2026 at `3a74bfa`, its five findings fixed by Opus 5.5 at high ([the review](../../code_reviews/wp8.27.md)). Lanes:
 serial, by the author (D15). Inherits the Phase 8 plan's entry, [the audit's ledger](audit-ledger.md)'s lines 2-4,
 4.3-1, 4.3-5, 4.3-6, 4.3-8, 4.3-9 and 4.4-1 to 4.4-10, [WP8.06](wp8.06-physics.md), [WP8.07](wp8.07-continuum.md),
 [WP8.21](wp8.21-the-shared-views-second-pass.md), [WP8.22](wp8.22-undo-and-redo.md),
@@ -55,10 +56,10 @@ plan stands over its word caps by their count, as ruled (D1).
 | D2. Mesh quality | *Mesh quality* opens under *Mesh* (`beside: "down"`). Its histogram draws SICN and gamma whatever the colouring, the floor ruled. Each bar is a marker at its centre that picks, keyed `<measure>:<low>,<high>`, through the write `continuum/band`, and outlines that bar's elements on the map in any colouring; the band holds its measure. The form's band rows list the colouring's measure, SICN under *Material*, as the probe reads it | Ledger 4.3-1; a click on a step series reaches its nearest edge, not the bar; decided by the plan |
 | D3. Worst elements and the edges | `mesh/quality.py:worst_elements(sicn, gamma, n=10)`, new: the n elements of least min(SICN, gamma), ties by index. Mesh's form lists them under *Worst elements* (element, SICN, gamma, and r and z of its centroid); a row picked outlines that element on the map, and a bar picked clears it. The map's *Zoom to* lists each, its window centred on the centroid with a half-side of three times the element's longest edge, at least 0.5 nm. A check *Edges* on the map's strip draws or hides the cells' edges, held as the colouring is, on by default | Ledger 4.3-1; the gate checks each measure apart (QR-12), so an element is as bad as its lesser one; WP8.26's places; criteria 8 and 18; decided by the plan |
 | D4. Region's grips, places and picked domain | A grip *Membrane centre* stands at z = 0, the membrane's mid-plane in the region's frame, spanning the membrane as the faces do; a move by δ writes `centre_z_nm + δ` to 0.01 nm, and the region rebuilt keeps the membrane at z = 0, the outline moved by −δ. An idealised pore holds the value and has no such grip. A grip's text names its place and the value it sets ("Cis face at z = 1.40 nm: thickness 2.80 nm"), the readout while dragging its place alone, the map's *Handles* fields "<grip>, z". Region's *Zoom to* lists *Whole region* and *Pore*. A picked domain's values stand first in a section titled with its name, the rest under *Other values* | Ledger 4.3-5; the entry ends WB-87's "membrane centre … typed-only" (RUL-P8.4-1); stage 5's frame (§5.3.1's NOTE); QR-13; decided by the plan |
-| D5. Mesh's parts, the mesher and the words | *Mesh parts* is one table with one header row, *Domains*, *Boundaries* and *Global* its folding groups. The mesher's choice `gmsh` is held with "Not installed. Install the gmsh extra." where `importlib.util.find_spec("gmsh")` finds none, which imports nothing. *Built over* reads *Molecular model*, its help "The molecular model this model is built over outside a study. A study names its own." A Tier 1 test lists each criterion stages 5 and 6 raise, read from their modules, and asserts that `checks.said` words each and that each entry of `CHECKS` names one raised | Ledger 4.3-6, 4.3-8, 4.3-9; RUL-P8.4-8 (WB-106); CON-10, VER-55; REV-8.30-2; decided by the plan |
+| D5. Mesh's parts, the mesher and the words | *Mesh parts* is one table with one header row, *Domains*, *Boundaries* and *Global* its folding groups. The mesher's choice `gmsh` is held with "Not installed. Install the gmsh extra." where `importlib.util.find_spec("gmsh")` finds none, which imports nothing. *Built over* reads *Molecular model*, its help "The molecular model this model is built over outside a study. A study names its own." A Tier 1 test lists each criterion stages 5 and 6 raise, read from their modules, the pore shapes' included, and asserts that `CHECKS` words each and that each of its stage-5 and stage-6 entries names one raised | Ledger 4.3-6, 4.3-8, 4.3-9; RUL-P8.4-8 (WB-106); CON-10, VER-55; REV-8.30-2; decided by the plan |
 | D6. The parameter set chosen and cloned | *Parameter set* lists the shipped sets and each `inputs/*.yaml` that loads as a correction file, by its stem. *From this computer…* copies a file into `inputs/` and chooses it; *Clone* copies the chosen set to `inputs/<stem>-copy.yaml` (`-copy-2` and on where taken), its `name:` that stem, and chooses it. A change of set moves each correction whose model names the earlier set to the new one in the same write, so the base values and the fits come from one file; a correction's *Model* lists `none`, the shipped sets and the project's own | Ledger 4.4-2; a correction named by a path reads that file's fits, so a clone with its corrections left on the shipped name would mix two files; decided by the plan |
-| D7. The parameter set edited | Where the set is the project's own, its whole text stands in a fixed-width box *Text* under *Parameter set*; leaving the box saves it, as every field is saved: `materials.corrections.parse_corrections` checks the text and it is written whole, or refused with the reader's words and the file left. Each save is one step of the history, which tracks `inputs/*.yaml`; a file absent before a write stays through its undo | Ledger 4.4-2; WB-130; RUL-8.22-4 narrowed; ruled by the author (RUL-8.27-2) |
-| D8. Muting | A section every field of which the model leaves unread opens folded (`FormSection.folds` and `folded`, new, plugin interface version 0), its title a button and its one note shown while folded, "<model> reads none of these values. Choose another model in Equations."; unfolded, its controls stand disabled, each field's reason for a reader alone. A correction's *Bulk* and *Wall* beside `none` are drawn off and held. The chart draws the set's curves of a correction not applied, its model `none` or unread, faded (`chart.Series.muted`, new) and named "<property>, not applied". The change of `Form.tsx` takes REV-8.14-2 | Ledger 2-4, 4.4-4; WB-131; REV-249's mark stays WP8.17's; ruled by the author (RUL-8.27-3) |
+| D7. The parameter set edited | Where the set is the project's own, its whole text stands in a fixed-width box *Text* under *Parameter set*; leaving the box saves it, as every field is saved: `materials.corrections.parse_corrections` checks the text and it is written whole, or refused with the reader's words and the file left. Each save is one step of the history, which tracks each `inputs/*.yaml` that loads as a correction file, D6's list; every other input, a saved outline edit or a profile, stays untracked (RUL-8.22-4), and a file absent before a write stays through its undo | Ledger 4.4-2; WB-130; RUL-8.22-4 narrowed; ruled by the author (RUL-8.27-2) |
+| D8. Muting | A section every field of which the model leaves unread opens folded, a correction's leaf counting as unread where its `model` is, so Steric flux's diameters fold with its model under `pnp-ns` (`FormSection.folds` and `folded`, new, plugin interface version 0), its title a button and its one note shown while folded, "<model> reads none of these values. Choose another model in Equations."; unfolded, its controls stand disabled, each field's reason for a reader alone. A correction's *Bulk* and *Wall* beside `none` are drawn off and held. The chart draws the set's curves of a correction not applied, its model `none` or unread, faded (`chart.Series.muted`, new) and named "<property>, not applied". The change of `Form.tsx` takes REV-8.14-2 | Ledger 2-4, 4.4-4; WB-131; REV-249's mark stays WP8.17's; ruled by the author (RUL-8.27-3) |
 | D9. The set summarised, and presets | A folding table *Parameter set* under *Electrolyte* gives, from the chosen file, each species' z, D⁰, μ⁰ and steric diameter; the solvent's η⁰, ρ⁰, ε_r⁰ and water's diameter; the temperature, the fitted range and the set's solid permittivities, each through the user's figures. *All corrections* sets each correction the model reads to the set with both parts on, and steric flux to `borukhov`; *No corrections* sets each to `none`; each is one write and one step, held where the model reads no correction | Ledger 4.4-3; the audit's two presets; decided by the plan |
 | D10. The wall factor | The lower graph draws, for each correction with a wall part in force, f^w(d) alone, from the correction built with its concentration part off, whether or not a concentration is typed; curves equal at every sample are drawn once, their names joined; a curve 1 at every sample is left out; its axis is the wall factor. The upper graph keeps each factor against the driver, ruled at the operating value where one is typed. `plot/data.py:CorrectionCurves.wall_factor`, new; stage 8's figure keeps its product | Ledger 4.4-5; PHY-10 writes X = X⁰ f^c f^w, so f^w reads no concentration; criterion 18; settled by RUL-P8.4-12 |
 | D11. A click on Conditions | Conditions' domains pick as `solid:<name>`, apart from the boundary `membrane`. A pick of a part that has a value answers `{item, field}`, and the map shows that field (`app:show-field`): cis and trans the bias, the grounded one the ground; the pore wall the wall charge beside an idealised pore, else the walls' ion flux; the membrane's faces the walls' slip; a solid its permittivity, its row pressed; the axis, an interface and the electrolyte none. A map's pick answering `{item, field}` is plugin interface version 0 | Ledger 4.4-6; WB-42; the entry ends the design document's "ignores clicks inside domain interiors" (REV-255; RUL-P8.4-1); decided by the plan |
@@ -80,7 +81,8 @@ Facts at `a2c71d6`, which `f326ba4` leaves as they were.
 **D2, D3.**
 
 - `web/plugins/continuum/index.ts:VIEWS` opens Mesh's map and the `views:plot` *Mesh quality* with no `beside`, so the
-  plot is a tab of the map's area; `frame/commands.ts:openViews` splits a view named `beside: "down"` under the first
+  plot is a tab of the map's area; it is typed `{ kind; read; title? }`, and `views()` builds each `ViewRef` from `kind`
+  and `subject` alone, where `meso/index.ts:views` forwards a `beside`; `frame/commands.ts:openViews` splits a view named `beside: "down"` under the first
   where the dock holds one area at least `BESIDE_MIN_PX` (640) wide.
 - `gui/web/plane.py:quality_chart(model, colour)` draws an empty panel and a note under `material`; `mesh_quality`
   gives the stored mesh's per-element SICN or gamma; `mesh/quality.py:quality_histogram` counts ten bars of `in_band`
@@ -121,9 +123,13 @@ Facts at `a2c71d6`, which `f326ba4` leaves as they were.
   `Choice.held` draws a choice disabled with its reason. `mesh/meshers.py:GMSH_EXTRA` is `gmsh`;
   `gui/workbench/notebooks.py` and `gui/web/selftest.py` test an extra by `importlib.util.find_spec`.
 - `_Form.head`'s field *Built over* has the help "The molecular model used outside a study."
-- `gui/web/checks.py:CHECKS` words a refusal by its class and a pattern of its `criterion` (`said`);
-  `geometry/region.py`, `geometry/contour.py`, `geometry/pore.py` and the mesh gates raise criteria as literals, one an
-  f-string.
+- `gui/web/checks.py:CHECKS` words a refusal by its class and a `re.fullmatch` of its `criterion` (`said`), in blocks
+  by stage: 1 and 4 (`SymmetryGateError`, `ContourGateError`), 5 (`RegionGateError`), 6 (`WallSizeGateError`,
+  `MeshQualityError`) and 7. Stage 5's criteria are raised in `geometry/region.py`, `pore.py` and `shapes.py` ("pore
+  shape faces", "pore shape outline", edge naming); stage 6's in `mesh/generate.py` by `criterion=` and
+  `mesh/quality.py` by `gate=`, one a loop's name ("minimum SICN", "minimum gamma"); six are f-strings (`pore.py:234`,
+  `region.py:669`, `882`, `897`, `shapes.py:508`, `517`). `geometry/contour.py` raises stage 4's. At `3a74bfa` each
+  matches a pattern of its class.
 
 **D6, D7.**
 
@@ -141,7 +147,8 @@ Facts at `a2c71d6`, which `f326ba4` leaves as they were.
   `yaml.safe_load`, which keeps no comment; `data/corrections/willems2020_nacl.yaml` is 176 lines, its sources and
   errata in comments.
 - `gui/workbench/history.py:History.tracked` reads the results file and each item's, plugin item's and sweep's file,
-  not `inputs/` (RUL-8.22-4). `ProjectModels.set_values` writes several values as one checked write.
+  not `inputs/` (RUL-8.22-4), where `gui/geometry.py` saves an outline edit as `inputs/hand-edit-<digest>.yaml` and
+  `charged-tube` holds `profile.yaml` (`validation/charged_tube.py`). `ProjectModels.set_values` writes several values as one checked write.
 - `forms.FormField(kind="code", lines=)` (WP8.23) is a fixed-width box sent on leaving it (`Form.tsx:CodeControl`). A
   served `file` field's write takes `file`, an `Upload` (`MolecularSide.set`); `PhysicsSide.set` takes none.
 
@@ -150,7 +157,8 @@ Facts at `a2c71d6`, which `f326ba4` leaves as they were.
 - `PhysicsModel.held` holds a leaf the declaration leaves `unread` with "<model> does not read this value. Choose
   another model in Equations."; `suites/physics.py:_Form.field` holds a part beside `none` with "The correction is
   none: no part of it applies." and draws its value, `True` by default.
-- `declaration("pnp-ns").unread` holds each correction's three leaves, steric flux, the driver and both wall-distance
+- `declaration("pnp-ns").unread` holds each correction's three leaves, steric flux's `model` but not its diameters
+  `a_ion_nm` and `a_water_nm` (`gui/web/physics.py:STERIC` lists all three), the driver and both wall-distance
   leaves; `pnp`'s holds density's and viscosity's and the flow's element orders; `epnp-ns`'s none.
 - `Form.tsx:FormView` says a held reason once a form, a later field's for a reader alone, and counts no note;
   `forms.FormSection` has no fold, `FormTable` has `folds` and `folded`.
@@ -253,9 +261,12 @@ Text: `f"{label} at {axis} = {look.text(at_nm, 'nm')}: {field label lower} {look
 `whole`, `(0, R, −R, R)`, and `pore`, the plane's `extent_nm`. `_Form._region`: the picked domain's
 `DOMAIN_FIELDS` in a section titled `DOMAINS[picked]`, the rest in *Other values*. `_Form.parts`: one `FormTable`
 `parts`, each row's `group` its `GROUPS` entry, `folds=True`. The `gmsh` choice's `held` when
-`importlib.util.find_spec(GMSH_EXTRA) is None`. The REV-8.30-2 test reads each `criterion=` keyword of a
-`NanopnpError` call in `geometry/region.py`, `geometry/contour.py`, `geometry/pore.py` and `mesh/*.py` by `ast`,
-an f-string standing as a pattern of its literal parts.
+`importlib.util.find_spec(GMSH_EXTRA) is None`. The REV-8.30-2 test reads by `ast` each call of `RegionGateError`,
+`WallSizeGateError` or `MeshQualityError` in `geometry/*.py` and `mesh/*.py`, its `criterion=` or, for
+`MeshQualityError`, `gate=`; an f-string stands with each placeholder `x`; `quality.py`'s `gate=name`, listed by hand as
+"minimum SICN" and "minimum gamma", is asserted the one not written in place. Each criterion fullmatches a pattern of
+`CHECKS`' entries of its class, and each entry of those three classes fullmatches one criterion; stages 1, 4 and 7
+stay out.
 
 **Item 4.** `parse_corrections(text: str, source: str) -> CorrectionDocument`, `load_corrections`' body over a
 text. Electrolyte's first section, *Parameter set*: the choice (`electrolyte.parameters`, its choices the shipped
@@ -263,11 +274,14 @@ names and each own set's `path_for` path, labelled by stem), the file field `par
 the action `clone`, and for an own set the field `parameters-text` (`kind="code"`, `lines=24`). `PhysicsSide.set`
 gains `file`. A write of `electrolyte.parameters`, a file or `clone` calls `set_values` with the set and each
 correction model equal to the earlier set's name or path. The clone replaces the first line matching `^name: ` with
-`name: <stem>` and writes `inputs/<stem>.yaml` by `io.store.atomic_write_bytes`. `History.tracked` adds
-`inputs/*.yaml`; `step_of` leaves out a file under `inputs/` absent before the write. Summary: a `FormTable`
+`name: <stem>` and writes `inputs/<stem>.yaml` by `io.store.atomic_write_bytes`. `materials.corrections.own_sets(folder) -> list[Path]`,
+new: each `*.yaml` there that `load_corrections` reads, sorted; the choice lists them and `History.tracked` adds them
+alone, so an outline edit or a profile stays untracked; `step_of` leaves out a file under `inputs/` absent before the write. Summary: a `FormTable`
 `parameter-set`, `folds=True`, `folded=True`, rows per species and one each for the solvent, the temperature, the
 range and the solids. Presets: actions `preset:all` and `preset:none` on the Corrections section. Muting:
-`FormSection.folds`, `folded`; `PhysicsModel.unread_section(paths) -> bool`; `chart.Series.muted: bool`, drawn at
+`FormSection.folds`, `folded`; `PhysicsModel.unread(path) -> bool`, true where the declaration leaves `path` unread or, under
+`electrolyte.corrections.<p>.`, its `model`, which `held` and `unread_section(paths) -> bool` read (the declaration
+unchanged, as the pipeline's checks read it); `chart.Series.muted: bool`, drawn at
 0.35 opacity, its key's label as named; `electrolyte_chart(electrolyte, concentration_M, *, unread=frozenset())`.
 
 **Item 5.** Pick ids: Conditions' domains carry `"pick": f"solid:{name}"`, which `scenes._plane_layer` prefers over
@@ -286,7 +300,8 @@ REV-8.14-2: keep a field's refusal until its `value` differs from the value it w
 with `item` and `field` runs `app:show-field`; `cells` layers read `edges`. Plot: `muted` series at 0.35 opacity.
 Equations view: a span *Unverified*, tone `warning`, its `title` and accessible name the sentence.
 
-**Item 8.** `VIEWS.mesh[1]` gains `beside: "down"`.
+**Item 8.** `VIEWS`' element type gains `beside?: "right" | "down" | "tab"`, `VIEWS.mesh[1]` takes `beside: "down"`,
+and `views()` spreads `...(view.beside ? { beside: view.beside } : {})` into each `ViewRef`, as `meso/index.ts` does.
 
 ### Work items
 
@@ -331,11 +346,11 @@ Equations view: a span *Unverified*, tone `warning`, its `title` and accessible 
 |---|---|---|---|---|
 | `tests/tier1/mesh/test_mesh_quality.py` | 1 | VER-118 (a); criterion 18 | Made-up arrays with a tie at the least quality, against `np.argsort` of the least of each pair with indices as the tie-break; n above the count | Exact |
 | `tests/tier1/plot/test_figures.py` | 1 | VER-118 (b); criterion 18 | `Electrolyte.from_parameter_file("willems2020_nacl")`: each wall factor against the closed forms, at 0.15 and 2 M; a choice with `wall=False` gives 1; `factor_vs_driver` as `test_correction_curve_follows_the_declared_driver` has it | 10⁻¹² relative; bit for bit between drivers |
-| `tests/tier1/gui/test_gui_continuum_side.py` | 1 | VER-118 (c) to (f); VER-105 (e); criterion 8 | `Bench` on `charged-tube` built to its mesh: (c) both series against `quality_histogram` under each of the three colourings, a bar's key outlining `in_band`'s elements, rows and places against `worst_elements`, a row's element outlined alone until a bar is picked; (d) the centre's grip by `Bench.handle`, the file and the rebuilt region's faces, each text, the two places, the picked section; (e) the parts table's groups, `find_spec` patched to None, `sys.modules` without `gmsh` after `pane`; (f) the criteria read from the modules against `checks.said`, each `CHECKS` pattern against them | Exact; 10⁻¹² for the qualities |
-| `tests/tier1/gui/test_gui_physics_side.py` | 1 | VER-118 (g) to (m) | Its `Bench`: (g) a clone's file against its source but its `name:` line, the model's and the corrections' values, one step undone, the copy left; a text written then undone byte for byte; a refused text leaving the file; (h) the summary's cells against the document through `look.text`, each preset's values and its hold under `pnp`; (i) the folded sections and notes under `pnp-ns`, Equations' partly read section open under `pnp`, a part beside `none` off and held, the chart's muted series, the wall graph's one ion curve and no density or permittivity curve; (j) each pick's answer and pressed row, `solid:membrane` against `membrane`; (k) names where the shown study's file holds a value the schema refuses at a continuum path; (l) a range written with one end and read back, each unit, two `Context.tab`s holding two picks, studies and meshes; (m) a variant from `test_extensions.py`'s `_declared` and `_added(..., case="")` under `isolated`, its block's `unverified`, and none on the shipped models | Exact; the files byte for byte |
+| `tests/tier1/gui/test_gui_continuum_side.py` | 1 | VER-118 (c) to (f); VER-105 (e); criterion 8 | `Bench` on `charged-tube` built to its mesh: (c) both series against `quality_histogram` under each of the three colourings, a bar's key outlining `in_band`'s elements, rows and places against `worst_elements`, a row's element outlined alone until a bar is picked; (d) the centre's grip by `Bench.handle`, the file and the rebuilt region's faces, each text, the two places, the picked section; (e) the parts table's groups, `find_spec` patched to None, and `gmsh` absent from `sys.modules` after `pane`, dropped from it first by `monkeypatch.delitem(sys.modules, "gmsh", raising=False)` so a test the worker ran before leaves no trace; (f) the criteria read from the modules as item 2 says against `CHECKS`' patterns of their class, and each stage-5 and stage-6 entry against them | Exact; 10⁻¹² for the qualities |
+| `tests/tier1/gui/test_gui_physics_side.py` | 1 | VER-118 (g) to (m) | Its `Bench`: (g) a clone's file against its source but its `name:` line, the model's and the corrections' values, one step undone, the copy left; a text written then undone byte for byte; a refused text leaving the file; (h) the summary's cells against the document through `look.text`, each preset's values and its hold under `pnp`; (i) under `pnp-ns` exactly *Corrections*, *Steric flux* and *Wall distance* folded, each with its one note, *Parameter set* and *Electrolyte* open, and the diameters held; Equations' partly read section open under `pnp`, a part beside `none` off and held, the chart's muted series, the wall graph's one ion curve and no density or permittivity curve; (j) each pick's answer and pressed row, `solid:membrane` against `membrane`; (k) names where the shown study's file holds a value the schema refuses at a continuum path; (l) a range written with one end and read back, each unit, two `Context.tab`s holding two picks, studies and meshes; (m) a variant from `test_extensions.py`'s `_declared` and `_added(..., case="")` under `isolated`, its block's `unverified`, and none on the shipped models | Exact; the files byte for byte |
 | `tests/tier1/gui/test_gui_plugin_side.py` | 1 | VER-118 (l) | Its `served` probe plugin gains a read and a write answering `context.tab`: a read, a JSON write and a multipart write (as `take`'s), each sent with `X-Nanopnp-Tab`, answer that id; one sent without answers the empty tab | Exact |
 | `tests/tier1/api/test_models.py` | 1 | VER-118 (l) | A model file with `range: [0.1, null]` read back: `low` 0.1, `high` the field's schema bound | Exact |
-| `tests/tier1/gui/test_gui_history.py` | 1 | VER-111 (a), (b) | `pore_bench`: an own set's text written then undone and redone byte for byte; a cloned copy staying through its undo; the range's held end gone from (b) | Byte for byte |
+| `tests/tier1/gui/test_gui_history.py` | 1 | VER-111 (a), (b) | `pore_bench`: an own set's text written then undone and redone byte for byte; a cloned copy staying through its undo; a saved outline edit's file in `inputs/` left out of `tracked`, its change no step; the range's held end gone from (b) | Byte for byte |
 | `tests/gui/views/test_gui_views_others.py`, `test_gui_views_map.py` | `gui` | VER-118 (p) | The gallery's plot with a muted series, its trace's opacity and key; a map pick answering a field focused; an equations block's mark and its accessible name | Exact |
 | `tests/gui/suites/test_gui_continuum.py`, `test_gui_physics.py` | `gui` | VER-118 (n), (o); VER-104 (b); VER-105 (e) | `charged-tube`, by keys alone where they reach: (n) and (o) as VER-118 states them; VER-104 (b) without `quiet(page)`; VER-105 (e)'s picked domain in its own section | Exact |
 

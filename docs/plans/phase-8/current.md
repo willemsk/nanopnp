@@ -1,8 +1,8 @@
 # Phase 8: where the stream stands
 
 **Status: planned on 4 December 2026 and amended on 5, 6, 13, 14, 15, 16, 17, 18 and 20 December; WP8.01 to WP8.14,
-WP8.20 to WP8.26 and WP8.30 delivered and merged; WP8.27 planned on 21 December, its plan's pull request awaiting review
-and your merge.**
+WP8.20 to WP8.26 and WP8.30 delivered and merged; WP8.27 planned and reviewed on 21 December, its plan's pull request awaiting
+your merge.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 8's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
@@ -20,7 +20,7 @@ is marked unverified.
 **What could go wrong.** The parameter file is edited by hand in a narrow box; the form's layout changes with the
 model; the plan is long, as you ruled.
 
-**Your call.** Merge the plan's pull request once its review is done.
+**Your call.** Merge the plan's pull request; its review's five findings are fixed.
 
 ## Position
 
@@ -44,6 +44,6 @@ model; the plan is long, as you ruled.
   after the close (RUL-P8.4-13).
 - **WP8.27, planned:** [Continuum and Physics, a second pass](wp8.27-continuum-and-physics-a-second-pass.md), with
   [RUL-8.27-1 to RUL-8.27-3](../../../specification/history/wp8.27-continuum-and-physics-a-second-pass.md), VER-118,
-  WB-130 and WB-131; the ledger's 2-4, 4.3-1, 4.3-5, 4.3-6, 4.3-8, 4.3-9 and 4.4-1 to 4.4-10.
-- **Next:** `/np-plan wp 8.27 review`, then the plan's merge (the author's); then `/np-implement` on Opus 5.5 at high.
-- **Waiting on the author:** nothing.
+  WB-130 and WB-131; the ledger's 2-4, 4.3-1, 4.3-5, 4.3-6, 4.3-8, 4.3-9 and 4.4-1 to 4.4-10; [its review](../../code_reviews/wp8.27.md).
+- **Next:** the plan's merge (the author's); then `/np-implement` on Opus 5.5 at high.
+- **Waiting on the author:** the plan's merge.
