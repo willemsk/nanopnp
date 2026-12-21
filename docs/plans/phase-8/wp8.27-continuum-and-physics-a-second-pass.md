@@ -305,7 +305,7 @@ and `views()` spreads `...(view.beside ? { beside: view.beside } : {})` into eac
 
 ### Work items
 
-- [ ] 1. The library's numbers (D3, D10): `mesh/quality.py`, `plot/data.py`; done when
+- [x] 1. The library's numbers (D3, D10): `mesh/quality.py`, `plot/data.py`; done when
   `tests/tier1/mesh/test_mesh_quality.py` and `tests/tier1/plot/test_figures.py` pass. **Executor:** main
 - [ ] 2. Continuum on the server (D2 to D5): `suites/continuum.py`, `gui/web/plane.py`, `gui/workbench/scenes.py`
   (`from_plane(choosers=)`, the cells layer's `edges`), `web/src/scenes.d.ts`; WB-87 amended for the centre's grip,
