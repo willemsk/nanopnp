@@ -2,20 +2,28 @@
 
 from __future__ import annotations
 
+import re
+import tempfile
 import threading
 from collections.abc import Iterator
+from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
 
+from pydantic import ValidationError
+
 from nanopnp.core.errors import InvalidValueError, NanopnpError, UnknownNameError
+from nanopnp.core.paths import correction_source
 from nanopnp.core.quantities import unit_of
 from nanopnp.gui.web.builds import REFUSED
 from nanopnp.gui.web.fields import FIELDS, plain
 from nanopnp.gui.web.physics import (
     CONCENTRATION,
+    CORRECTIONS,
     ELEMENTS,
     MODEL,
     NAMES,
     ORDERS,
+    PARAMETERS,
     PERMITTIVITIES,
     SPECIES,
     STERIC,
@@ -25,7 +33,7 @@ from nanopnp.gui.web.physics import (
     held_chosen,
     hold_chosen,
 )
-from nanopnp.gui.web.plane import ROLE_TITLES, mesh_stored
+from nanopnp.gui.web.plane import ROLE_TITLES, ion_text, mesh_stored
 from nanopnp.gui.web.screens import CORRECTED, SUITES
 from nanopnp.gui.workbench import scenes
 from nanopnp.gui.workbench.forms import (
@@ -40,6 +48,7 @@ from nanopnp.gui.workbench.forms import (
     ToolEntry,
 )
 from nanopnp.gui.workbench.history import Holder
+from nanopnp.gui.workbench.interface import Look, Upload
 from nanopnp.gui.workbench.suites.served import (
     EXPOSE,
     UNLOADED,
@@ -52,7 +61,12 @@ from nanopnp.gui.workbench.suites.served import (
     shown_default,
     typed,
 )
+from nanopnp.io.case import said
+from nanopnp.io.project import INPUTS_FOLDER
+from nanopnp.io.store import atomic_write_bytes
 from nanopnp.io.switches import SWITCHES
+from nanopnp.materials.corrections import CorrectionDocument, load_corrections, parse_corrections
+from nanopnp.materials.electrolyte import NO_STERIC_MODEL, VALIDATED_STERIC_MODEL
 from nanopnp.mesh.ingest import BOUNDARY_VOCABULARY
 from nanopnp.physics.registry import case_model, declaration, role_conditions
 from nanopnp.physics.terms import CONDITIONS, symbols_in, written
@@ -86,6 +100,14 @@ STRAY = "Not a field of this model"
 NOT_APPLIED = "Not applied in this release."
 COMPOSER = "Building a model from terms comes in a later phase. Choose a registered model."
 CANNOT_RUN = "The shown study cannot run with the model"
+SET_FILE = "parameters-file"
+"""The field that adds a parameter set from a file, copied into the project's inputs."""
+SET_TEXT = "parameters-text"
+"""The field that holds the text of the project's own parameter set, saved as it is left."""
+SET_LINES = 24
+"""The rows the box of a parameter set's text shows."""
+PRESETS = {"all": "All corrections", "none": "No corrections"}
+"""The presets of the corrections, by the action's word."""
 TERMS = {
     MODEL: ["physics-model"],
     SHOWN_IN: ["study"],
@@ -157,7 +179,7 @@ class PhysicsSide:
         model = self.model(context, item)
         with model.keyed_once():
             picked, meshed = self.look(model)
-            sections = _Form(self, model, found, picked, meshed).sections()
+            sections = _Form(self, model, found, picked, meshed, context.look).sections()
         return ServedForm(sections=sections).model_dump(mode="json")
 
     def equations(self, context: Context, model: str, **_view: str) -> object:
@@ -221,7 +243,7 @@ class PhysicsSide:
 
     # -- the writes --------------------------------------------------------------------------
 
-    def set(
+    def set(  # noqa: PLR0913 - a form's write names one of these
         self,
         context: Context,
         root: str,
@@ -231,8 +253,13 @@ class PhysicsSide:
         value: object = None,
         reset: bool = False,
         action: str | None = None,
+        file: object = None,
     ) -> object:
-        """Set ``field``, reset it, or run ``action``, in ``tool``'s form of ``item``."""
+        """Set ``field``, reset it, take a ``file`` from this computer, or run ``action``.
+
+        ``file`` is the :class:`~nanopnp.gui.workbench.interface.Upload` a multipart write hands
+        over, a parameter set added to the project's inputs.
+        """
         project = project_of(context, root)
         _tool(tool)
         model = self.model(context, item)
@@ -241,6 +268,8 @@ class PhysicsSide:
                 self._act(context, model, action)
             elif field is None:
                 raise InvalidValueError("A write of a form names a field or an action.")
+            elif file is not None:
+                self._take(context, model, field, file)
             else:
                 self._write(context, model, field, None if reset else value, reset=reset)
         return True
@@ -282,6 +311,14 @@ class PhysicsSide:
         elif verb == "unexpose" and what:
             self.exposing.unexpose(model, what)
             file_changed(context, TOPIC)
+        elif verb == "clone" and not what:
+            self._clone(context, model)
+            model.dismiss()
+            file_changed(context, TOPIC)
+        elif verb == "preset" and what in PRESETS:
+            self._preset(context, model, what)
+            model.dismiss()
+            file_changed(context, TOPIC)
         else:
             raise InvalidValueError(f"Physics' forms have no action {action!r}.")
 
@@ -320,6 +357,8 @@ class PhysicsSide:
         elif field.startswith(f"{NAMES}."):
             self._rename(context, model, field.removeprefix(f"{NAMES}."), value or "")
             return
+        elif field in (PARAMETERS, SET_FILE, SET_TEXT):
+            self._set_write(context, model, field, value)
         elif field in _paths():
             if value is None and model.own(field) is None:
                 return
@@ -328,6 +367,117 @@ class PhysicsSide:
             raise InvalidValueError(f"Physics' forms have no field {field!r}.")
         model.dismiss()
         file_changed(context, TOPIC)
+
+    # -- the parameter set -------------------------------------------------------------------
+
+    def _set_write(self, context: Context, model: PhysicsModel, field: str, value: object) -> None:
+        if field == PARAMETERS:
+            self._choose_set(model, None if value is None else str(value))
+        elif field == SET_FILE:
+            if not isinstance(value, str) or not value:
+                raise InvalidValueError("Choose a parameter set's file.")
+            self._add_set(model, Path(value).expanduser())
+        else:
+            self._save_text(context, model, value)
+
+    def _choose_set(self, model: PhysicsModel, chosen: str | None) -> None:
+        # Each correction that named the earlier set moves with it in the same write, so that
+        # the base values and the fits are read from one file.
+        earlier = str(model.shown(PARAMETERS))
+        target = str(default(PARAMETERS)) if chosen is None else chosen
+        values: dict[str, Any] = {}
+        if chosen is not None or model.own(PARAMETERS) is not None:
+            values[PARAMETERS] = chosen
+        if target != earlier:
+            for name in CORRECTED:
+                path = f"{CORRECTIONS}.{name}.model"
+                if model.own(path) == earlier:
+                    values[path] = target
+        if values:
+            model.project.models.set_values("physics", model.name, values)
+
+    def _take(self, context: Context, model: PhysicsModel, field: str, file: object) -> None:
+        if field != SET_FILE:
+            raise InvalidValueError("Physics' forms take a file only as a parameter set.")
+        if not isinstance(file, Upload):
+            raise InvalidValueError(
+                "A file from this computer is sent as a part of the write, not as a value."
+            )
+        with tempfile.TemporaryDirectory(prefix="nanopnp-upload-") as folder:
+            self._add_set(model, file.save(Path(folder) / file.name))
+        model.dismiss()
+        file_changed(context, TOPIC)
+
+    def _add_set(self, model: PhysicsModel, source: Path) -> None:
+        # A file that is no parameter set is refused before it is copied into the inputs.
+        if source.suffix != ".yaml":
+            raise InvalidValueError(f"{source.name} is not a parameter set. One is a .yaml file.")
+        _read_set(source.read_bytes().decode("utf-8"), source.name)
+        copied = model.project.inputs.add(source)
+        self._choose_set(model, model.project.inputs.path_for("physics", copied))
+
+    def _clone(self, context: Context, model: PhysicsModel) -> None:
+        source = correction_source(model.parameter_set())
+        folder = model.project.root / INPUTS_FOLDER
+        stem = f"{source.stem}-copy"
+        count = 1
+        while (folder / f"{stem}.yaml").exists():
+            count += 1
+            stem = f"{source.stem}-copy-{count}"
+        text = source.read_bytes().decode("utf-8")
+        # The copy names itself; every other byte, its comments with them, is the set's.
+        cloned = re.sub(r"^name: [^\r\n]*", f"name: {stem}", text, count=1, flags=re.MULTILINE)
+        folder.mkdir(parents=True, exist_ok=True)
+        target = folder / f"{stem}.yaml"
+        atomic_write_bytes(target, cloned.encode("utf-8"))
+        context.named(f"Clone of parameter set {source.stem}")
+        self._choose_set(model, model.project.inputs.path_for("physics", target))
+
+    def _save_text(self, context: Context, model: PhysicsModel, value: object) -> None:
+        own = model.own_set()
+        if own is None:
+            raise InvalidValueError(
+                "The parameter set is not the project's own. Clone it to edit its text."
+            )
+        if not isinstance(value, str):
+            raise InvalidValueError("A parameter set's text is a text.")
+        _read_set(value, f"{INPUTS_FOLDER}/{own.name}")
+        written = value.encode("utf-8")
+        if own.read_bytes() == written:
+            return
+        atomic_write_bytes(own, written)
+        context.named(f"Text of parameter set {own.stem}")
+        model.dismiss()
+        file_changed(context, TOPIC)
+
+    def _preset(self, context: Context, model: PhysicsModel, preset: str) -> None:
+        reason = _presets_held(model)
+        if reason is not None:
+            raise InvalidValueError(reason)
+        chosen = str(model.shown(PARAMETERS))
+        values: dict[str, Any] = {}
+
+        def put(path: str, value: object) -> None:
+            # A value equal to its default is removed rather than written.
+            if value == default(path):
+                if model.own(path) is not None:
+                    values[path] = None
+            elif model.own(path) != value:
+                values[path] = value
+
+        for name in CORRECTED:
+            base = f"{CORRECTIONS}.{name}"
+            if model.unread(f"{base}.model"):
+                continue
+            put(f"{base}.model", chosen if preset == "all" else "none")
+            if preset == "all":
+                put(f"{base}.concentration", True)
+                put(f"{base}.wall", True)
+        if not model.unread(STERIC[0]):
+            put(STERIC[0], VALIDATED_STERIC_MODEL if preset == "all" else NO_STERIC_MODEL)
+        context.named(f"{PRESETS[preset]} in {model.name}")
+        if values:
+            model.project.models.set_values("physics", model.name, values)
 
     def _orders(self, model: PhysicsModel, field: str, value: object) -> None:
         # The two orders are equal or the study refuses them: the other follows, once written.
@@ -397,12 +547,14 @@ class _Form:
         tool: Tool,
         picked: str | None,
         meshed: bool,
+        look: Look,
     ) -> None:
         self.side = side
         self.model = model
         self.tool = tool
         self.picked = picked
         self.meshed = meshed
+        self.look = look
         self.loads = model.loads()
         try:
             listed = model.project.changes("physics", model.name)
@@ -416,7 +568,25 @@ class _Form:
     def sections(self) -> list[FormSection]:
         """Return the form: what it is shown in and its notes, then the tool's own sections."""
         drawn = getattr(self, f"_{self.tool.id}")()
-        return [self.head(), self.notes(), *drawn]
+        return [self.head(), self.notes(), *(self.folding(section) for section in drawn)]
+
+    def folding(self, section: FormSection) -> FormSection:
+        """Return a section of which the model reads no value folded under its one sentence."""
+        ids = [field.id for field in section.fields]
+        ids += [field.id for table in section.tables for row in table.rows for field in row.fields]
+        if not self.loads or not self.model.unread_section(each for each in ids if each in FIELDS):
+            return section
+        name = str(self.model.shown(MODEL))
+        where = "above" if self.tool.id == "equations" else "in Equations"
+        slug = (section.title or "section").lower().replace(" ", "-")
+        note = FormNote(
+            id=f"unread-{slug}",
+            tone="info",
+            lines=[f"{name} reads none of these values. Choose another model {where}."],
+        )
+        return section.model_copy(
+            update={"folds": True, "folded": True, "notes": [note, *section.notes]}
+        )
 
     # -- the head --------------------------------------------------------------------------
 
@@ -477,13 +647,16 @@ class _Form:
             held = held or "The parameter set gives the ions."
         elif options:
             kind, value = "choice", None if shown is None else str(shown)
+            # A parameter set, and a correction's model, list the project's own sets too.
+            sets = model.own_sets() if path == PARAMETERS or _set_model(path) else {}
+            options += [each for each in sets if each not in options]
             if value is not None and value not in options:
                 options.append(value)
             applied = APPLIED_WALLS.get(path)
             choices = [
                 Choice(
                     value=option,
-                    label=option.replace("_", " "),
+                    label=sets.get(option, option.replace("_", " ")),
                     held=None if applied is None or option == applied else NOT_APPLIED,
                 )
                 for option in options
@@ -495,6 +668,8 @@ class _Form:
         ):
             base = path.rpartition(".")[0]
             if model.shown(f"{base}.model") == "none":
+                # Beside none no part applies: each is drawn off, whatever the file holds.
+                value = False
                 held = held or "The correction is none: no part of it applies."
         return FormField(
             id=path,
@@ -589,14 +764,62 @@ class _Form:
             columns=["Property", "Model", "Bulk", "Wall"],
             rows=rows,
         )
+        reason = UNLOADED if not self.loads else _presets_held(self.model)
+        presets = [
+            Action(id=f"preset:{key}", label=label, held=reason) for key, label in PRESETS.items()
+        ]
         return [
+            self.parameter_set(),
             FormSection(
-                title="Electrolyte", fields=[self.field(path) for path in self.tool.fields]
+                title="Electrolyte",
+                fields=[self.field(path) for path in self.tool.fields if path != PARAMETERS],
+                tables=[self.summary()],
             ),
-            FormSection(title="Corrections", tables=[corrections]),
+            FormSection(title="Corrections", tables=[corrections], actions=presets),
             FormSection(title="Steric flux", fields=[self.field(path) for path in STERIC]),
             FormSection(title="Wall distance", fields=[self.field(path) for path in WALL_DISTANCE]),
         ]
+
+    def parameter_set(self) -> FormSection:
+        """Return *Parameter set*: the set chosen, a file added, *Clone*, and an own set's text."""
+        model = self.model
+        held = self.held(PARAMETERS)
+        fields = [
+            self.field(PARAMETERS, label="Parameter set"),
+            FormField(
+                id=SET_FILE,
+                label="Add a parameter set",
+                kind="file",
+                value=None,
+                accepts=[".yaml"],
+                folder=str(model.project.root / INPUTS_FOLDER),
+                held=held,
+                help="The file is copied into the project's inputs and chosen.",
+            ),
+        ]
+        own = model.own_set()
+        if own is not None:
+            fields.append(
+                FormField(
+                    id=SET_TEXT,
+                    label="Text",
+                    kind="code",
+                    value=own.read_bytes().decode("utf-8", errors="replace"),
+                    lines=SET_LINES,
+                    held=held,
+                    help="Leaving the box saves the text. A text the reader refuses is not saved.",
+                )
+            )
+        clone = Action(id="clone", label="Clone", held=held)
+        return FormSection(title="Parameter set", fields=fields, actions=[clone])
+
+    def summary(self) -> FormTable:
+        """Return the chosen set's values: each species', the solvent's, and the set's own."""
+        try:
+            document = load_corrections(self.model.parameter_set())
+        except (InvalidValueError, ValueError, OSError) as error:
+            return _summary([], f"The parameter set does not read: {plain(str(error))}")
+        return _summary(_summary_rows(document, self.look))
 
     def _conditions(self) -> list[FormSection]:
         model = self.model
@@ -895,3 +1118,92 @@ def _paths() -> frozenset[str]:
 # Return a symbol's row: the symbol, its meaning, and its unit where it has one.
 def _symbol_line(tex: str, meaning: str, unit: str) -> str:
     return f"${tex}$ {meaning}" if unit in ("", "1") else f"${tex}$ {meaning}, {unit}"
+
+
+# Return whether a path is a correction's model, which a parameter set names.
+def _set_model(path: str) -> bool:
+    name = path.removeprefix(f"{CORRECTIONS}.").partition(".")[0]
+    return path == f"{CORRECTIONS}.{name}.model" and name in CORRECTED
+
+
+# Return why the presets cannot be pressed, or None: a model that reads no correction holds them.
+def _presets_held(model: PhysicsModel) -> str | None:
+    read = [name for name in CORRECTED if not model.unread(f"{CORRECTIONS}.{name}.model")]
+    if read or not model.unread(STERIC[0]):
+        return None
+    return f"{model.shown(MODEL)} reads no correction. Choose another model in Equations."
+
+
+# Check a parameter set's text as the library reads it; refuse it in the reader's words.
+def _read_set(text: str, source: str) -> CorrectionDocument:
+    try:
+        return parse_corrections(text, source)
+    except ValidationError as error:
+        first = error.errors()[0]
+        where = ".".join(str(part) for part in first["loc"])
+        words = said(first)
+        raise InvalidValueError(
+            f"{source}: {where}: {words}" if where else f"{source}: {words}"
+        ) from None
+
+
+def _summary(rows: list[TableRow], empty: str | None = None) -> FormTable:
+    return FormTable(
+        id="parameter-set",
+        title="Parameter set",
+        columns=["Part", "Values"],
+        rows=rows,
+        empty=empty,
+        folds=True,
+        folded=True,
+    )
+
+
+# Each row of a set's summary, its numbers in the user's figures.
+def _summary_rows(document: CorrectionDocument, look: Look) -> list[TableRow]:
+    rows = [
+        TableRow(
+            id=f"species-{name}",
+            label=ion_text(name),
+            lines=[
+                f"z = {species.z:+d}",
+                f"D\u2070 = {look.text(species.diffusivity.D0, 'm\u00b2/s')}",
+                f"\u03bc\u2070 = {look.text(species.mobility.mu0, 'm\u00b2/(V s)')}",
+                f"Steric diameter = {look.text(species.steric_diameter_nm, 'nm')}",
+            ],
+        )
+        for name, species in document.species.items()
+    ]
+    solvent = document.solvent
+    rows.append(
+        TableRow(
+            id="solvent",
+            label="Water",
+            lines=[
+                f"\u03b7\u2070 = {look.text(solvent.viscosity.eta0, 'Pa s')}",
+                f"\u03c1\u2070 = {look.text(solvent.density.rho0, 'kg/m\u00b3')}",
+                f"\u03b5\u1d63\u2070 = {look.text(solvent.permittivity.eps_r0, '')}",
+                f"Steric diameter = {look.text(solvent.water_steric_diameter_nm, 'nm')}",
+            ],
+        )
+    )
+    low, high = document.concentration_validity_M
+    rows += [
+        TableRow(
+            id="temperature", label="Temperature", lines=[look.text(document.temperature_K, "K")]
+        ),
+        TableRow(
+            id="range",
+            label="Fitted range",
+            lines=[f"{look.text(low, 'M')} to {look.text(high, 'M')}"],
+        ),
+        TableRow(
+            id="solids",
+            label="Solid permittivities",
+            lines=[
+                f"{solid} {look.text(value, '')}"
+                for solid, value in document.dielectrics.model_dump().items()
+            ],
+        ),
+    ]
+    return rows

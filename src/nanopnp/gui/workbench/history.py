@@ -24,6 +24,7 @@ from nanopnp.gui.web.queue import LOCK
 from nanopnp.io.models import MODEL_KINDS
 from nanopnp.io.project import (
     FOLDERS,
+    INPUTS_FOLDER,
     ITEM_KINDS,
     PLUGINS_FOLDER,
     PROJECT_FILENAME,
@@ -37,6 +38,7 @@ from nanopnp.io.project import (
 )
 from nanopnp.io.results import RESULTS_FILENAME
 from nanopnp.io.store import atomic_write_bytes
+from nanopnp.materials.corrections import own_sets
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.gui.web.queue import Queue
@@ -278,13 +280,15 @@ class History:
     def tracked(self) -> list[Path]:
         """Return each tracked file there now: the results, each item's and each sweep's.
 
-        A plugin's item is tracked whether or not its plugin is installed.
+        A plugin's item is tracked whether or not its plugin is installed, and so is each of the
+        project's own parameter sets in its inputs; every other input is not.
         """
         found = [self.root / RESULTS_FILENAME]
         for kind in ITEM_KINDS:
             found += sorted((self.root / FOLDERS[kind]).glob("*.yaml"))
         found += sorted((self.root / PLUGINS_FOLDER).glob("*/*/*.yaml"))
         found += sorted((self.root / SWEEPS_FOLDER).glob(f"*{_SWEEP_SUFFIX}"))
+        found += own_sets(self.root / INPUTS_FOLDER)
         return [path for path in found if path.is_file()]
 
     def snapshot(self) -> _Snapshot:
@@ -301,11 +305,16 @@ class History:
         label: str | None,
         topics: tuple[str, ...],
     ) -> Step | None:
-        """Return what changed between two readings as a step, or None where no edit did."""
+        """Return what changed between two readings as a step, or None where no edit did.
+
+        An input a write added stays through its undo, so it is no part of the step.
+        """
+        inputs = self.root / INPUTS_FOLDER
         files = {
             path: (before.files.get(path), after.files.get(path))
             for path in sorted({*before.files, *after.files})
             if before.files.get(path) != after.files.get(path)
+            and not (path.parent == inputs and path not in before.files)
         }
         keys = {
             key: (before.keys.get(key, _ABSENT), after.keys.get(key, _ABSENT))

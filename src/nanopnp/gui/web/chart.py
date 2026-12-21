@@ -90,6 +90,8 @@ class Series:
         An error bar's half-length per sample, drawn above and below it; None draws none.
     joined
         Whether the samples are joined by a line; a series not joined is drawn as markers alone.
+    muted
+        Whether the series is drawn faded, as a curve of what is not applied.
     """
 
     id: str
@@ -103,6 +105,7 @@ class Series:
     steps: bool = False
     errors: tuple[float | None, ...] | None = None
     joined: bool = True
+    muted: bool = False
 
     def __post_init__(self) -> None:
         if len(self.x) != len(self.y):
@@ -137,6 +140,7 @@ class Series:
                 for value in self.errors
             ],
             "joined": self.joined,
+            "muted": self.muted,
         }
 
 

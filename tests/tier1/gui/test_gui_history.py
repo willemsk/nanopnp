@@ -345,7 +345,8 @@ def test_ver111_a_an_earlier_releases_layout_key_neither_refuses_the_undo_nor_co
 
 
 def test_ver111_a_an_input_a_write_copied_stays_through_its_undo(bench: Bench) -> None:
-    # The history does not track inputs: an undone import leaves its copied files in place.
+    # The history tracks no input but the project's own parameter sets: an undone import leaves
+    # its copied files in place.
     case = _other_case(bench)
     profile = case.parent / "profile.yaml"
     renamed = profile.with_name("other-profile.yaml")
@@ -583,6 +584,64 @@ def test_ver111_b_a_saved_outline_edit_is_undone_files_and_held_edit_together(
     assert bench.files() != files
     bench.undo()
     assert (_held(bench), bench.files()) == (held, files)
+
+
+def test_ver111_a_a_saved_outline_edits_file_in_the_inputs_stays_untracked(bench: Bench) -> None:
+    # Tracking every input would hold each structure and profile in the history's memory.
+    meso = _meso(bench)
+    root, item = str(bench.root), f"continuum/{NAME}"
+    bench.written(lambda c: meso.set(c, root, item, "meso:outline", action="edit"))
+    bench.written(lambda c: meso.vertex(c, root, NAME, 0, 3.25, 1.5))
+    before = set((bench.root / "inputs").iterdir())
+    step = bench.written(lambda c: meso.set(c, root, item, "meso:outline", action="save"))
+    (added,) = set((bench.root / "inputs").iterdir()) - before
+    history = bench.opened.history()
+    assert history is not None
+    assert added not in history.tracked()
+    assert step is not None
+    assert added not in step.files
+
+
+def _own_set(bench: Bench) -> tuple[Call, Path]:
+    root, item = str(bench.root), _physics(bench)
+    bench.written(
+        lambda c: bench.physics.set(c, root, item, "physics:electrolyte", action="clone"),
+        {"item": item, "action": "clone"},
+    )
+    copy = bench.root / "inputs" / "willems2020_nacl-copy.yaml"
+    edited = copy.read_text(encoding="utf-8").replace("temperature_K: 298.15", "temperature_K: 310")
+
+    def save(context: Context) -> object:
+        return bench.physics.set(
+            context, root, item, "physics:electrolyte", field="parameters-text", value=edited
+        )
+
+    return save, copy
+
+
+def test_ver111_a_an_own_parameter_sets_text_undone_and_redone_byte_for_byte(
+    bench: Bench,
+) -> None:
+    # The pore's project holds no physics model: the tube's set is cloned and edited.
+    save, copy = _own_set(bench)
+    before, files = copy.read_bytes(), bench.files()
+    step = bench.written(save)
+    after = copy.read_bytes()
+    assert after != before
+    assert step is not None
+    assert bench.undo() == step
+    assert (copy.read_bytes(), bench.files()) == (before, files)
+    assert bench.redo() == step
+    assert copy.read_bytes() == after
+
+
+def test_ver111_a_a_cloned_parameter_set_stays_through_its_undo(bench: Bench) -> None:
+    files = bench.files()
+    _, copy = _own_set(bench)
+    assert bench.files() != files
+    bench.undo()
+    assert bench.files() == files
+    assert copy.is_file()
 
 
 def test_ver111_b_meso_undo_runs_the_projects_history(bench: Bench) -> None:
