@@ -1,37 +1,21 @@
-# WP8.26 hand-off, plan draft
+# WP8.26 hand-off, plan finished
 
-- **Step:** Plan, at *Putting the decisions to the author* of `np-plan/wp.md`. The draft holds a short *Execution
-  brief*, `### Decisions` (D1 to D13) and `### Grounding`; every other section is still to write. Opus 5.5 at
-  xhigh, to save Fable's quota; lanes serial, by the author.
-- **Done:** `docs: WP8.26 plan draft` (this commit): the draft and this note.
-- **Measured:** 2,337 words in the draft, 1,592 of them outside `### Grounding`, 1,387 in `### Decisions`
-  (caps: about 3,500 and 1,500). Estimate for one package: about 3 sessions, 12 to 20 agent hours and about 6
-  touches; a split adds about 1 session and 3 touches.
-- **Decided:** By the plan and told in the round's brief: *Move*, *Focus picked* and Ctrl+Z are live (WP8.21,
-  WP8.22), so ledger 4.2-1 and 4.2-7 close with a browser check each; smoothing is stage 4's Taubin on the
-  selection; the snap to an axis is *Align r* and *Align z* (D5); the probe's density is the deposit's closed form
-  in e nm⁻³ with residue shares that sum to it; the isolevel preview follows the written value, no draft; the
-  deployed drawing stays off the queue with steps and *Cancel drawing*.
-- **Open:**
-  1. "WP8.26 is one step in the Phase 8 plan: Meso's outline editor gets a selection of several vertices,
-     smoothing, snaps, a table of vertices and Zoom to, and Charge map gets a probe that names the residues adding
-     charge at a point, plus four small fixes. Planned out, it needs thirteen decisions, and its plan runs past the
-     length a plan is allowed (about 3,500 words, 1,500 outside the code facts). The workflow settles that by your
-     ruling or by a split. Should it stay one package or become two? (Size, D1)"
-  2. "The audit found that Meso's outline editor mixes the vertex tools (Insert, Delete, Undo, Redo) with Save edit
-     and Discard edit in one row, and has no table of vertices. You ruled on 13 December that every audit finding
-     is built, so a table now comes, which the Meso design round had left out. Where the tools and the table stand
-     is not ruled. Where should they go? (Vertex tools and table, D6; WB-49)"
-  3. "Charge map gets a probe: click a point of the map and the workbench says the charge density there and the
-     residues that add most of it, all computed by the library. Today a click there only picks the one residue
-     adding most, and Residues lists every charged residue with its charge. Where the probe's ranked residues show
-     is not ruled. Where should they show? (The charge probe, D9)"
-- **Next:** Read the draft, `docs/plans/phase-8/wp8.26-mesos-outline-editor-and-charge-probe.md`. Record the three
-  answers as RUL-8.26-1 to RUL-8.26-3 in `specification/history/wp8.26-mesos-outline-editor-and-charge-probe.md`
-  with its `.holds.yaml` and the history index (`np-plan/rulings.md`), and set D1, D6 and D9 to what was ruled.
-  An answer of two packages needs `/np-plan amend 8` first: hand back `BLOCKED` naming it. Otherwise follow
-  `np-plan/write.md` from *Work items*: the In brief, the remaining sections, a new VER-117 (the library's
-  `smooth_vertices`, `isolines`, `snap_to_lines`, `vertices_from_text` and `ResidueCharges.probe`, with Appendix
-  A's row) and VER-107's new letters for the browser checks, WB-49's amendment and a WB row for D6 and D9, the
-  design document's Outline and Charge map rows, the ledger's lines, `current.md`, the self-check, and
-  `docs: WP8.26 implementation plan`.
+- **Step:** Plan, finished: `np-plan/write.md` done through its self-check. The draft and the completion ran on
+  Opus 5.5 at xhigh, to save Fable's quota; lanes serial, by the author. The plan's PR is not yet open: its title
+  and body are in the git common directory's `np-pr-title` and `np-pr.md`.
+- **Done:** `ab36524` docs: WP8.26 plan draft; `docs: WP8.26 implementation plan` (this commit): the plan's
+  remaining sections, RUL-8.26-1 to RUL-8.26-3 with their holds, VER-117 with Appendix A's traces, WB-128 and
+  WB-129 with WB-49's pointer, and `current.md`.
+- **Measured:** 3,913 words in the plan, 2,707 outside `### Grounding` and `### Implementation details` (caps
+  about 3,500 and 1,500, waived by RUL-8.26-1), 798 in `### Grounding`, 408 in `### Implementation details`, 273
+  in the In brief. Estimate: about 3 sessions, 14 to 22 agent hours, about 5 more touches.
+- **Decided:** The author's answers on 21 December 2026: Size, "One package (Recommended)"; Editor, "Icons on the
+  map's strip" (against the recommendation); Probe, "Residues lists them (Recommended)". With the strip ruled, the
+  map's marks declare `tools` the strip draws after *Move*, and *Undo* and *Redo* join them; *Measure*, *Save
+  edit*, *Discard edit* and the typed r and z stay in the form (D6). The isolevel's line has a colour of its own,
+  not a dash, since the map's lines are vtk.js lines (D10). Lucide glyphs are the implementer's from the pinned
+  `lucide-static`, judged at the digest.
+- **Open:** None.
+- **Next:** The main session's fresh-context review of the committed plan, `docs/plans/phase-8/wp8.26-mesos-outline-editor-and-charge-probe.md`,
+  by *The review* in `.claude/skills/np-plan/review.md` (RUL-p855-1), after it opens the plan's PR from
+  `np-pr-title` and `np-pr.md`.
