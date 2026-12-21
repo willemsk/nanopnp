@@ -25,6 +25,14 @@
       "state": "charged-tube",
       "recent": true
     },
+    "quality": {
+      "state": "charged-tube",
+      "recent": true
+    },
+    "placed": {
+      "state": "charged-tube",
+      "recent": true
+    },
     "keys": {
       "state": "charged-tube",
       "recent": true
@@ -306,7 +314,7 @@
             "root": "@root",
             "item": "continuum/charged-tube",
             "tool": "continuum:mesh",
-            "action": "band:0.7,0.8"
+            "action": "band:sicn:0.7,0.8"
           }
         },
         {
@@ -344,6 +352,65 @@
       ]
     },
     {
+      "id": "mesh-quality",
+      "server": "quality",
+      "steps": [
+        "@reset",
+        "@mesh",
+        {
+          "write": "continuum/set",
+          "values": {
+            "root": "@root",
+            "item": "continuum/charged-tube",
+            "tool": "continuum:mesh",
+            "field": "colour",
+            "value": "sicn"
+          }
+        },
+        {
+          "wait": 1500
+        },
+        "[data-region=\"properties\"] [data-table=\"worst\"] [aria-pressed]",
+        {
+          "wait": 1500
+        },
+        {
+          "select": "[data-view-id=\"views:map?item=continuum%2Fcharged-tube&model=charged-tube&source=continuum%2Fmesh&title=Mesh%2C%20charged-tube&tool=mesh\"] select[data-places]",
+          "value": "worst-1"
+        },
+        {
+          "wait": 1000
+        }
+      ]
+    },
+    {
+      "id": "region-places",
+      "server": "placed",
+      "steps": [
+        "@reset",
+        "@region",
+        {
+          "select": "[data-view-id=\"views:map?item=continuum%2Fcharged-tube&model=charged-tube&source=continuum%2Fregion&title=Region%2C%20charged-tube&tool=region\"] select[data-places]",
+          "value": "whole"
+        },
+        {
+          "focus": "[data-view-id=\"views:map?item=continuum%2Fcharged-tube&model=charged-tube&source=continuum%2Fregion&title=Region%2C%20charged-tube&tool=region\"] .np-map"
+        },
+        {
+          "press": "]"
+        },
+        {
+          "press": "]"
+        },
+        {
+          "press": "]"
+        },
+        {
+          "wait": 1000
+        }
+      ]
+    },
+    {
       "id": "refused",
       "server": "refused",
       "steps": [
@@ -369,13 +436,7 @@
     "steps": [
       "@reset",
       "@region",
-      "@mesh",
-      {
-        "execute": "workspace:split-right"
-      },
-      {
-        "wait": 500
-      }
+      "@mesh"
     ]
   },
   "keys": {
@@ -550,7 +611,7 @@
       ],
       "band": [
         {
-          "focus": "[data-region=\"properties\"] [data-table=\"bands\"] [data-row=\"0.7,0.8\"] [aria-pressed]",
+          "focus": "[data-region=\"properties\"] [data-table=\"bands\"] [data-row=\"sicn:0.7,0.8\"] [aria-pressed]",
           "back": true
         },
         {
@@ -559,7 +620,7 @@
       ],
       "part": [
         {
-          "focus": "[data-region=\"properties\"] [data-table=\"parts-boundaries\"] [data-row=\"arc\"] [aria-pressed]",
+          "focus": "[data-region=\"properties\"] [data-table=\"parts\"] [data-row=\"arc\"] [aria-pressed]",
           "back": true
         },
         {

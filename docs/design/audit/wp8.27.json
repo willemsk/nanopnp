@@ -1,0 +1,96 @@
+{
+  "about": "WP8.27's screens measured against the Phase 8 plan's criterion 4 (item 10), on 21 December 2026, at 1440 x 900 in Playwright's Chromium 158.0.8127.88 on SwiftShader, four cores, on 0602029 with this item's states. Five states were added, each on a server of its own over the charged tube: to .claude/scripts/gui/continuum.states.json mesh-quality (colouring SICN, the first row of Worst elements outlined, Zoom to Worst element 1, Mesh quality open under the map) and region-places (Zoom to Whole region, the Membrane centre grip chosen by ] three times); to physics.states.json electrolyte-own (epnp-ns, All corrections, then Clone, the copy's Text shown and the chart unmuted), electrolyte-folded (pnp-ns, the Corrections section unfolded by Enter on its header, Steric flux and Wall distance folded) and conditions-solid (the protein chosen on Conditions' map by [ three times and picked by Enter). mesh-band's write is band:sicn:0.7,0.8 and the keys' band row sicn:0.7,0.8, the parts table parts (item 8). Two changes to the harness: shoot.cjs's write now sends the page's tab id (X-Nanopnp-Tab), since Physics holds its pick, mesh and study per tab (D13), without which conditions-picked's pick and mesh would land on no tab the page reads; and a step {select, value} chooses a Zoom to place. Continuum's dock no longer splits right: Mesh now opens Mesh quality under its map, so the dock has its two areas, and workspace:split-right no longer applies. The helper ran the kit itself, in runs of a few minutes each, over copies of the two states files without their measures (whose server needs the trial's fixture, which the frame's marks do not read): render_workbench.py --kit <r> --states <copy> --json --only k1,k2,cut --state-ids <ids> --shots <r>/shots over all 13 of Continuum's states (two runs) and all 14 of Physics' (three runs), and --only k3,k11 over each file. K4 is the walk (wp8.27-criteria.md).",
+  "marks": {
+    "K1": {
+      "met": true,
+      "runs": 54,
+      "failing": 0,
+      "states": "Continuum's 13 states and Physics' 14 in both themes, the five new among them"
+    },
+    "K2": {
+      "met": true,
+      "runs": 108,
+      "failing": 0,
+      "before_fix": "electrolyte-folded first unfolded Corrections by a click, and the pointer resting on the header drew its hover fill, 1.07:1 in the light theme and 1.1:1 in the dark, which K2 measures as the control's fill (2 of 8 runs). The hover fill identifies neither the control nor a state the user set; the state unfolds the section by Enter on the header, its focus ring measured, and 0 of 8 runs fail."
+    },
+    "cut": {
+      "met": true,
+      "runs": 108,
+      "failing": 0,
+      "listed": 0
+    },
+    "K3": {
+      "met": true,
+      "good": {
+        "continuum": {
+          "light": 17,
+          "dark": 17,
+          "of": 17
+        },
+        "physics": {
+          "light": 20,
+          "dark": 20,
+          "of": 20
+        }
+      },
+      "regions": "the six reached both ways in each file and theme, Continuum's in 43 presses forward and 44 back, Physics' in 34 and 35, none unringed",
+      "walk": "band now presses the SICN row sicn:0.7,0.8 and part the row arc of the one parts table"
+    },
+    "K4": {
+      "met": true,
+      "pass": 38,
+      "fail": 0,
+      "not_applicable": 17,
+      "walk": "wp8.27-criteria.md"
+    },
+    "K11": {
+      "met": true,
+      "continuum": {
+        "dock": {
+          "tabs": 3,
+          "tabsWired": 3,
+          "separators": 1,
+          "separatorsGood": 1
+        },
+        "keys": {
+          "found": true,
+          "orientation": "horizontal",
+          "moved": true,
+          "valueBefore": "50",
+          "valueAfter": "58"
+        },
+        "before_fix": "the dock's workspace:split-right did not apply after @mesh, which opens Mesh quality in an area of its own under the map; the step is dropped"
+      },
+      "physics": {
+        "dock": {
+          "tabs": 3,
+          "tabsWired": 3,
+          "separators": 1,
+          "separatorsGood": 1
+        },
+        "keys": {
+          "found": true,
+          "orientation": "vertical",
+          "moved": true,
+          "valueBefore": "50",
+          "valueAfter": "57"
+        }
+      }
+    }
+  },
+  "view_area": {
+    "conditions-2560 and mesh-2560": "2560 x 1440",
+    "the other 25 states": 962
+  },
+  "faults_fixed": [
+    "The kit's writes named no browser tab, so a state's physics/pick and Show mesh landed on the empty tab while the page reads its own (D13): shoot.cjs's write sends the page's tab id.",
+    "Continuum's dock split right after Mesh, which now opens Mesh quality in an area of its own, so the command did not apply and K11 failed: the step is dropped."
+  ],
+  "looks": [
+    "The map's chooser on Mesh reads Edges twice, its group's name and its one toggle's. For the digest.",
+    "Parameter set's chooser cuts a long name by an ellipsis: willems2020_nacl-copy reads willems2... beside its reset at 1440 x 900, whole in its list. For the digest.",
+    "The own set's Text box is 132 px wide in the form's default width, 24 rows tall, its label Text centred beside it. For the digest.",
+    "In region-places, Zoom to Whole region, the chosen grip's text Membrane centre at z = 0 nm: centre 0 nm is drawn over the cis face's line. For the digest."
+  ],
+  "page_errors": 0
+}

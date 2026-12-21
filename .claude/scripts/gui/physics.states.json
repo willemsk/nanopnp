@@ -1,10 +1,13 @@
 {
-  "about": "Physics' states, keys and measures (WP8.06's item 9), over the charged tube: kit.cjs --phase frame measures K1, K2, K3 and K11 (render_workbench.py --kit <out> --states <this file> --only k1,k2,k3,k11), and frames.cjs --states C1 and C2 on the fixture's plane with its mesh (render_workbench.py --frames <out> --states <this file> --marks c1,c2). A step is shoot.cjs's: a selector clicked, {fill, value}, {press}, {execute, args}, {drawn: <view id>}, {wait: ms} or {write: <name>, values}, a value \"@root\" standing for the open project's folder; \"@<macro>\" stands for the macro's steps. kit.cjs plays each state's steps once, on its server after the states before it there, so each state that writes has a server of its own: what Physics shows is the server's (D6). A state's `viewport` replaces 1440 x 900. The keys' server is put back as it booted before each theme's run (`as-booted`). A key action's check is a function of the page's state after it and before it, `s` and `b`, which kit.cjs's frameSnap gives with the tree's selected tool rows (`rows`), the count of changed values (`changed`), the form's notes (`notes`) and its tables' rows (`listed`).",
+  "about": "Physics' states, keys and measures (WP8.06's item 9), over the charged tube: kit.cjs --phase frame measures K1, K2, K3 and K11 (render_workbench.py --kit <out> --states <this file> --only k1,k2,k3,k11), and frames.cjs --states C1 and C2 on the fixture's plane with its mesh (render_workbench.py --frames <out> --states <this file> --marks c1,c2). A step is shoot.cjs's: a selector clicked, {fill, value}, {select, value}, {press}, {execute, args}, {drawn: <view id>}, {wait: ms} or {write: <name>, values}, a value \"@root\" standing for the open project's folder, the write naming the page's browser tab as the page's own do (Physics holds its pick, mesh and study per tab); \"@<macro>\" stands for the macro's steps. kit.cjs plays each state's steps once, on its server after the states before it there, so each state that writes has a server of its own: what Physics shows is the server's (D6). A state's `viewport` replaces 1440 x 900. The keys' server is put back as it booted before each theme's run (`as-booted`). A key action's check is a function of the page's state after it and before it, `s` and `b`, which kit.cjs's frameSnap gives with the tree's selected tool rows (`rows`), the count of changed values (`changed`), the form's notes (`notes`) and its tables' rows (`listed`).",
   "servers": {
     "charged-tube": {"state": "charged-tube", "recent": true},
     "picked": {"state": "charged-tube", "recent": true},
     "switches": {"state": "charged-tube", "recent": true},
     "chosen": {"state": "charged-tube", "recent": true},
+    "own": {"state": "charged-tube", "recent": true},
+    "folded": {"state": "charged-tube", "recent": true},
+    "solid": {"state": "charged-tube", "recent": true},
     "keys": {"state": "charged-tube", "recent": true},
     "fixture": {"state": "solved", "recent": true, "fixture": true}
   },
@@ -209,6 +212,82 @@
           "fill": "[data-region=\"properties\"] [data-field=\"physics.solid_permittivities.protein\"] input",
           "value": "-2"
         },
+        {"press": "Enter"},
+        {"wait": 1500}
+      ]
+    },
+    {
+      "id": "electrolyte-own",
+      "server": "own",
+      "steps": [
+        "@reset",
+        {
+          "write": "physics/set",
+          "values": {
+            "root": "@root",
+            "item": "physics/charged-tube",
+            "tool": "physics:equations",
+            "field": "physics.model",
+            "value": "epnp-ns"
+          }
+        },
+        {
+          "write": "physics/set",
+          "values": {
+            "root": "@root",
+            "item": "physics/charged-tube",
+            "tool": "physics:equations",
+            "action": "dismiss"
+          }
+        },
+        "@electrolyte",
+        "[data-region=\"properties\"] [data-action=\"preset:all\"]",
+        {"wait": 1500},
+        "[data-region=\"properties\"] [data-action=\"clone\"]",
+        {"wait": 2000}
+      ]
+    },
+    {
+      "id": "electrolyte-folded",
+      "server": "folded",
+      "steps": [
+        "@reset",
+        "@equations",
+        {
+          "write": "physics/set",
+          "values": {
+            "root": "@root",
+            "item": "physics/charged-tube",
+            "tool": "physics:equations",
+            "field": "physics.model",
+            "value": "pnp-ns"
+          }
+        },
+        {
+          "write": "physics/set",
+          "values": {
+            "root": "@root",
+            "item": "physics/charged-tube",
+            "tool": "physics:equations",
+            "action": "dismiss"
+          }
+        },
+        "@electrolyte",
+        {"focus": "[data-region=\"properties\"] section[aria-label=\"Corrections\"] [data-fold]"},
+        {"press": "Enter"},
+        {"wait": 1500}
+      ]
+    },
+    {
+      "id": "conditions-solid",
+      "server": "solid",
+      "steps": [
+        "@reset",
+        "@conditions",
+        {"focus": "[data-view-id=\"views:map?item=physics%2Fcharged-tube&model=charged-tube&source=physics%2Fconditions&title=Conditions%2C%20charged-tube\"] .np-map"},
+        {"press": "["},
+        {"press": "["},
+        {"press": "["},
         {"press": "Enter"},
         {"wait": 1500}
       ]
