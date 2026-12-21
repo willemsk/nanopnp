@@ -132,6 +132,12 @@ beside its parent. Probed with three children of one Opus 5.5 session, none of w
   author's, and `/np-carry` cannot run in one. Neither `interrupt_session` nor the child's idle state stopped
   the planner it had started as an async agent; archiving the session did, at $9.00 of usage.
   [verified][^carry]
+- **A session's GitHub comment names the `claude` app; the author's own does not.** A cloud session
+  posts through the Claude GitHub App under the author's account, so its comment's `user.login` is the
+  owner's and `author_association` is `OWNER`, but GitHub sets `performed_via_github_app.slug` to
+  `claude` on it, and a session cannot clear the field. GitHub sets it only on an app's action, so a
+  comment the author writes by hand should carry none; no such comment has been read here yet. So the owner's word on a pull request is checked by that field, not
+  by the login: RUL-p950-4 starts an outside take-over only from such a comment. [verified][^ghapp]
 
 [^child]: Three child sessions of 3 December 2026 on the claude.ai cloud host, Claude Code 2.1.335, at
     commit `812c4a8`: one on Opus 5.5 at high effort that listed its tools, started `physics-reviewer`,
@@ -178,3 +184,8 @@ beside its parent. Probed with three children of one Opus 5.5 session, none of w
     effort defaults to `medium`, Sonnet 5.5's to `high`.
 [^api56]: The Claude API skill bundled with Claude Code 2.1.354, `shared/models.md`: Claude Opus 5.6 has
     "default effort `medium`", and Claude Sonnet 5.6's "default effort is `medium`, down from `high`".
+[^ghapp]: The session of pull request 950, 21 December 2026: the owner's comments on pull requests 126, 165,
+    166, 185 and 209, each posted by a session with the Claude Code footer, read through
+    `gh api repos/willemsk/nanopnp/issues/<n>/comments`, all carry `user.login` `willemsk`,
+    `author_association` `OWNER` and `performed_via_github_app.slug` `claude`. GitHub's REST API sets the
+    field server side for a comment made through a GitHub App; a hand-written comment was not read.
