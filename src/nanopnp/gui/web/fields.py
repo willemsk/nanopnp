@@ -60,7 +60,7 @@ FIELDS: dict[str, Field] = {
     "geometry.density.atoms": Field("Atoms smeared", "choice"),
     "geometry.contour.isolevel": Field("Isolevel", "number"),
     "geometry.contour.smoothing": Field("Smoothing", "choice"),
-    "geometry.contour.simplify_tol_nm": Field("Simplification", "number", unit="nm"),
+    "geometry.contour.simplify_tol_nm": Field("Tolerance", "number", unit="nm"),
     "geometry.membrane.thickness_nm": Field("Membrane thickness", "number", unit="nm"),
     "geometry.membrane.centre_z_nm": Field("Membrane centre, z", "number", unit="nm"),
     "geometry.reservoir.radius_nm": Field("Reservoir radius", "number", unit="nm"),

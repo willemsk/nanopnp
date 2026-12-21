@@ -32,9 +32,11 @@ VER-117, new; WB-128, WB-129; the Phase 8 plan's criteria 8 and 18; RUL-8.26-1 t
 - **Changed**: Outline's form keeps *Edit outline*, *Seed from map*, the chosen vertex's r and z, *Measure*, the
   edit's name, *Discard edit* and *Save edit*; the vertex tools moved to the map's strip.
 - **Changed**: the labels "stages 2 to 4" read "Density and Outline", "Outline, stage 4" reads "Outline", "Picture"
-  reads "Map" and "Legs" reads "Conservation checks".
+  reads "Map" and "Legs" reads "Conservation checks"; Outline's "Simplification" reads "Tolerance", which its box's
+  width no longer cuts short.
 - **Fixed**: in Meso, the overlay's *Reset* shows once its level differs from its opening level; a probe on
   Density's section at negative x stays where it is placed; and the deployed charge's drawing says its four steps
   with *Cancel drawing*, says a drawing that ends without its answer stopped, and does not start it again.
 - **Fixed**: in `nanopnp gui`, a view's tooltip shown by the pointer hides on Escape wherever the focus is, and a
-  table's number boxes hold ten characters under widened text spacing.
+  table's number boxes hold ten characters under widened text spacing. In a narrow form, a layer's boxes, as every
+  row of several fields, start at one edge.

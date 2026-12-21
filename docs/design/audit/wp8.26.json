@@ -97,5 +97,14 @@
     "At the model's own isolevel the isolevel's line lies under the built outline and its vertex marks, so outline and outline-edit show it only in the key; a typed level moves it into view (VER-117 (o)). For the digest.",
     "At 1440 x 900 the map's strip holds its 18 tools and Zoom to in three rows over the map in Outline's edit, two in Charge map."
   ],
+  "after_marks": {
+    "about": "The cut mark after round 2's marks were acted on (item 14): Outline's label Tolerance, and a narrow form's rows of several fields set in the row's columns (web/src/frame/frame.css), same browser and size, on 21 December 2026.",
+    "cut": {
+      "runs": 40,
+      "failing": 0,
+      "listed": 0,
+      "states": "meso.states.json's outline-edit, outline-selected, outline-vertices, charge-probed, density, density-layered and outline; molecular.states.json's view, view-layered and view-clipped; each in both themes and both densities"
+    }
+  },
   "page_errors": 0
 }
