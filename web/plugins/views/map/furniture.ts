@@ -685,13 +685,31 @@ export class Furniture {
           shape("rect", { x: x - w / 2, y: y - h / 2, width: w, height: h, rx: 2 }, `np-map-grip${chosenClass}`),
         );
         if (isChosen) {
-          // The label stands on the side of the grip with the more room, so that the plot's edge clips none of it.
-          const left = x > plot.width / 2;
-          const words = text(
-            x + (left ? -GRIP_LONG_PX : GRIP_LONG_PX),
-            y + (y < 2 * GRIP_LONG_PX ? GRIP_LONG_PX : -GRIP_LONG_PX),
-            handle.text,
-          );
+          // The label stands past the segment's end with the more room, in line with it, so that it crosses neither
+          // the segment nor the faces beside it (a membrane's faces lie a few pixels either side of its centre's).
+          // Where neither end leaves room for it, it stands on the side of the grip with the more room, so that the
+          // plot's edge clips none of it.
+          const [from, to] = handle.axis === "r" ? [segment.y1, segment.y2] : [segment.x1, segment.x2];
+          const [near, far] = [Math.min(from, to), Math.max(from, to)];
+          const extent = handle.axis === "r" ? plot.height : plot.width;
+          const before = near >= extent - far;
+          const room = before ? near : extent - far;
+          let words: SVGElement;
+          let left: boolean;
+          if (handle.axis === "z" && room >= LABEL_MIN_PX + TEXT_GAP_PX) {
+            left = before;
+            words = text(before ? near - TEXT_GAP_PX : far + TEXT_GAP_PX, y, handle.text);
+          } else if (handle.axis === "r" && room >= 2 * TEXT_GAP_PX) {
+            left = x > plot.width / 2;
+            words = text(x, before ? near - TEXT_GAP_PX : far + TEXT_GAP_PX, handle.text);
+          } else {
+            left = x > plot.width / 2;
+            words = text(
+              x + (left ? -GRIP_LONG_PX : GRIP_LONG_PX),
+              y + (y < 2 * GRIP_LONG_PX ? GRIP_LONG_PX : -GRIP_LONG_PX),
+              handle.text,
+            );
+          }
           if (left) words.setAttribute("text-anchor", "end");
           group.append(words);
         }

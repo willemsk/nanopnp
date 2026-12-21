@@ -2674,6 +2674,12 @@ code {
   min-width: 0;
 }
 
+/* A code box, as a parameter set's text, stands under its label across the form's width, so that as much of each
+   line shows as the form allows. */
+.np-FieldHead:has(.np-CodeField) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .np-FieldHead .np-Select {
   min-width: 0;
   max-width: 100%;

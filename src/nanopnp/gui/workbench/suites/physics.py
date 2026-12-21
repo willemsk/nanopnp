@@ -1011,7 +1011,7 @@ class _Form:
         """Return one field's row: what it is, its library name, and the model's name of it.
 
         ``what`` is None for a name of the table that no field of the model has. The library's
-        name is said once, under the field; the box's reset gives it back.
+        name is said once, under the field, with the field's unit; the box's reset gives it back.
         """
         path = f"{NAMES}.{library}"
         reason = UNLOADED if not self.loads else None if what else STRAY
@@ -1020,7 +1020,6 @@ class _Form:
             label=f"Name of {library}",
             kind="text",
             value=table.get(library),
-            unit=unit,
             changed="value" if library in table else None,
             held=reason,
             resets=library in table and what is not None,
@@ -1028,7 +1027,11 @@ class _Form:
         )
         actions = [] if what else [Action(id=f"remove:{library}", label="Remove", icon="delete")]
         return TableRow(
-            id=library, label=what or STRAY, lines=[library], fields=[box], actions=actions
+            id=library,
+            label=what or STRAY,
+            lines=[f"{library}, {unit}" if unit else library],
+            fields=[box],
+            actions=actions,
         )
 
     def _exposed(self) -> list[FormSection]:
