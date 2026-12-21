@@ -1,25 +1,33 @@
-# WP8.26 hand-off, item 14 published
+# WP8.26 hand-off, item 14's marks acted on
 
-- **Step:** Implement. Items 1 to 13 are built and ticked. Item 14, round 2 of the `meso` digest, is built, landed
-  (`3c514d2`) and published at <https://claude.ai/artifact/2wHeFNB3AmdQRopNrgCjad> (saved in
-  `<git common dir>/wp8.26/gallery/meso/url`; the page declares its `db` capability). The author has not marked it
-  yet, so this helper hands back `MARKS` (`/np-gui collect` step 1; RUL-8.06-5).
-- **Done:** `docs: WP8.26 hand-off, item 14 published` (this commit).
-- **Measured:** None this step.
+- **Step:** Implement. Items 1 to 14 are built and ticked; round 2 of the `meso` digest is collected
+  ([the record](../../design/reviews/2026-12-21-meso.md)). What remains is the package's finish
+  (`.claude/skills/np-implement/finish.md`, *Keeping the record straight* and *Finishing*).
+- **Done:** `4088678` `feat: act on WP8.26's round-2 marks and tick item 14`: Outline's *Simplification*
+  label reads *Tolerance* (`gui/web/fields.py`); in a form under 400 px a row of several fields sets its column heads
+  in the row label's column and its fields in the first field's, so a layer's boxes start at one edge
+  (`web/src/frame/frame.css`); REV-8.26-1 to REV-8.26-3 filed; the changelog fragment, the design document's Outline
+  row and `docs/design/audit/wp8.26.json`'s `after_marks` written.
+- **Measured:** `cut` mark: 0 listed and 0 failing in 40 runs (10 states of `meso.states.json` and
+  `molecular.states.json`, both themes and densities). Browser suites `test_gui_meso.py`, `test_gui_molecular.py` and
+  `test_gui_frame.py` under `NANOPNP_REQUIRE_BROWSER=1`: 94 passed. Tier 1 `test_gui_scenes.py`,
+  `test_gui_follow.py` and `test_gui_meso_side.py`: 103 passed.
 - **Decided:**
-  - The carry runs autonomously at the author's request: where the plan leaves a choice to the implementer, the
-    helper decides it and records it here, and hands back `ASK` only for a choice that would change a ruling or the
-    plan's scope. The digest's marks remain the author's, so nothing on the page is pre-empted.
-  - The two findings on round 2's cards stay unmended until their marks arrive, because each card asks the author:
-    `outline-form` (the *Edit outline* section sits after *Layers* during an edit; `keep` or `change`) and
-    `label-cut` (*Simplification* is cut short in the 232 px form box; `wrap it`, `mend it another way` or
-    `leave it`). The previous note's other decisions on the cards stand (`docs/design/meso/round-2/digest.json`).
+  - The author's marks were acted on autonomously, at the author's request; each choice is in the record's
+    *Disposition*. `label-cut`'s `mend it another way` became a shorter noun, *Tolerance*, rather than a wider label
+    column (the 232 px form cannot give it without cutting the box's seven figures) or a label above its box.
+  - The note on the map's column of bar and key is answered, not built: the map's fit is limited by its height here,
+    and the column is drawn by every map, so its lean form goes to the author as a choice panel (REV-8.26-1).
+  - The wish for a label's term on hover is beyond the package (every suite's form, the glossary's entries, and
+    `Form.tsx`, which REV-8.14-2 also waits on): REV-8.26-2.
+  - The two pins stating rules beyond the screen (a label stands whole; a form's boxes start at one edge) are folded
+    into the design document and the GUI reviewer's checklist by REV-8.26-3's chore after the merge (RUL-p801-5);
+    the package's report must name it.
+  - Browser tests in this container need `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell`,
+    and the render's kit needs `npm ci` in `.claude/scripts/gui` first.
 - **Open:** None.
-- **Next:** The main session tells the author the URL and round 2, waits until the author confirms the marks are in,
-  reads the page's `verdicts` rows for round 2 (`/np-gui collect` step 1), and starts the next helper (Opus 5.5 at
-  high) on `/np-implement wp 8.26` with those rows as JSON. That helper continues at `/np-gui collect` step 2: it
-  writes `docs/design/reviews/2026-12-<dd>-meso.md` with the digest table over
-  `docs/design/meso/round-2/digest.json`, acts on each note, pin and `change` verdict (mending `outline-form` in the
-  outline form's `sections()` list in `src/nanopnp/gui/workbench/suites/meso.py`, or `label-cut` in the form's
-  stylesheet, if the author asks), re-renders the affected shots with `render_workbench.py`, commits the record with
-  the item, and ticks item 14 in `docs/plans/phase-8/wp8.26-mesos-outline-editor-and-charge-probe.md`.
+- **Next:** The next helper (Opus 5.5 at high) runs `/np-implement wp 8.26` from `.claude/skills/np-implement/finish.md`:
+  the delivered summary and **Status** line in `docs/plans/phase-8/wp8.26-mesos-outline-editor-and-charge-probe.md`
+  (open items REV-8.26-1 to REV-8.26-3), the phase plan's WP8.26 line, `docs/plans/phase-8/current.md`, then the PR
+  body under `.claude/workflow/finish.md`'s *PR contract*, written to `np-pr-title` and `np-pr.md` in
+  `$(git rev-parse --git-common-dir)` if no PR is open, and `DONE` with `land: yes`.
