@@ -160,7 +160,7 @@ def _deaf_to_its_cancel(request: RunRequest, events: Queue[RunEvent], cancel: Ev
     # A walk inside a step that checks for no cancel, having started a process of its own, whose
     # id goes to the file the request names as its case.
     own_group()
-    started = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(600)"])
+    started = subprocess.Popen([sys.executable, "-c", "import threading; threading.Event().wait()"])
     Path(request.case).write_text(str(started.pid), encoding="utf-8")
     threading.Event().wait()
 
