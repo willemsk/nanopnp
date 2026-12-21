@@ -19,6 +19,7 @@ from nanopnp.mesh.quality import (
     element_quality,
     inverted_elements,
     tetrahedron_quality,
+    worst_elements,
 )
 
 CHECK_TOL = 1e-12
@@ -137,6 +138,18 @@ def test_ver10_sicn_and_gamma_check_values(label, corners, sicn, gamma) -> None:
     report = element_quality(triangle_mesh(*corners))
     assert report.sicn[0] == pytest.approx(sicn, abs=CHECK_TOL), label
     assert report.gamma[0] == pytest.approx(gamma, abs=CHECK_TOL), label
+
+
+def test_ver118_worst_elements_rank_by_the_lesser_measure_and_break_ties_by_index() -> None:
+    # Element 3 is worst by gamma alone and 1 by SICN alone: ranking one measure misses the other.
+    # Elements 0, 2 and 5 tie at 0.2; a sort that is not stable on the index reorders them.
+    sicn = np.array([0.2, 0.05, 0.9, 0.8, 0.6, 0.2, 0.7])
+    gamma = np.array([0.9, 0.9, 0.2, 0.01, 0.6, 0.4, 0.3])
+    least = np.minimum(sicn, gamma)
+    full = np.array(sorted(range(least.size), key=lambda k: (least[k], k)))
+    assert worst_elements(sicn, gamma, n=4).tolist() == full[:4].tolist()
+    assert worst_elements(sicn, gamma, n=4).tolist() == [3, 1, 0, 2]
+    assert worst_elements(sicn, gamma, n=20).tolist() == full.tolist()
 
 
 def test_ver10_gamma_is_blind_to_inversion_and_sicn_is_not() -> None:
