@@ -124,6 +124,8 @@ def _hook(home: str) -> str:
         settings = (REPOSITORY / ".claude" / "settings.json").read_text(encoding="utf-8")
         listed = json.loads(settings)["hooks"]["PreToolUse"]
         groups = [each for each in listed if "qa-agent" in each["hooks"][0]["command"]]
+        # Windows without Git Bash refuses the call of any session whose hook fails otherwise.
+        assert groups[0]["hooks"][0]["onFailure"] == "continue"
     else:
         listed = json.loads((AGENTS[home].parent / "hooks.json").read_text(encoding="utf-8"))
         assert _header(AGENTS[home])["hooks"] == ["hooks.json"]
