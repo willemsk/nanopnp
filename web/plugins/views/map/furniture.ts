@@ -278,6 +278,71 @@ function spreadTops(boxes: readonly Box[], plot: Box, taken: readonly Box[] = []
   return stacked;
 }
 
+/** The spacing in pixels of the points at which a domain's part in view is looked for. */
+const NAME_GRID_PX = 24;
+
+/**
+ * Where a name stands in the plot: at its own point while that is in view; else, given the segments that bound its
+ * domain, at the point of the domain's part in view farthest from its boundary and the plot's edge. Null where the
+ * point is out of view and no part of the domain is in it.
+ */
+function placeInView(
+  at: [number, number],
+  plot: Box,
+  domain: () => { points: Float32Array; camera: Camera } | null,
+): [number, number] | null {
+  const [x, y] = at;
+  // A point on the plot's edge is in view: rounding leaves it a hair outside.
+  if (x >= -1 && x <= plot.width + 1 && y >= -1 && y <= plot.height + 1) return at;
+  const bounds = domain();
+  if (bounds === null) return null;
+  const { points, camera } = bounds;
+  const across = Math.max(2, Math.ceil(plot.width / NAME_GRID_PX));
+  const down = Math.max(2, Math.ceil(plot.height / NAME_GRID_PX));
+  // The rows' stretches inside the domain, filled even-odd, and the grid's points that lie in one.
+  const inside = Array.from({ length: down }, () => new Array<number>(across).fill(0));
+  let widest: { x: number; y: number; width: number } | null = null;
+  for (let row = 0; row < down; row += 1) {
+    const rowY = ((row + 0.5) * plot.height) / down;
+    const [, z] = toPlane(camera, plot, 0, rowY);
+    const crossings: number[] = [];
+    for (let k = 0; k + 3 < points.length; k += 4) {
+      const [ra, za, rb, zb] = [points[k], points[k + 1], points[k + 2], points[k + 3]];
+      if (za > z !== zb > z) crossings.push(toPixel(camera, plot, ra + ((rb - ra) * (z - za)) / (zb - za), z)[0]);
+    }
+    crossings.sort((a, b) => a - b);
+    for (let k = 0; k + 1 < crossings.length; k += 2) {
+      const from = Math.max(0, crossings[k]);
+      const to = Math.min(plot.width, crossings[k + 1]);
+      if (to <= from) continue;
+      if (widest === null || to - from > widest.width) widest = { x: (from + to) / 2, y: rowY, width: to - from };
+      for (let column = 0; column < across; column += 1) {
+        const columnX = ((column + 0.5) * plot.width) / across;
+        if (columnX >= from && columnX <= to) inside[row][column] = 1;
+      }
+    }
+  }
+  // Each point's steps to the nearest point outside, the plot's edge among them, by two passes over the grid.
+  const steps = (row: number, column: number): number => inside[row]?.[column] ?? 0;
+  let best: [number, number] | null = null;
+  let most = 0;
+  for (const forward of [true, false])
+    for (let i = 0; i < down * across; i += 1) {
+      const k = forward ? i : down * across - 1 - i;
+      const [row, column] = [Math.floor(k / across), k % across];
+      if (inside[row][column] === 0) continue;
+      const by = forward ? -1 : 1;
+      const near = 1 + Math.min(steps(row + by, column), steps(row, column + by));
+      inside[row][column] = forward ? near : Math.min(inside[row][column], near);
+      if (!forward && inside[row][column] > most) {
+        most = inside[row][column];
+        best = [((column + 0.5) * plot.width) / across, ((row + 0.5) * plot.height) / down];
+      }
+    }
+  // A domain narrower than the grid's step is named at its widest stretch.
+  return best ?? (widest === null ? null : [widest.x, widest.y]);
+}
+
 /** A leader from a name's point, marked by a dot, to its box. */
 function leaderTo(x: number, y: number, toX: number, toY: number): SVGElement[] {
   const line = document.createElementNS(SVG, "line");
@@ -422,7 +487,11 @@ export class Furniture {
         }
       } else if (layer.kind === "labels") {
         for (const label of layer.labels) {
-          const [x, y] = toPixel(camera, plot, label.at_nm[0], label.at_nm[1]);
+          const at = placeInView(toPixel(camera, plot, label.at_nm[0], label.at_nm[1]), plot, () =>
+            label.outline ? { points: scene.points(label.outline), camera } : null,
+          );
+          if (at === null) continue;
+          const [x, y] = at;
           const text = made("div", "np-map-label", label.text);
           // A name stands on the side of its point with the more room, wrapped within it, so that it
           // crosses neither the plot's edge nor the bars beside it.
@@ -436,7 +505,7 @@ export class Furniture {
       }
     }
     this.labels.replaceChildren(...texts);
-    const leaders = texts.length > 1 ? this.spread(texts, plot) : [];
+    const leaders = texts.length > 0 ? this.spread(texts, plot) : [];
     this.overlay.replaceChildren(...circles, ...leaders, this.marks);
   }
 

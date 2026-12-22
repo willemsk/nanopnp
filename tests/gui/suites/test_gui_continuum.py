@@ -71,6 +71,20 @@ def refused(servers: Servers) -> Served:
     return served(servers, "refused", own="continuum")
 
 
+NAMES_IN = """(id) => {
+  const view = [...document.querySelectorAll('[data-view-id]')]
+    .find((n) => n.dataset.viewId === id);
+  const box = (e) => { const { left, right, top, bottom } = e.getBoundingClientRect();
+    return [left, top, right, bottom]; };
+  return {
+    frame: box(view.querySelector('.np-map-frame')),
+    names: [...view.querySelectorAll('.np-map-label')].map((e) => [e.textContent, box(e)]),
+    leaders: [...view.querySelectorAll('.np-map-leader')].map(box),
+  };
+}"""
+"""A map's frame, its domains' names and their leaders, each box in the page's pixels."""
+
+
 class Shown:
     def __init__(self, page: Page, errors: list[str], asked: list[str]) -> None:
         self.page = page
@@ -894,6 +908,34 @@ def test_ver118_n_zoom_to_the_worst_element_and_the_whole_region_fit_the_servers
     assert _fit_misses(on_mesh, worst_window) == []
     assert _fit_misses(on_region, whole_window) == []
     assert shown.errors == []
+
+
+@pytest.mark.parametrize("tool", ["region", "mesh"])
+def test_a_zoomed_maps_names_stay_in_its_frame_on_the_domains_in_view(
+    shown: Shown, tool: str
+) -> None:
+    # A name kept at its own point runs out over the key as the map zooms in, its leader across the
+    # elements past the map's edge.
+    page = shown.page
+    select_tool(page, shown.item, tool)
+    view = shown.view(tool)
+    drawn(page, view)
+    names = page.locator(f"[data-view-id='{view}'] .np-map-label")
+    expect(names).to_have_count(3)
+    page.locator(f"[data-view-id='{view}'] .np-map").focus()
+    # Zoomed about the map's middle, past the protein: the membrane and the electrolyte are left.
+    for _ in range(3):
+        page.keyboard.press("+")
+    for _ in range(14):
+        page.keyboard.press("ArrowRight")
+        found = page.evaluate(NAMES_IN, view)
+        left, top, right, bottom = found["frame"]
+        assert found["names"]
+        for box in (*(each for _, each in found["names"]), *found["leaders"]):
+            assert left - 1 <= box[0] and box[2] <= right + 1, found
+            assert top - 1 <= box[1] and box[3] <= bottom + 1, found
+    expect(names.filter(has_text="Protein")).to_have_count(0)
+    expect(names.filter(has_text="Membrane")).to_have_count(1)
 
 
 def test_ver118_n_the_membrane_centre_grip_stepped_twice_by_keys_writes_the_centre_plus_both_steps(

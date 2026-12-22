@@ -224,10 +224,16 @@ class Contours(_Head):
 
 
 class Label(_Head):
-    """A label at a point of the plane, in nm."""
+    """A label at a point of the plane, in nm.
+
+    ``outline`` names the array of the segments that bound the domain it names, each two points in
+    turn, by which the map names the part in view once the point is out of it, and hides the name
+    where no part is; a label with none is hidden while its point is out of view.
+    """
 
     text: str
     at_nm: tuple[float, float]
+    outline: str | None = None
 
 
 class _Layer(_Head):
@@ -1573,6 +1579,20 @@ def _plane_scale(layer: Mapping[str, Any], values: np.ndarray, chosen: BarColour
     )
 
 
+def _names(
+    identifier: str, names: Iterable[Mapping[str, Any]], arrays: dict[str, Any]
+) -> list[Label]:
+    labels = []
+    for k, name in enumerate(names):
+        outline = None
+        if name.get("outline_nm"):
+            outline = f"{identifier}.{k}.outline"
+            arrays[outline] = _pairs(name["outline_nm"])
+        at = (float(name["at_nm"][0]), float(name["at_nm"][1]))
+        labels.append(Label(text=str(name["text"]), at_nm=at, outline=outline))
+    return labels
+
+
 def _plane_layer(
     layer: Mapping[str, Any],
     *,
@@ -1639,11 +1659,7 @@ def _plane_layer(
             **common, labels=[Label(text=text, at_nm=(float(anchor[0]), float(anchor[1])))]
         )
     if kind == "names":
-        labels = [
-            Label(text=str(name["text"]), at_nm=(float(name["at_nm"][0]), float(name["at_nm"][1])))
-            for name in layer["names"]
-        ]
-        return LabelsLayer(**common, labels=labels)
+        return LabelsLayer(**common, labels=_names(identifier, layer["names"], arrays))
     if kind == "mesh":
         if "vertices_nm" not in layer:
             raise InvalidValueError(

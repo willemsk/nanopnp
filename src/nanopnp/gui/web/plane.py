@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import itertools
 import math
 import re
 import struct
@@ -1190,7 +1191,8 @@ def material_names(
 
     The point is the centre of one of the material's elements within ``extent``, in nm: the one
     farthest from every other material's elements and from the extent's edges. A material with
-    no element there is not named.
+    no element there is not named. ``outline_nm`` holds the material's boundary, each segment as
+    ``r0, z0, r1, z1``, by which a map moved elsewhere names the part of it in view.
     """
     import numpy as np
     from scipy.spatial import KDTree
@@ -1211,25 +1213,79 @@ def material_names(
         at = centres[own][int(np.argmax(room))]
         # The name as the key and Region write it, Electrolyte, not the mesh's own electrolyte.
         text = DOMAINS.get(name, name.capitalize())
-        names.append({"text": text, "at_nm": [round(float(v), ROUND_NM) for v in at]})
+        names.append(
+            {
+                "text": text,
+                "at_nm": [round(float(v), ROUND_NM) for v in at],
+                "outline_nm": _boundary(elements, index),
+            }
+        )
     return names
 
 
-# Each region face's name at its pole of inaccessibility within the extent, its rings filling it
-# even-odd, so that its colour is not all that tells it; a face with no part there is not named.
-def _face_names(
-    faces: dict[str, list[Any]], extent: tuple[float, float, float, float]
-) -> list[dict[str, Any]]:
+def _boundary(elements: MeshElements, material: int) -> list[float]:
+    # The edges one triangle of the material alone holds, flat in nm.
+    import numpy as np
+
+    own = np.asarray(elements.triangles)[elements.material == material][:, :3]
+    edges = np.sort(np.concatenate([own[:, [0, 1]], own[:, [1, 2]], own[:, [2, 0]]]), axis=1)
+    unique, counts = np.unique(edges, axis=0, return_counts=True)
+    ends = (elements.vertices_m[:, :2] * 1e9)[unique[counts == 1]]
+    return [round(float(value), ROUND_NM) for value in ends.ravel()]
+
+
+def _segments(shape: Any) -> list[float]:  # noqa: ANN401 - a shapely polygon or several
+    # A shape's rings as segments, flat in nm.
+    found: list[float] = []
+    for part in getattr(shape, "geoms", [shape]):
+        for ring in (part.exterior, *part.interiors):
+            points = [(float(r), float(z)) for r, z in ring.coords]
+            for start, end in itertools.pairwise(points):
+                found += [round(value, ROUND_NM) for value in (*start, *end)]
+    return found
+
+
+def _named_faces(faces: dict[str, list[Any]], drawing: RegionDrawing) -> dict[str, Any]:
+    """Return each domain's shape by its name, as the mesh names its materials.
+
+    The faces draw the fluid as one, ``electrolyte``. The record of an idealised pore holds its
+    two reservoirs apart, ``cis`` above the membrane and ``trans`` below, so they are here too.
+    """
     from shapely import Polygon, box
+
+    shapes = {}
+    for name, rings in faces.items():
+        shape = Polygon()
+        for ring in rings:
+            shape = shape.symmetric_difference(Polygon(ring).buffer(0))
+        shapes[name] = shape
+    fluid = shapes.get("electrolyte")
+    if fluid is None or not drawing.record.is_idealised:
+        return shapes
+    half = drawing.membrane_half_thickness_m * 1e9
+    r_low, z_low, r_high, z_high = fluid.bounds
+    cuts = {"cis": (half, z_high), "electrolyte": (-half, half), "trans": (z_low, -half)}
+    parted = {
+        name: fluid.intersection(box(r_low, low, r_high, high))
+        for name, (low, high) in cuts.items()
+    }
+    return {**shapes, **parted}
+
+
+# Each region domain's name at its pole of inaccessibility within the extent, so that its colour is
+# not all that tells it; a domain with no part there is not named.
+def _face_names(
+    faces: dict[str, list[Any]],
+    drawing: RegionDrawing,
+    extent: tuple[float, float, float, float],
+) -> list[dict[str, Any]]:
+    from shapely import box
     from shapely.ops import polylabel
 
     r_low, r_high, z_low, z_high = extent
     window = box(r_low, z_low, r_high, z_high)
     names = []
-    for name, rings in faces.items():
-        shape = Polygon()
-        for ring in rings:
-            shape = shape.symmetric_difference(Polygon(ring).buffer(0))
+    for name, shape in _named_faces(faces, drawing).items():
         inside = shape.intersection(window)
         parts = getattr(inside, "geoms", [inside])
         largest = max(parts, key=lambda each: each.area, default=None)
@@ -1240,6 +1296,7 @@ def _face_names(
             {
                 "text": DOMAINS.get(name, name.capitalize()),
                 "at_nm": [round(at.x, ROUND_NM), round(at.y, ROUND_NM)],
+                "outline_nm": _segments(shape),
             }
         )
     return names
@@ -1591,7 +1648,9 @@ def plane(  # noqa: PLR0913 - each a view's look, keyword alone
         if drawing is not None:
             faces = _kept(_REGION_FACES, held["region"].hash, lambda: region_faces(drawing.record))
             names = _kept(
-                _NAMES, f"faces-{held['region'].hash}-{extent}", lambda: _face_names(faces, extent)
+                _NAMES,
+                f"faces-{held['region'].hash}-{extent}",
+                lambda: _face_names(faces, drawing, extent),
             )
             layers.append({"id": "names", "kind": "names", "title": "Domain names", "names": names})
         return Plane("model", ("r (nm)", "z (nm)"), extent, tuple(layers), tuple(notes))
