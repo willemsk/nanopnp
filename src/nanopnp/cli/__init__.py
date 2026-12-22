@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import select
 import sys
 import traceback
 from typing import TYPE_CHECKING
@@ -11,7 +12,7 @@ from typing import TYPE_CHECKING
 from nanopnp.cli.common import _configure_logging
 from nanopnp.cli.parser import build_parser
 from nanopnp.cli.workbench import _env
-from nanopnp.core.errors import EXIT_OK, EXIT_UNEXPECTED, classify
+from nanopnp.core.errors import EXIT_OK, EXIT_PIPE, EXIT_UNEXPECTED, classify
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from collections.abc import Sequence
@@ -32,7 +33,10 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     # Separate destinations before and after the subcommand: a shared one would collapse
     # `-vv run -v` to one level.
-    _configure_logging(args.verbose + getattr(args, "subcommand_verbose", 0), args.log_file)
+    try:
+        _configure_logging(args.verbose + getattr(args, "subcommand_verbose", 0), args.log_file)
+    except OSError as error:
+        parser.error(f"--log-file {args.log_file} cannot be written: {error.strerror}.")
     if args.command == "reproduce" and args.tolerance is None:
         from nanopnp.api.reproduce import DEFAULT_TOLERANCE
 
@@ -48,9 +52,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     handler = args.handler
     try:
         code: int = handler(args)
+        # Met here rather than at the interpreter's exit, which the handler below cannot see.
+        if sys.stdout is not None:  # None where the caller closed the output
+            sys.stdout.flush()
     except SystemExit:
         raise
     except BaseException as error:
+        if isinstance(error, BrokenPipeError) and _reader_gone():
+            return EXIT_PIPE
         code = classify(error)
         if args.traceback:
             traceback.print_exc(file=sys.stderr)
@@ -68,6 +77,23 @@ def main(argv: Sequence[str] | None = None) -> int:
                 )
         return code
     return code
+
+
+def _reader_gone() -> bool:
+    # Asked of the output itself: a pipe to a child process breaks with the same error.
+    if not hasattr(select, "poll"):  # Windows, where a closed pipe is another error
+        return False
+    try:
+        output = sys.stdout.fileno()
+    except (AttributeError, OSError):  # no output, or one that is no file
+        return False
+    watch = select.poll()
+    watch.register(output, select.POLLOUT)
+    if not any(event & (select.POLLERR | select.POLLHUP) for _, event in watch.poll(0)):
+        return False
+    # The interpreter flushes once more as it exits, into a place that takes it.
+    os.dup2(os.open(os.devnull, os.O_WRONLY), output)
+    return True
 
 
 if __name__ == "__main__":  # pragma: no cover - run as a script, never imported by a test

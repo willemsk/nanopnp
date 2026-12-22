@@ -49,7 +49,8 @@ NOTE (IF-02, exit codes): the CLI's exit status is a contract, because the job-a
 FR-24 branches on it and the dataset of §5.3.4 records a failed member apart from a refused one.
 `0` success; `1` an unexpected failure, the only class whose traceback is worth keeping; `2` a usage
 error; `3` a case rejected by validation or by schema; `4` a numerical gate abort of the QR-12
-family; `5` nonlinear non-convergence; `130` cancellation. A dispatch of a single sweep member SHALL exit
+family; `5` nonlinear non-convergence; `130` cancellation; `141` the program that reads standard output closed it
+before the end, as `head` does, which is no failure of the command's. A dispatch of a single sweep member SHALL exit
 with that member's own code, which is what a job array branches on; a local multi-worker sweep SHALL
 exit `0` once every member has reached a terminal state and the dataset has been written, the
 per-member codes being recorded in the dataset (§5.3.4) rather than reduced to one. Non-convergence

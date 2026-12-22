@@ -12,7 +12,13 @@ from typing import TYPE_CHECKING, cast
 
 from nanopnp.cli.common import _common, _emit, _positive_int, _progress, _progress_flag
 from nanopnp.cli.export import EXPORTS, FIELDS, export_artefact, refusal
-from nanopnp.core.errors import EXIT_OK, EXIT_USAGE, MissingFileError, UnknownNameError
+from nanopnp.core.errors import (
+    EXIT_OK,
+    EXIT_USAGE,
+    InvalidValueError,
+    MissingFileError,
+    UnknownNameError,
+)
 from nanopnp.io.artefact import CASE_SCHEMA
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
@@ -147,13 +153,31 @@ def _export(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def _json_record(target: Path) -> dict[str, Canonicalisable]:
+    from nanopnp.io.manifest import MANIFEST_FILENAME
+    from nanopnp.io.manifest import read as read_manifest
+
+    try:
+        raw = (
+            dict(read_manifest(target))
+            if target.name == MANIFEST_FILENAME
+            else json.loads(target.read_text(encoding="utf-8"))
+        )
+    except (json.JSONDecodeError, UnicodeDecodeError) as error:
+        raise InvalidValueError(f"The file is not JSON: {error}.", file=str(target)) from None
+    if not isinstance(raw, dict):
+        raise InvalidValueError(
+            "The file holds no JSON object, so it is no record.", file=str(target)
+        )
+    return raw
+
+
 def _inspect(args: argparse.Namespace) -> int:  # noqa: C901
     from nanopnp.api.session import Session
     from nanopnp.cli import reading
     from nanopnp.core.hashing import decode_floats
     from nanopnp.io.artefact import SWEEP_SCHEMA
     from nanopnp.io.manifest import MANIFEST_FILENAME, MANIFEST_SCHEMA
-    from nanopnp.io.manifest import read as read_manifest
     from nanopnp.io.runs import RUN_RECORD_FILENAME, RUN_SCHEMA, held_record
     from nanopnp.sweep.collect import DATASET_FILENAME, read_dataset
 
@@ -196,12 +220,7 @@ def _inspect(args: argparse.Namespace) -> int:  # noqa: C901
         )
     # Undo canonical's {"__f__": hex} float wrapper so the printed and --json values are
     # plain numbers.
-    if target.name == MANIFEST_FILENAME:
-        raw: Canonicalisable = dict(read_manifest(target))
-    else:
-        raw = json.loads(target.read_text(encoding="utf-8"))
-    # cast, not a check: both files are JSON objects by construction.
-    document = cast("dict[str, Canonicalisable]", decode_floats(raw))
+    document = cast("dict[str, Canonicalisable]", decode_floats(_json_record(target)))
     # A record of another schema, such as an older build's, is listed key by key (IF-02).
     expected = {
         MANIFEST_FILENAME: MANIFEST_SCHEMA,
@@ -417,7 +436,10 @@ def _register_run(subparsers: Subparsers) -> None:
     run.add_argument("case", type=Path, help=f"The case file (schema: {CASE_SCHEMA}).")
     run.add_argument("--store", type=Path, default=None, help="The root of the artefact store.")
     run.add_argument(
-        "--run-dir", type=Path, default=None, help="The directory the run directory goes in."
+        "--run-dir",
+        type=Path,
+        default=None,
+        help="The run directory itself. The record of an earlier run in it is written over.",
     )
     run.add_argument("--upto", default=None, help="Stop after this stage.")
     run.add_argument(

@@ -709,8 +709,13 @@ def read_case_file(path: str | Path, *, source: str | None = None) -> str:
     Raises
     ------
     CaseValidationError
-        If the file is not UTF-8 text.
+        If the path is a folder, or the file is not UTF-8 text.
     """
+    if Path(path).is_dir():
+        raise CaseValidationError(
+            "The path is a folder. Give the file in it.",
+            file=str(path) if source is None else source,
+        )
     try:
         return Path(path).read_bytes().decode("utf-8")
     except UnicodeDecodeError as error:

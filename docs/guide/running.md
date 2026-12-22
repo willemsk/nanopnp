@@ -61,6 +61,7 @@ errors, gate rejections, and solver non-convergence apart automatically:
 | `4` | Numerical or geometric gate failed | Read the diagnostic: refine the mesh, inspect the field, or adjust operating conditions |
 | `5` | Solver did not converge | Hard operating point; approach it gradually from a converged neighbour (e.g. via a sweep) |
 | `130` | Cancelled | Interrupted by user or cancel token |
+| `141` | Output closed early | The program reading the output stopped, as in `nanopnp stage --list \| head -1`; nothing went wrong |
 
 See the generated [exit-code reference](../_generated/reference/exit-codes.md) for the exact
 exception-to-code mapping.
