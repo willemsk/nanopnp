@@ -38,7 +38,13 @@ from nanopnp.io.models import (
     owner_of,
     read_model_file,
 )
-from nanopnp.io.project import PROJECT_FILENAME, RUNS_FOLDER, SWEEPS_FOLDER, item_folder
+from nanopnp.io.project import (
+    PROJECT_FILENAME,
+    RUNS_FOLDER,
+    STORE_FOLDER,
+    SWEEPS_FOLDER,
+    item_folder,
+)
 from nanopnp.io.runs import RUN_RECORD_FILENAME, held_record, read_record
 from nanopnp.io.store import Store
 from nanopnp.pipeline.run import RecordedRun, read_run
@@ -409,18 +415,28 @@ class ProjectRuns:
     def _earlier(self, run: RecordedRun, files: Mapping[str, tuple[Path, str]]) -> list[Path]:
         # The folders the project may have stood in when it wrote the run. An export writes the
         # record's folder anew and keeps the manifest's paths, and a record written behind a
-        # linked runs folder names the link's target, so the models' paths are read too.
+        # linked runs folder names the link's target, so the store's and the models' paths are
+        # read too. A folder that a link leads to may stand in no project, so one that is there
+        # without a project file is left out.
         root = self._folder.root
         linked = (root / RUNS_FOLDER).resolve()
         earlier: list[Path] = []
         here, old = run.directory.resolve(), Path(run.record.directory)
-        inside: tuple[str, ...] = ()
+        behind: list[Path] = []
         if here.is_relative_to(root):
             inside = here.relative_to(root).parts
+            if old.parts[-len(inside) :] == inside:
+                earlier.append(Path(*old.parts[: -len(inside)]))
         elif here.is_relative_to(linked):
             inside = (RUNS_FOLDER, *here.relative_to(linked).parts)
-        if inside and old.parts[-len(inside) :] == inside:
-            earlier.append(Path(*old.parts[: -len(inside)]))
+            if old.parts[-len(inside) :] == inside:
+                behind.append(Path(*old.parts[: -len(inside)]))
+        store = Path(run.record.store or "")
+        if store.name == STORE_FOLDER:
+            behind.append(store.parent)
+        earlier += [
+            each for each in behind if not each.is_dir() or (each / PROJECT_FILENAME).is_file()
+        ]
         for kind in MODEL_KINDS:
             model = files.get(f"models.{kind}")
             if model is None or not _in_models(kind, model[0]) or self._outside(kind, model[0]):
