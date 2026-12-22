@@ -23,8 +23,12 @@ verified:
   at: '2026-10-16T00:00:00Z'
 - by: process:tests/tier1/charge/test_library_behaviour.py::test_shapely_and_skimage_contour_and_offset_facts
   at: '2026-10-16T00:00:00Z'
+- by: process:tests/tier1/mesh/test_mesh_adapter.py::test_if06_a_file_that_is_no_gmsh_mesh_is_refused_and_does_not_end_the_process
+  at: '2026-12-22T00:00:00Z'
 - by: process:tests/tier1/mesh/test_mesh_adapter.py::test_if06_a_name_used_as_a_domain_and_as_a_boundary_survives
   at: '2026-10-16T00:00:00Z'
+- by: process:tests/tier1/mesh/test_mesh_adapter.py::test_if06_a_netgen_mesh_cut_short_is_refused_and_does_not_end_the_process
+  at: '2026-12-22T00:00:00Z'
 - by: process:tests/tier1/mesh/test_mesh_adapter.py::test_if06_the_hash_ignores_a_file_meshio_rewrote
   at: '2026-10-16T00:00:00Z'
 - by: process:tests/tier1/mesh/test_mesh_adapter.py::test_if06_to_ngsolve_then_from_ngsolve_is_the_identity_on_the_tag_maps
@@ -143,6 +147,12 @@ everything the round trip does, and changing the moment an edge moves group.
 WP16 (23 September 2026) when a CLI test asserted that a refused `nanopnp mesh` wrote nothing to
 stdout; every `nanopnp run` on an MSH case had been writing the same stray line, which a caller
 parsing the IF-02 result stream would read. Pass `file_format="gmsh"`.
+
+**meshio and Netgen end the process on a file they cannot read [tested:
+tests/tier1/mesh/test_mesh_adapter.py::test_if06_a_file_that_is_no_gmsh_mesh_is_refused_and_does_not_end_the_process,
+tests/tier1/mesh/test_mesh_adapter.py::test_if06_a_netgen_mesh_cut_short_is_refused_and_does_not_end_the_process].**
+`meshio.read` answers it with `sys.exit(1)`, which no `except Exception` catches; `meshio.gmsh.read`
+raises. Netgen crashes on a `.vol` cut short, whose last line is `endmesh` when it is whole.
 
 **netgen.occ facts, all measured on 6.2.2606 [tested: tests/tier1/charge/test_library_behaviour.py::test_netgen_occ_orientation_glue_compound_and_edge_facts]:**
 

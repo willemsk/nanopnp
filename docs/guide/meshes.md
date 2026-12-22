@@ -36,8 +36,8 @@ CAD tool splits one surface into several curves). Five rules are enforced strict
   `interface`.
 - **Every edge around the fluid must be in a group.** Gmsh leaves a curve without a physical group
   out of the file, so a forgotten piece of wall would get no boundary condition. `nanopnp` reports how
-  many edges have no group and where the first one is. Only the outer edge of a solid, such as the
-  membrane's rim, may stay without a group.
+  many edges have no group and where the first one is. An edge that does not touch the fluid, such as
+  the membrane's rim, and a seam inside the fluid may stay without a group.
 - **Each surface and curve must be in one group only.** Gmsh allows several. The fluid would then be
   counted twice, which doubles the current.
 - **Domains and boundaries cannot be mixed.** Mapping a 1D boundary group to a 2D domain name (or

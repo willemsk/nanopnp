@@ -283,10 +283,7 @@ def test_if06_a_cell_in_two_groups_of_msh22_is_refused_and_not_integrated_twice(
 def test_if06_a_curve_or_surface_in_two_groups_of_msh41_does_not_lose_one(tmp_path: Path) -> None:
     # A domain and a boundary share the names cis and trans, so a group is not its name.
     mesh = square_mesh(materials=("cis", "trans"))
-    names = {
-        pair: name
-        for pair, name in read_physical_names(write_msh41(mesh, tmp_path / "whole.msh")).items()
-    }
+    names = read_physical_names(write_msh41(mesh, tmp_path / "whole.msh"))
     tags = {(dimension, name): tag for (dimension, tag), name in names.items()}
     wall, cis = tags[1, "wall"], tags[1, "cis"]
     for dimension, tag, groups in (
@@ -375,6 +372,36 @@ def test_if06_a_file_that_is_no_gmsh_mesh_is_refused_and_does_not_end_the_proces
     path = tmp_path / "download.msh"
     path.write_text(text)
     with pytest.raises(MeshFormatError, match="cannot read"):
+        read(path)
+
+
+# QR-12
+@pytest.mark.parametrize("binary", [False, True])
+def test_if06_a_gmsh_mesh_cut_short_never_reads_as_a_smaller_mesh(
+    tmp_path: Path, binary: bool
+) -> None:
+    whole = write_msh41(SQUARE, tmp_path / "whole.msh", binary=binary)
+    data = whole.read_bytes()
+    cut = tmp_path / "cut.msh"
+    # Inside the cells, where meshio shapes what is left into cells of fewer nodes.
+    for end in range(data.index(b"$Elements"), data.index(b"$EndElements") - 1):
+        cut.write_bytes(data[:end])
+        try:
+            found = read(cut)
+        except MeshFormatError:
+            continue
+        assert_same_mesh(found, SQUARE)
+
+
+# QR-12
+def test_if06_a_netgen_mesh_that_repeats_its_cells_is_not_integrated_twice(tmp_path: Path) -> None:
+    twice = replacing(
+        triangles=np.vstack([SQUARE.triangles, SQUARE.triangles[:4]]),
+        triangle_material=np.append(SQUARE.triangle_material, SQUARE.triangle_material[:4]),
+    )
+    path = tmp_path / "twice.vol"
+    to_ngsolve(twice).ngmesh.Save(str(path))
+    with pytest.raises(MeshFormatError, match="cells that are repeated"):
         read(path)
 
 

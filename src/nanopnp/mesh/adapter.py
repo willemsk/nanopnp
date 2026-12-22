@@ -430,7 +430,7 @@ def _read_meshio(path: Path) -> MeshData:
                 "Mesh the region with linear triangles.",
                 rule=("§5.2.2",),
             )
-        connectivity = np.asarray(block.data, dtype=np.int64)
+        connectivity = _whole_cells(block.data, 3 if block.type == "triangle" else 2, path)
         tags = (
             np.asarray(physical[position], dtype=np.int64)
             if physical is not None and position < len(physical)
@@ -460,12 +460,7 @@ def _read_meshio(path: Path) -> MeshData:
     materials, triangles, triangle_material = table("triangle", 2, 3)
     boundaries, edges, edge_group = table("line", 1, 2)
     if _repeats(triangles) or _repeats(edges) or _entity_in_two_groups(path):
-        raise MeshFormatError(
-            f"{path} holds cells that are in more than one physical group. Such a cell is "
-            "integrated once for each group, or loses all its names but one. Put each surface and "
-            "each curve in one group.",
-            rule=("QR-12",),
-        )
+        raise _repeated(path)
     if not materials:
         raise MeshFormatError(f"{path} holds no triangles, so there is nothing to solve on.")
     if not boundaries:
@@ -485,11 +480,29 @@ def _read_meshio(path: Path) -> MeshData:
     )
 
 
+def _whole_cells(cells: np.ndarray, width: int, path: Path) -> np.ndarray:
+    import numpy as np
+
+    # meshio shapes the cells of a file that is cut short into cells of fewer nodes.
+    if cells.shape[1:] != (width,):
+        raise MeshFormatError(f"{path} is not a whole Gmsh mesh. Export or copy it again.")
+    return np.asarray(cells, dtype=np.int64)
+
+
 def _repeats(cells: np.ndarray) -> bool:
     import numpy as np
 
-    # MSH 2.2 writes a cell once for each of its groups.
+    # MSH 2.2 writes a cell once for each of its groups, and Netgen's reader of it keeps them all.
     return len(np.unique(np.sort(cells, axis=1), axis=0)) != len(cells)
+
+
+def _repeated(path: Path) -> MeshFormatError:
+    return MeshFormatError(
+        f"{path} holds cells that are repeated, or are in more than one physical group. Such a "
+        "cell is integrated once for each copy, or loses all its names but one. Put each surface "
+        "and each curve in one group.",
+        rule=("QR-12",),
+    )
 
 
 def _entity_in_two_groups(path: Path) -> bool:
@@ -539,7 +552,10 @@ def _read_netgen(path: Path) -> MeshData:
         mesh = ngs.Mesh(str(path))
     except Exception as error:
         raise MeshFormatError(f"Netgen cannot read {path}: {error}") from error
-    return from_ngsolve(mesh)
+    data = from_ngsolve(mesh)
+    if _repeats(data.triangles) or _repeats(data.edges):
+        raise _repeated(path)
+    return data
 
 
 def _ends_whole(path: Path) -> bool:

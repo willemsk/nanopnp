@@ -1,0 +1,1 @@
+* **Record**: `meshio.read` ends the process with `sys.exit(1)` on a `.msh` file it cannot read, where `meshio.gmsh.read` raises, and Netgen crashes on a `.vol` file cut short ([4. Geometry, meshing and I/O](../07-software-stack/04-geometry-meshing-and-io.md))
