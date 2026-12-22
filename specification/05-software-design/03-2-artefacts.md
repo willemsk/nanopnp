@@ -82,7 +82,9 @@ the digest of the case's *solve-relevant* provenance defined in the NOTE below; 
 compare it key by key and abort naming the first difference with both values (QR-12), never adapt.
 The model's record names a correction file by its file name alone, as the solve key does (§5.3.1's NOTE on a
 correction file outside the package), so a state restores beside a copy of its files; a path that an earlier
-version wrote is read as its file name.
+version wrote is read as its file name. The name does not say what the file holds, so a reader of a finished run
+SHALL refuse a correction file named by path whose content is not the one the run's stage-8 artefact records, naming
+the file (QR-12).
 That digest is deliberately not the case document's own hash: `name:` and `outputs:` move the
 document hash and move no field, so a gate keyed on it would refuse a converged state to a run
 differing only in what it intends to report — and would refuse precisely the stage-10 cache entry

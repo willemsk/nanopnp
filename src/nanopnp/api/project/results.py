@@ -135,7 +135,7 @@ class ProjectResults:
         self._folder = folder
         self._runs = runs
         self._last: ResultsFile | None = None
-        """The file as this object last read or wrote it; None where it did neither."""
+        """The file as the caller last read or wrote it, a copy; None where it did neither."""
 
     @property
     def root(self) -> Path:
@@ -154,6 +154,13 @@ class ProjectResults:
         ProjectError
             If the file is not a results file of this release; it names the file.
         """
+        found = self._read()
+        # A copy, since the caller may change what it was given in place and write that.
+        self._last = found.model_copy(deep=True)
+        return found
+
+    def _read(self) -> ResultsFile:
+        # What a method reads for its own use: a write is checked against the caller's own read.
         try:
             try:
                 self._move_comparisons()
@@ -175,8 +182,7 @@ class ProjectResults:
             found = read_results(self._folder.root)
         except ResultsFormatError as error:
             raise ProjectError(error.message, file=error.file, rule=error.rule) from None
-        self._last = ResultsFile() if found is None else found
-        return self._last
+        return ResultsFile() if found is None else found
 
     def _move_comparisons(self) -> None:
         folder = self._folder.root / FOLDERS["comparison"]
@@ -287,26 +293,37 @@ class ProjectResults:
         Raises
         ------
         ProjectError
-            If the file held is not one this release reads: it is never written over. Also if
-            another program changed the file since this object last read or wrote it, so that
-            no change of the other is lost: :meth:`changing` keeps both.
+            If the file held is not one this release reads: it is never written over. Also if the
+            file changed since :meth:`read` or :meth:`write` was last called on this object,
+            whether another program or another method changed it, so that no change is lost:
+            :meth:`changing` keeps both.
         """
         with self.changing():
-            try:
-                now = read_results(self._folder.root) or ResultsFile()
-                if self._last is not None and now != self._last:
-                    raise ProjectError(
-                        f"{RESULTS_FILENAME} was changed by another program since it was read "
-                        "here. Read the results again, make the change on them and write them, "
-                        "all inside project.results.changing().",
-                        file=str(self._folder.root / RESULTS_FILENAME),
-                        rule=("FR-32",),
-                    )
-                target = write_results(self._folder.root, results)
-            except ResultsFormatError as error:
-                raise ProjectError(error.message, file=error.file, rule=error.rule) from None
-            self._last = results
+            now = self._held()
+            if self._last is not None and now != self._last:
+                raise ProjectError(
+                    f"{RESULTS_FILENAME} was changed since it was read here, by another program "
+                    "or by another change of this one. Read the results again, make the change "
+                    "on them and write them, all inside project.results.changing().",
+                    file=str(self._folder.root / RESULTS_FILENAME),
+                    rule=("FR-32",),
+                )
+            target = self._write(results)
+            self._last = results.model_copy(deep=True)
             return target
+
+    def _held(self) -> ResultsFile:
+        try:
+            return read_results(self._folder.root) or ResultsFile()
+        except ResultsFormatError as error:
+            raise ProjectError(error.message, file=error.file, rule=error.rule) from None
+
+    def _write(self, results: ResultsFile) -> Path:
+        # Called with the project held since the file was read, so no change is written over.
+        try:
+            return write_results(self._folder.root, results)
+        except ResultsFormatError as error:
+            raise ProjectError(error.message, file=error.file, rule=error.rule) from None
 
     def _folder_of(self, run: str | Path) -> Path:
         return Path(run) if Path(run).is_absolute() else self._folder.root / run
@@ -467,7 +484,7 @@ class ProjectResults:
         ProjectError
             If the file held is not one this release reads.
         """
-        if self.read().defaults_written:
+        if self._read().defaults_written:
             return False
         newest = self._newest()
         if newest is None:
@@ -483,7 +500,7 @@ class ProjectResults:
         # Read again and written under the project's lock, after the slow reads above: a write
         # made meanwhile is kept, not overwritten by the file as it was read first.
         with self.changing():
-            results = self.read()
+            results = self._read()
             if results.defaults_written:
                 return False
             data: list[DataNode] = list(results.data)
@@ -526,7 +543,7 @@ class ProjectResults:
                 # named shown, leaves the defaults unwritten rather than the tree unread.
                 _LOG.warning("The tree's defaults are not written: %s", error.errors()[0]["msg"])
                 return False
-            self.write(written)
+            self._write(written)
         return True
 
     def _newest(self) -> tuple[str, Path] | None:
@@ -575,14 +592,14 @@ class ProjectResults:
             except DefinitionError as error:
                 raise ProjectError(error.message, rule=error.rule) from None
         with self.changing():
-            results = self.read()
+            results = self._read()
             own = dict(results.definitions.own)
             if variable is None:
                 own.pop(name, None)
             else:
                 own[name] = variable
             definitions = results.definitions.model_copy(update={"own": own})
-            return self.write(results.model_copy(update={"definitions": definitions}))
+            return self._write(results.model_copy(update={"definitions": definitions}))
 
     def definitions(
         self, run: str | Path, *, names: Mapping[str, str] | None = None
@@ -611,7 +628,7 @@ class ProjectResults:
         folder = self._folder_of(run)
         data = RunData.open(folder)
         self.fields(folder)
-        own = self.read().definitions.own
+        own = self._read().definitions.own
         try:
             data.definitions({}, names=names)
         except DefinitionError as error:
@@ -662,7 +679,7 @@ class ProjectResults:
         return tuple(found)
 
     def _node(self, entry: str) -> DataNode | None:
-        return next((node for node in self.read().data if node.id == entry), None)
+        return next((node for node in self._read().data if node.id == entry), None)
 
     def runs_of(self, entry: str) -> tuple[Path, ...]:
         """Return the run folders a data entry reads, in order.
@@ -677,7 +694,7 @@ class ProjectResults:
         ProjectError
             If the file holds no entry of that id.
         """
-        return self._runs_of(self.read(), entry)
+        return self._runs_of(self._read(), entry)
 
     def problems(self) -> tuple[ResultsProblem, ...]:
         """Return each entry whose run, sweep, study or measured file is lost.
@@ -687,7 +704,7 @@ class ProjectResults:
         the project does not hold, and where it is a dataset whose file is not in the project. A
         study not yet run is no problem: an entry following it reads no run until it is run.
         """
-        results = self.read()
+        results = self._read()
         studies = set(self._folder.names("study"))
         found: list[ResultsProblem] = []
         for node in results.data:
@@ -761,7 +778,7 @@ class ProjectResults:
         source = Path(path).expanduser().resolve()
         read_dataset(source, x, y, error)
         with self.changing():
-            results = self.read()
+            results = self._read()
             stem = _id_of(source.stem)
             name = id or _free_id(
                 results.data, results.plot_groups, stem if valid_name(stem) else "measured"
@@ -787,7 +804,7 @@ class ProjectResults:
             made = not target.exists()
             copy = ProjectInputs(self._folder).add(source)
             try:
-                self.write(extended)
+                self._write(extended)
             except BaseException:
                 if made:
                     copy.unlink(missing_ok=True)
@@ -825,7 +842,7 @@ class ProjectResults:
         UnknownNameError, InvalidValueError
             A measured file is refused on its read.
         """
-        results = self.read()
+        results = self._read()
         found = next(
             (
                 held

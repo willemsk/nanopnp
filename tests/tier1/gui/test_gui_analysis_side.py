@@ -12,6 +12,7 @@ import numpy as np
 import pytest
 
 from nanopnp.api.project import Project
+from nanopnp.api.project.results import ProjectResults
 from nanopnp.api.results import RunData, quantity_differences
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.gui.web.analysis import (
@@ -35,6 +36,7 @@ from nanopnp.gui.workbench.suites.analysis import (
     _told_apart,
     arrow_segments,
 )
+from nanopnp.io.project import _TURNS
 from nanopnp.io.results import (
     RESULTS_FILENAME,
     GlobalGroup,
@@ -186,6 +188,38 @@ def test_ver112_b_a_shown_run_set_before_the_first_read_writes_the_defaults_with
     assert results.defaults_written
     assert isinstance(shown, RunNode) and shown.run == point
     assert "potential" in _ids(results)[1]
+
+
+@pytest.mark.parametrize("by", ["show", "act", "set"])
+def test_ver112_b_a_fields_file_is_written_while_another_program_can_save(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch, by: str
+) -> None:
+    # Written under the project's lock, a large run's fields refuse the other program's save.
+    point = bench.points()[0]
+    write_results(bench.project.root, ResultsFile())
+    if by == "set":
+        bench.side.tree(bench.context())
+        (bench.shown_run() / FIELDS_FILENAME).unlink()
+    held: list[int] = []
+    read = ProjectResults.fields
+
+    def watched(results: ProjectResults, run: str | Path) -> SolutionFields:
+        turn = _TURNS.get(results.root.resolve())
+        held.append(0 if turn is None else turn.depth)
+        return read(results, run)
+
+    monkeypatch.setattr(ProjectResults, "fields", watched)
+    context = bench.context()
+    if by == "show":
+        bench.side.show(context, bench.root, follow=True)
+    elif by == "act":
+        bench.side.act(context, bench.root, f"analysis/data:run/{point}", "show")
+    else:
+        bench.side.set(
+            context, bench.root, "analysis/marks:cut/axis", "analysis:marks", "axis", "points"
+        )
+    assert held and held[0] == 0
+    assert bench.results().defaults_written
 
 
 def test_ver112_b_the_shown_run_is_refused_deletion_and_the_file_unchanged(bench: Bench) -> None:

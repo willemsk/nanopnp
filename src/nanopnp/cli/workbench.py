@@ -408,7 +408,7 @@ def _store_prune(args: argparse.Namespace) -> int:
     if args.remove:
         scratch = store.usage().scratch_bytes
         removed = store.remove(entries)
-        freed = scratch - store.usage().scratch_bytes
+        freed = max(0, scratch - store.usage().scratch_bytes)
         payload: dict[str, Canonicalisable] = {
             "removed": removed,
             "bytes": total,

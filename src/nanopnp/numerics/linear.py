@@ -66,15 +66,27 @@ class UmfpackSolver:
 
         Handed the same matrix and free set as the last call, it factorises the matrix's new values
         on the analysis it holds; otherwise it factorises anew.
+
+        Raises
+        ------
+        ComputedValueError
+            If UMFPACK cannot factorise the matrix.
         """
+        from netgen.meshing import NgException
+
         inverse, self._inverse = self._inverse, None
-        if inverse is not None and matrix is self._matrix and freedofs is self._freedofs:
-            inverse.Update()
-        else:
-            # The old factor goes first: built beside it, the new one would double the peak.
-            del inverse
-            inverse = matrix.Inverse(freedofs, inverse=self.name)
-            self._matrix, self._freedofs = matrix, freedofs
+        try:
+            if inverse is not None and matrix is self._matrix and freedofs is self._freedofs:
+                inverse.Update()
+            else:
+                # The old factor goes first: built beside it, the new one would double the peak.
+                del inverse
+                inverse = matrix.Inverse(freedofs, inverse=self.name)
+                self._matrix, self._freedofs = matrix, freedofs
+        except NgException as error:
+            raise ComputedValueError(
+                f"UMFPACK factorisation failed on a system of {matrix.height} unknowns: {error}"
+            ) from error
         self._inverse = inverse
         correction.data = inverse * rhs
 

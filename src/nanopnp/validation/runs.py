@@ -80,7 +80,7 @@ def reopen(directory: str | Path, *, store: Store | None = None) -> ReopenedRun:
     from nanopnp.physics.coefficients import mesh_unit_scales
     from nanopnp.pipeline.case import resolve
     from nanopnp.pipeline.run import read_run, recorded_base
-    from nanopnp.solve.state import restore_rung, warm_start_payload
+    from nanopnp.solve.state import check_corrections, restore_rung, warm_start_payload
 
     source = Path(directory)
     recorded = read_run(source)
@@ -101,6 +101,9 @@ def reopen(directory: str | Path, *, store: Store | None = None) -> ReopenedRun:
     # Against the directory of the case file the run read, as ``open_run`` reads it: a relative
     # path of the case would otherwise be read against whatever directory the reader stands in.
     resolved = resolve(document, base=recorded_base(recorded.manifest.inputs))
+    materials = record.artefacts.get("materials")
+    if materials is not None:
+        check_corrections(resolved, holding.get(materials.schema_, materials.hash))
     mesh = record.artefacts.get("mesh")
     # A generated mesh is read from the run's own stage-6 payload, never
     # regenerated; a supplied one is re-read from inputs.mesh.

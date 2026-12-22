@@ -13,10 +13,11 @@ import pytest
 from nanopnp.charge.stage import ResolvedFields
 from nanopnp.core.paths import correction_file
 from nanopnp.geometry.pore import CylinderPore
-from nanopnp.io.artefact import CASE_SCHEMA, SOLUTION_SCHEMA, Artefact
+from nanopnp.io.artefact import CASE_SCHEMA, SOLUTION_SCHEMA, Artefact, StageInputs
 from nanopnp.io.case import CaseDocument
 from nanopnp.io.resolved import ResolvedCase
 from nanopnp.io.store import Store
+from nanopnp.materials.stage import MaterialsStage
 from nanopnp.mesh.ingest import ingest
 from nanopnp.mesh.primitives import CoupledBoundaries, mesh_cylinder_pore
 from nanopnp.numerics.measures import AXISYMMETRIC
@@ -35,6 +36,7 @@ from nanopnp.solve.state import (
     STATE_FILENAME,
     WALL_DISTANCE_ENTRY,
     StateMismatchError,
+    check_corrections,
     ladder,
     restore,
     save,
@@ -382,6 +384,27 @@ def test_ver34_a_state_restores_beside_a_copy_of_its_correction_file(
         path = _with_descriptor(solved, tmp_path, descriptor)
     restored = restore(path, resolved=copied)
     assert restored.space.ndof == solved.solution.space.ndof
+
+
+def test_ver34_a_state_is_not_read_with_a_correction_file_edited_since_its_solve(
+    tmp_path: Path,
+) -> None:
+    """Named by its file name alone, an edited copy's coefficients gave another current."""
+    fits = tmp_path / "fits.yaml"
+    fits.write_text(correction_file("willems2020_nacl").read_text("utf-8"), "utf-8")
+    text = CASE.format(mesh_path="pore.vol", concentration_M=CONCENTRATION_M, bias_V=BIAS_V)
+    for named in ("parameters: willems2020_nacl", "density:      {model: willems2020_nacl}"):
+        assert named in text
+        document = loads_case(text.replace(named, named.replace("willems2020_nacl", str(fits))))
+        first = resolve(document, base=tmp_path)
+        materials = MaterialsStage().key(StageInputs(resolved=first))
+        check_corrections(first, materials)
+        held = fits.read_text("utf-8")
+        fits.write_text(held.replace("1.334", "4.002"), "utf-8")
+        assert fits.read_text("utf-8") != held
+        with pytest.raises(StateMismatchError, match=r"fits\.yaml has changed"):
+            check_corrections(resolve(document, base=tmp_path), materials)
+        fits.write_text(held, "utf-8")
 
 
 def test_ver34_the_gate_checks_every_key_it_declares(solved: Solved) -> None:

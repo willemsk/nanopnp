@@ -35,7 +35,7 @@ from nanopnp.post.fields import (
     write_solution_fields,
 )
 from nanopnp.post.qoi import current_densities
-from nanopnp.solve.state import STATE_FILENAME, STATE_KEY, restore
+from nanopnp.solve.state import STATE_FILENAME, STATE_KEY, check_corrections, restore
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     import numpy as np
@@ -469,6 +469,8 @@ def restored(
     ------
     UnknownNameError
         The solve artefact carries no state record.
+    StateMismatchError
+        A correction file of the case changed since the solve, or the state is another case's.
     """
     state_path = solution.payload.get(STATE_KEY)
     if state_path is None:
@@ -479,6 +481,7 @@ def restored(
             "fields from."
         )
     resolved = inputs.resolved
+    check_corrections(resolved, inputs.upstream.get("materials"))
     supplied = (
         read_fields(resolved) if resolved.charge is not None or resolved.eps_r is not None else None
     )

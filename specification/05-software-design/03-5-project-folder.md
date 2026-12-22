@@ -48,7 +48,8 @@ and `nanopnp project adopt-runs` once in a program, moves nothing, and `Project.
 a clean-up keeps their results. `Project.runs.adopt` moves each to its place in `runs/`, once the sweep records and
 the entries of the results that name it name the new folder and its own record names its folder and store
 (RUL-p957-5). It writes over no run the project holds, refuses while another program's walk holds the store, and
-names each run whose solve is gone; an adoption stopped partway loses no run and the next one ends it. `api.Project` is the library's whole
+names each run whose solve is gone; it reads every file that names a run before it writes the first, and an adoption
+stopped partway loses no run and the next one ends it. `api.Project` is the library's whole
 interface to it; the command line and the workbench add none.
 A change of a project, of its project file, an item or its results, SHALL hold the project's lock,
 `store/.locks/project`, an exclusive file lock as the store's (§5.3.2), and read the project file again first, so two
@@ -174,8 +175,8 @@ group and each group naming it, each rename said in the log, and no entry made o
 it (RUL-8.12-13). `Project.results.read` reads the file, an empty one where the project holds
 none, and moves the waiting comparisons first, which wait while the project's folder cannot be written; `write` replaces it only once the text reads back equal, and moves
 nothing, so a file built whole cannot drop a comparison; a file its reader refuses is never written over: each call
-raises, naming the file, and the project still opens. `write` also refuses where another program changed the file since
-the same object last read or wrote it; `changing()` holds the project's lock over a read and its write, so that both
+raises, naming the file, and the project still opens. `write` also refuses where the file changed since
+the caller last read or wrote it through the same object, by another program or another method; `changing()` holds the project's lock over a read and its write, so that both
 changes stay (RUL-p957-3). `set_definition` checks a definition's name, unit and grammar
 with no run before writing it, and refuses `r`, `z` and `F`, which every run takes. `runs_of` gives an entry's run folders; `problems` lists, apart from
 `Project.problems`, each entry whose run holds no record this version reads, each sweep entry whose folder holds no
@@ -197,7 +198,8 @@ number both runs record and each species' current (`currents_A.<species>`), in t
 both values, the difference and its share of the first's size, none where that is zero (QR-13). `add_dataset(path, x=, y=, error=, id=, label=)` reads a measured file where it lies
 (`post.datasets.read_dataset`: the header the first row that is neither blank nor a `#` comment, the cells split by
 a comma, a semicolon or a tab, each column converted to SI and refused, naming the column, where a cell holds no
-finite number, its unit is of another dimension or an error bar is not above zero), then copies it into `inputs/`
+finite number, its unit is of another dimension or an error bar is not above zero, and naming the line, where a quote
+opened in a cell does not close there, since that cell would take the points after it), then copies it into `inputs/`
 and adds its entry, removing a copy it made where the entry is refused, so a refused file leaves nothing and a
 corrected one of its name is taken; `dataset(entry)` reads it. `residuals(group)` gives, for each dataset of a
 global group whose `y` the group draws and each line of its sweeps over the dataset's `x`, the line's `ok`

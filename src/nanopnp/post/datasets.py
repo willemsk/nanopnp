@@ -25,6 +25,9 @@ _DELIMITERS = (",", ";", "\t")
 
 _RULE = ("§5.3.5",)
 
+_END = "end\n"
+# A line fed after the file's last: a quote still open there takes it into its cell.
+
 
 @dataclass(frozen=True)
 class Dataset:
@@ -91,19 +94,43 @@ def _rows(path: Path) -> tuple[list[str], list[tuple[int, list[str]]]]:
     if not lines:
         raise _refused(path, "the file holds no header. Write the columns' names on its first row.")
     header = lines[0][1]
-    delimiter = max(_DELIMITERS, key=header.count)
-    # The csv module drops the quotes a spreadsheet or R's write.csv puts round a cell.
-    read = csv.reader((f"{line}\n" for _, line in lines), delimiter=delimiter)
-    cells: list[tuple[int, list[str]]] = []
-    first = 0
-    for row in read:
-        # A quoted cell can hold a line break, so a row starts where the one before it ended.
-        cells.append((lines[first][0], [cell.strip() for cell in row]))
-        first = read.line_num
+    cells = _cells(path, lines, max(_DELIMITERS, key=header.count))
     names, rows = cells[0][1], cells[1:]
     if not rows:
         raise _refused(path, "the file holds no rows under its header. Add the measured points.")
     return names, rows
+
+
+def _cells(path: Path, lines: list[tuple[int, str]], delimiter: str) -> list[tuple[int, list[str]]]:
+    # The csv module drops the quotes a spreadsheet or R's write.csv puts round a cell.
+    texts = [f"{text}\n" for _, text in lines] + [_END]
+    read = csv.reader(texts, delimiter=delimiter)
+    cells: list[tuple[int, list[str]]] = []
+    first = 0
+    while first < len(lines):
+        # A quoted cell can hold a line break, so a row starts where the one before it ended.
+        number = lines[first][0]
+        try:
+            row = next(read)
+            last = read.line_num
+            if last - first > 1:
+                # A quote left open takes the lines after it, up to the next quote or the end,
+                # into one cell: their points would be left out with no message.
+                next(csv.reader(texts[first:last], delimiter=delimiter, strict=True))
+            torn = last > len(lines) or (
+                last - first > 1 and bool(cells) and len(row) != len(cells[0][1])
+            )
+        except csv.Error:  # text follows a closed quote, or a cell is too long to read
+            torn = True
+        if torn:
+            raise _refused(
+                path,
+                f"line {number} opens a quote that does not close in its cell. Close the quote, "
+                "or remove it.",
+            )
+        cells.append((number, [cell.strip() for cell in row]))
+        first = last
+    return cells
 
 
 def _column(
