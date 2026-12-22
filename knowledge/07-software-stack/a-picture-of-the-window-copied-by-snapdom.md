@@ -44,9 +44,9 @@ Playwright's screenshot taken just before it, in the light and the dark theme:
 | The molecule | 0.85 % | none | 0.29 to 0.34 s |
 | The plot along the cut | 0.85 % | no canvas | 0.30 to 0.32 s |
 
-The differing pixels lay in the scrollbars, which the copy drew as classic bars where the headless
-screen draws none until WP8.32 (below), in one pane title's ellipsis, and in a pane footer drawn about 15 px higher in
-the copy. Text, icons, the views' furniture and their WebGL drawings match.
+The differing pixels lay in the scrollbars, in one pane title's ellipsis, and in a pane footer drawn
+about 15 px higher in the copy. Until WP8.32 (below) the copy drew classic scrollbars where the
+headless screen draws none. Text, icons, the views' furniture and their WebGL drawings match.
 
 The table's copies were sized by SnapDOM's `width` and `height`, which scale the whole body to that
 size. Below 768 px the frame stacks and the page scrolls, so at 700 x 900 such a copy shrank the
@@ -79,6 +79,10 @@ take no room on the screen, read as its outer size less its inner size and its b
 1440 x 900 then differs in 0.03 % of its pixels for all three views, where it differed in 0.84 to
 0.89 %, and `main` without the project tree in 0.32 to 0.41 %.
 
+Where the screen shows classic bars, the copy keeps them, on either axis and in nested boxes, except
+on a box that is scrolled. SnapDOM 3.11.0 itself hides the bars of each such box, and its content
+then fills their room.[^scrolled]
+
 ### Text antialiased by subpixels differs in the copy **[verified][^bars]** {#text-antialiased-by-subpixels-differs-in-the-copy}
 
 An image's text is antialiased in greyscale. Where the browser draws the page's text by subpixels, as
@@ -98,5 +102,7 @@ tell the swap from luck.
 [^empty-body]: The fix of the red `tests (gui-frame)` job on pull request #949, 21 December 2026: the picture and the screenshot of VER-103 (y) compared region by region at 1440 x 900, the moved rows traced to the section's fixed height in SnapDOM's `dist/snapdom.mjs`.
 
 [^bars]: The fix of the red `tests (gui-frame)` job on pull request #989, 22 December 2026: the pictures and the screenshots in the traces of CI run 51056519331, and the same three cases of VER-103 (y) run on the cloud host on the branch, before and after the fix, and on `main` at `9e1b03c`.
+
+[^scrolled]: The code review of that fix, 22 December 2026: a throwaway browser test that drew seven boxes over the workbench, in Chromium started with and without `--hide-scrollbars`, with the fix and without it; `scrollbarWidth` in SnapDOM's `dist/snapdom.mjs`.
 
 [^window-picture]: The window picture's chore, 21 December 2026: each of five screens shot in both themes by a throwaway browser test, the picture against `page.screenshot()`; pull request #945, *Measured*.

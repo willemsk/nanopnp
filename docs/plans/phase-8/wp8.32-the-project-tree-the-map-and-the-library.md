@@ -19,6 +19,17 @@ node takes `stale`, and a plugin's dialog opens by `app:dialog`, plugin interfac
 `numerics.continuation` when its model changes (RUL-8.32-5). Evidence: [the measures](../../design/audit/wp8.32.json),
 [the walk](../../design/audit/wp8.32-criteria.md) and [the digest's round](../../design/library/round-2/digest.json).
 
+> **Outcome — the review and CI changed what was built in three places.** [The review](../../code_reviews/wp8.32-2.md)
+> confirmed and fixed 14 findings: among them a reset of a fork's own value now follows the source again (§5.3.1,
+> VER-120 (g)), a clone's sweep keeps a base that is not the source study (§5.3.5), and a cell over several studies
+> offers *Change in …* for each. The longer tree gave the window's picture scrollbars the screen does not show, which
+> took VER-103 (y) past its 3 % on CI; `picture()` hides them in its copy. Left open: REV-8.32-1 to REV-8.32-5.
+
+Measured (claude/adoring-cannon-j5qsth), against an estimate of 2 to 3 sessions, 7 to 12 agent hours and about 4
+touches: 2 sessions, 11 sub-agents, 8.4 agent hours, 15 touches; claude-fable-5-2 0.20 M out, 30 M cached,
+claude-opus-5-6 0.86 M out, 128 M cached. The log reaches `2104e45`: the review, the red CI's fix and the ship are not
+in it. One build window read 19,647 words, over the 10,000-word limit.
+
 This plan executes the [Phase 8 plan](phase-8-the-workbench-rebuilt.md)'s WP8.32 entry. `SPECIFICATION.md` governs;
 every identifier here is a pointer into it, and where they disagree the plan is wrong.
 
