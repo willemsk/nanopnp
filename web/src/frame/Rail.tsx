@@ -30,7 +30,7 @@ import { treebox } from "../platform/trees";
 import { reasonOf } from "../platform/words";
 import { workspace } from "../platform/workspace";
 import type { Command, Tool, ToolState } from "../workbench-api";
-import { broken } from "./breaks";
+import { broken, NAME_BREAKS } from "./breaks";
 import { ChangedOnlyNote } from "./ChangedOnly";
 import { selectItem, useSuites } from "./commands";
 import { Icon } from "./icons";
@@ -90,7 +90,7 @@ const COMMAND = "command:";
 function Name({ name }: { name: string }) {
   return (
     <span className="np-RowLabel" title={name}>
-      {broken(name)}
+      {broken(name, NAME_BREAKS)}
     </span>
   );
 }
