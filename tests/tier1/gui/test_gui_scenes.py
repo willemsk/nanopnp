@@ -292,6 +292,34 @@ def test_scenes_a_log_bar_draws_its_values_levels_and_ticks_in_log10_of_the_valu
     assert contours["texts"] == [look.text(10.0**level, unit) for level in contours["levels"]]
 
 
+def test_scenes_a_linear_bar_numbers_round_ticks_zero_among_them_and_notes_the_values_ends(
+    fields: SolutionFields,
+) -> None:
+    # A bar centred on zero spans twice the values it holds: with no number between its ends and
+    # no note, 0 to 50 mV reads as -50 to 50 mV.
+    look = Look()
+    shown = field_values(fields, "potential")[2] * DISPLAY["potential"].per_SI
+    scene = field(fields, "potential", look=look)
+    bar = scene.head["bars"]["field"]
+    at = [tick["at"] for tick in bar["ticks"]]
+    assert 3 <= len(at) <= 9 and 0.0 in at
+    assert all(bar["low"] <= value <= bar["high"] for value in at)
+    steps = np.diff(at)
+    assert steps == pytest.approx(steps[0], rel=1e-9)
+    mantissa = steps[0] / 10.0 ** math.floor(math.log10(steps[0]) + 1e-9)
+    assert min(abs(mantissa - k) for k in (1.0, 2.0, 5.0)) < 1e-9
+    assert [tick["text"] for tick in bar["ticks"]] == [look.text(v, bar["unit"]) for v in at]
+    least, most = (look.text(float(end), bar["unit"]) for end in (shown.min(), shown.max()))
+    assert (least, most) != (bar["low_text"], bar["high_text"])
+    assert f"Values on the map: {least} to {most}." in scene.head["notes"]
+    # A log scale whose ends hold no power of ten has no tick of its own to number.
+    narrow = colours_of({"field.scale": "log", "field.low": "0.2", "field.high": "0.9"})
+    ticks = field(fields, "c_Na+_mol_m3", look=look, colours=narrow).head["bars"]["field"]["ticks"]
+    at_log = [math.log10(value) for value in (0.2, 0.4, 0.6, 0.8)]
+    assert [tick["at"] for tick in ticks] == pytest.approx(at_log)
+    assert ticks[0]["text"] == look.text(0.2, "M")
+
+
 def test_scenes_a_symmetric_log_bar_spreads_both_signs_about_its_linear_width(
     fields: SolutionFields,
 ) -> None:

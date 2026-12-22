@@ -188,7 +188,7 @@
 .np-map-bar-unit {
   white-space: nowrap;
 }
-/* A log scale's ticks: a mark on the strip's edge and the server's text beside it, one that would cross an end's
+/* A bar's ticks: a mark on the strip's edge and the server's text beside it, one that would cross an end's
    text or another tick's hidden. */
 .np-map-bar-tick {
   position: absolute;

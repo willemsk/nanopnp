@@ -141,6 +141,9 @@ def test_ver114_c_a_section_of_the_whole_box_covers_the_disc_and_one_beyond_the_
         integral_nm = 2 * np.pi * sum(c * radius ** (j + 2) / (j + 2) for j, c in terms.items())
         assert abs(found.area_m2[index] / NM**2 - np.pi * radius**2) < 1e-12 * radius**2
         assert abs(found.integral[index] / NM**2 - integral_nm) < 1e-12 * abs(integral_nm)
+    # Of the box's two sections one crosses the fluid at r in [1, 2.5] alone, one misses it.
+    assert found.solids.tolist() == [True, True]
+    assert section_values(fields, "c_Na_mol_m3", [1.0]).solids.tolist() == [False]
     beyond = section_values(fields, "c_Na_mol_m3", [3.5])
     assert beyond.area_m2[0] == 0.0 and beyond.integral[0] == 0.0
     assert np.isnan(beyond.average[0])

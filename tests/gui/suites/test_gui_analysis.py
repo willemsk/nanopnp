@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Iterator
+from itertools import pairwise
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from urllib.parse import unquote, urlsplit
@@ -468,6 +469,28 @@ def test_ver112_j_the_comparison_draws_mirrored_side_by_side_and_as_a_difference
     assert {"field", "outline"} <= set(difference["shown"])
     assert difference["coloured"] == ["field"]
     assert len(mirrored_head["bars"]) == 1
+
+
+BAR_TEXTS = """(id) => [...[...document.querySelectorAll('[data-view-id]')]
+  .find((n) => n.dataset.viewId === id)
+  .querySelectorAll('.np-map-bar-end, .np-map-bar-tick-text')]
+  .filter((text) => getComputedStyle(text).visibility !== 'hidden')
+  .map((text) => ({ words: text.textContent, top: text.getBoundingClientRect().top,
+    bottom: text.getBoundingClientRect().bottom }))"""
+
+
+@pytest.mark.parametrize("height", [900, 420])
+def test_a_maps_bar_numbers_zero_and_no_number_crosses_another(shown: Shown, height: int) -> None:
+    # In a low window the numbers come to stand over one another, or zero is the one dropped.
+    page = shown.page
+    page.set_viewport_size({"width": 1440, "height": height})
+    select(page, POTENTIAL, "group")
+    view = view_of(page, POTENTIAL, "views:map")
+    expect(page.locator(f"[data-view-id='{view}'] [data-zero]")).to_be_visible()
+    texts = sorted(page.evaluate(BAR_TEXTS, view), key=lambda each: each["top"])
+    assert len(texts) > 2
+    for one, other in pairwise(texts):
+        assert one["bottom"] <= other["top"] + 0.5, (one, other)
 
 
 MARK_LABELS = """(id) => [...[...document.querySelectorAll('[data-view-id]')]

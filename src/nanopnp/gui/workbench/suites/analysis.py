@@ -1555,7 +1555,8 @@ class AnalysisSide:
 
         The fields are the potential and each ion's concentration, in their display units, each
         row's place the z or the r along the cut; a cut's rows stand under its name. A cut along
-        r at a fixed z is a section, and its row gives the field's average over it.
+        r at a fixed z is a section, and its row gives the field's average over it and what
+        that average is taken over: the electrolyte alone, or the solids it crosses as well.
         """
         import numpy as np
 
@@ -1569,6 +1570,7 @@ class AnalysisSide:
             "Highest at (nm)",
             "Section average",
             "Unit",
+            "Averaged over",
         )
         runs = self._shown_runs(project)
         if not runs:
@@ -1583,10 +1585,12 @@ class AnalysisSide:
             for key in probe_quantities(fields):
                 unit, factor = scenes.display_of(key)
                 low, high = cut_extremes(fields, key, cut.axis, cut.at_nm, cut.ends_nm)
-                average = None
+                average, over = None, ""
                 if cut.axis == "z" and cut.at_nm is not None:
-                    found = section_values(fields, key, np.array([cut.at_nm])).average[0]
-                    average = _number(float(found) * factor)
+                    found = section_values(fields, key, np.array([cut.at_nm]))
+                    average = _number(float(found.average[0]) * factor)
+                    if average is not None:
+                        over = "electrolyte and solids" if found.solids[0] else "electrolyte"
                 numbers = [
                     None,
                     None if low is None else low[1] * factor,
@@ -1595,6 +1599,7 @@ class AnalysisSide:
                     None if high is None else high[0],
                     average,
                     None,
+                    None,
                 ]
                 values.append(numbers)
                 rows.append(
@@ -1602,6 +1607,7 @@ class AnalysisSide:
                         field_title(key, names),
                         *(look.text(number, "") for number in numbers[1:6]),
                         unit,
+                        over,
                     ]
                 )
                 groups.append(_cut_label(cut))
