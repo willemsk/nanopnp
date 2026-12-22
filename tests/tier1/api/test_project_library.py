@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import shutil
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -453,6 +454,7 @@ def test_fr32_a_save_that_ends_on_a_full_disk_leaves_the_library_and_the_project
     assert _bytes(shelf) == held, "the replaced model has its text again"
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="a link needs a privilege there")
 def test_fr32_a_library_folder_that_is_a_link_takes_nothing_from_itself(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
