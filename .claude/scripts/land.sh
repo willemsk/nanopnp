@@ -2,7 +2,7 @@
 # Land the current branch: `land.md`'s steps 1 to 6, in order, stopping at the first failure
 # (`.claude/workflow/land.md`, which the core's *Gate and push* points to; WP6.07 D7, §8.2.56 BF1).
 #
-#   land.sh [--lease <sha> | --onto-main]
+#   land.sh [--lease <sha> | --onto-main] [--group [<file>]] [--below <ref>]
 #
 # 1. Checks the records (`decisions.py --check`), and commits nothing: the decisions pages, the
 #    review register and the indexes are built with the site (§8.2.67 BQ6). 2. Checks that the
@@ -26,6 +26,13 @@
 # identifier the branch added under a number `main` holds to the next free one, committed as one
 # commit, and `duplicates.py` must pass. The push is leased on the sha `origin/<branch>` held.
 #
+# `--group` is for the land before a pull request is marked ready (`pr.md`, *Making it ready*). After
+# the push gate it joins the branch's neighbouring commits with `group_commits.py`, which leaves the
+# tree as the gate passed it, and pushes with a lease on the sha `origin/<branch>` held. With a file,
+# it first joins the groups the file names, before any rebase rewrites the shas in it. `--below <ref>`
+# names what the commits are counted from, for a part of a stack: `origin/<the branch below>` in
+# place of `origin/main`.
+#
 # The last line is `land: pushed <sha>` or `land: failed at <step>`. The push goes through this
 # script, not a typed `git push`, so the gate hook does not judge it: step 5 is the push gate
 # itself, run on the tree that is pushed.
@@ -38,13 +45,30 @@ fail() {
 
 lease=""
 onto=""
-if [[ $# -eq 2 && $1 == --lease && -n $2 ]]; then
-    lease=$2
-elif [[ $# -eq 1 && $1 == --onto-main ]]; then
-    onto=1
-elif [[ $# -ne 0 ]]; then
-    fail "the arguments: land.sh [--lease <sha> | --onto-main], given: $*"
-fi
+group=""
+groups=""
+below="origin/main"
+given="$*"
+while (($# > 0)); do
+    case $1 in
+        --lease) lease=${2:-} && [[ -n $lease ]] && shift ;;
+        --onto-main) onto=1 ;;
+        --group)
+            group=1
+            if [[ -n ${2:-} && $2 != --* ]]; then
+                groups=$2
+                [[ -f $groups ]] || fail "the arguments: no file $groups"
+                shift
+            fi
+            ;;
+        --below) below=${2:-} && [[ -n $below ]] && shift ;;
+        *) false ;;
+    esac || fail "the arguments: land.sh [--lease <sha> | --onto-main] [--group [<file>]] [--below <ref>], given: $given"
+    shift
+done
+[[ -z $lease || -z $onto ]] || fail "the arguments: --lease and --onto-main exclude each other"
+[[ $below == origin/main || (-n $group && -z $onto) ]] ||
+    fail "the arguments: --below goes with --group, and not with --onto-main"
 
 rebasing() {
     [[ -d $(git rev-parse --git-path rebase-merge) || -d $(git rev-parse --git-path rebase-apply) ]]
@@ -103,14 +127,25 @@ uv run .claude/scripts/decisions.py --check || fail "the records (decisions.py -
 
 # 3. The documentation build, when a source changed since the last push (or since main).
 git fetch -q origin main "$branch" 2>/dev/null || git fetch -q origin main || fail "the fetch"
+# The lease of a land that rewrites the branch: the sha last pushed, which HEAD must hold.
+if [[ -z $lease && (-n $onto || -n $group) ]] && pushed=$(git rev-parse -q --verify "origin/$branch"); then
+    git merge-base --is-ancestor "$pushed" HEAD ||
+        fail "the branch: origin/$branch holds commits this checkout lacks"
+    lease=$pushed
+fi
+if [[ -n $group && -z $onto ]]; then
+    [[ $below == origin/main ]] || git fetch -q origin "${below#origin/}" || fail "the fetch of $below"
+    git merge-base --is-ancestor "$below" HEAD ||
+        fail "the branch: it is behind $below, so bring it up to date first (land.md, step 7)"
+fi
+if [[ -n $groups ]]; then
+    echo "land: the named groups"
+    uv run .claude/scripts/group_commits.py "$(git merge-base "$below" HEAD)" --groups "$groups" ||
+        fail "the named groups (group_commits.py)"
+fi
 # Under `--onto-main` the rebase on origin/main and its repair come first, so that the build and
 # the gate read the repaired tree.
 if [[ -n $onto ]]; then
-    if pushed=$(git rev-parse -q --verify "origin/$branch"); then
-        git merge-base --is-ancestor "$pushed" HEAD ||
-            fail "the branch: origin/$branch holds commits this checkout lacks"
-        lease=$pushed
-    fi
     echo "land: rebase on origin/main, with the repair"
     onto_main
     echo "land: the numbers"
@@ -167,6 +202,12 @@ fi
 echo "land: the push gate"
 .claude/hooks/gate.sh run || fail "the push gate"
 
+# Under `--group` the commits are joined once the gate has passed their tree, which stays as it is.
+if [[ -n $group ]]; then
+    echo "land: the groups"
+    uv run .claude/scripts/group_commits.py "$below" || fail "the groups (group_commits.py)"
+fi
+
 # 6. The push.
 args=(-u origin "$branch")
 [[ -n $lease ]] && args=(--force-with-lease="$branch:$lease" -u origin "$branch")
@@ -177,4 +218,5 @@ for wait in 0 2 4 8 16; do
         exit 0
     fi
 done
+[[ -z $group ]] || echo "land: the commits are grouped; land again with --lease $lease"
 fail "the push"

@@ -24,7 +24,7 @@ and reach the repository through `tests.REPOSITORY` or `tests.TESTS`, never thro
 | 2 | Analytic benchmarks (VER-12 … VER-22) | minutes | every push |
 | 3 | Cross-implementation comparison (VAL-01 … VAL-06, VAL-16, VAL-17) | hours | nightly, recorded not gated |
 | 4 | Experimental reproduction (VAL-07 … VAL-14) | hours | before a tagged release |
-| `gui` | The browser suite (VER-78, VER-101 … VER-113), in `frame/`, `states/`, `suites/` and `views/` | minutes | every pull request, in CI's browser legs; never in the push gate |
+| `gui` | The browser suite (VER-78, VER-101 … VER-113), in `frame/`, `states/`, `suites/` and `views/` | minutes | every pull request that is ready, in CI's browser legs; never in the push gate |
 
 *When* names what the push gate, CI and the nightly run start. By hand, run only the tests your
 change can affect (§8.4.2; RUL-p975-1; `CLAUDE.md`, *Testing*).

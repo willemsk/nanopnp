@@ -74,7 +74,8 @@ run tools through `uv run <command>`.
   manual runs write no stamp, so the hook will repeat them.
 - Before pushing, `gate.sh run` must pass on the exact commit tree. It runs the per-push test
   selection excluding the browser suite and the `ci`-marked tests (the heaviest Tier 2 benchmarks),
-  which run on pull-request CI legs (RUL-p822-2, RUL-8.30-4).
+  which run in CI once the pull request is ready rather than a draft (RUL-p822-2, RUL-8.30-4,
+  RUL-p988-7).
 - A main session runs the push gate via `just land`; a `/np-carry` helper only commits (§8.2.56 BF11;
   `.claude/workflow/core.md`, *Gate and push*).
 - Changes confined to Markdown, `bibliography/references.{yaml,bib}`, and `.claude/` (except

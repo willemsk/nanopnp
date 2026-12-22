@@ -1,8 +1,12 @@
 # What CI runs, and when (SPECIFICATION.md section 7.6; section 8.2.13 N4):
 #
-# - a pull request: one ubuntu leg on Python 3.14. `lint`, `docs`, the per-push
-#   selection as two shards (Tier 1, Tier 2), the browser suite in four legs, and
-#   `CI result`, the one required check;
+# - a pull request that is ready: one ubuntu leg on Python 3.14. `lint`, `docs`, the
+#   per-push selection as two shards (Tier 1, Tier 2), the browser suite in four legs,
+#   and `CI result`, the one required check;
+# - a draft: `lint`, `docs` and `draft result`. Marking it ready starts the run above, and
+#   until that run ends the pull request has no `CI result`, so it cannot be merged;
+# - a dispatch with `early: true`: a ready pull request's legs on a branch, with `early
+#   result`, for a session that wants them while its pull request is still a draft;
 # - a push to `main`: the per-push selection on ubuntu, with the self-test; Windows and
 #   macOS wait for the night (RUL-8.30-7). A dispatch without `full`, which a phase's
 #   close makes, runs it on the three platforms, and Tier 3 (section 8.2.50 AZ8);
@@ -19,8 +23,14 @@ on:
   push:
     branches: [main]
   pull_request:
+    # The default three, and the moment a draft is marked ready, which pushes nothing.
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
     inputs:
+      early:
+        description: "A ready pull request's legs, on this branch"
+        type: boolean
+        default: false
       full:
         description: "The release matrix: three platforms, Python 3.12-3.14, --nightly"
         type: boolean
@@ -41,9 +51,10 @@ on:
     - cron: "30 2 * * *"
 
 # The nightly run takes hours (it adds the `slow` tests), so a push to `main` neither
-# cancels it nor shares its group.
+# cancels it nor shares its group. An early run has a group of its own too: a draft's next
+# push leaves it running, and so does a phase close's dispatch on the same branch.
 concurrency:
-  group: ${{ github.workflow }}-ci-${{ github.event_name == 'schedule' && 'night-' || '' }}${{ github.ref }}-${{ inputs.ref || '' }}
+  group: ${{ github.workflow }}-ci-${{ github.event_name == 'schedule' && 'night-' || inputs.early && 'early-' || '' }}${{ github.ref }}-${{ inputs.ref || '' }}
   cancel-in-progress: ${{ github.event_name != 'schedule' }}
 
 # Read-only by default: a job that writes, or reads more, names its own permissions.
@@ -93,9 +104,10 @@ env:
 jobs:
   # What this run is, and whether it touches anything but prose.
   #
-  # `mode` is `pr`, `main` (a push to main, or a dispatch without `full`), `full`
-  # (`full: true`, dispatched or called) or `nightly`. Under `workflow_call` the
-  # event is the caller's, so `full` is read before the event.
+  # `mode` is `pr` (a pull request that is ready, or a dispatch with `early`), `draft`,
+  # `main` (a push to main, or a dispatch without either input), `full` (`full: true`,
+  # dispatched or called) or `nightly`. Under `workflow_call` the event is the caller's,
+  # so `full` is read before the event.
   #
   # `code` is false for a prose-only change (the rule is
   # .github/scripts/prose-only.sh, which the commit gate uses too: Markdown,
@@ -125,10 +137,13 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           FULL: ${{ inputs.full }}
+          EARLY: ${{ inputs.early }}
+          DRAFT: ${{ github.event.pull_request.draft }}
           REF: ${{ github.ref }}
         run: |
           if [[ $FULL == true ]]; then mode="full"
-          elif [[ $EVENT == pull_request ]]; then mode="pr"
+          elif [[ $EVENT == pull_request && $DRAFT == true ]]; then mode="draft"
+          elif [[ $EVENT == pull_request || $EARLY == true ]]; then mode="pr"
           elif [[ $EVENT == schedule ]]; then mode="nightly"
           elif [[ $EVENT == workflow_dispatch || $REF == refs/heads/main ]]; then mode="main"
           else
@@ -147,7 +162,10 @@ jobs:
           PUSH_AFTER: ${{ github.sha }}
         run: |
           case $MODE in
-            pr) range="$PR_BASE...$PR_HEAD" ;;
+            pr | draft)
+              # An early run has no pull request in its event: its branch since it left main.
+              [[ $EVENT == pull_request ]] && range="$PR_BASE...$PR_HEAD" || range="origin/main...HEAD"
+              ;;
             main) [[ $EVENT == push ]] && range="$PUSH_BEFORE..$PUSH_AFTER" || range="" ;;
             *) range="" ;;
           esac
@@ -404,10 +422,17 @@ jobs:
   # The one required check of a pull request. It fails unless every job it needs
   # succeeded: a skipped job fails it too, so a condition that skipped a leg can
   # never pass for one that ran.
+  #
+  # A draft runs no tests, and an early run is not on the merge with main, so each
+  # reports under a name of its own. GitHub counts a skipped check as passed: a draft
+  # that skipped this job, or passed it, could be merged as soon as it was marked ready,
+  # before the ready run had reached its own `CI result`.
   ci-result:
-    name: CI result
+    name: >-
+      ${{ github.event_name != 'pull_request' && 'early result'
+      || github.event.pull_request.draft && 'draft result' || 'CI result' }}
     needs: [changes, lint, docs, tests]
-    if: always() && github.event_name == 'pull_request'
+    if: always() && (github.event_name == 'pull_request' || inputs.early)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -416,9 +441,11 @@ jobs:
       - shell: bash
         env:
           RESULTS: ${{ toJSON(needs) }}
+          MODE: ${{ needs.changes.outputs.mode }}
         run: |
           echo "$RESULTS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
-          failed=$(echo "$RESULTS" | jq -r '[to_entries[] | select(.value.result != "success") | .key] | join(", ")')
+          failed=$(echo "$RESULTS" | jq -r --arg mode "$MODE" '[to_entries[]
+            | select(.value.result != "success" and ($mode != "draft" or .key != "tests")) | .key] | join(", ")')
           if [[ -n $failed ]]; then
             echo "::error::not every job succeeded: $failed"
             exit 1
@@ -585,7 +612,7 @@ jobs:
     needs: changes
     if: >-
       needs.changes.outputs.mode == 'nightly' || needs.changes.outputs.mode == 'full' ||
-      github.event_name == 'workflow_dispatch'
+      github.event_name == 'workflow_dispatch' && !inputs.early
     runs-on: ubuntu-latest
     timeout-minutes: 60
     continue-on-error: true

@@ -3,3 +3,5 @@ RUL-p988-2: '§8.4.4; `np-carry/SKILL.md` §4 and §5; `.claude/workflow/helper.
 RUL-p988-3: '§8.4.4; `np-plan/wp.md`, *The word targets*'
 RUL-p988-4: '§8.4.4; §8.4.6; `.claude/workflow/core.md`, *Open items*'
 RUL-p988-5: '§8.4.4; §8.4.5; `.claude/workflow/`; `.claude/skills/np-{plan,implement,ship,carry}/`'
+RUL-p988-6: '§8.4.4; §8.4.5; `.claude/scripts/group_commits.py`; `.claude/workflow/pr.md`, *Making it ready*'
+RUL-p988-7: '§7.6; §8.4.4; `.github/workflows/ci.yml`; `.claude/workflow/pr.md`, *Making it ready*'

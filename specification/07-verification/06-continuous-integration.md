@@ -8,7 +8,9 @@ description: "Maps each CI trigger, a pull request, a push to main, or the night
 
 | Trigger | Tiers run |
 |---|---|
-| A pull request | The per-push selection (Tier 1; Tier 2 without `nightly` or `slow`) and the browser suite (§7.1) in legs of their own, on ubuntu, Python 3.14 |
+| A pull request that is ready: marked ready, or pushed to while it is | The per-push selection (Tier 1; Tier 2 without `nightly` or `slow`) and the browser suite (§7.1) in legs of their own, on ubuntu, Python 3.14; its `CI result` is the one check a merge requires (RUL-p988-7) |
+| A push to a draft pull request | No test: the last row's checks, ruff and mypy, reported as `draft result` (RUL-p988-7) |
+| A dispatch with `early: true` | A ready pull request's legs on a branch, reported as `early result`, for a session whose pull request is still a draft (§8.4.4; RUL-p988-7) |
 | A push to `main` | The per-push selection on ubuntu, Python 3.14; macOS and Windows run nightly (RUL-8.30-7). A dispatch without `full`, a phase close's check, runs it on ubuntu, macOS and Windows (§8.4.4; §8.2.50 AZ8) |
 | Nightly | 1 and 2 in full (`--nightly`, and `--slow` for the `slow` tests) on ubuntu, macOS and Windows, Python 3.14; 3, and 1 on Python 3.12 and 3.13 on the three platforms, recorded and not gated; a failed run opens an issue and blocks nothing |
 | Before a tagged release | 1 and 2 in full (`--nightly`, and `--slow` for the `slow` tests), Python 3.12 to 3.14, on the three platforms; 3 on ubuntu, Python 3.14, recorded and not gated; Tier 4 has no job until experimental fixtures exist (§7.5) |
@@ -56,7 +58,7 @@ the browser suite (§7.1), is what `uv run pytest` runs, and what CI's pull-requ
 commit hook runs no test (RUL-p822-1). The push gate (`gate.sh run`) runs the per-push selection
 less the browser suite (RUL-8.30-4) and the tests marked `ci` (RUL-p822-2): a Tier 2 test measured
 at 15 s or more on four cores, with a test that shares its module fixture. CI runs the suite and the
-`ci` tests on every pull request, so every push still runs them before its merge. The `nightly` marker never goes on an analytic benchmark, which is the test
+`ci` tests on every pull request that is ready, so every change still passes them before its merge. The `nightly` marker never goes on an analytic benchmark, which is the test
 that localises a failure (§7.1).
 
 NOTE (a stalled test; WP6.01): every pytest run of the gate and of CI bounds each test, at 600 s in
@@ -74,6 +76,12 @@ tools' folders are ignored by git, so the build leaves the tree as it was. VER-1
 front end is not built, and fail there under `NANOPNP_REQUIRE_BROWSER=1`, which CI's Tier 1 and browser legs set, and
 the push gate too, for the server tests it runs. A release's workflow builds the
 front end before the package and fails where the wheel lacks it.
+
+NOTE (a draft; RUL-p988-7): GitHub counts a required check that was skipped as passed, and marking a
+draft ready gives its head no new commit. A draft's run therefore never reports `CI result`, skipped or
+passed: its last job runs under the name `draft result`, and an early run's under `early result`. From
+the moment a pull request is marked ready until its own run ends, the required check is missing and
+GitHub refuses the merge.
 
 NOTE (Gmsh): `gate.sh run` and CI set `NANOPNP_REQUIRE_GMSH=1`, so a Gmsh that cannot import
 fails instead of skipping. No coverage is measured and no changed line is required to be executed (§8.2.13 N2).

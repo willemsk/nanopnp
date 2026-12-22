@@ -14,7 +14,7 @@ If `$ARGUMENTS` is neither empty nor of the form `wp <n>` (such as `54` or `5.01
 
 1. Find the PR and branch (*The package's PR and branch* in the core). If no open PR matches, search closed ones (`pulls?state=closed`) by the same title rule, and go to §7 if one is merged. Where the plan's `Delivery` row names a stack, follow *Finding a work package's parts* and *`/np-ship`* in `.claude/workflow/stack.md` through every section below.
 2. If no PR exists and the branch holds no commits past `origin/main`, stop, because a plan on `main` is not a build.
-3. **Resuming.** If the PR's **Verification** records a completed review, and the commits after its reviewed head are only hand-off notes, the reviewer's commits, `docs: WP<n> review recorded`, or `chore: log the measures`, go to §5. A later `/np-ship`, or a fresh `np-shipper` given the author's message, is the author's instruction to check.
+3. **Resuming.** If the PR is no longer a draft and its **Verification** records a completed review, go to §5. If it is still a draft, its **Verification** records a completed review, and the commits after the reviewed head are only hand-off notes, the reviewer's commits, `docs: WP<n> review recorded`, or `chore: log the measures`, finish §4 from its step 5. A later `/np-ship`, or a fresh `np-shipper` given the author's message, is the author's instruction to check.
 
 ## 1. Preflight
 
@@ -32,11 +32,17 @@ If §1 changed the tree, or `<head>` is ahead of `origin/<head>`, land the branc
 
 ## 3. The PR
 
-Reuse the PR of §0. If none exists and the branch holds the package's commits, open it as `.claude/workflow/pr.md` says, without asking.
+Reuse the PR of §0. If none exists and the branch holds the package's commits, open it as `.claude/workflow/pr.md` says, as a draft and without asking.
 
 ## 4. Review
 
 Land every pre-review commit, then write the PR's base and head SHAs (a stack part's base is the branch below it) under its **Verification**, so that the review covers that exact head. If the PR changes a screen, run `/np-gui review` and `/np-gui publish`, link the gallery under **Verification**, and run `/np-gui collect` before the merge.
+
+**The early run** (RUL-p988-7): Unless the change is prose alone (`git diff --name-only origin/main... | .github/scripts/prose-only.sh` exits `0`), start the full CI on the recorded head, so that it runs beside the review. No push has run the browser suite or the `ci` tests yet: the push gate leaves them out, and a draft's CI runs no test.
+
+```bash
+gh api -X POST repos/{owner}/{repo}/actions/workflows/ci.yml/dispatches -f ref=<head branch> -f 'inputs[early]=true'
+```
 
 **The hunt** (§8.2.61 BK1, BK2): With the recorded head checked out, invoke the skill directly from this session, never inside an `Agent`, because the skill starts agents of its own, which a sub-agent cannot do. Keep its findings exactly as returned, each with `file:line` and its claim, or `none`.
 
@@ -61,13 +67,20 @@ The reply is complete when it gives the reviewed base and head (the recorded one
 4. Bring the records to their merged state, so that nothing is committed after the merge:
    - In the stream's position page, `docs/plans/phase-<p>/current.md`, mark this package merged and tagged (§6's tag, or none), and set *Next* and the In brief to the next step.
    - Set both plans' **Status** lines to delivered as *Finishing* in `np-implement/SKILL.md` says, and leave any unticked item unticked.
-5. Commit these with the plan's Outcome as `docs: WP<n> review recorded`, with the identifiers in the body. Put the lines of `uv run .claude/scripts/usage.py --summary` beside the In brief's estimate in both the Outcome and the PR's **Measured** section (§8.4.5), and land.
+5. Commit these with the plan's Outcome as `docs: WP<n> review recorded`, with the identifiers in the body. Put the lines of `uv run .claude/scripts/usage.py --summary` beside the In brief's estimate in both the Outcome and the PR's **Measured** section (§8.4.5), and read the early run once:
 
-Record the pass under **Verification**: the report's link, the findings fixed and left open, the base and head SHAs, and the fix commits. Tell the author of any finding that is architectural or widens the package, because scope is the author's; a refactoring that changes no behaviour is neither.
+   ```bash
+   gh api "repos/{owner}/{repo}/actions/workflows/ci.yml/runs?event=workflow_dispatch&branch=<head branch>&per_page=1" --jq '.workflow_runs[0] | {id, head_sha, status, conclusion}'
+   ```
+
+   Have a failure fixed as §5 says before going on. If it is still running, do not wait for it, because the ready run repeats it.
+6. Make the PR ready (*Making it ready* in `.claude/workflow/pr.md`), which lands these commits.
+
+Before step 6, record the pass under **Verification**: the report's link, the findings fixed and left open, and the base and head SHAs. Tell the author of any finding that is architectural or widens the package, because scope is the author's; a refactoring that changes no behaviour is neither.
 
 ## 5. Drive to green
 
-After landing the review commits, tell the author that the PR waits on CI, and stop (*Waiting on a pull request* in the core). When the author says CI has run or asks to check, follow `.claude/skills/steward/SKILL.md`. On a red CI, fix only formatting and lint (`uv run ruff format .`, `uv run ruff check --fix .`), and rerun a flaky runner's job once. Every other failure, including a lint error that `--fix` leaves, goes to `np-builder` with the log classified by `ci-log-classifier` (§8.2.56 BF1), and its fix is landed. After a fix or a rerun, stop again until the author responds.
+Once the PR is ready, tell the author that it waits on CI, and stop (*Waiting on a pull request* in the core). When the author says CI has run or asks to check, follow `.claude/skills/steward/SKILL.md`. On a red CI, fix only formatting and lint (`uv run ruff format .`, `uv run ruff check --fix .`), and rerun a flaky runner's job once. Every other failure, including a lint error that `--fix` leaves, goes to `np-builder` with the log classified by `ci-log-classifier` (§8.2.56 BF1), and its fix is landed as *Making it ready* in `.claude/workflow/pr.md` says. After a fix or a rerun, stop again until the author responds.
 
 ## 6. Report once
 

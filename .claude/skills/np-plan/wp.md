@@ -83,7 +83,7 @@ A decision that says *never*, *always*, or *every* has a verification row listin
 2. In `docs/plans/phase-<p>/current.md`, link the plan and its live dependencies, other streams' included, within the word target of *Handoff Rules* in `docs/plans/current.md`.
 3. Run *The self-check* below and fix what it flags (§8.2.56 BF3).
 4. Commit as `docs: WP<n> implementation plan`, with the identifiers in the body, and gate and push.
-5. Open the plan's PR (*The PR contract* in `.claude/workflow/pr.md`) with the plan's In brief. Say under *What this delivers* that the plan is ready and that merging approves it, tick the gate and the self-check under *Verification*, and add this unticked box, which the review ticks (`review.md`):
+5. Open the plan's PR as a draft (*The PR contract* in `.claude/workflow/pr.md`) with the plan's In brief. Say under *What this delivers* that the plan is ready and that merging approves it, tick the gate and the self-check under *Verification*, and add this unticked box, which the review ticks (`review.md`):
    ``- [ ] Fresh-context review: `code-review` at medium on the plan's head, before the author approves it (RUL-p855-1).``
 6. Report the plan's path, the PR, any close calls, any count over a word target with its reason, what the grounding changed, every specification amendment, and any open questions. Then pause (*The pause* in `SKILL.md`); `/np-implement` runs after the plan merges. A `/np-carry` helper returns `DONE` with *The manager's summary* (`.claude/workflow/author.md`), and its note's **Next** names the main session's review of the plan.
 
