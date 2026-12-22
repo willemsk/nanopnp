@@ -33,6 +33,12 @@
   font-size: var(--text-sm, 13px);
 }
 
+.np-study-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap, 8px);
+}
+
 .np-study-grid {
   display: grid;
   width: max-content;
@@ -247,4 +253,58 @@
   width: var(--target-min, 24px);
   padding: 0;
   color: var(--muted);
+}
+
+/* What the study's run will do, under its column: the names in the stages' column, the values beside them. */
+.np-study-before {
+  position: sticky;
+  left: 0;
+  box-sizing: border-box;
+  max-width: 640px;
+  margin-top: var(--pad, 12px);
+  padding: var(--pad, 12px) 0 0 var(--pad, 12px);
+  border-top: 1px solid var(--line);
+  font-size: var(--text-sm, 13px);
+}
+
+.np-study-beforetitle {
+  margin: 0;
+  font-size: var(--text-sm, 13px);
+  font-weight: 600;
+}
+
+h4.np-study-beforetitle {
+  margin-top: var(--pad, 12px);
+}
+
+.np-study-verdict {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 6px;
+  margin: 4px 0 0;
+}
+
+.np-study-lines {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 4px var(--gap, 8px);
+  margin: 6px 0 0;
+}
+
+.np-study-lines > dt {
+  color: var(--muted);
+}
+
+.np-study-lines > dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* A link's words start where the other lines' do. */
+.np-study-lines .np-study-part {
+  margin-left: -4px;
+  min-height: var(--target-min, 24px);
 }

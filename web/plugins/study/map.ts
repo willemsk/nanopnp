@@ -2,7 +2,8 @@
 // the results, or one study's column alone. A cell opens what it stands for, each tool in it its own form; a model
 // that neighbouring studies share is one cell over their columns, one that studies apart share carries the link mark,
 // and the cells an edit of a model reaches light while the model's cell is hovered or focused. One button takes the
-// Tab key; the arrows, Home and End move between the buttons.
+// Tab key; the arrows, Home and End move between the buttons. Under one study's column stands what its run will do
+// (WB-142), each link in it a tab stop of its own.
 
 import type { ViewContext, ViewHandle, WorkbenchApi } from "../../src/workbench-api";
 import { follow, made, reasonOf } from "../library/reading";
@@ -39,11 +40,25 @@ interface Cell {
   downstream: string[];
 }
 
+/** What the run of the one study drawn will do: its verdict, with a link where a check refuses it, and its lines. */
+interface Before {
+  title: string;
+  verdict: string;
+  tone: "ok" | "error";
+  link: Part | null;
+  lines: [string, string][];
+  own: Part[];
+  physics: [string, string][];
+}
+
 /** The read `map`. */
 interface MapScene {
   stages: { id: string; title: string }[];
   columns: { study: string; headline: string | null; tip: string }[];
   cells: Cell[];
+  before: Before | null;
+  unrun: number;
+  unrun_held: string;
   topics: string[];
   context: { root: string; study: string };
 }
@@ -115,7 +130,9 @@ export function mountMap(element: HTMLElement, context: ViewContext, workbench: 
   const hint = made("p", "np-study-hint", HINT);
   head.append(hint);
   const grid = made("div", "np-study-grid");
-  root.append(head, grid);
+  const before = made("section", "np-study-before");
+  before.hidden = true;
+  root.append(head, grid, before);
   element.replaceChildren(root);
 
   let scene: MapScene | null = null;
@@ -136,17 +153,40 @@ export function mountMap(element: HTMLElement, context: ViewContext, workbench: 
     return drawn;
   };
 
+  /** Hold a button with why it cannot be pressed, or with no reason let it go. */
+  const hold = (drawn: HTMLButtonElement, reason: string): void => {
+    drawn.title = reason;
+    if (reason === "") {
+      drawn.removeAttribute("aria-disabled");
+      drawn.removeAttribute("aria-description");
+      return;
+    }
+    drawn.setAttribute("aria-disabled", "true");
+    drawn.setAttribute("aria-description", reason);
+  };
+
+  // Every study not yet run, queued at one press; held until the map is read.
+  const all = button("np-study-action", () => workbench.server.write("run-unrun", { root: scene?.context.root ?? "" }));
   if (only === "") {
     const add = button("np-study-action", () => workbench.commands.execute("app:new-study"));
     add.tabIndex = 0;
     add.dataset.action = "new-study";
     add.append(icon("add"), "New study");
-    head.append(add);
+    all.tabIndex = 0;
+    all.dataset.action = "run-unrun";
+    all.textContent = "Run all not run";
+    hold(all, "The studies are being read.");
+    const actions = made("span", "np-study-actions");
+    actions.append(add, all);
+    head.append(actions);
   }
 
   /** Open what a part names: a field of an item, else its tool; the charge map asks first where it must. */
   const show = (part: Part, study: string): Promise<unknown> => {
-    if (part.field !== "") return workbench.commands.execute("app:show-field", { item: part.item, path: part.field });
+    if (part.field !== "") {
+      const tool = part.tool === "" ? {} : { tool: part.tool };
+      return workbench.commands.execute("app:show-field", { item: part.item, path: part.field, ...tool });
+    }
     if (part.tool === "meso:charge") return showChargeMap(workbench, study);
     return workbench.commands.execute("app:show-tool", { item: part.item, tool: part.tool });
   };
@@ -253,11 +293,7 @@ export function mountMap(element: HTMLElement, context: ViewContext, workbench: 
       start.dataset.action = "run";
       start.textContent = "Run";
       start.setAttribute("aria-label", `Run ${study}`);
-      if (cell.held !== "") {
-        start.setAttribute("aria-disabled", "true");
-        start.title = cell.held;
-        start.setAttribute("aria-description", cell.held);
-      }
+      hold(start, cell.held);
       drawn.append(start);
     }
     return drawn;
@@ -284,6 +320,56 @@ export function mountMap(element: HTMLElement, context: ViewContext, workbench: 
     clone.append(icon("clone"));
     drawn.append(name, clone);
     return drawn;
+  };
+
+  // -- before the run ------------------------------------------------------------------------
+
+  const linkTo = (part: Part): HTMLButtonElement => {
+    const drawn = button("np-study-part np-study-change", () => show(part, only));
+    drawn.tabIndex = 0;
+    drawn.dataset.field = part.field;
+    drawn.textContent = part.title;
+    return drawn;
+  };
+  const listOf = (lines: [string, string | HTMLElement][]): HTMLElement => {
+    const list = made("dl", "np-study-lines");
+    for (const [name, said] of lines) {
+      const value = made("dd", "");
+      value.append(said);
+      list.append(made("dt", "", name), value);
+    }
+    return list;
+  };
+  const drawBefore = (read: Before | null): void => {
+    // A link focused is drawn anew by each read, and keeps the focus.
+    const active = document.activeElement;
+    const at = active instanceof HTMLElement && before.contains(active) ? active.dataset.field : undefined;
+    before.hidden = read === null;
+    if (read === null) {
+      before.replaceChildren();
+      return;
+    }
+    const title = made("h3", "np-study-beforetitle", read.title);
+    before.setAttribute("aria-label", read.title);
+    const verdict = made("p", "np-study-verdict");
+    verdict.dataset.tone = read.tone;
+    const glyph = made("span", "np-study-state", GLYPHS[read.tone === "ok" ? "built" : "blocked"]);
+    glyph.dataset.state = read.tone === "ok" ? "built" : "blocked";
+    glyph.setAttribute("aria-hidden", "true");
+    verdict.append(glyph, made("span", "", read.verdict));
+    if (read.link !== null) verdict.append(linkTo(read.link));
+    const parts: HTMLElement[] = [title, verdict];
+    const lines: [string, string | HTMLElement][] = [...read.lines];
+    if (read.own.length > 0) {
+      const own = made("span", "np-study-parts");
+      own.append(...read.own.map(linkTo));
+      lines.push(["Set by the study", own]);
+    }
+    if (lines.length > 0) parts.push(listOf(lines));
+    if (read.physics.length > 0) parts.push(made("h4", "np-study-beforetitle", "Physics"), listOf(read.physics));
+    before.replaceChildren(...parts);
+    if (at !== undefined)
+      [...before.querySelectorAll<HTMLElement>("button")].find((each) => each.dataset.field === at)?.focus();
   };
 
   // -- the keys ----------------------------------------------------------------------------
@@ -420,8 +506,10 @@ export function mountMap(element: HTMLElement, context: ViewContext, workbench: 
         ? []
         : [corner, ...read.columns.map(columnHead), ...names, ...read.cells.map((cell) => draw(cell, read))]),
     );
-    const before = [...grid.querySelectorAll<HTMLButtonElement>("button")].find((each) => keyOf(each) === reached);
-    reach(before, focused);
+    const last = [...grid.querySelectorAll<HTMLButtonElement>("button")].find((each) => keyOf(each) === reached);
+    reach(last, focused);
+    hold(all, read.unrun_held);
+    drawBefore(read.before);
     bring();
     workbench.drawn(context.id);
   };
@@ -437,6 +525,8 @@ export function mountMap(element: HTMLElement, context: ViewContext, workbench: 
       cells: scene?.cells.length ?? 0,
       lit: grid.querySelectorAll("[data-lit]").length,
       open,
+      unrun: scene?.unrun ?? 0,
+      before: scene?.before?.verdict ?? null,
     }),
     dispose() {
       disposed = true;

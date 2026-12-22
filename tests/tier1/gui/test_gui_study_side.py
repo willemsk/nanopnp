@@ -25,7 +25,14 @@ from nanopnp.api.results import (
     manifest_differences,
     quantity_differences,
 )
-from nanopnp.core.errors import EXIT_CASE, EXIT_CONVERGENCE, EXIT_GATE, InvalidValueError, Refusal
+from nanopnp.core.errors import (
+    EXIT_CASE,
+    EXIT_CONVERGENCE,
+    EXIT_GATE,
+    InvalidValueError,
+    NanopnpError,
+    Refusal,
+)
 from nanopnp.core.hashing import decode_floats
 from nanopnp.core.plugins import WORKBENCH_PLUGINS
 from nanopnp.gui.run_model import RunModel
@@ -1500,8 +1507,8 @@ def test_ver120_d_the_map_has_a_column_a_study_and_shared_neighbours_span_theirs
         for stage in ("charge", *OWN)
         for at, study in enumerate((TUBE, "second", "third"))
     }
-    topics = {"study:study", "frame:queue", "frame:project", "frame:settings", "study:stale"}
-    assert set(scene["topics"]) == topics
+    frame = {f"frame:{each}" for each in ("queue", "project", "settings", "store")}
+    assert set(scene["topics"]) == {"study:study", "study:stale", *frame}
     # One study's map is its column alone, a model marked by every study of the project's.
     alone = mapped.scene(study="second")
     assert [column["study"] for column in alone["columns"]] == ["second"]
@@ -1592,6 +1599,146 @@ def test_ver120_d_the_charge_maps_cell_asks_where_the_pairing_differs(mapped: Ma
 
 
 SALT = "electrolyte.concentration_M"
+
+
+def _before(mapped: Mapped, study: str = TUBE) -> dict[str, Any]:
+    found = mapped.scene(study=study)["before"]
+    assert isinstance(found, dict)
+    return found | {"lines": dict(found["lines"]), "physics": dict(found["physics"])}
+
+
+def _in_words(stages: tuple[str, ...]) -> str:
+    words = [study_logic.STAGE_WORDS[stage] for stage in stages]
+    return words[0] if len(words) == 1 else f"{', '.join(words[:-1])} and {words[-1]}"
+
+
+def test_ver121_h_before_the_run_says_what_preflight_gives_and_overviews_physics(
+    mapped: Mapped,
+) -> None:
+    project, context = mapped.project, mapped.context()
+    assert mapped.scene()["before"] is None
+    fresh = _before(mapped)
+    assert (fresh["title"], fresh["verdict"], fresh["tone"]) == (
+        "Before the run",
+        "Ready to run",
+        "ok",
+    )
+    assert fresh["link"] is None
+    project.studies.set_value(TUBE, BIAS, 0.02)
+    project.studies.set_value(TUBE, "outputs", ["transport_numbers", "current"])
+    project.models.set_value("physics", TUBE, "electrolyte.corrections.viscosity.model", "none")
+    wanted = project.studies.preflight(TUBE)
+    said = _before(mapped)
+    assert said["lines"]["Builds"] == _in_words(wanted.builds)
+    assert said["lines"]["Reuses"] == _in_words(wanted.reuses)
+    assert wanted.timed is not None
+    assert said["lines"]["Last time"] == context.look.text(wanted.timed[0], "s")
+    assert said["lines"]["Outputs"] == "Transport numbers and Current"
+    assert said["lines"]["Threads"] == str(mapped.opened.settings.value("threads_per_solve"))
+    assert [link["field"] for link in said["own"]] == list(wanted.own)
+    assert {(link["item"], link["tool"]) for link in said["own"]} == {
+        (f"study/{TUBE}", "study:setup")
+    }
+    assert "Bias: 20\u202fmV" in [link["title"] for link in said["own"]]
+
+    form = _read("study", "pane")(context, item=f"study/{TUBE}", tool="study:overview")
+    assert isinstance(form, dict)
+    [table] = [t for s in form["sections"] for t in s["tables"] if t["id"] == "physics"]
+    listed = {row["label"]: row["lines"][0].partition(", set by ")[0] for row in table["rows"]}
+    corrections = {name: said["physics"].pop(name) for name in CORRECTIONS}
+    assert said["physics"] == listed
+    held = project.studies.case(TUBE).electrolyte.corrections
+    assert corrections["Viscosity"] == "off"
+    for name in CORRECTIONS[:-1]:
+        choice = getattr(held, name.lower())
+        parts = [part for part, on in (("bulk", choice.concentration), ("wall", choice.wall)) if on]
+        written = f"{choice.model}, {' and '.join(parts) or 'no part'}"
+        assert corrections[name] == ("off" if choice.model == "none" else written), name
+    steric = held.steric.model
+    assert corrections["Steric flux"] == ("off" if steric == "none" else steric)
+
+
+CORRECTIONS = ("Diffusivity", "Mobility", "Viscosity", "Permittivity", "Density", "Steric flux")
+
+
+def test_ver121_h_before_a_refused_run_stands_its_refusal_alone(mapped: Mapped) -> None:
+    file = mapped.project.path("study", TUBE)
+    kept = file.read_text("utf-8")
+    body = yaml.safe_load(kept)
+    body.setdefault("boundary_conditions", {})["bias_V"] = "wide"
+    file.write_text(yaml.safe_dump(body, sort_keys=False), "utf-8")
+    refused = _before(mapped)
+    assert refused["tone"] == "error"
+    assert "wide" in refused["verdict"]
+    assert (refused["link"]["title"], refused["link"]["field"]) == ("Go to Bias", BIAS)
+    assert (refused["link"]["item"], refused["link"]["tool"]) == (f"study/{TUBE}", "study:setup")
+    assert (refused["lines"], refused["own"], refused["physics"]) == ({}, [], {})
+
+    # A stage may refuse a study that the check of its case passes: one run has one mesh.
+    file.write_text(kept, "utf-8")
+    mapped.project.studies.set_value(TUBE, "outputs", ["mesh_error"])
+    assert StudyModel(mapped.project, TUBE, Queue()).run_refusal() is None
+    with pytest.raises(NanopnpError) as raised:
+        mapped.project.studies.preflight(TUBE)
+    late = _before(mapped)
+    assert (late["verdict"], late["tone"]) == (plain(str(raised.value)), "error")
+    assert late["link"] is None
+    assert (late["lines"], late["own"], late["physics"]) == ({}, [], {})
+
+
+def test_ver121_h_a_study_solved_as_it_stands_has_nothing_to_build_and_no_time_is_said(
+    bench: Bench,
+) -> None:
+    assert bench.project.studies.preflight(bench.name).builds == ()
+    scene = bench.side.map(bench.context(), bench.name)
+    assert isinstance(scene, dict)
+    lines = dict(scene["before"]["lines"])
+    assert lines["Builds"] == "nothing, as the store holds each stage"
+    assert "Last time" not in lines
+
+
+def test_ver121_h_a_store_cleaned_leaves_every_stage_to_build(mapped: Mapped) -> None:
+    # Kept from before the clean-up, the summary promised a run that reuses what is gone.
+    first = mapped.project.studies.preflight(TUBE)
+    assert _before(mapped)["lines"]["Reuses"] == _in_words(first.reuses)
+    context = mapped.context()
+    frame = FrameSide(mapped.opened, lambda: None)
+    frame.clean_store(context, everything=True, root=str(mapped.project.root))
+    assert "frame:store" in context.topics
+    after = _before(mapped)["lines"]
+    stages = mapped.project.studies.preflight(TUBE).builds
+    assert set(stages) == {*first.builds, *first.reuses}
+    assert after["Builds"] == _in_words(stages)
+    assert after["Reuses"] == "nothing"
+
+
+def test_ver121_h_run_all_not_run_queues_each_study_with_no_run_once(mapped: Mapped) -> None:
+    project, queue = mapped.project, mapped.opened.bench.queue
+    queue.limit = 0
+    root = str(project.root)
+    project.studies.clone("second", "fourth")
+    broken = yaml.safe_load(project.path("study", "third").read_text("utf-8"))
+    broken.setdefault("boundary_conditions", {})["bias_V"] = "wide"
+    project.path("study", "third").write_text(yaml.safe_dump(broken), "utf-8")
+    press = WORKBENCH_PLUGINS.find("study")
+    assert press is not None
+
+    scene = mapped.scene()
+    assert (scene["unrun"], scene["unrun_held"]) == (2, "")
+    assert press.writes["run-unrun"](mapped.context(), root=root) == 2
+    assert [entry.study for entry in queue.entries] == ["second", "fourth"]
+    scene = mapped.scene()
+    held = "Each study with no run yet is blocked, waiting or running."
+    assert (scene["unrun"], scene["unrun_held"]) == (0, held)
+    with pytest.raises(InvalidValueError, match="blocked, waiting or running"):
+        press.writes["run-unrun"](mapped.context(), root=root)
+    assert [entry.study for entry in queue.entries] == ["second", "fourth"]
+    # One stopped before it ran is not run yet.
+    queue.drop(queue.entries[0])
+    assert mapped.scene()["unrun"] == 1
+    for study in ("second", "third", "fourth"):
+        shutil.copytree(project.root / "runs" / TUBE, project.root / "runs" / study)
+    assert mapped.scene()["unrun_held"] == "Every study has a run."
 
 
 def _run_nodes(nodes: list[dict[str, Any]]) -> Iterator[dict[str, Any]]:

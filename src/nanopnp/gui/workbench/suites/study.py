@@ -15,7 +15,7 @@ from nanopnp.core.errors import listed as listed_words
 from nanopnp.core.plugins import WORKBENCH_PLUGINS
 from nanopnp.core.quantities import unit_of
 from nanopnp.gui.convergence import ConvergenceModel
-from nanopnp.gui.web.blocked import blocked_by, study_blocked
+from nanopnp.gui.web.blocked import SETUP_TOOL, Blocked, blocked_by, study_blocked
 from nanopnp.gui.web.builds import REFUSED
 from nanopnp.gui.web.fields import FIELDS, UNITS, label_of, output_label, plain
 from nanopnp.gui.web.manifests import GROUP_TITLES, difference_rows, manifest_rows
@@ -23,12 +23,14 @@ from nanopnp.gui.web.map import (
     CHARGE_MAP,
     EDITORS,
     STAGES,
+    MapBefore,
     MapCell,
     MapColumn,
     MapStage,
+    MapTool,
     ProjectMap,
 )
-from nanopnp.gui.web.physics import field_tex
+from nanopnp.gui.web.physics import corrections_listed, field_tex
 from nanopnp.gui.web.plane import ROLE_TITLES
 from nanopnp.gui.web.queue import LOCK
 from nanopnp.gui.web.runs import (
@@ -72,6 +74,7 @@ from nanopnp.gui.web.study import (
     planned,
     point_rows,
     point_states,
+    preflight,
     reached,
     record_of,
     record_quantities,
@@ -125,7 +128,7 @@ from nanopnp.sweep.collect import DATASET_FILENAME
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from pathlib import Path
 
-    from nanopnp.api.project import StudyValue
+    from nanopnp.api.project import Preflight, StudyValue
     from nanopnp.api.project.runs import Staleness
     from nanopnp.core.plugins import Handler
     from nanopnp.gui.web.map import States
@@ -163,9 +166,9 @@ SCENE_TOPICS = (*ITEM_TOPICS.values(), "frame:queue")
 LIST_TOPICS = (*SCENE_TOPICS, STALE_TOPIC)
 """The topics on which *Runs* and Study's forms read again: a run that came out of date too."""
 
-MAP_TOPICS = (TOPIC, "frame:queue", "frame:project", "frame:settings", STALE_TOPIC)
-"""The topics on which the project map reads again: any item written, made, renamed or deleted, and
-the figures its numbers are written in."""
+MAP_TOPICS = (TOPIC, "frame:queue", "frame:project", "frame:settings", "frame:store", STALE_TOPIC)
+"""The topics on which the project map reads again: any item written, made, renamed or deleted, the
+store cleaned, and the figures its numbers are written in."""
 
 PICK_TOPICS = (TOPIC, "frame:queue", "frame:settings")
 """The topics on which *Manifest* and *Differences* read again: another run picked, or one ended."""
@@ -193,6 +196,10 @@ DIFF_WITH = "diff-with"
 
 CONTINUATION = "numerics.continuation"
 OUTPUTS = "outputs"
+BEFORE = "Before the run"
+"""The title of the summary under a study's map."""
+
+MINUTE_S = 60
 COLUMN_ROWS = 5
 """The most outputs that stand in one column."""
 
@@ -255,13 +262,26 @@ PICKED = ("entry:", "record:", "sweep:", "point:")
 
 
 class MapScene(BaseModel):
-    """The project map's scene: its rows, a column a study, the cells, and where to write."""
+    """The project map's scene: its rows, a column a study, the cells, and where to write.
+
+    Parameters
+    ----------
+    before
+        What the run of the one study drawn will do; None on the map of every study.
+    unrun
+        How many studies *Run all not run* would start.
+    unrun_held
+        Why it would start none; empty where it would start one.
+    """
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     stages: list[MapStage]
     columns: list[MapColumn]
     cells: list[MapCell]
+    before: MapBefore | None = None
+    unrun: int = 0
+    unrun_held: str = ""
     topics: list[str]
     context: dict[str, str]
 
@@ -408,12 +428,9 @@ class StudySide:
         tree = project_tree(project, frozenset())
         shown = [each for each in tree.studies if only in ("", each.name)]
         read = {each.name: self.model(context, each.name) for each in shown}
-        unrun = {
-            each.name: study_blocked(read[each.name], context.look.text)
-            for each in shown
-            if not each.runs
-        }
         own = {each.name: project.runs.of(each.name, read=record_of) for each in shown}
+        unrun = self._unrun(context, [read[name] for name, runs in own.items() if not runs])
+        starts = self._starts(unrun)
         answers = self.opened.outdated.of(project, [run for runs in own.values() for run in runs])
         stale = {
             name: sum(run in answers and answers[run].stale for run in runs)
@@ -426,7 +443,7 @@ class StudySide:
             questions={name: pair_question(model) for name, model in read.items()},
             held={
                 name: f"{NO_CASE}. {blocked.reason}"
-                for name, blocked in unrun.items()
+                for name, blocked in ((model.name, why) for model, why in unrun)
                 if blocked is not None
             },
             stale=stale,
@@ -437,9 +454,64 @@ class StudySide:
             stages=[MapStage(id=stage, title=title) for stage, title in STAGES.items()],
             columns=list(drawn.columns()),
             cells=list(drawn.cells()),
+            before=self._before(context, read[only]) if only else None,
+            unrun=len(starts),
+            unrun_held="" if starts else _none_unrun(len(shown), len(unrun)),
             topics=list(MAP_TOPICS),
             context={"root": str(project.root), "study": only},
         ).model_dump(mode="json")
+
+    def _unrun(
+        self, context: Context, models: Sequence[StudyModel]
+    ) -> list[tuple[StudyModel, Blocked | None]]:
+        """Return each study of ``models``, which hold no run, and why it cannot run, if so."""
+        return [(model, study_blocked(model, context.look.text)) for model in models]
+
+    def _starts(self, unrun: Sequence[tuple[StudyModel, Blocked | None]]) -> list[StudyModel]:
+        """Return the studies of ``unrun`` *Run all not run* starts: none that waits or runs."""
+        entries = self.opened.bench.queue.entries
+        started = {entry.study for entry in entries if entry.counted and not entry.ended}
+        return [model for model, why in unrun if why is None and model.name not in started]
+
+    def _before(self, context: Context, model: StudyModel) -> MapBefore:
+        """Return what the study's run will do: its verdict, its stages, its values, its physics."""
+        blocked = study_blocked(model, context.look.text)
+        if blocked is not None:
+            link = None
+            if blocked.path is not None and blocked.item:
+                link = MapTool(
+                    title=f"Go to {label_of(blocked.path)}",
+                    item=blocked.item,
+                    tool=blocked.tool or "",
+                    field=blocked.path,
+                )
+            return MapBefore(title=BEFORE, verdict=blocked.reason, tone="error", link=link)
+        found = preflight(model, _ended(self.opened), self.opened.cleaned)
+        if isinstance(found, str):
+            return MapBefore(title=BEFORE, verdict=plain(found), tone="error")
+        values = {value.path: value.study for value in listed(model)}
+        return MapBefore(
+            title=BEFORE,
+            verdict="Ready to run",
+            tone="ok",
+            lines=(
+                ("Builds", _stage_words(found.builds, "nothing, as the store holds each stage")),
+                ("Reuses", _stage_words(found.reuses, "nothing")),
+                *_time_line(context.look, found),
+                ("Outputs", listed_words(output_label(each) for each in found.outputs)),
+                ("Threads", str(self._threads())),
+            ),
+            own=tuple(
+                MapTool(
+                    title=f"{study_label(path)}: {_own_words(context.look, path, values[path])}",
+                    item=f"{NAME}/{model.name}",
+                    tool=SETUP_TOOL,
+                    field=path,
+                )
+                for path in found.own
+            ),
+            physics=tuple(_physics_lines(context.look, model)),
+        )
 
     def _tool_states(self, context: Context, shown: Sequence[StudyRow]) -> States:
         """Return each tool's state of each study and of its models, by each suite's ``states``.
@@ -740,6 +812,25 @@ class StudySide:
         context.changed(TOPIC)
         return open
 
+    def run_unrun(self, context: Context, root: str) -> object:
+        """Queue a run of each study with no run yet that no check refuses; return how many."""
+        project = project_of(context, root)
+        # Held from the count to the queue, so that two presses queue a study once.
+        with LOCK:
+            names = project.items("study")
+            models = [self.model(context, name) for name in names]
+            unrun = self._unrun(
+                context, [m for m in models if not project.runs.of(m.name, read=record_of)]
+            )
+            starts = self._starts(unrun)
+            if not starts:
+                raise InvalidValueError(_none_unrun(len(names), len(unrun)))
+            for model in starts:
+                self._start(model)
+        for model in starts:
+            self._queued(context, model)
+        return len(starts)
+
     def open(self, context: Context, root: str, study: str, pair: bool = False) -> object:
         """Answer the item and tool of a study's charge map, which stands over its two models.
 
@@ -782,6 +873,7 @@ class StudySide:
             "pick": self.pick,
             "fold": self.fold,
             "open": self.open,
+            "run-unrun": self.run_unrun,
         }
 
     # -- the run followed ----------------------------------------------------------------------
@@ -912,10 +1004,13 @@ class StudySide:
         blocked = study_blocked(model, context.look.text)
         if blocked is not None:
             raise InvalidValueError(f"{NO_CASE}. {blocked.reason}")
+        self._start(model)
+        self._queued(context, model)
+
+    def _start(self, model: StudyModel) -> None:
         queue, threads = self.opened.bench.queue, self._threads()
         entry = queue_run(queue, model.project, model.name, threads=threads)
         self.held(model).picked = f"entry:{entry.number}"
-        self._queued(context, model)
 
     def _threads(self) -> int:
         return int(str(self.opened.settings.value("threads_per_solve")))
@@ -1187,6 +1282,51 @@ def _key(model: StudyModel) -> Key:
 
 def _ended(opened: Opened) -> int:
     return sum(entry.ended for entry in opened.bench.queue.entries)
+
+
+# Why *Run all not run* starts no study, of ``studies`` of which ``unrun`` hold no run.
+def _none_unrun(studies: int, unrun: int) -> str:
+    if not studies:
+        return "This project holds no study yet."
+    if not unrun:
+        return "Every study has a run."
+    return "Each study with no run yet is blocked, waiting or running."
+
+
+def _stage_words(stages: Sequence[str], none: str) -> str:
+    return listed_words(STAGE_WORDS.get(stage, stage) for stage in stages) if stages else none
+
+
+# What the stages to build took in the newest run that built them all; no line where none is built.
+def _time_line(look: Look, found: Preflight) -> list[tuple[str, str]]:
+    if not found.builds:
+        return []
+    if found.timed is None:
+        return [("Last time", "not known, as no run built these stages together")]
+    seconds = found.timed[0]
+    if seconds < MINUTE_S:
+        return [("Last time", look.text(seconds, "s"))]
+    minutes, rest = divmod(round(seconds), MINUTE_S)
+    hours, minutes = divmod(minutes, 60)
+    return [("Last time", f"{hours} h {minutes} min" if hours else f"{minutes} min {rest} s")]
+
+
+def _own_words(look: Look, path: str, value: object) -> str:
+    if path == OUTPUTS and isinstance(value, list | tuple):
+        return listed_words(output_label(str(each)) for each in value)
+    return _plain_value(look, path, value)
+
+
+# The physics *Overview* lists, and each correction's model and parts, or that it is off.
+def _physics_lines(look: Look, model: StudyModel) -> list[tuple[str, str]]:
+    lines = [
+        (label.partition(",")[0], _plain_value(look, path, value))
+        for path, label, value, _ in physics_rows(model) or ()
+    ]
+    resolved = model.resolved()
+    if resolved is not None:
+        lines += [(name, said or "off") for name, said in corrections_listed(resolved)]
+    return lines
 
 
 def _suite_tools() -> tuple[Tool, ...]:

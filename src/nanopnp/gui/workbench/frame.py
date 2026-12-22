@@ -1279,6 +1279,7 @@ class FrameSide:
             removed = current.storage.clean(everything=everything, holding=self.opened.bench.held)
         except (StoreError, OSError) as error:
             raise InvalidValueError(str(error)) from None
+        self.opened.cleaned += 1
         freed = sum(entry.size_bytes for entry in removed)
         line = f"removed {len(removed)} stored results, {size_text(freed)}"
         self.opened.bench.queue.say(line)

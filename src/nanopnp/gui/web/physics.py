@@ -74,6 +74,7 @@ __all__ = [
     "Chosen",
     "PhysicsModel",
     "corrections_in_force",
+    "corrections_listed",
     "field_tex",
     "held_chosen",
     "hold_chosen",
@@ -802,20 +803,23 @@ ELEMENTS = {"h1": "Lagrange, scalar", "vector_h1": "Lagrange, vector"}
 """The words for each finite-element family a field takes."""
 
 
-def corrections_in_force(resolved: ResolvedCase) -> list[str]:
-    """Return each correction a resolved case applies, in words: its model and its parts."""
+def corrections_listed(resolved: ResolvedCase) -> list[tuple[str, str | None]]:
+    """Return each correction's name with its model and its parts in words, None where it is off."""
     corrections = resolved.document.electrolyte.corrections
-    held = []
+    found: list[tuple[str, str | None]] = []
     for prop in CORRECTED:
         choice = getattr(corrections, prop)
-        if choice.model != "none":
-            parts = [
-                part for part, on in (("bulk", choice.concentration), ("wall", choice.wall)) if on
-            ]
-            held.append(f"{prop.capitalize()}: {choice.model}, {' and '.join(parts) or 'no part'}")
-    if corrections.steric.model != "none":
-        held.append(f"Steric flux: {corrections.steric.model}")
-    return held
+        parts = [part for part, on in (("bulk", choice.concentration), ("wall", choice.wall)) if on]
+        said = f"{choice.model}, {' and '.join(parts) or 'no part'}"
+        found.append((prop.capitalize(), None if choice.model == "none" else said))
+    steric = corrections.steric.model
+    found.append(("Steric flux", None if steric == "none" else steric))
+    return found
+
+
+def corrections_in_force(resolved: ResolvedCase) -> list[str]:
+    """Return each correction a resolved case applies, in words: its model and its parts."""
+    return [f"{name}: {said}" for name, said in corrections_listed(resolved) if said is not None]
 
 
 def field_tex(name: str) -> str:

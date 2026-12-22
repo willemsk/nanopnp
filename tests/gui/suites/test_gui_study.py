@@ -15,6 +15,7 @@ import yaml
 from playwright.sync_api import expect
 
 from nanopnp.api.project import Project
+from nanopnp.core.errors import listed
 from nanopnp.core.quantities import unit_of
 from nanopnp.gui.web.fields import label_of, output_label
 from nanopnp.gui.web.queue import Queue
@@ -26,6 +27,7 @@ from nanopnp.gui.web.runs import (
 )
 from nanopnp.gui.web.settings import SETTINGS
 from nanopnp.gui.web.study import (
+    STAGE_WORDS,
     StudyModel,
     case_rows,
     physics_rows,
@@ -41,7 +43,7 @@ from nanopnp.io.runs import RUN_RECORD_FILENAME
 from nanopnp.pipeline.checks import options_at
 from nanopnp.sweep.document import load_sweep
 from nanopnp.sweep.plan import build_plan
-from tests.gui.gui_server import reset, until
+from tests.gui.gui_server import quiet, reset, until
 from tests.gui.gui_study import (
     TOOLS,
     WRITTEN_WAIT_MS,
@@ -1351,3 +1353,76 @@ def test_ver121_k_a_pick_is_said_by_name_and_state_and_a_solve_leaves_the_status
     # The queue's words changed twice at most: it ran, and it had ended.
     assert sum("Queue running" in each for each in queue_said) <= 2
     assert alone.errors == []
+
+
+BEFORE = "[data-view-kind='study:map'] .np-study-before"
+
+
+def _lines(page: Page) -> dict[str, str]:
+    # The summary's names, each with the words beside it.
+    found: dict[str, str] = page.evaluate(
+        """(at) => Object.fromEntries([...document.querySelectorAll(`${at} dt`)].map(
+             (name) => [name.textContent, name.nextElementSibling.textContent]))""",
+        BEFORE,
+    )
+    return found
+
+
+def test_ver121_l_outputs_stand_in_two_columns_and_before_the_run_links_each_own_value(
+    solved: Served, shown: Shown
+) -> None:
+    # A summary kept from before a value's change would promise a run that builds nothing.
+    page = shown.page
+    # As wide as the author's second screen, where the pane is wide enough for two columns.
+    page.set_viewport_size({"width": 2560, "height": 1440})
+    select_tool(page, shown.item, "setup")
+    drawn(page, shown.view("setup"))
+    boxes = page.locator(form("setup", "[data-field='outputs'] .np-Checkbox"))
+    words = list(options_at("outputs") or ())
+    expect(boxes).to_have_text([output_label(word) for word in words])
+    lefts = [(box.bounding_box() or {})["x"] for box in boxes.all()]
+    assert lefts == [lefts[0], lefts[1]] * (len(words) // 2)
+    assert lefts[0] < lefts[1]
+    expect(page.locator(f"{BEFORE} .np-study-verdict")).to_contain_text("Ready to run")
+    first = shown.project.studies.preflight(shown.name)
+
+    shown.set("setup", field=BIAS, value=TYPED_BIAS_V)
+    wanted = shown.project.studies.preflight(shown.name)
+    assert set(wanted.builds) > set(first.builds)
+    for name, stages in (("Builds", wanted.builds), ("Reuses", wanted.reuses)):
+        said = listed(STAGE_WORDS[stage] for stage in stages)
+        until(lambda name=name, said=said: _lines(page)[name] == said, f"{name}: {said}")
+    links = page.locator(f"{BEFORE} dd button")
+    assert [link.get_attribute("data-field") for link in links.all()] == list(wanted.own)
+    # From the map's one stop, Tab walks the links in their order.
+    page.locator(f"[data-view-id='{shown.view('setup')}'] .np-study-grid [tabindex='0']").focus()
+    for path in wanted.own[: wanted.own.index(BIAS) + 1]:
+        page.keyboard.press("Tab")
+        expect(page.locator(f"{BEFORE} button[data-field='{path}']")).to_be_focused()
+    page.keyboard.press("Enter")
+    expect(page.locator(f"{field('setup', BIAS)} input")).to_be_focused()
+    assert shown.errors == []
+    assert _outside(shown.asked, solved.origin) == []
+
+
+def test_ver121_m_run_all_not_run_is_held_with_its_reason_where_every_study_has_a_run(
+    solved: Served, shown: Shown
+) -> None:
+    page = shown.page
+    execute(page, "study:project-map")
+    drawn(page, "study:map")
+    head = page.locator("[data-view-id='study:map'] .np-study-actions button")
+    expect(head).to_have_text(["New study", "Run all not run"])
+    button = page.locator("[data-view-id='study:map'] button[data-action='run-unrun']")
+    expect(button).to_have_attribute("aria-disabled", "true")
+    expect(button).to_have_attribute("aria-description", "Every study has a run.")
+    expect(button).to_have_attribute("title", "Every study has a run.")
+    entries = read(page, "frame/queue")["entries"]
+    button.focus()
+    page.keyboard.press("Enter")
+    quiet(page)
+    assert read(page, "frame/queue")["entries"] == entries
+    # What the run will do is one study's, and the map of every study says none of it.
+    expect(page.locator("[data-view-id='study:map'] .np-study-before")).to_be_hidden()
+    assert shown.errors == []
+    assert _outside(shown.asked, solved.origin) == []

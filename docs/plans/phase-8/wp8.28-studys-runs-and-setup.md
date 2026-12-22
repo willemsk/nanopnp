@@ -405,11 +405,11 @@ and that `study_blocked` passes; `unrun` counts the same studies.
   `tests/gui/suites/test_gui_study.py` and `tests/gui/frame/test_gui_plugins.py` pass. **Executor:** main
 - [x] 13. `api/project/studies.py`, `core/public.py`: `preflight` and `Preflight` (D11); done when
   `tests/tier1/api/test_project_preflight.py` passes. **Executor:** main
-- [ ] 14. `gui/web/study.py`, `gui/workbench/suites/study.py`, `gui/workbench/frame.py`,
+- [x] 14. `gui/web/study.py`, `gui/workbench/suites/study.py`, `gui/workbench/frame.py`,
   `gui/workbench/opened.py`, `web/plugins/study/map.ts`, `web/plugins/study/study.css`,
   `docs/design/workbench.md`'s row of Study setup: the summary and *Run all not run* (D11, D13); done when
   `tests/tier1/gui/test_gui_study_side.py` and `tests/gui/suites/test_gui_study.py` pass. **Executor:** main
-- [ ] 15. Compaction checkpoint. **Executor:** main
+- [x] 15. Compaction checkpoint. **Executor:** main
 - [ ] 16. `docs/design/audit/wp8.28.json`, `docs/design/audit/wp8.28-criteria.md`, `audit-ledger.md`,
   `docs/guide/workbench.md`, `docs/guide/sweeps.md`, `changelog.d/wp8.28.md`: the marks K1 to K4 on Runs and Study
   setup by `render_workbench.py --kit`, the ledger's lines 4.5-1 to 4.5-6 and 5-12, the guide and the changelog;

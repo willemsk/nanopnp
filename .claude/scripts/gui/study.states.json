@@ -251,6 +251,38 @@
       ]
     },
     {
+      "id": "before-run",
+      "server": "written",
+      "steps": [
+        "@reset",
+        "@setup",
+        {
+          "write": "study/set",
+          "values": {
+            "root": "@root",
+            "item": "study/charged-tube",
+            "tool": "study:setup",
+            "field": "boundary_conditions.bias_V",
+            "value": 0.02
+          }
+        },
+        {
+          "focus": ".np-study-before button:last-of-type"
+        }
+      ]
+    },
+    {
+      "id": "project-map",
+      "server": "solved",
+      "steps": [
+        "@reset",
+        "@setup",
+        {
+          "execute": "study:project-map"
+        }
+      ]
+    },
+    {
       "id": "sweep",
       "server": "solved",
       "steps": [

@@ -1,26 +1,37 @@
 # WP8.28 hand-off
 
-- **Step:** ship, a stack of two (stack 1019): pull request 1016 (part 1, `claude/relaxed-ramanujan-8s7hcb`, base
-  `main`) and 1018 (part 2, `…-part2`, base part 1). Part 1's preflight is done; its review is next.
-- **Done:** this note; the chain in 1016's description now names 1018.
-- **Measured:** `test_a_test_that_ends_its_worker_runs_once_is_named_and_leaves_no_test_unrun` failed once in one push
-  gate, then passed once in the gate and three times alone.
+- **Step:** implement, in part 2 of 2 (D1), at the checkpoint of item 15. Items 1 to 15 are built and ticked. Part 1's
+  pull request is 1016, a draft; part 2 has none yet.
+- **Done:** `64c8ec83` item 12, `328eaa87` item 13, `f8a15326` item 14, and this note with item 15's tick.
+- **Measured:**
+  - On the state `solved`, `Project.studies.preflight` takes 22 ms, and the map of one study 105 ms at its first read
+    after a value changed and 70 to 85 ms after that, with the Tier 1 tests running beside it on 4 cores.
+  - `kit.cjs` K1, K2 and `cut` pass, light and dark, on `setup`, on the new state `before-run`, which sets a bias and
+    focuses its link, and on `project-map`, new too. K3, K4 and K11 are not measured; item 16 does.
+  - All of `test_gui_study.py`, `test_gui_tree.py`, `test_gui_library.py`, `test_gui_frame_robust.py`,
+    `test_gui_plugins.py`, `test_gui_study_side.py` and the static Tier 1 files pass.
 - **Decided:**
-  - The author, 22 December 2026: "Run autonomous from now on. Use your best judgement on decisions and merge the PR
-    stack once CI is green." The main session decides what a helper would ask and merges; such a decision is recorded as
-    the session's under that delegation, never as the author's own ruling.
-  - The digest's round 2 is published and collected: <https://claude.ai/artifact/VSrohgcMiCw2SG9zRbWZA2>, its record
-    `docs/design/reviews/2026-12-22-study.md` on part 2. Link it under each part's **Verification**; publish no other
-    round.
-  - Part 2 applies the author's marks to some of part 1's screens and fixes two older raced browser tests
-    (commit `22481e0e`, subject *the author's marks*).
-  - For part 2's records, `np-ship/SKILL.md` §4 step 2: record an open review item for the failure above. The package
-    does not touch that code. The suite's scheduler in `tests/conftest.py` let xdist send work to a worker that had
-    just ended (`OSError: cannot send (already closed?)`, an INTERNALERROR, exit status 3, 20 passed). The trace is in
-    `np-worker-ended.txt` in the git common directory.
-- **Open:** none for the author.
-- **Next:** the main session starts the early run on part 1's branch and the `/code-review` hunt on
-  `origin/main...claude/relaxed-ramanujan-8s7hcb`, then `np-reviewer`. After it, a fresh `np-shipper`, with part 1
-  checked out, records the review under 1016's **Verification** (§4 steps 1 to 3 and the record of the pass; steps 5
-  and 6 wait for the top part), has part 2 updated as `stack.md`, *Updating the stack*, says, and does part 2's review.
-  This note conflicts in that rebase: the text written last stays.
+  - The outputs' field is labelled "Outputs of a run", as its section already says "Outputs". In two columns its boxes
+    stand under the label, across the form.
+  - `Preflight.timed` is None where nothing is left to build. `Preflight` holds no time for a run of part of the
+    stages.
+  - `MapScene` gains `unrun_held` besides the plan's `before` and `unrun`: why *Run all not run* starts none, so that
+    the page works nothing out. A study stopped before its first run ended counts as not run.
+  - *Before the run* names a stage by `STAGE_WORDS`, and a correction that is off by "off". A refusal leaves the
+    verdict alone, whether the study's check or `preflight` raises it.
+  - A study that asks for `mesh_error` passes the study's check and is refused by `preflight`: the test of a late
+    refusal uses it in place of a replaced `preflight`.
+  - A project that was copied builds its case, quantities and report again, since their keys hold the folder. So the
+    browser tests compare with `preflight` and expect no "nothing to build".
+  - `Opened.cleaned` also counts a store trimmed to its cap as a project opens.
+- **Open:** none. For the digest (item 17), besides the two things part 1 left (the five tabs beside *Convergence* are
+  cut at 1440 px, and the second run's column of *Differences* needs "More columns"): at 1440 by 900 *Before the run*
+  starts at the view's lower edge, so it is seen only by scrolling, while the area right of the column is empty; and
+  the pane is too narrow there for two columns of *Outputs*, which show at 2560 px.
+- **Next:** land this on `claude/relaxed-ramanujan-8s7hcb-part2`. The next helper builds item 16: first
+  `uv sync --all-extras --frozen`, `uv run just web` and `npm ci` in `.claude/scripts/gui`, then the marks with
+  `uv run python .claude/scripts/gui/render_workbench.py --kit <out> --states .claude/scripts/gui/study.states.json`,
+  a few `--state-ids` or one `--only` mark at a time in the background, each start taking about 90 s, with
+  `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium` set. The script has no `--help`: it takes the word as its output folder.
+  Model the two audit files on `docs/design/audit/wp8.27.json` and `wp8.27-criteria.md`. Item 17 follows. The commit
+  hook reads the tree before the command runs, so fix a lint finding in one call and commit in the next.
