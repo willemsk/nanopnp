@@ -1,7 +1,8 @@
 # Spike 3 — the independent check of the result
 
 **Status:** record of the parent session, 22 December 2026. The spike's report, scripts and results
-are on the branch `claude/spike-3-open-pore-route` at `befc55e`, in this folder; this file records
+are on the branch `claude/spike-3-open-pore-route`, in this folder, at `befc55e` as checked and at
+`87110b6` with the section its report gained afterwards; this file records
 the check that the [brief](brief.md) asks for before `00-overview.md` links the outcome. Planning
 only, not normative requirements: `SPECIFICATION.md` always governs.
 
@@ -62,6 +63,22 @@ which were read and not run; and the forces against any experiment.
 4. **The charge's blockade is not odd in the position alone.** Charged less uncharged at +50 mV
    also has an even part: 0.03, 0.13, 0.19, 0.27 and 0.36 % at the centre with −4 e over the five
    ratios, and 0.68 % at 0.7 with −8 e. A remedy that adds an odd term alone would not suffice.
+
+## The spike's own answer
+
+The spike's session then added a section, *After the independent check*, to its report at
+`87110b6`, changing no mark, crossover or stored result.
+
+- **It reproduced every number of the four caveats** from its own tables, and ran the three
+  skipped gates itself on the open mesh and the 75 blocked meshes: 76 of 76 pass
+  (`results/gates.csv`). The pilot's halved and doubled-reservoir meshes were not gated.
+- **It did not reproduce one minor figure.** The checker's cubic spline put O1's error at 0.3 at
+  0.502 kT against the mark of 0.5; the session's gives 0.499. The state is *undecided* by either.
+- **It corrected a table of its own.** The odd part it had reported was the whole blockade's, so
+  at 0.5 and 0.7 it included the uncharged sphere's own odd part. The charge's own odd part at
+  ±6.5 nm with −4 e grows only from 0.21 to 0.33 % over the five ratios.
+- **It measured the model's screening length** at 0.599 nm against the classical 0.542 nm; Henry's
+  function then falls by 0.3 to 1.2 %.
 
 ## What the result means, with the caveats
 
