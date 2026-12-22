@@ -26,8 +26,9 @@ and reach the repository through `tests.REPOSITORY` or `tests.TESTS`, never thro
 | 4 | Experimental reproduction (VAL-07 … VAL-14) | hours | before a tagged release |
 | `gui` | The browser suite (VER-78, VER-101 … VER-113), in `frame/`, `states/`, `suites/` and `views/` | minutes | every pull request that is ready, in CI's browser legs; never in the push gate |
 
-*When* names what the push gate, CI and the nightly run start. By hand, run only the tests your
-change can affect (§8.4.2; RUL-p975-1; `CLAUDE.md`, *Testing*).
+*When* names what the push gate, CI and the nightly run start; the push gate leaves the
+tests marked `ci`, most of them listed in `tests/ci_tests.txt`, to CI (§7.6; RUL-p1000-6). By hand,
+run only the tests your change can affect (§8.4.2; RUL-p975-1; `CLAUDE.md`, *Testing*).
 
 - **Test scope (§7.1; §8.2.13 N1):** Write tests only for physics and numerics, core mechanisms,
   and licence/architecture guards (CON-10, CON-12, VER-61, VER-65, VER-79, and no forbidden backend

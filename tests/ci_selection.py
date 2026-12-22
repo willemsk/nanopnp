@@ -62,10 +62,12 @@ class Recorder:
         self.shared: dict[str, float] = defaultdict(float)
         self.users: dict[str, set[str]] = defaultdict(set)
         self.records: set[str] = set()
+        self._lost = False
         self._within: list[float] = []
         # The run replaces the whole list, so it must time every test the list can hold.
         option = config.option
-        narrowed = option.keyword or option.deselect or option.ignore or option.ignore_glob
+        narrowing = ("keyword", "deselect", "ignore", "ignore_glob", "lf", "stepwise")
+        narrowed = any(getattr(option, name, None) for name in narrowing)
         whole = [Path(argument).resolve() for argument in config.args] == [LISTED.parent]
         if option.markexpr != SELECTION or option.collectonly or narrowed or not whole:
             raise pytest.UsageError(
@@ -106,7 +108,11 @@ class Recorder:
                     self.users[f"{found[-1].baseid}::{name}"].add(_name(item))
 
     @pytest.hookimpl(optionalhook=True)
-    def pytest_testnodedown(self, node: Any) -> None:  # noqa: ANN401
+    def pytest_testnodedown(self, node: Any, error: object | None) -> None:  # noqa: ANN401
+        # A worker that crashed sent no times, so the list would lose its tests.
+        if error is not None:
+            self._lost = True
+            return
         own, shared, users, records = node.workeroutput["ci_selection"]
         self.records |= set(records)
         for test, seconds in own.items():
@@ -122,6 +128,6 @@ class Recorder:
             users = {fixture: sorted(tests) for fixture, tests in self.users.items()}
             timed = (dict(self.own), dict(self.shared), users, sorted(self.records))
             output["ci_selection"] = timed
-        elif exitstatus == pytest.ExitCode.OK:
+        elif exitstatus == pytest.ExitCode.OK and not self._lost:
             listed = sorted(costly(self.own, self.shared, self.users) - self.records)
             LISTED.write_text("".join(f"{test}\n" for test in listed), encoding="utf-8")

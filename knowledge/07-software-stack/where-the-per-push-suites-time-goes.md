@@ -58,8 +58,8 @@ together. Leaving out the tests over 2 s by pytest's `--durations` saved less th
 
 `tests/ci_selection.py` therefore splits each shared fixture's time among its users and leaves out a test
 that costs 1.5 s or more with its share: 194 of the 2,343 test functions when first recorded and 185 when
-recorded again the same day, 11 of them new (RUL-p1000-6). The pytest stage
-then takes 122 s wall, its four workers ending within 3 s of each other. With the documentation build
+recorded again the same day, 11 of them new (RUL-p1000-6). With the first list the pytest stage
+took 122 s wall, its four workers ending within 3 s of each other. With the documentation build
 beside it the gate took 158 s and the land 164 s **[verified][^pr1000]**.
 
 ### A browser test's fresh context
@@ -97,8 +97,8 @@ physical cores through psutil **[verified][^wp830]**.
     `--durations=0` over the commit hook's and the push gate's selections, before and after, and a
     Playwright script that timed each navigation of the `charged-tube` state's screens.
 
-[^pr1000]: The chore of pull request 1000, 22 December 2026, on the 4-core cloud host at `87898212` and
-    `fc922b6e`: `gate.sh`'s own lines in the lands' logs, each stage timed apart, pytest's `--durations=0`,
+[^pr1000]: The chore of pull request 1000, 22 December 2026, on the 4-core cloud host, before and
+    after its third part: `gate.sh`'s own lines in the lands' logs, each stage timed apart, pytest's `--durations=0`,
     and each worker's first and last test.
 
 [^ci]: The `tests (tier1)` and `tests (tier2)` jobs of CI runs 48530301513 and 48658196229 on 10 December 2026,

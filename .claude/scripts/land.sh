@@ -13,7 +13,8 @@
 #    (`usage.py --log`) to its own file, `.claude/measures/<branch>/<session>.jsonl`, and commits
 #    the line as `chore: log the measures`, amending a head that is such a commit not yet pushed;
 #    a failure of the log is named and the land goes on (RUL-p771-1). 5. Runs the push gate, and
-#    waits for both, so that one land names the failures of both.
+#    waits for both, so that one land names the failures of both. It pushes only the commit that
+#    was checked.
 #    6. Pushes, retrying after 2, 4, 8 and 16 s.
 #
 # `--lease <sha>` is for a branch rewritten on `main` (`land.md`, step 7): it skips the rebase and
@@ -214,20 +215,30 @@ if [[ -n $changed ]]; then
     building=$!
 fi
 echo "land: the push gate"
-.claude/hooks/gate.sh run
-gated=$?
+checked=$(git rev-parse HEAD)
+failed=()
+.claude/hooks/gate.sh run || failed+=("the push gate")
 if [[ -n $building ]]; then
-    wait "$building"
-    built=$?
-    echo "land: the documentation build"
-    cat "$build_log"
+    # Its log only where it failed, so that it never hides the gate's failure above it.
+    if wait "$building"; then
+        echo "land: the documentation build passed"
+    else
+        echo "land: the documentation build"
+        cat "$build_log"
+        failed+=("the documentation build")
+    fi
     rm -f "$build_log"
-    ((built == 0)) || echo "land: the documentation build failed"
+    [[ -z $(git status --porcelain) ]] || {
+        git status --short
+        failed+=("a clean tree: the gate or the documentation build left the changes above")
+    }
 fi
-((gated == 0)) || fail "the push gate"
-if [[ -n $building ]]; then
-    ((built == 0)) || fail "the documentation build"
-    [[ -z $(git status --porcelain) ]] || fail "the documentation build: it left changes in the tree"
+# The gate can end before the build does, and a commit made in between passed no gate.
+[[ $(git rev-parse HEAD) == "$checked" ]] ||
+    failed+=("the commit checked: HEAD moved from ${checked:0:8} while the checks ran")
+if ((${#failed[@]} > 0)); then
+    names=$(printf '%s, and ' "${failed[@]}")
+    fail "${names%, and }"
 fi
 
 # Under `--group` the commits are joined once the gate has passed their tree, which stays as it is.
