@@ -8,7 +8,7 @@ description: "Records the author's ruling at the chore of pull request 974: a su
 
 The second codebase review ([pr973](../../docs/code_reviews/pr973.md), CR-34 and CR-35) found two kinds of mesh file
 that ran to a wrong current without a message. The session put the choice in one `AskUserQuestion` call, its
-recommendation first, with the choice that pull request 975 records and the question on lanes, which the author
+recommendation first, with the choice that pull request 976 records and the question on lanes, which the author
 answered with a serial build.
 
 | # | Decision | Consequence | Clause changed, and when |
