@@ -397,23 +397,33 @@ def _shown(assignments: Mapping[str, FieldValue]) -> str:
     return json.dumps(dict(assignments), sort_keys=True, default=str)
 
 
-def _identify(
-    assignments: Mapping[str, FieldValue], seen: dict[str, Mapping[str, FieldValue]]
-) -> str:
+def _identify(assignments: Mapping[str, FieldValue], seen: set[str]) -> str:
     digest = short(content_hash(POINT_SCHEMA, dict(assignments)), ID_LENGTH)
-    previous = seen.get(digest)
-    if previous is not None:
-        if dict(previous) == dict(assignments):
-            raise SweepPlanError(
-                f"Two points of this sweep carry the identical assignments "
-                f"{_shown(assignments)}. An axis declares the same value twice, and the two "
-                "members key one dataset row. Declare each value once."
-            )
+    # 1 and 1.0 hash as two values and solve one case, so each point is compared by its numbers.
+    numbers = content_hash(POINT_SCHEMA, _by_number(dict(assignments)))
+    if numbers in seen:
+        raise SweepPlanError(
+            f"Two points of this sweep carry the identical assignments "
+            f"{_shown(assignments)}. An axis declares the same value twice, and the two "
+            "members key one dataset row. Declare each value once."
+        )
+    if digest in seen:
         raise SweepPlanError(  # pragma: no cover - a 48-bit collision
             f"Two different points share the identity {digest!r}. Widen ID_LENGTH."
         )
-    seen[digest] = dict(assignments)
+    seen.update((digest, numbers))
     return digest
+
+
+def _by_number(value: FieldValue) -> FieldValue:
+    # Each number that is a whole one as an integer; a boolean is no number.
+    if isinstance(value, float):
+        return int(value) if value.is_integer() else value
+    if isinstance(value, Mapping):
+        return {key: _by_number(each) for key, each in value.items()}
+    if isinstance(value, list | tuple):
+        return [_by_number(each) for each in value]
+    return value
 
 
 def _moved_paths(axis: Axis, base: CaseDocument) -> tuple[str, ...]:
@@ -797,7 +807,7 @@ def build_plan(
     grid = list(product(*(range(length) for length in shape))) if shape else [()]
     barriers = _wall_size_barriers(document, base, grid, _barriers(document, base), beside)
 
-    seen: dict[str, Mapping[str, FieldValue]] = {}
+    seen: set[str] = set()
     enumerated: list[tuple[int, tuple[int, ...], str, Mapping[str, FieldValue]]] = []
     for coordinates in grid:
         try:

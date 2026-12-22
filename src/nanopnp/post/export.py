@@ -425,6 +425,34 @@ _JSON_ATTRIBUTES = frozenset(
 )
 
 
+def _drop_earlier(path: Path) -> None:
+    # The pair of either format an earlier export wrote under this stem, which a reader of the
+    # folder would take for this export's. A file that names no schema of an export stays, and
+    # so does the one beside it.
+    for heavy, beside in ((".h5", ".xdmf"), (".json", ".vtu")):
+        if _is_export(path.with_suffix(heavy)):
+            path.with_suffix(beside).unlink(missing_ok=True)
+            path.with_suffix(heavy).unlink()
+
+
+def _is_export(path: Path) -> bool:
+    # By its schema's family: an earlier version's export is this program's too.
+    if not path.is_file():
+        return False
+    try:
+        if path.suffix == ".json":
+            schema = json.loads(path.read_text(encoding="utf-8")).get("schema")
+        else:
+            import h5py
+
+            with h5py.File(path, "r") as handle:
+                schema = handle.attrs.get("schema")
+    except (OSError, ValueError, AttributeError):
+        return False
+    text = schema.decode("utf-8", "replace") if isinstance(schema, bytes) else schema
+    return isinstance(text, str) and text.startswith(EXPORT_SCHEMA.rpartition("/")[0] + "/")
+
+
 def read_export_metadata(path: Path) -> ExportMetadata:
     """Return the metadata of an exported pair, from its ``.h5`` or its ``.json`` file.
 
@@ -809,7 +837,9 @@ def export_fields(
     """Write the solved fields in SI as the fields file samples them; return what was written.
 
     A set on six-node cells is written as XDMF with HDF5 data, one on ten-node cells as VTK's
-    XML unstructured grid of cubic Lagrange triangles with its metadata in JSON beside it.
+    XML unstructured grid of cubic Lagrange triangles with its metadata in JSON beside it. A
+    state without fields on the fluid removes the fluid's pair that an earlier export left in
+    ``directory``.
 
     Parameters
     ----------
@@ -890,6 +920,8 @@ def export_fields(
             metadata=metadata("omega_w", omega_w, sampled.restricted),
         )
         attributes[OMEGA_W_STEM] = tuple(sorted(restricted))
+    else:
+        _drop_earlier(directory / OMEGA_W_STEM)
     logger.info(
         "wrote %d nodes on Omega and %d on Omega_w to %s",
         omega.points_nm.shape[0],
