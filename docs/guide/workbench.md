@@ -380,7 +380,10 @@ and physics model into a new study.
   coordinates. A probe's label gives the value that map draws there: a *Mirrored* map marks the probe
   on both halves, each with its own run's value, and a *Difference* map gives the difference. A
   *Mirrored* map also draws a cut along z on both halves; place or drag it on either one, and
-  `nanopnp` keeps its radius.
+  `nanopnp` keeps its radius. For a cut along r, *Cut values* also averages each field over the
+  cross-section, and *Averaged over* says what that covers: an ion's concentration exists in the
+  electrolyte alone, while the potential's average takes in the membrane and protein the section
+  crosses.
 - **Quantities:** the scalar results shown, checked and ordered.
 - **Plot groups:** what the views draw. A *map* shows a field with its layers (surface, contours,
   flow arrows, streamlines, the outline and the mesh) on a linear, logarithmic, or

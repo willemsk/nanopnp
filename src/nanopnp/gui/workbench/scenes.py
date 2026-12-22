@@ -132,6 +132,9 @@ AXES = ("r (nm)", "z (nm)")
 CONTOUR_LEVELS = 12
 """How many contour lines a field's map draws, at the middles of as many equal bands of its bar."""
 
+TICK_STEPS = 6
+"""The most steps between the numbered ticks of a linear bar."""
+
 LINEAR_ONLY = "No value is above zero: the colours are linear."
 
 PERCENT = 100.0
@@ -896,7 +899,7 @@ def _bar(  # noqa: PLR0913 - each part of the bar is a keyword of its own
     arrays[f"bar.{name}.light"], arrays[f"bar.{name}.dark"] = light, dark
     ticks = [
         {"at": float(scale.coordinate(value)), "text": look.text(value, unit)}
-        for value in scale.ticks()
+        for value in _tick_values(scale)
     ]
     return _checked(
         Bar,
@@ -915,6 +918,37 @@ def _bar(  # noqa: PLR0913 - each part of the bar is a keyword of its own
         light=f"bar.{name}.light",
         dark=f"bar.{name}.dark",
     )
+
+
+def _tick_values(scale: MapScale) -> list[float]:
+    """Return the values a bar's ticks stand at, ascending: zero among them where it holds zero.
+
+    A log or symmetric log scale's are its own. A linear one's, and a log one's whose ends
+    hold no power of ten, are the multiples of 1, 2 or 5 times a power of ten between its ends.
+    """
+    found = scale.ticks()
+    span = scale.high - scale.low
+    if found or not (span > 0.0 and math.isfinite(span)):
+        return found
+    decade = 10.0 ** math.floor(math.log10(span / TICK_STEPS))
+    step = next(k * decade for k in (1.0, 2.0, 5.0, 10.0) if k * decade * TICK_STEPS >= span)
+    first, last = math.ceil(scale.low / step - 1e-9), math.floor(scale.high / step + 1e-9)
+    # Twelve figures drop the rounding of k times the step, 0.30000000000000004 for 0.3.
+    return [float(f"{k * step:.12g}") + 0.0 for k in range(first, last + 1)]
+
+
+def _reach_notes(bar: Bar, values: np.ndarray, look: Look, *, named: bool = False) -> list[str]:
+    """Return the least and greatest of a map's values, where the bar's ends do not say them."""
+    import numpy as np
+
+    finite = values[np.isfinite(values)]
+    if not finite.size:
+        return []
+    least, most = (look.text(float(end), bar.unit) for end in (finite.min(), finite.max()))
+    if (least, most) == (bar.low_text, bar.high_text):
+        return []
+    what = f"{bar.quantity}, values" if named else "Values"
+    return [f"{what} on the map: {least} to {most}." if least != most else f"{what}: all {least}."]
 
 
 def _tables(
@@ -961,6 +995,7 @@ def field(  # noqa: PLR0913 - each part of the map is a keyword of its own
     topics: Sequence[str] = (),
     names: Mapping[str, str] | None = None,
     others: Sequence[SolutionFields] = (),
+    together: bool = False,
 ) -> Arrays:
     """Return the map of one field: its nodal surface and contours, the fluid's outline, the mesh.
 
@@ -987,6 +1022,8 @@ def field(  # noqa: PLR0913 - each part of the map is a keyword of its own
         names none.
     others
         Other runs' fields the bar spans as well, so that maps drawn beside each other share it.
+    together
+        The least and greatest value the notes say are those of ``others`` too, drawn on this map.
     """
     import numpy as np
 
@@ -1056,6 +1093,7 @@ def field(  # noqa: PLR0913 - each part of the map is a keyword of its own
         if scale.clipped and scale.kind != "log"
         else []
     )
+    notes += _reach_notes(bar, pooled if together else shown, look)
     notes += _fell_back(colours or {}, {"field": bar})
     head = _checked(
         MapHead,
@@ -1103,6 +1141,7 @@ def mirrored(
             topics=topics,
             names=names,
             others=(other,),
+            together=True,
         )
         for one, other in ((first, second), (second, first))
     )
@@ -1229,7 +1268,11 @@ def difference(  # noqa: PLR0913 - each part of the map is a keyword of its own
         bars={"field": bar},
         marks=marks or None,
         topics=list(topics),
-        notes=[*notes, *_fell_back(colours or {}, {"field": bar})],
+        notes=[
+            *notes,
+            *_reach_notes(bar, shown, look),
+            *_fell_back(colours or {}, {"field": bar}),
+        ],
     )
     return Arrays(head=head.model_dump(mode="json"), arrays=arrays)
 
@@ -1500,6 +1543,7 @@ def _plane_layer(
     colours: Mapping[str, BarColours],
     arrays: dict[str, Any],
     bars: dict[str, Bar],
+    reaches: dict[str, np.ndarray],
 ) -> Any:  # noqa: ANN401 - one of the layers' models
     import numpy as np
 
@@ -1598,6 +1642,7 @@ def _plane_layer(
         described = layer.get("bar", {})
         chosen = colours.get(identifier, BarColours())
         raw = np.asarray(layer["values"], dtype=np.float64)
+        reaches[identifier] = raw
         scale = _plane_scale(layer, raw, chosen)
         arrays[f"{identifier}.values"] = np.asarray(scale.coordinate(raw), dtype=np.float32)
         dark = layer.get("dark", {}).get("palette", layer["palette"])
@@ -1631,6 +1676,7 @@ def _plane_layer(
         described = layer.get("bar", {})
         chosen = colours.get(identifier, BarColours())
         raw = np.asarray(grid.values, dtype=np.float64)
+        reaches[identifier] = raw
         scale = _plane_scale(layer, raw, chosen)
         arrays[f"{identifier}.r"] = np.asarray(grid.r_nm, dtype=np.float32)
         arrays[f"{identifier}.z"] = np.asarray(grid.z_nm, dtype=np.float32)
@@ -1686,9 +1732,23 @@ def from_plane(  # noqa: PLR0913 - each part of the map is a keyword of its own
     arrays: dict[str, Any] = {}
     bars: dict[str, Bar] = {}
     chosen = colours or {}
+    reaches: dict[str, np.ndarray] = {}
     layers = [
-        _plane_layer(layer, look=look, grids=grids or {}, colours=chosen, arrays=arrays, bars=bars)
+        _plane_layer(
+            layer,
+            look=look,
+            grids=grids or {},
+            colours=chosen,
+            arrays=arrays,
+            bars=bars,
+            reaches=reaches,
+        )
         for layer in plane.layers
+    ]
+    said = [
+        note
+        for name, bar in bars.items()
+        for note in _reach_notes(bar, reaches[name], look, named=len(bars) > 1)
     ]
     head = _checked(
         MapHead,
@@ -1700,7 +1760,7 @@ def from_plane(  # noqa: PLR0913 - each part of the map is a keyword of its own
         marks=marks or None,
         values=values or None,
         topics=list(topics),
-        notes=[*plane.notes, *_fell_back(chosen, bars)],
+        notes=[*plane.notes, *said, *_fell_back(chosen, bars)],
         places=list(places),
         choosers=list(choosers),
     )

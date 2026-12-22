@@ -545,7 +545,10 @@ export class Furniture {
       const taken = [...body.querySelectorAll<HTMLElement>(".np-map-bar-end")].map((each) =>
         each.getBoundingClientRect(),
       );
-      for (const tick of body.querySelectorAll<HTMLElement>(".np-map-bar-tick-text")) {
+      // Zero is kept before any other number: a bar across it reads from it.
+      const ticks = [...body.querySelectorAll<HTMLElement>(".np-map-bar-tick-text")];
+      ticks.sort((a, b) => Number(b.dataset.zero !== undefined) - Number(a.dataset.zero !== undefined));
+      for (const tick of ticks) {
         const box = tick.getBoundingClientRect();
         const crosses = taken.some(
           (other) =>
@@ -600,6 +603,7 @@ export class Furniture {
       strip.append(mark);
       const words = made("span", "np-map-bar-tick-text", tick.text);
       words.dataset.at = String(tick.at);
+      if (tick.at === 0 && bar.scale !== "log") words.dataset.zero = "";
       placed(words, tick.at);
       tickTexts.push(words);
     }

@@ -54,12 +54,15 @@ class SectionValues:
         ``2π ∫ f r dr`` over that area, in the quantity's unit times m².
     average
         The integral over the area; NaN where the area is zero.
+    solids
+        Whether the area holds more than the fluid's: a part of the membrane or the protein.
     """
 
     z_nm: np.ndarray
     area_m2: np.ndarray
     integral: np.ndarray
     average: np.ndarray
+    solids: np.ndarray
 
 
 def section_values(
@@ -101,7 +104,9 @@ def section_values(
     area = np.bincount(owner, weights=areas, minlength=len(heights))
     with np.errstate(invalid="ignore", divide="ignore"):
         average = np.where(area > 0.0, integral / np.where(area > 0.0, area, 1.0), np.nan)
-    return SectionValues(heights, area, integral, average)
+    solid = kept & ~fields.locate(middle, heights[owner]).inside("fluid")
+    solids = np.bincount(owner, weights=solid, minlength=len(heights)) > 0.0
+    return SectionValues(heights, area, integral, average, solids)
 
 
 def _stretches(starts: np.ndarray, ends: np.ndarray, height: float) -> np.ndarray:

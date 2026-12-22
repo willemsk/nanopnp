@@ -426,6 +426,25 @@ def test_ver112_k_cut_values_are_the_librarys_lowest_and_highest_along_each_cut(
         assert table["rows"][k][0] == field_title(key)
 
 
+def test_ver112_k_a_section_average_says_whether_the_solids_are_in_it(bench: Bench) -> None:
+    # Through the membrane the potential's average holds the solids and an ion's does not: with
+    # nothing said, the two rows read as averages over one area.
+    bench.side.cut(bench.context(), bench.root, "z", 0.0)
+    bench.side.cut(bench.context(), bench.root, "z", 6.0)
+    table = bench.side.cuts(bench.context())
+    assert isinstance(table, dict)
+    at = table["columns"].index("Averaged over")
+    held = probe_quantities(bench.side.fields(bench.project, bench.shown_run()))
+    said = [row[at] for row in table["rows"]]
+    n = len(held)
+    along, membrane, reservoir = (
+        dict(zip(held, said[k : k + n], strict=True)) for k in range(0, len(said), n)
+    )
+    assert set(along.values()) == {""}
+    assert membrane.pop("potential") == "electrolyte and solids"
+    assert set(membrane.values()) == set(reservoir.values()) == {"electrolyte"}
+
+
 def test_ver112_b_data_lists_the_shown_run_then_each_study_then_the_comparisons(
     bench: Bench,
 ) -> None:
