@@ -1,7 +1,8 @@
 # Phase 8: where the stream stands
 
 **Status: planned on 4 December 2026 and amended on 5, 6, 13, 14, 15, 16, 17, 18, 20 and 21 December; WP8.01 to WP8.14,
-WP8.20 to WP8.27, WP8.30 and WP8.31 delivered and merged; WP8.32 in progress.**
+WP8.20 to WP8.27, WP8.30 and WP8.31 delivered and merged; WP8.32 built on 22 December,
+its review next.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 8's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
@@ -12,14 +13,12 @@ and a click opens the right screen; a project opens on a map of its studies; the
 library's and the shipped ones, and Change… shows how a model differs before you use it. Shared models, forks and
 out-of-date runs are marked.
 
-**Cost.** Two more acts of yours: your marks on six cards of the screens, and the package's merge. Nothing new is
-installed.
+**Cost.** One more act of yours: the package's merge. Nothing new is installed.
 
-**What could go wrong.** Models have moved: the headings by kind left the list on the left. A mark that asks for a large
-change delays the merge or needs a package of its own; you would be asked which.
+**What could go wrong.** Models have moved: the headings by kind left the list on the left. You kept all six screens as
+they are; the icons you missed in the *Change…* window are added.
 
-**Your call.** Mark the six cards: keep, drop or change. *Recommendation:* start with the project map, since every
-project opens on it.
+**Your call.** None yet: merge the package's pull request after its review.
 
 ## Position
 
@@ -47,5 +46,5 @@ project opens on it.
   (VER-120; WB-132 to WB-139;
   [RUL-8.32-1 to RUL-8.32-6](../../../specification/history/wp8.32-the-project-tree-the-map-and-the-library.md);
   [its plan's review](../../code_reviews/wp8.32.md)), on WP8.31, merged.
-- **Next:** `/np-ship wp 8.32`: its review and CI run while the author marks; the marks are applied before the merge.
-- **Waiting on the author:** the marks on WP8.32's digest, round 2 of the library's.
+- **Next:** `/np-ship wp 8.32`: the review's fixes, CI and the merge (pull request 989); then `/np-plan wp 8.28`.
+- **Waiting on the author:** nothing until the review.

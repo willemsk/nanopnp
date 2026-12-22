@@ -80,6 +80,7 @@ const plugin: Plugin = {
           kind: `${NAME}:chooser`,
           subject: { study, kind },
           title: `${ONE[kind] ?? "Model"} for ${study}`,
+          icon: kind,
         });
       },
     });

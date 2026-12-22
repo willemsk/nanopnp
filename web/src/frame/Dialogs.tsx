@@ -28,6 +28,7 @@ import { server } from "../platform/server";
 import { reasonOf } from "../platform/words";
 import { workspace } from "../platform/workspace";
 import { oneOf, selectItem } from "./commands";
+import { Icon } from "./icons";
 import { RecentProject } from "./Recent";
 import { plainEntry, store, useFrame, type Dialog as Which } from "./store";
 import { Term } from "./Term";
@@ -638,6 +639,7 @@ function ShownView() {
   return (
     <Dialog className="np-Dialog" aria-labelledby="np-view-title">
       <Heading slot="title" id="np-view-title" className="np-DialogTitle">
+        {viewing.icon !== "" && <Icon name={viewing.icon} size={16} />}
         {viewing.title}
       </Heading>
       <p className="np-ViewRefusal" role="alert" hidden={reason === null}>
