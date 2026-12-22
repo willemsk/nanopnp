@@ -421,12 +421,16 @@ class ProbeMark(_Head):
 
 
 class CutMark(_Head):
-    """A cut: the line at ``axis`` = ``at_nm``."""
+    """A cut: the line at ``axis`` = ``at_nm``.
+
+    ``mirrored``, it stands at minus ``at_nm`` too, on the other half of a map that draws two runs.
+    """
 
     id: str
     axis: Literal["r", "z"]
     at_nm: float
     text: str
+    mirrored: bool = False
 
 
 class Vertices(_Head):
@@ -1721,9 +1725,10 @@ def marks(  # noqa: PLR0913 - each mark kind is a keyword of its own
     """Return a map's marks as the page reads them, each value and text the caller's.
 
     Each probe is ``{r_nm, z_nm, value, text}``, its value None outside the field; each cut
-    ``{id, axis, at_nm, text}``. ``vertices`` are an outline's in their order, ``closed`` where
-    the last joins the first, ``outline`` the scene's layer that draws them, and ``chosen`` the
-    vertex the server holds chosen and ``selected`` those it holds selected (`Vertices`).
+    ``{id, axis, at_nm, text, mirrored}`` (`CutMark`). ``vertices`` are an outline's in their
+    order, ``closed`` where the last joins the first, ``outline`` the scene's layer that draws
+    them, and ``chosen`` the vertex the server holds chosen and ``selected`` those it holds
+    selected (`Vertices`).
     Each handle is ``{id, label, axis, at_nm, span_nm, text}`` (`HandleMark`), and each tool
     ``{id, label, icon, held, clipboard}`` (`MarkTool`).
     ``topics`` are those whose writes make the map read its marks again, and ``context`` the

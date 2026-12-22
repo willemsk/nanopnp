@@ -15,6 +15,7 @@ import { type Camera, type Colour, Drawing, type Look } from "./draw";
 import {
   type Chosen,
   COLUMN,
+  cutPlaces,
   Furniture,
   handleOf,
   type Layout,
@@ -935,7 +936,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       const where = `r = ${nm(r)}, z = ${nm(z)}`;
       line.set(probe ? `Probe placed at ${where}: ${probe.text}.` : `Probe placed at ${where}.`);
     } else {
-      const cut = found.cuts.find((each) => each.axis === "r" && near(each.at_nm, r));
+      const cut = found.cuts.find((each) => each.axis === "r" && near(Math.abs(each.at_nm), Math.abs(r)));
       line.set(cut ? `Cut ${cut.id} placed, ${cut.text}.` : `Cut placed at r = ${nm(r)}.`);
     }
     placed = null;
@@ -1376,8 +1377,10 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     }
     if (marks?.writes.cut) {
       for (const cut of marks.cuts) {
-        const [px, py] = toPixel(camera, at.plot, cut.at_nm, cut.at_nm);
-        if (Math.abs(cut.axis === "r" ? px - x : py - y) <= HIT_CUT_PX) return { kind: "cut", id: cut.id };
+        for (const where of cutPlaces(cut)) {
+          const [px, py] = toPixel(camera, at.plot, where, where);
+          if (Math.abs(cut.axis === "r" ? px - x : py - y) <= HIT_CUT_PX) return { kind: "cut", id: cut.id };
+        }
       }
     }
     return { kind: "plane" };
@@ -1564,7 +1567,9 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       } else if (hit.kind === "cut") {
         const cut = marks?.cuts.find((each) => each.id === hit.id);
         if (!cut) return;
-        const position = hundredths(cut.axis === "r" ? r : z);
+        // Either half's line moves the one cut, held at its radius.
+        const along = cut.axis === "r" ? r : z;
+        const position = hundredths(cut.mirrored ? Math.abs(along) : along);
         if (phase === "start") {
           chosen = hit;
           target = null;

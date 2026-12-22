@@ -1361,8 +1361,9 @@ class AnalysisSide:
         ``drawn`` is the read whose scene names these marks: an open map keeps its drawing after
         its group's view is set, until its views are opened again.
 
-        A cut along r or z is a mark the map moves; the file's last cut between two points has
-        its ends as the map's two grips, its line the scene's layer ``cut/<id>``.
+        A cut along r or z is a mark the map moves, one along z marked on both halves of a
+        mirrored map; the file's last cut between two points has its ends as the map's two
+        grips, its line the scene's layer ``cut/<id>``.
         """
         project = self.project(context)
         results = self.results(project)
@@ -1395,13 +1396,22 @@ class AnalysisSide:
                 }
                 for (sign, value), text in zip(read, texts, strict=True)
             ]
+        halved = isinstance(found, MapGroup) and _halved(results, found, side, drawn)
         cuts = [
-            {"id": cut.id, "axis": cut.axis, "at_nm": cut.at_nm, "text": _cut_label(cut)}
+            {
+                "id": cut.id,
+                "axis": cut.axis,
+                "at_nm": cut.at_nm,
+                "text": _cut_label(cut),
+                "mirrored": halved and cut.axis == "r",
+            }
             for cut in results.cuts
             if cut.axis != "points"
         ]
         writes = {"probe": f"{NAME}/probe", "cut": f"{NAME}/cut"}
         held = {"root": str(project.root), "group": group}
+        if halved:
+            held["halves"] = "both"
         ends = next((cut for cut in reversed(results.cuts) if cut.ends_nm is not None), None)
         if ends is not None and ends.ends_nm is not None:
             writes["vertex"] = f"{NAME}/ends"
@@ -1446,7 +1456,7 @@ class AnalysisSide:
                 floor=group.relative_floor,
             )
             return [(1.0, [_number(float(value)) for value in values])], unit
-        if side or group.view == "side_by_side":
+        if not _halved(results, group, side, drawn):
             return [(1.0, read(runs[1] if side == "second" else runs[0]))], unit
         return [(-1.0, read(runs[0])), (1.0, read(runs[1]))], unit
 
@@ -2260,11 +2270,14 @@ class AnalysisSide:
         id: str | None = None,
         **_context: object,
     ) -> object:
-        """Place a cut at ``axis`` = ``at_nm``, or move the cut ``id`` there."""
+        """Place a cut at ``axis`` = ``at_nm``, or move the cut ``id`` there.
+
+        A cut along z at negative r, on the first run's half of a mirrored map, is held at ``|r|``.
+        """
         project = project_of(context, root)
         if axis not in ("r", "z"):
             raise InvalidValueError(f"A cut is along r or z, not {axis}.")
-        at = _finite(at_nm, "A cut's position")
+        at = _cut_at(axis, at_nm)
         results = self.results(project)
         cuts = list(results.cuts)
         if any(c.id == id and c.axis == "points" for c in cuts):
@@ -2291,11 +2304,13 @@ class AnalysisSide:
         r_nm: object,
         z_nm: object,
         cut: str = "",
+        halves: str = "",
         **_context: object,
     ) -> object:
         """Move an end of the two-point cut ``cut``, as the map's grip is dragged to ``(r, z)``.
 
-        An end dragged across the axis stops on it.
+        An end dragged across the axis stops on it, but on a mirrored map, whose ``halves`` are
+        ``both``: there it stands on the first run's half, and is held at ``|r|``.
         """
         project = project_of(context, root)
         r, z = (_finite(value, f"An end's {axis}") for value, axis in ((r_nm, "r"), (z_nm, "z")))
@@ -2311,7 +2326,7 @@ class AnalysisSide:
         if at is None or held is None:
             raise InvalidValueError(f"The results hold no cut {cut} between two points.")
         moved = list(held)
-        moved[end] = (max(r, 0.0), z)
+        moved[end] = (abs(r) if halves == "both" else max(r, 0.0), z)
         cuts[at] = _cut_checked({**cuts[at].model_dump(), "ends_nm": moved})
         said = f"Cut {cut}'s end {end + 1} moved"
         self._write(context, project, _validated(results, cuts=cuts), said=said)
@@ -3474,6 +3489,16 @@ def _headed(quantity: str, names: dict[str, str]) -> str:
     return f"{title} ({unit})" if unit else title
 
 
+def _halved(results: ResultsFile, group: MapGroup, side: str, drawn: str) -> bool:
+    # Whether the read ``drawn`` draws the group's two runs as the halves of one mirrored map.
+    return (
+        drawn == "pair"
+        and not side
+        and group.view != "side_by_side"
+        and any(isinstance(node, ComparisonNode) for node in results.data if node.id == group.data)
+    )
+
+
 def _places(probes: Sequence[Probe]) -> tuple[np.ndarray, np.ndarray]:
     import numpy as np
 
@@ -3669,19 +3694,26 @@ def _set_mark(
                 raise InvalidValueError(f"The cut {ident} {TWO_ENDS}")
             end, axis = END_FIELDS[field]
             ends = [list(each) for each in cut.ends_nm]
-            ends[end][axis] = _finite(value, f"An end's {'rz'[axis]}")
+            typed = _finite(value, f"An end's {'rz'[axis]}")
+            ends[end][axis] = abs(typed) if axis == 0 else typed
             update = {"ends_nm": [tuple(each) for each in ends]}
         elif field == "axis" and value == "points":
             update = {"axis": "points", "at_nm": None, "ends_nm": _ends_across(project, cut)}
         elif field == "axis":
-            update = {"axis": value}
+            update = {"axis": value, "at_nm": _cut_at(value, cut.at_nm)}
         elif field == "at_nm":
-            update = {"at_nm": _finite(value, "A cut's position")}
+            update = {"at_nm": _cut_at(cut.axis, value)}
         else:
             raise InvalidValueError(f"The cut {ident} runs along r or z: it has no ends.")
         cuts[at] = _cut_checked({**cut.model_dump(), **update})
         return _validated(results, cuts=cuts)
     raise InvalidValueError(f"Analysis's tree has no mark {key}.")
+
+
+def _cut_at(axis: object, value: object) -> float:
+    # Along z at -r neither run has a field: the cut is held at |r|, as a probe is.
+    at = _finite(value, "A cut's position")
+    return abs(at) if axis == "r" else at
 
 
 def _cut_checked(dumped: dict[str, Any]) -> Cut:
@@ -3895,7 +3927,7 @@ def _layered(
 ) -> Arrays:
     # The group's layers over a drawn map; each of ``sides``, a run's fields and the sign of r it
     # is drawn at, carries its arrows, the longest over all of them one cell long, and its
-    # streamlines. Each cut between two points is a line of its own, ``cut/<id>``.
+    # streamlines. Each cut between two points is a line of its own, ``cut/<id>``, on each side.
     head = dict(drawn.head)
     arrays = dict(drawn.arrays)
     layers = [dict(layer) for layer in cast("list[dict[str, Any]]", head["layers"])]
@@ -3958,10 +3990,18 @@ def _layered(
             continue
         import numpy as np
 
-        arrays[f"cut/{cut.id}.points"] = np.asarray(cut.ends_nm, dtype=np.float32)
+        ends = np.asarray(cut.ends_nm, dtype=np.float32)
+        signs = sorted({sign for _, sign in sides} or {1.0}, reverse=True)
+        arrays[f"cut/{cut.id}.points"] = np.concatenate(
+            [ends * np.asarray([sign, 1.0], dtype=np.float32) for sign in signs]
+        )
         layers.append(
             scenes.LinesLayer(
-                id=f"cut/{cut.id}", title=_cut_label(cut), points=f"cut/{cut.id}.points", role="cut"
+                id=f"cut/{cut.id}",
+                title=_cut_label(cut),
+                points=f"cut/{cut.id}.points",
+                segments=True,
+                role="cut",
             ).model_dump(mode="json")
         )
     head["layers"] = layers

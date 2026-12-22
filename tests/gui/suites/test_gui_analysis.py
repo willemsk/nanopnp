@@ -18,7 +18,14 @@ from nanopnp.gui.web.analysis import AnalysisModel, cut_extremes, field_title, p
 from nanopnp.gui.workbench import scenes
 from nanopnp.gui.workbench.suites.analysis import arrow_segments
 from nanopnp.io.project import NOTEBOOKS_FOLDER
-from nanopnp.io.results import RESULTS_FILENAME, RunNode, read_results
+from nanopnp.io.results import (
+    RESULTS_FILENAME,
+    Cut,
+    Probe,
+    RunNode,
+    read_results,
+    write_results,
+)
 from nanopnp.io.runs import held_record
 from nanopnp.plot.data import qoi_rows
 from nanopnp.post.fields import field_values
@@ -461,6 +468,57 @@ def test_ver112_j_the_comparison_draws_mirrored_side_by_side_and_as_a_difference
     assert {"field", "outline"} <= set(difference["shown"])
     assert difference["coloured"] == ["field"]
     assert len(mirrored_head["bars"]) == 1
+
+
+MARK_LABELS = """(id) => [...[...document.querySelectorAll('[data-view-id]')]
+  .find((n) => n.dataset.viewId === id)
+  .querySelectorAll('.np-map-cut-label text, .np-map-probe text')].map((text) => {
+    const { left, right, top, bottom } = text.getBoundingClientRect();
+    return { words: text.textContent, left, right, top, bottom };
+  })"""
+
+
+def test_a_mirrored_maps_cut_stands_on_both_halves_and_no_label_covers_another(
+    shown: Shown,
+) -> None:
+    # Two cuts 0.2 nm apart and a probe between them: drawn at one place, no label could be read.
+    page = shown.page
+    held = read_results(shown.root)
+    assert held is not None
+    cuts = [*held.cuts, Cut(id="c1", axis="r", at_nm=0.4), Cut(id="c2", axis="r", at_nm=0.6)]
+    groups = [
+        each.model_copy(update={"view": "mirrored"}) if each.id == "tube-bias" else each
+        for each in held.plot_groups
+    ]
+    probes = [Probe(id="p1", r_nm=0.5, z_nm=9.5)]
+    write_results(
+        shown.root,
+        held.model_copy(update={"cuts": cuts, "probes": probes, "plot_groups": groups}),
+    )
+    page.locator(row("analysis/marks:cut/c2")).wait_for()
+    select(page, COMPARED, "group")
+    view = view_of(page, COMPARED, "views:map")
+    lines = page.locator(f"[data-view-id='{view}'] [data-cut='c2'] line.np-map-mark")
+    expect(lines).to_have_count(2)
+    centre = page.locator(f"[data-view-id='{view}'] [data-cut='axis'] line.np-map-mark")
+    expect(centre).to_have_count(1)
+    left, right = (
+        float(lines.nth(k).get_attribute("x1") or "nan")
+        - float(centre.get_attribute("x1") or "nan")
+        for k in (1, 0)
+    )
+    assert left < 0 < right and left + right == pytest.approx(0.0, abs=0.01)
+    labels = page.evaluate(MARK_LABELS, view)
+    assert sum(each["words"].startswith("Probe p1") for each in labels) == 2
+    assert sum(each["words"].startswith("Cut c2") for each in labels) == 2
+    for k, one in enumerate(labels):
+        for other in labels[:k]:
+            assert (
+                one["right"] <= other["left"]
+                or other["right"] <= one["left"]
+                or one["bottom"] <= other["top"]
+                or other["bottom"] <= one["top"]
+            ), (one, other)
 
 
 def _revolved(shown: Shown) -> tuple[str, str]:

@@ -39,6 +39,7 @@ from nanopnp.gui.workbench.suites.analysis import (
 from nanopnp.io.project import _TURNS
 from nanopnp.io.results import (
     RESULTS_FILENAME,
+    Cut,
     GlobalGroup,
     MapGroup,
     PointGroup,
@@ -726,6 +727,61 @@ def test_ver112_h_a_probe_placed_on_the_first_runs_half_stands_at_its_radius(ben
     assert (bench.results().probes[-1].r_nm, bench.results().probes[-1].z_nm) == (0.25, -1.0)
     bench.side.edit(bench.context(), bench.root, "probe/p1", "r_nm", "-0.5")
     assert (bench.results().probes[-1].r_nm, bench.results().probes[-1].z_nm) == (0.5, -1.0)
+
+
+def test_ver112_h_a_cut_along_z_stands_on_both_halves_of_a_mirrored_map_at_its_radius(
+    bench: Bench,
+) -> None:
+    # Kept at -r, where neither run has a field, its line plot is empty; marked once, a mirrored
+    # map says the cut reads the second run alone.
+    context, root = bench.context(), bench.root
+    bench.side.cut(context, root, "r", -0.25)
+    bench.side.cut(context, root, "z", -1.0)
+
+    def held(ident: str) -> Cut:
+        return next(cut for cut in bench.results().cuts if cut.id == ident)
+
+    assert (held("c1").at_nm, held("c2").at_nm) == (0.25, -1.0)
+    _compared(bench, "mirrored")
+
+    def drawn(read: str, **view: str) -> dict[str, tuple[float, bool]]:
+        marks = bench.side.reads()[read](bench.context(), group="tube-bias", **view)
+        assert isinstance(marks, dict)
+        return {cut["id"]: (cut["at_nm"], cut["mirrored"]) for cut in marks["cuts"]}
+
+    assert drawn("pair_marks") == {"axis": (0.0, True), "c1": (0.25, True), "c2": (-1.0, False)}
+    assert not any(both for _, both in drawn("pair_marks", side="first").values())
+    assert not any(both for _, both in drawn("marks").values())
+    # Moved, typed and turned from a cut along r, it is held at |r| too.
+    bench.side.cut(context, root, "r", -0.5, id="c1")
+    assert held("c1").at_nm == 0.5
+    bench.side.edit(context, root, "cut/c1", "at_nm", "-0.75")
+    assert held("c1").at_nm == 0.75
+    bench.side.edit(context, root, "cut/c2", "axis", "r")
+    assert held("c2").at_nm == 1.0
+
+
+def test_ver112_h_a_two_point_cuts_end_on_the_first_runs_half_stands_at_its_radius(
+    bench: Bench,
+) -> None:
+    # Held on the axis, an end placed on the mirrored half lands where nobody put it.
+    _two_point(bench)
+    _compared(bench, "mirrored")
+    marks = bench.side.reads()["pair_marks"](bench.context(), group="tube-bias")
+    assert isinstance(marks, dict)
+    root = marks["context"].pop("root")
+    bench.side.ends(bench.context(), root, 1, -0.5, 2.0, **marks["context"])
+    ends = next(cut for cut in bench.results().cuts if cut.id == "axis").ends_nm
+    assert ends is not None and ends[1] == (0.5, 2.0)
+    pair = bench.side.pair(bench.context(), "tube-bias")
+    right = np.asarray(ends, dtype=np.float32)
+    assert np.array_equal(
+        np.asarray(pair.arrays["cut/axis.points"]),
+        np.concatenate([right, right * np.array([-1.0, 1.0], dtype=np.float32)]),
+    )
+    bench.side.edit(bench.context(), bench.root, "cut/axis", "end2_r_nm", "-0.25")
+    typed = next(cut for cut in bench.results().cuts if cut.id == "axis").ends_nm
+    assert typed is not None and typed[1] == (0.25, 2.0)
 
 
 def test_ver112_f_a_point_graph_is_the_located_read_at_its_probe_over_each_point(
