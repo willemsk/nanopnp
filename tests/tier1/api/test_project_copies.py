@@ -21,6 +21,7 @@ from nanopnp.api.project import runs as runs_module
 from nanopnp.api.project.runs import AdoptedRuns
 from nanopnp.core.paths import correction_file
 from nanopnp.io.project import read_project
+from nanopnp.io.results import Column
 from nanopnp.io.runs import read_record
 from nanopnp.io.store import Store
 from nanopnp.pipeline.run import read_run
@@ -113,7 +114,17 @@ def _adopt(folder: Path) -> tuple[Project, Callable[[], object], list[Path]]:
     return project, project.runs.adopt, []
 
 
-@pytest.mark.parametrize("prepare", [_import, _take, _save, _update, _embed, _adopt])
+VOLTS = Column(column="V", key="bias_V", unit="mV")
+AMPERES = Column(column="I", key="current_A", unit="pA")
+
+
+def _measure(folder: Path) -> tuple[Project, Callable[[], object], list[Path]]:
+    (folder / "iv.csv").write_text("V,I\n100,12\n", "utf-8")
+    project = Project.create(folder / "project")
+    return project, lambda: project.results.add_dataset(folder / "iv.csv", x=VOLTS, y=AMPERES), []
+
+
+@pytest.mark.parametrize("prepare", [_import, _take, _save, _update, _embed, _adopt, _measure])
 def test_fr32_another_program_saves_to_a_project_while_a_copy_into_it_goes_on(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, prepare: Callable[[Path], Any]
 ) -> None:
@@ -160,6 +171,11 @@ def test_fr32_another_program_saves_to_a_project_while_a_copy_into_it_goes_on(
         assert not list(root.rglob("*.partial"))
     if prepare is _adopt:
         assert project.runs.strays() == ()
+    elif prepare is _measure:
+        assert [entry.id for entry in project.results.read().data] == ["iv"]
+        assert (project.root / "inputs" / "iv.csv").read_bytes() == (
+            tmp_path / "iv.csv"
+        ).read_bytes()
     else:
         held = saved[-1] / "inputs" / ("other.yaml" if prepare is _update else SALT)
         assert held.read_bytes() == correction_file("willems2020_nacl").read_bytes()
@@ -285,3 +301,25 @@ def test_fr32_an_adoption_refused_after_its_copies_leaves_none(
     with project.session().store.using(), pytest.raises(ProjectError, match="another program"):
         project.runs.adopt()
     assert _bytes(project.root) == before
+
+
+@pytest.mark.parametrize("held", [False, True])
+def test_fr32_a_measured_file_whose_entry_is_not_written_leaves_only_a_copy_that_was_there(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, held: bool
+) -> None:
+    """A copy left without its entry held the name; one there before may be another item's."""
+    project, action, _ = _measure(tmp_path)
+    copy = project.root / "inputs" / "iv.csv"
+    if held:
+        shutil.copyfile(tmp_path / "iv.csv", copy)
+
+    def full(*_: object) -> None:
+        raise OSError("no space left")
+
+    with monkeypatch.context() as patch:
+        patch.setattr("nanopnp.api.project.results.write_results", full)
+        with pytest.raises(OSError, match="no space"):
+            action()
+    assert copy.is_file() is held
+    assert not list(copy.parent.glob(".*"))
+    assert action() == "iv" and copy.is_file()
