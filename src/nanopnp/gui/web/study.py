@@ -9,14 +9,14 @@ from __future__ import annotations
 import re
 import threading
 from collections.abc import Callable, Hashable, Mapping, Sequence
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, replace
 from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar, Literal, cast
 
 import yaml
 
-from nanopnp.api.project.studies import StudyValue, described
+from nanopnp.api.project.studies import Preflight, StudyValue, described
 from nanopnp.core.documents import load_yaml
 from nanopnp.core.errors import InvalidValueError, NanopnpError, Refusal, refusal_of
 from nanopnp.core.errors import listed as listed_words
@@ -27,7 +27,7 @@ from nanopnp.gui.web.builds import REFUSED, STAGE_TITLES, BuiltModel, relative
 from nanopnp.gui.web.fields import FIELDS, UNITS
 from nanopnp.gui.web.runs import recorded_convergence, sweep_file, sweep_label
 from nanopnp.gui.web.screens import SUITES
-from nanopnp.io.case_paths import UnknownCasePathError, schema_default, value_at
+from nanopnp.io.case_paths import UnknownCasePathError, input_paths, schema_default, value_at
 from nanopnp.io.models import METADATA_KEYS, MODEL_KINDS, ModelKind, leaves
 from nanopnp.io.models import owner_of as kind_of
 from nanopnp.io.project import RUNS_FOLDER, STORE_FOLDER, ItemKind
@@ -91,6 +91,7 @@ __all__ = [
     "planned",
     "point_rows",
     "point_states",
+    "preflight",
     "queue_places",
     "reached",
     "record_of",
@@ -688,13 +689,30 @@ class Planned:
     refusal: str | None
 
 
-@dataclass
-class _Plans:
-    lock: threading.Lock = field(default_factory=threading.Lock)
-    kept: dict[tuple[str, str], tuple[tuple[str, ...], Planned]] = field(default_factory=dict)
+# What was worked out of a study, kept while the signature of what it was read from stands.
+class _Kept[T]:
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._kept: dict[tuple[str, str], tuple[Hashable, T]] = {}
+
+    def __call__(self, model: StudyModel, signature: Hashable, make: Callable[[], T]) -> T:
+        key = (str(model.project.root), model.name)
+        with self._lock:
+            found = self._kept.get(key)
+        if found is not None and found[0] == signature:
+            return found[1]
+        made = make()
+        with self._lock:
+            self._kept[key] = (signature, made)
+        return made
+
+    def drop(self, model: StudyModel) -> None:
+        with self._lock:
+            self._kept.pop((str(model.project.root), model.name), None)
 
 
-_PLANS = _Plans()
+_PLANS: _Kept[Planned] = _Kept()
+_PREFLIGHTS: _Kept[Preflight | str] = _Kept()
 
 
 def _texts(model: StudyModel) -> tuple[str, ...]:
@@ -717,22 +735,32 @@ def planned(model: StudyModel, ended: int = 0) -> Planned:
     its three models' stand, and ``ended``, the count of the queue's ended entries, which may have
     filled the store the forecast reads.
     """
-    key = (str(model.project.root), model.name)
-    signature = (*_texts(model), str(ended))
-    with _PLANS.lock:
-        found = _PLANS.kept.get(key)
-    if found is not None and found[0] == signature:
-        return found[1]
-    made = _plan(model)
-    with _PLANS.lock:
-        _PLANS.kept[key] = (signature, made)
-    return made
+    return _PLANS(model, (_texts(model), ended), lambda: _plan(model))
+
+
+def preflight(model: StudyModel, ended: int = 0, cleaned: int = 0) -> Preflight | str:
+    """Return what the study's run would do, or why a stage refuses it, in words.
+
+    It is kept as :func:`planned` keeps a plan, and while no input file the case names is written
+    and the store is not cleaned, ``cleaned`` counting how often it was.
+    """
+    case = model.case()
+    base = model.project.root if case is None or case.source.base is None else case.source.base
+    inputs = tuple(stamp_of(base / file) for file in input_paths(case or {}).values())
+    return _PREFLIGHTS(model, (_texts(model), inputs, ended, cleaned), lambda: _preflight(model))
 
 
 def forget(model: StudyModel) -> None:
-    """Drop the study's kept plan, so that the next :func:`planned` builds it again."""
-    with _PLANS.lock:
-        _PLANS.kept.pop((str(model.project.root), model.name), None)
+    """Drop the study's kept plan and what its run would do, so that each is worked out again."""
+    _PLANS.drop(model)
+    _PREFLIGHTS.drop(model)
+
+
+def _preflight(model: StudyModel) -> Preflight | str:
+    try:
+        return model.project.studies.preflight(model.name, read=record_of)
+    except (*REFUSED, TypeError) as error:
+        return str(error).replace(f"{model.project.root}/", "")
 
 
 def _plan(model: StudyModel) -> Planned:

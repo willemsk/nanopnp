@@ -63,6 +63,8 @@ class Opened:
         """The notebook servers *Open in Marimo* started, one per project, which the server ends."""
         self.outdated = Outdated(self.later, lambda: self.project)
         """What makes the open project's runs out of date, as far as it was asked."""
+        self.cleaned = 0
+        """How often the open project's store was cleaned, which what a run would build turns on."""
         self.consoles = Consoles()
         """The Python consoles of the bottom panel, one per project, which the server ends."""
 
@@ -95,7 +97,8 @@ class Opened:
                 self.queues[project.root] = queue
             self.bench = Workbench(project.name, project=project, queue=queue)
         remember_project(project.root)
-        cap_store(project)
+        if cap_store(project):
+            self.cleaned += 1
         self.reload_settings()
 
     def history(self) -> History | None:

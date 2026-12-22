@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from itertools import groupby
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, Any, Literal, cast
 
 from pydantic import BaseModel, ConfigDict
 
@@ -26,6 +26,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
 __all__ = [
     "CHARGE_MAP",
     "STAGES",
+    "MapBefore",
     "MapCell",
     "MapColumn",
     "MapStage",
@@ -88,6 +89,32 @@ class MapTool(_Part):
     state: str = "none"
     word: str = ""
     tip: str = ""
+
+
+class MapBefore(_Part):
+    """What a study's run will do, said before it starts.
+
+    Parameters
+    ----------
+    verdict
+        Whether the study can run, or why it cannot.
+    link
+        The field to change where a check refuses the study.
+    lines
+        The stages built and reused, their time, the outputs and the threads, each under its name.
+    own
+        The values the study sets itself, each a link to its field.
+    physics
+        The physics the run solves, each value and each correction under its name.
+    """
+
+    title: str
+    verdict: str
+    tone: Literal["ok", "error"]
+    link: MapTool | None = None
+    lines: tuple[tuple[str, str], ...] = ()
+    own: tuple[MapTool, ...] = ()
+    physics: tuple[tuple[str, str], ...] = ()
 
 
 class MapCell(_Part):
