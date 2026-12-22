@@ -1,7 +1,7 @@
 # Spike 4 — bulk electrolyte MD on rented GPUs, its cost and its calibration: brief
 
-**Status:** second draft, revised after an independent review of the first (Opus 5.6 at high
-effort, 22 December 2026), and awaiting that reviewer's second pass and the author's approval. No
+**Status:** third draft, revised after an independent review of the first and that reviewer's
+second pass (Opus 5.6 at high effort, 22 December 2026), and awaiting the author's approval. No
 production run of the spike starts before the approval is recorded here. Planning only, not
 normative requirements: `SPECIFICATION.md` always governs.
 
@@ -75,12 +75,13 @@ the credential is the environment's `NANOPNP_COLAB_ADC`. The parent session's pi
 | Survival | One 2-hour run of pure water, started by one call and polled no more often than every 15 minutes, with the session idle between polls | The run ends with no restart. Where the runtime is reclaimed, the other way of holding it (the run inside the kernel's own execution, or detached from it) is tried once |
 | Restart | A run is stopped at a checkpoint and resumed on a fresh runtime | The resumed run starts from the checkpoint's positions, velocities and box, bit for bit |
 | Retrieval | A run's result files are copied to the session's container | Their checksums agree |
-| Watchdog | A runtime is left with no heartbeat, and another with an empty queue | Each releases itself, and the API lists neither afterwards |
+| Watchdog | A runtime is left with no heartbeat, its limit set to ten minutes for the test, and another with an empty queue | Each releases itself, and the API lists neither afterwards |
 
 Stage 0 also times two minutes of every system of the plan, model M's pair table included, and
 the stress tensor's call at a sampling of every 10 fs. Where the plan recomputed from those speeds
 exceeds 100 T4-hours, the session drops, in this order, the 8 nm run, variant W2 and the
-Green–Kubo runs, and says so.
+Green–Kubo runs, and says so. A pair table that slows model M by 30 % would bring all three
+drops into force.
 
 **Mark G0:** the four checks pass. Where one fails, the spike stops after Stage 0 with the verdict
 *Colab not usable unattended*, and the report says what failed.
@@ -93,8 +94,11 @@ Green–Kubo runs, and says so.
   parameter. The overview names Madrid-2019, at ±0.85 e. Its bulk answer at 1 mol/kg is published
   and misses this brief's bands before any run: `D` of Cl⁻ about 18 % low and a viscosity 24 %
   above water's where the measured rise is 10 %. Madrid-Transport is the same water and the same
-  file with a few numbers changed, built for transport. **The author rules at the approval**
-  whether M is Madrid-Transport, as written here, or Madrid-2019.
+  file with a few numbers changed, built for transport. It is near the edge of the bands too:
+  its published `D` of Cl⁻ at 1 mol/kg is 5 to 10 % low. **The author rules at the approval**
+  whether M is Madrid-Transport, as written here, or Madrid-2019. Under Madrid-2019 the wall has
+  17 sites of −1 e against 20 Na⁺ on a face, W2′ has 20 sites of −0.85 e and W2 has 17, on a
+  lattice of 0.3075 nm, and the published viscosity at 1 mol/kg is 1.05 mPa·s.
 - **O:** OPC water with the unscaled Na⁺ and Cl⁻ that OpenMM's `amber14/opc.xml` ships, the 12-6
   set of Sengupta and others (2021) under the Lorentz–Berthelot rules. The review found no
   published conductivity for it.
@@ -107,7 +111,11 @@ Green–Kubo runs, and says so.
   property here depends on.
 - **Replicas and errors.** A state is run as five replicas from different velocity seeds. A
   standard error is taken over blocks of 2 ns within the replicas, 100 blocks a state, and the
-  scatter of the five replicas' means is reported beside it.
+  scatter of the five replicas' means is reported beside it. Every quantity derived from the
+  Onsager coefficients is computed from the coefficients pooled over the blocks, with a
+  delete-one-block jackknife for its standard error: a ratio averaged block by block is biased,
+  and for the friction share badly. The density takes its error from blocks of 100 ps of the
+  equilibration's second nanosecond.
 
 ## The systems
 
@@ -122,8 +130,8 @@ Green–Kubo runs, and says so.
 
 A collective quantity's error depends on the trajectory's length and not on the number of ions,
 so the boxes are small and the runs long. The 8 nm run tests that the small dilute box carries no
-bias of its size. The plan is about 90 T4-hours on speeds scaled from the pilot's two: 56 for the
-bulk, 22 for the wall, 6 for the 8 nm run, 2 for the stress runs, and 4 for equilibration and
+bias of its size. The plan is about 93 T4-hours on speeds scaled from the pilot's two: 57 for the
+bulk, 23 for the wall, 6 for the 8 nm run, 2 for the stress runs, 2 for equilibration and 3 for
 Stage 0.
 
 ## The measures
@@ -136,8 +144,8 @@ every 1 ps, and that series is kept for every replica.
   lags from 20 to 200 ps, corrected for the box by Yeh and Hummer's term,
   `D = D_box + 2.837 k_B T/(6π η L)`. The viscosity in it is a published one, because the box
   correction read backwards cannot fix it to better than about 9 % on this budget: 0.855 mPa·s for
-  TIP4P/2005 water, the model's own published value for M at 1 mol/kg, 0.79 for OPC water, and for
-  O at 1 mol/kg OPC's times the measured ratio of 1.098. An error of 5 % in it moves an ion's `D`
+  TIP4P/2005 water, 0.97 for M at 1 mol/kg, 0.79 for OPC water, and for O at 1 mol/kg OPC's times
+  the measured ratio of 1.098; at 0.1 mol/kg, the model's water value times 1.01. An error of 5 % in it moves an ion's `D`
   by about 1 % in the 3.2 nm box.
 - **Onsager coefficients:** `L_ij = (1/(6 N_A² k_B T V)) d/dt ⟨ΔR_i(t) · ΔR_j(t)⟩`, with `R_i` the
   sum of the positions of species `i`'s ions relative to the solvent's centre of mass, over lags
@@ -150,16 +158,21 @@ every 1 ps, and that series is kept for every replica.
   `1 − 2 t_+ t_− κ RT/(F² c D_s)`, which is the quantity Spike 5b's law calls `ξ (m_+ + m_−)` and
   which v1's fits put at 0.125 at 0.1 M and 0.256 at 1 M. The conductivity does not depend on the
   frame; the friction share does, and in the barycentric frame v1's 0.256 would read 0.153.
-- **Model M's charges.** The conductivity and every coefficient that carries a charge are scored
-  with whole charges on the scaled-charge trajectories, as the model's authors argue, and reported
-  with the charges as simulated beside it.
+- **Model M's charges.** The conductivity is scored with whole charges on the scaled-charge
+  trajectories, which is the model's authors' own convention, and reported with the charges as
+  simulated beside it. Only the conductivity depends on the choice: the Onsager coefficients, the
+  transport number, `D_s` and the friction share do not.
 - **Permittivity `ε_r`:** `1 + (⟨M²⟩ − ⟨M⟩²)/(3 ε_0 V k_B T)` from the water molecules' total
   dipole, sampled every 0.1 ps. It leaves out the cross term between the water's dipole and the
   ions' current, the kinetic decrement, which measured permittivities contain and which is about
   5 units at 1 M by the review's estimate.
 - **Density:** from the equilibration at 1 bar.
-- **Green–Kubo viscosity,** for its cost alone: the integral of the autocorrelation of the five
-  independent shear components of the stress tensor, kinetic part included, on water in model M.
+- **Green–Kubo viscosity,** for its cost alone, on water in model M: the integral to a fixed
+  10 ps of the autocorrelation of five components of the stress tensor, kinetic part included:
+  the three off-diagonals, `(P_xx − P_yy)/2` and `(2P_zz − P_xx − P_yy)/(2√3)`. Its error is
+  taken over blocks of 200 ps. `computeStressTensor` returns the molecular tensor unsymmetrised,
+  so its off-diagonals vary more than the normal-stress differences do, and the two families are
+  integrated apart.
 
 **The targets, fixed here.** v1's corrections file `willems2020_nacl` is a fit to measured bulk
 data. It is evaluated at each box's realised molarity; at round values it gives, at 298.15 K:
@@ -176,7 +189,8 @@ data. It is evaluated at each box's realised molarity; at round values it gives,
 ## Marks
 
 A difference `d` from a target, with standard error `SE`, **holds** where `d ± 2 SE` lies inside
-its band, **fails** where it lies outside, and is **undecided** otherwise.
+its band, **fails** where it lies wholly outside, and is **undecided** otherwise. A set-up mark,
+G1 or G2, stops a model only where it fails; an undecided one is reported and the model goes on.
 
 **G1, the set-up, on pure water, each model.** The review's values, which the session checks
 against their sources before any run and reports where it cannot confirm one:
@@ -186,22 +200,34 @@ against their sources before any run and reports where it cannot confirm one:
 | TIP4P/2005 | 997 | 2.30 | 57 |
 | OPC | 997.5 | 2.38 | 78 |
 
-The density holds within 0.5 %, and `D` and the permittivity, pooled over every water run of the
-model, within 6 %. For the stress runs, the variance of `P_xy` equals that of `(P_xx − P_yy)/2`
-within 10 %.
+The bands are 0.5 % for the density, and 6 % for `D` and for the permittivity, each pooled over
+every water run of the model. For the stress runs, the viscosity from the three off-diagonals and
+that from the two normal-stress differences agree within twice their joint standard error, and
+their mean is within 15 % of 0.855 mPa·s; a failure there voids the viscosity's cost alone.
 
 **G2, the set-up, on the salt, model M at 1 mol/kg.** Every pair term in the built system equals
 the paper's table, because OpenMM applies the Lorentz–Berthelot rule to a pair left out and says
-nothing. The density holds within 0.3 %, the first peaks of the Na–O and Cl–O distributions within
-0.003 nm, and `D` of each ion within 8 %, each against the model's paper, whose values are
-committed with their source before any run.
+nothing. The bands are 0.3 % for the density, 0.003 nm for the first peak of the Na–O and of the
+Cl–O distribution, from bins of 0.002 nm and a parabola through the peak, and 12 % for each
+ion's `D`, because published values for boxes of this size differ by 6 to 8 % between two groups.
+The review read these for Madrid-Transport, and the session checks each against its source before
+any run:
+
+| | Value |
+|---|---|
+| σ of Na–O, Cl–O, Na–Cl, nm | 0.238725, 0.407631, 0.258012 |
+| ε of the same pairs, kJ/mol | 0.793388, 0.061983, 1.438894 |
+| σ and ε of Na–Na and of Cl–Cl | 0.221737 nm and 1.472356 kJ/mol; 0.469906 nm and 0.076923 kJ/mol |
+| Density at 1 mol/kg, kg/m³ | 1035.2 |
+| First peaks, Na–O and Cl–O, nm | 0.212, 0.294 |
+| `D` of Na⁺ and of Cl⁻ at 1 mol/kg, 10⁻⁹ m²/s | 1.31, 1.59 |
 
 A model that fails G1 or G2 is set up wrongly: its later numbers are void and its verdicts read
-*inconclusive*.
+*inconclusive*. Where both models are void, the verdict gives no cost class.
 
 **The cost model.** For each property at each concentration, `SE` is its standard error over the
 blocks, on a total length `T`, and the length that a target needs is `t* = T (SE/target)²`. A
-hundred blocks fix `t*` to between 0.7 and 1.5 of its value at 95 %.
+hundred blocks fix `t*` to between 0.77 and 1.35 of its value at 95 %.
 
 | Property | Target standard error |
 |---|---|
@@ -217,9 +243,11 @@ and the permittivity to their targets; *the friction's cost* and *the viscosity'
 same for those alone. Each is classed, for the worse of the models that passed their set-up:
 **cheap** at 50 T4-hours or less, **rentable** up to 500, **cluster** above.
 
-**The size of the dilute box.** The 8 nm run against the 5.1 nm replicas of model M: the
-conductivity and each ion's corrected `D` agree within twice their joint standard error, or the
-report says that the small box is biased and by how much.
+**The size of the dilute box.** The 8 nm run against the 5.1 nm replicas of model M, with the
+conductivity taken over lags of 5 to 50 ps in both, because one run of 20 ns cannot fix it over
+the longer window: the conductivity and each ion's corrected `D` agree within twice their joint
+standard error, which is near 4 %, or the report says that the small box is biased and by how
+much. Agreement shows no bias above about 8 %, and no more than that.
 
 **The calibration, each model at each concentration, against the targets.**
 
@@ -227,8 +255,8 @@ report says that the small box is biased and by how much.
 |---|---|
 | Density | 0.5 % |
 | `D` of each ion | 10 % |
-| Conductivity | 10 % |
-| Transport number | 0.03 |
+| Conductivity | 10 % at 1 mol/kg, 15 % at 0.1 mol/kg |
+| Transport number | 0.04 at 1 mol/kg, 0.05 at 0.1 mol/kg |
 | Permittivity, at 0.1 mol/kg alone | 10 % |
 
 A model is *calibrated for transport* where its density, both diffusivities, its conductivity and
@@ -238,22 +266,25 @@ is *undecided* where none fails and one is undecided, and the verdict names that
 at 1 mol/kg is reported against its target and enters no class, because of the term it leaves
 out. Published values of one model's conductivity differ by 11 % between two groups, so the band
 of 10 % is at the edge of what the literature reproduces, and the report says so beside the
-result.
+result. The bands at 0.1 mol/kg are wider because the planned length cannot decide narrower
+ones: with these, a model that is exactly right holds each of the four with a chance of 82 to
+93 %.
 
 **Registered expectations, outside the verdict.** Model M misses the permittivity, because
 TIP4P/2005's own is near 57. Model O misses the conductivity at 1 mol/kg, because unscaled ions
-pair too strongly. The friction share at 1 mol/kg lies between 0.15 and 0.40 in both models. A
-state point is *cheap*, and the friction at 0.1 mol/kg is *rentable*.
+pair too strongly. Model M's `D` of Cl⁻ reads undecided and its transport number, which the
+review estimates near 0.43, fails. The friction share at 1 mol/kg lies between 0.15 and 0.40 in
+both models. A state point is *cheap*, and the friction at 0.1 mol/kg is *rentable*.
 
 ## The wall
 
 A rigid slab of three layers of Lennard-Jones sites (σ = 0.34 nm, ε = 0.36 kJ/mol) on a square
-lattice of 0.3 nm, the layers 0.3 nm apart, periodic in its plane and across the box, so that it
+lattice of 24 by 24 sites at 0.3165 nm, the layers 0.3 nm apart, periodic in its plane and across the box, so that it
 presents two faces to one slit of 4 nm of water and needs no vacuum. The charged sites sit in each
-face's outermost layer, spread as evenly as the lattice allows. The slab's sites have no mass and
+face's outermost layer, on a regular grid: 18 sites as 3 by 6 and 24 as 4 by 6. The slab's sites have no mass and
 do not move; no barostat acts, the centre-of-mass motion is not removed, and the number of waters
 is set so that the density at mid-slit equals the model's bulk density at that salt within 1 %.
-The area, about 7.6 nm square, makes the wall charge −0.05 C/m² with 18 whole charges on a face.
+The area, 7.6 nm square, makes the wall charge −0.05 C/m² with 18 whole charges on a face.
 Every variant is model M, and holds the counter-ions that neutralise the box and 20 pairs of added
 salt.
 
@@ -268,10 +299,11 @@ salt.
 - **What is measured:** W1 and W2′ carry the same face charge, the same ions and the same number
   of them, and differ in the strength and the number of the sites alone. The *compensated share*
   is the ionic charge within the first minimum of W2′'s Na⁺ density profile from a face, over the
-  face's own charge. The *distortion* is W1's share less W2′'s, over W2′'s.
-- The wall **distorts** where the distortion holds outside 0.15, **does not distort at this
-  charge** where it holds inside, and is **undecided** otherwise, by the rule of two standard
-  errors above.
+  face's own charge; where that profile has no minimum within 0.6 nm, 0.5 nm serves. The
+  *distortion* `d` is W1's share less W2′'s, over W2′'s.
+- The wall **distorts** where `|d| − 2 SE` exceeds 0.15, **does not distort at this charge**
+  where `|d| + 2 SE` is below 0.15, and is **undecided** otherwise. With a standard error near
+  0.04, that decides a distortion below about 0.07 or above about 0.23.
 - **Expectation:** W1 compensates more at contact than W2′, because a whole charge attracts a
   scaled ion more strongly than a scaled site does.
 
