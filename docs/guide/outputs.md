@@ -143,7 +143,8 @@ Each export contains:
 - `fields_omega` (whole domain, including solid protein and membrane) and `fields_omega_w` (fluid
   domain only—concentrations and velocities are never padded with misleading zeros inside solid
   walls);
-- `case.yaml` (exact copy from the run directory).
+- `case.yaml` (exact copy from the run directory);
+- `corrections/` (the run's own copies of any custom correction files the case names).
 
 Included point and cell fields use SI units with explicit unit suffixes in their names (coordinates
 in nm): `phi_V`, `c_<species>_mol_m3`, `u_m_s`, `p_Pa`, `j_<species>_A_m2`, `rho_fixed_C_m3`,

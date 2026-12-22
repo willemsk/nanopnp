@@ -61,8 +61,9 @@ within `--tolerance`. It exits `0` only if every quantity matches.
 
 Differences in library versions, Python interpreter, or platform are reported alongside the
 comparison; pass `--strict-environment` to treat environment differences as failures. Input files
-referenced by the case must still exist at their recorded paths, and if you specify `--store`, it
-must not already contain the run's cached artefacts.
+referenced by the case must still exist at their recorded paths, except custom correction files, which
+are read from the run's own copies if yours have changed or gone. If you specify `--store`, it must not
+already contain the run's cached artefacts.
 
 <!-- bibliography-refs:start -->
 [borukhov1997]: ../reference/bibliography.md#borukhov1997
