@@ -225,6 +225,9 @@ class Cut(_Strict):
     axis
         ``r`` or ``z`` for the line where that coordinate is ``at_nm``; ``points`` for the
         segment between ``ends_nm``.
+    at_nm
+        The line's place. One at negative r, on the first run's half of a mirrored map, is read
+        as the line at ``|r|``.
     ends_nm
         The segment's two ends, each ``(r_nm, z_nm)``; sampled from the first.
     """
@@ -242,6 +245,8 @@ class Cut(_Strict):
                 raise ValueError(
                     f"A cut along {self.axis} is placed by at_nm alone. Set at_nm and no ends."
                 )
+            if self.axis == "r":
+                self.at_nm = abs(self.at_nm)
             return self
         if self.ends_nm is None or self.at_nm is not None:
             raise ValueError("A cut between two points is placed by ends_nm alone. Set two ends.")

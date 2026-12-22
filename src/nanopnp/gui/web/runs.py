@@ -23,7 +23,14 @@ from nanopnp.gui.web.plane import SERIES
 from nanopnp.gui.web.queue import Cause, Entry, Queue, cause_of
 from nanopnp.io.artefact import SWEEP_SCHEMA
 from nanopnp.io.manifest import MANIFEST_FILENAME
-from nanopnp.io.project import FOLDERS, RUNS_FOLDER, STORE_FOLDER, SWEEPS_FOLDER, ItemKind
+from nanopnp.io.project import (
+    FOLDERS,
+    RUNS_FOLDER,
+    STORE_FOLDER,
+    SWEEPS_FOLDER,
+    ItemKind,
+    project_lock,
+)
 from nanopnp.io.runs import read_record
 from nanopnp.io.store import Store, atomic_write_bytes
 from nanopnp.plot.data import NewtonRung, newton_history
@@ -201,34 +208,52 @@ def sweep_file(project: Project, study: str) -> Path:
     return project.root / SWEEPS_FOLDER / f"{study}.sweep.yaml"
 
 
+def _filed(path: str, value: Any) -> Any:  # noqa: ANN401 - an axis's value
+    # A value as a sweep's file holds it: a model's name as its file beside the study.
+    if not path.startswith("models.") or str(value).endswith(".yaml"):
+        return value
+    folder = FOLDERS[cast("ItemKind", path.removeprefix("models."))]
+    return f"../{folder}/{value}.yaml"
+
+
 def write_sweep(project: Project, study: str, axes: Sequence[Axis]) -> Path:
     """Write a study's sweep over ``axes`` and return its file.
 
     An axis over ``models.<kind>`` takes model names, written as their files beside the study.
+    The name and the workers of the file already there are kept.
 
     Raises
     ------
     CaseValidationError
-        If the axes form no sweep document, such as two of one name; nothing is written.
+        If the file there does not read, or the axes form no sweep document, such as two of one
+        name; nothing is written.
     """
+    with project_lock(project.root):
+        return _write_sweep(project, study, axes)
+
+
+def _write_sweep(project: Project, study: str, axes: Sequence[Axis]) -> Path:
+    target = sweep_file(project, study)
+    held = load_sweep(target) if target.is_file() else None
     written: list[dict[str, Any]] = []
     for axis in axes:
         drawn = axis.model_dump(exclude_none=True, exclude_defaults=True)
         drawn["name"] = axis.name
-        if axis.path is not None and axis.path.startswith("models.") and axis.values is not None:
-            folder = FOLDERS[cast("ItemKind", axis.path.removeprefix("models."))]
-            drawn["values"] = [
-                value if str(value).endswith(".yaml") else f"../{folder}/{value}.yaml"
-                for value in axis.values
+        if axis.path is not None and axis.values is not None:
+            drawn["values"] = [_filed(axis.path, value) for value in axis.values]
+        if axis.assignments is not None:
+            drawn["assignments"] = [
+                {path: _filed(path, value) for path, value in step.items()}
+                for step in axis.assignments
             ]
         written.append(drawn)
     document = {
         "schema": SWEEP_SCHEMA,
-        "name": study,
+        "name": study if held is None else held.name,
         "base": f"../{FOLDERS['study']}/{study}.yaml",
         "axes": written,
+        **({} if held is None or held.workers is None else {"workers": held.workers}),
     }
-    target = sweep_file(project, study)
     text = yaml.safe_dump(document, sort_keys=False)
     # Read back before it is written: a file its loader refuses would hide every axis.
     loads_sweep(text, source=str(target))

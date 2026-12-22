@@ -792,20 +792,28 @@ def listed_runs(model: StudyModel, queue: Queue) -> list[Listed]:
 
     A run is a record, or an entry of the queue that is the study's own run: one not ended, or
     ended with no record the study holds. An ended entry whose run wrote a record is listed as that
-    record. A run's place counts from the oldest, by when it was queued, a record no entry of the
-    queue wrote by when it was written; a sweep's point (:func:`listed_points`) and a rebuild are
+    record; of several that wrote one record, the last is. A run's place counts from the oldest, by
+    when it was queued, a record no entry of the queue wrote by when it was written; a sweep's
+    point (:func:`listed_points`) and a rebuild are
     not counted. The queue's line names a run by the same place (:func:`queue_places`).
     """
     folders = model.project.runs.of(model.name)
     written = {folder.name: (folder / RUN_RECORD_FILENAME).stat().st_mtime for folder in folders}
     by_name = {folder.name: folder for folder in folders}
+    # The runs of an unchanged study share one record: the last that wrote it stands for them all.
+    wrote: dict[str, int] = {}
+    for entry in queue.entries:
+        if entry.counted and entry.study == model.name and _record_name(entry) in by_name:
+            wrote[_record_name(entry)] = entry.number
     # Each run with the time it is ordered by and the entry's number, which breaks a tie.
     ordered: list[tuple[float, int, Listed]] = []
     for entry in queue.entries:
         if not entry.counted or entry.study != model.name:
             continue
-        directory = None if entry.run is None else entry.run.directory
-        folder = by_name.pop(Path(directory).name, None) if entry.ended and directory else None
+        name = _record_name(entry)
+        if wrote.get(name, entry.number) != entry.number:
+            continue
+        folder = by_name.pop(name, None)
         found = (
             Listed(entry=entry, at=entry.queued, number=entry.number)
             if folder is None
@@ -817,6 +825,12 @@ def listed_runs(model: StudyModel, queue: Queue) -> list[Listed]:
     ordered.sort(key=lambda each: each[:2])
     placed = [replace(found, place=place) for place, (_, _, found) in enumerate(ordered, start=1)]
     return placed[::-1]
+
+
+def _record_name(entry: Entry) -> str:
+    # The name of the run folder an ended entry wrote, or "" where it wrote none.
+    directory = None if entry.run is None else entry.run.directory
+    return Path(directory).name if entry.ended and directory else ""
 
 
 def listed_points(model: StudyModel, queue: Queue) -> list[Listed]:

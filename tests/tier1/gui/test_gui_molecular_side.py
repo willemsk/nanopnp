@@ -15,6 +15,8 @@ import yaml
 
 from nanopnp.api.project import Project
 from nanopnp.core.errors import InvalidValueError
+from nanopnp.gui.web import molecular as molecular_logic
+from nanopnp.gui.web.builds import refusals
 from nanopnp.gui.web.layers import selector_of
 from nanopnp.gui.web.molecular import (
     STRUCTURE_SUFFIXES,
@@ -503,6 +505,72 @@ def test_ver116_j_a_typed_draft_draws_the_source_where_a_save_would_place_it(
     assert typed["framing"] != untyped["framing"]
     bench.set(item, "prepare", field="prepare.tilt", value=20)
     assert _orientation(bench)["framing"] == typed["framing"]
+
+
+def test_ver116_j_another_structure_file_takes_no_turn_or_registration_of_the_one_before(
+    bench: Bench, tmp_path: Path
+) -> None:
+    # A saved file was turned about the axis of the file before it, and nothing said so.
+    item = f"molecular/{PREPARED}"
+    for path, value in (("tilt", 7.0), ("azimuth", 30.0), ("registration", "105:110")):
+        bench.set(item, "prepare", field=f"prepare.{path}", value=value)
+    before = MolecularModel(bench.project, PREPARED)
+    source = before.raw_source()
+    assert source is not None
+    assert draft(before).tilt == 7.0
+    other = tmp_path / "other.pdb"
+    other.write_bytes(source.read_bytes() + b"REMARK other\n")
+    bench.set(item, "prepare", field="structure.source.path", value=str(other))
+    after = MolecularModel(bench.project, PREPARED)
+    held = draft(after)
+    molecular_logic._DRAFTS.clear()
+    assert held == draft(after), "a restarted server would prepare the file otherwise"
+    assert (held.tilt, held.azimuth) == (None, None)
+
+
+def test_ver116_l_a_number_that_is_not_finite_is_refused_and_not_held(bench: Bench) -> None:
+    # Held, it stopped the pane that could correct it from opening.
+    item = f"molecular/{PREPARED}"
+    for value in ("nan", "inf"):
+        with pytest.raises(InvalidValueError, match="finite"):
+            bench.set(item, "prepare", field="prepare.centre", value=value)
+    assert bench.molecular.pane(bench.context(), item, "prepare")
+
+
+def test_gui_a_waiting_build_dropped_from_the_queue_is_cancelled_and_not_refused(
+    bench: Bench,
+) -> None:
+    # It read as a build that crashed, and stood in the list of problems.
+    queue = bench.opened.bench.queue
+    queue.limit = 0
+    item = f"molecular/{PORE}"
+    bench.set(item, "prepare", action="build")
+    entry = queue.entries[-1]
+    assert entry.status == "waiting"
+    bench.frame.drop(bench.context(), entry.number)
+    model = bench.molecular.model(bench.context(), item)
+    assert model.refusal() is None
+    assert not model.building
+    assert entry.cause == "dropped"
+    assert not refusals(bench.project)
+
+
+def test_ver116_i_another_charge_edit_gives_the_changed_colours_another_address(
+    bench: Bench,
+) -> None:
+    # The viewer reads one address once, so it went on marking the first edit's residues.
+    bench.set(f"molecular/{PREPARED}", "view", field="layers.0.colour", value="changed")
+    model = bench.molecular.model(bench.context(), f"molecular/{PREPARED}")
+    acids = [each for each in model.residue_choices() if each.startswith(("GLU", "ASP"))]
+    addresses = []
+    for held in (acids[:1], acids[:2]):
+        edits = [{"residue": each, "state": "neutral"} for each in held]
+        bench.project.models.set_value("molecular", PREPARED, "charge.edits", edits)
+        scene = bench.meso.scene(bench.context(), PORE)
+        assert isinstance(scene, dict)
+        addresses.append({each for each in scene["files"] if "colour=changed" in each})
+    assert all(addresses)
+    assert addresses[0].isdisjoint(addresses[1])
 
 
 def _held(bench: Bench) -> tuple[object, object, object]:

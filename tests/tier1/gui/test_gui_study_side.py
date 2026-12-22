@@ -14,6 +14,7 @@ import pytest
 import yaml
 
 from nanopnp.api.project import Project
+from nanopnp.core.errors import InvalidValueError
 from nanopnp.gui.run_model import RunModel
 from nanopnp.gui.web import study as study_logic
 from nanopnp.gui.web.queue import Entry, Queue
@@ -33,6 +34,7 @@ from nanopnp.gui.workbench.suites.study import (
     StudySide,
 )
 from nanopnp.io.runs import RUN_RECORD_FILENAME
+from nanopnp.sweep.document import load_sweep
 
 BIAS = "boundary_conditions.bias_V"
 LATER = 10.0 * POLL_S
@@ -199,6 +201,61 @@ def test_study_side_lists_each_run_once_an_ended_entry_as_its_record(bench: Benc
     picked = bench.side.picked(model)
     assert picked is not None
     assert picked.key == f"record:{records[0].name}"
+
+
+def test_study_side_lists_two_runs_of_an_unchanged_study_as_the_last_ones_record(
+    bench: Bench,
+) -> None:
+    # The older run took the shared record, and the newest read as one that wrote none.
+    model = bench.model()
+    queue = bench.opened.bench.queue
+    record = model.records()[0]
+    runs = [bench.entry(), bench.entry()]
+    for entry in runs:
+        assert entry.run is not None
+        entry.run.directory = record
+        queue.set(entry, "done")
+    (row,) = listed_runs(model, queue)
+    assert (row.key, row.number) == (f"record:{record.name}", runs[-1].number)
+    states = bench.side.states(bench.context(), bench.item)
+    assert isinstance(states, dict)
+    assert states["study:runs"] == {"state": "built", "word": "solved"}
+
+
+def test_study_side_an_edited_axis_keeps_every_figure_of_the_values_it_held(bench: Bench) -> None:
+    # Another value is another point, whose earlier solve is not read again.
+    bench.set("sweep", field="axis:0", value="0.12345678, 0.05")
+    shown = _fields(bench.pane("sweep"))["axis:0"]["value"]
+    bench.set("sweep", field="axis:0", value=f"{shown}, 0.2")
+    (axis,) = load_sweep(sweep_file(bench.project, bench.name)).axes
+    assert [step[BIAS] for step in axis.points()] == [0.12345678, 0.05, 0.2]
+
+
+def test_study_side_an_edited_sweep_keeps_its_name_and_workers_and_none_unread_is_replaced(
+    bench: Bench,
+) -> None:
+    location = sweep_file(bench.project, bench.name)
+    held = yaml.safe_load(location.read_text(encoding="utf-8"))
+    location.write_text(yaml.safe_dump({**held, "name": "mine", "workers": 3}), encoding="utf-8")
+    bench.set("sweep", field="axis:0", value="0.1, 0.05")
+    edited = load_sweep(location)
+    assert (edited.name, edited.workers) == ("mine", 3)
+    torn = "# measured on Monday\n" + location.read_text(encoding="utf-8") + "  oops: [\n"
+    location.write_text(torn, encoding="utf-8")
+    with pytest.raises(InvalidValueError, match="not valid YAML"):
+        bench.set("sweep", field="sweep-add", value="electrolyte.concentration_M")
+    assert location.read_text(encoding="utf-8") == torn
+
+
+@pytest.mark.parametrize("mode", ["every", "stepped"])
+def test_study_side_an_axis_of_models_names_their_files_in_either_mode(
+    bench: Bench, mode: str
+) -> None:
+    sweep_file(bench.project, bench.name).unlink()
+    bench.set("sweep", field="sweep-mode", value=mode)
+    bench.set("sweep", field="sweep-add", value="models.physics")
+    bench.set("sweep", field="axis:0", value=bench.project.items("physics")[0])
+    assert study_logic.planned(bench.model()).refusal is None
 
 
 def test_study_side_names_a_run_by_one_place_in_its_queue_line_and_in_runs(bench: Bench) -> None:

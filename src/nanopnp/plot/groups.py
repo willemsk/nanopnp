@@ -145,7 +145,9 @@ def _new(width_mm: float, height_mm: float) -> Figure:
     )
 
 
-def _side(ax: Axes, side: MapSide, cmap: str, limits: tuple[float, float]) -> ScalarMappable:
+def _side(
+    ax: Axes, side: MapSide, cmap: str, limits: tuple[float, float], top: float
+) -> ScalarMappable:
     import numpy as np
     from matplotlib.tri import Triangulation
 
@@ -186,9 +188,19 @@ def _side(ax: Axes, side: MapSide, cmap: str, limits: tuple[float, float]) -> Sc
         ax.add_collection(LineCollection(list(segments), colors="0.15", linewidths=LINE_PT))
     for line in side.streamlines:
         ax.plot(side.sign * line[:, 0], line[:, 1], color="0.1", linewidth=0.5 * LINE_PT)
-    if side.arrows is not None and len(side.arrows):
+    if side.arrows is not None and len(side.arrows) and top > 0.0:
         r, z, v_r, v_z = side.arrows.T
-        ax.quiver(side.sign * r, z, side.sign * v_r, v_z, color="0.1", width=0.004)
+        # One scale for every side: the figure's largest vector is a twentieth of a panel wide.
+        ax.quiver(
+            side.sign * r,
+            z,
+            side.sign * v_r,
+            v_z,
+            color="0.1",
+            width=0.004,
+            scale=20.0 * top,
+            scale_units="width",
+        )
     return image
 
 
@@ -215,6 +227,13 @@ def map_figure(
     """
     import numpy as np
 
+    sizes = [
+        np.hypot(side.arrows[:, 2], side.arrows[:, 3])
+        for sides in panels
+        for side in sides
+        if side.arrows is not None and len(side.arrows)
+    ]
+    top = float(np.nanmax(np.concatenate(sizes))) if sizes else 0.0
     with _style():
         count = max(len(panels), 1)
         figure = _new(width_mm, width_mm * (1.2 if count == 1 else 0.8))
@@ -222,7 +241,7 @@ def map_figure(
         image = None
         for index, (ax, sides) in enumerate(zip(axes, panels, strict=False)):
             for side in sides:
-                image = _side(ax, side, cmap, limits)
+                image = _side(ax, side, cmap, limits, top)
             if window_nm is not None:
                 r0, r1, z0, z1 = window_nm
                 mirrored = any(side.sign < 0 for side in sides)

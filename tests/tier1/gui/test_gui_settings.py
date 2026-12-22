@@ -75,3 +75,15 @@ def test_ver78_every_declared_setting_reaches_its_search_and_its_file(
     read = settings.load()
     assert read.value(identifier) == setting.default
     assert read.value(other) == CHANGED[other]
+
+
+def test_ver78_a_settings_file_that_does_not_read_is_kept_and_not_written_over(
+    config: Path,
+) -> None:
+    location = config / SETTINGS_FILENAME
+    for torn in (b"density: compact\nkeys: [\n", b"theme: dark  # d\xe9j\xe0\n"):
+        location.parent.mkdir(parents=True, exist_ok=True)
+        location.write_bytes(torn)
+        settings.save(settings.load().with_user("confirm", False))
+        assert settings.load().value("confirm") is False
+        assert location.with_name(f"{SETTINGS_FILENAME}.bak").read_bytes() == torn

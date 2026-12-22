@@ -9,7 +9,7 @@ import tempfile
 import threading
 import weakref
 from collections import Counter
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Any, Literal, cast
@@ -364,8 +364,12 @@ class AnalysisSide:
 
     def label_of(self, project: Project, run: Path) -> str:
         """Return a run's name: its study with its bias or its sweep's values, and its time."""
-        listed = next((each for each in self.runs(project) if each.folder == run), None)
-        return listed.label if listed is not None else run.name
+        return self.labels_of(project, [run])[run]
+
+    def labels_of(self, project: Project, runs: Iterable[Path]) -> dict[Path, str]:
+        """Return each run's name, as :meth:`label_of` gives it, from one reading of the project."""
+        listed = {each.folder: each.label for each in self.runs(project)}
+        return {run: listed.get(run, run.name) for run in runs}
 
     def entry_label(self, project: Project, node: DataNode) -> str:
         """Return an entry's name: its label, else what it reads said."""
@@ -1069,7 +1073,8 @@ class AnalysisSide:
             if not runs:
                 raise InvalidValueError(f"The entry {found.data} reads no run yet. Run its study.")
             names = _names(runs[0])
-            pairs = tuple((self.label_of(project, run), self.fields(project, run)) for run in runs)
+            labels = self.labels_of(project, runs)
+            pairs = tuple((labels[run], self.fields(project, run)) for run in runs)
             chart = stacked(
                 tuple(
                     cut_chart(pairs, quantity, cut=cut, names=names, display=True)
@@ -1101,7 +1106,8 @@ class AnalysisSide:
                     folder = project.root / node.sweep
                     try:
                         members = read_members(folder)
-                    except SweepCollectionError:
+                    except SweepCollectionError as error:
+                        lost.append(f"{self.entry_label(project, node)} is not drawn. {error}")
                         continue
                     sweeps.append(
                         GlobalSweep(
@@ -1136,12 +1142,14 @@ class AnalysisSide:
                         )
                     )
                 elif isinstance(node, RunNode | SetNode):
-                    for run in project.results.runs_of(entry):
+                    held = project.results.runs_of(entry)
+                    labels = self.labels_of(project, held)
+                    for run in held:
                         record = held_record(run)
                         if record is not None:
                             runs.append(
                                 GlobalRun(
-                                    self.label_of(project, run),
+                                    labels[run],
                                     record.quantities,
                                     _relative(project, run),
                                 )
@@ -1306,7 +1314,8 @@ class AnalysisSide:
             if not runs:
                 raise InvalidValueError(f"The entry {found.data} reads no run yet. Run its study.")
             names = _names(runs[0])
-            pairs = tuple((self.label_of(project, run), self.fields(project, run)) for run in runs)
+            labels = self.labels_of(project, runs)
+            pairs = tuple((labels[run], self.fields(project, run)) for run in runs)
             charts = [
                 section_chart(pairs, quantity, found.measure, names=names)
                 for quantity in found.quantities or ["potential"]
@@ -1322,8 +1331,9 @@ class AnalysisSide:
     def _section_currents(self, project: Project, runs: Sequence[Path]) -> Chart:
         held = []
         notes = []
+        labels = self.labels_of(project, runs)
         for run in runs:
-            label = self.label_of(project, run)
+            label = labels[run]
             try:
                 currents = project.results.section_currents(run)
             except NanopnpError as error:
@@ -3772,11 +3782,23 @@ def _set_group(
             dumped["view"] = (dumped["view"] or "mirrored") if compared else None
     else:
         raise InvalidValueError(f"The plot group {ident} has no value {field}.")
+    _forget_ends(dumped, groups[at])
     try:
         groups[at] = type(groups[at]).model_validate(dumped)
     except ValidationError as error:
         raise InvalidValueError(said(error.errors()[0])) from None
     return _validated(results, plot_groups=groups)
+
+
+def _forget_ends(dumped: dict[str, Any], was: PlotGroup) -> None:
+    # A map's range and floor are in SI of the quantity they were set for, and a relative
+    # difference's range is a fraction: neither carries over to what the map now draws.
+    if not isinstance(was, MapGroup):
+        return
+    if dumped["quantity"] != was.quantity:
+        dumped.update(range=None, relative_floor=None)
+    elif (dumped["view"] == "relative") != (was.view == "relative"):
+        dumped["range"] = None
 
 
 def _plotted(field: str) -> str:

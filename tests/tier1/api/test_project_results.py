@@ -384,6 +384,14 @@ def test_ver112_a_a_group_naming_what_the_file_lacks_is_refused_and_the_file_kep
     assert target.read_bytes() == held
 
 
+def test_ver112_a_a_cut_on_a_mirrored_maps_left_half_is_read_at_its_distance_from_the_axis() -> (
+    None
+):
+    # At negative r there is no model, and the cut's line plot was empty.
+    assert Cut(id="c1", axis="r", at_nm=-1.5).at_nm == 1.5
+    assert Cut(id="c1", axis="z", at_nm=-1.5).at_nm == -1.5
+
+
 def test_ver112_a_a_comparison_moves_into_a_file_holding_a_line_group_over_its_cut(
     solved: _Solved, tmp_path: Path
 ) -> None:

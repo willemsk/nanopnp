@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 import json
+import logging
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass, field
@@ -84,6 +85,8 @@ __all__ = [
     "fingerprint",
     "group_of",
 ]
+
+logger = logging.getLogger(__name__)
 
 DATA_FORMATS = {"map": ("npz", "vtu"), "plot": ("csv", "npz")}
 """The suffixes a map's data and a plot's data are saved under."""
@@ -373,12 +376,15 @@ def _global(owner: ProjectResults, results: ResultsFile, group: GlobalGroup, roo
     drawn: list[Path] = []
     axis = _BIAS
     swept: list[tuple[str, SweepCurves, dict[int, Path]]] = []
+    lost: list[str] = []
     for node in nodes:
         if not isinstance(node, SweepNode):
             continue
         try:
             members = [m for m in read_members(root / node.sweep) if m.directory is not None]
-        except SweepCollectionError:
+        except SweepCollectionError as error:
+            logger.warning("The sweep %s is not in the export. %s", node.id, error)
+            lost.append(f"{node.id} is not drawn: a record of its points does not read.")
             continue
         curves = sweep_curves([member.row() for member in members])
         if curves is None or (swept and curves.axis != axis):
@@ -394,7 +400,7 @@ def _global(owner: ProjectResults, results: ResultsFile, group: GlobalGroup, roo
     for quantity in group.quantities or ["current_A"]:
         unit, factor = _shown(quantity)
         series: list[PlotSeries] = []
-        notes: list[str] = []
+        notes = list(lost)
         for ident, curves, by_index in swept:
             if quantity not in curves.quantities:
                 continue

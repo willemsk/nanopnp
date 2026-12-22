@@ -539,7 +539,8 @@ def draft(model: MolecularModel | None) -> Draft:
         return held
     record = model.record()
     if record is None:
-        held.centre = model.membrane()[0].centre_z_nm
+        fresh = Draft(centre=model.membrane()[0].centre_z_nm)
+        held.update(**{each.name: getattr(fresh, each.name) for each in fields(fresh)})
         return held
     tilt, azimuth = _angles_of(record.axis)
     typed = record.method == "typed"

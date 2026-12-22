@@ -1402,7 +1402,11 @@ class _Form:
                                 id=f"{AXIS}{index}",
                                 label=f"Values of {label}",
                                 kind="text",
-                                value=", ".join(text_of(each) for each in values),
+                                # The box is read back whole, so a number keeps every figure.
+                                value=", ".join(
+                                    repr(each) if isinstance(each, float) else text_of(each)
+                                    for each in values
+                                ),
                                 hint="Values apart by commas.",
                             )
                         ],

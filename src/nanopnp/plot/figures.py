@@ -438,7 +438,7 @@ def sweep_figure(artefact: Artefact, inputs: StageInputs | None = None) -> Figur
         ax.axhline(0.0, color="0.7", lw=0.8, zorder=0)
         ax.axvline(0.0, color="0.7", lw=0.8, zorder=0)
         ax.set_ylabel(f"{symbol} ({display.unit})")
-        ax.set_title("I-V curve" if key == "current_A" else "electro-osmotic flow rate")
+        ax.set_title("current" if key == "current_A" else "electro-osmotic flow rate")
         ax.grid(alpha=0.3)
     span = cells // columns
     for index, name in enumerate(names):
