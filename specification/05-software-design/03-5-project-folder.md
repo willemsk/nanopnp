@@ -168,8 +168,9 @@ WB-58, WB-60, WB-61). The file's branches are `data` (each entry an `id`, its `k
 each a `column`, a record `key` (`bias_V`, `current_A` or `conductance_S`) and a `unit`, and `error`, a `column` and a
 `unit`, or none: WP8.24),
 `definitions` (`shown`, the library's names listed, and `own`, the user's constants and expressions by name, each a
-value or an expression with its unit), `probes` (`r_nm`, `z_nm`), `cuts` (`axis` `r` or `z` with `at_nm`, a negative `r` read as its radius, or
-`points` with `ends_nm`, two distinct `(r_nm, z_nm)` ends at r ≥ 0, sampled from the first), `quantities`
+value or an expression with its unit), `probes` (`r_nm`, `z_nm`), `cuts` (`axis` `r` or `z` with `at_nm`, or
+`points` with `ends_nm`, two distinct `(r_nm, z_nm)` ends at r ≥ 0, sampled from the first; an `r` cut given at
+negative r, the first run's half of a mirrored map, is read at |r|), `quantities`
 (record keys in the order shown), `plot_groups` and `defaults_written`, false until the defaults below are written.
 A plot group is a `map` (its `data`, `quantity`, `view`, `colour_map`, `range`, `mesh`, `layers`, each of `surface`,
 `contours` and `outline` on and `arrows` and `streamlines` a vector's key or none, `relative_floor`, a positive

@@ -20,7 +20,9 @@ from nanopnp.core.errors import EXIT_OK
 from nanopnp.core.paths import CORRECTIONS_DIR
 from nanopnp.io.case_paths import schema_default
 from nanopnp.io.models import MODEL_KINDS, SCHEMAS, ModelKind, read_model_file
+from nanopnp.io.store import Store
 from nanopnp.pipeline.run import CORRECTIONS_DIRNAME, open_run
+from nanopnp.solve.state import LostRecordError
 from nanopnp.sweep.collect import read_members
 from nanopnp.validation.charged_tube import write_charged_tube
 

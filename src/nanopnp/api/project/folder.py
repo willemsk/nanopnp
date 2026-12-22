@@ -486,7 +486,10 @@ def _text(body: Mapping[str, Any]) -> str:
 
 
 def _body(location: Path) -> dict[str, Any]:
-    raw = load_yaml(location.read_text(encoding="utf-8"))
+    try:
+        raw = load_yaml(location.read_text(encoding="utf-8"))
+    except (ValueError, yaml.YAMLError) as error:
+        raise ProjectError(f"{location} is not readable: {error}") from None
     if not isinstance(raw, dict):
         raise ProjectError(f"{location} must be a YAML mapping.")
     return raw

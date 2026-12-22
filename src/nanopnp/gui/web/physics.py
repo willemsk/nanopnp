@@ -871,7 +871,7 @@ def _listed(items: list[str]) -> str:
 def _read(location: Path) -> dict[str, Any]:
     try:
         raw = load_yaml(location.read_text(encoding="utf-8"))
-    except (OSError, yaml.YAMLError):
+    except (OSError, ValueError, yaml.YAMLError):
         return {}
     return raw if isinstance(raw, dict) else {}
 

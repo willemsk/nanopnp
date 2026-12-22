@@ -176,8 +176,9 @@ any directory.
 Each run keeps its own copy of every custom correction file in the `corrections/` folder of its run
 directory. The fields and section currents of a finished run are computed with the coefficients in that
 copy, so you can edit, move, or delete your own file afterwards without changing an old run. Leave the
-copy itself unedited: `nanopnp` rejects the fields of a run whose copy has changed. Runs made by an
-earlier version of `nanopnp` have no copy, so keep the correction files of those runs as they were.
+copy itself unedited: `nanopnp` rejects the fields of a run whose copy has changed, or whose artefact
+store no longer holds the record of what the file contained. Runs made by an earlier version of
+`nanopnp` have no copy, so keep the correction files of those runs as they were.
 
 In Python, `Case.load()` remembers the case file's directory, and `Case.with_()` resolves any new
 relative paths against that same directory so the manifest always records unambiguous absolute

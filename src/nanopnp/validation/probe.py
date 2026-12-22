@@ -269,7 +269,7 @@ def loads_probe(text: str, *, source: str = "<string>") -> ProbeDocument:
     """
     try:
         parsed = load_yaml(text)
-    except yaml.YAMLError as error:
+    except (yaml.YAMLError, ValueError) as error:  # or a date there is not
         raise CaseValidationError(f"{source} is not valid YAML: {error}") from None
     if not isinstance(parsed, dict):
         found = type(parsed).__name__

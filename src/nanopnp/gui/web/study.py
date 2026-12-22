@@ -137,7 +137,7 @@ class StudyModel(BuiltModel):
         """Return the study file's own values, or none where it does not load."""
         try:
             raw = load_yaml(self.project.path("study", self.name).read_text(encoding="utf-8"))
-        except (OSError, yaml.YAMLError):
+        except (OSError, ValueError, yaml.YAMLError):
             return {}
         return raw if isinstance(raw, dict) else {}
 
