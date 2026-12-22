@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Literal
 import yaml
 from pydantic import BaseModel, ConfigDict, Field
 
+from nanopnp.core.documents import load_yaml
 from nanopnp.core.errors import InvalidValueError, MissingFileError, worded
 from nanopnp.core.hashing import Canonicalisable
 from nanopnp.core.stages import (
@@ -275,7 +276,7 @@ def read_region(path: Path) -> RegionRecord | IdealisedRegionRecord:
         If the file is not UTF-8 text or not YAML, or the document declares another schema.
     """
     try:
-        raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+        raw = load_yaml(path.read_text(encoding="utf-8"))
     except UnicodeDecodeError:
         raise InvalidValueError(
             "The file is not UTF-8 text. Save it as UTF-8.", file=str(path)

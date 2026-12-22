@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from nanopnp.core.documents import ExpandedDocumentError, load_yaml
+from nanopnp.core.documents import UnreadDocumentError, load_yaml
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.hashing import content_hash
 from nanopnp.core.paths import profile_file
@@ -317,7 +317,7 @@ def load_profile(name_or_path: str | Path) -> PoreProfile:
         raise InvalidValueError(
             "The file is not UTF-8 text. Save it as UTF-8.", file=str(path)
         ) from None
-    except ExpandedDocumentError as error:
+    except UnreadDocumentError as error:
         raise InvalidValueError(error.message, file=str(path)) from None
     except (yaml.YAMLError, ValueError) as error:  # or a date there is not
         raise InvalidValueError(f"The file is not valid YAML: {error}", file=str(path)) from error
