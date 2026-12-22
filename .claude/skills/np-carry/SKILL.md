@@ -6,7 +6,7 @@ argument-hint: "wp n | new what"
 
 # Carry: `$ARGUMENTS`
 
-This is the package's main session (§8.4.4). It runs on Opus 5.6 at high effort, because it runs the `/code-review` hunt, whose agents take this session's model (RUL-p927-6); on another model, say so in the first reply and continue. Helpers perform each step and commit. This session asks the author, starts the helpers and the agents they request, runs the hunt, lands, and keeps the task list. It edits no file in the checkout and commits nothing except the measures line that `just land` commits (RUL-p771-1); its only other edits are to pull-request bodies, written to a file under `.git`: the boxes that §4 ticks (RUL-p855-1, RUL-p855-2) and the `Ready at` line of *Making it ready* in `pr.md`. `helper.md` defines the hand-backs, and `/np-plan`, `/np-implement`, and `/np-ship` remain the direct fallback paths.
+This is the package's main session (§8.4.4). It runs on Opus 5.6 at high effort, because it runs the `/code-review` hunt, whose agents take this session's model (RUL-p927-6); on another model, say so in the first reply and continue. Helpers perform each step and commit. This session asks the author, starts the helpers and the agents they request, runs the hunt, lands, and keeps the task list. It edits no file in the checkout and commits nothing except the measures line that `just land` commits (RUL-p771-1) and the first draft of a standalone package's plan (§1); its only other edits are to pull-request bodies, written to a file under `.git`: the boxes that §4 ticks (RUL-p855-1, RUL-p855-2) and the `Ready at` line of *Making it ready* in `pr.md`. `helper.md` defines the hand-backs, and `/np-plan`, `/np-implement`, and `/np-ship` remain the direct fallback paths.
 
 ## 1. The package
 
@@ -14,7 +14,7 @@ If `$ARGUMENTS` is neither of the form `wp <n>` (such as `54` or `5.01`) nor `ne
 
 Read the core (`${CLAUDE_SKILL_DIR}/../../workflow/core.md`), the *Position* section of the stream's page (`docs/plans/phase-<p>/current.md`), and the package's entry in its phase plan. If the package is absent there or marked **Provisional**, `/np-plan amend <phase>` is needed first: stop.
 
-**A standalone package** (*Standalone packages* in the core) has neither, so skip both. For `new <what>`, take its number as the core says, tell the author that number, and carry it as `wp 0.<nn>` from there. Until the plan's draft is on GitHub, nothing in the repository holds the request, so end each planning helper's prompt with `The author's request: <what, unchanged>`. A session that resumes `wp 0.<nn>` before then asks the author for the request again.
+**A standalone package** (*Standalone packages* in the core) has neither, so skip both. For `new <what>`, take the steps of *Starting one* there yourself, and land step 3's commit before the first helper starts; from there, carry it as `wp 0.<pr>`. The draft holds the author's request, so a resumed session finds it.
 
 ## 2. The stage
 
