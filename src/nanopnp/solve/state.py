@@ -714,13 +714,23 @@ def check_corrections(resolved: ResolvedCase, materials: Artefact | None) -> Non
     Parameters
     ----------
     materials
-        The run's materials artefact, which records each file's hash; None checks nothing.
+        The run's materials artefact, which records each file's hash; None where the store no
+        longer holds it.
 
     Raises
     ------
     StateMismatchError
-        If a file differs, since the state would be read with coefficients it was not solved with.
+        If a file differs, since the state would be read with coefficients it was not solved
+        with, or if the case names a file and no artefact records what it held.
     """
+    if materials is None and resolved.correction_digests:
+        raise StateMismatchError(
+            "The store no longer holds the record of the correction files that this run read, so "
+            "they cannot be shown to be unchanged. Point --store at the store that the run used, "
+            "or run the case again.",
+            file=next(iter(resolved.correction_digests)),
+            rule=("§5.3.2",),
+        )
     recorded = {} if materials is None else materials.inputs
     for name, digest in resolved.correction_digests.items():
         reference = name == resolved.electrolyte.parameter_file

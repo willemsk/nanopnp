@@ -13,7 +13,9 @@ import yaml
 from nanopnp.charge import protonation as protonation_module
 from nanopnp.core.errors import UnknownNameError
 from nanopnp.core.hashing import content_hash
+from nanopnp.core.paths import correction_file
 from nanopnp.core.stages import create
+from nanopnp.io import resolved as resolved_module
 from nanopnp.io.artefact import Artefact, StageInputs
 from nanopnp.io.resolved import ResolvedCase
 from nanopnp.io.runs import ArtefactRef
@@ -176,6 +178,11 @@ def test_val03_non_producer_identity_is_unchanged() -> None:
         for key, value in resolved.solve_provenance.items()
         if key not in DISCRETISATION_KEYS
     }
+    record["idealised_pore"] = {
+        "pore": {"shape": "cylinder", "radius_nm": 2.0},
+        "membrane": {"thickness_nm": 6.0, "centre_z_nm": 0.0},
+        "reservoir": {"radius_nm": 10.0},
+    }
     options = record["model_options"]
     assert isinstance(options, dict)
     record["model_options"] = {
@@ -184,6 +191,56 @@ def test_val03_non_producer_identity_is_unchanged() -> None:
         if key not in MODEL_OPTION_DISCRETISATION_KEYS
     }
     assert case_identity(resolved) == content_hash(CASE_IDENTITY_SCHEMA, record)
+
+
+def test_val03_two_idealised_pores_of_other_sizes_are_two_cases(tmp_path: Path) -> None:
+    text = (ROOT / "examples" / "01-quickstart" / "quickstart.case.yaml").read_text("utf-8")
+
+    def of(edited: str) -> str:
+        path = tmp_path / "pore.case.yaml"
+        path.write_text(edited, encoding="utf-8")
+        return case_identity(resolve(load_case(path)))
+
+    found = {of(text)}
+    for held, other in (
+        ("radius_nm: 2}", "radius_nm: 2.2}"),
+        ("thickness_nm: 6", "thickness_nm: 7"),
+        ("radius_nm: 10", "radius_nm: 12"),
+    ):
+        assert held in text
+        found.add(of(text.replace(held, other)))
+    assert len(found) == 4
+    assert of(text.replace("maxh_nm: 4", "maxh_nm: 2")) in found, "a refinement is no other case"
+
+
+def test_val03_case_identity_names_what_a_correction_file_given_by_path_holds(
+    tmp_path: Path,
+) -> None:
+    text = (ROOT / "examples" / "01-quickstart" / "quickstart.case.yaml").read_text("utf-8")
+    fits = tmp_path / "fits.yaml"
+    held = correction_file("willems2020_nacl").read_text("utf-8")
+    path = tmp_path / "own.case.yaml"
+    path.write_text(text.replace("parameters: willems2020_nacl", "parameters: fits.yaml"), "utf-8")
+
+    def of(contents: str) -> str:
+        fits.write_text(contents, "utf-8")
+        return case_identity(resolve(load_case(path), base=tmp_path))
+
+    edited = held.replace("1.334", "4.002")
+    assert edited != held
+    assert of(held) != of(edited)
+    assert of(held) == of(held)
+
+
+def test_val03_a_raised_solver_revision_leaves_every_golden_valid(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    case = ROOT / "docs" / "validation" / "cases" / "clya-0.5M-plus50mV.case.yaml"
+    resolved = resolve(load_case(case))
+    before, provenance = case_identity(resolved), content_hash("x", resolved.solve_provenance)
+    monkeypatch.setattr(resolved_module, "SOLVE_ALGORITHM_REVISION", 10_000)
+    assert content_hash("x", resolved.solve_provenance) != provenance
+    assert case_identity(resolved) == before
 
 
 def test_val03_identity_ignores_the_protonation_gate_tolerances(

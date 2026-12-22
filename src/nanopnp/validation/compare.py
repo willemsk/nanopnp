@@ -316,6 +316,13 @@ def field_error(
         )
     points = np.asarray(grid.points_nm, dtype=np.float64)[keep]
     radial = np.asarray(grid.weights_nm2, dtype=np.float64)[keep] * points[:, 0]
+    if not float(radial.sum()) > 0.0:
+        raise ProbeGridError(
+            f"For the field {field!r}, the mask retains probe points on the axis alone. Each has "
+            "no weight in the r-weighted norm, which is then 0 and reads as exact agreement. Add "
+            "a probe patch with points off the axis, inside the domain of the field.",
+            rule=("QR-12",),
+        )
     mine, reference = ours[keep], theirs[keep]
     gauge: tuple[float, float] | None = None
     if field == PRESSURE_FIELD:

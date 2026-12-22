@@ -25,6 +25,7 @@ from nanopnp.physics.interface import ModelSolution
 from nanopnp.physics.registry import build_case_model
 from nanopnp.pipeline.case import loads_case, resolve
 from nanopnp.pipeline.run import stage_inputs
+from nanopnp.post.export import check_recorded
 from nanopnp.post.indicator import axial_indicator
 from nanopnp.post.qoi import indicator_currents, reaction_flux_currents, total_current
 from nanopnp.solve.continuation import run_ladder
@@ -405,6 +406,10 @@ def test_ver34_a_state_is_not_read_with_a_correction_file_edited_since_its_solve
         with pytest.raises(StateMismatchError, match=r"fits\.yaml has changed"):
             check_corrections(resolve(document, base=tmp_path), materials)
         fits.write_text(held, "utf-8")
+        # A finished run whose store lost the record cannot show the file unchanged.
+        with pytest.raises(StateMismatchError, match="no longer holds the record"):
+            check_recorded(first, {})
+    check_recorded(resolve(loads_case(text), base=tmp_path), {})
 
 
 def test_ver34_the_gate_checks_every_key_it_declares(solved: Solved) -> None:

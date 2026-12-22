@@ -178,6 +178,22 @@ def test_val01_a_norm_over_no_retained_point_aborts() -> None:
 
 
 # QR-12
+def test_val01_a_norm_over_points_of_the_axis_alone_aborts_and_is_not_zero() -> None:
+    import numpy as np
+
+    document = loads_probe(
+        f"schema: {PROBE_SCHEMA}\nname: axis\npatches:\n"
+        "  - {name: block, r_nm: [0.0, 5.0], z_nm: [-2.0, 2.0], n_r: 11, n_z: 17}\n"
+    )
+    grid = _grid(document, ("potential",))
+    values = np.ones(document.count, dtype=np.float64)
+    axis = grid.points_nm[:, 0] == 0.0
+    assert axis.sum() == 17
+    with pytest.raises(ProbeGridError, match="on the axis alone"):
+        field_error("potential", 3.0 * values, values, grid, axis)
+
+
+# QR-12
 def test_val01_mask_disagreement_aborts_with_location() -> None:
     import numpy as np
 
