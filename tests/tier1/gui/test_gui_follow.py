@@ -21,7 +21,7 @@ from nanopnp.gui.workbench.follow import TOPICS_OF
 from nanopnp.gui.workbench.interface import Context
 from nanopnp.gui.workbench.suites.analysis import AnalysisSide
 from nanopnp.io.project import COMPARISON_SCHEMA, PROJECT_FILENAME, read_project
-from nanopnp.io.results import RESULTS_FILENAME, ResultsFile, write_results
+from nanopnp.io.results import RESULTS_FILENAME, Cut, ResultsFile, write_results
 from nanopnp.post.fields import FIELDS_FILENAME
 from tests.gui.gui_server import fixture_project
 from tests.tier1.gui.test_gui_history import (
@@ -292,4 +292,29 @@ def test_ver115_d_a_read_that_writes_the_defaults_a_comparison_and_fields_is_nam
         analysis.map(Context(project=bench.opened.project), group)
     assert any((run / FIELDS_FILENAME).is_file() for run in runs)
     assert follow.catch_up(bench.opened) == ()
+    assert follow.poll(bench.opened) == ()
+
+
+@pytest.mark.parametrize("then_written", [False, True])
+def test_ver115_d_results_another_process_changes_while_a_read_runs_are_named_after_it(
+    solved: Path, tmp_path: Path, then_written: bool
+) -> None:
+    # Taken as the read's own write, the change was named by no catch-up: the tree of results
+    # never showed it. A read that then writes the defaults over it takes the change in.
+    root = tmp_path / "solved"
+    shutil.copytree(solved, root)
+    write_results(root, ResultsFile(defaults_written=not then_written))
+    bench = Bench(root, SOLVED)
+    follow = bench.opened.follow
+    assert follow.catch_up(bench.opened) == ()
+    cut = Cut(id="c2", axis="r", at_nm=0.6)
+    with follow.reading(bench.opened):
+        write_results(root, ResultsFile(cuts=[cut], defaults_written=not then_written))
+        assert follow.poll(bench.opened) == ()
+        AnalysisSide(bench.opened).tree(Context(project=bench.opened.project))
+    held = bench.project.results.read()
+    assert held.defaults_written
+    assert cut in held.cuts
+    assert (len(held.cuts) > 1) == then_written
+    assert follow.poll(bench.opened) == tuple(TOPICS_OF["results"])
     assert follow.poll(bench.opened) == ()
