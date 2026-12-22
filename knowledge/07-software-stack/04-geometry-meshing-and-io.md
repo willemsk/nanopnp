@@ -209,10 +209,11 @@ Outcomes):
 - **`gmsh.initialize()` rewrites the process's `PATH` and `PYTHONPATH`, and on Windows cuts them short
   [tested: tests/tier1/mesh/test_mesh_gmsh.py::test_ver54_a_gmsh_session_leaves_the_search_paths_of_later_processes].**
   It appends the running Python's folder to both unless it reads that folder there already. On Windows
-  it reads each through a buffer of 260 characters, so it writes back the first 259 and the folder
-  **[verified][^gmsh-env]**. `os.environ` does not show the change, so a program started with `env=None`
-  is searched for on another `PATH` than one started with `env=os.environ`. After a Gmsh mesh, `git`
-  could no longer be started on a Windows runner. `-noenv` as the first argument prevents it:
+  it reads each through a buffer of 260 bytes, so it writes back the first 259 and the folder, or the
+  folder alone where those hold a `%` or a `$` **[verified][^gmsh-env]**. `os.environ` does not show the
+  change, but a child started with `env=None` receives it. Windows also searches for the program itself on
+  the changed `PATH`, whatever `env` holds; elsewhere Python searches `os.environ`'s. A nightly Windows run
+  that could not start `git` fits this. `-noenv` as the first argument prevents it:
   `gmsh.initialize(["-noenv"], ...)`. In a later place it works too, but Gmsh warns that it skips an
   unknown option.
 - **A stage-5 region goes into the built-in `geo` kernel from netgen's own coordinates.** Reading
@@ -280,7 +281,9 @@ Outcomes):
 [^meshio-541]: meshio 5.3.5, `meshio/gmsh/_gmsh41.py`: `_write_elements` writes a block under `tag_data["gmsh:geometrical"][ci][0]`, and `_write_entities` builds `$Entities` from `np.unique(point_data["gmsh:dim_tags"], axis=0)`; the cures are `src/nanopnp/mesh/adapter.py`'s `write_msh41` and `_node_entities`.
 [^gmsh-env]: Gmsh 4.15.2, `src/common/GmshMessage.cpp`, `addGmshPathToEnvironmentVar` and `Msg::Initialize`,
     and `src/common/OS.cpp`, `GetEnvironmentVar` (`char tmp[MAX_PATH]`), read 22 December 2026. The append
-    was measured on Linux. The cut was read from the source, and its copying function run on Linux with
-    16-bit characters; the failure is CI run 51020909043, job `nightly tier 1 (windows-latest, py3.12)`.
+    and what a child receives were measured on Linux. The cut was read from the source, and its copying
+    function run on Linux with 16-bit characters; it was not seen on Windows. The search is the Python
+    documentation's, `subprocess.Popen`, and `os.get_exec_path`'s source. The `git` failure is CI run
+    51020909043, job `nightly tier 1 (windows-latest, py3.12)`, whose log does not show the `PATH`.
 [^wp23-plan]: `docs/plans/phase-2/wp23-gmsh-backend.md`, Design and Outcomes (the Gmsh measurements of 29 September 2026, and CI `ubuntu-latest`'s runtime library prerequisites for `gmsh`).
 
