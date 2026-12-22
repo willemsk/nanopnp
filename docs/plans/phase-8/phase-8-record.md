@@ -722,3 +722,17 @@ lists, the three points open decision 14 left to it. The entry read:
 >   copied in with its source and version recorded, a newer version offered with each value it changes, taken or
 >   ignored, never applied unasked; the command line's model commands. It amends §5.3.1's NOTE on model files and
 >   §5.3.5's on the project. Its plan asks where the user's library lives and which presets ship (open decision 14).
+
+## Amended 22 December 2026 (RUL-8.28-1 to RUL-8.28-3)
+
+At WP8.28's plan, the author ruled what cancelling and retrying a sweep do, where a run's manifest and two runs'
+differences show, and what the summary before a run says, the points the entry left open; the plan also takes *Run
+all not run*, which WP8.32 left to it. The entry read:
+
+> - **WP8.28 — Study's runs and setup** (WB-98, WB-102; REV-8.10-5; RUL-8.10-7, RUL-P8.4-16, RUL-P8.6-4). *Runs*
+>   filtered, sorted and virtualised; a sweep's points folded under its row, each a row when unfolded and its queue line
+>   unfolding it, and sweeps found on disk listed after a restart (RUL-P8.4-16); an ended point's cells kept by its
+>   record's time (REV-8.10-5); repaints throttled and the live region quiet; *Cancel sweep*, *Retry failed*, a
+>   manifest's inspector and *Diff two runs*. *Outputs* as checkboxes in two columns, and a pre-flight summary under the
+>   study's map. The graph's states, a model swapped and *Clone study* are WP8.32's, and the map draws no line to route
+>   (WB-138).

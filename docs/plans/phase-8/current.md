@@ -7,19 +7,19 @@ Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only 
 
 ## In brief
 
-**What changes.** The screens for the library of models are in: your project by study, a map of its studies, a Library
-of models and a window that shows how another model differs before you use it. Next is the list of runs and the study's
-setup: filtering and sorting runs, a sweep's points folded under one row, cancelling and retrying a sweep, and
-comparing two runs.
+**What changes.** The next package is planned: Study's list of runs and the study's setup. The list gains a filter
+and stays quick when long; a sweep folds under one row, is listed after a restart and is cancelled as one, and two
+buttons finish it. Two tabs show a run's manifest and what differs between two runs. Study setup gets checkboxes
+for its outputs and a summary of the run to come; the project map gets a button that runs every study not yet run.
 
-**Cost.** Planning, building and reviewing the next package, with your merge of its plan and of the package, and your
-marks on its screens.
+**Cost.** About 3 sessions and 10 to 16 agent hours, with your merge of this plan, your marks on its screens, and
+your merge of two linked pull requests.
 
-**What could go wrong.** Five small points from the last review are still open, among them that Back from a cell opened
-on the map lands on the study's first page, not on the map.
+**What could go wrong.** A layout saved earlier gains two tabs in Runs. Five small points from the last review are
+still open, among them that Back from a cell opened on the map lands on the study's first page, not on the map.
 
-**Your call.** None needed to go on. You may ask for any open point to be fixed. *Recommendation:* leave them for
-later, since none blocks the next package.
+**Your call.** Merge the plan's pull request to approve it, or name a decision to change. *Recommendation:* merge;
+your three choices are in.
 
 ## Position
 
@@ -46,5 +46,9 @@ later, since none blocks the next package.
 - **The order** ([RUL-P8.4-11](../../../specification/history/phase-8.4-the-workbench-audit-folded-in.md);
   [the ledger](audit-ledger.md)): WP8.31 and WP8.32 (RUL-P8.6-1), WP8.28, WP8.29, WP8.15 to WP8.18, then
   WP8.19; the project re-plans after the close (RUL-P8.4-13).
-- **Next:** `/np-plan wp 8.28`, Study's runs and setup.
-- **Waiting on the author:** nothing.
+- **Planned:** [WP8.28, Study's runs and setup](wp8.28-studys-runs-and-setup.md) (VER-121, WB-140 to WB-142,
+  [RUL-8.28-1 to RUL-8.28-3](../../../specification/history/wp8.28-studys-runs-and-setup.md)), a stack of two
+  parts; all it builds on is merged, and WP8.29 builds on it. Reviewed in a fresh context, its twelve findings
+  applied ([the report](../../code_reviews/wp8.28.md)).
+- **Next:** the author's merge of the plan's pull request, then `/np-carry wp 8.28`.
+- **Waiting on the author:** the merge of WP8.28's plan.
