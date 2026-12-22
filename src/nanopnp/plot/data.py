@@ -428,7 +428,7 @@ def boundary_edges(data: MeshData) -> dict[str, np.ndarray]:
 def mesh_of(artefact: Artefact, inputs: StageInputs | None) -> MeshElements | None:
     """Return the mesh a run solves on: deployed with inputs, else the stage-6 payload."""
     if inputs is not None:
-        ingested = deployed_mesh(inputs.resolved, artefact)
+        ingested = deployed_mesh(inputs.resolved, artefact, solved=True)
         return mesh_elements(ingested.data, ingested.quality)
     path = _payload(artefact, MESH_PAYLOAD)
     return None if path is None else mesh_elements(read_mesh(path, format="msh41"))

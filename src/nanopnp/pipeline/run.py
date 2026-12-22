@@ -457,7 +457,7 @@ class RunResult:
                 rule=("NUM-24",),
             )
         inputs = _solve_inputs(resolved, self.artefacts)
-        data = deployed_mesh(resolved, inputs.upstream.get("mesh")).data
+        data = deployed_mesh(resolved, inputs.upstream.get("mesh"), solved=True).data
         if z_nm is None:
             lower, upper = membrane_band(data, fraction=1.0)
             heights = tuple(float(z) for z in np.linspace(lower, upper, SECTION_CURRENTS + 2)[1:-1])
