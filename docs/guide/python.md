@@ -305,8 +305,8 @@ Refining `wall_h_nm` reduces this artefact cleanly without altering bulk cross-s
 
 ## Exporting a run's fields {#export-a-runs-fields}
 
-Call `run.export()` to write the same XDMF/HDF5 (or `.vtu`) field files and `case.yaml` copy as
-`nanopnp export`:
+Call `run.export()` to write the same XDMF/HDF5 (or `.vtu`) field files, `case.yaml` copy, and custom
+correction files as `nanopnp export`:
 
 ```python
 for path in run.export():

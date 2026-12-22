@@ -20,9 +20,7 @@ from nanopnp.core.errors import EXIT_OK
 from nanopnp.core.paths import CORRECTIONS_DIR
 from nanopnp.io.case_paths import schema_default
 from nanopnp.io.models import MODEL_KINDS, SCHEMAS, ModelKind, read_model_file
-from nanopnp.io.store import Store
-from nanopnp.pipeline.run import open_run
-from nanopnp.solve.state import LostRecordError
+from nanopnp.pipeline.run import CORRECTIONS_DIRNAME, open_run
 from nanopnp.sweep.collect import read_members
 from nanopnp.validation.charged_tube import write_charged_tube
 
@@ -251,6 +249,27 @@ def test_ver119_b_an_exported_projects_runs_read_the_copys_own_parameter_set(
     location.write_text(location.read_text("utf-8") + "# corrected\n", "utf-8")
     assert copy.stale() == {"own", "at", "off", "forked"}
     assert copy.read("own") == Staleness(sets=(SET,))
+
+
+def test_ver119_b_a_run_stale_by_its_parameter_set_is_still_read_with_its_own(
+    copied: Solved, tmp_path: Path
+) -> None:
+    # Its runs and its sweep's points, in the project and in an export of it: each keeps the set
+    # as it read it, so the edit that leaves the run out of date changes none of its numbers.
+    exported = Project.open(copied.project.export(tmp_path / "copy", store=True))
+    for project in (copied.project, exported):
+        location = project.root / SET
+        read = location.read_bytes()
+        location.write_text(location.read_text("utf-8").replace("78.15", "39.07"), "utf-8")
+        assert location.read_bytes() != read
+        for name in ("own", "at"):
+            assert project.runs.staleness(copied.runs[name]) == Staleness(sets=(SET,)), name
+            run = project.root / copied.runs[name]
+            assert (run / CORRECTIONS_DIRNAME / Path(SET).name).read_bytes() == read
+            opened = open_run(run, store=project.session().store)
+            assert opened.resolved is not None
+            assert opened.resolved.electrolyte.permittivity_0 == 78.15
+            assert opened.fields.whole[0].size
 
 
 def test_ver119_b_a_model_file_outside_the_project_is_read_where_the_run_recorded_it(

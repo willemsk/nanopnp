@@ -182,7 +182,9 @@ class RunData:
     def export(
         self, directory: str | Path | None = None, *, store: Store | None = None
     ) -> tuple[Path, ...]:
-        """Export the run's solved fields and its case file; return the files written.
+        """Export the run's solved fields, its case file and its own correction files.
+
+        Returns the files written.
 
         Parameters
         ----------

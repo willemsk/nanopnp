@@ -52,6 +52,7 @@ from nanopnp.io.project import (
 from nanopnp.io.results import RESULTS_FILENAME
 from nanopnp.io.runs import RUN_RECORD_FILENAME, RunRecord, read_record, write_record
 from nanopnp.io.store import LOCKS, Store
+from nanopnp.pipeline.run import CORRECTIONS_DIRNAME
 
 __all__ = ["export", "import_case", "importing"]
 
@@ -397,6 +398,8 @@ def _export_runs(
             for name in _RUN_FILES:
                 if (run / name).is_file():
                     shutil.copyfile(run / name, place / name)
+            if (run / CORRECTIONS_DIRNAME).is_dir():
+                shutil.copytree(run / CORRECTIONS_DIRNAME, place / CORRECTIONS_DIRNAME)
             _moved_case(root, run, place, partial, target)
             files: list[str] = []
             for entry in record.files:

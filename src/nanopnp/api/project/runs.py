@@ -390,7 +390,7 @@ class ProjectRuns:
         ReproductionError
             The run's files disagree, or its solve was served from the store.
         InputMovedError
-            An input it read has changed.
+            An input it read has changed. A correction file is then read from the run's own copy.
         """
         return reproduce(
             self._run_folder(run), store=self._folder.store(), progress=progress, cancel=cancel

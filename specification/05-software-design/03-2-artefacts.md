@@ -83,8 +83,14 @@ compare it key by key and abort naming the first difference with both values (QR
 The model's record names a correction file by its file name alone, as the solve key does (§5.3.1's NOTE on a
 correction file outside the package), so a state restores beside a copy of its files; a path that an earlier
 version wrote is read as its file name. The name does not say what the file holds, so a reader of a finished run
-SHALL refuse a correction file named by path whose content is not the one the run's stage-8 artefact records, or of
-which the store no longer holds that artefact, naming the file (QR-12; RUL-p957-7).
+SHALL refuse a correction file named by path whose content is not the one the run's stage-8 artefact records, naming
+the file (QR-12; RUL-p957-7). So that an old run is always calculated with its own coefficients, a run SHALL keep a copy
+of each such file, with the bytes it read, in its folder as `corrections/<file name>`: the names are distinct, since stage
+8 refuses two files of one name. Every reader of a finished run (`pipeline/run.py:resolve_recorded`) takes the file from
+the copy, and from the path the case names only where the run holds none, as a run of an earlier version does. The copy
+stands in the run folder and not in the store, so that it outlives a clean-up of the store and goes with a run that is
+moved, adopted or exported, and no key covers it. Whether a run is out of date (§5.3.5) SHALL still be read from the
+user's own file.
 That digest is deliberately not the case document's own hash: `name:` and `outputs:` move the
 document hash and move no field, so a gate keyed on it would refuse a converged state to a run
 differing only in what it intends to report — and would refuse precisely the stage-10 cache entry
@@ -146,7 +152,8 @@ across operating systems is on the record rather than inferred from a pass. The 
 reachable as a command over a run directory and not only as a test: a promise only the project's own
 test harness can exercise is not one a user holding an archived result can rely on. Drift in an
 *input* is fatal and names the file, a reproduction against moved contents being a different
-calculation reported as the same one; drift in a recorded library version is reported and not fatal
+calculation reported as the same one, except that a correction file named by path that changed or is gone is read from
+the run's own copy where that has the recorded hash (RUL-p957-7); drift in a recorded library version is reported and not fatal
 unless the caller asks for a strict environment, because a version that moved a number is caught by
 the quantity comparison, which is the assertion that matters. A route agreement's relative difference
 (`route_agreement.relative_difference`, NUM-24) is already the gap between two routes to one current,

@@ -106,6 +106,8 @@ class ResolvedCase:
     correction_files: Mapping[str, Path] = dataclass_field(default_factory=dict)
     # Each file's sha256 as it was read, by its path: a later edit is another file.
     correction_digests: Mapping[str, str] = dataclass_field(default_factory=dict)
+    # Each file's bytes as they were read, by its path: a run's folder keeps them.
+    correction_contents: Mapping[str, bytes] = dataclass_field(default_factory=dict, repr=False)
     outline_spacing_nm: float | None = None
     outline_h_c_nm: float | None = None
     extensions: tuple[Registration, ...] = ()

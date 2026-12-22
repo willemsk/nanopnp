@@ -112,8 +112,8 @@ action a call of the library that takes `--json`; `send-back`, `tidy` and `updat
 with `--yes` (QR-13).
 A project **exports** (`Project.export`, `nanopnp project export`) into a missing or empty folder as
 readable files: the project file, the items, each `notebooks/*.py` as it is, `inputs/` with each input at its path there and each linked
-input copied in and its items rewritten, each listed run's record, resolved case and manifest with its
-`results/`, each result at its path in the stored report it belongs to, and each sweep's records, each member's run
+input copied in and its items rewritten, each listed run's record, resolved case, manifest and own correction files
+(§5.3.2) with its `results/`, each result at its path in the stored report it belongs to, and each sweep's records, each member's run
 folder named at its place in the copy, in its member record and its sweep's dataset alike (RUL-8.12-12). The
 copied run record names the copy's directory and files, and the copy's store, which goes only with
 `store=True`, and keeps the original record's time, by which a study's newest run is found. A result is taken from

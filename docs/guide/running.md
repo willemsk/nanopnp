@@ -8,7 +8,7 @@
 | `nanopnp stage <name> case.yaml` | Run up to a specific stage and print its artefact (`--only` reuses upstream artefacts from the store and fails if any is missing) |
 | `nanopnp stage --list` | List all registered pipeline stages without importing solver backends |
 | `nanopnp inspect <path>` | Display the summary, quantities, or manifest of a run directory, artefact, or sweep dataset |
-| `nanopnp export <run>` | Export a finished run's 2D spatial fields (XDMF/HDF5) and `case.yaml` into `<run>/export` or `--out` ([Exported fields](outputs.md#exported-fields)) |
+| `nanopnp export <run>` | Export a finished run's 2D spatial fields (XDMF/HDF5), `case.yaml`, and custom correction files into `<run>/export` or `--out` ([Exported fields](outputs.md#exported-fields)) |
 | `nanopnp reproduce <run>` | Re-solve an archived run from scratch in a clean store and verify every reported scalar |
 | `nanopnp plot <target> [stage] --out <file>` | Render figures for a case, run, or sweep to PNG, SVG, or PDF (requires `plot` extra; [Figures](outputs.md#figures)) |
 | `nanopnp geometry cylinder` | Generate a standalone idealised cylindrical pore geometry ([Meshes](meshes.md)) |

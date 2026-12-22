@@ -6,6 +6,7 @@ import hashlib
 import html
 import json
 import logging
+import re
 import shutil
 import threading
 import time
@@ -86,7 +87,7 @@ from nanopnp.io.runs import (
     read_record,
     write_record,
 )
-from nanopnp.io.store import Store, StoreError
+from nanopnp.io.store import Store, StoreError, atomic_write_bytes
 from nanopnp.mesh.ingest import deployed_mesh
 from nanopnp.numerics.measures import AXISYMMETRIC
 from nanopnp.physics.registry import case_model, declaration, terms_in_force
@@ -115,6 +116,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.io.resolved import ResolvedCase
 
 __all__ = [
+    "CORRECTIONS_DIRNAME",
     "FORECAST_SCHEMA",
     "RUN_RECORD_FILENAME",
     "RUN_SCHEMA",
@@ -126,12 +128,14 @@ __all__ = [
     "StageRecord",
     "UnknownStageError",
     "export_run",
+    "held_corrections",
     "input_files",
     "keyed_walk",
     "offered",
     "open_run",
     "read_run",
     "recorded_base",
+    "resolve_recorded",
     "run_document",
     "selected_stages",
     "stage_inputs",
@@ -160,6 +164,9 @@ _READ_BY: Mapping[str, tuple[str, ...]] = {
     "charge": ("charge", "eps_r"),
 }
 """The input files each stage reads, by role; every other is read as the case resolves."""
+
+CORRECTIONS_DIRNAME = "corrections"
+"""The folder of a run's directory that keeps the correction files its case names by path."""
 
 EXPORT_DIRNAME = "export"
 """The folder of a run's directory its export goes to by default."""
@@ -523,9 +530,29 @@ class RunResult:
         )
 
     def write(self) -> Path:
-        """Write the manifest, the case and the run record; return the run record's path."""
+        """Write the manifest, the case, its own correction files and the run record.
+
+        Returns the run record's path.
+        """
+        copies = self._corrections()
+        if copies:
+            (self.directory / CORRECTIONS_DIRNAME).mkdir(parents=True, exist_ok=True)
+        for name, held in copies.items():
+            atomic_write_bytes(self.directory / CORRECTIONS_DIRNAME / name, held)
         self.manifest.write(self.directory)
         return write_record(self.directory, self.record())
+
+    def _corrections(self) -> dict[str, bytes]:
+        # As the run read them, by file name. Two files of one name are refused at stage 8, so
+        # only a walk that stopped before it can hold them, and it keeps neither. Names that
+        # differ in case alone are one file on Windows and macOS.
+        read = {} if self.resolved is None else self.resolved.correction_contents
+        names = [Path(path).name.casefold() for path in read]
+        return {
+            Path(path).name: held
+            for path, held in read.items()
+            if names.count(Path(path).name.casefold()) == 1
+        }
 
 
 @dataclass(frozen=True)
@@ -660,10 +687,48 @@ def recorded_base(inputs: Mapping[str, Canonicalisable]) -> Path | None:
     return Path(str(base)) if base is not None else None
 
 
+def held_corrections(
+    directory: Path, inputs: Mapping[str, Canonicalisable] | None
+) -> dict[str, Path]:
+    """Return a run's own copy of each correction file its case names by path, by case key.
+
+    A file the run keeps no copy of, as a run of an earlier version, is left out.
+
+    Parameters
+    ----------
+    inputs
+        A manifest's Inputs group, as :attr:`Manifest.inputs` or its document holds it.
+    """
+    files = inputs.get("files") if inputs is not None else None
+    held: dict[str, Path] = {}
+    for role, record in files.items() if isinstance(files, Mapping) else ():
+        if not role.startswith("electrolyte.") or not isinstance(record, Mapping):
+            continue
+        # The path is written as the system the run was made on writes it.
+        name = re.split(r"[\\/]", str(record["path"]))[-1]
+        copy = directory / CORRECTIONS_DIRNAME / name
+        if copy.is_file():
+            held[role] = copy
+    return held
+
+
+def resolve_recorded(recorded: RecordedRun) -> ResolvedCase:
+    """Resolve a recorded run's case as the run did, with the run's own correction files.
+
+    The user's file is read only where the run keeps no copy of it.
+    """
+    return resolve(
+        recorded.document,
+        base=recorded_base(recorded.manifest.inputs),
+        corrections=held_corrections(recorded.directory, recorded.manifest.inputs),
+    )
+
+
 def open_run(directory: str | Path, *, store: Store | None = None) -> RunResult:
     """Return a finished run with its artefacts from the store and its resolved case.
 
-    An artefact the store no longer holds is left out of ``artefacts``.
+    An artefact the store no longer holds is left out of ``artefacts``. A correction file the
+    case names by path is read from the run's own copy where it keeps one.
 
     Parameters
     ----------
@@ -684,7 +749,7 @@ def open_run(directory: str | Path, *, store: Store | None = None) -> RunResult:
         artefacts=artefacts,
         stages=recorded.stages,
         store=holding,
-        resolved=resolve(recorded.document, base=recorded_base(recorded.manifest.inputs)),
+        resolved=resolve_recorded(recorded),
     )
 
 
@@ -1588,8 +1653,8 @@ def export_run(
 ) -> tuple[Path, ...]:
     """Export a finished run's solved fields and its case file; return the files written.
 
-    The fields are restored from the store and written as stage 12 writes them; the case file is
-    the run folder's, byte for byte.
+    The fields are restored from the store and written as stage 12 writes them; the case file and
+    the correction files it names by path are the run folder's, byte for byte.
 
     Parameters
     ----------
@@ -1637,4 +1702,12 @@ def export_run(
     # An export into the run's own folder holds its case file already.
     if not (case.exists() and case.samefile(source)):
         shutil.copyfile(source, case)
-    return (*written.paths(), case)
+    copies: list[Path] = []
+    kept = held_corrections(opened.directory, opened.manifest.inputs)
+    for held in dict.fromkeys(kept.values()):
+        copy = target / CORRECTIONS_DIRNAME / held.name
+        copy.parent.mkdir(exist_ok=True)
+        if not (copy.exists() and copy.samefile(held)):
+            shutil.copyfile(held, copy)
+        copies.append(copy)
+    return (*written.paths(), case, *copies)

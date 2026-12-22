@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import math
 import re
 from collections.abc import Mapping
@@ -12,7 +13,6 @@ import yaml
 
 from nanopnp.core import extensions
 from nanopnp.core.errors import InvalidValueError, MissingFileError
-from nanopnp.core.hashing import file_hash
 from nanopnp.core.paths import correction_source, names_a_path
 from nanopnp.core.stages import (
     CancelToken,
@@ -152,7 +152,9 @@ def _rebased[S: SuppliedArtefact](supplied: S | None, base: Path) -> S | None:
     return supplied.model_copy(update={"path": _absolute(supplied.path, base)})
 
 
-def _correction_files(electrolyte: schema.Electrolyte, base: Path) -> dict[str, Path]:
+def _correction_files(
+    electrolyte: schema.Electrolyte, base: Path, held: Mapping[str, Path] | None = None
+) -> dict[str, Path]:
     # Every correction named by a path, found against the case's directory; resolution refuses
     # a file that is not there, naming the key.
     named = {"electrolyte.parameters": electrolyte.parameters}
@@ -163,6 +165,9 @@ def _correction_files(electrolyte: schema.Electrolyte, base: Path) -> dict[str, 
     found: dict[str, Path] = {}
     for key, value in named.items():
         if not names_a_path(value):
+            continue
+        if held is not None and key in held:
+            found[key] = held[key].resolve()
             continue
         try:
             found[key] = correction_source(value, base=base)
@@ -372,7 +377,12 @@ def _model_options(
     return {key: value for key, value in candidates.items() if key in declared}
 
 
-def resolve(document: CaseDocument, *, base: Path | None = None) -> ResolvedCase:
+def resolve(
+    document: CaseDocument,
+    *,
+    base: Path | None = None,
+    corrections: Mapping[str, Path] | None = None,
+) -> ResolvedCase:
     """Turn a validated case document into the objects the solver takes.
 
     Parameters
@@ -380,6 +390,9 @@ def resolve(document: CaseDocument, *, base: Path | None = None) -> ResolvedCase
     base
         The directory every relative path the case names is taken against: the case file's, or
         the working directory when ``None``. The resolved case holds each absolute.
+    corrections
+        Files read in place of correction files the case names by path, by case key, as a
+        finished run's own copies are.
 
     Raises
     ------
@@ -388,8 +401,9 @@ def resolve(document: CaseDocument, *, base: Path | None = None) -> ResolvedCase
     """
     check_document(document)
     where = (base if base is not None else Path.cwd()).resolve()
-    files = _correction_files(document.electrolyte, where)
-    digests = {str(path): file_hash(path) for path in files.values()}
+    files = _correction_files(document.electrolyte, where, corrections)
+    contents = {str(path): path.read_bytes() for path in files.values()}
+    digests = {path: hashlib.sha256(held).hexdigest() for path, held in contents.items()}
     mesh = _rebased(require_runnable(_with_correction_files(document, files)), where)
     structure = _resolve_structure(document, where)
     density = _resolve_density(document)
@@ -465,6 +479,7 @@ def resolve(document: CaseDocument, *, base: Path | None = None) -> ResolvedCase
         trans_concentration_M=document.electrolyte.trans_concentration_M,
         correction_files=files,
         correction_digests=digests,
+        correction_contents=contents,
         outline_spacing_nm=spacing,
         outline_h_c_nm=_outline_h_c(spacing),
         extensions=_extensions(document),
