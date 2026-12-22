@@ -26,6 +26,7 @@ from nanopnp.gui.workbench.scenes import (
     from_plane,
     plot,
     revolved,
+    table,
 )
 from nanopnp.io.results import MaterialLook
 from nanopnp.mesh.adapter import from_ngsolve
@@ -439,6 +440,35 @@ def test_scenes_a_plots_picks_keep_a_key_per_point_and_refuse_a_series_it_lacks(
         plot(chart, look=Look(), picks={"lost": ["a"]}, pick="analysis/show")
     with pytest.raises(InvalidValueError, match="3 points and 2 keys"):
         plot(chart, look=Look(), picks={"sweep": ["a", "b"]}, pick="analysis/show")
+
+
+def test_ver103_z_a_tables_rows_under_rows_are_refused_where_no_page_could_draw_them() -> None:
+    # A row under none, or a button that writes nowhere, is drawn as an ordinary row with no word.
+    rows = [["Sweep"], ["Point 1"], ["Run"]]
+    parts = {"keys": ["s", "s:1", "r"], "levels": [0, 1, 0], "opens": [True, None, None]}
+
+    def drawn(**changed: object) -> dict[str, object]:
+        held = {**parts, "fold": "study/fold", **changed}
+        return table("Runs", ["Run"], rows, **held)  # type: ignore[arg-type]
+
+    scene = drawn(pace_ms=500)
+    assert (scene["levels"], scene["opens"]) == (parts["levels"], parts["opens"])
+    assert scene["writes"]["fold"] == "study/fold"  # type: ignore[index]
+    assert scene["pace_ms"] == 500
+    for changed, said in (
+        ({"levels": [0, 1]}, "3 rows and 2 levels"),
+        ({"opens": [True]}, "3 rows and 1 opens"),
+        ({"levels": [0, 2, 0]}, "row 1 has the level 2"),
+        ({"levels": [1, 0, 0]}, "first row is of level 1"),
+        ({"groups": ["a", "b", "b"]}, "row 1 is of level 1 and not in the group"),
+        ({"keys": [None, "s:1", "r"]}, "row 0 opens and has no key"),
+        ({"keys": None}, "row 0 opens and has no key"),
+        ({"opens": [None, True, None]}, "row 1 opens and stands under another"),
+        ({"fold": None}, "names the write"),
+        ({"pace_ms": 0}, "pace_ms"),
+    ):
+        with pytest.raises(InvalidValueError, match=said):
+            drawn(**changed)
 
 
 def _inside(points: np.ndarray, corners: np.ndarray) -> np.ndarray:

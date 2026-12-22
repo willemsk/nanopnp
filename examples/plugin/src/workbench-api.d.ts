@@ -150,6 +150,8 @@ export interface Note {
   actions?: Action[];
   /** Sentences shown folded under *Details*, one click away, as a library's full message beside the note's words. */
   detail?: string[];
+  /** Where true, the pane does not say the note as it changes, as a count that moves with each step of a run. */
+  quiet?: boolean;
 }
 
 /** One row of a table: its label and lines, its own fields, whether it is pressed, and its actions. */

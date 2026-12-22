@@ -232,7 +232,8 @@ Forms consist of sections containing:
   collapsible *Details* blocks; status updates are announced politely to screen readers). Mark the
   note that reports a tool's checks with `verdict: true`: the properties pane then shows it in its
   footer, which stays in view beside the form's first `primary` action, using `ok` for checks that
-  passed;
+  passed. Set `quiet: true` on a note that changes many times while a job runs, such as a progress
+  line, so that a screen reader does not announce each change;
 - **Fields** (numeric with unit, text, choice, toggle, file, slider, range, multiple choice, code,
   or colour—a choice with `search` set is drawn as a box that lists the choices matching what the
   user types, for long lists such as a protein's residues—supporting defaults, changed indicators, reset icons, `hint` text, `aside` badges, and
@@ -415,6 +416,19 @@ cell's box, the write receives `context` with the clipboard's `text`. Parse the 
 rows of r and z in nm, `nanopnp.geometry.profile.vertices_from_text` reads commas, tabs, or spaces
 and refuses a line that is not two or three numbers, naming the line.
 
+A table's row can also hold rows of its own that the user shows and hides. Pass `levels=[...]` with
+0 for each ordinary row and 1 for each row that belongs to the row above it,
+`opens=[...]` with `True` for a row whose own rows are shown, `False` for one whose rows are hidden,
+and `None` for a row without any, and name the write with `fold="<plugin>/<write>"`. When the user
+presses the row's button, or the left or right arrow key on the row, the write receives `context`
+with the row's `key` and `open`, whether to show the rows. Your plugin remembers the answer, and its
+next read returns the rows of open rows only, so that a hidden row costs nothing. A row that opens
+needs a key. Sorting keeps each row under its parent.
+
+If your scene lists topics that change many times a second, pass `pace_ms=500` to `scenes.table(...)`
+or `scenes.plot(...)`: the view then waits at least that many milliseconds between two reads, and
+always makes the last one.
+
 A map's marks, the probes, cuts, handles, and outline vertices that `scenes.marks(...)` returns, can
 also hold a selection of vertices and tools of your own. Pass `selected=[...]` with the indices of
 the vertices your plugin holds selected, which the map draws edged wider and half filled, and
@@ -512,7 +526,7 @@ workbench.views.open("views:plot", { source: "example/debye", valence: "1", titl
 | `views:molecule` | `scenes.molecule(...)` | Interactive 3D Mol* molecular viewer with residue picking, colour bars, legends, toolbar switches, view presets along the pore's axis (`axis=`), a camera kept while `framing=` is unchanged, a sentence shown when there is nothing to draw (`empty=`), and a place there that takes a file dropped on it (`drop=`) |
 | `views:revolved` | `scenes.revolved(...)` | A field turned about the pore's axis in 3D: the field on two cut faces, coloured part by part by the mesh's materials (`mesh=`), and the fluid's boundary swept between, a quarter cut away. Each part takes an opacity, and a material the field does not cover takes a colour (`looks=`). Drag or the arrow keys turn it, + and − zoom, and 0 fits it again |
 | `views:equations` | `scenes.equations(...)` | KaTeX-rendered equations with definitions, lists, and notes; `unverified=` names, by block, the terms no analytic case verifies, and the view marks each such block *Unverified* |
-| `views:table` | `scenes.table(...)` | Filterable, selectable data table with inline KaTeX, foldable row groups (`groups=`), header tooltips (`tips=`), columns sorted by the numbers in `values=` (otherwise by their text), and number cells the user can edit (`edits=` and `edit=`), and pasted rows (`paste=`) |
+| `views:table` | `scenes.table(...)` | Filterable, selectable data table with inline KaTeX, foldable row groups (`groups=`), header tooltips (`tips=`), columns sorted by the numbers in `values=` (otherwise by their text), and number cells the user can edit (`edits=` and `edit=`), pasted rows (`paste=`), and rows shown and hidden under a row (`levels=`, `opens=`, and `fold=`) |
 
 Every view adds copy and save buttons on its own: plots and tables copy as CSV and LaTeX, equations as
 LaTeX, and maps, plots and molecules save as PNG (plots also as SVG). Maps and molecules can be
