@@ -77,7 +77,9 @@ fork or a pairing of a model not given names.
 The project also says which runs are out of date (FR-50; WP8.31). `Project.runs.staleness` reads the models a run
 recorded as they are now, under the values its study gave, and a run is **stale** where that is no longer the case it
 recorded: a value differs, a model is gone, no longer reads or no longer forms a case with the others, or a parameter
-set the run read from a file has other text or is gone. It names each, and raises for none of them. A value the run's
+set the run read from a file has other text or is gone. It names each, and raises for none of them. In a project moved or
+exported a set of the project's own is read at its place there, and a model file that a study names outside the project
+is read where the run recorded it. A value the run's
 study overrides or writes, or its sweep's point sets, stays the study's whatever its model now holds; any other input
 counts by its path; and a change that moves no value, such as a rename, a model's exposed list, the models or the
 values of the study now, or the project's place, leaves the run current. A sweep's point is read against the models of

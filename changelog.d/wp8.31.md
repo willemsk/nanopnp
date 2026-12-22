@@ -22,4 +22,5 @@ RUL-8.31-4). The [plan](../docs/plans/phase-8/wp8.31-the-library-of-models.md) r
 - **Changed**: a model file may hold `version` and `origin`, and `variant_of` on a model of any kind. A linked variant
   holds any value of its kind, not `charge.edits` alone, and its source may hold `charge.edits`.
 - **Changed**: a value set on a linked variant equal to its source's leaves the variant's file, and removing one makes
-  the variant follow its source again.
+  the variant follow its source again. `Project.models.set_values` takes `defaults`, the paths to return to their defaults,
+  which a variant then holds itself.

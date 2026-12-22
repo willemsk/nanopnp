@@ -38,7 +38,7 @@ from nanopnp.io.models import (
     owner_of,
     read_model_file,
 )
-from nanopnp.io.project import RUNS_FOLDER, SWEEPS_FOLDER
+from nanopnp.io.project import PROJECT_FILENAME, RUNS_FOLDER, SWEEPS_FOLDER, item_folder
 from nanopnp.io.runs import RUN_RECORD_FILENAME, held_record, read_record
 from nanopnp.io.store import Store
 from nanopnp.pipeline.run import RecordedRun, read_run
@@ -181,8 +181,9 @@ class ProjectRuns:
         The models the run recorded are read as they are now, each found by its new name where
         it was renamed. A value the run's study sets itself, or its sweep's point, is the
         study's, and no change to a model's value under it counts. A parameter set the run read
-        from a file counts by its text, and any other input by its path. A run that recorded no
-        model is never out of date.
+        from a file counts by its text, and any other input by its path. A model file outside the
+        project is read where the run recorded it. A run that recorded no model is never out of
+        date.
 
         Raises
         ------
@@ -237,7 +238,7 @@ class ProjectRuns:
         # empty name where none does.
         run = run.resolve()
         for study in self._folder.names("study"):
-            if run in self.of(study):
+            if run in {own.resolve() for own in self.of(study)}:
                 return study, None
             member = self._points(study).get(run)
             if member is not None:
@@ -279,10 +280,11 @@ class ProjectRuns:
         for study in self._folder.names("study"):
             for run, member in self._finished(study).items():
                 inputs = _json_object(run / MANIFEST_FILENAME).get("inputs")
-                recorded = _recorded_models(_files(inputs if isinstance(inputs, dict) else {}))
-                if kind not in recorded or (
-                    self._folder.now_named(kind, recorded[kind]) not in names
-                ):
+                files = _files(inputs if isinstance(inputs, dict) else {})
+                recorded = files.get(f"models.{kind}")
+                if recorded is None or self._outside(kind, recorded[0]):
+                    continue
+                if self._folder.now_named(kind, recorded[0].stem) not in names:
                     continue
                 read = read_run(run)
                 if self._staleness(read, study, member, {}).stale:
@@ -302,12 +304,18 @@ class ProjectRuns:
         names: dict[ModelKind, str] = {}
         layers: dict[ModelKind, Mapping[str, Any]] = {}
         moved: list[ModelKind] = []
-        for kind, recorded in _recorded_models(files).items():
-            name = folder.now_named(kind, recorded)
-            if name is None:
-                missing.append(f"{kind}/{recorded}")
+        for kind in MODEL_KINDS:
+            if f"models.{kind}" not in files:
                 continue
-            location = folder.path(kind, name)
+            recorded = files[f"models.{kind}"][0]
+            if self._outside(kind, recorded):
+                name, location = self._relative(recorded), recorded
+            else:
+                held = folder.now_named(kind, recorded.stem)
+                if held is None:
+                    missing.append(f"{kind}/{recorded.stem}")
+                    continue
+                name, location = held, folder.path(kind, held)
             if (kind, name) in edited:
                 layers[kind], same = edited[kind, name], False
             else:
@@ -380,23 +388,41 @@ class ProjectRuns:
         for role, (path, digest) in files.items():
             if not role.startswith("electrolyte."):
                 continue
-            here = self._place(run, path)
+            here = self._place(run, files, path)
             if not here.is_file() or file_hash(here) != digest:
                 found[self._relative(here)] = None
         return tuple(found)
 
-    def _place(self, run: RecordedRun, path: Path) -> Path:
-        # Where a file of the project a run recorded stands now that the project was moved.
+    def _place(self, run: RecordedRun, files: Mapping[str, tuple[Path, str]], path: Path) -> Path:
+        # Where a file of the project a run recorded stands now that the project was moved, or
+        # exported: an export writes the record's folder anew and keeps the manifest's paths.
         root = self._folder.root
-        here = run.directory.resolve()
-        old = Path(run.record.directory)
-        if not here.is_relative_to(root):
+        if path.is_relative_to(root):
             return path
-        inside = here.relative_to(root).parts
-        if old.parts[-len(inside) :] != inside:
-            return path
-        before = Path(*old.parts[: -len(inside)])
-        return root / path.relative_to(before) if path.is_relative_to(before) else path
+        earlier: list[Path] = []
+        here, old = run.directory.resolve(), Path(run.record.directory)
+        if here.is_relative_to(root):
+            inside = here.relative_to(root).parts
+            if old.parts[-len(inside) :] == inside:
+                earlier.append(Path(*old.parts[: -len(inside)]))
+        for kind in MODEL_KINDS:
+            model = files.get(f"models.{kind}")
+            if model is None or not _in_models(kind, model[0]) or self._outside(kind, model[0]):
+                continue
+            earlier.append(model[0].parents[2])
+        for before in earlier:
+            if path.is_relative_to(before):
+                return root / path.relative_to(before)
+        return path
+
+    def _outside(self, kind: ModelKind, path: Path) -> bool:
+        # Whether a model file a run recorded is one beside the project, such as a shared one its
+        # study names by its path, and no model of the project or of where the project stood.
+        if path.parent == self._folder.path(kind, path.stem).parent.resolve():
+            return False
+        if not _in_models(kind, path):
+            return True
+        return path.is_file() and not (path.parents[2] / PROJECT_FILENAME).is_file()
 
     def _study_body(self, study: str) -> dict[str, Any]:
         if not study:
@@ -435,11 +461,10 @@ def _files(inputs: Mapping[str, Any]) -> dict[str, tuple[Path, str]]:
     }
 
 
-def _recorded_models(files: Mapping[str, tuple[Path, str]]) -> dict[ModelKind, str]:
-    # The name each model file a run read had then.
-    return {
-        kind: files[f"models.{kind}"][0].stem for kind in MODEL_KINDS if f"models.{kind}" in files
-    }
+def _in_models(kind: ModelKind, path: Path) -> bool:
+    # Whether a file stands where a project keeps its models of the kind.
+    place = Path(item_folder(kind)).parts
+    return path.parent.parts[-len(place) :] == place
 
 
 def _study_layer(

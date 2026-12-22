@@ -124,6 +124,10 @@ def test_ver119_g_a_different_model_or_input_of_the_same_name_is_never_overwritt
         project.library.save("physics", "sets")
     assert (_bytes(shelf), _bytes(project.root)) == (before, kept)
     assert [model.name for model in project.library.models("user")] == ["sets"]
+    # A model removed by hand leaves its name in the library's index, and the name free.
+    (shelf / "models" / "physics" / "sets.yaml").unlink()
+    project.library.save("physics", TUBE, as_name="sets")
+    assert [model.version for model in project.library.models("user")] == [1]
 
     shutil.rmtree(shelf)
     (project.root / "inputs" / "second.yaml").unlink()

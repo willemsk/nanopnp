@@ -9,15 +9,12 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
 
-from pydantic_core import to_jsonable_python
-
 from nanopnp.api.project.folder import (
     ProjectError,
     ProjectFolder,
     _body,
     _delete,
     _holds,
-    _linked,
     create_folder,
     open_folder,
 )
@@ -199,8 +196,11 @@ class ProjectLibrary:
             library = create_folder(root, "library")
         try:
             version = 1
-            if not (valid_name(wanted) and library.path(kind, wanted).is_file()):
+            if not valid_name(wanted):
                 library.free_name(kind, wanted)
+            elif not library.path(kind, wanted).is_file():
+                # A name the index holds whose file was removed by hand is free again.
+                pass
             elif replace:
                 version += read_model_file(kind, library.path(kind, wanted)).version
             else:
@@ -302,6 +302,7 @@ class ProjectLibrary:
                     _put(brought, path, copy.deepcopy(_value_in(source, path)))
             importer.rebase(brought, location.parent, kind)
             values: dict[str, FieldValue] = {}
+            defaults: list[str] = []
             taken = copy.deepcopy(dict(origin.values))
             for path in chosen:
                 value = _value_in(brought, path)
@@ -310,13 +311,15 @@ class ProjectLibrary:
                     _put(taken, path, listed[path])
                     continue
                 _delete(taken, path)
-                if _holds(found, path):
-                    # A fork that lost its own value would read its source's; the default is
-                    # written there instead, and a value with none follows the source again.
-                    default = schema_default(path)[1] if _linked(body) else None
-                    if default is not None or _holds(body, path):
-                        values[path] = to_jsonable_python(default)
-            edited = self._models._edited(kind, name, values)
+                if not _holds(found, path):
+                    continue
+                # A fork that lost its own value would read its source's; the default is written
+                # there instead, and a value with none follows the source again.
+                if schema_default(path)[0]:
+                    defaults.append(path)
+                elif _holds(body, path):
+                    values[path] = None
+            edited = self._models._edited(kind, name, values, defaults=defaults)
             version = update.version if len(chosen) == len(rows) else origin.version
             edited["origin"] = Origin(origin.library, origin.name, version, taken).summary()
             self._models._checked_write(kind, name, edited)

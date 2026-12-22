@@ -143,7 +143,9 @@ def _model_stale(args: argparse.Namespace) -> int:
     for study in studies:
         for run in project.runs.stale(study):
             found = project.runs.staleness(run)
-            where = run.relative_to(project.root).as_posix()
+            # A project's runs may be kept elsewhere, by a link or by a member's old folder.
+            inside = run.is_relative_to(project.root)
+            where = (run.relative_to(project.root) if inside else run).as_posix()
             runs.append({"study": study, "run": where, **found.summary()})
             lines += [f"{where} (study {study})", *_stale_lines(found)]
     return _print(args, project, {"runs": runs}, lines or ["no finished run is out of date"])

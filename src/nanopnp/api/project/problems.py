@@ -14,7 +14,9 @@ from nanopnp.api.project.folder import (
     _body,
     _delete,
     _first_error,
+    _linked,
 )
+from nanopnp.api.project.models import ProjectModels
 from nanopnp.api.project.plugins import refusal_of
 from nanopnp.api.project.studies import ProjectStudies
 from nanopnp.core.errors import NanopnpError
@@ -99,10 +101,15 @@ def reset(
 ) -> None:
     """Remove a value from the item that sets it, so that it reads its default again.
 
+    A study's value that a fork reads from its source is reset in the fork, which then holds the
+    default, and the source keeps its value for every other study.
+
     Raises
     ------
     ProjectError
-        If no item sets the path.
+        If no item sets the path, or a fork reads a value that has no default from its source.
+    CaseValidationError
+        If the fork is refused with the default.
     """
     target_kind, target = kind, name
     if kind == "study":
@@ -112,6 +119,9 @@ def reset(
             file = next(f for f in record.files if f.kind == owner)
             target_kind, target = owner, file.path.stem
     body = _body(folder.path(target_kind, target))
+    if kind == "study" and target_kind in MODEL_KINDS and _linked(body):
+        ProjectModels(folder).set_values(target_kind, target, {}, defaults=(path,))
+        return
     if not _delete(body, path):
         raise ProjectError(f"{target_kind} {target!r} sets no {path}.", case_paths=(path,))
     folder.write_item(target_kind, target, body)

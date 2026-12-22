@@ -92,6 +92,7 @@ from nanopnp.gui.workbench.suites.served import (
     project_of,
     refused,
     typed,
+    write_value,
 )
 from nanopnp.io.project import STORE_FOLDER
 from nanopnp.plot.data import OVERLAY_SMOOTHING_NM
@@ -1325,7 +1326,7 @@ class MesoSide:
                 raise InvalidValueError(_held_reason(model, field))
             if value is None and _value_of(model.body(), field) is None:
                 return
-            model.project.models.set_value("continuum", model.name, field, typed(field, value))
+            write_value(model.project, "continuum", model.name, field, typed(field, value))
         else:
             raise InvalidValueError(f"Meso's forms have no field {field!r}.")
         held.overlay.held(model)

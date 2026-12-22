@@ -20,6 +20,8 @@ verified:
   at: '2026-12-22T00:00:00Z'
 - by: process:tests/tier1/api/test_project_stale.py::test_ver119_b_a_block_the_models_share_counts_where_every_value_in_it_is_its_default
   at: '2026-12-22T00:00:00Z'
+- by: process:tests/tier1/api/test_project_stale.py::test_ver119_b_an_exported_projects_runs_read_the_copys_own_parameter_set
+  at: '2026-12-22T00:00:00Z'
 - by: process:tests/tier1/api/test_project_forks.py::test_ver119_j_a_value_that_switches_on_a_block_its_source_lacks_is_kept
   at: '2026-12-22T00:00:00Z'
 - by: process:tests/tier1/api/test_project_forks.py::test_ver119_j_a_block_set_whole_on_a_fork_reads_back_as_set
@@ -48,6 +50,11 @@ build found under them.[^plan]
   switches the charge's stages on by standing in the case, so its coming or going is a change even where each value in
   it is its default, which a comparison leaf by leaf passes over
   [tested: test_ver119_b_a_block_the_models_share_counts_where_every_value_in_it_is_its_default].
+
+- **An export moves a run's record and not its manifest's paths.** The copy's `run.json` names the copy's folder, while
+  the manifest's Inputs group keeps the original's paths, so where the project stood is read from the recorded models'
+  paths as well as from the record
+  [tested: test_ver119_b_an_exported_projects_runs_read_the_copys_own_parameter_set].
 
 ### What a fork's merge would lose
 
