@@ -93,9 +93,10 @@ def _read(root: Path) -> Stamps:
         add("plugin", path)
     for path in sorted((root / SWEEPS_FOLDER).glob("*.sweep.yaml")):
         add("sweep-file", path)
-    for path in sorted((root / INPUTS_FOLDER).glob("*")):
+    # A hidden name is a copy on its way there, which is an input or a run once it has its own.
+    for path in sorted((root / INPUTS_FOLDER).glob("[!.]*")):
         add("input", path)
-    for record in sorted((root / RUNS_FOLDER).glob(f"*/*/{RUN_RECORD_FILENAME}")):
+    for record in sorted((root / RUNS_FOLDER).glob(f"*/[!.]*/{RUN_RECORD_FILENAME}")):
         add("run", record.parent, record)
     for path in sorted((root / SWEEPS_FOLDER).glob("*")):
         if path.is_dir():

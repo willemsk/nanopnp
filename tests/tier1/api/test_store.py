@@ -198,6 +198,25 @@ def test_fr27_an_entry_is_on_the_disk_before_it_has_its_name(
     assert done[-1] == "renamed"
 
 
+def test_fr27_a_file_written_whole_is_on_the_disk_before_it_takes_its_name(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A project file or a run record renamed first was left empty by a power cut."""
+    target = tmp_path / "project.yaml"
+    target.write_bytes(b"before")
+    held: list[tuple[bytes, bytes]] = []
+    flush = store_module._flush
+
+    def flushed(path: Path) -> None:
+        flush(path)
+        held.append((path.read_bytes(), target.read_bytes()))
+
+    monkeypatch.setattr(store_module, "_flush", flushed)
+    store_module.atomic_write_bytes(target, b"after")
+    assert held == [(b"after", b"before")]
+    assert target.read_bytes() == b"after"
+
+
 def test_fr27_a_project_clean_keeps_what_its_runs_and_its_window_hold(tmp_path: Path) -> None:
     project = Project.create(tmp_path / "p")
     study = project.import_case(Case.load(QUICKSTART))
