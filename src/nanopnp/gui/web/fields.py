@@ -6,6 +6,7 @@ import re
 from dataclasses import dataclass
 from typing import Literal
 
+from nanopnp.core.quantities import unit_of
 from nanopnp.gui.web.screens import CORRECTED
 
 __all__ = ["FIELDS", "NAMED", "OUTPUTS", "UNITS", "Field", "label_of", "output_label", "plain"]
@@ -218,8 +219,10 @@ _POSITIVE = re.compile(
 
 
 def _bound(found: re.Match[str]) -> str:
-    spec = FIELDS.get(found["path"])
-    unit = f" {spec.unit}" if spec is not None and spec.unit else ""
+    # A value no form shows, as the smearing's grid spacing, has its unit in its key.
+    spec, named = FIELDS.get(found["path"]), unit_of(found["path"])
+    symbol = spec.unit if spec is not None else "" if named is None else named.symbol
+    unit = f" {symbol}" if symbol else ""
     either = "auto or " if "`auto`" in found[0] else ""
     return f"{found['path']} is {found['value']}. It must be {either}> 0{unit}."
 

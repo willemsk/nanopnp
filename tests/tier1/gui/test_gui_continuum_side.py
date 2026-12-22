@@ -377,6 +377,8 @@ def test_a_word_where_a_number_belongs_is_shown_as_the_file_holds_it_and_a_numbe
         value="28 nm",
     )
     assert bench.body()["geometry"]["reservoir"]["radius_nm"] == 28
+    # Corrected, the value the walk stopped at is no problem any more.
+    assert FrameSide(booted, stop=lambda: None).problems(Context(project=booted.project)) == []
     assert shown()["geometry.reservoir.radius_nm"].get("refusal") is None
     # A file that is no mapping at all names itself, and where it is corrected.
     location.write_text("- not a model\n", encoding="utf-8")

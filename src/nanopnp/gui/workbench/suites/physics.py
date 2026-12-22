@@ -69,6 +69,7 @@ from nanopnp.gui.workbench.suites.served import (
     write_value,
 )
 from nanopnp.io.case import said
+from nanopnp.io.models import owner_of
 from nanopnp.io.project import INPUTS_FOLDER
 from nanopnp.io.store import atomic_write_bytes
 from nanopnp.io.switches import SWITCHES
@@ -677,7 +678,11 @@ class _Form:
         if study is None:
             return None
         found = blocked_by(StudyModel(self.model.project, study), problem, self.look.text)
-        return None if not found.item or found.item.startswith("physics/") else found
+        if not found.item:
+            # A model outside the project has no form to link: the reason names its file.
+            others = found.path is not None and owner_of(found.path) != "physics"
+            return found if others else None
+        return None if found.item.startswith("physics/") else found
 
     # -- a field ---------------------------------------------------------------------------
 

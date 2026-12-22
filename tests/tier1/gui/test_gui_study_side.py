@@ -883,6 +883,15 @@ def test_study_side_a_model_outside_the_project_is_named_and_no_model_of_its_nam
             "finite and positive.",
             "numerics.mesh.wall_h_nm is -1.0. It must be auto or > 0 nm.",
         ),
+        # A value no form shows has its unit in its key.
+        (
+            "charge.smearing.grid_spacing_nm is 0.0. It must be finite and positive.",
+            "charge.smearing.grid_spacing_nm is 0.0. It must be > 0 nm.",
+        ),
+        (
+            "charge.smearing.sharpness is 0.0. It must be finite and positive.",
+            "charge.smearing.sharpness is 0.0. It must be > 0.",
+        ),
         # A number that is not finite is not told to be above zero, which it may be.
         (
             "geometry.reservoir.radius_nm is inf. It is a length. It must be finite and positive.",
