@@ -14,7 +14,18 @@ If `$ARGUMENTS` is neither empty nor of the form `wp <n>` (such as `54` or `5.01
 
 1. Find the PR and branch (*The package's PR and branch* in the core). If no open PR matches, search closed ones (`pulls?state=closed`) by the same title rule, and go to §7 if one is merged. Where the plan's `Delivery` row names a stack, follow *Finding a work package's parts* and *`/np-ship`* in `.claude/workflow/stack.md` through every section below.
 2. If no PR exists and the branch holds no commits past `origin/main`, stop, because a plan on `main` is not a build.
-3. **Resuming.** If the PR is no longer a draft and its **Verification** records a completed review, go to §5. If it is still a draft, its **Verification** records a completed review, and the commits after the reviewed head are only hand-off notes, the reviewer's commits, `docs: WP<n> review recorded`, or `chore: log the measures`, finish §4 from its step 5. A later `/np-ship`, or a fresh `np-shipper` given the author's message, is the author's instruction to check.
+3. **Resuming.** If the PR's **Verification** records a completed review:
+   - **It is still a draft:** If the commits after the reviewed head are only hand-off notes, the reviewer's commits, commits reviewed on their own diff, `docs: WP<n> review recorded`, or `chore: log the measures`, finish whichever of §4's steps are left. With any other commit, continue at §1.
+   - **It is ready:** Its commits were grouped, so their subjects no longer show what followed the review. Compare the branch with the head that the `Ready at` line names, or with the reviewed head where there is no such line (for a part of a stack, with the branch below in place of `main`):
+
+     ```bash
+     git fetch origin main <head branch> <that sha>
+     git range-diff origin/main <that sha> origin/<head branch>
+     ```
+
+     Have `np-reviewer` review each change it shows, on its own diff at `effort: "medium"`, and record that under **Verification**, except for the measures, the reviewer's own commits, and what **Verification** already records as reviewed. Land any fix as *Making it ready* in `.claude/workflow/pr.md` says. Then go to §5.
+
+   A later `/np-ship`, or a fresh `np-shipper` given the author's message, is the author's instruction to check.
 
 ## 1. Preflight
 
@@ -73,7 +84,7 @@ The reply is complete when it gives the reviewed base and head (the recorded one
    gh api "repos/{owner}/{repo}/actions/workflows/ci.yml/runs?event=workflow_dispatch&branch=<head branch>&per_page=1" --jq '.workflow_runs[0] | {id, head_sha, status, conclusion}'
    ```
 
-   Have a failure fixed as §5 says before going on. If it is still running, do not wait for it, because the ready run repeats it.
+   Have a failure fixed as §5 says before going on, and have `np-reviewer` review the fix on its own diff at `effort: "medium"`. If it is still running, do not wait for it, because the ready run repeats it.
 6. Make the PR ready (*Making it ready* in `.claude/workflow/pr.md`), which lands these commits.
 
 Before step 6, record the pass under **Verification**: the report's link, the findings fixed and left open, and the base and head SHAs. Tell the author of any finding that is architectural or widens the package, because scope is the author's; a refactoring that changes no behaviour is neither.

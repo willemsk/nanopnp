@@ -32,9 +32,9 @@ in plain units.
 A pull request is a draft until its work is done (RUL-p988-7). Each push to a draft runs only lint and the documentation build. Marking it ready starts the full CI, whose `CI result` the merge needs. Take these steps once every finding is closed, the records are in their merged state, and the body is up to date:
 
 1. **Land with the commits grouped** (RUL-p988-6): run `uv run just land <log> --onto-main --group`, or for a part of a stack follow *Making the stack ready* in `stack.md`. After the push gate, the land joins neighbouring commits of one work item, of the plan, or of the review, folds the bookkeeping into them, and changes no file.
-   - The rule joins little in a change whose commits name no work item. Where `uv run .claude/scripts/group_commits.py origin/main --dry-run` shows more than about ten commits left, write a groups file as that script's header says and land with `--group <file>`. Only neighbours can be joined.
+   - The rule joins little in a change whose commits name no work item. Where `uv run .claude/scripts/group_commits.py origin/main --dry-run` (for a part of a stack, the branch below in place of `origin/main`) shows more than about ten commits left, write a groups file outside the checkout as that script's header says and land with `--group <file>`. Only neighbours can be joined.
    - The land gives the commits new shas, so take each sha that the body names from its log.
-2. **Mark it ready** with `gh api -X POST repos/{owner}/{repo}/pulls/<n>/ccr/ready_for_review`, or with `update_pull_request` and `draft: false`.
+2. **Mark it ready** with `gh api -X POST repos/{owner}/{repo}/pulls/<n>/ccr/ready_for_review`, or with `update_pull_request` and `draft: false`. On a package's pull request, first add the line `Ready at <sha>.` under **Verification**, with the SHA that the land pushed. Leave that line as it is after later commits, because a resumed ship finds from it what no review has read (`np-ship/SKILL.md` §0).
 3. **Land any later commit the same way,** such as the fix of a red CI. The pull request stays ready.
 
 A helper of `/np-carry` hands back `land: ready`, and the main session takes these steps.

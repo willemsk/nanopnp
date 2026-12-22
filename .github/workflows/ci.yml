@@ -427,12 +427,18 @@ jobs:
   # reports under a name of its own. GitHub counts a skipped check as passed: a draft
   # that skipped this job, or passed it, could be merged as soon as it was marked ready,
   # before the ready run had reached its own `CI result`.
+  #
+  # A draft's run that is cancelled reports nothing: marking a draft ready cancels the run of
+  # its last push, whose failed `draft result` would stay beside the ready run's checks on the
+  # same commit. The condition skips no other pull request's job, so none is skipped as `CI result`.
   ci-result:
     name: >-
       ${{ github.event_name != 'pull_request' && 'early result'
       || github.event.pull_request.draft && 'draft result' || 'CI result' }}
     needs: [changes, lint, docs, tests]
-    if: always() && (github.event_name == 'pull_request' || inputs.early)
+    if: >-
+      always() && (github.event_name == 'pull_request' || inputs.early) &&
+      !(cancelled() && github.event.pull_request.draft)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

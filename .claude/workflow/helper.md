@@ -11,7 +11,7 @@
 | Land, gate, and push | Commit, and give your next hand-back `land: yes`, or `onto-main` if the branch is behind `main`. |
 | Make a pull request ready (`pr.md`) | Commit, bring its body up to date, and give your next hand-back `land: ready`. |
 | Start the early run (`np-ship/SKILL.md` §4) | Leave it to the main session, which starts it with the hunt. |
-| Read CI after committing | Hand back `WAIT` with `land: yes` first, because the PR's checks still reflect the old head. |
+| Read CI after committing | Hand back `WAIT` first, with `land: ready`, or `land: yes` while the pull request is still a draft, because the PR's checks still reflect the old head. |
 | Wait for CI, or stop until the author says CI has run | Hand back `WAIT`. |
 | Run a command taking more than about 4 minutes that the push gate does not run (nightly VER-62 walks, a benchmark, a sweep, or a `nightly` or `slow` test named in the plan) | Hand back `RUN`. |
 | Publish a digest (`/np-gui publish` steps 7 and 8) | Build and check the digest (steps 1 to 6 and 9), commit, and hand back `PUBLISH` (RUL-8.06-4). |
@@ -48,7 +48,7 @@ land: <yes | no | lease <sha> | onto-main | ready>
 <body>
 ```
 
-Set `land:` to `yes` if you committed since the last push; `lease <sha>` if you rewrote the branch onto `main`, giving the SHA last pushed (`land.md`, step 7); `onto-main` if the branch is behind `main`; `ready` if the pull request's work is done, and for every commit after that; and `no` otherwise. The next helper's prompt ends with the land's `land: pushed <sha>`, the branch's `HEAD`, unless it is a builder started while the land runs. If the main session then messages you that this land failed, read the log it names, fix the failure in a commit of its own, and hand back with `land: yes` (RUL-p988-2).
+Set `land:` to `yes` if you committed since the last push; `lease <sha>` if you rewrote the branch onto `main`, giving the SHA last pushed (`land.md`, step 7); `onto-main` if the branch is behind `main`; `ready` if the pull request's work is done, and for every commit after it was marked ready; and `no` otherwise. The next helper's prompt ends with the land's `land: pushed <sha>`, the branch's `HEAD`, unless it is a builder started while the land runs. If the main session then messages you that this land failed, read the log it names, fix the failure in a commit of its own, and hand back with `land: yes` (RUL-p988-2).
 
 | Kind | Body |
 |---|---|

@@ -33,12 +33,22 @@
 # names what the commits are counted from, for a part of a stack: `origin/<the branch below>` in
 # place of `origin/main`.
 #
+# A land that fails after it rewrote the branch leaves it rewritten, and the line before the last then
+# names the arguments to land with again: `origin/<branch>` still holds the old commits, onto which a
+# plain land would rebase the new ones. A groups file is used up by then, its shas gone.
+#
 # The last line is `land: pushed <sha>` or `land: failed at <step>`. The push goes through this
 # script, not a typed `git push`, so the gate hook does not judge it: step 5 is the push gate
 # itself, run on the tree that is pushed.
 set -uo pipefail
 
 fail() {
+    if [[ -n $lease ]] && ! git merge-base --is-ancestor "$lease" HEAD 2>/dev/null; then
+        local again="--lease $lease"
+        [[ -z $group ]] || again+=" --group"
+        [[ $below == origin/main ]] || again+=" --below $below"
+        echo "land: the branch is rewritten and not pushed; after the fix, land with $again"
+    fi
     echo "land: failed at $1"
     exit 1
 }
@@ -218,5 +228,4 @@ for wait in 0 2 4 8 16; do
         exit 0
     fi
 done
-[[ -z $group ]] || echo "land: the commits are grouped; land again with --lease $lease"
 fail "the push"
