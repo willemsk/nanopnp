@@ -260,6 +260,28 @@ def test_physics_side_a_word_in_the_continuum_models_file_is_said_as_what_the_va
     assert link["args"] == {"item": item, "path": "geometry.reservoir.radius_nm"}
 
 
+def test_physics_side_a_value_of_a_model_outside_the_project_is_said_with_its_file(
+    bench: Bench, tmp_path: Path
+) -> None:
+    # Named by its path alone, the value has no form here and nothing says where to correct it.
+    own = bench.project.path("continuum", bench.project.items("continuum")[0])
+    outside = tmp_path / own.name
+    body = yaml.safe_load(own.read_bytes())
+    body["geometry"].setdefault("membrane", {})["thickness_nm"] = -5
+    outside.write_text(yaml.safe_dump(body), encoding="utf-8")
+    location = _study_file(bench)
+    before = location.read_bytes()
+    study = yaml.safe_load(before)
+    study["models"]["continuum"] = str(outside)
+    location.write_text(yaml.safe_dump(study), encoding="utf-8")
+    try:
+        note = _notes(bench.pane("equations"))["problem"]
+    finally:
+        location.write_bytes(before)
+    (line,) = note["lines"]
+    assert "It must be > 0 nm." in line and str(outside) in line and not note.get("actions")
+
+
 def test_physics_side_a_refused_pair_of_switches_is_the_notes_problem_and_stays_in_the_file(
     bench: Bench,
 ) -> None:

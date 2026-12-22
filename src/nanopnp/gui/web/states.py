@@ -151,7 +151,10 @@ def boot_project(project: Project, queue: Queue | None = None) -> Workbench:
         queue.set(entry, "failed", "refused")
         # The project's own folder is not shown: the problems list names the item relative to it.
         said = str(error).replace(f"{project.root}/", "")
-        return Workbench(project.name, project=project, refusal=said, queue=queue)
+        # One the problems list reads from the files is left to it: kept here, it would stand
+        # after the value is corrected.
+        kept = None if any(each.message == said for each in project.problems()) else said
+        return Workbench(project.name, project=project, refusal=kept, queue=queue)
     queue.set(entry, "done")
     held = frozenset(artefact.hash for artefact in result.artefacts.values())
     if upto == "charge":

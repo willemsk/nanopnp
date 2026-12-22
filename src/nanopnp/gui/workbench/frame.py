@@ -393,8 +393,8 @@ def _problems(opened: Opened) -> tuple[ProblemView, ...]:
                     tool=tool,
                 )
             )
-        # The walk the project was opened with stops at what the list holds already, under the
-        # library's words: the workbench may say it in its own.
+        # The refusal of the opening walk may be a build's too: compared by the library's words,
+        # since the workbench may say it in its own.
         if any(p.message == bench.refusal for p in every):
             return tuple(found)
     if bench.refusal is not None:
