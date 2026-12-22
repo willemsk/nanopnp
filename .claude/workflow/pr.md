@@ -23,9 +23,21 @@ in plain units.
 
 ## The PR contract
 
-- **Opening and reusing:** Open or reuse the branch's pull request against `main` without asking. Reuse one only after checking its repository, exact head branch, and `main` base, and keep human edits and review evidence. For a part of a stack, `stack.md` gives the base, title, and description. If you cannot create the PR, report the blocker and the pushed branch.
+- **Opening and reusing:** Open the branch's pull request against `main` as a draft, or reuse the open one, without asking. It stays a draft until *Making it ready* below. Reuse one only after checking its repository, exact head branch, and `main` base, and keep human edits and review evidence. For a part of a stack, `stack.md` gives the base, title, and description. If you cannot create the PR, report the blocker and the pushed branch.
 - **Title:** Use `feat: WP<n> — <what it delivers>`, or `fix: WP<n> — <what it delivers>` for a package that fixes findings. Use `docs: plan WP<n>: <title>` for a work-package plan, without an em dash, so that *The package's PR and branch* in `core.md` does not mistake it for the package's PR. Use the commit's subject for any other plan level, and `chore: <what>` for a chore.
 - **Body:** Start with the In brief (a part of a stack puts its chain above it; a chore has none), then fill in the template below and end with this session's attribution footer. Tick a checklist line only for a check that ran. Give numbers rather than adjectives: convergence rates with their meshes, route agreement, and timings, each with its stabilisation mode. Link derivations and tables rather than copying them. On a reused PR, bring the body up to date with the tree, and update the In brief if the review changed an author's decision.
+
+## Making it ready
+
+A pull request is a draft until its work is done (RUL-p988-7). Each push to a draft runs only lint and the documentation build. Marking it ready starts the full CI, whose `CI result` the merge needs. Take these steps once every finding is closed, the records are in their merged state, and the body is up to date:
+
+1. **Land with the commits grouped** (RUL-p988-6): run `uv run just land <log> --onto-main --group`, or for a part of a stack follow *Making the stack ready* in `stack.md`. After the push gate, the land joins neighbouring commits of one work item, of the plan, or of the review, folds the bookkeeping into them, and changes no file.
+   - The rule joins little in a change whose commits name no work item. Where `uv run .claude/scripts/group_commits.py origin/main --dry-run` shows more than about ten commits left, write a groups file as that script's header says and land with `--group <file>`. Only neighbours can be joined.
+   - The land gives the commits new shas, so take each sha that the body names from its log.
+2. **Mark it ready** with `gh api -X POST repos/{owner}/{repo}/pulls/<n>/ccr/ready_for_review`, or with `update_pull_request` and `draft: false`.
+3. **Land any later commit the same way,** such as the fix of a red CI. The pull request stays ready.
+
+A helper of `/np-carry` hands back `land: ready`, and the main session takes these steps.
 
 ## The body's template
 

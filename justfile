@@ -106,7 +106,8 @@ ledger:
 
 # .claude/workflow/land.md's steps 1 to 6, into a log whose last lines are "land: …" and "exit <status>";
 # an agent starts it in the background. `just land <log> --lease <sha>` pushes a branch rewritten on main;
-# `just land <log> --onto-main` brings a branch behind main up to date, repairing what it can: the log
+# `just land <log> --onto-main` brings a branch behind main up to date, repairing what it can; and
+# `--group` after either joins the branch's commits before its pull request is marked ready: the log
 # comes first
 land log=(env("TMPDIR", "/tmp") / "nanopnp-land.log") *args:
     status=0; .claude/scripts/land.sh "${@:2}" > "$1" 2>&1 || status=$?; echo "exit $status" >> "$1"; exit $status

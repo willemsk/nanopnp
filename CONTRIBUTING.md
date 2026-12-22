@@ -110,8 +110,9 @@ Before pushing a branch, you can run the full local push gate (`.claude/hooks/ga
 This checks the lockfile, formatting, linting, types, records, the front-end build, and the fast
 per-push test selection (`uv run pytest -m "(tier1 or tier2) and not ci"`). Longer Tier 2
 benchmarks (marked `ci`) and the browser tests in `tests/gui/` run automatically in GitHub Actions
-on every pull request, alongside linting, type checking, and the strict documentation build
-(`CI result` is the required status check).
+on every pull request that is ready for review, alongside linting, type checking, and the strict
+documentation build (`CI result` is the required status check). A draft pull request runs only
+linting, type checking, and the documentation build; mark it ready to run the tests.
 
 After merging to `main`, CI runs the per-push selection again on Linux. The nightly run adds macOS
 and Windows, and the nightly and pre-release workflows run the full Tier 1 and Tier 2 suites

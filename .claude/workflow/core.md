@@ -68,10 +68,10 @@ Delegate codebase surveys to Sonnet, or to Haiku where `CLAUDE.md`'s *Models* al
 
 ## Gate and push
 
-- **The main session lands; every agent only commits** (§8.2.56 BF11). `/np-carry`'s main session, or a standalone `/np-plan`, `/np-implement`, `/np-ship`, or `/np-chore` session, runs `just land`. A `/np-carry` helper, `np-reviewer`, and a lane worker commit under the commit hook; a helper then hands back `land: yes`, or `land: onto-main` if the branch is behind `main` (`helper.md`).
+- **The main session lands; every agent only commits** (§8.2.56 BF11). `/np-carry`'s main session, or a standalone `/np-plan`, `/np-implement`, `/np-ship`, or `/np-chore` session, runs `just land`. A `/np-carry` helper, `np-reviewer`, and a lane worker commit under the commit hook; a helper then hands back `land: yes`, `land: onto-main` if the branch is behind `main`, or `land: ready` where its work is done (`helper.md`).
 - **Before the commit:** The agent that commits a ruling or a review item first checks `uv run .claude/scripts/decisions.py --check` (`land.md`, step 1). A rewrite by hand (`land.md`, step 7) is also the committer's.
 - **Landing:** Start `uv run just land <log>` with Bash `run_in_background`, then wait in the foreground in the same turn with `until grep -q '^exit ' <log>; do sleep 10; done`, repeating the wait if the 10-minute limit ends it.
-- **Outcomes:** The log ends with `land: pushed <sha>` or `land: failed at <step>`, then `exit <status>`. Fix a failure and land again, or under `/np-carry` give it to a fresh `np-builder` or to the one already running (`np-carry/SKILL.md` §4), and end the turn only on a push. Read `land.md` whenever a branch is behind `main`, `main` absorbed its commits in another form, or a land stops on a conflict.
+- **Outcomes:** The log ends with `land: pushed <sha>` or `land: failed at <step>`, then `exit <status>`. Fix a failure and land again, or under `/np-carry` give it to a fresh `np-builder` or to the one already running (`np-carry/SKILL.md` §4), and end the turn only on a push. Before a pull request is marked ready, the land also groups its commits (`pr.md`, *Making it ready*). Read `land.md` whenever a branch is behind `main`, `main` absorbed its commits in another form, or a land stops on a conflict.
 
 ## Waiting on a pull request
 

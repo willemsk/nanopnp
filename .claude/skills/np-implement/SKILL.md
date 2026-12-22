@@ -23,12 +23,12 @@ If `$ARGUMENTS` is neither empty nor of the form `wp <n>` (such as `54` or `5.01
 
 **Items that leave this session.** An item marked `main` stays here.
 
-- **A sub-agent item** (§8.2.16 R6, R11): Start a new agent of the type and model its **Executor** names, with the item's text and done-criterion, its *Implementation details*, the clauses it cites, and *How the work lands* below. It edits, runs the item's checks, commits, and replies with only the commit and the checks. Run the checks again yourself, without reading its files into this session, and tick the item. If they fail, revert the commit and retry once with a new worker before going to the next model.
+- **A sub-agent item** (§8.2.16 R6, R11): Start a new agent of the type and model its **Executor** names, with the item's text and done-criterion, its *Implementation details*, the clauses it cites, and *How the work lands* below. It edits, runs the item's checks, commits, and replies with only the commit and the checks. Run the checks again yourself, without reading its files into this session, and tick the item in a commit of your own. If they fail, revert the commit and retry once with a new worker before going to the next model.
 - **A lane item** (RUL-p722-1): Where the first unticked item is a lane item and the join item is unticked, follow *The fan-out* in `.claude/workflow/lanes.md`, or *The join* if the lanes' replies are already in your prompt or hand-off note. Build any lane item left unticked after the join here, serially.
 
 ## How the work lands
 
-**One commit per work item.** Use a conventional commit prefix, end the subject with `(WP<n> item <k>)`, and put the requirement identifier in the body. Tick the item `[x]` in its own commit; a tick names no commit, so a rebase moves none (§8.4.4). Set its task to `in_progress` at the start and `completed` at the commit. Mark a deferred item's task `deleted`, with the reason in the plan.
+**One commit per work item.** Use a conventional commit prefix, end the subject with `(WP<n> item <k>)`, and put the requirement identifier in the body. Tick the item `[x]` in that same commit (RUL-p988-6); a tick names no commit, so a rebase moves none (§8.4.4). Set its task to `in_progress` at the start and `completed` at the commit. Mark a deferred item's task `deleted`, with the reason in the plan.
 
 **Before the commit, run the item's test files yourself** (`uv run pytest <files>`), because the commit hook runs lint, formatting, the records check, and types, but no test (RUL-p822-1). The item is complete when the tests of its done-criterion pass. Where that names the land's push gate, run the test files the item touches and any `ci` or `tests/gui/` file its code reaches, which the land leaves to CI (RUL-p822-2, RUL-8.30-4); the land runs the rest. The hook remembers a pass, so a gated tree can be split into several commits.
 
@@ -45,9 +45,9 @@ If `$ARGUMENTS` is neither empty nor of the form `wp <n>` (such as `54` or `5.01
 
 ## The compaction checkpoint
 
-A checkpoint is a work item (§8.2.16 R11). Where it closes a part of a stack, also follow *`/np-implement`* in `.claude/workflow/stack.md`. Under `/np-carry`, commit its tick and hand back `DONE` with `land: yes` (§8.2.56 BF11). Otherwise:
+A checkpoint is a work item (§8.2.16 R11). Where it closes a part of a stack, also follow *`/np-implement`* in `.claude/workflow/stack.md`. Under `/np-carry`, commit its tick with the hand-off note and hand back `DONE` with `land: yes` (§8.2.56 BF11). Otherwise:
 
-1. Tick it in its own commit and land.
+1. Tick it, commit, and land.
 2. Print a prompt in a `text` block with `/compact`, the package, the next item's number, any values later items need that the plan and `git log` do not hold, the next step's model, and "resume with `/np-implement wp <n>`".
 3. End the turn, so that the author can compact and resume.
 
@@ -62,7 +62,7 @@ For a stack, this section runs on the top part (`.claude/workflow/stack.md`). Fi
 
 Then confirm that every item is ticked, or deferred with a reason in the plan and a review item; that every in-scope `VER-` or `VAL-` identifier the plan claims has a passing test (N3), and every other claimed identifier is verified against the code and reported in the PR; and that every change to the specification, the knowledge base, and the Outcome annotations is committed.
 
-Land the branch, and open or reuse the PR as `.claude/workflow/pr.md` says; under **Verification**, a new PR states that the review awaits `/np-ship`. A `/np-carry` helper writes the PR for the main session to open (`helper.md`) and returns `DONE` with `land: yes`.
+Land the branch, and open or reuse the PR as `.claude/workflow/pr.md` says; it is a draft, and under **Verification** it states that the review awaits `/np-ship`. A `/np-carry` helper writes the PR for the main session to open (`helper.md`) and returns `DONE` with `land: yes`.
 
 Report the PR link, the identifiers discharged, and the tag the repository assigns on merge, counted in merge order from the last version tag, so a package merged earlier takes it (or that it gets none; §8.4.1), and say that the package is ready for `/np-ship`. Start no review and watch no CI. Then pause (§8.2.33 AI4):
 

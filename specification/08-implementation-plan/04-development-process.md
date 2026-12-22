@@ -227,11 +227,9 @@ and a change to either changes both in one commit.
   `.claude/workflow/lanes.md`)
 * Each work item names its executor: the main session, or a sub-agent by type and model. The plan's status
   line names the model and effort that wrote it, with its reason, and each helper's under `/np-carry`. One
-  commit per work item, ticked `[x]`, its commit's subject ending `(WP<n> item <k>)`: a tick names no
-  commit, so a rebase moves none. A commit that an Outcome or a review report names is the pull request's
-  own, which `refs/pull/<n>/head` keeps reachable, and a merge's rewrite of it is not corrected.
-  (§8.2.11 L7; §8.2.16 R11; §8.2.56 BF1, BF9; the concurrent-development plan, D9; RUL-P6.19-4;
-  RUL-p683-1; RUL-p927-2)
+  commit per work item, which also ticks it `[x]`, its subject ending `(WP<n> item <k>)`: a tick names no
+  commit, so a rebase moves none. (§8.2.11 L7; §8.2.16 R11; §8.2.56 BF1, BF9; the concurrent-development
+  plan, D9; RUL-p683-1; RUL-p927-2; RUL-p988-6)
 * A compaction checkpoint is a work item. The session ticks it, lands, prints a `/compact` prompt that
   names the next item and the values it needs, and ends its turn; at the pause before `/np-ship` its prompt
   names the ship's model. No switch carries a session past either: `/np-carry` is the unattended route, and
@@ -288,6 +286,19 @@ and a change to either changes both in one commit.
 * `just land` runs every step of a push in one command. A main session runs it, `/np-carry`'s or one that runs
   a command itself; a helper never does. (§8.2.56 BF1, BF11; `.claude/workflow/core.md`, *Gate and push*;
   `.claude/workflow/land.md`)
+* A session's pull request is a draft until its work is done: its review closed and its records in their
+  merged state. A draft's pushes run no test in CI, and marking it ready runs all of a pull request's legs
+  (§7.6). A package's ship, and a chore that changes the workbench, also start those legs once by a
+  dispatch, beside the review, because the push gate leaves the browser suite and the `ci` tests to CI.
+  (RUL-p988-7; `.claude/workflow/pr.md`, *Making it ready*)
+* The land before a pull request is marked ready, and each after it, joins the branch's neighbouring
+  commits: those of one work item, of the plan and of the review each become one, and the bookkeeping, a
+  measure, a tick or a hand-off note, joins the commit before it. A change whose commits name no work item
+  may name its groups. Each new commit has the tree of the last one it replaces, so none conflicts and the
+  branch's files stay as the gate passed them; no commit changes its place, and two authors' are never
+  joined. An Outcome or a review report therefore names no commit but the base and head that a review read,
+  and a sha in an older record is not corrected. (RUL-p988-6, which supersedes RUL-P6.19-4 on
+  `refs/pull/<n>/head`; `.claude/scripts/group_commits.py`)
 * `/np-implement` stops at the pull request, and `/np-ship` runs in a fresh session, or in the implementing
   session where that runs on the ship's model. Its review is one pass by `np-reviewer` on each pull request,
   which fixes and commits each finding it confirms and each small one. Before it, the session that starts it,
@@ -361,10 +372,10 @@ and a change to either changes both in one commit.
   its findings (ADR-004's NOTE on the front end rebuilt). The CI-log classifier runs on Haiku. A plugin of
   the author's account is the author's to disable, and a helper's tool list keeps its tools out.
   (§8.2.38 AN9; §8.2.56 BF4, BF6, BF8; §8.2.61 BK1; §8.2.67 BQ2; RUL-p722-1; RUL-p941-1, RUL-p941-3)
-* Eight scripts are kept in `.claude/scripts/`, beside `/np-gui`'s own in `.claude/scripts/gui/`, and each
+* Nine scripts are kept in `.claude/scripts/`, beside `/np-gui`'s own in `.claude/scripts/gui/`, and each
   states its use in its header: `clause.py`, `duplicates.py`, `same_tree.py`, `decisions.py`,
-  `index_records.py`, `links.py`, `land.sh` and `usage.py`. (§8.2.11 L5, L6, L9; §8.2.16 R6; §8.2.17 S22;
-  §8.2.36 AL3, AL4, AL28; §8.2.37 AM11; §8.2.50 AZ12)
+  `index_records.py`, `links.py`, `land.sh`, `group_commits.py` and `usage.py`. (§8.2.11 L5, L6, L9; §8.2.16 R6; §8.2.17 S22;
+  §8.2.36 AL3, AL4, AL28; §8.2.37 AM11; §8.2.50 AZ12; RUL-p988-6)
 * `usage.py` measures a session, its sub-agents included, in §8.3's units and in the project text each window
   read before its first edit. Each land logs that measure in `.claude/measures/<branch>/<session>.jsonl` and
   commits it before the push gate. At the ship, `usage.py --summary` sums the log for the pull request's
