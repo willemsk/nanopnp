@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import copy
-import shutil
 from collections.abc import Iterable, Mapping, Sequence
+from contextlib import suppress
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
@@ -17,6 +17,7 @@ from nanopnp.api.project.folder import (
     _delete,
     _holds,
     create_folder,
+    discard_folder,
     open_folder,
 )
 from nanopnp.api.project.inputs import ProjectInputs
@@ -201,6 +202,8 @@ class ProjectLibrary:
             values = copy.deepcopy(dict(found.body))
             # The library is held from the look at the name, so that no other save takes it.
             with importing(library, ProjectInputs(library)) as importer:
+                # A fork put there by hand is checked against the saved values as the others are.
+                library.index()
                 version = 1
                 if not valid_name(wanted):
                     library.free_name(kind, wanted)
@@ -227,10 +230,10 @@ class ProjectLibrary:
                     },
                 )
         except BaseException:
-            if made:
-                shutil.rmtree(root, ignore_errors=True)
-                if existed:
-                    root.mkdir()
+            # Another program may have saved to the library since it was made here: it then stays.
+            if made and discard_folder(root) and not existed:
+                with suppress(OSError):
+                    root.rmdir()
             raise
         self._record(kind, name, Origin("user", wanted, version, self._as_taken(kind, found.body)))
         return written

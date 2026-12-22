@@ -12,9 +12,12 @@ import yaml
 from nanopnp import LibraryModel, Project
 from nanopnp.api.case import Case
 from nanopnp.api.project import ProjectError
+from nanopnp.api.project import library as library_module
+from nanopnp.api.project.folder import ProjectFolder, create_folder
 from nanopnp.core.paths import PRESETS_DIR
+from nanopnp.io.case import CaseValidationError
 from nanopnp.io.models import MODEL_KINDS, ModelKind, leaves, read_model_file
-from nanopnp.io.project import read_project
+from nanopnp.io.project import STORE_FOLDER, read_project
 from nanopnp.io.store import LOCKS
 from nanopnp.validation.charged_tube import write_charged_tube
 from tests.tier1.api.test_project import _identities
@@ -357,6 +360,7 @@ def test_ver119_i_the_shipped_models_hold_their_values_run_together_and_are_neve
     location.write_text(location.read_text("utf-8").replace("borukhov", "none"), "utf-8")
     project.library.take_update("physics", "epnp-ns-nacl")
     assert _bytes(PRESETS_DIR) == before
+    assert not (PRESETS_DIR / STORE_FOLDER).exists(), "a read of the shipped models takes no lock"
     assert {model.name for model in library.models("user")} == {"pnp-nacl"}
 
 
@@ -387,3 +391,43 @@ def test_fr32_forks_the_tidy_and_the_libraries_keep_what_another_program_saved(
     assert physics() == [TUBE, "one", "two", "three", "own", "four", "epnp-ns-nacl"]
     assert all(bench.path("physics", name).is_file() for name in physics())
     assert not bench.path("physics", "fork").exists()
+
+
+def test_fr32_a_refused_first_save_keeps_the_library_another_program_saved_to(
+    tmp_path: Path, shelf: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The name is looked at under the library's lock, so another save may come before the look.
+    mine, other = _tube(tmp_path / "a"), _tube(tmp_path / "b")
+
+    def made(root: Path, name: str) -> ProjectFolder:
+        folder = create_folder(root, name)
+        monkeypatch.undo()
+        monkeypatch.setenv("NANOPNP_LIBRARY", str(shelf))
+        other.library.save("physics", TUBE)
+        return folder
+
+    monkeypatch.setattr(library_module, "create_folder", made)
+    with pytest.raises(ProjectError, match="already holds a physics model"):
+        mine.library.save("physics", TUBE)
+    assert [model.name for model in mine.library.models("user")] == [TUBE]
+
+
+def test_fr32_a_save_is_refused_for_a_fork_the_librarys_index_lacks(
+    tmp_path: Path, shelf: Path
+) -> None:
+    project = _tube(tmp_path / "a")
+    project.models.set_value("physics", TUBE, SALT, 0.15)
+    project.library.save("physics", TUBE)
+    source = shelf / "models" / "physics" / f"{TUBE}.yaml"
+    fork = {
+        "schema": yaml.safe_load(source.read_text("utf-8"))["schema"],
+        "name": "half",
+        "exposes": [{"name": "salt", "path": SALT, "range": [0.1, 0.2]}],
+        "variant_of": {"model": f"{TUBE}.yaml", "linked": True},
+    }
+    source.with_name("half.yaml").write_text(yaml.safe_dump(fork), "utf-8")
+    before = _bytes(shelf)
+    project.models.set_value("physics", TUBE, SALT, 0.5)
+    with pytest.raises(CaseValidationError, match="The fork half of physics model"):
+        project.library.save("physics", TUBE, replace=True)
+    assert _bytes(shelf) == before

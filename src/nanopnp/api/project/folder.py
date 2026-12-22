@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import json
+import logging
 import threading
 from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
@@ -21,6 +22,7 @@ from nanopnp.io.project import (
     FOLDERS,
     INPUTS_FOLDER,
     ITEM_KINDS,
+    LOCK_NAME,
     NAME_HINT,
     PLUGINS_FOLDER,
     PROJECT_FILENAME,
@@ -39,9 +41,11 @@ from nanopnp.io.project import (
     valid_name,
     write_project,
 )
-from nanopnp.io.store import Store, atomic_write_bytes
+from nanopnp.io.store import LOCKS, Store, atomic_write_bytes
 
 __all__ = ["ProjectError", "ProjectFolder"]
+
+logger = logging.getLogger(__name__)
 
 
 class ProjectError(NanopnpError):
@@ -351,6 +355,28 @@ def create_folder(root: Path, name: str) -> ProjectFolder:
     file = ProjectFile(name=name)
     write_project(root, file)
     return ProjectFolder(root, file)
+
+
+def discard_folder(root: Path) -> bool:
+    """Take away what :func:`create_folder` made of a project that holds nothing yet.
+
+    The folder itself stays. Only the project file and empty folders go, so nothing goes from
+    a project that holds any other file; return whether it went.
+    """
+    own = {root / PROJECT_FILENAME, root / STORE_FOLDER / LOCKS / LOCK_NAME}
+    held = list(root.rglob("*"))
+    if any(not place.is_dir() and place not in own for place in held):
+        return False
+    try:
+        for place in sorted(held, reverse=True):
+            if place.is_dir():
+                place.rmdir()
+            else:
+                place.unlink()
+    except OSError as error:
+        logger.warning("The empty project at %s is not taken away: %s", root, error)
+        return False
+    return True
 
 
 def open_folder(root: Path) -> ProjectFolder:
