@@ -193,6 +193,7 @@ export const GLYPHS: Record<ToolState["state"], string> = {
   empty: "○",
   building: "●",
   built: "✓",
+  stale: "↻",
   blocked: "✕",
 };
 

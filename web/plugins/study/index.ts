@@ -22,6 +22,7 @@ interface Opened {
   read: string;
   title: string;
   beside?: "right" | "down";
+  share?: number;
 }
 
 /** The views each tool opens, by its noun: Runs' plot, the runs at its right and its rungs under it (D8). */
@@ -32,7 +33,7 @@ const VIEWS: Record<string, Opened[]> = {
   runs: [
     { kind: "views:plot", read: "convergence", title: "Convergence" },
     { kind: "views:table", read: "runs", title: "Runs", beside: "right" },
-    { kind: "views:table", read: "rungs", title: "Rungs", beside: "down" },
+    { kind: "views:table", read: "rungs", title: "Rungs", beside: "down", share: 0.4 },
   ],
 };
 
@@ -45,6 +46,7 @@ function views(noun: string, item: string | null): ViewRef[] {
     kind: view.kind,
     subject: { source: `${NAME}/${view.read}`, item, study, title: `${view.title}, ${study}` },
     ...(view.beside ? { beside: view.beside } : {}),
+    ...(view.share ? { share: view.share } : {}),
   }));
 }
 

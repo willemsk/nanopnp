@@ -113,7 +113,7 @@ export function openViews(tool: Tool, item: string | null): boolean {
       }
       workspace.open(first.kind, first.subject);
       workspace.open(view.kind, view.subject);
-      workspace.split(beside, viewId(first.kind, first.subject));
+      workspace.split(beside, viewId(first.kind, first.subject), view.share);
     });
   }
   opened(first, () => workspace.open(first.kind, first.subject));
@@ -236,15 +236,16 @@ export function showItem(item: string): void {
 
 /**
  * Show a case path's field (D7): its item's suite, the row of the tool whose paths hold it, and the field focused;
- * the item alone where no tool holds the path.
+ * the item alone where no tool holds the path. `within` names the tool where its paths do not, as a value a study
+ * sets among its own.
  */
-export function showField(item: string, path: string): void {
+export function showField(item: string, path: string, within?: string): void {
   const [kind] = item.split("/");
   const suite = suiteOfKind(kind);
   if (suitebox.get(suite) !== undefined && store.get().suite !== suite) store.set({ suite });
   const holds = (tool: Tool): boolean =>
     (tool.paths ?? []).some((held) => path === held || path.startsWith(`${held}.`));
-  const tool = toolbox.of(suite).find(holds);
+  const tool = toolbox.of(suite).find((each) => each.id === within) ?? toolbox.of(suite).find(holds);
   selectItem(item, tool?.id ?? null);
   if (tool !== undefined) void focusField(path);
 }
@@ -472,7 +473,7 @@ const APP: Command[] = [
       const item = typeof args?.item === "string" ? args.item : "";
       const path = typeof args?.path === "string" ? args.path : "";
       if (!item.includes("/") || path === "") throw new Error("app:show-field takes an item and a case path");
-      showField(item, path);
+      showField(item, path, typeof args?.tool === "string" ? args.tool : undefined);
     },
   },
   {

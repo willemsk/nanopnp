@@ -89,7 +89,7 @@ class Job:
             try:
                 work(self)
             except NanopnpError as error:
-                self._outcome = ("failed", "refused", f"{label} was refused: {error}")
+                self._outcome = ("failed", "refused", f"{label} is blocked: {error}")
             except Exception as error:
                 logger.exception("the job %s failed", label)
                 self._outcome = ("failed", "fault", f"{label} failed: {error}")
@@ -105,7 +105,6 @@ class Job:
             return
         if self.cancelled:
             self._queue.set(entry, "failed", "dropped")
-            self._queue.say(f"cancelled {entry.label}", entry)
             return
         status, cause, said = self._outcome or ("failed", "fault", f"{entry.label} ended")
         if said:

@@ -17,7 +17,12 @@ import { movingAt, onMoving } from "../marks";
 import { Source } from "../source";
 import { reasonOf } from "../words";
 
-const MARGIN = { l: 72, r: 16, t: 16, b: 52 };
+const MARGIN = { l: 72, r: 16, t: 16, b: 44 };
+/** The room above a plot whose bands carry labels, which stand there, clear of the curves, in CSS pixels. */
+const BANDED_TOP_PX = 26;
+/** The gap between a label and the plot's edge, and between an axis's numbers and its name, in CSS pixels. */
+const LABEL_LIFT_PX = 2;
+const NAME_GAP_PX = 6;
 /** The gap between two panels, as a fraction of a panel's height. */
 const PANEL_GAP = 0.3;
 const CURVE_WIDTH = 2;
@@ -86,19 +91,21 @@ const LABEL_GAP_PX = 6;
 const KEY_PX = 140;
 
 /**
- * Which bands' labels are drawn: from the left, each that stands clear of the last one drawn in its panel. Narrow
- * bands side by side would print their labels over one another.
+ * Where each band's label stands along its axis, over the middle of the part of the band in view; null where it would
+ * touch the last one drawn in its panel, from the left, or its band is out of view. `ranges` are those zoomed or typed.
  */
-function bandLabels(scene: PlotScene, width: number, keyed: boolean): boolean[] {
+function bandLabels(scene: PlotScene, width: number, keyed: boolean, ranges: Ranges): (number | null)[] {
   const room = Math.max(1, width - MARGIN.l - MARGIN.r - (keyed ? KEY_PX : 0));
-  const spans = scene.panels.map((panel, index) =>
-    extent(
+  const spans = scene.panels.map((panel, index) => {
+    const range = ranges[`xaxis${suffix(index)}`] ?? panel.x.range;
+    if (range) return extent([...range].map((value) => placed(value, panel.x.scale)));
+    return extent(
       [
         ...scene.series.filter((each) => each.panel === index).flatMap((each) => each.x),
         ...scene.bands.filter((band) => band.panel === index).flatMap((band) => band.x),
       ].map((value) => placed(value, panel.x.scale)),
-    ),
-  );
+    );
+  });
   const last = scene.panels.map(() => Number.NEGATIVE_INFINITY);
   const lastHalf = scene.panels.map(() => 0);
   return scene.bands.map((band) => {
@@ -106,14 +113,15 @@ function bandLabels(scene: PlotScene, width: number, keyed: boolean): boolean[] 
     const scale = scene.panels[band.panel].x.scale;
     const x0 = placed(band.x[0], scale);
     const x1 = placed(band.x[1], scale);
-    if (span === null || x0 === null || x1 === null) return false;
+    if (span === null || x0 === null || x1 === null || x1 <= span[0] || x0 >= span[1]) return null;
+    const middle = (Math.max(x0, span[0]) + Math.min(x1, span[1])) / 2;
     const perUnit = room / Math.max(span[1] - span[0], Number.MIN_VALUE);
-    const centre = ((x0 + x1) / 2 - span[0]) * perUnit;
+    const centre = (middle - span[0]) * perUnit;
     const half = ((band.short || band.label || band.title).length * LABEL_CHAR_PX) / 2;
-    if (centre - half < last[band.panel] + lastHalf[band.panel] + LABEL_GAP_PX) return false;
+    if (centre - half < last[band.panel] + lastHalf[band.panel] + LABEL_GAP_PX) return null;
     last[band.panel] = centre;
     lastHalf[band.panel] = half;
-    return true;
+    return middle;
   });
 }
 
@@ -144,7 +152,7 @@ function axisLayout(
 ): Record<string, unknown> {
   const axis: PlotAxis = kept === undefined ? own : { ...own, range: kept };
   const base: Record<string, unknown> = {
-    title: { text: axis.label },
+    title: { text: axis.label, standoff: NAME_GAP_PX },
     color: ink,
     gridcolor: grid,
     linecolor: ink,
@@ -295,7 +303,8 @@ function figure(
   const keys = keyed.reduce((count, each) => count + each.size, 0) > 1;
   // A key above its panel, in one row, leaves the curves the panel's whole width.
   const above = scene.key === "above";
-  const labelled = bandLabels(scene, width, keys && !above);
+  const labelled = bandLabels(scene, width, keys && !above, over.ranges);
+  const annotations: Record<string, unknown>[] = [];
   for (const [at, band] of scene.bands.entries()) {
     const scale = panels[band.panel].x.scale;
     shapes.push({
@@ -309,11 +318,22 @@ function figure(
       y1: 1,
       fillcolor: band.shaded ? faded(ink, BAND_ALPHA) : "rgba(0, 0, 0, 0)",
       line: { width: band.shaded ? 0 : 1, color: ink, dash: "dot" },
-      label: {
-        text: labelled[at] ? band.short || band.label || band.title : "",
-        textposition: "top center",
-        font: { color: ink },
-      },
+    });
+    const stands = labelled[at];
+    const words = band.short || band.label || band.title;
+    if (stands === null || words === "") continue;
+    // Over the panel, in a row of their own: at the plot's top the first points of the curves covered them.
+    annotations.push({
+      text: words,
+      showarrow: false,
+      xref: `x${suffix(band.panel)}`,
+      yref: `y${suffix(band.panel)} domain`,
+      x: stands,
+      y: 1,
+      yanchor: "bottom",
+      yshift: LABEL_LIFT_PX,
+      borderpad: 0,
+      font: { color: ink },
     });
   }
   for (const rule of scene.rules) {
@@ -364,7 +384,8 @@ function figure(
   const layout: Record<string, unknown> = {
     width,
     height,
-    margin: MARGIN,
+    margin: { ...MARGIN, ...(annotations.length > 0 ? { t: BANDED_TOP_PX } : {}) },
+    annotations,
     paper_bgcolor: background,
     plot_bgcolor: background,
     font: { color: ink, family: font },

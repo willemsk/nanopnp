@@ -13,6 +13,7 @@ from nanopnp.core.errors import InvalidValueError, NanopnpError, UnknownNameErro
 from nanopnp.core.errors import listed as listed_words
 from nanopnp.core.quantities import unit_of
 from nanopnp.gui.convergence import ConvergenceModel
+from nanopnp.gui.web.blocked import Blocked, blocked_by, study_blocked
 from nanopnp.gui.web.builds import REFUSED
 from nanopnp.gui.web.fields import FIELDS, UNITS, label_of, output_label, plain
 from nanopnp.gui.web.physics import field_tex
@@ -98,7 +99,6 @@ from nanopnp.pipeline.checks import options_at
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.api.project import StudyValue
     from nanopnp.core.plugins import Handler
-    from nanopnp.gui.web.queue import Entry
     from nanopnp.gui.web.screens import Tool
     from nanopnp.gui.workbench.interface import Context, Look
     from nanopnp.gui.workbench.opened import Opened
@@ -112,7 +112,6 @@ __all__ = [
     "GraphNode",
     "GraphScene",
     "StudySide",
-    "run_held",
     "run_state",
     "study_label",
 ]
@@ -147,7 +146,7 @@ AXIS = "axis:"
 """The ids of the fields that hold no case path: the toggle, the adders' boxes and the sweep's."""
 
 NO_RUN = "No run yet. Run study starts one."
-NO_CASE = "The study forms no case"
+NO_CASE = "The study is blocked"
 NO_SWEEP = "No sweep yet. Add an axis."
 OTHER_FORM = "The sweep's file writes its axes in another form. Edit them in the file."
 MODE_HINTS: dict[SweepMode, str] = {
@@ -597,9 +596,9 @@ class StudySide:
         queue = self.opened.bench.queue
         threads = int(str(self.opened.settings.value("threads_per_solve")))
         if verb == "run":
-            reason = run_held(model)
-            if reason is not None:
-                raise InvalidValueError(reason)
+            blocked = study_blocked(model, context.look.text)
+            if blocked is not None:
+                raise InvalidValueError(f"{NO_CASE}. {blocked.reason}")
             entry = queue_run(queue, project, model.name, threads=threads)
             self.held(model).picked = f"entry:{entry.number}"
             self._queued(context, model)
@@ -817,12 +816,15 @@ class StudySide:
         self._write_rows(context, model, mode, rows)
 
     def _sweep_held(self, model: StudyModel) -> str | None:
-        if model.problem() is not None:
-            return f"{NO_CASE}. Correct it first."
         if not axes(model):
             return "Add an axis to sweep."
-        found = planned(model, _ended(self.opened))
-        return None if found.refusal is None else "The sweep does not plan. Its note says why."
+        # A point takes its axis's value for the study's: the plan says whether one is refused.
+        if planned(model, _ended(self.opened)).refusal is None:
+            return None
+        blocked = study_blocked(model)
+        if blocked is None or blocked.path in [str(axis.path) for axis in axes(model)]:
+            return "The sweep does not plan. Its note says why."
+        return blocked.first
 
 
 # -- what the reads and writes share ----------------------------------------------------------
@@ -864,47 +866,23 @@ def _tool(tool: str) -> Tool:
     raise UnknownNameError(f"Study has no tool {text_of(tool)}.")
 
 
-def run_held(model: StudyModel) -> str | None:
-    """Return why *Run study* cannot run now, the refusal's first line; None where it can."""
-    problem = model.problem()
-    if problem is None:
-        return None
-    return f"{NO_CASE}: {plain(problem.message).splitlines()[0]}"
-
-
 def run_state(row: Listed | None) -> tuple[RowState, str]:
     """Return a run's state for the tree's row, and its word, as *solved* or *waiting*.
 
-    An entry ended with no record is *stopped* where it was dropped or stopped, else *failed*.
+    An entry that did not end well is said in the queue's word: *blocked* where a check refused
+    it, *failed* where it broke off, *stopped* where it was stopped or dropped.
     """
     if row is None:
         return "empty", "no run"
+    if row.entry is not None and row.entry.ended and row.entry.status != "done":
+        return "blocked", row.entry.word
     if row.entry is not None and row.record is None and row.entry.ended:
-        if row.entry.status == "done":
-            return "blocked", "no record"
-        return "blocked", "stopped" if row.entry.cause == "dropped" else "failed"
+        return "blocked", "no record"
     if row.entry is not None and row.record is None:
         return "building", "running" if row.entry.status == "running" else "waiting"
     if row.record is not None and "qoi" in reached(row.record):
         return "built", "solved"
     return "blocked", "stopped"
-
-
-# What *Runs* says of a run that ended with no record, by why its entry ended.
-_CAUSE_WORDS: dict[str, str] = {
-    "refused": "failed, a check refused it",
-    "fault": "failed, it broke off",
-    "dropped": "stopped before it ended",
-}
-
-
-# An entry's state in *Runs*: its word, and for one ended with no record its cause.
-def _entry_state(entry: Entry) -> str:
-    if not entry.ended:
-        return "running" if entry.status == "running" else "waiting"
-    if entry.status == "done":
-        return "no record"
-    return _CAUSE_WORDS[entry.cause or "fault"]
 
 
 def _typed(path: str, value: object) -> object:
@@ -1021,17 +999,14 @@ def _run_cells(look: Look, row: Listed) -> tuple[list[str], list[float | None]]:
     cells = [DASH] * len(RUN_COLUMNS)
     values: list[float | None] = [None] * len(RUN_COLUMNS)
     cells[0] = row.name
+    cells[1] = run_state(row)[1]
     directory = row.record
     # An entry's stage and rung stand in the form and the queue's line.
     if directory is None:
-        cells[1] = _entry_state(row.entry) if row.entry is not None else run_state(row)[1]
         return cells, values
-    cells[1] = run_state(row)[1]
     stages = reached(directory)
-    if "qoi" not in stages:
-        cells[1] = (
-            f"stopped at its {STAGE_WORDS.get(stages[-1], stages[-1])}" if stages else ("stopped")
-        )
+    if "qoi" not in stages and stages:
+        cells[1] = f"{cells[1]} at its {STAGE_WORDS.get(stages[-1], stages[-1])}"
     for name, value, pint in record_quantities(directory):
         if name in QUANTITY_COLUMNS:
             cells[QUANTITY_COLUMNS[name]] = look.text(value, pint)
@@ -1049,21 +1024,27 @@ class _Form:
         self.held = side.held(model)
         self.problem = model.problem()
         self.case = model.case()
+        self.blocked = study_blocked(model, context.look.text)
+        self.sweeps = tool.id == "sweep" and side._sweep_held(model) is None
 
     def sections(self) -> list[FormSection]:
         made = getattr(self, f"_{self.tool.id}")()
-        if self.problem is None:
+        # A sweep whose axis replaces the refused value runs all the same.
+        if self.blocked is None or (self.tool.id == "sweep" and self.sweeps):
             return cast("list[FormSection]", made)
         note = FormNote(
             id="problem",
             tone="error",
             title=NO_CASE,
-            lines=[plain(self.problem.message)],
+            lines=[self.blocked.reason],
+            actions=_to_field(self.blocked),
+            verdict=True,
         )
         return [FormSection(notes=[note]), *made]
 
     def _run_action(self) -> Action:
-        return Action(id="run", label="Run study", primary=True, held=run_held(self.model))
+        held = None if self.blocked is None else self.blocked.first
+        return Action(id="run", label="Run study", primary=True, held=held)
 
     # -- Overview --------------------------------------------------------------------------
 
@@ -1518,14 +1499,20 @@ class _Form:
     def _runs(self) -> list[FormSection]:
         row = self.side.picked(self.model)
         lines: list[str] = []
+        links: list[Action] = []
         title = "No run"
         if row is None:
             lines.append(NO_RUN)
         elif row.entry is not None and row.record is None:
             entry = row.entry
             title = row.name
-            lines.append(f"State: {_entry_state(entry)}.")
-            if entry.ended:
+            lines.append(f"State: {run_state(row)[1]}.")
+            refusal = None if entry.run is None else entry.run.refusal
+            if entry.word == "blocked" and refusal is not None:
+                cause = blocked_by(self.model, refusal, self.context.look.text)
+                lines.append(cause.reason)
+                links = _to_field(cause)
+            elif entry.ended:
                 lines.append(
                     "It wrote no record; the log says why."
                     if entry.status == "failed"
@@ -1560,10 +1547,27 @@ class _Form:
         return [
             FormSection(
                 title="Picked run",
-                notes=[FormNote(id="picked", tone="info", title=title, lines=lines)],
+                notes=[FormNote(id="picked", tone="info", title=title, lines=lines, actions=links)],
                 actions=actions,
             )
         ]
+
+
+# The link that shows the refused value in the form that holds it.
+def _to_field(blocked: Blocked) -> list[Action]:
+    if blocked.path is None:
+        return []
+    args = {"item": blocked.item, "path": blocked.path}
+    if blocked.tool is not None:
+        args["tool"] = blocked.tool
+    return [
+        Action(
+            id="to-field",
+            label=f"Go to {label_of(blocked.path)}",
+            command="app:show-field",
+            args=args,
+        )
+    ]
 
 
 def _show_result(model: StudyModel, row: Listed | None) -> Action | None:

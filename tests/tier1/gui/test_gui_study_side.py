@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import os
 import shutil
 import time
@@ -14,11 +15,12 @@ import pytest
 import yaml
 
 from nanopnp.api.project import Project
-from nanopnp.core.errors import InvalidValueError
+from nanopnp.core.errors import EXIT_CASE, InvalidValueError, Refusal
 from nanopnp.gui.run_model import RunModel
+from nanopnp.gui.solver import Failed
 from nanopnp.gui.web import study as study_logic
 from nanopnp.gui.web.queue import Entry, Queue
-from nanopnp.gui.web.runs import sweep_file, sweep_label
+from nanopnp.gui.web.runs import sweep_file, sweep_label, write_sweep
 from nanopnp.gui.web.states import boot
 from nanopnp.gui.web.study import Listed, QueuePlaces, StudyModel, listed_runs, queue_places
 from nanopnp.gui.workbench.frame import FrameSide
@@ -396,15 +398,121 @@ def test_study_side_lists_a_run_ended_with_no_record_and_keeps_it_picked(bench: 
     table = bench.side.runs(bench.context(), bench.item)
     assert isinstance(table, dict)
     assert table["picked"] == [f"entry:{refused.number}"]
-    assert table["rows"][0][1] == "failed, a check refused it"
+    assert table["rows"][0][1] == "blocked"
     states = bench.side.states(bench.context(), bench.item)
     assert isinstance(states, dict)
-    assert states["study:runs"] == {"state": "blocked", "word": "failed"}
+    assert states["study:runs"] == {"state": "blocked", "word": "blocked"}
     stopped = bench.entry()
     queue.drop(stopped)
     states = bench.side.states(bench.context(), bench.item)
     assert isinstance(states, dict)
     assert states["study:runs"] == {"state": "blocked", "word": "stopped"}
+
+
+THICKNESS = "geometry.membrane.thickness_nm"
+SAID = "Membrane thickness is \u22125\u202fnm. It is a length. It must be finite and positive."
+
+
+@contextlib.contextmanager
+def _thin(bench: Bench) -> Iterator[None]:
+    # The continuum model's membrane given a thickness no run takes, and set back after.
+    location = bench.project.path("continuum", bench.name)
+    before = location.read_bytes()
+    body = yaml.safe_load(before)
+    body["geometry"].setdefault("membrane", {})["thickness_nm"] = -5
+    location.write_text(yaml.safe_dump(body), encoding="utf-8")
+    try:
+        yield
+    finally:
+        location.write_bytes(before)
+
+
+def _actions(form: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    found = {each["id"]: each for section in form["sections"] for each in section["actions"]}
+    for section in form["sections"]:
+        for note in section["notes"]:
+            found |= {each["id"]: each for each in note["actions"]}
+    return found
+
+
+def _notes(form: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    return {note["id"]: note for section in form["sections"] for note in section["notes"]}
+
+
+def test_study_side_run_study_is_held_with_its_reason_and_field_while_a_check_refuses_the_study(
+    bench: Bench,
+) -> None:
+    # A run started all the same solves nothing and leaves a blocked row that names no value.
+    queue = bench.opened.bench.queue
+    refused = bench.entry()
+    refused.again = lambda: None
+    queue.set(refused, "failed", "refused")
+    runs = _actions(bench.pane("runs"))
+    assert runs["run"]["held"] is None and "to-field" not in runs
+    with _thin(bench):
+        asked = len(queue.entries)
+        for tool in ("overview", "runs"):
+            form = bench.pane(tool)
+            actions = _actions(form)
+            assert actions["run"]["held"] == "Correct Membrane thickness first."
+            assert _notes(form)["problem"]["lines"] == [SAID]
+            link = actions["to-field"]
+            assert (link["command"], link["args"]) == (
+                "app:show-field",
+                {"item": f"continuum/{bench.name}", "path": THICKNESS},
+            )
+        with pytest.raises(InvalidValueError, match="Membrane thickness is"):
+            bench.set("runs", action="run")
+        # The queue's Retry is a run of the study too.
+        frame = FrameSide(bench.opened, lambda: None)
+        with pytest.raises(InvalidValueError, match="Correct Membrane thickness first"):
+            frame.retry(bench.context(), refused.number)
+        assert len(queue.entries) == asked and refused.again is not None
+
+
+def test_study_side_a_sweep_is_held_only_where_its_own_points_are_refused(bench: Bench) -> None:
+    # Held for the study's value, a sweep that sets that value at each point could not be run.
+    with _thin(bench):
+        for mode_values, held in (({THICKNESS: [2.0, 3.0]}, None), ({BIAS: [0.05, 0.1]}, "first")):
+            rows = list(mode_values.items())
+            axes = study_logic.written_axes("every", rows, study_logic.axis_paths(bench.model()))
+            write_sweep(bench.project, bench.name, axes)
+            form = bench.pane("sweep")
+            reason = _actions(form)["sweep"]["held"]
+            if held is None:
+                assert reason is None and "problem" not in _notes(form)
+            else:
+                assert reason == "Correct Membrane thickness first."
+                assert "to-field" in _actions(form)
+
+
+def test_study_side_a_run_a_check_refused_is_blocked_in_every_place_and_says_its_reason(
+    bench: Bench,
+) -> None:
+    # "failed" in the tree and the log beside "Blocked" in the queue reads as two different ends.
+    queue = bench.opened.bench.queue
+    entry = bench.entry("running")
+    said = f"{THICKNESS} is -5.0. It is a length. It must be finite and positive."
+    refusal = Refusal("CaseValidationError", said, (THICKNESS,), None, EXIT_CASE)
+    assert entry.run is not None
+    entry.run.consume([Failed(refusal)])
+    queue.set(entry, "failed", "refused")
+    bench.side.shown(bench.context(), bench.root, bench.item, "study:runs", entry=entry.number)
+    form = bench.pane("runs")
+    lines = _notes(form)["picked"]["lines"]
+    assert lines[:2] == [
+        "State: blocked.",
+        SAID,
+    ]
+    assert _actions(form)["to-field"]["args"]["path"] == THICKNESS
+    assert queue.lines[-1].text == f"blocked {entry.label}"
+    assert "blocked" in queue.status_line() and "failed" not in queue.status_line()
+    broken, dropped = bench.entry("running"), bench.entry()
+    queue.set(broken, "failed", "fault")
+    assert queue.lines[-1].text == f"failed {broken.label}"
+    queue.drop(dropped)
+    assert queue.lines[-1].text == f"stopped {dropped.label}"
+    assert entry.run.log[-1].startswith("blocked (")
 
 
 def test_study_side_plans_the_sweep_once_until_a_file_an_ended_entry_or_a_showing_moves(

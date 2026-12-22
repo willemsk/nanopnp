@@ -24,6 +24,7 @@ from nanopnp.core.plugins import (
 )
 from nanopnp.core.public import __version__
 from nanopnp.gui.web import settings, theme
+from nanopnp.gui.web.blocked import study_blocked
 from nanopnp.gui.web.builds import move_held, refusals
 from nanopnp.gui.web.changes import listed_changes, unit_of
 from nanopnp.gui.web.continuum import move_edits
@@ -34,7 +35,7 @@ from nanopnp.gui.web.molecular import move_drafts
 from nanopnp.gui.web.numbers import Style, shown, size_text
 from nanopnp.gui.web.physics import move_chosen
 from nanopnp.gui.web.queue import LOCK, Entry, Queue
-from nanopnp.gui.web.study import QueuePlaces
+from nanopnp.gui.web.study import QueuePlaces, StudyModel
 from nanopnp.gui.workbench.events import Events
 from nanopnp.gui.workbench.follow import TOPICS_OF
 from nanopnp.gui.workbench.history import TOPIC as HISTORY
@@ -1138,7 +1139,15 @@ class FrameSide:
 
     def retry(self, context: Context, entry: int) -> object:
         """Queue a failed entry's work again, as a new entry, from the files as they are."""
-        self.opened.bench.queue.retry(_entry(self.opened, int(entry)))
+        found = _entry(self.opened, int(entry))
+        project = self.opened.bench.project
+        if found.counted and project is not None and found.study in project.items("study"):
+            # Queued again while its study is still refused, the run would end as it did.
+            model = StudyModel(project, found.study, self.opened.bench.queue)
+            blocked = study_blocked(model, look(self.opened).text)
+            if blocked is not None:
+                raise InvalidValueError(f"{blocked.reason} {blocked.first}")
+        self.opened.bench.queue.retry(found)
         context.changed("frame:queue")
         context.changed("frame:log")
         return None

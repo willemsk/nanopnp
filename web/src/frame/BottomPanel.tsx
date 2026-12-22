@@ -78,14 +78,14 @@ function useBottomTabs(): void {
 }
 
 // Each queue state's glyph, word and colour token: an entry a check stops is blocked, one that breaks failed, one
-// dropped or stopped dropped (WB-40).
+// dropped or stopped stopped (WB-40), the words the server's log, the tree's row and Study's Runs use.
 const STATES: Record<string, { glyph: string; word: string; tone: string }> = {
   waiting: { glyph: "○", word: "Waiting", tone: "muted" },
   running: { glyph: "▶", word: "Running", tone: "info" },
   done: { glyph: "✓", word: "Done", tone: "ok" },
   blocked: { glyph: "✕", word: "Blocked", tone: "err" },
   failed: { glyph: "!", word: "Failed", tone: "err" },
-  dropped: { glyph: "–", word: "Dropped", tone: "muted" },
+  dropped: { glyph: "–", word: "Stopped", tone: "muted" },
 };
 
 /** An entry's state as the frame names it: a failed one by why it ended. */

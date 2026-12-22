@@ -345,7 +345,8 @@ switches](charge.md#the-two-fr-15-switches)). Each Meso tool's form holds the mo
 ### Study
 
 Under each study, the tree lists **Overview**, **Study setup**, **Sweep**, and **Runs** (with
-*Runs* showing the latest status: *no run*, *waiting*, *running*, *solved*, or *stopped*). Click
+*Runs* showing the latest status: *no run*, *waiting*, *running*, *solved*, *stopped*, *blocked*
+where a check refused the run, or *failed* where it broke off). Click
 `+` beside *Studies* (or run *New study* from the command palette) to pair a molecular, continuum,
 and physics model into a new study.
 
@@ -360,11 +361,14 @@ and physics model into a new study.
 - **Runs** launches studies through the queue and displays three coordinated panels (stacked into
   tabs below 640 px): live *Convergence* plots per continuation rung, a *Rungs* summary table, and
   a *Runs* list with bias, current, and conductance columns. Clicking a row in *Runs* or the
-  bottom queue jumps directly to that run's convergence history. *Show result* on a run, or
+  bottom queue jumps directly to that run's convergence history. Where *Rungs* is wider than its
+  panel, *More columns* names the columns out of sight and scrolls to them. *Show result* on a run, or
   *Result* on an ended run's line in the bottom queue, opens that run in **Analysis**.
   Cancelling a run stops it at its next check, which in a solve comes after each Newton step; a
-  run still going 5 seconds after you cancel it is ended, and the queue shows it as *Dropped*,
-  like any run you cancel.
+  run still going 5 seconds after you cancel it is ended, and the queue shows it as *Stopped*,
+  like any run you cancel. While a check refuses the study, *Run study* is held: the form names the
+  value and the reason, and a link opens the field to correct. *Run sweep* stays available when the
+  sweep sets that value itself.
 
 ![The Runs tool of the Study suite: the picked run's state beside a convergence plot of residual and update against Newton step, the table of continuation rungs, and the list of runs with bias, current and conductance](img/workbench-study.png)
 

@@ -21,7 +21,15 @@ Status = Literal["waiting", "running", "done", "failed"]
 Cause = Literal["refused", "fault", "dropped"]
 """Why a failed entry ended: a check refused it, it broke, or it was dropped or stopped."""
 
-_GLYPH = {"waiting": "○", "running": "▶", "done": "✓", "failed": "✕"}
+# Each word an entry's state is said in, with its glyph, as the frame's line counts them in order.
+_GLYPH = {
+    "waiting": "○",
+    "running": "▶",
+    "done": "✓",
+    "blocked": "✕",
+    "failed": "!",
+    "stopped": "\u2013",
+}
 
 logger = logging.getLogger(__name__)
 
@@ -112,7 +120,7 @@ class Entry:
 
     def state(self) -> str:
         """Return the entry's state as its glyph and word."""
-        return f"{_GLYPH[self.status]} {self.status}"
+        return f"{_GLYPH[self.word]} {self.word}"
 
     def line(self) -> str:
         """Return the entry as a glyph, a word and its label, and a running run's stage."""
@@ -124,6 +132,13 @@ class Entry:
     def ended(self) -> bool:
         """Whether the entry is done or failed."""
         return self.status in ("done", "failed")
+
+    @property
+    def word(self) -> str:
+        """The entry's state in a word: one a check refused is *blocked*, one dropped *stopped*."""
+        if self.status != "failed":
+            return self.status
+        return {"refused": "blocked", "dropped": "stopped"}.get(self.cause or "", "failed")
 
 
 @dataclass(frozen=True)
@@ -185,7 +200,7 @@ class Queue:
             ended = entry.ended
             entry.status = status
             entry.cause = cause if status == "failed" else None
-            self.say(f"{status} {entry.label}", entry)
+            self.say(f"{entry.word} {entry.label}", entry)
             if entry.ended and not ended and entry.then is not None:
                 entry.then()
 
@@ -250,7 +265,6 @@ class Queue:
             if entry.status == "waiting":
                 entry.start = None
                 self.set(entry, "failed", "dropped")
-                self.say(f"cancelled {entry.label}", entry)
             elif entry.status == "running" and entry.cancel is not None:
                 entry.cancel()
 
@@ -299,6 +313,6 @@ class Queue:
         listed = [entry for entry in self.entries if not entry.cleared]
         if not listed:
             return "Queue empty"
-        counts = {name: sum(e.status == name for e in listed) for name in _GLYPH}
-        shown = [f"{counts[name]} {name}" for name in _GLYPH if counts[name]]
+        words = [entry.word for entry in listed]
+        shown = [f"{words.count(word)} {word}" for word in _GLYPH if word in words]
         return "Queue: " + ", ".join(shown)

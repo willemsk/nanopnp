@@ -52,10 +52,12 @@ export function servedForm(raw: unknown, tool: Tool, item: string | null, writte
     const icon = each.icon === "remove" || each.icon === "delete" ? each.icon : undefined;
     const symbol = each.symbol === "python" || each.symbol === "notebook" ? each.symbol : undefined;
     const held = typeof each.held === "string" ? each.held : undefined;
-    const path = typeof each.field === "string" ? each.field : undefined;
     const confirm = typeof each.confirm === "string" ? each.confirm : undefined;
     const command = typeof each.command === "string" ? each.command : undefined;
     const args = each.args !== null && typeof each.args === "object" ? (each.args as Raw) : undefined;
+    // A field of another item, given by the frame's own command, is drawn as the link a field of the form's item is.
+    const there = command === "app:show-field" && typeof args?.path === "string" ? args.path : undefined;
+    const path = typeof each.field === "string" ? each.field : there;
     return {
       id,
       label: String(each.label),
@@ -65,13 +67,13 @@ export function servedForm(raw: unknown, tool: Tool, item: string | null, writte
       ...(held && { held }),
       ...(path && { field: path }),
       ...(confirm && { confirm }),
-      run: path
+      run: command
         ? async () => {
-            await commands.execute("app:show-field", { item, path });
+            await commands.execute(command, args);
           }
-        : command
+        : path
           ? async () => {
-              await commands.execute(command, args);
+              await commands.execute("app:show-field", { item, path });
             }
           : () => write({ action: id }),
     };
