@@ -18,6 +18,10 @@ TOOL = REPOSITORY / "tools" / "qa-agent"
 SCENARIO = "02-values-and-refusals"
 VERB_WAIT_S = 120
 
+# The driver launches a browser of its own, in a process that cannot skip the test. The suite's
+# `browser` fixture skips first where none launches, or fails under NANOPNP_REQUIRE_BROWSER=1.
+pytestmark = pytest.mark.usefixtures("browser")
+
 
 def _wheel_or_skip() -> None:
     if list((REPOSITORY / "tools" / "comment-mode" / "dist").glob("*.whl")):
