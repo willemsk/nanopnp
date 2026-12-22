@@ -27,7 +27,8 @@ REV-p961-3 (RUL-p957-7).
   program from saving to the project. An import, or a save to your library, that fails at its end leaves nothing behind,
   and no longer keeps another program from saving to the library.
 - **Fixed**: a library folder that is a link can no longer take a model from itself or save one to itself.
-- **Fixed**: a YAML file whose aliases expand without end, or that contains itself, is refused; it stopped the program.
+- **Fixed**: a YAML file whose aliases expand without end, or that contains itself, is refused; it stopped the program. A
+  date that does not exist, in a correction, field or reference file, is refused by the file's name.
 - **Fixed**: `nanopnp gui` and *Open in Marimo* no longer end in a traceback when another program answers on their port, and
   a broken download of a structure is refused in words.
 - **Fixed**: a power cut leaves no empty store entry, project file, model, study, copied input or run record, and an empty

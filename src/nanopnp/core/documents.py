@@ -6,7 +6,7 @@ import yaml
 
 from nanopnp.core.errors import InvalidValueError
 
-__all__ = ["ALIASED_VALUES", "ExpandedDocumentError", "load_yaml"]
+__all__ = ["ALIASED_VALUES", "ExpandedDocumentError", "UnreadDocumentError", "load_yaml"]
 
 ALIASED_VALUES = 100_000
 """How many values a document's aliases may repeat.
@@ -17,7 +17,11 @@ never refused, whatever its length.
 """
 
 
-class ExpandedDocumentError(InvalidValueError, yaml.YAMLError):
+class UnreadDocumentError(InvalidValueError, yaml.YAMLError):
+    """A document that is YAML and does not read, as one with a date that does not exist."""
+
+
+class ExpandedDocumentError(UnreadDocumentError):
     """A document that contains itself, or whose aliases repeat too many values."""
 
 
@@ -29,6 +33,8 @@ def load_yaml(text: str) -> object:
     ExpandedDocumentError
         If the document contains itself, is nested too deeply, or has aliases that repeat more
         than ``ALIASED_VALUES`` values.
+    UnreadDocumentError
+        If a value is not what its form says, as the date ``2020-13-45``.
     yaml.YAMLError
         If the text is not YAML.
     """
@@ -46,7 +52,10 @@ def load_yaml(text: str) -> object:
                 f"The aliases of the document repeat more than {ALIASED_VALUES} values. Write the "
                 "values out, or remove the aliases."
             )
-        found: object = loader.construct_document(node)
+        try:
+            found: object = loader.construct_document(node)
+        except ValueError as error:
+            raise UnreadDocumentError(f"A value does not read: {error}. Correct it.") from None
         return found
     except RecursionError:
         raise ExpandedDocumentError(

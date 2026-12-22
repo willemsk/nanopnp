@@ -11,7 +11,7 @@ from typing import cast
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from nanopnp.core.documents import ExpandedDocumentError, load_yaml
+from nanopnp.core.documents import UnreadDocumentError, load_yaml
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.paths import correction_file
 from nanopnp.materials.forms import CORRECTION_FORMS
@@ -220,7 +220,7 @@ def parse_corrections(text: str, source: str) -> CorrectionDocument:
     """
     try:
         parsed = _parse(text)
-    except ExpandedDocumentError as error:
+    except UnreadDocumentError as error:
         raise InvalidValueError(error.message, file=source) from None
     except yaml.YAMLError as error:
         mark = getattr(error, "problem_mark", None)
