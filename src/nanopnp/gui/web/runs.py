@@ -22,6 +22,7 @@ from nanopnp.gui.web.chart import Chart, Panel, Series
 from nanopnp.gui.web.plane import SERIES
 from nanopnp.gui.web.queue import Cause, Entry, Queue, cause_of
 from nanopnp.io.artefact import SWEEP_SCHEMA
+from nanopnp.io.case import CaseValidationError
 from nanopnp.io.manifest import MANIFEST_FILENAME
 from nanopnp.io.project import (
     FOLDERS,
@@ -225,8 +226,8 @@ def write_sweep(project: Project, study: str, axes: Sequence[Axis]) -> Path:
     Raises
     ------
     CaseValidationError
-        If the file there does not read, or the axes form no sweep document, such as two of one
-        name; nothing is written.
+        If the file there does not read or varies another case, or the axes form no sweep
+        document, such as two of one name; nothing is written.
     """
     with project_lock(project.root):
         return _write_sweep(project, study, axes)
@@ -235,6 +236,12 @@ def write_sweep(project: Project, study: str, axes: Sequence[Axis]) -> Path:
 def _write_sweep(project: Project, study: str, axes: Sequence[Axis]) -> Path:
     target = sweep_file(project, study)
     held = load_sweep(target) if target.is_file() else None
+    base = None if held is None else held.base_path(target)
+    if base is not None and (base.parent.name, base.stem) != (FOLDERS["study"], study):
+        raise CaseValidationError(
+            f"The sweep in {target} varies {base}, not the study {study}, so it is not changed "
+            f"here. Set its base to ../{FOLDERS['study']}/{study}.yaml first."
+        )
     written: list[dict[str, Any]] = []
     for axis in axes:
         drawn = axis.model_dump(exclude_none=True, exclude_defaults=True)

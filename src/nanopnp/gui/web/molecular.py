@@ -111,7 +111,8 @@ Readout = tuple[str, str, Opens | None]
 class Draft:
     """What Prepare holds between a visit and a save: no case value holds it.
 
-    ``typed`` says the user changed a value since the draft last followed the prepared record.
+    ``typed`` says the user changed a value since the draft last followed the prepared record, and
+    ``source`` is the file a preparation read then: what was typed is of that file alone.
     """
 
     tilt: float | None = None
@@ -120,6 +121,7 @@ class Draft:
     registration: str = ""
     centre: float = 0.0
     typed: bool = False
+    source: Path | None = None
 
     def update(self, **values: Any) -> None:  # noqa: ANN401 - a draft's values
         """Set the values named, each one of the draft's fields."""
@@ -530,16 +532,19 @@ def draft(model: MolecularModel | None) -> Draft:
     """Return what Prepare holds of a model, following its prepared record until a value is typed.
 
     Untyped, the draft takes the record's choices, a typed axis's angles among them, or, where
-    the file was not prepared, the membrane's centre. None gives a fresh draft, held nowhere.
+    the file was not prepared, the membrane's centre. What was typed goes once the model names
+    another file, by whichever route. None gives a fresh draft, held nowhere.
     """
     if model is None:
         return Draft()
     held = _DRAFTS.setdefault((model.project.root, model.name), Draft())
-    if held.typed:
+    source = model.raw_source()
+    # A model file that does not load names no file yet: what was typed waits for it.
+    if held.typed and source in (None, held.source):
         return held
     record = model.record()
     if record is None:
-        fresh = Draft(centre=model.membrane()[0].centre_z_nm)
+        fresh = Draft(centre=model.membrane()[0].centre_z_nm, source=source)
         held.update(**{each.name: getattr(fresh, each.name) for each in fields(fresh)})
         return held
     tilt, azimuth = _angles_of(record.axis)
@@ -551,6 +556,8 @@ def draft(model: MolecularModel | None) -> Draft:
         cis_end=record.cis_end,
         registration="" if registration is None else f"{registration[0]}:{registration[1]}",
         centre=record.centroid_z_nm,
+        typed=False,
+        source=source,
     )
     return held
 
