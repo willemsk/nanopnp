@@ -1,35 +1,57 @@
 # The workflow core
 
-Each level of `/np-plan`, `/np-implement`, and `/np-ship` reads this file first, then its own file (§8.4.4). `WP<n>` is written as `WP54` in Phase 4 and as `WP5.01` from Phase 5 onwards (§8.4.4).
+`/np-plan`, `/np-implement`, `/np-ship`, and `/np-carry` read this file after their own `SKILL.md` (§8.4.4); `/np-chore` reads *Gate and push* and *Waiting on a pull request* alone. `WP<n>` is written as `WP54` in Phase 4 and as `WP5.01` from Phase 5 onwards.
 
-## Reading order
+Read the plan the level works on first. `/np-plan` starts from `docs/plans/current.md` and the stream's position page, `docs/plans/phase-<p>/current.md`; `/np-implement` and `/np-ship` open the position page only to update it.
 
-Read the plan for the active level first, then read the files listed by that level's file:
+Before opening or updating a pull request or writing an *In brief*, read `pr.md` beside this file. Before putting a choice to the author, read `author.md`. Every level ends with the report its own file names, and then stops.
 
-- **`/np-plan`:** Read `docs/plans/current.md` first, then read the target stream's position page (`docs/plans/phase-<p>/current.md`).
-- **`/np-implement` and `/np-ship`:** Open the stream's position page only to update it. After this file, read `package.md` beside this file: use *The package's PR and branch* to locate the active package, and follow *Streams* for open-stream rules.
+If you are on `main`, switch to this session's development branch. If none exists, stop and ask before writing anything.
 
-## The branch
+## The package's PR and branch
 
-If you are on `main`, switch to this session's development branch. If no development branch exists, stop and ask before writing anything.
+Work on the head of the package's PR, and never infer the branch from `git branch --show-current`.
+
+A package has two pull requests, or the plan's and a stack where its plan's `Delivery` row names one (§8.4.4; `stack.md`). The plan's PR (`docs: plan WP<n>: <title>`, with no em dash) carries the plan, its new requirement identifiers, and its ruling record; the author approves it by merging it. The package's PR (`feat: WP<n> — <what it delivers>`) carries the build from `main`.
+
+1. **Find the package's PR among the open PRs against `main`** (a stack's upper parts have other bases). Given `wp <n>`, match a title containing `WP<n>` followed by an em dash; otherwise, match a title that names a package.
+   - **One match:** Take it.
+   - **Several matches:** If they are the parts of one stack, follow *Finding a work package's parts* in `stack.md`. Otherwise, ask which PR to use.
+   - **No match, and the plan is on `main`:** `/np-implement` works on the session's branch for `wp <n>`, or for the next package named in the stream's `current.md`. If that branch still holds the merged plan's commits, restart it with `git checkout -B <branch> origin/main` and land its first commit with `--lease <the sha last pushed>` (`land.md`, step 7).
+   - **No match, and the plan's PR is open:** Stop and report that the plan waits for the author's merge.
+   - **No match otherwise:** Ask for the PR or branch.
+2. **Check out `<head>`.** Run `git fetch origin <head>`. If a local `<head>` holds commits that `origin/<head>` lacks, keep it, and gate and push those commits; never reset a branch that holds unpushed commits. Otherwise, run `git checkout -B <head> origin/<head>`. Read the plan from this tree.
+3. **Push to `<head>`.** Checking out that PR authorises pushes to `<head>`, whatever a session instruction says about its own branch. If the harness refuses the push, stop and report the refusal.
+
+## Streams
+
+Up to three streams may be open, each covering one phase, built one package at a time, with at most one phase close open at a time (§8.4.4). `docs/plans/current.md` holds one line per open stream: its phase, its series, and a link to its position page, but no state and no next step. Only a phase plan adds a line and only its close removes it. A close that leaves no stream open puts `No stream is open.` and the next step in its place, and the next phase plan replaces that line.
+
+- Edit only your own stream's position page, never `docs/plans/current.md`.
+- While more than one stream is open, `/np-implement`, `/np-ship`, and `/np-carry` need `wp <n>`; if it is omitted, ask which package to work on.
+- Your phase plan names whatever your package needs from another stream. Until that merges, wait for it or amend the phase plan (`/np-plan amend`).
+- Bring a branch that is behind `main` up to date with `just land <log> --onto-main` (`land.md`, step 7), which renumbers any requirement identifier that `main` has taken. Review items, review reports, and ruling records are named after their unit and need no renumbering.
 
 ## Normativity
 
-- `SPECIFICATION.md` is normative. A plan points into it and never restates it; wherever they disagree, the plan is wrong.
-- Any behaviour that `SPECIFICATION.md` does not permit is a **spec amendment**: decide it immediately and record it in the same commit, including the identifier, the NOTE, and any amended tolerance with its derivation.
-- Never diverge silently from the specification, and never slacken a tolerance to fit a computed number (see `.claude/skills/steward/failures.md`, *Tier 2 failures are physics evidence*).
-- State every specification rule in the present tense; history belongs in the log, `CHANGELOG.md`, the plans, and §8.2.
+- `SPECIFICATION.md` is normative. A plan points into it and never restates it; where they disagree, the plan is wrong.
+- Behaviour that `SPECIFICATION.md` does not permit is a **spec amendment**: decide it now and record it in the same commit, with the identifier, the NOTE, and any amended tolerance with its derivation.
+- Never slacken a tolerance to fit a computed number (`.claude/skills/steward/failures.md`, *Tier 2 failures are physics evidence*).
+- State every specification rule in the present tense. History belongs in the log, `CHANGELOG.md`, the plans, and §8.2.
 
 ## Models and executors
 
-- Each role's model is fixed in `.claude/agents/` (§8.4.5; §8.2.56 BF1, BF9).
-- `/np-plan` asks first, then plans on Fable 5.2 at high effort or on Opus 5.6 at `xhigh`, recommending one from the package's signals (§8.4.5; RUL-p927-1) and recording the reason on the plan's status line (RUL-p927-2); under `/np-carry`, a post-draft plan helper runs on the model the author picks for it (Sonnet, Opus, or Fable at high).
-- Opus 5.6 at high builds and reviews; no option builds a whole package on Sonnet (RUL-p927-4).
-- Opus 5.6 at high runs `/np-carry`'s main session and a standalone `/np-ship`, because each runs the `/code-review` hunt, whose agents take the session's model (RUL-p927-6).
-- Sonnet 5.6 at medium runs `np-shipper` (fixing only format and lint on a red CI).
-- Because the author chooses each session's model, every pause prompt names the model for the next step.
-- Delegate codebase surveys to Sonnet, or to Haiku where `CLAUDE.md`'s *Models* allows; always read what a survey returns before acting on it.
-- Keep all physics and numerics decisions in this session.
+The model follows the role (§8.4.5). The agents' own files in `.claude/agents/` set theirs; the author chooses each session's, so every pause's prompt names the next step's model.
+
+| Role | Model and effort |
+|---|---|
+| `/np-plan`, every level, and its review | Fable 5.2 at high or Opus 5.6 at `xhigh`, as the author picks when asked first (RUL-p927-1); the plan's status line gives the reason (RUL-p927-2) |
+| `/np-carry`'s plan helper after the draft | Sonnet 5.6, Opus 5.6, or Fable 5.2 at high, as the author picks (RUL-p683-1) |
+| Building and reviewing (`np-builder`, `np-reviewer`) | Opus 5.6 at high; no option builds a whole package on Sonnet (RUL-p927-4) |
+| `/np-carry`'s main session, a standalone `/np-ship` | Opus 5.6 at high, because each runs the `/code-review` hunt, whose agents take the session's model (RUL-p927-6) |
+| `np-shipper` | Sonnet 5.6 at medium (§8.2.56 BF1, BF9) |
+
+Delegate codebase surveys to Sonnet, or to Haiku where `CLAUDE.md`'s *Models* allows, and read what a survey returns before acting on it. Keep every physics and numerics decision in this session.
 
 ## Records
 
@@ -38,18 +60,24 @@ If you are on `main`, switch to this session's development branch. If no develop
 | `SPECIFICATION.md` | Normative changes only: amendments, NOTEs, and argued tolerances. |
 | `specification/history/` | Each ruling round's record (`np-plan/rulings.md`). |
 | `knowledge/` | Durable findings (`CLAUDE.md`, *Durable learnings*). |
-| The WP's plan | The current Execution brief, short `> **Outcome — <what changed>.**` annotations linking evidence, and the numbers requested by the plan. |
-| `docs/project/review/` | One `REV-<unit>-<k>` file per open item that outlives the session (*Open items* below), and none for a small finding in the change's own code. |
+| The WP's plan | The current Execution brief, short `> **Outcome — <what changed>.**` annotations linking evidence, and the numbers the plan asks for. |
+| `docs/project/review/` | One `REV-<unit>-<k>` file per open item. |
 
-- **Open items** (§8.4.6): An open item outlives the session that found it—a deferral to a later package, a doubt only the author can settle, or a finding requiring more than a small edit. Record each as `docs/project/review/REV-<unit>-<k>.md` (such as `REV-6.17-1`, or `REV-p641-1` for a chore) until the commit that resolves it sets its `status` to `fixed`.
-- **Small findings:** A small finding in the change's own code—including a doubt whose fix moves no ruling—receives no `REV` file; the session that finds it must fix it, and no review, ship, or chore is done until it does (§8.2.58 BH1). A small finding that a review makes in older code, which the change neither touched nor broke, is an open item instead (RUL-p988-4). A PR body is never the sole record of an open item.
+- **Open items** (§8.4.6): An open item outlives the session that found it: a deferral to a later package, a doubt only the author can settle, a finding that needs more than a small edit, or a small finding that a review makes in older code, which the change neither touched nor broke (RUL-p988-4). Record each as `docs/project/review/REV-<unit>-<k>.md` (such as `REV-6.17-1`, or `REV-p641-1` for a chore) until the commit that resolves it sets its `status` to `fixed`. A PR body is never the sole record of one.
+- **Small findings:** The session that makes a small finding in the change's own code, including a doubt whose fix moves no ruling, fixes it and records no `REV` file. No review, ship, or chore is done until it has (§8.2.58 BH1).
 
 ## Gate and push
 
-- **Main session lands; helpers commit** (§8.2.56 BF11): `/np-carry`'s main session, or a standalone `/np-plan`, `/np-implement`, or `/np-ship` session, runs `just land` and waits for it. Helpers of `/np-carry`, `np-reviewer`, and lane workers commit under the commit hook and never land; a helper hands back `land: yes`, or `land: onto-main` if the branch is behind `main` (`helper.md`). Step 1 of `land.md`, and manual rewrites in step 7, are the committer's responsibility (`land.md`).
-- **Running `just land`:** `just land` executes steps 1 to 6 of `land.md` beside this file (and step 7's update first when given `--onto-main`), stopping at the first failure (§8.2.56; `.claude/scripts/land.sh`). Start `uv run just land <log>` with Bash `run_in_background`, then wait in the foreground in the same turn with `until grep -q '^exit ' <log>; do sleep 10; done` (repeating the wait if the 10-minute limit ends it).
-- **Outcomes:** Its final lines are `land: pushed <sha>` or `land: failed at <step>`, followed by `exit <status>`. Fix any failure and land again—or under `/np-carry`, assign it to a fresh `np-builder`, or to the one already running (`np-carry/SKILL.md` §4)—and end the turn only on a push. Read step 7 of `land.md` whenever a branch is behind `main`, `main` absorbed its commits in another form, or a land stops on a conflict.
+- **The main session lands; every agent only commits** (§8.2.56 BF11). `/np-carry`'s main session, or a standalone `/np-plan`, `/np-implement`, `/np-ship`, or `/np-chore` session, runs `just land`. A `/np-carry` helper, `np-reviewer`, and a lane worker commit under the commit hook; a helper then hands back `land: yes`, or `land: onto-main` if the branch is behind `main` (`helper.md`).
+- **Landing:** Check `uv run .claude/scripts/decisions.py --check` before committing a ruling or a review item. Start `uv run just land <log>` with Bash `run_in_background`, then wait in the foreground in the same turn with `until grep -q '^exit ' <log>; do sleep 10; done`, repeating the wait if the 10-minute limit ends it.
+- **Outcomes:** The log ends with `land: pushed <sha>` or `land: failed at <step>`, then `exit <status>`. Fix a failure and land again, or under `/np-carry` give it to a fresh `np-builder` or to the one already running (`np-carry/SKILL.md` §4), and end the turn only on a push. Read `land.md` whenever a branch is behind `main`, `main` absorbed its commits in another form, or a land stops on a conflict.
 
-## Finishing
+## Waiting on a pull request
 
-`finish.md` beside this file defines *The author's page*, *The PR contract*, and *Report and stop*. Read it before opening or updating a pull request or writing a level's report.
+No session watches a pull request (RUL-p821-1): it subscribes to none, schedules no check-in, and does not ask whether to. A session that waits on one says what it waits for and ends its turn; the author says when CI has run, when to check, or that it merged.
+
+- **The author's word** is their message in this session, a new comment or review by the repository's owner on the PR, or the owner's edit of their own comment.
+- **Another person's new comment or review:** Report it in one line with its link, and take no action on it (§8.2.67 BQ2).
+- **A new `conflicts.yml` comment:** Report it with the command it names, and start nothing (§8.4.4).
+- **Any other comment or edit:** Pass over it silently (RUL-p808-3, RUL-p808-4).
+- **A PR event that reaches this session anyway,** such as a CI result or the merge: Start nothing, and end the turn at once with an empty reply.

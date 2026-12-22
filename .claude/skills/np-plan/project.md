@@ -20,8 +20,8 @@ Do not commit anything during this turn.
    - the phase plan in flight (especially its *Open decisions*) and the end-of-phase report of the
      last closed phase;
    - every later phase plan or input note under `docs/plans/`.
-2. Confirm that all version references agree, as described in `round.md`.
-3. Draft the decisions and put them to the author as described in `round.md`. Ensure each decision
+2. Confirm that all version references agree (*Versions agree* in `rulings.md`).
+3. Draft the decisions and put them to the author as `rulings.md` says. Ensure each decision
    names the phases it affects, along with each affected phase's deliverable, gate, estimate, and
    release.
 
@@ -55,7 +55,7 @@ In a single commit titled `docs: re-plan the project (p<number>)`, update all of
   other sections within its *Handoff Rules* (noting which phases run concurrently, up to three at
   most per §8.4.4).
 
-Run the gate, push the branch, and open its PR as described under *Finishing* in `round.md`, listing
+Run the gate, push the branch, and open its PR as described under *Finishing a round* in `rulings.md`, listing
 the re-planned phases in the PR body.
 
 Report the updated file paths, the PR, the rulings, the current phase plan, the open decisions and
