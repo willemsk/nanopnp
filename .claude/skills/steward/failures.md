@@ -20,7 +20,7 @@ Tier 4 gates releases, while `slow` tests are measured rather than gated (see *C
 
 Only these steps reach the network: `actions/checkout`, `astral-sh/setup-uv`, the apt cache action (`awalsh128/cache-apt-pkgs-action`), `uv sync`, `playwright install`, and artefact uploads. A failure in one of those steps is an infrastructure issue that should be retried by re-running the job—except for a stale `uv.lock`, which also fails at `uv sync` and is a real defect. Read the log first to establish which failure occurred before changing a line.
 
-Before changing anything, reproduce the failing job's exact command locally (for a specific matrix leg, run it under that interpreter, such as `uv run --python 3.12 pytest …`).
+Before changing anything, reproduce the failure locally: run the failing test by its node id with the job's own options and environment, not the whole job (RUL-p975-1). For a specific matrix leg, run it under that interpreter, such as `uv run --python 3.12 pytest <node id>`. Run its whole file only when the test passes alone, since a test before it may then be the cause.
 
 ## Failure classes
 
