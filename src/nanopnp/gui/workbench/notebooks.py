@@ -184,8 +184,8 @@ def _healthy(port: int) -> bool:
     try:
         connection.request("GET", "/health")
         return connection.getresponse().status == http.HTTPStatus.OK
-    except OSError:
-        return False
+    except (OSError, http.client.HTTPException):
+        return False  # the last: another program on the port, which speaks no HTTP
     finally:
         connection.close()
 

@@ -81,7 +81,7 @@ names it. An input is copied whole before it takes its name, as above, so a copy
 contents and not its path (§5.3.2), so neither choice moves a key. `Project.inputs.fetch` (`nanopnp
 project fetch`, WP8.14; WB-109) downloads a deposited entry by its PDB ID, four characters, a digit then three letters or
 digits, from `$NANOPNP_STRUCTURE_SERVER` (by default `https://files.rcsb.org/download`) into `inputs/` as
-`<id>.cif.gz` or `<id>.pdb.gz`, whole or not at all; it fetches no biological assembly (REV-8.14-1).
+`<id>.cif.gz` or `<id>.pdb.gz`, whole or not at all, and none over 1 GiB compressed; it fetches no biological assembly (REV-8.14-1).
 A study is made by `Project.studies.new`, which pairs one model of each kind by name, and edited value by
 value: `Project.studies.set_value` sets a key the study owns, an override of a value its model gives, or
 `models.<kind>` to another model of the project by its name; `Project.studies.set_variable` defines a variable

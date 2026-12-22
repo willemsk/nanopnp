@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import contextlib
 import ctypes
+import http.client
 import json
 import os
 import signal
@@ -166,8 +167,8 @@ def _answers(running: Running) -> bool:
     try:
         with _opener().open(f"{root}/api/health?token={running.token}", timeout=_ANSWER_WAIT_S):
             return True
-    except (OSError, urllib.error.URLError):
-        return False
+    except (OSError, urllib.error.URLError, http.client.HTTPException):
+        return False  # the last: another program on the port, which speaks no HTTP
 
 
 def find() -> Found | None:
@@ -367,7 +368,7 @@ def stop(running: Running) -> Stopped:
     root = running.url.partition("/?")[0]
     request = urllib.request.Request(f"{root}/api/stop?token={running.token}", method="POST")
     took = False
-    with contextlib.suppress(OSError, urllib.error.URLError):
+    with contextlib.suppress(OSError, urllib.error.URLError, http.client.HTTPException):
         _opener().open(request, timeout=_ANSWER_WAIT_S).close()
         took = True
     deadline = time.monotonic() + STOP_WAIT_S
