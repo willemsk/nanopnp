@@ -299,9 +299,9 @@ _DEV_ENVIRONMENT = (
 
 
 # The server watches its input on a descriptor of its own, which no child inherits, and leaves the
-# null device in its place. On Windows a child whose input is a pipe blocks at its start while
-# another process reads that pipe, so a console, a solve or a --dev worker would never begin; on any
-# platform a child that read its input could take the end that stops the server.
+# null device in its place. On Windows a --dev worker given the pipe blocked at its start while the
+# server read it, and a console, a solve or a build most likely does too; on any platform a child
+# that read its input could take the end that stops the server.
 def _own_input() -> int | None:
     try:
         stdin = sys.stdin.fileno()

@@ -468,10 +468,12 @@ A server that stops when its input closes keeps a read of that input pending. A 
   read its input could have taken the end that stops the server.
 - On Windows Python opens descriptor 0 at its start, and its buffered reader asks for the position (`_lseeki64`),
   which waits for the read pending on the pipe ([CPython issue 78961](https://github.com/python/cpython/issues/78961),
-  open; `Modules/_io/fileio.c` of 3.14.0 still makes the call). So the child never runs. In each of the five stalled
-  Windows jobs read, of 20 to 22 December 2026, a worker died 600 s after the run was about at `test_gui_console.py`,
-  which holds the first test to start a child from a served workbench on Windows. The runs named no test, so the link
-  from the one to the other is inferred, and no Windows run has confirmed the fix.
+  open; `Modules/_io/fileio.c` of 3.14.0 still makes the call). So the child would never run.
+- Seven Windows jobs of 20 to 22 December 2026 lost a worker and hung. One of them names its test: cancelled at its
+  limit, the Python 3.12 job of 20 December printed its summary, `worker 'gw0' crashed while running` VER-115 (j)'s
+  test in `test_gui_console.py`, the first to start a child from a served workbench on Windows. In each of the five
+  jobs read by their progress lines the worker died 600 s after the run was about there. That the child blocked on the
+  server's pipe is inferred, and no Windows run has confirmed the fix.
 
 An earlier version of this note said that the non-reloading server starts its builds without blocking. No test that
 runs on Windows today shows it: the tests that build in a served workbench drive a browser, which the Windows legs do
@@ -482,8 +484,10 @@ not install.
 uvicorn restarts a reloading worker on Windows with `os.kill(pid, signal.CTRL_C_EVENT)` (`BaseReload.restart`), and
 Windows cannot limit that event to one process group: the other processes of the console hear it. On 22 December 2026
 the Tier 1 jobs on Python 3.12 and 3.13 ended with `KeyboardInterrupt` in pytest's own process about when they reached
-the tests that reload a `--dev` server, with 343 and 319 of 2,818 tests not run. The tests start each server in a
-console of its own (`CREATE_NO_WINDOW`).
+the tests that reload a `--dev` server, with 343 and 319 of 2,818 tests not run. By the order of its files the Python
+3.14 job of that night had run the same tests before it hung, and it shows no interrupt: why is not known, so the
+reload is the likely cause and not a proven one. The tests start each server in a console of its own
+(`CREATE_NO_WINDOW`), which no Windows run has confirmed.
 
 ### A page reloaded onto a rebuilt plugin needs the plugin's file served to be asked for again **[tested: tests/gui/frame/test_gui_frame_robust.py::test_ver78_k_a_page_reloads_onto_its_front_end_built_again]** {#a-page-reloaded-onto-a-rebuilt-plugin-needs-the-plugins-file-served-to-be-asked-for-again}
 
