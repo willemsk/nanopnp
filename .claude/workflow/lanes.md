@@ -58,7 +58,7 @@ If `Agent` cannot start a worktree, or a worker replies `NO WORKTREE`, build the
 Join in the package's checkout, or under `/np-carry` in a fresh `np-builder`'s own worktree (RUL-p817-2):
 
 1. **Take the commits.** For each lane that has commits, run `git cherry-pick <base>..<its branch>` in plan order. A conflict means that the split missed a shared file: resolve it by hand and name the files in the join's commit body (or a chore's PR body) for the review to read.
-2. **Test.** Run the lanes' test files together once if they finish within about 4 minutes. The land's push gate runs the rest on the joined tree, and CI runs the `ci` tests.
+2. **Test.** Run the lanes' own test files together once if they finish within about 4 minutes. The land's push gate runs the rest on the joined tree, and CI runs the `ci` tests and the browser suite (RUL-p975-1).
 3. **Tick and commit.** Tick every joined lane item and the join item in one commit, `docs: join lanes A and B (WP<n> item <j>)`, with the records from the workers' replies. Leave any item a worker stopped on unticked and build it serially as `main` afterwards. A chore ticks nothing and builds the unfinished piece itself.
 4. **Remove the lanes' worktrees**, never your own, with `git worktree remove --force --force <path>` and `git branch -D <branch>`; a modified agent worktree is locked, and a single `--force` is refused.
 5. **Land** (`core.md`, *Gate and push*).
