@@ -22,4 +22,6 @@ RUL-8.32-6). The [plan](../docs/plans/phase-8/wp8.32-the-project-tree-the-map-an
   a value follows the source again, by `resets=` of `Project.models.set_values`.
 - **Changed**: a study made over, or given, a physics model solved in one step takes `numerics.continuation: none`. The
   key stays when the model changes, and Study setup says that continuation is off.
+- **Fixed**: what another program wrote to a project's results while the workbench read them was shown only after the
+  next change; the tree of results now shows it within a second or two.
 - **Removed**: Study setup's graph and its three lists of models, which the map and *Change…* replace.

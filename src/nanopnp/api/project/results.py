@@ -74,6 +74,9 @@ __all__ = ["SHOWN", "DatasetResiduals", "ProjectResults", "ResultsProblem"]
 
 _LOG = logging.getLogger(__name__)
 
+FileStamp = tuple[int, int]
+# A file's time in ns and its size in bytes.
+
 _VIEWS: dict[str, tuple[MapView, bool]] = {
     "difference": ("difference", False),
     "maps": ("side_by_side", False),
@@ -138,6 +141,8 @@ class ProjectResults:
         self._runs = runs
         self._last: ResultsFile | None = None
         """The file as the caller last read or wrote it, a copy; None where it did neither."""
+        self._steps: dict[FileStamp | None, FileStamp] = {}
+        """Each write of the file this object made: its stamp after, by its stamp before."""
 
     @property
     def root(self) -> Path:
@@ -228,9 +233,7 @@ class ProjectResults:
         if len(data) != len(results.data):
             # Written before any file goes, and the index before the files: a stop between any two
             # steps leaves files the next opening indexes and the next read finds held, equal.
-            write_results(
-                self._folder.root, results.model_copy(update={"data": data, "plot_groups": groups})
-            )
+            self._save(results.model_copy(update={"data": data, "plot_groups": groups}))
         self._forget({path.stem for path in moved})
         for path in moved:
             path.unlink()
@@ -253,7 +256,7 @@ class ProjectResults:
                 for node in results.data
             ]
             groups = [_renamed(group, SHOWN, free) for group in results.plot_groups]
-            write_results(self._folder.root, _extended(results, data, groups))
+            self._save(_extended(results, data, groups))
             _LOG.warning(
                 "The %s %s is read in as %s: %s is the run Analysis shows.",
                 held.kind,
@@ -323,9 +326,37 @@ class ProjectResults:
     def _write(self, results: ResultsFile) -> Path:
         # Called with the project held since the file was read, so no change is written over.
         try:
-            return write_results(self._folder.root, results)
+            return self._save(results)
         except ResultsFormatError as error:
             raise ProjectError(error.message, file=error.file, rule=error.rule) from None
+
+    def _save(self, results: ResultsFile) -> Path:
+        # Every write of the file by this object, called with the project held.
+        path = self._folder.root / RESULTS_FILENAME
+        before = _stamp(path)
+        target = write_results(self._folder.root, results)
+        after = _stamp(path)
+        if after is not None:
+            self._steps[before] = after
+        return target
+
+    def wrote(self, before: FileStamp | None, after: FileStamp | None) -> bool:
+        """Whether this object's writes alone took the results file from one stamp to another.
+
+        False where another program changed the file between the two, also where a write of this
+        object then took that change in.
+
+        Parameters
+        ----------
+        before, after
+            The file's time in ns and its size in bytes; None where there was no file.
+        """
+        at = before
+        for _ in range(len(self._steps)):
+            if at == after or at not in self._steps:
+                break
+            at = self._steps[at]
+        return at == after
 
     def _folder_of(self, run: str | Path) -> Path:
         return Path(run) if Path(run).is_absolute() else self._folder.root / run
@@ -1075,6 +1106,14 @@ def _default_groups(fields: SolutionFields, biased: list[str]) -> list[PlotGroup
 def _id_of(key: str) -> str:
     # A quantity's key as an id: each character a name cannot hold made '-'.
     return re.sub(r"[^A-Za-z0-9._-]", "-", key)[:64]
+
+
+def _stamp(path: Path) -> FileStamp | None:
+    try:
+        stat = path.stat()
+    except OSError:
+        return None
+    return stat.st_mtime_ns, stat.st_size
 
 
 def _written(run: Path) -> float:

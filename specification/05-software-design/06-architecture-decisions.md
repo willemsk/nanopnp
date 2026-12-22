@@ -253,8 +253,9 @@ the author ruled the renderers below (RUL-P8.2-12; RUL-8.02-3).
   item whose file went or changed as an undo does, and is named once by the topics of its kind; what a served write
   or read wrote itself is taken silently. The history records none of it, and its undo of a file changed so is
   refused. Two programs that change one project both keep their changes (RUL-p957-3; §5.3.5): each change holds the
-  project's lock, which works between processes, and is made to the project as it then is. A served write that takes in
-  what another program saved leaves it to the next catch-up, which names it. A write of Analysis holds the lock from
+  project's lock, which works between processes, and is made to the project as it then is. A served write or read
+  that takes in what another program saved, or runs while another program saves, leaves it to the next catch-up, which
+  names it. A write of Analysis holds the lock from
   its read of the results to its write of them. A project file that does not read is a problem of the project, shown
   until it reads, and no save replaces it. Each plot
   group of Analysis, and no other view, offers *Copy Python*, which copies the group's script by

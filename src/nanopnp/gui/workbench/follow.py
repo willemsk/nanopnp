@@ -108,6 +108,13 @@ def _moved(held: Stamps, now: Stamps) -> list[Path]:
     return [path for path in {*held, *now} if held.get(path) != now.get(path)]
 
 
+def _own_results(project: Project, before: Stamp | None, after: Stamp | None) -> bool:
+    # Whether the server's project alone took the results file from one stamp to the other.
+    return project.results.wrote(
+        None if before is None else before[1:], None if after is None else after[1:]
+    )
+
+
 def _take(held: Stamps, now: Stamps, path: Path) -> None:
     stamp = now.get(path)
     if stamp is None:
@@ -240,10 +247,10 @@ class Follow:
     def reading(self, opened: Opened) -> Iterator[None]:
         """Run a served read, then take what it wrote of the open project.
 
-        Of what moved between entry and exit, the results file is taken, the project file where
-        it reads as the server holds it, and a comparison file's removal where the server's
-        project no longer indexes it. A path another process had changed before the read stays
-        for the next catch-up.
+        Of what moved between entry and exit, the results file is taken where the server's
+        project alone wrote it, the project file where it reads as the server holds it, and a
+        comparison file's removal where the server's project no longer indexes it. A path another
+        process changed, before the read or during it, stays for the next catch-up.
         """
         project = opened.project
         if project is None:
@@ -266,7 +273,10 @@ class Follow:
                             continue
                         kind = (after.get(path) or before[path])[0]
                         if (
-                            kind == _RESULTS
+                            (
+                                kind == _RESULTS
+                                and _own_results(project, before.get(path), after.get(path))
+                            )
                             or (kind == _PROJECT and project.reads_back())
                             or (
                                 kind == "comparison"
