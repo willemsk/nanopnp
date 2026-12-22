@@ -252,7 +252,16 @@ def test_study_side_an_edited_sweep_keeps_its_name_and_workers_and_none_unread_i
     plan = build_plan(edited, source=location, check_meshes=False)
     folder = bench.project.session().store.sweep_directory(plan.name, plan.hash)
     write_plan(plan, folder)
-    assert folder in bench.project.runs.sweeps(bench.name)
+    listed = bench.project.runs.sweeps(bench.name)
+    shutil.rmtree(folder)
+    assert folder in listed
+    # One over another case is not turned to the study unsaid.
+    other = location.read_text(encoding="utf-8").replace("../studies/", "../cases/")
+    location.write_text(other, encoding="utf-8")
+    with pytest.raises(InvalidValueError, match="not the study"):
+        bench.set("sweep", field="axis:0", value="0.1")
+    assert location.read_text(encoding="utf-8") == other
+    location.write_text(other.replace("../cases/", "../studies/"), encoding="utf-8")
     torn = "# measured on Monday\n" + location.read_text(encoding="utf-8") + "  oops: [\n"
     location.write_text(torn, encoding="utf-8")
     with pytest.raises(InvalidValueError, match="not valid YAML"):

@@ -526,6 +526,13 @@ def test_ver116_j_another_structure_file_takes_no_turn_or_registration_of_the_on
     molecular_logic._DRAFTS.clear()
     assert held == draft(after), "a restarted server would prepare the file otherwise"
     assert (held.tilt, held.azimuth) == (None, None)
+    # Named by another program, a file is as new, and what was typed was of the one before.
+    bench.set(item, "prepare", field="prepare.tilt", value=7.0)
+    named = Project.open(bench.root)
+    path = named.inputs.path_for("molecular", source)
+    named.models.set_value("molecular", PREPARED, SOURCE, path)
+    turned = draft(MolecularModel(bench.project, PREPARED))
+    assert (turned.tilt, turned.typed) == (None, False)
 
 
 def test_ver116_l_a_number_that_is_not_finite_is_refused_and_not_held(bench: Bench) -> None:

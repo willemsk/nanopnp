@@ -88,6 +88,7 @@ from nanopnp.gui.workbench.suites.served import (
 from nanopnp.io.case import CaseValidationError, asked
 from nanopnp.io.case_paths import UnknownCasePathError, case_fields, field_at, value_at
 from nanopnp.io.models import MODEL_KINDS
+from nanopnp.io.project import project_lock
 from nanopnp.io.runs import held_record
 from nanopnp.io.variables import known_unit, unit_symbol
 from nanopnp.physics.registry import case_model, role_conditions
@@ -752,7 +753,8 @@ class StudySide:
                 kept = axes(model)
                 write_sweep(project, model.name, written_axes(mode, rows, axis_paths(model), kept))
             else:
-                sweep_file(project, model.name).unlink(missing_ok=True)
+                with project_lock(project.root):
+                    sweep_file(project, model.name).unlink(missing_ok=True)
         except (*REFUSED, TypeError) as error:
             raise InvalidValueError(str(error).replace(f"{project.root}/", "")) from None
         self.held(model).mode = mode
