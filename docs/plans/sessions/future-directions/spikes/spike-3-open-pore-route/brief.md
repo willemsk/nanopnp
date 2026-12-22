@@ -1,7 +1,8 @@
 # Spike 3 — the open pore's fields against explicit blocked-pore solves, for BD-1: brief
 
-**Status:** second draft of 22 December 2026, revised after an independent review of the first
-(Opus 5.6 at high effort, the same day), awaiting the author's approval of its marks. The approval
+**Status:** third draft of 22 December 2026, revised after an independent review of the first and
+that reviewer's second pass on the next (Opus 5.6 at high effort, the same day), awaiting the
+author's approval of its marks. The approval
 is recorded here in a commit made before any measured solve of the spike runs, and the file is not
 edited afterwards; the spike's report records every departure from it. Planning only, not normative
 requirements: `SPECIFICATION.md` always governs.
@@ -23,6 +24,12 @@ model on both sides of the comparison. The forces of `FR-21` and `FR-22` are ver
 forms (`VER-19` to `VER-22`) and not yet validated against PlyAB (`VAL-12` to `VAL-14`, `OPN-03`), so
 the result is provisional until Phase 11 validates them: it says where the cheap route departs from
 the model, and not where either departs from an experiment.
+
+**What was seen before these marks were set.** The reviewer's probes solved the reference at the
+centre of the lumen at four ratios, with 0, −4 and −8 e at +50 mV, and at a few positions at and
+beyond a mouth, and computed both force routes and both current routes there. Those numbers shaped
+L1's allowance, L3 and the route C2. No landscape of a route has been compared with the
+reference's.
 
 ## The case
 
@@ -61,10 +68,13 @@ centre of the lumen its forces agree with those on `mesh_pore_with_analyte`'s me
 **The reference is settled by a pilot.** The session picks one mesh for all blocked solves, and for
 each ratio the shell of `NUM-28`'s extension. On that mesh the domain and surface routes agree
 within `NUM-29`'s 0.1 pN at every pilot point; the landscape at the ratio 0.5 with −4 e at +50 mV
-moves by at most 0.1 `kT` anywhere when every mesh size is halved; and the force moves by at most
-0.03 pN under that halving, and under a doubling of the reservoir, at three more points: the ratio
-0.7 at +6.5 nm, the ratio 0.2 with −8 e at the centre, and the ratio 0.1 with −4 e at the centre.
-The *reference error* is then 0.1 `kT` on a landscape. If no mesh within the budget reaches these,
+moves by at most 0.1 `kT` anywhere when every mesh size is halved; and at three more points, each at
++50 mV, that halving moves the force by at most 0.03 pN and the blockade by at most 0.001: the ratio
+0.7 with −4 e at +6.5 nm, the ratio 0.2 with −8 e at the centre, and the ratio 0.1 with −4 e at the
+centre. At those three points a doubling of the reservoir moves the force by at most 2 %: a larger
+reservoir takes more of the bias, and the routes share the reference's reservoir, so that shift is
+common to both sides. The *reference error* is then 0.1 `kT` on a landscape and 0.001 on a
+blockade. If no mesh within the budget reaches these,
 the spike stops and reports to the parent session. A force extraction that fails on a converged
 solve is repaired by its shell and is not an aborted solve.
 
@@ -76,7 +86,7 @@ the axis at unit velocity, the pore's wall and the membrane hold the fluid, the 
 boundaries are free of traction, no electrical force acts, and the viscosity is the open pore's
 field at +50 mV, used for every bias. Its drag gives `γ(z)`, and its velocity field is `û`. The open
 pore's fields are carried to the unit solve's mesh in a way the session chooses and records, and
-that returns the open pore's current and flow rate within 0.5 %. The session fits nothing to the
+that returns the open pore's flow rate and the drop of its potential along the lumen within 0.5 %. The session fits nothing to the
 reference.
 
 - **The mobility** `μ_e` of a sphere of radius `a` and charge `q` is Henry's, `(2εζ/3η) f(κa)`, with
@@ -122,14 +132,19 @@ reference on the same positions.
 
 | Mark | Measure | A route holds at a ratio when |
 |---|---|---|
-| L1, the landscape | For each condition, the largest difference of `ΔU` from the reference's over the positions | At most 1 `kT` in every condition; and, in each condition whose reference landscape somewhere exceeds 1 `kT` in size, at most half of that largest size, which is the error of a route that predicts no force |
+| L1, the landscape | For each condition, the largest difference of `ΔU` from the reference's over the positions | In every condition, at most `min(1, max(0.5, S/2))` `kT`, with `S` the largest size of the reference's landscape in that condition, which is also the error of a route that predicts no force |
 | L2, the trends | The step, across the charges at +50 mV and across the biases at −4 e | The route's step has the reference's sign wherever the reference's exceeds 0.5 `kT` in size, and the route orders the steps as the reference does in both sets wherever two reference steps differ by more than 0.5 `kT` |
-| L3, the current | The difference of the blockade from the reference's, over the positions and the conditions | At most a fifth of the reference's blockade wherever that exceeds 0.02, and at most 0.004 elsewhere |
+| L3, the current | The difference of the blockade from the reference's, over the conditions and the positions at which the whole sphere lies inside the lumen | At most a fifth of the reference's blockade wherever that exceeds 0.02, and at most 0.004 elsewhere |
 
 - **Flat landscapes.** A ratio at which no condition's reference landscape exceeds 1 `kT` in size
   holds L1 untested, and the report says so.
-- **Undecided.** A measure within one reference error of its mark, or within a tenth of L3's, is
-  *undecided*, and so is its ratio.
+- **Undecided.** A ratio is *undecided* where a measure of L1 lies within 0.1 `kT` of its mark;
+  where a step of the route that L2 reads for its sign lies within 0.1 `kT` of zero, or two that it
+  orders lie within 0.1 `kT` of each other; or where a measure of L3 lies within the larger of 0.001
+  and a tenth of its mark.
+- **The mouths and the reservoirs.** L3 leaves out the positions at which the sphere reaches a mouth
+  or lies outside, where both current routes give almost no blockade and the reference still shows
+  one. The report gives the reference's blockade and each route's there, apart.
 
 **Reported, outside the verdict:** the largest difference of `F` in pN, and the reference's largest
 `|ΔU|` and step, for each ratio, condition and route; the flow's part, which is the uncharged
@@ -139,9 +154,10 @@ and each crossover at +25, +50 and +100 mV taken alone.
 
 **The verdict** is a *crossover* for each of O1, O2, C1 and C2: the largest ratio at which the route
 holds, and holds at every smaller ratio that was judged. A ratio with an aborted solve among its
-positions is not judged, and is passed over. Where a ratio is undecided the crossover is a range,
-from the largest ratio that holds below it, and the plan takes the range's lower end. A route that
-fails at the smallest ratio judged has no crossover.
+positions is not judged, and is passed over. A route that fails at the smallest ratio judged has no
+crossover. Where any ratio is undecided the crossover is a range: its lower end is the crossover
+with every undecided ratio counted as failing, which may be none, and its upper end the crossover
+with every one counted as holding. The plan takes the lower end.
 
 - **The better force route's crossover is 0.3 or above:** BD-1 is planned on that route up to its
   crossover, with blocked-pore tables above it; where both routes reach the same ratio, the plan
