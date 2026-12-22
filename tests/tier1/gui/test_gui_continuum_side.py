@@ -502,6 +502,27 @@ def test_ver118_an_idealised_regions_names_are_its_meshs_the_reservoirs_among_th
     assert picked == ["membrane", "electrolyte"]
 
 
+@pytest.mark.parametrize("thickness_nm", [2.8, 4.0, 10.0])
+def test_ver118_an_idealised_region_draws_where_its_membrane_meets_the_reservoirs_flat_edge(
+    tmp_path: Path, thickness_nm: float
+) -> None:
+    # Cut along that edge, the fluid gave lines beside its area, and the whole map did not draw.
+    project = Project.create(tmp_path / "project", name="idealised")
+    project.import_case(Case.load(REPOSITORY / "examples/01-quickstart/quickstart.case.yaml"))
+    name = project.items("continuum")[0]
+    project.models.set_value("continuum", name, "geometry.membrane.thickness_nm", thickness_nm)
+    region = ContinuumSide(Opened(boot_project(project))).region(Context(project=project), name)
+    assert isinstance(region, Arrays)
+    layer = next(each for each in region.head["layers"] if each["id"] == "names")
+    labels = {each["text"]: each for each in layer["labels"]}
+    assert set(labels) == {"Cis", "Trans", "Electrolyte", "Membrane"}
+    # The part named after the pore ends at the membrane's two faces.
+    ends = np.asarray(region.arrays[labels["Electrolyte"]["outline"]]).reshape(-1, 2)
+    assert (ends[:, 1].min(), ends[:, 1].max()) == pytest.approx(
+        (-0.5 * thickness_nm, 0.5 * thickness_nm), abs=1e-3
+    )
+
+
 def test_ver105_a_picked_domains_values_stand_in_a_section_titled_with_its_name(
     looked: Bench,
 ) -> None:

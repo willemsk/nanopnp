@@ -1245,6 +1245,14 @@ def _segments(shape: Any) -> list[float]:  # noqa: ANN401 - a shapely polygon or
     return found
 
 
+def _areas(shape: Any) -> Any:  # noqa: ANN401 - any shapely geometry; its polygons
+    # A cut along a flat edge of the shape meets it in lines too, which bound nothing.
+    from shapely import MultiPolygon
+
+    parts = getattr(shape, "geoms", [shape])
+    return MultiPolygon([each for each in parts if each.geom_type == "Polygon" and each.area > 0])
+
+
 def _named_faces(faces: dict[str, list[Any]], drawing: RegionDrawing) -> dict[str, Any]:
     """Return each domain's shape by its name, as the mesh names its materials.
 
@@ -1266,7 +1274,7 @@ def _named_faces(faces: dict[str, list[Any]], drawing: RegionDrawing) -> dict[st
     r_low, z_low, r_high, z_high = fluid.bounds
     cuts = {"cis": (half, z_high), "electrolyte": (-half, half), "trans": (z_low, -half)}
     parted = {
-        name: fluid.intersection(box(r_low, low, r_high, high))
+        name: _areas(fluid.intersection(box(r_low, low, r_high, high)))
         for name, (low, high) in cuts.items()
     }
     return {**shapes, **parted}
