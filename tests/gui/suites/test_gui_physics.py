@@ -313,16 +313,25 @@ def test_ver104_e_the_electrolyte_plots_table_holds_the_librarys_chart_in_the_se
     until(lambda: _leaf(shown.body(), DIFFUSIVITY) == "willems2020_nacl", "corrected")
     panel = f"[data-view-id='{view}']"
     page.locator(f"{panel} .np-views-strip button[data-tool='table']").click()
-    page.wait_for_selector(f"{panel} .np-views-plot-table tbody tr", timeout=WRITTEN_WAIT_MS)
+    rows = f"{panel} .np-views-plot-table tbody tr"
+    scene = read(page, "physics/electrolyte", {"model": shown.name})
+    texts = [[cell["text"] for cell in row] for row in scene["table"]["rows"]]
+    # The table opens on the plot drawn, and follows the correction once the view has read again.
+    page.wait_for_function(
+        """([selector, texts]) => JSON.stringify([...document.querySelectorAll(selector)].map(
+          (row) => [...row.querySelectorAll('td')].map((cell) => cell.textContent)))
+          === JSON.stringify(texts)""",
+        arg=[rows, texts],
+        timeout=WRITTEN_WAIT_MS,
+    )
     cells = page.evaluate(
         """(selector) => [...document.querySelectorAll(selector)].map((row) =>
           [...row.querySelectorAll('td')].map((cell) => ({
             value: cell.dataset.value === undefined ? null : Number(cell.dataset.value),
             text: cell.textContent,
           })))""",
-        f"{panel} .np-views-plot-table tbody tr",
+        rows,
     )
-    scene = read(page, "physics/electrolyte", {"model": shown.name})
     resolved = shown.model().resolved()
     assert resolved is not None
     chart = electrolyte_chart(resolved.electrolyte, resolved.concentration_M)
@@ -335,9 +344,6 @@ def test_ver104_e_the_electrolyte_plots_table_holds_the_librarys_chart_in_the_se
         expected = [
             [None, x, y] for each in chart.series for x, y in zip(each.x, each.y, strict=True)
         ]
-    assert [[cell["text"] for cell in row] for row in cells] == [
-        [cell["text"] for cell in row] for row in scene["table"]["rows"]
-    ]
     assert len(cells) == len(expected)
     for row, want in zip(cells, expected, strict=True):
         for cell, value in zip(row, want, strict=True):
