@@ -227,8 +227,8 @@ class Cut(_Strict):
         ``r`` or ``z`` for the line where that coordinate is ``at_nm``; ``points`` for the
         segment between ``ends_nm``.
     at_nm
-        Where the line stands. A negative ``r`` is read as its radius, since no run has a field
-        there.
+        Where the line stands. One at negative ``r``, on the first run's half of a mirrored map, is
+        read at its radius.
     ends_nm
         The segment's two ends, each ``(r_nm, z_nm)``; sampled from the first.
     """
@@ -238,16 +238,6 @@ class Cut(_Strict):
     axis: Literal["r", "z", "points"]
     at_nm: FiniteFloat | None = None
     ends_nm: tuple[_Point, _Point] | None = None
-
-    @model_validator(mode="before")
-    @classmethod
-    def _at_its_radius(cls, raw: object) -> object:
-        # A cut placed on the left half of a mirrored map was once stored at -r.
-        if isinstance(raw, Mapping) and raw.get("axis") == "r":
-            at = raw.get("at_nm")
-            if isinstance(at, int | float) and not isinstance(at, bool) and at < 0:
-                return {**raw, "at_nm": -at}
-        return raw
 
     @model_validator(mode="after")
     def _placed(self) -> Cut:
@@ -673,7 +663,7 @@ def read_results(folder: str | Path) -> ResultsFile | None:
         return None
     try:
         raw = load_yaml(path.read_text(encoding="utf-8"))
-    except yaml.YAMLError as error:
+    except (yaml.YAMLError, ValueError) as error:  # not UTF-8 among them
         raise ResultsFormatError(
             f"The file cannot be read as YAML: {error}", file=str(path)
         ) from None

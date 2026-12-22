@@ -25,7 +25,7 @@ from nanopnp.gui.web.fields import label_of, plain
 from nanopnp.gui.web.queue import Entry, Queue
 from nanopnp.gui.web.runs import sweep_file, sweep_label, write_sweep
 from nanopnp.gui.web.states import boot
-from nanopnp.gui.web.study import Listed, QueuePlaces, StudyModel, listed_runs
+from nanopnp.gui.web.study import Listed, QueuePlaces, StudyModel, listed_runs, queue_places
 from nanopnp.gui.workbench import outdated
 from nanopnp.gui.workbench.frame import FrameSide
 from nanopnp.gui.workbench.interface import Context
