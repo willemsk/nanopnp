@@ -1,26 +1,25 @@
 # Phase 8: where the stream stands
 
 **Status: planned on 4 December 2026 and amended on 5, 6, 13, 14, 15, 16, 17, 18, 20 and 21 December; WP8.01 to WP8.14,
-WP8.20 to WP8.27, WP8.30 and WP8.31 delivered and merged; WP8.32 planned.**
+WP8.20 to WP8.27, WP8.30 and WP8.31 delivered and merged; WP8.32 in progress.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 8's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
 ## In brief
 
-**What changes.** The screens for the library of models are planned and wait for your merge. The list on the left
-shows your project by study and a click opens the right screen; a project opens on a map of its studies; a new
-Library lists your models, your own library's and the shipped ones, and Change… shows how a model differs before you
-use it. Shared models, forks and out-of-date runs are marked.
+**What changes.** The screens for the library of models are built. The list on the left shows your project by study
+and a click opens the right screen; a project opens on a map of its studies; the Library lists your models, your own
+library's and the shipped ones, and Change… shows how a model differs before you use it. Shared models, forks and
+out-of-date runs are marked.
 
-**Cost.** About 2 to 3 sessions, 7 to 12 agent hours, and about 4 more times you act: this plan's merge, two for the
-digest of the screens, and the package's merge. Nothing new is installed.
+**Cost.** Two more acts of yours: your marks on six cards of the screens, and the package's merge. Nothing new is
+installed.
 
-**What could go wrong.** It is one large step, so a problem in the tree holds back the Library too. Models move: the
-headings by kind leave the list on the left. Until the screens arrive, the workbench holds most fields of a linked
-variant fixed, though the terminal and Python can change them.
+**What could go wrong.** Models have moved: the headings by kind left the list on the left. A mark that asks for a large
+change delays the merge or needs a package of its own; you would be asked which.
 
-**Your call.** Merge the plan to approve it, once its fresh-context review has run. *Recommendation:* merge; your three
-choices are in.
+**Your call.** Mark the six cards: keep, drop or change. *Recommendation:* start with the project map, since every
+project opens on it.
 
 ## Position
 
@@ -44,9 +43,9 @@ choices are in.
 - **The order** ([RUL-P8.4-11](../../../specification/history/phase-8.4-the-workbench-audit-folded-in.md);
   [the ledger](audit-ledger.md)): WP8.31 and WP8.32 (RUL-P8.6-1), WP8.28, WP8.29, WP8.15 to WP8.18, then
   WP8.19; the project re-plans after the close (RUL-P8.4-13).
-- **Planned:** [WP8.32, the project tree, the map and the Library](wp8.32-the-project-tree-the-map-and-the-library.md)
+- **Built, not merged:** [WP8.32, the project tree, the map and the Library](wp8.32-the-project-tree-the-map-and-the-library.md)
   (VER-120; WB-132 to WB-139;
   [RUL-8.32-1 to RUL-8.32-6](../../../specification/history/wp8.32-the-project-tree-the-map-and-the-library.md);
   [its plan's review](../../code_reviews/wp8.32.md)), on WP8.31, merged.
-- **Next:** `/np-implement wp 8.32`, once its plan is merged.
-- **Waiting on the author:** the merge of WP8.32's plan.
+- **Next:** `/np-ship wp 8.32`: its review and CI run while the author marks; the marks are applied before the merge.
+- **Waiting on the author:** the marks on WP8.32's digest, round 2 of the library's.
