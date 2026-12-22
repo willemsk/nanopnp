@@ -10,6 +10,7 @@ The workbench's answers follow what they depend on, and exported figures show wh
 - **Fixed**: "The outline meets every check." goes when the model changes.
 - **Fixed**: editing a sweep keeps its `workers:`, its name and every figure of its values, and never replaces a sweep file
   that does not read. A model's name in a *Stepped list* is written as its file.
+- **Fixed**: a sweep whose `name:` is not its study's is listed with that study's results. It was in no list of the workbench.
 - **Fixed**: a study run twice unchanged lists its newest run with its result, and a waiting build that is cancelled in the
   queue is shown as cancelled.
 - **Fixed**: a charge edit's residue is picked in the chain that was clicked; `nan` and `inf` are refused in Molecular's

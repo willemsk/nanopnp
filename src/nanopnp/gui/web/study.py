@@ -749,8 +749,9 @@ class Listed:
     study holds: refused, broken off or stopped first. ``place`` counts the study's runs from its
     oldest, 1, and is 0 for a sweep's point, which is not counted; ``at`` is when the record was
     written or the entry queued, in seconds since the epoch; ``number`` is the queue's entry the
-    run came from, None for a record no entry of the queue wrote. A point is listed by its entry,
-    with the record its run wrote once it wrote one.
+    run came from, None for a record no entry of the queue wrote; ``earlier`` numbers the entries
+    before it that wrote the same record. A point is listed by its entry, with the record its run
+    wrote once it wrote one.
     """
 
     entry: Entry | None = None
@@ -758,6 +759,7 @@ class Listed:
     place: int = 0
     at: float | None = None
     number: int | None = None
+    earlier: tuple[int, ...] = ()
 
     @property
     def key(self) -> str:
@@ -801,23 +803,24 @@ def listed_runs(model: StudyModel, queue: Queue) -> list[Listed]:
     written = {folder.name: (folder / RUN_RECORD_FILENAME).stat().st_mtime for folder in folders}
     by_name = {folder.name: folder for folder in folders}
     # The runs of an unchanged study share one record: the last that wrote it stands for them all.
-    wrote: dict[str, int] = {}
+    wrote: dict[str, list[int]] = {}
     for entry in queue.entries:
         if entry.counted and entry.study == model.name and _record_name(entry) in by_name:
-            wrote[_record_name(entry)] = entry.number
+            wrote.setdefault(_record_name(entry), []).append(entry.number)
     # Each run with the time it is ordered by and the entry's number, which breaks a tie.
     ordered: list[tuple[float, int, Listed]] = []
     for entry in queue.entries:
         if not entry.counted or entry.study != model.name:
             continue
         name = _record_name(entry)
-        if wrote.get(name, entry.number) != entry.number:
+        *earlier, last = wrote.get(name, [entry.number])
+        if last != entry.number:
             continue
         folder = by_name.pop(name, None)
         found = (
             Listed(entry=entry, at=entry.queued, number=entry.number)
             if folder is None
-            else Listed(record=folder, at=written[folder.name], number=entry.number)
+            else Listed(record=folder, at=written[folder.name], number=last, earlier=tuple(earlier))
         )
         ordered.append((entry.queued, entry.number, found))
     for name, folder in by_name.items():
@@ -865,7 +868,12 @@ def queue_places(project: Project, queue: Queue) -> dict[int, int]:
 
 def _study_places(project: Project, study: str, queue: Queue) -> dict[int, int]:
     rows = listed_runs(StudyModel(project, study, queue), queue)
-    return {row.number: row.place for row in rows if row.number is not None}
+    return {
+        number: row.place
+        for row in rows
+        if row.number is not None
+        for number in (*row.earlier, row.number)
+    }
 
 
 class QueuePlaces:

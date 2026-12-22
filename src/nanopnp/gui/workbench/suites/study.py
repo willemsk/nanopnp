@@ -541,7 +541,9 @@ class StudySide:
         key = self.held(model).picked
         if key is not None and key.startswith("entry:"):
             number = key.removeprefix("entry:")
-            key = next((row.key for row in rows if str(row.number) == number), None)
+            key = next(
+                (row.key for row in rows if number in map(str, (row.number, *row.earlier))), None
+            )
         return next((row for row in rows if row.key == key), rows[0] if rows else None)
 
     def follow(self, model: StudyModel) -> None:
