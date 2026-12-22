@@ -1,8 +1,10 @@
-"""A model taken from outside a project, its offered update, and the shipped models (VER-119)."""
+"""A model taken from outside a project and the calls its screens make (VER-119, VER-120)."""
 
 from __future__ import annotations
 
+import os
 import shutil
+import subprocess
 import sys
 from collections.abc import Iterable
 from contextlib import AbstractContextManager
@@ -15,13 +17,16 @@ import yaml
 from nanopnp import LibraryModel, Project
 from nanopnp.api.case import Case
 from nanopnp.api.project import ProjectError
+from nanopnp.api.project import folder as folder_module
 from nanopnp.api.project import library as library_module
 from nanopnp.api.project.folder import ProjectFolder, create_folder, discard_folder
-from nanopnp.core.paths import PRESETS_DIR
+from nanopnp.core.paths import PRESETS_DIR, SETTINGS_FILENAME, library_root
 from nanopnp.io.case import CaseValidationError
 from nanopnp.io.models import MODEL_KINDS, ModelKind, leaves, read_model_file
 from nanopnp.io.project import STORE_FOLDER, ProjectFile, read_project, write_project
 from nanopnp.io.store import LOCKS
+from nanopnp.sweep.document import load_sweep
+from nanopnp.sweep.plan import build_plan
 from nanopnp.validation.charged_tube import write_charged_tube
 from tests.tier1.api.test_project import _identities
 
@@ -537,3 +542,187 @@ def test_fr32_a_save_is_refused_for_a_fork_the_librarys_index_lacks(
     with pytest.raises(CaseValidationError, match="The fork half of physics model"):
         project.library.save("physics", TUBE, replace=True)
     assert _bytes(shelf) == before
+
+
+def test_ver120_a_the_differences_of_two_models_are_the_paths_they_read_apart(
+    tmp_path: Path,
+) -> None:
+    project = _saved(tmp_path / "a")
+    models, library = project.models, project.library
+    models.derive("physics", TUBE, "same", {})
+    assert library.differences("physics", TUBE, "same") == ()
+    # The fork holds the salt alone; the tube's file holds no temperature, whose default is 298.15.
+    models.derive("physics", TUBE, "warm", {WARM: 310.0, BIAS: 0.2})
+    models.fork("physics", "warm", "salted", {SALT: 0.5})
+    assert set(library.differences("physics", TUBE, "salted")) == {
+        (WARM, 298.15, 310.0),
+        (BIAS, 0.05, 0.2),
+        (SALT, 1.0, 0.5),
+    }, "a fork is read with its source's values"
+    assert set(library.differences("physics", "salted", "warm")) == {(SALT, 0.5, 1.0)}
+    models.derive("physics", TUBE, "written", {WARM: 298.15})
+    assert library.differences("physics", TUBE, "written") == (), "the default, written out"
+
+    for kind in MODEL_KINDS:
+        assert library.differences(kind, TUBE, TUBE, source="user") == (), "as it was saved"
+    models.set_value("physics", TUBE, SALT, 2.0)
+    assert library.differences("physics", TUBE, TUBE, source="user") == ((SALT, 2.0, 1.0),)
+
+    library.take("presets", "physics", "pnp-ns-nacl")
+    models.set_value("physics", "pnp-ns-nacl", SALT, 0.15)
+    assert library.differences("physics", "pnp-ns-nacl", "epnp-ns-nacl", source="presets") == (
+        *((f"electrolyte.corrections.{name}.model", "none", "willems2020_nacl") for name in FITTED),
+        ("electrolyte.corrections.steric.model", "none", "borukhov"),
+        ("physics.model", "pnp-ns", "epnp-ns"),
+    )
+    with pytest.raises(ProjectError, match="holds no physics model 'gone'"):
+        library.differences("physics", TUBE, "gone", source="presets")
+
+
+def _swept(project: Project, study: str, salts: list[float]) -> Path:
+    sweep = project.root / "sweeps" / f"{study}.sweep.yaml"
+    sweep.parent.mkdir(exist_ok=True)
+    body = {
+        "schema": "nanopnp/sweep/v0.5",
+        "name": study,
+        "base": f"../studies/{study}.yaml",
+        "axes": [{"name": "salt", "path": SALT, "values": salts}],
+    }
+    sweep.write_text(yaml.safe_dump(body, sort_keys=False), "utf-8")
+    return sweep
+
+
+def test_ver120_a_a_cloned_study_solves_as_its_source_and_has_its_sweep(tmp_path: Path) -> None:
+    project = _tube(tmp_path)
+    project.studies.set_value(TUBE, BIAS, 0.1)
+    sweep = _swept(project, TUBE, [0.1, 0.2])
+    project.session().run(project.studies.case(TUBE), upto="mesh")
+    assert len(project.runs.of(TUBE)) == 1
+    keyed = _identities(project, project.studies.case(TUBE))
+    before = _bytes(project.root)
+
+    copy = project.studies.clone(TUBE, "copy")
+    assert project.items("study") == (TUBE, "copy")
+    held = yaml.safe_load(copy.read_text("utf-8"))
+    assert held == {**_body(project, "study", TUBE), "name": "copy"}, "the same three models"
+    assert project.runs.of("copy") == ()
+    found = _identities(project, project.studies.case("copy"))
+    # The case's own key holds the study's name, and the last two stages read the case's.
+    named = {"case", "qoi", "report"}
+    assert {stage: key for stage, key in found.items() if stage not in named} == {
+        stage: key for stage, key in keyed.items() if stage not in named
+    }
+
+    copied = project.root / "sweeps" / "copy.sweep.yaml"
+    document = load_sweep(copied)
+    assert (document.name, document.base_path(copied)) == ("copy", copy)
+    plans = [build_plan(load_sweep(file), source=file) for file in (sweep, copied)]
+    values = [[point.assignments for point in plan.points] for plan in plans]
+    assert values[0] == values[1] == [{SALT: 0.1}, {SALT: 0.2}]
+    after = _bytes(project.root)
+    moved = {path for path in after if before.get(path) != after[path]}
+    assert moved == {copy, copied, project.root / "nanopnp-project.yaml"}
+
+
+def test_ver120_a_a_refused_clone_leaves_every_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    project = _tube(tmp_path)
+    project.studies.new("other", TUBE, TUBE, TUBE)
+    _swept(project, TUBE, [0.1, 0.2])
+    # Left by a study since removed: it is no sweep of the copy's.
+    stood = _swept(project, "copy", [0.7])
+    before = _bytes(project.root)
+    with pytest.raises(ProjectError, match="already holds a study named other"):
+        project.studies.clone(TUBE, "other")
+    assert _bytes(project.root) == before
+
+    # Refused after the study and its sweep are written, as where the disk is full.
+    def full(*_: object) -> None:
+        assert stood.read_bytes() != before[stood]
+        raise OSError("No space left on device")
+
+    with monkeypatch.context() as patched:
+        patched.setattr(folder_module, "write_project", full)
+        with pytest.raises(OSError, match="No space"):
+            project.studies.clone(TUBE, "copy")
+    assert _bytes(project.root) == before
+    assert project.items("study") == (TUBE, "other")
+
+    project.studies.clone("other", "copy")
+    assert not stood.exists(), "a study with no sweep is copied with none"
+
+
+def test_ver120_a_a_taken_model_is_named_in_the_study_or_not_taken(tmp_path: Path) -> None:
+    project = _saved(tmp_path / "a")
+    taken = project.library.take("presets", "physics", "epnp-ns-nacl", study=TUBE)
+    assert _body(project, "study", TUBE)["models"]["physics"] == f"../models/physics/{taken}.yaml"
+
+    # The study overrides the pore the taken model does not draw, so the two form no case.
+    project.library.take("presets", "continuum", "cylinder-2nm", study=TUBE)
+    project.studies.set_value(TUBE, "geometry.pore.radius_nm", 1.5)
+    project.library.save("continuum", TUBE, as_name="shelved")
+    before = _bytes(project.root)
+    with pytest.raises(CaseValidationError):
+        project.library.take("user", "continuum", "shelved", study=TUBE)
+    assert _bytes(project.root) == before
+    assert "shelved" not in project.items("continuum")
+    with pytest.raises(ProjectError, match="holds no study 'gone'"):
+        project.library.take("presets", "physics", "pnp-nacl", study="gone")
+    assert _bytes(project.root) == before
+
+
+def test_ver120_a_a_study_over_a_model_with_no_ladder_sets_continuation_off(
+    tmp_path: Path,
+) -> None:
+    project = _tube(tmp_path)
+    for name in ("pnp-nacl", "pnp-ns-nacl"):
+        project.library.take("presets", "physics", name)
+
+    def own(study: str) -> object:
+        return _body(project, "study", study).get("numerics", {}).get("continuation")
+
+    studies = project.studies
+    studies.new("plain", TUBE, TUBE, "pnp-nacl")
+    studies.new("laddered", TUBE, TUBE, "pnp-ns-nacl")
+    assert (own("plain"), own("laddered")) == ("none", None)
+    assert studies.case("plain").numerics.continuation == "none"
+    studies.set_value("laddered", "models.physics", "pnp-nacl")
+    assert own("laddered") == "none"
+    assert not studies.ladder_off("laddered")
+    assert studies.ladder_off("laddered", "epnp-ns")
+    studies.set_value("laddered", "models.physics", "pnp-ns-nacl")
+    assert own("laddered") == "none", "no change of model removes the key"
+    assert studies.ladder_off("laddered")
+
+    studies.new("explicit", TUBE, TUBE, "pnp-ns-nacl")
+    studies.set_value("explicit", "numerics.continuation", "default_ladder")
+    studies.set_value("explicit", "models.physics", TUBE)
+    assert own("explicit") == "default_ladder", "the strategy the model admits stays"
+
+
+def test_ver120_b_the_library_is_the_variables_folder_then_the_settings_then_the_default(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    config = (tmp_path / "config").resolve()
+    config.mkdir()
+    monkeypatch.setenv("NANOPNP_CONFIG", str(config))
+    settings, named = config / SETTINGS_FILENAME, (tmp_path / "named").resolve()
+
+    def printed() -> Path:
+        entry = "import sys; from nanopnp.cli import main; sys.exit(main(['--env']))"
+        command = [sys.executable, "-c", entry]
+        ran = subprocess.run(command, capture_output=True, text=True, check=True, timeout=120)
+        (line,) = (line for line in ran.stdout.splitlines() if line.startswith("library "))
+        return Path(line.removeprefix("library").split(" (NANOPNP_LIBRARY=")[0].strip())
+
+    settings.write_text(yaml.safe_dump({"library_folder": str(named)}), "utf-8")
+    shelf = Path(os.environ["NANOPNP_LIBRARY"]).resolve()
+    assert library_root() == printed() == shelf, "the variable wins"
+    monkeypatch.delenv("NANOPNP_LIBRARY")
+    assert library_root() == printed() == named
+    for held in ("library_folder: shelf\n", "library_folder: 3\n", "a: [\n", "- a\n", ""):
+        settings.write_text(held, "utf-8")
+        assert library_root() == config / "library", held
+    settings.unlink()
+    assert library_root() == printed() == config / "library"

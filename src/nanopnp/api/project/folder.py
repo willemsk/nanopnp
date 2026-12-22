@@ -302,6 +302,10 @@ class ProjectFolder:
             if name not in names:
                 names.append(name)
 
+    def sweep_file(self, study: str) -> Path:
+        """Return the file a study's sweep is kept in, whether or not it exists."""
+        return self.root / SWEEPS_FOLDER / f"{study}.sweep.yaml"
+
     def resolved(self, kind: str, value: str) -> Path:
         """Return the file an item of ``kind`` names by ``value``."""
         path = Path(value)

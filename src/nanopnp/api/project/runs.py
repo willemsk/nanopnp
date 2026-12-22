@@ -27,6 +27,7 @@ from nanopnp.api.project.folder import (
     _json_object,
 )
 from nanopnp.api.reproduce import Reproduction, reproduce
+from nanopnp.core.errors import NanopnpError
 from nanopnp.core.hashing import (
     SHORT_LENGTH,
     Canonicalisable,
@@ -467,12 +468,7 @@ class ProjectRuns:
         found: dict[str, None] = {}
         for study in self._folder.names("study"):
             for run, member in self._finished(study).items():
-                inputs = _json_object(run / MANIFEST_FILENAME).get("inputs")
-                files = _files(inputs if isinstance(inputs, dict) else {})
-                recorded = files.get(f"models.{kind}")
-                if recorded is None or self._outside(kind, recorded[0]):
-                    continue
-                if self._folder.now_named(kind, recorded[0].stem) not in names:
+                if self._models_now(run).get(kind) not in names:
                     continue
                 read = read_run(run)
                 if self._staleness(read, study, member, {}).stale:
@@ -480,6 +476,37 @@ class ProjectRuns:
                 if edited is None or self._staleness(read, study, member, edited).stale:
                     found[self._relative(run)] = None
         return tuple(found)
+
+    def _current(self) -> tuple[dict[str, dict[ModelKind, str]], set[tuple[ModelKind, str]]]:
+        # Each finished run that is not out of date, with the models of the project it recorded by
+        # the names they have now; and the models of the finished runs that do not read.
+        current: dict[str, dict[ModelKind, str]] = {}
+        unread: set[tuple[ModelKind, str]] = set()
+        for study in self._folder.names("study"):
+            for run, member in self._finished(study).items():
+                models = self._models_now(run)
+                try:
+                    stale = self._staleness(read_run(run), study, member, {}).stale
+                except (NanopnpError, ValueError, KeyError, OSError):
+                    unread.update(models.items())
+                    continue
+                if not stale:
+                    current[self._relative(run)] = models
+        return current, unread
+
+    def _models_now(self, run: Path) -> dict[ModelKind, str]:
+        # The project's models a run recorded, by the names they have now.
+        inputs = _json_object(run / MANIFEST_FILENAME).get("inputs")
+        files = _files(inputs if isinstance(inputs, dict) else {})
+        found: dict[ModelKind, str] = {}
+        for kind in MODEL_KINDS:
+            recorded = files.get(f"models.{kind}")
+            if recorded is None or self._outside(kind, recorded[0]):
+                continue
+            now = self._folder.now_named(kind, recorded[0].stem)
+            if now is not None:
+                found[kind] = now
+        return found
 
     def _staleness(
         self, run: RecordedRun, study: str, member: MemberResult | None, edited: _Layers

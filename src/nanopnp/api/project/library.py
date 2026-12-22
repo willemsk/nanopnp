@@ -9,6 +9,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
 
+from pydantic_core import to_jsonable_python
+
 from nanopnp.api.project.folder import (
     ProjectError,
     ProjectFolder,
@@ -22,6 +24,7 @@ from nanopnp.api.project.folder import (
 )
 from nanopnp.api.project.inputs import ProjectInputs, StagedInputs, staging
 from nanopnp.api.project.models import ProjectModels, _listed
+from nanopnp.api.project.studies import ProjectStudies
 from nanopnp.api.project.transfer import _Importer, importing, model_files, named_files
 from nanopnp.core.errors import NanopnpError
 from nanopnp.core.paths import PRESETS_DIR, library_root
@@ -119,13 +122,21 @@ class ProjectLibrary:
     """The models a project may use: its own, the user's library's and the shipped ones.
 
     The user's library is a project folder that holds models and no study, in the user's nanopnp
-    folder or at ``$NANOPNP_LIBRARY``. The shipped models are read and never written.
+    folder, in the folder the user's settings name or at ``$NANOPNP_LIBRARY``. The shipped models
+    are read and never written.
     """
 
-    def __init__(self, folder: ProjectFolder, inputs: ProjectInputs, models: ProjectModels) -> None:
+    def __init__(
+        self,
+        folder: ProjectFolder,
+        inputs: ProjectInputs,
+        models: ProjectModels,
+        studies: ProjectStudies,
+    ) -> None:
         self._folder = folder
         self._inputs = inputs
         self._models = models
+        self._studies = studies
 
     def models(self, source: ModelSource | None = None) -> tuple[LibraryModel, ...]:
         """Return the models of one source, or of all three, the project's first.
@@ -142,7 +153,9 @@ class ProjectLibrary:
         )
         return tuple(model for each in sources for model in self._listed(each))
 
-    def take(self, source: LibrarySource, kind: ModelKind, name: str) -> str:
+    def take(
+        self, source: LibrarySource, kind: ModelKind, name: str, *, study: str | None = None
+    ) -> str:
         """Copy a library's model into the project with its inputs; return the name it has there.
 
         The copy records its source, the source's version and its values, by which
@@ -150,25 +163,64 @@ class ProjectLibrary:
         one the project holds; where the project holds a different one of its name, the copy
         takes the next free name, as ``<name>-2``. A fork brings the model it follows.
 
+        Parameters
+        ----------
+        study
+            A study that names the copy from then on, in the same change.
+
         Raises
         ------
         ProjectError
-            If the library holds no such model, or the project holds a different input file of
-            one's name; nothing is then written.
+            If the library holds no such model, the project holds a different input file of
+            one's name, or it holds no such study; nothing is then written.
         CaseValidationError
-            If the model's file is refused.
+            If the model's file is refused, or the study with it; nothing is then written.
         """
         library = self._opened(source)
         if library is None or name not in library.names(kind):
             raise ProjectError(f"{_CALLED[source]} holds no {kind} model {name!r}.")
+        if study is not None and study not in self._folder.names("study"):
+            raise ProjectError(f"The project holds no study {study!r}.")
         self._refuse_itself(library)
         found = read_model_file(kind, library.path(kind, name))
         with (
             staging(self._folder, model_files(found)) as copies,
             importing(self._folder, self._inputs, copies) as importer,
         ):
-            taken = importer.copy_model(found, origin=source)
-        return Path(taken).stem
+            taken = Path(importer.copy_model(found, origin=source)).stem
+            if study is not None:
+                importer.changes(self._folder.path("study", study))
+                self._studies.set_value(study, f"models.{kind}", taken)
+        return taken
+
+    def differences(
+        self, kind: ModelKind, name: str, other: str, *, source: ModelSource = "project"
+    ) -> tuple[tuple[str, FieldValue, FieldValue], ...]:
+        """Return each value in which a model of ``source`` differs from one of the project.
+
+        Each row is the case path, the value of the project's model ``name`` and that of
+        ``other``. A fork is read with its source's values, and a value a model leaves out as
+        the case file's default, None where there is none. An input is compared by its path.
+
+        Raises
+        ------
+        ProjectError
+            If the project holds no model ``name``, or the source no model ``other``.
+        CaseValidationError
+            If either model's file is refused.
+        """
+        self._models._held(kind, name)
+        folder = self._folder if source == "project" else self._opened(source)
+        if folder is None or other not in folder.names(kind):
+            called = "The project" if source == "project" else _CALLED[source]
+            raise ProjectError(f"{called} holds no {kind} model {other!r}.")
+        here = read_model_file(kind, self._folder.path(kind, name), rebase=False).body
+        there = read_model_file(kind, folder.path(kind, other), rebase=False).body
+        if folder is not self._folder:
+            there = self._as_taken(kind, there)
+        paths = dict.fromkeys(path for body in (here, there) for path, _ in leaves(body))
+        rows = ((path, _read_at(here, path), _read_at(there, path)) for path in paths)
+        return tuple(row for row in rows if row[1] != row[2])
 
     def save(
         self, kind: ModelKind, name: str, *, as_name: str | None = None, replace: bool = False
@@ -459,3 +511,11 @@ class ProjectLibrary:
         body.pop("origin", None)
         body.pop("version", None)
         self._models._checked_write(kind, name, {**head, "origin": origin.summary(), **body})
+
+
+def _read_at(body: Mapping[str, Any], path: str) -> FieldValue:
+    # The value a case built of the body reads at the path: the body's, else the default.
+    if _holds(body, path):
+        return _value_in(body, path)
+    default: FieldValue = to_jsonable_python(schema_default(path)[1])
+    return default
