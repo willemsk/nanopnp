@@ -102,6 +102,16 @@ is a ruling of `specification/history/` until `/np-plan project` records it (`RU
 4. **MD-2 Calibration Spike:** Quantify box/trajectory lengths needed to converge Green–Kubo $\eta(c), \varepsilon_r(c), L_{+-}$ on `0.1–2.0 M` NaCl/KCl (`Madrid-2019` vs. `OPC`/`TIP4P-2005`) and measure ECC ion–wall distortion against unscaled fixed wall charges.
 5. **Topic 4 Consistent-Transport Spike:** On a registered model beside `epnp-ns`, prototype (a) the variational pair of v1's own closures (Borukhov sterics, linear decrement, with composition-only $\mathbf{f}_{\text{diel}} = +\sum_i \mu_i^{\text{diel}}\nabla c_i$ rather than `flow.py`'s `blend_gradient`) with the Einstein relation exact, and (b) a coupled two-ion Stefan–Maxwell flux slot (closed-form 2×2 $L_{ij}$ scaled by `PHY-10`'s $f^w_D(d)$, with positive-definiteness checks) and its `streamline` and `crosswind` stabilisation. Measure the zero-bias residual flow against the mesh on v1 and on the prototype, including across `PHY-20`'s blend band; the uncharged pore between unequal reservoirs (no net flow); `NUM-02` log-concentration support; `NUM-16` Newton convergence; `NUM-22` `SplitGmres` cost with one and two further species (including the 2-PDE total-buffer + proton-excess reduction for Step 2); and compiled-assembly cost. *(The first draft's spike, BMCSL with an unrolled MSA $\Gamma$, Booth and viscoelectric terms, follows only if the research closures are admitted.)*
 
+### Spike outcomes
+
+Each spike runs from a brief under [spikes/](spikes/) whose pass marks are registered before any
+solve, in a session of its own on a branch of its own, and an outcome is listed here only after an
+independent check of the result.
+
+| Spike | Brief | Outcome | Result and check |
+|---|---|---|---|
+| 5a, the variational pair of v1's closures | [brief](spikes/spike-5a-consistent-pair/brief.md) | **Sound** (22 December 2026): the consistent prototype rests at zero bias as the structure promises, at v1's Newton count; Spikes 5b and 5c build on it. The bound on its flow at rest against v1's holds on the brief's meshes and would probably fail one or two levels finer, because of the decrement at the mouths' sharp rims | Report on `claude/spike-5a-consistent-pair` at `aa1c4f6`; [check](spikes/spike-5a-consistent-pair/check.md) |
+
 [^willems2020]: K. Willems, D. Ruić, F. L. R. Lucas, U. Barman, N. Verellen, J. Hofkens, G. Maglia,
 and P. Van Dorpe, *Accurate modeling of a biological nanopore with an extended continuum framework*,
 *Nanoscale* **12**, 16775–16795 (2020), `https://doi.org/10.1039/D0NR03114C`.
