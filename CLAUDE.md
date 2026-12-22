@@ -101,6 +101,12 @@ Each stage must remain independently invocable, cancellable, and introspectable 
 
 Test tiers, scope, and naming rules are defined in `.claude/rules/tests.md` (*Rules by path*).
 
+**Run only the tests your change can affect** (§8.4.2; RUL-p975-1): the test files you changed, and
+those covering the code you changed or its callers. Never start a whole tier, the whole browser suite,
+or a bare `uv run pytest` by hand, and never ask an agent to: `just land`'s push gate and CI run the full
+selections. Rerun a failed test alone by its node id. When you cannot tell what a change reaches (a
+shared fixture, a dependency, a base class), run the folders it reaches.
+
 ## Provenance and reproducibility
 
 The case file (`schema: nanopnp/case/v0.8`) is the unit of reproducibility. Every artefact carries a

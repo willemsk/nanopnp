@@ -26,7 +26,7 @@ Judge the diff on three axes:
 
 Report each finding with `file:line`, the axis, the violated clause or rule, and whether it is confirmed or a doubt, then act as follows:
 
-- **Confirmed and within the plan:** Fix it, run the covering tests (`uv run pytest <files>`, never `--nightly` and never `gate.sh run`), and commit the fixes as `fix: close the review gaps in <what>` with the identifiers in the commit body; the commit hook runs the commit gate.
+- **Confirmed and within the plan:** Fix it, run the covering tests alone (`uv run pytest <files>`, never a whole tier or the browser suite, never `--nightly` and never `gate.sh run`; RUL-p975-1), and commit the fixes as `fix: close the review gaps in <what>` with the identifiers in the commit body; the commit hook runs the commit gate.
 - **Small doubt within scope:** Fix any doubt whose fix is a small edit that moves no ruling and stays within the package's scope, testing and committing as above. Leave no small finding unfixed, because the calling session records no review item for small findings (§8.2.58 BH1).
 - **Out-of-scope or ruling-changing finding:** Do not fix any finding whose fix would move a ruling or widen the package, or any doubt whose fix requires more than a small edit; report it for the author with your recommendation.
 

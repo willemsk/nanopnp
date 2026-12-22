@@ -45,6 +45,11 @@ named after its unit, a package, a phase's plan or a pull request, and its rulin
   starts it in the background and waits for it in the same turn, and the push guard refuses a tree
   it has not passed. A pass of the commit hook, which runs no test, never stands in for it. (§7.6;
   §8.2.11 L3; RUL-p822-1, RUL-p822-2)
+* A session or an agent SHALL run by hand only the tests its change can affect: the test files it changed,
+  and those that cover the code it changed or a caller of it. It SHALL NOT start a whole tier, the
+  whole browser suite or the default selection; the push gate and CI run those. A test that failed is
+  run again alone, by its node id. Where a change's reach cannot be told, as of a shared fixture, a
+  dependency or a base class, it runs the folders the change reaches. (RUL-p975-1)
 * A prose-only change, one confined to Markdown, the history's holds files (`holds-now.yaml` and each
   record's `*.holds.yaml`) and the workflow under `.claude/`
   but `.claude/scripts/decisions.py`, which a test loads, skips the lock check, `mypy` and the tests
