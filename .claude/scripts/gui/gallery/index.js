@@ -22,6 +22,9 @@ const OPENS = [
   ["molecule-empty", "Open a molecule with no structure", "views:molecule", { source: "gallery/molecule", empty: "1" }],
   ["equations", "Open the equations", "views:equations", { source: "gallery/equations" }],
   ["table", "Open the table of symbols", "views:table", { source: "gallery/table" }],
+  ["opening", "Open the table with rows under rows", "views:table", { source: "gallery/opening" }],
+  ["long", "Open the table of 1,000 rows", "views:table", { source: "gallery/long" }],
+  ["paced", "Open the table read at a pace", "views:table", { source: "gallery/paced" }],
   ["handles", "Open the handles' map", "views:map", { source: "gallery/regions" }],
   ["steps", "Open the stepped chart", "views:plot", { source: "gallery/steps" }],
   ["scales", "Open the scales' map", "views:map", { source: "gallery/scales" }],
@@ -124,6 +127,13 @@ export default {
           reader.readAsDataURL(blob);
         });
       },
+    });
+    // How many writes' topics the page has heard, for the test of a view's pace.
+    workbench.commands.register({
+      id: "gallery:heard",
+      label: "Count the topics heard",
+      hidden: true,
+      run: () => workbench.server.heard(),
     });
     workbench.commands.register({
       id: "gallery:clear",

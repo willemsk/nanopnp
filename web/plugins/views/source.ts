@@ -2,6 +2,8 @@
 // reads its scene, shows a refusal in the view's panel, listens on the scene's topics, and reads
 // again at most one at a time: a read asked while one is in flight waits, and only the newest of
 // those waiting is made. A read that newly listens, and over which a write was heard, is made again.
+// A scene may name a pace: a read its topics ask for then starts no sooner than that after the last
+// read started, the last asked for never dropped; the view's own read goes at once.
 
 import type { Arrays, Parameters, ViewContext, WorkbenchApi } from "../../src/workbench-api";
 import { reasonOf } from "./words";
@@ -27,6 +29,9 @@ export class Source<K extends Kind, T = Record<string, unknown>> {
   private waiting: Parameters | null = null;
   private listening: { topics: string; stop: (() => void)[] } = { topics: "", stop: [] };
   private disposed = false;
+  private paceMs = 0;
+  private startedAt = Number.NEGATIVE_INFINITY;
+  private timer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(
     private readonly workbench: WorkbenchApi,
@@ -46,12 +51,32 @@ export class Source<K extends Kind, T = Record<string, unknown>> {
       return Promise.resolve();
     }
     this.inFlight = true;
+    // This read answers every topic heard before it.
+    this.unpaced();
+    this.startedAt = performance.now();
     return this.once(extra).finally(() => {
       this.inFlight = false;
       const next = this.waiting;
       this.waiting = null;
       if (next !== null && !this.disposed) void this.read(next);
     });
+  }
+
+  // A topic asks for a read: at once, or once the pace since the last read's start is over.
+  private heard(): void {
+    const left = this.startedAt + this.paceMs - performance.now();
+    if (left <= 0) void this.read();
+    else {
+      this.timer ??= setTimeout(() => {
+        this.timer = undefined;
+        void this.read();
+      }, left);
+    }
+  }
+
+  private unpaced(): void {
+    clearTimeout(this.timer);
+    this.timer = undefined;
   }
 
   private async once(extra: Parameters): Promise<void> {
@@ -65,6 +90,7 @@ export class Source<K extends Kind, T = Record<string, unknown>> {
       ) as Scene<K, T>;
       if (this.disposed) return;
       this.workbench.views.refused(this.context.id, null);
+      this.paceMs = paceOf(scene);
       const fresh = this.listen(topicsOf(scene));
       this.draw(scene, extra);
       // A write made while the read was in flight, on a topic not yet listened on, went unheard: the
@@ -82,16 +108,23 @@ export class Source<K extends Kind, T = Record<string, unknown>> {
     for (const stop of this.listening.stop) stop();
     this.listening = {
       topics: key,
-      stop: topics.map((topic) => this.workbench.server.on(topic, () => void this.read())),
+      stop: topics.map((topic) => this.workbench.server.on(topic, () => this.heard())),
     };
     return topics.length > 0;
   }
 
   dispose(): void {
     this.disposed = true;
+    this.unpaced();
     for (const stop of this.listening.stop) stop();
     this.listening = { topics: "", stop: [] };
   }
+}
+
+function paceOf(scene: unknown): number {
+  const holder = scene as { head?: { pace_ms?: unknown }; pace_ms?: unknown };
+  const pace = holder.head?.pace_ms ?? holder.pace_ms;
+  return typeof pace === "number" ? pace : 0;
 }
 
 function topicsOf(scene: unknown): string[] {

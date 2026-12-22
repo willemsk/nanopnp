@@ -14,6 +14,7 @@ from xml.etree import ElementTree
 import numpy as np
 import pytest
 from PIL import Image
+from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import expect
 
 from nanopnp.api.results import RunData
@@ -33,7 +34,7 @@ from tests.gui.gui_views import (
 )
 
 if TYPE_CHECKING:
-    from playwright.sync_api import Page
+    from playwright.sync_api import BrowserContext, Page
 
     from tests.gui.gui_server import Served
 
@@ -1178,6 +1179,222 @@ def test_ver103_v_a_filter_neither_unfolds_a_folded_group_nor_hides_its_header_w
     assert filtered[0]["shown"] == []
     assert filtered[0]["expanded"] == "false"
     assert filtered[0]["headerShown"] is True
+
+
+# Rows under rows, a long table's window, and a view's pace (WB-140; QR-16).
+
+OPENING = _id("views:table", source="gallery/opening")
+LONG = _id("views:table", source="gallery/long")
+PACED = _id("views:table", source="gallery/paced")
+PACE_MS = 500
+LONG_ROWS = 1000
+
+
+def _opening(page: Page) -> None:
+    execute(page, "gallery:opening")
+    expect(page.locator(f"{_panel(OPENING)} tbody tr[data-key='b:0']")).to_be_visible()
+
+
+def _keys(page: Page, view: str) -> list[str]:
+    found: list[str] = page.locator(f"{_panel(view)} tbody tr[data-key]").evaluate_all(
+        "(rows) => rows.filter((row) => row.offsetParent !== null).map((row) => row.dataset.key)"
+    )
+    return found
+
+
+def _focused(page: Page) -> str | None:
+    key: str | None = page.evaluate("() => document.activeElement?.dataset.key ?? null")
+    return key
+
+
+def test_ver103_z_a_rows_button_and_the_right_arrow_show_the_rows_under_it(page: Page) -> None:
+    # A button that picks its row in place of opening it, or a key the row passes over, leaves a
+    # sweep's points out of a keyboard's reach.
+    _opening(page)
+    row = page.locator(f"{_panel(OPENING)} tbody tr[data-key='a']")
+    button = row.get_by_role("button", name="Sweep A", exact=True)
+    expect(button).to_have_attribute("aria-expanded", "false")
+    button.click()
+    expect(button).to_have_attribute("aria-expanded", "true")
+    expect(button).to_be_focused()
+    opened_by_button = _keys(page, OPENING)
+    picked = read(page, "gallery/opening")["picked"]
+    button.click()
+    expect(page.locator(f"{_panel(OPENING)} tr[data-key='a:0']")).to_have_count(0)
+    row.focus()
+    page.keyboard.press("ArrowRight")
+    expect(page.locator(f"{_panel(OPENING)} tr[data-key='a:0']")).to_be_visible()
+    assert opened_by_button == ["r1", "r2", "a", "a:0", "a:1", "a:2", "b", "b:0", "b:1", "b:2", "c"]
+    assert picked == []
+    assert _keys(page, OPENING) == opened_by_button
+    expect(row).to_be_focused()
+    page.keyboard.press("ArrowLeft")
+    expect(page.locator(f"{_panel(OPENING)} tr[data-key='a:0']")).to_have_count(0)
+
+
+def test_ver103_z_the_sort_keeps_each_row_under_its_parent(page: Page) -> None:
+    # Sorted alone, a point of 8 nA stands under a run and reads as the run's.
+    _opening(page)
+    orders = []
+    for _ in range(3):
+        page.locator(f"{_panel(OPENING)} thead th[data-column='1'] button").click()
+        orders.append(_keys(page, OPENING))
+    assert orders[0] == ["a", "r1", "c", "b", "b:1", "b:2", "b:0", "r2"]
+    assert orders[1] == ["r2", "b", "b:0", "b:2", "b:1", "c", "r1", "a"]
+    assert orders[2] == ["r1", "r2", "a", "b", "b:0", "b:1", "b:2", "c"]
+
+
+def test_ver103_z_the_filter_keeps_a_parent_whose_row_holds_the_words(page: Page) -> None:
+    # Only the points hold the word: without their sweep's row, nothing says whose they are.
+    _opening(page)
+    page.locator(f"{_panel(OPENING)} [data-filter]").fill("brine")
+    expect(page.locator(f"{_panel(OPENING)} [data-count]")).to_have_text("4 of 8 rows")
+    assert _keys(page, OPENING) == ["b", "b:0", "b:1", "b:2"]
+
+
+def _long(page: Page) -> None:
+    execute(page, "gallery:long")
+    expect(page.locator(f"{_panel(LONG)} tbody tr[data-key='n0']")).to_be_visible()
+
+
+def test_ver103_z_a_long_table_draws_the_rows_near_the_visible_ones_and_reaches_its_last(
+    page: Page,
+) -> None:
+    # A window that stops short, or a key that ends at its edge, hides the oldest runs unsaid.
+    _long(page)
+    table = page.locator(f"{_panel(LONG)} table")
+    expect(table).to_have_attribute("aria-rowcount", str(LONG_ROWS + 1))
+    drawn_first = _table_drawn(page)
+    page.locator(f"{_panel(LONG)} .np-views-table-body").focus()
+    page.keyboard.press("End")
+    last = page.locator(f"{_panel(LONG)} tbody tr[data-key='n{LONG_ROWS - 1}']")
+    expect(last).to_be_focused()
+    expect(last).to_be_in_viewport(ratio=1.0)
+    expect(last).to_have_attribute("aria-rowindex", str(LONG_ROWS + 1))
+    drawn_last = _table_drawn(page)
+    page.keyboard.press("ArrowUp")
+    before = _focused(page)
+    page.keyboard.press("ArrowDown")
+    page.keyboard.press("Enter")
+    expect(page.locator(f"{_panel(LONG)} tbody tr[data-picked]")).to_have_attribute(
+        "data-key", f"n{LONG_ROWS - 1}"
+    )
+    heights = page.locator(f"{_panel(LONG)} tbody tr[data-key]").evaluate_all(
+        "(rows) => [...new Set(rows.map((row) => row.offsetHeight))]"
+    )
+    assert 0 < drawn_first < 300
+    assert 0 < drawn_last < 300
+    assert before == f"n{LONG_ROWS - 2}"
+    assert read(page, "gallery/long")["picked"] == [f"n{LONG_ROWS - 1}"]
+    assert len(heights) == 1
+    expect(last).to_be_focused()
+
+
+def _table_drawn(page: Page) -> int:
+    drawn: int = _probe(page, LONG)["drawn"]
+    assert drawn == page.locator(f"{_panel(LONG)} tbody tr[data-key]").count()
+    return drawn
+
+
+def test_ver103_z_a_row_scrolled_out_of_a_long_table_keeps_the_arrows_place(page: Page) -> None:
+    # The focus dropped to the page's body with its row, a keyboard starts again from the top.
+    _long(page)
+    body = page.locator(f"{_panel(LONG)} .np-views-table-body")
+    body.focus()
+    page.keyboard.press("Home")
+    page.keyboard.press("ArrowDown")
+    page.keyboard.press("ArrowDown")
+    body.evaluate("(element) => { element.scrollTop = element.scrollHeight / 2; }")
+    expect(page.locator(f"{_panel(LONG)} tbody tr[data-key='n2']")).to_have_count(0)
+    expect(body).to_be_focused()
+    visible = body.evaluate(
+        """(element) => {
+          const box = element.getBoundingClientRect();
+          return [...element.querySelectorAll('tbody tr[data-key]')].some((row) => {
+            const at = row.getBoundingClientRect();
+            return at.top <= box.top + box.height / 2 && at.bottom >= box.top + box.height / 2;
+          });
+        }"""
+    )
+    page.keyboard.press("ArrowDown")
+    assert visible
+    assert _focused(page) == "n3"
+    expect(page.locator(f"{_panel(LONG)} tbody tr[data-key='n3']")).to_be_in_viewport(ratio=1.0)
+
+
+def test_ver103_z_a_long_tables_filter_sort_and_copy_reach_the_rows_not_drawn(page: Page) -> None:
+    # Taken from the page's rows, each would answer for the few drawn and say nothing of the rest.
+    _long(page)
+    scene = read(page, "gallery/long")
+    by_order = sorted(range(LONG_ROWS), key=lambda k: scene["values"][k][1])
+    page.locator(f"{_panel(LONG)} thead th[data-column='1'] button").click()
+    first = page.locator(f"{_panel(LONG)} tbody tr[data-key]").first
+    expect(first).to_have_attribute("data-key", f"n{by_order[0]}")
+    rows = list(csv.reader(io.StringIO(_copied(page, LONG, "copy-csv"), newline="")))
+    assert rows[1:] == [scene["rows"][k] for k in by_order]
+    page.locator(f"{_panel(LONG)} [data-filter]").fill("row 77")
+    kept = [k for k in by_order if "77" in f"{scene['rows'][k][0]} {scene['rows'][k][1]}"]
+    expect(page.locator(f"{_panel(LONG)} [data-count]")).to_have_text(
+        f"{len(kept)} of {LONG_ROWS} rows"
+    )
+    assert _keys(page, LONG) == [f"n{k}" for k in kept]
+
+
+def test_ver103_z_a_paced_view_reads_once_for_many_topics_and_never_drops_the_last(
+    context: BrowserContext, served: Served
+) -> None:
+    # Read at each topic, a running sweep's list is never still; the last topic dropped, it shows
+    # a run as running for ever.
+    context.clock.install()
+    page, _errors, _asked = opened(context.new_page(), served)
+    execute(page, "gallery:paced")
+    shown = page.locator(f"{_panel(PACED)} tbody th")
+    expect(shown).to_be_visible()
+    quiet(page)
+    reads: list[str] = []
+    page.on(
+        "request",
+        lambda asked: reads.append(asked.url) if "read/gallery/paced" in asked.url else None,
+    )
+
+    def paused() -> bool:
+        try:
+            context.clock.pause_at(page.evaluate("() => Date.now()") / 1000 + 1)
+        except PlaywrightError as error:
+            if "to the past" not in error.message:
+                raise
+            return False
+        return True
+
+    def beat(times: int) -> int:
+        heard: int = page.evaluate("() => window.__nanopnp.execute('gallery:heard')")
+        for _ in range(times):
+            _write(page, "gallery/beat", {})
+        page.wait_for_function(
+            "async (n) => (await window.__nanopnp.execute('gallery:heard')) >= n",
+            arg=heard + times,
+        )
+        quiet(page)
+        return int(read(page, "gallery/paced")["rows"][0][0])
+
+    until(paused, "the page's clock pausing")
+    # The pace since the view's first read is over, so this topic reads at once.
+    first = beat(1)
+    expect(shown).to_have_text(str(first))
+    last = beat(10)
+    reads.clear()
+    expect(shown).to_have_text(str(first))
+    context.clock.run_for(PACE_MS - 1)
+    quiet(page)
+    early = list(reads)
+    context.clock.run_for(1)
+    expect(shown).to_have_text(str(last))
+    quiet(page)
+    assert early == []
+    assert len(reads) == 1
+    context.clock.run_for(PACE_MS)
+    quiet(page)
+    assert len(reads) == 1
 
 
 def test_ver103_x_a_tables_copy_csv_holds_its_columns_and_quotes_a_field_as_rfc_4180_says(
