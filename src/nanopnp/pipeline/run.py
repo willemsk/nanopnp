@@ -93,7 +93,13 @@ from nanopnp.pipeline.case import loads_case, resolve
 from nanopnp.pipeline.checks import check_document
 from nanopnp.pipeline.extension import INSTALLED_STAGES, FunctionStage
 from nanopnp.pipeline.extension import walked as with_installed
-from nanopnp.post.export import SolutionFields, export_solution, restored, solution_fields
+from nanopnp.post.export import (
+    SolutionFields,
+    check_recorded,
+    export_solution,
+    restored,
+    solution_fields,
+)
 from nanopnp.post.fields import FIELDS_FILENAME, write_solution_fields
 from nanopnp.post.qoi import cis_referenced_bias
 from nanopnp.post.sections import SECTION_CURRENTS, SectionCurrents, section_currents
@@ -219,8 +225,12 @@ class RunResult:
             ) from None
         inputs = None
         if self.resolved is not None and stage in walk_order():
-            inputs = StageInputs(
-                resolved=self.resolved, upstream=offered(stage, self.artefacts, own=False)
+            inputs = (
+                _solve_inputs(self.resolved, self.artefacts)
+                if stage == "solve"
+                else StageInputs(
+                    resolved=self.resolved, upstream=offered(stage, self.artefacts, own=False)
+                )
             )
         return draw(artefact, inputs, scale=scale)
 
@@ -395,10 +405,7 @@ class RunResult:
             raise UnknownNameError(
                 "The fields are restored with the resolved case. This run has none."
             )
-        inputs = StageInputs(
-            resolved=self.resolved, upstream=offered("solve", self.artefacts, own=False)
-        )
-        return solution_fields(inputs, solution)
+        return solution_fields(_solve_inputs(self.resolved, self.artefacts), solution)
 
     def section_currents(self, z_nm: Sequence[float] | None = None) -> SectionCurrents:
         """Return the current through sections between the membrane's faces, by the indicator form.
@@ -438,9 +445,7 @@ class RunResult:
                 f"The model {resolved.model} solves no transport, so no current passes a section.",
                 rule=("NUM-24",),
             )
-        inputs = StageInputs(
-            resolved=resolved, upstream=offered("solve", self.artefacts, own=False)
-        )
+        inputs = _solve_inputs(resolved, self.artefacts)
         data = deployed_mesh(resolved, inputs.upstream.get("mesh")).data
         if z_nm is None:
             lower, upper = membrane_band(data, fraction=1.0)
@@ -803,6 +808,11 @@ def offered(
     """Return the artefacts a stage is handed: those its description declares."""
     declared = set((description or describe(name)).inputs) | ({name} if own else set())
     return {key: artefact for key, artefact in artefacts.items() if key in declared}
+
+
+def _solve_inputs(resolved: ResolvedCase, artefacts: Mapping[str, Artefact]) -> StageInputs:
+    check_recorded(resolved, artefacts)
+    return StageInputs(resolved=resolved, upstream=offered("solve", artefacts, own=False))
 
 
 def selected_stages(  # noqa: C901
@@ -1610,10 +1620,7 @@ def export_run(
             "Give a folder.",
             file=str(target),
         )
-    inputs = StageInputs(
-        resolved=opened.resolved, upstream=offered("solve", opened.artefacts, own=False)
-    )
-    written = export_solution(inputs, solve, target)
+    written = export_solution(_solve_inputs(opened.resolved, opened.artefacts), solve, target)
     source = opened.directory / CASE_FILENAME
     case = target / CASE_FILENAME
     # An export into the run's own folder holds its case file already.

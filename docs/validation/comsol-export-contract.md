@@ -116,7 +116,7 @@ schema: nanopnp/golden/v0.5
 
 case: clya-0.5M-plus50mV
 # From: uv run nanopnp validate case-hash docs/validation/cases/clya-0.5M-plus50mV.case.yaml
-case_hash: e266057d941a1893c57e86f00612d464f966a659641492fe17790074471b6b70
+case_hash: eeab3e0e773bccaf1b8e5a7462b914a4df5b7f9259ef46e6d15e3d78adde1192
 
 probe: clya-reference
 # From: uv run nanopnp validate export-grid <the probe document>
@@ -173,6 +173,12 @@ For such a case, run `validate case-hash` from the directory its paths resolve a
 structure or PQR the run will use: the command hashes those files. `validate compare` and
 `validate export-golden` read the structure and protonation the run recorded instead, so they work
 from any directory and describe what was solved even if the file has changed since.
+
+A case with an idealised pore, `geometry.pore`, hashes the pore's numbers, the membrane's thickness
+and the reservoir's radius, so pores of different size are different cases. A correction file that
+the case names by its path is hashed by its contents. The revision number of this program's own
+solver is not part of the hash, so a reference set stays valid when the solver changes. Leaving it
+out moved the hashes of the five frozen cases once (`SPECIFICATION.md` VAL-03, RUL-p975-1).
 
 ### The two declarations only you can make
 

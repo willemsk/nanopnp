@@ -42,6 +42,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
 
     from nanopnp.core.hashing import Canonicalisable
     from nanopnp.io.artefact import Artefact, StageInputs
+    from nanopnp.io.resolved import ResolvedCase
 
 __all__ = [
     "EXPORT_SCHEMA",
@@ -58,6 +59,7 @@ __all__ = [
     "SampledFields",
     "SolutionFields",
     "attribute_name",
+    "check_recorded",
     "current_density_name",
     "export_fields",
     "export_solution",
@@ -460,6 +462,23 @@ def read_export_metadata(path: Path) -> ExportMetadata:
         ) from error
 
 
+def check_recorded(resolved: ResolvedCase, artefacts: Mapping[str, Artefact]) -> None:
+    """Refuse to read a finished run whose own correction files the store no longer records.
+
+    Parameters
+    ----------
+    artefacts
+        The run's artefacts by stage, less those the store lost.
+
+    Raises
+    ------
+    StateMismatchError
+        If the case names a correction file by path and the stage-8 artefact is not there.
+    """
+    if "materials" not in artefacts:
+        check_corrections(resolved, None)
+
+
 def restored(
     inputs: StageInputs, solution: Artefact
 ) -> tuple[ModelSolution, ResolvedFields | None]:
@@ -481,7 +500,10 @@ def restored(
             "fields from."
         )
     resolved = inputs.resolved
-    check_corrections(resolved, inputs.upstream.get("materials"))
+    materials = inputs.upstream.get("materials")
+    if materials is not None:
+        # Stage 12 is not handed it: its walk has just read the files that the solve read.
+        check_corrections(resolved, materials)
     supplied = (
         read_fields(resolved) if resolved.charge is not None or resolved.eps_r is not None else None
     )

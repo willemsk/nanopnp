@@ -374,6 +374,8 @@ def _largest_difference(left: Mapping[str, float], right: Mapping[str, float]) -
         )
     largest = 0.0
     for key in shared:
+        if not (math.isfinite(left[key]) and math.isfinite(right[key])):
+            raise CostStudyError(f"A run reports {key} as a value that is not finite.")
         scale = max(abs(left[key]), abs(right[key]))
         if scale > 0.0:
             largest = max(largest, abs(left[key] - right[key]) / scale)

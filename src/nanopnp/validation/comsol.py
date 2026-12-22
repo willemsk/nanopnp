@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import zipfile
+import zlib
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -88,7 +90,7 @@ CONCENTRATION_PREFIX = "c_"
 CASE_IDENTITY_SCHEMA = "nanopnp/golden/case/v0.5"
 
 DISCRETISATION_KEYS: frozenset[str] = frozenset(
-    {"stabilisation", "continuation", "newton", "linear_solver"}
+    {"algorithm_revision", "continuation", "linear_solver", "newton", "stabilisation"}
 )
 
 MODEL_OPTION_DISCRETISATION_KEYS: frozenset[str] = frozenset(
@@ -164,6 +166,21 @@ def case_identity(resolved: ResolvedCase, *, recorded: Mapping[str, Artefact] | 
             key: value
             for key, value in sorted(options.items())
             if key not in MODEL_OPTION_DISCRETISATION_KEYS
+        }
+    # The provenance names a file given by path by its name alone, not by what it holds.
+    if resolved.correction_files:
+        record["correction_files"] = {
+            key: resolved.correction_digests[str(path)]
+            for key, path in sorted(resolved.correction_files.items())
+        }
+    if resolved.pore is not None:
+        record["idealised_pore"] = {
+            name: None if part is None else part.model_dump(mode="json")
+            for name, part in (
+                ("pore", resolved.pore),
+                ("membrane", resolved.membrane),
+                ("reservoir", resolved.reservoir),
+            )
         }
     record.update(_stage7_recipe(resolved, recorded))
     if resolved.exclusion_offset_nm > 0.0:
@@ -650,8 +667,11 @@ def load_golden(path: str | Path) -> Golden:
 
     archive, manifest_path = _archive_paths(Path(path))
     manifest, recorded = _read_archive_manifest(manifest_path)
-    with np.load(archive, allow_pickle=False) as loaded:
-        values = {name: np.asarray(loaded[name], dtype=np.float64) for name in loaded.files}
+    try:
+        with np.load(archive, allow_pickle=False) as loaded:
+            values = {name: np.asarray(loaded[name], dtype=np.float64) for name in loaded.files}
+    except (OSError, ValueError, EOFError, zipfile.BadZipFile, zlib.error) as error:
+        raise GoldenError(f"{archive} is not a readable archive: {error}") from error
     if sorted(values) != sorted(manifest.fields):
         raise GoldenError(
             f"{archive} holds the fields {listed(sorted(values))} and {manifest_path.name} "
@@ -777,7 +797,10 @@ def _archive_paths(path: Path) -> tuple[Path, Path]:
 
 
 def _read_archive_manifest(path: Path) -> tuple[GoldenManifest, str | None]:
-    decoded = decode_floats(json.loads(path.read_text(encoding="utf-8")))
+    try:
+        decoded = decode_floats(json.loads(path.read_text(encoding="utf-8")))
+    except ValueError as error:
+        raise GoldenError(f"{path} is not readable JSON: {error}") from error
     if not isinstance(decoded, dict):
         raise GoldenError(f"{path} does not hold a golden manifest object.")
     recorded = decoded.get("golden_hash")
