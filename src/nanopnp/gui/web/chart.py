@@ -208,6 +208,8 @@ class Chart:
     key
         Where each panel's key stands: beside the panel on its right, or above it in one row,
         which leaves the curves the panel's whole width.
+    banded
+        What the bands' labels name, written at the left end of their row, as ``Rung``.
     """
 
     panels: tuple[Panel, ...]
@@ -217,6 +219,7 @@ class Chart:
     notes: tuple[str, ...] = ()
     label: str = ""
     key: Literal["beside", "above"] = "beside"
+    banded: str = ""
 
     def __post_init__(self) -> None:
         if not self.panels:
@@ -256,4 +259,5 @@ class Chart:
             "omitted": self.omitted(),
             "label": self.label,
             "key": self.key,
+            "banded": self.banded,
         }

@@ -364,7 +364,8 @@ and physics model into a new study.
 - **Runs** launches studies through the queue and displays three coordinated panels (stacked into
   tabs below 640 px): live *Convergence* plots per continuation rung, a *Rungs* summary table, and
   a *Runs* list with bias, current, and conductance columns. Clicking a row in *Runs* or the
-  bottom queue jumps directly to that run's convergence history. Where *Rungs* is wider than its
+  bottom queue jumps directly to that run's convergence history. A run solved before one of its
+  models changed reads *solved ↻*, and its tooltip names the first value that changed. Where *Rungs* is wider than its
   panel, *More columns* names the columns out of sight and scrolls to them. *Show result* on a run, or
   *Result* on an ended run's line in the bottom queue, opens that run in **Analysis**.
   Cancelling a run stops it at its next check, which in a solve comes after each Newton step; a

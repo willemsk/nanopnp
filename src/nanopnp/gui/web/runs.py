@@ -494,6 +494,7 @@ def convergence_chart(model: ConvergenceModel) -> Chart:
         tuple(series),
         bands,
         label=f"{named}: {', '.join(band.name for band in model.bands)}",
+        banded="Rung",
     )
 
 

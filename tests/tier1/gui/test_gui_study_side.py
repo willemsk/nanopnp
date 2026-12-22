@@ -556,6 +556,9 @@ def test_study_side_a_run_solved_before_its_model_changed_reads_out_of_date_in_e
         assert (state["state"], state["word"]) == ("stale", "out of date")
         assert state["tip"] == f"{said}, and 1 more change"
         assert cell == "solved, out of date"
+        listed = bench.side.runs(bench.context(), bench.item)
+        assert isinstance(listed, dict)
+        assert listed["outdated"][0] == listed["columns"].index("State")
         assert tip.startswith(f"Out of date. {said}")
         assert "The newest: solved, out of date." in overview and said in overview
         # The run keeps its own values.

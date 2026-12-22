@@ -336,6 +336,24 @@ function figure(
       font: { color: ink },
     });
   }
+  if (scene.banded) {
+    for (const panel of new Set(scene.bands.filter((_, at) => labelled[at] !== null).map((band) => band.panel))) {
+      annotations.push({
+        text: scene.banded,
+        showarrow: false,
+        xref: `x${suffix(panel)} domain`,
+        yref: `y${suffix(panel)} domain`,
+        x: 0,
+        y: 1,
+        xanchor: "right",
+        xshift: -LABEL_CHAR_PX,
+        yanchor: "bottom",
+        yshift: LABEL_LIFT_PX,
+        borderpad: 0,
+        font: { color: ink },
+      });
+    }
+  }
   for (const rule of scene.rules) {
     const x = placed(rule.x, panels[rule.panel].x.scale);
     shapes.push({

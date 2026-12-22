@@ -21,6 +21,9 @@ import { reasonOf } from "../words";
 // A button scrolled into view keeps its focus ring, 2 px wide and 1 px off it, inside the table.
 const RING_PX = 4;
 
+// A body shorter than this, about six rows, gives the caption's line to the rows: the view's tab says the title.
+const SHORT_PX = 160;
+
 const RULES = `
 /* The body is the container a name's cell measures its room against. */
 .np-views-table-body { overflow: auto; container-type: inline-size; }
@@ -29,6 +32,10 @@ const RULES = `
 }
 .np-views-sheet { border-collapse: collapse; margin: var(--gap) var(--pad); font-family: var(--font-ui); }
 .np-views-sheet caption { padding: var(--gap) var(--pad); text-align: start; font-weight: 600; }
+[data-short] > .np-views-sheet { margin-block: 0; }
+[data-short] > .np-views-sheet caption {
+  position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
 /* A name is whole while it takes under half the view's width; past that the ellipsis cuts it. */
 .np-views-sheet .np-views-name { white-space: nowrap; max-width: max(16em, 50cqi); }
 .np-views-name-line { display: flex; align-items: center; gap: 4px; min-width: 0; }
@@ -70,14 +77,17 @@ const RULES = `
 .np-views-sheet tr.np-views-group button::before { content: "▸"; content: "▸" / ""; display: inline-block; transition: transform 0.1s; }
 .np-views-sheet tr.np-views-group button[aria-expanded="true"]::before { transform: rotate(90deg); }
 .np-views-sheet tr[data-group] > th:first-child { padding-inline-start: calc(var(--pad) + 1em); }
-/* In a narrow area the cells close up, so that a table of a few short columns fits its area, and a short phrase of
-   parts, as "solved, out of date", stands a part to a line. */
-.np-views-sheet .np-views-phrase > span { white-space: nowrap; }
+/* A result out of date: its words are read out, and the mark stands for them. */
+.np-views-outdated::after { content: " ↻"; content: " ↻" / ""; color: var(--warn); }
+/* In a narrow area the cells close up, the text is a step smaller and a head's arrow stands in the room between two,
+   so that a table of a few short columns fits its area. */
 @container (width < 34rem) {
-  .np-views-sheet td.np-views-phrase { white-space: normal; }
-  .np-views-sheet { margin-inline: 0; }
+  .np-views-sheet { margin-inline: 0; font-size: min(var(--text-sm), 1em); }
   .np-views-sheet th, .np-views-sheet td { padding-inline: calc(var(--pad) / 2); }
   .np-views-sheet tr[data-group] > th:first-child { padding-inline-start: calc(var(--pad) / 2 + 1em); }
+  .np-views-sheet thead th > button { gap: 0; }
+  .np-views-sheet thead th > button::after { display: flex; width: 0; justify-content: flex-start; }
+  .np-views-sheet thead th.np-views-num > button::after { justify-content: flex-end; }
 }
 /* The columns out of sight to the right, named in a button that scrolls to them: a scroll bar may not show. */
 .np-views-table .np-views-bottom {
@@ -158,17 +168,17 @@ function nameCell(cell: HTMLElement, text: string, column: string, shown = text)
   return cell;
 }
 
-/** A cell's short phrase, each of its parts between commas kept on one line of its own words. */
-function phrase(cell: HTMLElement, text: string): void {
-  cell.classList.add("np-views-phrase");
-  const parts = text.split(", ");
-  cell.replaceChildren(
-    ...parts.flatMap((part, at) => {
-      const span = document.createElement("span");
-      span.textContent = at < parts.length - 1 ? `${part},` : part;
-      return at === 0 ? [span] : [" ", span];
-    }),
-  );
+/** A cell of a result out of date: its last words, after the comma, are read out and drawn as a mark. */
+function outdatedCell(cell: HTMLElement, text: string, tip: string | null): void {
+  const at = text.lastIndexOf(", ");
+  const words = document.createElement("span");
+  words.className = "np-views-outdated";
+  const read = document.createElement("span");
+  read.className = "sr-only";
+  read.textContent = at < 0 ? "" : text.slice(at);
+  words.append(read);
+  cell.replaceChildren(at < 0 ? text : text.slice(0, at), words);
+  if (tip !== null) cell.title = tip;
 }
 
 /** A number cell: a box holding its text, named by its column and its row's head, its field the scene's. */
@@ -283,7 +293,7 @@ async function drawn(workbench: WorkbenchApi, scene: TableScene): Promise<HTMLEl
               if (shown !== text && tip === null) cell.title = text;
               // A value, a name or a short phrase stays on one line, the table scrolling; a long text wraps (WB-84).
               if (text.length <= ONE_LINE_CHARS) cell.classList.add("np-views-one-line");
-              if (index > 0 && text.length <= ONE_LINE_CHARS && text.includes(", ")) phrase(cell, shown);
+              if (scene.outdated?.[at] === index) outdatedCell(cell, text, tip);
               return Promise.resolve(cell);
             }
             return sentence(workbench, cell, text);
@@ -427,8 +437,21 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
 
   const past = (): void => {
     const edge = body.getBoundingClientRect().left + body.clientLeft + body.clientWidth;
-    const out = [...body.querySelectorAll<HTMLElement>("thead th[data-column]")]
+    const range = document.createRange();
+    const cut = (cell: Element | undefined): boolean => {
+      if (cell === undefined) return false;
+      range.selectNodeContents(cell);
+      return range.getBoundingClientRect().right > edge + 1;
+    };
+    // A column whose padding or whose arrow's room alone is past the edge hides none of its text.
+    const out = [...body.querySelectorAll<HTMLTableCellElement>("thead th[data-column]")]
       .filter((head) => head.getBoundingClientRect().right > edge + 1)
+      .filter((head) => {
+        const label = head.querySelector("button")?.firstChild;
+        if (label) range.selectNode(label);
+        const heading = label != null && range.getBoundingClientRect().right > edge + 1;
+        return heading || rowsOf().some((row) => cut(row.cells[head.cellIndex]));
+      })
       .map((head) => head.textContent ?? "");
     // Pressed, the button leaves once its columns show: the focus stays in the table (WCAG 2.2 2.4.3).
     if (out.length === 0 && document.activeElement === more) body.focus({ preventScroll: true });
@@ -441,7 +464,10 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     past();
   });
   body.addEventListener("scroll", past, { passive: true });
-  const sized = new ResizeObserver(past);
+  const sized = new ResizeObserver(() => {
+    body.toggleAttribute("data-short", body.clientHeight < SHORT_PX);
+    past();
+  });
   sized.observe(body);
 
   // The filter: a box in the strip, shown where the scene asks for one, whose words keep the rows that hold each.

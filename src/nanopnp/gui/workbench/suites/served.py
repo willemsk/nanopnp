@@ -36,6 +36,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
 __all__ = [
     "EXPOSE",
     "FILE_TOPICS",
+    "ITEM_TOPICS",
     "NO_LIMIT",
     "Exposing",
     "Named",
@@ -60,6 +61,14 @@ __all__ = [
 
 FILE_TOPICS = ("frame:project", "frame:changes", "frame:problems")
 """The frame's topics a write of a model's file names beside the suite's own."""
+
+ITEM_TOPICS = {
+    "molecular": "molecular:model",
+    "continuum": "continuum:model",
+    "physics": "physics:model",
+    "study": "study:study",
+}
+"""The topic a write of each kind of item names: what reads a study and its models hears each."""
 
 EXPOSE = "expose"
 """The id of the field that lists a value for the studies that use the model."""

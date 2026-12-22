@@ -8,7 +8,7 @@
 //     neighbours, whatever the document order Lumino gives them (WCAG 2.4.3).
 
 import { ConflatableMessage, MessageLoop } from "@lumino/messaging";
-import { type DockLayout, DockPanel, TabBar, type Title, type Widget } from "@lumino/widgets";
+import { type DockLayout, DockPanel, TabBar, type Title, Widget } from "@lumino/widgets";
 import { iconNode } from "../frame/icons";
 
 /** A tab area of the saved tree: its views' ids in order, and the index of the one shown. */
@@ -397,7 +397,65 @@ export class Dock extends DockPanel {
     }
   }
 
+  /** Lay the areas out in the host's new size, each split keeping its areas' shares of it. */
+  resized(): void {
+    MessageLoop.postMessage(this, new ConflatableMessage("host-resized"));
+  }
+
+  /** Each split's shares as the last size was given them, and those its whole pixels left. */
+  private shares: number[][] = [];
+  private laid = "";
+
+  // Lumino takes a change of size from a split's areas alike, whatever their sizes: a short area beside a tall one
+  // would lose the most of its own. The shares are set back through the handles, an outer split's before its inner's.
+  private keepShares(): void {
+    const { clientWidth, clientHeight } = this.node;
+    // A host out of sight has no size to share, and keeps the shares it had.
+    if (clientWidth === 0 || clientHeight === 0) return;
+    const before = sharesOf(this.saveLayout().main);
+    MessageLoop.sendMessage(this, Widget.Msg.UpdateRequest);
+    // What the last size left, in whole pixels, stands for the shares it was given: they do not drift with each size.
+    if (JSON.stringify(before) !== this.laid) this.shares = before;
+    const { main } = this.saveLayout();
+    if (main === null) return;
+    const shares = [...this.shares];
+    const { paddingLeft, paddingTop, paddingRight, paddingBottom } = getComputedStyle(this.node);
+    const [left, top] = [Number.parseFloat(paddingLeft), Number.parseFloat(paddingTop)];
+    const layout = this.layout as DockLayout;
+    // Listed as the tree is walked here: a split's own handles, the last one unused, then its children's.
+    const handles = [...this.handles()];
+    const walk = (area: DockLayout.AreaConfig, x: number, y: number, width: number, height: number): void => {
+      if (area.type === "tab-area") return;
+      const own = handles.splice(0, area.children.length);
+      const sizes = shares.shift() ?? area.sizes;
+      const across = area.orientation === "horizontal";
+      const room = (across ? width : height) - this.spacing * (area.children.length - 1);
+      let at = across ? x : y;
+      const boxes = sizes.map((share, index): [number, number, number, number] => {
+        const [start, taken] = [at, share * room];
+        at += taken;
+        const handle = own[index];
+        if (index < own.length - 1 && Math.abs((across ? handle.offsetLeft : handle.offsetTop) - at) >= 1) {
+          layout.moveHandle(handle, at, at);
+          MessageLoop.sendMessage(this, Widget.Msg.UpdateRequest);
+        }
+        at += this.spacing;
+        return across ? [start, y, taken, height] : [x, start, width, taken];
+      });
+      area.children.forEach((child, index) => {
+        walk(child, ...boxes[index]);
+      });
+    };
+    const width = clientWidth - left - Number.parseFloat(paddingRight);
+    walk(main, left, top, width, clientHeight - top - Number.parseFloat(paddingBottom));
+    this.laid = JSON.stringify(sharesOf(this.saveLayout().main));
+  }
+
   processMessage(message: Parameters<DockPanel["processMessage"]>[0]): void {
+    if (message.type === "host-resized") {
+      this.keepShares();
+      return;
+    }
     super.processMessage(message);
     if (["resize", "update-request", "fit-request", "layout-modified"].includes(message.type)) this.syncHandles();
   }
@@ -416,6 +474,11 @@ export class Dock extends DockPanel {
       return;
     }
   }
+}
+
+/** Each split's areas' shares, an outer split's before its inner's. */
+function sharesOf(area: DockLayout.AreaConfig | null): number[][] {
+  return area?.type === "split-area" ? [area.sizes, ...area.children.flatMap(sharesOf)] : [];
 }
 
 /** Write the dock's layout as the saved tree, each widget named by `idOf`; null where it holds none. */

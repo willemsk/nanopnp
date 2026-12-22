@@ -32,8 +32,8 @@ const VIEWS: Record<string, Opened[]> = {
   sweep: [{ kind: "views:table", read: "points", title: "Points" }],
   runs: [
     { kind: "views:plot", read: "convergence", title: "Convergence" },
-    { kind: "views:table", read: "runs", title: "Runs", beside: "right" },
-    { kind: "views:table", read: "rungs", title: "Rungs", beside: "down", share: 0.4 },
+    { kind: "views:table", read: "runs", title: "Runs", beside: "right", share: 0.525 },
+    { kind: "views:table", read: "rungs", title: "Rungs", beside: "down", share: 0.42 },
   ],
 };
 

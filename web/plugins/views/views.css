@@ -132,6 +132,9 @@
   padding: var(--gap) var(--pad);
   border-bottom: 1px solid var(--line);
 }
+.np-views-choosers:empty {
+  display: none;
+}
 .np-views-chooser {
   display: inline-flex;
   align-items: center;

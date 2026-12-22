@@ -51,6 +51,7 @@ from nanopnp.gui.workbench.history import Holder
 from nanopnp.gui.workbench.interface import Look, Upload
 from nanopnp.gui.workbench.suites.served import (
     EXPOSE,
+    ITEM_TOPICS,
     Exposing,
     default,
     file_changed,
@@ -88,11 +89,12 @@ __all__ = ["NAME", "TOPIC", "PhysicsSide"]
 NAME = "physics"
 """The plugin Physics' front end reads and writes through."""
 
-TOPIC = "physics:model"
+TOPIC = ITEM_TOPICS["physics"]
 """The topic a write of a physics model names; Physics' forms and views read again on it."""
 
-SCENE_TOPICS = (TOPIC, "frame:queue")
-"""The topics on which Physics' views read their scenes again."""
+SCENE_TOPICS = (*ITEM_TOPICS.values(), "frame:queue")
+"""The topics on which Physics' forms and views read again: the shown study's case holds the values
+of its other models."""
 
 SHOWN_IN = "shown-in"
 MESH = "mesh"
@@ -177,7 +179,7 @@ class PhysicsSide:
                 id=f"{NAME}:{tool.id}",
                 title=tool.title,
                 paths=[*tool.fields, *tool.parts, *tool.conditional],
-                topics=[TOPIC],
+                topics=list(ITEM_TOPICS.values()),
             ).model_dump(mode="json")
             for tool in _suite_tools()
         ]

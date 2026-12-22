@@ -429,6 +429,8 @@ export interface PlotScene {
     shaded: boolean;
     panel: number;
   }[];
+  /** What the bands' labels name, written at the left end of their row; empty or absent writes nothing. */
+  banded?: string;
   rules: { id: string; x: number; title: string; panel: number }[];
   notes: string[];
   omitted: number;
@@ -553,6 +555,11 @@ export interface TableScene {
    * text, which Enter, or leaving it changed, writes to `writes.edit`, and Escape gives back as read.
    */
   edits?: (string | null)[][] | null;
+  /**
+   * Each row's column whose cell ends in ", out of date", null for a row current: the words are drawn as a mark in the
+   * warning's colour, with the row's tip as its tooltip, and stay in the cell's text and in the copies.
+   */
+  outdated?: (number | null)[] | null;
   /** What makes the results shown out of date, said in one line over the view; absent where nothing does. */
   stale?: string | null;
 }

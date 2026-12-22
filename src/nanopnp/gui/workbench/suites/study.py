@@ -82,6 +82,7 @@ from nanopnp.gui.workbench.forms import (
 )
 from nanopnp.gui.workbench.outdated import STALE_TOPIC, STALE_WORD, stale_words
 from nanopnp.gui.workbench.suites.served import (
+    ITEM_TOPICS,
     NO_LIMIT,
     every_state,
     file_changed,
@@ -124,19 +125,19 @@ __all__ = [
 NAME = "study"
 """The plugin Study's front end reads and writes through."""
 
-TOPIC = "study:study"
+TOPIC = ITEM_TOPICS["study"]
 """The topic a write of a study's file names; Study's forms and views read again on it."""
 
 RUN_TOPIC = "study:run"
 """The topic of a followed run that moved: its state, its bands or its Newton steps."""
 
-SCENE_TOPICS = (TOPIC, "frame:queue")
-"""The topics on which Study's forms and views read again."""
+SCENE_TOPICS = (*ITEM_TOPICS.values(), "frame:queue")
+"""The topics on which Study's forms and views read again: a write of one of its models too."""
 
 LIST_TOPICS = (*SCENE_TOPICS, STALE_TOPIC)
 """The topics on which *Runs* and Study's forms read again: a run that came out of date too."""
 
-RUN_TOPICS = (*SCENE_TOPICS, RUN_TOPIC)
+RUN_TOPICS = (TOPIC, "frame:queue", RUN_TOPIC)
 """The topics on which *Convergence* and *Rungs* read again: a followed run's steps too."""
 
 POLL_S = 0.5
@@ -163,6 +164,7 @@ MODE_HINTS: dict[SweepMode, str] = {
 }
 WAVE_NOTE = "A point waits for the wave before it, whose solution it starts from."
 RUN_COLUMNS = ("Run", "State", "Bias", "Current", "Conductance")
+STATE_COLUMN = RUN_COLUMNS.index("State")
 QUANTITY_COLUMNS = {"bias_V": 2, "current_A": 3, "conductance_S": 4}
 """The column of *Runs* each recorded quantity stands in."""
 POINTS_GROUP = "The sweep's points"
@@ -398,6 +400,7 @@ class StudySide:
             topics=LIST_TOPICS,
             keys=[row.key for row in rows],
             tips=[_run_tip(context.look, row, stale) for row in rows],
+            outdated=[STATE_COLUMN if row.key in stale else None for row in rows],
             picked=[] if picked is None else [picked.key],
             pick=f"{NAME}/pick",
             context={"root": str(model.project.root), "study": model.name},
@@ -1057,16 +1060,16 @@ def _run_cells(
     cells = [DASH] * len(RUN_COLUMNS)
     values: list[float | None] = [None] * len(RUN_COLUMNS)
     cells[0] = row.name
-    cells[1] = run_state(row)[1]
+    cells[STATE_COLUMN] = state = run_state(row)[1]
     directory = row.record
     # An entry's stage and rung stand in the form and the queue's line.
     if directory is None:
         return cells, values
     stages = reached(directory)
     if "qoi" not in stages and stages:
-        cells[1] = f"{cells[1]} at its {STAGE_WORDS.get(stages[-1], stages[-1])}"
+        cells[STATE_COLUMN] = f"{state} at its {STAGE_WORDS.get(stages[-1], stages[-1])}"
     if row.key in stale:
-        cells[1] = f"{cells[1]}, {STALE_WORD}"
+        cells[STATE_COLUMN] = f"{state}, {STALE_WORD}"
     for name, value, pint in record_quantities(directory):
         if name in QUANTITY_COLUMNS:
             cells[QUANTITY_COLUMNS[name]] = look.text(value, pint)

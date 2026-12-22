@@ -349,7 +349,7 @@ export const workspace = {
   attach(host: HTMLElement): void {
     Widget.attach(dock, host);
     dock.layoutModified.connect(layoutChanged);
-    new ResizeObserver(() => dock.update()).observe(host);
+    new ResizeObserver(() => dock.resized()).observe(host);
     dock.node.addEventListener("focusin", (event) => {
       for (const widget of views.values()) {
         if (widget.node.contains(event.target as Node)) setActive(widget.context.id);
