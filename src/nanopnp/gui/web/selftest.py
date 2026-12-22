@@ -179,7 +179,8 @@ def _exercise_shapely() -> str:
 def _exercise_gmsh() -> str:
     import gmsh
 
-    gmsh.initialize(interruptible=False)
+    # Without the flag Gmsh rewrites the process's PATH, and on Windows cuts it short.
+    gmsh.initialize(["-noenv"], interruptible=False)
     try:
         gmsh.option.setNumber("General.Terminal", 0)
         gmsh.model.add("nanopnp-selftest")

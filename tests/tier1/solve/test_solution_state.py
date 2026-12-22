@@ -381,7 +381,8 @@ def test_ver34_a_state_restores_beside_a_copy_of_its_correction_file(
     if earlier:
         descriptor = _stored_descriptor(replace(solved, path=path))
         descriptor["model"] = json.loads(json.dumps(dict(solution.model.provenance)))
-        assert str(tmp_path / "first") in json.dumps(descriptor)
+        written = descriptor["model"]["materials"]["parameter_file"]
+        assert Path(written) == tmp_path / "first" / "fits.yaml"
         path = _with_descriptor(solved, tmp_path, descriptor)
     restored = restore(path, resolved=copied)
     assert restored.space.ndof == solved.solution.space.ndof

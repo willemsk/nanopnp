@@ -1,3 +1,7 @@
+# Every shell script checks out with LF: bash refuses one with CRLF, which a Windows checkout with
+# core.autocrlf would give it. The gate and tests/tier1/validation/test_bibliography.py run them.
+*.sh text eol=lf
+
 # The shipped data files are identified by the sha256 of their bytes: a
 # correction file's hash is its version and part of the stage-8 materials key
 # (FR-25), and a reference geometry's hash names the delivered artefact. A

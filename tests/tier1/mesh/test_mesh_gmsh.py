@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 import tomllib
@@ -281,7 +282,7 @@ def test_ver54_an_open_gmsh_session_keeps_its_model_and_its_options(
 
     gmsh = gmsh_module
     watched = tuple(backend._options(SIZES.scaled(20.0)))
-    gmsh.initialize(readConfigFiles=False, interruptible=False)
+    gmsh.initialize(["-noenv"], readConfigFiles=False, interruptible=False)
     try:
         gmsh.option.setNumber("General.Terminal", 0)
         gmsh.model.add("theirs")
@@ -299,6 +300,27 @@ def test_ver54_an_open_gmsh_session_keeps_its_model_and_its_options(
         assert {name: gmsh.option.getNumber(name) for name in watched} == before
     finally:
         gmsh.finalize()
+
+
+def test_ver54_a_gmsh_session_leaves_the_search_paths_of_later_processes(
+    gmsh_module: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Gmsh cut a Windows PATH to 259 characters, so no later process found ``git``."""
+    from nanopnp.mesh import gmsh_backend as backend
+
+    searched = os.pathsep.join(str(tmp_path / f"tool-{index}") for index in range(40))
+    monkeypatch.setenv("PATH", searched)
+    monkeypatch.delenv("PYTHONPATH", raising=False)
+    if gmsh_module.isInitialized():
+        gmsh_module.finalize()
+    with backend._session({}):
+        pass
+    # A child without `env` gets the process's own variables, which `os.environ` does not re-read.
+    code = "import json, os; print(json.dumps([os.environ.get(n) for n in ('PATH', 'PYTHONPATH')]))"
+    child = subprocess.run(
+        [sys.executable, "-c", code], capture_output=True, text=True, timeout=60, check=True
+    )
+    assert json.loads(child.stdout) == [searched, None]
 
 
 def test_ver54_the_adapter_writes_nothing_to_stdout_in_process(
@@ -382,7 +404,7 @@ def test_ver54_an_import_error_of_another_module_is_not_blamed_on_gmsh(
 def test_ver54_borrowed_session_preserves_callers_log(
     gmsh_module: ModuleType, workspace: Path, region
 ) -> None:
-    gmsh_module.initialize(readConfigFiles=False, interruptible=False)
+    gmsh_module.initialize(["-noenv"], readConfigFiles=False, interruptible=False)
     try:
         gmsh_module.logger.start()
         gmsh_module.logger.write("caller custom log message")
@@ -438,7 +460,7 @@ def test_ver54_a_borrowed_session_keeps_the_callers_model_on_a_setup_failure(
 ) -> None:
     from nanopnp.mesh import gmsh_backend as backend
 
-    gmsh_module.initialize(readConfigFiles=False, interruptible=False)
+    gmsh_module.initialize(["-noenv"], readConfigFiles=False, interruptible=False)
     try:
         gmsh_module.model.add("caller")
 
