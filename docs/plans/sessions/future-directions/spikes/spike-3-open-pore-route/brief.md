@@ -26,8 +26,9 @@ the result is provisional until Phase 11 validates them: it says where the cheap
 the model, and not where either departs from an experiment.
 
 **What was seen before these marks were set.** The reviewer's probes solved the reference at the
-centre of the lumen at four ratios, with 0, −4 and −8 e at +50 mV, and at a few positions at and
-beyond a mouth, and computed both force routes and both current routes there. Those numbers shaped
+centre of the lumen at the five ratios at +50 mV, with 0 e at each, −4 e at all but 0.2 and −8 e
+at 0.2 and 0.3, and at a few positions at and beyond a mouth, and computed both force routes and
+both current routes there. Those numbers shaped
 L1's allowance, L3 and the route C2. No landscape of a route has been compared with the
 reference's.
 
@@ -141,7 +142,8 @@ reference on the same positions.
 - **Undecided.** A ratio is *undecided* where a measure of L1 lies within 0.1 `kT` of its mark;
   where a step of the route that L2 reads for its sign lies within 0.1 `kT` of zero, or two that it
   orders lie within 0.1 `kT` of each other; or where a measure of L3 lies within the larger of 0.001
-  and a tenth of its mark.
+  and a tenth of its mark. A ratio that fails any measure outside its undecided band fails, whatever
+  its other measures.
 - **The mouths and the reservoirs.** L3 leaves out the positions at which the sphere reaches a mouth
   or lies outside, where both current routes give almost no blockade and the reference still shows
   one. The report gives the reference's blockade and each route's there, apart.
