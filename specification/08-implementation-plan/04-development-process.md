@@ -88,7 +88,7 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   `/np-implement [wp n]` and `/np-ship [wp n | phase n]`, with no aliases. Each routes to a shared
   core and the file of its level. (§8.2.16 R5, R12; `.claude/workflow/core.md`)
 * Beside them, `/np-carry wp <n>` carries one package in one session the author starts, on Opus
-  5.5 at high effort (RUL-p927-6), and resumes it in a new one. It hands each step to a fresh helper with an
+  5.6 at high effort (RUL-p927-6), and resumes it in a new one. It hands each step to a fresh helper with an
   empty context, the project agent of its role (§8.4.5): the plan in two helpers, one that surveys,
   grounds and asks and one that writes, checks and commits it; each stretch of the implementation
   up to a checkpoint; and the ship. A helper ends with one `HANDBACK` block, and the hand-back ends
@@ -325,7 +325,7 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   changelog note, Outcome, status lines and position page go in the top part. The author merges.
   (RUL-p986-1; `.claude/workflow/stack.md`)
 * Each level of `/np-plan` first asks the author which model plans, Fable 5.2 at high effort or Opus
-  5.5 at `xhigh`, recommending one as §8.4.5 says. It pushes its plan, opens its pull request, reports and
+  5.6 at `xhigh`, recommending one as §8.4.5 says. It pushes its plan, opens its pull request, reports and
   pauses for a compaction. `/np-plan <level> [n] review` then reviews the plan, fixes or records each
   finding, gates and pushes again, and ends with a summary for the person who approves the plan,
   written for a reader who does not code. Every level's review is `/code-review medium --fix`, run in
