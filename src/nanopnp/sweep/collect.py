@@ -26,6 +26,7 @@ __all__ = [
     "SweepCollectionError",
     "collect",
     "read_dataset",
+    "read_member",
     "read_members",
     "write_csv",
 ]
@@ -46,24 +47,30 @@ class SweepCollectionError(NanopnpError):
     exit_code = EXIT_GATE
 
 
+def read_member(path: Path) -> MemberResult:
+    """Read one member's record.
+
+    Raises
+    ------
+    SweepCollectionError
+        The file is not a member record this version reads.
+    """
+    try:
+        raw = decode_floats(json.loads(path.read_text(encoding="utf-8")))
+        if not isinstance(raw, dict):
+            raise InvalidValueError(f"The file holds a {type(raw).__name__}, not a member record.")
+        return member_from_row(raw)
+    except (InvalidValueError, OSError, ValueError, KeyError, TypeError) as error:
+        raise SweepCollectionError(
+            f"{path} is not a readable member record: {str(error).rstrip('.')}. A member "
+            "whose result cannot be read has not failed. Run it again rather than collecting "
+            "around it."
+        ) from None
+
+
 def read_members(directory: Path) -> tuple[MemberResult, ...]:
     """Read every member record under a sweep directory, in index order."""
-    members = directory / MEMBERS_DIRNAME
-    found: list[MemberResult] = []
-    for path in sorted(members.glob("*.json")):
-        try:
-            raw = decode_floats(json.loads(path.read_text(encoding="utf-8")))
-            if not isinstance(raw, dict):
-                raise InvalidValueError(
-                    f"The file holds a {type(raw).__name__}, not a member record."
-                )
-            found.append(member_from_row(raw))
-        except (InvalidValueError, OSError, ValueError, KeyError, TypeError) as error:
-            raise SweepCollectionError(
-                f"{path} is not a readable member record: {str(error).rstrip('.')}. A member "
-                "whose result cannot be read has not failed. Run it again rather than collecting "
-                "around it."
-            ) from None
+    found = [read_member(path) for path in sorted((directory / MEMBERS_DIRNAME).glob("*.json"))]
     return tuple(sorted(found, key=lambda member: member.index))
 
 

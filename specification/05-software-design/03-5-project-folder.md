@@ -157,7 +157,11 @@ case names under the folder its record names, less the run's place there, from t
 the file is there, so a moved project's run reads the inputs copied into it; an input found only where the case
 names it is read there. A sweep's member names its run folder absolute, which `ProjectRuns.member` reads as the
 project's own `runs/<folder>/<run>` of the same place where that holds a run record, and else as written, so a moved
-project's sweep reads its own runs (RUL-8.12-12). An input the project cannot find, and two inputs that take one path in the copy, are
+project's sweep reads its own runs (RUL-8.12-12). `ProjectRuns.sweep_points(sweep)` gives one `SweepPoint` per point
+of the sweep's `plan.json`, in its order: its index, id, assignments and wave, its member's status, error, numbers,
+seconds and run folder, and whether a failed member was refused by its case or by a check. A point with no member file
+is *not run*, and one whose file is no member record is *unread*, which refuses nothing; a plan that does not read is
+refused (`SweepPlanError`; VER-121). An input the project cannot find, and two inputs that take one path in the copy, are
 refused, naming both, before anything is written. The copy is written beside the destination and moved
 into place whole, so a refused or failed export leaves nothing.
 A **comparison** (`comparisons/<name>.yaml`, `nanopnp/comparison/v0.6`), which an earlier release wrote and none
@@ -230,7 +234,9 @@ over the sweeps whose points vary the bias, and those of `current_A`, `conductan
 `currents_A` and `bias_V` the run records; it keeps each id the file holds. `api.results.differences` lists each
 path at which two runs' recorded cases differ, with each run's value, and `api.results.quantity_differences` each
 number both runs record and each species' current (`currents_A.<species>`), in the first record's order, with
-both values, the difference and its share of the first's size, none where that is zero (QR-13). `add_dataset(path, x=, y=, error=, id=, label=)` reads a measured file where it lies
+both values, the difference and its share of the first's size, none where that is zero (QR-13).
+`api.results.manifest_differences` lists each path under the manifest's groups (§5.3.3) at which two runs' manifests
+differ, with each run's value, None where one lacks it (VER-121). `add_dataset(path, x=, y=, error=, id=, label=)` reads a measured file where it lies
 (`post.datasets.read_dataset`: the header the first row that is neither blank nor a `#` comment, the cells split by
 a comma, a semicolon or a tab, each column converted to SI and refused, naming the column, where a cell holds no
 finite number, its unit is of another dimension or an error bar is not above zero, and naming the line, where a quote

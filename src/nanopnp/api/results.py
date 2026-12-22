@@ -9,7 +9,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from nanopnp.core.errors import InvalidValueError, MissingFileError, NanopnpError, UnknownNameError
-from nanopnp.io.manifest import CASE_FILENAME, MANIFEST_FILENAME, read
+from nanopnp.core.hashing import decode_floats
+from nanopnp.io.manifest import CASE_FILENAME, GROUPS, MANIFEST_FILENAME, ManifestHashError, read
 from nanopnp.io.runs import RunRecord, held_record, read_record
 from nanopnp.io.variables import Variable
 from nanopnp.physics.registry import declaration
@@ -29,7 +30,13 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.plot.data import MeshElements
     from nanopnp.post.sections import SectionCurrents
 
-__all__ = ["QuantityDifference", "RunData", "differences", "quantity_differences"]
+__all__ = [
+    "QuantityDifference",
+    "RunData",
+    "differences",
+    "manifest_differences",
+    "quantity_differences",
+]
 
 
 def _densities_held(fields: SolutionFields) -> bool:
@@ -369,12 +376,49 @@ def differences(first: RunData, second: RunData) -> tuple[tuple[str, object, obj
     CaseValidationError
         A case file is not one this version reads.
     """
-    held: list[dict[str, object]] = []
-    for run in (first, second):
-        found: dict[str, object] = {}
-        _flat(run._case().model_dump(mode="json", by_alias=True), "", found)
-        held.append(found)
-    one, two = held
+    return _differing(
+        first._case().model_dump(mode="json", by_alias=True),
+        second._case().model_dump(mode="json", by_alias=True),
+    )
+
+
+def manifest_differences(first: RunData, second: RunData) -> tuple[tuple[str, object, object], ...]:
+    """Return ``(path, first's, second's)`` for each path at which two manifests differ, sorted.
+
+    A path starts with its group of the manifest; the time, the hash and the recorded case are in
+    none. A path one manifest holds and the other does not gives None for the other. A list is one
+    value.
+
+    Raises
+    ------
+    MissingFileError
+        A run's folder holds no manifest.
+    ManifestHashError
+        A manifest does not read.
+    """
+    return _differing(_manifest_groups(first), _manifest_groups(second))
+
+
+def _manifest_groups(run: RunData) -> dict[str, object]:
+    path = run.directory / MANIFEST_FILENAME
+    if not path.is_file():
+        raise MissingFileError(f"{run.directory} holds no manifest.", file=str(path))
+    try:
+        document = decode_floats(read(path))
+    except ValueError as error:
+        raise ManifestHashError(f"{path} is not a run's manifest: {error}.") from None
+    if not isinstance(document, dict):
+        raise ManifestHashError(f"{path} is not a run's manifest. It holds no groups.")
+    return {group: document[group] for group in GROUPS if group in document}
+
+
+def _differing(
+    first: Mapping[str, object], second: Mapping[str, object]
+) -> tuple[tuple[str, object, object], ...]:
+    one: dict[str, object] = {}
+    two: dict[str, object] = {}
+    _flat(first, "", one)
+    _flat(second, "", two)
     return tuple(
         (path, one.get(path), two.get(path))
         for path in sorted(one.keys() | two.keys())

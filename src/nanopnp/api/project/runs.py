@@ -27,7 +27,7 @@ from nanopnp.api.project.folder import (
     _json_object,
 )
 from nanopnp.api.reproduce import Reproduction, reproduce
-from nanopnp.core.errors import NanopnpError
+from nanopnp.core.errors import EXIT_CASE, EXIT_GATE, NanopnpError
 from nanopnp.core.hashing import (
     SHORT_LENGTH,
     Canonicalisable,
@@ -80,23 +80,42 @@ from nanopnp.io.store import (
     atomic_write_bytes,
 )
 from nanopnp.pipeline.run import RecordedRun, read_run
-from nanopnp.sweep.collect import DATASET_FILENAME, SweepCollectionError, read_members
-from nanopnp.sweep.plan import ID_LENGTH, PLAN_FILENAME
+from nanopnp.sweep.collect import (
+    DATASET_FILENAME,
+    SweepCollectionError,
+    read_member,
+    read_members,
+)
+from nanopnp.sweep.plan import ID_LENGTH, PLAN_FILENAME, SweepPlanError, read_plan
 from nanopnp.sweep.run import MEMBERS_DIRNAME, member_from_row
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.core.stages import CancelToken, Progress
+    from nanopnp.io.runs import RunRecord
+    from nanopnp.sweep.plan import Point
     from nanopnp.sweep.run import MemberResult
 
-__all__ = ["AdoptedRuns", "ProjectRuns", "RunState", "Staleness"]
+__all__ = ["AdoptedRuns", "PointStatus", "ProjectRuns", "RunState", "Staleness", "SweepPoint"]
 
 RunState = Literal["solved", "removed", "unsolved"]
 """A run's solve: in the store, recorded but cleaned from the store, or never reached."""
+
+PointStatus = Literal["ok", "failed", "cancelled", "unread", "not_run"]
+"""What a sweep's point came to: its member's status, a file that does not read, or no file."""
+
+_POINT_STATUS: Mapping[str, PointStatus] = {
+    "ok": "ok",
+    "failed": "failed",
+    "cancelled": "cancelled",
+}
 
 type _Change = tuple[ModelKind, str, str, FieldValue, FieldValue]
 
 # A model's kind and name, and the values a study merges of it.
 type _Layers = Mapping[tuple[ModelKind, str], Mapping[str, Any]]
+
+# What reads the record of a run's folder, None where it holds none this version reads.
+type _ReadRecord = Callable[[Path], RunRecord | None]
 
 
 @dataclass(frozen=True)
@@ -136,6 +155,32 @@ class Staleness:
             "sets": list(self.sets),
             "missing": list(self.missing),
         }
+
+
+@dataclass(frozen=True)
+class SweepPoint:
+    """One point of a sweep's plan and what its member's file says it did.
+
+    Parameters
+    ----------
+    refused
+        Whether a failed point was refused, by its case or by a check, rather than broke off.
+    error
+        The member's diagnostic, or why its file does not read; None where neither is there.
+    run
+        The member's run folder, which may no longer be there.
+    """
+
+    index: int
+    point_id: str
+    assignments: Mapping[str, FieldValue]
+    wave: int
+    status: PointStatus
+    refused: bool = False
+    error: str | None = None
+    run: Path | None = None
+    quantities: Mapping[str, Canonicalisable] | None = None
+    seconds: float | None = None
 
 
 # A sweep's point runs as ``<study>-<point>``, both ids of fixed length, which tells its folder
@@ -215,13 +260,74 @@ class ProjectRuns:
             )
         )
 
-    def member(self, sweep: Path, directory: str | Path) -> Path:
+    def sweep_points(
+        self, sweep: str | Path, *, read: _ReadRecord = held_record
+    ) -> tuple[SweepPoint, ...]:
+        """Return each point of a sweep's plan with what its member's file says, in plan order.
+
+        Parameters
+        ----------
+        sweep
+            The sweep's folder, relative to the project where it is not absolute.
+        read
+            What reads a run folder's record.
+
+        Raises
+        ------
+        SweepPlanError
+            The sweep's plan is not one this version reads.
+        """
+        folder = self._folder.root / sweep
+        path = folder / PLAN_FILENAME
+        try:
+            plan = read_plan(path)
+        except SweepPlanError:
+            raise
+        except (AttributeError, KeyError, OSError, TypeError, ValueError) as error:
+            raise SweepPlanError(
+                f"The file is not a sweep's plan that this version reads: {error}.",
+                file=str(path),
+            ) from error
+        return tuple(self._point(folder, point, read) for point in plan.points)
+
+    def _point(self, sweep: Path, point: Point, read: _ReadRecord) -> SweepPoint:
+        status: PointStatus = "not_run"
+        error: str | None = None
+        member: MemberResult | None = None
+        path = sweep / MEMBERS_DIRNAME / f"{point.index:06d}.json"
+        if path.is_file():
+            try:
+                member = read_member(path)
+            except SweepCollectionError as refusal:
+                status, error = "unread", str(refusal)
+            else:
+                status, error = _POINT_STATUS.get(member.status, "unread"), member.error
+        return SweepPoint(
+            index=point.index,
+            point_id=point.point_id,
+            assignments=point.assignments,
+            wave=point.wave,
+            status=status,
+            refused=member is not None
+            and member.status == "failed"
+            and member.exit_class in (EXIT_CASE, EXIT_GATE),
+            error=error,
+            run=None
+            if member is None or member.directory is None
+            else self.member(sweep, member.directory, read=read),
+            quantities=None if member is None else member.quantities,
+            seconds=None if member is None else member.seconds,
+        )
+
+    def member(
+        self, sweep: Path, directory: str | Path, *, read: _ReadRecord = held_record
+    ) -> Path:
         """Return the run folder a sweep's member names.
 
         A relative folder is read under the sweep. An absolute one that ends in
         ``runs/<folder>/<run>`` is read as the project's own run of that place where that holds a
         run record, since a project moved or copied by hand keeps its members' old folders; any
-        other is read as written.
+        other is read as written. ``read`` reads that record.
         """
         named = Path(directory)
         if not named.is_absolute():
@@ -229,7 +335,7 @@ class ProjectRuns:
         parts = named.parts
         if len(parts) >= 3 and parts[-3] == RUNS_FOLDER:
             own = self._folder.root / RUNS_FOLDER / parts[-2] / parts[-1]
-            if held_record(own) is not None:
+            if read(own) is not None:
                 return own
         return named
 
