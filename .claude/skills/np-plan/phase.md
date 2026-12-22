@@ -6,27 +6,25 @@ It delivers a ruling record in `specification/history/` and `docs/plans/phase-<n
 in a single commit. Package-specific decisions belong to `/np-plan wp <n>`; this level decides only
 what spans multiple packages.
 
-`/np-plan phase <n>` plans Phase `n` in **two turns**: a ruling round followed by the write-up. Use
-`/np-plan amend <n>` (`amend.md`) to amend a phase already in flight.
+It plans Phase `n` in **two turns**: a ruling round, in which nothing is committed, and the write-up.
+`/np-plan amend <n>` amends a phase already in flight (*Amend a phase* below).
 
 ## Turn 1 — the ruling round
 
-Do not commit anything during this turn.
-
 ### 1. Preconditions
 
-1. If a `docs/plans/phase-<n>/phase-<n>-*.md` file already exists, treat this as an amendment: read
-   `amend.md` in this directory and follow it instead.
+1. If a `docs/plans/phase-<n>/phase-<n>-*.md` file already exists, treat this as an amendment: follow
+   *Amend a phase* below instead.
 2. Verify that Phase `n−1` is closed: its close package must be merged, its end-of-phase report
    written, and its `vX.Y.0` tag either published or set as the author's next step. If not, report
    this **first** and place the closure first in the ruling round—either finish closing Phase `n−1`,
    or obtain a ruling that Phase `n` overlaps it along with what Phase `n` must not do before the
    closure lands.
-3. Confirm that all version references agree, as described in `round.md`.
+3. Confirm that all version references agree, as *Versions agree* in `rulings.md` says.
 
 ### 2. Collect what the phase inherits
 
-Read all sources listed under *What a phase inherits* in `round.md`, and maintain a list of every
+Read all sources listed under *What a phase inherits* in `rulings.md`, and maintain a list of every
 item that requires a decision.
 
 ### 3. Survey the codebase and put the decisions to the author
@@ -36,7 +34,7 @@ item that requires a decision.
    and which seams can accept what Phase `n` needs. From that survey, write the **"true of the
    codebase today"** list yourself, containing roughly five facts, each citing its file and
    function.
-2. Draft the decisions and put them to the author as described in `round.md`.
+2. Draft the decisions and put them to the author as `rulings.md` says.
 
 ## Turn 2 — the write-up
 
@@ -70,7 +68,7 @@ row if the deliverable, gate, or estimate moved.
 | Section | Content |
 |---|---|
 | Title + status | Use `# Phase <n> (<name>): <what it achieves>` as the title, followed by **Status: planned, not started**, the planned packages, the date, and the target release `v0.<n+1>`. |
-| `## In brief` | Place this immediately after the status, using the template in `.claude/workflow/in-brief.md`. |
+| `## In brief` | Place this immediately after the status, using the template in `.claude/workflow/pr.md`. |
 | Normativity note | Place this as the first paragraph of `## Context` (never inside `## In brief`), stating that `SPECIFICATION.md` governs, identifiers are pointers, and the rulings come from this round (`RUL-P<n>.<k>-<j>`). |
 | `## Context` | State the question the phase answers, its gate, the "true of the codebase today" list, the `RSK-` items it retires, and what it excludes along with where each excluded item goes. |
 | `## Design decisions` | Include a `Decision \| Choice \| Why` table where every row cites its ruling (`RUL-P<n>.<k>-<j>`). |
@@ -84,7 +82,7 @@ row if the deliverable, gate, or estimate moved.
 Target 2,500 words, excluding the end-of-phase report (§8.4.4). Where the plan needs more, give its
 count and the reason in its report, and ask for no ruling on it (RUL-p988-3).
 
-**`docs/plans/current.md` and the stream's page** (`.claude/workflow/package.md`, *Streams*):
+**`docs/plans/current.md` and the stream's page** (`.claude/workflow/core.md`, *Streams*):
 
 - Create `docs/plans/phase-<n>/current.md` as the stream's position page, containing its In brief
   and its Position (with Phase `n` planned and `/np-plan wp <n>` next), following the *Handoff Rules*
@@ -92,7 +90,7 @@ count and the reason in its report, and ask for no ruling on it (RUL-p988-3).
 - In `docs/plans/current.md`, add Phase `n`'s stream line alongside any other open streams—up to
   three in total (§8.4.4)—replacing `No stream is open.` if present. Include only the phase,
   series, and link to its page; omit the state and next step, which live on the stream's own page
-  (*Streams* in `package.md`). Update any "not to be re-decided" entries superseded by the new
+  (*Streams* in the core). Update any "not to be re-decided" entries superseded by the new
   rulings.
 - For each package, ensure the plan names what it needs from any other open stream and which package
   delivers it.
@@ -101,7 +99,7 @@ count and the reason in its report, and ask for no ruling on it (RUL-p988-3).
 ### Finishing
 
 1. Commit the changes on the working branch with the subject `docs: Phase <n> plan and the author's rulings (P<n>.<k>)`, listing the identifiers and ruling numbers in the commit body.
-2. Run the gate, push the branch, and open the PR as described under *Finishing* in `round.md`,
+2. Run the gate, push the branch, and open the PR as described under *Finishing a round* in `rulings.md`,
    listing the package sequence in the PR body. Wait for the author to merge this PR before planning
    the first package.
 3. Report the following items and then stop:
@@ -112,3 +110,25 @@ count and the reason in its report, and ask for no ruling on it (RUL-p988-3).
    - **what the author must supply and when**;
    - the next step.
 4. Pause as described under *The pause* in `SKILL.md`.
+
+## Amend a phase
+
+`/np-plan amend <n>` keeps an active phase plan accurate, in the same two turns, and only for these
+changes; `/np-plan project` re-plans later phases:
+
+- **Provisional packages after an opening study reports:** Read its report and findings log, put the
+  resulting decisions to the author, and replace the provisional entries.
+- **Adding or dropping a package mid-phase:** Record the author's reason, the package's position in
+  the sequence, and its identifiers.
+
+1. Read the items under *What a phase inherits* in `rulings.md` that the amendment affects, and hold
+   the ruling round.
+2. Record the rulings in a new record, with only a pointer in any superseded ruling.
+3. Rewrite each amended package entry to its current scope, and move its old text to the phase's
+   record (*The records of a ruling* in `rulings.md`).
+4. In one commit titled `docs: amend the Phase <n> plan — <what changed>`, update the plan's
+   **Status**, `## Open decisions`, `## What the author supplies`, and `## Verification`, the
+   Execution brief of every planned package affected, and `docs/plans/phase-<n>/current.md`.
+5. Finish as *Finishing a round* in `rulings.md` says. Report the updated file paths, the PR, the
+   rulings, the current package list, the open decisions and their owners, and the next step. Then
+   pause as described under *The pause* in `SKILL.md`.
