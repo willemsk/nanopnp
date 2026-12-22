@@ -999,14 +999,26 @@ def test_a_zoomed_maps_names_stay_in_its_frame_on_the_domains_in_view(
     # Zoomed about the map's middle, past the protein: the membrane and the electrolyte are left.
     for _ in range(3):
         page.keyboard.press("+")
-    for _ in range(14):
+    # A step short of the reservoir's edge at the map's left one the panning ends: past it no
+    # domain is in view.
+    case = shown.model().case()
+    assert case is not None and case.geometry is not None
+    edge = case.geometry.reservoir.radius_nm - 2.0
+    steps, at_edge = 0, False
+    while steps < 14 and not at_edge:
         page.keyboard.press("ArrowRight")
+        settled = _settled(page, view)
+        steps += 1
         found = page.evaluate(NAMES_IN, view)
         left, top, right, bottom = found["frame"]
         assert found["names"]
         for box in (*(each for _, each in found["names"]), *found["leaders"]):
             assert left - 1 <= box[0] and box[2] <= right + 1, found
             assert top - 1 <= box[1] and box[3] <= bottom + 1, found
+        width = settled["plot"]["width"] / settled["camera"]["scale"]
+        # A step pans a tenth of the map.
+        at_edge = settled["camera"]["centre"][0] - 0.4 * width >= edge
+    assert steps > 5
     expect(names.filter(has_text="Protein")).to_have_count(0)
     expect(names.filter(has_text="Membrane")).to_have_count(1)
 
