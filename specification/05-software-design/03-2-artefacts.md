@@ -84,7 +84,7 @@ The model's record names a correction file by its file name alone, as the solve 
 correction file outside the package), so a state restores beside a copy of its files; a path that an earlier
 version wrote is read as its file name. The name does not say what the file holds, so a reader of a finished run
 SHALL refuse a correction file named by path whose content is not the one the run's stage-8 artefact records, naming
-the file (QR-12).
+the file (QR-12; RUL-p957-7).
 That digest is deliberately not the case document's own hash: `name:` and `outputs:` move the
 document hash and move no field, so a gate keyed on it would refuse a converged state to a run
 differing only in what it intends to report — and would refuse precisely the stage-10 cache entry
