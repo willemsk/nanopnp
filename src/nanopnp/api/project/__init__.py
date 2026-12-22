@@ -9,7 +9,13 @@ from pathlib import Path
 from nanopnp.api.case import Case
 from nanopnp.api.project import problems as _problems
 from nanopnp.api.project import transfer
-from nanopnp.api.project.folder import ProjectError, ProjectFolder, create_folder, read_file
+from nanopnp.api.project.folder import (
+    ProjectError,
+    ProjectFolder,
+    create_folder,
+    discard_folder,
+    read_file,
+)
 from nanopnp.api.project.inputs import ProjectInputs
 from nanopnp.api.project.library import LibraryModel, ProjectLibrary, Update
 from nanopnp.api.project.models import BUILD_UPTO, ProjectModels, own_outline
@@ -23,16 +29,12 @@ from nanopnp.api.project.window import ProjectWindow
 from nanopnp.api.session import Session
 from nanopnp.io.defaults import Change
 from nanopnp.io.project import (
-    LOCK_NAME,
-    PROJECT_FILENAME,
-    STORE_FOLDER,
     ItemKind,
     ProjectFile,
     ProjectFormatError,
     is_plugin_kind,
     read_project,
 )
-from nanopnp.io.store import LOCKS
 
 logger = logging.getLogger(__name__)
 
@@ -123,20 +125,7 @@ class Project:
         The folder itself stays. Only the project file and empty folders go, so nothing goes from
         a project that holds any other file; return whether it went.
         """
-        own = {self.root / PROJECT_FILENAME, self.root / STORE_FOLDER / LOCKS / LOCK_NAME}
-        held = list(self.root.rglob("*"))
-        if any(not place.is_dir() and place not in own for place in held):
-            return False
-        try:
-            for place in sorted(held, reverse=True):
-                if place.is_dir():
-                    place.rmdir()
-                else:
-                    place.unlink()
-        except OSError as error:
-            logger.warning("The empty project at %s is not taken away: %s", self.root, error)
-            return False
-        return True
+        return discard_folder(self.root)
 
     @classmethod
     def open(cls, folder: str | Path) -> Project:
