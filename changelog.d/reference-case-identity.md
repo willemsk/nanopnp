@@ -1,5 +1,5 @@
 What makes two cases the same, or a finished run readable, is checked where it was assumed
-([the review](../docs/code_reviews/pr973.md), CR-39 to CR-43 and CR-59 to CR-61; RUL-p975-1).
+([the review](../docs/code_reviews/pr973.md), CR-39 to CR-43 and CR-59 to CR-61; RUL-p976-1).
 
 - **Changed**: `nanopnp validate case-hash` gives other hashes than before. The hash now covers the sizes of an idealised
   pore and the contents of a correction file given by its path, and leaves out the revision of this program's solver.

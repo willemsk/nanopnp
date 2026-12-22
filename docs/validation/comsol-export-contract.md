@@ -178,7 +178,7 @@ A case with an idealised pore, `geometry.pore`, hashes the pore's numbers, the m
 and the reservoir's radius, so pores of different size are different cases. A correction file that
 the case names by its path is hashed by its contents. The revision number of this program's own
 solver is not part of the hash, so a reference set stays valid when the solver changes. Leaving it
-out moved the hashes of the five frozen cases once (`SPECIFICATION.md` VAL-03, RUL-p975-1).
+out moved the hashes of the five frozen cases once (`SPECIFICATION.md` VAL-03, RUL-p976-1).
 
 ### The two declarations only you can make
 
