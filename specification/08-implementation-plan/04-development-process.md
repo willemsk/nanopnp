@@ -115,7 +115,8 @@ and a change to either changes both in one commit.
     other failed land goes to a fresh `np-builder` with its log. (RUL-p827-1; RUL-p988-2)
 * No agent waits in the foreground for longer than about four minutes, because its prompt cache lasts
   five. A helper hands back a longer command. An agent that hands back no `RUN`, such as the reviewer, a
-  lane worker or a builder outside `/np-carry`, waits in steps of at most four minutes. (RUL-p988-1)
+  lane worker or a builder outside `/np-carry`, waits in steps of at most four minutes. A main session,
+  whose cache lasts an hour, waits on each land in the same turn. (RUL-p817-1; RUL-p988-1)
 * `/np-chore <what>` makes one change that no package owns, from a branch of `origin/main` to a `chore:`
   pull request, or a stack of them, that the author merges and nothing tags. Its content has no limit and
   it is no stream. The author starts it, or a session acting for the author does when asked by name for a
@@ -172,13 +173,14 @@ and a change to either changes both in one commit.
 
 **Plans**
 
-* Each level of `/np-plan` first asks the author which model plans (§8.4.5), pushes its plan, opens its
-  pull request, reports, and pauses for a compaction. `/code-review` at medium then reviews the plan in a
-  context that did not write it, whichever model drafted it, and the level ends with a summary for a
-  reader who does not code. A work-package plan's writer also runs a fixed self-check before the commit.
-  Under `/np-carry` the main session runs that review, reporting only, and a fresh `np-planner` fixes the
-  findings; the main session ticks the review's box once the fixes have landed, or at once where there
-  are none. (§8.2.33 AI2, AI3; §8.2.56 BF3, BF9; RUL-p855-1; RUL-p927-3; `.claude/skills/np-plan/review.md`)
+* Each level of `/np-plan` first asks the author which model plans (§8.4.5), pushes its plan, opens its pull
+  request, reports, and pauses for a compaction. `/code-review` at medium then reviews the plan in a context
+  that did not write it, whichever model drafted it, each finding is fixed or recorded, and the level ends
+  with a summary for a reader who does not code. A work-package plan's writer also runs a fixed self-check
+  before the commit. Under `/np-carry` the main session runs that review, reporting only, and a fresh
+  `np-planner` fixes the findings; the main session ticks the review's box once the fixes have landed, or at
+  once where there are none. (§8.2.33 AI2, AI3; §8.2.56 BF3, BF9; RUL-p855-1; RUL-p927-3;
+  `.claude/skills/np-plan/review.md`)
 * A phase plan states each package's current scope, and the text of each amendment goes to the phase's
   record, read on demand. It aims at 2,500 words without its end-of-phase report; one that needs more says
   why in its report. When a package is delivered, its entry becomes one line: the date, the link to its
@@ -217,11 +219,12 @@ and a change to either changes both in one commit.
   part and whose request does not already say. Each part passes the gate alone and is reviewed against the
   part below it, and no session calls a stack ready to merge before GitHub holds its parts as one stack.
   The author merges. (RUL-p986-1; `.claude/workflow/stack.md`)
-* A build may run in two lanes, where the author, asked before the plan or before a chore that touches
-  `src/` or `tests/`, chose lanes where they pay: only where the lanes share no file, no result, no check and
-  no question for the author, and the estimate from measured comparable packages saves at least 30 minutes
-  and a quarter of the serial build. The plan's `Lanes` row gives both estimates, or says why the build
-  stays serial. (RUL-p722-1 to RUL-p722-3; `.claude/workflow/lanes.md`)
+* A build may run in two lanes, where the author, asked before the plan or before a chore that touches `src/`
+  or `tests/`, chose lanes where they pay: only where no file is written by both lanes, neither reads what the
+  other adds, each lane's checks run inside it and none asks the author, and where the estimate from measured
+  comparable packages saves at least 30 minutes and a quarter of the serial build. The plan's `Lanes` row
+  gives both estimates, or says why the build stays serial. (RUL-p722-1 to RUL-p722-3;
+  `.claude/workflow/lanes.md`)
 * Each work item names its executor: the main session, or a sub-agent by type and model. The plan's status
   line names the model and effort that wrote it, with its reason, and each helper's under `/np-carry`. One
   commit per work item, ticked `[x]`, its commit's subject ending `(WP<n> item <k>)`: a tick names no
@@ -287,29 +290,31 @@ and a change to either changes both in one commit.
   `.claude/workflow/land.md`)
 * `/np-implement` stops at the pull request, and `/np-ship` runs in a fresh session, or in the implementing
   session where that runs on the ship's model. Its review is one pass by `np-reviewer` on each pull request,
-  which fixes and commits each finding it confirms. Before it, the session that starts it, never a helper,
-  calls the `/code-review` skill directly at `high`, report-only, on the reviewed head, and the reviewer
-  judges each of its findings in its one report. A small finding the reviewer leaves in the package's own
-  code is fixed by `np-builder`. Any other finding it leaves is an open `REV` row, a small one in older code
-  that the package neither changed nor broke among them. The pull request merges as reviewed, and a finding
-  the author pulls in is fixed; the diff of either fix alone is reviewed at medium effort. (§8.2.16 R5;
-  §8.2.33 AI4; §8.2.56 BF4, BF5, BF8; §8.2.58 BH1; §8.2.61 BK1, BK2; RUL-p988-4;
+  which fixes and commits each finding it confirms and each small one. Before it, the session that starts it,
+  never a helper, calls the `/code-review` skill directly at `high`, report-only, on the reviewed head, and
+  the reviewer judges each of its findings in its one report. A small finding the reviewer leaves in the
+  package's own code is fixed by `np-builder`. Any other finding it leaves is an open `REV` row, a small one
+  in older code that the package neither changed nor broke among them. The pull request merges as reviewed,
+  and a finding the author pulls in is fixed; the diff of either fix alone is reviewed at medium effort.
+  (§8.2.16 R5; §8.2.33 AI4; §8.2.56 BF4, BF5, BF8; §8.2.58 BH1; §8.2.61 BK1, BK2; RUL-p988-4;
   `.claude/skills/np-ship/SKILL.md`)
-* Of a failed land or a red CI, the session that lands fixes only format and lint, with `ruff format` and
-  `ruff check --fix`, and reruns a flaky runner once; `np-builder` fixes every other failure. (§8.2.56 BF1;
-  §8.2.57 BG3; §8.2.58 BH1)
+* Of a red CI, or of a failed land that it runs itself, a ship or a chore fixes only format and lint, with
+  `ruff format` and `ruff check --fix`, and `np-builder` fixes every other failure; a ship reruns a flaky
+  runner once. Under `/np-carry` every failed land goes to `np-builder`, as above. A `/np-plan` or
+  `/np-implement` session that lands by itself fixes its own failure and lands again. (§8.2.56 BF1, BF11;
+  §8.2.57 BG3; §8.2.58 BH1; `.claude/workflow/core.md`, *Gate and push*)
 * A pull request's CI tests on Linux, and a package's `/np-ship` reads no platform leg. `/np-ship phase`
   dispatches `ci.yml` on the close's head and stops while a `platforms` leg on ubuntu, macOS or Windows is
   not `success`. A close's pull request is a draft, and its In brief asks for no merge, until every leg of
   that run is `success`; the session then marks it ready. (§7.6; §8.2.49 AY4; §8.2.50 AZ8; RUL-P7.1-5;
   `.claude/skills/np-ship/phase.md`)
-* `main` takes a pull request only when it is up to date with it. One behind `main` is brought up to date at
-  its ship, with GitHub's *Update branch* button or with `just land <log> --onto-main`, which repairs what it
-  can and stops on any other conflict. An update without a conflict, or with one it repaired, needs no
-  review; a conflict resolved by hand in code is reviewed on its own diff at medium effort. A pull request
-  that a push to `main` puts in conflict gets one comment (`.github/workflows/conflicts.yml`) and is repaired
-  on the author's word. (§8.2.67 BQ7, BQ9, BQ10; the concurrent-development plan, D10, D17;
-  `.claude/workflow/land.md`, step 7)
+* `main` takes a pull request only when it is up to date with it. One behind `main` is brought up to date, a
+  package's at its ship, with GitHub's *Update branch* button, or with `just land <log> --onto-main` where the
+  button refuses, which repairs what it can and stops on any other conflict. An update without a conflict, or
+  with one it repaired, needs no review; a conflict resolved by hand in code is reviewed on its own diff at
+  medium effort. A pull request that a push to `main` puts in conflict gets one comment
+  (`.github/workflows/conflicts.yml`) and is repaired on the author's word. (§8.2.67 BQ7, BQ9, BQ10; the
+  concurrent-development plan, D10, D17; `.claude/workflow/land.md`, step 7)
 
 #### 8.4.5 Agents and models
 

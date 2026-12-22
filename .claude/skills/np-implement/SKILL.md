@@ -16,7 +16,7 @@ If `$ARGUMENTS` is neither empty nor of the form `wp <n>` (such as `54` or `5.01
    - Its decisions are binding, subject to the specification. If one is wrong, correct it in both the brief and `SPECIFICATION.md`.
    - Its `### Grounding` holds what the code did when the plan was written. If a fact is no longer true, update it in the commit of the item that found out, and correct any decision it changes.
 2. Read `knowledge/index.md`, then the relevant sections of the files that the package touches.
-3. Where the plan's `Delivery` row names a stack, follow `.claude/workflow/stack.md` beside this file.
+3. Where the plan's `Delivery` row names a stack, follow `.claude/workflow/stack.md` as well as this file.
 4. Read each clause or Appendix A row that the plan cites when the item citing it starts, not earlier (`uv run .claude/scripts/clause.py <ID>`).
 
 **The task list** is the app's, through `TaskCreate`, `TaskUpdate`, and `TaskList` (loaded with `ToolSearch` when deferred). At the start, after each compaction, and in a fresh session, call `TaskList` and match it to the plan's ticks, which alone state what is complete: delete stale tasks, and keep one task per work item, checkpoints included, with the subject `Item <k>: <what it delivers>`. Then start at the first unticked item. A `/np-carry` helper only sets its own items' tasks (`helper.md`; RUL-p808-1).
@@ -45,9 +45,9 @@ If `$ARGUMENTS` is neither empty nor of the form `wp <n>` (such as `54` or `5.01
 
 ## The compaction checkpoint
 
-A checkpoint is a work item (§8.2.16 R11). Under `/np-carry`, commit its tick and hand back `DONE` with `land: yes` (§8.2.56 BF11). Otherwise:
+A checkpoint is a work item (§8.2.16 R11). Where it closes a part of a stack, also follow *`/np-implement`* in `.claude/workflow/stack.md`. Under `/np-carry`, commit its tick and hand back `DONE` with `land: yes` (§8.2.56 BF11). Otherwise:
 
-1. Tick it in its own commit and land. Where it closes a part of a stack, also follow *`/np-implement`* in `.claude/workflow/stack.md`.
+1. Tick it in its own commit and land.
 2. Print a prompt in a `text` block with `/compact`, the package, the next item's number, any values later items need that the plan and `git log` do not hold, the next step's model, and "resume with `/np-implement wp <n>`".
 3. End the turn, so that the author can compact and resume.
 

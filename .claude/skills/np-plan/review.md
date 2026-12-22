@@ -4,7 +4,7 @@
 
 Under `/np-carry`, the main session runs step 2 itself on the plan's landed head, reporting only, and a fresh `np-planner` starts at step 3 with the findings in its prompt. That helper writes step 2's report from those findings, and at step 5 hands back `DONE` with the summary.
 
-1. **Check out the head** of the open PR titled `docs: plan WP<n>: <title>` for `wp`, or with the level's commit subject for another level, as step 2 of *The package's PR and branch* in the core says. Read the plan, `docs/plans/current.md`, and the stream's `docs/plans/phase-<p>/current.md` there.
+1. **Check out the head** of the open PR titled `docs: plan WP<n>: <title>` for `wp`, or with the level's commit subject for another level, as step 2 of *The package's PR and branch* in the core says, with a clean working tree. Read the plan, `docs/plans/current.md`, and the stream's `docs/plans/phase-<p>/current.md` there.
 2. **Run the review** directly from this session, never inside an `Agent`:
 
    ```

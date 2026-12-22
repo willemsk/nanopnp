@@ -29,13 +29,13 @@ Split only when `serial − lanes` is at least 30 minutes and at least one-quart
 
 ## What the plan writes
 
-- A row in `### Decisions`: `D<k>. Lanes | serial, or lanes A (items k to l) and B (items m to n), joined A then B | the two estimates in minutes, and which point of "Can it be split" fails where serial; ruled by the author (RUL-p722-1) and decided by the plan`.
-- Each lane item's executor, `**Executor:** np-builder, lane A` (or `lane B`). A lane worker is the build's own agent and model, so an item that would otherwise stay on `main` may go in a lane. After the last lane item comes the join: `- [ ] <j>. Join lanes A and B (D<k>); done when both lanes' commits are on the branch and it lands. **Executor:** main`.
-- A table in `### Implementation details` with each lane, its items, the files it writes, and its test files.
+- Add a row in `### Decisions`: `D<k>. Lanes | serial, or lanes A (items k to l) and B (items m to n), joined A then B | the two estimates in minutes, and which point of "Can it be split" fails where serial; ruled by the author (RUL-p722-1) and decided by the plan`.
+- Set each lane item's executor to `**Executor:** np-builder, lane A` (or `lane B`). A lane worker is the build's own agent and model, so an item that would otherwise stay on `main` may go in a lane. After the last lane item, add the join: `- [ ] <j>. Join lanes A and B (D<k>); done when both lanes' commits are on the branch and it lands. **Executor:** main`.
+- Add a table in `### Implementation details` with each lane, its items, the files it writes, and its test files.
 
 ## The fan-out
 
-Start it when the first unticked item is a lane item, the join item is unticked, the working tree is clean, and no lane replies are in your prompt or hand-off note. If the replies are there, go to *The join*.
+Start it when the first unticked item is a lane item, the join item is unticked, the working tree is clean, and no lane replies are in your prompt or hand-off note. If both replies are there, each a `LANE` or a `NO WORKTREE`, go to *The join*.
 
 1. **Recover an interrupted fan-out, then record the base.** Such a fan-out leaves a worktree under `.claude/worktrees/` (`git worktree list`) on a `worktree-agent-*` branch. It is this package's if its commits not on `HEAD` end with `(WP<n> item <k>)` for this package's lane items (or bear a chore's piece subjects), or if it has no new commits and sits at `HEAD`. Cherry-pick, in plan order, the commits that `git cherry HEAD <branch>` marks with `+`, and remove that worktree (*The join*, step 4). Start workers only for lane items that no branch held; if none remain, go to *The join*, step 3. Your own worktree under `/np-carry` (`git rev-parse --show-toplevel`, RUL-p817-2) is not a leftover, even at `HEAD`. Leave any unrelated worktree alone and tell the author about it. Then record the base, `git rev-parse HEAD`, or under `/np-carry` the hand-off note's base.
 2. **Start one `np-builder` per lane** in a single message in the foreground (`run_in_background: false`), each with `isolation: "worktree"` and this prompt:
@@ -49,7 +49,7 @@ Start it when the first unticked item is a lane item, the join item is unticked,
    If an agent runs in the background anyway, end the turn until both workers have finished, and touch neither the tree nor the branch before then. If a stop hook asks meanwhile for a commit or a push, end the turn again. A worker that finishes without a `LANE` or `NO WORKTREE` reply was cut short: once both have finished, restart from step 1.
 
    For a chore, put the lane's pieces in order, the files each writes, and the test files that check it in place of the plan items, and record the split in the PR body.
-3. **Under `/np-carry`, hand back `LANES`** with both prompts, and set the note's **Next** to the join. The main session runs step 2 and gives both replies to a fresh `np-builder` for the join. A helper that resumes from that note without both replies restarts from step 1.
+3. **Under `/np-carry`, hand back `LANES`** with both prompts, and set the note's **Next** to the join. The main session runs step 2 and gives both replies to a fresh `np-builder` for the join. A helper that resumes from that note without both replies, or with a reply that is neither `LANE` nor `NO WORKTREE`, restarts from step 1.
 
 If `Agent` cannot start a worktree, or a worker replies `NO WORKTREE`, build the lane items serially, lane A then lane B, and use the join item only to tick completion.
 

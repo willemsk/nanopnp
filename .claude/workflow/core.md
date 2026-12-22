@@ -20,14 +20,14 @@ A package has two pull requests, or the plan's and a stack where its plan's `Del
    - **No match, and the plan is on `main`:** `/np-implement` works on the session's branch for `wp <n>`, or for the next package named in the stream's `current.md`. If that branch still holds the merged plan's commits, restart it with `git checkout -B <branch> origin/main` and land its first commit with `--lease <the sha last pushed>` (`land.md`, step 7).
    - **No match, and the plan's PR is open:** Stop and report that the plan waits for the author's merge.
    - **No match otherwise:** Ask for the PR or branch.
-2. **Check out `<head>`.** Run `git fetch origin <head>`. If a local `<head>` holds commits that `origin/<head>` lacks, keep it, and gate and push those commits; never reset a branch that holds unpushed commits. Otherwise, run `git checkout -B <head> origin/<head>`. Read the plan from this tree.
+2. **Check out `<head>`.** Run `git fetch origin <head>`. If a local `<head>` holds commits that `origin/<head>` lacks, check it out as it is, and gate and push those commits; never reset a branch that holds unpushed commits. Otherwise, run `git checkout -B <head> origin/<head>`. Read the plan from this tree.
 3. **Push to `<head>`.** Checking out that PR authorises pushes to `<head>`, whatever a session instruction says about its own branch. If the harness refuses the push, stop and report the refusal.
 
 ## Streams
 
 Up to three streams may be open, each covering one phase, built one package at a time, with at most one phase close open at a time (§8.4.4). `docs/plans/current.md` holds one line per open stream: its phase, its series, and a link to its position page, but no state and no next step. Only a phase plan adds a line and only its close removes it. A close that leaves no stream open puts `No stream is open.` and the next step in its place, and the next phase plan replaces that line.
 
-- Edit only your own stream's position page, never `docs/plans/current.md`.
+- Edit only your own stream's position page. No package edits `docs/plans/current.md`, except a phase plan and a phase's close as above.
 - While more than one stream is open, `/np-implement`, `/np-ship`, and `/np-carry` need `wp <n>`; if it is omitted, ask which package to work on.
 - Your phase plan names whatever your package needs from another stream. Until that merges, wait for it or amend the phase plan (`/np-plan amend`).
 - Bring a branch that is behind `main` up to date with `just land <log> --onto-main` (`land.md`, step 7), which renumbers any requirement identifier that `main` has taken. Review items, review reports, and ruling records are named after their unit and need no renumbering.
@@ -36,7 +36,7 @@ Up to three streams may be open, each covering one phase, built one package at a
 
 - `SPECIFICATION.md` is normative. A plan points into it and never restates it; where they disagree, the plan is wrong.
 - Behaviour that `SPECIFICATION.md` does not permit is a **spec amendment**: decide it now and record it in the same commit, with the identifier, the NOTE, and any amended tolerance with its derivation.
-- Never slacken a tolerance to fit a computed number (`.claude/skills/steward/failures.md`, *Tier 2 failures are physics evidence*).
+- Never diverge silently from the specification, and never slacken a tolerance to fit a computed number (`.claude/skills/steward/failures.md`, *Tier 2 failures are physics evidence*).
 - State every specification rule in the present tense. History belongs in the log, `CHANGELOG.md`, the plans, and §8.2.
 
 ## Models and executors
@@ -69,7 +69,8 @@ Delegate codebase surveys to Sonnet, or to Haiku where `CLAUDE.md`'s *Models* al
 ## Gate and push
 
 - **The main session lands; every agent only commits** (§8.2.56 BF11). `/np-carry`'s main session, or a standalone `/np-plan`, `/np-implement`, `/np-ship`, or `/np-chore` session, runs `just land`. A `/np-carry` helper, `np-reviewer`, and a lane worker commit under the commit hook; a helper then hands back `land: yes`, or `land: onto-main` if the branch is behind `main` (`helper.md`).
-- **Landing:** Check `uv run .claude/scripts/decisions.py --check` before committing a ruling or a review item. Start `uv run just land <log>` with Bash `run_in_background`, then wait in the foreground in the same turn with `until grep -q '^exit ' <log>; do sleep 10; done`, repeating the wait if the 10-minute limit ends it.
+- **Before the commit:** The agent that commits a ruling or a review item first checks `uv run .claude/scripts/decisions.py --check` (`land.md`, step 1). A rewrite by hand (`land.md`, step 7) is also the committer's.
+- **Landing:** Start `uv run just land <log>` with Bash `run_in_background`, then wait in the foreground in the same turn with `until grep -q '^exit ' <log>; do sleep 10; done`, repeating the wait if the 10-minute limit ends it.
 - **Outcomes:** The log ends with `land: pushed <sha>` or `land: failed at <step>`, then `exit <status>`. Fix a failure and land again, or under `/np-carry` give it to a fresh `np-builder` or to the one already running (`np-carry/SKILL.md` §4), and end the turn only on a push. Read `land.md` whenever a branch is behind `main`, `main` absorbed its commits in another form, or a land stops on a conflict.
 
 ## Waiting on a pull request
