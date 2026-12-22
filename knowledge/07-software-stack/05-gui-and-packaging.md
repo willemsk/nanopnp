@@ -473,7 +473,8 @@ A server that stops when its input closes keeps a read of that input pending. A 
   limit, the Python 3.12 job of 20 December printed its summary, `worker 'gw0' crashed while running` VER-115 (j)'s
   test in `test_gui_console.py`, the first to start a child from a served workbench on Windows. In each of the five
   jobs read by their progress lines the worker died 600 s after the run was about there. That the child blocked on the
-  server's pipe is inferred, and no Windows run has confirmed the fix.
+  server's pipe is inferred. With the pipe kept from the child, the same test's console started and ran its source on
+  Windows (run 51079563375, 22 December 2026, Python 3.14), and the run lost no worker.
 
 An earlier version of this note said that the non-reloading server starts its builds without blocking. No test that
 runs on Windows today shows it: the tests that build in a served workbench drive a browser, which the Windows legs do
@@ -486,8 +487,35 @@ Windows cannot limit that event to one process group: the other processes of the
 the Tier 1 jobs on Python 3.12 and 3.13 ended with `KeyboardInterrupt` in pytest's own process about when they reached
 the tests that reload a `--dev` server, with 343 and 319 of 2,818 tests not run. By the order of its files the Python
 3.14 job of that night had run the same tests before it hung, and it shows no interrupt: why is not known, so the
-reload is the likely cause and not a proven one. The tests start each server in a console of its own
-(`CREATE_NO_WINDOW`), which no Windows run has confirmed.
+reload is the likely cause and not a proven one.
+
+With each test's server in a console of its own (`CREATE_NO_WINDOW`), a reload named no new boot within 30 s (run
+51079563375). uvicorn then waits without limit for a worker that does not end. Why the worker did not end is not known:
+a process can inherit a setting that ignores Ctrl+C, and `GenerateConsoleCtrlEvent` documents no delivery of Ctrl+C to
+a named process group. So nanopnp's supervisor (`_Reloader` in `gui/web/server.py`) sends no such event: on every
+platform it asks its worker to stop through a file, as its own stop does, kills it after 15 s, and starts the next. No
+Windows run has confirmed it.
+
+### A console that only exits leaves running what its source started **[tested: tests/tier1/gui/test_gui_console.py::test_ver115_j_a_console_whose_workbench_dies_ends_with_what_its_source_started]** {#a-console-that-only-exits-leaves-running-what-its-source-started}
+
+A console's process exited by itself once its connection closed. Two races followed:
+
+- On Windows, `taskkill /T` finds a process's children through that process, so it must run while the process does. The
+  workbench closed the connection first, and in run 51079563375 VER-115 (j) found a process alive 5 s after the server
+  had stopped. The workbench now ends the tree, then closes the connection. That the order was the cause is inferred.
+- With the workbench killed outright, the console could exit before its own watch of the workbench ended its group. On
+  Linux what the source started was then left running in one run of three. The console now ends its whole tree itself
+  (`end_own_tree`) wherever it exited.
+
+### Three facts of Windows a test must allow for **[inferred][^windows-stall]** {#three-facts-of-windows-a-test-must-allow-for}
+
+- `import marimo` sets `WindowsSelectorEventLoopPolicy`, whose event loop starts no process. A test module that imported
+  it at its collection made Playwright raise `NotImplementedError` in all 349 browser tests of run 51079563375. Ask
+  `importlib.util.find_spec` whether it is installed.
+- A virtual environment's `python.exe` starts the Python it stands for as a child with the same arguments, so one server
+  shows as two processes.
+- From Python 3.12, `shutil.copy2` copies through the system's `CopyFile2` there and not through `shutil.copyfile`, so a
+  test that replaces `copyfile` does not reach the files that `shutil.copytree` copies.
 
 ### A page reloaded onto a rebuilt plugin needs the plugin's file served to be asked for again **[tested: tests/gui/frame/test_gui_frame_robust.py::test_ver78_k_a_page_reloads_onto_its_front_end_built_again]** {#a-page-reloaded-onto-a-rebuilt-plugin-needs-the-plugins-file-served-to-be-asked-for-again}
 
@@ -549,7 +577,7 @@ What each library does that no option of its own changes:
   viewport's unnamed link to molstar.org; the trial's own sheet closed both.
 
 [^wp701-nicegui]: NiceGUI 4.1.0's `nicegui/run.py`, the docstrings of `io_bound` and `cpu_bound` ("*updated in version 4.0.0*"), read 1 December 2026; `src/nanopnp/gui/web/tools.py` (WP7.01 item 3).
-[^windows-stall]: `ci.yml`'s runs 50602469744, 50769251925 and 51020909043 (20 to 22 December 2026), their Windows jobs' progress lines set against the order in which xdist hands out the files; `tests/tier1/gui/test_gui_console.py`; uvicorn's `supervisors/basereload.py` as locked; Microsoft's [GenerateConsoleCtrlEvent](https://learn.microsoft.com/en-us/windows/console/generateconsolectrlevent), read 22 December 2026.
+[^windows-stall]: `ci.yml`'s runs 50602469744, 50769251925 and 51020909043 (20 to 22 December 2026), their Windows jobs' progress lines set against the order in which xdist hands out the files; run 51079563375 (22 December 2026, `windows-latest`, Python 3.14.11), its Windows job's failures; CPython's `shutil.py` of 3.14; Marimo as locked; `tests/tier1/gui/test_gui_console.py`; uvicorn's `supervisors/basereload.py` as locked; Microsoft's [GenerateConsoleCtrlEvent](https://learn.microsoft.com/en-us/windows/console/generateconsolectrlevent), read 22 December 2026.
 [^wp601-runs]: `docs/plans/phase-6/wp6.01-the-windows-leg.md`, items 1 and 2's Outcomes (runs 851, 852 and 854 on `windows-latest`, Python 3.14.10), and item 5's, the ship's review (the worker's stop, measured on Linux).
 [^wp521-plan]: `docs/plans/phase-5/wp5.21-the-analysis-suite.md` (`webgui.js` 0.2.39's `setGuiSettings`, `loadSettings` and `getBackgroundColor`; `gui/render.py`'s host page).
 [^wp14-plan]: `docs/plans/phase-1/wp14-gui-shell-packaging-probe.md` (PySide6 GL system-library requirement and Playwright Chromium GL shim).

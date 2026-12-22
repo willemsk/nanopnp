@@ -30,6 +30,7 @@ from urllib.parse import parse_qs
 
 import uvicorn
 from fastapi import FastAPI
+from uvicorn.supervisors import ChangeReload
 
 from nanopnp.api.project import Project
 from nanopnp.core.public import __version__
@@ -277,6 +278,9 @@ ANNOUNCE_WAIT_S = 60.0
 STOP_GRACE_S = 5.0
 """How long a ``--dev`` worker has to stop on its own before its supervisor terminates it."""
 
+RELOAD_GRACE_S = 3 * STOP_GRACE_S
+"""How long a ``--dev`` worker has to stop for a reload before its supervisor kills it."""
+
 _DEV_STOP = "dev-stop"
 _DEV_BUILT = "dev-built"
 
@@ -340,11 +344,43 @@ def _stop_dev(work: Path) -> None:
         time.sleep(0.2)
 
 
+# The file that asks the --dev worker of this process id to stop, so that a reload starts another.
+def _reload_stop(work: Path, pid: int | None) -> Path:
+    return work / f"{_DEV_STOP}-{pid}"
+
+
+# uvicorn restarts a worker on Windows by a Ctrl+C event, which every process of the console may
+# hear and a worker may never get: the reload then waits for it for ever. So a reload asks its
+# worker through a file on every platform, as a stop does, and ends one that does not answer.
+class _Reloader(ChangeReload):  # type: ignore[misc,valid-type]
+    def __init__(
+        self,
+        config: uvicorn.Config,
+        target: Callable[[list[socket.socket] | None], None],
+        sockets: list[socket.socket],
+        work: Path,
+    ) -> None:
+        super().__init__(config, target, sockets)
+        self.work = work
+
+    def restart(self) -> None:
+        stop = _reload_stop(self.work, self.process.pid)
+        stop.touch()
+        self.process.join(RELOAD_GRACE_S)
+        if self.process.is_alive():
+            self.process.kill()
+            self.process.join()
+        stop.unlink(missing_ok=True)
+        self.startup()  # starts the next worker
+
+
 # A --dev worker stops through its own shutdown, which cancels its solves and builds, when the
 # supervisor asks or is gone: uvicorn's handler of SIGTERM ends its serving.
-def _watch_supervisor(stop: Path) -> None:
+def _watch_supervisor(*stops: Path) -> None:
     supervisor = multiprocessing.parent_process()
-    while not stop.exists() and (supervisor is None or supervisor.is_alive()):
+    while not any(stop.exists() for stop in stops) and (
+        supervisor is None or supervisor.is_alive()
+    ):
         time.sleep(0.2)
     _thread.interrupt_main(signal.SIGTERM)
 
@@ -368,9 +404,9 @@ def _boot(
     return boot(state or "empty", work)
 
 
-# A reload ends a --dev worker by SIGTERM, or on Windows by a Ctrl+C event the worker hears as
-# SIGINT, and its pages' event streams would hold its stop for the whole grace; uvicorn's handlers,
-# installed before the app is built, run once they are ended.
+# A --dev worker stops on SIGTERM, or on the SIGINT of a terminal's Ctrl+C, and its pages' event
+# streams would hold its stop for the whole grace; uvicorn's handlers, installed before the app is
+# built, run once they are ended.
 def _end_streams_on_stop(guard: Guard) -> None:
     if threading.current_thread() is not threading.main_thread():
         return
@@ -418,7 +454,8 @@ def dev_app() -> Guard:
     # A worker stops as the supervisor stops it: uvicorn's handler of SIGTERM ends its serving.
     guard.exit = lambda: _thread.interrupt_main(signal.SIGTERM)
     _end_streams_on_stop(guard)
-    threading.Thread(target=_watch_supervisor, args=(Path(work) / _DEV_STOP,), daemon=True).start()
+    stops = Path(work) / _DEV_STOP, _reload_stop(Path(work), os.getpid())
+    threading.Thread(target=_watch_supervisor, args=stops, daemon=True).start()
     port = int(os.environ["NANOPNP_GUI_PORT"])
     guard.hosts = frozenset({f"{HOST}:{port}", f"localhost:{port}"})
     return guard
@@ -546,7 +583,8 @@ def _serve_dev(
         kwargs={"browser": browser, "as_json": as_json},
         daemon=True,
     ).start()
-    (work / _DEV_STOP).unlink(missing_ok=True)
+    for left in work.glob(f"{_DEV_STOP}*"):
+        left.unlink(missing_ok=True)
     # With no input to watch (sys.stdin None, or no descriptor) it serves until a signal.
     watched = _own_input()
     if watched is not None:
@@ -554,19 +592,22 @@ def _serve_dev(
     # The page is served from its built files as they are, so a rebuild of the front end needs a
     # reload of the page alone, which its `built` event asks; the worker's event streams end once
     # it is signalled (`_end_streams_on_stop`).
+    config = uvicorn.Config(
+        "nanopnp.gui.web.server:dev_app",
+        factory=True,
+        host=HOST,
+        port=port,
+        reload=True,
+        reload_dirs=[str(Path(__file__).parents[1])],
+        reload_includes=["*.py"],
+        reload_excludes=["static/*"],
+        timeout_graceful_shutdown=int(STOP_GRACE_S),
+        log_level="warning",
+    )
     try:
-        uvicorn.run(
-            "nanopnp.gui.web.server:dev_app",
-            factory=True,
-            host=HOST,
-            port=port,
-            reload=True,
-            reload_dirs=[str(Path(__file__).parents[1])],
-            reload_includes=["*.py"],
-            reload_excludes=["static/*"],
-            timeout_graceful_shutdown=int(STOP_GRACE_S),
-            log_level="warning",
-        )
+        bound = config.bind_socket()
+        with suppress(KeyboardInterrupt):
+            _Reloader(config, uvicorn.Server(config).run, [bound], work).run()
     finally:
         if watch is not None and watch.stdin is not None:
             with suppress(OSError):

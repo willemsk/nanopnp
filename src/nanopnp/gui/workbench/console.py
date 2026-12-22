@@ -176,10 +176,12 @@ class Console:
             self._running = False
             self._sent = 0
             self._partial = ""
-        if connection is not None:
-            connection.close()
+        # The process first: on Windows what it started is found only while it runs, and it exits
+        # by itself once its connection closes.
         if process is not None:
             _end(process)
+        if connection is not None:
+            connection.close()
 
     # -- the process --------------------------------------------------------------------------
 

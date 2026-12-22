@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import contextlib
 import http.client
 import json
 import shutil
+import subprocess
+import sys
 import threading
 import time
 from collections.abc import Iterator
@@ -25,6 +28,7 @@ from nanopnp.gui.workbench.console import (
 )
 from nanopnp.gui.workbench.events import Events
 from nanopnp.gui.workbench.follow import TOPICS_OF
+from tests import REPOSITORY
 from tests.gui.gui_server import _start, _stop, require_front_end, until
 from tests.tier1.gui.test_gui_history import BIAS, NAME, Bench, booted
 
@@ -36,19 +40,41 @@ _RAN_S = 60.0
 
 _STUDY = f"study/{NAME}"
 
-# A source that starts a process of its own, prints both ids and whether its input is a pipe, as the
-# server's is, and sets a study's value.
-_STARTS_AND_SETS = (
+# A source that starts a process of its own and prints both ids.
+_STARTS = (
     "import os, stat, subprocess, sys\n"
     "waits = 'import threading; threading.Event().wait()'\n"
     "child = subprocess.Popen([sys.executable, '-c', waits])\n"
     "print('ids', os.getpid(), child.pid)\n"
+)
+# The same, which then prints whether its input is a pipe, as the server's is, and sets a study's
+# value.
+_STARTS_AND_SETS = (
+    f"{_STARTS}"
     "try:\n"
     "    print('piped', stat.S_ISFIFO(os.fstat(0).st_mode))\n"
     "except OSError:\n"
     "    print('piped', False)\n"
     f"project.studies.set_value({NAME!r}, {BIAS!r}, -0.075)\n"
 )
+
+
+# A workbench whose console runs the source named last in the folder named first; the line of its
+# two ids goes to the file named second.
+_HOLDER = """
+import sys
+import threading
+from pathlib import Path
+
+from nanopnp.gui.workbench.console import Console
+
+console = Console(Path(sys.argv[1]), None, prompt="python")
+console.run(sys.argv[3])
+while not (said := [line["text"] for line in console.lines() if line["text"][:4] == "ids "]):
+    threading.Event().wait(0.05)
+Path(sys.argv[2]).write_text(said[0] + chr(10), encoding="utf-8")
+threading.Event().wait()
+"""
 
 
 # A line printed through C's stdio, as a compiled library prints.
@@ -303,3 +329,33 @@ def test_ver115_j_a_served_consoles_source_streams_is_followed_once_and_ends_wit
         _stop(process)
     # The console's process and the one its source started.
     until(lambda: not any(_alive(pid) for pid in ids), "the console's processes ended", STOP_S)
+
+
+def test_ver115_j_a_console_whose_workbench_dies_ends_with_what_its_source_started(
+    tmp_path: Path,
+) -> None:
+    # The console's connection closes as its workbench dies. A console that only exits then leaves
+    # what its source started running for good.
+    said = tmp_path / "ids"
+    holder = subprocess.Popen(
+        [sys.executable, "-c", _HOLDER, str(tmp_path), str(said), _STARTS], cwd=REPOSITORY
+    )
+    ids: list[int] = []
+    try:
+        until(
+            lambda: said.is_file() and said.read_text(encoding="utf-8").endswith("\n"),
+            "the console's start",
+            _RAN_S,
+        )
+        ids += [int(each) for each in said.read_text(encoding="utf-8").split()[1:]]
+        assert len(ids) == 2 and all(_alive(pid) for pid in ids)
+        # Killed outright, as a closed terminal or a supervisor ends a workbench: no clean-up runs.
+        holder.kill()
+        holder.wait(_RAN_S)
+        until(lambda: not any(_alive(pid) for pid in ids), "the console's processes ended", _RAN_S)
+    finally:
+        holder.kill()
+        holder.wait(_RAN_S)
+        for pid in ids:
+            with contextlib.suppress(psutil.NoSuchProcess):
+                psutil.Process(pid).kill()

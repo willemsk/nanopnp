@@ -15,14 +15,16 @@ from nanopnp.api.project import Project
 from nanopnp.core.stages import MissingExtraError
 from nanopnp.gui.web.states import SOLVED
 from nanopnp.gui.workbench.interface import Context
-from nanopnp.gui.workbench.notebooks import Notebooks
+from nanopnp.gui.workbench.notebooks import Notebooks, marimo_installed
 from nanopnp.gui.workbench.suites.analysis import AnalysisSide
 from nanopnp.io.project import NOTEBOOKS_FOLDER
 from tests.gui.gui_server import _start, _stop, fixture_project, require_front_end, until
 from tests.tier1.gui.test_gui_history import Bench
 
-pytest.importorskip("marimo")
 psutil = pytest.importorskip("psutil")
+# Not imported here: on Windows Marimo's import sets an event loop that starts no process, and every
+# browser test collected in the same process then fails.
+pytestmark = pytest.mark.skipif(not marimo_installed(), reason="could not import 'marimo'")
 
 PLANTED = "raise SystemExit('planted')\n"
 
@@ -81,8 +83,11 @@ def test_ver115_k_a_notebook_server_serves_by_its_token_alone_once_and_ends_at_i
         processes = [
             p for p in psutil.process_iter(["cmdline"]) if str(port) in (p.info["cmdline"] or [])
         ]
-        assert len(processes) == 1
-        assert not any(token in part for part in processes[0].info["cmdline"])
+        # One server, and on Windows two processes: a virtual environment's python.exe starts the
+        # Python it stands for, with its own arguments.
+        held = {process.pid for process in processes}
+        assert len([process for process in processes if process.ppid() not in held]) == 1
+        assert not any(token in part for process in processes for part in process.info["cmdline"])
 
         health = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
         health.request("GET", "/health")
@@ -103,7 +108,7 @@ def test_ver115_k_a_notebook_server_serves_by_its_token_alone_once_and_ends_at_i
     finally:
         notebooks.stop()
     assert _refuses(port)
-    assert not processes[0].is_running()
+    assert not any(process.is_running() for process in processes)
 
 
 @pytest.fixture(scope="module")
