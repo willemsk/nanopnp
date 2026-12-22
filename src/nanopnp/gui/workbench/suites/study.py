@@ -28,9 +28,11 @@ from nanopnp.gui.web.map import (
 )
 from nanopnp.gui.web.physics import field_tex
 from nanopnp.gui.web.plane import ROLE_TITLES
+from nanopnp.gui.web.queue import LOCK
 from nanopnp.gui.web.runs import (
     RUNG_COLUMNS,
     convergence_chart,
+    queue_points,
     queue_run,
     queue_sweep,
     rung_rows,
@@ -110,11 +112,12 @@ from nanopnp.gui.workbench.suites.served import (
 from nanopnp.io.case import CaseValidationError, asked
 from nanopnp.io.case_paths import UnknownCasePathError, case_fields, field_at, value_at
 from nanopnp.io.models import MODEL_KINDS
-from nanopnp.io.project import project_lock
+from nanopnp.io.project import SWEEPS_FOLDER, project_lock
 from nanopnp.io.variables import known_unit, unit_symbol
 from nanopnp.physics.registry import case_model, role_conditions
 from nanopnp.physics.terms import CONDITIONS
 from nanopnp.pipeline.checks import options_at
+from nanopnp.sweep.collect import DATASET_FILENAME
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from pathlib import Path
@@ -184,6 +187,8 @@ AXIS = "axis:"
 CONTINUATION = "numerics.continuation"
 NO_RUN = "No run yet. Run study starts one."
 PICK_POINT = "A sweep is picked. Open its row in Runs and pick a point."
+NONE_FAILED = "No point failed."
+NONE_LEFT = "No point is left to run."
 NO_CASE = "The study is blocked"
 NO_SWEEP = "No sweep yet. Add an axis."
 OTHER_FORM = "The sweep's file writes its axes in another form. Edit them in the file."
@@ -220,6 +225,15 @@ POINT_STATES: dict[str, RowState] = {
     "not run": "empty",
 }
 """The state of each word of a sweep's point; any other did not end well and is *blocked*."""
+
+ON_SWEEP = ("cancel-sweep", "retry-failed", "run-rest")
+"""The actions of a picked sweep, each written with the sweep's folder after a colon."""
+
+FAILED = frozenset({"failed", "blocked"})
+"""The states of a sweep's points that *Retry failed* runs again."""
+
+LEFT = frozenset({"stopped", "not run", "no record"})
+"""The states of a sweep's points that *Run the rest* runs."""
 
 Key = tuple[str, str]
 
@@ -746,20 +760,14 @@ class StudySide:
         verb, _, what = action.partition(":")
         project = model.project
         queue = self.opened.bench.queue
-        threads = int(str(self.opened.settings.value("threads_per_solve")))
         if verb == "run":
-            blocked = study_blocked(model, context.look.text)
-            if blocked is not None:
-                raise InvalidValueError(f"{NO_CASE}. {blocked.reason}")
-            entry = queue_run(queue, project, model.name, threads=threads)
-            self.held(model).picked = f"entry:{entry.number}"
-            self._queued(context, model)
+            self._run_study(context, model)
         elif verb == "sweep":
             reason = self._sweep_held(model)
             if reason is not None:
                 raise InvalidValueError(reason)
             try:
-                queue_sweep(queue, project, model.name, threads=threads)
+                queue_sweep(queue, project, model.name, threads=self._threads())
             except (*REFUSED, TypeError) as error:
                 raise InvalidValueError(str(error).replace(f"{project.root}/", "")) from None
             self._queued(context, model)
@@ -770,6 +778,8 @@ class StudySide:
             queue.drop(picked.entry)
             context.changed(TOPIC)
             context.changed("frame:queue")
+        elif verb in ON_SWEEP:
+            self._act_on_sweep(context, model, verb, what)
         elif verb == "open" and what in MODEL_KINDS:
             named = models(model).get(what)
             if named is None:
@@ -790,6 +800,59 @@ class StudySide:
         else:
             raise InvalidValueError(f"Study's forms have no action {text_of(action)}.")
         return True
+
+    def _run_study(self, context: Context, model: StudyModel) -> None:
+        blocked = study_blocked(model, context.look.text)
+        if blocked is not None:
+            raise InvalidValueError(f"{NO_CASE}. {blocked.reason}")
+        queue, threads = self.opened.bench.queue, self._threads()
+        entry = queue_run(queue, model.project, model.name, threads=threads)
+        self.held(model).picked = f"entry:{entry.number}"
+        self._queued(context, model)
+
+    def _threads(self) -> int:
+        return int(str(self.opened.settings.value("threads_per_solve")))
+
+    def _act_on_sweep(self, context: Context, model: StudyModel, verb: str, sweep: str) -> None:
+        if verb == "cancel-sweep":
+            self._cancel_sweep(context, model, sweep)
+        else:
+            self._queue_points(context, model, sweep, FAILED if verb == "retry-failed" else LEFT)
+
+    def _cancel_sweep(self, context: Context, model: StudyModel, sweep: str) -> None:
+        queue = self.opened.bench.queue
+        with LOCK:
+            mine = [
+                entry
+                for entry in queue.entries
+                if entry.sweep == sweep and entry.study == model.name and not entry.ended
+            ]
+            if not mine:
+                raise InvalidValueError("The sweep has no point left to stop.")
+            for entry in mine:
+                queue.drop(entry)
+        context.changed(TOPIC)
+        context.changed("frame:queue")
+        context.changed("frame:log")
+
+    def _queue_points(
+        self, context: Context, model: StudyModel, folder: str, words: frozenset[str]
+    ) -> None:
+        project, queue = model.project, self.opened.bench.queue
+        threads = self._threads()
+        # Held from the count to the queue, so that two presses queue a point once.
+        with LOCK:
+            sweep = next((s for s in listed_sweeps(model, queue) if s.folder == folder), None)
+            if sweep is None:
+                raise InvalidValueError("The sweep is no longer in the project.")
+            indices = [point.index for point in sweep.points if point.word in words]
+            if not indices:
+                raise InvalidValueError(NONE_FAILED if words == FAILED else NONE_LEFT)
+            try:
+                queue_points(queue, project, model.name, folder, indices, threads=threads)
+            except (*REFUSED, TypeError) as error:
+                raise InvalidValueError(str(error).replace(f"{project.root}/", "")) from None
+        self._queued(context, model)
 
     def _queued(self, context: Context, model: StudyModel) -> None:
         context.changed(TOPIC)
@@ -1855,12 +1918,16 @@ class _Form:
         return ["Its record is not among the study's runs."], []
 
     def _picked_sweep(self, sweep: ListedSweep) -> FormSection:
-        count = len(sweep.points)
-        lines = (
-            [plain(sweep.refusal)]
-            if sweep.refusal is not None
-            else [f"{count} point{'' if count == 1 else 's'}: {sweep.counts}."]
-        )
+        folder = self.model.project.root / SWEEPS_FOLDER / sweep.folder
+        if sweep.refusal is not None:
+            lines = [plain(sweep.refusal)]
+            actions = []
+        else:
+            lines = [f"{_points(len(sweep.points))}: {sweep.counts}."]
+            collected = (folder / DATASET_FILENAME).is_file()
+            lines.append(f"Dataset: {'collected' if collected else 'not collected yet'}.")
+            actions = _sweep_actions(sweep)
+        lines.append(f"Folder: {SWEEPS_FOLDER}/{sweep.folder}.")
         title = sweep.named(axis_paths(self.model, units=False))
         return FormSection(
             title="Picked sweep",
@@ -1868,8 +1935,51 @@ class _Form:
                 FormNote(id="picked", tone="info", title=title, lines=[]),
                 FormNote(id="progress", tone="info", lines=lines, quiet=True),
             ],
-            actions=[self._run_action()],
+            actions=[self._run_action(), *actions],
         )
+
+
+def _points(count: int) -> str:
+    return f"{count} point{'' if count == 1 else 's'}"
+
+
+# What a sweep's cancelling stops: ``12 waiting points are dropped and 2 running ones stopped.``
+def _stops(waiting: int, running: int) -> str:
+    dropped = f"{waiting} waiting point{' is' if waiting == 1 else 's are'} dropped"
+    if not running:
+        return f"{dropped}."
+    if not waiting:
+        return f"{running} running point{' is' if running == 1 else 's are'} stopped."
+    return f"{dropped} and {running} running one{'' if running == 1 else 's'} stopped."
+
+
+# What a picked sweep offers: its live points stopped, those that broke run again, and the rest run.
+def _sweep_actions(sweep: ListedSweep) -> list[Action]:
+    words = [point.word for point in sweep.points]
+    waiting, running = words.count("waiting"), words.count("running")
+    actions = []
+    if waiting or running:
+        actions.append(
+            Action(
+                id=f"cancel-sweep:{sweep.folder}",
+                label="Cancel sweep\N{HORIZONTAL ELLIPSIS}",
+                confirm=f"Cancel this sweep? {_stops(waiting, running)} "
+                "Solved points keep their results.",
+            )
+        )
+    for verb, label, states, none in (
+        ("retry-failed", "Retry failed", FAILED, NONE_FAILED),
+        ("run-rest", "Run the rest", LEFT, NONE_LEFT),
+    ):
+        count = sum(word in states for word in words)
+        actions.append(
+            Action(
+                id=f"{verb}:{sweep.folder}",
+                label=f"{label} ({_points(count)})" if count else label,
+                held=None if count else none,
+            )
+        )
+    return actions
 
 
 # How far an entry's run has come, which changes at each Newton step.

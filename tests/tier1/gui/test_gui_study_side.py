@@ -19,7 +19,7 @@ import yaml
 
 from nanopnp.api.project import Project
 from nanopnp.api.project.runs import ProjectRuns, Staleness
-from nanopnp.core.errors import EXIT_CASE, EXIT_GATE, InvalidValueError, Refusal
+from nanopnp.core.errors import EXIT_CASE, EXIT_CONVERGENCE, EXIT_GATE, InvalidValueError, Refusal
 from nanopnp.core.plugins import WORKBENCH_PLUGINS
 from nanopnp.gui.run_model import RunModel
 from nanopnp.gui.solver import Failed
@@ -523,6 +523,97 @@ def test_ver121_d_a_sweep_whose_plan_no_longer_reads_is_one_row_that_says_so(
     row = bench.runs()[f"sweep:{sweep}"]
     assert (row["rows"][1], row["opens"]) == ("unreadable", None)
     assert "Re-plan it" in row["tips"] and bench.root not in row["tips"]
+
+
+def _picked_sweep(bench: Bench, sweep: str) -> dict[str, dict[str, Any]]:
+    # The actions of the sweep's form, each by its verb.
+    bench.side.pick(bench.context(), bench.root, bench.name, f"sweep:{sweep}")
+    actions = _actions(bench.pane("runs"))
+    return {each.removesuffix(f":{sweep}"): action for each, action in actions.items()}
+
+
+def _queued_points(bench: Bench, sweep: str, after: int) -> list[Entry]:
+    entries = bench.opened.bench.queue.entries
+    return [entry for entry in entries if entry.sweep == sweep and entry.number > after]
+
+
+def test_ver121_f_cancel_sweep_ends_its_own_entries_alone(
+    bench: Bench, swept: tuple[str, SweepPlan]
+) -> None:
+    # Cancel all stops every run of every study; a run beside the sweep must live on.
+    sweep, _ = swept
+    queue = bench.opened.bench.queue
+    assert "cancel-sweep" not in _picked_sweep(bench, sweep)
+    run, other = bench.entry(), bench.entry(sweep="another", index=0)
+    mine = [bench.entry(sweep=sweep, index=index) for index in range(3)]
+    stopped: list[int] = []
+    queue.set(mine[0], "running")
+    mine[0].cancel = lambda: stopped.append(mine[0].number)
+    action = _picked_sweep(bench, sweep)["cancel-sweep"]
+    assert action["confirm"] == (
+        "Cancel this sweep? 2 waiting points are dropped and 1 running one stopped. "
+        "Solved points keep their results."
+    )
+    bench.set("runs", action=f"cancel-sweep:{sweep}")
+    assert stopped == [mine[0].number]
+    assert [entry.word for entry in mine] == ["running", "stopped", "stopped"]
+    assert (run.word, other.word) == ("waiting", "waiting")
+    queue.set(mine[0], "failed", "dropped")
+    with pytest.raises(InvalidValueError, match="no point left to stop"):
+        bench.set("runs", action=f"cancel-sweep:{sweep}")
+
+
+def test_ver121_f_retry_failed_and_run_the_rest_queue_their_own_points_by_wave(
+    bench: Bench, swept: tuple[str, SweepPlan]
+) -> None:
+    # The queue is empty, as after a restart. A solved point queued again wastes its solve, and a
+    # point started before its neighbour of the wave before starts cold.
+    sweep, plan = swept
+    queue = bench.opened.bench.queue
+    queue.entries.clear()
+    queue.limit = 0
+    waves = [point.wave for point in plan.points]
+    assert waves == [0, 1, 1, 2, 2]
+    # In the plan's order: solved, broken off, refused, stopped, never run.
+    _member(bench, sweep, plan, 0, "ok")
+    _member(bench, sweep, plan, 1, "failed", exit_class=EXIT_CONVERGENCE)
+    _member(bench, sweep, plan, 2, "failed", exit_class=EXIT_CASE)
+    _member(bench, sweep, plan, 3, "cancelled")
+    try:
+        actions = _picked_sweep(bench, sweep)
+        assert actions["retry-failed"]["label"] == "Retry failed (2 points)"
+        assert actions["run-rest"]["label"] == "Run the rest (2 points)"
+        bench.set("runs", action=f"run-rest:{sweep}")
+        rest = _queued_points(bench, sweep, 0)
+        assert [entry.index for entry in rest] == [3, 4]
+        # Both are of one wave, so neither waits for the other.
+        assert [entry.after for entry in rest] == [(), ()]
+        assert _picked_sweep(bench, sweep)["run-rest"]["held"] == "No point is left to run."
+        with pytest.raises(InvalidValueError, match="No point is left to run"):
+            bench.set("runs", action=f"run-rest:{sweep}")
+        bench.set("runs", action=f"retry-failed:{sweep}")
+        failed = _queued_points(bench, sweep, rest[-1].number)
+        assert [entry.index for entry in failed] == [1, 2]
+        assert _picked_sweep(bench, sweep)["retry-failed"]["held"] == "No point failed."
+        # Stopped now, all four are left to run: the later wave after the entries of the earlier.
+        bench.set("runs", action=f"cancel-sweep:{sweep}")
+        last = queue.entries[-1].number
+        bench.set("runs", action=f"run-rest:{sweep}")
+        again = _queued_points(bench, sweep, last)
+        assert [entry.index for entry in again] == [1, 2, 3, 4]
+        assert [entry.after for entry in again] == [(), (), tuple(again[:2]), tuple(again[:2])]
+        # A point is queued again from its newest entry alone.
+        for entry in (*rest, *failed):
+            assert entry.again is None
+            with pytest.raises(InvalidValueError, match="cannot be queued again"):
+                queue.retry(entry)
+        queue.drop(again[0])
+        queue.retry(again[0])
+        retried = _queued_points(bench, sweep, again[-1].number)
+        assert [(entry.index, entry.sweep, entry.point) for entry in retried] == [(1, sweep, True)]
+    finally:
+        queue.stop()
+        queue.limit = 1
 
 
 def test_study_side_counts_the_queues_places_again_only_where_a_studys_runs_moved(
