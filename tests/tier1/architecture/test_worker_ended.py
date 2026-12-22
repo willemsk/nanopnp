@@ -113,3 +113,62 @@ def test_a_test_that_ends_its_worker_runs_once_where_another_worker_takes_its_fi
     assert ran.returncode == 1, ran.stdout + ran.stderr
     assert "1 failed, 5 passed" in ran.stdout, ran.stdout
     assert (tmp_path / "ran").read_text(encoding="utf-8") == "ran\n"
+
+
+# Ends the worker between the scheduler's look at it and its send, by that send's number: it lets
+# the test that ends its worker go on, or ends the worker itself where no test is to.
+ENDS_AT_A_SEND = """
+from itertools import count
+
+from xdist.workermanage import WorkerController
+
+SENDS = count(1)
+send = WorkerController.send_runtest_some
+
+
+def send_once_the_worker_ended(node, indices):
+    if next(SENDS) == {number}:
+        Path(__file__).with_name("sending").touch()
+        if {kill}:
+            node.gateway._io.popen.kill()
+        node.gateway._io.popen.wait(60.0)
+    send(node, indices)
+
+
+WorkerController.send_runtest_some = send_once_the_worker_ended
+"""
+
+WAITS_FOR_THE_SEND = """    deadline = time.monotonic() + 60.0
+    while not Path(__file__).with_name("sending").exists():
+        assert time.monotonic() < deadline
+        time.sleep(0.05)  # noqa: TID251 - a poll that ends on its condition or its deadline
+    os._exit(1)
+"""
+
+
+def test_a_file_sent_to_a_worker_that_just_ended_goes_to_another_and_the_run_goes_on(
+    tmp_path: Path,
+) -> None:
+    # The send raised out of the scheduler, so the run stopped there and named no test. The first
+    # three sends start the two workers; the fourth follows `test_before`.
+    ends = ENDS_ITS_WORKER.replace("    os._exit(1)\n", WAITS_FOR_THE_SEND)
+    files = {"test_a.py": WAITS_FOR_THE_REPLACEMENT, "test_ends.py": "import time\n" + ends}
+    files |= {f"test_{name}.py": _passing(1) for name in "xyz"}
+    files |= {"pytest.ini": "[pytest]\naddopts = --no-loadscope-reorder\n"}
+    files |= {"conftest.py": CONFTEST + ENDS_AT_A_SEND.format(number=4, kill=False)}
+    ran = _run(tmp_path, files)
+    assert ran.returncode == 1, ran.stdout + ran.stderr
+    assert "crashed while running 'test_ends.py::test_ends_its_worker'" in ran.stdout
+    assert "1 failed, 6 passed" in ran.stdout, ran.stdout
+    assert (tmp_path / "ran").read_text(encoding="utf-8") == "ran\n"
+
+
+def test_a_worker_that_ends_before_its_first_file_leaves_no_test_unrun_and_blames_none(
+    tmp_path: Path,
+) -> None:
+    files = {f"test_{name}.py": _passing(2) for name in "abcd"}
+    files |= {"conftest.py": CONFTEST + ENDS_AT_A_SEND.format(number=1, kill=True)}
+    ran = _run(tmp_path, files)
+    assert "node down" in ran.stdout, ran.stdout
+    assert ran.returncode == 0, ran.stdout + ran.stderr
+    assert "8 passed" in ran.stdout, ran.stdout

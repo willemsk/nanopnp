@@ -114,6 +114,11 @@ On Windows pytest-timeout ends the process of a test that meets its bound, so th
   The scheduler of `tests/conftest.py` counts it as run before the file is queued, so it runs once. The hook
   `pytest_handlecrashitem` is too late: xdist first offers the queue to the other workers, and one that holds two
   tests or fewer took the file and ran the test again.
+- 3.9.0 sends a file to a worker that ended after its last report was read and before its end was, and the send's
+  `OSError: cannot send (already closed?)` stops the whole run with exit status 3. It failed 2 of 4 push gates on
+  22 December 2026. The same scheduler puts that file back at the queue's front once the worker's channel has closed;
+  an error from a worker that is still up stops the run as before.
+  **[tested: tests/tier1/architecture/test_worker_ended.py::test_a_file_sent_to_a_worker_that_just_ended_goes_to_another_and_the_run_goes_on]**
 - The stacks that pytest-timeout prints did not reach the CI log. The summary's line,
   `worker 'gw0' crashed while running '<test>'`, is what names the test.
 

@@ -70,6 +70,9 @@ RECORD_CI_TESTS = "--record-ci-tests"
 LONG_TEST_TIMEOUT_S = 7200
 LONG_MARKERS = ("nightly", "slow", "tier3", "tier4")
 
+# From a worker's broken pipe to its closed channel, which takes milliseconds.
+WORKER_END_WAIT_S = 30.0
+
 
 @pytest.fixture(scope="session", autouse=True)
 def _isolate_git_config() -> Iterator[None]:
@@ -163,7 +166,21 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
 # each restart xdist allows, its whole bound each time, and spend the leg's limit before the summary
 # that names it. That test counts as run before the file goes back: `pytest_handlecrashitem` comes
 # only once another worker may hold the file.
+#
+# A worker can also end between xdist's look at it and the send of its next file, and the send's
+# error would stop the whole run. That file never reached it, so it goes back to the queue's front:
+# left with the worker, a test in it could be named as the one that ended it, and not run.
 class _EndedTestRunsOnce(LoadFileScheduling):
+    def _assign_work_unit(self, node: WorkerController) -> None:
+        file = next(iter(self.workqueue))
+        try:
+            super()._assign_work_unit(node)
+        except OSError:
+            if not _has_ended(node):
+                raise
+            self.workqueue[file] = self.assigned_work[node].pop(file)
+            self.workqueue.move_to_end(file, last=False)
+
     def remove_node(self, node: WorkerController) -> str | None:
         for unit in self.assigned_work[node].values():
             for test, done in unit.items():
@@ -172,6 +189,19 @@ class _EndedTestRunsOnce(LoadFileScheduling):
                     super().remove_node(node)
                     return test
         return super().remove_node(node)
+
+
+# The channel closes only after xdist has queued the worker's end, so a worker that has ended is
+# always removed and replaced. One that is still up after the wait failed to take its file for
+# another reason.
+def _has_ended(node: WorkerController) -> bool:
+    try:
+        node.channel.waitclose(WORKER_END_WAIT_S)
+    except node.channel.TimeoutError:
+        return False
+    except (EOFError, node.channel.RemoteError):
+        pass
+    return True
 
 
 @pytest.hookimpl(optionalhook=True)

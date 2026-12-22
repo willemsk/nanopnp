@@ -48,3 +48,36 @@ words are left to it. *Recommendation:* "after the entries of earlier waves that
   failed. RUL-8.28-1 asks for a warm start "where there is one", so this is as ruled.
 - **Layering and guards (QR-13, CON-07, CON-09, CON-10).** The library answers the points and the differences, the page
   compares nothing, and no dependency is added. No form, flux, boundary condition, gate or tolerance changes.
+
+## The fixes made after the review
+
+2026-12-22 · base `d825f808`, head `7e12d395` · scope: `git diff d825f808...7e12d395`, three fixes: the stamp of a run
+record, a cancelled member's record, and the suite's `loadfile` scheduler; against VER-89, VER-38, VER-121 (e),
+§5.3.4, §7.6 and RUL-8.28-1 · reviewer: `np-reviewer`, Opus 5.6, with no hunt · status: completed.
+
+Tests run, all passing: `tests/tier1/api/test_project_sweep_points.py` and `test_project_stale.py`,
+`tests/tier1/architecture/test_worker_ended.py`, `tests/tier1/pipeline/test_run_record.py`,
+`tests/tier1/gui/test_gui_study_side.py` and `tests/tier1/sweep/`. No browser test: no page code changes, and what
+Study's side answers is tested without one.
+
+| # | Severity | Where | Finding | Disposition |
+|---|---|---|---|---|
+| 6 | Minor | `src/nanopnp/api/sweep.py:537`; standards axis (records) | Confirmed. What `run_point` leaves on disk for a cancelled member changes for a Python caller too, and no changelog note says so. Part 2's `changelog.d/wp8.28.md` names the workbench's *Cancel sweep…* alone, and its row for RUL-8.28-1 in the package's `holds.yaml` does not name §5.3.4 | **Left to part 2**, which writes both lines: the same file or line added here would conflict with it. *Recommendation:* add to the note "**Changed**: a sweep's member that is cancelled leaves the record of its point's earlier solve in place, where it wrote *cancelled* over it", and to the row "§5.3.4; VER-38" |
+
+Checked and found true:
+
+- **The callers agree on a cancelled point.** `run_point` answers *cancelled*, which the solver's child passes on, so
+  the queue reads *stopped*. `sweep_points`, `collect` and *Runs* read the member's file, so each has the point as
+  solved with its numbers, and neither *Retry failed* nor *Run the rest* takes it. `Sweep.run`, `nanopnp sweep run` and
+  the workbench collect from the folder, never from what the calls returned.
+- **The kept record is true.** A walk writes its run folder only when it ends, so a cancelled one leaves the folder that
+  the `ok` record names as it was. A sweep's folder is named by its plan's hash, and `nanopnp sweep` refuses a folder
+  that holds another plan, so a record of the same identity is of the same case. A worker killed twice is a failure
+  and replaces the record.
+- **The stamp.** It is still taken before the read, over the same time, size and inode, and `record_of` is its one
+  caller. No use of the record's file name outside `io/runs.py` is left that VER-89 (c) forbids.
+- **The scheduler.** In execnet the channel's end reaches xdist's queue before `waitclose` returns, so an ended worker
+  is always removed and replaced. The file returned keeps the tests already done in it, and an `OSError` from a worker
+  still up is raised as before. The browser legs use other schedulers, which this does not touch.
+- **The records.** The decision on finding 5 is written as the session's and not as a ruling, here, in the package's
+  history and in the commit. No form, flux, boundary condition, gate or tolerance changes.
