@@ -196,7 +196,12 @@ def _stamp(path: Path) -> tuple[str, int, int]:
 
 
 def _signature(run: Path, files: Hashable, outside: Iterable[Path]) -> Hashable:
-    return files, _stamp(run / RUN_RECORD_FILENAME), tuple(_stamp(path) for path in outside)
+    try:
+        stat = (run / RUN_RECORD_FILENAME).stat()
+        record = (stat.st_mtime_ns, stat.st_size)
+    except OSError:
+        record = (0, -1)
+    return files, str(run), record, tuple(_stamp(path) for path in outside)
 
 
 # The files a run recorded that no folder of its project holds, as a model kept elsewhere.
