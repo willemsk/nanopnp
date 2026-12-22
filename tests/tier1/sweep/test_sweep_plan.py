@@ -18,6 +18,7 @@ from nanopnp.sweep.document import loads_sweep
 from nanopnp.sweep.plan import (
     SweepPlan,
     SweepPlanError,
+    _identify,
     build_plan,
     plan_from_document,
     read_plan,
@@ -140,6 +141,32 @@ def test_ver36_a_point_identity_is_stable_across_processes(base: Path) -> None:
         env={"PYTHONHASHSEED": "12345", "PATH": "/usr/bin:/bin"},
     )
     assert found.stdout.strip().split(",") == expected
+
+
+@pytest.mark.parametrize(
+    ("values", "refused"),
+    [("[0.1, 1, 1.0]", True), ("[1, 0.1, 1]", True), ("[0.1, 1, 2.0]", False)],
+    ids=["integer-and-float", "integers", "distinct"],
+)
+def test_ver36_one_number_written_twice_on_an_axis_is_refused(
+    base: Path, values: str, refused: bool
+) -> None:
+    """Hashed as written, 1 and 1.0 planned, solved and tabulated one point twice."""
+    body = f"  - name: salt\n    path: electrolyte.concentration_M\n    values: {values}\n"
+    if refused:
+        with pytest.raises(SweepPlanError, match="declares the same value twice"):
+            _plan(base, body)
+    else:
+        assert len({point.point_id for point in _plan(base, body).points}) == 3
+
+
+def test_ver36_a_boolean_is_not_the_number_it_equals_in_python() -> None:
+    """True == 1, so compared as Python does, a switch's value would be refused beside a number."""
+    seen: set[str] = set()
+    for value in (True, 1, False, 0, [1, 2], [1, True]):
+        assert _identify({"a": value}, seen)
+    with pytest.raises(SweepPlanError, match="declares the same value twice"):
+        _identify({"a": [1.0, 2.0]}, seen)
 
 
 def test_ver36_inserting_a_value_moves_the_index_and_not_the_identity(base: Path) -> None:

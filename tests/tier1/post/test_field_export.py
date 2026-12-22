@@ -427,3 +427,36 @@ def test_ver96_each_ions_current_into_the_wall_is_its_closed_form(
     assert exported.omega_w is not None
     for heavy in (exported.omega[1], exported.omega_w[1]):
         assert read_export_metadata(heavy).wall_current_A == found
+
+
+def test_ver33_an_export_without_a_fluid_field_leaves_no_earlier_fluid_pair(
+    solution: ModelSolution, mesh: Mesh, tmp_path: Path
+) -> None:
+    """The earlier run's concentrations stood in the folder beside another run's potential."""
+    import h5py
+
+    model = create("poisson", solid_permittivities=MEMBRANE_PERMITTIVITY)
+    distance = solution.wall_distance_nm
+    potential = ModelSolution(
+        model=model,
+        space=model.space(mesh),
+        state=model.cold_state(mesh),
+        wall_distance_nm=distance,
+    )
+    earlier = export_fields(solution, tmp_path, scales=solution.model.scales).omega_w
+    assert earlier is not None and all(path.is_file() for path in earlier)
+    sidecar, grid = (tmp_path / f"{OMEGA_W_STEM}{suffix}" for suffix in (".json", ".vtu"))
+    sidecar.write_text(json.dumps({"schema": "nanopnp/export/v0.7"}), "utf-8")
+    grid.write_text("cubic cells", "utf-8")
+    found = export_fields(potential, tmp_path, scales=model.scales)
+    assert found.omega_w is None
+    assert {path.name for path in tmp_path.iterdir()} == {path.name for path in found.omega}
+
+    # Files of the same names that are no export stay as they are.
+    for path in (*earlier, sidecar, grid):
+        path.write_text("{}", "utf-8")
+    with h5py.File(earlier[1], "w") as handle:
+        handle.attrs["schema"] = "another/v1"
+    before = {path: path.read_bytes() for path in (*earlier, sidecar, grid)}
+    export_fields(potential, tmp_path, scales=model.scales)
+    assert {path: path.read_bytes() for path in before} == before

@@ -38,7 +38,8 @@ file that records no digests SHALL be refused with an instruction to re-plan (CO
 A point's **identity** is the content hash of its assignment mapping; its **index** is its position
 in the plan. The identity keys the collected dataset and the index keys the dispatch, because
 inserting one value on one axis renumbers every index after it and a dataset keyed on the index would
-relabel results the sweep did not re-run. A member's `name:` SHALL carry its point identity, `name`
+relabel results the sweep did not re-run. A value declared twice on an axis is refused, values equal as numbers among
+them, such as `1` and `1.0`, which hash as two identities and solve one case; a boolean equals no number. A member's `name:` SHALL carry its point identity, `name`
 reaching the manifest and the run directory and nothing that keys a solve.
 
 Warm starting and independent dispatch are reconciled by a **forest** over the axis grid. The parent
