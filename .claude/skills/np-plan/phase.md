@@ -81,8 +81,8 @@ row if the deliverable, gate, or estimate moved.
 | `## Verification` | List the gate commands, a `Package \| Tier \| Identifiers` table restricted to in-scope tests (N1), and **The phase is complete when:** followed by numbered criteria specifying the test, tolerance, prediction, and ruled fallback. |
 | `## End-of-phase report` | List only the numbers the close package must report, each paired with the test that logs it; the close package fills in the values. |
 
-Target 2,500 words (and at most 10% over) excluding the end-of-phase report (§8.4.4). From Phase 4
-onwards, the review checks every phase plan against these caps (§8.2.11 L7).
+Target 2,500 words, excluding the end-of-phase report (§8.4.4). Where the plan needs more, give its
+count and the reason in its report, and ask for no ruling on it (RUL-p988-3).
 
 **`docs/plans/current.md` and the stream's page** (`.claude/workflow/package.md`, *Streams*):
 
