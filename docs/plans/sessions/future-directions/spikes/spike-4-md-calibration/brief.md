@@ -1,7 +1,8 @@
 # Spike 4 — bulk electrolyte MD on rented GPUs, its cost and its calibration: brief
 
 **Status:** third draft, revised after an independent review of the first and that reviewer's
-second pass (Opus 5.6 at high effort, 22 December 2026), and awaiting the author's approval. No
+second pass and final read (Opus 5.6 at high effort, 22 December 2026), and awaiting the author's
+approval. No
 production run of the spike starts before the approval is recorded here. Planning only, not
 normative requirements: `SPECIFICATION.md` always governs.
 
@@ -95,10 +96,15 @@ drops into force.
   and misses this brief's bands before any run: `D` of Cl⁻ about 18 % low and a viscosity 24 %
   above water's where the measured rise is 10 %. Madrid-Transport is the same water and the same
   file with a few numbers changed, built for transport. It is near the edge of the bands too:
-  its published `D` of Cl⁻ at 1 mol/kg is 5 to 10 % low. **The author rules at the approval**
-  whether M is Madrid-Transport, as written here, or Madrid-2019. Under Madrid-2019 the wall has
-  17 sites of −1 e against 20 Na⁺ on a face, W2′ has 20 sites of −0.85 e and W2 has 17, on a
-  lattice of 0.3075 nm, and the published viscosity at 1 mol/kg is 1.05 mPa·s.
+  its published `D` of Cl⁻ at 1 mol/kg is 10 % low, and about 5 % low if a second group's
+  conductivities are read back to diffusivities. **The author rules at the approval** whether M
+  is Madrid-Transport, as written here, or Madrid-2019. Under Madrid-2019 the wall has 17 sites of
+  −1 e against 20 Na⁺ on a face, spread as evenly as the lattice allows, W2′ has 20 sites of
+  −0.85 e and W2 has 17, on a lattice of 0.3075 nm; the published viscosity at 1 mol/kg is
+  1.05 mPa·s; G2's table takes that model's values, σ of 0.260838, 0.423867 and 0.300512 nm for
+  Na–O, Cl–O and Na–Cl, peaks at 0.232 and 0.305 nm, `D` of 1.11 and 1.45, and the density of the
+  paper's supplement; and the expectations on Cl⁻ and on the transport number are rewritten
+  before any run.
 - **O:** OPC water with the unscaled Na⁺ and Cl⁻ that OpenMM's `amber14/opc.xml` ships, the 12-6
   set of Sengupta and others (2021) under the Lorentz–Berthelot rules. The review found no
   published conductivity for it.
@@ -145,8 +151,8 @@ every 1 ps, and that series is kept for every replica.
   `D = D_box + 2.837 k_B T/(6π η L)`. The viscosity in it is a published one, because the box
   correction read backwards cannot fix it to better than about 9 % on this budget: 0.855 mPa·s for
   TIP4P/2005 water, 0.97 for M at 1 mol/kg, 0.79 for OPC water, and for O at 1 mol/kg OPC's times
-  the measured ratio of 1.098; at 0.1 mol/kg, the model's water value times 1.01. An error of 5 % in it moves an ion's `D`
-  by about 1 % in the 3.2 nm box.
+  the measured ratio of 1.098; at 0.1 mol/kg, the model's water value times 1.01. An error of 5 %
+  in it moves an ion's `D` by about 1 % in the 3.2 nm box.
 - **Onsager coefficients:** `L_ij = (1/(6 N_A² k_B T V)) d/dt ⟨ΔR_i(t) · ΔR_j(t)⟩`, with `R_i` the
   sum of the positions of species `i`'s ions relative to the solvent's centre of mass, over lags
   from 50 to 300 ps at 1 mol/kg and from 100 to 500 ps at 0.1 mol/kg. The ionic atmosphere relaxes
@@ -209,7 +215,8 @@ their mean is within 15 % of 0.855 mPa·s; a failure there voids the viscosity's
 the paper's table, because OpenMM applies the Lorentz–Berthelot rule to a pair left out and says
 nothing. The bands are 0.3 % for the density, 0.003 nm for the first peak of the Na–O and of the
 Cl–O distribution, from bins of 0.002 nm and a parabola through the peak, and 12 % for each
-ion's `D`, because published values for boxes of this size differ by 6 to 8 % between two groups.
+ion's `D`, because the sum of the two `D` implied by a second group's smaller boxes, near this
+size, is 6 to 8 % above these values.
 The review read these for Madrid-Transport, and the session checks each against its source before
 any run:
 
@@ -261,10 +268,10 @@ much. Agreement shows no bias above about 8 %, and no more than that.
 
 A model is *calibrated for transport* where its density, both diffusivities, its conductivity and
 its transport number hold at both concentrations, and *calibrated* where the permittivity at
-0.1 mol/kg holds too. It is *not calibrated* where one of them fails, and the verdict names it; it
-is *undecided* where none fails and one is undecided, and the verdict names that. The permittivity
-at 1 mol/kg is reported against its target and enters no class, because of the term it leaves
-out. Published values of one model's conductivity differ by 11 % between two groups, so the band
+0.1 mol/kg holds too. It is *not calibrated* where a transport property or the density fails, and
+*undecided* where none of those fails and one is undecided; the verdict names the property. The
+permittivity at 0.1 mol/kg decides only between the two calibrated classes, and at 1 mol/kg it is
+reported against its target and enters no class, because of the term it leaves out. Published values of one model's conductivity differ by 11 % between two groups, so the band
 of 10 % is at the edge of what the literature reproduces, and the report says so beside the
 result. The bands at 0.1 mol/kg are wider because the planned length cannot decide narrower
 ones: with these, a model that is exactly right holds each of the four with a chance of 82 to
@@ -279,11 +286,13 @@ both models. A state point is *cheap*, and the friction at 0.1 mol/kg is *rentab
 ## The wall
 
 A rigid slab of three layers of Lennard-Jones sites (σ = 0.34 nm, ε = 0.36 kJ/mol) on a square
-lattice of 24 by 24 sites at 0.3165 nm, the layers 0.3 nm apart, periodic in its plane and across the box, so that it
-presents two faces to one slit of 4 nm of water and needs no vacuum. The charged sites sit in each
-face's outermost layer, on a regular grid: 18 sites as 3 by 6 and 24 as 4 by 6. The slab's sites have no mass and
-do not move; no barostat acts, the centre-of-mass motion is not removed, and the number of waters
-is set so that the density at mid-slit equals the model's bulk density at that salt within 1 %.
+lattice of 24 by 24 sites at 0.3165 nm, the layers 0.3 nm apart, periodic in its plane and across
+the box, so that it presents two faces to one slit of 4 nm of water and needs no vacuum. The
+charged sites sit in each face's outermost layer, on a regular grid: 18 sites as 3 by 6 and 24 as
+4 by 6. A slab site meets water and ions under the Lorentz–Berthelot rule from each site's own σ
+and ε. The slab's sites have no mass and do not move; no barostat acts, the centre-of-mass motion
+is not removed, and the number of waters is set so that the density at mid-slit equals the model's
+bulk density at that salt within 1 %.
 The area, 7.6 nm square, makes the wall charge −0.05 C/m² with 18 whole charges on a face.
 Every variant is model M, and holds the counter-ions that neutralise the box and 20 pairs of added
 salt.
@@ -328,8 +337,9 @@ The report gives four statements, in this order, and what they mean for Wave 3.
 ## Rules of the spike
 
 - The analysis scripts, the force-field files and every published value are committed before the
-  first production run. Stage 0 passes before any production run; G1 passes before any salt
-  system is run, and G2 before any other run of model M with salt. Each estimate is computed once,
+  first production run. Stage 0 passes before any production run. Stage 0's two-minute timings
+  apart, no salt system runs until G1 is evaluated and has not failed, and no other salt run of
+  model M until the same holds for G2. Each estimate is computed once,
   by the committed analysis; a fit window or a lag range changed after a result is seen is a
   departure, and the report lists each with the number before and after.
 - The session keeps a state file of its runtimes and of each replica's progress in its folder,
