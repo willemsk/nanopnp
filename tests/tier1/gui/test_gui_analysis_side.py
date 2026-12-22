@@ -676,6 +676,8 @@ def test_ver112_h_a_probe_placed_on_the_first_runs_half_stands_at_its_radius(ben
     # Kept at -r, where neither run has a field, it reads no value on any map.
     bench.side.probe(bench.context(), bench.root, r_nm=-0.25, z_nm=-1.0)
     assert (bench.results().probes[-1].r_nm, bench.results().probes[-1].z_nm) == (0.25, -1.0)
+    bench.side.edit(bench.context(), bench.root, "probe/p1", "r_nm", "-0.5")
+    assert (bench.results().probes[-1].r_nm, bench.results().probes[-1].z_nm) == (0.5, -1.0)
 
 
 def test_ver112_f_a_point_graph_is_the_located_read_at_its_probe_over_each_point(

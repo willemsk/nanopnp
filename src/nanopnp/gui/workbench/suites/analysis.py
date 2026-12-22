@@ -1396,10 +1396,8 @@ class AnalysisSide:
     def _drawn_at(
         self, project: Project, results: ResultsFile, group: MapGroup, side: str, drawn: str
     ) -> tuple[list[_Half], str]:
-        """Return each half a map group draws with its values at the file's probes, and their unit.
-
-        The runs are the ones the read ``drawn`` draws. A half is the sign of r it is drawn at.
-        """
+        # Each half the read ``drawn`` draws of a map group, with its values at the file's
+        # probes, and their unit.
         runs = project.results.runs_of(group.data)
         if not runs:
             return [], ""
@@ -3575,11 +3573,13 @@ def _set_mark(
         at = next((k for k, p in enumerate(probes) if p.id == ident), None)
         if at is None or field not in ("label", "r_nm", "z_nm"):
             raise InvalidValueError(f"The probe {ident} has no value {field}.")
-        moved: dict[str, object] = (
-            {"label": _label(value)}
-            if field == "label"
-            else {field: _finite(value, f"A probe's {field[0]}")}
-        )
+        moved: dict[str, object]
+        if field == "label":
+            moved = {"label": _label(value)}
+        else:
+            number = _finite(value, f"A probe's {field[0]}")
+            # As a place on a map is: at -r, a mirrored map would mark each run on the other's half.
+            moved = {field: abs(number) if field == "r_nm" else number}
         probes[at] = probes[at].model_copy(update=moved)
         return _validated(results, probes=probes)
     if kind == "cut":
