@@ -12,6 +12,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from nanopnp.core.constants import ELEMENTARY_CHARGE
+from nanopnp.core.documents import load_yaml
 from nanopnp.core.errors import (
     EXIT_GATE,
     MissingFileError,
@@ -432,7 +433,7 @@ def load_document(path: str | Path) -> FieldDocument:
     if not source.is_file():
         raise MissingFileError(f"There is no field document at {str(source)!r}.")
     try:
-        payload = yaml.safe_load(source.read_text(encoding="utf-8"))
+        payload = load_yaml(source.read_text(encoding="utf-8"))
     except UnicodeDecodeError:
         raise FieldDocumentError(
             f"{source.name}: the file is not UTF-8 text. Save it as UTF-8."

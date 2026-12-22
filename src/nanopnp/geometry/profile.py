@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from nanopnp.core.documents import ExpandedDocumentError, load_yaml
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.hashing import content_hash
 from nanopnp.core.paths import profile_file
@@ -308,16 +309,10 @@ def load_profile(name_or_path: str | Path) -> PoreProfile:
         if isinstance(name_or_path, Path) or Path(name_or_path).suffix in {".yaml", ".yml"}
         else profile_file(str(name_or_path))
     )
-    if path.is_dir():
-        raise InvalidValueError("The path is a folder. Give the file in it.", file=str(path))
     try:
-        raw = yaml.safe_load(path.read_text(encoding="utf-8"))
-    except UnicodeDecodeError:
-        raise InvalidValueError(
-            "The file is not UTF-8 text. Save it as UTF-8.", file=str(path)
-        ) from None
-    except (yaml.YAMLError, ValueError) as error:  # or a date there is not
-        raise InvalidValueError(f"The file is not valid YAML: {error}", file=str(path)) from error
+        raw = load_yaml(path.read_text(encoding="utf-8"))
+    except ExpandedDocumentError as error:
+        raise InvalidValueError(error.message, file=str(path)) from None
     schema = raw.get("schema") if isinstance(raw, dict) else None
     if schema != PROFILE_SCHEMA:
         raise InvalidValueError(

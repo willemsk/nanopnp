@@ -25,6 +25,7 @@ from pydantic import (
     model_validator,
 )
 
+from nanopnp.core.documents import load_yaml
 from nanopnp.core.errors import EXIT_CASE, InvalidValueError, NanopnpError, RuledValueError
 from nanopnp.io.case import said
 from nanopnp.io.store import LOCKS, _lock, _unlock, atomic_write_bytes
@@ -393,10 +394,8 @@ def read_project(folder: str | Path) -> ProjectFile:
     if not path.is_file():
         raise ProjectFormatError(f"{folder} holds no {PROJECT_FILENAME}. It is not a project.")
     try:
-        raw = yaml.safe_load(path.read_text(encoding="utf-8"))
-    except UnicodeDecodeError as error:
-        raise ProjectFormatError(f"The file is not UTF-8 text: {error}", file=str(path)) from None
-    except (yaml.YAMLError, ValueError) as error:  # or a date there is not
+        raw = load_yaml(path.read_text(encoding="utf-8"))
+    except yaml.YAMLError as error:
         raise ProjectFormatError(
             f"The file cannot be read as YAML: {error}", file=str(path)
         ) from None
