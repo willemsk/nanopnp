@@ -246,10 +246,18 @@ def test_physics_side_a_word_in_the_continuum_models_file_is_said_as_what_the_va
     body["geometry"]["reservoir"]["radius_nm"] = "wide"
     location.write_text(yaml.safe_dump(body), encoding="utf-8")
     try:
-        (line, *rest) = _notes(bench.pane("equations"))["problem"]["lines"]
+        note = _notes(bench.pane("equations"))["problem"]
     finally:
         location.write_bytes(before)
+    (line, *rest) = note["lines"]
     assert "“wide”" in line and "a length in nm" in line and rest == []
+    # With no link the note names a value that no field of this form holds.
+    assert note["title"] == "Study blocked"
+    (link,) = note["actions"]
+    assert link["label"] == "Go to Reservoir radius"
+    assert link["command"] == "app:show-field"
+    item = f"continuum/{location.stem}"
+    assert link["args"] == {"item": item, "path": "geometry.reservoir.radius_nm"}
 
 
 def test_physics_side_a_refused_pair_of_switches_is_the_notes_problem_and_stays_in_the_file(
@@ -713,7 +721,7 @@ def test_ver118_k_names_lists_the_fields_where_the_shown_study_does_not_resolve(
     assert rows["Flow velocity"][3] == "m/s"
     assert rows["Concentration of Na+"][3] == "mol/m\u00b3"
     assert len(scene["notes"]) == 1
-    assert scene["notes"][0].startswith("The shown study cannot run with the model.")
+    assert scene["notes"][0].startswith("The shown study is blocked with this model.")
 
 
 def test_ver118_k_names_follow_the_names_table_and_list_a_vectors_components(

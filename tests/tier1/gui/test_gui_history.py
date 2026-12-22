@@ -446,10 +446,16 @@ def test_ver111_a_an_undo_answers_the_one_value_it_went_from_and_to(bench: Bench
     default = look(bench.opened).text(held, "K")
     assert values(back=True) == ["310\u202fK", default]
     assert values(back=False) == [default, "310\u202fK"]
-    # A step of two values names neither.
     path = bench.project.path("physics", NAME)
     body = yaml.safe_load(path.read_text(encoding="utf-8"))
-    body["electrolyte"]["temperature_K"], body["physics"]["flow"] = 320.0, False
+    # A word the file held is quoted: bare, it reads as the notice's own.
+    body["electrolyte"]["temperature_K"] = "warm"
+    path.write_text(yaml.safe_dump(body), encoding="utf-8")
+    assert bench.written(bench.set("physics", "electrolyte", item, field=TEMPERATURE, value=320))
+    assert values(back=True) == ["320\u202fK", "“warm”"]
+    assert values(back=False) == ["“warm”", "320\u202fK"]
+    # A step of two values names neither.
+    body["electrolyte"]["temperature_K"], body["physics"]["flow"] = 330.0, False
     changed = yaml.safe_dump(body)
 
     def both(_context: Context) -> object:

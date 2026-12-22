@@ -30,7 +30,7 @@ from nanopnp.gui.render import (
     ChargeRequest,
     RenderProcess,
 )
-from nanopnp.gui.web.builds import REFUSED, relative
+from nanopnp.gui.web.builds import MODEL_BLOCKED, REFUSED, relative
 from nanopnp.gui.web.checks import said
 from nanopnp.gui.web.continuum import ContinuumModel
 from nanopnp.gui.web.layers import components, named
@@ -997,7 +997,7 @@ def plane_note(model: MesoModel | None, *, project: bool = True) -> str:
     if model is None:
         return "No continuum model is open." if project else "No project is open."
     if model.problem() is not None:
-        return "The model's file forms no case, so nothing is drawn: see the pane."
+        return f"{MODEL_BLOCKED}, so nothing is drawn. The pane says why."
     if model.running_stage() is not None:
         return "A build is running: the view draws the model when it ends."
     return "No charge is built: build the charge map to draw it."

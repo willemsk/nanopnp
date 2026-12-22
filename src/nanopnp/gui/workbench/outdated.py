@@ -239,7 +239,7 @@ def stale_words(found: Staleness, look: Look) -> str:
         if change in found.refused:
             # The value now is the refusal, whole with its file, which the problems list says in
             # the workbench's words.
-            lines.append(f"{name} is refused now: see Problems")
+            lines.append(f"{name} is blocked: see Problems")
             continue
         was, new = (
             shown(value, unit_of(path), figures=look.figures, style=look.style)

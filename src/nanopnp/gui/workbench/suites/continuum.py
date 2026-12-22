@@ -8,7 +8,7 @@ import time
 from typing import TYPE_CHECKING, Any, Literal
 
 from nanopnp.core.errors import InvalidValueError, UnknownNameError, listed
-from nanopnp.gui.web.builds import BUILDS, REFUSED, STAGE_TITLES, tool_states
+from nanopnp.gui.web.builds import BUILDS, MODEL_BLOCKED, REFUSED, STAGE_TITLES, tool_states
 from nanopnp.gui.web.checks import said
 from nanopnp.gui.web.continuum import (
     DOMAIN_FIELDS,
@@ -665,7 +665,7 @@ class _Form:
         self.refusal = model.refusal()
         self.said = None if self.refusal is None else said(self.refusal[1], self.context.look.text)
         self.usable = self.loads and self.problem is None
-        self.unusable = self.unloaded or "The model's file forms no case."
+        self.unusable = self.unloaded or f"{MODEL_BLOCKED}. Correct it first."
 
     def text(self, value: object, unit: str = "") -> str:
         if not isinstance(value, int | float) or isinstance(value, bool):
@@ -789,7 +789,7 @@ class _Form:
         held = (
             self.unloaded
             if not self.loads
-            else "The model's file forms no case."
+            else self.unusable
             if not self.usable
             else "A build of the model is running."
             if building

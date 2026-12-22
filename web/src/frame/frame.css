@@ -2252,7 +2252,8 @@ code {
   color: var(--err);
 }
 
-/* A setting's path in the file, a word with no space in it, breaks at the note's edge rather than running past it. */
+/* A path or a name breaks after a slash, a hyphen or an underscore (`broken`); a part wider than the note breaks at its
+   edge rather than running past it. */
 .np-FormNoteBody {
   flex: 1;
   min-width: 0;

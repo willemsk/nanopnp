@@ -6,7 +6,7 @@
 // and the suites' bar shows its branches' counts and states (WB-103). A comparison is a Data node of Analysis's tree of
 // results, not a project item (WB-54).
 
-import { Fragment, useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import {
   Button,
   Menu,
@@ -30,6 +30,7 @@ import { treebox } from "../platform/trees";
 import { reasonOf } from "../platform/words";
 import { workspace } from "../platform/workspace";
 import type { Command, Tool, ToolState } from "../workbench-api";
+import { broken } from "./breaks";
 import { ChangedOnlyNote } from "./ChangedOnly";
 import { selectItem, useSuites } from "./commands";
 import { Icon } from "./icons";
@@ -87,16 +88,9 @@ const COMMAND = "command:";
 
 /** A name that breaks after a hyphen or an underscore, as at a space, and nowhere else, whole in its tooltip. */
 function Name({ name }: { name: string }) {
-  const parts = name.split(/(?<=[-_])/);
   return (
     <span className="np-RowLabel" title={name}>
-      {parts.map((part, at) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: a name's parts are its own, in their order
-        <Fragment key={at}>
-          {at > 0 && <wbr />}
-          {part}
-        </Fragment>
-      ))}
+      {broken(name)}
     </span>
   );
 }

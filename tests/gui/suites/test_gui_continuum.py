@@ -747,6 +747,44 @@ def test_a_word_in_the_file_shows_in_its_box_which_the_problems_link_reaches_and
     shown.file.write_bytes(before)
 
 
+CUT_WORDS = """(selector) => { const note = document.querySelector(selector);
+  const cut = [];
+  const walk = document.createTreeWalker(note, NodeFilter.SHOW_TEXT);
+  for (let text = walk.nextNode(); text; text = walk.nextNode())
+    for (const word of text.data.matchAll(/[^\\s/_-]+/g)) {
+      const range = document.createRange();
+      range.setStart(text, word.index);
+      range.setEnd(text, word.index + word[0].length);
+      if (new Set([...range.getClientRects()].map((box) => Math.round(box.top))).size > 1)
+        cut.push(word[0]);
+    }
+  return cut; }"""
+"""The words of a note that stand on two lines, a path's parts each a word."""
+
+
+def test_physics_note_of_a_word_in_the_continuum_file_breaks_its_path_at_its_parts_and_links_there(
+    shown: Shown,
+) -> None:
+    # A note of another model's value with no link leaves the user to look for the form that
+    # holds it, and a path broken in a word reads as two names.
+    page = shown.page
+    before = shown.file.read_bytes()
+    body = shown.body()
+    execute(page, "app:suite-physics")
+    page.locator("[data-region='properties'] section[data-tool^='physics:']").first.wait_for()
+    try:
+        body["geometry"]["reservoir"]["radius_nm"] = "wide"
+        shown.file.write_text(yaml.safe_dump(body), encoding="utf-8")
+        note = "[data-region='properties'] [data-note='problem']"
+        expect(page.locator(note)).to_contain_text("Study blocked", timeout=WRITTEN_WAIT_MS)
+        expect(page.locator(note)).to_contain_text(f"models/continuum/{shown.name}.yaml")
+        assert page.evaluate(CUT_WORDS, note) == []
+        page.locator(note).get_by_role("button", name="Go to Reservoir radius").click()
+        expect(page.locator(f"{field('region', RESERVOIR)} input")).to_be_focused()
+    finally:
+        shown.file.write_bytes(before)
+
+
 def test_ver105_j_a_blocked_builds_link_shows_its_field_and_the_full_message_unfolds(
     shown: Shown,
 ) -> None:

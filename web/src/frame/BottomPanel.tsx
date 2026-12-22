@@ -481,7 +481,7 @@ function ChangeList({ changes }: { changes: ChangedItem[] }) {
               {item.name} <span className="np-Muted">{item.kind}</span>
             </h3>
             {group.changes === null ? (
-              <p className="np-Muted np-ChangeRow">Not counted: it does not load. See Problems.</p>
+              <p className="np-Muted np-ChangeRow">Not counted: blocked. See Problems.</p>
             ) : (
               <ul className="np-ChangeRows">
                 {group.changes.map((change) => (

@@ -13,7 +13,7 @@ from nanopnp.core.errors import InvalidValueError, NanopnpError, UnknownNameErro
 from nanopnp.core.errors import listed as listed_words
 from nanopnp.core.quantities import unit_of
 from nanopnp.gui.convergence import ConvergenceModel
-from nanopnp.gui.web.blocked import Blocked, blocked_by, study_blocked
+from nanopnp.gui.web.blocked import blocked_by, study_blocked
 from nanopnp.gui.web.builds import REFUSED
 from nanopnp.gui.web.fields import FIELDS, UNITS, label_of, output_label, plain
 from nanopnp.gui.web.physics import field_tex
@@ -90,6 +90,7 @@ from nanopnp.gui.workbench.suites.served import (
     project_of,
     range_text,
     refused,
+    to_field,
 )
 from nanopnp.io.case import CaseValidationError, asked
 from nanopnp.io.case_paths import UnknownCasePathError, case_fields, field_at, value_at
@@ -1106,9 +1107,9 @@ class _Form:
         note = FormNote(
             id="problem",
             tone="error",
-            title=NO_CASE,
+            title="Study blocked",
             lines=[self.blocked.reason],
-            actions=_to_field(self.blocked),
+            actions=to_field(self.blocked),
             verdict=True,
         )
         return [FormSection(notes=[note]), *made]
@@ -1612,7 +1613,7 @@ class _Form:
             if entry.word == "blocked" and refusal is not None:
                 cause = blocked_by(self.model, refusal, self.context.look.text)
                 lines.append(cause.reason)
-                links = _to_field(cause)
+                links = to_field(cause)
             elif entry.ended:
                 lines.append(
                     "It wrote no record; the log says why."
@@ -1634,7 +1635,7 @@ class _Form:
             lines.append(f"State: {run_state(row)[1]}.")
             for each in self.side.stale(self.model, [row]).values():
                 lines[-1] = f"State: {run_state(row)[1]}, {STALE_WORD}."
-                lines.append(f"{stale_words(each, self.context.look)}. The run keeps its values.")
+                lines.append(f"{stale_words(each, self.context.look)}.")
             if stages:
                 lines.append(f"Reached: {STAGE_WORDS.get(stages[-1], stages[-1])}.")
             record = held_record(directory)
@@ -1655,23 +1656,6 @@ class _Form:
                 actions=actions,
             )
         ]
-
-
-# The link that shows the refused value in the form that holds it.
-def _to_field(blocked: Blocked) -> list[Action]:
-    if blocked.path is None or not blocked.item:
-        return []
-    args = {"item": blocked.item, "path": blocked.path}
-    if blocked.tool is not None:
-        args["tool"] = blocked.tool
-    return [
-        Action(
-            id="to-field",
-            label=f"Go to {label_of(blocked.path)}",
-            command="app:show-field",
-            args=args,
-        )
-    ]
 
 
 def _show_result(model: StudyModel, row: Listed | None) -> Action | None:

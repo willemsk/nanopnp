@@ -2,7 +2,8 @@
 // its meaning on hover, and the help's glossary opened at its entry on a press. A marker names a term by its id,
 // and the frame's test refuses an id the glossary does not list.
 
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
+import { broken } from "./breaks";
 import { store, useFrame } from "./store";
 
 /** Open the help's glossary, at the term `id` where one is given. */
@@ -67,7 +68,7 @@ export function Marked({ text, ids }: { text: string; ids: readonly string[] }) 
   let from = 0;
   for (const { at, end, id } of found) {
     if (at < from) continue;
-    parts.push(text.slice(from, at));
+    parts.push(<Fragment key={from}>{broken(text.slice(from, at))}</Fragment>);
     parts.push(
       <Term key={id} id={id}>
         {text.slice(at, end)}
@@ -75,6 +76,6 @@ export function Marked({ text, ids }: { text: string; ids: readonly string[] }) 
     );
     from = end;
   }
-  parts.push(text.slice(from));
+  parts.push(<Fragment key={from}>{broken(text.slice(from))}</Fragment>);
   return <>{parts}</>;
 }

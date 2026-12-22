@@ -21,7 +21,7 @@ from nanopnp.core.errors import EXIT_CASE, InvalidValueError, Refusal
 from nanopnp.gui.run_model import RunModel
 from nanopnp.gui.solver import Failed
 from nanopnp.gui.web import study as study_logic
-from nanopnp.gui.web.fields import label_of
+from nanopnp.gui.web.fields import label_of, plain
 from nanopnp.gui.web.queue import Entry, Queue
 from nanopnp.gui.web.runs import sweep_file, sweep_label, write_sweep
 from nanopnp.gui.web.states import boot
@@ -416,7 +416,7 @@ def test_study_side_lists_a_run_ended_with_no_record_and_keeps_it_picked(bench: 
 
 
 THICKNESS = "geometry.membrane.thickness_nm"
-SAID = "Membrane thickness is \u22125\u202fnm. It is a length. It must be finite and positive."
+SAID = "Membrane thickness is \u22125\u202fnm. It must be > 0 nm."
 
 
 @contextlib.contextmanager
@@ -567,7 +567,7 @@ def test_study_side_a_run_solved_before_its_model_changed_reads_out_of_date_in_e
     # A model that no longer loads is said shortly: the refusal holds its file's whole path.
     with _edited(bench, radius_nm="wide"):
         tip = shown()[0]["tip"]
-        assert tip == f"Continuum model {bench.name} is refused now: see Problems"
+        assert tip == f"Continuum model {bench.name} is blocked: see Problems"
     # The change undone clears it, with no answer kept from before.
     assert shown() == fresh
 
@@ -736,7 +736,7 @@ def test_study_side_a_change_to_a_text_with_a_space_is_worded_and_a_refusal_sent
     said = outdated.stale_words(Staleness(changes=(change,)), look)  # type: ignore[arg-type]
     assert said.startswith("Physics model salty: ") and "My pores/salt.yaml" in said
     refused = Staleness(changes=(change,), refused=(change,))  # type: ignore[arg-type]
-    assert outdated.stale_words(refused, look) == "Physics model salty is refused now: see Problems"
+    assert outdated.stale_words(refused, look) == "Physics model salty is blocked: see Problems"
 
 
 def _problems_of(bench: Bench) -> list[dict[str, Any]]:
@@ -825,7 +825,7 @@ def test_study_side_an_output_the_study_misnames_goes_as_another_is_pressed(benc
 
 @pytest.mark.parametrize(
     ("thickness", "said"),
-    [(-5, "It must be finite and positive."), ("wide", "holds \u201cwide\u201d")],
+    [(-5, "It must be > 0 nm."), ("wide", "holds \u201cwide\u201d")],
 )
 def test_study_side_a_model_outside_the_project_is_named_and_no_model_of_its_name_is_linked(
     bench: Bench, tmp_path: Path, thickness: object, said: str
@@ -864,3 +864,33 @@ def test_study_side_a_model_outside_the_project_is_named_and_no_model_of_its_nam
     with _thin(bench), _study_sets(bench, "models.continuum", elsewhere):
         link = _actions(bench.pane("overview"))["to-field"]
         assert link["args"]["item"] == f"continuum/{bench.name}"
+
+
+@pytest.mark.parametrize(
+    ("message", "said"),
+    [
+        (
+            "geometry.membrane.thickness_nm is -5.0. It is a length. It must be finite and "
+            "positive.",
+            "geometry.membrane.thickness_nm is -5.0. It must be > 0 nm.",
+        ),
+        (
+            "electrolyte.concentration_M is 0.0. It must be finite and positive.",
+            "electrolyte.concentration_M is 0.0. It must be > 0 M.",
+        ),
+        (
+            "numerics.mesh.wall_h_nm is -1.0. It must be `auto`, or an element size in nm that is "
+            "finite and positive.",
+            "numerics.mesh.wall_h_nm is -1.0. It must be auto or > 0 nm.",
+        ),
+        # A number that is not finite is not told to be above zero, which it may be.
+        (
+            "geometry.reservoir.radius_nm is inf. It is a length. It must be finite and positive.",
+            "geometry.reservoir.radius_nm is inf. It is a length. It must be finite and positive.",
+        ),
+    ],
+)
+def test_a_positive_numbers_refusal_says_its_bound_once_in_the_fields_unit(
+    message: str, said: str
+) -> None:
+    assert plain(message) == said

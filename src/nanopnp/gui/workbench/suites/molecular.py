@@ -16,7 +16,7 @@ from urllib.parse import urlencode
 from nanopnp.charge.titration import averaged_net_charge, titrated_groups
 from nanopnp.core.errors import InvalidValueError, NanopnpError, UnknownNameError, listed
 from nanopnp.gui.geometry import lookup_table
-from nanopnp.gui.web.builds import BUILDS, REFUSED, STAGE_TITLES, tool_states
+from nanopnp.gui.web.builds import BUILDS, MODEL_BLOCKED, REFUSED, STAGE_TITLES, tool_states
 from nanopnp.gui.web.chart import Axis, Chart, Panel, Rule, Series
 from nanopnp.gui.web.checks import said
 from nanopnp.gui.web.fields import FIELDS, label_of, plain
@@ -1281,7 +1281,7 @@ class _Form:
         self.refusal = model.refusal()
         self.said = None if self.refusal is None else said(self.refusal[1], self.context.look.text)
         self.usable = self.loads and self.problem is None
-        self.unusable = self.unloaded or "The model's file forms no case."
+        self.unusable = self.unloaded or f"{MODEL_BLOCKED}. Correct it first."
         self.structure = self.usable and model.has_structure()
         self.pqr = self.usable and not self.structure and model.pqr() is not None
         # A new model that names neither a structure nor a PQR file takes its structure first.
@@ -1415,7 +1415,7 @@ class _Form:
         held = (
             self.unloaded
             if not self.loads
-            else "The model's file forms no case."
+            else self.unusable
             if not self.usable
             else "A build of the model is running."
             if building

@@ -393,9 +393,12 @@ def _problems(opened: Opened) -> tuple[ProblemView, ...]:
                     tool=tool,
                 )
             )
-    refusal = None if bench.refusal is None else plain(bench.refusal)
-    if refusal is not None and not any(p.message == refusal for p in found):
-        found.append(ProblemView(item=None, path=None, message=refusal, suite=None))
+        # The walk the project was opened with stops at what the list holds already, under the
+        # library's words: the workbench may say it in its own.
+        if any(p.message == bench.refusal for p in every):
+            return tuple(found)
+    if bench.refusal is not None:
+        found.append(ProblemView(item=None, path=None, message=plain(bench.refusal), suite=None))
     return tuple(found)
 
 
@@ -408,7 +411,7 @@ def _message(project: Project, problem: Problem, *, own: bool) -> str:
         if is_own_kind(kind) and kind in MODEL_KINDS and name in project.items(kind):
             wrong = misread_at(project.path(kind, name), project.root, (problem.path,))
             if wrong is not None:
-                return wrong.as_problem
+                return wrong.said
     return plain(problem.message)
 
 
@@ -1199,6 +1202,8 @@ class FrameSide:
         def words(value: object, places: int) -> str:
             if isinstance(value, bool):
                 return "on" if value else "off"
+            if isinstance(value, str):
+                return f"“{value}”"
             return shown(value, unit, figures=places, style=style)
 
         # Two values that round to one text take the figures that tell them apart.
