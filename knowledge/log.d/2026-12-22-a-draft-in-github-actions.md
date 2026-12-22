@@ -1,0 +1,1 @@
+* **Record**: marking a draft ready starts no default `pull_request` run, and a skipped required check counts as passed, so a draft's CI run must report under another name ([A draft pull request in GitHub Actions](../07-software-stack/a-draft-pull-request-in-github-actions.md))
