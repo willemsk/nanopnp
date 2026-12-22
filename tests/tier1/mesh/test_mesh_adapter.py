@@ -1,6 +1,7 @@
 """IF-06: the mesh seam, one in-memory mesh and every route in and out of it."""
 
 import re
+import struct
 import subprocess
 import sys
 from pathlib import Path
@@ -244,30 +245,124 @@ def test_if06_a_cell_that_is_not_a_straight_sided_triangle_is_refused_not_droppe
         read(path)
 
 
-# QR-12
-@pytest.mark.parametrize("version", ["2.2", "4.1"])
-def test_if06_a_cell_in_two_groups_is_refused_and_not_integrated_twice(
-    tmp_path: Path, version: str
-) -> None:
-    path = write_msh41(SQUARE, tmp_path / "square.msh")
-    if version == "4.1":
-        # The first surface's line of $Entities ends in its one physical tag and its curves.
-        text = path.read_text()
-        twice = re.sub(r"^(1(?: \S+){6}) 1 1 0$", r"\1 2 1 2 0", text, count=1, flags=re.MULTILINE)
-        assert twice != text, "no surface entity was found to put in a second group"
-        path.write_text(twice)
-    else:
-        import meshio
+def _regrouped(path: Path, dimension: int, tag: int, groups: str) -> Path:
+    # Another list of physical tags for one entity of an ASCII MSH 4.1 file.
+    head, section, rest = path.read_text().partition("$Entities\n")
+    counts, *lines = rest.split("\n")
+    assert counts.split()[0] == "0", "the writer names no points"
+    first = 0 if dimension == 1 else int(counts.split()[1])
+    place = next(k for k in range(first, len(lines)) if lines[k].split()[0] == str(tag))
+    fields = lines[place].split()
+    held = int(fields[7])
+    lines[place] = " ".join([*fields[:7], groups, *fields[8 + held :]])
+    path.write_text(head + section + "\n".join([counts, *lines]))
+    return path
 
-        mesh = meshio.gmsh.read(str(path))
-        block, tags = mesh.cells[0], mesh.cell_data
-        assert block.type == "triangle"
-        mesh.cells.append(meshio.CellBlock("triangle", block.data))
-        tags["gmsh:physical"].append(np.full(len(block.data), 7))
-        tags["gmsh:geometrical"].append(tags["gmsh:geometrical"][0])
-        mesh.field_data["fluid_again"] = np.array([7, 2])
-        mesh.cell_sets = {}
-        meshio.write(str(path), mesh, file_format="gmsh22", binary=False)
+
+# QR-12
+def test_if06_a_cell_in_two_groups_of_msh22_is_refused_and_not_integrated_twice(
+    tmp_path: Path,
+) -> None:
+    import meshio
+
+    path = write_msh41(SQUARE, tmp_path / "square.msh")
+    mesh = meshio.gmsh.read(str(path))
+    block, tags = mesh.cells[0], mesh.cell_data
+    assert block.type == "triangle"
+    mesh.cells.append(meshio.CellBlock("triangle", block.data))
+    tags["gmsh:physical"].append(np.full(len(block.data), 7))
+    tags["gmsh:geometrical"].append(tags["gmsh:geometrical"][0])
+    mesh.field_data["fluid_again"] = np.array([7, 2])
+    mesh.cell_sets = {}
+    meshio.write(str(path), mesh, file_format="gmsh22", binary=False)
+    with pytest.raises(MeshFormatError, match="more than one physical group"):
+        read(path)
+
+
+# QR-12
+def test_if06_a_curve_or_surface_in_two_groups_of_msh41_does_not_lose_one(tmp_path: Path) -> None:
+    # A domain and a boundary share the names cis and trans, so a group is not its name.
+    mesh = square_mesh(materials=("cis", "trans"))
+    names = {
+        pair: name
+        for pair, name in read_physical_names(write_msh41(mesh, tmp_path / "whole.msh")).items()
+    }
+    tags = {(dimension, name): tag for (dimension, tag), name in names.items()}
+    wall, cis = tags[1, "wall"], tags[1, "cis"]
+    for dimension, tag, groups in (
+        (1, wall, f"2 {cis} {wall}"),
+        (2, tags[2, "cis"], f"2 {tags[2, 'cis']} {tags[2, 'trans']}"),
+    ):
+        path = _regrouped(write_msh41(mesh, tmp_path / "two.msh"), dimension, tag, groups)
+        with pytest.raises(MeshFormatError, match="more than one physical group"):
+            read(path)
+
+
+MSH40 = """$MeshFormat
+4.0 0 8
+$EndMeshFormat
+$PhysicalNames
+4
+1 1 "axis"
+1 2 "wall"
+2 3 "electrolyte"
+2 4 "membrane"
+$EndPhysicalNames
+$Entities
+0 2 1 0
+1 0 0 0 0 1 0 1 1 0
+2 0 0 0 1 1 0 {wall} 0
+1 0 0 0 1 1 0 1 3 2 1 2
+$EndEntities
+$Nodes
+1 3
+1 2 0 3
+1 0 0 0
+2 1 0 0
+3 0 1 0
+$EndNodes
+$Elements
+3 3
+1 1 1 1
+1 3 1
+2 1 1 1
+2 2 3
+1 2 2 1
+3 1 2 3
+$EndElements
+"""
+
+
+# QR-12
+def test_if06_a_curve_in_two_groups_of_msh40_does_not_lose_one(tmp_path: Path) -> None:
+    path = tmp_path / "old.msh"
+    path.write_text(MSH40.format(wall="1 2"))
+    assert read(path).boundaries == ("axis", "wall")
+    path.write_text(MSH40.format(wall="2 2 1"))
+    with pytest.raises(MeshFormatError, match="more than one physical group"):
+        read(path)
+
+
+def test_if06_a_point_in_two_groups_leaves_a_sound_mesh_readable(tmp_path: Path) -> None:
+    text = MSH40.format(wall="1 2")
+    pointed = text.replace("0 2 1 0\n", "1 2 1 0\n1 0 0 0 0 0 0 2 8 9\n").replace(
+        "3 3\n1 1 1 1\n", "4 4\n1 0 15 1\n4 1\n1 1 1 1\n"
+    )
+    assert pointed.count("\n") == text.count("\n") + 3
+    path = tmp_path / "corner.msh"
+    path.write_text(pointed)
+    assert read(path).boundaries == ("axis", "wall")
+
+
+# QR-12
+def test_if06_a_binary_files_curve_in_two_groups_does_not_lose_one(tmp_path: Path) -> None:
+    path = write_msh41(SQUARE, tmp_path / "square.msh", binary=True)
+    data = path.read_bytes()
+    # The four counts, then the first curve: its tag, its box of six numbers and its groups.
+    place = data.index(b"$Entities\n") + len(b"$Entities\n") + 4 * 8 + 4 + 6 * 8
+    held, group = struct.unpack_from("=qi", data, place)
+    assert (held, group) == (1, 3)
+    path.write_bytes(data[:place] + struct.pack("=qii", 2, 3, 4) + data[place + 12 :])
     with pytest.raises(MeshFormatError, match="more than one physical group"):
         read(path)
 
