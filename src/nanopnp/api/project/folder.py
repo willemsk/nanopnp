@@ -15,6 +15,7 @@ from typing import Any, Concatenate, Protocol
 import yaml
 from pydantic import ValidationError
 
+from nanopnp.core.documents import load_yaml
 from nanopnp.core.errors import EXIT_CASE, NanopnpError
 from nanopnp.io.case import said
 from nanopnp.io.models import MODEL_KINDS, ModelKind
@@ -446,7 +447,7 @@ def _renames(location: Path) -> list[dict[str, str]] | None:
     # The noted renames in the order they were made; None where the file is no list of them.
     if not location.is_file():
         return []
-    raw = yaml.safe_load(location.read_text(encoding="utf-8"))
+    raw = load_yaml(location.read_text(encoding="utf-8"))
     if raw is None:
         return []
     if not isinstance(raw, list) or not all(
@@ -476,10 +477,7 @@ def _text(body: Mapping[str, Any]) -> str:
 
 
 def _body(location: Path) -> dict[str, Any]:
-    try:
-        raw = yaml.safe_load(location.read_text(encoding="utf-8"))
-    except (ValueError, yaml.YAMLError) as error:
-        raise ProjectError(f"{location} is not readable: {error}") from None
+    raw = load_yaml(location.read_text(encoding="utf-8"))
     if not isinstance(raw, dict):
         raise ProjectError(f"{location} must be a YAML mapping.")
     return raw

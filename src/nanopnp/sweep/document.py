@@ -8,6 +8,7 @@ from pathlib import Path
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
+from nanopnp.core.documents import load_yaml
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.io.artefact import SWEEP_SCHEMA
 from nanopnp.io.case import CaseValidationError, FieldValue, render_problems
@@ -150,8 +151,8 @@ def loads_sweep(text: str, *, source: str = "<string>") -> SweepDocument:
         Name used in diagnostics.
     """
     try:
-        parsed = yaml.safe_load(text)
-    except (yaml.YAMLError, ValueError) as error:  # or a date there is not
+        parsed = load_yaml(text)
+    except yaml.YAMLError as error:
         raise CaseValidationError(f"{source} is not valid YAML: {error}") from None
     if not isinstance(parsed, dict):
         found = type(parsed).__name__

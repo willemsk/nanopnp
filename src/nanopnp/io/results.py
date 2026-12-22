@@ -11,6 +11,7 @@ from typing import Annotated, Literal
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, ValidationError, model_validator
 
+from nanopnp.core.documents import load_yaml
 from nanopnp.core.errors import EXIT_CASE, NanopnpError
 from nanopnp.io.case import said
 from nanopnp.io.expressions import NAME
@@ -661,8 +662,8 @@ def read_results(folder: str | Path) -> ResultsFile | None:
     if not path.is_file():
         return None
     try:
-        raw = yaml.safe_load(path.read_text(encoding="utf-8"))
-    except (yaml.YAMLError, ValueError) as error:  # not UTF-8 among them
+        raw = load_yaml(path.read_text(encoding="utf-8"))
+    except yaml.YAMLError as error:
         raise ResultsFormatError(
             f"The file cannot be read as YAML: {error}", file=str(path)
         ) from None

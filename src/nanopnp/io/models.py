@@ -14,6 +14,7 @@ from typing import Any, Literal
 
 import yaml
 
+from nanopnp.core.documents import load_yaml
 from nanopnp.core.hashing import file_hash
 from nanopnp.io.case import (
     SCHEMA,
@@ -741,8 +742,8 @@ def read_case_text[D: CaseDocument](
         If the text, a model file it names or the resolved case is refused.
     """
     try:
-        raw = yaml.safe_load(text)
-    except (yaml.YAMLError, ValueError) as error:  # or a date there is not
+        raw = load_yaml(text)
+    except yaml.YAMLError as error:
         raise CaseValidationError(f"The case is not valid YAML: {error}", file=source) from None
     return read_mapping(raw, base=base, source=source, model=model)
 
@@ -884,8 +885,8 @@ def _model_mapping(kind: ModelKind, location: Path, source: str | None) -> Mappi
             file=str(source if source is not None else location),
         )
     try:
-        raw = yaml.safe_load(read_case_file(location))
-    except (yaml.YAMLError, ValueError) as error:  # or a date there is not
+        raw = load_yaml(read_case_file(location))
+    except yaml.YAMLError as error:
         raise CaseValidationError(
             f"The {kind} model is not valid YAML: {error}", file=str(location)
         ) from None
