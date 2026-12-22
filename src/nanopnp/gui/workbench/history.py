@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING
 
 import yaml
 
+from nanopnp.core.documents import load_yaml
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.plugins import plugin_kinds
 from nanopnp.gui.web.builds import dismiss_held, move_held
@@ -545,7 +546,7 @@ class History:
 
     def _keys(self) -> dict[str, object]:
         document = self.root / PROJECT_FILENAME
-        raw = yaml.safe_load(document.read_text(encoding="utf-8")) if document.is_file() else {}
+        raw = load_yaml(document.read_text(encoding="utf-8")) if document.is_file() else {}
         if not isinstance(raw, dict):
             return {}
         # As read_project drops them, so a step's write never carries a key the file refuses.
@@ -614,7 +615,7 @@ def value_changed(step: Step) -> tuple[str, object, object] | None:
     if before is None or after is None:
         return None
     try:
-        was, now = (_leaves(yaml.safe_load(each)) for each in (before, after))
+        was, now = (_leaves(load_yaml(each.decode("utf-8"))) for each in (before, after))
     except (UnicodeDecodeError, yaml.YAMLError):
         return None
     changed = [key for key in {**was, **now} if was.get(key, _ABSENT) != now.get(key, _ABSENT)]

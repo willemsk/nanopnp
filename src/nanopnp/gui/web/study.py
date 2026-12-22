@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, Literal, cast
 
 import yaml
 
+from nanopnp.core.documents import load_yaml
 from nanopnp.core.errors import InvalidValueError, NanopnpError, Refusal, refusal_of
 from nanopnp.core.quantities import unit_of
 from nanopnp.core.stages import walk_order
@@ -128,8 +129,8 @@ class StudyModel(BuiltModel):
     def body(self) -> dict[str, Any]:
         """Return the study file's own values, or none where it does not load."""
         try:
-            raw = yaml.safe_load(self.project.path("study", self.name).read_text(encoding="utf-8"))
-        except (OSError, ValueError, yaml.YAMLError):
+            raw = load_yaml(self.project.path("study", self.name).read_text(encoding="utf-8"))
+        except (OSError, yaml.YAMLError):
             return {}
         return raw if isinstance(raw, dict) else {}
 
@@ -269,7 +270,7 @@ def offered(path: str) -> bool:
 def parsed(text: str) -> object:
     """Return a typed value as YAML reads it, a number, a word or a list; 1e-3 is a number."""
     try:
-        found = yaml.safe_load(text)
+        found = load_yaml(text)
     except yaml.YAMLError:
         return text
     if isinstance(found, str) and _EXPONENT.fullmatch(found.strip()):

@@ -12,6 +12,7 @@ from typing import Annotated, Any, Literal, cast
 import yaml
 from pydantic import AfterValidator, Field, JsonValue, TypeAdapter, ValidationError
 
+from nanopnp.core.documents import load_yaml
 from nanopnp.core.errors import InvalidValueError, RuledValueError
 from nanopnp.core.paths import RECENT_PROJECTS_KEPT, config_root
 from nanopnp.core.plugins import PluginSetting, workbench_plugins
@@ -503,7 +504,7 @@ def load() -> Settings:
     """Read the user's settings; each entry is checked alone, and one that fails is dropped."""
     path = config_root() / SETTINGS_FILENAME
     try:
-        raw: Any = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        raw: Any = load_yaml(path.read_text(encoding="utf-8")) or {}
     except FileNotFoundError:
         return Settings()
     except (OSError, ValueError, yaml.YAMLError) as error:

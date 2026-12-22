@@ -9,6 +9,7 @@ from typing import Any
 
 import yaml
 
+from nanopnp.core.documents import load_yaml
 from nanopnp.gui.web.fields import FIELDS, label_of
 from nanopnp.io.models import HEADER_KEYS
 
@@ -66,7 +67,7 @@ class Misread:
 def written_body(location: Path) -> dict[str, Any]:
     """Return the values a model's file writes, whether or not it loads, or none it holds."""
     try:
-        raw = yaml.safe_load(location.read_text(encoding="utf-8"))
+        raw = load_yaml(location.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError, yaml.YAMLError):
         return {}
     if not isinstance(raw, Mapping):
