@@ -39,6 +39,8 @@ REV-p961-3 (RUL-p957-7).
 - **Fixed**: a study or a model whose file holds two refused values can be corrected one value at a time.
 - **Fixed**, in the workbench's Study: a model file outside the project is named by its path, where the project's model of
   the same name was shown and opened; and a problem with a value the study sets itself links to *Study setup*.
+- **Fixed**, in the workbench's molecule view: a click made while the view still reads what it drew picks its residue. It
+  picked nothing, now and then or, on a slow computer, each time.
 - **Fixed**, in the workbench's frame: a problem's link brings its field into view; a wrong word in a model file is shown as
   it is, where the default was shown; *Runs* and *Rungs* no longer cut off columns; and the tree breaks no name inside a
   word.

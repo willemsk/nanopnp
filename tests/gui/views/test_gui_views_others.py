@@ -418,6 +418,51 @@ def test_ver103_l_a_residue_clicked_in_the_molecule_is_written_with_its_key(page
     assert found[0] in RESIDUES
 
 
+@pytest.mark.parametrize("answered", [True, False])
+def test_ver103_l_a_click_made_while_the_molecule_reads_what_it_drew_picks_its_residue(
+    page: Page, answered: bool
+) -> None:
+    # After a redraw Mol* reads the residues under the pointer in the background, a few frames and
+    # longer on a busy computer, and gives up where the graphics card does not answer. A click made
+    # meanwhile found nothing, and nothing said so.
+    _write(page, "gallery/clear", {})
+    _molecule(page)
+    still(page, MOLECULE)
+    x, y = drawn_points(page, MOLECULE)[0]
+    before = _probe(page, MOLECULE)["clicks"]
+    # The pointer's move starts the read, whose fence is the sign to click at once.
+    page.evaluate(
+        """([id, x, y, answered]) => {
+          const canvas = document.querySelector(`[data-view-id="${id}"] canvas`);
+          const context = WebGL2RenderingContext.prototype;
+          if (!answered) context.clientWaitSync = () => context.TIMEOUT_EXPIRED;
+          const fence = context.fenceSync;
+          context.fenceSync = function (...given) {
+            context.fenceSync = fence;
+            queueMicrotask(() => {
+              for (const [type, buttons] of [["mousedown", 1], ["mouseup", 0]]) {
+                canvas.dispatchEvent(
+                  new MouseEvent(type, { clientX: x, clientY: y, buttons, bubbles: true }),
+                );
+              }
+              window.__clickedAtFence = true;
+            });
+            return fence.apply(this, given);
+          };
+        }""",
+        [MOLECULE, x, y, answered],
+    )
+    page.mouse.move(x, y)
+    page.wait_for_function(
+        "([id, n]) => window.__clickedAtFence && window.__nanopnp.probe(id).clicks > n",
+        arg=[MOLECULE, before],
+        timeout=PICK_WAIT_MS,
+    )
+    clicked = _probe(page, MOLECULE)["clicked"]
+    assert clicked in RESIDUES
+    assert read(page, "gallery/molecule")["picked"] == [clicked]
+
+
 def test_ver103_l_the_scenes_picked_residues_are_drawn_selected_with_no_file_read_again(
     page: Page,
 ) -> None:
