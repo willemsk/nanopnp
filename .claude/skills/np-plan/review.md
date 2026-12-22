@@ -37,8 +37,9 @@ from those findings, and at step 5 hands back `DONE` with the summary.
    - Preserve every ruling made by the author. If a finding would change an existing ruling, put the
      choice to the author before committing (see *Putting a choice to the author* in
      `.claude/workflow/author.md`) and record any new ruling as `rulings.md` describes.
-   - Fix every small finding now (§8.2.58 BH1). Record any unfixed finding that outlives this session
-     as a review item (see *Open items* in the core), or as one of the plan's open questions if it
+   - Fix every small finding in the plan's own changes now (§8.2.58 BH1). Record a finding in older
+     text or code that they neither touched nor broke (RUL-p988-4), and any other that outlives this
+     session, as a review item (see *Open items* in the core), or as one of the plan's open questions if it
      blocks implementation.
    - If a fix changes specified behaviour, amend `SPECIFICATION.md` in the same commit (see
      *Normativity* in the core).

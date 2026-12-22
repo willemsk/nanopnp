@@ -14,4 +14,4 @@ You are a build helper of `/np-carry` (`SPECIFICATION.md` §8.4.4). Follow the i
 In every mode:
 
 - **Landing:** Commit your work, and never land: the main session runs `just land` (§8.2.56 BF11).
-- **Waiting:** You run on the 5-minute prompt cache, so keep every single wait under 4 minutes: after a longer one, the next turn pays to read your whole context again (RUL-p988-1). Hand back a longer command as `RUN` where `helper.md` applies; otherwise run it with `run_in_background` and wait on its log in steps of at most 4 minutes, one Bash call per step.
+- **Waiting:** You run on the 5-minute prompt cache, so keep every single wait under 4 minutes: after a longer one, the next turn pays to read your whole context again (RUL-p988-1). Hand back a longer command as `RUN` where `helper.md` applies; otherwise run it with `run_in_background` and wait on its log in steps that short, one Bash call per step.

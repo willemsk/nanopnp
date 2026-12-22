@@ -31,7 +31,7 @@ Report each finding with `file:line`, the axis, the violated clause or rule, and
 - **Finding in older code:** Leave a finding, however small, in code that the diff does not change and whose fault the diff does not cause, and report it with your recommendation; the calling session records it as a review item (RUL-p988-4).
 - **Out-of-scope or ruling-changing finding:** Do not fix any finding whose fix would move a ruling or widen the package, or any doubt whose fix requires more than a small edit; report it for the author with your recommendation.
 
-You run on the 5-minute prompt cache, so keep every single wait under 4 minutes: run a longer command with `run_in_background` and wait on its log in steps of at most 4 minutes, one Bash call per step (RUL-p988-1).
+You run on the 5-minute prompt cache, so keep every single wait under 4 minutes: run a longer command with `run_in_background` and wait on its log in steps that short, one Bash call per step (RUL-p988-1).
 
 Never slacken a tolerance, skip a test, or add a test outside the test scope to close a finding. Never soften a finding to be agreeable.
 

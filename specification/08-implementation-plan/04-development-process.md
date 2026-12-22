@@ -118,8 +118,9 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   hand-back's commits with `just land` before it serves it, and runs a longer command a helper hands
   back; a failed land goes to a fresh `np-builder` with its log. Between two stretches of a build the
   next builder, or a worker, starts from the committed head while the land runs, and a failure of that
-  land goes to it (RUL-p827-1; RUL-p988-2). An agent outside `/np-carry` waits in steps of at most four
-  minutes (RUL-p988-1). The main session asks for each helper
+  land that a commit can fix goes to the builder then running (RUL-p827-1; RUL-p988-2). An agent that
+  hands back no `RUN`, such as the reviewer, a lane worker or a builder outside `/np-carry`, waits in
+  steps of at most four minutes (RUL-p988-1). The main session asks for each helper
   and agent in the foreground, which the cloud host does not assure, and waits on each land in the
   same turn, so that no turn of it ends on a helper's edits or on unpushed commits, which the
   environment's stop hook turns into another turn;
