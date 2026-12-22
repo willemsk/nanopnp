@@ -123,12 +123,12 @@ the ruling, before its merge. RUL-P8.4-12's corrections bind each line they name
 
 | # | Finding | At `b4703a0` | Package | Status |
 |---|---|---|---|---|
-| 4.5-1 | Each ended point's record read three times a tick | Holds | WP8.28 (REV-8.10-5) | open |
-| 4.5-2 | *Runs* filtered, sorted, virtualised, sweeps grouped | Holds; partly for the grouping | WP8.28 (RUL-P8.4-16) | ruled |
-| 4.5-3 | Sweeps lost at a restart | Holds | WP8.28 (RUL-P8.4-16) | ruled |
-| 4.5-4 | Repaints throttled, the live region quiet | Holds | WP8.28 | open |
-| 4.5-5 | *Cancel sweep*, *Retry failed*, a manifest's inspector, *Diff two runs* | Holds: absent | WP8.28 | open |
-| 4.5-6 | The graph's states, a model swapped, *Clone study*, its routing, *Outputs*, a pre-flight summary | Holds; partly for *Outputs* | WP8.32 for the states, as the map narrowed to one study, the swap, as *Change…*, and *Clone study*; WP8.28 for *Outputs* and the pre-flight summary; the routing ruled away, the map drawing no line (WB-138; RUL-P8.6-4) | open |
+| 4.5-1 | Each ended point's record read three times a tick | Holds | WP8.28: each `run.json` read once while its file stands, kept by its time, size and inode (D6; VER-121 (e); REV-8.10-5) | fixed |
+| 4.5-2 | *Runs* filtered, sorted, virtualised, sweeps grouped | Holds; partly for the grouping | WP8.28: a filter box, a window of rows above 200, and a row per sweep that opens to its points (RUL-P8.4-16; D3, D5; VER-103 (z), VER-121 (d), (i)) | fixed |
+| 4.5-3 | Sweeps lost at a restart | Holds | WP8.28: each sweep's folder listed from disk with its points' states and numbers (RUL-P8.4-16; D4; VER-121 (a), (d)) | fixed |
+| 4.5-4 | Repaints throttled, the live region quiet | Holds | WP8.28: a live run's views read at most every 500 ms, its progress and the queue's counts not said while it moves (D7; VER-102 (o), VER-103 (z), VER-121 (k)) | fixed |
+| 4.5-5 | *Cancel sweep*, *Retry failed*, a manifest's inspector, *Diff two runs* | Holds: absent | WP8.28: *Cancel sweep…*, *Retry failed* and *Run the rest* on a picked sweep, *Manifest* and *Differences* as tabs of Runs (RUL-8.28-1, RUL-8.28-2; WB-140, WB-141; VER-121 (f), (g), (j)) | fixed |
+| 4.5-6 | The graph's states, a model swapped, *Clone study*, its routing, *Outputs*, a pre-flight summary | Holds; partly for *Outputs* | WP8.32 for the states, as the map narrowed to one study, the swap, as *Change…*, and *Clone study*; WP8.28 for *Outputs*, a checkbox per output, and the pre-flight summary, *Before the run* (RUL-8.28-3; WB-142; VER-108 (c), VER-121 (h), (l)); the routing ruled away, the map drawing no line (WB-138; RUL-P8.6-4) | fixed |
 | 4.5-7 | Generators, Latin hypercube and Sobol samples, a CSV of points | Holds: absent | WP8.29 (seed, RUL-P8.4-12) | open |
 | 4.5-8 | The axis's origin, the workers, a point's warm start | Partly | WP8.29 | open |
 | 4.5-9 | A wall-time estimate | Holds: absent | WP8.29 | open |
@@ -168,7 +168,7 @@ the ruling, before its merge. RUL-P8.4-12's corrections bind each line they name
 | 5-9 | Averages and integrals over a cross-section | Refuted: none exist | WP8.24 (criterion 18), fixed: `post/sections.py:section_values`, the `section` group, and the current through sections between the membrane's faces alone (VER-114 (c), (d); RUL-8.24-2) | fixed |
 | 5-10 | A sweep scrubber on a locked scale | Holds: absent | WP8.12: the scrubber in the strip and the form, on the group's or the sweep's joint range (VER-112 (g)) | fixed |
 | 5-11 | Sets of N runs overlaid; relative differences; a strip of the quantities' differences | Holds: absent | WP8.24, fixed: a `set` entry drawn as a series per run, a map's `relative` view with its floor, and `api.results.quantity_differences` tabled in a comparison's form (VER-114 (e), (k)) | fixed |
-| 5-12 | What differs between two runs | Partly: naming by difference is ruled | WP8.12 (WB-63), fixed: `api.results.differences` names a comparison (VER-112 (e)); *Diff two runs* WP8.28 | open |
+| 5-12 | What differs between two runs | Partly: naming by difference is ruled | WP8.12 (WB-63), fixed: `api.results.differences` names a comparison (VER-112 (e)); *Diff two runs* WP8.28, Runs' tab *Differences* (WB-141; VER-121 (g), (j)) | fixed |
 | 5-13 | Experimental data from a CSV, units, error bars, residuals | Holds: absent | WP8.24 (criterion 18), fixed: `post/datasets.py` reads a CSV's columns by header in SI, refusing a unit of another dimension; error bars; residuals with RMSE, MAE, the largest and χ² under a `global` group (VER-114 (f), (g), (k)) | fixed |
 | 5-14 | A figure's export with its sizes and the manifest's hashes; data as CSV, NPZ or VTU | Partly: the command line writes figures | WP8.24, fixed: `Project.results.export_figure` (PDF, SVG or PNG, 85 or 175 mm, 300 or 600 dpi, each drawn run's hashes in the metadata) and `export_data` (CSV, NPZ or VTU), *Export* in each group's form, `nanopnp project figure` and `data` (VER-114 (i), (j); RUL-8.24-3) | fixed |
 | 5-15 | *Copy Python* | Holds: absent | WP8.25, fixed: *Copy Python* in each plot group's *Export* and `analysis:copy-python`, the script of `ProjectResults.script` reading the group by its id through `ProjectResults.data` and `export_figure` (VER-115 (a), (m); RUL-8.25-1, RUL-8.25-2) | fixed |

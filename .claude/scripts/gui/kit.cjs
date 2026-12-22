@@ -828,7 +828,7 @@ async function frameLooks(browser, spec) {
 }
 
 // What a frame check reads: the page's state, the open dialog's name, the chord shown for a command,
-// and a served form's marks: the tree's selected tool rows, the focused field, the count of changed
+// and a served form's marks: the tree's selected tool rows, the focused field and region, the count of changed
 // values, the form's notes, its tables' rows as `<table>/<row>`, its actions by id, each tool row's state by its row and
 // each field's shown value by its id (`fields`: a box's text, a switch's "true" or "false", a choice's
 // label).
@@ -844,6 +844,7 @@ function frameSnap() {
   const form = '[data-region="properties"]';
   const rows = [...document.querySelectorAll('[role="row"][aria-selected="true"] [data-tool-row]')].map((e) => e.dataset.toolRow);
   const field = document.activeElement?.closest("[data-field]")?.dataset.field ?? null;
+  const region = document.activeElement?.closest("[data-region]")?.dataset.region ?? null;
   const changed = Number(document.querySelector("[data-changed-count]")?.dataset.changedCount ?? NaN);
   const notes = [...document.querySelectorAll(`${form} [data-note]`)].map((e) => e.dataset.note);
   const listed = [...document.querySelectorAll(`${form} [data-table] [data-row]`)].map((e) => `${e.closest("[data-table]").dataset.table}/${e.dataset.row}`);
@@ -858,7 +859,7 @@ function frameSnap() {
   );
   // An open menu's name, as a row's menu opened by Shift+F10 is named by its item.
   const menu = document.querySelector('[role="menu"]')?.getAttribute("aria-label") ?? null;
-  return { ...s, dialog: name, shownTheme: shown, views: s.groups.flatMap((g) => g.views), rows, field, changed, notes, listed, actions, states, fields, menu };
+  return { ...s, dialog: name, shownTheme: shown, views: s.groups.flatMap((g) => g.views), rows, field, region, changed, notes, listed, actions, states, fields, menu };
 }
 
 // A states file's own checks, each a function `(s, b) => boolean` over `V`, the file's views.

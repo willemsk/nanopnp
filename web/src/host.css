@@ -64,9 +64,12 @@ body {
 }
 
 /* In a narrow area the tabs shrink and their labels end in an ellipsis, the whole title in the tab's own
-   `title`, rather than running past the area's edge (WCAG 2.2 1.4.10; WB-73). */
+   `title`, rather than running past the area's edge (WCAG 2.2 1.4.10; WB-73). Where they are too many to shrink so
+   far, as Runs' seven are at 320 px, the bar scrolls sideways. */
 .lm-DockPanel-tabBar > .lm-TabBar-content {
   min-width: 0;
+  overflow: auto hidden;
+  scrollbar-width: thin;
 }
 
 .lm-DockPanel-tabBar .lm-TabBar-tab {

@@ -410,7 +410,7 @@ and that `study_blocked` passes; `unrun` counts the same studies.
   `docs/design/workbench.md`'s row of Study setup: the summary and *Run all not run* (D11, D13); done when
   `tests/tier1/gui/test_gui_study_side.py` and `tests/gui/suites/test_gui_study.py` pass. **Executor:** main
 - [x] 15. Compaction checkpoint. **Executor:** main
-- [ ] 16. `docs/design/audit/wp8.28.json`, `docs/design/audit/wp8.28-criteria.md`, `audit-ledger.md`,
+- [x] 16. `docs/design/audit/wp8.28.json`, `docs/design/audit/wp8.28-criteria.md`, `audit-ledger.md`,
   `docs/guide/workbench.md`, `docs/guide/sweeps.md`, `changelog.d/wp8.28.md`: the marks K1 to K4 on Runs and Study
   setup by `render_workbench.py --kit`, the ledger's lines 4.5-1 to 4.5-6 and 5-12, the guide and the changelog;
   done when the code and review say so. **Executor:** main

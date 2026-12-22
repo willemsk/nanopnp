@@ -1,0 +1,150 @@
+{
+  "title": "WP8.28 Study's runs and setup",
+  "lede": "Study's list of runs now holds each sweep as one row, shows a run's record and what differs between two runs, and Study setup says what a run will do. The screens are of the small charged tube, solved once and swept over two biases, at 1440 by 900 pixels. Write a note first if you have one, then mark each card.",
+  "round": 2,
+  "label": "Round 2, the runs and the setup",
+  "earlier": {
+    "render": "docs/design/study/round-1/shots",
+    "label": "Round 1 of Study"
+  },
+  "verdicts": ["keep", "drop", "change"],
+  "unjudged": {
+    "patterns": [
+      "*-dark",
+      "frame-overview-light",
+      "frame-whole-light",
+      "frame-variable-light",
+      "frame-new-study-light",
+      "frame-sweep-light",
+      "frame-map-lit-light",
+      "frame-map-1280-light",
+      "frame-map-600-light",
+      "frame-map-stale-light",
+      "frame-ladder-off-light",
+      "frame-log-light",
+      "frame-project-map-light"
+    ],
+    "why": "These screens did not change here, or hold no choice of their own: you marked most of them in earlier rounds. The dark screens were measured for contrast, targets and cut text."
+  },
+  "picks": [
+    {
+      "id": "runs",
+      "kind": "feel",
+      "shot": "frame-runs-light",
+      "stands_for": ["frame-runs-light", "frame-picked-light", "frame-running-light", "frame-runs-stale-light", "frame-runs-2560-light", "frame-runs-600-light"],
+      "title": "Runs, with each sweep as one row",
+      "question": "The study's own runs stand first and each sweep is one row under them, shut until you open it: does the list read well?",
+      "hint": "The box above the list keeps the rows that hold what you type. Manifest and Differences are new tabs behind Convergence.",
+      "record": "D3, D5, D9; WB-98; RUL-P8.4-16; VER-121 (d), (i)."
+    },
+    {
+      "id": "before",
+      "kind": "feel",
+      "shot": "frame-before-run-light",
+      "title": "What the summary before a run says",
+      "question": "You asked for a summary with the physics repeated. Is anything missing from it, or too much?",
+      "hint": "The view is scrolled down here. The bias is a link because this study sets it itself; pressing it goes to its field.",
+      "record": "D11; WB-142; RUL-8.28-3; VER-121 (h), (l)."
+    },
+    {
+      "id": "before-place",
+      "kind": "detail",
+      "shot": "frame-setup-light",
+      "region": [478, 40, 962, 825],
+      "title": "Where the summary before a run stands",
+      "question": "The summary starts under the study's column, so at this size you see only the top of its heading until you scroll, while the area at the right is empty. Should it stand at the right of the column where there is room?",
+      "hint": "Mark change to move it to the right, keep to leave it under the column.",
+      "record": "D11; WB-142; RUL-8.28-3, which says under the map."
+    },
+    {
+      "id": "outputs",
+      "kind": "detail",
+      "shot": "frame-setup-light",
+      "region": [244, 296, 232, 336],
+      "before": {"shot": "frame-setup-light", "region": [322, 300, 276, 384]},
+      "title": "The outputs as checkboxes",
+      "question": "Each output is now a checkbox in place of a row you pressed: is it plain which ones a run computes?",
+      "hint": "In a wider pane they stand in two columns.",
+      "record": "D10; VER-108 (c); ledger 4.5-6."
+    },
+    {
+      "id": "sweep-open",
+      "kind": "detail",
+      "shot": "frame-sweep-open-light",
+      "region": [937, 40, 503, 822],
+      "title": "A sweep opened",
+      "question": "The points' long names push the conductance out of sight at this size. Should a point be called only by its place, as Point 1 of 2, under its sweep's row?",
+      "hint": "Mark change for the short names, keep for the names as they are. The link at the foot of the list brings the hidden column in.",
+      "record": "D3; WB-102; RUL-8.10-7, which gives a point its label."
+    },
+    {
+      "id": "sweep-cancel",
+      "kind": "detail",
+      "shot": "frame-sweep-cancel-light",
+      "region": [244, 40, 740, 475],
+      "title": "Cancelling a sweep",
+      "question": "Cancel sweep asks this first: does it tell you what will be lost and what stays?",
+      "record": "D8; WB-140; RUL-8.28-1; VER-121 (f)."
+    },
+    {
+      "id": "sweep-stopped",
+      "kind": "detail",
+      "shot": "frame-sweep-stopped-light",
+      "region": [244, 40, 232, 400],
+      "title": "Retry failed and Run the rest",
+      "question": "This sweep was cancelled, so no point failed and two are left: is it clear which button runs which points?",
+      "hint": "Retry failed runs the points that broke off or were refused. Run the rest runs those stopped or never run.",
+      "record": "D8; WB-140; RUL-8.28-1; VER-121 (f)."
+    },
+    {
+      "id": "manifest",
+      "kind": "detail",
+      "shot": "frame-manifest-light",
+      "region": [478, 40, 460, 480],
+      "title": "A run's manifest",
+      "question": "The record of what reproduces the run, the settings away from the validated default first. Long names and values end in dots here, whole when you point at them: is that readable enough?",
+      "hint": "There are 622 rows in groups that fold, and the box above filters them.",
+      "record": "D9; WB-141; RUL-8.28-2; VER-121 (g), (j)."
+    },
+    {
+      "id": "differences",
+      "kind": "detail",
+      "shot": "frame-differences-light",
+      "region": [478, 40, 460, 480],
+      "title": "What differs between two runs",
+      "question": "The second run's column is out of sight at this size until you press the link at the foot. Should the first column be cut short so that both runs show at once?",
+      "hint": "Mark change to show both runs at once with shorter names, keep to leave the names whole.",
+      "record": "D9; WB-141; RUL-8.28-2; VER-121 (g), (j)."
+    },
+    {
+      "id": "tabs",
+      "kind": "detail",
+      "shot": "frame-runs-tabs-light",
+      "region": [478, 40, 460, 120],
+      "title": "Many tabs over the plot",
+      "question": "Once you have opened the study's other tools, six tabs share this bar and their names are cut to a few letters. Should the bar scroll sideways and keep the names whole?",
+      "hint": "Mark change for whole names in a bar that scrolls, keep for all six in sight with short names. Pointing at a tab shows its whole name.",
+      "record": "D9; WB-141; the frame's tab bar, WCAG 2.2 1.4.10."
+    },
+    {
+      "id": "own-value",
+      "kind": "detail",
+      "shot": "frame-solver-light",
+      "region": [244, 40, 232, 255],
+      "title": "A value the study sets itself",
+      "question": "The bias is set by the study, and its row, with its mark, unit and reset, is wider than the pane, so every box in the list runs past the edge. Should each name stand above its box when the pane is this narrow?",
+      "hint": "This was so before these changes. Mark change for names above the boxes, keep to leave it.",
+      "record": "REV-8.28-1; WB-82, WB-120."
+    },
+    {
+      "id": "run-all",
+      "kind": "detail",
+      "shot": "frame-map-light",
+      "region": [478, 40, 962, 130],
+      "title": "Run every study not yet run",
+      "question": "The project map has a new button, Run all not run, beside New study: would you know what it starts?",
+      "hint": "Here it would start the studies second and third. Once every study has a run it is faded and says so.",
+      "record": "D13; WB-138; VER-121 (h), (m)."
+    }
+  ]
+}

@@ -426,17 +426,24 @@ continuum, and physics model into a new study.
 - **Overview** summarises the three linked models (with *Open* links to each suite), effective
   physics parameters with units and sources, rendered boundary-condition equations, and a *Case*
   table (toggle *Show the whole case* to inspect defaults too).
-- **Study setup** shows the three models, each with *Change…*, the outputs, and the continuation
-  strategy, lets you override exposed parameters under *Values* or any other case field under *More
+- **Study setup** shows the three models, each with *Change…*, a checkbox for each output, and the
+  continuation strategy, lets you override exposed parameters under *Values* or any other case field under *More
   values*, and adds unit-checked expressions via *New variable*. Beside the form stands the study's
   column of the project map. A physics model that is solved in one step (such as PNP or
   Poisson-Boltzmann) needs continuation set to `none`, which the workbench does for you when you
   choose the model. If you later choose a model that can use the default ladder of steps,
   continuation stays off and a note says so; press *Turn the ladder on* to restore it.
+
+    Under the column, *Before the run* says what *Run study* will do, without running anything:
+    whether the study can run (if not, why, with a link to the value to correct), which stages the
+    run builds and which it reuses from the store, how long those stages took the last time a run
+    built them all, the outputs, the threads, and the study's physics. The time is a record of an
+    earlier run, not a prediction. Each value the study sets itself is a link to its field.
 - **Sweep** configures sweep axes with live point/wave counts and a *Points* status table.
 - **Runs** launches studies through the queue and displays three coordinated panels (stacked into
   tabs below 640 px): live *Convergence* plots per continuation rung, a *Rungs* summary table, and
-  a *Runs* list with bias, current, and conductance columns. Clicking a row in *Runs* or the
+  a *Runs* list with bias, current, and conductance columns. Two more tabs behind *Convergence*,
+  *Manifest* and *Differences*, are described [below](#sweeps-manifests-and-differences-in-runs). Clicking a row in *Runs* or the
   bottom queue jumps directly to that run's convergence history. A run solved before one of its
   models changed reads *solved ↻*, and its tooltip names the first value that changed. Where *Rungs* is wider than its
   panel, *More columns* names the columns out of sight and scrolls to them. *Show result* on a run, or
@@ -450,7 +457,39 @@ continuum, and physics model into a new study.
   there. If two values are refused, correct them one after the other. *Run sweep* stays available when
   the sweep sets that value itself.
 
-![The Runs tool of the Study suite: the picked run's state beside a convergence plot of residual and update against Newton step, the table of continuation rungs, and the list of runs with bias, current and conductance](img/workbench-study.png)
+To run every study that has not run yet, open the project map (click the project's name) and press
+*Run all not run* beside *New study*. It skips a study that is already waiting or running, and one
+that a check refuses.
+
+![The Runs tool of the Study suite: the picked run's state beside a convergence plot of residual and update against Newton step, the table of continuation rungs, and the list of runs with bias, current and conductance, a sweep as one row under them](img/workbench-study.png)
+
+#### Sweeps, manifests, and differences in Runs {#sweeps-manifests-and-differences-in-runs}
+
+After the study's own runs, *Runs* lists each sweep as one row, such as *Sweep over bias, 22 Dec
+13:40*, whose *State* counts its points: *3 solved, 1 failed, 1 waiting*. Press the arrow at the
+start of the row, or `→` while the row has the focus, to show the points, and `←` to hide them.
+Sweeps are read from the project folder, so they are still listed after you restart the workbench.
+Type in *Filter* to keep only the rows that contain a word.
+
+Pick a sweep's row to see its three actions in the form:
+
+- *Cancel sweep…* asks first, then drops the sweep's waiting points and stops its running ones.
+  Solved points keep their results.
+- *Retry failed* runs again the points that broke off or that a check refused, and no others.
+- *Run the rest* runs the points that were stopped, that never ran, or whose record cannot be read.
+
+Both of the last two run each point as the sweep was planned. If you have changed the study since, a
+point may be refused, and its row says why. To use the new values, start the sweep again with *Run
+sweep*.
+
+Pick a run or a sweep point, then open one of the two tabs behind *Convergence*:
+
+- **Manifest** lists the record that reproduces the run: the files it read, the versions, the mesh,
+  the solver settings, and, first, every setting switched away from its validated default.
+- **Differences** compares two runs. Choose the second run or point under *Diff with* in the form
+  and press *Diff two runs*. The tab lists each case value, manifest entry, and computed number that
+  differs, side by side. It leaves out numbers that are equal, and says so when a number is recorded
+  by only one of the two runs. To compare the runs' maps, use a comparison in **Analysis**.
 
 ### Analysis
 
