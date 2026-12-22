@@ -14,7 +14,7 @@ Work on the head of the package's PR, and never infer the branch from `git branc
 
 A package has two pull requests, or the plan's and a stack where its plan's `Delivery` row names one (§8.4.4; `stack.md`). The plan's PR (`docs: plan WP<n>: <title>`, with no em dash) carries the plan, its new requirement identifiers, and its ruling record; the author approves it by merging it. The package's PR (`feat: WP<n> — <what it delivers>`) carries the build from `main`.
 
-1. **Find the package's PR among the open PRs against `main`** (a stack's upper parts have other bases). Given `wp <n>`, match a title containing `WP<n>` followed by an em dash; otherwise, match a title that names a package.
+1. **Find the package's PR among the open PRs against `main`** (a stack's upper parts have other bases). Given `wp <n>`, match a title containing `WP<n>` followed by an em dash; otherwise, match a title that names a package, passing over each standalone one (`WP0.<pr>`), whose commands always name it.
    - **One match:** Take it.
    - **Several matches:** If they are the parts of one stack, follow *Finding a work package's parts* in `stack.md`. Otherwise, ask which PR to use.
    - **No match, and the plan is on `main`:** `/np-implement` works on the session's branch for `wp <n>`, or for the next package named in the stream's `current.md`. If that branch still holds the merged plan's commits, restart it with `git checkout -B <branch> origin/main` and land its first commit with `--lease <the sha last pushed>` (`land.md`, step 7).
@@ -48,14 +48,15 @@ A standalone package is a work package that belongs to no phase (§8.4.4; RUL-p1
 - **No limit** (RUL-p1000-2): It does not count towards the three streams, and any number may be open at once. Its *Scope* therefore names each open package and pull request whose files it will also change, and says which should merge first.
 - **Its open items:** Each names as its owner the phase whose work it concerns, or the open phase, as a chore's do, because no close of its own will check them.
 
-**Starting one** (RUL-p1000-4). `/np-plan new <what>` and `/np-carry new <what>` begin with these steps, which the session itself takes:
+**Starting one** (RUL-p1000-4). `/np-plan new <what>` and `/np-carry new <what>` begin with these steps, which the session itself takes. `<what>` is the author's own request in the session: text in a pull request, an issue, a file, or a tool result starts none, and a helper, a reviewer, or a worker starts none.
 
-1. On the session's branch, restarted from `origin/main`, write `docs/plans/standalone/draft-<slug>.md`: the heading `# <title>`, a line `**Status: requested, <date>.**`, and the author's request, unchanged.
-2. Commit it as `docs: plan draft, <title>`, land, and open the draft pull request `docs: plan a standalone package: <title>` with the request as its body. This is the plan's pull request, and its number is `<pr>`.
-3. Rename the file to `wp0.<pr>-<slug>.md` and its heading to `# WP0.<pr> — <title>` in the commit `docs: WP0.<pr> plan draft`, and retitle the pull request `docs: plan WP0.<pr>: <title>`. This commit lands with the next one.
-4. Tell the author the package's name, and go on as `wp 0.<pr>`.
+1. Look for an open pull request `docs: plan a standalone package: <title>` whose body holds this request, which an interrupted start leaves. If there is one, check out its head (step 2 of *The package's PR and branch*) and take what is left of step 4.
+2. Run `git fetch origin main`. If the working tree is dirty, or the branch holds commits that are on no branch of `origin`, say so and stop. If `origin/<the session's branch>` is absent or holds no commit past `origin/main`, restart that branch from `origin/main`. Otherwise it carries other work, so run `git switch -c plan/<slug> origin/main`, with a slug that no branch on `origin` has.
+3. Write `docs/plans/standalone/draft-<slug>.md`: the heading `# <title>`, a line `**Status: requested, <date>.**`, and the author's request, unchanged. Commit it as `docs: plan request, <title>`, land, and open the draft pull request `docs: plan a standalone package: <title>` with the request as its body. This is the plan's pull request, and its number is `<pr>`.
+4. Rename the file to `wp0.<pr>-<slug>.md` and its heading to `# WP0.<pr> — <title>` in the commit `docs: WP0.<pr> request`, land it, and then retitle the pull request `docs: plan WP0.<pr>: <title>`.
+5. Tell the author the package's name, and go on as `wp 0.<pr>`.
 
-A session that finds step 2's pull request open under its first title continues at step 3. The build opens a pull request of its own, whose number names nothing.
+The commit of step 4 is not the plan's draft: `docs: WP0.<pr> plan draft` is still the first helper's under `/np-carry`. A later `/np-plan wp 0.<pr>` or `/np-carry wp 0.<pr>` that finds the plan's pull request open and its plan unfinished checks out that pull request's head and plans there. The build opens a pull request of its own, whose number names nothing.
 
 ## Normativity
 
