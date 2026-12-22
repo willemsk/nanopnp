@@ -278,7 +278,7 @@ async function blobOf(address: string): Promise<Blob> {
 
 export async function mount(element: HTMLElement, context: ViewContext, workbench: WorkbenchApi): Promise<ViewHandle> {
   rules("revolved", RULES);
-  const { body, top, bottom } = frame(element, "revolved");
+  const { body, top, bottom, stale } = frame(element, "revolved");
   const line = readout();
   const bar = document.createElement("div");
   bar.className = "np-revolved-bar";
@@ -358,6 +358,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     if (!Array.isArray(given.parts))
       throw new Error("The read did not return a revolution's scene: its head has no parts.");
     head = given;
+    stale(given.stale);
     arrays = read.arrays;
     drawing.setScene(given, arrays, (id) => given.parts.find((part) => part.id === id)?.shown ?? true);
     drawing.restyle(given, arrays, theme(), background());

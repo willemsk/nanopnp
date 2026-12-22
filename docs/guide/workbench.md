@@ -346,7 +346,8 @@ switches](charge.md#the-two-fr-15-switches)). Each Meso tool's form holds the mo
 
 Under each study, the tree lists **Overview**, **Study setup**, **Sweep**, and **Runs** (with
 *Runs* showing the latest status: *no run*, *waiting*, *running*, *solved*, *stopped*, *blocked*
-where a check refused the run, or *failed* where it broke off). Click
+where a check refused the run, *failed* where it broke off, or *out of date* where a model changed
+after the newest run was solved; the row's tooltip names the first value that changed). Click
 `+` beside *Studies* (or run *New study* from the command palette) to pair a molecular, continuum,
 and physics model into a new study.
 
@@ -382,8 +383,10 @@ and physics model into a new study.
   measured files. *Shown run* follows the project's newest
   run until you choose one with *Show*; *Follow newest* sets it back. A run whose solve
   departs from the validated defaults carries a mark, and its form opens with one line counting the
-  deviations, with a button, *Show list*, that lists them. A run whose solve has left the
-  store offers *Solve again*.
+  deviations, with a button, *Show list*, that lists them. A run solved before one of its models
+  changed carries ↻, and every map, plot, and table that draws it says *Out of date* with the first
+  value that changed. The run stays usable and keeps its own values; undo the change and the mark
+  goes, or run the study again. A run whose solve has left the store offers *Solve again*.
 - **Definitions:** your own constants and expressions, evaluated by the library over a run.
 - **Probes and cuts:** points and lines of the `(r, z)` plane. A cut runs along z at a fixed r,
   along r at a fixed z, or between any two points. Place them on a map, then drag them or type their

@@ -224,12 +224,13 @@ export interface ViewRef {
 
 /**
  * What a tool's row in the project tree says of the part the tool builds for the item: `none` where it builds
- * nothing, else its state, which the host draws as a glyph, with a bar along the row's foot while it builds; `word`
- * says it in the row's name and tooltip.
+ * nothing, else its state, which the host draws as a glyph, with a bar along the row's foot while it builds, `stale`
+ * where what it was built from changed since; `word` says it in the row's name and tooltip, `tip` in the tooltip alone.
  */
 export interface ToolState {
   state: "none" | "empty" | "building" | "built" | "stale" | "blocked";
   word: string;
+  tip?: string | null;
 }
 
 /**
@@ -294,6 +295,8 @@ export interface TreeNode {
   mark?: "warning" | "blocked";
   word?: string;
   count?: number;
+  /** What makes the node's result out of date, drawn as a mark of its own; absent where nothing does. */
+  stale?: string;
   /** The row's menu: each action is sent to the tree's write as `{root, node, action}`. */
   actions?: Action[];
   nodes?: TreeNode[];

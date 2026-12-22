@@ -150,9 +150,11 @@ function NodeMenu({ tree, node }: { tree: ServedTree; node: TreeNode }) {
   if (actions.length === 0) return null;
   return (
     <MenuTrigger>
-      <Button className="np-HeadAdd np-RowMenu" aria-label={`Actions of ${node.label}`} data-node-menu={node.id}>
-        <Icon name="more" size={14} />
-      </Button>
+      <span className="np-RowMenuPlace">
+        <Button className="np-HeadAdd np-RowMenu" aria-label={`Actions of ${node.label}`} data-node-menu={node.id}>
+          <Icon name="more" size={14} />
+        </Button>
+      </span>
       <Popover className="np-Popover" placement="bottom end">
         <Menu
           className="np-Menu"
@@ -179,7 +181,11 @@ function nodeItem(tree: ServedTree, node: TreeNode, icon: string | undefined): R
   const children = node.nodes ?? [];
   const shown = node.icon ?? icon;
   return (
-    <TreeItem key={node.id} id={node.id} textValue={node.word ? `${node.label}, ${node.word}` : node.label}>
+    <TreeItem
+      key={node.id}
+      id={node.id}
+      textValue={[node.label, node.word, node.stale && "out of date"].filter(Boolean).join(", ")}
+    >
       <TreeItemContent>
         <span className="np-Row" data-node={node.id}>
           {children.length > 0 ? (
@@ -194,6 +200,12 @@ function nodeItem(tree: ServedTree, node: TreeNode, icon: string | undefined): R
             {node.label}
           </span>
           <Mark node={node} />
+          {node.stale && (
+            <span className="np-TreeMark" data-stale title={`Out of date. ${node.stale}`}>
+              <span aria-hidden="true">↻</span>
+              <span className="sr-only">, out of date</span>
+            </span>
+          )}
           <NodeMenu tree={tree} node={node} />
         </span>
       </TreeItemContent>

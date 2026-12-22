@@ -338,7 +338,7 @@ async function drawn(workbench: WorkbenchApi, scene: TableScene): Promise<HTMLEl
 }
 
 export async function mount(element: HTMLElement, context: ViewContext, workbench: WorkbenchApi): Promise<ViewHandle> {
-  const { body, top, bottom } = frame(element, "table");
+  const { body, top, bottom, stale } = frame(element, "table");
   const line = readout();
   // The columns past the right edge, named, and the way to them: many a system hides a scroll bar until it is used.
   const more = document.createElement("button");
@@ -695,6 +695,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
                   : null,
             };
       scene = read;
+      stale(read.stale);
       // The scroll stands through the read, as the sort and the folds do.
       const { scrollTop, scrollLeft } = body;
       drawing = true;

@@ -486,17 +486,20 @@ code {
   align-items: center;
   gap: 4px;
   width: 100%;
-  padding: 0 8px 0 6px;
+  padding: 0 6px;
 }
 
 .np-RowHead {
   font-weight: 600;
 }
 
+/* A name takes the row's free width first, then a second line at a hyphen, an underscore or a space, never inside a
+   word: a word wider than the row is cut at its end, whole in the tooltip. */
 .np-RowLabel {
-  flex: 1;
+  flex: 1 1 auto;
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .np-Count {
@@ -562,9 +565,6 @@ code {
 
 /* A suite's tree keeps each row on one line, the rest of a long name in the row's tooltip. */
 [data-suite-tree] .np-RowLabel {
-  overflow: hidden;
-  overflow-wrap: normal;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
@@ -2771,6 +2771,10 @@ code {
   color: var(--ok);
 }
 
+.np-ToolState[data-state="stale"] {
+  color: var(--warn);
+}
+
 .np-ToolState[data-state="blocked"] {
   color: var(--err);
 }
@@ -2902,8 +2906,28 @@ code {
 }
 
 /* A model row's menu, at the row's end: where a pointer hovers, shown on the row hovered, selected or focused. */
-.np-RowMenu {
+.np-RowMenuPlace {
+  display: flex;
+  flex: none;
   margin-left: auto;
+  justify-content: flex-end;
+}
+
+/* While its button is hidden, the menu's place gives way to a long name; a pointer over the row then shows the button
+   over the row's end. The selected row, whose button stays, keeps its place. */
+@media (hover: hover) {
+  [role="row"]:not([data-selected]) .np-RowMenuPlace {
+    flex: 0 100000 24px;
+    min-width: 0;
+    /* A place of no width takes back the row's gap before it. */
+    margin-left: -4px;
+  }
+}
+
+.np-RowMenu {
+  position: relative;
+  margin-left: 0;
+  background: var(--panel);
 }
 
 @media (hover: hover) {

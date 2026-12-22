@@ -190,6 +190,8 @@ export interface MapHead {
   choosers?: Chooser[];
   /** The commands the view's strip draws after its tools. */
   commands?: SceneCommand[];
+  /** What makes the results shown out of date, said in one line over the view; absent where nothing does. */
+  stale?: string | null;
   /** The places the strip lists under *Zoom to*, each fitting the camera to its window. */
   places?: Place[];
 }
@@ -233,6 +235,8 @@ export interface RevolvedHead {
   bars: Record<string, Bar>;
   topics: string[];
   notes: string[];
+  /** What makes the results shown out of date, said in one line over the view; absent where nothing does. */
+  stale?: string | null;
 }
 
 /** The answer of a map's `values` read: the value at the point in the display unit, null for none, and its text. */
@@ -447,6 +451,8 @@ export interface PlotScene {
   choosers?: Chooser[];
   /** The commands the view's strip draws after its tools. */
   commands?: SceneCommand[];
+  /** What makes the results shown out of date, said in one line over the view; absent where nothing does. */
+  stale?: string | null;
 }
 
 /**
@@ -547,4 +553,6 @@ export interface TableScene {
    * text, which Enter, or leaving it changed, writes to `writes.edit`, and Escape gives back as read.
    */
   edits?: (string | null)[][] | null;
+  /** What makes the results shown out of date, said in one line over the view; absent where nothing does. */
+  stale?: string | null;
 }

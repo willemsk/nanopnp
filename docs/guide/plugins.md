@@ -279,9 +279,9 @@ project tree (molecular models under Molecular, continuum models under Meso and 
 models under Physics, studies under Study, and a plugin's items under its own suite).
 
 - `views(item)` declares which views open when the tool is selected, with optional `beside`
-  (`right` or `down`) split placement on wide viewports (falling back to tabs below 640 px), the
-  `share` of the split area such a view takes (half unless given), or
-  `tab`, which opens the view as a tab of the area of the view listed before it.
+  (`right` or `down`) split placement on wide viewports (falling back to tabs below 640 px) and
+  the `share` of the split area such a view takes (half unless given), or `tab`, which opens the
+  view as a tab of the area of the view listed before it.
 - `paths` maps case-file paths to the tool so links from the Problems or Changed-values panes jump
   straight to the relevant tool and focus its field. Plugins can also navigate directly via
   `app:show-tool` (`{item, tool, entry?}`) or `app:show-item` (`{item}`, which shows the item in its
@@ -292,7 +292,7 @@ models under Physics, studies under Study, and a plugin's items under its own su
 - Instead of building forms in TypeScript, a tool can declare
   `served: {read: "form", write: "set", states?: "states", shown?: "shown"}` so its Python side
   returns plain `nanopnp.gui.workbench.forms.ServedForm` and `ToolState` (`none`, `empty`,
-  `building`, `built`, `blocked`) structures directly. Every write receives `root` (the open
+  `building`, `built`, `stale`, `blocked`) structures directly. Every write receives `root` (the open
   project directory) so handlers can reject stale browser tabs cleanly, and may return
   `{"select": "<kind>/<name>"}` (optionally with `"tool": "<plugin>:<noun>"`) to jump to another
   item or suite tool. When a queue row opens a tool (such as Study's *Runs*), the next `shown`
@@ -370,8 +370,9 @@ its tree of results. Register it with
 - Each node has an `id` written `<plugin>/<branch>:<id>`, a `label`, and optionally an `icon` (one
   of `run`, `sweep`, `comparison`, `revolution`, `definition`, `probe`, `cut`, `quantity`, `map`,
   `line`, `point`, `global` and `data`), the `tool` whose form and views it shows, a `mark`
-  (`warning` or `blocked`) with its `word` and an optional `count` shown beside it, the `actions`
-  of its menu, and its own `nodes`.
+  (`warning` or `blocked`) with its `word` and an optional `count` shown beside it, `stale`, a
+  sentence on what makes its result out of date (drawn as ↻ with the sentence in its tooltip), the
+  `actions` of its menu, and its own `nodes`.
 - Selecting a node shows its tool's form, read with `item` set to the node's id, and opens the
   tool's views for it; no project item is opened. A node that a later read no longer lists closes
   its views.

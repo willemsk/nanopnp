@@ -310,7 +310,7 @@ class MapSource extends Source<"arrays"> {
 }
 
 export async function mount(element: HTMLElement, context: ViewContext, workbench: WorkbenchApi): Promise<ViewHandle> {
-  const { body, top, bottom } = frame(element, "map");
+  const { body, top, bottom, stale } = frame(element, "map");
   const line = readout();
   bottom.append(line.element);
   const chooser = choosers((name, values) => workbench.server.write(name, values), line.set, reasonOf);
@@ -1880,6 +1880,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       scene = found;
       root.setAttribute("aria-label", `Map of ${found.head.title || "the (r, z) plane"}`);
       chooser.draw(found.head.choosers);
+      stale(found.head.stale);
       places.draw(found.head.places);
       if (JSON.stringify(found.head.commands ?? []) !== commanded) command();
       blank = found.head.layers.length === 0;

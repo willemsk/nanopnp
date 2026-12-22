@@ -15,6 +15,7 @@ import pytest
 import yaml
 
 from nanopnp.api.project import Project
+from nanopnp.api.project.runs import ProjectRuns, Staleness
 from nanopnp.core.errors import EXIT_CASE, InvalidValueError, Refusal
 from nanopnp.gui.run_model import RunModel
 from nanopnp.gui.solver import Failed
@@ -22,10 +23,12 @@ from nanopnp.gui.web import study as study_logic
 from nanopnp.gui.web.queue import Entry, Queue
 from nanopnp.gui.web.runs import sweep_file, sweep_label, write_sweep
 from nanopnp.gui.web.states import boot
-from nanopnp.gui.web.study import Listed, QueuePlaces, StudyModel, listed_runs, queue_places
+from nanopnp.gui.web.study import Listed, QueuePlaces, StudyModel, listed_runs
+from nanopnp.gui.workbench import outdated
 from nanopnp.gui.workbench.frame import FrameSide
 from nanopnp.gui.workbench.interface import Context
 from nanopnp.gui.workbench.opened import Opened
+from nanopnp.gui.workbench.outdated import STALE_TOPIC
 from nanopnp.gui.workbench.suites.study import (
     NEW_NAME,
     NEW_UNIT,
@@ -513,6 +516,76 @@ def test_study_side_a_run_a_check_refused_is_blocked_in_every_place_and_says_its
     queue.drop(dropped)
     assert queue.lines[-1].text == f"stopped {dropped.label}"
     assert entry.run.log[-1].startswith("blocked (")
+
+
+@contextlib.contextmanager
+def _edited(bench: Bench, **values: Any) -> Iterator[None]:  # noqa: ANN401 - a field's value
+    # The continuum model's reservoir and mesh set anew, and set back to its bytes after.
+    location = bench.project.path("continuum", bench.name)
+    before = location.read_bytes()
+    body = yaml.safe_load(before)
+    for name, value in values.items():
+        block = body["geometry"]["reservoir"] if name == "radius_nm" else body["numerics"]["mesh"]
+        block[name] = value
+    location.write_text(yaml.safe_dump(body), encoding="utf-8")
+    try:
+        yield
+    finally:
+        location.write_bytes(before)
+
+
+def test_study_side_a_run_solved_before_its_model_changed_reads_out_of_date_in_every_list(
+    bench: Bench,
+) -> None:
+    # A solved mark kept beside a changed model shows an old result as the model's own.
+    def shown() -> tuple[dict[str, Any], str, str, str]:
+        states = bench.side.states(bench.context(), bench.item)
+        table = bench.side.runs(bench.context(), bench.item)
+        assert isinstance(states, dict) and isinstance(table, dict)
+        lines = " ".join(_notes(bench.pane("overview"))["runs"]["lines"])
+        return states["study:runs"], table["rows"][0][1], table["tips"][0], lines
+
+    fresh = shown()
+    assert fresh[0]["state"] == "built" and fresh[1] == "solved"
+    said = f"Continuum model {bench.name}: Reservoir radius was 30\u202fnm, now 32\u202fnm"
+    with _edited(bench, radius_nm=32.0, size_scale=0.12):
+        state, cell, tip, overview = shown()
+        assert (state["state"], state["word"]) == ("stale", "out of date")
+        assert state["tip"] == f"{said}, and 1 more change"
+        assert cell == "solved, out of date"
+        assert tip.startswith(f"Out of date. {said}")
+        assert "The newest: solved, out of date." in overview and said in overview
+        # The run keeps its own values.
+        table = bench.side.runs(bench.context(), bench.item)
+        assert isinstance(table, dict) and table["rows"][0][2:] != ["", "", ""]
+    # The change undone clears it, with no answer kept from before.
+    assert shown() == fresh
+
+
+def test_study_side_a_long_list_is_given_what_is_known_and_the_rest_is_read_by_the_watch(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Each record takes milliseconds to read: a list of a sweep's points would wait on them all.
+    runs = bench.model().records()
+    asked: list[Path] = []
+    staleness = ProjectRuns.staleness
+
+    def counted(self: ProjectRuns, run: Path) -> Staleness:
+        asked.append(run)
+        return staleness(self, run)
+
+    monkeypatch.setattr(ProjectRuns, "staleness", counted)
+    monkeypatch.setattr(outdated, "READ_S", -1.0)
+    held = outdated.Outdated(bench.opened.later, lambda: bench.project)
+    with _edited(bench, radius_nm=32.0):
+        assert held.of(bench.project, runs) == {} and asked == []
+        assert STALE_TOPIC in bench.due()
+        found = held.of(bench.project, runs)
+        assert all(found[run].stale for run in runs) and len(asked) == len(runs)
+        # Nothing moved: no record is read again, and no page is told.
+        assert STALE_TOPIC not in bench.due() and len(asked) == len(runs)
+    assert STALE_TOPIC in bench.due()
+    assert not any(each.stale for each in held.of(bench.project, runs).values())
 
 
 def test_study_side_plans_the_sweep_once_until_a_file_an_ended_entry_or_a_showing_moves(

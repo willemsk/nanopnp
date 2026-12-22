@@ -12,6 +12,7 @@ from urllib.parse import unquote, urlsplit
 
 import numpy as np
 import pytest
+import yaml
 from playwright.sync_api import expect
 
 from nanopnp.api.project import Project
@@ -497,6 +498,31 @@ BAR_TEXTS = """(id) => [...[...document.querySelectorAll('[data-view-id]')]
   .filter((text) => getComputedStyle(text).visibility !== 'hidden')
   .map((text) => ({ words: text.textContent, top: text.getBoundingClientRect().top,
     bottom: text.getBoundingClientRect().bottom }))"""
+
+
+def test_a_map_of_a_run_out_of_date_says_so_over_it_and_the_line_leaves_with_the_change(
+    shown: Shown,
+) -> None:
+    page = shown.page
+    project = shown.project()
+    group = next(each for each in shown.branch("groups") if each["icon"] == "map")
+    page.locator(row(group["id"])).click()
+    line = page.locator(".np-views-map .np-views-stale")
+    page.wait_for_selector(".np-views-map canvas", timeout=FORM_WAIT_MS)
+    expect(line).to_have_count(0)
+    location = project.path("continuum", project.items("continuum")[0])
+    before = location.read_bytes()
+    body = yaml.safe_load(before)
+    body["geometry"]["reservoir"]["radius_nm"] = 32.0
+    try:
+        location.write_text(yaml.safe_dump(body), encoding="utf-8")
+        expect(line).to_contain_text("Reservoir radius was 30", timeout=FORM_WAIT_MS)
+        marked = page.locator(f"{row(SHOWN)} [data-stale]")
+        expect(marked).to_have_attribute("title", re.compile("^Out of date"))
+    finally:
+        location.write_bytes(before)
+    expect(line).to_have_count(0, timeout=FORM_WAIT_MS)
+    expect(marked).to_have_count(0)
 
 
 @pytest.mark.parametrize("height", [900, 420])
