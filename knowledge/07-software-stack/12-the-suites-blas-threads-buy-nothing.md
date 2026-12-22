@@ -111,7 +111,9 @@ On Windows pytest-timeout ends the process of a test that meets its bound, so th
   waited for ever, so the run hung with no summary and named no test. 3.9.0 queues the unfinished files alone.
 - Both versions queue the file again with the test that ended the worker still in it. Under 3.9.0 that test ran nine
   times, once more for each of the eight restarts two workers allow, which for a bound of 600 s is 90 minutes.
-  `tests/conftest.py` takes it out through `pytest_handlecrashitem`, so it runs once.
+  The scheduler of `tests/conftest.py` counts it as run before the file is queued, so it runs once. The hook
+  `pytest_handlecrashitem` is too late: xdist first offers the queue to the other workers, and one that holds two
+  tests or fewer took the file and ran the test again.
 - The stacks that pytest-timeout prints did not reach the CI log. The summary's line,
   `worker 'gw0' crashed while running '<test>'`, is what names the test.
 

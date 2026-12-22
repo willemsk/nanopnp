@@ -33,29 +33,42 @@ def test_after():
 """
 
 
-def test_a_test_that_ends_its_worker_runs_once_is_named_and_leaves_no_test_unrun(
-    tmp_path: Path,
-) -> None:
-    # A run that hung here spent its leg's whole limit three nights running, and named no test.
-    larger, smaller = 6, 12
-    (tmp_path / "pytest.ini").write_text("[pytest]\n", encoding="utf-8")
-    (tmp_path / "conftest.py").write_text(
-        "from tests.conftest import pytest_handlecrashitem\n", encoding="utf-8"
-    )
-    (tmp_path / "test_ends.py").write_text(ENDS_ITS_WORKER, encoding="utf-8")
-    # xdist queued again each file the dead worker had finished, and a worker given one never woke.
-    for number in range(larger + smaller):
-        tests = 4 if number < larger else 1
-        (tmp_path / f"test_other_{number}.py").write_text(
-            "".join(f"def test_{each}():\n    pass\n\n\n" for each in range(tests)),
-            encoding="utf-8",
-        )
+# Runs until the ended worker's replacement starts, so this worker is the one a file waits for.
+WAITS_FOR_THE_REPLACEMENT = """
+import time
+from pathlib import Path
+
+
+def test_waits():
+    deadline = time.monotonic() + 60.0
+    while not Path(__file__).with_name("replaced").exists():
+        assert time.monotonic() < deadline
+        time.sleep(0.05)  # noqa: TID251 - a poll that ends on its condition or its deadline
+"""
+
+# The suite's own scheduler, and a file that says the third worker, the replacement, has started.
+CONFTEST = """
+import os
+from pathlib import Path
+
+from tests.conftest import pytest_xdist_make_scheduler
+
+
+def pytest_sessionstart():
+    if os.environ.get("PYTEST_XDIST_WORKER") == "gw2":
+        Path(__file__).with_name("replaced").touch()
+"""
+
+
+def _run(folder: Path, files: dict[str, str]) -> subprocess.CompletedProcess[str]:
+    for name, text in {"pytest.ini": "[pytest]\n", "conftest.py": CONFTEST, **files}.items():
+        (folder / name).write_text(text, encoding="utf-8")
     # An outer run's own variables would make this one a worker of it.
     environment = {k: v for k, v in os.environ.items() if not k.startswith("PYTEST_")}
     environment["PYTHONPATH"] = str(REPOSITORY)
-    ran = subprocess.run(
+    return subprocess.run(
         [sys.executable, "-m", "pytest", "-n", "2", "--dist", "loadfile", "-p", "no:cacheprovider"],
-        cwd=tmp_path,
+        cwd=folder,
         env=environment,
         capture_output=True,
         text=True,
@@ -64,7 +77,39 @@ def test_a_test_that_ends_its_worker_runs_once_is_named_and_leaves_no_test_unrun
         timeout=RUN_WAIT_S,
         check=False,
     )
+
+
+def _passing(tests: int) -> str:
+    return "".join(f"def test_{each}():\n    pass\n\n\n" for each in range(tests))
+
+
+def test_a_test_that_ends_its_worker_runs_once_is_named_and_leaves_no_test_unrun(
+    tmp_path: Path,
+) -> None:
+    # A run that hung so spent its leg's whole limit three nights running, and named no test.
+    larger, smaller = 6, 12
+    # xdist queued again each file the dead worker had finished, and a worker given one never woke.
+    others = {
+        f"test_other_{number}.py": _passing(4 if number < larger else 1)
+        for number in range(larger + smaller)
+    }
+    ran = _run(tmp_path, {"test_ends.py": ENDS_ITS_WORKER, **others})
     assert ran.returncode == 1, ran.stdout + ran.stderr
     assert "crashed while running 'test_ends.py::test_ends_its_worker'" in ran.stdout
     assert f"1 failed, {4 * larger + smaller + 2} passed" in ran.stdout
+    assert (tmp_path / "ran").read_text(encoding="utf-8") == "ran\n"
+
+
+def test_a_test_that_ends_its_worker_runs_once_where_another_worker_takes_its_file_at_once(
+    tmp_path: Path,
+) -> None:
+    # The queue is empty and the other worker holds two tests, so xdist gives it the file as the
+    # worker ends, before any hook: it would run the test again and end with it.
+    ends = ENDS_ITS_WORKER.replace("def test_before():\n    pass\n\n\n", "")
+    files = {"test_a.py": WAITS_FOR_THE_REPLACEMENT, "test_z.py": ends}
+    files |= {f"test_{name}.py": _passing(1) for name in "bcd"}
+    files |= {"pytest.ini": "[pytest]\naddopts = --no-loadscope-reorder\n"}
+    ran = _run(tmp_path, files)
+    assert ran.returncode == 1, ran.stdout + ran.stderr
+    assert "1 failed, 5 passed" in ran.stdout, ran.stdout
     assert (tmp_path / "ran").read_text(encoding="utf-8") == "ran\n"

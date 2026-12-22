@@ -290,7 +290,8 @@ def test_ver115_j_a_served_consoles_source_streams_is_followed_once_and_ends_wit
         assert lines[0]["kind"] == "in" and study == [study[0]] and study[0] >= 1
         said = next(str(line["text"]) for line in lines if str(line["text"]).startswith("ids "))
         ids += [int(each) for each in said.split()[1:]]
-        # Holding the server's own input, a child never starts on Windows, and could take its end.
+        # A child that holds the server's own input could take its end, and on Windows most likely
+        # never starts.
         assert "piped False" in [line["text"] for line in lines]
 
         changes = ask("GET", "/api/read/frame/changes")

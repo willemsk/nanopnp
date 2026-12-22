@@ -20,7 +20,7 @@ import numpy as np
 import pytest
 import yaml
 from filelock import FileLock
-from xdist.scheduler import LoadScopeScheduling
+from xdist.scheduler import LoadFileScheduling
 
 from nanopnp import Case, Session
 from nanopnp.io.artefact import CASE_SCHEMA
@@ -46,6 +46,9 @@ from nanopnp.validation.stability import environment
 if TYPE_CHECKING:
     import MDAnalysis as mda  # noqa: N813 - the alias the library documents
     import ngsolve
+    from xdist.remote import Producer
+    from xdist.scheduler import Scheduling
+    from xdist.workermanage import WorkerController
 
 logger = logging.getLogger(__name__)
 
@@ -138,16 +141,22 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
 # Under `--dist loadfile` xdist hands a dead worker's file out again with the test that killed it
 # still in it. On Windows a test that meets its bound ends its worker, so it would run once more for
 # each restart xdist allows, its whole bound each time, and spend the leg's limit before the summary
-# that names it. Its failure is reported already: only the file's other tests run again.
+# that names it. That test counts as run before the file goes back: `pytest_handlecrashitem` comes
+# only once another worker may hold the file.
+class _EndedTestRunsOnce(LoadFileScheduling):
+    def remove_node(self, node: WorkerController) -> str | None:
+        for unit in self.assigned_work[node].values():
+            for test, done in unit.items():
+                if not done:
+                    unit[test] = True
+                    super().remove_node(node)
+                    return test
+        return super().remove_node(node)
+
+
 @pytest.hookimpl(optionalhook=True)
-def pytest_handlecrashitem(crashitem: str, sched: object) -> None:
-    if not isinstance(sched, LoadScopeScheduling):
-        return
-    for scope, unit in list(sched.workqueue.items()):
-        if crashitem in unit:
-            unit[crashitem] = True
-            if all(unit.values()):
-                del sched.workqueue[scope]
+def pytest_xdist_make_scheduler(config: pytest.Config, log: Producer) -> Scheduling | None:
+    return _EndedTestRunsOnce(config, log) if config.getvalue("dist") == "loadfile" else None
 
 
 def import_gmsh() -> ModuleType:
