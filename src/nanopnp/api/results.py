@@ -173,7 +173,7 @@ class RunData:
             opened = open_run(self.directory, store=store)
             if opened.resolved is None:
                 return None
-            ingested = deployed_mesh(opened.resolved, opened.artefacts.get("mesh"))
+            ingested = deployed_mesh(opened.resolved, opened.artefacts.get("mesh"), solved=True)
         except NanopnpError:
             # A mesh file gone, or one no longer read, leaves the run's mesh unheld.
             return None

@@ -63,7 +63,7 @@ def deployed_coefficient(
     Raises UnknownNameError if the case carries no such coefficient, or if it reads its mesh or
     its stage-7 fields from an artefact that is None here.
     """
-    mesh = deployed_mesh(resolved, mesh_artefact).mesh
+    mesh = deployed_mesh(resolved, mesh_artefact, solved=True).mesh
     order = int(resolved.model_options.get("order", AXISYMMETRIC.element_order))
     measures = AXISYMMETRIC.at_order(order)
     read = None

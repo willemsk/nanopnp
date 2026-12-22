@@ -692,7 +692,8 @@ or at the outer boundary, is in no boundary group, naming how many there are and
 (RUL-p974-1). A mesh file does not carry a curve that is in no physical group, so nothing else in it says that a
 piece of the wall was left out, and that piece would take the free condition. An edge that bounds a fluid SHALL
 likewise be refused where its group maps to `interface` or `membrane_outer` (RUL-p979-1), since no condition is set on
-either name; as with an edge in no group, this holds whatever the model of the case selects on. The outer edge of a solid
+either name; as with an edge in no group, this holds whatever the model of the case selects on. A run that finished on
+a mesh with either edge SHALL still be read, with a warning that says the same. The outer edge of a solid
 MAY stay without a group, because no condition is imposed on it. A cell SHALL be in one physical group: a file
 that puts one in several is refused (RUL-p974-1), because MSH 2.2 writes such a cell once for each group, so that every
 integral counts it as often, and of MSH 4.1's names the reader would keep the first alone. A Netgen

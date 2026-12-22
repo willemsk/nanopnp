@@ -418,7 +418,8 @@ def check_tagged_edges(data: MeshData, *, where: str) -> None:
         raise MeshVocabularyError(
             f"{where} has {count} around its fluid in the group {name!r}. The first is at "
             f"{place}. No boundary condition is set on {name!r}, so the solver leaves such an "
-            "edge open. Map the group to the name of the surface it lies on, such as 'wall'.",
+            "edge open. Give these edges a group of their own in the mesh file and map it to the "
+            "surface they lie on, such as 'wall'. Seams inside the fluid stay 'interface'.",
             case_paths=("inputs.mesh.groups",),
             rule=("NUM-06", "QR-12"),
         )
@@ -579,8 +580,16 @@ def _source_path(supplied: SuppliedArtefact) -> Path:
     return supplied.path
 
 
-def ingest(supplied: SuppliedArtefact, resolved: ResolvedCase) -> IngestedMesh:
+def ingest(
+    supplied: SuppliedArtefact, resolved: ResolvedCase, *, solved: bool = False
+) -> IngestedMesh:
     """Read, map and gate the mesh a case supplies.
+
+    Parameters
+    ----------
+    solved
+        True for the mesh of a finished run: an edge of its fluid that no condition reaches is a
+        warning there, and a refusal for a mesh still to be solved on.
 
     Raises
     ------
@@ -607,7 +616,12 @@ def ingest(supplied: SuppliedArtefact, resolved: ResolvedCase) -> IngestedMesh:
         solids=resolved.declaration.solids,
     )
 
-    check_tagged_edges(mapped, where=where)
+    try:
+        check_tagged_edges(mapped, where=where)
+    except MeshVocabularyError as error:
+        if not solved:
+            raise
+        logger.warning("%s This run was solved before such a mesh was refused.", error)
     quality = check_quality(mapped, where=where)
     check_radii(mapped, where=where)
 
@@ -633,8 +647,15 @@ MESH_PAYLOAD = "mesh"
 """The stage-6 artefact's payload key: the archival, or generated, MSH 4.1 file."""
 
 
-def deployed_mesh(resolved: ResolvedCase, generated: Artefact | None) -> IngestedMesh:
+def deployed_mesh(
+    resolved: ResolvedCase, generated: Artefact | None, *, solved: bool = False
+) -> IngestedMesh:
     """Return the mesh a run solves on: a supplied file, else the stage-6 payload.
+
+    Parameters
+    ----------
+    solved
+        True to read a finished run, as in :func:`ingest`.
 
     Raises
     ------
@@ -642,11 +663,12 @@ def deployed_mesh(resolved: ResolvedCase, generated: Artefact | None) -> Ingeste
         If the case generates its mesh or names a stored one, and no stage-6 artefact is given.
     """
     if resolved.mesh is not None and resolved.mesh.path is not None:
-        return ingest(resolved.mesh, resolved)
+        return ingest(resolved.mesh, resolved, solved=solved)
     if generated is None or MESH_PAYLOAD not in generated.payload:
         raise UnknownNameError(
             f"The case {resolved.name!r} generates or names its mesh, and this stage has no "
             "stage-6 mesh artefact to read it from. A consumer reads the stage-6 mesh and never "
             "regenerates it. Run the pipeline through 'mesh' first."
         )
-    return ingest(SuppliedArtefact(path=generated.payload[MESH_PAYLOAD], format="msh41"), resolved)
+    supplied = SuppliedArtefact(path=generated.payload[MESH_PAYLOAD], format="msh41")
+    return ingest(supplied, resolved, solved=solved)
