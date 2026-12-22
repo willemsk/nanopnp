@@ -68,7 +68,11 @@ SHALL refuse to write scratch, naming the `workspace` argument, rather than choo
 its own; describing and keying it need none (REV-25, REV-55, REV-98; WP46). The store puts an
 artefact by building its whole directory beside the final one and renaming it into place, so
 concurrent writers of one key leave one complete entry, the first, whose record and payload
-agree; a later writer returns that entry (REV-18; WP46).
+agree; a later writer returns that entry (REV-18; WP46). The record and each payload SHALL be flushed to the disk
+before that rename, and the folder that holds the entry after it on POSIX, so a power cut leaves the whole entry or none;
+measured, it took 0.4 % of a sweep whose points take two seconds each (REV-p957-3). An entry whose record is empty or
+holds zero bytes alone, as a power cut leaves it, is no entry: it reads as absent with a warning and the next put
+replaces it. A record damaged in any other way is refused, naming the file.
 
 NOTE (solution payload, warm start): the stage-10 artefact's payload SHALL be a self-describing
 coefficient record — one array per field component, together with the discrete wall-distance

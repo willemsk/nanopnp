@@ -14,8 +14,9 @@ import pytest
 from nanopnp.api.case import Case
 from nanopnp.api.project import Project
 from nanopnp.api.session import Session
+from nanopnp.io import store as store_module
 from nanopnp.io.artefact import Artefact
-from nanopnp.io.store import META, READ_MARK, Store, StoreBusy
+from nanopnp.io.store import META, READ_MARK, Store, StoreBusy, StoreError
 from nanopnp.pipeline.case import resolve
 from nanopnp.pipeline.run import keyed_walk
 from tests import REPOSITORY
@@ -147,6 +148,54 @@ def test_fr27_a_cleaned_store_rebuilds_what_it_removed_and_never_reads_half_an_e
     assert store.usage().entries == len(_hashes(store) - {staging.name, left[0].name})
     assert all(not e.path.name.startswith(".") for e in store.evict(keep=frozenset()))
     assert staging.is_dir()
+
+
+@pytest.mark.parametrize("left", [b"", b"\0" * 512], ids=["empty", "zero-bytes"])
+def test_fr27_an_entry_a_power_cut_left_empty_is_none_and_is_made_again(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, left: bytes
+) -> None:
+    """Refused as damaged, the record stopped every later run that needed its key."""
+    store = Store(tmp_path / "store")
+    held = _put(store, "nanopnp/stage/x/v0.8", tmp_path, "a")
+    record = store.location(held.schema, held.hash) / META
+    whole = record.read_bytes()
+    record.write_bytes(left)
+    Path(held.payload["data"]).write_bytes(b"")
+    with caplog.at_level("WARNING"):
+        assert store.get(held.schema, held.hash) is None
+        assert not store.contains(held)
+    assert all(str(record) in each.getMessage() for each in caplog.records)
+    assert len(caplog.records) == 2
+    again = _put(store, "nanopnp/stage/x/v0.8", tmp_path, "a")
+    assert Path(again.payload["data"]).read_bytes() == b"x" * 1000
+    assert store.contains(held)
+    # Damaged in another way, it is refused: something else wrote to it.
+    record.write_bytes(whole[: len(whole) // 2])
+    with pytest.raises(StoreError, match="cannot be read as JSON"):
+        store.get(held.schema, held.hash)
+
+
+def test_fr27_an_entry_is_on_the_disk_before_it_has_its_name(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Renamed first, a power cut left the entry's name over an empty record."""
+    store = Store(tmp_path / "store")
+    done: list[str] = []
+    flush, publish = store_module._flush, store_module._publish
+
+    def flushed(path: Path) -> None:
+        flush(path)
+        done.append(path.name)
+
+    def published(staging: Path, directory: Path) -> None:
+        publish(staging, directory)
+        done.append("renamed")
+
+    monkeypatch.setattr(store_module, "_flush", flushed)
+    monkeypatch.setattr(store_module, "_publish", published)
+    _put(store, "nanopnp/stage/x/v0.8", tmp_path, "a")
+    assert sorted(done[:-1]) == ["a.bin", META]
+    assert done[-1] == "renamed"
 
 
 def test_fr27_a_project_clean_keeps_what_its_runs_and_its_window_hold(tmp_path: Path) -> None:
