@@ -1,9 +1,10 @@
 # Spike 3 — the open pore's fields against explicit blocked-pore solves, for BD-1: brief
 
-**Status:** first draft of 22 December 2026, awaiting an independent review and then the author's
-approval of its marks. The approval is recorded here in a commit made before any measured solve of
-the spike runs, and the file is not edited afterwards; the spike's report records every departure
-from it. Planning only, not normative requirements: `SPECIFICATION.md` always governs.
+**Status:** second draft of 22 December 2026, revised after an independent review of the first
+(Opus 5.6 at high effort, the same day), awaiting the author's approval of its marks. The approval
+is recorded here in a commit made before any measured solve of the spike runs, and the file is not
+edited afterwards; the spike's report records every departure from it. Planning only, not normative
+requirements: `SPECIFICATION.md` always governs.
 
 This is Spike 3 of [00-overview.md](../../00-overview.md). It feeds BD-1 of
 [multiscale-bd-md-qc.md](../../multiscale-bd-md-qc.md) and Wave 1 of
@@ -14,9 +15,8 @@ This is Spike 3 of [00-overview.md](../../00-overview.md). It feeds BD-1 of
 BD-1 needs the force on an analyte at each axial position, and the current with the analyte there,
 for every bias and analyte charge a user asks for. One ePNP-NS solve with the analyte embedded gives
 one position at one bias and one charge. Up to what ratio of the analyte's radius to the pore's can
-both be had instead from the open pore's fields and one linear Stokes solve for each position, which
-serve every bias and charge at once? The multiscale note guesses 0.3 and says that no source gives
-the ratio.
+both be had instead from the open pore's fields and one linear Stokes solve for each position? The
+multiscale note guesses 0.3 and says that no source gives the ratio.
 
 **What a verdict covers.** A sphere on the axis of a uniformly charged cylinder, in nanopnp's own
 model on both sides of the comparison. The forces of `FR-21` and `FR-22` are verified against closed
@@ -26,96 +26,141 @@ the model, and not where either departs from an experiment.
 
 ## The case
 
-The pore is the reference-shaped case of `tests/tier2/physics/test_force_convergence.py`, built
-through the library as that benchmark builds it, because the case file takes no analyte before
-v0.12: a cylinder of radius 4.5 nm in a 13 nm membrane, a wall charge of −0.02 C/m², 0.3 M NaCl,
-`epnp-ns` on `willems2020_nacl` with every correction on under the default ladder, permittivities
-of 3.2 for the membrane and 20 for the analyte, the wall distance taken to the pore's wall alone
-(`PHY-02`), and a reservoir of 30 nm.
+The pore follows the reference-shaped case of `tests/tier2/physics/test_force_convergence.py`: a
+cylinder of radius 4.5 nm in a 13 nm membrane, a wall charge of −0.02 C/m², 0.3 M NaCl, `epnp-ns` on
+`willems2020_nacl` with every correction on under the default ladder, an analyte of permittivity 20,
+and the wall distance taken to the pore's wall alone (`PHY-02`). It departs from that benchmark in
+three things, each on purpose: the reservoir is 30 nm, so that a sphere 14 nm from the centre stays
+clear of the outer boundary; the membrane's permittivity is `PHY-20`'s 3.2; and the body is a sphere.
 
 | Parameter | Values |
 |---|---|
 | Sphere radius over pore radius | 0.1, 0.2, 0.3, 0.5, 0.7 (radii of 0.45 to 3.15 nm) |
 | Axial position of the centre | 0, ±2, ±4, ±5.5, ±6.5, ±7.5, ±10, ±14 nm |
-| Bias and analyte charge, as a smeared volume charge | +50 mV with 0, −4 and −8 e; +25 mV and +100 mV with −4 e |
+| The five conditions: bias, and analyte charge as a smeared volume charge | +50 mV with 0, −4 and −8 e; +25 mV and +100 mV with −4 e |
 
-That is 375 blocked-pore solves, the *reference*. Each gives `F^em`, `F^hd`, their sum `F` and the
-current (`NUM-28`, `NUM-29`). The landscape is `ΔU(z) = −∫ F dz` from the most `trans` position, by
-the trapezoidal rule on the fifteen positions, in units of `kT`; the *residual current* is the
-current over the open pore's at the same bias.
+The condition of −8 e is left out at the ratio 0.1, where the sphere's charge fails the packing
+gate. That leaves 360 blocked-pore solves, the *reference*. Each gives `F^em`, `F^hd`, their sum `F`
+and the current (`NUM-28`, `NUM-29`).
 
-**The reference is settled by a pilot.** The session picks one mesh for all blocked solves, on which
-the domain and surface routes agree within `NUM-29`'s 0.1 pN at every pilot point, and on which the
-landscape at the ratio 0.5 with −4 e at +50 mV moves by at most 0.25 `kT` anywhere when every mesh
-size is halved. That 0.25 `kT` is the reference's error. If no mesh within the budget reaches it,
-the spike stops and reports to the parent session.
+**The session builds the geometry itself.** The case file takes no analyte before v0.12, and
+`PoreWithAnalyte` refuses a body that reaches a pore's mouth, so the library's builder serves 27 of
+the 75 geometries. The session writes its own in the spike's folder: the lumen and both reservoirs
+fused into one fluid face, the sphere subtracted from it, and fluid, sphere and membrane glued in
+that order, which the first draft's reviewer found to extract the force at every position. At the
+centre of the lumen its forces agree with those on `mesh_pore_with_analyte`'s mesh within 0.02 pN.
+
+**The measures.**
+
+- The *landscape* is `ΔU(z) = −∫ F dz` from the position at −14 nm, by the trapezoidal rule on the
+  fifteen positions, in units of `kT`. The reference and every route share that rule, so its own
+  error cancels in a difference of landscapes and stays in a landscape reported alone.
+- The *step* of a landscape is `ΔU(+14 nm) − ΔU(−14 nm)`, with its sign.
+- The *blockade* is one less the current over the open pore's at the same bias.
+
+**The reference is settled by a pilot.** The session picks one mesh for all blocked solves, and for
+each ratio the shell of `NUM-28`'s extension. On that mesh the domain and surface routes agree
+within `NUM-29`'s 0.1 pN at every pilot point; the landscape at the ratio 0.5 with −4 e at +50 mV
+moves by at most 0.1 `kT` anywhere when every mesh size is halved; and the force moves by at most
+0.03 pN under that halving, and under a doubling of the reservoir, at three more points: the ratio
+0.7 at +6.5 nm, the ratio 0.2 with −8 e at the centre, and the ratio 0.1 with −4 e at the centre.
+The *reference error* is then 0.1 `kT` on a landscape. If no mesh within the budget reaches these,
+the spike stops and reports to the parent session. A force extraction that fails on a converged
+solve is repaired by its shell and is not an aborted solve.
 
 ## The routes compared
 
-Each route takes the open pore's solution at the bias, and for each radius and position one linear
-Stokes solve, the *unit solve*: the sphere moves along the axis at unit velocity, the pore's wall
-and the membrane hold the fluid, the reservoirs' outer boundaries are as the model has them, no
-electrical force acts, and the viscosity is the open pore's field. Its drag gives `γ(z)`, and its
-velocity field is `û`. The session fits nothing to the reference.
+Each route takes the open pore's solution and, for each radius and position, one linear Stokes
+solve, the *unit solve*, which the session writes directly on the backend: the sphere moves along
+the axis at unit velocity, the pore's wall and the membrane hold the fluid, the reservoirs' outer
+boundaries are free of traction, no electrical force acts, and the viscosity is the open pore's
+field at +50 mV, used for every bias. Its drag gives `γ(z)`, and its velocity field is `û`. The open
+pore's fields are carried to the unit solve's mesh in a way the session chooses and records, and
+that returns the open pore's current and flow rate within 0.5 %. The session fits nothing to the
+reference.
 
 - **The mobility** `μ_e` of a sphere of radius `a` and charge `q` is Henry's, `(2εζ/3η) f(κa)`, with
-  Ohshima's form of `f` as `VER-21`'s test takes it, the bulk's `ε` and `η`, and `ζ` read from an
-  equilibrium solve of the sphere alone in the bulk electrolyte as the mean potential over its
-  surface.
+  Ohshima's form of `f`; `ε` and `η` are the corrections file's at 0.3 M with no wall factor; and `ζ`
+  is the mean potential over the sphere's surface in an equilibrium `epnp-ns` solve of the sphere
+  alone, in a ball of electrolyte whose radius is the larger of ten sphere radii and the sphere's
+  radius plus fifteen Debye lengths.
 - **O1, the drift route:** `F = γ(z) [ū_z + μ_e Ē_z]`, with `ū_z` and `Ē_z` the open pore's axial
   velocity and field averaged over the volume the sphere would occupy.
-- **O2, the reciprocal route:** the flow's part of O1 is replaced by `∫ f·û dV` over the fluid
+- **O2, the reciprocal route:** the flow's part of O1 is replaced by `+∫ f·û dV` over the fluid
   outside the sphere, with `f = ρ_ion E` the open pore's body force: the force a body force exerts on
-  a held body in Stokes flow. The electrophoretic part stays `γ(z) μ_e Ē_z`.
-- **The current's route:** the open pore's current with the lumen's resistance raised by the volume
-  the sphere excludes, `ΔR = ∫ [1/(κ π (R² − a(z′)²)) − 1/(κ π R²)] dz′` over the part of the sphere
-  inside the lumen, `a(z′)` the sphere's radius at that height and `κ` the lumen's mean conductivity
-  in the open pore.
+  a held body in Stokes flow. The charge's part stays `γ(z) μ_e Ē_z`.
+- **The current's routes.** C1 raises the lumen's resistance by the volume the sphere excludes,
+  `ΔR = ∫ [1/(κ π (R² − a(z′)²)) − 1/(κ π R²)] dz′` over the part of the sphere inside the lumen,
+  with `a(z′)` the sphere's radius at that height and `κ = I L / (π R² ΔV)`, where `ΔV` is the drop
+  of the open pore's potential between the lumen's two end sections, each averaged over its area.
+  C2 is C1 with `ΔR` multiplied by 3/2, the factor by which a small insulating sphere distorts a
+  uniform field; the reviewer's probes at the centre suggested it, which the report states.
 
-**Checks before any comparison.** The unit solve returns the drag of a sphere on the axis of a long
-tube of uniform viscosity, at the ratios 0.3 and 0.5, within 2 % of the wall correction in Happel and
-Brenner (1983), from the source itself. On one blocked solution, at the ratio 0.3, `∫ f·û dV` with
-that solution's own body force and viscosity returns its `F^hd` within 2 %. And the mobility
-returns `VER-21`'s check values. The routes' code and the checks' output are committed before the
-reference is compared.
+**A diagnostic, outside the verdict.** The charge's part is also computed as `q Ē_z` on the sphere
+plus `∫ ρ_cloud E·û dV`, with `ρ_cloud` the double layer's charge in the sphere-alone solve and `E`
+the open pore's field: the sphere's own cloud weighted with `û` in place of the free mobility
+multiplied by a confined drag.
+
+**Checks before any comparison.**
+
+- The unit solve, with a uniform viscosity, for a sphere on the axis of a tube of radius 4.5 nm and
+  length 40 nm whose ends hold the fluid, returns a drag of 2.37 and 5.95 times `6πηa` at the ratios
+  0.3 and 0.5, each within 2 %. The first draft's reviewer computed those two numbers with a solve of
+  its own. The session also compares them with the wall correction of a primary source it can read,
+  and reports the comparison; `happel1983` is held as metadata only.
+- On one blocked solution, at the ratio 0.3, `+∫ f·û dV` with that solution's own body force and
+  viscosity returns its `F^hd` within 2 %.
+- `f(κa)` is 1 at `κa` of 0.01 and 1.5 at 1,000, each within 1 %, and `2f/3` is 0.676, 0.711 and
+  0.885 at `κa` of 0.50, 2.08 and 16.47 (`knowledge/05-analyte-and-forces/`, the Tier 2 evidence).
+
+The routes' code and the checks' output are committed before the reference is compared.
 
 ## Marks
 
-For each ratio, each route is judged on three measures, against the reference on the same positions.
+For each ratio, a force's route is judged on L1 and L2 and a current's route on L3, against the
+reference on the same positions.
 
 | Mark | Measure | A route holds at a ratio when |
 |---|---|---|
-| L1, the landscape | The largest difference of `ΔU` from the reference's over the positions, at +50 mV, for each of the three charges | At most 1 `kT` for each charge |
-| L2, the trends | The *depth*, the largest `ΔU` less the smallest over the positions, across the three charges at +50 mV and across the three biases at −4 e | The route orders the three depths as the reference does in both sets, wherever two reference depths differ by more than 0.5 `kT` |
-| L3, the current | The largest difference of the residual current from the reference's over the positions and the five conditions | At most 0.05 |
+| L1, the landscape | For each condition, the largest difference of `ΔU` from the reference's over the positions | At most 1 `kT` in every condition; and, in each condition whose reference landscape somewhere exceeds 1 `kT` in size, at most half of that largest size, which is the error of a route that predicts no force |
+| L2, the trends | The step, across the charges at +50 mV and across the biases at −4 e | The route's step has the reference's sign wherever the reference's exceeds 0.5 `kT` in size, and the route orders the steps as the reference does in both sets wherever two reference steps differ by more than 0.5 `kT` |
+| L3, the current | The difference of the blockade from the reference's, over the positions and the conditions | At most a fifth of the reference's blockade wherever that exceeds 0.02, and at most 0.004 elsewhere |
 
-Also reported, outside the verdict: the largest difference of `F` in pN for each ratio and route;
-`γ(z)` over `6π η₀ a` for each ratio; the reference's `F^em` and `F^hd` apart; and the share of
-the difference that the uncharged sphere already shows, which is the flow's part alone.
+- **Flat landscapes.** A ratio at which no condition's reference landscape exceeds 1 `kT` in size
+  holds L1 untested, and the report says so.
+- **Undecided.** A measure within one reference error of its mark, or within a tenth of L3's, is
+  *undecided*, and so is its ratio.
 
-**The verdict** is a ratio for each route and one for the current: the *crossover*, the largest
-ratio at which the route holds L1 and L2, or the current's route holds L3, and holds at every
-smaller ratio tested.
+**Reported, outside the verdict:** the largest difference of `F` in pN, and the reference's largest
+`|ΔU|` and step, for each ratio, condition and route; the flow's part, which is the uncharged
+sphere's force, and the charge's part, which is the difference from it, each against the route's own
+part; the diagnostic's charge part; `γ(z)` over `6π η₀ a`; the reference's `F^em` and `F^hd` apart;
+and each crossover at +25, +50 and +100 mV taken alone.
 
-- **A route's crossover is 0.3 or above:** BD-1 is planned on that route up to its crossover, with
-  blocked-pore tables above it; where both routes reach one, the plan takes the simpler, O1.
-- **Both crossovers are 0.1 or 0.2:** BD-1's open route serves small analytes alone, and its plan
-  rests on blocked-pore tables, which Phase 11's sweep over positions supplies (`FR-22`).
-- **No route holds at 0.1:** BD-1 is planned on blocked-pore tables throughout, and the report says
-  which part of the route fails: the flow's, the electrophoretic or the field's distortion by the
-  sphere.
+**The verdict** is a *crossover* for each of O1, O2, C1 and C2: the largest ratio at which the route
+holds, and holds at every smaller ratio that was judged. A ratio with an aborted solve among its
+positions is not judged, and is passed over. Where a ratio is undecided the crossover is a range,
+from the largest ratio that holds below it, and the plan takes the range's lower end. A route that
+fails at the smallest ratio judged has no crossover.
 
-The current's crossover says, in the same way, from what ratio BD-1's current trace needs the
+- **The better force route's crossover is 0.3 or above:** BD-1 is planned on that route up to its
+  crossover, with blocked-pore tables above it; where both routes reach the same ratio, the plan
+  takes the simpler, O1.
+- **It is 0.1 or 0.2:** BD-1's open route serves small analytes alone, and its plan rests on
+  blocked-pore tables, which Phase 11's sweep over positions supplies (`FR-22`).
+- **Neither force route has one:** BD-1 is planned on blocked-pore tables throughout, and the report
+  says which part fails: the flow's, the charge's, or the field's distortion by the sphere.
+
+The current's crossovers say, in the same way, from what ratio BD-1's current trace needs the
 blocked pore's current.
 
 ## Rules of the spike
 
 - The session changes nothing under `src/`, `tests/`, `data/`, `specification/` or `knowledge/`, and
-  adds no dependency. Its files live in this folder. It builds its solves through the library, as
-  the Tier 2 benchmarks do, and writes no fitted coefficient into its code.
+  adds no dependency. Its files live in this folder. It builds its solves on the library and the
+  backend, as the Tier 2 benchmarks do, and writes no fitted coefficient into its code.
 - Every solve runs on one thread. A blocked solve that aborts at a gate is recorded with the gate's
-  name; a ratio with an aborted solve among its positions has no landscape and is reported as not
-  judged, and the crossover then stops below it.
+  name.
 - Each route is compared once. A change to a route after its comparison is seen is the repair of a
   bug or nothing, and the report lists each.
 - A physics choice this brief leaves open is recorded as a choice, with its reason. Where the brief
@@ -126,7 +171,7 @@ blocked pore's current.
 
 The scripts that build, solve and compare; `results/` with the reference's forces and currents, the
 routes' and `γ(z)`, each with the nanopnp commit; and `report.md`, which gives the pilot's numbers,
-the checks' output, each mark by ratio and route, the three crossovers, the reported measures, and
+the checks' output, each mark by ratio and route, the four crossovers, the reported measures, and
 what the result means for the multiscale note's guess of 0.3 and for the decision log's row *BD-1
 promises trends, after Phase 11*. It commits on its own branch, opens no pull request, and messages
 the parent session with the crossovers and every departure from this brief. The parent session has
