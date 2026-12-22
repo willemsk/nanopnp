@@ -268,6 +268,36 @@ def test_ver119_b_a_run_kept_elsewhere_by_a_link_is_still_its_studys(
     listed = json.loads(capsys.readouterr().out)["runs"]
     assert [run["study"] for run in listed] == [TUBE, TUBE], "its own run and its sweep's point"
 
+    # Moved with its link, which its records' own folders, behind the link, do not say.
+    models.set_value("physics", TUBE, "electrolyte.temperature_K", 298.15)
+    moved = Project.open(shutil.move(project.root, tmp_path / "moved"))
+    assert moved.runs.stale(TUBE) == ()
+    moved.models.set_value("physics", TUBE, "electrolyte.temperature_K", 310.0)
+    assert len(moved.runs.stale(TUBE)) == 2
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="a link needs a privilege there")
+def test_ver119_b_a_moved_project_whose_runs_were_then_linked_elsewhere_leaves_none_stale(
+    copied: Solved, tmp_path: Path
+) -> None:
+    project = copied.project
+    runs = project.root / "runs"
+    shutil.move(runs, tmp_path / "scratch")
+    runs.symlink_to(tmp_path / "scratch", target_is_directory=True)
+    # Files of other bytes, so that the values are compared, the inputs' paths among them.
+    for kind in MODEL_KINDS:
+        for name in project.items(kind):
+            path = project.path(kind, name)
+            path.write_text("# touched\n" + path.read_text("utf-8"), "utf-8")
+    assert {name: copied.read(name) for name in copied.runs} == dict.fromkeys(
+        copied.runs, Staleness()
+    )
+    assert not any(project.runs.stale(study) for study in project.items("study"))
+    location = project.root / SET
+    location.write_text(location.read_text("utf-8") + "# corrected\n", "utf-8")
+    assert copied.stale() == {"own", "at", "off", "forked"}
+    assert copied.read("at") == Staleness(sets=(SET,))
+
 
 def test_ver119_b_a_deleted_model_leaves_its_run_stale_and_a_study_renamed_from_it_does_not(
     copied: Solved,
