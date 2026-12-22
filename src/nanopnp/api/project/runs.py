@@ -20,7 +20,7 @@ from nanopnp.api.project.folder import (
 from nanopnp.api.reproduce import Reproduction, reproduce
 from nanopnp.core.hashing import file_hash
 from nanopnp.io.case import CaseValidationError, FieldValue, validate_mapping
-from nanopnp.io.case_paths import block_paths, schema_default
+from nanopnp.io.case_paths import block_paths, moved_inputs, schema_default
 from nanopnp.io.manifest import MANIFEST_FILENAME
 from nanopnp.io.models import (
     MODEL_KINDS,
@@ -348,6 +348,9 @@ class ProjectRuns:
         moved: list[ModelKind],
     ) -> list[_Change]:
         recorded = _dump(run.document)
+        # The run's reader finds the project above the run's folder, and so not from behind a link.
+        for before in self._earlier(run, _files(run.manifest.inputs)):
+            moved_inputs(recorded, before, self._folder.root)
         kinds: frozenset[Kind] = frozenset(layers)
         overrides = run.manifest.inputs.get("overrides")
         given = set(overrides) if isinstance(overrides, Mapping) else set()
@@ -394,26 +397,36 @@ class ProjectRuns:
         return tuple(found)
 
     def _place(self, run: RecordedRun, files: Mapping[str, tuple[Path, str]], path: Path) -> Path:
-        # Where a file of the project a run recorded stands now that the project was moved, or
-        # exported: an export writes the record's folder anew and keeps the manifest's paths.
+        # Where a file of the project a run recorded stands now that the project was moved.
         root = self._folder.root
         if path.is_relative_to(root):
             return path
+        for before in self._earlier(run, files):
+            if path.is_relative_to(before):
+                return root / path.relative_to(before)
+        return path
+
+    def _earlier(self, run: RecordedRun, files: Mapping[str, tuple[Path, str]]) -> list[Path]:
+        # The folders the project may have stood in when it wrote the run. An export writes the
+        # record's folder anew and keeps the manifest's paths, and a record written behind a
+        # linked runs folder names the link's target, so the models' paths are read too.
+        root = self._folder.root
+        linked = (root / RUNS_FOLDER).resolve()
         earlier: list[Path] = []
         here, old = run.directory.resolve(), Path(run.record.directory)
+        inside: tuple[str, ...] = ()
         if here.is_relative_to(root):
             inside = here.relative_to(root).parts
-            if old.parts[-len(inside) :] == inside:
-                earlier.append(Path(*old.parts[: -len(inside)]))
+        elif here.is_relative_to(linked):
+            inside = (RUNS_FOLDER, *here.relative_to(linked).parts)
+        if inside and old.parts[-len(inside) :] == inside:
+            earlier.append(Path(*old.parts[: -len(inside)]))
         for kind in MODEL_KINDS:
             model = files.get(f"models.{kind}")
             if model is None or not _in_models(kind, model[0]) or self._outside(kind, model[0]):
                 continue
             earlier.append(model[0].parents[2])
-        for before in earlier:
-            if path.is_relative_to(before):
-                return root / path.relative_to(before)
-        return path
+        return earlier
 
     def _outside(self, kind: ModelKind, path: Path) -> bool:
         # Whether a model file a run recorded is one beside the project, such as a shared one its
