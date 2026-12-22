@@ -26,6 +26,7 @@ PUBLIC: dict[str, str] = {
     "Impact": "nanopnp.api.project.models",
     "SentBack": "nanopnp.api.project.models",
     "Staleness": "nanopnp.api.project.runs",
+    "SweepPoint": "nanopnp.api.project.runs",
     "LibraryModel": "nanopnp.api.project.library",
     "Update": "nanopnp.api.project.library",
     "Origin": "nanopnp.io.models",

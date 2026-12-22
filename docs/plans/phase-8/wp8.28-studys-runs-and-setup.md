@@ -367,7 +367,7 @@ and that `study_blocked` passes; `unrun` counts the same studies.
 
 ### Work items
 
-- [ ] 1. `api/project/runs.py`, `api/results.py`, `core/public.py`: `sweep_points`, `SweepPoint` and
+- [x] 1. `api/project/runs.py`, `api/results.py`, `core/public.py`: `sweep_points`, `SweepPoint` and
   `manifest_differences` (D4, D9); done when `tests/tier1/api/test_project_sweep_points.py` and
   `tests/tier1/api/test_results_manifests.py` pass. **Executor:** main
 - [ ] 2. `gui/workbench/scenes.py`, `gui/workbench/forms.py`, `web/src/scenes.d.ts`, `web/src/workbench-api.d.ts`
