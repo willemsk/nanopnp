@@ -399,7 +399,7 @@ and that `study_blocked` passes; `unrun` counts the same studies.
   Runs' browser tests and a kit state with a sweep open (D3, D7, D8, D9); done when
   `tests/gui/suites/test_gui_study.py` passes. **Executor:** main
 - [x] 11. Close part 1 (D1); done when it lands and its pull request is open. **Executor:** main
-- [ ] 12. `gui/workbench/forms.py`, `web/src/workbench-api.d.ts` and its copy, `web/src/frame/Form.tsx`,
+- [x] 12. `gui/workbench/forms.py`, `web/src/workbench-api.d.ts` and its copy, `web/src/frame/Form.tsx`,
   `web/src/frame/frame.css`, `gui/workbench/suites/study.py`, `docs/guide/plugins.md`: *Outputs* as checkboxes,
   with VER-108 (c) amended (D10); done when `tests/tier1/gui/test_gui_study_side.py`,
   `tests/gui/suites/test_gui_study.py` and `tests/gui/frame/test_gui_plugins.py` pass. **Executor:** main

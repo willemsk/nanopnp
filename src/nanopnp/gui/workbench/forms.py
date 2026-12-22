@@ -80,6 +80,8 @@ class FormField(_Part):
         The rows a code box shows, 6 where None.
     search
         Whether a choice is found by typing: the host draws a box that filters its choices.
+    columns
+        The columns a multiple choice's boxes stand in, 1 where None; 2 in a wide pane alone.
 
     A ``slider`` holds a number, a ``range`` its ``[low, high]``, a ``multi`` the values of
     its ``choices`` ticked, a ``code`` a text of several lines in a fixed-width box, and a
@@ -114,6 +116,7 @@ class FormField(_Part):
     maximum: float | None = Field(default=None, alias="max")
     lines: int | None = Field(default=None, ge=1, le=60)
     search: bool = False
+    columns: Literal[1, 2] | None = None
 
     @model_validator(mode="after")
     def _shaped(self) -> Self:
@@ -123,6 +126,8 @@ class FormField(_Part):
             ends[0] is not None and ends[1] is not None and ends[0] < ends[1]
         ):
             raise ValueError(f"A {self.kind} needs min < max.")
+        if self.columns is not None and self.kind != "multi":
+            raise ValueError(f"A {self.kind} has no columns: only a multiple choice has.")
         for given in (self.value, self.default):
             if given is None:
                 continue

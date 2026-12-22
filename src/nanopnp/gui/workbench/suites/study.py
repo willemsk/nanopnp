@@ -192,6 +192,10 @@ DIFF_WITH = "diff-with"
 """The ids of the fields that hold no case path: the toggle, the adders' boxes and the sweep's."""
 
 CONTINUATION = "numerics.continuation"
+OUTPUTS = "outputs"
+COLUMN_ROWS = 5
+"""The most outputs that stand in one column."""
+
 NO_RUN = "No run yet. Run study starts one."
 PICK_POINT = "A sweep is picked. Open its row in Runs and pick a point."
 NONE_FAILED = "No point failed."
@@ -893,8 +897,6 @@ class StudySide:
         elif verb == "ladder-on":
             project.studies.set_value(model.name, CONTINUATION, None)
             self._written(context, model)
-        elif verb == "output" and what:
-            self._output(context, model, what)
         elif verb == "remove-variable" and what:
             project.studies.set_variable(model.name, what)
             self._written(context, model)
@@ -969,16 +971,16 @@ class StudySide:
         model.dismiss()
         file_changed(context, TOPIC)
 
-    def _output(self, context: Context, model: StudyModel, word: str) -> None:
-        words = options_at("outputs") or ()
-        if word not in words:
-            raise InvalidValueError(f"A study has no output {text_of(word)}.")
-        held = _outputs_of(model)
-        if held is None:
+    def _outputs(self, context: Context, model: StudyModel, value: object) -> None:
+        words = options_at(OUTPUTS) or ()
+        if not isinstance(value, list):
+            raise InvalidValueError("A study's outputs are a list of outputs.")
+        for word in value:
+            if word not in words:
+                raise InvalidValueError(f"A study has no output {text_of(word)}.")
+        if _outputs_of(model) is None:
             raise InvalidValueError(f"{NO_CASE}. Correct it first.")
-        chosen = list(held)
-        chosen = [each for each in chosen if each != word] if word in chosen else [*chosen, word]
-        model.project.studies.set_value(model.name, "outputs", [w for w in words if w in chosen])
+        model.project.studies.set_value(model.name, OUTPUTS, [w for w in words if w in value])
         self._written(context, model)
 
     def _add_variable(self, context: Context, model: StudyModel) -> None:
@@ -1001,6 +1003,16 @@ class StudySide:
             held.boxes.pop(box, None)
         self._written(context, model)
 
+    def _box(self, context: Context, held: _Held, field: str, value: object) -> None:
+        text = "" if value is None else str(value).strip()
+        if field == NEW_UNIT and text and not known_unit(text):
+            raise InvalidValueError(
+                f"The units library does not know {text}. Write a unit such as nm, mV "
+                "or angstrom, or leave it empty for a number without a unit."
+            )
+        held.boxes[field] = text
+        context.changed(TOPIC)
+
     def _write(
         self, context: Context, model: StudyModel, tool: Tool, field: str, value: object
     ) -> None:
@@ -1009,14 +1021,7 @@ class StudySide:
             held.whole = bool(value)
             context.changed(TOPIC)
         elif field in (NEW_NAME, NEW_VALUE, NEW_UNIT):
-            text = "" if value is None else str(value).strip()
-            if field == NEW_UNIT and text and not known_unit(text):
-                raise InvalidValueError(
-                    f"The units library does not know {text}. Write a unit such as nm, mV "
-                    "or angstrom, or leave it empty for a number without a unit."
-                )
-            held.boxes[field] = text
-            context.changed(TOPIC)
+            self._box(context, held, field, value)
         elif field == DIFF_WITH:
             if value is not None and value not in self.comparable(model, self.rows(model)):
                 raise InvalidValueError(f"Runs holds no record of {text_of(value)}.")
@@ -1039,6 +1044,8 @@ class StudySide:
             self._mode(context, model, value)
         elif field == ADD_AXIS:
             self._add_axis(context, model, value)
+        elif field == OUTPUTS and value is not None:
+            self._outputs(context, model, value)
         elif field.startswith(AXIS):
             self._axis(context, model, field.removeprefix(AXIS), value)
         elif "." in field or field == own_path(model, field):
@@ -1580,7 +1587,7 @@ class _Form:
     def _setup(self) -> list[FormSection]:
         return [
             FormSection(title="Models", tables=[self._model_rows()]),
-            FormSection(title="Outputs", tables=[self._outputs()]),
+            FormSection(title="Outputs", fields=[self._outputs()]),
             FormSection(
                 title="Continuation", notes=self._ladder_notes(), fields=[self._continuation()]
             ),
@@ -1647,23 +1654,18 @@ class _Form:
             )
         ]
 
-    def _outputs(self) -> FormTable:
+    def _outputs(self) -> FormField:
         chosen = _outputs_of(self.model)
-        rows = [
-            TableRow(
-                id=word,
-                label=output_label(word),
-                pressed=word in (chosen or ()),
-                actions=[Action(id=f"output:{word}", label=output_label(word))],
-            )
-            for word in options_at("outputs") or ()
-        ]
-        return FormTable(
-            id="outputs",
-            title="Outputs",
-            columns=["Output"],
-            rows=rows if chosen is not None else [],
-            empty=f"{NO_CASE}, so its outputs are not shown.",
+        words = options_at(OUTPUTS) or ()
+        return FormField(
+            id=OUTPUTS,
+            label="Outputs of a run",
+            kind="multi",
+            # A word the study's file misnames has no box, so the page never sends it back.
+            value=[word for word in chosen or () if word in words],
+            choices=[Choice(value=word, label=output_label(word)) for word in words],
+            columns=2 if len(words) > COLUMN_ROWS else 1,
+            held=None if chosen is not None else f"{NO_CASE}, so its outputs are not shown.",
         )
 
     def _continuation(self) -> FormField:

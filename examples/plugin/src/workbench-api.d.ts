@@ -99,6 +99,8 @@ export interface Field {
   max?: number;
   /** The rows a code box shows; 6 where absent. */
   lines?: number;
+  /** The columns a multiple choice's boxes stand in, 1 where absent; 2 stand as one in a narrow pane. */
+  columns?: 1 | 2;
   /**
    * Take the value the user committed; a served tool's field has none, and its write takes it. A number is the text
    * typed, as `1e-6` or `100 mM`, and null where its box is emptied: a served tool's library reads it.
