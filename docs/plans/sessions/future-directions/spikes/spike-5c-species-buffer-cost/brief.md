@@ -1,7 +1,7 @@
 # Spike 5c — the cost of further species, of the buffer's two equations and of assembly: brief
 
-**Status:** second draft, revised after an independent review of the first (Opus 5.6 at high
-effort, 22 December 2026), and awaiting that reviewer's second pass and the author's approval. No
+**Status:** third draft, revised after an independent review of the first and that reviewer's
+second pass (Opus 5.6 at high effort, 22 December 2026), and awaiting the author's approval. No
 solve of the spike is measured before the approval is recorded here. Planning only, not normative
 requirements: `SPECIFICATION.md` always governs.
 
@@ -44,7 +44,8 @@ solved for two, three and four species, the further species of two kinds.
   enters the packing fraction and the driver with the main salt. Step 1's further salts are of
   this kind, and they couple every row to every other. The driver for more than one salt is an
   open point of step 1; here it is half the sum of the ions' concentrations, which is the mean for
-  the one salt.
+  the one salt. The review's prototype took the mean over all the ions, which has as many terms
+  and so the same cost.
 - The case file states one concentration for every species, and the corrections file one
   electrolyte. The session supplies each reservoir's composition and each species through the
   library, as the review's prototype did by subclassing `Electrolyte` and `CoupledModel`, or
@@ -96,18 +97,24 @@ and every charged trace species enters Poisson's charge and the body force.
 - The session chooses the scaling of the two unknowns and of each row, and records each choice. It
   does not exponentiate the pH into a solved concentration. A weight on a row's test function that
   varies in space destroys the row's conservation, which Q2's balance shows; a constant scale does
-  not. `T` is gated at zero or above, so that a reservoir without buffer is allowed.
+  not. `T` is gated at −10⁻¹² of the salt's concentration or above, so that a reservoir without
+  buffer is allowed and rounding about zero does not abort.
 - **Bf's current** is the main ions' and the trace species' together; a mark that compares with
   A₂ names which it takes.
 - **Bf-R, the regulated wall.** K1's wall charge becomes `σ = σ₀ / (1 + 10^(pK_s − pH_loc))`, with
   `σ₀` = −0.05 C/m², the sites' `pK_s` = 4.5 and `pH_loc` the solved pH at the wall. It runs with the
   acetate-like buffer.
 - **F4, the four reacting species.** H⁺, OH⁻, HB and B solved as four tracers with the two
-  reactions as finite sources: the buffer's dissociation and recombination, and water's. Each
-  reaction's two rate constants are the published ones times one factor `s`, so that every `s`
-  keeps the equilibria. `s` = 0 is the uncoupled model, `s` = 1 the published rate, and `s → ∞`
-  the reduction. F4 is reached by raising `s` by at most ten times a step, each step warm-started
-  from the last.
+  reactions as finite sources: the buffer's dissociation and recombination, and water's. For each
+  reaction one published rate constant is taken, the buffer's dissociation and water's
+  recombination. The other follows from `K_a` or `K_w` as Bf uses them, so that F4 and Bf share
+  their equilibria exactly. Both reactions are multiplied by one factor `s`: `s` = 0 is the
+  uncoupled model, `s` = 1 the published rate, and `s → ∞` the reduction. `s` = 1 is solved first
+  and then raised by at most ten times a step, each step warm-started from the last; `s` = 0 is
+  solved on its own. Each species is scaled by its reservoir value, because `NUM-16`'s test does
+  not see an unscaled OH⁻. F4's pH is `−log₁₀ c_H`; the one from the ratio of B to HB is reported
+  beside it. The two reactions leave out the direct transfer `HB + OH⁻ → B + H₂O`, which matters
+  for the Tris-like buffer at `s` = 1 and cannot move a mark.
 
 **Checks before any measurement:**
 
@@ -125,7 +132,7 @@ and every charged trace species enters Poisson's charge and the body force.
 | Q2 | K1, both buffers, the working mesh, the path 0, ±50, ±100, ±150 mV | Convergence by `NUM-16`'s criterion; Newton iterations in total against A₂'s on the same path; gate aborts; at each bias but zero, each conserved flux as its row's reaction at `cis` against that at `trans`, summed over the vertex unknowns | Converges; at most 1.5 times A₂'s; none that A₂ does not have; equal to 10⁻⁸ of the larger |
 | Q3 | K1 at +50 mV, the acetate-like buffer at totals of 10, 1, 0.1 and 0 mM, each warm-started from the last | Convergence; Newton iterations at each total | Converges at each; at most 12 at each |
 | Q4 | Bf-R on K1 at +50 mV, the reservoir pH stepped through 7, 6, 5, 4.5, 4 and 3.5 | Convergence at each step; Newton iterations at each | Converges at each; at most 12 at each |
-| Q6 | K1, the acetate-like buffer, +100 mV and −100 mV, the working mesh: F4 against Bf | At the highest `s` reached, which is at least 10⁵: each conserved flux and the pH along the axis. At `s` = 0: the conserved fluxes | Within 0.2 % and 0.002; at `s` = 0 at least one flux differs by more than 5 % |
+| Q6 | K1, the acetate-like buffer, +100 mV and −100 mV, the working mesh: F4 against Bf | At the highest `s` reached, which is at least 10⁵: each conserved flux, and the largest difference in pH along the axis for `|z| ≤ 6 nm`. At `s` = 0: the conserved fluxes | Within 0.2 % and 0.002; at `s` = 0 at least one flux differs by more than 5 % |
 | Q5 | K1 on the working mesh and the finest level, the Tris-like buffer, +50 mV | Direct: the time of one Newton step against A₄'s. `SplitGmres`: converges and passes its gate; mean GMRES iterations against A₄'s; each field against the direct solver's | At most 1.3 times; at most 1.2 times; within 10⁻⁸ |
 
 Q6 is the mark that tells the reduction from a wrong one under bias: Q1 holds for two uncoupled
@@ -141,8 +148,8 @@ or acidic buffer and not for a well-buffered neutral one. Q6 is measured before 
   below the reservoir's.
 - In Bf-R at a reservoir pH of 4.5 and +50 mV the wall carries 0.25 to 0.4 of `σ₀`.
 - **At the published rate, `s` = 1, the reduction is not reached in this pore.** At ±100 mV the
-  acetate-like buffer's conserved fluxes differ from Bf's by more than 10 % and the pH on the axis
-  by more than 0.1. Acetic acid dissociates at about 8 × 10⁵ s⁻¹ and recombines at about
+  acetate-like buffer's conserved fluxes differ from Bf's by more than 10 %, and the largest
+  difference in pH along the axis for `|z| ≤ 6 nm` exceeds 0.1. Acetic acid dissociates at about 8 × 10⁵ s⁻¹ and recombines at about
   4 × 10¹⁰ M⁻¹ s⁻¹, which gives the buffer a reaction length near 14 nm at pH 4, against a membrane
   of 6 nm.
 
@@ -183,7 +190,8 @@ measured B's step at 2.2 to 4.1 times A's, so Y2 may fail where Y1 holds.
 
 **Reported, outside the verdict:** the time of a whole run of each model on K1's working mesh at
 +50 mV, with the cell Péclet diagnostic as shipped and with its expression compiled, because the
-review found that the shipped diagnostic is not compiled and takes C⁺ ten times the solve's share;
+review found that the shipped diagnostic is not compiled and takes C⁺ about as long as a six-step
+solve;
 the step times with the integrands left uncompiled; where a C++ compiler is at hand, with
 `realcompile=True`, as a ceiling that `CON-07` keeps off the end-user path; and the share of C⁺'s
 assembly that the decrement's drift and its force take.
@@ -196,28 +204,29 @@ report compares the session's with them.
 
 | Measure | Prototype's value |
 |---|---|
-| X1, step against A₂'s | Tracers 1.26 and 1.55 (working mesh), 1.11 and 1.65 (finest); mixture's ions 1.5 to 1.6 and 2.3 (working mesh) |
-| X2, X3 | Mean GMRES iterations 42 to 43 for every model; fields within 5 × 10⁻¹³ |
+| X1, step against A₂'s | Tracers 1.26 and 1.55 (working mesh), 1.26 and 1.64 (finest); mixture's ions 1.5 to 1.6 and 2.3 (working mesh), 1.52 and 2.24 (finest). Null ratio 0.99 |
+| X2, X3 | Mean GMRES iterations 42 to 43 for every model; fields within 5 × 10⁻¹³. The mixture's ions ran on the working mesh at 0 and +50 mV only, and were not compared with the direct solver |
 | Q1 | Worst pH error 1.7 × 10⁻⁴; worst `T` error 0.22 %, at a rim |
-| Q2, Q3, Q4 | Newton iterations 43 and 42 against A₂'s 42; 5 to 6; 6 to 8 |
-| Q5 | Step 1.12 times A₄'s; GMRES iterations 41 to 43 |
-| Q6, acetate-like at +100 mV | Uncoupled: fluxes +20 % and −17 %, pH 0.16. At a dissociation rate of 2 × 10¹⁰ s⁻¹: 0.05 % and 2 × 10⁻⁴. At the published rate: +19 %, −16 % and 0.15 |
-| Expectations | Lumen's mean pH 0.60 to 0.65 below; wall at 0.31 of `σ₀` |
+| Q2, Q3, Q4 | Newton iterations 43 and 42 against A₂'s 42; 5 to 6; 6 to 8, and 10 from a cold start at pH 7. Q2's balance 4 × 10⁻¹⁶ to 5 × 10⁻¹⁴ at +100 mV |
+| Q5 | Step 1.12 times A₄'s; GMRES iterations 41 to 43; working mesh only |
+| Q6, acetate-like at +100 mV | Uncoupled: fluxes +20 % and −17 %, pH from H⁺ 0.16. At `s` near 3 × 10⁴: 0.05 % and 2 × 10⁻⁴; near 10⁵: 0.015 % and 3 × 10⁻⁴. At the published rate: +19 %, −16 % and 0.15. With rate constants not tied to `K_a`, 0.6 % and 5.5 × 10⁻³ near 10⁵ |
+| Expectations | Lumen's mean pH 0.60 to 0.65 below; wall at 0.31 of `σ₀`, at zero bias and at +50 mV |
 | Y1, Y2 | C⁺ at 1.05 to 1.2 times B and about 2.6 times A; 2,172 compiled steps against B's 2,160 and C's 3,398 |
 
 ## The verdicts
 
 Each part has its own, and the report gives the three. A part is *inconclusive* where a check of
 it fails and cannot be repaired as a bug, where A aborts on a case a mark of it needs, or where a
-mark of it is not reached within the budget.
+mark of it is not reached within the budget. A mark that has failed keeps its verdict, even if
+another is not reached.
 
 - **Part I.** *Scales:* X1, X2 and X3 hold. *Scales under the direct solver alone:* X1 holds and X2
   or X3 fails; 2D work goes on, and 3D with further species waits for work on the preconditioner.
   *Does not scale:* X1 fails; the report says for which kind of species.
-- **Part II.** *Sound:* Q1 to Q6 hold. *Sound for a fixed wall charge:* all but Q4 hold; step 2's
-  regulated charge waits. *Sound under the direct solver alone:* Q5's `SplitGmres` part fails and
-  the rest hold. *Sound, over cost:* Q5's time alone fails. *Not sound:* Q1, Q2, Q3 or Q6 fails;
-  the report locates the failure. The verdict concerns the reduction's formulation. Whether
+- **Part II.** *Not sound:* Q1, Q2, Q3 or Q6 fails; the report locates the failure. *Sound:* those
+  four hold. *Sound* carries every qualifier that applies: *for a fixed wall charge* where Q4
+  fails, and step 2's regulated charge waits; *under the direct solver alone* where Q5's
+  `SplitGmres` part fails; *over cost* where Q5's time fails. The verdict concerns the reduction's formulation. Whether
   equilibrium is reached in a pore of this length is the third expectation's and the report's
   question, and the report states it beside the verdict in one sentence.
 - **Part III.** *Bounded:* Y2 holds. *Bounded, with a remedy to plan:* Y2 fails and Y1 holds; Wave 1
