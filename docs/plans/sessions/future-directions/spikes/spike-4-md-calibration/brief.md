@@ -273,9 +273,9 @@ its transport number hold at both concentrations, and *calibrated* where the per
 permittivity at 0.1 mol/kg decides only between the two calibrated classes, and at 1 mol/kg it is
 reported against its target and enters no class, because of the term it leaves out. Published
 values of one model's conductivity differ by 11 % between two groups, so the band of 10 % is at
-the edge of what the literature reproduces, and the report says so beside the result. The bands at 0.1 mol/kg are wider because the planned length cannot decide narrower
-ones: with these, a model that is exactly right holds each of the four with a chance of 82 to
-93 %.
+the edge of what the literature reproduces, and the report says so beside the result. The bands
+at 0.1 mol/kg are wider because the planned length cannot decide narrower ones: with these, a
+model that is exactly right holds each of the four with a chance of 82 to 93 %.
 
 **Registered expectations, outside the verdict.** Model M misses the permittivity, because
 TIP4P/2005's own is near 57. Model O misses the conductivity at 1 mol/kg, because unscaled ions
