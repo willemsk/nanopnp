@@ -209,10 +209,15 @@ def test_ver27_an_outlines_written_record_meshes_with_no_extension(tmp_path: Pat
 
 @pytest.mark.parametrize(
     ("key", "value"),
-    [("reservoir_radius_nm", 1.0), ("membrane_thickness_nm", math.nan), ("reservoir_radius_nm", 0)],
+    [
+        ("reservoir_radius_nm", 1.0),
+        ("membrane_thickness_nm", math.nan),
+        ("reservoir_radius_nm", 0),
+        ("wall_nm", [[2.0, -HALF], [math.nan, 0.0], [2.0, HALF]]),
+    ],
 )
 def test_fr09_a_geometry_file_whose_sizes_fit_no_pore_is_refused_and_not_meshed(
-    tmp_path: Path, key: str, value: float
+    tmp_path: Path, key: str, value: object
 ) -> None:
     # A reservoir inside the pore meshed with no membrane, and a NaN ended the process.
     record = derive_idealised_region(
@@ -221,9 +226,8 @@ def test_fr09_a_geometry_file_whose_sizes_fit_no_pore_is_refused_and_not_meshed(
         Reservoir(radius_nm=RESERVOIR),
     )
     path = write_region(record, tmp_path / "region.yaml")
-    text = path.read_text(encoding="utf-8")
-    body = yaml.safe_load(text)
-    assert key in body
+    body = yaml.safe_load(path.read_text(encoding="utf-8"))
+    assert key in type(record).model_fields
     path.write_text(yaml.safe_dump({**body, key: value}), encoding="utf-8")
     with pytest.raises(ValueError, match=key):
         read_idealised_region(path)

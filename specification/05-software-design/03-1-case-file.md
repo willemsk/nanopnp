@@ -577,8 +577,8 @@ record. Stage 6 meshes it under `numerics.mesh` and its gates,
 with the size field of the §5.2.2 NOTE on an idealised pore; stages 1 to 4 and the charge stages do not run unless `inputs.charge`
 supplies a field. `geometry.pore` beside `structure:`, `inputs.profile` or `inputs.mesh` SHALL be
 refused naming both, and a cylinder's `radius_nm` not below `geometry.reservoir.radius_nm` SHALL be refused
-naming both values. A geometry file given to `nanopnp mesh` is held to the same rule, and each of its lengths SHALL be
-finite and positive. The solid around the lumen is the `membrane` domain, so a case declaring
+naming both values. A geometry file given to `nanopnp mesh` is held to the same rule, each of its lengths SHALL be
+finite and positive, and each point of its wall finite. The solid around the lumen is the `membrane` domain, so a case declaring
 `geometry.pore` SHALL set `physics.solid_permittivities.membrane` and is refused naming the key
 otherwise, rather than taking ion-free water as an unlisted solid does; `geometry.membrane.thickness_nm`
 defaults to the bilayer's 2.8 nm, so a solid-state pore sets it. Beside `geometry.pore`, keys that
@@ -693,7 +693,8 @@ or at the outer boundary, is in no boundary group, naming how many there are and
 piece of the wall was left out, and that piece would take the free condition. The outer edge of a solid
 MAY stay without a group, because no condition is imposed on it. A cell SHALL be in one physical group: a file
 that puts one in several is refused (RUL-p974-1), because MSH 2.2 writes such a cell once for each group, so that every
-integral counts it as often, and of MSH 4.1's names the reader would keep the first alone.
+integral counts it as often, and of MSH 4.1's names the reader would keep the first alone. A Netgen
+mesh that repeats a cell is refused alike.
 
 NOTE (a group that claims itself, IF-06): a group whose own name is already a vocabulary name needs
 no entry in the mapping, and is claimed by that fact. Which names the run selects on is derived from
