@@ -106,11 +106,14 @@ class Staleness:
         Each parameter set the run read that was changed or removed, relative to the project.
     missing
         Each recorded model the project no longer holds, as ``<kind>/<name>``.
+    refused
+        Those of ``changes`` whose value now is a refusal and not a value of the case.
     """
 
     changes: tuple[_Change, ...] = ()
     sets: tuple[str, ...] = ()
     missing: tuple[str, ...] = ()
+    refused: tuple[_Change, ...] = ()
 
     @property
     def stale(self) -> bool:
@@ -480,6 +483,7 @@ class ProjectRuns:
         files = _files(run.manifest.inputs)
         missing: list[str] = []
         changes: list[_Change] = []
+        refused: list[_Change] = []
         names: dict[ModelKind, str] = {}
         layers: dict[ModelKind, Mapping[str, Any]] = {}
         moved: list[ModelKind] = []
@@ -501,7 +505,8 @@ class ProjectRuns:
                 try:
                     found = read_model_file(kind, location.resolve())
                 except (CaseValidationError, OSError, ValueError) as error:
-                    changes.append((kind, name, self._relative(location), None, str(error)))
+                    refused.append((kind, name, self._relative(location), None, str(error)))
+                    changes.append(refused[-1])
                     continue
                 layers[kind] = found.body
                 parent = None if found.parent is None else file_hash(found.parent)
@@ -514,8 +519,13 @@ class ProjectRuns:
                 moved.append(kind)
         # Files of the same bytes give the values they gave, whatever became of another model.
         if moved:
-            changes += self._changes(run, study, member, names, layers, moved)
-        return Staleness(tuple(changes), self._changed_sets(run, files), tuple(missing))
+            found_now, formed = self._changes(run, study, member, names, layers, moved)
+            changes += found_now
+            if not formed:
+                refused += found_now
+        return Staleness(
+            tuple(changes), self._changed_sets(run, files), tuple(missing), tuple(refused)
+        )
 
     def _changes(
         self,
@@ -525,7 +535,9 @@ class ProjectRuns:
         names: Mapping[ModelKind, str],
         layers: Mapping[ModelKind, Mapping[str, Any]],
         moved: list[ModelKind],
-    ) -> list[_Change]:
+    ) -> tuple[list[_Change], bool]:
+        # Each value that differs, and whether the models form a case; where they do not, the
+        # one change is their refusal.
         recorded = _dump(run.document)
         # The run's reader finds the project above the run's folder, and so not from behind a link.
         for before in self._earlier(run, _files(run.manifest.inputs)):
@@ -548,7 +560,7 @@ class ProjectRuns:
             owner = owner_of(path)
             blamed = owner if owner != "study" and owner in layers else moved[0]
             said = error.message if isinstance(error, CaseValidationError) else str(error)
-            return [(blamed, names[blamed], path, None, said)]
+            return [(blamed, names[blamed], path, None, said)], False
         found: dict[str, tuple[FieldValue, FieldValue]] = {}
         _compare(recorded, now, "", kinds, found)
         _compare_shared(recorded, now, found)
@@ -561,7 +573,7 @@ class ProjectRuns:
                 holding = [kind for kind in moved if _holds(layers[kind], path)]
                 owner = (holding or [kind for kind in moved if kind in _sharers(path)] or moved)[0]
             changes.append((owner, names[owner], path, before, after))
-        return changes
+        return changes, True
 
     def _changed_sets(
         self, run: RecordedRun, files: Mapping[str, tuple[Path, str]]

@@ -218,11 +218,12 @@ def _outside(project: Project, run: Path) -> tuple[Path, ...]:
 def stale_words(found: Staleness, look: Look) -> str:
     """Return the first thing that makes a run out of date in words, and how many more there are."""
     lines: list[str] = []
-    for kind, model, path, recorded, now in found.changes:
+    for change in found.changes:
+        kind, model, path, recorded, now = change
         name = f"{kind} model {model}"
-        if recorded is None and isinstance(now, str) and (" " in now or not path):
-            # A model that no longer reads or forms a case: the value now is the refusal, whole
-            # with its file, which the problems list says in the workbench's words.
+        if change in found.refused:
+            # The value now is the refusal, whole with its file, which the problems list says in
+            # the workbench's words.
             lines.append(f"{name} is refused now: see Problems")
             continue
         was, new = (

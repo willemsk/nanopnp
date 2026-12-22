@@ -683,3 +683,16 @@ def test_study_side_charge_maps_box_asks_only_where_the_pairing_differs(bench: B
         assert charge()["question"] == ""
     finally:
         bench.project.models.set_built_with(continuum, None)
+
+
+def test_study_side_a_change_to_a_text_with_a_space_is_worded_and_a_refusal_sent_to_problems(
+    bench: Bench,
+) -> None:
+    # A new input in a folder such as `My pores` read as a model's refusal, though none refused it.
+    look = bench.context().look
+    path = "electrolyte.parameters"
+    change = ("physics", "salty", path, None, "../../inputs/My pores/salt.yaml")
+    said = outdated.stale_words(Staleness(changes=(change,)), look)  # type: ignore[arg-type]
+    assert said.startswith("Physics model salty: ") and "My pores/salt.yaml" in said
+    refused = Staleness(changes=(change,), refused=(change,))  # type: ignore[arg-type]
+    assert outdated.stale_words(refused, look) == "Physics model salty is refused now: see Problems"

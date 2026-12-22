@@ -402,11 +402,29 @@ def test_ver119_b_models_that_form_no_case_together_or_no_longer_read_are_named_
         [(kind, model, _, recorded, now)] = copied.read(name).changes
         assert (kind, model, recorded) == ("continuum", TUBE, None), name
         assert "inputs.profile and inputs.mesh are both supplied" in str(now)
+        assert copied.read(name).refused == copied.read(name).changes, name
 
     project.path("physics", "other").write_text("schema: [", "utf-8")
     [(kind, model, path, _, now)] = copied.read("other").changes
     assert (kind, model, path) == ("physics", "other", "models/physics/other.yaml")
     assert "not valid YAML" in str(now)
+    assert copied.read("other").refused == copied.read("other").changes
+
+
+def test_ver119_b_an_input_newly_named_in_a_folder_with_a_space_is_a_change_and_no_refusal(
+    copied: Solved,
+) -> None:
+    # A text with a space where no value was recorded was taken for the model's refusal.
+    folder = copied.project.root / "inputs" / "My pores"
+    folder.mkdir()
+    shutil.copyfile(copied.project.root / SET, folder / "salt.yaml")
+    named = "../../inputs/My pores/salt.yaml"
+    copied.project.models.set_value("physics", "other", "electrolyte.parameters", named)
+    found = copied.read("other")
+    assert [change[2] for change in found.changes] == ["electrolyte.parameters"]
+    assert "My pores" in str(found.changes[0][4])
+    assert found.refused == ()
+    assert set(found.summary()) == {"stale", "changes", "sets", "missing"}
 
 
 def _renamed(copied: Solved) -> None:
