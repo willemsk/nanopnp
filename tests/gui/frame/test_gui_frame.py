@@ -986,6 +986,10 @@ def test_ver102_o_a_note_a_write_adds_is_said_by_the_panes_status_and_the_first_
             timeout=10_000,
         )
     said = page.locator(SAID).text_content()
+    # The note marked quiet changed with each write too: said, a run's every step is read aloud.
+    expect(page.locator("[data-region='properties'] [data-note='progress']")).to_contain_text(
+        "Step 8 of 100."
+    )
     regions = page.locator(SAID).count()
     role = page.locator(SAID).get_attribute("role")
     statuses = page.locator("[data-region='properties'] [aria-live]:not([role='status'])").count()

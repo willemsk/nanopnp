@@ -377,10 +377,10 @@ and that `study_blocked` passes; `unrun` counts the same studies.
 - [x] 3. `web/plugins/views/table/view.ts`, `web/plugins/views/source.ts`, `.claude/scripts/gui/gallery/`: rows
   under rows, the window and the pace, with VER-103 (z) in §7.2 (D5, D7); done when
   `tests/gui/views/test_gui_views_others.py` passes. **Executor:** main
-- [ ] 4. `web/src/frame/Properties.tsx`, `web/src/frame/BottomPanel.tsx`, `tests/gui/gui_frame.py`: a quiet note
+- [x] 4. `web/src/frame/Properties.tsx`, `web/src/frame/BottomPanel.tsx`, `tests/gui/gui_frame.py`: a quiet note
   is not said, with VER-102 (o) amended, and the queue's spoken line (D7); done when
   `tests/gui/frame/test_gui_frame.py` passes. **Executor:** main
-- [ ] 5. Compaction checkpoint. **Executor:** main
+- [x] 5. Compaction checkpoint. **Executor:** main
 - [ ] 6. `gui/web/study.py`, `gui/web/runs.py`, `gui/workbench/suites/study.py`, `gui/workbench/outdated.py`,
   `api/project/runs.py`, `docs/project/review/REV-8.10-5.md`: the records kept by their stamps, the review item set
   fixed (D6); done when `tests/tier1/gui/test_gui_study_side.py` and `tests/tier1/api/test_project_stale.py` pass.

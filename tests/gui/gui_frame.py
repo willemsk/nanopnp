@@ -120,6 +120,8 @@ def form(context, item, tool):
                      Action(id="dismiss-checks", label="Dismiss")],
         ))
     if count is not None:
+        notes.append(FormNote(id="progress", tone="info", title="Progress",
+                              lines=[f"Step {count} of 100."], quiet=True))
         notes.append(FormNote(id="counted", tone="info", title="Counted",
                               lines=[f"The count is {count} nm.", "A second line."]))
     section = FormSection(
