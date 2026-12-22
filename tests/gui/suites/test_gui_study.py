@@ -962,6 +962,9 @@ def test_ver108_i_run_study_is_followed_step_by_step_and_ends_as_its_record_list
         arg=running,
         timeout=RUN_WAIT_MS,
     )
+    # The list is read apart from the tree's row, on the same event.
+    listed = page.locator(f"[data-view-id='{runs}'] tbody tr[data-key^='entry:']")
+    expect(listed).to_have_count(1)
     listed_running = table_rows(page, runs)
     # The plot follows the run: its table gains rows while the tree's row still says running.
     page.wait_for_function(
