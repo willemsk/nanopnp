@@ -51,7 +51,7 @@ from nanopnp.io.models import (
     owner_of,
     read_model_file,
 )
-from nanopnp.io.project import MAX_LAYERS, SWEEPS_FOLDER, Layer, item_reference
+from nanopnp.io.project import MAX_LAYERS, Layer, item_reference
 from nanopnp.io.store import _flush, atomic_write_bytes
 from nanopnp.io.switches import SWITCHES
 from nanopnp.materials.corrections import load_corrections
@@ -78,9 +78,6 @@ BUILD_LAYER: Mapping[str, Any] = {
     },
     "boundary_conditions": {"bias_V": 0.0},
 }
-
-# A study's sweep is kept in the sweeps folder under the study's name and this suffix.
-_SWEEP_SUFFIX = ".sweep.yaml"
 
 type _Role = Literal["study", "sweep", "fork", "copy"]
 
@@ -607,7 +604,24 @@ class ProjectModels:
             If the project holds no such model, or a file that may name it cannot be read.
         """
         self._held(kind, name)
-        namings = self._namings((kind,))
+        return self._reaching(self._namings((kind,)), kind, name)
+
+    def studies_by_model(self) -> dict[tuple[ModelKind, str], tuple[str, ...]]:
+        """Return what :meth:`studies_of` gives for every model of the project, in one read.
+
+        Raises
+        ------
+        ProjectError
+            If a file that may name a model cannot be read.
+        """
+        namings = self._namings()
+        return {
+            (kind, name): self._reaching(namings, kind, name)
+            for kind in MODEL_KINDS
+            for name in self._folder.names(kind)
+        }
+
+    def _reaching(self, namings: Sequence[_Naming], kind: ModelKind, name: str) -> tuple[str, ...]:
         users = self._users(namings, kind, name)
         found: set[str] = set()
         for one in (users, *(self._users(namings, kind, fork) for fork in users.forks)):
@@ -638,6 +652,28 @@ class ProjectModels:
         edited = None if values is None else self._layers_with(kind, name, values, forks)
         runs = ProjectRuns(self._folder)
         return Impact(self.studies_of(kind, name), runs._reached(kind, (name, *forks), edited))
+
+    def impacts(self) -> dict[tuple[ModelKind, str], Impact]:
+        """Return what :meth:`impact` gives for every model of the project, reading each run once.
+
+        A model whose runs do not all read is left out, as :meth:`impact` would raise for it.
+
+        Raises
+        ------
+        ProjectError
+            If a file that may name a model cannot be read.
+        """
+        namings = self._namings()
+        current, unread = ProjectRuns(self._folder)._current()
+        found: dict[tuple[ModelKind, str], Impact] = {}
+        for kind in MODEL_KINDS:
+            for name in self._folder.names(kind):
+                names = {name, *self._users(namings, kind, name).forks}
+                if any((kind, each) in unread for each in names):
+                    continue
+                runs = tuple(run for run, models in current.items() if models.get(kind) in names)
+                found[kind, name] = Impact(self._reaching(namings, kind, name), runs)
+        return found
 
     def _layers_with(
         self,
@@ -1203,7 +1239,7 @@ class ProjectModels:
                         found.append(
                             _Naming(kind, target, "study", study, location, body, named, kind)
                         )
-            sweep = folder.root / SWEEPS_FOLDER / f"{study}{_SWEEP_SUFFIX}"
+            sweep = folder.sweep_file(study)
             if not sweep.is_file():
                 continue
             body = _read(sweep)

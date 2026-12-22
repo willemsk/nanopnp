@@ -6,6 +6,9 @@ import os
 import sys
 from pathlib import Path
 
+import yaml
+
+from nanopnp.core.documents import load_yaml
 from nanopnp.core.errors import MissingFileError
 
 _PACKAGE_ROOT = Path(__file__).resolve().parent.parent
@@ -173,12 +176,31 @@ LIBRARY_VARIABLE = "NANOPNP_LIBRARY"
 
 LIBRARY_DIRNAME = "library"
 
+SETTINGS_FILENAME = "workbench.yaml"
+"""The user's settings, in :func:`config_root`."""
+
+LIBRARY_SETTING = "library_folder"
+"""The setting that names the folder of the user's library of models."""
+
 
 def library_root() -> Path:
-    """Return the user's library of models: ``$NANOPNP_LIBRARY``, else in :func:`config_root`."""
+    """Return the folder of the user's own library of models.
+
+    It is ``$NANOPNP_LIBRARY``, else the folder the user's setting names, else ``library/`` in
+    :func:`config_root`. A settings file that does not read, or a folder in it that is not
+    absolute, counts as no setting.
+    """
     configured = os.environ.get(LIBRARY_VARIABLE)
     if configured:
         return Path(configured).expanduser().resolve()
+    try:
+        held = load_yaml((config_root() / SETTINGS_FILENAME).read_text(encoding="utf-8"))
+        named = held.get(LIBRARY_SETTING) if isinstance(held, dict) else None
+        if isinstance(named, str) and (folder := Path(named).expanduser()).is_absolute():
+            return folder.resolve()
+    except (OSError, ValueError, RuntimeError, yaml.YAMLError):
+        # No settings file, one that does not read, or a home folder that is not known.
+        pass
     return config_root() / LIBRARY_DIRNAME
 
 

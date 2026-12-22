@@ -81,10 +81,10 @@ class Project:
         """The input files the items read."""
         self.models = ProjectModels(self._folder)
         """The molecular, continuum and physics models, and the cases built of them."""
-        self.library = ProjectLibrary(self._folder, self.inputs, self.models)
-        """The models the project may use: its own, the user's library's and the shipped ones."""
         self.studies = ProjectStudies(self._folder)
         """The studies, each pairing one model of each kind."""
+        self.library = ProjectLibrary(self._folder, self.inputs, self.models, self.studies)
+        """The models the project may use: its own, the user's library's and the shipped ones."""
         self.runs = ProjectRuns(self._folder)
         """The runs and sweeps the studies recorded, and the comparisons between runs."""
         self.results = ProjectResults(self._folder, self.runs)

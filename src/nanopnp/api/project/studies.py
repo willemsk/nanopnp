@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import copy
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+import yaml
 from pydantic import JsonValue
 from pydantic_core import to_jsonable_python
 
@@ -20,6 +22,7 @@ from nanopnp.api.project.folder import (
     _delete,
     _text,
 )
+from nanopnp.core.documents import load_yaml
 from nanopnp.core.errors import UnknownNameError
 from nanopnp.io.case import SCHEMA, CaseValidationError, FieldValue, current
 from nanopnp.io.case_paths import (
@@ -28,12 +31,25 @@ from nanopnp.io.case_paths import (
     schema_bounds,
     value_at,
 )
-from nanopnp.io.models import METADATA_KEYS, MODEL_KINDS, Kind, ModelKind, _put, leaves, owner_of
+from nanopnp.io.models import (
+    METADATA_KEYS,
+    MODEL_KINDS,
+    Kind,
+    ModelKind,
+    _put,
+    _value_in,
+    leaves,
+    owner_of,
+)
 from nanopnp.io.project import FOLDERS
-from nanopnp.io.store import _flush
+from nanopnp.io.store import _flush, atomic_write_bytes
 from nanopnp.io.variables import field_unit
+from nanopnp.physics.interface import LADDER_STRATEGY
+from nanopnp.physics.registry import declaration
 
 __all__ = ["ProjectStudies", "StudyValue", "described"]
+
+_CONTINUATION = "numerics.continuation"
 
 
 @dataclass(frozen=True)
@@ -81,7 +97,10 @@ class ProjectStudies:
 
     @_changing
     def new(self, name: str, molecular: str, continuum: str, physics: str) -> Path:
-        """Create a study that pairs one model of each kind and sets no value; return its file.
+        """Create a study that pairs one model of each kind; return its file.
+
+        It sets no value, except ``numerics.continuation: none`` over a physics model that
+        admits no ladder, which could not run otherwise.
 
         Raises
         ------
@@ -93,7 +112,56 @@ class ProjectStudies:
         self._folder.free_name("study", name)
         named = dict(zip(MODEL_KINDS, (molecular, continuum, physics), strict=True))
         paths = {kind: self._model_path(kind, model) for kind, model in named.items()}
-        return self._checked_study(name, {"schema": SCHEMA, "name": name, "models": paths})
+        body = {"schema": SCHEMA, "name": name, "models": paths}
+        return self._checked_study(name, body, new_physics=True)
+
+    def clone(self, study: str, name: str) -> Path:
+        """Copy a study and its sweep under a new name; return the copy's file.
+
+        The copy names the same three models and holds the same values. It has no run.
+
+        Raises
+        ------
+        ProjectError
+            If the project holds no such study, the new name is no item name or is taken, or
+            the sweep's file does not read; nothing is written.
+        CaseValidationError
+            If the study is refused; nothing is written.
+        """
+        folder = self._folder
+        # Held around the change too, so that one whose index is not saved is put back alone.
+        with folder.locked():
+            written: Path | None = None
+            sweep: Path | None = None
+            stood: bytes | None = None
+            try:
+                with folder.changing():
+                    folder.free_name("study", name)
+                    if study not in folder.names("study"):
+                        raise ProjectError(f"The project holds no study {study!r}.")
+                    body = {**_body(folder.path("study", study)), "name": name}
+                    swept = _sweep_body(folder.sweep_file(study))
+                    target = folder.sweep_file(name)
+                    stood = target.read_bytes() if target.is_file() else None
+                    written = self._checked_study(name, body)
+                    if swept is not None:
+                        base = f"../{FOLDERS['study']}/{name}.yaml"
+                        sweep = target
+                        target.parent.mkdir(parents=True, exist_ok=True)
+                        text = _text({**swept, "name": name, "base": base})
+                        atomic_write_bytes(target, text.encode("utf-8"))
+                    elif stood is not None:
+                        # What an earlier study of the name left would else be the copy's sweep.
+                        folder.gone(target)
+                    return written
+            except BaseException:
+                if written is not None:
+                    written.unlink(missing_ok=True)
+                if sweep is not None and stood is None:
+                    sweep.unlink(missing_ok=True)
+                elif sweep is not None and stood is not None:
+                    atomic_write_bytes(sweep, stood)
+                raise
 
     @_changing
     def set_value(self, name: str, path: str, value: FieldValue) -> None:
@@ -103,7 +171,9 @@ class ProjectStudies:
         study's own key, or an override of the value its model gives. The study is written only
         when it reads as a case; a value its models cannot run with is a problem of the study
         (``Project.problems``), at its path. A study already refused for the value at ``path``
-        and for another is written too, still refused for the other.
+        and for another is written too, still refused for the other. A study that sets no
+        ``numerics.continuation`` and is given a physics model that admits no ladder is given
+        ``none`` with it; no later change of model removes that key.
 
         Raises
         ------
@@ -135,7 +205,24 @@ class ProjectStudies:
                 raise ProjectError(f"The study {name!r} sets no {path}.", case_paths=(path,))
         else:
             _put(body, path, value)
-        self._checked_study(name, body, edited=(path,))
+        given = path == "models.physics" and value is not None
+        self._checked_study(name, body, edited=(path,), new_physics=given)
+
+    def ladder_off(self, name: str, physics: str | None = None) -> bool:
+        """Whether a study sets continuation off under a physics model that admits the ladder.
+
+        ``physics`` is the name of a registered physics model, read in place of the study's own.
+
+        Raises
+        ------
+        CaseValidationError
+            If ``physics`` is None and the study is refused.
+        UnknownNameError
+            If no physics model of the name is registered.
+        """
+        model = self.case(name).physics.model if physics is None else physics
+        own = _value_in(_body(self._folder.path("study", name)), _CONTINUATION)
+        return own == "none" and LADDER_STRATEGY in declaration(model).strategies
 
     @_changing
     def set_variable(
@@ -230,10 +317,17 @@ class ProjectStudies:
         return f"../{FOLDERS[kind]}/{model}.yaml"
 
     def _checked_study(
-        self, name: str, body: Mapping[str, Any], *, edited: tuple[str, ...] = ()
+        self,
+        name: str,
+        body: Mapping[str, Any],
+        *,
+        edited: tuple[str, ...] = (),
+        new_physics: bool = False,
     ) -> Path:
         # Staged beside the study, where its model paths read, and moved into place only once it
         # reads as a case, or where the paths ``edited`` put right one refused value of several.
+        # With ``new_physics``, a study that sets no continuation takes the one its physics model
+        # admits.
         location = self._folder.path("study", name)
         location.parent.mkdir(parents=True, exist_ok=True)
         if "schema" in body:
@@ -243,16 +337,49 @@ class ProjectStudies:
         staged.write_text(_text(body), encoding="utf-8")
         try:
             try:
-                Case.load(staged)
+                case = Case.load(staged)
             except CaseValidationError as error:
                 if not _corrected(edited, lambda: Case.load(location), error):
                     raise
+            else:
+                if new_physics and _needs_none(case, body):
+                    switched = copy.deepcopy(dict(body))
+                    _put(switched, _CONTINUATION, "none")
+                    staged.write_text(_text(switched), encoding="utf-8")
+                    Case.load(staged)
             _flush(staged)
             staged.replace(location)
         finally:
             staged.unlink(missing_ok=True)
         self._folder.add_to_index("study", name)
         return location
+
+
+def _needs_none(case: Case, body: Mapping[str, Any]) -> bool:
+    if _value_in(body, _CONTINUATION) is not None:
+        return False
+    try:
+        return LADDER_STRATEGY not in declaration(case.physics.model).strategies
+    except UnknownNameError:
+        # An installed package's model that is not here: the study's problem, said there.
+        return False
+
+
+def _sweep_body(location: Path) -> dict[str, Any] | None:
+    # A study's sweep as written, None where it has none.
+    if not location.is_file():
+        return None
+    try:
+        held = load_yaml(location.read_text(encoding="utf-8"))
+    except (ValueError, yaml.YAMLError):
+        held = None
+    if not isinstance(held, dict):
+        raise ProjectError(
+            f"{location.name} cannot be read as a sweep, so the study is not copied. Repair "
+            "the file first.",
+            file=str(location),
+        )
+    return held
 
 
 def _case_value(case: Case, path: str, absent: FieldValue) -> JsonValue:
