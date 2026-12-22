@@ -416,10 +416,10 @@ def check_tagged_edges(data: MeshData, *, where: str) -> None:
             continue
         count, place = counted(open_)
         raise MeshVocabularyError(
-            f"{where} has {count} around its fluid in the group {name!r}. The first is at "
+            f"{where} has {count} around its fluid with the name {name!r}. The first is at "
             f"{place}. No boundary condition is set on {name!r}, so the solver leaves such an "
-            "edge open. Give these edges a group of their own in the mesh file and map it to the "
-            "surface they lie on, such as 'wall'. Seams inside the fluid stay 'interface'.",
+            "edge open. Give these edges a group of their own in the mesh file. Map that group "
+            "to the surface they lie on, such as 'wall'. Seams inside the fluid stay 'interface'.",
             case_paths=("inputs.mesh.groups",),
             rule=("NUM-06", "QR-12"),
         )
@@ -621,7 +621,11 @@ def ingest(
     except MeshVocabularyError as error:
         if not solved:
             raise
-        logger.warning("%s This run was solved before such a mesh was refused.", error)
+        logger.warning(
+            "%s This run was solved before such a mesh was refused.",
+            error,
+            extra={"rule": error.rule},
+        )
     quality = check_quality(mapped, where=where)
     check_radii(mapped, where=where)
 

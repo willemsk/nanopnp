@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Literal
 import yaml
 from pydantic import BaseModel, ConfigDict, Field
 
-from nanopnp.core.errors import InvalidValueError, worded
+from nanopnp.core.errors import InvalidValueError, MissingFileError, worded
 from nanopnp.core.hashing import Canonicalisable
 from nanopnp.core.stages import (
     CancelToken,
@@ -1142,6 +1142,11 @@ def _profile_identity(inputs: StageInputs, resolved: ResolvedCase) -> str:
     if resolved.profile is not None:
         path = resolved.profile.path
         assert path is not None  # the resolver refuses artefact: on inputs.profile
+        if not path.exists():
+            raise MissingFileError(
+                f"inputs.profile.path '{path}' does not exist.",
+                case_paths=("inputs.profile.path",),
+            )
         return profile_digest(load_profile(path))
     if resolved.structure is None:
         raise UnsupportedCaseSection(

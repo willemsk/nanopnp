@@ -258,7 +258,7 @@ def test_ver27_an_edge_of_the_fluid_named_after_a_seam_aborts_and_is_not_left_op
     _, resolved = resolved_case(
         path, groups=groups.replace("Bilayer: membrane", f"Bilayer: {name}")
     )
-    with pytest.raises(MeshVocabularyError, match=f"2 edges .* in the group '{name}'") as raised:
+    with pytest.raises(MeshVocabularyError, match=f"2 edges .* with the name '{name}'") as raised:
         ingest(resolved.mesh, resolved)
     assert "(0.25, 0.5) nm" in str(raised.value)
     assert raised.value.rule == ("NUM-06", "QR-12")
@@ -269,7 +269,7 @@ def test_ver27_an_edge_of_the_fluid_named_after_a_seam_aborts_and_is_not_left_op
     with caplog.at_level("WARNING"):
         read = deployed_mesh(resolved, None, solved=True)
     assert name in read.data.boundaries
-    assert f"in the group '{name}'" in caplog.text
+    assert f"with the name '{name}'" in caplog.text
 
 
 def test_phy03_a_solid_domain_with_no_permittivity_aborts_naming_phy20(

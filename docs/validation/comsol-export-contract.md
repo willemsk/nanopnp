@@ -177,9 +177,10 @@ from any directory and describe what was solved even if the file has changed sin
 A case with an idealised pore, `geometry.pore`, hashes the pore's numbers, the membrane's thickness
 and the reservoir's radius, so pores of different size are different cases. A case that builds its
 mesh from `inputs.profile` or `structure:` hashes the membrane, the reservoir, and the contents of
-the profile or of the structure (RUL-p979-2). The settings that draw an outline from a structure,
-such as `geometry.contour.isolevel`, are not part of the hash yet. A case that supplies its mesh, as
-the five frozen cases do, hashes none of these. A correction file that
+the profile or of the structure (RUL-p979-2). `validate case-hash` needs that file on disk, and
+`validate compare` and `validate export-golden` read what the run recorded of it. The settings that
+draw an outline from a structure, such as `geometry.contour.isolevel`, are not part of the hash yet.
+A case that supplies its mesh, as the five frozen cases do, hashes none of these. A correction file that
 the case names by its path is hashed by its contents. The revision number of this program's own
 solver is not part of the hash, so a reference set stays valid when the solver changes. Leaving it
 out moved the hashes of the five frozen cases once (`SPECIFICATION.md` VAL-03, RUL-p976-1).
