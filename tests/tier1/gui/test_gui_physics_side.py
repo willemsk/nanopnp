@@ -543,6 +543,42 @@ def test_ver119_d_a_correction_switched_off_on_a_fork_is_off_where_its_source_ha
         models.delete("physics", name)
 
 
+def test_ver120_g_a_physics_forks_own_value_follows_its_source_once_reset(bench: Bench) -> None:
+    models, name = bench.project.models, "plain"
+    temperature = "electrolyte.temperature_K"
+    given = {"protein": 20.0, "membrane": 3.0}
+    models.choose_physics(bench.name, "epnp-ns")
+    models.set_values(
+        "physics",
+        bench.name,
+        {
+            temperature: 310.0,
+            PERMITTIVITIES: given,
+            NAMES: {"phi": "V"},
+            _model_of("steric"): "none",
+        },
+    )
+    models.fork("physics", bench.name, name)
+    fork = Bench(bench.opened)
+    fork.name, fork.item = name, f"physics/{name}"
+    follows = fork.body()
+    try:
+        fork.set("electrolyte", field=temperature, value=320.0)
+        fork.set("electrolyte", field=temperature, reset=True)
+        assert fork.model().own(temperature) == 310.0
+        fork.set("equations", field="numerics.elements.phi", value="3")
+        fork.set("equations", field="numerics.elements.phi", reset=True)
+        fork.set("conditions", field=f"{PERMITTIVITIES}.membrane", value=4.0)
+        assert fork.model().own(PERMITTIVITIES) == {**given, "membrane": 4.0}
+        fork.set("conditions", field=f"{PERMITTIVITIES}.membrane", reset=True)
+        fork.set("names", field=f"{NAMES}.phi", value="U")
+        fork.set("names", field=f"{NAMES}.phi", reset=True)
+        assert fork.body() == follows, "every value is the source's again"
+    finally:
+        fork.model().forget()
+        models.delete("physics", name)
+
+
 def test_ver118_h_the_presets_are_held_where_the_model_reads_no_correction(bench: Bench) -> None:
     assert bench.model().shown(MODEL) == "pnp-ns"
     actions = {

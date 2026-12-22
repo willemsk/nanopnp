@@ -138,7 +138,7 @@ function Mark({ node }: { node: TreeNode }) {
     <span className={node.mark === "blocked" ? "np-Refused" : "np-TreeMark"} data-mark={node.mark} title={word}>
       <span aria-hidden="true">
         {node.mark === "blocked" ? "✕" : "▲"}
-        {node.count !== undefined && ` ${node.count}`}
+        {node.count != null && ` ${node.count}`}
       </span>
       <span className="sr-only">, {word}</span>
     </span>

@@ -573,7 +573,7 @@
       "pick-model": "(s) => s.actions.includes('fork')",
       "fork": "(s) => s.actions.includes('send-back')",
       "fork-undone": "(s) => !s.actions.includes('send-back')",
-      "unused": "(s) => s.actions.includes('tidy')",
+      "unused": "(s) => s.actions.some((id) => id.startsWith('tidy|'))",
       "matrix": "(s) => s.activeView === V.matrix",
       "place": "(s) => s.dialog === 'Change the model?'",
       "kept": "(s) => s.dialog === null",

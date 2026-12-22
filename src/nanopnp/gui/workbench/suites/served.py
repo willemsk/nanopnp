@@ -319,9 +319,13 @@ def typed(path: str, value: object) -> Any:  # noqa: ANN401 - a field's value
 
 
 def write_value(project: Project, kind: ModelKind, name: str, path: str, value: Any) -> None:  # noqa: ANN401 - a field's value
-    """Set a model's value, or with None return it to its default, in a fork over its source's."""
+    """Set a model's value, or with None reset it.
+
+    A fork that holds the value itself then follows its source again; one that reads it from its
+    source, and any other model, takes the default.
+    """
     if value is None:
-        project.models.set_values(kind, name, {}, defaults=(path,))
+        project.models.set_values(kind, name, {}, resets=(path,))
     else:
         project.models.set_value(kind, name, path, value)
 

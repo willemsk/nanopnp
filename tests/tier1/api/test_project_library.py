@@ -623,6 +623,16 @@ def test_ver120_a_a_cloned_study_solves_as_its_source_and_has_its_sweep(tmp_path
     moved = {path for path in after if before.get(path) != after[path]}
     assert moved == {copy, copied, project.root / "nanopnp-project.yaml"}
 
+    # A sweep written by hand that varies another case varies that case in the copy too.
+    project.studies.new("other", TUBE, TUBE, TUBE)
+    _swept(project, "other", [0.3])
+    named = project.root / "sweeps" / "other.sweep.yaml"
+    named.write_text(sweep.read_text("utf-8"), "utf-8")
+    project.studies.clone("other", "second")
+    copied = project.root / "sweeps" / "second.sweep.yaml"
+    document = load_sweep(copied)
+    assert (document.name, document.base_path(copied)) == ("second", project.path("study", TUBE))
+
 
 def test_ver120_a_a_refused_clone_leaves_every_file(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -699,6 +709,16 @@ def test_ver120_a_a_study_over_a_model_with_no_ladder_sets_continuation_off(
     studies.set_value("explicit", "numerics.continuation", "default_ladder")
     studies.set_value("explicit", "models.physics", TUBE)
     assert own("explicit") == "default_ladder", "the strategy the model admits stays"
+
+    # A study whose model is gone takes one while another of its values is refused, and that
+    # model's strategy with it.
+    studies.new("refused", TUBE, TUBE, TUBE)
+    body = _body(project, "study", "refused")
+    body["models"]["physics"] = "../models/physics/gone.yaml"
+    body["numerics"] = {"log_variables": "perhaps"}
+    project.path("study", "refused").write_text(yaml.safe_dump(body, sort_keys=False), "utf-8")
+    studies.set_value("refused", "models.physics", "pnp-nacl")
+    assert own("refused") == "none"
 
 
 def test_ver120_b_the_library_is_the_variables_folder_then_the_settings_then_the_default(

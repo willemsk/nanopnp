@@ -8,7 +8,13 @@ from pydantic import BaseModel
 
 from nanopnp.gui.web.builds import REFUSED
 from nanopnp.gui.web.runs import sweep_file
-from nanopnp.gui.web.study import StudyModel, named_file, named_model, record_quantities
+from nanopnp.gui.web.study import (
+    StudyModel,
+    named_file,
+    named_model,
+    pair_question,
+    record_quantities,
+)
 from nanopnp.io.models import MODEL_KINDS, ModelKind
 from nanopnp.io.runs import held_record
 
@@ -57,12 +63,14 @@ class StudyRow(BaseModel):
     """A study of the project tree: its three models by kind, how many runs it holds, its sweep.
 
     ``models`` lacks a kind the study names no model of, and holds none where its file does not
-    read.
+    read. ``paired`` is False where the continuum model's charge map is kept over another
+    molecular model than the study's, so that its state is not the study's.
     """
 
     name: str
     refused: bool
     models: dict[str, NamedModel]
+    paired: bool
     runs: int
     sweep: bool
 
@@ -158,6 +166,7 @@ def project_tree(project: Project | None, refused: frozenset[str]) -> TreeView:
                 name=study,
                 refused=f"study/{study}" in refused,
                 models={str(kind): model for kind, model in models.items()},
+                paired=not pair_question(StudyModel(project, study)),
                 runs=len(project.runs.of(study)),
                 sweep=sweep_file(project, study).is_file(),
             )

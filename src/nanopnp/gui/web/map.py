@@ -20,6 +20,7 @@ from nanopnp.io.models import MODEL_KINDS, ModelKind, read_model_file
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.api.project import Project
+    from nanopnp.api.project.models import BuiltOn
     from nanopnp.gui.workbench.interface import Look
 
 __all__ = [
@@ -290,8 +291,13 @@ class ProjectMap:
         if continuum is None or continuum.item is None:
             setup = MapTool(title="Charge map", item=item, tool="study:setup")
             return (setup,), "no continuum model of the project", ""
+        question = self.questions.get(study.name, "")
+        if question:
+            # The tool's state is of the map over the model's own pairing, not of the study's.
+            tool = MapTool(title="Charge map", item=continuum.item, tool=CHARGE_MAP)
+            return (tool,), f"on {continuum.name}, paired with another model", question
         tool = self._tool("Charge map", continuum.item, CHARGE_MAP)
-        return (tool,), f"on {continuum.name}", self.questions.get(study.name, "")
+        return (tool,), f"on {continuum.name}", ""
 
     def _setup(self, study: StudyRow, item: str) -> tuple[tuple[MapTool, ...], str, str]:
         try:
@@ -335,20 +341,17 @@ class ProjectMap:
         if cell.item is None or cell.stage not in MODEL_KINDS:
             return ()
         kind, _, name = cell.item.partition("/")
-        try:
-            forks = {
-                f"{kind}/{fork}"
-                for fork in self.project.items(cast("ModelKind", kind))
-                if self.project.models.built_on(cast("ModelKind", kind), fork).source == name
-            }
-            built = {
-                f"continuum/{each}"
-                for each in self.project.items("continuum")
-                if kind == "molecular"
-                and self.project.models.built_on("continuum", each).molecular == name
-            }
-        except REFUSED:
-            forks, built = set(), set()
+        forks = {
+            f"{kind}/{fork}"
+            for fork in self.project.items(cast("ModelKind", kind))
+            if (on := self._built_on(cast("ModelKind", kind), fork)) is not None
+            and on.source == name
+        }
+        built = {
+            f"continuum/{each}"
+            for each in (self.project.items("continuum") if kind == "molecular" else ())
+            if (on := self._built_on("continuum", each)) is not None and on.molecular == name
+        }
         edited = {cell.item, *forks}
         reaches = {"setup", "runs", "results", *(("charge",) if kind == "continuum" else ())}
         own: set[str] = set()
@@ -364,6 +367,13 @@ class ProjectMap:
             for each in found
             if each.id in own or (each.stage in MODEL_KINDS and each.item in forks | built)
         )
+
+    def _built_on(self, kind: ModelKind, name: str) -> BuiltOn | None:
+        """Return what a model is built on, None where its file does not load."""
+        try:
+            return self.project.models.built_on(kind, name)
+        except REFUSED:
+            return None
 
     def _deposits(self, study: StudyRow) -> bool:
         """Return whether a study's continuum model takes its molecular model's charge."""

@@ -24,7 +24,7 @@ from nanopnp.gui.web.library import (
     model_file,
     split_model,
     steps_without_ladder,
-    value_words,
+    words_apart,
 )
 from nanopnp.gui.web.tree import named_models
 from nanopnp.gui.workbench import scenes
@@ -64,8 +64,9 @@ NAME = "library"
 TOPIC = "library:shown"
 """The topic named when the Library's shown source, picked model or ticks change."""
 
-TOPICS = (TOPIC, "frame:project", STUDY)
-"""The topics on which the Library's tree, table and matrix read again."""
+TOPICS = (TOPIC, "frame:project", "frame:settings", STUDY)
+"""The topics on which the Library's tree, table and matrix read again; a setting names the user's
+library."""
 
 FORM_TOPICS = (*TOPICS, RUN_TOPIC, "frame:queue")
 """The topics on which the Library's form reads again: a run solved moves what a change reaches."""
@@ -102,6 +103,7 @@ OUTSIDE = "The study's model is a file outside the project, so its values are no
 LADDER_OFF = "Continuation stays off for this study."
 _STUDY = "study"
 _TICK, _TAKE = "tick", "take-row"
+_REPLACE = "replace"
 _SHOWN_VALUES = 5
 
 
@@ -433,7 +435,9 @@ class LibrarySide:
         actions.append(Action(id="fork", label="Fork") if back is None else back)
         actions.append(
             Action(
-                id="save",
+                # The write says whether the question was asked: a library that came to hold the
+                # model since is not replaced unasked.
+                id=f"save|{_REPLACE}" if saved else "save",
                 label="Save to my library",
                 held=OWN_LIBRARY if library else None,
                 confirm=question if saved else None,
@@ -461,7 +465,7 @@ class LibrarySide:
             return Action(id="send-back", label=label, held=f"It changes no value of {source}.")
         look = context.look
         values = [
-            f"{label_of(path)} {value_words(look, path, before)} → {value_words(look, path, after)}"
+            f"{label_of(path)} {' → '.join(words_apart(look, path, before, after))}"
             for path, before, after in sent.values[:_SHOWN_VALUES]
         ]
         reached = (
@@ -499,12 +503,10 @@ class LibrarySide:
         look = context.look
         rows = []
         for path, taken, here, there in update.rows:
-            lines = [
-                f"here {value_words(look, path, here)}",
-                f"at its source {value_words(look, path, there)}",
-            ]
+            now, then, offered = words_apart(look, path, here, taken, there)
+            lines = [f"here {now}", f"at its source {offered}"]
             if here != taken:
-                lines.insert(1, f"when taken {value_words(look, path, taken)}")
+                lines.insert(1, f"when taken {then}")
             rows.append(
                 TableRow(
                     id=f"{item}|{path}",
@@ -614,9 +616,8 @@ class LibrarySide:
             return self._set(context, project, shown, field, value)
         name, _, about = (action or "").partition("|")
         if name == "tidy":
-            unused = listing(project, context.look).unused or ()
-            models = [f"{k}/{n}" for k, n in unused if f"{k}/{n}" not in shown.unticked]
-            return self.tidy(context, root, models)
+            # The models the question named, whatever came to be unused since.
+            return self.tidy(context, root, [item for item in about.split(",") if item])
         if name == "update":
             update = project.library.update(*split_model(about))
             paths = () if update is None else _ticked_rows(update, about, shown)
@@ -635,7 +636,9 @@ class LibrarySide:
             return self._take(context, project, picked)
         if model.source != "project":
             raise InvalidValueError("Only a model of this project can be changed.")
-        runs = {"fork": self._fork, "send-back": self._send_back, "save": self._save}
+        if name == "save":
+            return self._save(context, project, model.kind, model.name, replace=about == _REPLACE)
+        runs = {"fork": self._fork, "send-back": self._send_back}
         if name not in runs:
             raise InvalidValueError(f"The Library's form has no action {action}.")
         return runs[name](context, project, model.kind, model.name)
@@ -668,8 +671,14 @@ class LibrarySide:
         self._changed(context, f"sent {values} of {kind}/{name} back to its source", kind)
         return None
 
-    def _save(self, context: Context, project: Project, kind: ModelKind, name: str) -> object:
-        replace = model_file(project, "user", kind, name).is_file()
+    def _save(
+        self, context: Context, project: Project, kind: ModelKind, name: str, *, replace: bool
+    ) -> object:
+        if not replace and model_file(project, "user", kind, name).is_file():
+            raise InvalidValueError(
+                f"My library now holds a {ONE[kind]} named {name}. Nothing was saved. Save it "
+                "again to choose whether to replace that one."
+            )
         with refused(project):
             project.library.save(kind, name, replace=replace)
         self._changed(context, f"saved {kind}/{name} to my library", kind)
@@ -921,7 +930,7 @@ def _unused_section(found: Listing, shown: _Shown) -> FormSection:
         ],
         actions=[
             Action(
-                id="tidy",
+                id=f"tidy|{','.join(ticked)}",
                 label="Tidy unused",
                 held=None if ticked else "No model is ticked.",
                 confirm=f"Delete {_counted(names, 'model', 'models')} no study uses: {listed}? "

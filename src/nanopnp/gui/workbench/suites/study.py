@@ -152,8 +152,9 @@ SCENE_TOPICS = (*ITEM_TOPICS.values(), "frame:queue")
 LIST_TOPICS = (*SCENE_TOPICS, STALE_TOPIC)
 """The topics on which *Runs* and Study's forms read again: a run that came out of date too."""
 
-MAP_TOPICS = (TOPIC, "frame:queue", "frame:project", STALE_TOPIC)
-"""The topics on which the project map reads again: any item written, made, renamed or deleted."""
+MAP_TOPICS = (TOPIC, "frame:queue", "frame:project", "frame:settings", STALE_TOPIC)
+"""The topics on which the project map reads again: any item written, made, renamed or deleted, and
+the figures its numbers are written in."""
 
 RUN_TOPICS = (TOPIC, "frame:queue", RUN_TOPIC)
 """The topics on which *Convergence* and *Rungs* read again: a followed run's steps too."""

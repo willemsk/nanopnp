@@ -153,7 +153,7 @@ Click the project's name to open the **project map**: one column for each study 
 stage, from the molecular model to the results. A model shared by neighbouring studies spans their
 columns. Point at a model, or move to it with the arrow keys, to highlight everything a change to it
 would affect. Click a cell, or a tool in it, to open it; press *Change…* to give the study another
-model. With many studies, the map scrolls sideways while the stage names stay in view. A project you
+model; a cell that spans several studies has one such button for each, such as *Change in second…*. With many studies, the map scrolls sideways while the stage names stay in view. A project you
 open for the first time in a browser tab starts on this map.
 
 ### Shared models, forks, and out-of-date runs

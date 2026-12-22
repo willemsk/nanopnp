@@ -170,11 +170,13 @@ export function mountMap(element: HTMLElement, context: ViewContext, workbench: 
     drawn.style.gridRow = String(read.stages.findIndex(({ id }) => id === cell.stage) + 2);
     drawn.style.gridColumn = `${cell.first + 2} / span ${cell.span}`;
 
-    const change = (): Promise<unknown> => workbench.commands.execute("library:choose", { study, kind: cell.change });
+    const over = read.columns.slice(cell.first, cell.first + cell.span).map((each) => each.study);
+    const change = (of: string): Promise<unknown> =>
+      workbench.commands.execute("library:choose", { study: of, kind: cell.change });
     const top = button("np-study-cellmain", async () => {
       if (cell.stage === "results") return workbench.commands.execute("app:suite-analysis");
       if (!model) return own && show(own, study);
-      return cell.item === null ? change() : workbench.commands.execute("app:show-item", { item: cell.item });
+      return cell.item === null ? change(study) : workbench.commands.execute("app:show-item", { item: cell.item });
     });
     top.dataset.main = "";
     const name = made("span", "np-study-celltitle", cell.title);
@@ -203,13 +205,8 @@ export function mountMap(element: HTMLElement, context: ViewContext, workbench: 
       top.append(stateOf(cell));
       words.push(cell.word);
     }
-    const [first, last] = [study, read.columns[cell.first + cell.span - 1].study];
     const stage = read.stages.find(({ id }) => id === cell.stage)?.title ?? "";
-    const where =
-      first === last
-        ? `of ${first}`
-        : `of ${inWords(read.columns.slice(cell.first, cell.first + cell.span).map((each) => each.study))}`;
-    top.setAttribute("aria-label", `${stage} ${where}: ${words.join(", ")}`);
+    top.setAttribute("aria-label", `${stage} of ${inWords(over)}: ${words.join(", ")}`);
     drawn.append(top);
 
     if (cell.line !== "") {
@@ -232,11 +229,15 @@ export function mountMap(element: HTMLElement, context: ViewContext, workbench: 
     }
     if (parts.length > 0 || model) drawn.append(row);
     if (model) {
-      const swap = button("np-study-part np-study-change", change);
-      swap.dataset.action = "change";
-      swap.textContent = "Change…";
-      swap.setAttribute("aria-label", `Change the ${stage.toLowerCase()} of ${study}…`);
-      row.append(swap);
+      // The studies under one cell each change their own model, so that each is offered by name.
+      for (const each of over) {
+        const swap = button("np-study-part np-study-change", () => change(each));
+        swap.dataset.action = "change";
+        swap.dataset.study = each;
+        swap.textContent = over.length === 1 ? "Change…" : `Change in ${each}…`;
+        swap.setAttribute("aria-label", `Change in ${each} the ${stage.toLowerCase()}…`);
+        row.append(swap);
+      }
       const said = reaches(cell, read);
       if (said !== "") top.setAttribute("aria-description", said);
     }

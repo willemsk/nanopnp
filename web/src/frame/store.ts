@@ -209,11 +209,12 @@ export interface NamedModel {
   users: number | null;
 }
 
-/** A study of the project tree, with the model it names of each kind. */
+/** A study of the project tree, with the model it names of each kind, and whether its charge map is its own pair's. */
 export interface StudyRow {
   name: string;
   refused: boolean;
   models: Record<string, NamedModel>;
+  paired: boolean;
   runs: number;
   sweep: boolean;
 }
@@ -538,7 +539,8 @@ export const store = {
       "frame:changes": store.changes,
       "frame:queue": store.queue,
       "frame:log": store.log,
-      "frame:settings": store.settings,
+      // The marks write each study's current in the user's figures.
+      "frame:settings": () => Promise.all([store.settings(), store.marks()]),
       "frame:history": store.history,
     };
     for (const [topic, again] of Object.entries(topics)) {

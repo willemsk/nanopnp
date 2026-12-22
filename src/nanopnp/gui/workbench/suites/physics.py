@@ -425,9 +425,9 @@ class PhysicsSide:
         # Each correction that named the earlier set moves with it in the same write, so that
         # the base values and the fits are read from one file.
         earlier = str(model.shown(PARAMETERS))
-        target = str(default(PARAMETERS)) if chosen is None else chosen
+        target = chosen or str(_followed(model, PARAMETERS) or default(PARAMETERS))
         values: dict[str, Any] = {}
-        defaults = [PARAMETERS] if chosen is None and model.own(PARAMETERS) is not None else []
+        resets = [PARAMETERS] if chosen is None and model.own(PARAMETERS) is not None else []
         if chosen is not None:
             values[PARAMETERS] = chosen
         if target != earlier:
@@ -435,8 +435,8 @@ class PhysicsSide:
                 path = f"{CORRECTIONS}.{name}.model"
                 if model.own(path) == earlier:
                     values[path] = target
-        if values or defaults:
-            model.project.models.set_values("physics", model.name, values, defaults=defaults)
+        if values or resets:
+            model.project.models.set_values("physics", model.name, values, resets=resets)
 
     def _take(self, context: Context, model: PhysicsModel, field: str, file: object) -> None:
         if field != SET_FILE:
@@ -531,7 +531,7 @@ class PhysicsSide:
         if value is None:
             held = [each for each in ORDERS if model.own(each) is not None]
             if held:
-                models.set_values("physics", model.name, {}, defaults=held)
+                models.set_values("physics", model.name, {}, resets=held)
             return
         models.set_value("physics", model.name, field, str(value))
         other = ORDERS[1 - ORDERS.index(field)]
@@ -549,20 +549,25 @@ class PhysicsSide:
         elif value is None:
             if solid not in mapping:
                 return
-            mapping.pop(solid)
+            own = mapping.pop(solid)
+            given = _table(_followed(model, PERMITTIVITIES)).get(solid)
+            if given is not None and given != own:
+                mapping[solid] = given
         else:
             raise InvalidValueError(f"The permittivity of the {solid} is a number, not {value!r}.")
-        write_value(model.project, "physics", model.name, PERMITTIVITIES, mapping or None)
+        _write_table(model, PERMITTIVITIES, mapping)
 
     def _rename(self, context: Context, model: PhysicsModel, library: str, name: object) -> None:
         if not isinstance(name, str):
             raise InvalidValueError(f"A field's name is a word, not {name!r}.")
         table = model.names_table()
-        table[library] = name.strip()
+        given = _table(_followed(model, NAMES)).get(library)
+        own = table.get(library)
+        table[library] = name.strip() or (str(given) if given is not None and given != own else "")
         kept = {key: value for key, value in table.items() if value and value != key}
         if not kept and model.own(NAMES) is None:
             return
-        write_value(model.project, "physics", model.name, NAMES, kept or None)
+        _write_table(model, NAMES, kept)
         model.dismiss()
         file_changed(context, TOPIC)
 
@@ -1228,6 +1233,29 @@ def _tool(tool: str) -> Tool:
     if found is None:
         raise UnknownNameError(f"Physics has no tool {tool!r}.")
     return found
+
+
+# Return the value a fork's own one at a path gives way to on a reset: its source's. None where
+# the model follows no source, or reads the path from it.
+def _followed(model: PhysicsModel, path: str) -> object:
+    project = model.project
+    if project.models.built_on("physics", model.name).source is None:
+        return None
+    changes = project.changes("physics", model.name)
+    return next((each.default for each in changes if each.path == path), None)
+
+
+def _table(value: object) -> dict[str, Any]:
+    return value if isinstance(value, dict) else {}
+
+
+# Write a value per solid, or per field, whole. An empty one is the default, in a fork too.
+def _write_table(model: PhysicsModel, path: str, table: dict[str, Any]) -> None:
+    models = model.project.models
+    if table:
+        models.set_value("physics", model.name, path, table)
+    else:
+        models.set_values("physics", model.name, {}, defaults=(path,))
 
 
 def _paths() -> frozenset[str]:

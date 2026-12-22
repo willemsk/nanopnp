@@ -504,7 +504,8 @@ export function Rail({ head = true, hidden = false }: { head?: boolean; hidden?:
         {isOpen &&
           continuum !== null &&
           chargeMap !== undefined &&
-          toolRow(continuum, chargeMap, states, { icon: suitebox.get(chargeMap.suite)?.icon })}
+          // The state is of the map over the model's own pairing: with another pair, the study's has none.
+          toolRow(continuum, chargeMap, each.paired ? states : {}, { icon: suitebox.get(chargeMap.suite)?.icon })}
         {isOpen &&
           rowsOf("study", true).map((tool) =>
             toolRow(item, tool, states, {

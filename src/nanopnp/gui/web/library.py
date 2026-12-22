@@ -4,13 +4,15 @@ from __future__ import annotations
 
 import re
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from itertools import combinations
 from math import gcd
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import yaml
 
+from nanopnp.api.project import own_outline
 from nanopnp.core.documents import load_yaml
 from nanopnp.core.errors import UnknownNameError
 from nanopnp.core.paths import PRESETS_DIR, library_root
@@ -44,6 +46,7 @@ __all__ = [
     "steps_without_ladder",
     "value_words",
     "what_it_is",
+    "words_apart",
 ]
 
 SOURCES: Mapping[ModelSource, str] = {
@@ -67,6 +70,7 @@ UNREAD = "The file does not load"
 """What a model whose file is refused is said to be."""
 
 _LONGEST = 64
+_EVERY_FIGURE = 17
 _CONCENTRATION = "electrolyte.concentration_M"
 _TRANS = "electrolyte.trans_concentration_M"
 
@@ -100,8 +104,9 @@ def what_it_is(project: Project | None, kind: ModelKind, path: Path, look: Look)
     if kind == "physics":
         return _physics_line(found.body, look)
     if kind == "continuum":
-        molecular = None if project is None else project.models.molecular_for(path.stem)
-        return _continuum_line(found.body, molecular, look)
+        alone = project is not None and own_outline(found.body) is None
+        built = _built_words(project, path.stem) if project is not None and alone else ""
+        return _continuum_line(found.body, built or "no outline yet", look)
     return _molecular_line(found.body, look)
 
 
@@ -184,7 +189,17 @@ def _times(ion: str, count: int) -> str:
     return held + str(count).translate(str.maketrans("0123456789", "₀₁₂₃₄₅₆₇₈₉"))
 
 
-def _continuum_line(body: Mapping[str, Any], molecular: str | None, look: Look) -> str:
+def _built_words(project: Project, name: str) -> str:
+    # What a continuum model with no outline of its own is built on; empty for nothing.
+    try:
+        molecular = project.models.molecular_for(name)
+    except REFUSED:
+        # Another file, a study's, does not read: that says nothing of this model's own.
+        return "molecular model not known"
+    return "" if molecular is None else f"built on {molecular}"
+
+
+def _continuum_line(body: Mapping[str, Any], built: str, look: Look) -> str:
     inputs, pore = body.get("inputs") or {}, (body.get("geometry") or {}).get("pore")
     if pore is not None:
         radius = pore.get("radius_nm")
@@ -195,7 +210,7 @@ def _continuum_line(body: Mapping[str, Any], molecular: str | None, look: Look) 
     elif inputs.get("mesh") is not None:
         outline = f"own mesh, {_file(inputs['mesh'])}"
     else:
-        outline = "no outline yet" if molecular is None else f"built on {molecular}"
+        outline = built
     size_nm = _read(body, "numerics.mesh.maxh_nm")
     if size_nm is not None:
         return f"{outline}, mesh {_amount(look, size_nm, 'nm')}"
@@ -243,12 +258,30 @@ def value_words(look: Look, path: str, value: object) -> str:
     return shown(value, unit_of(path), figures=look.figures, style=look.style)
 
 
+def words_apart(look: Look, path: str, *values: object) -> list[str]:
+    """Return a value two or more models hold in words, unlike ones never in the same words.
+
+    Where two would read alike, a number takes the figures that tell them apart, and a text, as
+    the path of a file whose name another folder holds too, is written whole.
+    """
+    words = [value_words(look, path, value) for value in values]
+    for figures in range(look.figures + 1, _EVERY_FIGURE + 1):
+        pairs = combinations(zip(words, values, strict=True), 2)
+        if not any(one[0] == other[0] and one[1] != other[1] for one, other in pairs):
+            break
+        finer = replace(look, figures=figures)
+        words = [
+            value if isinstance(value, str) else value_words(finer, path, value) for value in values
+        ]
+    return words
+
+
 def difference_row(look: Look, path: str, *values: object) -> dict[str, Any]:
     """Return a value two models hold apart as a row: its label and each value in words."""
     return {
         "path": path,
         "label": label_of(path),
-        "values": [value_words(look, path, value) for value in values],
+        "values": words_apart(look, path, *values),
     }
 
 

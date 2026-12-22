@@ -132,9 +132,11 @@ Two models of a kind are compared, and a study is copied, by calls of the librar
 library or the shipped models read apart, with both values: a fork is read with its source's values, and a value a
 model leaves out as the schema's default. `Project.library.take` with a study names the taken model in it in the same
 change, and takes nothing where the study refuses it. `Project.studies.clone` copies a study and its sweep under a new
-name: the same three models and values, and no run; a clone that fails leaves every file as it was. A study made over,
+name: the same three models and values, and no run; a clone that fails leaves every file as it was. The copied sweep
+varies the copy where the source's sweep varies the source, and otherwise the case the source's sweep varies, so that
+its points stay the source's. A study made over,
 or given, a physics model that admits no ladder, and which sets no `numerics.continuation`, is given `none` with it,
-since it could not run otherwise. No later change of model removes that key; `Project.studies.ladder_off` says where a
+since it could not run otherwise, also where another value of it is refused. No later change of model removes that key; `Project.studies.ladder_off` says where a
 study sets `none` under a model that admits the default ladder (RUL-8.32-5).
 `nanopnp model` gives these reads, the forks and the library of §5.3.1's NOTE on model files from the command line, each
 action a call of the library that takes `--json`; `send-back`, `tidy` and `update` say what they change and write only
