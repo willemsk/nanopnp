@@ -403,7 +403,7 @@ and that `study_blocked` passes; `unrun` counts the same studies.
   `web/src/frame/frame.css`, `gui/workbench/suites/study.py`, `docs/guide/plugins.md`: *Outputs* as checkboxes,
   with VER-108 (c) amended (D10); done when `tests/tier1/gui/test_gui_study_side.py`,
   `tests/gui/suites/test_gui_study.py` and `tests/gui/frame/test_gui_plugins.py` pass. **Executor:** main
-- [ ] 13. `api/project/studies.py`, `core/public.py`: `preflight` and `Preflight` (D11); done when
+- [x] 13. `api/project/studies.py`, `core/public.py`: `preflight` and `Preflight` (D11); done when
   `tests/tier1/api/test_project_preflight.py` passes. **Executor:** main
 - [ ] 14. `gui/web/study.py`, `gui/workbench/suites/study.py`, `gui/workbench/frame.py`,
   `gui/workbench/opened.py`, `web/plugins/study/map.ts`, `web/plugins/study/study.css`,
