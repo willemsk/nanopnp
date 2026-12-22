@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import contextlib
 import copy
+import errno
 import json
 import logging
 import os
@@ -168,7 +169,7 @@ class Store:
     def contains(self, artefact: Artefact, *, mark: bool = True) -> bool:
         """Whether an artefact with this key is already stored; ``mark`` records the read."""
         directory = self.location(artefact.schema, artefact.hash)
-        found = (directory / META).is_file()
+        found = _has_record(directory)
         if found and mark and self._marks:
             _mark_read(directory)
         return found
@@ -210,7 +211,13 @@ class Store:
             (staging / META).write_bytes(
                 json.dumps(record.meta(), indent=2, sort_keys=True).encode("utf-8")
             )
+            # On the disk before the entry has its name, or a power cut leaves the name with an
+            # empty record or payload behind it.
+            for file in staging.iterdir():
+                _flush(file)
+            _flush_folder(staging)
             _publish(staging, directory)
+            _flush_folder(directory.parent)
         finally:
             shutil.rmtree(staging, ignore_errors=True)
         stored = self.get(artefact.schema, artefact.hash, mark=False)
@@ -222,11 +229,13 @@ class Store:
     def get(self, schema: str, digest: str, *, mark: bool = True) -> Artefact | None:
         """Return a stored artefact, or None if absent; StoreError if its record is unreadable.
 
-        ``mark`` records the read, which orders the entries a clean-up removes.
+        An entry whose record is empty, as a power cut leaves it, is absent: the next
+        :meth:`put` of its key replaces it. ``mark`` records the read, which orders the entries
+        a clean-up removes.
         """
         directory = self.location(schema, digest)
         meta_path = directory / META
-        if not meta_path.is_file():
+        if not _has_record(directory):
             return None
         if mark and self._marks:
             _mark_read(directory)
@@ -656,6 +665,47 @@ def _hold_walk(folder: Path) -> tuple[IO[bytes], Path] | None:
     return handle, path
 
 
+def _has_record(directory: Path) -> bool:
+    # A record of no bytes, or of zero bytes alone, is what a power cut leaves of one that was
+    # not on the disk yet: it says nothing of the entry, which is then made again. A record
+    # damaged in any other way is refused where it is read.
+    path = directory / META
+    try:
+        with path.open("rb") as handle:
+            blank = not handle.read(1).strip(b"\0") and not handle.read().strip(b"\0")
+    except OSError:
+        return path.is_file()
+    if blank:
+        logger.warning(
+            "The record %s is empty, as a power cut leaves it. The entry is not used, and the "
+            "next run that needs it makes it again.",
+            path,
+        )
+    return not blank
+
+
+def _flush(path: Path) -> None:
+    # Opened for writing, without which Windows flushes nothing.
+    with path.open("r+b") as handle:
+        try:
+            os.fsync(handle.fileno())
+        except OSError as error:
+            if error.errno not in (errno.EINVAL, errno.ENOTSUP, errno.ENOSYS):
+                raise
+
+
+def _flush_folder(folder: Path) -> None:
+    # The names in the folder; Windows opens no folder, and some file systems flush none.
+    if sys.platform == "win32":
+        return
+    with contextlib.suppress(OSError):
+        opened = os.open(folder, os.O_RDONLY)
+        try:
+            os.fsync(opened)
+        finally:
+            os.close(opened)
+
+
 def _publish(staging: Path, directory: Path) -> None:
     # A rename onto a non-empty directory fails: the first complete entry stays, and a
     # directory without a record (an older put's) is cleared and replaced.
@@ -664,7 +714,7 @@ def _publish(staging: Path, directory: Path) -> None:
         try:
             staging.rename(directory)
         except OSError as error:
-            if (directory / META).is_file():
+            if _has_record(directory):
                 return
             refused = error
             shutil.rmtree(directory, ignore_errors=True)
