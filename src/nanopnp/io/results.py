@@ -657,7 +657,7 @@ def read_results(folder: str | Path) -> ResultsFile | None:
         return None
     try:
         raw = yaml.safe_load(path.read_text(encoding="utf-8"))
-    except yaml.YAMLError as error:
+    except (yaml.YAMLError, ValueError) as error:  # not UTF-8 among them
         raise ResultsFormatError(
             f"The file cannot be read as YAML: {error}", file=str(path)
         ) from None

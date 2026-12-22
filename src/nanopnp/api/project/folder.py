@@ -265,7 +265,7 @@ class ProjectFolder:
         location = self.root / RENAMES_FILENAME
         try:
             held = _renames(location)
-        except (OSError, yaml.YAMLError):
+        except (OSError, ValueError, yaml.YAMLError):
             held = None
         if held is None:
             raise ProjectError(
@@ -288,7 +288,7 @@ class ProjectFolder:
             return name
         try:
             noted = _renames(self.root / RENAMES_FILENAME) or []
-        except (OSError, yaml.YAMLError):
+        except (OSError, ValueError, yaml.YAMLError):
             return None
         forwards = [(entry["from"], entry["to"]) for entry in noted if entry.get("kind") == kind]
         either = [*forwards, *((after, before) for before, after in forwards)]
@@ -478,7 +478,7 @@ def _text(body: Mapping[str, Any]) -> str:
 def _body(location: Path) -> dict[str, Any]:
     try:
         raw = yaml.safe_load(location.read_text(encoding="utf-8"))
-    except (UnicodeDecodeError, yaml.YAMLError) as error:
+    except (ValueError, yaml.YAMLError) as error:
         raise ProjectError(f"{location} is not readable: {error}") from None
     if not isinstance(raw, dict):
         raise ProjectError(f"{location} must be a YAML mapping.")

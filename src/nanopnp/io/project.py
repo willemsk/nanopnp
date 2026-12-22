@@ -394,12 +394,12 @@ def read_project(folder: str | Path) -> ProjectFile:
         raise ProjectFormatError(f"{folder} holds no {PROJECT_FILENAME}. It is not a project.")
     try:
         raw = yaml.safe_load(path.read_text(encoding="utf-8"))
-    except yaml.YAMLError as error:
+    except UnicodeDecodeError as error:
+        raise ProjectFormatError(f"The file is not UTF-8 text: {error}", file=str(path)) from None
+    except (yaml.YAMLError, ValueError) as error:  # or a date there is not
         raise ProjectFormatError(
             f"The file cannot be read as YAML: {error}", file=str(path)
         ) from None
-    except UnicodeDecodeError as error:
-        raise ProjectFormatError(f"The file is not UTF-8 text: {error}", file=str(path)) from None
     if not isinstance(raw, Mapping):
         raise ProjectFormatError("A project file must be a YAML mapping.", file=str(path))
     raw = {key: value for key, value in raw.items() if key not in RETIRED_KEYS}

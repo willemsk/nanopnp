@@ -154,28 +154,24 @@ def _export(args: argparse.Namespace) -> int:
 
 
 def _json_record(target: Path) -> dict[str, Canonicalisable]:
-    from nanopnp.io.manifest import MANIFEST_FILENAME
-    from nanopnp.io.manifest import read as read_manifest
+    from nanopnp.core.hashing import decode_floats
 
+    # Undo canonical's {"__f__": hex} float wrapper so the printed and --json values are
+    # plain numbers.
     try:
-        raw = (
-            dict(read_manifest(target))
-            if target.name == MANIFEST_FILENAME
-            else json.loads(target.read_text(encoding="utf-8"))
-        )
-    except (json.JSONDecodeError, UnicodeDecodeError) as error:
+        raw = decode_floats(json.loads(target.read_text(encoding="utf-8")))
+    except ValueError as error:  # not UTF-8, not JSON, or a float that is no number
         raise InvalidValueError(f"The file is not JSON: {error}.", file=str(target)) from None
     if not isinstance(raw, dict):
         raise InvalidValueError(
             "The file holds no JSON object, so it is no record.", file=str(target)
         )
-    return raw
+    return cast("dict[str, Canonicalisable]", raw)
 
 
 def _inspect(args: argparse.Namespace) -> int:  # noqa: C901
     from nanopnp.api.session import Session
     from nanopnp.cli import reading
-    from nanopnp.core.hashing import decode_floats
     from nanopnp.io.artefact import SWEEP_SCHEMA
     from nanopnp.io.manifest import MANIFEST_FILENAME, MANIFEST_SCHEMA
     from nanopnp.io.runs import RUN_RECORD_FILENAME, RUN_SCHEMA, held_record
@@ -218,9 +214,7 @@ def _inspect(args: argparse.Namespace) -> int:  # noqa: C901
             f"--section {args.section!r} names no manifest group. Give one of "
             f"{', '.join(reading.SECTIONS)}."
         )
-    # Undo canonical's {"__f__": hex} float wrapper so the printed and --json values are
-    # plain numbers.
-    document = cast("dict[str, Canonicalisable]", decode_floats(_json_record(target)))
+    document = _json_record(target)
     # A record of another schema, such as an older build's, is listed key by key (IF-02).
     expected = {
         MANIFEST_FILENAME: MANIFEST_SCHEMA,

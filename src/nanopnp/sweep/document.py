@@ -151,7 +151,7 @@ def loads_sweep(text: str, *, source: str = "<string>") -> SweepDocument:
     """
     try:
         parsed = yaml.safe_load(text)
-    except yaml.YAMLError as error:
+    except (yaml.YAMLError, ValueError) as error:  # or a date there is not
         raise CaseValidationError(f"{source} is not valid YAML: {error}") from None
     if not isinstance(parsed, dict):
         found = type(parsed).__name__

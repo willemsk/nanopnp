@@ -7,6 +7,7 @@ import os
 import select
 import sys
 import traceback
+from contextlib import suppress
 from typing import TYPE_CHECKING
 
 from nanopnp.cli.common import _configure_logging
@@ -23,13 +24,18 @@ __all__ = ["build_parser", "main"]
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the ``nanopnp`` command-line interface and return its process exit status."""
     parser = build_parser()
-    args = parser.parse_args(argv)
+    try:
+        args = parser.parse_args(argv)
+    except SystemExit as ended:
+        # A help text or the version is still in the buffer.
+        with suppress(OSError):
+            if not ended.code and not _flushed():
+                return EXIT_PIPE
+        raise
 
     if args.command is None:
-        if getattr(args, "env_flag", False):
-            return _env(argparse.Namespace(json=getattr(args, "json", False)))
-        parser.print_help()
-        return EXIT_OK
+        args.parser = parser
+        args.command, args.handler = ("--env", _env) if args.env_flag else ("--help", _help)
 
     # Separate destinations before and after the subcommand: a shared one would collapse
     # `-vv run -v` to one level.
@@ -52,9 +58,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     handler = args.handler
     try:
         code: int = handler(args)
-        # Met here rather than at the interpreter's exit, which the handler below cannot see.
-        if sys.stdout is not None:  # None where the caller closed the output
-            sys.stdout.flush()
+        if not _flushed():
+            # A member that failed keeps its own code, which a job array branches on.
+            return code or EXIT_PIPE
     except SystemExit:
         raise
     except BaseException as error:
@@ -77,6 +83,24 @@ def main(argv: Sequence[str] | None = None) -> int:
                 )
         return code
     return code
+
+
+def _help(args: argparse.Namespace) -> int:
+    args.parser.print_help()
+    return EXIT_OK
+
+
+def _flushed() -> bool:
+    # Flushed here rather than at the interpreter's exit, whose failure no handler sees.
+    if sys.stdout is None or not hasattr(select, "poll"):  # closed by the caller, or Windows
+        return True
+    try:
+        sys.stdout.flush()
+    except BrokenPipeError:
+        if not _reader_gone():
+            raise
+        return False
+    return True
 
 
 def _reader_gone() -> bool:
