@@ -1,8 +1,9 @@
 # Spike 1 — the adjoint gradient for shape and charge: brief
 
-**Status:** second draft of 22 December 2026, revised after an independent review of the first
-(Opus 5.6 at high effort), and awaiting that reviewer's second pass and the approval of its marks.
-No solve of the spike runs before that approval is recorded here. Planning only, not normative
+**Status:** third draft of 22 December 2026, revised after an independent review of the first
+draft and that reviewer's second pass (Opus 5.6 at high effort), and awaiting the reviewer's final
+read and the approval of its marks. No solve of the spike runs before that approval is recorded
+here. Planning only, not normative
 requirements: `SPECIFICATION.md` always governs.
 
 This is Spike 1 of [00-overview.md](../../00-overview.md), the *Tier B Adjoint Spike*. It decides
@@ -89,31 +90,35 @@ analyte.
 | `DiffShape` of a `VoxelCoefficient`'s integral | 0.558 against a difference quotient of 0.753 |
 | `GridFunction.Set` on `H1` at order 2 | Equal to the averaged element projections to 6 × 10⁻¹⁵ |
 
-**The review's prototype**, on the base T below at +100 mV, with the distance chain by its tangent
-and on a loaded machine. The report compares the session's numbers with these.
+**The review's prototype**, on the base T below, on the working mesh unless a row says otherwise.
+In its second pass the reviewer ran C1 and S1 as registered here, by the transposed route. The
+report compares the session's numbers with these.
 
 | Measure | Prototype's value |
 |---|---|
 | The base | 23,190 unknowns on the working mesh; `I` = 154.5 pA at 0.1 M; the floor `φ_J` at most 6 × 10⁻¹⁵ of `J` |
-| The Jacobian, 0.1 M | The residual's remainder falls at an order of 2.00 in three directions: nothing is lagged |
-| A1 | At most 8 × 10⁻¹⁴ |
+| The Jacobian | The residual's remainder falls at an order of 2.00 in three directions at all three states: nothing is lagged |
+| A1 | At most 9 × 10⁻¹⁴ at 0.1 M and 3.5 × 10⁻¹² at 1 M |
 | The residual's quadrature | Its eleven terms assemble at orders 3, 3, 8, 2, 3, 3, 3, 7, 3, 7 and 3. Re-assembled with those rules it equals production's to 2 × 10⁻¹⁴. With NGSolve's default rule on the derivative, the gradient of `I` is wrong by 3 × 10⁻⁵ to 1.6 × 10⁻³ |
-| C1 and S1, `ε₀` = 2 × 10⁻³ | Orders of 1.9 to 2.0; gradient errors at most 1.1 × 10⁻⁷, most near 10⁻⁹. With `ε₀` = 0.1 the right gradient of `Q` along `q4` shows 4 × 10⁻⁵, the central difference's own truncation. For `Q` along `q3` at 1 M the orders run 3.2, 3.4, 4.7, 1.2, 1.2, 1.7, because the second derivative nearly vanishes |
-| D1 | At a step of 10⁻⁴ nm the tangent agrees with the central difference to about 10⁻⁹ over the fluid. At 0.003 to 0.1 nm it is 1 to 5 × 10⁻² off for four of the five fields, because integration points cross the cap at `d_max`; in the lumen it agrees at every step |
-| The chain's share of the gradient of `I` | 1.1 to 8.5 % at 0.1 M, 7.6 % for `s1`; 0.5 to 60 % at 1 M |
-| T-grid | `I` within 3.4 × 10⁻⁷ of T's. `DiffShape` through its `VoxelCoefficient` is wrong by 0.5 to 2.9 % for `I` and 1.2 to 11 % for `Q` |
-| The deposit | Held, `s1` at 0.1 nm changes its charge by 1.0 %. Carried and held gradients differ by 0.2 to 4 % for `I` and up to 10 % for `Q`. E2's errors are at most 8 × 10⁻⁸ |
+| C1 and S1 | All 117 combinations of state, direction and quantity pass. The worst gradient error is 1.3 × 10⁻⁷, for `Q` along `q4` at 0.1 M. One direction passes by the order's second limb: `Q` along `q3` at 1 M, whose orders run 1.83, 1.92, 1.91, 1.96, 2.31 and 0.38 because its remainder reaches the floor. With a first step of 0.1 in place of 2 × 10⁻³, the right gradient of `Q` along `q4` shows 4 × 10⁻⁵, the central difference's own truncation |
+| D1 and D2 | At a step of 2 × 10⁻⁵ nm every tangent agrees with the central difference to 4 × 10⁻⁸ or better, on all three meshes. At 10⁻⁴ nm the mollified chain's right tangent is 2.4 × 10⁻⁵ off along `s1`, and at 0.003 to 0.1 nm the production chain's is 1 to 5 × 10⁻² off, because integration points cross the cap at `d_max`. The transposed pass's identity holds to 10⁻¹² |
+| The chain's share of the gradient of `I` along `s1` | 7.6 % at 0.1 M and 6.9 % at 1 M with the reviewer's extension, and 13 to 32 % with extensions that decay faster: it depends on the extension. Along `s5` it is 0.3 to 0.6 % |
+| The controls | The rule: 3.3 to 7.8 × 10⁻⁴ along `s1`. The grid: 3.2 to 9.7 × 10⁻³ along `s1` and 4.9 to 6.6 × 10⁻³ along `s4`. The held deposit: 2.3 to 5.7 × 10⁻³ along `s1` and 3.9 × 10⁻² along `s5` |
+| T-grid | `I` within 3.4 × 10⁻⁷ of T's |
+| The deposit | Held, `s1` at 0.1 nm changes its charge by 1.0 %. E2's errors, with the chain by its tangent, are at most 8 × 10⁻⁸ |
 | The flow's indicator | Held against set again, the gradient of `Q` along `s5` differs by 3.3 × 10⁻⁵ |
-| M1 | For `s1` the fit and the adjoint agree to 0.04 %, with a standard error of 0.03 %. For `s5`, with the reservoirs held, they are 1.2 % apart |
-| K1 | One gradient takes about 1.6 s, and a neighbour's solve 3.9 s in six iterations |
+| M1 | For `s1` the fit and the adjoint are 0.01 % apart for `I` and for `Q`, with a standard error of at most 0.03 %. For `s5` they are 0.16 % and 0.13 % apart, with one of at most 0.28 % |
+| K1 | 1.05 s against 2.80 s on the working mesh, a ratio of 0.37, and 2.33 s against 6.55 s on the finer mesh, 0.36 |
+| The meshes | The working mesh has 2,890 elements, the finer 6,063 and the coarse 482. T passes `NUM-34`, the quality gates and `QR-03` on all three |
+| The reach, by element quality alone | The first failure lies at 0.35 to 0.70 nm on the working mesh, and at 0.70 nm or beyond on the coarse mesh |
 | A clamp | Integration points change side of the distance's cap within a step, and the Taylor test of `J` still passes |
 
 **A fault of `src/` that the review found.** `CylinderPore.name_edges` names a mouth's seam `cis`
 or `trans` where OCC returns its height one ulp above `L/2`, and the seam then becomes an electrode
 across the mouth. The run exits cleanly, every gate passes, and the current is wrong: 90.7 pA at a
-radius of 1.95 nm against 76.6 pA at 1.96 nm. It hits 7 of M1's 17 pores, among them the radii
-1.95, 2.02 and 2.1 nm and the thicknesses 5.8, 5.96, 6.04 and 6.2 nm, and it does not hit T. The
-rules below repair it on the spike's branch.
+radius of 1.95 nm against 76.6 pA at 1.96 nm. It hits 7 of M1's 17 pores, the radii 1.95, 2.02
+and 2.1 nm and the thicknesses 5.8, 5.96, 6.04 and 6.2 nm, and it does not hit T. The rules below
+repair it on the spike's branch.
 
 ## The case, the parameters and the quantities
 
@@ -131,7 +136,8 @@ bias by warm-started steps of 50 mV.
   1 to 5 nm and `z` from −0.5 to 3.5 nm.
 - **Variant T-dep** takes it as a deposit of that grid's lattice, at the solve's order, bound
   before the mesh is deformed. `mesh_geometry_digest` does not see a deformation, so a deposit
-  bound afterwards is accepted and wrong.
+  bound afterwards is accepted and wrong. For the deposit's conservation gate the ring is one
+  source atom: `r` 3.0 nm, `z` 1.5 nm, width 0.4 nm, −4 e, one frame and no shift.
 - **Meshes.** The *working mesh* is 5a's: `maxh_nm: 4` with `wall_h_nm: auto` (`NUM-30`), which
   resolves to a wall size of 0.05 nm at both concentrations. The *finer mesh* is
   `(maxh_nm, wall_h_nm) = (2, 0.025)`. The *coarse mesh* is `(4, 0.35)`, the largest wall size the
@@ -145,15 +151,15 @@ bias by warm-started steps of 50 mV.
 | `s1` | The radius: `δR = 1` |
 | `s2` | A taper: `δR = z / (L/2)` |
 | `s3` | A constriction at the centre: `δR = exp(−(z / 1 nm)²)` |
-| `s4` | A bump at the trans mouth, which moves the rim: `δR = exp(−((z − L/2) / 1 nm)²)` |
-| `s5` | The membrane's thickness: each face moves outwards along `z` by the amplitude, and its reservoir moves with it rigidly, as a fresh case of thickness `L + 2 s5` has them |
+| `s4` | A bump at the cis mouth, `z = +L/2`, which moves the rim: `δR = exp(−((z − L/2) / 1 nm)²)` |
+| `s5` | The membrane's thickness: each face moves outwards along `z` by the amplitude, and its reservoir moves with it rigidly, as a fresh case of thickness `L + 2 s5` has them. Its field is `(0, clamp(2z/L, −1, 1))` over the whole mesh |
 
-The session extends each to the whole mesh, both the fluid and the membrane, by a linear solve of
-its own choice, and stores the five fields at order 1. Under `s1` to `s4` the extension leaves the
-electrodes and the outer boundary where they are and keeps the faces in their planes, and under all
-five it keeps the axis on the axis. The mesh's deformation is the sum of the five fields times
-their amplitudes, so every discrete quantity is a smooth function of the amplitudes until an
-element inverts.
+The session extends each of `s1` to `s4` to the whole mesh, both the fluid and the membrane, by a
+linear solve of its own choice, and stores the five fields at order 1. Under `s1` to `s4` the
+extension leaves the electrodes and the outer boundary where they are and keeps the faces in their
+planes, and under all five the axis stays on the axis. The mesh's deformation is the sum of the five
+fields times their amplitudes, so every discrete quantity is a smooth function of the amplitudes
+until an element inverts.
 
 **Charge parameters.**
 
@@ -186,10 +192,11 @@ again along `s5`.
 - **The gradient's error** is `|g·δ − c|` over the gradient's *size*, the larger of `|c|` and
   10⁻⁴ `|J|`, with `c` the central difference at the step that minimises its change from the step
   before.
-- **The floor.** Every solve of a test iterates past `NUM-16`'s criterion until the undamped
-  update is below 10⁻¹¹ of the field. The floor `φ_J` is the change of `J` when the base is solved
-  again from a state perturbed by 10⁻³ of each field. A remainder counts towards an order only
-  where it exceeds 100 `φ_J`.
+- **The floor.** Every solve of a test iterates past `NUM-16`'s criterion until the undamped update
+  is below 10⁻¹¹ of the field. The program's loop also stops once the residual is below its absolute
+  floor, so the session lowers that floor or takes the last undamped steps by hand. The floor `φ_J`
+  is the change of `J` when the base is solved again from a state perturbed by 10⁻³ of each field. A
+  remainder counts towards an order only where it exceeds 100 `φ_J`.
 - **A direction passes the order** where the remainder falls at an order of at least 1.9 over
   three consecutive halvings, or where at every step it is at most `ε` times 10⁻⁶ of the
   gradient's size. The second limb admits a direction whose second derivative nearly vanishes.
@@ -203,32 +210,43 @@ again along `s5`.
 - **A fresh mesh's labels.** For every mesh generated from a case, the session asserts that the
   `interface` boundary's length is `2R` and that no edge named `cis` or `trans` lies on a mouth.
 
-**Two facts of the installed NGSolve** that the review met: `DiffShape` takes a test or trial
-function of the displacement's space as its direction and refuses a `GridFunction`, and `Diff` of
-a form needs a direction even for a `Parameter`.
+**Facts the review met**, given so that the session does not spend its budget finding them:
+
+- `DiffShape` takes a test or trial function of the displacement's space as its direction and
+  refuses a `GridFunction`, and `Diff` of a form needs a direction even for a `Parameter`.
+- Every term of the residual passes through `Measures.volume` or `Measures.surface`, and
+  `residual_form` takes the measures as an argument, so a subclass can set each term's rule.
+- `residual_form` always writes the residual in the space's own trial and test functions. To put a
+  state or an adjoint in their place, compose the terms through `CoupledModel.context` and
+  `physics/kernel.py`.
+- `Set` integrates at order 4 in `wall_distance()`. At order 5 the rebuilt distance is up to 2 nm
+  off, which the check of the chain catches.
 
 **Checks before any mark.** Their output is committed before a mark is measured.
 
 - *The residual.* Assembled with the explicit rules, it equals production's to a relative 10⁻¹².
 - *The Jacobian.* The matrix Newton assembles is the residual's derivative: along three random
-  directions of the state, the remainder of the residual vector falls at an order of at least 1.9,
-  at all three states. A lagged coefficient fails this check, and the report then names it.
+  directions of the state, with steps of `10⁻² · 2⁻ᵏ` of each field's norm for `k` = 0 to 6, the
+  remainder of the residual vector falls at an order of at least 1.9, at all three states. A
+  lagged coefficient fails this check, and the report then names it.
 - *The quantities and the gates.* The script's `I`, `I_Na` and `Q` equal `post/qoi.py`'s to
   10⁻¹². On T, T-grid and T-dep the script runs the gates a library solve skips: `NUM-34`,
   `NUM-26`, the positivity gate, and `QR-03`'s conservation checks, `check_conservation` for T-grid
   and `check_deposit_conservation` for T-dep. T's symbolic ring integrates to −4 e within `QR-03`'s
   0.1 %.
 - *The chain.* The spike's chain of explicit operators returns `wall_distance()`'s degrees of
-  freedom to 10⁻¹² nm on the working mesh, and again under `s1` at 0.05 nm.
-- *The partial derivatives.* At the base state held fixed, the residual vector's remainder falls
-  at an order of at least 1.9 along each shape parameter with the distance field held, along the
-  distance field alone, and along each charge parameter.
+  freedom to 10⁻¹¹ nm on the working mesh, and again under `s1` at 0.05 nm.
+- *The partial derivatives.* At the base state held fixed, with the Taylor test's steps, the
+  residual vector's remainder falls at an order of at least 1.9 along each shape parameter with
+  the distance field held, along the distance field alone, and along `q4` to `q6`. The residual is
+  linear in `q1` to `q3`, and along those the remainder is at most 10⁻¹² of the residual at every
+  step.
 
 ## Marks
 
 | Mark | Kind | Where | Measure | Passes at |
 |---|---|---|---|---|
-| A1 | The transposition | T, the three states, the three quantities, the directions `q1` and `s1` | The identity between the adjoint and the tangent: `λᵀ ∂R/∂p δ` against `(∂J/∂u) u′`, with `u′` from the linearised solve | Equal to a relative 10⁻¹¹ |
+| A1 | The transposition | T, the three states, the three quantities, the directions `q1` and `s1` | The identity between the adjoint and the tangent: `λᵀ ∂R/∂p δ` against `(∂J/∂u) u′`, with `u′` from the linearised solve | Equal to a relative 10⁻¹⁰ |
 | C1 | Charge | T, the three states, the three quantities, `q1` to `q6` and their combination | The order; the gradient's error | Every direction passes the order; at most 10⁻⁶ |
 | S1 | Shape | T, the three states, the three quantities, `s1` to `s5` and their combination | The order; the gradient's error | Every direction passes the order; at most 10⁻⁶ |
 | G1 | Validity | S1's meshes, at the base and at the largest step | `NUM-34`, `NUM-26` at 0.1 %, the positivity gate, and the quality gates on the moved vertices | Every gate passes |
@@ -250,13 +268,13 @@ a form needs a direction even for a `Parameter`.
 - E1 passes by construction if the factor is right, and it guards the construction: the report
   shows it failing under `s1` to `s4` with `1 / det F` alone. Under `s5` no radius changes and
   that factor already conserves.
-- M1 does not test the chain: leaving the chain out moves the gradient along `s5` by about 1 %.
-  N1 and S1 test it.
+- Along `s5` M1 cannot see the chain: leaving the chain out moves that gradient of `I` by less
+  than 1 %. N1 and S1 test the chain.
 
 **The distance chain on its own, a diagnostic.** These locate a failure of S1 and decide no class,
 except through the qualifier for the mollifying pass.
 
-- *D1.* On the working mesh, along `s1` to `s5` at a step of 10⁻⁴ nm, the chain's tangent agrees
+- *D1.* On the working mesh, along `s1` to `s5` at a step of 2 × 10⁻⁵ nm, the chain's tangent agrees
   with a central difference of `wall_distance()` on the deformed mesh to a relative 10⁻⁶ in the
   L2 norm over the fluid, with the norm over the lumen beside it; and the tangent and the
   transposed pass satisfy their identity to 10⁻¹⁰.
@@ -271,7 +289,7 @@ N1 is the first of them and stands among the marks because a class depends on it
 - *The grid.* `DiffShape` on T-grid, through the `VoxelCoefficient`: the gradient's error of `I`
   along `s1` and `s4` exceeds 10⁻³.
 - *The held deposit.* The held gradient against runs that carry the deposit: the error of `I`
-  along `s1` exceeds 10⁻³.
+  along `s1` and `s5` exceeds 10⁻³.
 
 A control that does not fail says that the Taylor test cannot see that trap at this state. The
 report then gives the term's size and says that the matching mark is no evidence against the trap.
