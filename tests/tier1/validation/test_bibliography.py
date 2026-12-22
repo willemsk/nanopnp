@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import importlib.util
+import os
 import re
 import subprocess
 import sys
@@ -583,6 +584,18 @@ def test_user_docs_lint_ref_defs_and_bibliography_citation_lines(
     assert any(":10 us-spelling `stabilization`" in f for f in bib_findings), bib_findings
 
 
+# On Windows a bare `bash` starts the one in System32, WSL's, which Windows searches before PATH and
+# which exits 1 where no distribution is installed, the script's own answer for code. Git's bash,
+# which runs the gate and CI's steps there, is found from Git's folder.
+def _bash() -> str:
+    if os.name != "nt":
+        return "bash"
+    done = subprocess.run(["git", "--exec-path"], capture_output=True, text=True, check=True)
+    folder = Path(done.stdout.strip())
+    found = [each / "bin" / "bash.exe" for each in folder.parents]
+    return str(next(path for path in found if path.is_file()))
+
+
 @pytest.mark.parametrize(
     ("path", "expected_exit"),
     [
@@ -600,11 +613,13 @@ def test_prose_only_classifies_bibliography_and_tested_scripts(
 ) -> None:
     script = REPOSITORY / ".github" / "scripts" / "prose-only.sh"
     result = subprocess.run(
-        ["bash", str(script)],
-        input=f"{path}\n",
+        [_bash(), str(script)],
+        # Bytes: in text mode Windows sends CRLF, and the script reads the CR as part of the path.
+        input=f"{path}\n".encode(),
         cwd=REPOSITORY,
         capture_output=True,
-        text=True,
         check=False,
     )
-    assert result.returncode == expected_exit, f"{path}: got {result.returncode}"
+    # The script prints nothing, so a shell that never ran it cannot pass on its exit alone.
+    answered = (result.returncode, result.stdout, result.stderr)
+    assert answered == (expected_exit, b"", b""), f"{path}: got {answered}"

@@ -33,6 +33,8 @@ verified:
   at: '2026-10-16T00:00:00Z'
 - by: process:tests/tier1/mesh/test_mesh_adapter.py::test_if06_to_ngsolve_then_from_ngsolve_is_the_identity_on_the_tag_maps
   at: '2026-10-16T00:00:00Z'
+- by: process:tests/tier1/mesh/test_mesh_gmsh.py::test_ver54_a_gmsh_session_leaves_the_search_paths_of_later_processes
+  at: '2026-12-22T00:00:00Z'
 - by: process:tests/tier1/mesh/test_mesh_gmsh.py::test_ver54_an_open_gmsh_session_keeps_its_model_and_its_options
   at: '2026-10-16T00:00:00Z'
 - by: process:tests/tier1/mesh/test_mesh_gmsh.py::test_ver54_the_same_region_passes_the_same_gates_on_both_backends
@@ -204,6 +206,15 @@ Outcomes):
   `readConfigFiles=False` too, or a user's `~/.gmsh-options` changes a mesh under an unchanged key.
   Pass `interruptible=False`, because the default installs a SIGINT handler, which only the main
   thread may do.
+- **`gmsh.initialize()` rewrites the process's `PATH` and `PYTHONPATH`, and on Windows cuts them short
+  [tested: tests/tier1/mesh/test_mesh_gmsh.py::test_ver54_a_gmsh_session_leaves_the_search_paths_of_later_processes].**
+  It appends the running Python's folder to both unless it reads that folder there already. On Windows
+  it reads each through a buffer of 260 characters, so it writes back the first 259 and the folder
+  **[verified][^gmsh-env]**. `os.environ` does not show the change, so a program started with `env=None`
+  is searched for on another `PATH` than one started with `env=os.environ`. After a Gmsh mesh, `git`
+  could no longer be started on a Windows runner. `-noenv` as the first argument prevents it:
+  `gmsh.initialize(["-noenv"], ...)`. In a later place it works too, but Gmsh warns that it skips an
+  unknown option.
 - **A stage-5 region goes into the built-in `geo` kernel from netgen's own coordinates.** Reading
   `set(shape.vertices)`, `set(shape.edges)` and each face's `set(face.edges)` off the glued shape
   gives the graph: 193 vertices and 195 edges on the ClyA fixture. Its face areas, in closed form
@@ -267,5 +278,9 @@ Outcomes):
 ---
 
 [^meshio-541]: meshio 5.3.5, `meshio/gmsh/_gmsh41.py`: `_write_elements` writes a block under `tag_data["gmsh:geometrical"][ci][0]`, and `_write_entities` builds `$Entities` from `np.unique(point_data["gmsh:dim_tags"], axis=0)`; the cures are `src/nanopnp/mesh/adapter.py`'s `write_msh41` and `_node_entities`.
+[^gmsh-env]: Gmsh 4.15.2, `src/common/GmshMessage.cpp`, `addGmshPathToEnvironmentVar` and `Msg::Initialize`,
+    and `src/common/OS.cpp`, `GetEnvironmentVar` (`char tmp[MAX_PATH]`), read 22 December 2026. The append
+    was measured on Linux. The cut was read from the source, and its copying function run on Linux with
+    16-bit characters; the failure is CI run 51020909043, job `nightly tier 1 (windows-latest, py3.12)`.
 [^wp23-plan]: `docs/plans/phase-2/wp23-gmsh-backend.md`, Design and Outcomes (the Gmsh measurements of 29 September 2026, and CI `ubuntu-latest`'s runtime library prerequisites for `gmsh`).
 

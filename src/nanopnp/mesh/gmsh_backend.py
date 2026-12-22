@@ -38,6 +38,11 @@ _LINE = 1
 # Extra samples per curve above ``ceil(L / h)`` on each ``Distance`` field.
 _SAMPLING_MARGIN = 2
 
+# Keeps the process's environment. Gmsh otherwise appends Python's folder to PATH and PYTHONPATH,
+# and on Windows first cuts each to 259 characters, so that no later process finds a program named
+# past them. Gmsh reads the flag in any place, and warns of it in any but the first.
+_ARGV = ("-noenv",)
+
 # Numbers the models this module adds, so a session already open never sees a clash.
 _MODEL_IDS = itertools.count()
 
@@ -96,7 +101,7 @@ def _session(options: Mapping[str, float]) -> Iterator[None]:
     opened = not gmsh.isInitialized()
     if opened:
         try:
-            gmsh.initialize(readConfigFiles=False, interruptible=False)
+            gmsh.initialize(list(_ARGV), readConfigFiles=False, interruptible=False)
         except Exception as error:
             raise GmshInitialisationError(f"gmsh.initialize failed: {error}") from error
     undo: list[Callable[[], None]] = []

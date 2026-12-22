@@ -1,0 +1,2 @@
+* **Record**: `gmsh.initialize()` appends Python's folder to the process's `PATH` and `PYTHONPATH`, on Windows after cutting each to 259 characters, and `-noenv` as its first argument prevents it ([4. Geometry, meshing and I/O](../07-software-stack/04-geometry-meshing-and-io.md))
+* **Record**: a test that runs a shell script on Windows needs the script checked out with LF, Git's bash named by its path, and its input sent as bytes ([14. A Windows checkout rewrites the bytes a hash identifies](../07-software-stack/14-a-windows-checkout-rewrites-the-bytes-a.md))

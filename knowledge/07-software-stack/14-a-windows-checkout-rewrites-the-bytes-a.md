@@ -37,6 +37,13 @@ the same 91 fail in a Linux clone made with `core.autocrlf=true` **[verified]**[
 format checker reads therefore needs `text=auto eol=lf` in `.gitattributes`, and a verbatim file
 within it (`web/licences/*.txt`) keeps `-text`.
 
+A shell script is such a file too: bash refuses `.github/scripts/prose-only.sh` with CRLF at its first
+`case`, so `.gitattributes` gives `*.sh` `text eol=lf`. A test that runs a script on Windows meets two
+more traps **[verified]**[^windows-bash]. `subprocess.run(["bash", ...])` starts `System32\bash.exe`, WSL's,
+because Windows searches its own folders before `PATH`; with no distribution installed it prints a hint in
+UTF-16 and exits 1. And `text=True` sends each `\n` of `input` as CRLF, so the script's `read` keeps the CR.
+Name Git's bash by its path, found from `git --exec-path`, and send bytes.
+
 A file's time is not kept to the nanosecond either. NTFS stores it in 100 ns ticks and FAT its write
 time in 2 s steps, so a test that moves `st_mtime_ns` by 1 ns to stand for a rewrite changes no key
 on Windows **[verified]**[^file-times]: `QueuePlaces`, which keys on `run.json`'s `st_mtime_ns`,
@@ -44,6 +51,10 @@ counted nothing again there until its test moved the time by a whole second.
 
 [^crlf-biome]: CI run 49960452393, job `tier 1-2 (windows-latest, py3.14)`, on `main` at 6a546f3,
     and a local clone with `core.autocrlf=true`, 17 December 2026 (chore PR #893).
+[^windows-bash]: Microsoft, *CreateProcessW*, `lpCommandLine`,
+    `learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-createprocessw`; the
+    stub's output in CI run 51020909043, jobs `nightly tier 1 (windows-latest, py3.12)` and `py3.13`; the
+    CRLF script and the CRLF input reproduced on Linux, 22 December 2026.
 [^file-times]: Microsoft, *File Times*, `learn.microsoft.com/en-us/windows/win32/sysinfo/file-times`,
     read 17 December 2026; the failure on every Windows leg of `main` from 14 to 17 December 2026
     (chore PR #893).
