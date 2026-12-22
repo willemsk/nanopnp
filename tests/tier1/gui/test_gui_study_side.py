@@ -623,6 +623,28 @@ def test_ver121_f_retry_failed_and_run_the_rest_queue_their_own_points_by_wave(
         queue.limit = 1
 
 
+def test_ver121_f_run_the_rest_waits_for_a_point_of_an_earlier_wave_queued_before(
+    bench: Bench, swept: tuple[str, SweepPlan]
+) -> None:
+    # With two solves at once, a point started beside the root it starts from starts cold.
+    sweep, plan = swept
+    queue = bench.opened.bench.queue
+    queue.entries.clear()
+    queue.limit = 0
+    _member(bench, sweep, plan, 0, "failed", exit_class=EXIT_CONVERGENCE)
+    try:
+        bench.set("runs", action=f"retry-failed:{sweep}")
+        (root,) = _queued_points(bench, sweep, 0)
+        bench.set("runs", action=f"run-rest:{sweep}")
+        rest = _queued_points(bench, sweep, root.number)
+        assert [entry.index for entry in (root, *rest)] == [0, 1, 2, 3, 4]
+        assert [entry.after for entry in rest[:2]] == [(root,), (root,)]
+        assert [entry.after for entry in rest[2:]] == [(root, *rest[:2])] * 2
+    finally:
+        queue.stop()
+        queue.limit = 1
+
+
 def _leaves(value: object, at: str = "") -> Iterator[tuple[str, object]]:
     # A manifest's values by their paths, a list of blocks by the index of each.
     if isinstance(value, dict) and value:
@@ -1004,7 +1026,7 @@ def many(bench: Bench, monkeypatch: pytest.MonkeyPatch) -> Iterator[Counter[Path
             seen[self.parent] += 1
         return read_text(self, *args, **kwargs)
 
-    monkeypatch.setattr(study_logic, "_RECORDS", study_logic.Stamped())
+    monkeypatch.setattr(study_logic, "_RECORDS", study_logic.Stamped(study_logic.record_stamp))
     monkeypatch.setattr(bench.opened, "outdated", SimpleNamespace(of=lambda *_: {}))
     monkeypatch.setattr(Path, "read_text", counted)
     yield seen

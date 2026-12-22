@@ -31,7 +31,7 @@ from nanopnp.io.case_paths import UnknownCasePathError, schema_default, value_at
 from nanopnp.io.models import METADATA_KEYS, MODEL_KINDS, ModelKind, leaves
 from nanopnp.io.models import owner_of as kind_of
 from nanopnp.io.project import RUNS_FOLDER, STORE_FOLDER, ItemKind
-from nanopnp.io.runs import RUN_RECORD_FILENAME, held_record
+from nanopnp.io.runs import RUN_RECORD_FILENAME, held_record, record_stamp
 from nanopnp.pipeline.case import resolve
 from nanopnp.sweep.document import Axis, load_sweep
 from nanopnp.sweep.forecast import Forecast, forecast
@@ -160,12 +160,12 @@ def stamp_of(path: Path) -> tuple[int, int, int] | None:
     return stat.st_mtime_ns, stat.st_size, stat.st_ino
 
 
-_RECORDS: Stamped[RunRecord | None] = Stamped()
+_RECORDS: Stamped[RunRecord | None] = Stamped(record_stamp)
 
 
 def record_of(directory: Path) -> RunRecord | None:
     """Return the run record of ``directory`` as :func:`held_record` does, read once a change."""
-    return _RECORDS(directory / RUN_RECORD_FILENAME, lambda path: held_record(path.parent))
+    return _RECORDS(directory, held_record)
 
 
 def reached(directory: Path) -> tuple[str, ...]:

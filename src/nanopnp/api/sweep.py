@@ -32,7 +32,7 @@ from nanopnp.io.case_paths import UnknownCasePathError, field_path, input_paths,
 from nanopnp.io.store import Store, atomic_write_bytes
 from nanopnp.pipeline.case import resolve
 from nanopnp.pipeline.run import MissingUpstreamError, stored_upstream
-from nanopnp.sweep.collect import collect
+from nanopnp.sweep.collect import SweepCollectionError, collect, read_member
 from nanopnp.sweep.document import loads_sweep
 from nanopnp.sweep.forecast import Forecast, forecast
 from nanopnp.sweep.plan import (
@@ -370,12 +370,17 @@ def run_point(
 
     A member always writes its run directory, and takes no workspace of the session's.
 
+    A cancelled member is returned as cancelled, with no numbers. Its record is written only where
+    the sweep holds no solve of the same point: an ``ok`` record of an earlier run stays, so the
+    dataset and every later reader of the sweep's folder have the point as solved. A member that
+    fails replaces the record.
+
     Parameters
     ----------
     index
         Which point to run.
     cancel
-        Polled at each stage and Newton step; a set token records the member as cancelled.
+        Polled at each stage and Newton step; a set token ends the member as cancelled.
     on_solve
         Called with each continuation rung and Newton step of the member's solve.
     on_stage
@@ -528,8 +533,22 @@ def _failed(
         quantities=None,
         seconds=time.perf_counter() - started,
     )
-    member.write(directory / MEMBERS_DIRNAME)
+    # A cancel says nothing of an earlier solve of the point; a failure does.
+    if not (cancelled and _solved_before(point, directory)):
+        member.write(directory / MEMBERS_DIRNAME)
     return member
+
+
+def _solved_before(point: Point, directory: Path) -> bool:
+    path = directory / MEMBERS_DIRNAME / f"{point.index:06d}.json"
+    if not path.is_file():
+        return False
+    try:
+        held = read_member(path)
+    except SweepCollectionError:
+        return False
+    # The index alone may be another point's, from a plan written into the folder before.
+    return held.status == "ok" and held.point_id == point.point_id
 
 
 def _worker(arguments: tuple[str, int, Store, str]) -> dict[str, Canonicalisable]:

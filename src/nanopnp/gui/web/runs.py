@@ -37,7 +37,7 @@ from nanopnp.io.store import Store, atomic_write_bytes
 from nanopnp.plot.data import NewtonRung, newton_history
 from nanopnp.sweep.collect import collect
 from nanopnp.sweep.document import Axis, load_sweep, loads_sweep
-from nanopnp.sweep.plan import PLAN_FILENAME, build_plan, read_plan, write_plan
+from nanopnp.sweep.plan import PLAN_FILENAME, SweepPlanError, build_plan, read_plan, write_plan
 
 __all__ = [
     "OTHER_SOLVE_NOTE",
@@ -296,18 +296,26 @@ def queue_points(
 ) -> tuple[Entry, ...]:
     """Queue some points of the sweep of the folder ``sweep``, wave by wave, over its plan.
 
-    A point starts once every point queued here of an earlier wave has ended, as its warm start
-    needs. Its earlier entries lose their *Retry*, so that a point is queued again from its newest
-    entry alone. The dataset is collected when the last entry of the sweep ends.
+    A point starts once every point of an earlier wave that is queued, here or before, has ended,
+    as its warm start needs. Its earlier entries lose their *Retry*, so that a point is queued
+    again from its newest entry alone. The dataset is collected when the last entry of the sweep
+    ends.
 
     Raises
     ------
-    SweepPlanError, OSError, KeyError, TypeError, ValueError
+    SweepPlanError
         The sweep's plan does not read; nothing is queued.
     """
     directory = project.root / SWEEPS_FOLDER / sweep
     plan_file = directory / PLAN_FILENAME
-    plan = read_plan(plan_file)
+    try:
+        plan = read_plan(plan_file)
+    except (AttributeError, KeyError, OSError, TypeError, ValueError) as error:
+        raise SweepPlanError(
+            "The sweep's plan is not there or does not read, so none of its points can run. "
+            "Run the sweep again from Sweep.",
+            file=plan_file.relative_to(project.root).as_posix(),
+        ) from error
     chosen = sorted((plan.point(index) for index in set(indices)), key=lambda p: (p.wave, p.index))
 
     def gather() -> None:
@@ -340,11 +348,15 @@ def queue_points(
         for entry in queue.entries:
             if entry.sweep == sweep and entry.index in {point.index for point in chosen}:
                 entry.again = None
+        live = [
+            (plan.point(entry.index).wave, entry)
+            for entry in queue.entries
+            if entry.sweep == sweep and entry.index is not None and not entry.ended
+        ]
         for point in chosen:
-            after = tuple(
-                e for e, held in zip(entries, chosen, strict=False) if held.wave < point.wave
-            )
+            after = tuple(entry for wave, entry in live if wave < point.wave)
             entries.append(member(point.index, after))
+            live.append((point.wave, entries[-1]))
         queue.pump()
     return tuple(entries)
 

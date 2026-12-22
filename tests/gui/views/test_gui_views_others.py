@@ -34,7 +34,7 @@ from tests.gui.gui_views import (
 )
 
 if TYPE_CHECKING:
-    from playwright.sync_api import BrowserContext, Page
+    from playwright.sync_api import BrowserContext, Page, Route
 
     from tests.gui.gui_server import Served
 
@@ -1228,6 +1228,13 @@ def test_ver103_z_a_rows_button_and_the_right_arrow_show_the_rows_under_it(page:
     assert picked == []
     assert _keys(page, OPENING) == opened_by_button
     expect(row).to_be_focused()
+    # A chord is the browser's or the system's, as Command and Left, and folds nothing.
+    folds: list[str] = []
+    page.on("request", lambda asked: folds.append(asked.url) if "open-row" in asked.url else None)
+    page.keyboard.press("Control+ArrowLeft")
+    quiet(page)
+    assert folds == []
+    assert _keys(page, OPENING) == opened_by_button
     page.keyboard.press("ArrowLeft")
     expect(page.locator(f"{_panel(OPENING)} tr[data-key='a:0']")).to_have_count(0)
 
@@ -1320,6 +1327,31 @@ def test_ver103_z_a_row_scrolled_out_of_a_long_table_keeps_the_arrows_place(page
     assert visible
     assert _focused(page) == "n3"
     expect(page.locator(f"{_panel(LONG)} tbody tr[data-key='n3']")).to_be_in_viewport(ratio=1.0)
+
+
+def _grouped(route: Route) -> None:
+    # The long table's answer with its rows under two headers.
+    answer = route.fetch()
+    body = answer.json()
+    rows = body["value"]["rows"]
+    body["value"]["groups"] = [
+        "first" if at < len(rows) // 2 else "second" for at in range(len(rows))
+    ]
+    route.fulfill(response=answer, json=body)
+
+
+def test_ver103_z_a_groups_header_scrolled_out_of_a_long_table_leaves_the_table_the_focus(
+    page: Page,
+) -> None:
+    # The focus dropped to the page's body with the header, no key scrolls the table any more.
+    page.route("**/api/read/gallery/long*", _grouped)
+    _long(page)
+    header = page.locator(f"{_panel(LONG)} tr[data-header='first'] button")
+    header.focus()
+    body = page.locator(f"{_panel(LONG)} .np-views-table-body")
+    body.evaluate("(element) => { element.scrollTop = element.scrollHeight / 2; }")
+    expect(header).to_have_count(0)
+    expect(body).to_be_focused()
 
 
 def test_ver103_z_a_long_tables_filter_sort_and_copy_reach_the_rows_not_drawn(page: Page) -> None:

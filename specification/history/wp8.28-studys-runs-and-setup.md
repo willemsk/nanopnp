@@ -29,6 +29,13 @@ model, the flow, the parameter set, the concentration, the temperature, the bias
 stabilisation. RUL-8.28-3 is recorded as the author read it, so the summary holds *Overview*'s rows and a line per
 correction.
 
+NOTE: *Decided by the carrying session on 22 December 2026, not ruled by the author, at the review of part 1 (finding 5
+of `docs/code_reviews/wp8.28-2.md`).* The author had that day told the session "Run autonomous from now on. Use your
+best judgement on decisions". Under that delegation the session took the reviewer's recommendation: a member that is
+cancelled leaves the `ok` record of its point's earlier solve in place, and one that fails replaces it. This upholds
+RUL-8.28-1's "solved points keep their results" for a solved point that is running again when its sweep is cancelled.
+It holds in §5.3.4, for the library, the command line and the workbench alike, and is tested in VER-38.
+
 | # | Decision | Consequence | Clause changed, and when |
 |---|---|---|---|
 | RUL-8.28-1 | *Added 22 December 2026, at WP8.28's plan.* **A sweep is stopped as one, and two buttons finish it.** Asked "What should Cancel sweep and Retry failed do to a sweep's points? Today a sweep's points are separate lines of the queue: each is cancelled or retried one at a time, and Cancel all stops every run of every study. The phase plan names the two buttons and does not say which points each acts on (the audit's line 4.5-5).", and offered stopping all and retrying every unsolved point with one button (*the recommendation*: one button brings an interrupted sweep to its end, whatever interrupted it), stopping all with two retry buttons, and letting the running points finish, the author chose "Stop all, two retry buttons" (*against the recommendation*), with its preview as written | On the picked sweep's form, *Cancel sweep…* asks first, then drops every waiting point of that sweep and stops every running one; solved points keep their results. *Retry failed* runs again the points that broke off or were refused, and no other; *Run the rest* runs those stopped, never run or whose record does not read. Each button names its count and is held with its reason where it has no point. Both run their points in wave order, a point starting from a solved neighbour where there is one, and both work on a sweep found on disk after a restart | WB-140, in this commit; VER-121 (f), in this commit. the Phase 8 plan's WP8.28 entry, in this commit. Open: WP8.28's item 8 |

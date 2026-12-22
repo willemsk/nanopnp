@@ -743,8 +743,8 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
         const row = at === null ? run.header : from.row(at);
         if (row !== null) drawnIn.set(run, [...(drawnIn.get(run) ?? []), row]);
       }
-      // The row focused leaves the page: the table takes the focus and the arrows go on from the row.
-      const focused = active?.closest<HTMLTableRowElement>("tr[data-index]") ?? null;
+      // The row or group's header focused leaves the page: the table takes the focus, the arrows going on from a row.
+      const focused = active?.closest<HTMLTableRowElement>("tr[data-index], tr.np-views-group") ?? null;
       if (focused !== null && body.contains(focused) && ![...drawnIn.values()].some((rows) => rows.includes(focused))) {
         body.focus({ preventScroll: true });
         left = focused.dataset.key ?? null;
@@ -997,9 +997,12 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     if (event.key === "Enter" && row !== null && active === row) {
       pick(row);
       event.preventDefault();
+    } else if (event.altKey || event.ctrlKey || event.metaKey) {
+      // A chord is the workbench's or the browser's, as Command and Left, which goes back.
+      return;
     } else if ((event.key === "ArrowRight" || event.key === "ArrowLeft") && row !== null) {
       if (open(row, event.key === "ArrowRight")) event.preventDefault();
-    } else if (to !== undefined && !event.altKey && !event.ctrlKey && !event.metaKey) {
+    } else if (to !== undefined) {
       reveal(rows[to] ?? 0)?.focus({ preventScroll: true });
       event.preventDefault();
     }
