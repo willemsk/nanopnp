@@ -46,6 +46,7 @@ from nanopnp.gui.web.study import (
     listed,
     listed_points,
     listed_runs,
+    model_outside,
     models,
     offered,
     own_path,
@@ -1117,17 +1118,22 @@ class _Form:
 
     def _overview(self) -> list[FormSection]:
         named = models(self.model)
+        outside = {kind: model_outside(self.model, kind) for kind in MODEL_KINDS}
         boxes = {box.id: box for box in graph(self.model).boxes}
         rows = [
             TableRow(
                 id=kind,
                 label=f"{KIND_TITLES[kind]} model",
-                lines=[named.get(kind, "none")],
+                lines=[named.get(kind) or outside[kind] or "none"],
                 actions=[
                     Action(
                         id=f"open:{kind}",
                         label="Open",
-                        held=None if boxes[kind].item else f"The study names no {kind} model.",
+                        held=None
+                        if boxes[kind].item
+                        else "The model's file is outside this project."
+                        if outside[kind]
+                        else f"The study names no {kind} model.",
                     )
                 ],
             )
@@ -1262,16 +1268,23 @@ class _Form:
     def _model_fields(self) -> list[FormField]:
         named = models(self.model)
         project = self.model.project
-        return [
-            FormField(
-                id=f"models.{kind}",
-                label=f"{KIND_TITLES[kind]} model",
-                kind="choice",
-                value=named.get(kind),
-                choices=[Choice(value=name, label=name) for name in project.items(kind)],
+        fields = []
+        for kind in MODEL_KINDS:
+            choices = [Choice(value=name, label=name) for name in project.items(kind)]
+            outside = model_outside(self.model, kind)
+            if outside is not None:
+                # Shown as what the study names, and no model of the project that shares its name.
+                choices.insert(0, Choice(value=outside, label=f"{outside}, outside this project"))
+            fields.append(
+                FormField(
+                    id=f"models.{kind}",
+                    label=f"{KIND_TITLES[kind]} model",
+                    kind="choice",
+                    value=named.get(kind) or outside,
+                    choices=choices,
+                )
             )
-            for kind in MODEL_KINDS
-        ]
+        return fields
 
     def _outputs(self) -> FormTable:
         chosen = _outputs_of(self.model)

@@ -20,16 +20,21 @@ REV-p961-3 (RUL-p957-7).
 - **Changed**: `nanopnp.pipeline.case.resolve` takes `corrections=`, `nanopnp.api.project.transfer.importing` takes staged
   copies, and `nanopnp.api.reproduce.check_inputs` returns the copies to read.
 - **Fixed**: importing, embedding or taking a large input file, and adopting runs from another disk, no longer stop another
-  program from saving to the project. An import, or a save to your library, that fails at its end leaves nothing behind.
+  program from saving to the project. An import, or a save to your library, that fails at its end leaves nothing behind,
+  and no longer keeps another program from saving to the library.
 - **Fixed**: a library folder that is a link can no longer take a model from itself or save one to itself.
 - **Fixed**: a YAML file whose aliases expand without end, or that contains itself, is refused; it stopped the program.
 - **Fixed**: `nanopnp gui` and *Open in Marimo* no longer end in a traceback when another program answers on their port, and
   a broken download of a structure is refused in words.
-- **Fixed**: a power cut leaves no empty store entry, project file or run record, and an empty entry that an earlier version
-  left is made again.
+- **Fixed**: a power cut leaves no empty store entry, project file, model, study, copied input or run record, and an empty
+  entry that an earlier version left is made again.
 - **Fixed**: an export without fluid fields removes the fluid files of an earlier export in the same folder.
 - **Fixed**, in the workbench's maps: a cut along z stands on both halves of a mirrored map; labels of near cuts are not
-  drawn over one another; colour bars have numbers between their ends; and names stay inside the frame.
+  drawn over one another; colour bars have numbers between their ends; and names stay inside the frame. A cut that an
+  earlier version stored at a negative radius is read at its radius.
+- **Fixed**: a study or a model whose file holds two refused values can be corrected one value at a time.
+- **Fixed**, in the workbench's Study: a model file outside the project is named by its path, where the project's model of
+  the same name was shown and opened; and a problem with a value the study sets itself links to *Study setup*.
 - **Fixed**, in the workbench's frame: a problem's link brings its field into view; a wrong word in a model file is shown as
   it is, where the default was shown; *Runs* and *Rungs* no longer cut off columns; and the tree breaks no name inside a
   word.

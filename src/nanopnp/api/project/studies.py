@@ -16,11 +16,12 @@ from nanopnp.api.project.folder import (
     ProjectFolder,
     _body,
     _changing,
+    _corrected,
     _delete,
     _text,
 )
 from nanopnp.core.errors import UnknownNameError
-from nanopnp.io.case import SCHEMA, FieldValue, current
+from nanopnp.io.case import SCHEMA, CaseValidationError, FieldValue, current
 from nanopnp.io.case_paths import (
     SEQUENCE_INDEX,
     UnknownCasePathError,
@@ -29,6 +30,7 @@ from nanopnp.io.case_paths import (
 )
 from nanopnp.io.models import METADATA_KEYS, MODEL_KINDS, Kind, ModelKind, _put, leaves, owner_of
 from nanopnp.io.project import FOLDERS
+from nanopnp.io.store import _flush
 from nanopnp.io.variables import field_unit
 
 __all__ = ["ProjectStudies", "StudyValue", "described"]
@@ -100,7 +102,8 @@ class ProjectStudies:
         ``models.<kind>`` takes the name of a model of the project. Any other path is the
         study's own key, or an override of the value its model gives. The study is written only
         when it reads as a case; a value its models cannot run with is a problem of the study
-        (``Project.problems``), at its path.
+        (``Project.problems``), at its path. A study already refused for the value at ``path``
+        and for another is written too, still refused for the other.
 
         Raises
         ------
@@ -132,7 +135,7 @@ class ProjectStudies:
                 raise ProjectError(f"The study {name!r} sets no {path}.", case_paths=(path,))
         else:
             _put(body, path, value)
-        self._checked_study(name, body)
+        self._checked_study(name, body, edited=(path,))
 
     @_changing
     def set_variable(
@@ -226,9 +229,11 @@ class ProjectStudies:
             raise ProjectError(f"The project holds no {kind} model {model!r}.")
         return f"../{FOLDERS[kind]}/{model}.yaml"
 
-    def _checked_study(self, name: str, body: Mapping[str, Any]) -> Path:
+    def _checked_study(
+        self, name: str, body: Mapping[str, Any], *, edited: tuple[str, ...] = ()
+    ) -> Path:
         # Staged beside the study, where its model paths read, and moved into place only once it
-        # reads as a case.
+        # reads as a case, or where the paths ``edited`` put right one refused value of several.
         location = self._folder.path("study", name)
         location.parent.mkdir(parents=True, exist_ok=True)
         if "schema" in body:
@@ -237,7 +242,12 @@ class ProjectStudies:
         staged = location.with_name(f".{location.name}.staged")
         staged.write_text(_text(body), encoding="utf-8")
         try:
-            Case.load(staged)
+            try:
+                Case.load(staged)
+            except CaseValidationError as error:
+                if not _corrected(edited, lambda: Case.load(location), error):
+                    raise
+            _flush(staged)
             staged.replace(location)
         finally:
             staged.unlink(missing_ok=True)

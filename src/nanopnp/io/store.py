@@ -685,8 +685,8 @@ def _has_record(directory: Path) -> bool:
 
 
 def _flush(path: Path) -> None:
-    # Opened for writing, without which Windows flushes nothing.
-    with path.open("r+b") as handle:
+    # Windows flushes only a file opened for writing; elsewhere a read-only one is flushed too.
+    with path.open("r+b" if sys.platform == "win32" else "rb") as handle:
         try:
             os.fsync(handle.fileno())
         except OSError as error:

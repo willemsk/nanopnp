@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
+from nanopnp.core.documents import load_yaml
 from nanopnp.core.errors import EXIT_GATE, NanopnpError
 from nanopnp.core.hashing import content_hash
 from nanopnp.io.case import CaseValidationError, render_problems
@@ -267,8 +268,8 @@ def loads_probe(text: str, *, source: str = "<string>") -> ProbeDocument:
         If the schema string or the document is invalid.
     """
     try:
-        parsed = yaml.safe_load(text)
-    except (yaml.YAMLError, ValueError) as error:  # or a date there is not
+        parsed = load_yaml(text)
+    except yaml.YAMLError as error:
         raise CaseValidationError(f"{source} is not valid YAML: {error}") from None
     if not isinstance(parsed, dict):
         found = type(parsed).__name__

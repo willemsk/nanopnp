@@ -31,6 +31,8 @@ export interface Problem {
   label: string | null;
   /** The item whose form holds the path: for a study's problem on a model's path, that model. */
   target: string | null;
+  /** The tool whose form holds the path, where the path alone does not say so. */
+  tool: string | null;
 }
 
 export interface Change {
@@ -43,6 +45,8 @@ export interface Change {
   label: string;
   /** The item whose form holds the value: for a study's value its model sets, that model. */
   target: string;
+  /** The tool whose form holds the path, where the path alone does not say so. */
+  tool: string | null;
 }
 
 export interface ChangedItem {

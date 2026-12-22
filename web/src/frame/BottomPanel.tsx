@@ -118,9 +118,9 @@ const itemName = (reference: string): { name: string; kind: string } => {
 };
 
 /** Go to a value: its field in the form of the item that holds it, or the item where it names no path (D7). */
-function openField(item: string | null, path: string | null = null): void {
+function openField(item: string | null, path: string | null = null, tool: string | null = null): void {
   if (!item) return;
-  if (path) void commands.execute("app:show-field", { item, path }).catch(() => undefined);
+  if (path) void commands.execute("app:show-field", { item, path, ...(tool && { tool }) }).catch(() => undefined);
   else selectItem(item);
 }
 
@@ -454,7 +454,7 @@ function Problems() {
               {problem.item && (
                 <Button
                   className="np-Link"
-                  onPress={() => openField(problem.target ?? problem.item, problem.path)}
+                  onPress={() => openField(problem.target ?? problem.item, problem.path, problem.tool)}
                   aria-label={`Go to ${problem.path ? labelOf(problem) : ""} in ${item?.name}`}
                 >
                   {problem.path ? labelOf(problem) : item?.name}
@@ -489,7 +489,7 @@ function ChangeList({ changes }: { changes: ChangedItem[] }) {
                     <span className="np-Mark" data-changed={change.kind} aria-hidden="true">
                       {change.kind === "override" ? "◇" : "◆"}
                     </span>
-                    <Button className="np-Link" onPress={() => openField(change.target, change.path)}>
+                    <Button className="np-Link" onPress={() => openField(change.target, change.path, change.tool)}>
                       {labelOf(change)}
                     </Button>
                     <span className="np-Num">{change.value}</span>
@@ -542,7 +542,7 @@ function ChangeTable({ changes }: { changes: ChangedItem[] }) {
                   <span className="np-Mark" aria-hidden="true">
                     {change.kind === "override" ? "◇ " : "◆ "}
                   </span>
-                  <Button className="np-Link" onPress={() => openField(change.target, change.path)}>
+                  <Button className="np-Link" onPress={() => openField(change.target, change.path, change.tool)}>
                     {labelOf(change)}
                   </Button>
                 </td>

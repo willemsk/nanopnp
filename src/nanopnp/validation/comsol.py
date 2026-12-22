@@ -15,6 +15,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from nanopnp.charge.stage import charge_grid_key, derived_parameters, read_fields
+from nanopnp.core.documents import load_yaml
 from nanopnp.core.errors import (
     EXIT_GATE,
     InvalidValueError,
@@ -433,7 +434,7 @@ def loads_manifest(text: str, *, source: str = "<string>") -> GoldenManifest:
         If the schema string is wrong or the document does not validate.
     """
     try:
-        parsed = yaml.safe_load(text)
+        parsed = load_yaml(text)
     except yaml.YAMLError as error:
         raise CaseValidationError(f"{source} is not valid YAML: {error}") from None
     if not isinstance(parsed, dict):

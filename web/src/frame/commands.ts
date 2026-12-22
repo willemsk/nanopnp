@@ -424,6 +424,8 @@ interface Stepped {
   label: string;
   item: string | null;
   path: string | null;
+  /** The tool whose form holds the field, where its path alone does not say so. */
+  tool: string | null;
   /** What a step of one value went from and to, in the look's number format; null for a step of more. */
   values: [string, string] | null;
 }
@@ -443,12 +445,12 @@ async function step(back: boolean): Promise<void> {
     if (!(error instanceof Stale)) notices.notify("app", reasonOf(error));
     return;
   }
-  const { item, path } = done;
+  const { item, path, tool } = done;
   const link =
     item === null
       ? undefined
       : path
-        ? { label: "Show", command: "app:show-field", args: { item, path } }
+        ? { label: "Show", command: "app:show-field", args: { item, path, ...(tool && { tool }) } }
         : { label: "Show", command: "app:show-item", args: { item } };
   // One notice stands for the last undo or redo: the next takes its place, and the log keeps each.
   if (stepped !== null) notices.withdraw(stepped);

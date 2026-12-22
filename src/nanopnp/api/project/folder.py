@@ -6,7 +6,7 @@ import copy
 import json
 import logging
 import threading
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager, suppress
 from functools import wraps
 from pathlib import Path
@@ -17,7 +17,7 @@ from pydantic import ValidationError
 
 from nanopnp.core.documents import load_yaml
 from nanopnp.core.errors import EXIT_CASE, NanopnpError
-from nanopnp.io.case import said
+from nanopnp.io.case import CaseValidationError, said
 from nanopnp.io.models import MODEL_KINDS, ModelKind
 from nanopnp.io.project import (
     FOLDERS,
@@ -490,6 +490,32 @@ def _body(location: Path) -> dict[str, Any]:
     if not isinstance(raw, dict):
         raise ProjectError(f"{location} must be a YAML mapping.")
     return raw
+
+
+def _corrected(
+    edited: Iterable[str], read: Callable[[], object], left: CaseValidationError
+) -> bool:
+    # Whether an edit of the paths ``edited`` puts right a value the file, as ``read`` reads it, is
+    # refused for, ``left`` being its refusal for another. A file written by hand may hold two
+    # refused values, and an edit writes one: neither could else be changed.
+    paths = tuple(edited)
+
+    def among(refused: Sequence[str]) -> bool:
+        return any(
+            path == each or path.startswith(f"{each}.") or each.startswith(f"{path}.")
+            for path in paths
+            for each in refused
+        )
+
+    if not left.case_paths or among(left.case_paths):
+        return False
+    try:
+        read()
+    except CaseValidationError as before:
+        return among(before.case_paths)
+    except (NanopnpError, OSError, ValueError):
+        return False
+    return False
 
 
 def _linked(body: Mapping[str, Any]) -> bool:
