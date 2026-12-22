@@ -313,7 +313,7 @@ def test_scenes_a_linear_bar_numbers_round_ticks_zero_among_them_and_notes_the_v
     assert [tick["text"] for tick in bar["ticks"]] == [look.text(v, bar["unit"]) for v in at]
     least, most = (look.text(float(end), bar["unit"]) for end in (shown.min(), shown.max()))
     assert (least, most) != (bar["low_text"], bar["high_text"])
-    assert f"Values on the map: {least} to {most}." in scene.head["notes"]
+    assert f"Whole field: {least} to {most}." in scene.head["notes"]
     # A log scale whose ends hold no power of ten has no tick of its own to number.
     narrow = colours_of({"field.scale": "log", "field.low": "0.2", "field.high": "0.9"})
     ticks = field(fields, "c_Na+_mol_m3", look=look, colours=narrow).head["bars"]["field"]["ticks"]

@@ -164,7 +164,7 @@ BRANCHES: dict[str, tuple[str, str]] = {
 }
 """Each branch of the tree by its id: its title and the tool its nodes show."""
 
-NO_RUN = "No run yet. Run a study, and its results are shown here."
+NO_RUN = "Run a study to see its results here."
 NO_PROBE = "No probe yet. Place one on a map, or add one under Probes and cuts."
 NO_CUT = "No cut yet. Place one on a map."
 TWO_ENDS = "runs between two points: drag its ends on the map, or type them in its form."
@@ -557,7 +557,7 @@ class AnalysisSide:
             title="No results yet",
             lines=[NO_RUN],
             actions=[
-                Action(id="runs", label="Open Study's Runs")
+                Action(id="runs", label="Open Runs")
                 if studies
                 else Action(id="study", label="Open Study")
             ],
@@ -1649,8 +1649,8 @@ class AnalysisSide:
             "Highest",
             "Highest at (nm)",
             "Section average",
-            "Unit",
             "Averaged over",
+            "Unit",
         )
         runs = self._shown_runs(project)
         if not runs:
@@ -1686,8 +1686,8 @@ class AnalysisSide:
                     [
                         field_title(key, names),
                         *(look.text(number, "") for number in numbers[1:6]),
-                        unit,
                         over,
+                        unit,
                     ]
                 )
                 groups.append(_cut_label(cut))
@@ -2675,7 +2675,7 @@ class AnalysisSide:
                     id="stale",
                     tone="warning",
                     title="Out of date",
-                    lines=[why, "The run keeps its own values."],
+                    lines=[why],
                 )
             )
         deviations = self._deviations_note(project, model, run)

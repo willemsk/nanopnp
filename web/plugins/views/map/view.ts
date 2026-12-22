@@ -680,13 +680,16 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
 
   // *Zoom to*: the scene's places, each fitting the camera to its window; nothing is written.
   const places = ((): { element: HTMLElement; draw(given: Place[] | undefined): void } => {
-    const element = document.createElement("label");
-    element.className = "np-views-chooser";
+    const element = document.createElement("div");
+    element.className = "np-views-choosers";
+    const chooser = document.createElement("label");
+    chooser.className = "np-views-chooser";
     const words = document.createElement("span");
     words.textContent = "Zoom to";
     const select = document.createElement("select");
     select.dataset.places = "";
-    element.append(words, select);
+    chooser.append(words, select);
+    element.append(chooser);
     element.hidden = true;
     let drawn = "";
     let listed: Place[] = [];
