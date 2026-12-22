@@ -271,9 +271,9 @@ its transport number hold at both concentrations, and *calibrated* where the per
 0.1 mol/kg holds too. It is *not calibrated* where a transport property or the density fails, and
 *undecided* where none of those fails and one is undecided; the verdict names the property. The
 permittivity at 0.1 mol/kg decides only between the two calibrated classes, and at 1 mol/kg it is
-reported against its target and enters no class, because of the term it leaves out. Published values of one model's conductivity differ by 11 % between two groups, so the band
-of 10 % is at the edge of what the literature reproduces, and the report says so beside the
-result. The bands at 0.1 mol/kg are wider because the planned length cannot decide narrower
+reported against its target and enters no class, because of the term it leaves out. Published
+values of one model's conductivity differ by 11 % between two groups, so the band of 10 % is at
+the edge of what the literature reproduces, and the report says so beside the result. The bands at 0.1 mol/kg are wider because the planned length cannot decide narrower
 ones: with these, a model that is exactly right holds each of the four with a chance of 82 to
 93 %.
 
