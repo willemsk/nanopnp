@@ -60,3 +60,31 @@ The author marked the six cards *keep* ([the record](../design/reviews/2026-12-2
   stale; no new dependency and no coefficient in Python. The group `library` is refused to a package.
 - **Not run.** K1, K2 and `cut` over Molecular's 17 states, and a shot of the Library's *Updates*, are a helper's, as the
   hand-off says. The changed map cell was not rendered for the author.
+
+## The fix of the window's picture
+
+2026-12-22 · PR #989, base `0afb68a0`, head `8dd89205` · scope: `git diff 0afb68a09..8dd892054`, against VER-103 (y)
+and RUL-p941-2 · reviewer: `np-reviewer`, Opus 5.6, no hunt · status: completed.
+
+Checks run: the four cases of VER-103 (y), all passing. A throwaway browser test, not kept, drew seven boxes over the
+workbench and compared the picture with the screenshot. The boxes scrolled down, across and both ways, one held another,
+one was scrolled, and one had thin bars. It ran in Chromium with hidden and with classic scrollbars, with the fix and
+with the fix made inert. No gate, no benchmark, no `--nightly`.
+
+| Share of pixels that differ | Hidden bars, before | Hidden bars, after | Classic bars, before | Classic bars, after |
+|---|---|---|---|---|
+| The window with the map | 0.84 % | 0.03 % | 0.00 % | 0.00 % |
+| The boxes not scrolled | 1.25 to 14.71 % | 0.00 % | 0.00 % | 0.00 % |
+| The scrolled box | 0.00 % | 0.00 % | 13.99 % | 13.99 % |
+
+| # | Severity | Where | Finding | Disposition |
+|---|---|---|---|---|
+| 19 | Minor | `web/src/platform/picture.ts:49`; specification axis (VER-103 (y)) | Where the screen shows classic bars, the picture has none on a box that is scrolled, and its content fills their room. SnapDOM 3.11.0 does this itself, and did before the fix. VER-103 (y) runs with hidden bars, so it does not see it | **Left to the author**, and written into the knowledge note. *Recommendation:* keep it, and report it to SnapDOM |
+| 20 | Doubt | `tests/gui/views/test_gui_views_others.py:1428`; physics axis (VER-103 (y)) | CI should now read 2.4 to 2.5 % against 3 %, nearly all of it text antialiased by subpixels, so more text on the screen can turn it red again. This host cannot show CI's share | **Left to the author.** *Recommendation:* start the suite's browser with `--disable-lcd-text` in `BROWSER_ARGS`, in a chore. The limit then stands and measures the picture alone |
+| 21 | Minor | `knowledge/07-software-stack/a-picture-of-the-window-copied-by-snapdom.md:47`; standards axis | A sentence read as if the headless screen drew no bars only until WP8.32 | Fixed in the commit that holds this section |
+
+**Checked and found true.** The style is set on the copy alone: SnapDOM's `nodeMap` runs from the copy to the page's node,
+and no element of the page held `scrollbar-width: none` after a picture. A capture that fails can therefore leave no such
+style behind either; this was read, not run. The only thing left on the page is SnapDOM's own hidden `iframe`, as before
+the fix. The test's limits, 3 % of the window and 1 % of the canvas, and its assertions are unchanged, so it catches a
+blank canvas as before. A return of the bars alone is caught on CI only, since here they make 0.84 %.
