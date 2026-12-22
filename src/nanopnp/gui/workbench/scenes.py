@@ -1244,7 +1244,8 @@ def difference_at(
     """Return what :func:`difference` draws at the points ``(r_nm, z_nm)``, and its unit.
 
     The values are in the display unit, in percent where ``relative``, and NaN outside either
-    run's fluid. A relative difference's untyped floor is the map's, read on its grid.
+    run's fluid; beyond the map's grid, where it draws nothing, they are the runs' own
+    difference. A relative difference's untyped floor is the map's, read on its grid.
     """
     import numpy as np
 

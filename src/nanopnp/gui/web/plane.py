@@ -569,11 +569,9 @@ def _unbuilt(model: ContinuumModel, note: str) -> str:
 
 
 def _arc(radius_nm: float, mouth_nm: float = 0.0) -> list[tuple[float, float]]:
-    """Return a region's outer edge, from its trans end on the axis to its cis end.
-
-    A structure's reservoir is one half disc about z = 0. An idealised pore's are two quarter
-    discs, each centred on its mouth at z = ±``mouth_nm``, joined by the membrane's outer edge.
-    """
+    # A region's outer edge, from its trans end on the axis to its cis end. A structure's
+    # reservoir is one half disc about z = 0. An idealised pore's are two quarter discs, each
+    # centred on its mouth at z = ±mouth_nm, joined by the membrane's outer edge.
     angles = [math.pi * (k / 64 - 0.5) for k in range(65)]
     lower = [(angle, -mouth_nm) for angle in angles[:33]]
     upper = [(angle, mouth_nm) for angle in angles[32 if mouth_nm else 33 :]]
