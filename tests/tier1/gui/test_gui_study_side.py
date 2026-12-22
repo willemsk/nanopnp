@@ -20,6 +20,7 @@ from nanopnp.core.errors import EXIT_CASE, InvalidValueError, Refusal
 from nanopnp.gui.run_model import RunModel
 from nanopnp.gui.solver import Failed
 from nanopnp.gui.web import study as study_logic
+from nanopnp.gui.web.fields import label_of
 from nanopnp.gui.web.queue import Entry, Queue
 from nanopnp.gui.web.runs import sweep_file, sweep_label, write_sweep
 from nanopnp.gui.web.states import boot
@@ -696,3 +697,108 @@ def test_study_side_a_change_to_a_text_with_a_space_is_worded_and_a_refusal_sent
     assert said.startswith("Physics model salty: ") and "My pores/salt.yaml" in said
     refused = Staleness(changes=(change,), refused=(change,))  # type: ignore[arg-type]
     assert outdated.stale_words(refused, look) == "Physics model salty is refused now: see Problems"
+
+
+@contextlib.contextmanager
+def _study_sets(bench: Bench, path: str, value: object) -> Iterator[None]:
+    # The study's file edited by hand to hold a value, and set back to its bytes after.
+    location = bench.project.path("study", bench.name)
+    before = location.read_bytes()
+    body = yaml.safe_load(before)
+    *blocks, last = path.split(".")
+    at = body
+    for block in blocks:
+        at = at.setdefault(block, {})
+    at[last] = value
+    location.write_text(yaml.safe_dump(body, sort_keys=False), encoding="utf-8")
+    try:
+        yield
+    finally:
+        location.write_bytes(before)
+
+
+@pytest.mark.parametrize(
+    ("path", "value", "typed", "label"),
+    [
+        (BIAS, "wide", 0.1, "Bias"),
+        (THICKNESS, [1], 3.0, "Membrane thickness"),
+        ("numerics.bogus", 3, None, "Bogus"),
+        ("geometry", 5, None, "Geometry"),
+        ("numerics.continuation", "bogus", "none", "Continuation"),
+    ],
+)
+def test_study_side_a_value_the_study_sets_that_forms_no_case_is_corrected_where_its_link_goes(
+    bench: Bench, path: str, value: object, typed: object, label: str
+) -> None:
+    # The link went to a table that was empty while the value it named was refused.
+    original = bench.body()
+    with _study_sets(bench, path, value):
+        assert bench.model().case() is None
+        form = bench.pane("setup")
+        note = _notes(form)["problem"]
+        link = _actions(form)["to-field"]
+        assert link["args"] == {"item": bench.item, "path": path, "tool": "study:setup"}
+        assert link["label"] == f"Go to {label_of(path)}" and label in link["label"]
+        fields = _fields(form)
+        shown = fields[path]
+        assert shown["resets"] and shown["held"] is None
+        assert shown["refusal"] == note["lines"][0]
+        assert str(value).strip("[]") in str(shown["value"])
+        # Another value the study sets is not written before the refused one is changed.
+        others = {name for name in fields if "." in name and name != path}
+        if "numerics.continuation" in others and "continuation" in original.get("numerics", {}):
+            assert fields["numerics.continuation"]["held"].startswith("Correct ")
+        if typed is not None:
+            bench.set("setup", field=path, value=typed)
+            assert bench.model().case() is not None
+            assert _fields(bench.pane("setup"))[path]["value"] == typed
+    with _study_sets(bench, path, value):
+        bench.set("setup", field=path, reset=True)
+        assert bench.model().case() is not None
+        node: Any = bench.body()
+        for part in path.split("."):
+            node = node.get(part) if isinstance(node, dict) else None
+        assert node is None
+
+
+def test_study_side_an_output_the_study_misnames_goes_as_another_is_pressed(bench: Bench) -> None:
+    # The outputs were listed only once the study formed a case, which this one keeps it from.
+    with _study_sets(bench, "outputs", ["current", "bogus"]):
+        form = bench.pane("setup")
+        assert _actions(form)["to-field"]["args"]["path"] == "outputs"
+        assert "bogus" in _notes(form)["problem"]["lines"][0]
+        table = next(t for s in form["sections"] for t in s["tables"] if t["id"] == "outputs")
+        assert [row["id"] for row in table["rows"] if row["pressed"]] == ["current"]
+        bench.set("setup", action="output:eof_rate")
+        assert bench.body()["outputs"] == ["current", "eof_rate"]
+        assert bench.model().case() is not None
+
+
+@pytest.mark.parametrize(
+    ("thickness", "said"),
+    [(-5, "It must be finite and positive."), ("wide", "holds \u201cwide\u201d")],
+)
+def test_study_side_a_model_outside_the_project_is_named_and_no_model_of_its_name_is_linked(
+    bench: Bench, tmp_path: Path, thickness: object, said: str
+) -> None:
+    # Matched by its name alone, the link opened the project's own model, whose value is right.
+    own = bench.project.path("continuum", bench.name)
+    outside = tmp_path / own.name
+    body = yaml.safe_load(own.read_text(encoding="utf-8"))
+    body["geometry"].setdefault("membrane", {})["thickness_nm"] = thickness
+    for kind, name in (body.get("inputs") or {}).items():
+        if isinstance(name, dict) and "path" in name:
+            body["inputs"][kind]["path"] = str((own.parent / name["path"]).resolve())
+    outside.write_text(yaml.safe_dump(body), encoding="utf-8")
+    with _study_sets(bench, "models.continuum", str(outside)):
+        form = bench.pane("overview")
+        [line] = _notes(form)["problem"]["lines"]
+        assert said in line and str(outside) in line
+        assert "is no model of this project. Correct it in that file." in line
+        assert "to-field" not in _actions(form)
+        assert _actions(form)["run"]["held"] == "Correct Membrane thickness first."
+    # The project's own model under another place's spelling is still linked.
+    elsewhere = f"../models/../models/continuum/{own.name}"
+    with _thin(bench), _study_sets(bench, "models.continuum", elsewhere):
+        link = _actions(bench.pane("overview"))["to-field"]
+        assert link["args"]["item"] == f"continuum/{bench.name}"

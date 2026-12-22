@@ -8,7 +8,6 @@ from collections.abc import Callable, Hashable
 from pathlib import Path
 from typing import Literal, cast
 
-import yaml
 from pydantic import BaseModel, JsonValue, ValidationError
 
 from nanopnp.api.case import Case
@@ -35,7 +34,7 @@ from nanopnp.gui.web.molecular import move_drafts
 from nanopnp.gui.web.numbers import Style, shown, size_text
 from nanopnp.gui.web.physics import move_chosen
 from nanopnp.gui.web.queue import LOCK, Entry, Queue
-from nanopnp.gui.web.study import QueuePlaces, StudyModel
+from nanopnp.gui.web.study import QueuePlaces, StudyModel, named_model
 from nanopnp.gui.workbench.events import Events
 from nanopnp.gui.workbench.follow import TOPICS_OF
 from nanopnp.gui.workbench.history import TOPIC as HISTORY
@@ -354,26 +353,6 @@ def _project(context: Context, root: str | None) -> Project:
     return current
 
 
-# The model a study names for a kind, read from the study's own file, as a study refused for
-# its values still names its models; None where it names none the project holds.
-def _named_model(project: Project, study: str, kind: ModelKind) -> str | None:
-    location = project.path("study", study)
-    try:
-        body = yaml.safe_load(location.read_text(encoding="utf-8"))
-    except (OSError, ValueError, yaml.YAMLError):
-        return None
-    named = body.get("models") if isinstance(body, dict) else None
-    file = named.get(kind) if isinstance(named, dict) else None
-    if not isinstance(file, str):
-        return None
-    # The file the study names, not the project's item that happens to share its stem.
-    target = (location.parent / file).resolve()
-    return next(
-        (name for name in project.items(kind) if project.path(kind, name).resolve() == target),
-        None,
-    )
-
-
 # The item whose form holds a path of an item: for a study's own value of a model's path, the
 # model the study names; an override is the study's own.
 def _target(project: Project, item: str, path: str | None, *, override: bool = False) -> str:
@@ -382,7 +361,7 @@ def _target(project: Project, item: str, path: str | None, *, override: bool = F
     model_kind = next((each for each in MODEL_KINDS if each == owner), None)
     if kind != "study" or override or model_kind is None:
         return item
-    model = _named_model(project, name, model_kind)
+    model = named_model(StudyModel(project, name), model_kind)
     return item if model is None else f"{model_kind}/{model}"
 
 

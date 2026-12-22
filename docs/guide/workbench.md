@@ -370,8 +370,10 @@ and physics model into a new study.
   Cancelling a run stops it at its next check, which in a solve comes after each Newton step; a
   run still going 5 seconds after you cancel it is ended, and the queue shows it as *Stopped*,
   like any run you cancel. While a check refuses the study, *Run study* is held: the form names the
-  value and the reason, and a link opens the field to correct. *Run sweep* stays available when the
-  sweep sets that value itself.
+  value and the reason, and a link opens the field to correct. If the study sets the value itself,
+  the link opens it under *Values* in **Study setup**, where you can type a new value or reset it. If
+  the study names a model file outside the project, the form names that file so you can correct it
+  there. *Run sweep* stays available when the sweep sets that value itself.
 
 ![The Runs tool of the Study suite: the picked run's state beside a convergence plot of residual and update against Newton step, the table of continuation rungs, and the list of runs with bias, current and conductance](img/workbench-study.png)
 
