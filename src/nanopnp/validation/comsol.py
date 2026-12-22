@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import tokenize
 import zipfile
 import zlib
 from collections.abc import Mapping, Sequence
@@ -660,8 +661,8 @@ def load_golden(path: str | Path) -> Golden:
     Raises
     ------
     GoldenError
-        If the archive or its manifest is absent, the two disagree, or the pair does not
-        hash to the recorded ``golden_hash``.
+        If the archive or its manifest is absent or damaged, the two disagree, or the pair does
+        not hash to the recorded ``golden_hash``.
     """
     import numpy as np
 
@@ -670,7 +671,16 @@ def load_golden(path: str | Path) -> Golden:
     try:
         with np.load(archive, allow_pickle=False) as loaded:
             values = {name: np.asarray(loaded[name], dtype=np.float64) for name in loaded.files}
-    except (OSError, ValueError, EOFError, zipfile.BadZipFile, zlib.error) as error:
+    except (
+        OSError,
+        ValueError,
+        EOFError,
+        RuntimeError,  # a flag byte that says encrypted, or a method zipfile does not read
+        TypeError,  # one bare array under the archive's name
+        tokenize.TokenError,  # a header NumPy cannot parse
+        zipfile.BadZipFile,
+        zlib.error,
+    ) as error:
         raise GoldenError(f"{archive} is not a readable archive: {error}") from error
     if sorted(values) != sorted(manifest.fields):
         raise GoldenError(
@@ -799,7 +809,7 @@ def _archive_paths(path: Path) -> tuple[Path, Path]:
 def _read_archive_manifest(path: Path) -> tuple[GoldenManifest, str | None]:
     try:
         decoded = decode_floats(json.loads(path.read_text(encoding="utf-8")))
-    except ValueError as error:
+    except (ValueError, OverflowError) as error:
         raise GoldenError(f"{path} is not readable JSON: {error}") from error
     if not isinstance(decoded, dict):
         raise GoldenError(f"{path} does not hold a golden manifest object.")

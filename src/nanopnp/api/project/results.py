@@ -360,6 +360,8 @@ class ProjectResults:
         ------
         MissingFileError
             The run's folder holds no record, or neither store holds its solve.
+        LostRecordError
+            The case names a correction file by path, and neither store shows that it is unchanged.
         """
         data = RunData.open(self._folder_of(run))
         found = data.fields()
@@ -399,6 +401,8 @@ class ProjectResults:
         ------
         MissingFileError
             Neither store holds the run's solve.
+        LostRecordError
+            The case names a correction file by path, and neither store shows that it is unchanged.
         InvalidValueError
             A section at or beyond a face, or a model that solves no transport.
         """

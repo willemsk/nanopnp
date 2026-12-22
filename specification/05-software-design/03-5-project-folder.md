@@ -184,7 +184,8 @@ sweep, each run entry naming a study the project does not index, a set once for 
 dataset whose file the project lacks, and none for a run entry following a study not
 yet run, which reads no run until it is run; a set gives its runs in order and a dataset none. `definitions(run)` and `values(entry, name, r_nm, z_nm)` evaluate the file's definitions over a run (§3.1's NOTE
 on a definition over a solved run). `fields(run)` gives a run's fields, writing its fields file where it is not written from the
-project's store and else from the store its record names, so a moved project reads its own; `definitions` and
+project's store and else from the store its record names, so a moved project reads its own. A store that lost the
+record of the case's own correction file (§5.3.2) is passed over like one that lost the solve. `definitions` and
 `values` read through it. `scale_of(entry, quantity)` gives the lowest and highest nodal value over an entry's runs
 in SI, the one scale a map over a sweep keeps at each point. `defaults()` writes the tree's defaults once, where a
 run reached its quantities and `defaults_written` is false, from the newest such run's study and what its model

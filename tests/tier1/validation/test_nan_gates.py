@@ -96,7 +96,7 @@ def test_ver70_the_gate_classes_are_the_classes_that_exit_four() -> None:
     from nanopnp.validation.errors import gate_classes
 
     names = gate_classes(PACKAGE)
-    assert len(names) == 43
+    assert len(names) == 44
     for name in (
         "ComputedValueError",
         "StoreBusy",

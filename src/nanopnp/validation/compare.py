@@ -305,6 +305,11 @@ def field_error(
     ----------
     field
         The field's name; the pressure selects the gauge-free path.
+
+    Raises
+    ------
+    ProbeGridError
+        If ``keep`` retains no point, or points on the axis alone.
     """
     import numpy as np
 
@@ -316,7 +321,8 @@ def field_error(
         )
     points = np.asarray(grid.points_nm, dtype=np.float64)[keep]
     radial = np.asarray(grid.weights_nm2, dtype=np.float64)[keep] * points[:, 0]
-    if not float(radial.sum()) > 0.0:
+    total = float(radial.sum())
+    if not total > 0.0:
         raise ProbeGridError(
             f"For the field {field!r}, the mask retains probe points on the axis alone. Each has "
             "no weight in the r-weighted norm, which is then 0 and reads as exact agreement. Add "
@@ -326,13 +332,8 @@ def field_error(
     mine, reference = ours[keep], theirs[keep]
     gauge: tuple[float, float] | None = None
     if field == PRESSURE_FIELD:
-        total = float(radial.sum())
-        if total > 0.0:
-            gauge = (
-                float(np.dot(radial, mine) / total),
-                float(np.dot(radial, reference) / total),
-            )
-            mine, reference = mine - gauge[0], reference - gauge[1]
+        gauge = (float(np.dot(radial, mine) / total), float(np.dot(radial, reference) / total))
+        mine, reference = mine - gauge[0], reference - gauge[1]
     difference = mine - reference
     scale = float(np.max(np.abs(reference))) if reference.size else 0.0
     worst = int(np.argmax(np.abs(difference))) if difference.size else 0
