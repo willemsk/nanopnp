@@ -617,6 +617,8 @@ def test_prose_only_classifies_bibliography_and_tested_scripts(
         # Bytes: in text mode Windows sends CRLF, and the script reads the CR as part of the path.
         input=f"{path}\n".encode(),
         cwd=REPOSITORY,
+        # Bash warns on stderr of a locale the machine lacks.
+        env={**os.environ, "LC_ALL": "C"},
         capture_output=True,
         check=False,
     )

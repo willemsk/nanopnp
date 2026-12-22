@@ -37,8 +37,9 @@ the same 91 fail in a Linux clone made with `core.autocrlf=true` **[verified]**[
 format checker reads therefore needs `text=auto eol=lf` in `.gitattributes`, and a verbatim file
 within it (`web/licences/*.txt`) keeps `-text`.
 
-A shell script is such a file too: bash refuses `.github/scripts/prose-only.sh` with CRLF at its first
-`case`, so `.gitattributes` gives `*.sh` `text eol=lf`. A test that runs a script on Windows meets two
+A shell script is such a file too: bash on Linux refuses `.github/scripts/prose-only.sh` with CRLF at its
+first `case`, so `.gitattributes` gives `*.sh` and `.githooks/*` `text eol=lf`. Git for Windows patches its
+own bash to drop each CR of a script it reads, so there the CRLF alone may do no harm. A test that runs a script on Windows meets two
 more traps **[verified]**[^windows-bash]. `subprocess.run(["bash", ...])` starts `System32\bash.exe`, WSL's,
 because Windows searches its own folders before `PATH`; with no distribution installed it prints a hint in
 UTF-16 and exits 1. And `text=True` sends each `\n` of `input` as CRLF, so the script's `read` keeps the CR.
@@ -54,7 +55,9 @@ counted nothing again there until its test moved the time by a whole second.
 [^windows-bash]: Microsoft, *CreateProcessW*, `lpCommandLine`,
     `learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-createprocessw`; the
     stub's output in CI run 51020909043, jobs `nightly tier 1 (windows-latest, py3.12)` and `py3.13`; the
-    CRLF script and the CRLF input reproduced on Linux, 22 December 2026.
+    CRLF script and the CRLF input reproduced on Linux; and the patch
+    `0005-bash-4.3-msys2-fix-lineendings.patch` in `git-for-windows/MSYS2-packages`, `bash/`, read and not
+    run, 22 December 2026.
 [^file-times]: Microsoft, *File Times*, `learn.microsoft.com/en-us/windows/win32/sysinfo/file-times`,
     read 17 December 2026; the failure on every Windows leg of `main` from 14 to 17 December 2026
     (chore PR #893).
