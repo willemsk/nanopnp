@@ -518,7 +518,7 @@ def load() -> Settings:
 
 def _reads(path: Path) -> bool:
     try:
-        raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+        raw = load_yaml(path.read_text(encoding="utf-8"))
     except (ValueError, yaml.YAMLError):
         return False
     return raw is None or isinstance(raw, Mapping)

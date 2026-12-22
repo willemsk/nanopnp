@@ -382,18 +382,24 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     // A residue clicked is written with the scene's context and its key; the server's scene then picks it.
     // Each click is counted once handled: at once where it picks nothing, else once the server has answered. Mol*'s
     // click is a behaviour subject, which hands a new listener its empty first value: that is no click. A click that
-    // found nothing is looked up again, since Mol*'s finds nothing while it still reads what it drew.
+    // found nothing is looked up again, since Mol*'s finds nothing while it still reads what it drew. Each click is
+    // written in its turn, as a later one may be found first, and with the context of the scene clicked.
     let replayed = false;
-    made.plugin.behaviors.interaction.click.subscribe(async ({ current, page }) => {
+    let turn: Promise<void> = Promise.resolve();
+    made.plugin.behaviors.interaction.click.subscribe(({ current, page }) => {
       if (!replayed) {
         replayed = true;
         return;
       }
-      let { loci } = current;
       const { canvas3d } = made.plugin;
-      if (isNothing(loci) && canvas3d && page) loci = await lociAt(canvas3d, [page[0], page[1]]);
+      const again = isNothing(current.loci) && canvas3d && page;
+      const found = again ? lociAt(canvas3d, [page[0], page[1]]).catch(() => null) : current.loci;
+      const from = scene;
+      turn = turn.then(async () => take(await found, from)).catch(() => handled(null));
+    });
+    const take = (loci: unknown, from: MoleculeScene | null): void => {
       if (disposed) return;
-      const pick = scene?.writes?.pick;
+      const pick = from?.writes?.pick;
       if (!pick || isNothing(loci)) {
         handled(null);
         return;
@@ -402,13 +408,13 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       const key = keyOf(location);
       names.set(key, nameOf(location));
       void workbench.server
-        .write(pick, { ...(scene?.context ?? {}), key })
+        .write(pick, { ...(from?.context ?? {}), key })
         .then((answer) => handled(typeof answer === "string" ? answer : null))
         .catch((error: unknown) => {
           line.set(`Refused: ${reasonOf(error)}`);
           handled(null);
         });
-    });
+    };
     canvas = host.querySelector("canvas");
     if (canvas) {
       canvasesSeen += 1;
@@ -426,15 +432,19 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
 
   // What stands at a point of the canvas. After a redraw the pointer's first move has Mol* read its picture of what can
   // be picked in the background, for some frames and longer on a busy computer, and `identify` finds nothing until that
-  // read is answered. Where the read is given up, `identify` makes one of its own.
+  // read is answered. Where the read is given up, `identify` makes one of its own. Nothing where the camera moved or
+  // another document was loaded meanwhile: another residue may stand there now than the one clicked.
   const lociAt = async (canvas3d: Canvas3D, at: Point): Promise<unknown> => {
+    const camera = cameraKey(canvas3d.camera.getSnapshot());
+    const load = loads;
+    const gone = (): boolean => disposed || loads !== load || cameraKey(canvas3d.camera.getSnapshot()) !== camera;
     const asked = canvas3d.asyncIdentify(at);
     let answer = asked?.tryGet();
-    while (answer === "pending" && !disposed) {
+    while (answer === "pending") {
       await new Promise(requestAnimationFrame);
+      if (gone()) return null;
       answer = asked?.tryGet();
     }
-    if (disposed || answer === "pending") return null;
     const found = answer ?? canvas3d.identify(at);
     return found ? canvas3d.getLoci(found.id).loci : null;
   };

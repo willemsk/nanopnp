@@ -41,6 +41,12 @@ calls `asyncIdentify`, asks at each frame until the answer is not `"pending"`, a
 by then the bytes are there, or the picture is out of date and `identify` reads it anew
 **[tested: tests/gui/views/test_gui_views_others.py::test_ver103_l_a_click_made_while_the_molecule_reads_what_it_drew_picks_its_residue]**.
 
+By the time the read ends, the molecule may have turned or another document may stand there, and the point clicked shows
+another residue. The view then picks nothing
+**[tested: tests/gui/views/test_gui_views_others.py::test_ver103_l_a_click_whose_molecule_turns_before_it_is_read_picks_no_other_residue]**.
+It writes the clicks in their order, since a later one may be found first. While the card never answers and the pointer
+keeps moving, each move may start the read again, so the click is answered once the pointer rests.
+
 `identify` called for another purpose has the same gap, as the view's measure `front` has, which only the tests ask for.
 
 [^bundle]: The vendored Mol* 5.13.1 bundle, its PickHelper, PickBuffers and interaction events

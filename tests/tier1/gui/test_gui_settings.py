@@ -81,7 +81,8 @@ def test_ver78_a_settings_file_that_does_not_read_is_kept_and_not_written_over(
     config: Path,
 ) -> None:
     location = config / SETTINGS_FILENAME
-    for torn in (b"density: compact\nkeys: [\n", b"theme: dark  # d\xe9j\xe0\n"):
+    looped = b"theme: dark\nkeys: &keys\n  again: *keys\n"  # YAML, and refused as it is read
+    for torn in (b"density: compact\nkeys: [\n", b"theme: dark  # d\xe9j\xe0\n", looped):
         location.parent.mkdir(parents=True, exist_ok=True)
         location.write_bytes(torn)
         settings.save(settings.load().with_user("confirm", False))

@@ -397,7 +397,7 @@ def read_project(folder: str | Path) -> ProjectFile:
         raw = load_yaml(path.read_text(encoding="utf-8"))
     except UnicodeDecodeError as error:
         raise ProjectFormatError(f"The file is not UTF-8 text: {error}", file=str(path)) from None
-    except (yaml.YAMLError, ValueError) as error:  # or a date there is not
+    except yaml.YAMLError as error:
         raise ProjectFormatError(
             f"The file cannot be read as YAML: {error}", file=str(path)
         ) from None
