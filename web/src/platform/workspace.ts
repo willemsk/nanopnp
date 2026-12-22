@@ -654,9 +654,10 @@ export const workspace = {
 
   /**
    * Move the active view into a new area beside its own, to the right or below, or beside the area of the open view
-   * `of`; false where it is alone in its area or none is active.
+   * `of`; false where it is alone in its area or none is active. `share` is the part of the area split it takes, half
+   * where absent.
    */
-  split(direction: "right" | "down", of?: string): boolean {
+  split(direction: "right" | "down", of?: string, share?: number): boolean {
     const widget = views.get(active ?? "");
     const found = widget ? barOf(widget) : null;
     if (!widget || !found) return false;
@@ -667,6 +668,7 @@ export const workspace = {
         : found.bar.titles.map((title) => title.owner).find((owner) => owner !== widget);
     if (!ref) return false;
     dock.addWidget(widget, { mode: direction === "right" ? "split-right" : "split-bottom", ref });
+    if (share !== undefined && share > 0 && share < 1) dock.shareRoom(widget, ref, share);
     dock.activateWidget(widget);
     return true;
   },

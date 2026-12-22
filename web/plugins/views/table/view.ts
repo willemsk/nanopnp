@@ -37,7 +37,7 @@ const RULES = `
 .np-views-sheet th, .np-views-sheet td {
   padding: 2px var(--pad); text-align: start; vertical-align: baseline; border-bottom: 1px solid var(--line);
 }
-.np-views-sheet thead th { position: sticky; top: 0; background: var(--panel); color: var(--muted); font-weight: 600; }
+.np-views-sheet thead th { position: sticky; top: 0; background: var(--panel); color: var(--muted); font-weight: 600; vertical-align: middle; }
 .np-views-sheet tbody th { font-weight: 400; white-space: nowrap; }
 /* A column of numbers: end-aligned, each figure as wide as the next. */
 .np-views-sheet .np-views-num { text-align: end; font-variant-numeric: tabular-nums; }
@@ -70,12 +70,26 @@ const RULES = `
 .np-views-sheet tr.np-views-group button::before { content: "▸"; content: "▸" / ""; display: inline-block; transition: transform 0.1s; }
 .np-views-sheet tr.np-views-group button[aria-expanded="true"]::before { transform: rotate(90deg); }
 .np-views-sheet tr[data-group] > th:first-child { padding-inline-start: calc(var(--pad) + 1em); }
-/* In a narrow area the cells close up, so that a table of a few short columns fits its area. */
-@container (width < 28rem) {
+/* In a narrow area the cells close up, so that a table of a few short columns fits its area, and a short phrase of
+   parts, as "solved, out of date", stands a part to a line. */
+.np-views-sheet .np-views-phrase > span { white-space: nowrap; }
+@container (width < 34rem) {
+  .np-views-sheet td.np-views-phrase { white-space: normal; }
   .np-views-sheet { margin-inline: 0; }
   .np-views-sheet th, .np-views-sheet td { padding-inline: calc(var(--pad) / 2); }
   .np-views-sheet tr[data-group] > th:first-child { padding-inline-start: calc(var(--pad) / 2 + 1em); }
 }
+/* The columns out of sight to the right, named in a button that scrolls to them: a scroll bar may not show. */
+.np-views-table .np-views-bottom {
+  display: flex; flex-wrap: wrap; align-items: center; border-top: 1px solid var(--line);
+}
+.np-views-table .np-views-readout { border-top: 0; }
+.np-views-table-more {
+  min-height: var(--target-min, 24px); margin-inline-start: auto; padding: 0 var(--pad); border: 0; background: none;
+  color: var(--accent); font: inherit; text-align: end; text-decoration: underline; cursor: pointer;
+}
+.np-views-table-more[hidden] { display: none; }
+.np-views-table-more:focus-visible { outline: var(--focus-width, 2px) solid var(--focus); outline-offset: 1px; }
 .np-views-sheet-note { margin: var(--gap) var(--pad); color: var(--muted); }
 .np-views-table-body[data-picks] .np-views-sheet tr[data-key] { cursor: pointer; }
 /* A number cell's box: end-aligned as its column, its figures as wide as each other, ten characters wide, as
@@ -142,6 +156,19 @@ function nameCell(cell: HTMLElement, text: string, column: string, shown = text)
   line.append(name, copyButton(text, `Copy the ${column.toLowerCase()} ${text}`));
   cell.append(line);
   return cell;
+}
+
+/** A cell's short phrase, each of its parts between commas kept on one line of its own words. */
+function phrase(cell: HTMLElement, text: string): void {
+  cell.classList.add("np-views-phrase");
+  const parts = text.split(", ");
+  cell.replaceChildren(
+    ...parts.flatMap((part, at) => {
+      const span = document.createElement("span");
+      span.textContent = at < parts.length - 1 ? `${part},` : part;
+      return at === 0 ? [span] : [" ", span];
+    }),
+  );
 }
 
 /** A number cell: a box holding its text, named by its column and its row's head, its field the scene's. */
@@ -256,6 +283,7 @@ async function drawn(workbench: WorkbenchApi, scene: TableScene): Promise<HTMLEl
               if (shown !== text && tip === null) cell.title = text;
               // A value, a name or a short phrase stays on one line, the table scrolling; a long text wraps (WB-84).
               if (text.length <= ONE_LINE_CHARS) cell.classList.add("np-views-one-line");
+              if (index > 0 && text.length <= ONE_LINE_CHARS && text.includes(", ")) phrase(cell, shown);
               return Promise.resolve(cell);
             }
             return sentence(workbench, cell, text);
@@ -312,7 +340,12 @@ async function drawn(workbench: WorkbenchApi, scene: TableScene): Promise<HTMLEl
 export async function mount(element: HTMLElement, context: ViewContext, workbench: WorkbenchApi): Promise<ViewHandle> {
   const { body, top, bottom } = frame(element, "table");
   const line = readout();
-  bottom.append(line.element);
+  // The columns past the right edge, named, and the way to them: many a system hides a scroll bar until it is used.
+  const more = document.createElement("button");
+  more.type = "button";
+  more.className = "np-views-table-more";
+  more.hidden = true;
+  bottom.append(line.element, more);
   rules("table", RULES);
   body.classList.add("np-views-table-body");
   // The table scrolls: a named region the keys reach and scroll (WCAG 2.2 2.1.1).
@@ -391,6 +424,25 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   bar.className = "np-views-table-top";
   top.append(bar);
   bar.append(tools.element);
+
+  const past = (): void => {
+    const edge = body.getBoundingClientRect().left + body.clientLeft + body.clientWidth;
+    const out = [...body.querySelectorAll<HTMLElement>("thead th[data-column]")]
+      .filter((head) => head.getBoundingClientRect().right > edge + 1)
+      .map((head) => head.textContent ?? "");
+    // Pressed, the button leaves once its columns show: the focus stays in the table (WCAG 2.2 2.4.3).
+    if (out.length === 0 && document.activeElement === more) body.focus({ preventScroll: true });
+    more.hidden = out.length === 0;
+    const words = `More columns: ${out.join(", ")}`;
+    if (out.length > 0 && more.textContent !== words) more.textContent = words;
+  };
+  more.addEventListener("click", () => {
+    body.scrollLeft = body.scrollWidth;
+    past();
+  });
+  body.addEventListener("scroll", past, { passive: true });
+  const sized = new ResizeObserver(past);
+  sized.observe(body);
 
   // The filter: a box in the strip, shown where the scene asks for one, whose words keep the rows that hold each.
   const filter = document.createElement("label");
@@ -680,6 +732,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       filter.hidden = !read.filter || read.rows.length === 0;
       if (!read.filter) box.value = "";
       keep();
+      past();
       const next = read.picked ?? [];
       const moved = JSON.stringify(next) !== JSON.stringify(picked);
       picked = [...next];
@@ -710,6 +763,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     },
     dispose() {
       element.removeEventListener("paste", pasted);
+      sized.disconnect();
       source.dispose();
     },
   };

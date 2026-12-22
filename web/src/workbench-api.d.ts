@@ -218,6 +218,8 @@ export interface ViewRef {
    * named before it, which stays in front.
    */
   beside?: "right" | "down" | "tab";
+  /** The part of the area split for it, above 0 and below 1, that a view opened `right` or `down` takes; half where absent. */
+  share?: number;
 }
 
 /**
@@ -226,7 +228,7 @@ export interface ViewRef {
  * says it in the row's name and tooltip.
  */
 export interface ToolState {
-  state: "none" | "empty" | "building" | "built" | "blocked";
+  state: "none" | "empty" | "building" | "built" | "stale" | "blocked";
   word: string;
 }
 

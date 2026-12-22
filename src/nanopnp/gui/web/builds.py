@@ -495,7 +495,6 @@ class BuiltModel:
                 held.build = None
             elif isinstance(event, Cancelled):
                 self.queue.set(build.entry, "failed", "dropped")
-                self.queue.say(f"cancelled {build.entry.label}", build.entry)
                 held.build = None
         if held.build is None or ended:
             if held.build is not None:

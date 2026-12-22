@@ -359,6 +359,29 @@ export class Dock extends DockPanel {
     return false;
   }
 
+  /** Give the area that shows `widget` the `share` of the room it and `other`'s area, split from one another, take. */
+  shareRoom(widget: Widget, other: Widget, share: number): void {
+    // A view just moved is laid out in the message loop's next turn: its area is measured after it.
+    MessageLoop.flush();
+    const boxOf = (shown: Widget): Box | null => {
+      const bar = [...this.tabBars()].find((each) => each.titles.includes(shown.title));
+      if (!bar) return null;
+      const { left, right, top } = bar.node.getBoundingClientRect();
+      return { left, right, top, bottom: shown.node.getBoundingClientRect().bottom };
+    };
+    const [before, own] = [boxOf(other), boxOf(widget)];
+    if (before === null || own === null) return;
+    const across = own.left >= before.right;
+    const handle = parting(this.separators(), across ? "horizontal" : "vertical", before, own);
+    const [had, taken] = across
+      ? [before.right - before.left, own.right - own.left]
+      : [before.bottom - before.top, own.bottom - own.top];
+    if (handle === undefined) return;
+    this.moveHandle(handle as HTMLDivElement, Math.round(taken - (had + taken) * share));
+    // The move is laid out here too: what the caller asks of the dock next would set the halves back.
+    MessageLoop.flush();
+  }
+
   /** The separators, each with its orientation and position read back into ARIA. */
   separators(): HTMLDivElement[] {
     return [...this.handles()].filter((handle) => !handle.classList.contains("lm-mod-hidden"));

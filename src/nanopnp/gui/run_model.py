@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal, TypeAlias
 
-from nanopnp.core.errors import EXIT_OK
+from nanopnp.core.errors import EXIT_CASE, EXIT_GATE, EXIT_OK
 from nanopnp.gui.convergence import ConvergenceModel
 from nanopnp.gui.solver import (
     Cancelled,
@@ -25,6 +25,8 @@ from nanopnp.gui.solver import (
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from collections.abc import Iterable
+
+    from nanopnp.core.errors import Refusal
 
 __all__ = [
     "RunModel",
@@ -45,6 +47,7 @@ class RunModel:
     log: tuple[str, ...] = ()
     exit_code: int = EXIT_OK
     diagnosis: str = ""
+    refusal: Refusal | None = None
     directory: Path | None = None
     convergence: ConvergenceModel = field(default_factory=ConvergenceModel)
     produced: tuple[Produced, ...] = ()
@@ -63,6 +66,7 @@ class RunModel:
             self.rung = None
             self.exit_code = EXIT_OK
             self.diagnosis = ""
+            self.refusal = None
             self.directory = None
             self.produced = ()
             self.walked = ()
@@ -114,14 +118,16 @@ class RunModel:
             self.state = "failed"
             self.exit_code = event.exit_code
             self.diagnosis = event.message
+            self.refusal = event.refusal
             self._settle(finished=False)
-            self._say(f"failed ({event.error}, exit {event.exit_code}): {event.message}")
+            word = "blocked" if event.exit_code in (EXIT_CASE, EXIT_GATE) else "failed"
+            self._say(f"{word} ({event.error}, exit {event.exit_code}): {event.message}")
         elif isinstance(event, Cancelled):
             self.state = "cancelled"
             self.exit_code = event.exit_code
             self.diagnosis = event.where
             self._settle(finished=False)
-            self._say(f"cancelled: {event.where}")
+            self._say(f"stopped: {event.where}")
         else:
             # Named and not a trailing else, which once marked the first Newton step of every run
             # cancelled.

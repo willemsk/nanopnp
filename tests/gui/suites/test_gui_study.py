@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import itertools
 from collections.abc import Iterator
 from datetime import datetime
 from pathlib import Path
@@ -10,6 +11,7 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 import yaml
+from playwright.sync_api import expect
 
 from nanopnp.api.project import Project
 from nanopnp.core.quantities import unit_of
@@ -725,6 +727,73 @@ def test_ver108_h_runs_stands_right_of_convergence_and_rungs_under_it_each_value
     assert boxes["runs"]["x"] >= boxes["plot"]["x"] + boxes["plot"]["width"] - 1
     assert boxes["rungs"]["y"] >= boxes["plot"]["y"] + boxes["plot"]["height"] - 1
     assert abs(boxes["rungs"]["x"] - boxes["plot"]["x"]) <= 1
+
+
+BAND_LABELS = """(view) => {
+  const at = document.querySelector(`[data-view-id="${CSS.escape(view)}"]`);
+  const box = (each) => { const b = each.getBoundingClientRect();
+    return [b.left, b.top, b.right, b.bottom]; };
+  return {plot: box(at.querySelector('.nsewdrag')),
+    labels: [...at.querySelectorAll('.annotation-text')].map((e) => [e.textContent, ...box(e)])};
+}"""
+
+
+def test_a_run_reads_whole_at_1440_by_900_its_rungs_numbered_over_the_plot_and_columns_reached(
+    solved: Served, page: Page
+) -> None:
+    # A column cut at the area's edge hides the conductance, and a point over a rung's number both.
+    page.set_viewport_size({"width": 1440, "height": 900})
+    with _shown(page, solved.url) as shown:
+        select_tool(page, shown.item, "runs")
+        plot, runs, rungs = views("runs", shown.item)
+        for view in (plot, runs, rungs):
+            drawn(page, view)
+        body = "[data-view-id='{}'] .np-views-table-body"
+        fits = "(selector) => { const e = document.querySelector(selector);"
+        fits += " return e.scrollWidth <= e.clientWidth; }"
+        page.wait_for_function(fits, arg=body.format(runs))
+        # The rungs' last update stands whole; the columns past it are named, one press away.
+        whole = """([selector, name]) => { const body = document.querySelector(selector);
+          const head = [...body.querySelectorAll('thead th')].find((e) => e.textContent === name);
+          return head.getBoundingClientRect().right <= body.getBoundingClientRect().right + 1; }"""
+        page.wait_for_function(whole, arg=[body.format(rungs), "Last update"])
+        more = page.locator(f"[data-view-id='{rungs}'] .np-views-table-more")
+        expect(more).to_have_text("More columns: Least damping, Forced")
+        expect(page.locator(f"[data-view-id='{runs}'] .np-views-table-more")).to_be_hidden()
+        more.focus()
+        page.keyboard.press("Enter")
+        page.wait_for_function(whole, arg=[body.format(rungs), "Forced"])
+        expect(more).to_be_hidden()
+        expect(page.locator(body.format(rungs))).to_be_focused()
+        placed = page.evaluate(BAND_LABELS, plot)
+    left, top, right, bottom = placed["plot"]
+    assert bottom - top >= 200
+    labels = placed["labels"]
+    assert len(labels) > 5
+    assert all(low <= top + 1 for _, _, _, _, low in labels)
+    assert all(left - 8 <= start and end <= right + 8 for _, start, _, end, _ in labels)
+    assert all(one[3] < two[1] for one, two in itertools.pairwise(labels))
+
+
+def test_run_study_is_held_while_the_study_is_refused_and_its_link_shows_the_value(
+    alone: Shown,
+) -> None:
+    page = alone.page
+    location = root(page) / "models" / "continuum" / f"{alone.item.partition('/')[2]}.yaml"
+    before = location.read_bytes()
+    body = yaml.safe_load(before)
+    body["geometry"]["membrane"] = {"thickness_nm": -5}
+    location.write_text(yaml.safe_dump(body), encoding="utf-8")
+    try:
+        select_tool(page, alone.item, "runs")
+        foot = page.locator("[data-region='properties'] .np-Footer")
+        expect(foot).to_contain_text("Membrane thickness is")
+        expect(page.locator(action("runs", "run"))).to_be_disabled()
+        foot.get_by_role("button", name="Go to Membrane thickness").click()
+        value = "[data-region='properties'] [data-field='geometry.membrane.thickness_nm']"
+        expect(page.locator(f"{value} input")).to_be_focused()
+    finally:
+        location.write_bytes(before)
 
 
 # -- (i) ------------------------------------------------------------------------------------------

@@ -28,6 +28,7 @@ from nanopnp.io.case_paths import UnknownCasePathError, schema_default, value_at
 from nanopnp.io.models import METADATA_KEYS, MODEL_KINDS
 from nanopnp.io.project import RUNS_FOLDER, STORE_FOLDER, ItemKind
 from nanopnp.io.runs import RUN_RECORD_FILENAME, held_record
+from nanopnp.pipeline.case import resolve
 from nanopnp.sweep.document import Axis, load_sweep
 from nanopnp.sweep.forecast import Forecast, forecast
 from nanopnp.sweep.plan import SweepPlan, build_plan
@@ -137,6 +138,21 @@ class StudyModel(BuiltModel):
             return self.project.studies.case(self.name)
         except REFUSED as error:
             return relative(refusal_of(error), self.project.root)
+
+    def run_refusal(self) -> Refusal | None:
+        """Return why the study's case does not form, or cannot be run, or None where it can."""
+        return self._once("run refusal", self._run_refusal)
+
+    def _run_refusal(self) -> Refusal | None:
+        problem = self.problem()
+        case = self.case()
+        if problem is not None or case is None or self._resolved() is not None:
+            return problem
+        try:
+            resolve(case, base=case.source.base)
+        except REFUSED as error:
+            return relative(refusal_of(error), self.project.root)
+        return None
 
     def request(self, case: Path, upto: str) -> RunRequest:
         """Return the walk of the study's own file to a stage, its run record written."""
