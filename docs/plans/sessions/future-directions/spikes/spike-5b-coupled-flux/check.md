@@ -1,8 +1,9 @@
 # Spike 5b — the independent check of the result
 
 **Status:** record of the parent session, 22 December 2026. The spike's report, scripts and results
-are on the branch `claude/spike-5b-coupled-flux`, in this folder, at `10ef2f4` as checked; this file
-records the check that the [brief](brief.md) asks for before `00-overview.md` links the outcome.
+are on the branch `claude/spike-5b-coupled-flux`, in this folder, at `10ef2f4` as checked and at
+`08427d0` with the section its report gained afterwards; this file records the check that the
+[brief](brief.md) asks for before `00-overview.md` links the outcome.
 Planning only, not normative requirements: `SPECIFICATION.md` always governs.
 
 **The check's verdict: *stabilised per species* stands, with caveats.** The coupled law is the
@@ -90,3 +91,23 @@ at the third level were recomputed from stored records and not solved again. The
 compared by the identity of the code and by C⁺'s stored flow. The session's `checks.py` and
 `profile_step.py` were read and not rerun, and the machine's load during the session's timing runs
 is not recorded.
+
+## The spike's own answer
+
+The spike's session accepted every point and appended a dated section to its report, at `08427d0`,
+changing no mark, no reported number and no existing file of results. It spent about 0.4 core-hours
+confirming the check's numbers with its own.
+
+- **The rescue.** Confirmed to the iteration. Under the streamline term alone all three models
+  converge at both further configurations, and the section tells step 3 to rely on that term. Two
+  nuances: v1's stall at `(1.2, −0.12)` is just short of the tolerance, at 1.3 × 10⁻⁶ against
+  10⁻⁶, and S's is not, at 1.9 × 10⁻³; and the count on the last three solves is not steady either.
+- **The cost.** T4 repeated alone on the machine is much steadier: S over C⁺ is 1.25 and 1.36 on
+  K1 and 1.24 and 1.33 on P, so 1.2 to 1.4, and the first run's 1.66 and 1.92 did not repeat. S
+  over v1, over both runs, is 2.1 to 3.7 under `none` and 5.6 to 6.4 under `slcw`. The raw step
+  times of both runs are now committed.
+- **Two errors the check had not listed.** The diagonal law's share of S's excess cost over v1 is
+  about two thirds, 66 to 70 % in all four comparisons, and not the 39 to 88 % the report gave.
+  One column of `timing.csv` counts 24 steps where the median is over 25; no mark reads it.
+- **The hashes.** A manifest's hash also covers the program's version string, which moves with
+  each commit.
