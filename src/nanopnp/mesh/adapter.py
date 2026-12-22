@@ -15,7 +15,6 @@ from nanopnp.core.typing import Mesh
 from nanopnp.io.artefact import MESH_ARTEFACT_SCHEMA
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
-    import meshio
     import numpy as np
 
 _LOGGER = logging.getLogger(__name__)
@@ -460,7 +459,7 @@ def _read_meshio(path: Path) -> MeshData:
 
     materials, triangles, triangle_material = table("triangle", 2, 3)
     boundaries, edges, edge_group = table("line", 1, 2)
-    if _in_two_groups(mesh, triangles, edges):
+    if _repeats(triangles) or _repeats(edges) or _entity_in_two_groups(path):
         raise MeshFormatError(
             f"{path} holds cells that are in more than one physical group. Such a cell is "
             "integrated once for each group, or loses all its names but one. Put each surface and "
@@ -486,15 +485,46 @@ def _read_meshio(path: Path) -> MeshData:
     )
 
 
-def _in_two_groups(mesh: meshio.Mesh, *tables: np.ndarray) -> bool:
+def _repeats(cells: np.ndarray) -> bool:
     import numpy as np
 
-    # Of the groups of an MSH 4.1 entity, meshio's cell data keep the first; its cell sets hold
-    # them all. An MSH 2.2 file writes a cell once for each of its groups.
-    members = [mesh.cell_sets.get(name, []) for name in mesh.field_data]
-    if any(sum(len(cells) > 0 for cells in block) > 1 for block in zip(*members, strict=True)):
-        return True
-    return any(len(np.unique(np.sort(cells, axis=1), axis=0)) != len(cells) for cells in tables)
+    # MSH 2.2 writes a cell once for each of its groups.
+    return len(np.unique(np.sort(cells, axis=1), axis=0)) != len(cells)
+
+
+def _entity_in_two_groups(path: Path) -> bool:
+    import numpy as np
+
+    # MSH 4 writes a cell once, on a curve or surface that lists its groups. meshio keeps the
+    # first, and finds the others by a name, which a surface and a curve may share.
+    with path.open("rb") as handle:
+        version, text, word = b"", True, "u8"
+        for raw in handle:
+            section = raw.strip()
+            if section == b"$MeshFormat":
+                version, binary, size = handle.readline().split()[:3]
+                text, word = binary == b"0", f"u{int(size)}"
+            elif section == b"$Entities":
+                break
+            elif section in {b"$Nodes", b"$Elements"}:
+                return False
+        else:
+            return False
+
+        def take(kind: str, count: int) -> np.ndarray:
+            return np.fromfile(handle, dtype=kind, count=count, sep=" " if text else "")
+
+        for dimension, entities in enumerate(take(word, 4)[:3]):
+            for _ in range(int(entities)):
+                take("i4", 1)
+                # A point has its place alone, and in MSH 4.0 a box as the others have.
+                take("f8", 3 if dimension == 0 and version != b"4.0" else 6)
+                groups = take("i4", int(take(word, 1)[0]))
+                if dimension > 0:
+                    if len(np.unique(np.abs(groups))) > 1:
+                        return True
+                    take("i4", int(take(word, 1)[0]))
+    return False
 
 
 def _read_netgen(path: Path) -> MeshData:
