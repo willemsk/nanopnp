@@ -45,10 +45,19 @@ keeps the whole case shown, the run picked and the adders' typed boxes by projec
   [tested: test_study_side_lists_a_run_ended_with_no_record_and_keeps_it_picked]
 - **A queue line opens a row that is listed.** Every entry of a study, a sweep's point among them, opens Runs from
   its queue line on `entry:<n>`, and `picked` falls back to the newest run where no row has that number; a point
-  left out of *Runs* therefore opened another run's convergence. `listed_points` lists each point the queue holds
-  as a row of its own, by its label and under a group header, uncounted, with its record, in the sweep's folder,
-  once it wrote one, so the line always finds its row (RUL-8.10-7).[^plan]
-  [tested: test_study_side_lists_a_sweeps_point_apart_and_its_queue_line_picks_its_row]
+  left out of *Runs* therefore opened another run's convergence. `listed_sweeps` lists each sweep on disk with its
+  points, and a point's key is its sweep's folder and its index, not its entry, so that the line finds its row
+  before a restart and after it, and opens the sweep that holds it (RUL-8.10-7, RUL-P8.4-16).[^plan]
+  [tested: test_ver121_d_a_queue_line_of_a_point_opens_its_sweep_and_picks_its_row]
+- **A point's file outlives the entry that was to write it again.** A sweep's folder is named by its plan's hash, so
+  a sweep run twice writes one folder, and `run_point` writes nothing for a point dropped while it waited. A point is
+  therefore said by its entry only until that ends; after that, a member file that says `ok` is an earlier solve's,
+  whose numbers stand, and the entry's *stopped* would hide them.
+  [tested: test_ver121_d_a_point_is_said_by_its_entry_until_that_ends_and_then_by_its_file]
+- **A record read once is kept by its file's time, size and inode.** `record_of` keeps 4,096 records: over 101 of
+  them, two reads each of *Runs*, its form, its state, *Convergence* and *Rungs* read each `run.json` once in all,
+  where one read of the list alone had read each four times.
+  [tested: test_ver121_e_a_record_is_read_once_for_every_read_of_runs_until_it_is_written_again]
 - **A run's place is counted once, not stored.** No record holds a run's number. `listed_runs` counts the study's
   runs from the oldest, a run of the queue by when it was queued, whether it waits, ended without a record or wrote
   one, and a record no entry of the queue wrote by when it was written; a sweep's point, a rebuild and a build are

@@ -22,17 +22,22 @@ interface Opened {
   kind: string;
   read: string;
   title: string;
-  beside?: "right" | "down";
+  beside?: "right" | "down" | "tab";
   share?: number;
 }
 
-/** The views each tool opens, by its noun: Runs' plot, the runs at its right and its rungs under it (D8). */
+/**
+ * The views each tool opens, by its noun: Runs' plot, a run's manifest and two runs' differences behind it, the runs
+ * at its right and its rungs under it (WB-98, WB-141).
+ */
 const VIEWS: Record<string, Opened[]> = {
   overview: [{ kind: "views:table", read: "case", title: "Case" }],
   setup: [{ kind: `${NAME}:map`, read: "map", title: "Study" }],
   sweep: [{ kind: "views:table", read: "points", title: "Points" }],
   runs: [
     { kind: "views:plot", read: "convergence", title: "Convergence" },
+    { kind: "views:table", read: "manifest", title: "Manifest", beside: "tab" },
+    { kind: "views:table", read: "differences", title: "Differences", beside: "tab" },
     { kind: "views:table", read: "runs", title: "Runs", beside: "right", share: 0.525 },
     { kind: "views:table", read: "rungs", title: "Rungs", beside: "down", share: 0.42 },
   ],
@@ -45,10 +50,20 @@ function views(noun: string, item: string | null): ViewRef[] {
   const study = item.slice(prefix.length);
   return (VIEWS[noun] ?? []).map((view) => ({
     kind: view.kind,
-    subject: { source: `${NAME}/${view.read}`, item, study, title: `${view.title}, ${study}` },
+    subject: subject(view, study),
     ...(view.beside ? { beside: view.beside } : {}),
     ...(view.share ? { share: view.share } : {}),
   }));
+}
+
+/** The subject of a tool's view of the study. */
+function subject(view: Opened, study: string): Record<string, string> {
+  return {
+    source: `${NAME}/${view.read}`,
+    item: `${NAME}/${study}`,
+    study,
+    title: `${view.title}, ${study}`,
+  };
 }
 
 const plugin: Plugin = {
@@ -79,6 +94,18 @@ const plugin: Plugin = {
         const study = args?.study;
         if (typeof study !== "string") throw new Error("study:charge-map takes a study");
         return showChargeMap(workbench, study);
+      },
+    });
+    // *Diff two runs* in Runs' form brings the two runs' differences forward.
+    workbench.commands.register({
+      id: `${NAME}:show-differences`,
+      label: "Show the differences of two runs",
+      hidden: true,
+      run: (args) => {
+        const study = args?.study;
+        if (typeof study !== "string") throw new Error("study:show-differences takes a study");
+        const view = VIEWS.runs.find((each) => each.read === "differences");
+        if (view !== undefined) workbench.views.open(view.kind, subject(view, study));
       },
     });
     const listed = await workbench.server.read<Listed[]>("tools");

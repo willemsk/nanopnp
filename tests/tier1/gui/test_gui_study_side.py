@@ -19,7 +19,14 @@ import yaml
 
 from nanopnp.api.project import Project
 from nanopnp.api.project.runs import ProjectRuns, Staleness
+from nanopnp.api.results import (
+    RunData,
+    differences,
+    manifest_differences,
+    quantity_differences,
+)
 from nanopnp.core.errors import EXIT_CASE, EXIT_CONVERGENCE, EXIT_GATE, InvalidValueError, Refusal
+from nanopnp.core.hashing import decode_floats
 from nanopnp.core.plugins import WORKBENCH_PLUGINS
 from nanopnp.gui.run_model import RunModel
 from nanopnp.gui.solver import Failed
@@ -47,7 +54,7 @@ from nanopnp.gui.workbench.suites.study import (
 )
 from nanopnp.io.manifest import MANIFEST_FILENAME
 from nanopnp.io.project import SWEEPS_FOLDER
-from nanopnp.io.runs import RUN_RECORD_FILENAME
+from nanopnp.io.runs import RUN_RECORD_FILENAME, read_record, write_record
 from nanopnp.sweep.document import Axis, load_sweep
 from nanopnp.sweep.plan import PLAN_FILENAME, SweepPlan, build_plan, write_plan
 from nanopnp.sweep.run import MEMBERS_DIRNAME, MemberResult
@@ -614,6 +621,129 @@ def test_ver121_f_retry_failed_and_run_the_rest_queue_their_own_points_by_wave(
     finally:
         queue.stop()
         queue.limit = 1
+
+
+def _leaves(value: object, at: str = "") -> Iterator[tuple[str, object]]:
+    # A manifest's values by their paths, a list of blocks by the index of each.
+    if isinstance(value, dict) and value:
+        for key, each in value.items():
+            yield from _leaves(each, f"{at}.{key}" if at else key)
+    elif isinstance(value, list) and any(isinstance(each, dict) for each in value):
+        for index, each in enumerate(value):
+            yield from _leaves(each, f"{at}.{index}")
+    else:
+        yield at, value
+
+
+def test_ver121_g_manifest_lists_every_value_the_picked_run_wrote_its_deviations_first(
+    bench: Bench,
+) -> None:
+    # A value left out of the list is one a reader cannot tell the run was made with.
+    (record,) = bench.model().records()
+    document = decode_floats(json.loads((record / MANIFEST_FILENAME).read_text(encoding="utf-8")))
+    assert isinstance(document, dict)
+    table = bench.side.manifest(bench.context(), bench.item)
+    assert isinstance(table, dict)
+    rows = list(zip(table["groups"], *zip(*table["rows"], strict=True), strict=True))
+    switches = document["deviations"]["switches"]
+    first = "Away from the validated default"
+    assert rows[: len(switches)] == [
+        (first, each["path"], f"{each['value']}; validated default {each['validated_default']}")
+        for each in switches
+    ]
+    assert table["notes"] == [] and len(switches) > 0
+    titles = {
+        "inputs": "Inputs",
+        "solver": "Solver",
+        "stabilisation": "Stabilisation",
+        "materials": "Materials",
+        "charge": "Charge",
+        "geometry_and_mesh": "Geometry and mesh",
+        "environment": "Versions and machine",
+    }
+    for group, title in titles.items():
+        listed = [(path, value) for named, path, value in rows if named == title]
+        held = dict(_leaves(document[group]))
+        assert [path for path, _ in listed] == list(held)
+        for path, value in listed:
+            assert "(NUM-" not in value and "{" not in value and bench.root not in value, path
+        numbers = {path: each for path, each in held.items() if type(each) is float}
+        for path, text in listed:
+            if path in numbers:
+                assert text == f"{numbers[path]:.6g}"
+    itself = {path: value for named, path, value in rows if named == "The record itself"}
+    assert itself["hash"] == document["hash"]
+
+
+def test_ver121_g_differences_lists_what_the_librarys_reads_say_differs_and_no_equal_number(
+    bench: Bench,
+) -> None:
+    # A number equal in both runs listed among those that differ sends a reader after nothing.
+    (record,) = bench.model().records()
+    sweep = _on_disk(bench)
+    point = bench.project.runs.sweep_points(bench.project.root / SWEEPS_FOLDER / sweep)[0]
+    assert point.run is not None
+
+    def read() -> dict[str, Any]:
+        table = bench.side.differences(bench.context(), bench.item)
+        assert isinstance(table, dict)
+        return table
+
+    assert read()["notes"] == ["Choose a second run under Diff with."]
+    diff = _actions(bench.pane("runs"))["diff"]
+    assert diff["held"] == "Choose a run under Diff with."
+    offered = {each["value"] for each in _fields(bench.pane("runs"))["diff-with"]["choices"]}
+    assert offered == {f"point:{sweep}:0", f"point:{sweep}:1"}
+    bench.set("runs", field="diff-with", value=f"point:{sweep}:0")
+    diff = _actions(bench.pane("runs"))["diff"]
+    assert (diff["held"], diff["command"]) == (None, "study:show-differences")
+    table = read()
+    one, two = RunData.open(record), RunData.open(point.run)
+    numbers = quantity_differences(one, two)
+    moved = [each for each in numbers if each.first != each.second]
+    assert 0 < len(moved) < len(numbers)
+    listed: dict[str, list[list[str]]] = {}
+    for title, cells in zip(table["groups"], table["rows"], strict=True):
+        listed.setdefault(title, []).append(cells)
+    assert [cells[0] for cells in listed["Case"]] == [each[0] for each in differences(one, two)]
+    assert [cells[0] for cells in listed["Manifest"]] == [
+        each[0] for each in manifest_differences(one, two)
+    ]
+    assert [cells[0] for cells in listed["Numbers"]] == [each.key for each in moved]
+    look = Look()
+    volts = [look.text(bias, "volt") for bias in (0.05, -0.05)]
+    assert next(cells for cells in listed["Case"] if cells[0] == BIAS)[1:] == volts
+    (current,) = (each for each in moved if each.key == "current_A")
+    amperes = [look.text(value, "ampere") for value in (current.first, current.second)]
+    assert ["current_A", *amperes] in listed["Numbers"]
+    # Two values that differ are never written in the same words.
+    assert all(cells[1] != cells[2] for cells in (*listed["Case"], *listed["Numbers"]))
+    assert not any("{" in cell or bench.root in cell for cells in table["rows"] for cell in cells)
+    assert table["notes"] == []
+    assert table["columns"] == ["Value", "Run 1", "Point 1 of 2"]
+
+
+def test_ver121_g_a_run_and_its_copy_differ_in_nothing_and_a_number_one_records_is_said(
+    bench: Bench,
+) -> None:
+    (record,) = bench.model().records()
+    copy = record.with_name("copy")
+    shutil.copytree(record, copy)
+    try:
+        bench.side.pick(bench.context(), bench.root, bench.name, f"record:{record.name}")
+        bench.set("runs", field="diff-with", value="record:copy")
+        table = bench.side.differences(bench.context(), bench.item)
+        assert isinstance(table, dict)
+        assert (table["rows"], table["notes"]) == ([], ["Nothing differs between the two runs."])
+        held = read_record(copy)
+        numbers = {k: v for k, v in held.quantities.items() if k != "conductance_S"}
+        write_record(copy, held.model_copy(update={"quantities": numbers}))
+        table = bench.side.differences(bench.context(), bench.item)
+        assert isinstance(table, dict)
+        assert table["rows"] == []
+        assert "A number that only one of the two runs records is not compared." in table["notes"]
+    finally:
+        shutil.rmtree(copy)
 
 
 def test_study_side_counts_the_queues_places_again_only_where_a_studys_runs_moved(

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import contextlib
 import itertools
+import json
 from collections.abc import Iterator
 from datetime import datetime
 from pathlib import Path
@@ -34,6 +35,7 @@ from nanopnp.gui.web.study import (
 )
 from nanopnp.gui.workbench.interface import Look
 from nanopnp.gui.workbench.suites.study import study_label
+from nanopnp.io.manifest import MANIFEST_FILENAME
 from nanopnp.io.results import RESULTS_FILENAME, RunNode, read_results
 from nanopnp.io.runs import RUN_RECORD_FILENAME
 from nanopnp.pipeline.checks import options_at
@@ -265,7 +267,7 @@ def test_ver108_a_each_tool_shows_its_form_and_views_with_runs_solved_and_its_te
     refused = page.locator(VIEW_REFUSAL).all_text_contents()
     assert banners == 0
     assert all(count >= 1 for count in formed.values()), formed
-    assert len(drawn_views) == 6
+    assert len(drawn_views) == 8
     assert all(count >= 1 for count in drawn_views.values()), drawn_views
     assert refused == []
     assert runs_state == "built"
@@ -688,7 +690,7 @@ def test_ver108_h_runs_stands_right_of_convergence_and_rungs_under_it_each_value
 ) -> None:
     page = shown.page
     select_tool(page, shown.item, "runs")
-    plot, runs, rungs = views("runs", shown.item)
+    plot, _, _, runs, rungs = views("runs", shown.item)
     for view in (plot, runs, rungs):
         drawn(page, view)
     records = shown.records()
@@ -791,7 +793,7 @@ def test_a_shut_sweep_leaves_every_column_of_runs_in_its_area_at_1440_by_900(
     with _shown(page, solved.url) as shown:
         page.add_style_tag(content=WIDE_FONT)
         select_tool(page, shown.item, "runs")
-        runs = views("runs", shown.item)[1]
+        runs = views("runs", shown.item)[3]
         drawn(page, runs)
         sweep = page.locator(f"[data-view-id='{runs}'] tbody tr[data-key^='sweep:']")
         expect(sweep.locator("td")).to_have_text("13 solved, 1 failed, 1 waiting")
@@ -817,7 +819,7 @@ def test_a_run_reads_whole_at_1440_by_900_its_rungs_numbered_over_the_plot_and_c
     with _shown(page, solved.url) as shown:
         page.add_style_tag(content=WIDE_FONT)
         select_tool(page, shown.item, "runs")
-        plot, runs, rungs = views("runs", shown.item)
+        plot, _, _, runs, rungs = views("runs", shown.item)
         for view in (plot, runs, rungs):
             drawn(page, view)
         body = "[data-view-id='{}'] .np-views-table-body"
@@ -930,7 +932,7 @@ def test_a_run_goes_out_of_date_as_its_model_changes_and_clears_as_it_is_set_bac
 ) -> None:
     page = alone.page
     select_tool(page, alone.item, "runs")
-    _, runs, _ = views("runs", alone.item)
+    _, _, _, runs, _ = views("runs", alone.item)
     drawn(page, runs)
     told = page.locator(row(alone.item, "runs"))
     solved_cell = page.locator(f"[data-view-id='{runs}'] tbody tr[data-key] td").first
@@ -997,7 +999,7 @@ def test_ver108_i_run_study_is_followed_step_by_step_and_ends_as_its_record_list
     )
     before = {record.name for record in alone.records()}
     select_tool(page, alone.item, "runs")
-    plot, runs, _ = views("runs", alone.item)
+    plot, _, _, runs, _ = views("runs", alone.item)
     drawn(page, plot)
     _plot_rows(page, plot)
     page.evaluate("() => { window.__kept = true; }")
@@ -1079,7 +1081,7 @@ def test_ver108_j_a_runs_line_in_the_queue_shows_study_selects_runs_and_marks_it
         "() => [...document.querySelectorAll('[role=row][aria-selected=true] [data-tool-row]')]"
         ".map((e) => e.dataset.toolRow)"
     )
-    runs = views("runs", alone.item)[1]
+    runs = views("runs", alone.item)[3]
     drawn(page, runs)
     until(
         lambda: [r["key"] for r in table_rows(page, runs) if r["picked"]] == [f"record:{record}"],
@@ -1155,7 +1157,7 @@ def test_ver108_k_the_older_record_picked_by_enter_draws_its_convergence_and_run
     assert len(records) >= 2
     older = records[-1]
     select_tool(page, alone.item, "runs")
-    plot, runs, rungs = views("runs", alone.item)
+    plot, _, _, runs, rungs = views("runs", alone.item)
     drawn(page, runs)
     until(lambda: len(run_rows(page, runs)) == len(records), "a row a record")
     page.locator(f"[data-view-id='{runs}'] tbody tr[data-key='record:{older.name}']").focus()
@@ -1174,3 +1176,173 @@ def test_ver108_k_the_older_record_picked_by_enter_draws_its_convergence_and_run
     assert samples > 0
     # The newest run's rungs differ, so that a plot left on it cannot pass for the older one's.
     assert expected_rungs != _rungs(alone, records[0])
+
+
+# -- the sweeps, the manifest and the differences ---------------------------------------------
+
+
+def _row(view: str, key: str) -> str:
+    return f"[data-view-id='{view}'] tbody tr[data-key='{key}']"
+
+
+def _picked(page: Page, view: str) -> list[str]:
+    return [r["key"] for r in table_rows(page, view) if r["picked"]]
+
+
+def test_ver121_i_a_sweeps_row_opens_by_keys_a_point_draws_its_convergence_and_the_filter_keeps_it(
+    solved: Served, shown: Shown
+) -> None:
+    # A sweep's points listed with no way to them by the keys, or a point that drew the newest
+    # run's convergence, would show another solve as this one's.
+    page = shown.page
+    select_tool(page, shown.item, "runs")
+    plot, _, _, runs, rungs = views("runs", shown.item)
+    for view in (plot, runs, rungs):
+        drawn(page, view)
+    (sweep,) = shown.project.runs.sweeps(shown.name)
+    points = shown.project.runs.sweep_points(sweep)
+    (newest,) = shown.records()
+    folded = page.locator(_row(runs, f"sweep:{sweep.name}"))
+    expect(folded.locator("td")).to_have_text("2 solved")
+    page.locator(_row(runs, f"record:{newest.name}")).focus()
+    page.keyboard.press("ArrowDown")
+    expect(folded).to_be_focused()
+    page.keyboard.press("ArrowRight")
+    expect(folded.locator("button")).to_have_attribute("aria-expanded", "true")
+    keys = [f"point:{sweep.name}:{point.index}" for point in points]
+    until(lambda: [r["key"] for r in table_rows(page, runs)][2:] == keys, "the points under it")
+    for key, point in zip(keys, points, strict=True):
+        assert point.quantities is not None
+        cells = next(r["cells"] for r in table_rows(page, runs) if r["key"] == key)
+        bias = float(str(point.quantities["bias_V"]))
+        assert (cells[1], cells[2]) == ("solved", LOOK.text(bias, "volt"))
+    page.keyboard.press("ArrowDown")
+    expect(page.locator(_row(runs, keys[0]))).to_be_focused()
+    page.keyboard.press("Enter")
+    until(lambda: _picked(page, runs) == [keys[0]], "the point picked")
+    record = points[0].run
+    assert record is not None
+    expected = _rungs(shown, record)
+    until(lambda: [r["cells"] for r in table_rows(page, rungs)] == expected, "the point's rungs")
+    samples = _samples(shown, record)
+    until(lambda: len(_plot_rows(page, plot)) == samples, "the point's samples")
+    assert expected != _rungs(shown, newest)
+    # The filter keeps the rows that hold its word, and the sweep's row over them.
+    assert points[0].quantities is not None
+    word = LOOK.text(float(str(points[0].quantities["bias_V"])), "volt").split("\u202f")[0]
+    page.locator(f"[data-view-id='{runs}'] [data-filter]").fill(word)
+    expect(page.locator(_row(runs, keys[1]))).to_be_hidden()
+    expect(page.locator(_row(runs, f"record:{newest.name}"))).to_be_hidden()
+    expect(page.locator(_row(runs, keys[0]))).to_be_visible()
+    expect(folded).to_be_visible()
+    assert shown.errors == []
+    assert _outside(shown.asked, solved.origin) == []
+
+
+def _tabs_beside(page: Page, title: str) -> tuple[list[str], str]:
+    # The titles of the tabs of the area that holds the tab `title`, and the one in front.
+    found = page.evaluate(
+        """(title) => { const named = (tab) => tab.querySelector('.lm-TabBar-tabLabel').textContent;
+          const bar = [...document.querySelectorAll('.lm-DockPanel-tabBar')].find((each) =>
+            [...each.querySelectorAll('.lm-TabBar-tab')].some((tab) => named(tab) === title));
+          const tabs = [...bar.querySelectorAll('.lm-TabBar-tab')];
+          return [tabs.map(named), named(tabs.find((t) => t.classList.contains('lm-mod-current')))];
+        }""",
+        title,
+    )
+    return found[0], found[1]
+
+
+def test_ver121_j_manifest_and_differences_stand_behind_convergence_and_diff_two_runs_shows_them(
+    solved: Served, shown: Shown
+) -> None:
+    # A tab opened in front of the plot, or a command that opened a second view, hides the solve.
+    page = shown.page
+    execute(page, "workspace:reset-layout", {"asked": True})
+    select_tool(page, shown.item, "runs")
+    plot, manifest, differences, runs, _ = views("runs", shown.item)
+    drawn(page, plot)
+    drawn(page, runs)
+    tabs, front = _tabs_beside(page, "Convergence")
+    start = tabs.index("Convergence")
+    assert tabs[start : start + 3] == ["Convergence", "Manifest", "Differences"]
+    assert front == "Convergence"
+    page.locator(".lm-TabBar-tab", has_text="Manifest").click()
+    drawn(page, manifest)
+    (record,) = shown.records()
+    written = json.loads((record / MANIFEST_FILENAME).read_text(encoding="utf-8"))["solver"]
+    page.locator(f"[data-view-id='{manifest}'] [data-filter]").fill("Solver linear.solver")
+    table = page.locator(f"[data-view-id='{manifest}'] tbody")
+    expect(table.get_by_role("row", name="linear.solver")).to_contain_text(
+        written["linear"]["solver"]
+    )
+    diff = page.locator(action("runs", "diff"))
+    expect(diff).to_be_disabled()
+    (sweep,) = shown.project.runs.sweeps(shown.name)
+    page.locator(f"{field('runs', 'diff-with')} input").fill("point 1 of 2")
+    page.locator(f"[role='option'][data-key='point:{sweep.name}:0']").click()
+    expect(diff).to_be_enabled()
+    diff.click()
+    until(lambda: _tabs_beside(page, "Convergence")[1] == "Differences", "Differences in front")
+    drawn(page, differences)
+    (bias,) = [r for r in table_rows(page, differences) if r["head"] == BIAS]
+    assert bias["group"] == "Case"
+    assert bias["cells"][1:] == [LOOK.text(0.05, "volt"), LOOK.text(-0.05, "volt")]
+    # The tab was there, so none was added.
+    assert _tabs_beside(page, "Convergence")[0] == tabs
+    assert shown.errors == []
+    assert _outside(shown.asked, solved.origin) == []
+
+
+HEARD = """() => {
+  window.__heard = {pane: [], queue: []};
+  const hear = (into, line) => new MutationObserver(() => into.push(line.textContent))
+    .observe(line, {childList: true, characterData: true, subtree: true});
+  hear(window.__heard.pane, document.querySelector("[data-region='properties'] [data-said]"));
+  hear(window.__heard.queue, document.querySelector("[data-region='bottom'] > [role='status']"));
+}"""
+
+
+def test_ver121_k_a_pick_is_said_by_name_and_state_and_a_solve_leaves_the_status_lines_quiet(
+    alone: Shown,
+) -> None:
+    # A screen reader that hears each Newton step, or each point's start and end, hears no more.
+    page = alone.page
+    _ran(page, alone)
+    select_tool(page, alone.item, "runs")
+    *_, runs, _ = views("runs", alone.item)
+    drawn(page, runs)
+    page.evaluate(HEARD)
+
+    def heard(where: str) -> list[str]:
+        said: list[str] = page.evaluate("(where) => window.__heard[where]", where)
+        return said
+
+    older = alone.records()[-1]
+    page.locator(_row(runs, f"record:{older.name}")).focus()
+    page.keyboard.press("Enter")
+    until(lambda: any("State: solved." in each for each in heard("pane")), "the run said")
+    run_said = heard("pane")
+    (sweep,) = alone.project.runs.sweeps(alone.name)
+    page.locator(_row(runs, f"sweep:{sweep.name}")).focus()
+    page.keyboard.press("Enter")
+    until(lambda: any("Sweep over bias" in each for each in heard("pane")), "the sweep said")
+    expect(page.locator(form("runs", "[data-note='progress']"))).to_contain_text("2 solved")
+    sweep_said = heard("pane")[len(run_said) :]
+    alone.set("setup", field=BIAS, value=0.08)
+    before = len(alone.records())
+    alone.set("runs", action="run")
+    until(lambda: any("Queue running" in each for each in heard("queue")), "the queue said")
+    progress = page.locator(form("runs", "[data-note='progress']"))
+    expect(progress).to_contain_text("Newton", timeout=RUN_WAIT_MS)
+    until(lambda: len(alone.records()) == before + 1, "the run's record", RUN_WAIT_MS / 1000)
+    until(lambda: "Queue running" not in heard("queue")[-1], "the queue's counts said")
+    alone.set("setup", field=BIAS, reset=True)
+    assert any(each.startswith("Note: Run 1, ") for each in run_said)
+    assert not any("2 points" in each or "2 solved" in each for each in sweep_said)
+    assert not any("Newton" in each or "rung" in each for each in heard("pane"))
+    queue_said = heard("queue")
+    assert "done" in queue_said[-1]
+    # The queue's words changed twice at most: it ran, and it had ended.
+    assert sum("Queue running" in each for each in queue_said) <= 2
+    assert alone.errors == []

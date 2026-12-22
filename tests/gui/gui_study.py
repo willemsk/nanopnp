@@ -31,6 +31,8 @@ VIEWS: dict[str, tuple[tuple[str, str, str], ...]] = {
     "sweep": (("views:table", "points", "Points"),),
     "runs": (
         ("views:plot", "convergence", "Convergence"),
+        ("views:table", "manifest", "Manifest"),
+        ("views:table", "differences", "Differences"),
         ("views:table", "runs", "Runs"),
         ("views:table", "rungs", "Rungs"),
     ),
