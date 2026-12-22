@@ -85,7 +85,11 @@ const RULES = `
   .np-views-sheet { margin-inline: 0; font-size: min(var(--text-sm), 1em); }
   .np-views-sheet th, .np-views-sheet td { padding-inline: calc(var(--pad) / 2); }
   .np-views-sheet tr[data-group] > th:first-child { padding-inline-start: calc(var(--pad) / 2 + 1em); }
-  .np-views-sheet thead th > button { gap: 0; }
+  /* A head's button fills its cell, so that a head of one character is still a target 24 px wide (WCAG 2.2 2.5.8). */
+  .np-views-sheet thead th { padding-inline: 0; }
+  .np-views-sheet thead th > button {
+    gap: 0; min-width: var(--target-min, 24px); padding-inline: calc(var(--pad) / 2);
+  }
   .np-views-sheet thead th > button::after { display: flex; width: 0; justify-content: flex-start; }
   .np-views-sheet thead th.np-views-num > button::after { justify-content: flex-end; }
 }
