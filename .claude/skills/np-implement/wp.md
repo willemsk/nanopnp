@@ -8,7 +8,9 @@
    - Its decisions are binding, subject to the specification; if a decision is wrong, correct it in both the brief and `SPECIFICATION.md`.
    - Its `### Grounding` section records what the codebase held when the plan was written; if a fact is no longer true, update it in the plan within the commit of the item that discovered the change, and if that correction changes a decision, correct the decision as above.
 2. Read `knowledge/index.md`, then read the relevant sections of the files that the package touches.
-3. Read each clause or Appendix A row cited by the plan when the item that cites it starts, not earlier, using `uv run .claude/scripts/clause.py <ID>`.
+3. Where the plan's `Delivery` row names a stack, read `.claude/workflow/stack.md` and follow it
+   beside this file.
+4. Read each clause or Appendix A row cited by the plan when the item that cites it starts, not earlier, using `uv run .claude/scripts/clause.py <ID>`.
 
 **The task list** is the list displayed by the app, managed via Claude Code's `TaskCreate`, `TaskUpdate`, and `TaskList` (loaded with `ToolSearch` when deferred):
 

@@ -1,6 +1,7 @@
 # After the merge
 
-`wp.md` §0 directs a merged package's PR here, and `phase.md` directs a closed phase's PR here.
+`wp.md` §0 directs a merged package's PR here, and `phase.md` directs a closed phase's PR here. For a
+stack, the package's PR is the top part (`.claude/workflow/stack.md`).
 
 `.github/workflows/tag.yml` tags the merged commit and triggers its release; this session neither pushes commits nor dispatches workflows.
 

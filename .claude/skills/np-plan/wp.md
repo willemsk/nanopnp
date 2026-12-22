@@ -77,7 +77,8 @@ to propose.
 
 ## Scope of one work package
 
-Deliver one PR that passes tiers 1 and 2 before the next package in the stream begins. If a package
+Deliver one PR, or the stack the author chose (`.claude/workflow/stack.md`), that passes tiers 1 and 2
+before the next package in the stream begins. If a package
 cannot be verified within its own PR, split it into two packages, preferring a split that lets an
 analytic benchmark isolate an error to a single term (§7.1).
 

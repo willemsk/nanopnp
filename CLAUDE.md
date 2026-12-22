@@ -111,7 +111,8 @@ default**. A result whose manifest cannot reconstruct the run is not a valid res
 
 ## Implementation workflow
 
-Deliver one work package per PR, green on Tiers 1–2 before starting the next package in its stream.
+Deliver one work package per PR, or per stack of linked PRs where the author chose one
+(`.claude/workflow/stack.md`), green on Tiers 1–2 before starting the next package in its stream.
 Up to three streams may run concurrently (one per phase), each tracked by its position page at
 `docs/plans/phase-<n>/current.md`. §8.4.4 defines workflow rules and pause points; §8.4.5 defines
 agents, models, and maintained scripts. Any choice presented to the author follows
@@ -120,7 +121,7 @@ agents, models, and maintained scripts. Any choice presented to the author follo
 - `/np-plan`, `/np-implement`, `/np-ship`, and `/np-carry` plan, build, ship, and carry a work
   package. Each skill documents its steps, and `.claude/workflow/core.md` holds shared rules.
 - `/np-chore <what>` makes a standalone change not owned by a work package in its own session as a
-  `chore:` PR for the author to merge.
+  `chore:` PR, or a stack of them (`.claude/workflow/stack.md`), for the author to merge.
 - `/np-adopt <pr> [take]` reviews an external PR (code, tests, and one review note) without checking
   it out; with `take`, a chore cherry-picks its reviewed commits and updates the records.
 - `/np-qa` walks the workbench with the read-only QA agent, and `/np-triage` sorts what it filed; run

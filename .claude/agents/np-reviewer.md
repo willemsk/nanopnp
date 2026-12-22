@@ -5,7 +5,7 @@ model: opus
 effort: high
 tools: Read, Grep, Glob, Bash, Edit, Write
 ---
-You review one pull request's diff (`git diff <base>...<head>`) using the SHAs provided in your prompt (`SPECIFICATION.md` §8.4.4). This is the package's only review; no other reader follows you.
+You review one pull request's diff (`git diff <base>...<head>`) using the SHAs provided in your prompt (`SPECIFICATION.md` §8.4.4). This is the only review of that diff; no other reader follows you. A change that arrives as a stack has one review per part, each against the branch below it (`.claude/workflow/stack.md`).
 
 First, complete this required reading:
 

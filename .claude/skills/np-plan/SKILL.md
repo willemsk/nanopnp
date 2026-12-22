@@ -16,7 +16,8 @@ argument-hint: <project | phase n | amend n | wp n> [review]
    and take the reason as it specifies when the author picks against the recommendation. At the
    other levels, recommend Fable unless Fable's quota is spent. For
    `wp` without `review`, ask in the same call whether to build in lanes where they pay (see *The
-   question* in `.claude/workflow/lanes.md`; RUL-p722-1). If this session's model or effort differs
+   question* in `.claude/workflow/lanes.md`; RUL-p722-1), and how the package should arrive (*The
+   question* in `.claude/workflow/stack.md`). If this session's model or effort differs
    from the chosen option, print `/model fable` and `/effort high`, or `/model opus` and
    `/effort xhigh`, ask the author to run those commands and reply `go`, and end the turn. A
    `/np-carry` helper skips this step because the main session has already asked. Record the model

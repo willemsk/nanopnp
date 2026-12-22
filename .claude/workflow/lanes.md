@@ -7,7 +7,7 @@ A build may run two groups of its work items concurrently—each in an `np-build
 Ask once per plan, before planning begins, alongside the planning model question (RUL-p722-1):
 
 - **`/np-plan wp <n>`:** Ask this in the planning model's `AskUserQuestion` call: "Build in parallel lanes where they pay?", offering "Lanes where they pay (Recommended)" (because the split falls back to serial where it does not pay) and "Serial". Under `/np-carry`, the main session asks as `np-carry/planner.md` specifies; a helper asks neither question.
-- **`/np-chore`:** Ask this question alone before making the change, and only when the change touches `src/` or `tests/`; every other chore runs serially and asks nothing.
+- **`/np-chore`:** Ask this question before making the change, and only when the change touches `src/` or `tests/`; every other chore runs serially and does not ask it. Where the change also has more than one separable part, ask it in one call with the question in `stack.md` beside this file.
 
 Choosing "Serial" ends the matter: draft no split, and set the plan's `Lanes` row to "serial, by the author".
 

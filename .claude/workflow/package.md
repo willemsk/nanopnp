@@ -6,11 +6,11 @@
 
 `/np-implement` and `/np-ship` always work on the head of the package's PR, and never infer the branch from `git branch --show-current`.
 
-Every package has two pull requests (§8.4.4): the plan's PR (`docs: plan WP<n>: <title>`, with no em dash), which carries the plan, its new requirement identifiers, and its ruling record and is approved when the author merges it; and the package's PR (`feat: WP<n> — <what it delivers>`), which carries the build from `main`. Follow these steps to locate and check out the package's PR:
+Every package has two pull requests, or the plan's and a stack where its `Delivery` row names one (§8.4.4; `stack.md`): the plan's PR (`docs: plan WP<n>: <title>`, with no em dash), which carries the plan, its new requirement identifiers, and its ruling record and is approved when the author merges it; and the package's PR (`feat: WP<n> — <what it delivers>`), which carries the build from `main`. Follow these steps to locate and check out the package's PR:
 
-1. **Locate the PR among open PRs against `main`:** When given `wp <n>`, match a title containing `WP<n>` followed by an em dash; otherwise, match a title that names a package.
+1. **Locate the PR among open PRs against `main`** (a stack's upper parts have other bases; `stack.md`): When given `wp <n>`, match a title containing `WP<n>` followed by an em dash; otherwise, match a title that names a package.
    - **One match:** Select that PR.
-   - **Multiple matches:** Ask the user which PR to use.
+   - **Multiple matches:** Where they are the parts of one stack, follow *Finding a work package's parts* in `stack.md`. Otherwise, ask the user which PR to use.
    - **No match, and the plan is on `main`:** `/np-implement` works on the session's branch for `wp <n>` (or for the next package named in the stream's `current.md`). If that branch still holds the merged plan's commits, restart it with `git checkout -B <branch> origin/main` and land its first commit with `--lease <the sha last pushed>` (`land.md`, step 7).
    - **No match, and the plan's PR is open:** The plan is waiting for the author's merge; stop and report that.
    - **No match otherwise:** Ask the user for the PR or branch.
