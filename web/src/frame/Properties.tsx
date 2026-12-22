@@ -122,7 +122,8 @@ function Shown({ form, empty }: { form: ReturnType<typeof workspace.properties>;
 }
 
 // The pane's one polite status: a note that appears or changes in a shown form after its first draw is said there,
-// its tone, its title and its first line, as the answer of work that runs off the queue (WCAG 2.2's 4.1.3).
+// its tone, its title and its first line, as the answer of work that runs off the queue (WCAG 2.2's 4.1.3). A note
+// marked quiet, as a run's progress, changes too often to be said, and is read where it stands.
 const Say = createContext<(words: string) => void>(() => undefined);
 
 const TONE_WORDS: Record<Note["tone"], string> = {
@@ -145,7 +146,9 @@ export function noteWords(note: Note): string {
 const notesOf = (form: Form | null): Map<string, string> =>
   new Map(
     (form?.sections ?? []).flatMap((section, at) =>
-      (section.notes ?? []).map((note) => [`${section.title ?? at}\n${note.id}`, noteWords(note)] as const),
+      (section.notes ?? [])
+        .filter((note) => !note.quiet)
+        .map((note) => [`${section.title ?? at}\n${note.id}`, noteWords(note)] as const),
     ),
   );
 

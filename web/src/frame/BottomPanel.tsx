@@ -689,7 +689,7 @@ function QueueSummary({ stage = false }: { stage?: boolean }) {
 
 export function BottomPanel() {
   useBottomTabs();
-  const { frame, problems, suite } = useFrame();
+  const { frame, problems, queue, suite } = useFrame();
   const pluginTabs = bottombox.of(suite);
   const listed: [BottomTab, string][] = [...TABS, ...pluginTabs.map((tab): [BottomTab, string] => [tab.id, tab.title])];
   // A tab saved that the shown suite does not list, as Analysis's in another suite, opens the queue; the saved tab
@@ -741,9 +741,15 @@ export function BottomPanel() {
       data-folded={folded || undefined}
       aria-label="Queue, log and problems"
     >
-      {/* The queue's states and the problems' count, said as they change, the panel folded or not. */}
+      {/* The queue's state and the problems' count, said as they change, the panel folded or not: a sweep's points
+          start and end too often to be counted aloud, so the counts are said once none waits or runs. */}
       <p role="status" className="sr-only">
-        <QueueSummary />, {problems.length} {problems.length === 1 ? "problem" : "problems"}
+        {queue.entries.some(({ status }) => status === "waiting" || status === "running") ? (
+          "Queue running"
+        ) : (
+          <QueueSummary />
+        )}
+        , {problems.length} {problems.length === 1 ? "problem" : "problems"}
       </p>
       {folded ? (
         <div className="np-StatusLine">
