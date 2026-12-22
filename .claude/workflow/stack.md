@@ -36,7 +36,7 @@ Naming the branch below as the base links nothing. Link the open parts as soon a
 gh api -X POST repos/{owner}/{repo}/stacks -H "X-GitHub-Api-Version: 2026-03-10" --input - <<<'{"pull_requests":[<bottom>, ..., <top>]}'
 ```
 
-Add each later part, naming only the new ones (untested):
+Add each later part, naming only the new ones:
 
 ```bash
 gh api -X POST repos/{owner}/{repo}/stacks/{stack_number}/add -H "X-GitHub-Api-Version: 2026-03-10" --input - <<<'{"pull_requests":[<new>]}'
@@ -73,7 +73,7 @@ After a fix to a lower part, or when `main` moves, first fetch every open part a
 1. Where `main` moved, run `uv run just land <log> --onto-main` on the bottom part, and on no part above it. Otherwise, land the fixed part with `uv run just land <log>`.
 2. On each part above, run `git rebase --onto <new head below> <old head below> <branch>`, resolving a conflict as `land.md` step 7 does.
 3. Run `uv run .claude/scripts/duplicates.py`, which this land does not. Where it names a shared number, run it with `--renumber <branch below>` and commit. Where this update printed `renumbered <old> to <new>` for any part below, make the same change in the lines this part added, because no check finds it.
-4. Land with `uv run just land <log> --lease <sha last pushed>`. The link survived the push of a rebased bottom part, but for a part above it this is untested, so run the link check again.
+4. Land with `uv run just land <log> --lease <sha last pushed>`. The link survives the push of a rebased part, but run the link check again.
 
 ### Making the stack ready
 
