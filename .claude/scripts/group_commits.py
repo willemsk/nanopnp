@@ -9,7 +9,8 @@ the commit before it. Commits of two authors are never joined, and no commit cha
 
 Each new commit takes the tree of the last commit it replaces, so nothing is applied again, nothing
 can conflict, and every new commit is a state the branch was in. The branch moves only where the
-last tree is the one it had.
+last tree is the one it had. A new commit is signed where ``commit.gpgsign`` is set, which
+``git commit-tree`` does not read.
 
 ``--groups <file>`` replaces the rule, for a change whose commits name no work item. Each line is
 ``<sha> <subject>``, from the oldest: the last commit of a group, and the subject of the commit
@@ -199,6 +200,7 @@ def main() -> None:
         refuse(f"the branch holds no commit past {arguments.base}.")
     groups = by_file(commits, arguments.groups) if arguments.groups else by_rule(commits)
 
+    signed = git("config", "--type=bool", "--default=false", "--get", "commit.gpgsign") == "true"
     head = parent = git("rev-parse", arguments.base)
     joining = False
     for group in groups:
@@ -209,6 +211,7 @@ def main() -> None:
             name, email = group.lead.author
             head = parent = git(
                 "commit-tree",
+                *(["-S"] if signed else []),
                 f"{group.commits[-1].sha}^{{tree}}",
                 "-p",
                 parent,

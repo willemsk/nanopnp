@@ -306,7 +306,8 @@ and a change to either changes both in one commit.
   the reviewer judges each of its findings in its one report. A small finding the reviewer leaves in the
   package's own code is fixed by `np-builder`. Any other finding it leaves is an open `REV` row, a small one
   in older code that the package neither changed nor broke among them. The pull request merges as reviewed,
-  and a finding the author pulls in is fixed; the diff of either fix alone is reviewed at medium effort.
+  and a finding the author pulls in is fixed; the diff of either fix alone is reviewed at medium effort, and
+  so is that of any other change that follows the review, such as a red CI's fix.
   (§8.2.16 R5; §8.2.33 AI4; §8.2.56 BF4, BF5, BF8; §8.2.58 BH1; §8.2.61 BK1, BK2; RUL-p988-4;
   `.claude/skills/np-ship/SKILL.md`)
 * Of a red CI, or of a failed land that it runs itself, a ship or a chore fixes only format and lint, with

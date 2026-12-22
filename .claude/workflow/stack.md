@@ -100,7 +100,8 @@ At each part's closing item, tick it, land, open the part's pull request, link i
 ### `/np-ship`
 
 - Take §1 to §4 for each open part, from the bottom up, recording each review under that part's **Verification**. In a lower part, §1 leaves the changelog entry, the Outcomes and the identifiers of later parts to the top part. Fix a part and update those above before reviewing them.
-- Take §4's steps 3 to 5 in the top part only, after every part is reviewed. A resumed ship goes to §5 only when every open part records a review.
+- Each part gets its own early run in §4, and step 5's reading of it, before the next part is reviewed.
+- Take §4's steps 3 and 4, and the commit of step 5, in the top part only, after every part is reviewed. Then take step 6 for each part from the bottom up (*Making the stack ready*), so that every part stays a draft until all are reviewed. A resumed ship goes to §5 only when every open part records a review and is ready.
 - §5 waits for CI on every part. §6 reports every part, the link check, what merging each one does, and that the tag comes when the top part merges.
 - A phase's close folds the notes in its top part and dispatches `ci.yml` on that branch.
 

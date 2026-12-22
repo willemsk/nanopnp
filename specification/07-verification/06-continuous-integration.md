@@ -79,9 +79,9 @@ front end before the package and fails where the wheel lacks it.
 
 NOTE (a draft; RUL-p988-7): GitHub counts a required check that was skipped as passed, and marking a
 draft ready gives its head no new commit. A draft's run therefore never reports `CI result`, skipped or
-passed: its last job runs under the name `draft result`, and an early run's under `early result`. From
-the moment a pull request is marked ready until its own run ends, the required check is missing and
-GitHub refuses the merge.
+passed: its last job is named `draft result`, and is skipped where the run is cancelled; an early run's is
+named `early result`. From the moment a pull request is marked ready until its own run ends, the required
+check is missing and GitHub refuses the merge.
 
 NOTE (Gmsh): `gate.sh run` and CI set `NANOPNP_REQUIRE_GMSH=1`, so a Gmsh that cannot import
 fails instead of skipping. No coverage is measured and no changed line is required to be executed (§8.2.13 N2).

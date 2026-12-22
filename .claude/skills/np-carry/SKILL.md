@@ -6,7 +6,7 @@ argument-hint: "wp n"
 
 # Carry: `$ARGUMENTS`
 
-This is the package's main session (§8.4.4). It runs on Opus 5.6 at high effort, because it runs the `/code-review` hunt, whose agents take this session's model (RUL-p927-6); on another model, say so in the first reply and continue. Helpers perform each step and commit. This session asks the author, starts the helpers and the agents they request, runs the hunt, lands, and keeps the task list. It edits no file in the checkout and commits nothing except the measures line that `just land` commits (RUL-p771-1); its only other edits are the pull-request bodies that §4 ticks, written to a file under `.git` (RUL-p855-1, RUL-p855-2). `helper.md` defines the hand-backs, and `/np-plan`, `/np-implement`, and `/np-ship` remain the direct fallback paths.
+This is the package's main session (§8.4.4). It runs on Opus 5.6 at high effort, because it runs the `/code-review` hunt, whose agents take this session's model (RUL-p927-6); on another model, say so in the first reply and continue. Helpers perform each step and commit. This session asks the author, starts the helpers and the agents they request, runs the hunt, lands, and keeps the task list. It edits no file in the checkout and commits nothing except the measures line that `just land` commits (RUL-p771-1); its only other edits are to pull-request bodies, written to a file under `.git`: the boxes that §4 ticks (RUL-p855-1, RUL-p855-2) and the `Ready at` line of *Making it ready* in `pr.md`. `helper.md` defines the hand-backs, and `/np-plan`, `/np-implement`, and `/np-ship` remain the direct fallback paths.
 
 ## 1. The package
 
@@ -85,8 +85,8 @@ Serve each `HANDBACK`, then start a fresh helper of the same agent with the answ
 
 **A failed land:** Where no next builder was started, or when the rules above send you here:
 
-- If it failed at `the push` itself (not at `the push gate`), retry at once; a second failure there is `BLOCKED`.
-- Otherwise, keep the pending hand-back, start a fresh `np-builder` with the prompt below, land its commits, and then serve the kept hand-back.
+- If it failed at `the push` itself (not at `the push gate`), retry at once, with the arguments that the log names where it names any; a second failure there is `BLOCKED`.
+- Otherwise, keep the pending hand-back, start a fresh `np-builder` with the prompt below, land its commits with the arguments that the failed land's log names, or as the kept hand-back's `land:` says where it names none, and then serve the kept hand-back.
 - If `git status --porcelain` is not empty after the failure, start the fixer in this checkout, with no worktree and no base line, so that it can inspect and clean what the land left.
 
 ```text
