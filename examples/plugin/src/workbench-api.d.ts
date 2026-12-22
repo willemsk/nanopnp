@@ -255,7 +255,8 @@ export type Suite = string;
  * suite's tree is selected, selects it again, so that its tool's views open and the node's views it no longer names
  * close; `app:ask` with `{question, label?}` asks the question in the host's dialog, its confirming button named
  * `label`, and resolves true once it is confirmed and false where it is cancelled; `app:dialog` with `{kind, subject?,
- * title}` shows a view of a registered kind in the host's dialog under its title, up to 900 CSS px wide; and
+ * title, icon?}` shows a view of a registered kind in the host's dialog under its title, one of the host's icons
+ * before it where `icon` names one, up to 900 CSS px wide; and
  * `app:dialog-close` closes that dialog, as Escape does. `app:new-model` with `{kind}`, and `app:clone-model` and
  * `app:rename-model` with `{item}`, ask for the name in the host's dialog; with `answer: true` they resolve with the
  * item made or renamed, or null where cancelled, and leave showing it to the caller.

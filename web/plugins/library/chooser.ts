@@ -2,7 +2,9 @@
 // with their counts, their models under *Find*, and only the values in which the model picked differs from the one in
 // use. One button writes the choice, a model of another source copied in first, and closes the dialog.
 
+import { FolderOpen, Lock, Package, User } from "lucide-static";
 import type { ViewContext, ViewHandle, WorkbenchApi } from "../../src/workbench-api";
+import { svgOf } from "../views/chrome";
 import { follow, made, reasonOf } from "./reading";
 
 /** One candidate as the read `choices` gives it. */
@@ -38,7 +40,18 @@ interface Differences {
 
 const EVERY = "all";
 const OWN = "project";
+const SHIPPED = "presets";
+/** Each source's icon, before its name; every source together has none, as on the round's board E. */
+const SOURCE_ICONS: Record<string, string> = { [OWN]: FolderOpen, user: User, [SHIPPED]: Package };
 let grouped = 0;
+
+/** One of Lucide's icons beside its text, hidden from assistive technology. */
+function icon(source: string): HTMLElement {
+  const drawn = made("span", "np-library-icon");
+  drawn.setAttribute("aria-hidden", "true");
+  drawn.append(svgOf(source));
+  return drawn;
+}
 
 export function mountChooser(element: HTMLElement, context: ViewContext, workbench: WorkbenchApi): ViewHandle {
   const { study = "", kind = "" } = context.subject;
@@ -173,6 +186,8 @@ export function mountChooser(element: HTMLElement, context: ViewContext, workben
         const name = made("span", "np-library-name np-library-strong", each.name);
         name.title = each.name;
         const place = made("span", "np-library-where", each.current ? "in use here" : each.users || each.state);
+        // A shipped model is read alone: what a study uses is a copy of it.
+        if (each.source === SHIPPED) place.append(icon(Lock));
         const what = made("span", "np-library-what", each.what);
         radio.addEventListener("change", () => {
           picked = each.key;
@@ -198,6 +213,8 @@ export function mountChooser(element: HTMLElement, context: ViewContext, workben
         button.type = "button";
         button.dataset.source = each.id;
         button.setAttribute("aria-pressed", String(each.id === source));
+        const drawn = SOURCE_ICONS[each.id];
+        if (drawn !== undefined) button.append(icon(drawn));
         button.append(made("span", "np-library-name", each.title), made("span", "np-Count", String(each.count)));
         button.addEventListener("click", () => {
           source = each.id;

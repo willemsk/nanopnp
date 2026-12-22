@@ -250,6 +250,14 @@ def test_ver120_k_the_choosers_sources_count_their_models_and_a_pick_lists_what_
         "user": "0",
         "presets": str(shipped),
     }
+    # An icon stands beside each source's name and the title, and a lock on what is read alone.
+    marked = chooser.locator(".np-library-source:has(svg[aria-hidden='true'])").evaluate_all(
+        "(all) => all.map((each) => each.dataset.source)"
+    )
+    assert marked == ["project", "user", "presets"]
+    expect(page.locator("#np-view-title [data-icon='physics'] svg")).to_have_count(1)
+    expect(chooser.locator(".np-library-candidate svg")).to_have_count(shipped)
+    expect(chooser.locator('[data-key^="presets/"] svg')).to_have_count(shipped)
     candidates = chooser.locator(".np-library-candidate")
     expect(candidates).to_have_count(own + shipped)
     expect(chooser.locator(f'[data-key="project/physics/{TUBE}"] input')).to_be_disabled()

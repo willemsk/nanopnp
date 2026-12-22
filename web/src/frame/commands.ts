@@ -584,7 +584,8 @@ const APP: Command[] = [
         throw new Error("app:dialog takes a registered view kind and a title");
       const given = typeof args?.subject === "object" && args.subject !== null ? Object.entries(args.subject) : [];
       const subject = Object.fromEntries(given.map(([key, value]) => [key, String(value)]));
-      store.set({ dialog: "view", viewing: { kind, subject, title } });
+      const icon = typeof args?.icon === "string" ? args.icon : "";
+      store.set({ dialog: "view", viewing: { kind, subject, title, icon } });
     },
   },
   {

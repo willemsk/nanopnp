@@ -286,8 +286,9 @@ models under Physics, studies under Study, and a plugin's items under its own su
   straight to the relevant tool and focus its field. Plugins can also navigate directly via
   `app:show-tool` (`{item, tool, entry?}`) or `app:show-item` (`{item}`, which shows the item in its
   suite), or prompt for user confirmation via `app:ask` (`{question, label}`, resolving `true` on
-  confirmation or when confirmations are disabled). `app:dialog` (`{kind, subject?, title}`) shows a
-  view of a registered kind in a dialog, which the view closes with `app:dialog-close`. When a node of your tree is selected, its tool's
+  confirmation or when confirmations are disabled). `app:dialog` (`{kind, subject?, title, icon?}`)
+  shows a view of a registered kind in a dialog, with one of the host's icons before the title where
+  `icon` names one; the view closes it with `app:dialog-close`. When a node of your tree is selected, its tool's
   views open and the node's views the tool no longer names close; if a write changes which views a
   selected node's tool names, run `app:reopen-views` (`{item}`) to show its views again.
 - Instead of building forms in TypeScript, a tool can declare

@@ -192,11 +192,13 @@ export interface Choosing {
   choose: (path: string) => void;
 }
 
-/** The view the `view` dialog shows for a plugin (`app:dialog`): its kind, its subject and the dialog's title. */
+/** The view the `view` dialog shows for a plugin (`app:dialog`): its kind, its subject, the dialog's title and an icon. */
 export interface Viewing {
   kind: string;
   subject: Record<string, string>;
   title: string;
+  /** The host's icon drawn before the title, by name; empty for none. */
+  icon: string;
 }
 
 /** A model a study names: its item, null for a file outside the project, and how many studies use it, null unknown. */

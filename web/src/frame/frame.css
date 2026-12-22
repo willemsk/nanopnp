@@ -997,6 +997,11 @@ code {
   margin: 0;
 }
 
+.np-DialogTitle .np-Icon {
+  margin-right: 8px;
+  vertical-align: -2px;
+}
+
 /* The palette scrolls as a whole, its search held at the top: a list that scrolled alone would be a region the
    keyboard cannot reach, as the list's focus is virtual and stays in the search. */
 .np-PaletteSearch {

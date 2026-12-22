@@ -1,6 +1,6 @@
 # WP8.32 — The project tree, the map and the Library
 
-**Status: built, 22 December 2026; the digest's marks still to be collected (item 12).** Drafted on 22 December 2026 by Fable 5.2 at high, finished by Opus 5.6 at high and
+**Status: delivered, 22 December 2026.** Drafted on 22 December 2026 by Fable 5.2 at high, finished by Opus 5.6 at high and
 its review's findings fixed by Fable 5.2 at high, the author's choices; one package over its word caps
 (RUL-8.32-6). Inherits the Phase 8 plan's criterion 24 and
 the work of [WP8.10](wp8.10-study-and-the-runs.md), [WP8.20](wp8.20-the-frame-tightened-and-made-robust.md),
@@ -13,7 +13,7 @@ project, the user's library and nanopnp, and *Change…* shows how one differs b
 WB-137); a shared model, a fork and a run out of date are marked wherever they show (FR-32, WB-139), which closes
 REV-p961-3. VER-120 (a) to (m) holds in the files under *Verification*; VER-78 (a), VER-102, VER-106 (h), VER-108 (b)
 and (f), and VER-116 (q) are amended. Live: the front end counts nothing the library answers (QR-13);
-`gui/web/map.py:ProjectMap` and `gui/web/stale.py:stale_words` are the one source of the map's cells and of a stale
+`gui/web/map.py:ProjectMap` and `gui/workbench/outdated.py:stale_words` are the one source of the map's cells and of a stale
 run's words; `app:show-tool`, `app:show-item` and `app:back` move between screens, so a new way in calls them; a tree
 node takes `stale`, and a plugin's dialog opens by `app:dialog`, plugin interface version 0; a study keeps
 `numerics.continuation` when its model changes (RUL-8.32-5). Evidence: [the measures](../../design/audit/wp8.32.json),
@@ -302,10 +302,13 @@ absent where one study uses the model. The stale glyph is ↻, in `--warn`. Its 
 PQR and no-structure guards stay. The fork's form says which values are its own. Analysis' tree of results marks a
 stale run as *Runs* does, and Study's *Overview* no longer calls such a run solved without the mark (REV-p961-3).
 
-As built, `gui/web/stale.py:stale_words` words a stale run for every screen and keeps each answer for 3 s while no model
-or study file moves, since one `staleness` takes 11 ms. The word in the tree and on the map is "out of date. <the first
-change>"; *Runs* says it in its cell and why in the row's tooltip, and *Overview*, *Picked run* and Analysis' form of a
-run in a note. A node of a suite's tree takes `stale`, drawn beside its mark. The shared note offers the fork to the
+As built, `gui/workbench/outdated.py`, which `main` gained first with pull request 975, holds the one answer and
+`stale_words` its one wording: a list waits 0.1 s at most, a watch reads the rest and names `study:stale`, and a
+parameter set or another file a run read is watched beside the models. The package's own mark, built apart, went at the
+rebase; its map's cell and count, its amber notes and its values in words stay. The word in the tree and on the map is
+"out of date", the first change in its tooltip; *Runs* draws "solved ↻", why in the row's tooltip, and *Overview*,
+*Picked run* and Analysis' form of a run say it in a note. A node of a suite's tree takes `stale`, drawn beside its
+mark. The shared note offers the fork to the
 study unfolded, where it names the model itself, and shows the fork at the same tool. `served.py:Fork` says a fork's own
 values, and beside each the source's in place of the default, in Molecular, Physics and Continuum alike. A fork over a
 source that leaves out a chain holds every chain as its own value.
@@ -355,7 +358,7 @@ ticked then.
 - [x] 11. `docs/guide/workbench.md`, `docs/guide/plugins.md`, `docs/design/workbench.md`'s areas and tools,
   `changelog.d/wp8.32.md`, the digest's states `.claude/scripts/gui/{library,study,frame,molecular}.states.json`; done
   when the code and review say so. **Executor:** main
-- [ ] 12. The digest (`/np-gui publish`); done when its marks are collected. **Executor:** main
+- [x] 12. The digest (`/np-gui publish`); done when its marks are collected. **Executor:** main
 
 ### Verification
 

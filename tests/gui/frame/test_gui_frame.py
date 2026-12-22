@@ -288,7 +288,8 @@ NAMES_DRAWN = """() => [...document.querySelectorAll("[data-region='rail'] [data
       return Math.round(range.getBoundingClientRect().top);
     }));
     const breaks = tops.flatMap((top, at) => at > 0 && top !== tops[at - 1] ? [text[at - 1]] : []);
-    return {item: row.dataset.item, name: text, title: label.title, breaks, cut: label.scrollWidth > label.clientWidth};
+    const cut = label.scrollWidth > label.clientWidth;
+    return {item: row.dataset.item, name: text, title: label.title, breaks, cut};
   })"""
 
 
