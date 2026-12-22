@@ -40,6 +40,7 @@ from nanopnp.gui.web.plane import (
     quality_picks,
     region_handles,
     region_preview,
+    region_reach_nm,
 )
 from nanopnp.gui.web.screens import SUITES
 from nanopnp.gui.workbench import scenes
@@ -232,12 +233,12 @@ class ContinuumSide:
             places = []
             if case is not None and case.geometry is not None and drawn.layers:
                 # The region opens on the pore; the reservoir's edge stands out of that view.
-                radius = case.geometry.reservoir.radius_nm
+                radius, reach = region_reach_nm(shown)
                 places = [
                     {
                         "id": "whole",
                         "label": "Whole region",
-                        "window_nm": [0.0, radius, -radius, radius],
+                        "window_nm": [0.0, radius, -reach, reach],
                     },
                     {"id": "pore", "label": "Pore", "window_nm": list(drawn.extent_nm)},
                 ]

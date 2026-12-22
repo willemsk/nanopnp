@@ -717,12 +717,17 @@ export class Furniture {
       parts.push(group);
     }
     const wrapped: [SVGElement, number, number][] = [];
+    const mirrored = (marks?.probes ?? []).some((each) => each.r_nm < 0);
     for (const each of marks?.probes ?? []) {
       const group = shape("g", { "data-probe": `${each.r_nm},${each.z_nm}` }, "np-map-probe");
       const [x, y] = pixel(each.r_nm, each.z_nm);
       // The text stands on the side of the probe with the more room, as a chosen grip's does, wrapped within it.
-      const left = x > plot.width / 2;
+      // On a mirrored map it stands away from the axis where it fits, on its own run's half: over the other half
+      // it would cover that run's mark of the same probe.
       const gap = CROSS_PX + TEXT_GAP_PX / 2;
+      const outward = each.r_nm < 0 ? x : plot.width - x;
+      const own = mirrored && each.r_nm !== 0 && outward >= LABEL_MIN_PX + gap;
+      const left = own ? each.r_nm < 0 : x > plot.width / 2;
       const words = text(x + (left ? -1 : 1) * gap, y, each.text);
       if (left) words.setAttribute("text-anchor", "end");
       wrapped.push([words, Math.max(LABEL_MIN_PX, (left ? x : plot.width - x) - gap), plot.height]);

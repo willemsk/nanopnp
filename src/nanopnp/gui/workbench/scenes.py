@@ -38,7 +38,12 @@ from nanopnp.plot.data import (
     pore_window,
 )
 from nanopnp.plot.data import revolved as revolved_field
-from nanopnp.post.fields import field_difference, field_values, subdivided
+from nanopnp.post.fields import (
+    field_difference,
+    field_difference_at,
+    field_values,
+    subdivided,
+)
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     import numpy as np
@@ -106,6 +111,7 @@ __all__ = [
     "chooser",
     "colours_of",
     "difference",
+    "difference_at",
     "display_of",
     "equations",
     "field",
@@ -1222,6 +1228,33 @@ def difference(  # noqa: PLR0913 - each part of the map is a keyword of its own
         notes=[*notes, *_fell_back(colours or {}, {"field": bar})],
     )
     return Arrays(head=head.model_dump(mode="json"), arrays=arrays)
+
+
+def difference_at(
+    first: SolutionFields,
+    second: SolutionFields,
+    quantity: str,
+    r_nm: np.ndarray,
+    z_nm: np.ndarray,
+    *,
+    cells: int,
+    relative: bool = False,
+    floor: float | None = None,
+) -> tuple[np.ndarray, str]:
+    """Return what :func:`difference` draws at the points ``(r_nm, z_nm)``, and its unit.
+
+    The values are in the display unit, in percent where ``relative``, and NaN outside either
+    run's fluid. A relative difference's untyped floor is the map's, read on its grid.
+    """
+    import numpy as np
+
+    at = field_difference_at(first, second, quantity, r_nm, z_nm)
+    if relative:
+        box, sampled = difference_grid(first, second, cells)
+        grid = field_difference(first, second, quantity, window_nm=box, cells=sampled)
+        return grid.relative_at(at, floor) * PERCENT, "%"
+    unit, factor = display_of(quantity)
+    return np.asarray(at.difference, dtype=np.float64) * factor, unit
 
 
 class RevolvedPart(_Head):

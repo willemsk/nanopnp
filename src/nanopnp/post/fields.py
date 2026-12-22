@@ -8,7 +8,7 @@ import math
 import threading
 import uuid
 import weakref
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
 
@@ -40,6 +40,7 @@ __all__ = [
     "VectorFieldError",
     "field_at",
     "field_difference",
+    "field_difference_at",
     "field_grid",
     "field_split",
     "field_unit",
@@ -620,7 +621,8 @@ class FieldDifference:
     unit
         The SI unit of every array.
     first, second, difference
-        ``[iz, ir]`` arrays, NaN where either run's fluid lacks the cell's centre.
+        ``[iz, ir]`` arrays, NaN where either run's fluid lacks the cell's centre; at points,
+        arrays of the points' shape.
     """
 
     quantity: str
@@ -665,6 +667,19 @@ class FieldDifference:
         if largest == 0.0:
             return np.full(self.difference.shape, np.nan), used
         return self.difference / np.maximum(size, used), used
+
+    def relative_at(self, points: FieldDifference, floor: float | None = None) -> np.ndarray:
+        """Return ``points``' difference over the first's magnitude, on this grid's floor.
+
+        A point reads what :meth:`relative` gives a cell of this grid there: NaN everywhere where
+        this grid's fraction is.
+        """
+        import numpy as np
+
+        fraction, used = self.relative(floor)
+        if not np.isfinite(fraction).any():
+            return np.full(points.difference.shape, np.nan)
+        return points.difference / np.maximum(np.abs(points.first), used)
 
 
 def _carried(first: SolutionFields, second: SolutionFields, quantity: str) -> None:
@@ -713,18 +728,41 @@ def field_difference(
     _carried(first, second, quantity)
     r, z = _grid(_intersected(fluid_box_nm(first, second), window_nm), cells)
     grid_r, grid_z = np.meshgrid(r, z)
-    kept = np.ones(grid_r.shape, dtype=bool)
+    return replace(field_difference_at(first, second, quantity, grid_r, grid_z), r_nm=r, z_nm=z)
+
+
+def field_difference_at(
+    first: SolutionFields,
+    second: SolutionFields,
+    quantity: str,
+    r_nm: np.ndarray,
+    z_nm: np.ndarray,
+) -> FieldDifference:
+    """Read two runs at the points ``(r_nm, z_nm)``; return each and their difference.
+
+    Each run is read on the domain its field is solved on; a point is kept where it lies in both
+    fluids, and is NaN elsewhere.
+
+    Raises
+    ------
+    UnknownNameError
+        Either run lacks the quantity; both runs' quantities are named.
+    """
+    import numpy as np
+
+    _carried(first, second, quantity)
+    kept = np.ones(np.broadcast_shapes(np.shape(r_nm), np.shape(z_nm)), dtype=bool)
     sampled = []
     for fields in (first, second):
-        located = fields.locate(grid_r, grid_z)
+        located = fields.locate(r_nm, z_nm)
         kept &= located.inside("fluid")
         sampled.append(located.read(quantity))
     first_values, second_values = (np.where(kept, values, np.nan) for values in sampled)
     return FieldDifference(
         quantity=quantity,
         unit=field_unit(quantity),
-        r_nm=r,
-        z_nm=z,
+        r_nm=r_nm,
+        z_nm=z_nm,
         first=first_values,
         second=second_values,
         difference=second_values - first_values,
