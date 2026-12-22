@@ -508,8 +508,8 @@ fail() {
 }
 
 budget=${NANOPNP_GATE_BUDGET_S:-1500}
-# About a quarter over what the push selection takes on the 4-core cloud host.
-PYTEST_USUAL_S=150
+# A quarter over what the push selection takes on the 4-core cloud host beside the documentation build.
+PYTEST_USUAL_S=180
 deadline=$((SECONDS + budget))
 have_timeout=false
 command -v timeout >/dev/null 2>&1 && have_timeout=true
