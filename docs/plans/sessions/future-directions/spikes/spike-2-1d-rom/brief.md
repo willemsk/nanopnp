@@ -1,10 +1,9 @@
 # Spike 2 — the 1D reduced-order model's ranking against 2D ePNP-NS: brief
 
-**Status:** third draft of 22 December 2026, revised after an independent review of the first and
-that reviewer's second pass on the next (Opus 5.6 at high effort, the same day), awaiting the
-author's approval of its marks. The approval
-is recorded here in a commit made before any reference solve of the factorial runs, and the file is
-not edited afterwards; the spike's report records every departure from it. Planning only, not
+**Status:** approved by the author on 22 December 2026, as written, after an independent review
+of the first draft and that reviewer's second pass and final read (Opus 5.6 at high effort, the same
+day). This commit precedes every reference solve of the spike, and the file is not edited
+afterwards; the spike's report records every departure from it. Planning only, not
 normative requirements: `SPECIFICATION.md` always governs.
 
 This is Spike 2 of [00-overview.md](../../00-overview.md), the pilot of the five. It gates the
