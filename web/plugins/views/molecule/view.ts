@@ -36,6 +36,9 @@ interface Stream<T> {
   subscribe(listener: (value: T) => void): { unsubscribe(): void };
 }
 
+/** A point of the canvas, in px from its top left corner. */
+type Point = [number, number];
+
 interface Canvas3D {
   /**
    * Commit the scene's changes, at once where `isSynchronous`. Mol* fits a camera reset asked for only here, so a
@@ -45,7 +48,9 @@ interface Canvas3D {
   camera: { getSnapshot(): CameraSnapshot; setState(snapshot: Partial<CameraSnapshot>, durationMs?: number): void };
   props: { camera: { mode: "perspective" | "orthographic"; manualReset?: boolean }; sceneRadiusFactor?: number };
   boundingSphere: { radius: number };
-  identify(target: [number, number]): { id: unknown } | undefined;
+  /** What stands at a point of the canvas, in px: nothing while a read that `asyncIdentify` began is under way. */
+  identify(target: Point): { id: unknown } | undefined;
+  asyncIdentify(target: Point): { tryGet(): { id: unknown } | "pending" | undefined } | undefined;
   getLoci(id: unknown): { loci: unknown };
   didDraw: Stream<unknown>;
   setProps(props: Record<string, unknown>): void;
@@ -87,7 +92,7 @@ interface Viewer {
     behaviors: {
       state: { isBusy: Stream<boolean> };
       interaction: {
-        click: Stream<{ current: { loci: unknown } }>;
+        click: Stream<{ current: { loci: unknown }; page?: Point }>;
         hover: Stream<{ current: { loci: unknown } }>;
       };
     };
@@ -365,7 +370,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     // leaves the molecule.
     made.plugin.behaviors.interaction.hover.subscribe(({ current }) => {
       const { loci } = current;
-      if (!lib.StructureElement.Loci.is(loci) || lib.StructureElement.Loci.isEmpty(loci)) {
+      if (isNothing(loci)) {
         line.set(picked.length > 0 ? saidPicked(picked) : "");
         return;
       }
@@ -376,16 +381,20 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     });
     // A residue clicked is written with the scene's context and its key; the server's scene then picks it.
     // Each click is counted once handled: at once where it picks nothing, else once the server has answered. Mol*'s
-    // click is a behaviour subject, which hands a new listener its empty first value: that is no click.
+    // click is a behaviour subject, which hands a new listener its empty first value: that is no click. A click that
+    // found nothing is looked up again, since Mol*'s finds nothing while it still reads what it drew.
     let replayed = false;
-    made.plugin.behaviors.interaction.click.subscribe(({ current }) => {
+    made.plugin.behaviors.interaction.click.subscribe(async ({ current, page }) => {
       if (!replayed) {
         replayed = true;
         return;
       }
+      let { loci } = current;
+      const { canvas3d } = made.plugin;
+      if (isNothing(loci) && canvas3d && page) loci = await lociAt(canvas3d, [page[0], page[1]]);
+      if (disposed) return;
       const pick = scene?.writes?.pick;
-      const { loci } = current;
-      if (!pick || !lib.StructureElement.Loci.is(loci) || lib.StructureElement.Loci.isEmpty(loci)) {
+      if (!pick || isNothing(loci)) {
         handled(null);
         return;
       }
@@ -409,6 +418,25 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       });
     }
     return made;
+  };
+
+  // Whether `loci` holds no atom of a structure.
+  const isNothing = (loci: unknown): boolean =>
+    !lib.StructureElement.Loci.is(loci) || lib.StructureElement.Loci.isEmpty(loci);
+
+  // What stands at a point of the canvas. After a redraw the pointer's first move has Mol* read its picture of what can
+  // be picked in the background, for some frames and longer on a busy computer, and `identify` finds nothing until that
+  // read is answered. Where the read is given up, `identify` makes one of its own.
+  const lociAt = async (canvas3d: Canvas3D, at: Point): Promise<unknown> => {
+    const asked = canvas3d.asyncIdentify(at);
+    let answer = asked?.tryGet();
+    while (answer === "pending" && !disposed) {
+      await new Promise(requestAnimationFrame);
+      answer = asked?.tryGet();
+    }
+    if (disposed || answer === "pending") return null;
+    const found = answer ?? canvas3d.identify(at);
+    return found ? canvas3d.getLoci(found.id).loci : null;
   };
 
   const keyOf = (location: Location): string => {
@@ -580,7 +608,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
         const found = canvas3d.identify([x, y]);
         if (!found) continue;
         const { loci } = canvas3d.getLoci(found.id);
-        if (!lib.StructureElement.Loci.is(loci) || lib.StructureElement.Loci.isEmpty(loci)) continue;
+        if (isNothing(loci)) continue;
         picks += 1;
         if (cut === null) continue;
         const location = lib.StructureElement.Loci.getFirstLocation(loci);
