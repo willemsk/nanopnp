@@ -85,6 +85,9 @@ its own run. `Project.runs.stale` lists a study's finished runs that are stale, 
 `Project.models.impact` names, before an edit, the model's studies and the finished runs that recorded the model or a
 fork of it and are not stale, whichever models their studies name now; with the values of the edit, only those it
 would make stale. It writes nothing.
+`nanopnp model` gives these reads, the forks and the library of §5.3.1's NOTE on model files from the command line, each
+action a call of the library that takes `--json`; `send-back`, `tidy` and `update` say what they change and write only
+with `--yes` (QR-13).
 A project **exports** (`Project.export`, `nanopnp project export`) into a missing or empty folder as
 readable files: the project file, the items, each `notebooks/*.py` as it is, `inputs/` with each input at its path there and each linked
 input copied in and its items rewritten, each listed run's record, resolved case and manifest with its
