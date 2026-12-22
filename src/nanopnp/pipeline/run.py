@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import html
 import json
 import logging
 import shutil
@@ -343,6 +344,9 @@ class RunResult:
                 figure = self.figure(shown)
             except MissingExtraError:
                 return {"text/plain": text}
+            except NanopnpError as error:
+                # The table needs neither the store nor the case's files.
+                figure, body = None, f"{body}<p>{html.escape(str(error))}</p>"
             if figure is not None:
                 body += figure_html(figure)
         return {"text/plain": text, "text/html": body}

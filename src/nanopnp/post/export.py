@@ -472,7 +472,7 @@ def check_recorded(resolved: ResolvedCase, artefacts: Mapping[str, Artefact]) ->
 
     Raises
     ------
-    StateMismatchError
+    LostRecordError
         If the case names a correction file by path and the stage-8 artefact is not there.
     """
     if "materials" not in artefacts:

@@ -42,6 +42,7 @@ __all__ = [
     "SPACE_KEYS",
     "STATE_FILENAME",
     "STATE_KEY",
+    "LostRecordError",
     "StateMismatchError",
     "WarmStart",
     "WarmStartError",
@@ -152,6 +153,10 @@ class StateMismatchError(NanopnpError):
     """A stored state does not describe the run it is restored into; raised rather than adapted."""
 
     exit_code = EXIT_GATE
+
+
+class LostRecordError(StateMismatchError):
+    """The store no longer holds what a run's correction files held; another store may."""
 
 
 class WarmStartError(StateMismatchError):
@@ -719,12 +724,13 @@ def check_corrections(resolved: ResolvedCase, materials: Artefact | None) -> Non
 
     Raises
     ------
+    LostRecordError
+        If the case names a file and no artefact records what it held.
     StateMismatchError
-        If a file differs, since the state would be read with coefficients it was not solved
-        with, or if the case names a file and no artefact records what it held.
+        If a file differs, since the state would be read with coefficients it was not solved with.
     """
     if materials is None and resolved.correction_digests:
-        raise StateMismatchError(
+        raise LostRecordError(
             "The store no longer holds the record of the correction files that this run read, so "
             "they cannot be shown to be unchanged. Point --store at the store that the run used, "
             "or run the case again.",

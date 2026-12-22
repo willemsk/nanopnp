@@ -20,6 +20,9 @@ from nanopnp.core.errors import EXIT_OK
 from nanopnp.core.paths import CORRECTIONS_DIR
 from nanopnp.io.case_paths import schema_default
 from nanopnp.io.models import MODEL_KINDS, SCHEMAS, ModelKind, read_model_file
+from nanopnp.io.store import Store
+from nanopnp.pipeline.run import open_run
+from nanopnp.solve.state import LostRecordError
 from nanopnp.sweep.collect import read_members
 from nanopnp.validation.charged_tube import write_charged_tube
 
@@ -123,6 +126,38 @@ def test_ver119_b_a_fresh_run_is_current_where_it_was_made_and_where_its_project
     assert {name: copied.read(name).changes for name in copied.runs} == dict.fromkeys(
         copied.runs, ()
     )
+
+
+def _drop(project: Project, run: str, stage: str) -> None:
+    record = json.loads((project.root / run / "run.json").read_text("utf-8"))
+    for entry in (project.root / "store").rglob(record["artefacts"][stage]["hash"]):
+        shutil.rmtree(entry)
+
+
+# QR-12, section 5.3.2
+def test_a_moved_projects_run_is_read_from_the_store_that_still_shows_its_correction_file(
+    copied: Solved,
+) -> None:
+    run, results = copied.runs["own"], copied.project.results
+    _drop(copied.project, run, "materials")
+    assert results.fields(run).model == "poisson"
+    # With that store gone too, nothing shows what the file held at the solve.
+    _drop(copied.project, copied.runs["forked"], "materials")
+    record = copied.project.root / copied.runs["forked"] / "run.json"
+    body = json.loads(record.read_text("utf-8"))
+    record.write_text(json.dumps({**body, "store": str(record.parent / "gone")}), "utf-8")
+    with pytest.raises(LostRecordError, match="no longer holds the record"):
+        results.fields(copied.runs["forked"])
+
+
+# FR-26
+def test_a_run_whose_figure_is_refused_still_shows_its_table(copied: Solved) -> None:
+    run = copied.runs["own"]
+    _drop(copied.project, run, "materials")
+    opened = open_run(copied.project.root / run, store=Store(copied.project.root / "store"))
+    shown = opened._repr_mimebundle_()["text/html"]
+    assert "quantity" in shown or "solve" in shown
+    assert "no longer holds the record" in shown
 
 
 type Edit = tuple[ModelKind, str, str, object]
