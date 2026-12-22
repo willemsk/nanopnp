@@ -14,16 +14,18 @@ the field's value under the pointer; ``cut``, the plot along a cut; ``plane``, t
 view's drawing, and ``plane-marks``, its pick; ``outline``, an outline whose vertices move;
 ``scales``, a cells layer and a grid with a bar each; ``chart``, ``electrolyte``, ``muted``, its
 viscosity's curves drawn not applied, or ``iv``; ``molecule``; ``equations``, its first block
-marked unverified; ``table``, a table alone. A map's reads take each bar's colours as
-the shared views send them. Writes: ``place``, a probe; ``move-cut``; ``move-vertex``;
-``choose-vertex``, ``insert-vertex`` and ``remove-vertex``; ``select-vertices`` and
+marked unverified; ``table``, a table alone; ``opening``, a table with rows under rows, ``long``,
+one of 1,000 rows, and ``paced``, one that reads again each 500 ms at most. A map's reads take
+each bar's colours as the shared views send them. Writes: ``place``, a probe; ``move-cut``;
+``move-vertex``; ``choose-vertex``, ``insert-vertex`` and ``remove-vertex``; ``select-vertices`` and
 ``vertex-tool``, the outline's selection and its two strip tools, *Select all* and *Smooth*, the
 latter held with its reason and doing nothing; ``widen-outline``, the outline's window
 grown; ``switch``, a molecule's switch; ``refile``, the molecule's framing renewed; ``clear``;
 ``reset``, ``clear`` with the outline's vertices and the framing taken back too; ``pick``, a
 boundary of the plane; ``pick-region``, a region of the handles' map, the right one answering
-the field the page then shows, the first physics model's temperature. The writes keep the
-marks in memory, rounded to 0.01 nm, and each names ``gallery:marks``.
+the field the page then shows, the first physics model's temperature; ``open-row``, a row whose own
+rows show or not; ``beat``, one more on the count ``paced`` shows, which names ``gallery:beat``. The
+writes keep the marks in memory, rounded to 0.01 nm, and each names ``gallery:marks``.
 
 The gallery also adds what a plugin may add to the frame (WP8.23): the suite *Gallery*, its icon
 ``gallery.svg`` of its front end; a kind of item, a sample, kept as
@@ -56,6 +58,9 @@ MODULE = PACKAGE.replace("-", "_")
 FRONT = "gallery_front"
 NAME = "gallery"
 TOPIC = "gallery:marks"
+BEAT = "gallery:beat"
+LONG_ROWS = 1000
+PACE_MS = 500
 FIXTURE = "NANOPNP_GALLERY_FIXTURE"
 """The environment variable naming the trial's fixture folder, whose ``run`` the gallery reads."""
 
@@ -198,6 +203,8 @@ class Gallery:
         self.residues: list[str] = []
         self.row: str | None = None
         self.cells: dict[str, str] = {}
+        self.open = {"b"}
+        self.beats = 0
         self.background = "#ffffff"
         self.representation = "cartoon"
         self.framing = 0
@@ -813,6 +820,76 @@ class Gallery:
             context={"source": NAME},
         )
 
+    def opening(self, context: Context) -> object:
+        """Return a table of runs and of three sweeps, each sweep's points under it where open.
+
+        The sweeps' keys are ``a`` to ``c`` and a point's ``a:<index>``. The points' currents are
+        out of their order, and only ``b``'s hold the word *brine*.
+        """
+        from nanopnp.gui.workbench import scenes
+
+        with self.lock:
+            row, shown = self.row, set(self.open)
+        listed: list[tuple[str, str, float | None, int, bool | None]] = [
+            ("r1", "Run 1", 4.0, 0, None),
+            ("r2", "Run 2", 9.0, 0, None),
+        ]
+        for key, current, salt in (("a", 2.0, "water"), ("b", 7.0, "brine"), ("c", 5.0, "water")):
+            listed.append((key, f"Sweep {key.upper()}", current, 0, key in shown))
+            if key in shown:
+                listed += [
+                    (f"{key}:{index}", f"Point {index} in {salt}", current + own, 1, None)
+                    for index, own in enumerate((3.0, 1.0, 2.0))
+                ]
+        return scenes.table(
+            "Runs and sweeps",
+            ("Run", "Current"),
+            [(head, context.look.text(current, "nA")) for _, head, current, _, _ in listed],
+            values=[[None, current] for _, _, current, _, _ in listed],
+            topics=[TOPIC],
+            keys=[key for key, *_ in listed],
+            picked=[] if row is None else [row],
+            filter=True,
+            pick=f"{NAME}/pick-row",
+            context={"source": NAME},
+            levels=[level for *_, level, _ in listed],
+            opens=[mark for *_, mark in listed],
+            fold=f"{NAME}/open-row",
+        )
+
+    def long(self, context: Context) -> object:
+        """Return a table of :data:`LONG_ROWS` rows, their keys ``n0`` on, out of order by value."""
+        from nanopnp.gui.workbench import scenes
+
+        with self.lock:
+            row = self.row
+        orders = [float((7 * k + 3) % (LONG_ROWS + 1)) for k in range(LONG_ROWS)]
+        return scenes.table(
+            "A long table",
+            ("Row", "Order", "Words"),
+            [
+                (f"Row {k}", f"{order:.0f}", "A sentence that would wrap in a narrow column. " * 3)
+                for k, order in enumerate(orders)
+            ],
+            values=[[None, order, None] for order in orders],
+            topics=[TOPIC],
+            keys=[f"n{k}" for k in range(LONG_ROWS)],
+            picked=[] if row is None else [row],
+            filter=True,
+            pick=f"{NAME}/pick-row",
+            context={"source": NAME},
+        )
+
+    def paced(self, context: Context) -> object:
+        """Return the count of :meth:`beat`'s writes, read again each :data:`PACE_MS` at most."""
+        from nanopnp.gui.workbench import scenes
+
+        with self.lock:
+            beats = self.beats
+        return scenes.table(
+            "Beats", ("Beats",), [(str(beats),)], topics=[BEAT], keys=["beats"], pace_ms=PACE_MS
+        )
+
     def plane_marks(self, context: Context, **_view: str) -> object:
         """Return the Conditions map's marks: the boundary picked, and the write that picks."""
         from nanopnp.gui.workbench import scenes
@@ -978,6 +1055,22 @@ class Gallery:
         context.changed(TOPIC)
         return key
 
+    def open_row(self, context: Context, key: str, open: bool, source: str = "") -> object:
+        """Show or hide the rows under ``key``, as the row's button writes it."""
+        self._ours(source)
+        with self.lock:
+            (self.open.add if open else self.open.discard)(key)
+        context.changed(TOPIC)
+        return key
+
+    def beat(self, context: Context) -> object:
+        """Count one more, and name :data:`BEAT`."""
+        with self.lock:
+            self.beats += 1
+            beats = self.beats
+        context.changed(BEAT)
+        return beats
+
     def edit_cell(
         self, context: Context, key: str, field: str, value: str, source: str = ""
     ) -> object:
@@ -1027,6 +1120,7 @@ class Gallery:
             self.residues = []
             self.row = None
             self.cells = {}
+            self.open = {"b"}
             self.background = "#ffffff"
             self.representation = "cartoon"
             self.probes.clear()
@@ -1121,6 +1215,21 @@ def equations(context: Context) -> object:
 def table(context: Context) -> object:
     """Return a table alone."""
     return HELD.table(context)
+
+
+def opening(context: Context) -> object:
+    """Return a table with rows under rows."""
+    return HELD.opening(context)
+
+
+def long(context: Context) -> object:
+    """Return a table of 1,000 rows."""
+    return HELD.long(context)
+
+
+def paced(context: Context) -> object:
+    """Return a table read again at a set pace."""
+    return HELD.paced(context)
 
 
 def plane_marks(context: Context, **parameters: str) -> object:
@@ -1226,6 +1335,16 @@ def pick_residue(context: Context, key: str, source: str = "") -> object:
 def pick_row(context: Context, key: str, source: str = "") -> object:
     """Pick a row of the table."""
     return HELD.pick_row(context, key, source)
+
+
+def open_row(context: Context, key: str, open: bool, source: str = "") -> object:
+    """Show or hide the rows under a row of the table."""
+    return HELD.open_row(context, key, open, source)
+
+
+def beat(context: Context) -> object:
+    """Count one more beat."""
+    return HELD.beat(context)
 
 
 def edit_cell(context: Context, key: str, field: str, value: str, source: str = "") -> object:
@@ -1369,6 +1488,9 @@ def register(registrar: Registrar) -> None:
             "molecule": molecule,
             "equations": equations,
             "table": table,
+            "opening": opening,
+            "long": long,
+            "paced": paced,
             "plane-marks": plane_marks,
             "regions": regions,
             "handle-marks": handle_marks,
@@ -1396,6 +1518,8 @@ def register(registrar: Registrar) -> None:
             "pick-residue": pick_residue,
             "pick-row": pick_row,
             "edit-cell": edit_cell,
+            "open-row": open_row,
+            "beat": beat,
             "molecule-look": molecule_look,
             "refile": refile,
         },

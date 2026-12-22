@@ -10,6 +10,11 @@
 // stand through every read and the filter. The table copies as CSV and as LaTeX (WB-112). A keyed row's cell the
 // scene edits holds a box of its text: Enter, or leaving it changed, writes the text as typed with the row's key and
 // the cell's field, and Escape gives back the text read; a refusal marks the box and is said until the next read.
+// A row may hold rows of its own, set in under it on a guide line (WB-83): its head is a button that asks the server
+// to show or hide them, as Right and Left on the row do; the sort keeps them under it and the filter keeps it while
+// one of them stands. The rows are data, and the page holds those near the visible ones alone where more than
+// WINDOW_ROWS are shown, a space above and below standing for the rest: each is then one line, its cells' texts whole
+// in their tooltips. The sort, the filter, the copies, the arrows and the pick act on every row, drawn or not.
 
 import type { TableScene } from "../../../src/scenes";
 import type { ViewContext, ViewHandle, WorkbenchApi } from "../../../src/workbench-api";
@@ -23,6 +28,13 @@ const RING_PX = 4;
 
 // A body shorter than this, about six rows, gives the caption's line to the rows: the view's tab says the title.
 const SHORT_PX = 160;
+
+// Above this many rows shown, the page holds those within MARGIN_ROWS of the visible ones alone.
+const WINDOW_ROWS = 200;
+const MARGIN_ROWS = 30;
+
+// A row's height until one is drawn and measured.
+const ROW_PX = 24;
 
 const RULES = `
 /* The body is the container a name's cell measures its room against. */
@@ -58,25 +70,45 @@ const RULES = `
 .np-views-sheet thead th[aria-sort="ascending"] > button::after { content: "▲"; content: "▲" / ""; font-size: 0.75em; }
 .np-views-sheet thead th[aria-sort="descending"] > button::after { content: "▼"; content: "▼" / ""; font-size: 0.75em; }
 .np-views-sheet thead th > button:focus-visible,
-.np-views-sheet tr.np-views-group button:focus-visible {
+.np-views-sheet tr.np-views-group button:focus-visible,
+.np-views-sheet .np-views-opens:focus-visible {
   outline: var(--focus-width, 2px) solid var(--focus); outline-offset: 1px;
 }
 /* A folded group's rows stand hidden under its header, whatever the filter keeps. */
 .np-views-sheet tbody tr[data-folded] { display: none; }
 .np-views-sheet thead th, .np-views-sheet .np-views-one-line { white-space: nowrap; }
-.np-views-sheet tbody tr:nth-child(even of :not(.np-views-group)) { background: var(--bg); }
+.np-views-sheet tbody tr[data-even] { background: var(--bg); }
 /* A group's header, small and on its rows' left edge; its rows' heads set in under it. */
 .np-views-sheet tr.np-views-group th {
   padding-top: var(--gap); font-size: 0.85em; font-weight: 600; color: var(--muted); white-space: nowrap;
 }
-/* A group's header is a button that folds its rows, its chevron turned while they are shown. */
-.np-views-sheet tr.np-views-group button {
+/* A group's header, and the head of a row with rows of its own, is a button that hides and shows them, its chevron
+   turned while they are shown. */
+.np-views-sheet tr.np-views-group button, .np-views-sheet .np-views-opens {
   display: inline-flex; align-items: center; gap: 4px; min-height: var(--target-min, 24px); padding: 0;
   border: 0; background: none; color: inherit; font: inherit; cursor: pointer;
 }
-.np-views-sheet tr.np-views-group button::before { content: "▸"; content: "▸" / ""; display: inline-block; transition: transform 0.1s; }
-.np-views-sheet tr.np-views-group button[aria-expanded="true"]::before { transform: rotate(90deg); }
-.np-views-sheet tr[data-group] > th:first-child { padding-inline-start: calc(var(--pad) + 1em); }
+.np-views-sheet tr.np-views-group button::before, .np-views-sheet .np-views-opens::before { content: "▸"; content: "▸" / ""; display: inline-block; transition: transform 0.1s; }
+.np-views-sheet tr.np-views-group button[aria-expanded="true"]::before,
+.np-views-sheet .np-views-opens[aria-expanded="true"]::before { transform: rotate(90deg); }
+.np-views-sheet { --set-in: var(--pad); }
+.np-views-sheet tr[data-group] { --set-in: calc(var(--pad) + 1em); }
+.np-views-sheet tr[data-group] > th:first-child { padding-inline-start: var(--set-in); }
+/* A row under another is set in on a guide line under its parent's chevron. */
+.np-views-sheet tr[data-level="1"] > th:first-child {
+  padding-inline-start: calc(var(--set-in) + 1.5em);
+  background: linear-gradient(var(--line-strong, var(--line)), var(--line-strong, var(--line))) calc(var(--set-in) + 0.5em) 0 / 1px 100% no-repeat;
+}
+/* The rows drawn in a window: each on one line and as high as the next, a cell cut with an ellipsis. */
+.np-views-sheet[data-windowed] tbody :is(th, td) {
+  box-sizing: border-box; height: calc(var(--target-min, 24px) + 5px); max-width: max(16em, 50cqi);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle;
+}
+.np-views-sheet[data-windowed] thead th { box-sizing: border-box; }
+.np-views-sheet[data-windowed] tbody tr.np-views-space > td { height: 0; padding: 0; border: 0; }
+.np-views-table-body:has(> [data-windowed]) { overflow-anchor: none; }
+/* A row the keys reach stands clear of the sticky heads (WCAG 2.2 2.4.11). */
+.np-views-sheet tbody tr { scroll-margin-top: calc(var(--target-min, 24px) + 6px); }
 /* A result out of date: its words are read out, and the mark stands for them. */
 .np-views-outdated::after { content: " ↻"; content: " ↻" / ""; color: var(--warn); }
 /* In a narrow area the cells close up, the text is a step smaller and a head's arrow stands in the room between two,
@@ -84,7 +116,10 @@ const RULES = `
 @container (width < 34rem) {
   .np-views-sheet { margin-inline: 0; font-size: min(var(--text-sm), 1em); }
   .np-views-sheet th, .np-views-sheet td { padding-inline: calc(var(--pad) / 2); }
-  .np-views-sheet tr[data-group] > th:first-child { padding-inline-start: calc(var(--pad) / 2 + 1em); }
+  .np-views-sheet { --set-in: calc(var(--pad) / 2); }
+  .np-views-sheet tr[data-group] { --set-in: calc(var(--pad) / 2 + 1em); }
+  .np-views-sheet tr[data-group] > th:first-child { padding-inline-start: var(--set-in); }
+  .np-views-sheet tr[data-level="1"] > th:first-child { padding-inline-start: calc(var(--set-in) + 1.5em); }
   /* A head's button fills its cell, so that a head of one character is still a target 24 px wide (WCAG 2.2 2.5.8). */
   .np-views-sheet thead th { padding-inline: 0; }
   .np-views-sheet thead th > button {
@@ -133,6 +168,9 @@ const RULES = `
 `;
 
 let tables = 0;
+
+const KEYS = "Up and down arrows, Home and End move between the rows; Enter picks the row.";
+const OPEN_KEYS = " Right and left arrows show and hide a row's own rows.";
 
 /** The longest plain text a cell keeps on one line, in characters. */
 const ONE_LINE_CHARS = 40;
@@ -214,12 +252,6 @@ function typedText(text: string): string {
     );
 }
 
-/** A cell's text: its box's as typed, else its own. */
-function cellText(cell: Element | undefined): string {
-  if (cell === undefined) return "";
-  return cell.querySelector<HTMLInputElement>("input[data-field]")?.value ?? cell.textContent ?? "";
-}
-
 /** A number cell's box, where the element is one. */
 function boxOf(target: EventTarget | null): HTMLInputElement | null {
   return target instanceof HTMLInputElement && target.dataset.field !== undefined ? target : null;
@@ -236,119 +268,215 @@ function valuedColumns(scene: TableScene): Set<number> {
   return found;
 }
 
-/** Draw the scene: its table, or its first note where it has no row, then its other notes. */
-async function drawn(workbench: WorkbenchApi, scene: TableScene): Promise<HTMLElement[]> {
+/** A run of rows of one group, a body of the table of its own; its rows' places in the scene, as read. */
+interface Run {
+  group: string | null;
+  body: HTMLTableSectionElement;
+  header: HTMLTableRowElement | null;
+  rows: number[];
+}
+
+/** A scene's table: its heads drawn, its rows held as data and each drawn once it is asked for. */
+interface Sheet {
+  scene: TableScene;
+  /** What the view's body holds: the table, or the first note where it has no row, then the other notes. */
+  parts: HTMLElement[];
+  table: HTMLTableElement | null;
+  runs: Run[];
+  /** Each row's parent's place, itself for a row under none. */
+  parents: number[];
+  /** The rows drawn so far, by their place in the scene. */
+  drawn: Map<number, HTMLTableRowElement>;
+  /** Draw the row at a place, or return it as drawn. */
+  row: (at: number) => HTMLTableRowElement;
+  /** Settles once the mathematics of what is drawn is set. */
+  settled: () => Promise<unknown>;
+}
+
+/** A row's text at a column: its box's as typed, else the scene's. */
+function textAt(sheet: Sheet, at: number, column: number): string {
+  const text = sheet.scene.rows[at]?.[column] ?? "";
+  if ((sheet.scene.edits?.[at]?.[column] ?? null) === null) return text;
+  return sheet.drawn.get(at)?.cells[column]?.querySelector<HTMLInputElement>("input[data-field]")?.value ?? text;
+}
+
+/** A table's heads: each a button that sorts by its column. */
+function headsOf(scene: TableScene, valued: Set<number>): HTMLTableSectionElement {
+  const head = document.createElement("thead");
+  const row = document.createElement("tr");
+  scene.columns.forEach((column, index) => {
+    const cell = document.createElement("th");
+    cell.scope = "col";
+    cell.dataset.column = String(index);
+    if (valued.has(index)) cell.classList.add("np-views-num");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = column;
+    button.title = `Sort by ${column}: ascending, descending, then as read`;
+    cell.append(button);
+    row.append(cell);
+  });
+  head.append(row);
+  return head;
+}
+
+/** The header of a group's rows: a button that folds them. */
+function groupHeader(group: string, columns: number): HTMLTableRowElement {
+  const header = document.createElement("tr");
+  header.className = "np-views-group";
+  header.dataset.header = group;
+  const cell = document.createElement("th");
+  cell.scope = "rowgroup";
+  cell.colSpan = columns;
+  const fold = document.createElement("button");
+  fold.type = "button";
+  fold.textContent = group;
+  cell.append(fold);
+  header.append(cell);
+  return header;
+}
+
+/** Lay out the scene: its table's heads and runs, or its first note where it has no row, then its other notes. */
+function sheetOf(workbench: WorkbenchApi, scene: TableScene, hint: string): Sheet {
   const parts: HTMLElement[] = [];
+  const pending: Promise<unknown>[] = [];
   const notes = [...scene.notes];
-  if (scene.rows.length === 0) {
+  const note = (text: string): void => {
     const said = document.createElement("p");
     said.className = "np-views-sheet-note";
-    parts.push(await sentence(workbench, said, notes.shift() ?? "Nothing to list."));
-  } else {
-    const table = document.createElement("table");
+    pending.push(sentence(workbench, said, text));
+    parts.push(said);
+  };
+  const valued = valuedColumns(scene);
+  const named = nameColumns(scene);
+  const long = scene.rows.length > WINDOW_ROWS;
+  const drawn = new Map<number, HTMLTableRowElement>();
+
+  const draw = (at: number): HTMLTableRowElement => {
+    const row = scene.rows[at] ?? [];
+    const element = document.createElement("tr");
+    const group = scene.groups?.[at] ?? null;
+    const tip = scene.tips?.[at] ?? null;
+    const key = scene.keys?.[at];
+    const open = scene.opens?.[at] ?? null;
+    const head = (row[0] ?? "").replaceAll("$", "");
+    row.forEach((text, index) => {
+      const cell = document.createElement(index === 0 ? "th" : "td");
+      element.append(cell);
+      // A head under its group shows the rest of its path; the filter reads it whole.
+      let shown = text;
+      if (index === 0) {
+        cell.setAttribute("scope", "row");
+        if (group !== null && text.startsWith(`${group}.`)) {
+          shown = text.slice(group.length + 1);
+          element.dataset.prefix = `${group}.`;
+        }
+        if (tip !== null) cell.title = tip;
+      }
+      // In a long table every cell is cut to one line, its whole text its tooltip.
+      if (long && cell.title === "") cell.title = text.replaceAll("$", "");
+      if (valued.has(index)) cell.classList.add("np-views-num");
+      const field = scene.edits?.[at]?.[index] ?? null;
+      if (field !== null && typeof key === "string" && index > 0) {
+        numberCell(cell, text, field, `${scene.columns[index] ?? field} of ${head}`)
+          .querySelector("input")
+          ?.setAttribute("aria-describedby", hint);
+        return;
+      }
+      let holder: HTMLElement = cell;
+      if (index === 0 && open !== null) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "np-views-opens";
+        button.setAttribute("aria-expanded", String(open));
+        cell.append(button);
+        holder = button;
+      } else if (named.has(index)) {
+        nameCell(cell, text, scene.columns[index] ?? "name", shown);
+        return;
+      }
+      if (text.includes("$")) {
+        pending.push(sentence(workbench, holder, text));
+        return;
+      }
+      holder.textContent = shown;
+      if (shown !== text && tip === null) cell.title = text;
+      // A value, a name or a short phrase stays on one line, the table scrolling; a long text wraps (WB-84).
+      if (text.length <= ONE_LINE_CHARS) cell.classList.add("np-views-one-line");
+      if (scene.outdated?.[at] === index) outdatedCell(holder, text, tip);
+    });
+    element.dataset.index = String(at);
+    if (group !== null) element.dataset.group = group;
+    if (scene.levels?.[at] === 1) element.dataset.level = "1";
+    if (typeof key === "string") {
+      element.dataset.key = key;
+      element.tabIndex = -1;
+    }
+    return element;
+  };
+
+  // A run of rows of one group is a body of its own, its header first; the rows in no group stand alone.
+  const runs: Run[] = [];
+  const parents: number[] = [];
+  let table: HTMLTableElement | null = null;
+  if (scene.rows.length === 0) note(notes.shift() ?? "Nothing to list.");
+  else {
+    table = document.createElement("table");
     table.className = "np-views-sheet";
     const caption = document.createElement("caption");
     caption.textContent = scene.title;
-    const head = document.createElement("thead");
-    const headRow = document.createElement("tr");
-    const valued = valuedColumns(scene);
-    scene.columns.forEach((column, index) => {
-      const cell = document.createElement("th");
-      cell.scope = "col";
-      cell.dataset.column = String(index);
-      if (valued.has(index)) cell.classList.add("np-views-num");
-      const button = document.createElement("button");
-      button.type = "button";
-      button.textContent = column;
-      button.title = `Sort by ${column}: ascending, descending, then as read`;
-      cell.append(button);
-      headRow.append(cell);
-    });
-    head.append(headRow);
-    const named = nameColumns(scene);
-    const rows = await Promise.all(
-      scene.rows.map(async (row, at) => {
-        const element = document.createElement("tr");
-        const group = scene.groups?.[at] ?? null;
-        const tip = scene.tips?.[at] ?? null;
-        const key = scene.keys?.[at];
-        const head = (row[0] ?? "").replaceAll("$", "");
-        const cells = await Promise.all(
-          row.map((text, index) => {
-            const cell = document.createElement(index === 0 ? "th" : "td");
-            // A head under its group shows the rest of its path; the filter reads it whole.
-            let shown = text;
-            if (index === 0) {
-              cell.setAttribute("scope", "row");
-              if (group !== null && text.startsWith(`${group}.`)) {
-                shown = text.slice(group.length + 1);
-                element.dataset.prefix = `${group}.`;
-              }
-              if (tip !== null) cell.title = tip;
-            }
-            if (valued.has(index)) cell.classList.add("np-views-num");
-            const field = scene.edits?.[at]?.[index] ?? null;
-            if (field !== null && typeof key === "string" && index > 0) {
-              return Promise.resolve(numberCell(cell, text, field, `${scene.columns[index] ?? field} of ${head}`));
-            }
-            if (named.has(index)) return Promise.resolve(nameCell(cell, text, scene.columns[index] ?? "name", shown));
-            if (!text.includes("$")) {
-              cell.textContent = shown;
-              if (shown !== text && tip === null) cell.title = text;
-              // A value, a name or a short phrase stays on one line, the table scrolling; a long text wraps (WB-84).
-              if (text.length <= ONE_LINE_CHARS) cell.classList.add("np-views-one-line");
-              if (scene.outdated?.[at] === index) outdatedCell(cell, text, tip);
-              return Promise.resolve(cell);
-            }
-            return sentence(workbench, cell, text);
-          }),
-        );
-        element.append(...cells);
-        element.dataset.index = String(at);
-        if (group !== null) element.dataset.group = group;
-        if (typeof key === "string") {
-          element.dataset.key = key;
-          element.tabIndex = -1;
-        }
-        return element;
-      }),
-    );
-    // A run of rows of one group is a body of its own, its header first; the rows in no group stand alone.
-    const bodies: HTMLTableSectionElement[] = [];
-    let last: string | null | undefined;
-    rows.forEach((element, at) => {
+    table.append(caption, headsOf(scene, valued));
+    scene.rows.forEach((_row, at) => {
       const group = scene.groups?.[at] ?? null;
-      if (bodies.length === 0 || group !== last) {
-        const body = document.createElement("tbody");
-        if (group !== null) {
-          const header = document.createElement("tr");
-          header.className = "np-views-group";
-          header.dataset.header = group;
-          const cell = document.createElement("th");
-          cell.scope = "rowgroup";
-          cell.colSpan = scene.columns.length;
-          const fold = document.createElement("button");
-          fold.type = "button";
-          fold.textContent = group;
-          fold.setAttribute("aria-expanded", "true");
-          cell.append(fold);
-          header.append(cell);
-          body.append(header);
-        }
-        bodies.push(body);
-        last = group;
+      let run = runs.at(-1);
+      if (run === undefined || run.group !== group) {
+        const header = group === null ? null : groupHeader(group, scene.columns.length);
+        run = { group, body: document.createElement("tbody"), header, rows: [] };
+        runs.push(run);
       }
-      bodies[bodies.length - 1]?.append(element);
+      run.rows.push(at);
+      parents.push(scene.levels?.[at] === 1 ? (parents.at(-1) ?? at) : at);
     });
-    table.append(caption, head, ...bodies);
     parts.push(table);
   }
-  for (const note of notes) {
-    const said = document.createElement("p");
-    said.className = "np-views-sheet-note";
-    parts.push(await sentence(workbench, said, note));
+  for (const each of notes) note(each);
+  return {
+    scene,
+    parts,
+    table,
+    runs,
+    parents,
+    drawn,
+    row(at) {
+      const held = drawn.get(at) ?? draw(at);
+      drawn.set(at, held);
+      return held;
+    },
+    settled: () => Promise.all(pending),
+  };
+}
+
+/** Give `parent` these children in this order, moving none that stands in its place, so that a focus is kept. */
+function place(parent: HTMLElement, children: HTMLElement[]): void {
+  const wanted = new Set<Element>(children);
+  for (const child of [...parent.children]) if (!wanted.has(child)) child.remove();
+  let next = parent.firstElementChild;
+  for (const child of children) {
+    if (child === next) next = next.nextElementSibling;
+    else parent.insertBefore(child, next);
   }
-  return parts;
+}
+
+/** A row that stands for the rows not drawn above or below the window. */
+function space(): { body: HTMLTableSectionElement; cell: HTMLTableCellElement } {
+  const body = document.createElement("tbody");
+  const row = document.createElement("tr");
+  row.className = "np-views-space";
+  row.setAttribute("aria-hidden", "true");
+  const cell = document.createElement("td");
+  row.append(cell);
+  body.append(row);
+  return { body, cell };
 }
 
 export async function mount(element: HTMLElement, context: ViewContext, workbench: WorkbenchApi): Promise<ViewHandle> {
@@ -371,7 +499,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   const keys = document.createElement("p");
   keys.id = `np-views-table-keys-${tables}`;
   keys.hidden = true;
-  keys.textContent = "Up and down arrows move between the rows; Enter picks the row.";
+  keys.textContent = KEYS;
   // A number cell's keys, and a refusal of its text, said by its box.
   const hint = document.createElement("p");
   hint.id = `np-views-table-hint-${tables}`;
@@ -384,7 +512,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
 
   let shown = { rows: 0, columns: 0, kept: 0 };
   let asked = 0;
-  let scene: TableScene | null = null;
+  let sheet: Sheet | null = null;
   let picked: string[] = [];
   // The key of the row this table last picked, said once the scene marks it.
   let pickedHere: string | null = null;
@@ -403,14 +531,23 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   const folded = new Set((workbench.state.get(foldKey) as string[] | undefined) ?? []);
   let draws = 0;
 
+  // The rows as the sort orders them and the filter keeps them, a line per row shown and per group's header: what the
+  // arrows, the copies and the window read.
+  type Line = { run: Run; at: number | null };
+  let ordered = new Map<Run, number[]>();
+  let kept: boolean[] = [];
+  let lines: Line[] = [];
+  let rowPx = ROW_PX;
+  let widths: number[] = [];
+  const above = space();
+  const below = space();
+  // The key of the row the scroll took out of the page while it held the focus: the arrows go on from it.
+  let left: string | null = null;
+
+  const shownRows = (): number[] => lines.flatMap(({ at }) => (at === null ? [] : [at]));
+
   // The rows' texts as shown: the order the sort gives, the rows the filter keeps and no fold hides.
-  const shownTexts = (): string[][] => {
-    if (scene === null) return [];
-    const rows = scene.rows;
-    return rowsOf()
-      .filter((row) => !row.hidden && row.dataset.folded === undefined)
-      .map((row) => rows[Number(row.dataset.index)] ?? []);
-  };
+  const shownTexts = (): string[][] => shownRows().map((at) => sheet?.scene.rows[at] ?? []);
   const tools = strip("Table tools", [
     {
       id: "copy-csv",
@@ -419,9 +556,9 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       hint: "the rows shown, their mathematics as written",
       run: (button) =>
         void copyText(
-          scene === null
+          sheet === null
             ? ""
-            : csv([scene.columns, ...shownTexts().map((row) => row.map((text) => text.replaceAll("$", "")))]),
+            : csv([sheet.scene.columns, ...shownTexts().map((row) => row.map((text) => text.replaceAll("$", "")))]),
           button,
         ),
     },
@@ -430,7 +567,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       icon: "copy-latex",
       label: "Copy LaTeX",
       hint: "the rows shown as LaTeX's tabular",
-      run: (button) => void copyText(scene === null ? "" : tabular(scene.columns, shownTexts()), button),
+      run: (button) => void copyText(sheet === null ? "" : tabular(sheet.scene.columns, shownTexts()), button),
     },
   ]);
   tools.enable(false);
@@ -467,9 +604,17 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     body.scrollLeft = body.scrollWidth;
     past();
   });
-  body.addEventListener("scroll", past, { passive: true });
+  body.addEventListener(
+    "scroll",
+    () => {
+      if (sheet?.table?.hasAttribute("data-windowed")) paint();
+      past();
+    },
+    { passive: true },
+  );
   const sized = new ResizeObserver(() => {
     body.toggleAttribute("data-short", body.clientHeight < SHORT_PX);
+    if (sheet?.table?.hasAttribute("data-windowed")) paint();
     past();
   });
   sized.observe(body);
@@ -489,57 +634,221 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   filter.append(box, count);
   bar.append(filter);
 
-  const rowsOf = (): HTMLTableRowElement[] => [
-    ...body.querySelectorAll<HTMLTableRowElement>("tbody tr:not(.np-views-group)"),
-  ];
+  // The rows in the page, those the filter or a fold hides among them.
+  const rowsOf = (): HTMLTableRowElement[] => [...body.querySelectorAll<HTMLTableRowElement>("tbody tr[data-index]")];
 
-  const keep = (): void => {
-    const words = box.value.toLowerCase().split(/\s+/).filter(Boolean);
-    let kept = 0;
-    for (const row of rowsOf()) {
-      const text = `${row.dataset.prefix ?? ""}${[...row.cells].map(cellText).join("")}`.toLowerCase();
-      row.hidden = !words.every((word) => text.includes(word));
-      if (!row.hidden) kept += 1;
-    }
-    // A group's header stands while one of its rows does.
-    for (const header of body.querySelectorAll<HTMLTableRowElement>("tbody tr.np-views-group")) {
-      header.hidden = [...(header.parentElement?.children ?? [])].every(
-        (row) => row === header || (row as HTMLElement).hidden,
-      );
-    }
-    shown = { ...shown, kept };
-    count.textContent = words.length > 0 ? `${kept} of ${shown.rows} rows` : "";
-    // The count is said once: beside the filter while its words keep rows, else in the readout.
-    const total = `${shown.rows} ${shown.rows === 1 ? "row" : "rows"}`;
-    line.set([refused, said, words.length > 0 ? "" : total].filter(Boolean).join(" "));
+  // Order two rows by the sort: by the scene's values where both rows hold one, a row with none after, else by text,
+  // figures as numbers; as read where there is no sort.
+  const compare = (from: Sheet, a: number, b: number): number => {
+    if (sort === null) return a - b;
+    const { column, way } = sort;
+    const sign = way === "ascending" ? 1 : -1;
+    const va = from.scene.values?.[a]?.[column] ?? null;
+    const vb = from.scene.values?.[b]?.[column] ?? null;
+    if (va !== null && vb !== null && va !== vb) return sign * (va - vb);
+    if ((va === null) !== (vb === null)) return va === null ? 1 : -1;
+    return sign * textAt(from, a, column).localeCompare(textAt(from, b, column), undefined, { numeric: true }) || a - b;
   };
-  box.addEventListener("input", keep);
 
-  const mark = (scroll: boolean): void => {
+  // Arrange a sheet's rows: each group's by the sort, a row's own under it, and those the filter's words keep.
+  const arrange = (from: Sheet): void => {
+    const words = box.value.toLowerCase().split(/\s+/).filter(Boolean);
+    const { rows, columns } = from.scene;
+    kept = rows.map((_row, at) => {
+      if (words.length === 0) return true;
+      const text = columns.map((_column, index) => textAt(from, at, index)).join(" ");
+      return words.every((word) => text.toLowerCase().includes(word));
+    });
+    // A row stands while one of its own does.
+    from.parents.forEach((parent, at) => {
+      if (kept[at]) kept[parent] = true;
+    });
+    ordered = new Map(
+      from.runs.map((run) => {
+        const own = new Map<number, number[]>();
+        for (const at of run.rows) {
+          const parent = from.parents[at] ?? at;
+          if (parent === at) own.set(at, []);
+          else own.get(parent)?.push(at);
+        }
+        const by = (a: number, b: number): number => compare(from, a, b);
+        return [run, [...own.keys()].sort(by).flatMap((at) => [at, ...(own.get(at) ?? []).sort(by)])];
+      }),
+    );
+    lines = from.runs.flatMap((run) => {
+      const stand = (ordered.get(run) ?? []).filter((at) => kept[at]);
+      if (stand.length === 0) return [];
+      const header: Line[] = run.header === null ? [] : [{ run, at: null }];
+      const shut = run.group !== null && folded.has(run.group);
+      return shut ? header : [...header, ...stand.map((at) => ({ run, at }))];
+    });
+  };
+
+  // The lines the page holds at a scroll of `top`: all of them, or those near the visible ones where they are many.
+  const span = (top: number): [number, number] => {
+    if (shownRows().length <= WINDOW_ROWS) return [0, lines.length];
+    const visible = Math.ceil(body.clientHeight / rowPx) + 1;
+    const first = Math.min(Math.floor(top / rowPx), lines.length - visible);
+    return [Math.max(0, first - MARGIN_ROWS), Math.min(lines.length, Math.max(0, first) + visible + MARGIN_ROWS)];
+  };
+
+  // Draw the lines of the page at a scroll of `top`, each with its place, its pick and its group's fold.
+  const paint = (top = body.scrollTop, measured = false): void => {
+    const table = sheet?.table ?? null;
+    if (sheet === null || table === null) return;
+    const from = sheet;
+    const windowed = shownRows().length > WINDOW_ROWS;
+    const [first, last] = span(top);
     const wanted = new Set(picked);
-    let first: HTMLTableRowElement | null = null;
+    const bodies: HTMLElement[] = [];
+    const drawnIn = new Map<Run, HTMLTableRowElement[]>();
+    const active = document.activeElement;
+    if (from.scene.rows.length <= WINDOW_ROWS) {
+      // A short table's rows all stand in the page, those not shown hidden.
+      for (const run of from.runs) {
+        const rows = (ordered.get(run) ?? []).map((at) => {
+          const row = from.row(at);
+          row.hidden = !kept[at];
+          if (run.group !== null && folded.has(run.group)) row.dataset.folded = "";
+          else delete row.dataset.folded;
+          return row;
+        });
+        if (run.header !== null) {
+          run.header.hidden = !(ordered.get(run) ?? []).some((at) => kept[at]);
+          rows.unshift(run.header);
+        }
+        drawnIn.set(run, rows);
+      }
+    } else {
+      for (const { run, at } of lines.slice(first, last)) {
+        const row = at === null ? run.header : from.row(at);
+        if (row !== null) drawnIn.set(run, [...(drawnIn.get(run) ?? []), row]);
+      }
+      // The row focused leaves the page: the table takes the focus and the arrows go on from the row.
+      const focused = active?.closest<HTMLTableRowElement>("tr[data-index]") ?? null;
+      if (focused !== null && body.contains(focused) && ![...drawnIn.values()].some((rows) => rows.includes(focused))) {
+        body.focus({ preventScroll: true });
+        left = focused.dataset.key ?? null;
+      }
+    }
+    table.toggleAttribute("data-windowed", windowed);
+    for (const [run, rows] of drawnIn) {
+      run.header
+        ?.querySelector("button")
+        ?.setAttribute("aria-expanded", String(run.group === null || !folded.has(run.group)));
+      place(run.body, rows);
+      bodies.push(run.body);
+    }
+    if (windowed) {
+      above.cell.style.height = `${first * rowPx}px`;
+      below.cell.style.height = `${(lines.length - last) * rowPx}px`;
+      bodies.unshift(above.body);
+      bodies.push(below.body);
+    }
+    place(table, [...([...table.children] as HTMLElement[]).filter((part) => part.tagName !== "TBODY"), ...bodies]);
+    // The place of each line, from 1, the heads' line the first; the page's own rows say it where they are all there.
+    const head = table.tHead?.rows[0];
+    if (windowed) {
+      table.setAttribute("aria-rowcount", String(lines.length + 1));
+      head?.setAttribute("aria-rowindex", "1");
+    } else {
+      table.removeAttribute("aria-rowcount");
+      head?.removeAttribute("aria-rowindex");
+    }
+    lines.slice(first, last).forEach(({ run, at }, index) => {
+      const row = at === null ? run.header : from.row(at);
+      if (windowed) row?.setAttribute("aria-rowindex", String(first + index + 2));
+      else row?.removeAttribute("aria-rowindex");
+      if (at !== null) row?.toggleAttribute("data-even", (first + index) % 2 === 1);
+    });
     for (const row of rowsOf()) {
-      const on = row.dataset.key !== undefined && wanted.has(row.dataset.key);
-      if (on) {
+      if (row.dataset.key !== undefined && wanted.has(row.dataset.key)) {
         row.dataset.picked = "";
         row.setAttribute("aria-current", "true");
-        first ??= row;
       } else {
         delete row.dataset.picked;
         row.removeAttribute("aria-current");
       }
     }
-    if (scroll && first && !first.hidden) first.scrollIntoView({ block: "nearest" });
+    // The heads keep the widest a column was, so that the columns do not move as the rows drawn change.
+    const cells = [...(head?.cells ?? [])];
+    if (!windowed || widths.length !== cells.length) widths = cells.map(() => 0);
+    cells.forEach((cell, index) => {
+      if (!windowed) cell.style.minWidth = "";
+      else {
+        widths[index] = Math.max(widths[index] ?? 0, cell.offsetWidth);
+        cell.style.minWidth = `${widths[index]}px`;
+      }
+    });
+    // The rows not drawn stand as high as the first one drawn, measured once a paint: the rows may differ by a hair.
+    const height = windowed && !measured ? (rowsOf()[0]?.getBoundingClientRect().height ?? 0) : 0;
+    if (height > 0 && Math.abs(height - rowPx) > 0.5) {
+      rowPx = height;
+      paint(top, true);
+    }
+  };
+
+  // Say the sort at its column's head.
+  const heads = (): void => {
+    for (const cell of body.querySelectorAll<HTMLTableCellElement>("thead th[data-column]")) {
+      if (sort !== null && Number(cell.dataset.column) === sort.column) cell.setAttribute("aria-sort", sort.way);
+      else cell.removeAttribute("aria-sort");
+    }
+  };
+
+  // The count of the rows the filter keeps, and the readout's words.
+  const tell = (): void => {
+    const words = box.value.trim() !== "";
+    shown = { ...shown, kept: kept.filter(Boolean).length };
+    count.textContent = words ? `${shown.kept} of ${shown.rows} rows` : "";
+    // The count is said once: beside the filter while its words keep rows, else in the readout.
+    const total = `${shown.rows} ${shown.rows === 1 ? "row" : "rows"}`;
+    line.set([refused, said, words ? "" : total].filter(Boolean).join(" "));
+  };
+
+  const redraw = (top?: number): void => {
+    if (sheet === null) return;
+    arrange(sheet);
+    paint(top);
+    tell();
+  };
+  box.addEventListener("input", () => redraw());
+
+  // Bring the row at a place in the scene into view, drawing it first where the window does not hold it.
+  const reveal = (at: number): HTMLTableRowElement | null => {
+    const index = lines.findIndex((each) => each.at === at);
+    if (sheet === null || index < 0) return null;
+    const row = sheet.row(at);
+    if (!row.isConnected) {
+      body.scrollTop = index * rowPx - body.clientHeight / 2;
+      paint();
+    }
+    row.scrollIntoView({ block: "nearest" });
+    return row;
   };
 
   const pick = (row: HTMLTableRowElement): void => {
-    const name = scene?.writes?.pick;
+    const name = sheet?.scene.writes?.pick;
     const key = row.dataset.key;
     if (!name || key === undefined) return;
     pickedHere = key;
     void workbench.server
-      .write(name, { ...(scene?.context ?? {}), key })
+      .write(name, { ...(sheet?.scene.context ?? {}), key })
       .catch((error: unknown) => line.set(`Refused: ${reasonOf(error)}`));
+  };
+
+  // Ask the server to show or hide a row's own rows, which the next read then holds or not.
+  const open = (row: HTMLTableRowElement, to?: boolean): boolean => {
+    const name = sheet?.scene.writes?.fold;
+    const key = row.dataset.key;
+    const now = sheet?.scene.opens?.[Number(row.dataset.index)] ?? null;
+    if (!name || key === undefined || now === null || now === to) return false;
+    void workbench.server.write(name, { ...(sheet?.scene.context ?? {}), key, open: !now }).then(
+      // The rows asked for are read at once, whatever the pace of the scene's topics.
+      () => (sheet?.scene.pace_ms ? source.read() : undefined),
+      (error: unknown) => line.set(`Refused: ${reasonOf(error)}`),
+    );
+    return true;
   };
 
   // A number cell's text, written as typed with its row's key and its field; a refusal marks the box and is said.
@@ -549,16 +858,16 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     refusal.textContent = reason ?? "";
     box.setAttribute("aria-describedby", reason === null ? hint.id : `${refusal.id} ${hint.id}`);
     refused = reason === null ? "" : `Refused: ${reason}`;
-    keep();
+    tell();
   };
   const edit = (box: HTMLInputElement): void => {
-    const name = scene?.writes?.edit;
+    const name = sheet?.scene.writes?.edit;
     const key = box.closest<HTMLElement>("tr[data-key]")?.dataset.key;
     const field = box.dataset.field;
     if (!name || key === undefined || field === undefined) return;
     box.dataset.sent = box.value;
     const value = typedText(box.value);
-    void workbench.server.write(name, { ...(scene?.context ?? {}), key, field, value }).then(
+    void workbench.server.write(name, { ...(sheet?.scene.context ?? {}), key, field, value }).then(
       () => {
         if (box.isConnected && box.getAttribute("aria-invalid") === "true") describe(box, null);
       },
@@ -570,7 +879,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   // Text pasted on the table, out of a cell's box, is sent to the scene's `paste`, as rows copied from a spreadsheet
   // onto an outline's *Vertices*.
   const pasted = (event: ClipboardEvent): void => {
-    const name = scene?.writes?.paste;
+    const name = sheet?.scene.writes?.paste;
     if (!name || boxOf(event.target) !== null) return;
     const text = event.clipboardData?.getData("text/plain") ?? "";
     event.preventDefault();
@@ -578,7 +887,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       line.set("The clipboard holds no text to paste.");
       return;
     }
-    void workbench.server.write(name, { ...(scene?.context ?? {}), text }).then(
+    void workbench.server.write(name, { ...(sheet?.scene.context ?? {}), text }).then(
       () => line.set("The pasted rows are placed."),
       (error: unknown) => line.set(`Refused: ${reasonOf(error)}`),
     );
@@ -589,49 +898,6 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     if (drawing || box === null || !box.isConnected) return;
     if (box.value !== box.dataset.read && box.value !== box.dataset.sent) edit(box);
   });
-
-  // Order each group's rows by the sort: by the scene's values where both rows hold one, a row with none after,
-  // else by text, figures as numbers; as read where there is no sort.
-  const order = (): void => {
-    if (scene === null) return;
-    const values = scene.values ?? [];
-    for (const cell of body.querySelectorAll<HTMLTableCellElement>("thead th[data-column]")) {
-      const on = sort !== null && Number(cell.dataset.column) === sort.column;
-      if (on && sort !== null) cell.setAttribute("aria-sort", sort.way);
-      else cell.removeAttribute("aria-sort");
-    }
-    for (const group of body.querySelectorAll<HTMLTableSectionElement>("tbody")) {
-      const rows = [...group.querySelectorAll<HTMLTableRowElement>(":scope > tr:not(.np-views-group)")];
-      const index = (row: HTMLTableRowElement): number => Number(row.dataset.index);
-      const sorted = [...rows].sort((a, b) => {
-        if (sort === null) return index(a) - index(b);
-        const { column, way } = sort;
-        const sign = way === "ascending" ? 1 : -1;
-        const va = values[index(a)]?.[column] ?? null;
-        const vb = values[index(b)]?.[column] ?? null;
-        if (va !== null && vb !== null && va !== vb) return sign * (va - vb);
-        if ((va === null) !== (vb === null)) return va === null ? 1 : -1;
-        const ta = cellText(a.cells[column]);
-        const tb = cellText(b.cells[column]);
-        return sign * ta.localeCompare(tb, undefined, { numeric: true }) || index(a) - index(b);
-      });
-      group.append(...sorted);
-    }
-  };
-
-  // Fold each group's rows as `folded` says, and say so at its header.
-  const fold = (): void => {
-    for (const header of body.querySelectorAll<HTMLTableRowElement>("tbody tr.np-views-group")) {
-      const name = header.dataset.header ?? "";
-      const shut = folded.has(name);
-      header.querySelector("button")?.setAttribute("aria-expanded", String(!shut));
-      for (const row of header.parentElement?.querySelectorAll<HTMLTableRowElement>(":scope > tr") ?? []) {
-        if (row === header) continue;
-        if (shut) row.dataset.folded = "";
-        else delete row.dataset.folded;
-      }
-    }
-  };
 
   body.addEventListener("click", (event) => {
     const target = event.target as HTMLElement;
@@ -645,7 +911,8 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
             ? { column, way: "descending" }
             : null;
       workbench.state.set(sortKey, sort);
-      order();
+      heads();
+      redraw();
       return;
     }
     const header = target.closest<HTMLTableRowElement>("tr.np-views-group");
@@ -654,7 +921,12 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       if (folded.has(name)) folded.delete(name);
       else folded.add(name);
       workbench.state.set(foldKey, [...folded]);
-      fold();
+      redraw();
+      return;
+    }
+    const opens = target.closest(".np-views-opens")?.closest<HTMLTableRowElement>("tr[data-key]");
+    if (opens) {
+      open(opens);
       return;
     }
     const row = target.closest<HTMLTableRowElement>("tr[data-key]");
@@ -664,14 +936,15 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   // focus, its middle under the area's edge (WCAG 2.2 2.4.11): the table scrolls it into view along the row.
   body.addEventListener("focusin", (event) => {
     const target = event.target as HTMLElement;
-    if (!target.matches("thead button, tr.np-views-group button")) return;
+    if (!target.matches("thead button, tr.np-views-group button, .np-views-opens")) return;
     const box = target.getBoundingClientRect();
     const left = body.getBoundingClientRect().left + body.clientLeft;
     const right = left + body.clientWidth;
     if (box.left < left) body.scrollLeft -= left - box.left + RING_PX;
     else if (box.right > right) body.scrollLeft += box.right - right + RING_PX;
   });
-  // The arrows move between the rows kept, from the region or a row; Enter picks the row focused.
+  // The arrows, Home and End move between the rows shown, from the region or a row; Enter picks the row focused, and
+  // Right and Left show and hide its own rows.
   body.addEventListener("keydown", (event) => {
     // In a number cell's box, the keys edit its text: Enter writes it and Escape gives back the text read.
     const box = boxOf(event.target);
@@ -688,60 +961,108 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       }
       return;
     }
-    const rows = rowsOf().filter(
-      (row) => row.dataset.key !== undefined && !row.hidden && row.dataset.folded === undefined,
-    );
-    const at = rows.indexOf(document.activeElement as HTMLTableRowElement);
-    if (event.key === "Enter" && at >= 0) {
-      pick(rows[at]);
+    const scene = sheet?.scene;
+    const rows = shownRows().filter((at) => typeof scene?.keys?.[at] === "string");
+    if (scene === undefined || rows.length === 0) return;
+    const active = document.activeElement as HTMLElement | null;
+    const row = active?.closest<HTMLTableRowElement>("tr[data-key]") ?? null;
+    const key = row?.dataset.key ?? (active === body ? left : null);
+    const at = rows.findIndex((each) => scene.keys?.[each] === key);
+    const last = rows.length - 1;
+    const to = {
+      ArrowDown: Math.min(last, at + 1),
+      ArrowUp: Math.max(0, at - 1),
+      Home: 0,
+      End: last,
+    }[event.key];
+    if (event.key === "Enter" && row !== null && active === row) {
+      pick(row);
       event.preventDefault();
-    } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-      const next = rows[Math.min(rows.length - 1, Math.max(0, at + (event.key === "ArrowDown" ? 1 : at < 0 ? 0 : -1)))];
-      if (next) {
-        next.focus();
-        event.preventDefault();
-      }
+    } else if ((event.key === "ArrowRight" || event.key === "ArrowLeft") && row !== null) {
+      if (open(row, event.key === "ArrowRight")) event.preventDefault();
+    } else if (to !== undefined && !event.altKey && !event.ctrlKey && !event.metaKey) {
+      reveal(rows[to] ?? 0)?.focus({ preventScroll: true });
+      event.preventDefault();
     }
   });
+  body.addEventListener("focusin", (event) => {
+    if (event.target !== body) left = null;
+  });
+
+  // Where the focus stands in the table, by what stays through a read: a row, its box or its button, or a head's
+  // button. The answer gives it back in the page drawn anew.
+  const focusHeld = (): (() => void) => {
+    const active = document.activeElement as HTMLElement | null;
+    if (active === null || active === body || !body.contains(active)) return () => {};
+    const column = active.closest<HTMLElement>("thead th[data-column]")?.dataset.column;
+    const group = active.closest<HTMLElement>("tr.np-views-group")?.dataset.header;
+    const key = active.closest<HTMLElement>("tr[data-key]")?.dataset.key;
+    const opens = active.matches(".np-views-opens");
+    // A focused box keeps the focus, and any text typed and not yet written, through the read.
+    const box = boxOf(active);
+    const typed = box !== null && box.value !== box.dataset.read && box.value !== box.dataset.sent ? box.value : null;
+    return () => {
+      const found = [...body.querySelectorAll<HTMLElement>("thead th, tr.np-views-group, tr[data-key]")].find((each) =>
+        column !== undefined
+          ? each.dataset.column === column
+          : group !== undefined
+            ? each.dataset.header === group
+            : key !== undefined && each.dataset.key === key,
+      );
+      if (found === undefined) {
+        // The row stands in the scene out of the window: the arrows go on from it.
+        if (key !== undefined && sheet?.scene.keys?.includes(key)) {
+          body.focus({ preventScroll: true });
+          left = key;
+        }
+        return;
+      }
+      const field = [...found.querySelectorAll<HTMLInputElement>("input[data-field]")].find(
+        (each) => box !== null && each.dataset.field === box.dataset.field,
+      );
+      if (field !== undefined && typed !== null) field.value = typed;
+      const button = key === undefined || opens ? found.querySelector("button") : null;
+      (field ?? button ?? found).focus({ preventScroll: true });
+    };
+  };
 
   const source = new Source<"read", TableScene>(workbench, context, "read", (read) => {
     asked += 1;
     const mine = asked;
-    void drawn(workbench, read).then((parts) => {
+    const next = sheetOf(workbench, read, hint.id);
+    // The rows the page will hold are drawn first, so that the table is replaced whole.
+    if (!read.filter) box.value = "";
+    const before = sheet;
+    arrange(next);
+    const [first, last] = span(body.scrollTop);
+    const early = read.rows.length <= WINDOW_ROWS ? read.rows.map((_row, at) => at) : [];
+    for (const at of [...early, ...lines.slice(first, last).map((each) => each.at)]) if (at !== null) next.row(at);
+    // Until the mathematics is set, the page and its keys are the last scene's.
+    if (before !== null) arrange(before);
+    void next.settled().then(() => {
       // A scene read meanwhile draws in this one's place.
       if (mine !== asked) return;
-      const focusedKey = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>("tr[data-key]")?.dataset
-        .key;
-      // A focused box keeps the focus, and any text typed and not yet written, through the read.
-      const focusedBox = boxOf(document.activeElement);
-      const kept =
-        focusedBox === null || !body.contains(focusedBox)
-          ? null
-          : {
-              field: focusedBox.dataset.field,
-              typed:
-                focusedBox.value !== focusedBox.dataset.read && focusedBox.value !== focusedBox.dataset.sent
-                  ? focusedBox.value
-                  : null,
-            };
-      scene = read;
+      const focus = focusHeld();
       stale(read.stale);
       // The scroll stands through the read, as the sort and the folds do.
       const { scrollTop, scrollLeft } = body;
-      drawing = true;
-      body.replaceChildren(...parts);
-      drawing = false;
+      const moved = JSON.stringify(read.picked ?? []) !== JSON.stringify(picked);
+      picked = [...(read.picked ?? [])];
+      sheet = next;
       refused = "";
       refusal.textContent = "";
-      for (const box of body.querySelectorAll<HTMLInputElement>("input[data-field]")) {
-        box.setAttribute("aria-describedby", hint.id);
-      }
-      order();
-      fold();
+      drawing = true;
+      body.replaceChildren(...next.parts);
+      arrange(next);
+      paint(scrollTop);
+      drawing = false;
+      heads();
       body.scrollTop = scrollTop;
       body.scrollLeft = scrollLeft;
       tools.enable(read.rows.length > 0);
       body.setAttribute("aria-label", read.title || context.subject.title || "Table");
+      const opens = read.opens?.some((each) => each !== null) ?? false;
+      keys.textContent = `${KEYS}${opens ? OPEN_KEYS : ""}`;
       if (read.writes?.pick) {
         body.setAttribute("aria-describedby", keys.id);
         body.dataset.picks = "";
@@ -751,37 +1072,20 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       }
       shown = { rows: read.rows.length, columns: read.columns.length, kept: read.rows.length };
       const ours = pickedHere;
-      const head =
-        ours !== null && (read.picked ?? []).includes(ours)
-          ? rowsOf()
-              .find((row) => row.dataset.key === ours)
-              ?.querySelector("th")?.textContent
-          : undefined;
+      const at = ours !== null && picked.includes(ours) ? (read.keys ?? []).indexOf(ours) : -1;
+      const head = at < 0 ? undefined : next.row(at).querySelector("th")?.textContent;
       said = head ? `${head} picked.` : "";
       if (head) pickedHere = null;
       // A table with no row has nothing to filter.
       filter.hidden = !read.filter || read.rows.length === 0;
-      if (!read.filter) box.value = "";
-      keep();
+      tell();
       past();
-      const next = read.picked ?? [];
-      const moved = JSON.stringify(next) !== JSON.stringify(picked);
-      picked = [...next];
-      mark(moved);
-      // The row focused before the read keeps the focus, or the box focused its row's box of the same field.
-      if (focusedKey !== undefined) {
-        const row = rowsOf().find((each) => each.dataset.key === focusedKey);
-        const box =
-          kept === null
-            ? null
-            : ([...(row?.querySelectorAll<HTMLInputElement>("input[data-field]") ?? [])].find(
-                (each) => each.dataset.field === kept.field,
-              ) ?? null);
-        if (box !== null && kept !== null) {
-          if (kept.typed !== null) box.value = kept.typed;
-          box.focus();
-        } else row?.focus();
+      if (moved) {
+        const wanted = new Set(picked);
+        const first = shownRows().find((each) => wanted.has(read.keys?.[each] ?? ""));
+        if (first !== undefined) reveal(first);
       }
+      focus();
       draws += 1;
       workbench.drawn(context.id);
     });
@@ -790,7 +1094,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
 
   return {
     probe() {
-      return { ...shown, picked: [...picked], draws, sort, folded: [...folded] };
+      return { ...shown, picked: [...picked], draws, sort, folded: [...folded], drawn: rowsOf().length };
     },
     dispose() {
       element.removeEventListener("paste", pasted);

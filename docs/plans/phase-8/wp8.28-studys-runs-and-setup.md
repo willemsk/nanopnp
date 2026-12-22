@@ -374,7 +374,7 @@ and that `study_blocked` passes; `unrun` counts the same studies.
   and its copy `examples/plugin/src/workbench-api.d.ts`, `docs/guide/plugins.md`: the table's levels, open marks
   and fold, a scene's pace and a quiet note (D5, D7); done when `tests/tier1/gui/test_gui_scenes.py` and
   `tests/gui/frame/test_gui_plugins.py` pass. **Executor:** main
-- [ ] 3. `web/plugins/views/table/view.ts`, `web/plugins/views/source.ts`, `.claude/scripts/gui/gallery/`: rows
+- [x] 3. `web/plugins/views/table/view.ts`, `web/plugins/views/source.ts`, `.claude/scripts/gui/gallery/`: rows
   under rows, the window and the pace, with VER-103 (z) in §7.2 (D5, D7); done when
   `tests/gui/views/test_gui_views_others.py` passes. **Executor:** main
 - [ ] 4. `web/src/frame/Properties.tsx`, `web/src/frame/BottomPanel.tsx`, `tests/gui/gui_frame.py`: a quiet note
