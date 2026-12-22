@@ -165,9 +165,11 @@ type there, or once you leave the box, it undoes the last project edit.
 The history covers every edit except your settings: values set or reset, models and studies created,
 renamed, or deleted, study variables and sweep axes, outline vertices, a molecular model's layers,
 the text of a parameter set you cloned into the project, and the values a tool holds before you
-save them (such as the orientation in **Prepare structure** and staged charge edits). After an undo or redo, a notice states what
-changed and offers *Show*, which opens the edited model or study and, for a changed value, focuses
-its field; the workbench never switches suites on its own. Each line is also written to the log.
+save them (such as the orientation in **Prepare structure** and staged charge edits). After an undo
+or redo, a notice states what changed, with the value it went from and to where the edit changed one
+value, and offers *Show*, which opens the edited model or study and, for a changed value, focuses
+its field; the workbench never switches suites on its own. The next undo or redo replaces the
+notice, and the log keeps every line.
 
 Because every edit can be undone, the workbench no longer asks before a field's reset, *Reset* in
 the changed values, *Stop exposing*, *Remove variable*, *Remove axis*, or *Discard edit*. Deleting
@@ -196,6 +198,10 @@ Under each physics model, five tools configure **Equations**, **Electrolyte**, *
 curves with data tables, and interactive `(r, z)` boundary maps (select boundaries by clicking or
 with `[`, `]`, and `Enter`, and toggle *Show mesh*). Incompatible fields are marked in place, and
 clicking an item in Problems or Changed values jumps straight to the corresponding field.
+
+If you edited a model's file by hand and it now holds something a field cannot take, such as the
+word `wide` for a radius, the field shows that text and names the file. Type a number, with or
+without its unit, and it replaces the text in the file; you can undo this like any other edit.
 
 - **Equations** marks *Unverified* beside an equation holding a term that no analytic test case
   verifies, and lists a term in force with no equation of its own under *Terms not verified*.

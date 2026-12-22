@@ -352,7 +352,7 @@ class PhysicsModel(BuiltModel):
 
     def own(self, path: str) -> Any:  # noqa: ANN401 - whatever the file holds
         """Return the value the model's own file sets at a path, or None where it sets none."""
-        cursor: Any = self._once("body", self.body)
+        cursor: Any = self._once("written", self.written)
         for part in path.split("."):
             if not isinstance(cursor, dict) or part not in cursor:
                 return None

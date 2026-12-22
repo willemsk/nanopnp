@@ -76,15 +76,17 @@ from nanopnp.gui.workbench.history import Holder
 from nanopnp.gui.workbench.interface import Text, Upload
 from nanopnp.gui.workbench.suites.served import (
     EXPOSE,
-    UNLOADED,
     Exposing,
     default,
     every_state,
     file_changed,
+    misread_field,
+    problem_words,
     project_of,
     refused,
     shown_default,
     typed,
+    unloaded,
 )
 from nanopnp.io.project import INPUTS_FOLDER
 from nanopnp.pipeline.checks import options_at
@@ -1182,7 +1184,7 @@ class MolecularSide:
             return
         elif field in tool.fields:
             self._unlinked(model, tool.id)
-            if value is None and _value_of(model.body(), field) is None:
+            if value is None and _value_of(model.written(), field) is None:
                 return
             model.project.models.set_value("molecular", model.name, field, typed(field, value))
         else:
@@ -1264,8 +1266,9 @@ class _Form:
         self.model = model
         self.tool = tool
         self.look = side.look(model)
-        self.body = model.body()
+        self.body = model.written()
         self.loads = model.loads()
+        self.unloaded = "" if self.loads else unloaded(model)
         try:
             found = model.project.changes("molecular", model.name)
         except (*REFUSED, OSError):
@@ -1275,6 +1278,7 @@ class _Form:
         self.refusal = model.refusal()
         self.said = None if self.refusal is None else said(self.refusal[1], self.context.look.text)
         self.usable = self.loads and self.problem is None
+        self.unusable = self.unloaded or "The model's file forms no case."
         self.structure = self.usable and model.has_structure()
         self.pqr = self.usable and not self.structure and model.pqr() is not None
         # A new model that names neither a structure nor a PQR file takes its structure first.
@@ -1292,7 +1296,7 @@ class _Form:
         A model with no structure yet holds every value but ``path`` the structure file's.
         """
         if not self.loads:
-            return UNLOADED
+            return self.unloaded
         if self.pqr:
             return PQR_HELD
         if self.empty and path != SOURCE:
@@ -1350,7 +1354,7 @@ class _Form:
                     id="problem",
                     tone="error",
                     title="No case",
-                    lines=[plain(self.problem.message)],
+                    lines=[problem_words(self.model, self.problem)],
                 )
             )
         if self.structure and self.tool.id == "view" and (missing := model.not_built()):
@@ -1406,7 +1410,7 @@ class _Form:
         if stage is None or (self.usable and self.model.unbuilt(self.tool.id) is not None):
             return []
         held = (
-            UNLOADED
+            self.unloaded
             if not self.loads
             else "The model's file forms no case."
             if not self.usable
@@ -1460,7 +1464,7 @@ class _Form:
                 "accepts": list(STRUCTURE_SUFFIXES if path == SOURCE else TRAJECTORY_SUFFIXES),
                 "folder": str(self.model.project.root / INPUTS_FOLDER),
             }
-        return FormField(
+        found = FormField(
             id=path,
             label=label or spec.label,
             kind=kind,
@@ -1477,6 +1481,7 @@ class _Form:
             **extra,
             **self.refused_at(path),
         )
+        return found.model_copy(update=misread_field(self.model, path))
 
     def refused_at(self, path: str) -> dict[str, Any]:
         """Return the field's refusal and its tone where the file's problem or a build names it."""
@@ -1527,7 +1532,7 @@ class _Form:
             "choice",
             self.look["colour"],
             choices=[Choice(value=k, label=v) for k, v in COLOURINGS.items()],
-            held=None if self.usable else UNLOADED,
+            held=None if self.usable else self.unusable,
         )
 
     def find(self) -> FormField:
@@ -1537,7 +1542,11 @@ class _Form:
             "text",
             self.look["find"] or None,
             hint="As GLU 57, 57 or A:57.",
-            held=None if self.structure or self.pqr else NO_STRUCTURE if self.empty else UNLOADED,
+            held=None
+            if self.structure or self.pqr
+            else NO_STRUCTURE
+            if self.empty
+            else self.unusable,
         )
 
     def built(self) -> FormSection:
@@ -1944,7 +1953,7 @@ class _Form:
         return f"{found.copies} copies: {change}, the net charge from {before} to {after}."
 
     def _view(self) -> list[FormSection]:
-        held = None if self.structure or self.pqr else NO_STRUCTURE if self.empty else UNLOADED
+        held = None if self.structure or self.pqr else NO_STRUCTURE if self.empty else self.unusable
         settings = self.side.opened.settings
         fields = [
             self.colour(),

@@ -5,6 +5,7 @@ import { useSyncExternalStore } from "react";
 import { bottombox } from "../platform/bottom";
 import { commands } from "../platform/commands";
 import { notices } from "../platform/notices";
+import { server } from "../platform/server";
 import { state } from "../platform/state";
 import { suitebox } from "../platform/suites";
 import { toolbox } from "../platform/tools";
@@ -148,6 +149,9 @@ export function selectItem(item: string, tool: string | null = null): void {
 // How long a link waits for the field's form to be read before it gives up focusing it.
 const FIELD_WAIT_MS = 10_000;
 
+/** How many frames with no request in flight a shown field is watched for before it is left. */
+const STILL_FRAMES = 5;
+
 /** Focus the field of a case path in the properties pane once its form is drawn; false where it never is. */
 async function focusField(path: string): Promise<boolean> {
   const selector = `[data-region="properties"] [data-field="${CSS.escape(path)}"]`;
@@ -161,15 +165,65 @@ async function focusField(path: string): Promise<boolean> {
       await new Promise((done) => requestAnimationFrame(done));
       continue;
     }
-    const control = field?.querySelector<HTMLElement>("input:not([disabled]), button:not([disabled]), [tabindex='0']");
     if (field) {
-      field.scrollIntoView({ block: "nearest" });
-      (control ?? field).focus();
+      const show = (shown: HTMLElement): void => {
+        const control = shown.querySelector<HTMLElement>(
+          "input:not([disabled]), button:not([disabled]), [tabindex='0']",
+        );
+        // A field held has no control to focus: the field itself takes the focus, for its words to be read.
+        if (control === null) shown.tabIndex = -1;
+        // In the middle: at the form's foot its sticky main action would cover the field.
+        shown.scrollIntoView({ block: "center" });
+        (control ?? shown).focus({ preventScroll: true });
+      };
+      show(field);
+      await settled(() => {
+        const now = document.querySelector<HTMLElement>(selector);
+        if (now === null) return;
+        const lost = !now.contains(document.activeElement) && document.activeElement === document.body;
+        if (now !== field || lost || !inSight(now)) show(now);
+      });
       return true;
     }
     await new Promise((done) => requestAnimationFrame(done));
   }
   return false;
+}
+
+/** Whether a field stands whole within its form's scrolled part, over the footer. */
+function inSight(field: HTMLElement): boolean {
+  const pane = field.closest<HTMLElement>("[data-region='properties']");
+  const foot = pane?.querySelector<HTMLElement>(".np-Footer")?.getBoundingClientRect().top;
+  const box = field.getBoundingClientRect();
+  const frame = pane?.getBoundingClientRect();
+  if (frame === undefined) return true;
+  return box.top >= frame.top && box.bottom <= (foot ?? frame.bottom);
+}
+
+/**
+ * Call `each` once a frame until the page has asked nothing for a few frames: a form drawn when its suite is shown is
+ * read again, and what is drawn over a field meanwhile, as a refusal's note, moves it. A press or a key ends it, since
+ * the user has moved on.
+ */
+async function settled(each: () => void): Promise<void> {
+  let ended = false;
+  const end = (): void => {
+    ended = true;
+  };
+  const over = ["pointerdown", "keydown", "wheel"] as const;
+  for (const kind of over) window.addEventListener(kind, end, { capture: true, passive: true });
+  const until = performance.now() + FIELD_WAIT_MS;
+  let still = 0;
+  try {
+    while (!ended && still < STILL_FRAMES && performance.now() < until) {
+      await new Promise((done) => requestAnimationFrame(done));
+      if (ended) return;
+      each();
+      still = server.pending() === 0 ? still + 1 : 0;
+    }
+  } finally {
+    for (const kind of over) window.removeEventListener(kind, end, { capture: true });
+  }
 }
 
 /** Show an item in its suite, as `showField` shows a field's, and select it. */
@@ -369,7 +423,12 @@ interface Stepped {
   label: string;
   item: string | null;
   path: string | null;
+  /** What a step of one value went from and to, in the look's number format; null for a step of more. */
+  values: [string, string] | null;
 }
+
+/** The notice of the last undo or redo. */
+let stepped: number | null = null;
 
 /**
  * Undo the project's last edit, or redo the last undone, and say it in a notice whose *Show* opens its item, and its
@@ -390,7 +449,10 @@ async function step(back: boolean): Promise<void> {
       : path
         ? { label: "Show", command: "app:show-field", args: { item, path } }
         : { label: "Show", command: "app:show-item", args: { item } };
-  notices.notify("app", `${back ? "Undone" : "Redone"}: ${done.label}`, link);
+  // One notice stands for the last undo or redo: the next takes its place, and the log keeps each.
+  if (stepped !== null) notices.withdraw(stepped);
+  const values = done.values ? `, from ${done.values[0]} to ${done.values[1]}` : "";
+  stepped = notices.notify("app", `${back ? "Undone" : "Redone"}: ${done.label}${values}`, link).id;
 }
 
 const APP: Command[] = [
