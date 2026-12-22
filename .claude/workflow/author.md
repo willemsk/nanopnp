@@ -25,14 +25,14 @@ A finding that a ship's review leaves open is not a question: record it as a rev
 
 This report ends a plan's review, and a `/np-carry` plan helper's `DONE`. Deliver it in the chat for a reader who approves the plan without reading code. Name a file, command, or identifier only where the reader must act on it or will meet it, and say what it is. Aim for about 1,000 words, but never omit a decision, ruling, or risk to meet that.
 
-1. **Title and one line.** `# <the level and n> for approval: <name>`, then one sentence on what the plan delivers, the estimated cost in sessions, agent hours, and author touches (§8.3), the release it lands in, and any decision still open to the author.
-2. **What you get.** What the reader will be able to do or will notice.
-3. **What it builds on.** What must be in place first, and what the plan satisfies or closes, with each identifier in brackets.
-4. **The decisions.** One short paragraph each: what was chosen, why, and whether the author ruled it or the plan decided it. Mark in bold any that changes what an existing user sees.
-5. **The rulings and the specification.** Each ruling of this round in the author's terms, and each clause the plan amends.
-6. **What the checks changed.** One line for each change that reading the code and the review made to the plan.
-7. **How the work runs.** For `wp`, the model that planned it and the work items in groups, with the pauses and the items that go to a sub-agent. For `phase` and `amend`, the package sequence, the provisional packages, and what each waits on. For `project`, the phases and their target releases.
-8. **How we'll know it works.** One plain sentence per verification row or completion criterion.
-9. **What it does not do.** Each deferral and who takes it.
-10. **Risks.** A `Risk | Guard` table with how each would be noticed.
+1. **Title and one line.** Start with `# <the level and n> for approval: <name>`, then say in one sentence what the plan delivers, and give the estimated cost in sessions, agent hours, and author touches (§8.3), the release it lands in, and any decision still open to the author.
+2. **What you get.** Say what the reader will be able to do or will notice.
+3. **What it builds on.** Say what must be in place first, and what the plan satisfies or closes, with each identifier in brackets.
+4. **The decisions.** Write one short paragraph for each, saying what was chosen, why, and whether the author ruled it or the plan decided it. Mark in bold any that changes what an existing user sees.
+5. **The rulings and the specification.** State each ruling of this round in the author's terms, and each clause the plan amends.
+6. **What the checks changed.** Write one line for each change that reading the code and the review made to the plan.
+7. **How the work runs.** For `wp`, give the model that planned it and the work items in groups, with the pauses and the items that go to a sub-agent. For `phase` and `amend`, give the package sequence, the provisional packages, and what each waits on. For `project`, list the phases and their target releases.
+8. **How we'll know it works.** Write one plain sentence per verification row or completion criterion.
+9. **What it does not do.** List each deferral and who takes it.
+10. **Risks.** Give a `Risk | Guard` table with how each would be noticed.
 11. **What I need from you.** Ask the author to approve the plan (for `wp`, by merging its pull request) or name a decision to change. State what the author must supply and by when, the next command, and the model it runs on.

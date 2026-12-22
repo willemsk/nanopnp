@@ -37,7 +37,7 @@ Stop once every decision is ruled or left open with a named owner. Never write t
 
 ## The records of a ruling
 
-§8.2.16 R3, R4, R11, R12:
+These rules come from §8.2.16 R3, R4, R11 and R12:
 
 - **One record per round, named after its unit** (§8.2.67 BQ9): `specification/history/phase-<p>.<k>-<slug>.md` for the `k`-th plan or amendment of Phase `p`, `wp<n>-<slug>.md` for a work package, or `pr<number>-<slug>.md` for a project plan or a chore, whose pull request is opened as a draft first to give the number. It holds front matter (`type: Ruling Record`, `title`, `description`), the heading `#### 8.2 <unit>: <title>, agreed <date>` (with `<unit>` such as `P7.2`, `7.03`, or `p641`), a paragraph on how the round was conducted, and the table `| # | Decision | Consequence | Clause changed, and when |`. Number the rulings `RUL-<unit>-<k>` from `1` (`RUL-P7.2-1`), and cite each by that identifier alone. The older lettered records stay as they are.
 - **Its sidecar, `<record>.holds.yaml`,** takes one `<id>: <where it holds now>` line per ruling, in order: the ruling's clause, `open: <the package that lands it>`, `spent`, or `superseded by <id>`. Single-quote a value containing `: ` (`RUL-7.03-1: 'open: WP7.04''s spike'`). Edit a lettered ruling's line in place in `holds-now.yaml`, and add none there. Add no line to `specification/history/index.md` either: the site lists new records from their front matter, and the phase's close adds them with `uv run just listing specification/history`. Check with `uv run .claude/scripts/decisions.py --check`.

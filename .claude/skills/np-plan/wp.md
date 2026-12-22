@@ -15,12 +15,12 @@
 
 The implementer is `np-builder` on Opus 5.6 at high effort without this session's context, and a sub-agent item goes to the Sonnet or Haiku model it names (§8.2.16 R11; §8.2.38 AN8; §8.2.56 BF1). Once the decisions are drafted, read the code that each decision and work item changes or relies on, and settle every point the implementer would otherwise guess (§8.2.15 Q1):
 
-- **Where:** each function, class, or constant that changes, as `path:symbol`, and whether the change belongs in that seam or in a caller of it.
-- **Does it run:** the call path, and whether it runs by default or only when a caller passes a hook, option, or extra. Recording on an optional callback records nothing when a caller passes none.
-- **Shapes:** types, fields, units, payload keys, and file formats, with the exact layout of any new file or record.
-- **Variants:** every variant the obvious path misses, such as supplied versus generated inputs, cached before versus after the change, an extra installed or absent, or an optional upstream stage present or absent, and how each is handled.
-- **Rows:** the registry entries, `modularity-layering.yaml` rows (static or string-based, with their finding), and public names the package adds, and the guard that reads each.
-- **Tests:** how each test obtains the object it checks (a fixture, store, working directory, or an existing example's commands), and the existing helper to reuse.
+- **Where:** Name each function, class, or constant that changes, as `path:symbol`, and whether the change belongs in that seam or in a caller of it.
+- **Does it run:** Trace the call path, and say whether it runs by default or only when a caller passes a hook, option, or extra. Recording on an optional callback records nothing when a caller passes none.
+- **Shapes:** Specify types, fields, units, payload keys, and file formats, with the exact layout of any new file or record.
+- **Variants:** List every variant the obvious path misses, such as supplied versus generated inputs, cached before versus after the change, an extra installed or absent, or an optional upstream stage present or absent, and how each is handled.
+- **Rows:** List the registry entries, `modularity-layering.yaml` rows (static or string-based, with their finding), and public names the package adds, and the guard that reads each.
+- **Tests:** Say how each test obtains the object it checks (a fixture, store, working directory, or an existing example's commands), and name the existing helper to reuse.
 
 Record each answer, checked at the plan's commit, inside `### Grounding`. A fact that alters a choice is itself a decision, so update the decision. The plan is complete when no work item needs a file the plan does not name or a choice between two behaviours.
 
@@ -79,7 +79,7 @@ A decision that says *never*, *always*, or *every* has a verification row listin
 
 ## Finishing
 
-1. Amend `SPECIFICATION.md` in the same commit for whatever the plan decides now, and define any new requirement identifier here, with its row in its tier's table and in the traceability matrix, so that merging the plan claims its number. Record the author's rulings in `specification/history/wp<n>-<slug>.md`; later ones, at the build or the ship, become new rows.
+1. Amend `SPECIFICATION.md` in the same commit for whatever the plan decides now, note each amendment in the plan, and define any new requirement identifier here, with its row in its tier's table and in the traceability matrix, so that merging the plan claims its number. Record the author's rulings in `specification/history/wp<n>-<slug>.md`; later ones, at the build or the ship, become new rows.
 2. In `docs/plans/phase-<p>/current.md`, link the plan and its live dependencies, other streams' included, within the word target of *Handoff Rules* in `docs/plans/current.md`.
 3. Run *The self-check* below and fix what it flags (§8.2.56 BF3).
 4. Commit as `docs: WP<n> implementation plan`, with the identifiers in the body, and gate and push.
@@ -94,7 +94,7 @@ Before committing, check the plan against the code at the current head, running 
 1. Every claim in `### Grounding` holds: each symbol exists and behaves as described.
 2. Every decision agrees with `SPECIFICATION.md` and the author's rulings, and its *Why/source* cell ends as *What to write* says.
 3. Every choice that is the author's was put to the author.
-4. Every work item names its files, its decisions, its executor, and a done-criterion of the kinds *Work items* allows, and can be completed without opening a file the plan does not name. The `Lanes` and `Delivery` rows are present where the author was asked; a split meets every condition of `lanes.md`, and a stack's row and closing items match `stack.md`.
+4. Every work item names its files, its decisions, its executor, and a done-criterion of the kinds *Work items* allows, and can be completed without opening a file the plan does not name or choosing between two behaviours. The `Lanes` and `Delivery` rows are present where the author was asked; a split meets every condition of *Can it be split* and its estimates satisfy *Does it pay* in `.claude/workflow/lanes.md`, and a stack's row and closing items match *What the plan writes* in `.claude/workflow/stack.md`.
 5. Every verification row says how its test obtains its object, every *never*, *always*, or *every* has an assertion per point of failure, and every claimed in-scope `VER-` or `VAL-` identifier has its row.
 6. Every section of *What to write* is present, the report gives the reason for any count over *The word targets*, and the In brief is at most 275 words with no identifiers or backticks.
 7. Every deferral names its owner, and every open question genuinely blocks implementation.

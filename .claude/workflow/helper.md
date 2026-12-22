@@ -27,12 +27,12 @@
 
 Before each hand-back, overwrite `docs/plans/phase-<p>/wp<n>-handoff.md` and commit it with the step's work as `docs: WP<n> hand-off, <step>`. A ship helper's `WAIT` and `DONE` write no note, because a push would retrigger CI and `/np-ship` resumes from the PR. Keep the note to at most 600 words, and repeat nothing that the plan, its ticks, or the records hold:
 
-- **Step:** whether the stage is plan, implement, or ship, and where you are in it.
-- **Done:** this step's commits, by short SHA and subject.
-- **Measured:** numbers only, each with what it measures.
-- **Decided:** what this step settled that no record holds yet, including the author's answers.
-- **Open:** the questions handed back, verbatim.
-- **Next:** the exact first action of the next helper, with its file and command.
+- **Step:** State whether the stage is plan, implement, or ship, and where you are in it.
+- **Done:** List this step's commits, by short SHA and subject.
+- **Measured:** Give numbers only, each with what it measures.
+- **Decided:** Record what this step settled that no record holds yet, including the author's answers.
+- **Open:** Quote the questions handed back, verbatim.
+- **Next:** State the exact first action of the next helper, with its file and command.
 
 ## The hand-back
 
