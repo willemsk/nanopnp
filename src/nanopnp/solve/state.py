@@ -802,7 +802,7 @@ def restore_rung(
     import ngsolve as ngs
     import numpy as np
 
-    ingested = deployed_mesh(resolved, mesh_artefact)
+    ingested = deployed_mesh(resolved, mesh_artefact, solved=True)
     mesh = ingested.mesh
     order = int(resolved.model_options.get("order", AXISYMMETRIC.element_order))
     measures = AXISYMMETRIC.at_order(order)

@@ -240,7 +240,7 @@ def test_ver27_an_edge_of_the_fluid_in_no_group_aborts_and_is_not_left_open(
 
 @pytest.mark.parametrize("name", ["interface", "membrane_outer"])
 def test_ver27_an_edge_of_the_fluid_named_after_a_seam_aborts_and_is_not_left_open(
-    tmp_path: Path, name: str
+    tmp_path: Path, name: str, caplog: pytest.LogCaptureFixture
 ) -> None:
     whole = exported_mesh()
     # The membrane's own rim, from 5 to 8, takes the name of a seam as before.
@@ -262,6 +262,14 @@ def test_ver27_an_edge_of_the_fluid_named_after_a_seam_aborts_and_is_not_left_op
         ingest(resolved.mesh, resolved)
     assert "(0.25, 0.5) nm" in str(raised.value)
     assert raised.value.rule == ("NUM-06", "QR-12")
+
+    # A run that finished on it before is still read, and says so.
+    with pytest.raises(MeshVocabularyError):
+        deployed_mesh(resolved, None)
+    with caplog.at_level("WARNING"):
+        read = deployed_mesh(resolved, None, solved=True)
+    assert name in read.data.boundaries
+    assert f"in the group '{name}'" in caplog.text
 
 
 def test_phy03_a_solid_domain_with_no_permittivity_aborts_naming_phy20(
