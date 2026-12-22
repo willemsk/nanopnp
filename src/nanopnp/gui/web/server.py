@@ -298,12 +298,25 @@ _DEV_ENVIRONMENT = (
 )
 
 
-def _watch_input(server: uvicorn.Server | None, source: int | None = None) -> None:
-    if source is None:
-        sys.stdin.read()
-    else:
-        with os.fdopen(source, "rb") as watched:
-            watched.read()
+# The server watches its input on a descriptor of its own, which no child inherits, and leaves the
+# null device in its place. On Windows a child whose input is a pipe blocks at its start while
+# another process reads that pipe, so a console, a solve or a --dev worker would never begin; on any
+# platform a child that read its input could take the end that stops the server.
+def _own_input() -> int | None:
+    try:
+        stdin = sys.stdin.fileno()
+    except (AttributeError, OSError):
+        return None
+    watched = os.dup(stdin)
+    null = os.open(os.devnull, os.O_RDONLY)
+    os.dup2(null, stdin)
+    os.close(null)
+    return watched
+
+
+def _watch_input(server: uvicorn.Server | None, source: int) -> None:
+    with os.fdopen(source, "rb") as watched:
+        watched.read()
     if server is not None:
         server.should_exit = True
     else:
@@ -534,21 +547,9 @@ def _serve_dev(
         daemon=True,
     ).start()
     (work / _DEV_STOP).unlink(missing_ok=True)
-    # The supervisor watches its input on a descriptor of its own, which no child inherits, and
-    # gives the worker the null device: uvicorn's worker reopens the supervisor's input at its
-    # start, and on Windows that blocks while the supervisor reads the pipe, so it would never
-    # serve. With no input to watch (sys.stdin None, or no descriptor) it serves until a signal,
-    # as uvicorn's worker start allows.
-    stdin: int | None
-    try:
-        stdin = sys.stdin.fileno()
-    except (AttributeError, OSError):
-        stdin = None
-    if stdin is not None:
-        watched = os.dup(stdin)
-        null = os.open(os.devnull, os.O_RDONLY)
-        os.dup2(null, stdin)
-        os.close(null)
+    # With no input to watch (sys.stdin None, or no descriptor) it serves until a signal.
+    watched = _own_input()
+    if watched is not None:
         threading.Thread(target=_watch_input, args=(None, watched), daemon=True).start()
     # The page is served from its built files as they are, so a rebuild of the front end needs a
     # reload of the page alone, which its `built` event asks; the worker's event streams end once
@@ -620,8 +621,9 @@ def serve(  # noqa: PLR0913
         server = _Server(
             config, guard, token, browser=not no_browser, as_json=as_json, detached=detached
         )
-        if not detached:
-            threading.Thread(target=_watch_input, args=(server,), daemon=True).start()
+        watched = None if detached else _own_input()
+        if watched is not None:
+            threading.Thread(target=_watch_input, args=(server, watched), daemon=True).start()
         try:
             server.run()
         finally:

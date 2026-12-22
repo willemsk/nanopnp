@@ -63,7 +63,8 @@ that localises a failure (§7.1).
 
 NOTE (a stalled test; WP6.01): every pytest run of the gate and of CI bounds each test, at 600 s in
 the per-push selection and at 7,200 s for a `nightly`, `slow`, Tier 3 or Tier 4 test, so a hang
-fails and names its test instead of spending the leg's limit. A leg cancelled at its limit opens the
+fails and names its test instead of spending the leg's limit. Where the bound ends the test's worker, as on Windows,
+the test is reported once and not run again, and the other tests still run. A leg cancelled at its limit opens the
 nightly issue as a failed one does. A bound is never raised to make a test pass (§8.2.49 AY4).
 
 NOTE (the front end's build; ADR-004's packaging NOTE; RUL-P8.3-3; from WP8.03): `uv run just web` builds the

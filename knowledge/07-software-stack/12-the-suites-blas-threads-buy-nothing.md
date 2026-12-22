@@ -20,7 +20,7 @@ sources:
   title: WP44 simplify the loop plan (test-impact selection removal)
 tested_with:
   pytest: 9.1.1
-  pytest-xdist: 3.8.0
+  pytest-xdist: 3.9.0
   filelock: 3.32.3
   pyyaml: 6.0.3
 verified:
@@ -102,6 +102,18 @@ most first, unless `--no-loadscope-reorder` is passed, so the collection order o
 Measured back to back on a quiet machine (12 October 2026), every schedule sat on the longest file's
 floor and the spread between two like runs, 22 s, was as large as any difference between schedules:
 no collection order buys time.
+
+### 12.3 A worker's death under `loadfile` **[tested: tests/tier1/architecture/test_worker_ended.py::test_a_test_that_ends_its_worker_runs_once_is_named_and_leaves_no_test_unrun]** {#123-a-workers-death-under-loadfile}
+
+On Windows pytest-timeout ends the process of a test that meets its bound, so the bound's failure is a dead worker:
+
+- pytest-xdist 3.8.0 queued again each file the dead worker had already finished. A worker handed one got no test and
+  waited for ever, so the run hung with no summary and named no test. 3.9.0 queues the unfinished files alone.
+- Both versions queue the file again with the test that ended the worker still in it. Under 3.9.0 that test ran nine
+  times, once more for each of the eight restarts two workers allow, which for a bound of 600 s is 90 minutes.
+  `tests/conftest.py` takes it out through `pytest_handlecrashitem`, so it runs once.
+- The stacks that pytest-timeout prints did not reach the CI log. The summary's line,
+  `worker 'gw0' crashed while running '<test>'`, is what names the test.
 
 [^wp33-plan]: `docs/plans/phase-3/wp33-test-durations.md` (suite BLAS thread and extended-test timing measurements).
 [^wp43-plan]: `docs/plans/phase-4/wp43-development-loop.md`, D8 and item 10 (CPython 3.14.6 suite timings and the collection order under xdist).

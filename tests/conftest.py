@@ -20,6 +20,7 @@ import numpy as np
 import pytest
 import yaml
 from filelock import FileLock
+from xdist.scheduler import LoadScopeScheduling
 
 from nanopnp import Case, Session
 from nanopnp.io.artefact import CASE_SCHEMA
@@ -132,6 +133,21 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
         long = any(item.get_closest_marker(name) for name in LONG_MARKERS)
         if long and not item.get_closest_marker("timeout"):
             item.add_marker(pytest.mark.timeout(LONG_TEST_TIMEOUT_S))
+
+
+# Under `--dist loadfile` xdist hands a dead worker's file out again with the test that killed it
+# still in it. On Windows a test that meets its bound ends its worker, so it would run once more for
+# each restart xdist allows, its whole bound each time, and spend the leg's limit before the summary
+# that names it. Its failure is reported already: only the file's other tests run again.
+@pytest.hookimpl(optionalhook=True)
+def pytest_handlecrashitem(crashitem: str, sched: object) -> None:
+    if not isinstance(sched, LoadScopeScheduling):
+        return
+    for scope, unit in list(sched.workqueue.items()):
+        if crashitem in unit:
+            unit[crashitem] = True
+            if all(unit.values()):
+                del sched.workqueue[scope]
 
 
 def import_gmsh() -> ModuleType:

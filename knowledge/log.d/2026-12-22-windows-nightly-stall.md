@@ -1,0 +1,3 @@
+* **Update**: a served workbench's children held its input, which on Windows most likely stops them at their start; the statement that they do not block is withdrawn ([5. GUI and packaging](../07-software-stack/05-gui-and-packaging.md))
+* **Record**: uvicorn's reload on Windows sends Ctrl+C to the processes of its console ([5. GUI and packaging](../07-software-stack/05-gui-and-packaging.md))
+* **Record**: under `--dist loadfile` a dead worker hung the run with pytest-xdist 3.8.0, and its test ran nine times with 3.9.0 ([12. The suite's BLAS threads](../07-software-stack/12-the-suites-blas-threads-buy-nothing.md))

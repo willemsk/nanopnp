@@ -6,6 +6,7 @@ import http.client
 import json
 import shutil
 import threading
+import time
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -35,12 +36,17 @@ _RAN_S = 60.0
 
 _STUDY = f"study/{NAME}"
 
-# A source that starts a process of its own, prints both ids and sets a study's value.
+# A source that starts a process of its own, prints both ids and whether its input is a pipe, as the
+# server's is, and sets a study's value.
 _STARTS_AND_SETS = (
-    "import os, subprocess, sys\n"
+    "import os, stat, subprocess, sys\n"
     "waits = 'import threading; threading.Event().wait()'\n"
     "child = subprocess.Popen([sys.executable, '-c', waits])\n"
     "print('ids', os.getpid(), child.pid)\n"
+    "try:\n"
+    "    print('piped', stat.S_ISFIFO(os.fstat(0).st_mode))\n"
+    "except OSError:\n"
+    "    print('piped', False)\n"
     f"project.studies.set_value({NAME!r}, {BIAS!r}, -0.075)\n"
 )
 
@@ -221,13 +227,16 @@ def _alive(pid: int) -> bool:
 
 
 def _events(stream: http.client.HTTPResponse) -> Iterator[tuple[str, dict[str, Any]]]:
+    # The stream's keep-alive comments come within any read's timeout: the wait has its own.
+    deadline = time.monotonic() + _RAN_S
     kind = ""
-    while True:
+    while time.monotonic() < deadline:
         line = stream.readline().decode("utf-8").strip()
         if line.startswith("event:"):
             kind = line.removeprefix("event:").strip()
         elif line.startswith("data:"):
             yield kind, json.loads(line.removeprefix("data:"))
+    pytest.fail(f"the events awaited did not come within {_RAN_S} s")
 
 
 def test_ver115_j_a_served_consoles_source_streams_is_followed_once_and_ends_with_the_server(
@@ -281,6 +290,8 @@ def test_ver115_j_a_served_consoles_source_streams_is_followed_once_and_ends_wit
         assert lines[0]["kind"] == "in" and study == [study[0]] and study[0] >= 1
         said = next(str(line["text"]) for line in lines if str(line["text"]).startswith("ids "))
         ids += [int(each) for each in said.split()[1:]]
+        # Holding the server's own input, a child never starts on Windows, and could take its end.
+        assert "piped False" in [line["text"] for line in lines]
 
         changes = ask("GET", "/api/read/frame/changes")
         rows = next(each["changes"] for each in changes if each["item"] == _STUDY)
