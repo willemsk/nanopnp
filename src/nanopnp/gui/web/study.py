@@ -19,6 +19,7 @@ import yaml
 from nanopnp.api.project.studies import StudyValue, described
 from nanopnp.core.documents import load_yaml
 from nanopnp.core.errors import InvalidValueError, NanopnpError, Refusal, refusal_of
+from nanopnp.core.errors import listed as listed_words
 from nanopnp.core.quantities import unit_of
 from nanopnp.core.stages import walk_order
 from nanopnp.gui.solver import RunRequest
@@ -34,11 +35,13 @@ from nanopnp.io.runs import RUN_RECORD_FILENAME, held_record
 from nanopnp.pipeline.case import resolve
 from nanopnp.sweep.document import Axis, load_sweep
 from nanopnp.sweep.forecast import Forecast, forecast
-from nanopnp.sweep.plan import SweepPlan, build_plan
+from nanopnp.sweep.plan import PLAN_FILENAME, SweepPlan, SweepPlanError, build_plan, read_plan
+from nanopnp.sweep.run import MEMBERS_DIRNAME
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.api.case import Case
     from nanopnp.api.project import Project
+    from nanopnp.api.project.runs import SweepPoint
     from nanopnp.gui.convergence import ConvergenceModel
     from nanopnp.gui.web.queue import Entry, Queue
     from nanopnp.io.resolved import ResolvedCase
@@ -56,6 +59,7 @@ __all__ = [
     "STEPS",
     "SWEEP_MODES",
     "Listed",
+    "ListedSweep",
     "Planned",
     "QueuePlaces",
     "Stamped",
@@ -70,8 +74,8 @@ __all__ = [
     "first_tool",
     "forget",
     "listed",
-    "listed_points",
     "listed_runs",
+    "listed_sweeps",
     "model_outside",
     "models",
     "named_file",
@@ -92,6 +96,7 @@ __all__ = [
     "record_of",
     "record_quantities",
     "replayed",
+    "scalar_quantities",
     "sets",
     "stamp_of",
     "study_entries",
@@ -114,26 +119,29 @@ KEPT_FILES = 4096
 
 
 class Stamped[T]:
-    """What a reader made of each file, kept while the file's time, size and inode stand.
+    """What a reader made of each path, kept while the path's stamp stands.
 
-    Above ``most`` files, the one read longest ago is dropped.
+    ``stamp`` gives a path's stamp, None where it is not there: by default a file's time, size and
+    inode. Above ``most`` paths, the one read longest ago is dropped.
     """
 
-    def __init__(self, read: Callable[[Path], T], most: int = KEPT_FILES) -> None:
-        self._read = read
+    def __init__(
+        self, stamp: Callable[[Path], Hashable] | None = None, most: int = KEPT_FILES
+    ) -> None:
+        self._stamp = stamp_of if stamp is None else stamp
         self._most = most
         self._lock = threading.Lock()
         self._kept: dict[Path, tuple[Hashable, T]] = {}
 
-    def __call__(self, path: Path) -> T:
-        """Return what the reader makes of ``path``, read only where the file changed."""
-        # Taken before the file is read: one written meanwhile is read again.
-        stamp = stamp_of(path)
+    def __call__(self, path: Path, read: Callable[[Path], T]) -> T:
+        """Return what ``read`` makes of ``path``, read only where its stamp changed."""
+        # Taken before the path is read: one written meanwhile is read again.
+        stamp = self._stamp(path)
         with self._lock:
             found = self._kept.get(path)
         if found is not None and found[0] == stamp:
             return found[1]
-        made = self._read(path)
+        made = read(path)
         with self._lock:
             self._kept.pop(path, None)
             if stamp is not None:
@@ -152,12 +160,12 @@ def stamp_of(path: Path) -> tuple[int, int, int] | None:
     return stat.st_mtime_ns, stat.st_size, stat.st_ino
 
 
-_RECORDS = Stamped(lambda path: held_record(path.parent))
+_RECORDS: Stamped[RunRecord | None] = Stamped()
 
 
 def record_of(directory: Path) -> RunRecord | None:
     """Return the run record of ``directory`` as :func:`held_record` does, read once a change."""
-    return _RECORDS(directory / RUN_RECORD_FILENAME)
+    return _RECORDS(directory / RUN_RECORD_FILENAME, lambda path: held_record(path.parent))
 
 
 def reached(directory: Path) -> tuple[str, ...]:
@@ -508,12 +516,15 @@ def axes(model: StudyModel) -> tuple[Axis, ...]:
         return ()
 
 
-def axis_paths(model: StudyModel) -> dict[str, str]:
-    """Return what an axis can vary, each with its name: a listed value, a variable, a model."""
+def axis_paths(model: StudyModel, *, units: bool = True) -> dict[str, str]:
+    """Return what an axis can vary, each with its name: a listed value, a variable, a model.
+
+    A value's name holds its unit, except with ``units`` false.
+    """
     found = {f"models.{kind}": f"{KIND_TITLES[kind]} model" for kind in MODEL_KINDS}
     for value in listed(model):
         unit = "" if value.unit in ("", "dimensionless") else UNITS.get(value.unit, value.unit)
-        found[value.path] = f"{value.name}, {unit}" if unit else value.name
+        found[value.path] = f"{value.name}, {unit}" if unit and units else value.name
     case = model.case()
     for name in () if case is None else case.variables:
         found[f"variables.{name}"] = f"Variable {name}"
@@ -804,8 +815,12 @@ class Listed:
     oldest, 1, and is 0 for a sweep's point, which is not counted; ``at`` is when the record was
     written or the entry queued, in seconds since the epoch; ``number`` is the queue's entry the
     run came from, None for a record no entry of the queue wrote; ``earlier`` numbers the entries
-    before it that wrote the same record. A point is listed by its entry, with the record its run
-    wrote once it wrote one.
+    before it that wrote the same record.
+
+    A point is listed by its sweep's folder and its index in the plan, whether the queue holds an
+    entry for it or not: ``word`` is its state, ``member`` what its sweep's folder says of it,
+    ``entry`` the last of the queue's that did not leave it to an earlier solve, and ``record``
+    the run its member names, None while an entry of it has not ended.
     """
 
     entry: Entry | None = None
@@ -814,13 +829,25 @@ class Listed:
     at: float | None = None
     number: int | None = None
     earlier: tuple[int, ...] = ()
+    sweep: str = ""
+    index: int = 0
+    label: str = ""
+    word: str = ""
+    member: SweepPoint | None = None
 
     @property
     def key(self) -> str:
-        """The run's key, ``entry:<number>`` or ``record:<folder>``."""
+        """The key: ``entry:<number>``, ``record:<folder>`` or ``point:<sweep>:<index>``."""
+        if self.point:
+            return f"point:{self.sweep}:{self.index}"
         if self.entry is not None:
             return f"entry:{self.entry.number}"
         return f"record:{'' if self.record is None else self.record.name}"
+
+    @property
+    def numbers(self) -> tuple[str, ...]:
+        """The numbers of the queue's entries that lead to the row, as a key writes them."""
+        return tuple(str(each) for each in (*self.earlier, self.number) if each is not None)
 
     @property
     def identifier(self) -> str:
@@ -830,17 +857,71 @@ class Listed:
     @property
     def point(self) -> bool:
         """Whether the run is a sweep's point."""
-        return self.entry is not None and self.entry.point
+        return self.sweep != ""
 
     @property
     def name(self) -> str:
         """The run's name: its place and when it ran, ``Run 2, 12 Dec 14:03``; a point's label."""
-        if self.entry is not None and self.entry.point:
-            return self.entry.label
+        if self.point:
+            return self.label
         if self.at is None:
             return f"Run {self.place}"
-        when = datetime.fromtimestamp(self.at)
-        return f"Run {self.place}, {when.day} {when:%b %H:%M}"
+        return f"Run {self.place}, {_when(self.at)}"
+
+
+def _when(at: float) -> str:
+    when = datetime.fromtimestamp(at)
+    return f"{when.day} {when:%b %H:%M}"
+
+
+POINT_WORDS = (
+    "solved",
+    "blocked",
+    "failed",
+    "stopped",
+    "running",
+    "waiting",
+    "not run",
+    "no record",
+)
+"""The words of a point's state, in the order a sweep's row counts them."""
+
+
+@dataclass(frozen=True)
+class ListedSweep:
+    """One sweep of a study, its folder's, with each of its points.
+
+    ``at`` is when its newest entry was queued, else its newest point written, else its plan;
+    ``axes`` holds each axis's name and the case paths it varies; ``refusal`` says why its plan
+    does not read, and it then has no points.
+    """
+
+    folder: str
+    at: float
+    axes: tuple[tuple[str, tuple[str, ...]], ...] = ()
+    points: tuple[Listed, ...] = ()
+    refusal: str | None = None
+
+    @property
+    def key(self) -> str:
+        """The sweep's key, ``sweep:<folder>``."""
+        return f"sweep:{self.folder}"
+
+    @property
+    def counts(self) -> str:
+        """The count of its points by state, ``3 solved, 1 failed``."""
+        if self.refusal is not None:
+            return "unreadable"
+        words = [point.word for point in self.points]
+        return ", ".join(f"{words.count(each)} {each}" for each in POINT_WORDS if each in words)
+
+    def named(self, labels: Mapping[str, str]) -> str:
+        """Return the sweep's name, ``Sweep over bias, 22 Dec 13:40``, its paths by ``labels``."""
+        axes = [
+            labels.get(paths[0], name) if len(paths) == 1 else name for name, paths in self.axes
+        ]
+        over = f" over {listed_words(axes)}" if axes else ""
+        return f"Sweep{over}, {_when(self.at)}"
 
 
 def listed_runs(model: StudyModel, queue: Queue) -> list[Listed]:
@@ -850,8 +931,8 @@ def listed_runs(model: StudyModel, queue: Queue) -> list[Listed]:
     ended with no record the study holds. An ended entry whose run wrote a record is listed as that
     record; of several that wrote one record, the last is. A run's place counts from the oldest, by
     when it was queued, a record no entry of the queue wrote by when it was written; a sweep's
-    point (:func:`listed_points`) and a rebuild are
-    not counted. The queue's line names a run by the same place (:func:`queue_places`).
+    point (:func:`listed_sweeps`) and a rebuild are not counted. The queue's line names a run by
+    the same place (:func:`queue_places`).
     """
     folders = model.project.runs.of(model.name, read=record_of)
     written = {folder.name: (folder / RUN_RECORD_FILENAME).stat().st_mtime for folder in folders}
@@ -890,26 +971,106 @@ def _record_name(entry: Entry) -> str:
     return Path(directory).name if entry.ended and directory else ""
 
 
-def listed_points(model: StudyModel, queue: Queue) -> list[Listed]:
-    """Return the study's sweep points in the queue, the newest first, each by its entry.
+def listed_sweeps(model: StudyModel, queue: Queue) -> list[ListedSweep]:
+    """Return each sweep of the study on disk, the newest first, with the state of each point.
 
-    An ended point whose run wrote its record is listed with it; a point is not counted.
+    A point's state is the word of its last entry in the queue while that has not ended. After
+    that, a point whose file in the sweep's folder says it was solved is *solved*, however the
+    entry ended, since an earlier solve wrote the file and its results stand; any other takes the
+    word of an entry that did not end well, else what its file says.
     """
-    found = [
-        Listed(entry=entry, record=_point_record(entry), at=entry.queued, number=entry.number)
-        for entry in queue.entries
-        if entry.point and entry.study == model.name
-    ]
-    return found[::-1]
+    queued: dict[tuple[str, int], list[Entry]] = {}
+    for entry in queue.entries:
+        if entry.index is not None and entry.study == model.name:
+            queued.setdefault((entry.sweep, entry.index), []).append(entry)
+    found = [_listed_sweep(model, path, queued) for path in model.project.runs.sweeps(model.name)]
+    return sorted(found, key=lambda sweep: (sweep.at, sweep.folder), reverse=True)
 
 
-# The record an ended point's run wrote, in its sweep's folder; None before it wrote one.
-def _point_record(entry: Entry) -> Path | None:
-    directory = None if entry.run is None else entry.run.directory
-    if not entry.ended or directory is None:
-        return None
-    folder = Path(directory)
-    return folder if (folder / RUN_RECORD_FILENAME).is_file() else None
+# What a sweep's folder holds: its axes, its points and when the newest was written, else its plan.
+@dataclass(frozen=True)
+class _Swept:
+    written: float
+    axes: tuple[tuple[str, tuple[str, ...]], ...] = ()
+    points: tuple[SweepPoint, ...] = ()
+    refusal: str | None = None
+
+
+def _sweep_stamp(folder: Path) -> Hashable:
+    plan = stamp_of(folder / PLAN_FILENAME)
+    members = folder / MEMBERS_DIRNAME
+    files = sorted(members.iterdir()) if members.is_dir() else ()
+    return None if plan is None else (plan, tuple((each.name, stamp_of(each)) for each in files))
+
+
+def _read_sweep(project: Project, folder: Path) -> _Swept:
+    members = folder / MEMBERS_DIRNAME
+    files = list(members.glob("*.json")) if members.is_dir() else []
+    stamps = [stamp_of(each) for each in files or (folder / PLAN_FILENAME,)]
+    written = max((stamp[0] for stamp in stamps if stamp is not None), default=0) / 1e9
+    try:
+        points = project.runs.sweep_points(folder, read=record_of)
+        drawn = cast("list[dict[str, Any]]", read_plan(folder / PLAN_FILENAME).document["axes"])
+    except SweepPlanError as error:
+        return _Swept(written, refusal=str(error).replace(f"{project.root}/", ""))
+    axes = tuple((str(axis["name"]), tuple(map(str, axis["paths"]))) for axis in drawn)
+    return _Swept(written, axes, points)
+
+
+_SWEEPS: Stamped[_Swept] = Stamped(_sweep_stamp)
+
+
+def _listed_sweep(
+    model: StudyModel, folder: Path, queued: Mapping[tuple[str, int], Sequence[Entry]]
+) -> ListedSweep:
+    held = _SWEEPS(folder, lambda path: _read_sweep(model.project, path))
+    mine = {index: entries for (sweep, index), entries in queued.items() if sweep == folder.name}
+    at = max((entry.queued for entries in mine.values() for entry in entries), default=held.written)
+    if held.refusal is not None:
+        return ListedSweep(folder.name, at, refusal=held.refusal)
+    points = tuple(
+        _listed_point(
+            folder.name,
+            sweep_label(model.name, member.index, len(held.points)),
+            member,
+            mine.get(member.index, ()),
+        )
+        for member in held.points
+    )
+    return ListedSweep(folder.name, at, held.axes, points)
+
+
+# Each status of a member's file as a point's state; a failed one a check refused is *blocked*.
+_MEMBER_WORDS = {
+    "ok": "solved",
+    "failed": "failed",
+    "cancelled": "stopped",
+    "not_run": "not run",
+    "unread": "no record",
+}
+
+
+def _listed_point(sweep: str, label: str, member: SweepPoint, entries: Sequence[Entry]) -> Listed:
+    last = entries[-1] if entries else None
+    found = Listed(
+        entry=last,
+        number=None if last is None else last.number,
+        earlier=tuple(entry.number for entry in entries[:-1]),
+        sweep=sweep,
+        index=member.index,
+        label=label,
+        word="blocked" if member.refused else _MEMBER_WORDS[member.status],
+        member=member,
+    )
+    if last is not None and not last.ended:
+        return replace(found, word=last.word)
+    run = member.run
+    if run is not None and (run / RUN_RECORD_FILENAME).is_file():
+        found = replace(found, record=run)
+    if last is None or last.status == "done":
+        return found
+    # An earlier solve's results stand, and the entry that left them says nothing of them.
+    return replace(found, entry=None) if member.status == "ok" else replace(found, word=last.word)
 
 
 def queue_places(project: Project, queue: Queue) -> dict[int, int]:
@@ -985,7 +1146,11 @@ def replayed(model: StudyModel, directory: Path) -> ConvergenceModel | None:
 def record_quantities(directory: Path) -> list[tuple[str, float, str]]:
     """Return a record's scalar quantities, each its name, value and unit, as Runs lists them."""
     record = record_of(directory)
-    quantities = None if record is None else record.quantities
+    return scalar_quantities(None if record is None else record.quantities)
+
+
+def scalar_quantities(quantities: Mapping[str, object] | None) -> list[tuple[str, float, str]]:
+    """Return the scalars of a run's quantities, each its name, value and unit."""
     found: list[tuple[str, float, str]] = []
     for name, value in quantities.items() if quantities is not None else ():
         unit = unit_of(name)

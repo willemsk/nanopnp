@@ -91,6 +91,11 @@ const RULES = `
 .np-views-sheet tr.np-views-group button::before, .np-views-sheet .np-views-opens::before { content: "▸"; content: "▸" / ""; display: inline-block; transition: transform 0.1s; }
 .np-views-sheet tr.np-views-group button[aria-expanded="true"]::before,
 .np-views-sheet .np-views-opens[aria-expanded="true"]::before { transform: rotate(90deg); }
+/* The name gives way to the columns beside it, down to a few words, before the table scrolls. */
+.np-views-opens-name {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; min-width: 8em; overflow: hidden;
+  overflow-wrap: anywhere; text-align: start; white-space: normal;
+}
 .np-views-sheet { --set-in: var(--pad); }
 .np-views-sheet tr[data-group] { --set-in: calc(var(--pad) + 1em); }
 .np-views-sheet tr[data-group] > th:first-child { padding-inline-start: var(--set-in); }
@@ -360,8 +365,17 @@ function sheetOf(workbench: WorkbenchApi, scene: TableScene, hint: string): Shee
     const key = scene.keys?.[at];
     const open = scene.opens?.[at] ?? null;
     const head = (row[0] ?? "").replaceAll("$", "");
-    row.forEach((text, index) => {
+    // What a row says of its own rows runs on over the cells it leaves empty at its end.
+    const ends =
+      open === null
+        ? row.length - 1
+        : Math.max(
+            1,
+            row.findLastIndex((text) => text !== ""),
+          );
+    row.slice(0, ends + 1).forEach((text, index) => {
       const cell = document.createElement(index === 0 ? "th" : "td");
+      if (index === ends) cell.colSpan = Math.max(1, row.length - ends);
       element.append(cell);
       // A head under its group shows the rest of its path; the filter reads it whole.
       let shown = text;
@@ -389,8 +403,13 @@ function sheetOf(workbench: WorkbenchApi, scene: TableScene, hint: string): Shee
         button.type = "button";
         button.className = "np-views-opens";
         button.setAttribute("aria-expanded", String(open));
+        const name = document.createElement("span");
+        name.className = "np-views-opens-name";
+        button.append(name);
         cell.append(button);
-        holder = button;
+        holder = name;
+        // Cut where the numbers of the rows beside it need the room.
+        if (tip === null) cell.title = text.replaceAll("$", "");
       } else if (named.has(index)) {
         nameCell(cell, text, scene.columns[index] ?? "name", shown);
         return;

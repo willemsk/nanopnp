@@ -83,8 +83,12 @@ class Entry:
         Whether the entry is a study's own run, which Study's *Runs* lists and counts; False for
         a sweep's point, a rebuild and a build.
     point
-        Whether the entry is a sweep's point, which Study's *Runs* lists apart from the study's
-        runs, by its label and uncounted.
+        Whether the entry is a sweep's point, which Study's *Runs* lists under its sweep, by its
+        label and uncounted.
+    sweep
+        The name of the sweep's folder a point is of; empty for any other entry.
+    index
+        The point's index in its sweep's plan; None for any other entry.
     again
         Queues the entry's work again from the files as they are now, as *Retry* does; None where
         the work cannot be queued again.
@@ -114,6 +118,8 @@ class Entry:
     queued: float = field(default_factory=time.time)
     counted: bool = False
     point: bool = False
+    sweep: str = ""
+    index: int | None = None
     again: Callable[[], None] | None = field(default=None, repr=False)
     cleared: bool = False
     job: Job | None = field(default=None, repr=False)

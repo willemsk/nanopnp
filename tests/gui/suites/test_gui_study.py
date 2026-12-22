@@ -50,6 +50,7 @@ from tests.gui.gui_study import (
     reset_study,
     root,
     row,
+    run_rows,
     select_tool,
     served,
     show_study,
@@ -691,8 +692,9 @@ def test_ver108_h_runs_stands_right_of_convergence_and_rungs_under_it_each_value
     for view in (plot, runs, rungs):
         drawn(page, view)
     records = shown.records()
-    until(lambda: len(table_rows(page, runs)) == len(records), "a row a record")
-    listed = table_rows(page, runs)
+    until(lambda: len(run_rows(page, runs)) == len(records), "a row a record")
+    listed = run_rows(page, runs)
+    every = [r["key"] for r in table_rows(page, runs)]
     newest = records[0]
     until(lambda: len(table_rows(page, rungs)) == len(_rungs(shown, newest)), "the rungs")
     rung_cells = [r["cells"] for r in table_rows(page, rungs)]
@@ -709,6 +711,9 @@ def test_ver108_h_runs_stands_right_of_convergence_and_rungs_under_it_each_value
                 cells[QUANTITIES[name]] = LOOK.text(value, pint)
         expected.append(cells)
     assert [r["key"] for r in listed] == [f"record:{record.name}" for record in records]
+    # The sweep stands after the runs, shut: one row, however many points it has.
+    (sweep,) = shown.project.runs.sweeps(shown.name)
+    assert every == [*(r["key"] for r in listed), f"sweep:{sweep.name}"]
     named = []
     for place, record in zip(range(len(records), 0, -1), records, strict=True):
         written = datetime.fromtimestamp((record / RUN_RECORD_FILENAME).stat().st_mtime)
@@ -747,13 +752,60 @@ SLACK_PX = 12
 
 
 def _widest(route: Route) -> None:
-    # *Runs*' answer with its rows as wide as ordinary runs' get.
+    # *Runs*' answer with its runs as wide as ordinary ones get, and no sweep.
     answer = route.fetch()
     body = answer.json()
     scene = body["value"]
-    scene["rows"] = [["Run 12, 22 Dec 04:55", *WIDEST_RUN] for _ in scene["rows"]]
-    scene["outdated"] = [scene["columns"].index("State") for _ in scene["rows"]]
+    runs = [k for k, key in enumerate(scene["keys"]) if not key.startswith("sweep:")]
+    for part in ("rows", "keys", "tips", "values", "outdated", "levels", "opens"):
+        scene[part] = [scene[part][k] for k in runs]
+    scene["rows"] = [["Run 12, 22 Dec 04:55", *WIDEST_RUN] for _ in runs]
+    scene["outdated"] = [scene["columns"].index("State") for _ in runs]
     route.fulfill(response=answer, json=body)
+
+
+def _widest_and_a_sweep(route: Route) -> None:
+    # The same runs, and a sweep whose name and counts are as wide as an ordinary one's get.
+    answer = route.fetch()
+    body = answer.json()
+    scene = body["value"]
+    column = scene["columns"].index("State")
+    for k, key in enumerate(scene["keys"]):
+        if key.startswith("sweep:"):
+            scene["rows"][k][:2] = [SWEEP_NAME, "13 solved, 1 failed, 1 waiting"]
+        else:
+            scene["rows"][k] = ["Run 12, 22 Dec 04:55", *WIDEST_RUN]
+            scene["outdated"][k] = column
+    route.fulfill(response=answer, json=body)
+
+
+SWEEP_NAME = "Sweep over bias and concentration, 22 Dec 13:40"
+
+
+def test_a_shut_sweep_leaves_every_column_of_runs_in_its_area_at_1440_by_900(
+    solved: Served, page: Page
+) -> None:
+    # Its counts in the State column, or its whole name, pushed the conductance out of sight.
+    page.set_viewport_size({"width": 1440, "height": 900})
+    page.route("**/api/read/study/runs?*", _widest_and_a_sweep)
+    with _shown(page, solved.url) as shown:
+        page.add_style_tag(content=WIDE_FONT)
+        select_tool(page, shown.item, "runs")
+        runs = views("runs", shown.item)[1]
+        drawn(page, runs)
+        sweep = page.locator(f"[data-view-id='{runs}'] tbody tr[data-key^='sweep:']")
+        expect(sweep.locator("td")).to_have_text("13 solved, 1 failed, 1 waiting")
+        expect(sweep.locator("th")).to_have_attribute("title", SWEEP_NAME)
+        page.wait_for_function(
+            """(selector) => { const body = document.querySelector(selector);
+              const cells = [...body.querySelectorAll('tbody tr[data-key^="record:"] > *')];
+              const edge = body.getBoundingClientRect().right + 1;
+              return cells.length > 0 && body.scrollWidth <= body.clientWidth
+                && cells.every((cell) => cell.scrollWidth <= cell.clientWidth
+                  && cell.getBoundingClientRect().right <= edge); }""",
+            arg=f"[data-view-id='{runs}'] .np-views-table-body",
+        )
+        expect(page.locator(f"[data-view-id='{runs}'] .np-views-table-more")).to_be_hidden()
 
 
 def test_a_run_reads_whole_at_1440_by_900_its_rungs_numbered_over_the_plot_and_columns_reached(
@@ -959,7 +1011,7 @@ def test_ver108_i_run_study_is_followed_step_by_step_and_ends_as_its_record_list
     # The list is read apart from the tree's row, on the same event.
     listed = page.locator(f"[data-view-id='{runs}'] tbody tr[data-key^='entry:']")
     expect(listed).to_have_count(1)
-    listed_running = table_rows(page, runs)
+    listed_running = run_rows(page, runs)
     # The plot follows the run: its table gains rows while the tree's row still says running.
     page.wait_for_function(
         """(selector) => document.querySelectorAll(selector).length > 0""",
@@ -983,7 +1035,7 @@ def test_ver108_i_run_study_is_followed_step_by_step_and_ends_as_its_record_list
         ),
         "the run listed as its record",
     )
-    ended = table_rows(page, runs)
+    ended = run_rows(page, runs)
     kept = page.evaluate("() => window.__kept === true")
     ended_text = page.locator(running).text_content()
     (new_row,) = [r for r in ended if r["key"] == f"record:{new.name}"]
@@ -1105,7 +1157,7 @@ def test_ver108_k_the_older_record_picked_by_enter_draws_its_convergence_and_run
     select_tool(page, alone.item, "runs")
     plot, runs, rungs = views("runs", alone.item)
     drawn(page, runs)
-    until(lambda: len(table_rows(page, runs)) == len(records), "a row a record")
+    until(lambda: len(run_rows(page, runs)) == len(records), "a row a record")
     page.locator(f"[data-view-id='{runs}'] tbody tr[data-key='record:{older.name}']").focus()
     page.keyboard.press("Enter")
     until(
