@@ -1,0 +1,235 @@
+"""Which runs of a project are out of date, each answer kept while nothing it reads moves."""
+
+from __future__ import annotations
+
+import json
+import threading
+import time
+from collections.abc import Hashable, Iterable, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
+
+from nanopnp.api.project.runs import Staleness
+from nanopnp.core.errors import NanopnpError
+from nanopnp.gui.web.changes import unit_of
+from nanopnp.gui.web.fields import label_of, plain
+from nanopnp.gui.web.numbers import shown
+from nanopnp.io.manifest import MANIFEST_FILENAME
+from nanopnp.io.models import MODEL_KINDS
+from nanopnp.io.project import PROJECT_FILENAME, RENAMES_FILENAME
+from nanopnp.io.runs import RUN_RECORD_FILENAME
+
+if TYPE_CHECKING:  # pragma: no cover - annotations only
+    from collections.abc import Callable
+
+    from nanopnp.api.project import Project
+    from nanopnp.gui.workbench.interface import Look
+
+__all__ = ["STALE_TOPIC", "STALE_WORD", "Outdated", "stale_words"]
+
+STALE_TOPIC = "study:stale"
+"""The topic named once a run came to be out of date, or is so no more: lists of runs read again."""
+
+STALE_WORD = "out of date"
+"""The word of a run whose models changed since it ran."""
+
+WATCH_S = 0.5
+"""How often the files the answers were read from are looked at, in seconds."""
+
+READ_S = 0.1
+"""How long one read waits for answers not known yet; the watch reads the rest."""
+
+LOOK_S = 0.25
+"""How long one look of the watch reads records, before it lets the queue move on."""
+
+
+type _Later = Callable[[Hashable, float, Callable[[], Iterable[str]]], None]
+
+
+@dataclass(frozen=True)
+class _Kept:
+    signature: Hashable
+    outside: tuple[Path, ...]
+    answer: Staleness
+
+
+class Outdated:
+    """The staleness of the runs asked for, read from their records a few at a time.
+
+    A record takes some milliseconds to read, so that a list of a sweep's runs is given the
+    answers known, and the watch reads the rest and names :data:`STALE_TOPIC` once it has.
+    """
+
+    def __init__(self, later: _Later, opened: Callable[[], Project | None]) -> None:
+        self._later = later
+        self._opened = opened
+        self._lock = threading.Lock()
+        self._kept: dict[Path, dict[Path, _Kept]] = {}
+        self._wanted: dict[Path, dict[Path, None]] = {}
+        self._told: dict[Path, dict[Path, Staleness]] = {}
+        self._moved: set[Path] = set()
+
+    def of(self, project: Project, runs: Sequence[Path]) -> dict[Path, Staleness]:
+        """Return what makes each run out of date, of those known within :data:`READ_S`.
+
+        A run whose models moved since it was last read keeps its last answer until then. The
+        runs are read in the order given, and those left are read by the watch.
+        """
+        files = _files(project)
+        until = time.monotonic() + READ_S
+        found: dict[Path, Staleness] = {}
+        with self._lock:
+            kept = self._kept.setdefault(project.root, {})
+            wanted = self._wanted.setdefault(project.root, {})
+            asked = [(run, kept.get(run)) for run in runs]
+            wanted.update(dict.fromkeys(runs))
+        for run, held in asked:
+            moved = held is None or held.signature != _signature(run, files, held.outside)
+            if moved and time.monotonic() < until:
+                held = self._read(project, run, files)
+            if held is not None:
+                found[run] = held.answer
+        with self._lock:
+            told = self._told.setdefault(project.root, {})
+            for run in runs:
+                now = found.get(run) or told.get(run, Staleness())
+                # Another list may show the answer that this read finds changed.
+                if told.setdefault(run, now) != now:
+                    told[run] = now
+                    self._moved.add(project.root)
+        self._watch(project)
+        return found
+
+    def _read(self, project: Project, run: Path, files: Hashable) -> _Kept:
+        outside = _outside(project, run)
+        # Taken before the answer is read: a file that moves meanwhile makes it read again.
+        signature = _signature(run, files, outside)
+        try:
+            answer = project.runs.staleness(run)
+        except (NanopnpError, OSError, ValueError):
+            # A record this version does not read says nothing of its models.
+            answer = Staleness()
+        made = _Kept(signature, outside, answer)
+        with self._lock:
+            self._kept.setdefault(project.root, {})[run] = made
+        return made
+
+    def _watch(self, project: Project) -> None:
+        self._later((STALE_TOPIC, project.root), WATCH_S, lambda: self._look(project))
+
+    # Read what moved since the last look, for a while, and name the topic where an answer a page
+    # was given is another now.
+    def _look(self, project: Project) -> tuple[str, ...]:
+        opened = self._opened()
+        if opened is None or opened.root != project.root:
+            # The next read of the project's runs, opened again, watches them again.
+            return ()
+        with self._lock:
+            runs = list(self._wanted.get(project.root, {}))
+            kept = dict(self._kept.get(project.root, {}))
+        files = _files(project)
+        until = time.monotonic() + LOOK_S
+        left = False
+        for run in runs:
+            held = kept.get(run)
+            if not (run / RUN_RECORD_FILENAME).is_file():
+                self._forget(project.root, run)
+                continue
+            if held is not None and held.signature == _signature(run, files, held.outside):
+                continue
+            if time.monotonic() >= until:
+                left = True
+                break
+            self._read(project, run, files)
+        with self._lock:
+            told = self._told.get(project.root, {})
+            now = self._kept.get(project.root, {})
+            moved = {
+                run: now[run].answer
+                for run, was in told.items()
+                if run in now and now[run].answer != was
+            }
+            told.update(moved)
+            if moved:
+                self._moved.add(project.root)
+            # Named once, when every answer is read: a page reads its whole list each time.
+            named = not left and project.root in self._moved
+            if named:
+                self._moved.discard(project.root)
+        self._later(
+            (STALE_TOPIC, project.root), 0.0 if left else WATCH_S, lambda: self._look(project)
+        )
+        return (STALE_TOPIC,) if named else ()
+
+    def _forget(self, root: Path, run: Path) -> None:
+        with self._lock:
+            for held in (self._kept, self._wanted, self._told):
+                held.get(root, {}).pop(run, None)
+
+
+# The files every run of a project is compared with: its project file, its renames, its models and
+# its studies by their bytes, since two edits may fall in one tick of the files' clock, and its
+# inputs, some of them large, by their size and time.
+def _files(project: Project) -> Hashable:
+    root = project.root
+    read: list[tuple[str, bytes | None]] = []
+    paths = [root / PROJECT_FILENAME, root / RENAMES_FILENAME]
+    for kind in (*MODEL_KINDS, "study"):
+        paths += [project.path(kind, name) for name in project.items(kind)]
+    for path in paths:
+        try:
+            read.append((str(path), path.read_bytes()))
+        except OSError:
+            read.append((str(path), None))
+    folder = root / "inputs"
+    inputs = sorted(folder.rglob("*")) if folder.is_dir() else []
+    return hash((tuple(read), tuple(_stamp(path) for path in inputs)))
+
+
+def _stamp(path: Path) -> tuple[str, int, int]:
+    try:
+        stat = path.stat()
+    except OSError:
+        return str(path), 0, -1
+    return str(path), stat.st_mtime_ns, stat.st_size
+
+
+def _signature(run: Path, files: Hashable, outside: Iterable[Path]) -> Hashable:
+    return files, _stamp(run / RUN_RECORD_FILENAME), tuple(_stamp(path) for path in outside)
+
+
+# The files a run recorded that no folder of its project holds, as a model kept elsewhere.
+def _outside(project: Project, run: Path) -> tuple[Path, ...]:
+    try:
+        manifest: Any = json.loads((run / MANIFEST_FILENAME).read_text(encoding="utf-8"))
+        files = manifest["inputs"]["files"].values()
+        paths = [Path(str(entry["path"])) for entry in files]
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return ()
+    return tuple(path for path in paths if not path.is_relative_to(project.root))
+
+
+def stale_words(found: Staleness, look: Look) -> str:
+    """Return the first thing that makes a run out of date in words, and how many more there are."""
+    lines: list[str] = []
+    for kind, model, path, recorded, now in found.changes:
+        name = f"{kind} model {model}"
+        if recorded is None and isinstance(now, str) and (" " in now or not path):
+            # A model that no longer reads: the value now is the reader's refusal.
+            lines.append(f"{name} no longer loads: {plain(now).splitlines()[0]}")
+            continue
+        was, new = (
+            shown(value, unit_of(path), figures=look.figures, style=look.style)
+            for value in (recorded, now)
+        )
+        lines.append(f"{name}: {label_of(path)} was {was}, now {new}")
+    lines += [f"parameter set {name} changed" for name in found.sets]
+    for item in found.missing:
+        lines.append(f"{item.replace('/', ' model ', 1)} is no longer in the project")
+    if not lines:
+        return ""
+    more = len(lines) - 1
+    tail = "" if more == 0 else f", and {more} more change{'' if more == 1 else 's'}"
+    first = lines[0].rstrip(".")
+    return f"{first[0].upper()}{first[1:]}{tail}"

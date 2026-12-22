@@ -796,6 +796,31 @@ def test_run_study_is_held_while_the_study_is_refused_and_its_link_shows_the_val
         location.write_bytes(before)
 
 
+def test_a_run_goes_out_of_date_as_its_model_changes_and_clears_as_it_is_set_back_with_no_reload(
+    alone: Shown,
+) -> None:
+    page = alone.page
+    select_tool(page, alone.item, "runs")
+    _, runs, _ = views("runs", alone.item)
+    drawn(page, runs)
+    told = page.locator(row(alone.item, "runs"))
+    solved_cell = page.locator(f"[data-view-id='{runs}'] tbody tr[data-key] td").first
+    expect(solved_cell).to_have_text("solved")
+    location = root(page) / "models" / "continuum" / f"{alone.item.partition('/')[2]}.yaml"
+    before = location.read_bytes()
+    body = yaml.safe_load(before)
+    body["geometry"]["reservoir"]["radius_nm"] = 32.0
+    try:
+        location.write_text(yaml.safe_dump(body), encoding="utf-8")
+        expect(told).to_contain_text("out of date", timeout=WRITTEN_WAIT_MS)
+        expect(page.locator(f"{row(alone.item, 'runs')}[data-state='stale']")).to_have_count(1)
+        expect(solved_cell).to_have_text("solved, out of date")
+    finally:
+        location.write_bytes(before)
+    expect(solved_cell).to_have_text("solved", timeout=WRITTEN_WAIT_MS)
+    expect(told).not_to_contain_text("out of date")
+
+
 # -- (i) ------------------------------------------------------------------------------------------
 
 

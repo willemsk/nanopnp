@@ -314,10 +314,14 @@ class ToolState(_Part):
     ----------
     state
         ``none`` where the tool builds nothing, else whether its part is ``empty``, ``building``,
-        ``built`` or ``blocked``; the host draws its glyph, and a bar while it builds.
+        ``built``, ``stale`` where what it was built from changed since, or ``blocked``; the host
+        draws its glyph, and a bar while it builds.
     word
-        The state in words, as the row's name and tooltip say it.
+        The state in words, as the row's name says it.
+    tip
+        What the row's tooltip says of the state, as what makes it stale; its word where None.
     """
 
-    state: Literal["none", "empty", "building", "built", "blocked"]
+    state: Literal["none", "empty", "building", "built", "stale", "blocked"]
     word: str
+    tip: str | None = None

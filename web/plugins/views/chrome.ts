@@ -508,7 +508,7 @@ export function readout(): { element: HTMLElement; set(text: string): void } {
 export function frame(
   element: HTMLElement,
   kind: string,
-): { body: HTMLElement; top: HTMLElement; bottom: HTMLElement } {
+): { body: HTMLElement; top: HTMLElement; bottom: HTMLElement; stale(words: string | null | undefined): void } {
   const top = document.createElement("div");
   top.className = "np-views-top";
   const body = document.createElement("div");
@@ -516,8 +516,23 @@ export function frame(
   const bottom = document.createElement("div");
   bottom.className = "np-views-bottom";
   element.classList.add("np-views", `np-views-${kind}`);
+  // What makes the results drawn out of date, over them.
+  const old = document.createElement("p");
+  old.className = "np-views-stale";
+  old.setAttribute("role", "note");
   element.replaceChildren(top, body, bottom);
-  return { body, top, bottom };
+  const stale = (words: string | null | undefined): void => {
+    if (!words) {
+      old.remove();
+      return;
+    }
+    const glyph = document.createElement("span");
+    glyph.setAttribute("aria-hidden", "true");
+    glyph.textContent = "↻ ";
+    old.replaceChildren(glyph, words);
+    if (!old.isConnected) top.after(old);
+  };
+  return { body, top, bottom, stale };
 }
 
 /** A choice the strip draws, as a scene gives it: a choice made is sent to `write` as `context` with `key` set. */

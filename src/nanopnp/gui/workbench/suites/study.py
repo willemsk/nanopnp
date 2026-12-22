@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import threading
-from collections.abc import Hashable, Sequence
+from collections.abc import Hashable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Any, Literal, cast
 
@@ -77,6 +77,7 @@ from nanopnp.gui.workbench.forms import (
     ToolEntry,
     ToolState,
 )
+from nanopnp.gui.workbench.outdated import STALE_TOPIC, STALE_WORD, stale_words
 from nanopnp.gui.workbench.suites.served import (
     NO_LIMIT,
     every_state,
@@ -98,6 +99,7 @@ from nanopnp.pipeline.checks import options_at
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.api.project import StudyValue
+    from nanopnp.api.project.runs import Staleness
     from nanopnp.core.plugins import Handler
     from nanopnp.gui.web.screens import Tool
     from nanopnp.gui.workbench.interface import Context, Look
@@ -127,6 +129,9 @@ RUN_TOPIC = "study:run"
 
 SCENE_TOPICS = (TOPIC, "frame:queue")
 """The topics on which Study's forms and views read again."""
+
+LIST_TOPICS = (*SCENE_TOPICS, STALE_TOPIC)
+"""The topics on which *Runs* and Study's forms read again: a run that came out of date too."""
 
 RUN_TOPICS = (*SCENE_TOPICS, RUN_TOPIC)
 """The topics on which *Convergence* and *Rungs* read again: a followed run's steps too."""
@@ -175,7 +180,7 @@ SAID_ALONE = {
 }
 """The label of each path whose field's label leans on its form's section, said where it stands
 alone: in *More values* and as a row of *Values*."""
-RowState = Literal["empty", "building", "built", "blocked"]
+RowState = Literal["empty", "building", "built", "stale", "blocked"]
 
 Key = tuple[str, str]
 
@@ -256,7 +261,7 @@ class StudySide:
                 id=f"{NAME}:{tool.id}",
                 title=tool.title,
                 paths=[*tool.fields, *tool.parts, *tool.conditional],
-                topics=list(SCENE_TOPICS),
+                topics=list(LIST_TOPICS),
             ).model_dump(mode="json")
             for tool in _suite_tools()
         ]
@@ -280,14 +285,16 @@ class StudySide:
             return {}
         model = self.model(context, item)
         with model.keyed_once():
-            rows = listed_runs(model, self.opened.bench.queue)
-            state, word = run_state(rows[0] if rows else None)
+            rows = listed_runs(model, self.opened.bench.queue)[:1]
+            stale = self.stale(model, rows)
+            state, word = run_state(rows[0] if rows else None, stale)
+            tip = stale_words(stale[rows[0].key], context.look) if state == "stale" else None
         return {
             f"{NAME}:{tool.id}": (
-                ToolState(state=state, word=word)
+                ToolState(state=state, word=word, tip=tip)
                 if tool.id == "runs"
                 else ToolState(state="none", word="")
-            ).model_dump(mode="json")
+            ).model_dump(mode="json", exclude_none=True)
             for tool in _suite_tools()
         }
 
@@ -376,7 +383,8 @@ class StudySide:
         with model.keyed_once():
             rows = self.rows(model)
             picked = self.picked(model, rows)
-            written = [_run_cells(context.look, row) for row in rows]
+            stale = self.stale(model, rows)
+            written = [_run_cells(context.look, row, stale) for row in rows]
         points = any(row.point for row in rows)
         return scenes.table(
             "Runs",
@@ -384,9 +392,9 @@ class StudySide:
             [cells for cells, _ in written],
             values=[values for _, values in written],
             notes=[] if rows else [NO_RUN],
-            topics=SCENE_TOPICS,
+            topics=LIST_TOPICS,
             keys=[row.key for row in rows],
-            tips=[f"Identifier {row.identifier}" if row.identifier else None for row in rows],
+            tips=[_run_tip(context.look, row, stale) for row in rows],
             picked=[] if picked is None else [picked.key],
             pick=f"{NAME}/pick",
             context={"root": str(model.project.root), "study": model.name},
@@ -525,6 +533,16 @@ class StudySide:
         return {"set": self.set, "shown": self.shown, "pick": self.pick, "open": self.open}
 
     # -- the run followed ----------------------------------------------------------------------
+
+    def stale(self, model: StudyModel, rows: Sequence[Listed]) -> dict[str, Staleness]:
+        """Return what makes each solved run of ``rows`` out of date, by its key, where one is."""
+        solved = {
+            row.record: row.key
+            for row in rows
+            if row.record is not None and run_state(row)[0] == "built"
+        }
+        found = self.opened.outdated.of(model.project, tuple(solved))
+        return {solved[run]: answer for run, answer in found.items() if answer.stale}
 
     def rows(self, model: StudyModel) -> list[Listed]:
         """Return the rows of *Runs*: the study's runs, then its sweep's points, newest first."""
@@ -866,8 +884,12 @@ def _tool(tool: str) -> Tool:
     raise UnknownNameError(f"Study has no tool {text_of(tool)}.")
 
 
-def run_state(row: Listed | None) -> tuple[RowState, str]:
+def run_state(
+    row: Listed | None, stale: Mapping[str, Staleness] | None = None
+) -> tuple[RowState, str]:
     """Return a run's state for the tree's row, and its word, as *solved* or *waiting*.
+
+    A solved run whose key is in ``stale`` is *out of date*.
 
     An entry that did not end well is said in the queue's word: *blocked* where a check refused
     it, *failed* where it broke off, *stopped* where it was stopped or dropped.
@@ -881,6 +903,8 @@ def run_state(row: Listed | None) -> tuple[RowState, str]:
     if row.entry is not None and row.record is None:
         return "building", "running" if row.entry.status == "running" else "waiting"
     if row.record is not None and "qoi" in reached(row.record):
+        if stale is not None and row.key in stale:
+            return "stale", STALE_WORD
         return "built", "solved"
     return "blocked", "stopped"
 
@@ -994,7 +1018,9 @@ def _convergence(model: StudyModel, row: Listed | None) -> tuple[ConvergenceMode
 
 
 # A row of *Runs*: the run's name, its state and its quantities.
-def _run_cells(look: Look, row: Listed) -> tuple[list[str], list[float | None]]:
+def _run_cells(
+    look: Look, row: Listed, stale: Mapping[str, Staleness]
+) -> tuple[list[str], list[float | None]]:
     # Each cell's text, and the number a quantity's cell is written from, which sorts its column.
     cells = [DASH] * len(RUN_COLUMNS)
     values: list[float | None] = [None] * len(RUN_COLUMNS)
@@ -1007,11 +1033,21 @@ def _run_cells(look: Look, row: Listed) -> tuple[list[str], list[float | None]]:
     stages = reached(directory)
     if "qoi" not in stages and stages:
         cells[1] = f"{cells[1]} at its {STAGE_WORDS.get(stages[-1], stages[-1])}"
+    if row.key in stale:
+        cells[1] = f"{cells[1]}, {STALE_WORD}"
     for name, value, pint in record_quantities(directory):
         if name in QUANTITY_COLUMNS:
             cells[QUANTITY_COLUMNS[name]] = look.text(value, pint)
             values[QUANTITY_COLUMNS[name]] = float(value)
     return cells, values
+
+
+# A row's tooltip: what makes its run out of date, then the run's identifier.
+def _run_tip(look: Look, row: Listed, stale: Mapping[str, Staleness]) -> str | None:
+    old = stale.get(row.key)
+    said = [] if old is None else [f"Out of date. {stale_words(old, look)}."]
+    said += [f"Identifier {row.identifier}"] if row.identifier else []
+    return " ".join(said) or None
 
 
 # One tool's form of one study, read once: the sections the host draws.
@@ -1131,8 +1167,12 @@ class _Form:
         solved = self.model.runs()
         rows = listed_runs(self.model, self.side.opened.bench.queue)
         counted = f"{len(records)} run{'' if len(records) == 1 else 's'} recorded"
-        newest = run_state(rows[0] if rows else None)[1]
-        return [f"{counted}, {len(solved) or 'none'} solved. The newest: {newest}."]
+        stale = self.side.stale(self.model, rows[:1])
+        state, newest = run_state(rows[0] if rows else None, stale)
+        said = f"solved, {newest}" if state == "stale" else newest
+        lines = [f"{counted}, {len(solved) or 'none'} solved. The newest: {said}."]
+        lines += [f"{stale_words(each, self.context.look)}." for each in stale.values()]
+        return lines
 
     def _roles(self) -> FormTable:
         resolved = self.model.resolved()
@@ -1531,6 +1571,9 @@ class _Form:
             stages = reached(directory)
             lines.append(f"Identifier: {row.identifier}.")
             lines.append(f"State: {run_state(row)[1]}.")
+            for each in self.side.stale(self.model, [row]).values():
+                lines[-1] = f"State: {run_state(row)[1]}, {STALE_WORD}."
+                lines.append(f"{stale_words(each, self.context.look)}. The run keeps its values.")
             if stages:
                 lines.append(f"Reached: {STAGE_WORDS.get(stages[-1], stages[-1])}.")
             record = held_record(directory)

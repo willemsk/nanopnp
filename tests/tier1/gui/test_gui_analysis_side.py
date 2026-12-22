@@ -11,6 +11,7 @@ from typing import Any
 
 import numpy as np
 import pytest
+import yaml
 
 from nanopnp.api.project import Project
 from nanopnp.api.project.results import ProjectResults
@@ -488,6 +489,57 @@ def _deviations(bench: Bench) -> dict[str, Any]:
     assert isinstance(form, dict)
     notes = [note for section in form["sections"] for note in section.get("notes", [])]
     return next(note for note in notes if note["id"] == "deviations")
+
+
+def test_a_run_whose_model_changed_says_so_in_the_tree_and_over_whatever_draws_it(
+    bench: Bench,
+) -> None:
+    # A map, a table and a plot of an old run look the changed model's own.
+    def marked(nodes: list[dict[str, Any]]) -> dict[str, str | None]:
+        found: dict[str, str | None] = {}
+        for node in nodes:
+            if node["icon"] == "run":
+                found[node["id"]] = node.get("stale")
+            found |= marked(node.get("nodes", []))
+        return found
+
+    def shown() -> tuple[dict[str, str | None], list[str | None], list[str]]:
+        context = bench.context()
+        tree = bench.side.tree(context)
+        assert isinstance(tree, dict)
+        reads = bench.side.reads()
+        groups = {group.kind: group.id for group in bench.results().plot_groups}
+        lines = []
+        for read, view in (
+            ("map", {"group": groups["map"]}),
+            ("line", {"group": groups["line"]}),
+            ("quantities", {}),
+            ("cuts", {}),
+        ):
+            drawn = reads[read](context, **view)
+            lines.append((drawn.head if isinstance(drawn, Arrays) else drawn)["stale"])
+        form = bench.side.pane(context, "analysis/data:shown", "analysis:data")
+        assert isinstance(form, dict)
+        notes = [note["id"] for section in form["sections"] for note in section["notes"]]
+        return marked(tree["branches"][0]["nodes"]), lines, notes
+
+    fresh = shown()
+    assert set(fresh[0].values()) == {None} and fresh[1] == [None] * 4
+    name = bench.project.items("continuum")[0]
+    location = bench.project.path("continuum", name)
+    before = location.read_bytes()
+    body = yaml.safe_load(before)
+    body["geometry"]["reservoir"]["radius_nm"] = 32.0
+    location.write_text(yaml.safe_dump(body), encoding="utf-8")
+    try:
+        said = f"Continuum model {name}: Reservoir radius was 30\u202fnm, now 32\u202fnm."
+        marks, lines, notes = shown()
+        assert set(marks.values()) == {said}
+        assert all(line is not None and line.endswith(said) for line in lines)
+        assert "stale" in notes
+    finally:
+        location.write_bytes(before)
+    assert shown() == fresh
 
 
 def test_ver112_m_a_runs_form_counts_its_deviations_and_lists_them_one_press_away(

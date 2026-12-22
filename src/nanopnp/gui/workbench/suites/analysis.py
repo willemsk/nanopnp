@@ -9,7 +9,7 @@ import tempfile
 import threading
 import weakref
 from collections import Counter
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Any, Literal, cast
@@ -64,6 +64,7 @@ from nanopnp.gui.workbench.forms import (
 )
 from nanopnp.gui.workbench.interface import Arrays, Upload
 from nanopnp.gui.workbench.notebooks import MARIMO_MISSING, marimo_installed, require_marimo
+from nanopnp.gui.workbench.outdated import STALE_TOPIC, stale_words
 from nanopnp.gui.workbench.suites.served import project_of, refused
 from nanopnp.io.case import said
 from nanopnp.io.project import NOTEBOOKS_FOLDER
@@ -114,7 +115,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.api.project.results import DatasetResiduals
     from nanopnp.core.plugins import Handler
     from nanopnp.gui.web.chart import Chart
-    from nanopnp.gui.workbench.interface import Context
+    from nanopnp.gui.workbench.interface import Context, Look
     from nanopnp.gui.workbench.opened import Opened
     from nanopnp.post.fields import SolutionFields
 
@@ -135,8 +136,9 @@ NAME = "analysis"
 TOPIC = "analysis:results"
 """The topic a write of the results file names: the tree, forms and views read again on it."""
 
-SCENE_TOPICS = (TOPIC, "frame:queue")
-"""The topics on which Analysis's tree, forms and views read again: a run ended too."""
+SCENE_TOPICS = (TOPIC, "frame:queue", STALE_TOPIC)
+"""The topics on which Analysis's tree, forms and views read again: a run ended, or a run came to be
+out of date, too."""
 
 SCRUB_TOPIC = "analysis:scrub"
 """The topic the scrubber's write names: the point of a sweep a map draws moved."""
@@ -480,7 +482,11 @@ class AnalysisSide:
             project.results.defaults()
         results = self.results(project)
         branches = [
-            {"id": "data", "title": "Data", "nodes": self._data_nodes(project, results)},
+            {
+                "id": "data",
+                "title": "Data",
+                "nodes": self._data_nodes(project, results, context.look),
+            },
             {
                 "id": "definitions",
                 "title": "Definitions",
@@ -558,11 +564,17 @@ class AnalysisSide:
         )
         return {"branches": branches, "empty": empty.model_dump(mode="json", exclude_none=True)}
 
-    def _data_nodes(self, project: Project, results: ResultsFile) -> list[dict[str, Any]]:
+    def _data_nodes(
+        self, project: Project, results: ResultsFile, look: Look | None = None
+    ) -> list[dict[str, Any]]:
         # Shown run first; then each study with its runs, newest first, and its sweeps with their
         # points; then what belongs to no study: the comparisons and the revolutions.
         runs = self.runs(project)
-        nodes = [self._entry_node(project, node, runs) for node in results.data if node.id == SHOWN]
+        # Each run out of date marked, where the tree asks: a chooser lists the names alone.
+        old = {} if look is None else self._stale(project, [run.folder for run in runs], look)
+        nodes = [
+            self._entry_node(project, node, runs, old) for node in results.data if node.id == SHOWN
+        ]
         entries = [node for node in results.data if node.id != SHOWN]
         named: dict[Path, list[RunNode]] = {}
         following: dict[str, list[RunNode]] = {}
@@ -578,7 +590,7 @@ class AnalysisSide:
 
         def entry(node: DataNode) -> dict[str, Any]:
             placed.add(node.id)
-            return self._entry_node(project, node, runs)
+            return self._entry_node(project, node, runs, old)
 
         for study in project.items("study"):
             held = [entry(node) for node in following.get(study, [])]
@@ -586,7 +598,11 @@ class AnalysisSide:
                 if run.point or run.study != study:
                     continue
                 saved = named.get(run.folder.resolve())
-                held += [entry(node) for node in saved] if saved else [self._run_node(project, run)]
+                held += (
+                    [entry(node) for node in saved]
+                    if saved
+                    else [self._run_node(project, run, old)]
+                )
             for sweep in project.runs.sweeps(study):
                 saved_sweeps = swept.get(sweep.resolve())
                 if saved_sweeps:
@@ -599,7 +615,9 @@ class AnalysisSide:
                         _sweep_words(study, sweep),
                         "sweep",
                         actions=_sweep_actions(),
-                        nodes=[self._run_node(project, p) for p in _points(project, study, sweep)],
+                        nodes=[
+                            self._run_node(project, p, old) for p in _points(project, study, sweep)
+                        ],
                     )
                 )
             if held:
@@ -612,10 +630,10 @@ class AnalysisSide:
         rest = sorted(
             (node for node in entries if node.id not in placed), key=lambda n: order[n.kind]
         )
-        nodes += [self._entry_node(project, node, runs) for node in rest]
+        nodes += [self._entry_node(project, node, runs, old) for node in rest]
         return nodes
 
-    def _run_node(self, project: Project, run: _Run) -> dict[str, Any]:
+    def _run_node(self, project: Project, run: _Run, old: Mapping[Path, str]) -> dict[str, Any]:
         mark, word, count = _deviation_mark(project, run.folder)
         return _node(
             "data",
@@ -625,6 +643,7 @@ class AnalysisSide:
             mark=mark,
             word=word,
             count=count,
+            stale=old.get(run.folder),
             actions=[
                 Action(id="show", label="Show"),
                 Action(id="compare", label="Compare with shown"),
@@ -636,12 +655,15 @@ class AnalysisSide:
             ],
         )
 
-    def _entry_node(self, project: Project, node: DataNode, runs: list[_Run]) -> dict[str, Any]:
+    def _entry_node(
+        self, project: Project, node: DataNode, runs: list[_Run], old: Mapping[Path, str]
+    ) -> dict[str, Any]:
         label = self.entry_label(project, node)
         actions: list[Action] = []
         mark: str | None = None
         word: str | None = None
         count: int | None = None
+        stale: str | None = None
         children: list[dict[str, Any]] = []
         if isinstance(node, RunNode):
             if node.id == SHOWN:
@@ -664,12 +686,13 @@ class AnalysisSide:
                 read = ()
             if read:
                 mark, word, count = _deviation_mark(project, read[0])
+                stale = old.get(read[0])
         elif isinstance(node, SweepNode):
             actions += _sweep_actions()
             points = _points(project, "", project.root / node.sweep)
             members = {run.folder.resolve() for run in points}
             children = [
-                self._run_node(project, run)
+                self._run_node(project, run, old)
                 for run in runs
                 if run.point and run.folder.resolve() in members
             ]
@@ -692,9 +715,66 @@ class AnalysisSide:
             mark=mark,
             word=word,
             count=count,
+            stale=stale,
             actions=actions,
             nodes=children,
         )
+
+    def _stale(self, project: Project, runs: Sequence[Path], look: Look) -> dict[Path, str]:
+        # What makes each of the runs out of date in words, of those that are.
+        found = self.opened.outdated.of(project, tuple(runs))
+        return {run: f"{stale_words(each, look)}." for run, each in found.items() if each.stale}
+
+    def _stale_line(self, project: Project, runs: Sequence[Path], look: Look) -> str | None:
+        # The one line over what draws the runs: the first of them out of date, and why.
+        old = self._stale(project, runs, look)
+        first = next((run for run in runs if run in old), None)
+        if first is None:
+            return None
+        if len(runs) == 1:
+            return f"Out of date. {old[first]}"
+        if len(old) == len(runs):
+            counted = "Both runs" if len(runs) == 2 else f"All {len(runs)} runs"
+        else:
+            counted = f"{len(old)} of the {len(runs)} runs"
+        verb = "is" if len(old) == 1 else "are"
+        named = "" if len(old) == len(runs) else f", first {self.label_of(project, first)}"
+        return f"{counted} drawn {verb} out of date{named}. {old[first]}"
+
+    def _drawn_runs(self, project: Project, group: str, view: Mapping[str, str]) -> list[Path]:
+        # The runs a view's read draws: a group's, one side's alone of two, the point of a sweep a
+        # map holds; the shown run where the view is no group's.
+        if not group:
+            return list(self._shown_runs(project))
+        held = _plot_group(self.results(project), group)
+        entries = held.data if isinstance(held, GlobalGroup) else [held.data]
+        runs = [run for entry in entries for run in project.results.runs_of(entry)]
+        if isinstance(held, MapGroup) and runs:
+            node = _entry(self.results(project), held.data)
+            if isinstance(node, SweepNode):
+                return [runs[self.point_of(project, group, len(runs))]]
+            side = view.get("side", "") or ("first" if held.view == "side_by_side" else "")
+            if isinstance(node, ComparisonNode) and side:
+                return runs[:1] if side == "first" else runs[1:]
+        return list(dict.fromkeys(runs))
+
+    def _dated(self, read: Callable[..., Any]) -> Callable[..., Any]:
+        # A view's read whose scene says over it what makes the runs it draws out of date.
+        @functools.wraps(read)
+        def scene(context: Context, group: str = "", **view: str) -> object:
+            drawn = read(context, group, **view) if group else read(context, **view)
+            project = self.project(context)
+            try:
+                line = self._stale_line(
+                    project, self._drawn_runs(project, group, view), context.look
+                )
+            except NanopnpError:
+                return drawn
+            if isinstance(drawn, Arrays):
+                return Arrays(head={**drawn.head, "stale": line}, arrays=drawn.arrays)
+            return {**drawn, "stale": line} if isinstance(drawn, dict) else drawn
+
+        return scene
 
     def pane(self, context: Context, item: str, tool: str) -> object:
         """Return the form of ``tool`` for the node ``item``."""
@@ -1634,22 +1714,22 @@ class AnalysisSide:
             "tools": self.tools,
             "tree": self.tree,
             "pane": self.pane,
-            "map": _pythoned(self.map),
-            "pair": _pythoned(self.pair),
-            "difference": _pythoned(self.difference),
-            "revolved": self.revolved,
-            "point": _pythoned(self.point),
-            "line": _pythoned(self.line),
-            "global": _pythoned(self.global_),
-            "section": _pythoned(self.section),
+            "map": self._dated(_pythoned(self.map)),
+            "pair": self._dated(_pythoned(self.pair)),
+            "difference": self._dated(_pythoned(self.difference)),
+            "revolved": self._dated(self.revolved),
+            "point": self._dated(_pythoned(self.point)),
+            "line": self._dated(_pythoned(self.line)),
+            "global": self._dated(_pythoned(self.global_)),
+            "section": self._dated(_pythoned(self.section)),
             "export": self.export,
             "python": self.python,
             "marks": self.marks,
             "pair_marks": functools.partial(self.marks, drawn="pair"),
             "difference_marks": functools.partial(self.marks, drawn="difference"),
-            "quantities": self.quantities,
-            "probes": self.probes,
-            "cuts": self.cuts,
+            "quantities": self._dated(self.quantities),
+            "probes": self._dated(self.probes),
+            "cuts": self._dated(self.cuts),
         }
 
     def writes(self) -> dict[str, Handler]:
@@ -2589,6 +2669,15 @@ class AnalysisSide:
     ) -> list[FormSection]:
         model = AnalysisModel(project)
         notes: list[FormNote] = []
+        for why in self._stale(project, [run], context.look).values():
+            notes.append(
+                FormNote(
+                    id="stale",
+                    tone="warning",
+                    title="Out of date",
+                    lines=[why, "The run keeps its own values."],
+                )
+            )
         deviations = self._deviations_note(project, model, run)
         if deviations is not None:
             notes.append(deviations)
@@ -2959,6 +3048,7 @@ def _node(  # noqa: PLR0913 - a node's parts, each a keyword of its own
     mark: str | None = None,
     word: str | None = None,
     count: int | None = None,
+    stale: str | None = None,
     actions: Sequence[Action] = (),
     nodes: Sequence[dict[str, Any]] = (),
 ) -> dict[str, Any]:
@@ -2971,6 +3061,8 @@ def _node(  # noqa: PLR0913 - a node's parts, each a keyword of its own
         found["word"] = word or ""
         if count is not None:
             found["count"] = count
+    if stale is not None:
+        found["stale"] = stale
     if actions:
         found["actions"] = [action.model_dump(mode="json", exclude_none=True) for action in actions]
     if nodes:

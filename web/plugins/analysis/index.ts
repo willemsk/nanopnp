@@ -19,8 +19,9 @@ import type { Plugin, ViewRef, WorkbenchApi } from "../../src/workbench-api";
 
 const NAME = "analysis";
 
-/** The topics on which the tree, the forms and the views read again: a write of the results, a run ended. */
-const TOPICS = [`${NAME}:results`, "frame:queue"];
+/** The topics on which the tree, the forms and the views read again: a write of the results, a run ended, a run that came
+ * to be out of date. */
+const TOPICS = [`${NAME}:results`, "frame:queue", "study:stale"];
 
 /** The bottom panel's tabs (WB-59): each one's noun, title and read. */
 const BOTTOM_TABS: [string, string, string][] = [

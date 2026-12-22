@@ -114,6 +114,15 @@
   font-family: var(--font-ui);
   font-variant-numeric: tabular-nums;
 }
+/* The line over results whose models changed since they were solved. */
+.np-views-stale {
+  flex: none;
+  margin: 0;
+  padding: 2px var(--pad) var(--gap);
+  color: var(--warn);
+  font-family: var(--font-ui);
+  font-size: var(--text-s, 12px);
+}
 /* The strip's choosers (WB-114, WB-117): each a label and its list on one line, under the tools. */
 .np-views-choosers {
   display: flex;

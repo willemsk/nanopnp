@@ -6,7 +6,7 @@
 // and the suites' bar shows its branches' counts and states (WB-103). A comparison is a Data node of Analysis's tree of
 // results, not a project item (WB-54).
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { Fragment, useEffect, useState, useSyncExternalStore } from "react";
 import {
   Button,
   Menu,
@@ -85,6 +85,22 @@ async function deleteModel(item: string): Promise<void> {
 /** The ids a row menu gives a plugin's command, apart from the host's own *Clone…*, *Rename…* and *Delete…*. */
 const COMMAND = "command:";
 
+/** A name that breaks after a hyphen or an underscore, as at a space, and nowhere else, whole in its tooltip. */
+function Name({ name }: { name: string }) {
+  const parts = name.split(/(?<=[-_])/);
+  return (
+    <span className="np-RowLabel" title={name}>
+      {parts.map((part, at) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: a name's parts are its own, in their order
+        <Fragment key={at}>
+          {at > 0 && <wbr />}
+          {part}
+        </Fragment>
+      ))}
+    </span>
+  );
+}
+
 /**
  * An item's row menu: for a managed item, *Clone…* and *Rename…*, which open the frame's dialog, and *Delete…*, which
  * asks first; then the commands of the plugins that list its kind, each run with `{item}` (D8). It opens by its
@@ -110,13 +126,15 @@ function RowMenu({
 }) {
   return (
     <MenuTrigger isOpen={open} onOpenChange={onOpenChange}>
-      <Button
-        className="np-HeadAdd np-RowMenu"
-        aria-label={managed ? `Clone, rename or delete ${name}` : `The menu of ${name}`}
-        data-model-menu={item}
-      >
-        <Icon name="more" size={14} />
-      </Button>
+      <span className="np-RowMenuPlace">
+        <Button
+          className="np-HeadAdd np-RowMenu"
+          aria-label={managed ? `Clone, rename or delete ${name}` : `The menu of ${name}`}
+          data-model-menu={item}
+        >
+          <Icon name="more" size={14} />
+        </Button>
+      </span>
       <Popover className="np-Popover" placement="bottom end">
         <Menu
           className="np-Menu"
@@ -274,7 +292,7 @@ function StateMark({ found }: { found: ToolState | undefined }) {
   if (found === undefined) return null;
   return (
     <>
-      <span className="np-ToolState" data-state={found.state} title={found.word} aria-hidden="true">
+      <span className="np-ToolState" data-state={found.state} title={found.tip ?? found.word} aria-hidden="true">
         {GLYPHS[found.state]}
       </span>
       {found.word && <span className="sr-only">, {found.word}</span>}
@@ -421,7 +439,7 @@ export function Rail({ head = true, hidden = false }: { head?: boolean; hidden?:
                             <span className="np-ChevronSlot" aria-hidden="true" />
                           )}
                           <KindIcon kind={kind} />
-                          <span className="np-RowLabel">{item.name}</span>
+                          <Name name={item.name} />
                           {open && <span className="sr-only">, open</span>}
                           {item.changed && (
                             <span className="np-Mark" title="Values changed from their defaults">
@@ -464,7 +482,7 @@ export function Rail({ head = true, hidden = false }: { head?: boolean; hidden?:
                                 className="np-Row np-ToolRow"
                                 data-tool-row={toolKey(id, each.id)}
                                 data-state={found?.state}
-                                title={found?.word ? `${each.title}: ${found.word}` : undefined}
+                                title={found?.word ? `${each.title}: ${found.tip ?? found.word}` : undefined}
                               >
                                 <span className="np-ChevronSlot" aria-hidden="true" />
                                 <span className="np-RowLabel">{each.title}</span>

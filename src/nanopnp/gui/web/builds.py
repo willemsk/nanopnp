@@ -54,7 +54,7 @@ __all__ = [
 ]
 
 StageState = Literal["empty", "building", "built", "refused"]
-RowState = Literal["none", "empty", "building", "built", "blocked"]
+RowState = Literal["none", "empty", "building", "built", "stale", "blocked"]
 
 BUILDS: dict[str, tuple[str | None, str, str]] = {
     "prepare": ("structure", "Build ensemble", "chain"),

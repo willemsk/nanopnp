@@ -20,6 +20,7 @@ from nanopnp.gui.workbench.events import Events
 from nanopnp.gui.workbench.follow import FOLLOW_S, Follow
 from nanopnp.gui.workbench.history import History, Holder
 from nanopnp.gui.workbench.notebooks import Notebooks
+from nanopnp.gui.workbench.outdated import Outdated
 
 __all__ = ["PUMP_S", "QUEUE_TOPICS", "Later", "Opened", "pump"]
 
@@ -60,6 +61,8 @@ class Opened:
         """The stamps of the open project's files, which find a change another process made."""
         self.notebooks = Notebooks()
         """The notebook servers *Open in Marimo* started, one per project, which the server ends."""
+        self.outdated = Outdated(self.later, lambda: self.project)
+        """What makes the open project's runs out of date, as far as it was asked."""
         self.consoles = Consoles()
         """The Python consoles of the bottom panel, one per project, which the server ends."""
 

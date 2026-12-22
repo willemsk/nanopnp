@@ -327,7 +327,9 @@ class MesoSide:
         with model.keyed_once():
             found = tool_states(model, _suite_tools())
         return {
-            f"{NAME}:{tool}": ToolState(state=state, word=word).model_dump(mode="json")
+            f"{NAME}:{tool}": ToolState(state=state, word=word).model_dump(
+                mode="json", exclude_none=True
+            )
             for tool, (state, word) in found.items()
         }
 

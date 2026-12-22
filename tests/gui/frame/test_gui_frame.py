@@ -18,6 +18,7 @@ import yaml
 from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import expect
 
+from nanopnp.api.project import Project
 from nanopnp.gui.web.glossary import GLOSSARY
 from nanopnp.gui.web.settings import SETTINGS_FILENAME
 from nanopnp.gui.web.states import STATES
@@ -270,6 +271,49 @@ def _clean(page: Page, button: str) -> int:
     asked = page.get_by_role("alertdialog").count()
     page.get_by_role("alertdialog").get_by_role("button", name="Remove", exact=True).click()
     return asked
+
+
+# Each project row's name: what follows each line's break, whether it is cut, its tooltip, and the
+# width left of it before the row's marks.
+NAMES_DRAWN = """() => [...document.querySelectorAll("[data-region='rail'] [data-item]")].map(
+  (row) => {
+    const label = row.querySelector('.np-RowLabel');
+    const text = label.textContent;
+    const nodes = [...label.childNodes].filter((each) => each.nodeType === 3);
+    const tops = nodes.flatMap((node) => [...node.data].map((_, at) => {
+      const range = document.createRange();
+      range.setStart(node, at);
+      range.setEnd(node, at + 1);
+      return Math.round(range.getBoundingClientRect().top);
+    }));
+    const breaks = tops.flatMap((top, at) => at > 0 && top !== tops[at - 1] ? [text[at - 1]] : []);
+    return {name: text, title: label.title, breaks, cut: label.scrollWidth > label.clientWidth};
+  })"""
+
+
+def test_a_name_in_the_tree_breaks_at_a_hyphen_or_an_underscore_and_is_else_cut_at_its_end(
+    servers: Servers, page: Page
+) -> None:
+    # Broken inside a word, `dielectric-tube` reads as `dielectri` and `c-tube`.
+    long, underscored = "polyelectrolytebrush-9", "wild_type_pore_2020"
+    with servers.private("charged-tube", PANES_SITE) as served:
+        assert served.root is not None
+        project = Project.open(served.root)
+        kept = project.items("continuum")[0]
+        for name in ("dielectric-tube", underscored, long):
+            project.models.derive("continuum", kept, name, {"geometry.reservoir.radius_nm": 33.0})
+        page.set_viewport_size({"width": 1440, "height": 900})
+        page.goto(served.url)
+        ready(page)
+        execute(page, "app:suite-continuum")
+        expect(page.locator(f"[data-item='continuum/{long}'] .np-Mark")).to_be_visible()
+        drawn = {each["name"]: each for each in page.evaluate(NAMES_DRAWN)}
+    assert all(each["title"] == name for name, each in drawn.items())
+    assert all(set(each["breaks"]) <= {"-", "_", " "} for each in drawn.values())
+    assert not drawn["dielectric-tube"]["cut"] and not drawn[underscored]["cut"]
+    assert drawn[long]["cut"]
+    # The row's free width goes to the name before a second line does.
+    assert drawn[kept]["breaks"] == []
 
 
 def test_ver102_y_the_stores_clean_ups_ask_with_the_confirmations_off_and_write_once(

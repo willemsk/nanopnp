@@ -391,7 +391,11 @@ class Place(_Head):
 
 
 class MapHead(_Head):
-    """The head of a map's scene; its strings name the read's arrays."""
+    """The head of a map's scene; its strings name the read's arrays.
+
+    ``stale`` says what makes the results drawn out of date, over the map; None where nothing
+    does, as in a plot's, a table's and a revolution's scene.
+    """
 
     title: str
     axes: tuple[str, str]
@@ -404,6 +408,7 @@ class MapHead(_Head):
     notes: list[str]
     choosers: list[Chooser] = Field(default_factory=list)
     commands: list[SceneCommand] = Field(default_factory=list)
+    stale: str | None = None
     places: list[Place] = Field(default_factory=list)
 
 
@@ -570,6 +575,7 @@ class PlotScene(BaseModel):
     context: dict[str, str] = Field(default_factory=dict)
     choosers: list[Chooser] = Field(default_factory=list)
     commands: list[SceneCommand] = Field(default_factory=list)
+    stale: str | None = None
 
 
 class MoleculeBar(_Head):
@@ -722,6 +728,7 @@ class TableScene(_Head):
     tips: list[str | None] | None = None
     values: list[list[float | None]] | None = None
     edits: list[list[str | None]] | None = None
+    stale: str | None = None
 
 
 @dataclass(frozen=True)
@@ -1389,6 +1396,7 @@ class RevolvedHead(_Head):
     bars: dict[str, Bar]
     topics: list[str]
     notes: list[str]
+    stale: str | None = None
 
 
 BOUNDARY = "boundary"

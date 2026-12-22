@@ -531,7 +531,7 @@ const PICK_KEYS = "Enter picks the point chosen, as a click does.";
 let plots = 0;
 
 export async function mount(element: HTMLElement, context: ViewContext, workbench: WorkbenchApi): Promise<ViewHandle> {
-  const { body, top, bottom } = frame(element, "plot");
+  const { body, top, bottom, stale } = frame(element, "plot");
   const line = readout();
   bottom.append(line.element);
   const chart = document.createElement("div");
@@ -775,6 +775,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   const source = new Source<"read", PlotScene>(workbench, context, "read", (read) => {
     scene = read;
     chooser.draw(read.choosers);
+    stale(read.stale);
     if (JSON.stringify(read.commands ?? []) !== commanded) {
       commanded = JSON.stringify(read.commands ?? []);
       tools.tail(commandTools((id, args) => workbench.commands.execute(id, args), line.set, reasonOf, read.commands));
