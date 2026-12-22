@@ -71,6 +71,7 @@ __all__ = [
     "listed",
     "listed_points",
     "listed_runs",
+    "model_outside",
     "models",
     "named_file",
     "named_model",
@@ -362,11 +363,24 @@ def written_axes(
 
 
 def models(model: StudyModel) -> dict[str, str]:
-    """Return the model of each kind the study names, by kind."""
-    named = model.body().get("models")
-    if not isinstance(named, dict):
-        return {}
-    return {kind: Path(str(path)).stem for kind, path in named.items() if kind in MODEL_KINDS}
+    """Return the project's model of each kind the study names, by kind.
+
+    A kind whose file is no model of the project's is left out: :func:`model_outside` names it.
+    """
+    found = {kind: named_model(model, kind) for kind in MODEL_KINDS}
+    return {kind: name for kind, name in found.items() if name is not None}
+
+
+def model_outside(model: StudyModel, kind: ModelKind) -> str | None:
+    """Return the file a study names for a kind where it is no model of the project, else None.
+
+    A file in the project's folder is given relative to it.
+    """
+    file = named_file(model, kind)
+    if file is None or named_model(model, kind) is not None:
+        return None
+    root = model.project.root.resolve()
+    return str(file.relative_to(root) if file.is_relative_to(root) else file)
 
 
 def named_file(model: StudyModel, kind: ModelKind) -> Path | None:
@@ -611,7 +625,7 @@ def graph(model: StudyModel) -> Graph:
             id=kind,
             column=0,
             label=f"{KIND_TITLES[kind]} model",
-            holds=named.get(kind, "none"),
+            holds=named.get(kind) or model_outside(model, kind) or "none",
             item=f"{kind}/{named[kind]}" if kind in named else "",
             tool=_first_tool(kind) if kind in named else "",
             field="" if kind in named else f"models.{kind}",
@@ -619,12 +633,14 @@ def graph(model: StudyModel) -> Graph:
         for kind in MODEL_KINDS
     ]
     continuum, molecular, differs = _pairing(model)
+    beside = model_outside(model, "continuum")
+    over = continuum or beside
     boxes.append(
         GraphBox(
             id="charge",
             column=1,
             label="Charge map",
-            holds="the protein's fixed charge" if continuum is None else f"on {continuum}",
+            holds="the protein's fixed charge" if over is None else f"on {over}",
             item="" if continuum is None else f"continuum/{continuum}",
             tool="" if continuum is None else "meso:charge",
             field="models.continuum" if continuum is None else "",
@@ -707,9 +723,7 @@ _PLANS = _Plans()
 def _texts(model: StudyModel) -> tuple[str, ...]:
     # What a plan reads: the sweep's file, the study's and its three models'.
     paths = [sweep_file(model.project, model.name), model.project.path("study", model.name)]
-    paths += [
-        model.project.path(cast("ItemKind", kind), name) for kind, name in models(model).items()
-    ]
+    paths += [file for kind in MODEL_KINDS if (file := named_file(model, kind)) is not None]
     texts = []
     for path in paths:
         try:

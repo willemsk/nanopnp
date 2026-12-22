@@ -39,7 +39,13 @@ from nanopnp.io.models import (
     leaves,
     read_model_file,
 )
-from nanopnp.io.project import INPUTS_FOLDER, PROJECT_FILENAME, valid_name
+from nanopnp.io.project import (
+    INPUTS_FOLDER,
+    ITEM_KINDS,
+    PROJECT_FILENAME,
+    valid_name,
+    write_project,
+)
 from nanopnp.io.store import atomic_write_bytes
 
 __all__ = ["LibraryModel", "ProjectLibrary", "Update"]
@@ -232,6 +238,13 @@ class ProjectLibrary:
         exposes = _listed(location, _body(location))
         values = copy.deepcopy(dict(found.body))
         held = location.read_bytes()
+        with library.locked():
+            # A first save of another program that failed took its library away, still empty, after
+            # this save opened it.
+            gone = not (library.root / PROJECT_FILENAME).is_file()
+            if gone and not any(library.names(each) for each in ITEM_KINDS):
+                library.root.mkdir(parents=True, exist_ok=True)
+                write_project(library.root, library.file)
         try:
             # The library is held from the look at the name, so that no other save takes it, until
             # the project's model names the saved one.

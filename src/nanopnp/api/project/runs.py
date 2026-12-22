@@ -71,7 +71,13 @@ from nanopnp.io.results import (
     write_results,
 )
 from nanopnp.io.runs import RUN_RECORD_FILENAME, held_record, read_record, write_record
-from nanopnp.io.store import STALE_STAGING_SECONDS, Store, StoreError, atomic_write_bytes
+from nanopnp.io.store import (
+    STALE_STAGING_SECONDS,
+    Store,
+    StoreError,
+    _flush,
+    atomic_write_bytes,
+)
 from nanopnp.pipeline.run import RecordedRun, read_run
 from nanopnp.sweep.collect import DATASET_FILENAME, SweepCollectionError, read_members
 from nanopnp.sweep.plan import ID_LENGTH, PLAN_FILENAME
@@ -744,6 +750,11 @@ def _copied(run: Path, place: Path) -> Path:
     copied = place.with_name(f".{place.name}.{os.getpid()}.{secrets.token_hex(4)}{_PARTIAL}")
     try:
         shutil.copytree(run, copied)
+        # On the disk before the run's own folder is deleted.
+        for path in copied.rglob("*"):
+            if path.is_file():
+                with suppress(PermissionError):  # Windows opens no read-only file to flush it
+                    _flush(path)
     except BaseException:
         shutil.rmtree(copied, ignore_errors=True)
         raise

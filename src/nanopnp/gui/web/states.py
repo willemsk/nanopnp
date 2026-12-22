@@ -12,7 +12,6 @@ from nanopnp.api.case import Case
 from nanopnp.api.project import Project
 from nanopnp.api.session import Session
 from nanopnp.api.sweep import run_plan
-from nanopnp.core.documents import load_yaml
 from nanopnp.core.errors import (
     EXIT_CASE,
     EXIT_GATE,
@@ -24,6 +23,7 @@ from nanopnp.core.errors import (
 from nanopnp.gui.web import settings
 from nanopnp.gui.web.queue import Queue
 from nanopnp.gui.web.runs import write_sweep
+from nanopnp.gui.web.study import StudyModel, named_model
 from nanopnp.io.project import (
     COMPARISON_SCHEMA,
     FOLDERS,
@@ -162,24 +162,13 @@ def boot_project(project: Project, queue: Queue | None = None) -> Workbench:
     )
 
 
-def _continuum_of(project: Project, study: str) -> str | None:
-    try:
-        body = load_yaml(project.path("study", study).read_text(encoding="utf-8"))
-    except (OSError, yaml.YAMLError):
-        return None
-    named = body.get("models") if isinstance(body, dict) else None
-    path = named.get("continuum") if isinstance(named, dict) else None
-    name = Path(path).stem if isinstance(path, str) else None
-    return name if name in project.items("continuum") else None
-
-
 def _charge_map(project: Project, study: str, queue: Queue) -> frozenset[str]:
     """Walk a study's continuum model to the charge as Meso builds it; return what it stored.
 
     The walk is the continuum model's charge case, its run record under the store's ``runs/``,
     so Meso's Charge map opens on its deployed charge; a refusal is left to Meso to say.
     """
-    continuum = _continuum_of(project, study)
+    continuum = named_model(StudyModel(project, study), "continuum")
     if continuum is None:
         return frozenset()
     try:

@@ -223,7 +223,6 @@ function made<K extends keyof HTMLElementTagNameMap>(
   return element;
 }
 
-/** The furniture of one map, built once into its element and drawn again on each change. */
 /** A cut's label, and where its line meets the plot's axes. */
 interface CutText {
   words: SVGElement;
@@ -359,6 +358,7 @@ function leaderTo(x: number, y: number, toX: number, toY: number): SVGElement[] 
   return [line, dot];
 }
 
+/** The furniture of one map, built once into its element and drawn again on each change. */
 export class Furniture {
   readonly axes = made("div", "np-map-axes");
   readonly column = made("div", "np-map-column");

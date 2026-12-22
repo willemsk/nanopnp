@@ -10,20 +10,34 @@ from typing import TYPE_CHECKING
 from nanopnp.gui.web.changes import unit_of
 from nanopnp.gui.web.fields import label_of, plain
 from nanopnp.gui.web.misread import misread_at
-from nanopnp.gui.web.study import named_file, named_model, own_path
+from nanopnp.gui.web.study import (
+    StudyModel,
+    model_outside,
+    named_file,
+    named_model,
+    own_path,
+)
 from nanopnp.io.case_paths import input_paths
 from nanopnp.io.models import owner_of
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from collections.abc import Callable
 
+    from nanopnp.api.project import Project
     from nanopnp.core.errors import Refusal
-    from nanopnp.gui.web.study import StudyModel
 
-__all__ = ["Blocked", "blocked_by", "study_blocked"]
+__all__ = ["SETUP_TOOL", "Blocked", "blocked_by", "setup_tool", "study_blocked"]
 
 SETUP_TOOL = "study:setup"
 """The tool whose form holds the values a study sets itself."""
+
+
+def setup_tool(project: Project, item: str, path: str | None) -> str | None:
+    """Return the tool that holds a value a study sets itself, or None for any other value."""
+    kind, _, name = item.partition("/")
+    if kind != "study" or path is None or name not in project.items("study"):
+        return None
+    return None if own_path(StudyModel(project, name), path) is None else SETUP_TOOL
 
 
 @dataclass(frozen=True)
@@ -129,9 +143,7 @@ def _placed(model: StudyModel, path: str) -> _Place:
         return _Place(f"models.{owner}", study, SETUP_TOOL)
     name = named_model(model, owner)
     if name is None:
-        root = model.project.root.resolve()
-        shown = file.relative_to(root) if file.is_relative_to(root) else file
-        return _Place(path, file=file, outside=str(shown))
+        return _Place(path, file=file, outside=model_outside(model, owner) or str(file))
     return _Place(path, f"{owner}/{name}", file=file)
 
 

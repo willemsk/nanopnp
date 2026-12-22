@@ -1286,3 +1286,39 @@ def test_fr32_a_project_a_failed_import_left_empty_goes_and_one_that_holds_a_fil
     kept.unlink()
     assert project.discard()
     assert Project.create(project.root).problems() == ()
+
+
+def test_fr32_a_file_refused_for_two_values_is_corrected_one_at_a_time(tmp_path: Path) -> None:
+    # Each correction was refused for the other value, so neither could be made.
+    project = Project.create(tmp_path / "p")
+    study = project.import_case(Case.load(write_charged_tube(tmp_path / "tube")))
+    bias, thickness = "boundary_conditions.bias_V", "geometry.membrane.thickness_nm"
+    location = project.path("study", study)
+    body = yaml.safe_load(location.read_text(encoding="utf-8"))
+    body["geometry"] = {"membrane": {"thickness_nm": "wide"}}
+    body["boundary_conditions"] = {**body.get("boundary_conditions", {}), "bias_V": [1]}
+    location.write_text(yaml.safe_dump(body), encoding="utf-8")
+    held = location.read_bytes()
+    # A value still refused, or a third one, is written no more than before.
+    for path, value in ((thickness, "far"), ("numerics.continuation", "none")):
+        with pytest.raises(CaseValidationError):
+            project.studies.set_value(study, path, value)
+        assert location.read_bytes() == held
+    project.studies.set_value(study, thickness, 3.0)
+    with pytest.raises(CaseValidationError):
+        project.studies.case(study)
+    project.studies.set_value(study, bias, 0.1)
+    case = project.studies.case(study)
+    assert case.boundary_conditions.bias_V == 0.1
+
+    [model] = project.items("continuum")
+    radius, scale = "geometry.reservoir.radius_nm", "numerics.mesh.size_scale"
+    location = project.path("continuum", model)
+    body = yaml.safe_load(location.read_text(encoding="utf-8"))
+    body["geometry"]["reservoir"]["radius_nm"] = "wide"
+    body["numerics"] = {"mesh": {"size_scale": "coarse"}}
+    location.write_text(yaml.safe_dump(body), encoding="utf-8")
+    # The value the file is refused for first goes first, as its form asks.
+    project.models.set_value("continuum", model, radius, 30.0)
+    project.models.set_value("continuum", model, scale, 5.0)
+    assert project.studies.case(study).boundary_conditions.bias_V == 0.1

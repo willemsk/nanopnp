@@ -17,7 +17,7 @@ from nanopnp.gui.web.fields import label_of
 from nanopnp.gui.web.numbers import shown
 from nanopnp.io.manifest import MANIFEST_FILENAME
 from nanopnp.io.models import MODEL_KINDS
-from nanopnp.io.project import PROJECT_FILENAME, RENAMES_FILENAME
+from nanopnp.io.project import INPUTS_FOLDER, PROJECT_FILENAME, RENAMES_FILENAME, item_folder
 from nanopnp.io.runs import RUN_RECORD_FILENAME
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
@@ -182,7 +182,7 @@ def _files(project: Project) -> Hashable:
             read.append((str(path), path.read_bytes()))
         except OSError:
             read.append((str(path), None))
-    folder = root / "inputs"
+    folder = root / INPUTS_FOLDER
     inputs = sorted(folder.rglob("*")) if folder.is_dir() else []
     return hash((tuple(read), tuple(_stamp(path) for path in inputs)))
 
@@ -204,7 +204,8 @@ def _signature(run: Path, files: Hashable, outside: Iterable[Path]) -> Hashable:
     return files, str(run), record, tuple(_stamp(path) for path in outside)
 
 
-# The files a run recorded that no folder of its project holds, as a model kept elsewhere.
+# The files a run recorded that `_files` does not read: a model kept elsewhere, or a parameter set
+# beside the project's own folders. Of a project moved since, the file that stands there now too.
 def _outside(project: Project, run: Path) -> tuple[Path, ...]:
     try:
         manifest: Any = json.loads((run / MANIFEST_FILENAME).read_text(encoding="utf-8"))
@@ -212,7 +213,21 @@ def _outside(project: Project, run: Path) -> tuple[Path, ...]:
         paths = [Path(str(entry["path"])) for entry in files]
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return ()
-    return tuple(path for path in paths if not path.is_relative_to(project.root))
+    root = project.root
+    watched = [
+        root / INPUTS_FOLDER,
+        *(root / item_folder(kind) for kind in (*MODEL_KINDS, "study")),
+    ]
+    found: dict[Path, None] = {}
+    for path in paths:
+        here = [path]
+        if not path.is_relative_to(root):
+            tails = (Path(*path.parts[k:]) for k in range(1, len(path.parts)))
+            here += [root / tail for tail in tails if (root / tail).is_file()]
+        for each in here:
+            if not any(each.is_relative_to(folder) for folder in watched):
+                found[each] = None
+    return tuple(found)
 
 
 def stale_words(found: Staleness, look: Look) -> str:

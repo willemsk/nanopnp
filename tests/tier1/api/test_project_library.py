@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import shutil
 import sys
+from collections.abc import Iterable
+from contextlib import AbstractContextManager
 from pathlib import Path
 from typing import Any
 
@@ -14,7 +16,7 @@ from nanopnp import LibraryModel, Project
 from nanopnp.api.case import Case
 from nanopnp.api.project import ProjectError
 from nanopnp.api.project import library as library_module
-from nanopnp.api.project.folder import ProjectFolder, create_folder
+from nanopnp.api.project.folder import ProjectFolder, create_folder, discard_folder
 from nanopnp.core.paths import PRESETS_DIR
 from nanopnp.io.case import CaseValidationError
 from nanopnp.io.models import MODEL_KINDS, ModelKind, leaves, read_model_file
@@ -432,6 +434,26 @@ def test_fr32_a_first_save_leaves_the_library_another_program_made_just_before(
     assert (shelf / "inputs").is_dir()
     project.library.save("physics", TUBE)
     assert [model.name for model in project.library.models("user")] == [TUBE]
+
+
+def test_fr32_a_save_makes_the_library_again_where_a_failed_first_save_took_it_away(
+    tmp_path: Path, shelf: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The save was refused, and what it left in the folder refused every later one.
+    project = _tube(tmp_path / "a")
+    create_folder(shelf, "library")
+    staging = library_module.staging
+
+    def after(folder: ProjectFolder, sources: Iterable[Path]) -> AbstractContextManager[Any]:
+        assert discard_folder(shelf)
+        shelf.rmdir()
+        return staging(folder, sources)
+
+    monkeypatch.setattr(library_module, "staging", after)
+    project.library.save("molecular", TUBE)
+    monkeypatch.setattr(library_module, "staging", staging)
+    project.library.save("physics", TUBE)
+    assert [model.name for model in project.library.models("user")] == [TUBE, TUBE]
 
 
 def test_fr32_a_save_that_ends_on_a_full_disk_leaves_the_library_and_the_project_as_they_were(

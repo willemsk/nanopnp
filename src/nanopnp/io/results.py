@@ -227,8 +227,8 @@ class Cut(_Strict):
         ``r`` or ``z`` for the line where that coordinate is ``at_nm``; ``points`` for the
         segment between ``ends_nm``.
     at_nm
-        The line's place. One at negative r, on the first run's half of a mirrored map, is read
-        as the line at ``|r|``.
+        Where the line stands. A negative ``r`` is read as its radius, since no run has a field
+        there.
     ends_nm
         The segment's two ends, each ``(r_nm, z_nm)``; sampled from the first.
     """
@@ -238,6 +238,16 @@ class Cut(_Strict):
     axis: Literal["r", "z", "points"]
     at_nm: FiniteFloat | None = None
     ends_nm: tuple[_Point, _Point] | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def _at_its_radius(cls, raw: object) -> object:
+        # A cut placed on the left half of a mirrored map was once stored at -r.
+        if isinstance(raw, Mapping) and raw.get("axis") == "r":
+            at = raw.get("at_nm")
+            if isinstance(at, int | float) and not isinstance(at, bool) and at < 0:
+                return {**raw, "at_nm": -at}
+        return raw
 
     @model_validator(mode="after")
     def _placed(self) -> Cut:

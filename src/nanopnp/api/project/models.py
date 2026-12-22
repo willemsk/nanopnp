@@ -5,7 +5,7 @@ from __future__ import annotations
 import copy
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
-from functools import cache
+from functools import cache, partial
 from pathlib import Path
 from typing import Any, Literal
 
@@ -19,6 +19,7 @@ from nanopnp.api.project.folder import (
     _body,
     _changing,
     _copied,
+    _corrected,
     _delete,
     _holds,
     _linked,
@@ -51,7 +52,7 @@ from nanopnp.io.models import (
     read_model_file,
 )
 from nanopnp.io.project import MAX_LAYERS, SWEEPS_FOLDER, Layer, item_reference
-from nanopnp.io.store import atomic_write_bytes
+from nanopnp.io.store import _flush, atomic_write_bytes
 from nanopnp.io.switches import SWITCHES
 from nanopnp.materials.corrections import load_corrections
 from nanopnp.physics.registry import declaration
@@ -765,7 +766,8 @@ class ProjectModels:
         Each value is checked as :meth:`set_value` checks it, and the model is checked once
         with every value in place, so a pair that forms a case only together, such as a first
         structure file and its point group, is written as one edit. A fork keeps no value equal
-        to its source's.
+        to its source's. A model already refused for one of these values and for another is
+        written too, still refused for the other.
 
         Parameters
         ----------
@@ -781,7 +783,9 @@ class ProjectModels:
         CaseValidationError
             If the edited model or a fork of it is refused, or its values no longer form a case.
         """
-        self._checked_write(kind, name, self._edited(kind, name, values, defaults=defaults))
+        defaults = tuple(defaults)
+        body = self._edited(kind, name, values, defaults=defaults)
+        self._checked_write(kind, name, body, edited=(*values, *defaults))
 
     def _edited(
         self,
@@ -1273,9 +1277,11 @@ class ProjectModels:
         for kind, name in listed:
             folder.gone(folder.path(kind, name))
 
-    def _checked_write(self, kind: ModelKind, name: str, body: Mapping[str, Any]) -> Path:
+    def _checked_write(
+        self, kind: ModelKind, name: str, body: Mapping[str, Any], *, edited: tuple[str, ...] = ()
+    ) -> Path:
         self._check_forks(kind, name, body)
-        staged, location = self._staged(kind, name, body)
+        staged, location = self._staged(kind, name, body, edited=edited)
         try:
             staged.replace(location)
         finally:
@@ -1327,10 +1333,17 @@ class ProjectModels:
                 _check_leaf(path, value, location)
 
     def _staged(
-        self, kind: ModelKind, name: str, body: Mapping[str, Any], *, check: bool = True
+        self,
+        kind: ModelKind,
+        name: str,
+        body: Mapping[str, Any],
+        *,
+        check: bool = True,
+        edited: tuple[str, ...] = (),
     ) -> tuple[Path, Path]:
         # Written beside the item, where a linked variant finds its parent, and kept only where it
-        # reads as a model and, for a kind built alone, as a case. Returns it and its place.
+        # reads as a model and, for a kind built alone, as a case, or where the paths ``edited``
+        # put right one refused value of several. Returns it and its place.
         location = self._folder.path(kind, name)
         location.parent.mkdir(parents=True, exist_ok=True)
         if body.get("schema") in EARLIER_MODEL_SCHEMAS.get(kind, ()):
@@ -1340,7 +1353,13 @@ class ProjectModels:
         staged.write_text(_text(body), encoding="utf-8")
         try:
             if check:
-                self._check_file(kind, name, staged, location)
+                try:
+                    self._check_file(kind, name, staged, location)
+                except CaseValidationError as error:
+                    held = partial(self._check_file, kind, name, location, location)
+                    if not _corrected(edited, held, error):
+                        raise
+            _flush(staged)
         except BaseException:
             staged.unlink(missing_ok=True)
             raise

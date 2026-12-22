@@ -861,6 +861,10 @@ def test_ver112_h_a_cut_along_z_stands_on_both_halves_of_a_mirrored_map_at_its_r
     assert held("c1").at_nm == 0.75
     bench.side.edit(context, root, "cut/c2", "axis", "r")
     assert held("c2").at_nm == 1.0
+    # One an earlier version stored at -r is read at its radius; a height keeps its sign.
+    stored = {"id": "c3", "at_nm": -0.25}
+    assert Cut.model_validate({**stored, "axis": "r"}).at_nm == 0.25
+    assert Cut.model_validate({**stored, "axis": "z"}).at_nm == -0.25
 
 
 def test_ver112_h_a_two_point_cuts_end_on_the_first_runs_half_stands_at_its_radius(

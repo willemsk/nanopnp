@@ -23,7 +23,7 @@ from nanopnp.core.plugins import (
 )
 from nanopnp.core.public import __version__
 from nanopnp.gui.web import settings, theme
-from nanopnp.gui.web.blocked import study_blocked
+from nanopnp.gui.web.blocked import SETUP_TOOL, setup_tool, study_blocked
 from nanopnp.gui.web.builds import move_held, refusals
 from nanopnp.gui.web.changes import listed_changes, unit_of
 from nanopnp.gui.web.continuum import move_edits
@@ -156,7 +156,9 @@ class ProblemView(BaseModel):
         The path's field as the forms label it; None where the problem names no path.
     target
         The item whose form holds the path: for a study's problem on a model's path, that
-        model; the item itself otherwise.
+        model, unless the study sets the value itself; the item itself otherwise.
+    tool
+        The tool whose form holds the path, where the path alone does not say so.
     """
 
     item: str | None
@@ -165,6 +167,7 @@ class ProblemView(BaseModel):
     suite: str | None
     label: str | None = None
     target: str | None = None
+    tool: str | None = None
 
 
 class ChangeView(BaseModel):
@@ -176,6 +179,8 @@ class ChangeView(BaseModel):
         The path's field as the forms label it.
     target
         The item whose form holds the value: for a study's value its model sets, that model.
+    tool
+        The tool whose form holds it, where the path alone does not say so.
     """
 
     path: str
@@ -185,6 +190,7 @@ class ChangeView(BaseModel):
     default: str
     label: str
     target: str
+    tool: str | None = None
 
 
 class ChangedItem(BaseModel):
@@ -371,26 +377,32 @@ def _problems(opened: Opened) -> tuple[ProblemView, ...]:
     if bench.project is not None:
         project = bench.project
         every: tuple[Problem, ...] = (*project.problems(), *refusals(project))
-        found += [
-            ProblemView(
-                item=p.item,
-                path=p.path,
-                message=_message(project, p),
-                suite=p.suite,
-                label=None if p.path is None else label_of(p.path),
-                target=None if p.item is None else _target(project, p.item, p.path),
+        for p in every:
+            tool = None if p.item is None else setup_tool(project, p.item, p.path)
+            own = tool is not None
+            found.append(
+                ProblemView(
+                    item=p.item,
+                    path=p.path,
+                    message=_message(project, p, own=own),
+                    suite=p.suite,
+                    label=None if p.path is None else label_of(p.path),
+                    target=None
+                    if p.item is None
+                    else _target(project, p.item, p.path, override=own),
+                    tool=tool,
+                )
             )
-            for p in every
-        ]
     refusal = None if bench.refusal is None else plain(bench.refusal)
     if refusal is not None and not any(p.message == refusal for p in found):
         found.append(ProblemView(item=None, path=None, message=refusal, suite=None))
     return tuple(found)
 
 
-def _message(project: Project, problem: Problem) -> str:
-    # A value of another type than its field's says what the field takes; else the library's words.
-    if problem.item is not None and problem.path is not None:
+def _message(project: Project, problem: Problem, *, own: bool) -> str:
+    # A value of another type than its field's says what the field takes; else the library's words,
+    # as for a study's ``own`` value, which may be an expression.
+    if problem.item is not None and problem.path is not None and not own:
         held = _target(project, problem.item, problem.path) or problem.item
         kind, name = split_item(held)
         if is_own_kind(kind) and kind in MODEL_KINDS and name in project.items(kind):
@@ -635,6 +647,7 @@ class FrameSide:
                         target=_target(
                             current, item, change.path, override=change.kind == "override"
                         ),
+                        tool=setup_tool(current, item, change.path),
                     )
                 )
             listed.append(ChangedItem(item=item, changes=rows))
@@ -1166,6 +1179,8 @@ class FrameSide:
             "label": step.label,
             "item": item,
             "path": step.path if item else None,
+            # A study's value stands in its setup, set by the study or shown there by its model.
+            "tool": SETUP_TOOL if item and step.path and item.startswith("study/") else None,
             "values": self._values_of(step, back=back),
         }
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import json
 import os
 import shutil
 import time
@@ -39,6 +40,7 @@ from nanopnp.gui.workbench.suites.study import (
     RUN_TOPIC,
     StudySide,
 )
+from nanopnp.io.manifest import MANIFEST_FILENAME
 from nanopnp.io.runs import RUN_RECORD_FILENAME
 from nanopnp.sweep.document import load_sweep
 from nanopnp.sweep.plan import build_plan, write_plan
@@ -593,6 +595,41 @@ def test_study_side_a_long_list_is_given_what_is_known_and_the_rest_is_read_by_t
     assert not any(each.stale for each in held.of(bench.project, runs).values())
 
 
+def test_study_side_a_run_is_read_again_where_a_file_beside_the_projects_folders_moves(
+    bench: Bench, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A parameter set in the project's folder and not in `inputs/` was watched by nothing, so its
+    # runs read as current until the window was opened again.
+    own = bench.project.root / "sets" / "own.yaml"
+    own.parent.mkdir()
+    own.write_text("a: 1\n", encoding="utf-8")
+    before = tmp_path / "before the move" / "sets" / "own.yaml"
+    asked: list[Path] = []
+
+    def counted(_: ProjectRuns, run: Path) -> Staleness:
+        asked.append(run)
+        return Staleness()
+
+    monkeypatch.setattr(ProjectRuns, "staleness", counted)
+    held = outdated.Outdated(bench.opened.later, lambda: bench.project)
+    try:
+        for count, recorded in enumerate((own, before), start=1):
+            run = tmp_path / f"run-{count}"
+            run.mkdir()
+            files = {"electrolyte.parameters": {"path": str(recorded), "sha256": ""}}
+            manifest = json.dumps({"inputs": {"files": files}})
+            (run / MANIFEST_FILENAME).write_text(manifest, encoding="utf-8")
+            for text in ("a: 12\n", "a: 123\n"):
+                held.of(bench.project, (run,))
+                held.of(bench.project, (run,))
+                own.write_text(text, encoding="utf-8")
+                held.of(bench.project, (run,))
+            assert asked == [run] * 3
+            asked.clear()
+    finally:
+        shutil.rmtree(own.parent)
+
+
 def test_study_side_plans_the_sweep_once_until_a_file_an_ended_entry_or_a_showing_moves(
     bench: Bench, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -699,6 +736,12 @@ def test_study_side_a_change_to_a_text_with_a_space_is_worded_and_a_refusal_sent
     assert outdated.stale_words(refused, look) == "Physics model salty is refused now: see Problems"
 
 
+def _problems_of(bench: Bench) -> list[dict[str, Any]]:
+    listed = FrameSide(bench.opened, lambda: None).problems(bench.context())
+    assert isinstance(listed, list)
+    return [each for each in listed if each["item"] == bench.item]
+
+
 @contextlib.contextmanager
 def _study_sets(bench: Bench, path: str, value: object) -> Iterator[None]:
     # The study's file edited by hand to hold a value, and set back to its bytes after.
@@ -739,6 +782,9 @@ def test_study_side_a_value_the_study_sets_that_forms_no_case_is_corrected_where
         link = _actions(form)["to-field"]
         assert link["args"] == {"item": bench.item, "path": path, "tool": "study:setup"}
         assert link["label"] == f"Go to {label_of(path)}" and label in link["label"]
+        # The problems list leads there too, and not to the form of a model whose value is right.
+        [problem] = _problems_of(bench)
+        assert (problem["target"], problem["tool"]) == (bench.item, "study:setup")
         fields = _fields(form)
         shown = fields[path]
         assert shown["resets"] and shown["held"] is None
@@ -797,6 +843,19 @@ def test_study_side_a_model_outside_the_project_is_named_and_no_model_of_its_nam
         assert "is no model of this project. Correct it in that file." in line
         assert "to-field" not in _actions(form)
         assert _actions(form)["run"]["held"] == "Correct Membrane thickness first."
+        # Nor is the project's model shown, opened or chosen for it.
+        [row] = [
+            row
+            for section in form["sections"]
+            for table in section["tables"]
+            for row in table["rows"]
+            if row["id"] == "continuum"
+        ]
+        assert row["lines"] == [str(outside)] and row["actions"][0]["held"]
+        box = next(each for each in study_logic.graph(bench.model()).boxes if each.id == "charge")
+        assert (box.holds, box.item) == (f"on {outside}", "")
+        chosen = _fields(bench.pane("setup"))["models.continuum"]
+        assert chosen["value"] == str(outside) == chosen["choices"][0]["value"]
     # The project's own model under another place's spelling is still linked.
     elsewhere = f"../models/../models/continuum/{own.name}"
     with _thin(bench), _study_sets(bench, "models.continuum", elsewhere):

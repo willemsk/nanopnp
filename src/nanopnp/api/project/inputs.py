@@ -18,7 +18,7 @@ from nanopnp.api.project.folder import ProjectError, ProjectFolder
 from nanopnp.core.hashing import file_hash
 from nanopnp.io.case_paths import input_paths, rewrite_inputs
 from nanopnp.io.project import INPUTS_FOLDER, ItemKind
-from nanopnp.io.store import STALE_STAGING_SECONDS
+from nanopnp.io.store import STALE_STAGING_SECONDS, _flush
 from nanopnp.structure.fetch import fetch_structure
 
 __all__ = ["ProjectInputs", "StagedInputs", "is_staged", "staging"]
@@ -72,6 +72,8 @@ class StagedInputs:
         partial = target.with_name(f".{target.name}.{os.getpid()}.{token}.partial")
         self._partials.append(partial)
         shutil.copyfile(source, partial)
+        # On the disk before it takes its name: an input a power cut empties keeps the name.
+        _flush(partial)
         self._copies[source] = _Copy(file_hash(partial), partial)
 
     def place(self, path: str | Path) -> Path:

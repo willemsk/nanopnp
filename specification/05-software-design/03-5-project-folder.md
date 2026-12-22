@@ -60,7 +60,7 @@ gives no lock, the change goes on after its read. A project file that does not r
 file, is never replaced, and is the first of `Project.problems`, with no item. A rename and a deletion remove the old
 file only once the index is saved, under the same lock. A save to the user's library holds the library's lock too, from
 its look at the name to the library's index saved, and a save that fails leaves the library and the project as they were;
-only a library that the save itself made is taken away.
+only a library that the save itself made is taken away, and a save that had opened it, still empty, makes it again.
 A copy may take minutes, so no copy of a file SHALL be made while the lock is held: an import, an embed, a model taken
 from a library, saved to it or updated from it, `Project.inputs.add` and `Project.results.add_dataset` first copy each
 input file into `inputs/` under a hidden name (`.<file>.<process>.<token>.partial`) and hash it, and under the lock
@@ -79,7 +79,9 @@ A case whose `models:` names files imports those files too, each under its `name
 is reused, a different file of a taken name is stored as `<name>-2`, and the study names the copies. An
 input file is **copied** into `inputs/` and written relative to the item, or **linked** where it lies
 (`link=True`) and written absolute; `Project.inputs.embed` copies a linked input in and rewrites each item that
-names it. An input is copied whole before it takes its name, as above, so a copy that fails leaves no file. A different file of a taken input name is refused, naming both. A key hashes an input's
+names it. An input is copied whole before it takes its name, as above, so a copy that fails leaves no file. The copy, and each model and
+study written, is flushed to the disk before it takes its name, as a store entry is (§5.3.2). A different file of a
+taken input name is refused, naming both. A key hashes an input's
 contents and not its path (§5.3.2), so neither choice moves a key. `Project.inputs.fetch` (`nanopnp
 project fetch`, WP8.14; WB-109) downloads a deposited entry by its PDB ID, four characters, a digit then three letters or
 digits, from `$NANOPNP_STRUCTURE_SERVER` (by default `https://files.rcsb.org/download`) into `inputs/` as
@@ -88,13 +90,15 @@ A study is made by `Project.studies.new`, which pairs one model of each kind by 
 value: `Project.studies.set_value` sets a key the study owns, an override of a value its model gives, or
 `models.<kind>` to another model of the project by its name; `Project.studies.set_variable` defines a variable
 by its value or its expression, with its unit; `None` removes each. Each writes the study only when it
-reads as a case, so a refused value leaves the file's bytes; a value its models cannot run with is
-written and listed among the problems at its path. `Project.studies.values` lists what the Study suite
+reads as a case, so a refused value leaves the file's bytes. A file written by hand may hold two refused values: a study
+already refused at the path set is written where only another path is refused after, so that each is corrected in turn.
+A value its models cannot run with is written and listed among the problems at its path. `Project.studies.values` lists what the Study suite
 shows: each model's exposed values in model order, then each key the study sets, then each other
 override, each with its owner, unit, range, the model's value and the study's. A model is edited
 in the same way: `Project.models.set_value` sets one value, and `Project.models.set_values` several in one write
 checked once with all of them in place (WP8.14; RUL-8.14-5), so a new molecular model's first structure file and its
-point group, neither of which forms a case alone, are written together; a refused write leaves the file's bytes.
+point group, neither of which forms a case alone, are written together; a refused write leaves the file's bytes,
+with the exception made for a study.
 The project answers who uses a model (FR-50; WP8.31): `Project.models.used_by` names its studies, the studies whose sweep
 names it, its forks and the continuum models paired with it (`built_with`), a copy being no user; `built_on` names what
 it follows, was copied from, was taken from and is built alone over; `studies_of` names the studies that name it or a
@@ -164,9 +168,8 @@ WB-58, WB-60, WB-61). The file's branches are `data` (each entry an `id`, its `k
 each a `column`, a record `key` (`bias_V`, `current_A` or `conductance_S`) and a `unit`, and `error`, a `column` and a
 `unit`, or none: WP8.24),
 `definitions` (`shown`, the library's names listed, and `own`, the user's constants and expressions by name, each a
-value or an expression with its unit), `probes` (`r_nm`, `z_nm`), `cuts` (`axis` `r` or `z` with `at_nm`, or
-`points` with `ends_nm`, two distinct `(r_nm, z_nm)` ends at r ≥ 0, sampled from the first; an `r` cut given at
-negative r, the first run's half of a mirrored map, is read at |r|), `quantities`
+value or an expression with its unit), `probes` (`r_nm`, `z_nm`), `cuts` (`axis` `r` or `z` with `at_nm`, a negative `r` read as its radius, or
+`points` with `ends_nm`, two distinct `(r_nm, z_nm)` ends at r ≥ 0, sampled from the first), `quantities`
 (record keys in the order shown), `plot_groups` and `defaults_written`, false until the defaults below are written.
 A plot group is a `map` (its `data`, `quantity`, `view`, `colour_map`, `range`, `mesh`, `layers`, each of `surface`,
 `contours` and `outline` on and `arrows` and `streamlines` a vector's key or none, `relative_floor`, a positive

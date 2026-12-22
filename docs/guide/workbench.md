@@ -373,7 +373,8 @@ and physics model into a new study.
   value and the reason, and a link opens the field to correct. If the study sets the value itself,
   the link opens it under *Values* in **Study setup**, where you can type a new value or reset it. If
   the study names a model file outside the project, the form names that file so you can correct it
-  there. *Run sweep* stays available when the sweep sets that value itself.
+  there. If two values are refused, correct them one after the other. *Run sweep* stays available when
+  the sweep sets that value itself.
 
 ![The Runs tool of the Study suite: the picked run's state beside a convergence plot of residual and update against Newton step, the table of continuation rungs, and the list of runs with bias, current and conductance](img/workbench-study.png)
 
