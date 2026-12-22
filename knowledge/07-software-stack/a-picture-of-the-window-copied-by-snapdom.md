@@ -89,7 +89,9 @@ An image's text is antialiased in greyscale. Where the browser draws the page's 
 Chromium does on CI's runners, the edges of every letter differ, so the share grows with the text on
 the screen. In CI's three failed pictures it was 2.37 to 2.49 % of the window, beside the bars'
 0.79 to 0.84 %, against VER-103 (y)'s 3 %. A Chromium started with `--disable-lcd-text`, as the cloud
-host's is, shows none of it, so a share measured there lies about 2.4 points under CI's.
+host's is, shows none of it. The browser suite starts every Chromium with that flag
+(`tests/gui/gui_server.py`, `BROWSER_ARGS`), so that a share measured on any host is CI's; a user's
+browser still draws its text by subpixels where it did.
 
 ### A canvas read in the same task as its draw keeps its drawing **[tested: tests/gui/views/test_gui_views_others.py::test_ver103_y_the_windows_picture_holds_each_webgl_view_as_the_screen_shows_it]** {#a-canvas-read-in-the-same-task-as-its-draw-keeps-its-drawing}
 

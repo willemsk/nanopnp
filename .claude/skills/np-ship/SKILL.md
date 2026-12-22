@@ -91,7 +91,7 @@ Before step 6, record the pass under **Verification**: the report's link, the fi
 
 ## 5. Drive to green
 
-Once the PR is ready, tell the author that it waits on CI, and stop (*Waiting on a pull request* in the core). When the author says CI has run or asks to check, follow `.claude/skills/steward/SKILL.md`. On a red CI, fix only formatting and lint (`uv run ruff format .`, `uv run ruff check --fix .`), and rerun a flaky runner's job once. Every other failure, including a lint error that `--fix` leaves, goes to `np-builder` with the log classified by `ci-log-classifier` (§8.2.56 BF1), and its fix is landed as *Making it ready* in `.claude/workflow/pr.md` says. After a fix or a rerun, stop again until the author responds.
+Once the PR is ready, subscribe to it, tell the author that it waits on CI, and stop (*Waiting on a pull request* in the core; a helper of `/np-carry` hands back `WAIT` instead). When a red run's event arrives (RUL-p1000-5), or the author says CI has run or asks to check, follow `.claude/skills/steward/SKILL.md`. On a red CI, fix only formatting and lint (`uv run ruff format .`, `uv run ruff check --fix .`), and rerun a flaky runner's job once. Every other failure, including a lint error that `--fix` leaves, goes to `np-builder` with the log classified by `ci-log-classifier` (§8.2.56 BF1), and its fix is landed as *Making it ready* in `.claude/workflow/pr.md` says. After a fix or a rerun, stop again until the next red run or the author's word.
 
 ## 6. Report once
 

@@ -1,7 +1,7 @@
 ---
 type: Ruling Record
 title: "8.2 p1000: Work packages that belong to no phase, agreed 22 December 2026"
-description: "Records the author's rulings at the chore of pull request 1000: a work package can be planned, built and shipped with no phase, it does not count towards the three streams, its merge takes the next alpha tag, and it is named after its plan's pull request."
+description: "Records the author's rulings at the chore of pull request 1000: a work package can be planned, built and shipped with no phase, it does not count towards the three streams, its merge takes the next alpha tag, it is named after its plan's pull request, and a red CI run wakes the session that owns a package's pull request."
 ---
 
 #### 8.2 p1000: Work packages that belong to no phase, agreed 22 December 2026
@@ -13,7 +13,7 @@ independent of a change/feature not to warrant a full phased WP."
 
 RUL-p1000-2 and 3 were put with `AskUserQuestion`, each option with its cost and its risk. RUL-p1000-4 is the author's own
 proposal, made while the chore was built. The chore arrives as a stack of two pull requests, as the author chose: this
-record belongs to the first, and the second fixes the GUI tests. The move of most GUI tests out of the full browser is
+record belongs to the first, and the second fixes the GUI tests and holds RUL-p1000-5. The move of most GUI tests out of the full browser is
 meant to be the first standalone package.
 
 | # | Decision | Consequence | Clause changed, and when |
@@ -22,3 +22,4 @@ meant to be the first standalone package.
 | RUL-p1000-2 | **"No limit, like a chore".** Chosen over counting it as one of the three streams (*the recommendation*) and over one extra place beside them | It is no stream, and any number may be open at once. The risk named was large changes that overlap, seen as merge conflicts and repeated CI runs, so each plan's scope names the open work whose files it also changes | §8.4.4, in this pull request |
 | RUL-p1000-3 | **"Always tag it"** (*the recommendation*), over a tag only where users see the change, and over none | Its merge takes the next alpha of the open series, from the same note as any package's, even where it changes tests alone. `next_tag.sh` needed no change | §8.4.1, in this pull request |
 | RUL-p1000-4 | **It takes its number from its first pull request.** "Perhaps the work package can take the number of the first PR it is going to use? What do you think? I would have to be automatically generated then. Because I don't want to look up which number was used last..." | It is named `WP0.<pr>` after its plan's pull request, which the command opens first, as a draft that holds the request. This replaces a count from 01, under which two packages planned at once could take one number | §8.4.4; `core.md`, *Starting one*, in this pull request |
+| RUL-p1000-5 | **"Wake on red CI only".** Asked, before the second pull request was built, "When CI goes red on a package's pull request, should it wake the session that owns it? Today no session watches a pull request, by your ruling of RUL-p821-1. In WP8.32 the first red CI waited 96 minutes before anyone picked it up.", and offered this, keeping it as it was, and deciding later, with no recommendation | The session that marks a work package's pull request ready subscribes to it and acts on a failed check of its present head as it would on the author's word that CI has run. Every other event starts nothing, though each still costs the session a short turn. The session's own limit, not the author's: it stops after two such fixes with no word from the author. A chore and a plan's pull request are watched by none | §8.4.4; `core.md`, *Waiting on a pull request*; `np-ship/SKILL.md` §5; `np-carry/SKILL.md` §4; the steward, in the second pull request. Amends RUL-p821-1 |
