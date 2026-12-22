@@ -61,9 +61,10 @@ file, is never replaced, and is the first of `Project.problems`, with no item. A
 file only once the index is saved, under the same lock. A save to the user's library holds the library's lock too, from
 its look at the name to the library's index saved, and a save that fails leaves the library and the project as they were.
 A copy may take minutes, so no copy of a file SHALL be made while the lock is held: an import, an embed, a model taken
-from a library, saved to it or updated from it, and `Project.inputs.add` first copy each input file into `inputs/` under
-a hidden name (`.<file>.<process>.<token>.partial`) and hash it, and under the lock give the copy its name. A file that
-has the name already is hashed before the lock too, and again under it only where its size or modification time changed.
+from a library, saved to it or updated from it, `Project.inputs.add` and `Project.results.add_dataset` first copy each
+input file into `inputs/` under a hidden name (`.<file>.<process>.<token>.partial`) and hash it, and under the lock
+give the copy its name. A file that has the name already is hashed before the lock too, and again under it only where
+its size or modification time changed.
 An import that is refused or stopped removes the copies and the files it placed, and no other program's. A copy that a
 killed program left is no input, no export takes it, and the next import clears it once it is 24 h old. An adoption of
 runs from a store on another disk copies each run beside its place in the same way, before it holds the project and the

@@ -16,7 +16,7 @@ from pydantic import ValidationError
 
 from nanopnp.api.project import exports, scripts
 from nanopnp.api.project.folder import ProjectError, ProjectFolder, _body
-from nanopnp.api.project.inputs import ProjectInputs
+from nanopnp.api.project.inputs import staging
 from nanopnp.api.project.runs import ProjectRuns
 from nanopnp.api.results import RunData
 from nanopnp.core.errors import MissingFileError, NanopnpError, UnknownNameError
@@ -778,7 +778,7 @@ class ProjectResults:
         """
         source = Path(path).expanduser().resolve()
         read_dataset(source, x, y, error)
-        with self.changing():
+        with staging(self._folder, [source]) as copies, self.changing():
             results = self._read()
             stem = _id_of(source.stem)
             name = id or _free_id(
@@ -801,14 +801,11 @@ class ProjectResults:
                     f"{name} is no id: an id is a letter or a digit, then up to 63 letters, "
                     "digits, dots, dashes and underscores."
                 ) from None
-            target = self._folder.root / INPUTS_FOLDER / source.name
-            made = not target.exists()
-            copy = ProjectInputs(self._folder).add(source)
+            copies.place(source)
             try:
                 self._write(extended)
             except BaseException:
-                if made:
-                    copy.unlink(missing_ok=True)
+                copies.withdraw()
                 raise
         return name
 
