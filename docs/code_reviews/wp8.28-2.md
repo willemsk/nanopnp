@@ -33,6 +33,8 @@ VER-121 (f) and the plan's item 7 say that a point is queued "after the entries 
 true and no longer says all: it now waits for those queued before too. Part 2 rewrites the same row of §7.2, so the
 words are left to it. *Recommendation:* "after the entries of earlier waves that have not ended".
 
+**Fixed in part 2**, as recommended.
+
 ## Checked and found true
 
 - **The test scope (§8.2.13 N1).** No test is dropped. Each new test is of a row of VER-121, VER-103 (z), VER-102 (o)
@@ -62,7 +64,7 @@ Study's side answers is tested without one.
 
 | # | Severity | Where | Finding | Disposition |
 |---|---|---|---|---|
-| 6 | Minor | `src/nanopnp/api/sweep.py:537`; standards axis (records) | Confirmed. What `run_point` leaves on disk for a cancelled member changes for a Python caller too, and no changelog note says so. Part 2's `changelog.d/wp8.28.md` names the workbench's *Cancel sweep…* alone, and its row for RUL-8.28-1 in the package's `holds.yaml` does not name §5.3.4 | **Left to part 2**, which writes both lines: the same file or line added here would conflict with it. *Recommendation:* add to the note "**Changed**: a sweep's member that is cancelled leaves the record of its point's earlier solve in place, where it wrote *cancelled* over it", and to the row "§5.3.4; VER-38" |
+| 6 | Minor | `src/nanopnp/api/sweep.py:537`; standards axis (records) | Confirmed. What `run_point` leaves on disk for a cancelled member changes for a Python caller too, and no changelog note says so. Part 2's `changelog.d/wp8.28.md` names the workbench's *Cancel sweep…* alone, and its row for RUL-8.28-1 in the package's `holds.yaml` does not name §5.3.4 | **Fixed in part 2**, as recommended, which writes both lines: the same file or line added in part 1 would have conflicted with it. *Recommendation:* add to the note "**Changed**: a sweep's member that is cancelled leaves the record of its point's earlier solve in place, where it wrote *cancelled* over it", and to the row "§5.3.4; VER-38" |
 
 Checked and found true:
 

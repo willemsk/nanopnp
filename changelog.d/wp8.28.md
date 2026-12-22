@@ -25,6 +25,8 @@ to RUL-8.28-6; REV-8.10-5, REV-8.28-1). The [plan](../docs/plans/phase-8/wp8.28-
   under a row; a scene's `pace_ms`, the least time between two reads; a form note's `quiet`, which a screen reader is
   not told of; `columns` of a `multi`
   field; and a table's `fit`, its columns sharing the view's width.
+- **Changed**: a sweep's member that is cancelled leaves the record of its point's earlier solve in place, where it
+  wrote *cancelled* over it.
 - **Changed**: in `nanopnp gui`, a table of more than 200 rows draws the rows near the visible ones alone, its copy,
   filter, sort and keys acting on all of them.
 - **Changed**: in `nanopnp gui`, *Outputs* is a checkbox per output, in two columns where the pane is wide enough.
