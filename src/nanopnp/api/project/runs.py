@@ -282,7 +282,7 @@ class ProjectRuns:
                 if copied is None:
                     _move(run, place)
                 else:
-                    shutil.copy2(run / RUN_RECORD_FILENAME, copied.folder / RUN_RECORD_FILENAME)
+                    _redirect(run, place, store, into=copied.folder)
                     _take_place(run, copied.folder, place)
         except BaseException:
             # A run is moved once its place exists, whatever is left of its folder in the store.
@@ -662,10 +662,10 @@ def _strays(folder: ProjectFolder) -> list[tuple[Path, Path]]:
     return found
 
 
-def _redirect(run: Path, place: Path, store: Path) -> None:
+def _redirect(run: Path, place: Path, store: Path, *, into: Path | None = None) -> None:
     # The record names the folder it is about to stand in, and the store it lay in, which a
     # project moved since has under another name. A study's newest run is found by its record's
-    # time, which stays.
+    # time, which stays. It is written in the run, or in ``into``, the run's copy.
     record = read_record(run)
     folders = [(Path(record.directory), place)]
     if record.store is not None:
@@ -683,7 +683,7 @@ def _redirect(run: Path, place: Path, store: Path) -> None:
         "files": tuple(moved(file) for file in record.files),
     }
     written = (run / RUN_RECORD_FILENAME).stat()
-    path = write_record(run, record.model_copy(update=update))
+    path = write_record(run if into is None else into, record.model_copy(update=update))
     os.utime(path, ns=(written.st_atime_ns, written.st_mtime_ns))
 
 
