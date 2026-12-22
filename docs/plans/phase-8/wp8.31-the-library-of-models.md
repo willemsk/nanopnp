@@ -1,12 +1,22 @@
 # WP8.31 — The library of models
 
-**Status: planned, not started.** Drafted on 21 December 2026 at `6ea06be` and finished the same day at `fa6c082` by
+**Status: delivered, 22 December 2026.** Drafted on 21 December 2026 at `6ea06be` and finished the same day at `fa6c082` by
 Fable 5.2 at high, for the package's signals, the drafting helper resumed with the author's answers; its review's
 findings fixed at `928ac93` by a fresh helper, Fable 5.2 at high, the plan then over its word caps as ruled
 (RUL-8.31-4). Lanes: serial (D11). Inherits the Phase 8 plan's
 entry, its criteria 22 and 23 and its open decision 14,
 [WP8.20](wp8.20-the-frame-tightened-and-made-robust.md)'s clone, rename and delete, [WP8.22](wp8.22-undo-and-redo.md)'s
 history and [WP8.27](wp8.27-continuum-and-physics-a-second-pass.md)'s parameter sets.
+
+**Delivered.** For any model the library names its studies, sweeps, forks and pairings and what it is built on (QR-13);
+`staleness` says which finished runs an edit left out of date and `impact` which it would; a model of any kind can be
+forked, sent back to its source and tidied away; and a model comes from the project, the user's library or five shipped
+models, with its source recorded and an update offered value by value (FR-50, FR-25, FR-32, FR-38). `nanopnp model`
+gives each from the command line. VER-119 (a) to (j) holds in `tests/tier1/api/test_project_forks.py`,
+`test_project_stale.py` and `test_project_library.py`; §5.3.1's and §5.3.5's NOTEs are amended. Live: every write of a
+model goes through `set_values`, which on a fork drops what equals its source; `renames.yaml` is tracked by no history;
+no call writes the presets, and a changed one raises its `version`; a study over `pnp-nacl` sets its own continuation.
+[What the build found](../../../knowledge/07-software-stack/when-a-recorded-run-is-out-of-date.md). Open: none.
 
 This plan executes the [Phase 8 plan](phase-8-the-workbench-rebuilt.md)'s WP8.31 entry. `SPECIFICATION.md` governs;
 every identifier here is a pointer into it, and where they disagree the plan is wrong.
@@ -310,6 +320,10 @@ and then:
 | `updates` | `library.models`, those `newer` |
 | `update KIND NAME [--yes]` | `library.update`, `library.take_update` |
 
+> **Outcome — `fork --study` checks its source.** The study says which model is forked, so `SOURCE` given with
+> `--study` is refused where the study does not name it. `list` shows a project's model with its users, and a library's
+> with its version.
+
 ### Work items
 
 - [x] 1. `io/models.py` (`HEADER_KEYS`, `ModelFile.version` and `origin`, their refusals), `io/project.py:RENAMES_FILENAME`, `api/project/folder.py` (`note_rename`, `now_named`), `api/project/models.py:rename`, `api/project/transfer.py:_write_export`, `core/paths.py:library_root`; §5.3.1's NOTE for the two keys and §5.3.5's for `renames.yaml` and the library's place (D2, D7, D9); done when `tests/tier1/api/test_models.py` and `tests/tier1/api/test_project.py` pass. **Executor:** main
@@ -321,7 +335,7 @@ and then:
 - [x] 7. `api/project/library.py`, `api/project/transfer.py` (`import_case`'s clean-up shared), `Project.library` in `api/project/__init__.py`, `core/public.py:PUBLIC` with `nanopnp/__init__.py`, `cli/reference.py:API_SECTIONS`, `data/library/`; §5.3.1's NOTE (D6, D8, D9); done when VER-119 (g), (h) and (i) in `tests/tier1/api/test_project_library.py` and `tests/tier1/api/test_public_api.py` pass. **Executor:** main
 - [x] 8. Compaction checkpoint. **Executor:** main
 - [x] 9. `cli/models.py`, `cli/parser.py`, `cli/workbench.py:_env` and `_environment`; the command table's row in `docs/guide/running.md` (D7, D10); done when `tests/tier1/cli/test_cli.py` passes and `uv run just docs` builds. **Executor:** main
-- [ ] 10. `changelog.d/wp8.31.md`; a section *A project's library of models* in `docs/guide/python.md`, which says the starter pore is a toy geometry; a note in `knowledge/07-software-stack/` with its `knowledge/log.d/` entry; done when the code and review say so. **Executor:** main
+- [x] 10. `changelog.d/wp8.31.md`; a section *A project's library of models* in `docs/guide/python.md`, which says the starter pore is a toy geometry; a note in `knowledge/07-software-stack/` with its `knowledge/log.d/` entry; done when the code and review say so. **Executor:** main
 
 ### Verification
 

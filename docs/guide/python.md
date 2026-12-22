@@ -410,3 +410,133 @@ Path("potential.py").write_text(project.results.notebook("potential"))  # a mari
 A script or a notebook that changes the project's files while the workbench has it open is followed:
 the workbench shows the change within about a second ([Python beside the
 workbench](workbench.md#python-beside-the-workbench)).
+
+## A project's library of models {#a-projects-library-of-models}
+
+A project keeps its models in files of three kinds: molecular (the structure and its charges),
+continuum (the pore, the membrane, and the mesh), and physics (the electrolyte, the bias, and the
+equations). A study names one of each. A project can also take models from two libraries outside it:
+the models shipped with `nanopnp`, called `presets`, and your own, called `user`, which all your
+projects share. This example builds a first study from shipped models alone:
+
+```python
+from nanopnp import Project
+
+project = Project.create("my-project")
+library = project.library
+for model in library.models("presets"):
+    print(model.kind, model.name, model.version)
+
+library.take("presets", "molecular", "no-structure")
+library.take("presets", "continuum", "cylinder-2nm")
+library.take("presets", "physics", "epnp-ns-nacl")
+project.studies.new("first", "no-structure", "cylinder-2nm", "epnp-ns-nacl")
+result = project.session().run(project.studies.case("first"))
+```
+
+| Shipped model | Kind | Contents |
+|---|---|---|
+| `epnp-ns-nacl` | physics | ePNP-NS for NaCl, with every correction switched on |
+| `pnp-ns-nacl` | physics | PNP-NS for NaCl, with no corrections |
+| `pnp-nacl` | physics | PNP for NaCl, with neither corrections nor flow |
+| `no-structure` | molecular | An empty model, for a pore without a protein structure |
+| `cylinder-2nm` | continuum | A cylindrical pore of 2 nm radius through a 6 nm membrane |
+
+The three physics models are set to 0.15 M and zero bias, so set your own concentration and bias
+before you compare currents.
+
+- **The starter pore is a toy geometry.** `cylinder-2nm` lets you try `nanopnp` without a structure.
+  It represents no real nanopore, and it is not a recommended starting point for one. Replace it with
+  your own pore before you draw any conclusion from a result.
+- **A study over `pnp-nacl` needs one more setting.** The default solver path passes through models
+  with flow, which PNP lacks. Set
+  `project.studies.set_value("my-study", "numerics.continuation", "none")` for each such study;
+  otherwise, its run is rejected.
+
+### Find what a model affects {#find-what-a-model-affects}
+
+Several studies can share a model, so check what an edit reaches before you make it:
+
+```python
+from nanopnp import Project
+
+project = Project.open("my-project")
+models = project.models
+print(models.used_by("physics", "epnp-ns-nacl"))  # studies, sweeps, forks, and pairings
+edit = {"boundary_conditions.bias_V": 0.1}
+print(models.impact("physics", "epnp-ns-nacl", edit).runs)  # the runs this edit makes out of date
+models.set_values("physics", "epnp-ns-nacl", edit)
+
+for run in project.runs.stale("first"):
+    print(run, project.runs.staleness(run).changes)
+```
+
+A finished run is out of date when its models would now produce a different case from the one it
+recorded. Renaming a model, or changing a value that the study sets itself, leaves a run current. An
+out-of-date run keeps its results. Run the study again to bring them up to date.
+
+`models.unused()` lists the models that nothing uses, and `models.tidy(models.unused())` deletes
+them.
+
+### Fork a model {#fork-a-model}
+
+A fork holds only the values it changes and reads all others from the model it follows, its source:
+
+```python
+from nanopnp import Project
+
+project = Project.open("my-project")
+models = project.models
+salt = {"electrolyte.concentration_M": 1.0}
+models.fork("physics", "epnp-ns-nacl", "nacl-1m", salt)
+
+sent = models.send_back("physics", "nacl-1m", check=True)  # check=True writes nothing
+print(sent.values, sent.studies, sent.runs)
+```
+
+An edit of the source reaches every fork that does not set the same value itself.
+`models.fork_for_study(study, kind, name)` forks the model a study names and switches that study to
+the fork, leaving every other study as it was. `send_back` without `check` moves the fork's values
+into its source, which changes each study listed in `sent.studies`.
+
+### Share models between projects {#share-models-between-projects}
+
+```python
+from nanopnp import Project
+
+project = Project.open("my-project")
+library = project.library
+library.save("physics", "nacl-1m")  # to your own library, with its input files
+
+update = library.update("physics", "epnp-ns-nacl")
+if update is not None:
+    for path, taken, here, there in update.rows:
+        print(path, taken, here, there)
+    library.take_update("physics", "epnp-ns-nacl")
+```
+
+- `take` copies the model and its input files into the project, so the project stays complete if the
+  library later changes or disappears. If the project already holds a different model of that name,
+  the copy gets the next free name, such as `epnp-ns-nacl-2`; `take` returns the name used.
+- `save` writes every value of the model, including those a fork reads from its source. Pass
+  `replace=True` to replace a model already saved under that name.
+- `update` lists only the values that changed in the library since you took the model: each value when
+  you took it, in your project now, and in the library now. Nothing changes until you call
+  `take_update`, which writes every row, or only the paths you name. A value that you alone edited
+  stays as it is.
+- An update compares values, not the contents of input files. If a file changes in the library but
+  keeps its name, `update` does not list it; copy the new file into your project's `inputs/` folder
+  yourself.
+
+Your own library is the `library/` folder in your `nanopnp` configuration folder. Set
+`$NANOPNP_LIBRARY` to keep it elsewhere; `nanopnp env` prints the location in use.
+
+The same actions are available on the command line. `send-back`, `tidy`, and `update` show what they
+would change, and write it only with `--yes`:
+
+```console
+$ nanopnp model list my-project
+$ nanopnp model users my-project physics epnp-ns-nacl
+$ nanopnp model stale my-project
+$ nanopnp model tidy my-project --yes
+```
