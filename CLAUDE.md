@@ -61,7 +61,7 @@ run tools through `uv run <command>`.
 | `uv run pytest --nightly` / `--slow` | Include `nightly` walks or `slow` tests (`-m` will not select them without the flag; a test marked both needs `--slow` alone; naming a `nightly` test file directly runs it without the flag) |
 | `uv run pytest -n auto --dist loadfile` | Parallel run; set `OMP_NUM_THREADS=1`, `OPENBLAS_NUM_THREADS=1`, `MKL_NUM_THREADS=1` |
 | `uv run pytest -m tier1` / `-m tier3` / `--slow -m slow` | Unit tests / reference comparisons / benchmarks (the last two are not gated) |
-| `uv run pytest -m "(tier1 or tier2) and not ci"` | Push-gate test selection: excludes the browser suite and the heaviest Tier 2 benchmarks (marked `ci`), which run in CI |
+| `uv run pytest -m "(tier1 or tier2) and not ci"` | Push-gate test selection: excludes the browser suite and the slowest tests (marked `ci`, most by `tests/ci_tests.txt`), which run in CI |
 | `NANOPNP_REQUIRE_BROWSER=1 uv run pytest -n auto --dist load tests/gui` | The browser suite, failing rather than skipping where no browser launches |
 | `uv run ruff check . && uv run ruff format .`; `uv run mypy src/` | Lint and format; strict type checking |
 | `uv run nanopnp --env` | Print resolved environment and data locations |
@@ -73,9 +73,9 @@ run tools through `uv run <command>`.
   records check, and type checking—no tests (RUL-p822-1). Do not run those checks manually first:
   manual runs write no stamp, so the hook will repeat them.
 - Before pushing, `gate.sh run` must pass on the exact commit tree. It runs the per-push test
-  selection excluding the browser suite and the `ci`-marked tests (the heaviest Tier 2 benchmarks),
-  which run in CI once the pull request is ready rather than a draft (RUL-p822-2, RUL-8.30-4,
-  RUL-p988-7).
+  selection excluding the browser suite and the `ci`-marked tests (the slowest of both
+  tiers), which run in CI once the pull request is ready rather than a draft (RUL-p822-2,
+  RUL-p1000-6, RUL-8.30-4, RUL-p988-7).
 - A main session runs the push gate via `just land`; a `/np-carry` helper only commits (§8.2.56 BF11;
   `.claude/workflow/core.md`, *Gate and push*).
 - Changes confined to Markdown, `bibliography/references.{yaml,bib}`, and `.claude/` (except
