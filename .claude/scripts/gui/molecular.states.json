@@ -68,24 +68,26 @@
   "macros": {
     "reset": [
       {
+        "execute": "app:suite-molecular"
+      },
+      {
         "execute": "workspace:reset-layout",
         "args": {
           "asked": true
         }
       },
       {
-        "execute": "app:suite-molecular"
-      },
-      {
         "wait": 800
       }
     ],
     "prepare": [
-      "[data-item=\"molecular/pore\"]",
       {
-        "wait": 500
+        "execute": "app:show-tool",
+        "args": {
+          "item": "molecular/pore",
+          "tool": "molecular:prepare"
+        }
       },
-      "[data-tool-row=\"molecular/pore#molecular:prepare\"]",
       {
         "drawn": "views:molecule?item=molecular%2Fpore&model=pore&part=orientation&source=molecular%2Fscene&title=Orientation%2C%20pore"
       },
@@ -94,11 +96,13 @@
       }
     ],
     "ensemble": [
-      "[data-item=\"molecular/pore-prepared\"]",
       {
-        "wait": 500
+        "execute": "app:show-tool",
+        "args": {
+          "item": "molecular/pore-prepared",
+          "tool": "molecular:ensemble"
+        }
       },
-      "[data-tool-row=\"molecular/pore-prepared#molecular:ensemble\"]",
       {
         "drawn": "views:molecule?item=molecular%2Fpore-prepared&model=pore-prepared&part=structure&source=molecular%2Fscene&title=Structure%2C%20pore-prepared"
       },
@@ -107,11 +111,13 @@
       }
     ],
     "protonation": [
-      "[data-item=\"molecular/pore-prepared\"]",
       {
-        "wait": 500
+        "execute": "app:show-tool",
+        "args": {
+          "item": "molecular/pore-prepared",
+          "tool": "molecular:protonation"
+        }
       },
-      "[data-tool-row=\"molecular/pore-prepared#molecular:protonation\"]",
       {
         "drawn": "views:molecule?item=molecular%2Fpore-prepared&model=pore-prepared&part=structure&source=molecular%2Fscene&title=Structure%2C%20pore-prepared"
       },
@@ -123,11 +129,13 @@
       }
     ],
     "edit": [
-      "[data-item=\"molecular/pore-prepared\"]",
       {
-        "wait": 500
+        "execute": "app:show-tool",
+        "args": {
+          "item": "molecular/pore-prepared",
+          "tool": "molecular:edit"
+        }
       },
-      "[data-tool-row=\"molecular/pore-prepared#molecular:edit\"]",
       {
         "drawn": "views:molecule?item=molecular%2Fpore-prepared&model=pore-prepared&part=structure&source=molecular%2Fscene&title=Structure%2C%20pore-prepared"
       },
@@ -139,11 +147,13 @@
       }
     ],
     "view": [
-      "[data-item=\"molecular/pore-prepared\"]",
       {
-        "wait": 500
+        "execute": "app:show-tool",
+        "args": {
+          "item": "molecular/pore-prepared",
+          "tool": "molecular:view"
+        }
       },
-      "[data-tool-row=\"molecular/pore-prepared#molecular:view\"]",
       {
         "drawn": "views:molecule?item=molecular%2Fpore-prepared&model=pore-prepared&part=structure&source=molecular%2Fscene&title=Structure%2C%20pore-prepared"
       },
@@ -155,11 +165,13 @@
       }
     ],
     "exposed": [
-      "[data-item=\"molecular/pore-prepared\"]",
       {
-        "wait": 500
+        "execute": "app:show-tool",
+        "args": {
+          "item": "molecular/pore-prepared",
+          "tool": "molecular:exposed"
+        }
       },
-      "[data-tool-row=\"molecular/pore-prepared#molecular:exposed\"]",
       {
         "drawn": "views:table?item=molecular%2Fpore-prepared&model=pore-prepared&source=molecular%2Fexposed&title=Exposed%20values%2C%20pore-prepared"
       },
@@ -478,11 +490,13 @@
       "server": "charged-tube",
       "steps": [
         "@reset",
-        "[data-item=\"molecular/charged-tube\"]",
         {
-          "wait": 500
+          "execute": "app:show-tool",
+          "args": {
+            "item": "molecular/charged-tube",
+            "tool": "molecular:view"
+          }
         },
-        "[data-tool-row=\"molecular/charged-tube#molecular:view\"]",
         {
           "drawn": "views:molecule?item=molecular%2Fcharged-tube&model=charged-tube&part=structure&source=molecular%2Fscene&title=Structure%2C%20charged-tube"
         },
@@ -520,10 +534,17 @@
           "wait": 800
         },
         {
-          "focus": "button[aria-label=\"New molecular model\"]"
+          "execute": "library:show",
+          "args": {
+            "node": "library/sources:project"
+          }
         },
         {
-          "press": "Enter"
+          "wait": 800
+        },
+        "[data-region=\"properties\"] button:has-text(\"New molecular model\")",
+        {
+          "wait": 300
         },
         {
           "fill": "[role=\"dialog\"] input",
@@ -545,11 +566,13 @@
       "server": "frames",
       "steps": [
         "@reset",
-        "[data-item=\"molecular/pore-frames\"]",
         {
-          "wait": 500
+          "execute": "app:show-tool",
+          "args": {
+            "item": "molecular/pore-frames",
+            "tool": "molecular:ensemble"
+          }
         },
-        "[data-tool-row=\"molecular/pore-frames#molecular:ensemble\"]",
         {
           "drawn": "views:molecule?item=molecular%2Fpore-frames&model=pore-frames&part=structure&source=molecular%2Fscene&title=Structure%2C%20pore-frames"
         },
@@ -679,11 +702,13 @@
       "server": "frames",
       "steps": [
         "@reset",
-        "[data-item=\"molecular/pore-frames\"]",
         {
-          "wait": 500
+          "execute": "app:show-tool",
+          "args": {
+            "item": "molecular/pore-frames",
+            "tool": "molecular:protonation"
+          }
         },
-        "[data-tool-row=\"molecular/pore-frames#molecular:protonation\"]",
         {
           "drawn": "views:molecule?item=molecular%2Fpore-frames&model=pore-frames&part=structure&source=molecular%2Fscene&title=Structure%2C%20pore-frames"
         },
@@ -714,6 +739,12 @@
         "execute": "workspace:reset-layout",
         "args": {
           "asked": true
+        }
+      },
+      {
+        "execute": "app:show-item",
+        "args": {
+          "item": "molecular/pore-prepared"
         }
       },
       {
@@ -807,42 +838,33 @@
           "focus": "[data-region=\"rail\"] [role=\"row\"]"
         },
         {
-          "press": "ArrowDown"
+          "type": "pore-prepared"
         },
         {
-          "press": "ArrowDown"
-        },
-        {
-          "press": "ArrowDown"
-        },
-        {
-          "press": "ArrowDown"
-        },
-        {
-          "press": "ArrowDown"
-        },
-        {
-          "press": "ArrowDown"
-        },
-        {
-          "press": "ArrowDown"
+          "wait": 200
         },
         {
           "press": "Enter"
+        },
+        {
+          "wait": 1500
         }
       ],
       "protonation-row": [
         {
-          "press": "ArrowDown"
+          "focus": "[data-region=\"rail\"] [role=\"row\"]"
         },
         {
-          "press": "ArrowDown"
+          "type": "Protonation"
         },
         {
-          "press": "ArrowDown"
+          "wait": 200
         },
         {
           "press": "Enter"
+        },
+        {
+          "wait": 1500
         }
       ],
       "find-residue": [
@@ -897,7 +919,10 @@
           "back": true
         },
         {
-          "press": "ArrowDown"
+          "type": "Charge"
+        },
+        {
+          "wait": 200
         },
         {
           "press": "Enter"
@@ -945,6 +970,9 @@
         },
         {
           "press": "Enter"
+        },
+        {
+          "wait": 1500
         }
       ],
       "remove-edit": [
@@ -961,7 +989,10 @@
           "back": true
         },
         {
-          "press": "ArrowDown"
+          "type": "View"
+        },
+        {
+          "wait": 200
         },
         {
           "press": "Enter"
@@ -1009,7 +1040,10 @@
           "back": true
         },
         {
-          "press": "ArrowDown"
+          "type": "Exposed"
+        },
+        {
+          "wait": 200
         },
         {
           "press": "Enter"
@@ -1037,19 +1071,10 @@
           "back": true
         },
         {
-          "press": "ArrowUp"
+          "type": "Prepare"
         },
         {
-          "press": "ArrowUp"
-        },
-        {
-          "press": "ArrowUp"
-        },
-        {
-          "press": "ArrowUp"
-        },
-        {
-          "press": "ArrowUp"
+          "wait": 200
         },
         {
           "press": "Enter"
@@ -1069,25 +1094,10 @@
           "back": true
         },
         {
-          "press": "ArrowUp"
+          "type": "Ensemble"
         },
         {
-          "press": "ArrowUp"
-        },
-        {
-          "press": "ArrowUp"
-        },
-        {
-          "press": "ArrowUp"
-        },
-        {
-          "press": "ArrowUp"
-        },
-        {
-          "press": "ArrowUp"
-        },
-        {
-          "press": "ArrowUp"
+          "wait": 200
         },
         {
           "press": "Enter"
@@ -1116,7 +1126,7 @@
       "unexpose": "(s) => !s.listed.includes('exposed/charge.ph')",
       "prepare-row": "(s) => JSON.stringify(s.rows) === JSON.stringify(['molecular/pore-prepared#molecular:prepare']) && s.views.includes(V['prepared-orientation'])",
       "estimate": "(s, b) => s.fields['prepare.tilt'] !== b.fields['prepare.tilt']",
-      "first-row": "(s) => JSON.stringify(s.rows) === JSON.stringify(['molecular/pore#molecular:prepare'])"
+      "first-row": "(s) => JSON.stringify(s.rows) === JSON.stringify(['molecular/pore-prepared#molecular:ensemble'])"
     }
   },
   "measures": {
@@ -1134,7 +1144,12 @@
       {
         "wait": 800
       },
-      "[data-item=\"molecular/pore-prepared\"]",
+      {
+        "execute": "app:show-item",
+        "args": {
+          "item": "molecular/pore-prepared"
+        }
+      },
       {
         "wait": 500
       }
@@ -1143,7 +1158,13 @@
       "view": "views:molecule?item=molecular%2Fpore-prepared&model=pore-prepared&part=structure&source=molecular%2Fscene&title=Structure%2C%20pore-prepared",
       "table": "views:table?item=molecular%2Fpore-prepared&model=pore-prepared&source=molecular%2Fgroups&title=Titratable%20groups%2C%20pore-prepared",
       "steps": [
-        "[data-tool-row=\"molecular/pore-prepared#molecular:protonation\"]"
+        {
+          "execute": "app:show-tool",
+          "args": {
+            "item": "molecular/pore-prepared",
+            "tool": "molecular:protonation"
+          }
+        }
       ],
       "activate": [
         ".lm-TabBar-tab[title=\"Structure, pore-prepared\"]",
@@ -1152,7 +1173,13 @@
         }
       ],
       "hide": [
-        "[data-tool-row=\"molecular/pore-prepared#molecular:exposed\"]",
+        {
+          "execute": "app:show-tool",
+          "args": {
+            "item": "molecular/pore-prepared",
+            "tool": "molecular:exposed"
+          }
+        },
         {
           "drawn": "views:table?item=molecular%2Fpore-prepared&model=pore-prepared&source=molecular%2Fexposed&title=Exposed%20values%2C%20pore-prepared"
         }

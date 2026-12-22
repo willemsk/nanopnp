@@ -1,0 +1,78 @@
+{
+  "about": "WP8.32's screens measured against the Phase 8 plan's criterion 4 (items 11 and 12), on 22 December 2026, at 1440 x 900 in Playwright's Chromium on SwiftShader, four cores, on 685847a. library.states.json is new, 11 states over the browser tests' project shared (three studies, seven models, one finished run); study.states.json gains map, map-lit, map-1280, map-600, map-stale, runs-stale and ladder-off, and frame.states.json shared-model, fork-model and in-no-study. Every suite's file reaches the new tree's rows by app:show-tool and app:show-item, its keys by the tree's type-ahead. render_workbench.py --kit <r> --states <copy> --json --only k1,k2,cut,k3,k11 --shots <r>/shots over each file, a copy without its measures, whose server needs the trial's fixture. The Library's K3 is its last run's, after its keys were given waits; its chooser, chooser-picked and models-900 were measured again after the narrow window's fix. K4 is the walk (wp8.32-criteria.md). Analysis' states were not run: the package changes there a run's row and note alone, which the browser suite reads.",
+  "marks": {
+    "K1": {
+      "met": "in every state run",
+      "failing": 0,
+      "runs": {
+        "library": 22,
+        "study": 40,
+        "frame": 88,
+        "physics": 28,
+        "continuum": 26,
+        "meso": 38,
+        "molecular": 2
+      },
+      "not_run": "Molecular's other 17 states: only new-model was measured, so K1, K2 and cut stay open there until they are run, before the merge."
+    },
+    "K2": {
+      "met": "in every state run",
+      "failing": 0,
+      "runs": {
+        "library": 44,
+        "study": 80,
+        "frame": 176,
+        "physics": 56,
+        "continuum": 52,
+        "meso": 76,
+        "molecular": 4
+      },
+      "not_run": "Molecular's other 17 states: only new-model was measured, so K1, K2 and cut stay open there until they are run, before the merge."
+    },
+    "cut": {
+      "met": "in every state run",
+      "failing": 0,
+      "note": "The same runs as K2. Physics' exposed lists the name box of Concentration, 79 px for 88, a box the user scrolls, as before this package."
+    },
+    "K3": {
+      "met": true,
+      "good_in_each_theme": {
+        "library": "19 of 19",
+        "study": "22 of 22",
+        "frame": "28 of 28",
+        "physics": "20 of 20",
+        "continuum": "17 of 17",
+        "meso": "26 of 26",
+        "molecular": "22 of 22"
+      },
+      "regions": "the six reached both ways in each file and theme, none unringed",
+      "note": "Two earlier runs of Molecular's keys, and one of the Library's, failed on the scripts alone: a type-ahead still held the row's name typed before it, the walk opened Ensemble first and so hid the table of groups behind another tab, and a 4 s wait ran out beside the test suite. The scripts now wait and open the model's own row, and each file's last run is given here."
+    },
+    "K4": {
+      "met": true,
+      "pass": 38,
+      "fail": 0,
+      "not_applicable": 17,
+      "walk": "wp8.32-criteria.md"
+    },
+    "K11": {
+      "met": true,
+      "files": "all seven"
+    }
+  },
+  "view_area": {
+    "the states at 1440 x 900": 962
+  },
+  "faults_fixed": [
+    "A map column's head had an aria-label that left out the current it shows (label-content-name-mismatch): its name is now its text, and the link and fork marks beside a model are hidden from it.",
+    "The tree's rows lay under its foot, so a row was under 24 px to the pointer: the rows scroll in np-RailScroll above np-RailFoot.",
+    "A selected row's menu drew a white ground, and the foot's edge stood under 3:1.",
+    "The Change... window kept three columns at 320 px and scrolled both ways: they stack below 640 px (the walk)."
+  ],
+  "looks": [
+    "At its default width the tree cuts a model's name of twelve letters beside its marks, whole in its tooltip. On the digest's first detail card.",
+    "A map cell that spans several studies holds its text at its left end, so it scrolls out of a narrow map's sight.",
+    "In the Runs table the word out of date has no colour, as the tree and the map give it. On the digest's last card."
+  ],
+  "page_errors": 0
+}
