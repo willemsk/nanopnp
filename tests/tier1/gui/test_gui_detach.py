@@ -20,6 +20,7 @@ from typing import Any
 import pytest
 
 from nanopnp.gui.web import background, server
+from nanopnp.gui.workbench import notebooks
 from tests.gui.gui_server import require_front_end, until
 
 ENTRY = ["-c", "import sys; from nanopnp.cli import main; sys.exit(main(sys.argv[1:]))", "gui"]
@@ -71,6 +72,30 @@ def start(told):
 """
 
 CHILD_END_WAIT_S = 10.0
+
+
+def test_another_program_that_speaks_no_http_reads_as_no_server() -> None:
+    """Its answer is no error of the connection, so `nanopnp gui` ended in a traceback."""
+    listener = socket.create_server(("127.0.0.1", 0))
+    port = listener.getsockname()[1]
+
+    def serve() -> None:
+        for _ in range(2):
+            connection, _ = listener.accept()
+            with connection:
+                connection.recv(65536)
+                connection.sendall(b"SSH-2.0-OpenSSH_9.6\r\n")
+
+    thread = threading.Thread(target=serve, daemon=True)
+    thread.start()
+    try:
+        url = f"http://127.0.0.1:{port}/?token=t"
+        running = background.Running(pid=os.getpid(), port=port, token="t", url=url, log="")
+        assert not background._answers(running)
+        assert not notebooks._healthy(port)
+    finally:
+        listener.close()
+        thread.join(timeout=10)
 
 
 def _run(

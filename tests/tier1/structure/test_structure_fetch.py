@@ -111,6 +111,56 @@ def test_ver116_e_a_closed_port_is_said_to_give_no_answer(
     assert list(tmp_path.iterdir()) == []
 
 
+@contextmanager
+def _answering(monkeypatch: pytest.MonkeyPatch, answer: bytes) -> Iterator[None]:
+    # A server on the loopback that gives one connection these bytes and closes it.
+    listener = socket.create_server(("127.0.0.1", 0))
+
+    def serve() -> None:
+        connection, _ = listener.accept()
+        with connection:
+            connection.recv(65536)
+            connection.sendall(answer)
+
+    thread = threading.Thread(target=serve, daemon=True)
+    thread.start()
+    address = f"http://127.0.0.1:{listener.getsockname()[1]}"
+    monkeypatch.setenv(STRUCTURE_SERVER_VARIABLE, address)
+    for name in ("no_proxy", "NO_PROXY"):
+        monkeypatch.setenv(name, "127.0.0.1,localhost")
+    try:
+        yield
+    finally:
+        listener.close()
+        thread.join(timeout=10)
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        b"SSH-2.0-OpenSSH_9.6\r\n",
+        b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\nff\r\nhalf",
+    ],
+    ids=["not-http", "broken-off"],
+)
+def test_ver116_e_a_broken_answer_is_refused_in_words(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, answer: bytes
+) -> None:
+    """Neither is an error of the connection, so the fetch ended in a traceback."""
+    with _answering(monkeypatch, answer), pytest.raises(FetchError, match="add the file by hand"):
+        fetch_structure("2WCD", tmp_path)
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_ver116_e_a_download_past_the_limit_stops_and_writes_nothing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("nanopnp.structure.fetch.FETCH_LIMIT_BYTES", 1000)
+    with databank(monkeypatch), pytest.raises(FetchError, match=r"limit.*add it by hand"):
+        fetch_structure("2WCD", tmp_path)
+    assert list(tmp_path.iterdir()) == []
+
+
 def test_ver116_e_project_inputs_fetch_puts_the_file_in_inputs(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

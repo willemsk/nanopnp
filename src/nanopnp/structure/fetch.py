@@ -3,22 +3,25 @@
 from __future__ import annotations
 
 import gzip
+import http.client
 import os
 import re
-import shutil
 import urllib.error
 import urllib.request
 import zlib
 from pathlib import Path
-from typing import Literal
+from typing import IO, Literal
 
 from nanopnp.core.errors import EXIT_CASE, NanopnpError
 from nanopnp.core.paths import structure_server
 
-__all__ = ["FETCH_TIMEOUT_S", "FetchError", "fetch_structure", "fetched_name"]
+__all__ = ["FETCH_LIMIT_BYTES", "FETCH_TIMEOUT_S", "FetchError", "fetch_structure", "fetched_name"]
 
 FETCH_TIMEOUT_S = 30.0
 """How long a fetch waits on the server, in seconds, for each step of the download."""
+
+FETCH_LIMIT_BYTES = 1 << 30
+"""The largest file a fetch takes, 1 GiB compressed, so that a wrong answer fills no disk."""
 
 PDB_ID = re.compile(r"[0-9][A-Za-z0-9]{3}")
 
@@ -46,6 +49,19 @@ def _whole_gzip(path: Path) -> bool:
     return True
 
 
+def _take(answer: IO[bytes], handle: IO[bytes], entry: str) -> None:
+    taken = 0
+    while block := answer.read(_CHUNK):
+        taken += len(block)
+        if taken > FETCH_LIMIT_BYTES:
+            raise FetchError(
+                f"The databank's file for {entry} is larger than {FETCH_LIMIT_BYTES / 2**30:g} "
+                "GiB, the limit of a download. Nothing was written. Download the file with "
+                "another program, then add it by hand."
+            )
+        handle.write(block)
+
+
 def fetch_structure(
     pdb_id: str, directory: str | Path, *, form: Literal["cif", "pdb"] = "cif"
 ) -> Path:
@@ -59,8 +75,9 @@ def fetch_structure(
     ------
     FetchError
         If the ID is not four characters, a digit then three letters or digits; the databank
-        holds no such entry or does not answer; its answer is not a gzip file; or another
-        file holds the name in ``directory``.
+        holds no such entry or does not answer; its answer breaks off, is larger than
+        ``FETCH_LIMIT_BYTES`` or is not a gzip file; or another file holds the name in
+        ``directory``.
     """
     if not PDB_ID.fullmatch(pdb_id):
         raise FetchError(
@@ -80,7 +97,7 @@ def fetch_structure(
                 urllib.request.urlopen(address, timeout=FETCH_TIMEOUT_S) as answer,
                 staged.open("wb") as handle,
             ):
-                shutil.copyfileobj(answer, handle, _CHUNK)
+                _take(answer, handle, entry)
         except urllib.error.HTTPError as error:
             if error.code == 404:
                 raise FetchError(f"The databank holds no entry {entry}.") from error
@@ -93,6 +110,11 @@ def fetch_structure(
             raise FetchError(
                 f"The databank did not answer: {reason}. Check the connection, or add the "
                 "file by hand."
+            ) from error
+        except http.client.HTTPException as error:
+            raise FetchError(
+                f"The databank's answer for {entry} broke off or is not HTTP. Nothing was "
+                "written. Try again, or add the file by hand."
             ) from error
         if not _whole_gzip(staged):
             raise FetchError(
