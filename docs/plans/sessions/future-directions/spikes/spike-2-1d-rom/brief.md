@@ -1,7 +1,8 @@
 # Spike 2 — the 1D reduced-order model's ranking against 2D ePNP-NS: brief
 
-**Status:** second draft of 22 December 2026, revised after an independent review of the first
-(Opus 5.6 at high effort, the same day), awaiting the author's approval of its marks. The approval
+**Status:** third draft of 22 December 2026, revised after an independent review of the first and
+that reviewer's second pass on the next (Opus 5.6 at high effort, the same day), awaiting the
+author's approval of its marks. The approval
 is recorded here in a commit made before any reference solve of the factorial runs, and the file is
 not edited afterwards; the spike's report records every departure from it. Planning only, not
 normative requirements: `SPECIFICATION.md` always governs.
@@ -52,18 +53,25 @@ rate `Q` in m³/s (`current`, `transport_numbers`, `eof_rate`).
 
 - **The wall:** `wall_h_nm: auto`, which is `NUM-30`'s `min(0.05 nm, λ_D/5)`. The first draft's
   0.35 nm lost five narrow pores at low salt to gate aborts that 0.05 nm solved.
-- **The reservoir:** its radius is `max(20 nm, 10 λ_D, 100 / (π [L/(πR²) + 1/(2R)]))`, which keeps
-  the access resistance that a finite reservoir cuts off below about 1 % of the pore's total.
+- **The reservoir:** its radius `R_res` is `max(20 nm, 10 λ_D, 100 / (π [L/(πR²) + 1/(2R)]))`,
+  20 to 211 nm over the set, which keeps the access resistance that a finite reservoir cuts off
+  at about 1 % of the pore's total. The element size is `maxh_nm = max(4, R_res/20)`.
 - **The order:** within each concentration, radius and thickness, the wall charge is swept outwards
-  from zero so that the sweep's warm start carries each design to the next (`FR-17`). Cold starts at
-  −0.1 C/m² and 0.5 nm failed the positivity gate in the review's probes.
+  from zero so that the sweep's warm start carries each design to the next (`FR-17`). At radii of
+  1 nm and below the sweep also solves −0.02, −0.04, −0.055, −0.07 and −0.085 C/m², as stepping
+  stones that are not scored: without them the step from −0.03 to −0.1 C/m² failed the positivity
+  gate in the review's probes, and with them every probe solved. A wider pore whose sweep aborts at a
+  step is swept again with them.
 - **The pilot:** twelve designs, the eight corners of concentration, radius and thickness at
   −0.1 C/m² and four at the centre, each with `nanopnp mesh-error` and one solve at twice the
-  reservoir. The reference is accepted where the mesh-error estimate and the reservoir's doubling
-  each move `G` by at most 1 %, `t₊` by at most 0.005 and `Q` by at most 3 %. Those three numbers are
-  then the *reference error* of each observable. If a pilot design misses them, the session refines
-  once, for the whole set; if it still misses, the spike stops and reports to the parent session.
-  A pilot design that aborts at a gate is noted and replaced by the same design at −0.03 C/m².
+  reservoir. `mesh-error` starts cold, so a narrow corner is checked by repeating its charge sweep at
+  each of `mesh-error`'s mesh sizes. The reference is accepted where `mesh-error`'s bar, not its
+  smaller estimate, and the reservoir's doubling each move `G` by at most 1 %, `t₊` by at most 0.005
+  and `Q` by at most 3 %. These three limits are the *reference error* of each observable from then
+  on, the two relative ones taken on the median magnitude of the designs compared. If a pilot design misses a limit,
+  the session refines once, for the whole set; if it still misses, the spike stops and reports to
+  the parent session. A pilot design that still aborts at a gate is noted and replaced by the same
+  design at −0.03 C/m².
 - **A design that aborts at a gate** is recorded as infeasible with the gate's name, counts as
   missing from its cell, and is never replaced by a number from a relaxed gate.
 
@@ -84,24 +92,28 @@ Properties are those at infinite dilution.
   `u(r) = −ε E ∫ φ′(s)/η ds` from `r` to `R`, and `Q` is its integral over the section, multiplied
   by `1/(1 + 3πR/(8L))` for the hydrodynamic resistance of the two mouths in series with the lumen.
 - *Conduction:* each ion's conductance per length, `g_i`, is its migration plus the charge it
-  carries in `u(r)`, integrated over the section. Each ion then has its own series,
+  carries in `u(r)`, integrated over the section. That `u(r)` is taken without the mouths' factor,
+  which is a choice of this brief and not a result. Each ion then has its own series,
   `G_i = [L/g_i + 1/(2R κ_i)]⁻¹` with `κ_i` its bulk conductivity, so that `G = G₊ + G₋` and
   `t₊ = G₊/G`.
 - *The lumen's field:* `E = (V/L) · (L/g)/(L/g + 1/(2Rκ))`, with `g` and `κ` summed over the ions.
 
 **V2.** V1 with every bulk property at `c₀` taken from the corrections file through nanopnp's
-materials interface, and each ion's profile set by its own zero-flux balance, that is by its own
-ratio of mobility to diffusivity at `c₀` in place of `V_T` (`PHY-14`).
+materials interface, and each ion's profile set by its own zero-flux balance: `D_i/μ_i` at `c₀`,
+as a voltage, stands in place of `V_T` in that ion's exponent (`PHY-14`).
 
-**V3.** V2 with `PHY-10`'s factors evaluated locally inside the radial integrals: the wall factors
-at `d = R − r` and the concentration factors at the local mean concentration. It carries no steric
-term, which the report states as a limit.
+**V3.** V2's profile and V2's permittivity, with `PHY-10`'s factors on the mobilities and the
+viscosity evaluated locally inside the section's integrals: the wall factors at `d = R − r` and the
+concentration factors at the local mean concentration. The viscosity then stays inside the flow's
+integral. It carries no steric term and no local permittivity, which the report states as limits.
 
-**Checks before any comparison**, with the wall factors off for V3: at zero wall charge each variant
-returns V0 to 1 % under the same properties; at a wall potential below `0.1 V_T` the profile is the
-Debye–Hückel Bessel solution to 1 %; and at `R/λ_D = 200`, off the design set, the lumen's flow is
-the Helmholtz–Smoluchowski value to 1 %. V3 with its wall factors on is checked at zero charge
-against the section's integral of the ion wall factor. The models' code and the checks' output are
+**Checks before any comparison**, with V3's wall factors and local concentration factors off: at
+zero wall charge each variant returns V0 to 1 % under the same properties; at a wall potential
+below `0.1 V_T` the profile is the Debye–Hückel Bessel solution to 1 %, at the variant's own
+screening length, which for V2 and V3 is `κ² = F c₀ (μ₊/D₊ + μ₋/D₋)/ε`; and at that wall potential
+and `R` of 1,000 screening lengths, off the design set, the lumen's flow is the
+Helmholtz–Smoluchowski value to 1 %. V3 with its factors on is checked at zero charge against the
+section's integral of the ion wall factor. The models' code and the checks' output are
 committed before the factorial's reference is scored.
 
 A variant beyond these is exploratory and cannot carry the verdict; one that corrects the access
@@ -119,11 +131,16 @@ ranks for ties. *Pooled* means over all feasible designs of the range judged.
 `t₊`, with one or more at each of its concentrations and each of its radii. Otherwise the verdict on
 that range is *inconclusive*, and the fault is the reference's.
 
-**The filter's objectives**, each within one concentration (90 designs): the largest `G`/V0; the
-largest `t₊`; the largest `Q`; and the largest `t₊` among designs whose `G` is at least that
-concentration's median, where the model's own `G` decides which designs it admits. For each, *recall*
-is the share of the reference's best 9 found in the model's best 27, and *regret* is the reference's
-best value less the best reference value among those 27, over the reference's range.
+**The filter's objectives**, each within one concentration of the range judged: the largest `G`/V0;
+the largest `t₊`; the largest `Q`; and the largest `t₊` among the designs *admitted*, those whose
+`G` is at least the median, the reference admitting on its own `G` and median and a model on its
+own. For the first three every feasible design is admitted. The *best* are the first tenth, rounded
+up, of the designs the reference admits, and a *near-best* design is any of those it admits whose
+reference value is no more than one reference error below the last of the best. The model *keeps* the first three tenths, rounded up, of
+the designs it admits, and only a kept design that the reference also admits counts. *Recall* is the
+count of kept near-best designs over the count of the best, capped at 1. *Regret* is the reference's
+best value less the best reference value among the kept, over the reference's range on its admitted
+designs, and is 1 where none counts.
 
 | Mark | Measure | Passes at |
 |---|---|---|
@@ -131,15 +148,17 @@ best value less the best reference value among those 27, over the reference's ra
 | M2 | ρ of `t₊` | ≥ 0.90 pooled; median over scored cells ≥ 0.80 |
 | M3 | ρ of `Q` | ≥ 0.85 pooled; median over scored cells ≥ 0.70 |
 | M4 | The four objectives | Mean recall over concentrations ≥ 0.90 and regret ≤ 0.05 at every concentration, for the first, second and fourth |
-| M5 | Advantage over the indices | The variant's pooled ρ exceeds its index's on `G`/V0, and on `t₊` or `Q`, the 95 % interval of each difference excluding zero under a paired bootstrap over designs (2,000 resamples, seed 2) |
-| M6 | Median cost of one evaluation on one thread, NumPy and SciPy alone (`CON-07`) | ≤ 50 ms |
+| M5 | Advantage over the index on `G`/V0 | The variant's pooled ρ exceeds the index's by at least 0.03, the 95 % interval of the difference excluding zero under a paired bootstrap over designs (2,000 resamples, seed 2) |
+| M6 | Median cost of one evaluation on one thread, NumPy and SciPy alone (`CON-07`) | ≤ 50 ms, with the Tier B note's 10 ms reported against |
 
-The report also gives, outside the verdict, each model's error in `G`, `t₊` and `Q` as the median
+The report also gives, outside the verdict: each model's error in `G`, `t₊` and `Q` as the median
 and the 95th percentile of the logarithm of its ratio to the reference, against the lumen's share of
-the resistance, and M4's third objective.
+the resistance; M4's third objective; every measure of M1 to M4 for V0 and for each index beside the
+variants'; and M5's difference on `t₊` and on `Q`.
 
-**The verdict** is given for exactly two ranges, the whole set and the radii of 1 nm and above, and
-for the simplest of V1 to V3 that meets every mark of its class on the range; all three are reported.
+**The verdict** is given for exactly two ranges, the whole set and the radii of 1 nm and above. On
+each it is the best class that any of V1 to V3 reaches, named with the simplest variant that reaches
+it; all three are reported.
 
 - **Pass:** M1, M2, M4, M5 and M6. Wave 2 plans the 1D model as the pre-filter on that range.
 - **Pass without advantage:** M1, M2, M4 and M6 but not M5. Ranking cylinders needs no 1D model;
