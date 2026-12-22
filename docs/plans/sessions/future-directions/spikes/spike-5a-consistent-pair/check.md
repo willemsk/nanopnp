@@ -1,7 +1,8 @@
 # Spike 5a — the independent check of the result
 
 **Status:** record of the parent session, 22 December 2026. The spike's report, scripts and results
-are on the branch `claude/spike-5a-consistent-pair` at `aa1c4f6`, in this folder; this file records
+are on the branch `claude/spike-5a-consistent-pair`, in this folder, at `aa1c4f6` as checked and at
+`b7869d9` with the section its report gained afterwards; this file records
 the check that the [brief](brief.md) asks for before `00-overview.md` links the outcome. Planning
 only, not normative requirements: `SPECIFICATION.md` always governs.
 
@@ -55,15 +56,32 @@ from stored records and not solved again.
    also falls, by 4.4 %, so "leaves the conduction alone" is K1's result.
 4. **S1 tests the Einstein relation more sharply than the decrement.** The decrement's whole
    contribution to the spread on K1 at 0.1 M is about 0.022, twice S1's ceiling, and C's 0.005 to
-   0.0067 is 20 to 30 % of it. S2, at 0.0016 against 0.026, and the residual test above are the
-   stronger evidence.
+   0.0067 is 20 to 30 % of it. S2, where C's spread on K2 is 0.0016 against E's 0.025 at 0.1 M, and
+   the residual test above are the stronger evidence.
+
+## The spike's own answer
+
+The spike's session then added a section, *After the independent check*, to its report at
+`b7869d9`, changing no mark and no stored result.
+
+- **It reproduced the fifth level** with its own harness, to every digit quoted here
+  (`results/after-check.csv`), and its own split of the force gives the same shares at the rims
+  (`results/after-check-source.csv`): 87.9 %, 98.5 % and 99.7 % at 0.1 M, and 91 %, 98.9 % and
+  99.8 % at 1 M.
+- **It added an estimate for Wave 1.** The part out of equilibrium is the force a reduced-pressure
+  form would keep, so the split estimates that form's flow at rest on K1: 12 to 19 % smaller at
+  0.1 M, and 5 to 6 times larger at 1 M, where the two parts nearly cancel. The ions were held as C
+  left them and the form itself was not solved.
+- **It added a number for Spike 5b.** C's largest cell Péclet number on K1 at 0.1 M rises with
+  refinement, 0.61, 0.82 and 1.19 over the third to fifth levels, and sits at a rim.
 
 ## What the caveats mean
 
 - **For the verdict:** nothing. Spikes 5b and 5c build on C.
 - **For Wave 1:** the state of rest of the consistent model at a sharp rim is limited by the
   decrement's second derivatives of the potential, not by the pressure's formulation. A
-  reduced-pressure form would address the gradient part alone. A blend of the permittivity across
+  reduced-pressure form would address the gradient part alone, and by the spike's estimate would
+  make rest worse at 1 M. A blend of the permittivity across
   the wall addresses the rim's part, as K2 shows; a mesh refined at the rims is untested. Phase A's
   plan should state which of the two it takes.
 - **For Spike 5b:** its marks on rest compare the coupled prototype with C on the same mesh, so the

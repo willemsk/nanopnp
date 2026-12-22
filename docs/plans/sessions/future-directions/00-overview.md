@@ -110,7 +110,7 @@ independent check of the result.
 
 | Spike | Brief | Outcome | Result and check |
 |---|---|---|---|
-| 5a, the variational pair of v1's closures | [brief](spikes/spike-5a-consistent-pair/brief.md) | **Sound** (22 December 2026): the consistent prototype rests at zero bias as the structure promises, at v1's Newton count; Spikes 5b and 5c build on it. The bound on its flow at rest against v1's holds on the brief's meshes and would probably fail one or two levels finer, because of the decrement at the mouths' sharp rims | Report on `claude/spike-5a-consistent-pair` at `aa1c4f6`; [check](spikes/spike-5a-consistent-pair/check.md) |
+| 5a, the variational pair of v1's closures | [brief](spikes/spike-5a-consistent-pair/brief.md) | **Sound** (22 December 2026): the consistent prototype rests at zero bias as the structure promises, at v1's Newton count; Spikes 5b and 5c build on it. The bound on its flow at rest against v1's holds on the brief's meshes and would probably fail one or two levels finer, because of the decrement at the mouths' sharp rims | Report on `claude/spike-5a-consistent-pair` at `b7869d9`; [check](spikes/spike-5a-consistent-pair/check.md) |
 
 [^willems2020]: K. Willems, D. Ruić, F. L. R. Lucas, U. Barman, N. Verellen, J. Hofkens, G. Maglia,
 and P. Van Dorpe, *Accurate modeling of a biological nanopore with an extended continuum framework*,
