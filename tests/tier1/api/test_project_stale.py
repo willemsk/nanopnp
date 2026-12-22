@@ -251,8 +251,11 @@ def test_ver119_b_a_run_kept_elsewhere_by_a_link_is_still_its_studys(
     models = project.models
     models.choose_physics(TUBE, "poisson")
     runs = project.root / "runs"
-    (tmp_path / "scratch").mkdir()
-    runs.symlink_to(tmp_path / "scratch", target_is_directory=True)
+    # The target has the folder's own name, beside no project.
+    (tmp_path / "runs").mkdir()
+    runs.symlink_to(tmp_path / "runs", target_is_directory=True)
+    shutil.copyfile(CORRECTIONS_DIR / "willems2020_nacl.yaml", project.root / SET)
+    models.set_value("physics", TUBE, "electrolyte.parameters", "../../inputs/salt.yaml")
     _study(project, TUBE, (TUBE, TUBE, TUBE))
     # The study writes the value at its model's own, which no manifest says.
     project.studies.set_value(TUBE, SCALE, 5.0)
@@ -268,12 +271,31 @@ def test_ver119_b_a_run_kept_elsewhere_by_a_link_is_still_its_studys(
     listed = json.loads(capsys.readouterr().out)["runs"]
     assert [run["study"] for run in listed] == [TUBE, TUBE], "its own run and its sweep's point"
 
-    # Moved with its link, which its records' own folders, behind the link, do not say.
+    # A study whose models are all beside the project, its parameter set the project's own.
     models.set_value("physics", TUBE, "electrolyte.temperature_K", 298.15)
+    named = yaml.safe_load(project.path("study", TUBE).read_text("utf-8"))
+    for kind in MODEL_KINDS:
+        shared = tmp_path / f"{kind}.yaml"
+        body = read_model_file(kind, project.path(kind, TUBE)).body
+        whole = {"schema": SCHEMAS[kind], "name": kind, **body}
+        shared.write_text(yaml.safe_dump(whole), "utf-8")
+        named["models"][kind] = str(shared)
+    named |= {"name": "shared", "electrolyte": {"parameters": "../inputs/salt.yaml"}}
+    project.path("study", "shared").write_text(yaml.safe_dump(named), "utf-8")
+    project = Project.open(project.root)
+    project.session().run(project.studies.case("shared"))
+    assert len(project.runs.of("shared")) == 1
+
+    # Moved with its link, which its records' own folders, behind the link, do not say.
     moved = Project.open(shutil.move(project.root, tmp_path / "moved"))
     assert moved.runs.stale(TUBE) == ()
+    assert moved.runs.stale("shared") == ()
     moved.models.set_value("physics", TUBE, "electrolyte.temperature_K", 310.0)
     assert len(moved.runs.stale(TUBE)) == 2
+    location = moved.root / SET
+    location.write_text(location.read_text("utf-8") + "# corrected\n", "utf-8")
+    [run] = moved.runs.of("shared")
+    assert moved.runs.staleness(run) == Staleness(sets=(SET,))
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="a link needs a privilege there")
