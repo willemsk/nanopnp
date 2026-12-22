@@ -33,8 +33,8 @@ plan's status paragraph, or its heading's first paragraph, with a link to the pl
 pull requests whose titles name it. It is closed as completed when its plan's status says
 delivered or merged, when its phase's plan no longer says the phase is planned or in progress, or
 when only the phase's record names it; a package gone from the plans is closed as not planned.
-A standalone package, ``WP0.nn`` with its plan in ``docs/plans/standalone/`` (§8.4.4), belongs to no
-phase, so it gets no phase label and no milestone, and only its own plan's status closes it.
+A standalone package, ``WP0.<pr>`` with its plan in ``docs/plans/standalone/`` (§8.4.4), belongs to
+no phase, so it gets no phase label and no milestone, and only its own plan's status closes it.
 While the title of an open pull request of the owner names a package that is not delivered, its
 issue is labelled ``in-progress``: the claim that two sessions read before they take a package
 (§8.4.4); another's title claims nothing.

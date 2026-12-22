@@ -22,7 +22,7 @@ named after its unit, a package, a phase's plan or a pull request, and its rulin
   is cut when a stream closes a phase, and it takes the next minor version, whichever stream closes.
   Up to v0.7 one minor version was one phase (§2.7). An alpha `vX.Y.Z-alpha.N` counts the merged
   packages of the open series `vX.Y.Z` in the order they merge, a standalone package included, not a
-  package's number within its phase. (§8.2.4 D1 and §8.2.7 G11 in part; §8.2.67 BQ4)
+  package's number within its phase. (§8.2.4 D1 and §8.2.7 G11 in part; §8.2.67 BQ4; RUL-p1000-3)
 * The repository tags a merge. `.github/workflows/tag.yml` runs on each push to `main`, one run at a
   time, and `.github/scripts/next_tag.sh` reads the changes since the highest version tag among the
   push's last commit's ancestors. Where they add a package's changelog note, `changelog.d/wp<n>.md`,
@@ -147,11 +147,13 @@ and a change to either changes both in one commit.
   its ship and its alpha tag. The author rules on its scope, which its own plan states in a `## Scope` section in
   place of a phase plan's entry. Where the work changes an entry or a completion criterion of an open
   phase's plan, or outgrows one package, it goes to `/np-plan amend` or `/np-plan phase`.
-  (`.claude/workflow/core.md`, *Standalone packages*)
-  * It is named `WP0.<nn>`, numbered from 01, and its plan is `docs/plans/standalone/wp0.<nn>-<slug>.md`, whose
-    status line says where it stands: it has no position page.
+  (RUL-p1000-1; `.claude/workflow/core.md`, *Standalone packages*)
+  * It is named `WP0.<pr>` after the number of its plan's pull request, such as `WP0.1001`. The command opens
+    that pull request first, as a draft that holds the author's request, so GitHub gives the number and no
+    two packages share one. Its plan is `docs/plans/standalone/wp0.<pr>-<slug>.md`, whose status line says
+    where it stands: it has no position page. (RUL-p1000-4)
   * It is no stream, and any number may be open at once. Its scope names each open package and pull request
-    whose files it also changes, and which should merge first.
+    whose files it also changes, and which should merge first. (RUL-p1000-2)
 
 **Streams, names and records**
 

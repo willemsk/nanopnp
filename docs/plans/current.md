@@ -16,7 +16,8 @@ Each open stream keeps its own page (§8.4.4).
   until they pass; a pull request tests Linux** (AY4; AZ8; RUL-P7.1-5). **No touches target** (BL10).
 - **The repository enforces a rule where it can** (BQ1). **Two doors: the author's sessions run the workflow, any
   other contributor sends code, tests and one note** (BQ2). **Up to three streams, one phase each, one package at a
-  time** (BQ3). **Versions count releases in merge order, and the repository tags a merge** (BQ4, BQ11). **One file
+  time** (BQ3), **a standalone package apart** (RUL-p1000-2). **Versions count releases in merge order, and the
+  repository tags a merge** (BQ4, BQ11). **One file
   per review item** (BQ5). **The generated pages are built with the site, on Read the Docs** (BQ6). **The author
   alone merges and rules; `main` takes a pull request only when it is up to date** (BQ7). **New names cannot clash,
   and the land repairs what is left** (BQ9). **A conflict is repaired on the author's word** (BQ10).
