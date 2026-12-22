@@ -731,12 +731,16 @@ def _payload_entries(meta: Mapping[str, Canonicalisable]) -> dict[str, dict[str,
 
 
 def atomic_write_bytes(target: Path, data: bytes) -> None:
-    """Write bytes to ``target`` atomically, through a same-directory temporary file."""
+    """Write bytes to ``target`` atomically, through a same-directory temporary file.
+
+    The bytes are on the disk before the file takes its name, so a power cut leaves no empty file.
+    """
     # The temporary name carries the pid and a token: job-array workers on a shared filesystem
     # run on different hosts, where pids repeat.
     temporary = target.with_name(f".{target.name}.{os.getpid()}.{secrets.token_hex(4)}.tmp")
     try:
         temporary.write_bytes(data)
+        _flush(temporary)
         temporary.replace(target)
     finally:
         temporary.unlink(missing_ok=True)

@@ -140,6 +140,26 @@ PATHS: dict[str, tuple[str, str]] = {
 }
 
 
+@pytest.mark.parametrize("under_way", ["inputs/.big.dcd.41.0a1b2c3d.partial", "run"])
+def test_ver115_c_a_copy_under_way_is_named_only_once_it_has_its_name(
+    bench: Bench, under_way: str
+) -> None:
+    """A long copy of an input or an adopted run stands under a hidden name until it is whole."""
+    kind = "run" if under_way == "run" else "input"
+    if kind == "run":
+        copy = bench.root / f"runs/{NAME}/.elsewhere.41.0a1b2c3d.partial"
+        copy.mkdir(parents=True)
+        (copy / "run.json").write_text("{}\n", encoding="utf-8")
+    else:
+        copy = bench.root / under_way
+        copy.write_bytes(b"half a file")
+    follow = bench.opened.follow
+    named = set(TOPICS_OF[kind])
+    assert not named & set(follow.catch_up(bench.opened))
+    copy.rename(copy.with_name("elsewhere" if kind == "run" else "big.dcd"))
+    assert named <= set(follow.catch_up(bench.opened))
+
+
 @pytest.mark.parametrize("kind", PATHS)
 def test_ver115_c_each_kind_of_path_rewritten_or_added_is_named_with_its_topics(
     bench: Bench, kind: str
