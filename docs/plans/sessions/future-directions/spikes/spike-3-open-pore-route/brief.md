@@ -1,11 +1,10 @@
 # Spike 3 — the open pore's fields against explicit blocked-pore solves, for BD-1: brief
 
-**Status:** third draft of 22 December 2026, revised after an independent review of the first and
-that reviewer's second pass on the next (Opus 5.6 at high effort, the same day), awaiting the
-author's approval of its marks. The approval
-is recorded here in a commit made before any measured solve of the spike runs, and the file is not
-edited afterwards; the spike's report records every departure from it. Planning only, not normative
-requirements: `SPECIFICATION.md` always governs.
+**Status:** approved by the author on 22 December 2026, as written, after an independent review
+of the first draft and that reviewer's second pass and final read (Opus 5.6 at high effort, the same
+day). This commit precedes every measured solve of the spike, and the file is not edited afterwards;
+the spike's report records every departure from it. Planning only, not normative requirements:
+`SPECIFICATION.md` always governs.
 
 This is Spike 3 of [00-overview.md](../../00-overview.md). It feeds BD-1 of
 [multiscale-bd-md-qc.md](../../multiscale-bd-md-qc.md) and Wave 1 of
