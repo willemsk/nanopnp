@@ -8,7 +8,6 @@ from pathlib import Path
 
 import yaml
 
-from nanopnp.core.documents import load_yaml
 from nanopnp.core.errors import MissingFileError
 
 _PACKAGE_ROOT = Path(__file__).resolve().parent.parent
@@ -193,6 +192,9 @@ def library_root() -> Path:
     configured = os.environ.get(LIBRARY_VARIABLE)
     if configured:
         return Path(configured).expanduser().resolve()
+    # Imported here: the command line imports this module, and starts without the reader.
+    from nanopnp.core.documents import load_yaml
+
     try:
         held = load_yaml((config_root() / SETTINGS_FILENAME).read_text(encoding="utf-8"))
         named = held.get(LIBRARY_SETTING) if isinstance(held, dict) else None

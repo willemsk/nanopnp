@@ -4,6 +4,7 @@
 - **Done:** The package's 23 commits were joined into four and rebased on `main` at `1ee0996`: `9cd3b3d` item 1;
   `7b8a68b` items 2 to 11; `95debc1` the digest; `7dba1d4` the plans. Then `f644d2f`: the *Change…* window's icons, the
   marks' record (`docs/design/reviews/2026-12-22-library.md`), item 12, and both Status lines.
+  Then `b575ef5`: `library_root` imports `load_yaml` itself, which mends the push gate's one failure (VER-32).
 - **Measured:** After the rebase: the tier 1 tests of the workbench and the architecture, 657 passed; of `api` and
   `core`, 336; the `records` tests, 14. Browser files, 77 passed (undo, layout, robust, Continuum, Molecular) and 139
   (tree, Library, Study, Physics, Analysis, frame), before the icons; after them, the Library and the plugins, 24.
