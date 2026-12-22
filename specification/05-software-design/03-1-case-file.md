@@ -387,7 +387,8 @@ inputs, and the model a fork follows, and writes its `origin`; a file the projec
 one of its name leaves the copy the next free name. `save` writes a project's model, every value of a fork's source in it,
 to the user's library, `version` 1 or with `replace=True` one more than the model it replaces, and gives the project's model the
 saved one as its `origin`. `update` lists each value whose source now differs from `origin.values`, as taken, in the project
-and at the source, whatever the source's `version`; `take_update` writes those rows, or the ones named, and moves
+and at the source, whatever the source's `version`, a source renamed in its library found by that library's
+`renames.yaml`; `take_update` writes those rows, or the ones named, and moves
 `origin.values` to them, and `origin.version` once no row is left (RUL-8.31-3). A row naming another input brings that file
 in; the contents of a file changed under its old name are no row. A `take`, `save` or `take_update` that is refused, as where a
 different input file has one's name, leaves every file and the index as they were. A molecular model is also built alone,

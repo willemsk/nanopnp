@@ -206,6 +206,10 @@ def test_ver119_h_an_update_lists_and_takes_only_what_the_source_changed(
     update = library.update("physics", TUBE)
     assert update is not None and update.rows == (warm,)
 
+    source.models.rename("physics", TUBE, "renamed")
+    assert library.update("physics", TUBE) == update, "a renamed source is still the source"
+    source.models.rename("physics", "renamed", TUBE)
+
     library.take_update("physics", TUBE)
     values = dict(leaves(read_model_file("physics", project.path("physics", TUBE)).body))
     assert (values[SALT], values[BIAS], values[WARM]) == (0.5, 0.2, 310.0)
