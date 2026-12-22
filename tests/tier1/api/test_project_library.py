@@ -453,6 +453,26 @@ def test_fr32_a_save_that_ends_on_a_full_disk_leaves_the_library_and_the_project
     assert _bytes(shelf) == held, "the replaced model has its text again"
 
 
+def test_fr32_a_library_folder_that_is_a_link_takes_nothing_from_itself(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Opened, the project has the folder's own path, which was compared with the link's.
+    kept, config = tmp_path / "kept", tmp_path / "config"
+    for folder in (kept, config):
+        folder.mkdir()
+    (config / "library").symlink_to(kept, target_is_directory=True)
+    monkeypatch.delenv("NANOPNP_LIBRARY")
+    monkeypatch.setenv("NANOPNP_CONFIG", str(config))
+    _tube(tmp_path / "a").library.save("physics", TUBE)
+    library = Project.open(config / "library")
+    before = _bytes(kept)
+    with pytest.raises(ProjectError, match="is your own library"):
+        library.library.save("physics", TUBE, as_name="again")
+    with pytest.raises(ProjectError, match="is your own library"):
+        library.library.take("user", "physics", TUBE)
+    assert _bytes(kept) == before
+
+
 def test_fr32_a_save_is_refused_for_a_fork_the_librarys_index_lacks(
     tmp_path: Path, shelf: Path
 ) -> None:
