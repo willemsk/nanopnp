@@ -16,7 +16,13 @@ gives each from the command line. VER-119 (a) to (j) holds in `tests/tier1/api/t
 `test_project_stale.py` and `test_project_library.py`; §5.3.1's and §5.3.5's NOTEs are amended. Live: every write of a
 model goes through `set_values`, which on a fork drops what equals its source; `renames.yaml` is tracked by no history;
 no call writes the presets, and a changed one raises its `version`; a study over `pnp-nacl` sets its own continuation.
-[What the build found](../../../knowledge/07-software-stack/when-a-recorded-run-is-out-of-date.md). Open: none.
+[What the build found](../../../knowledge/07-software-stack/when-a-recorded-run-is-out-of-date.md). Open:
+[REV-8.31-1](../../project/review/REV-8.31-1.md), [the review](../../code_reviews/wp8.31-2.md)'s.
+
+Measured (claude/elegant-euler-1cbilw), against an estimate of 2 sessions, 8 to 16 agent hours and 2 touches:
+1 session, 12 sub-agents, 3.4 agent hours, 6 touches; claude-fable-5-2 0.31 M out, 40 M cached, claude-opus-5-6
+0.39 M out, 44 M cached, claude-sonnet-5-6 0.01 M out, 1 M cached. One build window read 11,129 words, over the
+10,000-word limit.
 
 This plan executes the [Phase 8 plan](phase-8-the-workbench-rebuilt.md)'s WP8.31 entry. `SPECIFICATION.md` governs;
 every identifier here is a pointer into it, and where they disagree the plan is wrong.
