@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Any, Literal, cast
 
 from pydantic import BaseModel, ConfigDict, ValidationError
 
+from nanopnp.api.results import RunData
 from nanopnp.core.errors import InvalidValueError, NanopnpError, UnknownNameError
 from nanopnp.core.errors import listed as listed_words
 from nanopnp.core.plugins import WORKBENCH_PLUGINS
@@ -17,6 +18,7 @@ from nanopnp.gui.convergence import ConvergenceModel
 from nanopnp.gui.web.blocked import blocked_by, study_blocked
 from nanopnp.gui.web.builds import REFUSED
 from nanopnp.gui.web.fields import FIELDS, UNITS, label_of, output_label, plain
+from nanopnp.gui.web.manifests import GROUP_TITLES, difference_rows, manifest_rows
 from nanopnp.gui.web.map import (
     CHARGE_MAP,
     EDITORS,
@@ -111,6 +113,7 @@ from nanopnp.gui.workbench.suites.served import (
 )
 from nanopnp.io.case import CaseValidationError, asked
 from nanopnp.io.case_paths import UnknownCasePathError, case_fields, field_at, value_at
+from nanopnp.io.manifest import DEVIATIONS_GROUP
 from nanopnp.io.models import MODEL_KINDS
 from nanopnp.io.project import SWEEPS_FOLDER, project_lock
 from nanopnp.io.variables import known_unit, unit_symbol
@@ -164,6 +167,9 @@ MAP_TOPICS = (TOPIC, "frame:queue", "frame:project", "frame:settings", STALE_TOP
 """The topics on which the project map reads again: any item written, made, renamed or deleted, and
 the figures its numbers are written in."""
 
+PICK_TOPICS = (TOPIC, "frame:queue", "frame:settings")
+"""The topics on which *Manifest* and *Differences* read again: another run picked, or one ended."""
+
 RUN_TOPICS = (TOPIC, "frame:queue", RUN_TOPIC)
 """The topics on which *Convergence* and *Rungs* read again: a followed run's steps too."""
 
@@ -182,6 +188,7 @@ NEW_UNIT = "variable-unit"
 MODE = "sweep-mode"
 ADD_AXIS = "sweep-add"
 AXIS = "axis:"
+DIFF_WITH = "diff-with"
 """The ids of the fields that hold no case path: the toggle, the adders' boxes and the sweep's."""
 
 CONTINUATION = "numerics.continuation"
@@ -189,6 +196,8 @@ NO_RUN = "No run yet. Run study starts one."
 PICK_POINT = "A sweep is picked. Open its row in Runs and pick a point."
 NONE_FAILED = "No point failed."
 NONE_LEFT = "No point is left to run."
+NO_MANIFEST = "The run has written no manifest."
+ONE_ALONE = "A number that only one of the two runs records is not compared."
 NO_CASE = "The study is blocked"
 NO_SWEEP = "No sweep yet. Add an axis."
 OTHER_FORM = "The sweep's file writes its axes in another form. Edit them in the file."
@@ -272,6 +281,8 @@ class _Held:
     seen: Hashable = None
     # The folder names of the sweeps whose points *Runs* lists.
     opened: set[str] = field(default_factory=set)
+    # The key of the run or point the picked one is compared with.
+    other: str | None = None
 
 
 class StudySide:
@@ -557,6 +568,98 @@ class StudySide:
             pace_ms=PACE_MS,
         )
 
+    def manifest(self, context: Context, study: str, **_view: str) -> object:
+        """Return *Manifest*: a row per value of the picked run's manifest, under its group.
+
+        The switches away from the validated default come first.
+        """
+        model = self.model(context, study)
+        root = model.project.root
+        rows: list[tuple[str, str, str]] = []
+        said = ""
+        with model.keyed_once():
+            run = self.picked(model)
+        if run is None:
+            said = NO_RUN
+        elif isinstance(run, ListedSweep):
+            said = PICK_POINT
+        elif run.record is None:
+            said = NO_MANIFEST
+        else:
+            try:
+                rows = manifest_rows(run.record, root)
+            except (NanopnpError, OSError, ValueError):
+                said = "The run's manifest does not read."
+        notes = [said] if said else []
+        if rows and rows[0][0] != GROUP_TITLES[DEVIATIONS_GROUP]:
+            notes.append("No switch is set away from the validated default.")
+        return scenes.table(
+            "Manifest",
+            ("Entry", "Value"),
+            [(path, value) for _, path, value in rows],
+            groups=[title for title, _, _ in rows],
+            notes=notes,
+            topics=PICK_TOPICS,
+            filter=True,
+            pace_ms=PACE_MS,
+        )
+
+    def differences(self, context: Context, study: str, **_view: str) -> object:
+        """Return *Differences*: each value in which the picked run and *Diff with*'s differ."""
+        model = self.model(context, study)
+        root = model.project.root
+        heads = ("One run", "The other")
+        with model.keyed_once():
+            found = self.rows(model)
+            first = self.picked(model, found)
+            names = self.comparable(model, found)
+        second = self.other(model, names)
+        rows: list[tuple[str, str, str, str]] = []
+        notes: list[str] = []
+        if not isinstance(first, Listed) or first.key not in names:
+            notes.append("Pick a run that has a record in Runs.")
+        elif second is None:
+            notes.append("Choose a second run under Diff with.")
+        else:
+            heads = _heads(names[first.key][0], names[second][0])
+            try:
+                pair = [RunData.open(names[key][1]) for key in (first.key, second)]
+                rows, alone = difference_rows(context.look, pair[0], pair[1], root)
+            except (NanopnpError, OSError, ValueError) as error:
+                notes.append(f"The two runs cannot be compared: {plain(str(error))}")
+            else:
+                notes += [] if rows else ["Nothing differs between the two runs."]
+                notes += [ONE_ALONE] if alone else []
+        return scenes.table(
+            "Differences",
+            ("Value", *heads),
+            [cells for _, *cells in rows],
+            groups=[title for title, *_ in rows],
+            notes=[each.replace(f"{root}/", "") for each in notes],
+            topics=PICK_TOPICS,
+            filter=True,
+            pace_ms=PACE_MS,
+        )
+
+    def comparable(self, model: StudyModel, rows: RunsListed) -> dict[str, tuple[str, Path]]:
+        """Return each run and point that holds a record, by its key: its name and its folder."""
+        found = {run.key: (run.name, run.record) for run in rows.runs if run.record is not None}
+        labels = axis_paths(model, units=False) if rows.sweeps else {}
+        for sweep in rows.sweeps:
+            total = len(sweep.points)
+            for point in sweep.points:
+                if point.record is not None:
+                    # Two sweeps of a study label their points alike.
+                    name = f"{sweep.named(labels)}, point {point.index + 1} of {total}"
+                    found[point.key] = (name, point.record)
+        return found
+
+    def other(self, model: StudyModel, names: Mapping[str, object]) -> str | None:
+        """Return the key of the run the picked one is compared with, where it is still listed."""
+        key = self.held(model).other
+        picked = self.picked(model)
+        return key if key in names and (picked is None or picked.key != key) else None
+
     # -- the writes --------------------------------------------------------------------------
 
     def set(
@@ -663,6 +766,8 @@ class StudySide:
             "runs": self.runs,
             "convergence": self.convergence,
             "rungs": self.rungs,
+            "manifest": self.manifest,
+            "differences": self.differences,
         }
 
     def writes(self) -> dict[str, Handler]:
@@ -911,6 +1016,11 @@ class StudySide:
                     "or angstrom, or leave it empty for a number without a unit."
                 )
             held.boxes[field] = text
+            context.changed(TOPIC)
+        elif field == DIFF_WITH:
+            if value is not None and value not in self.comparable(model, self.rows(model)):
+                raise InvalidValueError(f"Runs holds no record of {text_of(value)}.")
+            held.other = None if value is None else str(value)
             context.changed(TOPIC)
         elif field == MORE:
             if value is not None and value not in _more_offered(model, tool):
@@ -1871,12 +1981,12 @@ class _Form:
             directory = row.record
             title = row.name
             stages = reached(directory)
-            lines.append(f"Identifier: {row.identifier}.")
-            lines.append(f"State: {run_state(row)[1]}.")
             old = self.side.stale(self.model, [row])
-            for each in old.values():
-                lines[-1] = f"State: {run_state(row)[1]}, {STALE_WORD}."
-                lines.append(f"{stale_words(each, self.context.look)}.")
+            # The pane says a note's title and its first line: a run's name and its state.
+            state = f"{run_state(row)[1]}{f', {STALE_WORD}' if old else ''}"
+            lines.append(f"State: {state}.")
+            lines += [f"{stale_words(each, self.context.look)}." for each in old.values()]
+            lines.append(f"Identifier: {row.identifier}.")
             if stages:
                 moving.append(f"Reached: {STAGE_WORDS.get(stages[-1], stages[-1])}.")
             record = record_of(directory)
@@ -1901,7 +2011,44 @@ class _Form:
         ]
         if moving:
             notes.append(FormNote(id="progress", tone="info", lines=moving, quiet=True))
-        return [FormSection(title="Picked run", notes=notes, actions=actions)]
+        fields, diff = self._diff(row)
+        return [
+            FormSection(title="Picked run", notes=notes, fields=fields, actions=[*actions, diff])
+        ]
+
+    # The second run of *Differences*, and what brings that view forward.
+    def _diff(self, row: Listed | None) -> tuple[list[FormField], Action]:
+        side, model = self.side, self.model
+        names = side.comparable(model, side.rows(model))
+        chosen = side.other(model, names)
+        held: str | None = None
+        if row is None or row.key not in names:
+            held = "The picked run has no record."
+        elif len(names) == 1:
+            held = "The study has no second run to compare with."
+        box = FormField(
+            id=DIFF_WITH,
+            label="Diff with",
+            kind="choice",
+            value=chosen,
+            choices=[
+                Choice(value=key, label=name)
+                for key, (name, _) in names.items()
+                if row is None or key != row.key
+            ],
+            search=True,
+            resets=chosen is not None,
+            help="A second run or sweep point to compare the picked one with.",
+            held=held,
+        )
+        action = Action(
+            id="diff",
+            label="Diff two runs",
+            command=f"{NAME}:show-differences",
+            args={"study": model.name},
+            held=held or (None if chosen is not None else "Choose a run under Diff with."),
+        )
+        return [box], action
 
     # What is said of an entry that holds no record, and the link to what refused it.
     def _ended_without(self, row: Listed, entry: Entry) -> tuple[list[str], list[Action]]:
@@ -1980,6 +2127,19 @@ def _sweep_actions(sweep: ListedSweep) -> list[Action]:
             )
         )
     return actions
+
+
+# Two runs as short as they are still told apart: ``Run 2`` and ``Point 1 of 5``, and two points of
+# one number by their sweeps' times too.
+def _heads(first: str, second: str) -> tuple[str, str]:
+    def parted(name: str) -> tuple[str, str]:
+        start, _, last = name.rpartition(", ")
+        if name.startswith("Run "):
+            return start, last
+        return f"{last[0].upper()}{last[1:]}", start.rpartition(", ")[2]
+
+    (one, at), (two, then) = parted(first), parted(second)
+    return (one, two) if one != two else (f"{one}, {at}", f"{two}, {then}")
 
 
 # How far an entry's run has come, which changes at each Newton step.

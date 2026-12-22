@@ -392,13 +392,13 @@ and that `study_blocked` passes; `unrun` counts the same studies.
 - [x] 8. `gui/workbench/suites/study.py`, `gui/web/runs.py`, `docs/design/workbench.md`'s row of Runs: the sweep's
   form and its three actions (D8); done when `tests/tier1/gui/test_gui_study_side.py` and
   `tests/gui/suites/test_gui_study.py` pass. **Executor:** main
-- [ ] 9. `gui/workbench/suites/study.py`, `web/plugins/study/index.ts`, `tests/gui/gui_study.py`,
+- [x] 9. `gui/workbench/suites/study.py`, `web/plugins/study/index.ts`, `tests/gui/gui_study.py`,
   `docs/design/workbench.md`'s row of Runs: *Manifest*, *Differences*, *Diff with* and *Diff two runs* (D9); done when
   `tests/tier1/gui/test_gui_study_side.py` and `tests/gui/suites/test_gui_study.py` pass. **Executor:** main
-- [ ] 10. `tests/gui/suites/test_gui_study.py`, `tests/gui/gui_study.py`, `.claude/scripts/gui/study.states.json`:
+- [x] 10. `tests/gui/suites/test_gui_study.py`, `tests/gui/gui_study.py`, `.claude/scripts/gui/study.states.json`:
   Runs' browser tests and a kit state with a sweep open (D3, D7, D8, D9); done when
   `tests/gui/suites/test_gui_study.py` passes. **Executor:** main
-- [ ] 11. Close part 1 (D1); done when it lands and its pull request is open. **Executor:** main
+- [x] 11. Close part 1 (D1); done when it lands and its pull request is open. **Executor:** main
 - [ ] 12. `gui/workbench/forms.py`, `web/src/workbench-api.d.ts` and its copy, `web/src/frame/Form.tsx`,
   `web/src/frame/frame.css`, `gui/workbench/suites/study.py`, `docs/guide/plugins.md`: *Outputs* as checkboxes,
   with VER-108 (c) amended (D10); done when `tests/tier1/gui/test_gui_study_side.py`,
