@@ -101,7 +101,8 @@ is read where the run recorded it. A value the run's
 study overrides or writes, or its sweep's point sets, stays the study's whatever its model now holds; any other input
 counts by its path; and a change that moves no value, such as a rename, a model's exposed list, the models or the
 values of the study now, or the project's place, leaves the run current. A sweep's point is read against the models of
-its own run. `Project.runs.stale` lists a study's finished runs that are stale, its sweeps' points among them.
+its own run. `Project.runs.stale` lists a study's finished runs that are stale, its sweeps' points among them. A sweep is a
+study's where its base is the study's file, whatever the sweep's own `name:`.
 `Project.models.impact` names, before an edit, the model's studies and the finished runs that recorded the model or a
 fork of it and are not stale, whichever models their studies name now; with the values of the edit, only those it
 would make stale. It writes nothing.

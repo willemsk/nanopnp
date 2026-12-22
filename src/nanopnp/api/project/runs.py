@@ -52,6 +52,7 @@ from nanopnp.io.models import (
     read_model_file,
 )
 from nanopnp.io.project import (
+    FOLDERS,
     PROJECT_FILENAME,
     RUNS_FOLDER,
     STORE_FOLDER,
@@ -180,7 +181,11 @@ class ProjectRuns:
         return tuple(sorted(self.of(study), key=_written, reverse=True))
 
     def sweeps(self, study: str) -> tuple[Path, ...]:
-        """Return the sweep directories of one study, each holding its plan."""
+        """Return the sweep directories of one study, each holding its plan.
+
+        A sweep is of the study whose file it varies, whatever its own name; one that varies
+        another case is of the study it is named after.
+        """
         base = self._folder.root / SWEEPS_FOLDER
         if not base.is_dir():
             return ()
@@ -189,7 +194,7 @@ class ProjectRuns:
                 folder
                 for folder in base.iterdir()
                 if (folder / PLAN_FILENAME).is_file()
-                and _json_object(folder / PLAN_FILENAME).get("name") == study
+                and _swept_study(_json_object(folder / PLAN_FILENAME)) == study
             )
         )
 
@@ -759,6 +764,12 @@ def _written(directory: Path) -> float:
         return (directory / RUN_RECORD_FILENAME).stat().st_mtime
     except OSError:
         return 0.0
+
+
+def _swept_study(plan: Mapping[str, Any]) -> object:
+    base = plan.get("base")
+    path = Path(str(base.get("path", ""))) if isinstance(base, dict) else Path()
+    return path.stem if path.parent.name == FOLDERS["study"] else plan.get("name")
 
 
 def _files(inputs: Mapping[str, Any]) -> dict[str, tuple[Path, str]]:

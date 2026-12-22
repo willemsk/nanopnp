@@ -20,7 +20,7 @@ from nanopnp.gui.web import study as study_logic
 from nanopnp.gui.web.queue import Entry, Queue
 from nanopnp.gui.web.runs import sweep_file, sweep_label
 from nanopnp.gui.web.states import boot
-from nanopnp.gui.web.study import Listed, QueuePlaces, StudyModel, listed_runs
+from nanopnp.gui.web.study import Listed, QueuePlaces, StudyModel, listed_runs, queue_places
 from nanopnp.gui.workbench.frame import FrameSide
 from nanopnp.gui.workbench.interface import Context
 from nanopnp.gui.workbench.opened import Opened
@@ -35,6 +35,7 @@ from nanopnp.gui.workbench.suites.study import (
 )
 from nanopnp.io.runs import RUN_RECORD_FILENAME
 from nanopnp.sweep.document import load_sweep
+from nanopnp.sweep.plan import build_plan, write_plan
 
 BIAS = "boundary_conditions.bias_V"
 LATER = 10.0 * POLL_S
@@ -220,6 +221,13 @@ def test_study_side_lists_two_runs_of_an_unchanged_study_as_the_last_ones_record
     states = bench.side.states(bench.context(), bench.item)
     assert isinstance(states, dict)
     assert states["study:runs"] == {"state": "built", "word": "solved"}
+    # The first run's line in the queue still leads to its record, beside a newer run of another.
+    newer = bench.entry()
+    bench.side.held(model).picked = f"entry:{runs[0].number}"
+    picked = bench.side.picked(model)
+    assert picked is not None and picked.record == record
+    places = queue_places(bench.project, queue)
+    assert [places[entry.number] for entry in (*runs, newer)] == [1, 1, 2]
 
 
 def test_study_side_an_edited_axis_keeps_every_figure_of_the_values_it_held(bench: Bench) -> None:
@@ -240,6 +248,11 @@ def test_study_side_an_edited_sweep_keeps_its_name_and_workers_and_none_unread_i
     bench.set("sweep", field="axis:0", value="0.1, 0.05")
     edited = load_sweep(location)
     assert (edited.name, edited.workers) == ("mine", 3)
+    # Its results are the study's, by the file it varies and not by its name.
+    plan = build_plan(edited, source=location, check_meshes=False)
+    folder = bench.project.session().store.sweep_directory(plan.name, plan.hash)
+    write_plan(plan, folder)
+    assert folder in bench.project.runs.sweeps(bench.name)
     torn = "# measured on Monday\n" + location.read_text(encoding="utf-8") + "  oops: [\n"
     location.write_text(torn, encoding="utf-8")
     with pytest.raises(InvalidValueError, match="not valid YAML"):
