@@ -377,7 +377,9 @@ would read it before replacing the old one, so a refused edit writes nothing. An
 or a value, that would leave a fork of it refused is refused too, naming the fork. A value set on a fork equal to its
 source's leaves the fork's file, and removing a value makes the fork follow its source again, so a value a fork is to hold
 at its default is written there, none as `null`: `Project.models.set_values` takes such paths as `defaults`, by which
-`choose_physics`, the workbench's forms and presets, and a study's value reset through a fork return a value to its default. `Project.models.fork_for_study` forks a study's model and names
+`choose_physics`, the workbench's presets, and a study's value reset through a fork return a value to its default. It
+takes the paths a form of the workbench resets as `resets`: a value the fork holds itself leaves its file, so that the
+fork follows its source again, and one it reads from its source goes to the default as above. `Project.models.fork_for_study` forks a study's model and names
 the fork in the study. `Project.models.send_back` moves every value a fork holds into its source, both files checked before
 either is replaced, so that the fork holds no value and its studies resolve as they did; with `check=True` it writes nothing. Either
 way it returns the values, the studies of each model they change, the source and any other fork that does not hold them all

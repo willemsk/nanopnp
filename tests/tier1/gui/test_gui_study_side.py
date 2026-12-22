@@ -1023,7 +1023,7 @@ def test_ver120_d_the_map_has_a_column_a_study_and_shared_neighbours_span_theirs
         for stage in ("charge", *OWN)
         for at, study in enumerate((TUBE, "second", "third"))
     }
-    topics = {"study:study", "frame:queue", "frame:project", "study:stale"}
+    topics = {"study:study", "frame:queue", "frame:project", "frame:settings", "study:stale"}
     assert set(scene["topics"]) == topics
     # One study's map is its column alone, a model marked by every study of the project's.
     alone = mapped.scene(study="second")
@@ -1098,6 +1098,9 @@ def test_ver120_d_a_model_reaches_the_cells_listed_by_hand(mapped: Mapped) -> No
     assert cells["continuum@third"]["line"].startswith(f"built on {TUBE}")
     assert set(cells[f"molecular@{TUBE}"]["downstream"]) == tube | {"continuum@third"}
     assert set(cells["molecular@third"]["downstream"]) == tube | {"continuum@third"}
+    # A model whose file does not read hides nothing that another one is reached by.
+    mapped.project.path("continuum", "cylinder-2nm").write_text("geometry: [\n", "utf-8")
+    assert "continuum@third" in mapped.cells()[f"molecular@{TUBE}"]["downstream"]
 
 
 def test_ver120_d_the_charge_maps_cell_asks_where_the_pairing_differs(mapped: Mapped) -> None:
@@ -1106,6 +1109,9 @@ def test_ver120_d_the_charge_maps_cell_asks_where_the_pairing_differs(mapped: Ma
     asked = {id_: cell["question"] for id_, cell in mapped.cells().items() if cell["question"]}
     assert set(asked) == {f"charge@{TUBE}", "charge@third"}
     assert all(TUBE in question for question in asked.values())
+    # The map kept is another pair's: its state is no study's until the pair is made.
+    shown = {mapped.cells()[id_]["tools"][0]["state"] for id_ in asked}
+    assert shown == {"none"} == {mapped.cells()[id_]["state"] for id_ in asked}
 
 
 SALT = "electrolyte.concentration_M"

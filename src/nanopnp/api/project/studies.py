@@ -23,12 +23,13 @@ from nanopnp.api.project.folder import (
     _text,
 )
 from nanopnp.core.documents import load_yaml
-from nanopnp.core.errors import UnknownNameError
+from nanopnp.core.errors import NanopnpError, UnknownNameError
 from nanopnp.io.case import SCHEMA, CaseValidationError, FieldValue, current
 from nanopnp.io.case_paths import (
     SEQUENCE_INDEX,
     UnknownCasePathError,
     schema_bounds,
+    schema_default,
     value_at,
 )
 from nanopnp.io.models import (
@@ -40,6 +41,7 @@ from nanopnp.io.models import (
     _value_in,
     leaves,
     owner_of,
+    read_model_file,
 )
 from nanopnp.io.project import FOLDERS
 from nanopnp.io.store import _flush, atomic_write_bytes
@@ -50,6 +52,7 @@ from nanopnp.physics.registry import declaration
 __all__ = ["ProjectStudies", "StudyValue", "described"]
 
 _CONTINUATION = "numerics.continuation"
+_MODEL = "physics.model"
 
 
 @dataclass(frozen=True)
@@ -118,7 +121,8 @@ class ProjectStudies:
     def clone(self, study: str, name: str) -> Path:
         """Copy a study and its sweep under a new name; return the copy's file.
 
-        The copy names the same three models and holds the same values. It has no run.
+        The copy names the same three models and holds the same values. It has no run. Its sweep
+        varies the copy; one that varies another case still varies that case.
 
         Raises
         ------
@@ -140,16 +144,18 @@ class ProjectStudies:
                     if study not in folder.names("study"):
                         raise ProjectError(f"The project holds no study {study!r}.")
                     body = {**_body(folder.path("study", study)), "name": name}
-                    swept = _sweep_body(folder.sweep_file(study))
+                    source = folder.sweep_file(study)
+                    swept = _sweep_body(source)
                     target = folder.sweep_file(name)
                     stood = target.read_bytes() if target.is_file() else None
                     written = self._checked_study(name, body)
                     if swept is not None:
-                        base = f"../{FOLDERS['study']}/{name}.yaml"
+                        swept["name"] = name
+                        if _varies(swept, source, folder.path("study", study)):
+                            swept["base"] = f"../{FOLDERS['study']}/{name}.yaml"
                         sweep = target
                         target.parent.mkdir(parents=True, exist_ok=True)
-                        text = _text({**swept, "name": name, "base": base})
-                        atomic_write_bytes(target, text.encode("utf-8"))
+                        atomic_write_bytes(target, _text(swept).encode("utf-8"))
                     elif stood is not None:
                         # What an earlier study of the name left would else be the copy's sweep.
                         folder.gone(target)
@@ -333,20 +339,18 @@ class ProjectStudies:
         if "schema" in body:
             # Written under the identifier whose keys it may now hold.
             body = {**body, "schema": current(body["schema"])}
+        if new_physics and _needs_none(body, location):
+            switched = copy.deepcopy(dict(body))
+            _put(switched, _CONTINUATION, "none")
+            body = switched
         staged = location.with_name(f".{location.name}.staged")
         staged.write_text(_text(body), encoding="utf-8")
         try:
             try:
-                case = Case.load(staged)
+                Case.load(staged)
             except CaseValidationError as error:
                 if not _corrected(edited, lambda: Case.load(location), error):
                     raise
-            else:
-                if new_physics and _needs_none(case, body):
-                    switched = copy.deepcopy(dict(body))
-                    _put(switched, _CONTINUATION, "none")
-                    staged.write_text(_text(switched), encoding="utf-8")
-                    Case.load(staged)
             _flush(staged)
             staged.replace(location)
         finally:
@@ -355,14 +359,28 @@ class ProjectStudies:
         return location
 
 
-def _needs_none(case: Case, body: Mapping[str, Any]) -> bool:
+def _needs_none(body: Mapping[str, Any], location: Path) -> bool:
+    # Read from the physics model's file, as a study still refused for another value forms no case.
     if _value_in(body, _CONTINUATION) is not None:
         return False
+    model = _value_in(body, _MODEL)
+    file = _value_in(body, "models.physics")
     try:
-        return LADDER_STRATEGY not in declaration(case.physics.model).strategies
-    except UnknownNameError:
-        # An installed package's model that is not here: the study's problem, said there.
+        if model is None and isinstance(file, str):
+            model = _value_in(read_model_file("physics", location.parent / file).body, _MODEL)
+        if model is None:
+            model = schema_default(_MODEL)[1]
+        return LADDER_STRATEGY not in declaration(str(model)).strategies
+    except (NanopnpError, OSError, ValueError):
+        # A file that is refused, or an installed package's model that is not here: the study's
+        # problem, said there.
         return False
+
+
+def _varies(swept: Mapping[str, Any], file: Path, study: Path) -> bool:
+    # Whether a sweep's base is the study; one written by hand may vary another case.
+    base = swept.get("base")
+    return isinstance(base, str) and (file.parent / base).resolve() == study.resolve()
 
 
 def _sweep_body(location: Path) -> dict[str, Any] | None:

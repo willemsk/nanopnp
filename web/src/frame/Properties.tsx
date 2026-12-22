@@ -21,6 +21,7 @@ import { state } from "../platform/state";
 import { suitebox } from "../platform/suites";
 import { toolbox } from "../platform/tools";
 import { isNode, treebox } from "../platform/trees";
+import { inWords } from "../platform/words";
 import { workspace } from "../platform/workspace";
 import type { Action, Form, Note, Tool } from "../workbench-api";
 import { ChangedOnlyNote, changedFields } from "./ChangedOnly";
@@ -271,9 +272,6 @@ function ItemTool({ tool, item, view }: { tool: Tool; item: string; view: ReactN
     </>
   );
 }
-
-const inWords = (words: string[]): string =>
-  words.length < 2 ? (words[0] ?? "") : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`;
 
 /**
  * Over any tool's form of a model several studies use: which they are, the count of finished runs an edit leaves out

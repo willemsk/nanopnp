@@ -1,0 +1,62 @@
+# Code review wp8.32-2: the project tree, the map and the Library, the package's review
+
+2026-12-22 · PR #989, base `1ee0996b`, head `2104e450` · scope: `git diff 1ee0996b...2104e450`, against the plan
+[`docs/plans/phase-8/wp8.32-the-project-tree-the-map-and-the-library.md`](../plans/phase-8/wp8.32-the-project-tree-the-map-and-the-library.md),
+FR-31, FR-32, FR-50, IF-09, QR-13, VER-78 (a), VER-102, VER-106 (h), VER-108 (b) and (f), VER-119, VER-120, §5.3.1's and
+§5.3.5's NOTEs, WB-132 to WB-139 and RUL-8.32-1 to RUL-8.32-6 · reviewer: `np-reviewer`, Opus 5.6, with the
+`/code-review` hunts' leads · status: completed. The plan's review is [`wp8.32.md`](wp8.32.md).
+
+Checks run: the Python and TypeScript diffs read against the plan's decisions, the style sheets only in part; the hunks
+resolved by hand in `9cd3b3d` and `7b8a68b` compared with the automatic merge of both sides. The tests of findings 1 to 5,
+7 to 9 and 13, and the map's part of 14, were run on the reviewed head's `src/` and failed there. Finding 12's browser
+test was run with the fix alone; findings 6, 10 and 11 have no test of their own. Tests run, all passing with the fixes: the Tier 1 files of `api` (`test_project.py`,
+`test_project_library.py`, `test_project_forks.py`) and of the workbench (Library, Study, Physics, Molecular, Meso and
+Continuum sides), `tests/tier1/physics/test_model_interface.py`, `-m records`, and the browser files
+`test_gui_library.py`, `test_gui_study.py`, `test_gui_tree.py`, `test_gui_frame.py` and `test_gui_frame_robust.py`.
+`just docs` built. No benchmark, no gate, no `--nightly`, no other browser file.
+
+## Findings
+
+Line numbers are the reviewed head's. Findings 1 to 13 are the hunts' leads, all confirmed; 14 is the review's own;
+15 to 18 are points the hand-off left open.
+
+| # | Severity | Where | Finding | Disposition |
+|---|---|---|---|---|
+| 1 | Important | `src/nanopnp/gui/workbench/suites/served.py:324`; specification axis (FR-32; WB-136) | A reset of a Physics, Continuum or Meso fork's own value wrote the schema's default, where the form's hint and the guide say that it follows the source | Fixed in `700a7134b`: `set_values` takes `resets`. A value the fork holds leaves its file; one it reads from its source still goes to the default. A solid's permittivity, a field's name, the parameter set and the element orders do the same. §5.3.1 and VER-120 (g) say so |
+| 2 | Important | `src/nanopnp/gui/web/library.py:103`; specification axis (VER-120 (e)) | A study's file that does not read took the *What it is* line from every continuum model, also one with an outline of its own | Fixed in `700a7134b`: the pairing is read only for a model with no outline, and says when it is not known |
+| 3 | Important | `src/nanopnp/gui/web/map.py:288`, `web/src/frame/Rail.tsx:504`; physics axis (VER-120 (d)) | Where a study pairs a continuum model with another molecular model, *Charge map* showed the state of the map over the model's own pairing, as *built* for a charge the study does not use | Fixed in `700a7134b`: no state is shown in the map or the tree, and the cell says that the pairing differs |
+| 4 | Important | `src/nanopnp/api/project/studies.py:148`; specification axis (§5.3.5's NOTE; VER-120 (a)) | `clone` set the copied sweep's base to the copy, also where the source's sweep varies another case, so its points changed | Fixed in `700a7134b`. **Decided here,** as the hand-off asked: such a sweep keeps its base, and the copy is refused an edit by `write_sweep` as the source is |
+| 5 | Important | `src/nanopnp/api/project/studies.py:345`; specification axis (RUL-8.32-5) | A study given a model with no ladder took `continuation: none` only where it then loaded, not where another of its values stayed refused | Fixed in `700a7134b`: the model's own file decides |
+| 6 | Minor | `src/nanopnp/gui/workbench/suites/library.py:67`, `web/plugins/library/index.ts:23`; specification axis (D10) | A new folder for the user's library left the Library showing the old one | Fixed in `700a7134b`: both follow `frame:settings`. The topic has no test |
+| 7 | Important | `src/nanopnp/gui/web/library.py:244`; physics axis (RUL-8.32-3) | A row of differences could show the same words twice: two numbers alike to the figures shown, or two files of one name | Fixed in `700a7134b`: the figures that tell them apart, or the whole path; in *Updates* and *Send back* too |
+| 8 | Important | `src/nanopnp/gui/workbench/suites/library.py:616`; specification axis (VER-120 (f)) | *Tidy unused* deleted what was unused when the answer came, not the models its question named | Fixed in `700a7134b`: the action carries the list |
+| 9 | Important | `src/nanopnp/gui/workbench/suites/library.py:671`; specification axis (FR-50) | *Save to my library* replaced a model the library came to hold after the form was drawn, with no question | Fixed in `700a7134b`: such a save is refused, and the next one asks |
+| 10 | Minor | `web/src/frame/SuiteTree.tsx:141`; standards axis | A count not known was read out as "null" | Fixed in `700a7134b` |
+| 11 | Minor | `src/nanopnp/physics/registry.py:254`; physics axis (§5.4's NOTE on a model's title) | A model coupled to a kernel took its base model's title, so the two read alike | Fixed in `700a7134b` |
+| 12 | Important | `web/plugins/study/map.ts:171`; specification axis (WB-138; VER-120 (k)) | *Change…* in a cell over several studies always changed the first one's model | Fixed in `700a7134b`: one button for each study, as *Change in second…* |
+| 13 | Minor | `src/nanopnp/gui/web/map.py:350`; specification axis (VER-120 (d)) | One model whose file does not read emptied the forks and the continuum models a change of any other reaches | Fixed in `700a7134b`: each is read alone |
+| 14 | Minor | `src/nanopnp/gui/workbench/suites/study.py:155`, `web/src/frame/store.ts:541`; specification axis (VER-120 (c)) | A change of the figures or the number style left the map's lines and each study's current as they were | Fixed in `700a7134b`. Study's other views, which are older, still wait for their next read |
+| 15 | Doubt | `web/src/frame/places.ts`; specification axis (VER-120 (i)) | *Back* from a cell opened on the project map lands on the study's *Overview*, not on the map. VER-120 (i) asks for the item, the suite and the tool, which it gives | **Left to the author.** *Recommendation:* a chore that keeps the view in front in each place |
+| 16 | Doubt | `src/nanopnp/gui/web/tree.py:204`; specification axis (WB-139; VER-120 (c)) | The shared note's "3 finished runs" counts a sweep's points, where the tree and the map count a study's own runs. Each count is the one its clause names | **Left to the author.** *Recommendation:* keep the count, and have the note say that points of sweeps are among them |
+| 17 | Doubt, minor | `web/src/frame/frame.css`; standards axis | Analysis' narrow tree squeezes the names of runs. Not looked at in a browser here | **Left to the author.** *Recommendation:* a layout chore, with a render |
+| 18 | Doubt | `src/nanopnp/gui/workbench/suites/meso.py`; the hand-off's *Open* | "Meso's forms carry no fork note" | **Refuted** by a probe: Density, Outline and Charge map of a fork each hold the note *Fork of charged-tube*, which Meso's form inherits from Continuum's |
+
+## What a kept screen shows otherwise
+
+The author marked the six cards *keep* ([the record](../design/reviews/2026-12-22-library.md)). The fixes change:
+
+- **`map`:** a model's cell over several studies holds a *Change in …* button for each, in place of one *Change…*; a
+  *Charge map* cell whose pairing differs shows no state and other words.
+- **`tree`:** the *Charge map* row of such a study shows no state.
+- **`library` and `chooser`:** only where two values would have read alike, or a pairing cannot be read.
+
+## Checked and found true
+
+- **The merge with `main`.** Both sides' intent stands in the resolved hunks; what went is the package's
+  `gui/web/stale.py`, as the hand-off says. A continuum model outside the project now reads "no continuum model of the
+  project" in the map, where `main`'s graph named the file.
+- **The test scope (§8.2.13 N1).** No test is dropped: VER-120 names each new one.
+- **Layering and guards (QR-13, CON-07, CON-09, CON-10).** The library answers *used by*, the differences and what is
+  stale; no new dependency and no coefficient in Python. The group `library` is refused to a package.
+- **Not run.** K1, K2 and `cut` over Molecular's 17 states, and a shot of the Library's *Updates*, are a helper's, as the
+  hand-off says. The changed map cell was not rendered for the author.

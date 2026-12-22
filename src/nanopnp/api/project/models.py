@@ -796,6 +796,7 @@ class ProjectModels:
         values: Mapping[str, FieldValue],
         *,
         defaults: Iterable[str] = (),
+        resets: Iterable[str] = (),
     ) -> None:
         """Set several values of a model in one write, ``None`` removing one; all or none.
 
@@ -810,6 +811,9 @@ class ProjectModels:
         defaults
             Paths the model is to read at their defaults, set or not. A fork whose source sets one
             holds the default itself; where there is no default, it follows its source again.
+        resets
+            Paths returned as ``defaults`` are, but that a fork which holds a value of its own at
+            one loses that value and follows its source again.
 
         Raises
         ------
@@ -819,9 +823,9 @@ class ProjectModels:
         CaseValidationError
             If the edited model or a fork of it is refused, or its values no longer form a case.
         """
-        defaults = tuple(defaults)
-        body = self._edited(kind, name, values, defaults=defaults)
-        self._checked_write(kind, name, body, edited=(*values, *defaults))
+        defaults, resets = tuple(defaults), tuple(resets)
+        body = self._edited(kind, name, values, defaults=defaults, resets=resets)
+        self._checked_write(kind, name, body, edited=(*values, *defaults, *resets))
 
     def _edited(
         self,
@@ -830,11 +834,13 @@ class ProjectModels:
         values: Mapping[str, FieldValue],
         body: dict[str, Any] | None = None,
         defaults: Iterable[str] = (),
+        resets: Iterable[str] = (),
     ) -> dict[str, Any]:
         # The model's file, or ``body`` in its place, with the values set and nothing written. A
         # linked variant keeps no value equal to its source's.
         body = _body(self._folder.path(kind, name)) if body is None else body
-        defaults = tuple(defaults)
+        resets = tuple(resets)
+        defaults = (*defaults, *resets)
         for path in (*values, *defaults):
             if owner_of(path) != kind:
                 raise ProjectError(
@@ -854,7 +860,7 @@ class ProjectModels:
             source = read_model_file(kind, beside / body["variant_of"]["model"], rebase=False).body
             self._cover(kind, name, body, source, values)
             for path in defaults:
-                if not _holds(source, path):
+                if not _holds(source, path) or (path in resets and path in own):
                     continue
                 has_default, default = schema_default(path)
                 if has_default:

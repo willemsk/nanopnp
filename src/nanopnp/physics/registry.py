@@ -251,7 +251,7 @@ def coupled_variant(
             "to a model states the equation it writes."
         )
     terms = (*declaration(of).kernel_terms, *add)
-    declared = replace(declaration(of), kernel_terms=terms, strategies=("none",))
+    declared = replace(declaration(of), kernel_terms=terms, strategies=("none",), title="")
     return coupled_builder(name, terms, **arguments), declared
 
 

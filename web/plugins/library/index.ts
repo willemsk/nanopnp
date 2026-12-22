@@ -19,8 +19,9 @@ const SHOWN = `${NAME}:shown`;
 /** The tree's node of the project's own models. */
 const PROJECT = `${NAME}/sources:project`;
 
-/** The topics on which the tree reads again, and the form, which says what a change of a model reaches too. */
-const TOPICS = [SHOWN, "frame:project", "study:study"];
+/** The topics on which the tree reads again, a setting naming the user's library; and the form, which says what a
+ * change of a model reaches too. */
+const TOPICS = [SHOWN, "frame:project", "frame:settings", "study:study"];
 const FORM_TOPICS = [...TOPICS, "study:run", "frame:queue"];
 
 const TABLE: Record<string, string> = { source: `${NAME}/models`, title: "Models" };

@@ -364,6 +364,19 @@ def test_ver120_k_change_opens_the_chooser_from_the_models_row_and_from_its_cell
     setup = page.locator(f"{PANE} [data-tool='study:setup']")
     expect(setup.locator("[data-row='models.physics'] .np-TableLine")).to_have_text("nacl-fork")
     assert shown.named("second")["physics"] == "nacl-fork"
+    # The second and the third study now share one cell of the project's map: each is offered.
+    page.locator(f"{tree} [data-root] .np-RowLabel").click()
+    cell = page.locator("[data-cell='physics@second']").filter(
+        has=page.locator("[data-action='change'][data-study='third']")
+    )
+    expect(cell.locator("[data-action='change']")).to_have_text(
+        ["Change in second…", "Change in third…"], timeout=WAIT_MS
+    )
+    cell.locator("[data-study='third']").click()
+    expect(shown.dialog()).to_contain_text("third")
+    page.keyboard.press("Escape")
+    page.locator(f"{tree} [data-item='study/second'] .np-StudyName").click()
+    execute(page, "app:show-tool", {"item": "study/second", "tool": "study:setup"})
     setup.locator("[data-row='models.physics']").get_by_role("button", name="Change…").click()
     expect(chooser.locator('[data-key="project/physics/nacl-fork"] input')).to_be_disabled()
     page.keyboard.press("Escape")

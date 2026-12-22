@@ -285,6 +285,29 @@ def test_ver119_d_a_value_a_study_resets_through_a_fork_reads_its_default(tmp_pa
     assert project.path("physics", "charged-tube").read_bytes() == source
 
 
+@pytest.mark.parametrize(
+    ("kind", "path", "given", "own"),
+    [
+        ("physics", "electrolyte.temperature_K", 310.0, 320.0),
+        ("continuum", "numerics.mesh.size_scale", 4.0, 8.0),
+    ],
+)
+def test_ver120_g_a_reset_drops_a_forks_own_value_and_defaults_the_one_it_reads(
+    tmp_path: Path, kind: ModelKind, path: str, given: float, own: float
+) -> None:
+    project = _tube(tmp_path)
+    models = project.models
+    models.set_value(kind, "charged-tube", path, given)
+    models.fork(kind, "charged-tube", "plain")
+    follows = _body(project, kind, "plain")
+    models.set_value(kind, "plain", path, own)
+    models.set_values(kind, "plain", {}, resets=(path,))
+    assert _body(project, kind, "plain") == follows, "it reads its source's again"
+    models.set_values(kind, "plain", {}, resets=(path,))
+    held = dict(leaves(read_model_file(kind, project.path(kind, "plain")).body))[path]
+    assert held == schema_default(path)[1] != given
+
+
 def test_ver119_j_a_fork_holds_only_what_differs_from_the_one_source_it_follows(
     tmp_path: Path,
 ) -> None:

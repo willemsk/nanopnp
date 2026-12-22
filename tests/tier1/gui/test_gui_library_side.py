@@ -155,6 +155,7 @@ def test_ver120_c_the_tree_lists_each_study_with_its_models_and_the_unused_count
         )
         assert not study["refused"]
     assert [study["sweep"] for study in tree["studies"]] == [True, False, False]
+    assert all(study["paired"] for study in tree["studies"])
     assert _users(tree) == {
         f"molecular/{TUBE}": 2,
         f"continuum/{TUBE}": 2,
@@ -165,6 +166,8 @@ def test_ver120_c_the_tree_lists_each_study_with_its_models_and_the_unused_count
         "physics/nacl-fork": 1,
     }
     assert tree["unused"] == len(project.models.unused()) == 1
+    project.models.set_built_with(TUBE, "blank")
+    assert [study["paired"] for study in bench.tree()["studies"]] == [False, True, False]
 
     # A model of another folder is named by its file, and is no item.
     outside = project.root.parent / "elsewhere.yaml"
@@ -364,6 +367,18 @@ def test_ver120_e_a_continuum_model_with_nothing_to_build_on_has_no_outline(tmp_
     assert _plain(line) == "no outline yet, mesh size \u00d7 1"
 
 
+def test_ver120_e_a_study_that_does_not_read_hides_no_continuum_models_own_line(
+    bench: Bench,
+) -> None:
+    bench.project.models.new("continuum", "bare")
+    before = bench.rows()
+    bench.project.path("study", TUBE).write_text("models: [\n", "utf-8")
+    after = bench.rows()
+    drawn = ("project", "continuum", TUBE)
+    assert after[drawn][1] == before[drawn][1], "a model with an outline is built on no other"
+    assert _plain(after["project", "continuum", "bare"][1]).startswith("molecular model not known")
+
+
 def test_ver120_e_the_table_holds_every_model_and_each_count_is_its_rows(bench: Bench) -> None:
     project = bench.project
     project.library.save("physics", TUBE)
@@ -462,6 +477,10 @@ def test_ver120_e_the_chooser_lists_what_differs_and_that_continuation_stays_off
     assert [(row["path"], [_plain(v) for v in row["values"]]) for row in rows["rows"]] == [
         (SALT, ["1 M", "500 mM"])
     ]
+    # Two values that differ past the figures shown never read alike.
+    project.models.set_value("physics", "nacl-fork", SALT, 1.0004)
+    [near] = compared("second", "project", "nacl-fork")["rows"]
+    assert [_plain(value) for value in near["values"]] == ["1 M", "1.0004 M"]
     listed = project.library.differences("physics", TUBE, "epnp-ns-nacl", source="presets")
     shown = compared("second", "presets", "epnp-ns-nacl")
     assert [row["path"] for row in shown["rows"]] == [path for path, _, _ in listed]
@@ -519,9 +538,44 @@ def test_ver120_f_tidy_deletes_the_ticked_models_in_one_step(bench: Bench) -> No
     form = bench.form("library/use:unused")[-1]
     assert [row["id"] for row in form["tables"][0]["rows"]] == unused
     library.act(bench.context(), root, field="tick|physics/kept", value=False)
-    bench.written(lambda context: library.act(context, root, action="tidy"))
-    assert project.models.unused() == (("physics", "kept"),)
+    tidy = next(
+        action["id"]
+        for section in bench.form("library/use:unused")
+        for action in section["actions"]
+        if action["id"].startswith("tidy|")
+    )
+    # Unused only since the question was asked, so not among the models it named.
+    project.models.new("physics", "since")
+    bench.written(lambda context: library.act(context, root, action=tidy))
+    assert project.models.unused() == (("physics", "kept"), ("physics", "since"))
     bench.refused(lambda context: library.tidy(context, root, [f"physics/{TUBE}"]), "is used by")
+
+
+def test_ver120_f_a_model_the_library_came_to_hold_is_replaced_only_once_asked(
+    bench: Bench,
+) -> None:
+    project, library, root = bench.project, bench.library, bench.root
+    key = f"project/physics/{TUBE}"
+
+    def save() -> dict[str, Any]:
+        library.pick(bench.context(), root, key)
+        listed = (
+            each for part in bench.form("library/sources:project") for each in part["actions"]
+        )
+        return next(each for each in listed if each["id"].partition("|")[0] == "save")
+
+    unasked = save()
+    assert unasked["confirm"] is None
+    project.library.save("physics", "nacl-fork", as_name=TUBE)
+    before = _files(library_root())
+    bench.refused(lambda c: library.act(c, root, action=unasked["id"]), "Nothing was saved")
+    assert _files(library_root()) == before
+
+    asked = save()
+    assert asked["confirm"]
+    bench.written(lambda c: library.act(c, root, action=asked["id"]))
+    kept = Project.open(library_root()).path("physics", TUBE)
+    assert _leaf(yaml.safe_load(kept.read_text("utf-8")), SALT) != 0.5
 
 
 def test_ver120_f_an_update_is_taken_by_its_ticked_rows_and_whole(bench: Bench) -> None:

@@ -18,7 +18,8 @@ RUL-8.32-6). The [plan](../docs/plans/phase-8/wp8.32-the-project-tree-the-map-an
 - **Changed**: the project tree lists each study with its models and their tools, in place of a heading for each kind of
   model. A model no study uses stands in it only while it is selected.
 - **Changed**: a fork's values are set in Molecular's *Prepare structure*, *Ensemble* and *Protonation*, which held a
-  linked variant's before, and a fork's form shows what its source gives beside each value of its own.
+  linked variant's before, and a fork's form shows what its source gives beside each value of its own. A reset of such
+  a value follows the source again, by `resets=` of `Project.models.set_values`.
 - **Changed**: a study made over, or given, a physics model solved in one step takes `numerics.continuation: none`. The
   key stays when the model changes, and Study setup says that continuation is off.
 - **Removed**: Study setup's graph and its three lists of models, which the map and *Change…* replace.
