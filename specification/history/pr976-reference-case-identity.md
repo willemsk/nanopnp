@@ -13,4 +13,4 @@ request 974 records. No golden existed on that day.
 
 | # | Decision | Consequence | Clause changed, and when |
 |---|---|---|---|
-| RUL-p976-1 | **The identity of a golden's case names the sizes of an idealised pore, and leaves out the revision of this program's solver** (*the recommendation*), over leaving out the revision alone and over changing neither | Amends E3 of §8.2.5, which left every case without a deposited charge as it was. The hashes of the five frozen cases move once. No solve key and no stored run changes | VAL-03; in this pull request |
+| RUL-p976-1 *Extended by RUL-p979-2.* | **The identity of a golden's case names the sizes of an idealised pore, and leaves out the revision of this program's solver** (*the recommendation*), over leaving out the revision alone and over changing neither | Amends E3 of §8.2.5, which left every case without a deposited charge as it was. The hashes of the five frozen cases move once. No solve key and no stored run changes | VAL-03; in this pull request |

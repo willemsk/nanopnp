@@ -13,4 +13,4 @@ answered with a serial build.
 
 | # | Decision | Consequence | Clause changed, and when |
 |---|---|---|---|
-| RUL-p974-1 | **A supplied mesh is refused if an edge around its fluid is in no group, or if a cell is in two groups** (*the recommendation*), over a warning and a run that goes on | A mesh that ran before can be refused until its curves are named. The outer edge of a solid may stay unnamed, since no condition is imposed on it | §5.3.1's NOTE on `inputs.mesh.groups`; in this pull request |
+| RUL-p974-1 *Extended by RUL-p979-1.* | **A supplied mesh is refused if an edge around its fluid is in no group, or if a cell is in two groups** (*the recommendation*), over a warning and a run that goes on | A mesh that ran before can be refused until its curves are named. The outer edge of a solid may stay unnamed, since no condition is imposed on it | §5.3.1's NOTE on `inputs.mesh.groups`; in this pull request |

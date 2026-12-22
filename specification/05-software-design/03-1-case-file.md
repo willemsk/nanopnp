@@ -690,7 +690,9 @@ values are not is almost certainly written backwards, and the diagnostic SHALL s
 reporting every group unclaimed. Ingestion SHALL also abort when an edge that bounds a fluid domain, against a solid
 or at the outer boundary, is in no boundary group, naming how many there are and where the first lies
 (RUL-p974-1). A mesh file does not carry a curve that is in no physical group, so nothing else in it says that a
-piece of the wall was left out, and that piece would take the free condition. The outer edge of a solid
+piece of the wall was left out, and that piece would take the free condition. An edge that bounds a fluid SHALL
+likewise be refused where its group maps to `interface` or `membrane_outer` (RUL-p979-1), since no condition is set on
+either name; as with an edge in no group, this holds whatever the model of the case selects on. The outer edge of a solid
 MAY stay without a group, because no condition is imposed on it. A cell SHALL be in one physical group: a file
 that puts one in several is refused (RUL-p974-1), because MSH 2.2 writes such a cell once for each group, so that every
 integral counts it as often, and of MSH 4.1's names the reader would keep the first alone. A Netgen

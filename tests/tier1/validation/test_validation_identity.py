@@ -213,6 +213,60 @@ def test_val03_two_idealised_pores_of_other_sizes_are_two_cases(tmp_path: Path) 
     assert of(text.replace("maxh_nm: 4", "maxh_nm: 2")) in found, "a refinement is no other case"
 
 
+def _geometry(**blocks: dict[str, float]) -> Edit:
+
+    def edit(document: dict[str, Any]) -> None:
+        for name, values in blocks.items():
+            document.setdefault("geometry", {}).setdefault(name, {}).update(values)
+
+    return edit
+
+
+def test_val03_a_structures_membrane_and_reservoir_are_part_of_its_case(
+    identity: Callable[..., str],
+) -> None:
+    sizes = [
+        identity(edit)
+        for edit in (
+            None,
+            _geometry(membrane={"thickness_nm": 5.0}),
+            _geometry(membrane={"centre_z_nm": 1.0}),
+            _geometry(reservoir={"radius_nm": 77.0}),
+        )
+    ]
+    assert len(set(sizes)) == len(sizes)
+
+
+def test_val03_a_profiles_case_names_its_sizes_and_what_the_file_holds(tmp_path: Path) -> None:
+    text = (ROOT / "examples" / "06-pdb-to-mesh" / "from-profile.case.yaml").read_text("utf-8")
+    profile = tmp_path / "contour.profile.yaml"
+    path = tmp_path / "case.yaml"
+    held = (ROOT / "data" / "geometry" / "clya_reference_profile.yaml").read_text("utf-8")
+
+    def of(geometry: str = "", *, contents: str = held) -> ResolvedCase:
+        profile.write_text(contents, "utf-8")
+        path.write_text(text + geometry, "utf-8")
+        return resolve(load_case(path), base=tmp_path)
+
+    plain = of()
+    region = {"region": create("region").key(StageInputs(resolved=plain))}
+    first = case_identity(plain)
+    sizes = {
+        first,
+        case_identity(of("geometry: {membrane: {thickness_nm: 5}}\n")),
+        case_identity(of("geometry: {reservoir: {radius_nm: 77}}\n")),
+    }
+    assert len(sizes) == 3
+    assert case_identity(of("numerics: {mesh: {size_scale: 2}}\n")) == first
+
+    document = yaml.safe_load(held)
+    document["name"] = "another"
+    other = of(contents=yaml.safe_dump(document))
+    assert case_identity(other) not in sizes
+    # A finished run is keyed by the outline it recorded, whatever the file holds since.
+    assert case_identity(other, recorded=region) == first
+
+
 def test_val03_case_identity_names_what_a_correction_file_given_by_path_holds(
     tmp_path: Path,
 ) -> None:

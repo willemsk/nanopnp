@@ -138,7 +138,7 @@ def reopen(directory: str | Path, *, store: Store | None = None) -> ReopenedRun:
             "The run was made against another store, or the store has been pruned. Point --store "
             "at the one the run used, or re-run the member."
         )
-    upstream = _upstream(source, record.artefacts, holding, resolved) if needed is not None else {}
+    upstream = _upstream(source, record.artefacts, holding, resolved)
     solution, rung = restore_rung(
         warm_start_payload(artefact),
         resolved=resolved,
@@ -161,9 +161,18 @@ def reopen(directory: str | Path, *, store: Store | None = None) -> ReopenedRun:
 def _upstream(
     source: Path, artefacts: Mapping[str, ArtefactRef], holding: Store, resolved: ResolvedCase
 ) -> dict[str, Artefact]:
-    names = (["structure"] if resolved.structure is not None else []) + (
-        ["protonation"] if resolved.deposits_charge else []
-    )
+    # What `case_identity` reads of a run: it keys the region a case builds and the charge or chi
+    # stage 7 makes by the run's own inputs, and a supplied mesh by neither.
+    makes = resolved.generates_mesh or resolved.deposits_charge or resolved.derives_eps_r
+    names = [
+        name
+        for name, read in (
+            ("structure", resolved.structure is not None and makes),
+            ("protonation", resolved.deposits_charge),
+            ("region", resolved.profile is not None and resolved.generates_mesh),
+        )
+        if read
+    ]
     found: dict[str, Artefact] = {}
     for name in names:
         entry = artefacts.get(name)
