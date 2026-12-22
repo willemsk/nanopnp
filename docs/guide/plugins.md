@@ -261,7 +261,7 @@ The five newer kinds of field take these values:
 |---|---|---|
 | `slider` | A number between `min` and `max` | A track and a thumb, the value written beside it; sent when the thumb is let go |
 | `range` | Two numbers, `[low, high]`, between `min` and `max` | A track with two thumbs, *Low* and *High*; sent when a thumb is let go |
-| `multi` | A list of the values of its `choices` | A group of checkboxes; sent at each tick |
+| `multi` | A list of the values of its `choices` | A group of checkboxes, in two columns where `columns` is 2 and the pane is wide enough; sent at each tick |
 | `code` | A text of several lines | A plain fixed-width box of `lines` rows (6 by default), in which `Tab` moves on to the next field; sent when the user leaves it |
 | `colour` | A colour written `#rrggbb` | A swatch beside a box for the hex digits, as Settings draws a colour |
 

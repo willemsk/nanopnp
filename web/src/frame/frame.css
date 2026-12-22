@@ -1930,6 +1930,19 @@ code {
   gap: 4px;
 }
 
+/* Boxes in two columns stand under their label, across the form, and as one column in a narrow pane. */
+.np-FieldHead:has(.np-Multi[data-columns="2"]) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@container (width >= 280px) {
+  .np-Multi[data-columns="2"] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 12px;
+  }
+}
+
 .np-Checkbox {
   display: flex;
   align-items: center;

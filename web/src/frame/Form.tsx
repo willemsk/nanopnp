@@ -348,6 +348,7 @@ function MultiControl({
   return (
     <CheckboxGroup
       className="np-Multi"
+      data-columns={field.columns}
       value={now}
       isDisabled={Boolean(field.held)}
       onChange={(value) => {

@@ -428,22 +428,27 @@ def test_ver108_c_a_value_typed_is_the_studys_override_its_reset_removes_it_and_
     assert asked == 0
 
 
-def test_ver108_c_an_output_switched_on_stands_in_the_studys_outputs(shown: Shown) -> None:
+def test_ver108_c_an_output_ticked_stands_in_the_studys_file_and_unticked_leaves_it(
+    shown: Shown,
+) -> None:
     page = shown.page
     select_tool(page, shown.item, "setup")
     case = shown.model().case()
     assert case is not None
     word = next(each for each in options_at("outputs") or () if each not in case.outputs)
-    page.locator(
-        form("setup", f"[data-table='outputs'] [data-row='{word}'] .np-TableToggle")
-    ).click()
-    until(lambda: word in (shown.body().get("outputs") or []), "the output switched on")
-    page.wait_for_selector(
-        form("setup", f"[data-table='outputs'] [data-row='{word}'][data-pressed]"),
-        timeout=WRITTEN_WAIT_MS,
+    box = page.locator(form("setup", f"[data-field='outputs'] input[value='{word}']"))
+    # Its box is drawn by the label, over the input a reader and the keys reach.
+    label = page.locator(form("setup", "[data-field='outputs'] .np-Checkbox")).filter(
+        has=page.locator(f"input[value='{word}']")
     )
-    outputs = shown.body()["outputs"]
-    assert set(outputs) == {*case.outputs, word}
+    label.click()
+    until(lambda: word in (shown.body().get("outputs") or []), "the output switched on")
+    expect(box).to_be_checked(timeout=WRITTEN_WAIT_MS)
+    assert set(shown.body()["outputs"]) == {*case.outputs, word}
+    label.click()
+    until(lambda: word not in (shown.body().get("outputs") or []), "the output switched off")
+    expect(box).not_to_be_checked(timeout=WRITTEN_WAIT_MS)
+    assert shown.body()["outputs"] == list(case.outputs)
 
 
 # -- (d) ------------------------------------------------------------------------------------------

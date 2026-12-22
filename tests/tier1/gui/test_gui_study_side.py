@@ -55,6 +55,7 @@ from nanopnp.gui.workbench.suites.study import (
 from nanopnp.io.manifest import MANIFEST_FILENAME
 from nanopnp.io.project import SWEEPS_FOLDER
 from nanopnp.io.runs import RUN_RECORD_FILENAME, read_record, write_record
+from nanopnp.pipeline.checks import options_at
 from nanopnp.sweep.document import Axis, load_sweep
 from nanopnp.sweep.plan import PLAN_FILENAME, SweepPlan, build_plan, write_plan
 from nanopnp.sweep.run import MEMBERS_DIRNAME, MemberResult
@@ -193,8 +194,13 @@ def test_study_side_a_value_typed_is_the_studys_override_and_its_reset_removes_i
 def test_study_side_an_output_switched_on_and_a_chosen_solver_stand_in_the_studys_file(
     bench: Bench,
 ) -> None:
-    bench.set("setup", action="output:mesh_error")
+    outputs = _fields(bench.pane("setup"))["outputs"]
+    assert outputs["value"] == ["current"]
+    assert [each["value"] for each in outputs["choices"]] == list(options_at("outputs") or ())
+    bench.set("setup", field="outputs", value=["mesh_error", "current"])
     assert bench.body()["outputs"] == ["current", "mesh_error"]
+    bench.set("setup", field="outputs", value=["mesh_error"])
+    assert bench.body()["outputs"] == ["mesh_error"]
     bench.set("setup", field="more", value="numerics.linear.solver")
     chosen = _fields(bench.pane("setup"))["more-value"]
     assert chosen["kind"] == "choice"
@@ -1295,9 +1301,10 @@ def test_study_side_an_output_the_study_misnames_goes_as_another_is_pressed(benc
         form = bench.pane("setup")
         assert _actions(form)["to-field"]["args"]["path"] == "outputs"
         assert "bogus" in _notes(form)["problem"]["lines"][0]
-        table = next(t for s in form["sections"] for t in s["tables"] if t["id"] == "outputs")
-        assert [row["id"] for row in table["rows"] if row["pressed"]] == ["current"]
-        bench.set("setup", action="output:eof_rate")
+        assert _fields(form)["outputs"]["value"] == ["current"]
+        with pytest.raises(InvalidValueError, match="no output bogus"):
+            bench.set("setup", field="outputs", value=["current", "bogus"])
+        bench.set("setup", field="outputs", value=["current", "eof_rate"])
         assert bench.body()["outputs"] == ["current", "eof_rate"]
         assert bench.model().case() is not None
 

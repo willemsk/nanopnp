@@ -834,16 +834,16 @@
       ],
       "output": [
         {
-          "focus": "[data-region=\"properties\"] [data-table=\"outputs\"] [data-row=\"eof_rate\"] button",
+          "focus": "[data-region=\"properties\"] [data-field=\"outputs\"] input[value=\"eof_rate\"]",
           "back": true
         },
         {
-          "press": "Enter"
+          "press": "Space"
         }
       ],
       "output-off": [
         {
-          "press": "Enter"
+          "press": "Space"
         }
       ],
       "more": [
