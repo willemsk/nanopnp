@@ -74,8 +74,8 @@ The reply is complete when it gives the reviewed base and head (the recorded one
 
 1. **A small finding the reviewer left in the package's own code:** Have `np-builder` fix it now and `np-reviewer` review its diff at `effort: "medium"`; create no review item (§8.2.58 BH1).
 2. **Each other finding the reviewer left**, including a small one in older code that the package neither changed nor broke (RUL-p988-4), and one against a decision of the implementing session (§8.2.33 AI4): Record an open review item, `REV-<n>-<k>` (`status: open`), with the reviewer's recommendation (*Open items* in the core), and list it under **Deliberately not done**. The PR merges as reviewed. The author may pull an item in, which `np-builder` fixes and `np-reviewer` reviews on its diff alone at medium effort (BF5, BF8).
-3. Delete the hand-off note at `docs/plans/phase-<p>/wp<n>-handoff.md`.
-4. Bring the records to their merged state, so that nothing is committed after the merge:
+3. Delete the hand-off note at `docs/plans/phase-<p>/wp<n>-handoff.md` (a standalone package's is in `docs/plans/standalone/`).
+4. Bring the records to their merged state, so that nothing is committed after the merge. For a standalone package, only its own plan's **Status** line applies, with §6's tag:
    - In the stream's position page, `docs/plans/phase-<p>/current.md`, mark this package merged and tagged (§6's tag, or none), and set *Next* and the In brief to the next step.
    - Set both plans' **Status** lines to delivered as *Finishing* in `np-implement/SKILL.md` says, and leave any unticked item unticked.
 5. Commit these with the plan's Outcome as `docs: WP<n> review recorded`, with the identifiers in the body. Put the lines of `uv run .claude/scripts/usage.py --summary` beside the In brief's estimate in both the Outcome and the PR's **Measured** section (§8.4.5), and read the early run once:

@@ -6,7 +6,7 @@
 
 When no `docs: WP<n> plan draft` commit exists yet, ask these three questions in a single `AskUserQuestion` call (§8.2.56 BF9; RUL-p722-1):
 
-- Which model should plan: `"Fable 5.2 at high"` or `"Opus 5.6 at xhigh"` (this model runs every `np-planner` until the draft's commit; for Opus, pass `model: "opus"` and `effort: "xhigh"`). Judge from the package's entry in the phase plan and the ledger lines it inherits, and recommend Fable when any of the following holds; otherwise recommend Opus (§8.4.5; RUL-p927-1):
+- Which model should plan: `"Fable 5.2 at high"` or `"Opus 5.6 at xhigh"` (this model runs every `np-planner` until the draft's commit; for Opus, pass `model: "opus"` and `effort: "xhigh"`). Judge from the package's entry in the phase plan and the ledger lines it inherits (for a standalone package, from the author's request), and recommend Fable when any of the following holds; otherwise recommend Opus (§8.4.5; RUL-p927-1):
   - The package decides a physics, numerics, tolerance, or solver question, or amends a `PHY-`, `NUM-`, `VER-`, or `VAL-` clause.
   - It designs a public interface, a schema, or a file format that others will build on, rather than opening one that an earlier package designed.
   - It is the first package in its area, with no earlier plan or design of that area to follow.

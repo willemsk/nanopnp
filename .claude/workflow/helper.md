@@ -27,7 +27,7 @@
 
 ## The hand-off note
 
-Before each hand-back, overwrite `docs/plans/phase-<p>/wp<n>-handoff.md` and commit it with the step's work as `docs: WP<n> hand-off, <step>`. A ship helper's `WAIT` and `DONE` write no note, because a push would retrigger CI and `/np-ship` resumes from the PR. Keep the note to at most 600 words, and repeat nothing that the plan, its ticks, or the records hold:
+Before each hand-back, overwrite `docs/plans/phase-<p>/wp<n>-handoff.md` (`docs/plans/standalone/` for a standalone package) and commit it with the step's work as `docs: WP<n> hand-off, <step>`. A ship helper's `WAIT` and `DONE` write no note, because a push would retrigger CI and `/np-ship` resumes from the PR. Keep the note to at most 600 words, and repeat nothing that the plan, its ticks, or the records hold:
 
 - **Step:** State whether the stage is plan, implement, or ship, and where you are in it.
 - **Done:** List this step's commits, by short SHA and subject.

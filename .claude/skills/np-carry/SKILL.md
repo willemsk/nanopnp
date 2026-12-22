@@ -1,7 +1,7 @@
 ---
 name: np-carry
-description: Carry one nanopnp work package from its plan to the merge in one session that hands each step to a fresh helper and serves what a helper cannot do — the author's questions, agents, the review and the author's word on the PR. Use on /np-carry, or when asked to carry or orchestrate a work package.
-argument-hint: "wp n"
+description: Carry one nanopnp work package, of a phase or standalone, from its plan to the merge in one session that hands each step to a fresh helper and serves what a helper cannot do — the author's questions, agents, the review and the author's word on the PR. Use on /np-carry, or when asked to carry or orchestrate a work package.
+argument-hint: "wp n | new what"
 ---
 
 # Carry: `$ARGUMENTS`
@@ -10,9 +10,11 @@ This is the package's main session (§8.4.4). It runs on Opus 5.6 at high effort
 
 ## 1. The package
 
-If `$ARGUMENTS` is not of the form `wp <n>` (such as `54` or `5.01`), print `Usage: /np-carry wp n` and stop.
+If `$ARGUMENTS` is neither of the form `wp <n>` (such as `54` or `5.01`) nor `new <what>`, print `Usage: /np-carry <wp n | new what>` and stop.
 
 Read the core (`${CLAUDE_SKILL_DIR}/../../workflow/core.md`), the *Position* section of the stream's page (`docs/plans/phase-<p>/current.md`), and the package's entry in its phase plan. If the package is absent there or marked **Provisional**, `/np-plan amend <phase>` is needed first: stop.
+
+**A standalone package** (*Standalone packages* in the core) has neither, so skip both. For `new <what>`, take its number as the core says, tell the author that number, and carry it as `wp 0.<nn>` from there. Until the plan's draft is on GitHub, nothing in the repository holds the request, so end each planning helper's prompt with `The author's request: <what, unchanged>`. A session that resumes `wp 0.<nn>` before then asks the author for the request again.
 
 ## 2. The stage
 
@@ -22,7 +24,7 @@ Find the package's PR and branch as the core says. Read the stage from `main`, t
 
 | What the branch and `main` show | Stage |
 |---|---|
-| No plan exists, or only `docs: WP<n> plan draft` exists | Plan (a planning hand-off note resumes from its **Next**) |
+| No plan exists, or only `docs: WP<n> plan draft` exists, whether or not a standalone package's plan PR is open | Plan (a planning hand-off note resumes from its **Next**) |
 | `docs: WP<n> implementation plan` exists, and the plan's open PR holds an unticked *Fresh-context review* box | Plan review (§4, `DONE`, **plan**). After a later `docs: WP<n> implementation plan, review fixes` commit, start step 2's fixer afresh instead: its prompt names the committed report `docs/code_reviews/wp<n>.md` in place of the findings and asks it to finish steps 4 and 5 of `review.md` |
 | `docs: WP<n> implementation plan` exists, the plan's PR is open, and its *Fresh-context review* box is ticked or absent | Approval (the author merges the plan's PR) |
 | The plan is on `main` and no item is ticked | Implement (restart the branch from `origin/main`; §4, `DONE`) |

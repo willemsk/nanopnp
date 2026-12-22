@@ -4,10 +4,10 @@
 
 ## Before writing anything
 
-1. If the package is absent from its phase plan or marked **Provisional**, `/np-plan amend` comes first.
+1. If the package is absent from its phase plan or marked **Provisional**, `/np-plan amend` comes first. A standalone package (`WP0.<nn>`) has no phase plan: check that it fits (*Standalone packages* in the core), and draft its `## Scope` from the author's request.
 2. Read `knowledge/index.md`, then the sections of the knowledge files this package touches. Read `.claude/rules/physics-numerics.md`, `.claude/rules/python.md`, and `.claude/rules/tests.md` yourself, so that the plan obeys them.
 3. Read `SPECIFICATION.md` §8.1, the sections the package implements, and its Appendix A rows. Collect the `FR-`, `QR-`, `CON-`, `PHY-`, `NUM-`, `VER-`, `VAL-`, and `RSK-` identifiers it discharges, the `IF-` interfaces it satisfies, the `ADR-` records that constrain it, and any open `OPN-` items in its area (closing one needs a specification edit; an unresolved one belongs in `### Open questions`).
-4. Read the package's scope, phase decisions, and verification rows, following a dependency's link only if it constrains this package. Repair an absent or stale brief from the phase and WP headings.
+4. Read the package's scope, phase decisions, and verification rows (for a standalone package, the author's request and the open packages' plans that it could overlap), following a dependency's link only if it constrains this package. Repair an absent or stale brief from the phase and WP headings.
 5. Survey the code this package builds on (*Models and executors* in the core): what exists, which empty package reserves a slot, and which seams accept the arguments you need.
 6. Check every library API the plan names against its current documentation with Context7.
 
@@ -34,6 +34,8 @@ Classify each grounded decision (§8.2.33 AI6):
 
 Put each of the author's decisions as `.claude/workflow/author.md` says, and record the rulings as `rulings.md` beside this file says. A package that changes what a user sees typically has two to four; a mechanical one may have none, and its report says why. The build's and the ship's models belong to the agents (§8.2.56 BF1), not to the plan.
 
+**A standalone package's scope is the author's.** First claim the package's number as *Its number* in the core says. Then put the drafted `## Scope` to the author as the first question of the first call, with the reason it is neither a chore nor a phase's work, and record the answer as `RUL-0.<nn>-1`. Later questions depend on it, so a changed scope is grounded again before they are asked.
+
 **Scope.** Deliver one PR, or the stack the author chose (`.claude/workflow/stack.md`), green on Tiers 1 and 2 before the stream's next package begins. Split a package that cannot be verified within its own PR, preferably so that an analytic benchmark isolates an error to a single term (§7.1).
 
 ## What to write
@@ -43,8 +45,9 @@ Write `docs/plans/phase-<p>/wp<n>-<slug>.md` with these sections:
 | Section | Content |
 |---|---|
 | Title + status | `# WP<n> — <name>`, then **Status: planned, not started**, the date, the model and effort that wrote it with one reason (`the package's signals`, `Fable's quota spent`, `to save Fable's quota`, `for speed`, `judged small`, or `judged harder`; RUL-p927-2, RUL-p927-7), each helper's model and effort under `/np-carry`, and what it inherits. |
-| Normativity note | One paragraph: the parent phase plan, that `SPECIFICATION.md` governs, and that identifiers are pointers. |
+| Normativity note | One paragraph: the parent phase plan (for a standalone package, that it has none and that the author's ruling sets its scope), that `SPECIFICATION.md` governs, and that identifiers are pointers. |
 | `## In brief` | The template in `.claude/workflow/pr.md`, before `## Execution brief`. |
+| `## Scope` | For a standalone package alone, before `## Execution brief`: what it delivers, what it leaves out, its numbered completion criteria, each checked as *Verification* says, why it is neither a chore nor a phase's work, and the open packages and pull requests it overlaps, with the order of their merges. |
 | `## Execution brief` | The scope, dependencies, requirement pointers, and the subsections below. Link to evidence rather than retelling earlier packages. |
 | `### Decisions` | **The deliverable:** a `Decision \| Choice \| Why/source` table of roughly six rows (*The word targets*), each a choice rather than an implementation detail. Settle every choice that affects correctness, and end each *Why/source* cell with `ruled by the author` (citing the ruling) or `decided by the plan`. |
 | `### Grounding` | The facts of *Grounding the plan* by decision (`D1`, `D2`, …), one bullet each: `path:symbol`, what the code does today, and what the change does. Verified facts only, with no alternatives, history, or restated specification, and symbols rather than line numbers. |
@@ -80,10 +83,10 @@ A decision that says *never*, *always*, or *every* has a verification row listin
 ## Finishing
 
 1. Amend `SPECIFICATION.md` in the same commit for whatever the plan decides now, note each amendment in the plan, and define any new requirement identifier here, with its row in its tier's table and in the traceability matrix, so that merging the plan claims its number. Record the author's rulings in `specification/history/wp<n>-<slug>.md`; later ones, at the build or the ship, become new rows.
-2. In `docs/plans/phase-<p>/current.md`, link the plan and its live dependencies, other streams' included, within the word target of *Handoff Rules* in `docs/plans/current.md`.
+2. In `docs/plans/phase-<p>/current.md`, link the plan and its live dependencies, other streams' included, within the word target of *Handoff Rules* in `docs/plans/current.md`. A standalone package names its next step in its plan's **Status** line instead.
 3. Run *The self-check* below and fix what it flags (§8.2.56 BF3).
 4. Commit as `docs: WP<n> implementation plan`, with the identifiers in the body, and gate and push.
-5. Open the plan's PR as a draft (*The PR contract* in `.claude/workflow/pr.md`) with the plan's In brief. Say under *What this delivers* that the plan is ready and that merging approves it, tick the gate and the self-check under *Verification*, and add this unticked box, which the review ticks (`review.md`):
+5. Open the plan's PR as a draft, or bring a standalone package's already open one up to date (*The PR contract* in `.claude/workflow/pr.md`) with the plan's In brief. Say under *What this delivers* that the plan is ready and that merging approves it, tick the gate and the self-check under *Verification*, and add this unticked box, which the review ticks (`review.md`):
    ``- [ ] Fresh-context review: `code-review` at medium on the plan's head, before the author approves it (RUL-p855-1).``
 6. Report the plan's path, the PR, any close calls, any count over a word target with its reason, what the grounding changed, every specification amendment, and any open questions. Then pause (*The pause* in `SKILL.md`); `/np-implement` runs after the plan merges. A `/np-carry` helper returns `DONE` with *The manager's summary* (`.claude/workflow/author.md`), and its note's **Next** names the main session's review of the plan.
 
@@ -96,6 +99,6 @@ Before committing, check the plan against the code at the current head, running 
 3. Every choice that is the author's was put to the author.
 4. Every work item names its files, its decisions, its executor, and a done-criterion of the kinds *Work items* allows, and can be completed without opening a file the plan does not name or choosing between two behaviours. The `Lanes` and `Delivery` rows are present where the author was asked; a split meets every condition of *Can it be split* and its estimates satisfy *Does it pay* in `.claude/workflow/lanes.md`, and a stack's row and closing items match *What the plan writes* in `.claude/workflow/stack.md`.
 5. Every verification row says how its test obtains its object, every *never*, *always*, or *every* has an assertion per point of failure, and every claimed in-scope `VER-` or `VAL-` identifier has its row.
-6. Every section of *What to write* is present, the report gives the reason for any count over *The word targets*, and the In brief is at most 275 words with no identifiers or backticks.
+6. Every section of *What to write* is present, a standalone package's `## Scope` included, the report gives the reason for any count over *The word targets*, and the In brief is at most 275 words with no identifiers or backticks.
 7. Every deferral names its owner, and every open question genuinely blocks implementation.
 8. Any change to specified behaviour amends its clause in `SPECIFICATION.md` in the same commit (*Amendments go with their behaviour*).

@@ -4,7 +4,7 @@
 
 Under `/np-carry`, the main session runs step 2 itself on the plan's landed head, reporting only, and a fresh `np-planner` starts at step 3 with the findings in its prompt. That helper writes step 2's report from those findings, and at step 5 hands back `DONE` with the summary.
 
-1. **Check out the head** of the open PR titled `docs: plan WP<n>: <title>` for `wp`, or with the level's commit subject for another level, as step 2 of *The package's PR and branch* in the core says, with a clean working tree. Read the plan, `docs/plans/current.md`, and the stream's `docs/plans/phase-<p>/current.md` there.
+1. **Check out the head** of the open PR titled `docs: plan WP<n>: <title>` for `wp`, or with the level's commit subject for another level, as step 2 of *The package's PR and branch* in the core says, with a clean working tree. Read the plan, `docs/plans/current.md`, and, except for a standalone package, the stream's `docs/plans/phase-<p>/current.md` there.
 2. **Run the review** directly from this session, never inside an `Agent`:
 
    ```
@@ -17,5 +17,5 @@ Under `/np-carry`, the main session runs step 2 itself on the plan's landed head
    - Fix every small finding in the plan's own changes now (§8.2.58 BH1). Record a finding in older text or code that they neither touched nor broke (RUL-p988-4), and any other that outlives this session, as a review item (*Open items* in the core), or as one of the plan's open questions if it blocks implementation.
    - If a fix changes specified behaviour, amend `SPECIFICATION.md` in the same commit.
    - Where a fix takes the plan over its level's word targets, keep every required check and grounding fact, and give the count and the reason in the report (RUL-p988-3).
-4. **Commit and update the PR.** Use the subject `docs: <the level's commit subject>, review fixes`, with the identifiers in the body. Set the position page named under *The pause* in `SKILL.md` to the level's own next step. Gate and push. Bring the PR body up to date (*The PR contract* in `.claude/workflow/pr.md`), list the report and each finding's outcome under **Verification**, and tick the *Fresh-context review* box where there is one. A `/np-carry` helper leaves the box unticked, because the main session ticks it once the fixes have landed.
+4. **Commit and update the PR.** Use the subject `docs: <the level's commit subject>, review fixes`, with the identifiers in the body. Set the position page, or a standalone package's **Status** line, named under *The pause* in `SKILL.md` to the level's own next step. Gate and push. Bring the PR body up to date (*The PR contract* in `.claude/workflow/pr.md`), list the report and each finding's outcome under **Verification**, and tick the *Fresh-context review* box where there is one. A `/np-carry` helper leaves the box unticked, because the main session ticks it once the fixes have landed.
 5. **Make the PR ready** (*Making it ready* in `.claude/workflow/pr.md`; under `/np-carry` the main session does so once it has ticked the box, so hand back `land: yes`), **deliver the summary** (*The manager's summary* in `.claude/workflow/author.md`), and stop.

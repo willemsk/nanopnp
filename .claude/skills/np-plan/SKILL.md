@@ -1,12 +1,12 @@
 ---
 name: np-plan
-description: Plan nanopnp work at a level and commit it — the project, a phase, an amendment to a phase in flight, or one work package — then, after a compaction, review the plan, fix it and summarise it for approval. Use when asked to plan or re-plan the project, a phase or a work package, or on /np-plan.
-argument-hint: <project | phase n | amend n | wp n> [review]
+description: Plan nanopnp work at a level and commit it — the project, a phase, an amendment to a phase in flight, one work package, or a new standalone package that belongs to no phase — then, after a compaction, review the plan, fix it and summarise it for approval. Use when asked to plan or re-plan the project, a phase or a work package, or on /np-plan.
+argument-hint: <project | phase n | amend n | wp n | new what> [review]
 ---
 
 # Plan: `$ARGUMENTS`
 
-1. Parse the arguments as the planning level, its number `n` (for `wp`, such as `54` or `5.01`), and optionally `review`. If the level is missing or unknown, or `n` is missing for any level but `project`, print `Usage: /np-plan <project | phase n | amend n | wp n> [review]` and stop.
+1. Parse the arguments as the planning level, its number `n` (for `wp`, such as `54` or `5.01`), and optionally `review`. If the level is missing or unknown, or `n` is missing for any level but `project`, print `Usage: /np-plan <project | phase n | amend n | wp n | new what> [review]` and stop. For `new <what>`, where `<what>` is the author's request in plain words, read *Standalone packages* in the core, take the package's number, tell the author that number, and continue as `wp 0.<nn>`; every later step and command, the review included, names it that way.
 2. **The planning model** (§8.2.56 BF9; RUL-p927-1, RUL-p927-2, RUL-p927-7). First, ask with `AskUserQuestion` which model should plan: "Fable 5.2 at high" or "Opus 5.6 at xhigh". A `/np-carry` helper skips this step, because the main session has asked.
    - For `wp`, take the recommendation, the options' wording, and the reason from *At the plan's start* in `${CLAUDE_SKILL_DIR}/../np-carry/planner.md`. At the other levels, recommend Fable unless its quota is spent.
    - For `wp` without `review`, ask in the same call about lanes (*The question* in `.claude/workflow/lanes.md`; RUL-p722-1) and about delivery (*The question* in `.claude/workflow/stack.md`).
@@ -17,7 +17,7 @@ argument-hint: <project | phase n | amend n | wp n> [review]
 
 ## The pause
 
-In the level's commit, name `/np-plan <level> [n] review` as the next step, ahead of the level's own: in `docs/plans/phase-<p>/current.md` for `wp` and `amend`, in the new stream's page for `phase`, and in `docs/plans/current.md` for `project`. After the level's report:
+In the level's commit, name `/np-plan <level> [n] review` as the next step, ahead of the level's own: in `docs/plans/phase-<p>/current.md` for `wp` and `amend` (for a standalone package, in its plan's **Status** line), in the new stream's page for `phase`, and in `docs/plans/current.md` for `project`. After the level's report:
 
 1. Print a prompt in a `text` block with `/compact`, the level and `n`, the plan's path, the PR, the commit, any close calls the plan does not hold, the next step's model (*Models and executors* in the core), and "resume with `/np-plan <level> [n] review`".
 2. End the turn. A skill cannot run `/compact`, so the author compacts and resumes.

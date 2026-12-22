@@ -1,16 +1,16 @@
 """Write the index of each record folder and the review register, for the documentation site.
 
-Reads the Markdown files of ``docs/plans/`` (``current.md`` and the phase and session folders,
-without a helper's ``*-handoff.md``),
+Reads the Markdown files of ``docs/plans/`` (``current.md`` and the phase, standalone and session
+folders, without a helper's ``*-handoff.md``),
 ``docs/code_reviews/`` and ``docs/design/reviews/``:
 each file's title (its first ``#`` heading) and its own status line, which is the first bold
 ``**Status: …**`` span of a plan, the dated header line under a code review's title, and the
 first body line of a design review (which carries no status line). Renders one index per folder,
 listing the files in name order with their status lines (the plans index adds one section per
-subfolder, the highest phase first, then Sessions). Reads too each item of the review register,
-a file of ``docs/project/review/``, and renders the register as one page: the table of every
-item, then every item in full. No record changes, and a re-run on the same files renders the same
-pages.
+subfolder, the highest phase first, then Standalone packages and Sessions). Reads too each item
+of the review register, a file of ``docs/project/review/``, and renders the register as one page:
+the table of every item, then every item in full. No record changes, and a re-run on the same
+files renders the same pages.
 
 The pages are built with the site and never committed (§8.2.67 BQ6): ``docs/scripts/generate.py``
 calls ``render``, and ``uv run .claude/scripts/index_records.py`` writes them to
@@ -44,7 +44,8 @@ FOLDERS: dict[str, tuple[str, str, str]] = {
         "plans.md",
         "The plans",
         "Planning, not requirements: `SPECIFICATION.md` governs. `current.md` is the live "
-        "navigation; every other file is a record, in the folder of its phase or in `sessions/`. "
+        "navigation; every other file is a record, in the folder of its phase, in "
+        "`standalone/` or in `sessions/`. "
         "Each line quotes the file's own status line.",
     ),
     "docs/code_reviews": (
@@ -160,6 +161,8 @@ def index(folder: str) -> str:
             reverse=True,
         )
         sections += [(f"Phase {d.name.split('-')[1]}", _files(d)) for d in phases]
+        if standalone := _files(base / "standalone"):
+            sections.append(("Standalone packages", standalone))
         sections.append(("Sessions", _files(base / "sessions")))
     for heading, paths in sections:
         if heading:
