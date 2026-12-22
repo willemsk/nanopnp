@@ -1,11 +1,28 @@
 # WP8.28 — Study's runs and setup
 
-**Status: planned, not started.** Written on 22 December 2026 by Fable 5.2 at high, for the package's signals: its
+**Status: delivered, 22 December 2026.** Written on 22 December 2026 by Fable 5.2 at high, for the package's signals: its
 entry in the phase plan left four things open. One helper drafted and finished it, resumed with the author's answers;
 the twelve findings of its fresh-context review are applied ([the report](../../code_reviews/wp8.28.md)).
 Inherits the Phase 8 plan's criterion 14 and the work of [WP8.10](wp8.10-study-and-the-runs.md),
 [WP8.21](wp8.21-the-shared-views-second-pass.md), [WP8.31](wp8.31-the-library-of-models.md) and
 [WP8.32](wp8.32-the-project-tree-the-map-and-the-library.md).
+
+**Built.** *Runs* filters its list, folds each sweep under one row, on disk or queued, and draws a long list in a
+window (WB-98, WB-102); a sweep is cancelled as one and finished by two buttons (FR-27, WB-140); *Manifest* and
+*Differences* stand behind *Convergence* (FR-25, WB-141); Study setup's outputs are checkboxes, *Before the run* stands
+beside the study's column (WB-142), and the project map holds *Run all not run*. VER-121 (a) to (m) and VER-103 (z) and
+(aa) hold in the files under *Verification*; VER-102 (o) and VER-108 (c) and (h) are amended; REV-8.10-5 and REV-8.28-1
+are fixed. Live: `ProjectRuns.sweep_points`, `manifest_differences` and `ProjectStudies.preflight` are the one source of
+those screens (QR-13); a table scene's `levels`, `opens`, `fold`, `pace_ms` and `fit`, a note's `quiet` and a `multi`
+field's `columns`, plugin interface version 0; every shared table's columns are resized (WB-143). Evidence:
+[the measures](../../design/audit/wp8.28.json), [the walk](../../design/audit/wp8.28-criteria.md) and
+[the author's marks](../../design/reviews/2026-12-22-study.md).
+
+> **Outcome — the author's marks moved three things the plan had drawn.** At the digest *Before the run* went from under
+> the study's column to its right (RUL-8.28-4), a sweep's point is named by its place alone in *Runs* (RUL-8.28-5), and
+> *Differences* fits its columns to its view, every shared table's columns being dragged as well (RUL-8.28-6), which the
+> plan did not foresee and which added VER-103 (aa). A value's label above its box in a narrow pane fixed REV-8.28-1,
+> a fault older than the package that its own measures found.
 
 This plan executes the [Phase 8 plan](phase-8-the-workbench-rebuilt.md)'s WP8.28 entry. `SPECIFICATION.md` governs;
 every identifier here is a pointer into it, and where they disagree the plan is wrong.
@@ -44,8 +61,8 @@ the project map's *Run all not run*. The ledger's lines 4.5-1 to 4.5-6 and 5-12 
 WP8.29 builds on D4's read of a sweep's points and D11's read of the run to come.
 
 **Requirements.** FR-25 (a manifest shown), FR-27 (a sweep cancelled), FR-31 and FR-32; QR-13 (the page computes
-nothing), QR-16 (the live regions); WB-98, WB-102, WB-138, WB-140 to WB-142; RUL-8.10-6, RUL-8.10-7, RUL-P8.4-16,
-RUL-P8.6-4, RUL-8.22-2, RUL-8.28-1 to RUL-8.28-3; REV-8.10-5. No open `OPN-` item lies in its area.
+nothing), QR-16 (the live regions); WB-98, WB-102, WB-138, WB-140 to WB-143; RUL-8.10-6, RUL-8.10-7, RUL-P8.4-16,
+RUL-P8.6-4, RUL-8.22-2, RUL-8.28-1 to RUL-8.28-6; REV-8.10-5. No open `OPN-` item lies in its area.
 
 **The specification, amended by this plan's commit:** VER-121 defined, with its row in §7.2 and its lines in the
 traceability matrix; WB-140 to WB-142 added to the design document; the rulings recorded
@@ -416,7 +433,7 @@ and that `study_blocked` passes; `unrun` counts the same studies.
   done when the code and review say so. **Executor:** main
 - [x] 17. The digest of Runs and Study setup, round 2 of `study` (`/np-gui publish`, then `collect`), its marks
   applied; done when the code and review say so. **Executor:** main
-- [ ] 18. This plan's Outcome and status, `current.md` and the hand-off; done when the land's push gate passes.
+- [x] 18. This plan's Outcome and status, `current.md` and the hand-off; done when the land's push gate passes.
   **Executor:** main
 
 ### Verification

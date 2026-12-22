@@ -1,29 +1,26 @@
 # WP8.28 hand-off
 
-- **Step:** implement, in part 2 of 2 (D1), in item 17: the digest's round 2 of `study` is built and checked, and waits
-  to be published and marked. Items 1 to 16 are ticked. Part 1's pull request is 1016, a draft; part 2 has none yet.
-- **Done:** `158a8671` item 16, and this note with the round's picks, `digest.json` and shots.
-- **Measured:** in `docs/design/audit/wp8.28.json`: K1 56 runs and K2 112, none failing; K3 28 of 28 key actions in each
-  theme; K4 40 pass, none fails, 15 not applicable; K11 met; `cut` fails 4 of 112, all in the state `solver`
-  (REV-8.28-1). All of `test_gui_study.py`, `test_gui_frame.py` and `test_gui_frame_layout.py` pass, 90 tests.
+- **Step:** ship, a stack of two (stack 1019): pull request 1016 (part 1, `claude/relaxed-ramanujan-8s7hcb`, base
+  `main`) and 1018 (part 2, `…-part2`, base part 1). Part 1's preflight is done; its review is next.
+- **Done:** this note; the chain in 1016's description now names 1018.
+- **Measured:** `test_a_test_that_ends_its_worker_runs_once_is_named_and_leaves_no_test_unrun` failed once in one push
+  gate, then passed once in the gate and three times alone.
 - **Decided:**
-  - The walk's two faults at 320 px are fixed: the summary's values stand under their names in a pane under 320 px, and
-    a tab bar whose tabs do not all fit scrolls sideways and brings the shown tab into sight (VER-121 (j) amended).
-  - `study.states.json` gains `manifest`, `runs-tabs`, `sweep-cancel` and `sweep-stopped`, the last two on a server of
-    their own.
-  - The helper described the shots and checked the crops by eye itself, starting no Haiku agent, as a helper starts
-    none.
-  - The guide's picture `docs/guide/img/workbench-study.png` is the new Runs screen: take it again if a mark changes
-    Runs (`frame-runs-light.png` of the kit's `runs`).
-- **Open:** none for the author but the twelve cards. Five of them ask for a choice, where `change` means: `before-place`,
-  the summary at the right of the study's column (this amends RUL-8.28-3, WB-142 and D11, which say under the map);
-  `sweep-open`, a point named by its place alone under its sweep (this amends RUL-8.10-7 and WB-102); `differences`, both
-  runs' columns in sight with the names cut; `tabs`, whole names in a bar that scrolls; `own-value`, names above their
-  boxes in a narrow pane (this closes REV-8.28-1, and runs `--only cut` over every states file).
-- **Next:** the main session lands this on `claude/relaxed-ramanujan-8s7hcb-part2`, publishes the round over the page of
-  round 1, and once the author has marked it reads the rows of round 2. The next helper takes them as JSON and resumes
-  `.claude/skills/np-gui/collect.md` at step 2, writing `docs/design/reviews/<yyyy-mm-dd>-study.md`, applies the
-  marks, runs `kit.cjs`'s marks over the states a fix touches, refreshes the guide's picture, ticks item 17 and goes
-  on to item 18. Before a browser run: `uv sync --all-extras --frozen`, `uv run just web`, `npm ci` in
-  `.claude/scripts/gui`, `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium`; run `render_workbench.py --kit` in the background
-  over a copy of the states file that holds the needed states alone, since it starts a server for each it names.
+  - The author, 22 December 2026: "Run autonomous from now on. Use your best judgement on decisions and merge the PR
+    stack once CI is green." The main session decides what a helper would ask and merges; such a decision is recorded as
+    the session's under that delegation, never as the author's own ruling.
+  - The digest's round 2 is published and collected: <https://claude.ai/artifact/VSrohgcMiCw2SG9zRbWZA2>, its record
+    `docs/design/reviews/2026-12-22-study.md` on part 2. Link it under each part's **Verification**; publish no other
+    round.
+  - Part 2 applies the author's marks to some of part 1's screens and fixes two older raced browser tests
+    (commit `22481e0e`, subject *the author's marks*).
+  - For part 2's records, `np-ship/SKILL.md` §4 step 2: record an open review item for the failure above. The package
+    does not touch that code. The suite's scheduler in `tests/conftest.py` let xdist send work to a worker that had
+    just ended (`OSError: cannot send (already closed?)`, an INTERNALERROR, exit status 3, 20 passed). The trace is in
+    `np-worker-ended.txt` in the git common directory.
+- **Open:** none for the author.
+- **Next:** the main session starts the early run on part 1's branch and the `/code-review` hunt on
+  `origin/main...claude/relaxed-ramanujan-8s7hcb`, then `np-reviewer`. After it, a fresh `np-shipper`, with part 1
+  checked out, records the review under 1016's **Verification** (§4 steps 1 to 3 and the record of the pass; steps 5
+  and 6 wait for the top part), has part 2 updated as `stack.md`, *Updating the stack*, says, and does part 2's review.
+  This note conflicts in that rebase: the text written last stays.
