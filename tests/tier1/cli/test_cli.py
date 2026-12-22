@@ -4,15 +4,18 @@ from __future__ import annotations
 
 import argparse
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 import pytest
 
 from nanopnp import Case, Session
 from nanopnp.cli import build_parser, main
 from nanopnp.core.errors import (
+    EXIT_CASE,
     EXIT_GATE,
     EXIT_OK,
     EXIT_USAGE,
@@ -389,6 +392,86 @@ def test_project_figure_and_data_save_a_groups_figure_and_numbers(
     assert main(["project", "data", str(solved.root), "line", "--out", str(data)]) == EXIT_OK
     assert "line.csv" in capsys.readouterr().out
     assert data.read_text(encoding="utf-8").startswith("# nanopnp ")
+
+
+def test_model_commands_change_a_file_only_where_they_say_they_do(
+    solved: _Solved,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # A smoke test of each action. One that writes where it only shows, or shows where it is to
+    # write, changes a study with no word of it.
+    from nanopnp.api.project import Project
+    from nanopnp.cli import models as commands
+    from nanopnp.io.models import LIBRARY_SOURCES, MODEL_KINDS
+
+    assert (commands._KINDS, commands._LIBRARIES) == (MODEL_KINDS, LIBRARY_SOURCES)
+    monkeypatch.setenv("NANOPNP_LIBRARY", str(tmp_path / "shelf"))
+    root = tmp_path / "project"
+    shutil.copytree(solved.root, root)
+    study = solved.study
+    [physics] = Project.open(root).items("physics")
+    salt = "electrolyte.concentration_M"
+
+    def ran(action: str, *arguments: str) -> dict[str, Any]:
+        assert main(["model", action, str(root), *arguments]) == EXIT_OK
+        assert capsys.readouterr().out.strip(), action
+        assert main(["model", action, str(root), *arguments, "--json"]) == EXIT_OK
+        found: dict[str, Any] = json.loads(capsys.readouterr().out)
+        return found
+
+    def once(action: str, *arguments: str) -> dict[str, Any]:
+        assert main(["model", action, str(root), *arguments, "--json"]) == EXIT_OK
+        found: dict[str, Any] = json.loads(capsys.readouterr().out)
+        return found
+
+    def files() -> dict[Path, bytes]:
+        return {path: path.read_bytes() for path in root.rglob("*.yaml")}
+
+    assert {model["source"] for model in ran("list")["models"]} == {"project", "presets"}
+    users = ran("users", "physics", physics)
+    assert users["used_by"]["studies"] == [study]
+    runs = {solved.relative(solved.first), solved.relative(solved.second)}
+    assert set(users["impact"]["runs"]) <= runs
+    assert ran("stale")["runs"] == []
+
+    assert once("fork", "physics", physics, "mine", "--study", study)["study"] == study
+    again = ["model", "fork", str(root), "physics", physics, "again", "--study", study]
+    assert main(again) == EXIT_CASE
+    assert "names no physics model" in capsys.readouterr().err
+    Project.open(root).models.set_value("physics", "mine", salt, 0.7)
+
+    before = files()
+    shown = ran("send-back", "physics", "mine")
+    assert (shown["written"], [value["path"] for value in shown["values"]]) == (False, [salt])
+    assert files() == before
+    assert set(shown["runs"]) == runs
+    assert once("send-back", "physics", "mine", "--yes")["written"]
+    stale = ran("stale", study)["runs"]
+    assert {run["run"] for run in stale} == runs
+    assert {change["path"] for run in stale for change in run["changes"]} == {salt}
+
+    assert once("save", "physics", physics, "--as", "shared")["saved_as"] == "shared"
+    assert once("take", "physics", "shared", "--from", "user")["taken_as"] == "shared"
+    assert once("take", "physics", "pnp-nacl", "--from", "presets")["taken_as"] == "pnp-nacl"
+    assert ran("updates")["models"] == []
+    Project.open(tmp_path / "shelf").models.set_value("physics", "shared", salt, 0.9)
+    assert "shared" in {model["name"] for model in ran("updates")["models"]}
+    before = files()
+    offered = ran("update", "physics", "shared")
+    assert [row["path"] for row in offered["update"]["rows"]] == [salt]
+    assert files() == before
+    assert once("update", "physics", "shared", "--yes")["written"]
+    assert ran("update", "physics", "shared")["update"] is None
+
+    before = files()
+    unused = {model["name"] for model in ran("tidy")["unused"]}
+    assert unused == {"shared", "pnp-nacl"}
+    assert {model["name"] for model in ran("list", "--unused")["models"]} == unused
+    assert files() == before
+    assert once("tidy", "--yes")["written"]
+    assert not set(Project.open(root).items("physics")) & unused
 
 
 def test_stage_export_writes_the_stored_region_and_the_solid_fraction_the_solve_read(
