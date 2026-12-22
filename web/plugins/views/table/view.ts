@@ -15,6 +15,10 @@
 // one of them stands. The rows are data, and the page holds those near the visible ones alone where more than
 // WINDOW_ROWS are shown, a space above and below standing for the rest: each is then one line, its cells' texts whole
 // in their tooltips. The sort, the filter, the copies, the arrows and the pick act on every row, drawn or not.
+// The right edge of each column's head is a grip that sets the column's width (WB-143), by a drag or by Left and Right;
+// a double click, or Enter, widens the column to its longest text, then gives its width back. A width set keeps every
+// other column's, stands through every read and ends with the page. A command does the same for every column. A scene that asks to `fit` shares the view's width
+// among its columns, so that all stand in sight, a longer text cut with an ellipsis and whole in its tooltip.
 
 import type { TableScene } from "../../../src/scenes";
 import type { ViewContext, ViewHandle, WorkbenchApi } from "../../../src/workbench-api";
@@ -35,6 +39,14 @@ const MARGIN_ROWS = 30;
 
 // A row's height until one is drawn and measured.
 const ROW_PX = 24;
+
+// A column is never set narrower or wider than these, and a key moves its edge by STEP_PX.
+const LEAST_PX = 48;
+const MOST_PX = 4000;
+const STEP_PX = 16;
+
+// The widths set, in px, by the view and by the column's place and name, until the page is loaded again.
+const WIDTHS = new Map<string, Map<string, number>>();
 
 const RULES = `
 /* The body is the container a name's cell measures its room against. */
@@ -112,6 +124,31 @@ const RULES = `
 .np-views-sheet[data-windowed] thead th { box-sizing: border-box; }
 .np-views-sheet[data-windowed] tbody tr.np-views-space > td { height: 0; padding: 0; border: 0; }
 .np-views-table-body:has(> [data-windowed]) { overflow-anchor: none; }
+/* The grip at a head's right edge, over the room its cell leaves there. */
+.np-views-grip {
+  position: absolute; inset-block: 0; inset-inline-end: 0; width: 12px; cursor: col-resize; touch-action: none;
+  user-select: none;
+}
+.np-views-grip::after {
+  content: ""; position: absolute; inset-block: 25%; inset-inline-end: 0; width: 1px; background: var(--control-edge, var(--line));
+}
+.np-views-grip:hover::after, .np-views-grip:focus-visible::after, [data-sizing] .np-views-grip[data-held]::after {
+  inset-block: 0; width: 3px; background: var(--accent);
+}
+.np-views-grip:focus-visible {
+  outline: var(--focus-width, 2px) solid var(--focus); outline-offset: calc(-1 * var(--focus-width, 2px));
+}
+.np-views-table-body[data-sizing], .np-views-table-body[data-sizing] * { cursor: col-resize; user-select: none; }
+/* Its columns' widths set: a text longer than its column is cut with an ellipsis. */
+.np-views-sheet[data-sized] { table-layout: fixed; }
+.np-views-sheet[data-sized] tbody :is(th, td) { max-width: none; }
+.np-views-sheet[data-sized] tbody :is(th, td):not(:has(> input)) { overflow: hidden; text-overflow: ellipsis; }
+.np-views-sheet[data-sized="fit"] tbody :is(th, td) { white-space: nowrap; }
+.np-views-sheet[data-sized] :is(thead th > button, .np-views-opens) {
+  max-width: 100%; outline-offset: calc(-1 * var(--focus-width, 2px));
+}
+.np-views-sheet[data-sized] thead th > button > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.np-views-sheet[data-sized] .np-views-opens-name { min-width: 0; }
 /* A row the keys reach stands clear of the sticky heads (WCAG 2.2 2.4.11). */
 .np-views-sheet tbody tr { scroll-margin-top: calc(var(--target-min, 24px) + 6px); }
 /* A result out of date: its words are read out, and the mark stands for them. */
@@ -126,7 +163,9 @@ const RULES = `
   .np-views-sheet tr[data-group] > th:first-child { padding-inline-start: var(--set-in); }
   .np-views-sheet tr[data-level="1"] > th:first-child { padding-inline-start: calc(var(--set-in) + 1.5em); }
   /* A head's button fills its cell, so that a head of one character is still a target 24 px wide (WCAG 2.2 2.5.8). */
-  .np-views-sheet thead th { padding-inline: 0; }
+  .np-views-sheet thead th { padding-inline: 0; min-width: calc(var(--target-min, 24px) + 8px); }
+  /* The grip leaves such a head's button 24 px clear of it. */
+  .np-views-grip { width: 8px; }
   .np-views-sheet thead th > button {
     gap: 0; min-width: var(--target-min, 24px); padding-inline: calc(var(--pad) / 2);
   }
@@ -176,6 +215,10 @@ let tables = 0;
 
 const KEYS = "Up and down arrows, Home and End move between the rows; Enter picks the row.";
 const OPEN_KEYS = " Right and left arrows show and hide a row's own rows.";
+
+const GRIP_KEYS =
+  "Drag, or press the left and right arrows, to set the column's width. Double-click, or press Enter, to show its " +
+  "longest text whole, and again to give the width back.";
 
 /** The longest plain text a cell keeps on one line, in characters. */
 const ONE_LINE_CHARS = 40;
@@ -305,8 +348,8 @@ function textAt(sheet: Sheet, at: number, column: number): string {
   return sheet.drawn.get(at)?.cells[column]?.querySelector<HTMLInputElement>("input[data-field]")?.value ?? text;
 }
 
-/** A table's heads: each a button that sorts by its column. */
-function headsOf(scene: TableScene, valued: Set<number>): HTMLTableSectionElement {
+/** A table's heads: each a button that sorts by its column, and a grip that sets the column's width. */
+function headsOf(scene: TableScene, valued: Set<number>, ids: string): HTMLTableSectionElement {
   const head = document.createElement("thead");
   const row = document.createElement("tr");
   scene.columns.forEach((column, index) => {
@@ -316,9 +359,24 @@ function headsOf(scene: TableScene, valued: Set<number>): HTMLTableSectionElemen
     if (valued.has(index)) cell.classList.add("np-views-num");
     const button = document.createElement("button");
     button.type = "button";
-    button.textContent = column;
+    button.id = `${ids}-head-${index}`;
+    const label = document.createElement("span");
+    label.textContent = column;
+    button.append(label);
     button.title = `Sort by ${column}: ascending, descending, then as read`;
-    cell.append(button);
+    const grip = document.createElement("span");
+    grip.className = "np-views-grip";
+    grip.tabIndex = 0;
+    grip.setAttribute("role", "separator");
+    grip.setAttribute("aria-orientation", "vertical");
+    grip.setAttribute("aria-label", `Width of ${column || `column ${index + 1}`}`);
+    grip.setAttribute("aria-valuemin", String(LEAST_PX));
+    grip.setAttribute("aria-valuemax", String(MOST_PX));
+    grip.setAttribute("aria-valuenow", String(LEAST_PX));
+    grip.title = GRIP_KEYS;
+    // The column is named by its own words alone, not by its grip's too.
+    cell.setAttribute("aria-labelledby", button.id);
+    cell.append(button, grip);
     row.append(cell);
   });
   head.append(row);
@@ -444,7 +502,7 @@ function sheetOf(workbench: WorkbenchApi, scene: TableScene, hint: string): Shee
     table.className = "np-views-sheet";
     const caption = document.createElement("caption");
     caption.textContent = scene.title;
-    table.append(caption, headsOf(scene, valued));
+    table.append(caption, headsOf(scene, valued, hint));
     scene.rows.forEach((_row, at) => {
       const group = scene.groups?.[at] ?? null;
       let run = runs.at(-1);
@@ -557,6 +615,8 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   let kept: boolean[] = [];
   let lines: Line[] = [];
   let rowPx = ROW_PX;
+  const sizes = WIDTHS.get(context.id) ?? new Map<string, number>();
+  WIDTHS.set(context.id, sizes);
   let widths: number[] = [];
   const above = space();
   const below = space();
@@ -633,6 +693,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   );
   const sized = new ResizeObserver(() => {
     body.toggleAttribute("data-short", body.clientHeight < SHORT_PX);
+    size();
     if (sheet?.table?.hasAttribute("data-windowed")) paint();
     past();
   });
@@ -789,9 +850,10 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
         row.removeAttribute("aria-current");
       }
     }
-    // The heads keep the widest a column was, so that the columns do not move as the rows drawn change.
-    const cells = [...(head?.cells ?? [])];
-    if (!windowed || widths.length !== cells.length) widths = cells.map(() => 0);
+    // The heads keep the widest a column was, so that the columns do not move as the rows drawn change; widths set
+    // hold them already.
+    const cells = table.dataset.sized === undefined ? [...(head?.cells ?? [])] : [];
+    if (cells.length > 0 && (!windowed || widths.length !== cells.length)) widths = cells.map(() => 0);
     cells.forEach((cell, index) => {
       if (!windowed) cell.style.minWidth = "";
       else {
@@ -806,6 +868,139 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       paint(top, true);
     }
   };
+
+  // -- the columns' widths --
+
+  const headCells = (): HTMLTableCellElement[] => [...(sheet?.table?.tHead?.rows[0]?.cells ?? [])];
+  const widthKey = (at: number): string => `${at}:${sheet?.scene.columns[at] ?? ""}`;
+  // The widths the table's texts ask for, measured before any is set.
+  let own: number[] | null = null;
+
+  // Lay the columns out by the widths set, the others at their own or, in a table that fits, at their share of the
+  // view's width. A table with neither is laid out by the page. A view out of sight has no width to share yet.
+  const size = (): void => {
+    const table = sheet?.table ?? null;
+    if (sheet === null || table === null || body.clientWidth === 0) return;
+    const heads = headCells();
+    const set = heads.map((_cell, at) => sizes.get(widthKey(at)));
+    const fit = sheet.scene.fit === true;
+    const had = table.querySelector("colgroup");
+    if (!fit && set.every((each) => each === undefined)) {
+      had?.remove();
+      table.style.width = "";
+      delete table.dataset.sized;
+      own = null;
+    } else {
+      if (table.dataset.sized === undefined || own === null) {
+        own = heads.map((cell) => Math.ceil(cell.getBoundingClientRect().width));
+      }
+      const { marginLeft, marginRight } = getComputedStyle(table);
+      const room = body.clientWidth - Number.parseFloat(marginLeft) - Number.parseFloat(marginRight);
+      // The first column, which names the row, takes four parts of the width to each other's three.
+      const part = room / (3 * heads.length + 1);
+      const drawn = heads.map((_cell, at) => {
+        const share = Math.max(LEAST_PX, Math.floor(part * (at === 0 ? 4 : 3)));
+        return set[at] ?? (fit ? share : (own?.[at] ?? LEAST_PX));
+      });
+      const columns = had ?? document.createElement("colgroup");
+      columns.replaceChildren(
+        ...drawn.map((width) => {
+          const column = document.createElement("col");
+          column.style.width = `${width}px`;
+          return column;
+        }),
+      );
+      if (had === null) table.tHead?.before(columns);
+      table.style.width = `${drawn.reduce((sum, width) => sum + width, 0)}px`;
+      table.dataset.sized = fit ? "fit" : "";
+    }
+    for (const cell of heads) {
+      cell.querySelector(".np-views-grip")?.setAttribute("aria-valuenow", String(Math.round(cell.offsetWidth)));
+    }
+  };
+
+  // A column of number boxes is never narrower than its widest box, so that no value is cut (WB-120).
+  const setWidth = (at: number, width: number | null): void => {
+    const boxed = sheet?.scene.edits?.some((row) => (row?.[at] ?? null) !== null) ?? false;
+    const least = boxed ? (own?.[at] ?? headCells()[at]?.offsetWidth ?? LEAST_PX) : LEAST_PX;
+    if (width === null) sizes.delete(widthKey(at));
+    else sizes.set(widthKey(at), Math.round(Math.min(MOST_PX, Math.max(least, width))));
+    size();
+    past();
+  };
+
+  // The width at which the longest text drawn in a column stands whole.
+  const longest = (at: number): number => {
+    const range = document.createRange();
+    const cells = rowsOf().flatMap((row) => row.cells[at] ?? []);
+    const widths = [...cells.filter((cell) => cell.colSpan === 1), ...headCells().slice(at, at + 1)].map((cell) => {
+      range.selectNodeContents(cell.querySelector(":scope > button") ?? cell);
+      const { paddingLeft, paddingRight } = getComputedStyle(cell);
+      return range.getBoundingClientRect().width + Number.parseFloat(paddingLeft) + Number.parseFloat(paddingRight);
+    });
+    return Math.ceil(Math.max(LEAST_PX, ...widths)) + 2;
+  };
+  const toggleWidth = (at: number): void => setWidth(at, sizes.has(widthKey(at)) ? null : longest(at));
+  // The command that does the same for every column at once.
+  const unheard = workbench.bus.on("views:whole-columns", (view) => {
+    if (view !== context.id) return;
+    const wide = sizes.size > 0 ? [] : headCells().map((_cell, at) => longest(at));
+    sizes.clear();
+    wide.forEach((width, at) => {
+      sizes.set(widthKey(at), Math.min(MOST_PX, width));
+    });
+    size();
+    past();
+  });
+
+  const gripOf = (target: EventTarget | null): { grip: HTMLElement; at: number } | null => {
+    const grip = target instanceof Element ? target.closest<HTMLElement>(".np-views-grip") : null;
+    const column = grip?.closest<HTMLElement>("th[data-column]")?.dataset.column;
+    return grip === null || column === undefined ? null : { grip, at: Number(column) };
+  };
+  // A drag is followed on the page, not on the grip, which a read draws anew.
+  let drag: { at: number; from: number; width: number; moved: boolean } | null = null;
+  const dragged = (event: PointerEvent): void => {
+    if (drag === null) return;
+    const by = event.clientX - drag.from;
+    // A press that hardly moves is a click, one of two that show the column whole.
+    if (!drag.moved && Math.abs(by) < 3) return;
+    drag.moved = true;
+    setWidth(drag.at, drag.width + by);
+  };
+  const dropped = (): void => {
+    drag = null;
+    delete body.dataset.sizing;
+    for (const grip of body.querySelectorAll<HTMLElement>(".np-views-grip[data-held]")) delete grip.dataset.held;
+    document.removeEventListener("pointermove", dragged);
+    document.removeEventListener("pointerup", dropped);
+    document.removeEventListener("pointercancel", dropped);
+  };
+  body.addEventListener("pointerdown", (event) => {
+    const held = gripOf(event.target);
+    if (held === null || event.button !== 0) return;
+    event.preventDefault();
+    held.grip.focus({ preventScroll: true });
+    drag = { at: held.at, from: event.clientX, width: headCells()[held.at]?.offsetWidth ?? 0, moved: false };
+    held.grip.dataset.held = "";
+    body.dataset.sizing = "";
+    document.addEventListener("pointermove", dragged);
+    document.addEventListener("pointerup", dropped);
+    document.addEventListener("pointercancel", dropped);
+  });
+  body.addEventListener("dblclick", (event) => {
+    const held = gripOf(event.target);
+    if (held !== null) toggleWidth(held.at);
+  });
+  // A cell cut by its column's width shows its whole text as its tooltip.
+  body.addEventListener("pointerover", (event) => {
+    const cell = (event.target as Element).closest<HTMLTableCellElement>("[data-sized] tr[data-index] > :is(th, td)");
+    if (cell === null || cell.title !== "" || cell.scrollWidth <= cell.clientWidth) return;
+    const row = Number(cell.closest<HTMLElement>("tr")?.dataset.index);
+    if (cell.querySelector("[title]") === null) {
+      cell.title = (sheet?.scene.rows[row]?.[cell.cellIndex] ?? "").replaceAll("$", "");
+    }
+  });
 
   // Say the sort at its column's head.
   const heads = (): void => {
@@ -955,7 +1150,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   // focus, its middle under the area's edge (WCAG 2.2 2.4.11): the table scrolls it into view along the row.
   body.addEventListener("focusin", (event) => {
     const target = event.target as HTMLElement;
-    if (!target.matches("thead button, tr.np-views-group button, .np-views-opens")) return;
+    if (!target.matches("thead button, tr.np-views-group button, .np-views-opens, .np-views-grip")) return;
     const box = target.getBoundingClientRect();
     const left = body.getBoundingClientRect().left + body.clientLeft;
     const right = left + body.clientWidth;
@@ -978,6 +1173,14 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
         event.preventDefault();
         event.stopPropagation();
       }
+      return;
+    }
+    const held = gripOf(event.target);
+    if (held !== null) {
+      const by = { ArrowLeft: -STEP_PX, ArrowRight: STEP_PX }[event.key];
+      if (by !== undefined) setWidth(held.at, (headCells()[held.at]?.offsetWidth ?? 0) + by);
+      else if (event.key === "Enter") toggleWidth(held.at);
+      if (by !== undefined || event.key === "Enter") event.preventDefault();
       return;
     }
     const scene = sheet?.scene;
@@ -1020,6 +1223,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     const group = active.closest<HTMLElement>("tr.np-views-group")?.dataset.header;
     const key = active.closest<HTMLElement>("tr[data-key]")?.dataset.key;
     const opens = active.matches(".np-views-opens");
+    const grip = active.matches(".np-views-grip");
     // A focused box keeps the focus, and any text typed and not yet written, through the read.
     const box = boxOf(active);
     const typed = box !== null && box.value !== box.dataset.read && box.value !== box.dataset.sent ? box.value : null;
@@ -1043,7 +1247,11 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
         (each) => box !== null && each.dataset.field === box.dataset.field,
       );
       if (field !== undefined && typed !== null) field.value = typed;
-      const button = key === undefined || opens ? found.querySelector("button") : null;
+      const button = grip
+        ? found.querySelector<HTMLElement>(".np-views-grip")
+        : key === undefined || opens
+          ? found.querySelector("button")
+          : null;
       (field ?? button ?? found).focus({ preventScroll: true });
     };
   };
@@ -1076,7 +1284,9 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       drawing = true;
       body.replaceChildren(...next.parts);
       arrange(next);
+      own = null;
       paint(scrollTop);
+      size();
       drawing = false;
       heads();
       body.scrollTop = scrollTop;
@@ -1119,6 +1329,8 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       return { ...shown, picked: [...picked], draws, sort, folded: [...folded], drawn: rowsOf().length };
     },
     dispose() {
+      dropped();
+      unheard();
       element.removeEventListener("paste", pasted);
       sized.disconnect();
       source.dispose();

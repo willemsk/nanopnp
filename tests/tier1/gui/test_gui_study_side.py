@@ -419,8 +419,7 @@ def test_ver121_d_a_sweep_on_disk_is_one_row_after_the_runs_that_opens_to_its_po
         assert point.quantities is not None
         numbers = [float(str(point.quantities[name])) for name in units]
         text = [Look().text(x, u) for x, u in zip(numbers, units.values(), strict=True)]
-        label = f"{bench.name} sweep, point {point.index + 1} of 2"
-        assert rows[key]["rows"] == [label, "solved", *text]
+        assert rows[key]["rows"] == [f"Point {point.index + 1} of 2", "solved", *text]
         assert rows[key]["values"][2:] == pytest.approx(numbers, rel=1e-12)
         assert (rows[key]["levels"], rows[key]["opens"]) == (1, None)
     # A point picked stays the pick while its sweep is shut, and its sweep's row carries the mark.
@@ -493,7 +492,7 @@ def test_ver121_d_a_queue_line_of_a_point_opens_its_sweep_and_picks_its_row(
         bench.side.shown(bench.context(), bench.root, bench.item, "study:runs", entry=entry.number)
         rows = bench.runs()
         assert rows.pop("picked") == [f"point:{sweep}:3"]
-        assert rows[f"point:{sweep}:3"]["rows"][0] == last.label
+        assert rows[f"point:{sweep}:3"]["rows"][0] == "Point 4 of 5"
         assert f"entry:{rebuild.number}" not in rows
         # The state's own sweep stays shut.
         assert f"point:{_on_disk_beside(bench, sweep)}:0" not in rows

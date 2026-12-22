@@ -636,10 +636,15 @@ def test_ver108_g_an_axis_removed_at_once_holds_run_sweep_and_ctrl_z_restores_th
     before = shown.sweep.read_bytes()
     axes_before = len(load_sweep(shown.sweep).axes)
     page.locator(action("sweep", "remove-axis:0")).click()
-    until(
-        lambda: not shown.sweep.is_file() or len(load_sweep(shown.sweep).axes) < axes_before,
-        "the axis removed, asking nothing",
-    )
+
+    def removed() -> bool:
+        try:
+            return len(load_sweep(shown.sweep).axes) < axes_before
+        except FileNotFoundError:
+            # The last axis takes the file with it, which may go between a look and a read.
+            return True
+
+    until(removed, "the axis removed, asking nothing")
     asked = page.get_by_role("alertdialog").count()
     run = page.locator(action("sweep", "sweep"))
     page.wait_for_selector(f"{action('sweep', 'sweep')}[disabled]", timeout=WRITTEN_WAIT_MS)
@@ -1295,6 +1300,15 @@ def test_ver121_j_manifest_and_differences_stand_behind_convergence_and_diff_two
     (bias,) = [r for r in table_rows(page, differences) if r["head"] == BIAS]
     assert bias["group"] == "Case"
     assert bias["cells"][1:] == [LOOK.text(0.05, "volt"), LOOK.text(-0.05, "volt")]
+    # Both runs stand in sight, the longest path cut, at the author's usual 1440 px.
+    inside = page.locator(f"[data-view-id='{differences}'] .np-views-table-body").evaluate(
+        """(body) => {
+          const edge = body.getBoundingClientRect().left + body.clientWidth;
+          return [...body.querySelectorAll("thead th")].map((head) =>
+            head.getBoundingClientRect().right <= edge);
+        }"""
+    )
+    assert inside == [True, True, True]
     # The tab was there, so none was added.
     assert _tabs_beside(page, "Convergence")[0] == tabs
     assert shown.errors == []
@@ -1429,6 +1443,52 @@ def test_ver121_l_outputs_stand_in_two_columns_and_before_the_run_links_each_own
     expect(page.locator(f"{field('setup', BIAS)} input")).to_be_focused()
     assert shown.errors == []
     assert _outside(shown.asked, solved.origin) == []
+
+
+SHOWN_BEFORE = f"{BEFORE}:not([hidden])"
+SIDES = """(before) => {
+  const grid = before.parentElement.querySelector(".np-study-grid").getBoundingClientRect();
+  const at = before.getBoundingClientRect();
+  return {right: at.left >= grid.right, under: at.top >= grid.bottom, top: at.top - grid.top};
+}"""
+
+
+def test_ver121_l_before_the_run_stands_right_of_the_column_where_there_is_room(
+    shown: Shown,
+) -> None:
+    # Under a column taller than the view, its verdict is out of sight until the map is scrolled.
+    page = shown.page
+    select_tool(page, shown.item, "setup")
+    drawn(page, shown.view("setup"))
+    before = page.locator(SHOWN_BEFORE)
+    expect(before).to_be_visible()
+    wide = before.evaluate(SIDES)
+    page.set_viewport_size({"width": 600, "height": 900})
+    until(lambda: before.evaluate(SIDES)["under"], "Before the run under the column")
+    assert (wide["right"], wide["under"]) == (True, False)
+    assert abs(wide["top"]) < 1.0
+    assert before.evaluate(SIDES)["right"] is False
+
+
+def test_ver121_l_a_value_the_study_sets_stands_whole_under_its_label_in_a_narrow_pane(
+    shown: Shown,
+) -> None:
+    # Beside its label, its mark, box, unit and reset ran past the pane and every row's box with it.
+    page = shown.page
+    select_tool(page, shown.item, "setup")
+    shown.set("setup", field=BIAS, value=TYPED_BIAS_V)
+    row = page.locator(form("setup", f".np-TableRow:has([data-field='{BIAS}'])"))
+    expect(row.locator("button.np-Quiet")).to_be_visible()
+    fits, above = row.evaluate(
+        """(row) => {
+          const table = row.closest(".np-TableBox");
+          const label = row.querySelector(".np-TableFirst").getBoundingClientRect();
+          const input = row.querySelector("input").getBoundingClientRect();
+          return [table.scrollWidth <= table.clientWidth, label.bottom <= input.top];
+        }"""
+    )
+    assert fits
+    assert above
 
 
 def test_ver121_m_run_all_not_run_is_held_with_its_reason_where_every_study_has_a_run(

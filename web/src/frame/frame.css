@@ -2749,6 +2749,26 @@ code {
   grid-template-columns: minmax(min-content, 1fr);
 }
 
+/* In a narrow pane each row's label stands above its box, as a form's own does, so that the box, its mark, its unit
+   and its reset have the pane's width; the columns' heads, which no longer stand over them, go. */
+@container (width < 280px) {
+  .np-TableBox[data-boxes] {
+    grid-template-columns: minmax(min-content, 1fr);
+  }
+
+  .np-TableBox[data-boxes]:has(.np-TableActions) {
+    grid-template-columns: minmax(min-content, 1fr) max-content;
+  }
+
+  .np-TableBox[data-boxes] .np-TableHeads {
+    display: none;
+  }
+
+  .np-TableBox[data-boxes] .np-TableFirst {
+    grid-column: 1 / -1;
+  }
+}
+
 /* A field's label beside its control where the form is wide enough; the words under them take its width. */
 .np-Form {
   container-type: inline-size;

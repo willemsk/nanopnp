@@ -429,6 +429,10 @@ If your scene lists topics that change many times a second, pass `pace_ms=500` t
 or `scenes.plot(...)`: the view then waits at least that many milliseconds between two reads, and
 always makes the last one.
 
+Users can drag the right edge of any column's head to set its width. If your table compares things
+side by side, pass `fit=True` so that its columns share the view's width and all stay in sight: a text
+longer than its column ends in an ellipsis, and pointing at it shows it whole.
+
 A map's marks, the probes, cuts, handles, and outline vertices that `scenes.marks(...)` returns, can
 also hold a selection of vertices and tools of your own. Pass `selected=[...]` with the indices of
 the vertices your plugin holds selected, which the map draws edged wider and half filled, and

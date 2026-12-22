@@ -528,6 +528,8 @@ export interface EquationsScene {
 export interface TableScene {
   title: string;
   columns: string[];
+  /** Whether the columns share the view's width, all in sight, a longer text cut with an ellipsis. */
+  fit?: boolean;
   rows: string[][];
   notes: string[];
   topics: string[];

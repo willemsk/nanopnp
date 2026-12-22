@@ -41,6 +41,14 @@ const plugin: Plugin = {
         },
       });
     }
+    // Every column's edge set at once, by a press in place of a drag on an edge 12 px wide (WCAG 2.2 2.5.7, 2.5.8).
+    workbench.commands.register({
+      id: "views:whole-columns",
+      label: "Show the table's texts whole, or give its columns' widths back",
+      menu: "view",
+      enabled: () => workbench.views.active()?.kind === "views:table",
+      run: () => workbench.bus.publish("views:whole-columns", workbench.views.active()?.id),
+    });
   },
 };
 

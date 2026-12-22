@@ -130,6 +130,12 @@ Open Settings with `Ctrl+Alt+S` (all keyboard shortcuts can be rebound or unboun
 `F1` (including a searchable glossary). On viewports narrower than 960 px, regions stack vertically
 in a single scrollable column.
 
+To change how wide a table's column is, drag the right edge of its head, or move to the edge with
+`Tab` and press `←` or `→`. Double-click the edge, or press `Enter` on it, to show the column's
+longest text whole, and again to go back; *Show the table's texts whole* in the *View* menu does this
+for every column. A text longer than its column ends in an ellipsis: point at it to read it whole. The
+widths go back when you reload the page.
+
 Numbers are written with a true minus sign (−) and, where no SI prefix fits, a raised power of ten
 (`1.02 × 10⁻¹⁶`), and each ion's concentration carries its charge raised (*Na⁺ concentration*). A
 number box shows its minus the same way and accepts either − or `-` as you type.
@@ -434,7 +440,7 @@ continuum, and physics model into a new study.
   choose the model. If you later choose a model that can use the default ladder of steps,
   continuation stays off and a note says so; press *Turn the ladder on* to restore it.
 
-    Under the column, *Before the run* says what *Run study* will do, without running anything:
+    Beside the column, or under it in a narrow window, *Before the run* says what *Run study* will do, without running anything:
     whether the study can run (if not, why, with a link to the value to correct), which stages the
     run builds and which it reuses from the store, how long those stages took the last time a run
     built them all, the outputs, the threads, and the study's physics. The time is a record of an
@@ -467,7 +473,8 @@ that a check refuses.
 
 After the study's own runs, *Runs* lists each sweep as one row, such as *Sweep over bias, 22 Dec
 13:40*, whose *State* counts its points: *3 solved, 1 failed, 1 waiting*. Press the arrow at the
-start of the row, or `→` while the row has the focus, to show the points, and `←` to hide them.
+start of the row, or `→` while the row has the focus, to show the points, such as *Point 1 of 5*, and
+`←` to hide them.
 Sweeps are read from the project folder, so they are still listed after you restart the workbench.
 Type in *Filter* to keep only the rows that contain a word.
 
