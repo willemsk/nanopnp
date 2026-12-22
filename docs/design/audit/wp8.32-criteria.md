@@ -14,8 +14,8 @@ The kit found three more, each fixed before the walk (`wp8.32.json`, `faults_fix
 The walk drove the workbench with Playwright and its Chromium on SwiftShader, on a server in the state `shared`, at
 1440 × 900, 720 × 450 (1440 × 900 at 200 %) and 320 × 256 (1280 × 1024 at 400 %), in the light theme, the dark one read
 from K1 to K3, and under the criterion's text spacing, reading the focus and every `status` and `aria-live` region after
-each action. The kit's numbers are in [`wp8.32.json`](wp8.32.json); K1 and K2 there read one of Molecular's 18 states, whose other
-17 are still to be run. No person with a screen reader has tried these tools.
+each action. The kit's numbers are in [`wp8.32.json`](wp8.32.json); K1, K2 and `cut` there read
+all 18 of Molecular's states, after the review's fixes. No person with a screen reader has tried these tools.
 
 | Criterion | Level | Result | Evidence |
 |---|---|---|---|
@@ -37,7 +37,7 @@ each action. The kit's numbers are in [`wp8.32.json`](wp8.32.json); K1 and K2 th
 | 1.4.5 Images of Text | AA | pass | Every mark is text or a glyph with its words. |
 | 1.4.10 Reflow | AA | pass | Walk at 320 × 256: the page 320 px wide on each. The map and the Library's table and matrix scroll sideways in their own boxes, as two-dimensional content may; the *Change…* window stacks, after the fix above. |
 | 1.4.11 Non-text Contrast | AA | pass | K2: no control's edge, focus ring or selected marker under 3:1, after the row menu's ground and the foot's edge were fixed. |
-| 1.4.12 Text Spacing | AA | pass | Walk at 1440 × 900 with the criterion's spacing: the map's cells, the notes and the window grow and cut nothing. A model's name in the tree, a map column's head and the breadcrumb ends in an ellipsis sooner than without the spacing, whole in its tooltip, its accessible name and a wider pane. |
+| 1.4.12 Text Spacing | AA | pass | Walk at 1440 × 900 with the criterion's spacing: the map's cells, the notes and the window grow. A model's name in the tree breaks onto a second line after a hyphen or an underscore, and ends in an ellipsis only where one part of it is wider than its row. That name, a model's name in a map cell, a map column's head and the breadcrumb end in an ellipsis sooner than without the spacing, each whole in its tooltip, its accessible name and a wider pane. |
 | 1.4.13 Content on Hover or Focus | AA | pass | The map lights the same cells on focus as on hover and covers nothing; a tooltip is the frame's (WP8.20's row). |
 | 2.1.1 Keyboard | A | pass | K3: every key action of the Library's, Study's and the frame's files in both themes, among them the tree, the map's cells by arrows, *Change…*, the matrix, fork, undo and *Back*. |
 | 2.1.2 No Keyboard Trap | A | pass | K3: Tab and Shift+Tab reach the six regions both ways; Escape closes the *Change…* window. |

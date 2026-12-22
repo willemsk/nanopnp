@@ -1420,10 +1420,11 @@ def test_ver103_x_a_molecules_save_png_is_a_picture_of_its_canvas(page: Page) ->
 
 MAP = _id("views:map", source="gallery/field", quantity="potential")
 REVOLVED = _id("views:revolved", source="gallery/revolved", quantity="potential")
-# Of the window's pixels, the share a picture may draw otherwise than the screen: SnapDOM's
-# scrollbars, a title's ellipsis and a pane's footer differ in under 0.9 % of them, and no pixel of
-# a view's canvas does (knowledge/07-software-stack/a-picture-of-the-window-copied-by-snapdom.md);
-# a canvas copied blank differs in most.
+# Of the window's pixels, the share a picture may draw otherwise than the screen: a title's ellipsis
+# differs in under 0.1 % of them, text that the screen antialiases by subpixels, as on CI, in about
+# 2.5 % more, and no pixel of a view's canvas does
+# (knowledge/07-software-stack/a-picture-of-the-window-copied-by-snapdom.md); a canvas copied blank
+# differs in most.
 WINDOW_SHARE = 0.03
 CANVAS_SHARE = 0.01
 # A channel's step that the eye sees, of 255.
