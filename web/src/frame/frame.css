@@ -2926,8 +2926,21 @@ code {
 
 .np-RowMenu {
   position: relative;
+  isolation: isolate;
   margin-left: 0;
+}
+
+/* Behind the button, the row's own colour over the end of the name it stands on. */
+[role="row"]:not([data-selected]) .np-RowMenu::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
   background: var(--panel);
+}
+
+[role="row"]:not([data-selected]):is([data-hovered], :hover) .np-RowMenu::before {
+  background: var(--bg);
 }
 
 @media (hover: hover) {
