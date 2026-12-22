@@ -1,4 +1,4 @@
-"""VER-78's walk: a state of the workbench, each suite shown and each tool row of each item chosen.
+"""VER-78's walk: a state of the workbench, each suite shown, each tool row of each item chosen.
 
 A test file of the states imports ``SUITES`` and ``walk`` from here, and serves its states by
 ``gui_physics.served``; each walk resets its server first. A test is a state and a suite; its
@@ -12,15 +12,21 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 from tests.gui.gui_server import reset
-from tests.gui.gui_views import READY, READY_WAIT_MS, execute
+from tests.gui.gui_views import READY, READY_WAIT_MS, execute, read
 
 if TYPE_CHECKING:
     from playwright.sync_api import Page
 
     from tests.gui.gui_server import Served
 
-SUITES = ("molecular", "meso", "continuum", "physics", "study", "analysis")
+SUITES = ("library", "molecular", "meso", "continuum", "physics", "study", "analysis")
 """Each suite, shown by its command ``app:suite-<suite>``."""
+
+TREED = ("library", "analysis")
+"""The suites that show a tree of their own in the project tree's place, and list no tool row."""
+
+KINDS = {suite: "continuum" if suite == "meso" else suite for suite in SUITES}
+"""The kind of item each suite's tools edit."""
 
 STEP_WAIT_MS = 60_000
 """How long a chosen row has to draw its form and the views it opens."""
@@ -29,8 +35,8 @@ SETTLE_MS = 500
 """How long the open views must stay the same, each drawn, before the next row is chosen."""
 
 TOOL_ROWS = (
-    "() => [...document.querySelectorAll('[data-region=rail] [data-tool-row]')]"
-    ".map((e) => e.dataset.toolRow)"
+    "([item, suite]) => [...document.querySelectorAll('[data-region=rail] [data-tool-row]')]"
+    ".map((e) => e.dataset.toolRow).filter((row) => row.startsWith(`${item}#${suite}:`))"
 )
 VIEW_IDS = "() => [...document.querySelectorAll('[data-view-id]')].map((n) => n.dataset.viewId)"
 UNDRAWN = (
@@ -63,10 +69,35 @@ def _outside(origin: str) -> tuple[str, ...]:
     return (f"{origin}/", f"blob:{origin}/", "data:")
 
 
+def tool_row(row: str) -> str:
+    """Return the selector of ``<item>#<tool>`` in the tree; Overview is the study's own."""
+    item, _, tool = row.partition("#")
+    if tool == "study:overview":
+        return f"[data-project-tree] [data-item='{item}'] .np-StudyName"
+    return f"[data-tool-row='{row}']"
+
+
+def unfold(page: Page, item: str) -> None:
+    """Bring ``item``'s tools into the project tree: its study unfolded, or itself at the foot."""
+    tree = read(page, "frame/tree")
+    named = [
+        study["name"]
+        for study in tree["studies"]
+        if item == f"study/{study['name']}"
+        or any(model["item"] == item for model in study["models"].values())
+    ]
+    now = page.evaluate("() => window.__nanopnp.state().study")
+    if not named:
+        execute(page, "app:show-item", {"item": item})
+    elif now not in named:
+        page.locator(f"[data-item='study/{named[0]}'] .np-Chevron").click()
+    page.wait_for_selector(f"[data-project-tree] [data-item='{item}']", timeout=STEP_WAIT_MS)
+
+
 def _choose(page: Page, row: str, walked: Walked) -> str | None:
     tool = row.partition("#")[2]
     try:
-        page.locator(f"[data-tool-row='{row}']").click()
+        page.locator(tool_row(row)).click()
         page.wait_for_selector(
             f"[data-region='properties'] [data-tool='{tool}']", timeout=STEP_WAIT_MS
         )
@@ -111,18 +142,26 @@ def walk(page: Page, served: Served, suite: str) -> Walked:
     page.wait_for_function(
         "(suite) => window.__nanopnp.state().suite === suite", arg=suite, timeout=STEP_WAIT_MS
     )
-    if suite == "analysis":
-        if page.evaluate("() => window.__nanopnp.state().project") is not None:
-            try:
-                page.wait_for_selector(
-                    "[data-region='rail'] [data-suite-tree='analysis']", timeout=STEP_WAIT_MS
-                )
-            except Exception as error:
-                walked.failed.append(f"analysis: no tree of results ({type(error).__name__})")
+    if page.evaluate("() => window.__nanopnp.state().project") is None:
         return walked
-    walked.rows = page.evaluate(TOOL_ROWS)
-    for row in walked.rows:
-        failed = _choose(page, row, walked)
-        if failed is not None:
-            walked.failed.append(failed)
+    if suite in TREED:
+        try:
+            page.wait_for_selector(
+                f"[data-region='rail'] [data-suite-tree='{suite}']", timeout=STEP_WAIT_MS
+            )
+        except Exception as error:
+            walked.failed.append(f"{suite}: no tree of its own ({type(error).__name__})")
+        return walked
+    kind = KINDS[suite]
+    for held in read(page, "frame/project")["items"][kind]:
+        item = f"{kind}/{held['name']}"
+        unfold(page, item)
+        rows = page.evaluate(TOOL_ROWS, [item, suite])
+        if suite == "study":
+            rows = [f"{item}#study:overview", *rows]
+        walked.rows += rows
+        for row in rows:
+            failed = _choose(page, row, walked)
+            if failed is not None:
+                walked.failed.append(failed)
     return walked

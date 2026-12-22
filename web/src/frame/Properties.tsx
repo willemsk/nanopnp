@@ -24,14 +24,15 @@ import { isNode, treebox } from "../platform/trees";
 import { workspace } from "../platform/workspace";
 import type { Action, Form, Note, Tool } from "../workbench-api";
 import { ChangedOnlyNote, changedFields } from "./ChangedOnly";
-import { shownTool, suiteFor, useSuites } from "./commands";
+import { shownTool, showTool, suiteFor, useSuites } from "./commands";
 import { Actions, FormView } from "./Form";
 import { FormNoteView } from "./FormNote";
 import { Icon } from "./icons";
 import { PaneHead } from "./PaneHead";
-import { GLYPHS, KindIcon, useRowState } from "./Rail";
+import { KindIcon } from "./Rail";
+import { GLYPHS, useRowState } from "./RowStates";
 import { type ToolForm, useToolForm } from "./served";
-import { useFrame } from "./store";
+import { store, useFrame } from "./store";
 
 function useRedraw(): void {
   const [, tick] = useState(0);
@@ -271,6 +272,49 @@ function ItemTool({ tool, item, view }: { tool: Tool; item: string; view: ReactN
   );
 }
 
+const inWords = (words: string[]): string =>
+  words.length < 2 ? (words[0] ?? "") : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`;
+
+/**
+ * Over any tool's form of a model several studies use: which they are, the count of finished runs an edit leaves out
+ * of date, and *Fork for this study*, which gives the study unfolded a fork of its own, shown at the same tool
+ * (WB-136, WB-139). The studies of the forks that follow the model count, since an edit reaches them; one that names
+ * a fork alone is offered none.
+ */
+function SharedNote({ item, tool }: { item: string; tool: Tool }) {
+  const { marks, tree, study } = useFrame();
+  const mark = marks.models[item];
+  if (mark === undefined || mark.studies.length < 2) return null;
+  const [kind = ""] = item.split("/");
+  const naming = (name: string | null): boolean =>
+    tree?.studies.find((each) => each.name === name)?.models[kind]?.item === item;
+  const forked = mark.studies.some((each) => !naming(each));
+  const runs = mark.runs === 1 ? "1 finished run" : `${mark.runs} finished runs`;
+  const note: Note = {
+    id: "shared",
+    tone: "info",
+    title: `Shared by ${mark.studies.length} studies`,
+    lines: [
+      `${inWords(mark.studies)} use this model${forked ? " or a fork of it" : ""}.`,
+      `An edit changes it for each of them${mark.runs === 0 ? "" : ` and leaves ${runs} out of date`}.`,
+    ],
+    actions:
+      study !== null && naming(study)
+        ? [
+            {
+              id: "fork-for-study",
+              label: "Fork for this study",
+              run: async () => {
+                const made = await store.write<{ select: string }>("fork-for-study", { study, kind });
+                showTool(made.select, tool.id);
+              },
+            },
+          ]
+        : [],
+  };
+  return <FormNoteView note={note} />;
+}
+
 function ViewForm({
   view,
   form,
@@ -339,7 +383,10 @@ export function Properties({ head = true, hidden = false }: { head?: boolean; hi
     );
     body =
       tool !== undefined ? (
-        <ItemTool key={tool.id} tool={tool} item={item} view={viewForm} />
+        <>
+          {node === undefined && <SharedNote item={item} tool={tool} />}
+          <ItemTool key={tool.id} tool={tool} item={item} view={viewForm} />
+        </>
       ) : (
         <>
           {!viewShown && <p className="np-Empty">{`${itemSuite} has no tools yet.`}</p>}

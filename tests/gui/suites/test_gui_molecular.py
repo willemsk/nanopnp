@@ -764,13 +764,14 @@ DROP = """([selector, name, text]) => {
 def test_ver116_q_a_new_model_in_an_empty_project_draws_the_file_dropped_and_its_point_group(
     servers: Servers, page: Page
 ) -> None:
-    # An empty project could take no structure: the + makes a model, and the file dropped on
-    # its empty molecule is its structure, written with C12 of the cut's twelve chains.
+    # An empty project could take no structure: the Library makes a model, and the file dropped
+    # on its empty molecule is its structure, written with C12 of the cut's twelve chains.
     sent = pore().cut((100, 110))
     with servers.private(EMPTY_PROJECT) as empty:
         page, errors, _ = _open(page, empty.url)
-        execute(page, "app:suite-molecular")
-        page.get_by_role("button", name="New molecular model", exact=True).click()
+        execute(page, "app:suite-library")
+        page.locator("[data-region='rail'] [data-node='library/sources:project']").click()
+        page.get_by_role("button", name="New molecular model…", exact=True).click()
         page.locator("[role=dialog]").get_by_role("textbox", name="Name").fill("fresh")
         page.keyboard.press("Enter")
         item = "molecular/fresh"

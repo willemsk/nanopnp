@@ -24,6 +24,7 @@ CHANGED: dict[str, Any] = {
     "confirm": False,
     "recent_projects": 3,
     "open_last_project": False,
+    "library_folder": str(Path(__file__).resolve().parent),
     "store_cap_gb": 2.5,
     "solves_at_once": 2,
     "threads_per_solve": 4,

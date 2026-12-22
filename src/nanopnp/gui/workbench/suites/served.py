@@ -8,19 +8,29 @@ it reads or writes a model's file, so that Physics' side and Continuum's call th
 from __future__ import annotations
 
 import math
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Protocol, cast
 
 from pydantic import ValidationError
 
-from nanopnp.core.errors import InvalidValueError, NanopnpError, UnknownNameError
+from nanopnp.core.errors import InvalidValueError, NanopnpError, UnknownNameError, listed
 from nanopnp.gui.web.blocked import Blocked
 from nanopnp.gui.web.builds import MODEL_BLOCKED, REFUSED
 from nanopnp.gui.web.fields import FIELDS, label_of, plain
+from nanopnp.gui.web.library import value_words
 from nanopnp.gui.web.misread import misread_at
 from nanopnp.gui.workbench import scenes
-from nanopnp.gui.workbench.forms import Action, Choice, FormField, FormSection, FormTable, TableRow
+from nanopnp.gui.workbench.forms import (
+    Action,
+    Choice,
+    FormField,
+    FormNote,
+    FormSection,
+    FormTable,
+    TableRow,
+)
 from nanopnp.io.case import asked
 from nanopnp.io.case_paths import UnknownCasePathError, schema_default
 from nanopnp.io.models import exposable_paths, read_model_file
@@ -30,7 +40,8 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.api.project import Project
     from nanopnp.core.errors import Refusal
     from nanopnp.gui.web.builds import BuiltModel
-    from nanopnp.gui.workbench.interface import Context
+    from nanopnp.gui.workbench.interface import Context, Look
+    from nanopnp.io.defaults import Change
     from nanopnp.io.models import ExposedValue, ModelKind
     from nanopnp.io.project import ItemKind
 
@@ -40,11 +51,13 @@ __all__ = [
     "ITEM_TOPICS",
     "NO_LIMIT",
     "Exposing",
+    "Fork",
     "Named",
     "default",
     "every_state",
     "exposed",
     "file_changed",
+    "fork_of",
     "misread_field",
     "none_exposed",
     "number_typed",
@@ -234,6 +247,57 @@ def shown_default(path: str) -> float | int | str | bool | None:
     """Return the schema's default of a case path where a field can show it, else None."""
     found = default(path)
     return found if isinstance(found, float | int | str | bool) else None
+
+
+@dataclass(frozen=True)
+class Fork:
+    """A model that follows another one, as its form shows it.
+
+    Parameters
+    ----------
+    look
+        The page's figures and style, which the source's values are written in.
+    source
+        The model it follows.
+    own
+        The source's value of each value of its own, by case path; None where it sets none.
+    """
+
+    look: Look
+    source: str
+    own: dict[str, object]
+
+    def note(self) -> FormNote:
+        """Return the form's note: the model followed and the values that are the fork's own."""
+        labels = list(dict.fromkeys(label_of(path) for path in self.own))
+        line = (
+            f"Its own values: {listed(labels, 'and')}. It reads every other value from there."
+            if labels
+            else "It holds no value of its own yet. A value set here changes this model alone."
+        )
+        return FormNote(id="fork", tone="info", title=f"Fork of {self.source}", lines=[line])
+
+    def field(self, field: FormField) -> FormField:
+        """Return a field that says what its reset gives: the source's value, not the default."""
+        given = self.own.get(field.id)
+        if given is None:
+            return field
+        said = f"{self.source} gives {value_words(self.look, field.id, given)}."
+        hint = said if field.hint is None else f"{field.hint} {said}"
+        return field.model_copy(update={"default": None, "hint": hint})
+
+
+def fork_of(
+    look: Look, project: Project, kind: ModelKind, name: str, changes: Sequence[Change]
+) -> Fork | None:
+    """Return the fork a model is, ``changes`` its differences from its source; None for no fork."""
+    try:
+        source = project.models.built_on(kind, name).source
+    except (*REFUSED, OSError):
+        return None
+    if source is None:
+        return None
+    return Fork(look, source, {each.path: each.default for each in changes})
 
 
 def typed(path: str, value: object) -> Any:  # noqa: ANN401 - a field's value

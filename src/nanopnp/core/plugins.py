@@ -54,7 +54,8 @@ class PluginSuite:
     id
         ``<plugin>`` or ``<plugin>-<noun>``; the suite's command is ``app:suite-<id>``.
     group
-        Whether the suite builds a model or uses one, as its place in the bar says.
+        Whether the suite builds a model or uses one, as its place in the bar says; ``library``
+        is the workbench's own, over every model.
     icon
         A host icon's name, or the path of an ``.svg`` file in the plugin's folder.
     kind
@@ -63,7 +64,7 @@ class PluginSuite:
 
     id: str
     title: str
-    group: Literal["build", "use"]
+    group: Literal["library", "build", "use"]
     icon: str
     kind: str | None = None
 
@@ -254,6 +255,11 @@ class WorkbenchPlugin:
                 raise InvalidValueError(
                     f"The workbench plugin {self.name!r} adds the suite {suite.id!r}. A plugin's "
                     f"suite is named {self.name} or {self.name}-<noun>."
+                )
+            if not own and suite.group == "library":
+                raise InvalidValueError(
+                    f"The workbench plugin {self.name!r} puts the suite {suite.id!r} in the group "
+                    "library, which is the workbench's own. Choose build or use."
                 )
         for kind in self.kinds:
             if not own and not _owned(kind.kind, f"{self.name}:"):

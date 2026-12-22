@@ -27,7 +27,7 @@ TOOLS = ("overview", "setup", "sweep", "runs")
 
 VIEWS: dict[str, tuple[tuple[str, str, str], ...]] = {
     "overview": (("views:table", "case", "Case"),),
-    "setup": (("study:graph", "graph", "Study"),),
+    "setup": (("study:map", "map", "Study"),),
     "sweep": (("views:table", "points", "Points"),),
     "runs": (
         ("views:plot", "convergence", "Convergence"),
@@ -73,7 +73,9 @@ def show_study(page: Page) -> str:
 
 
 def row(item: str, tool: str) -> str:
-    """Return the selector of a tool's row under ``item`` in the tree."""
+    """Return the selector of a tool's row in the tree; Overview is the study's own row."""
+    if tool == "overview":
+        return f"[data-project-tree] [data-item='{item}'] .np-StudyName"
     return f"[data-tool-row='{item}#study:{tool}']"
 
 

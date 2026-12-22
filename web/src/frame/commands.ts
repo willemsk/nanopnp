@@ -15,6 +15,7 @@ import { viewId, workspace } from "../platform/workspace";
 import type { Command, Tool, ViewRef } from "../workbench-api";
 import { setChangedOnly } from "./ChangedOnly";
 import { LIMITS } from "./PaneHead";
+import { goBack } from "./places";
 import { type Dialog, FRAME_DEFAULTS, type FrameSizes, folds, Stale, setFrame, store } from "./store";
 import { openGlossary } from "./Term";
 
@@ -152,12 +153,20 @@ const FIELD_WAIT_MS = 10_000;
 /** How many frames with no request in flight a shown field is watched for before it is left. */
 const STILL_FRAMES = 5;
 
-/** Focus the field of a case path in the properties pane once its form is drawn; false where it never is. */
-async function focusField(path: string): Promise<boolean> {
-  const selector = `[data-region="properties"] [data-field="${CSS.escape(path)}"]`;
+/**
+ * Focus the field of a case path in the properties pane once its form is drawn; false where it never is. With `tool`,
+ * a path that is a row of that tool's form and no field, as a study's model, focuses the row's button; the form shown
+ * before may hold a row of the same path, which is not taken.
+ */
+async function focusField(path: string, tool?: string): Promise<boolean> {
+  const [pane, named] = ['[data-region="properties"]', CSS.escape(path)];
+  const row = tool === undefined ? null : `${pane} [data-tool="${CSS.escape(tool)}"] [data-row="${named}"]`;
+  const find = (): HTMLElement | null =>
+    document.querySelector<HTMLElement>(`${pane} [data-field="${named}"]`) ??
+    (row === null ? null : document.querySelector<HTMLElement>(row));
   const until = performance.now() + FIELD_WAIT_MS;
   while (performance.now() < until) {
-    const field = document.querySelector<HTMLElement>(selector);
+    const field = find();
     // A field in a folded table unfolds it first, and is focused once the table shows it.
     const fold = field?.closest("[data-folded]")?.querySelector<HTMLElement>("[data-fold]");
     if (fold) {
@@ -178,7 +187,7 @@ async function focusField(path: string): Promise<boolean> {
       };
       show(field);
       await settled(() => {
-        const now = document.querySelector<HTMLElement>(selector);
+        const now = find();
         if (now === null) return;
         const lost = !now.contains(document.activeElement) && document.activeElement === document.body;
         if (now !== field || lost || !inSight(now)) show(now);
@@ -226,11 +235,24 @@ async function settled(each: () => void): Promise<void> {
   }
 }
 
+// The item a suite is being shown for, whose views the suite's first showing lays out.
+let aimed: string | null = null;
+
+/** Show a suite the bar lists, where it is not the one shown, for the item about to be selected. */
+function showSuiteOf(suite: string, item: string): void {
+  if (suitebox.get(suite) === undefined || store.get().suite === suite) return;
+  aimed = item;
+  try {
+    store.set({ suite });
+  } finally {
+    aimed = null;
+  }
+}
+
 /** Show an item in its suite, as `showField` shows a field's, and select it. */
 export function showItem(item: string): void {
   const [kind] = item.split("/");
-  const suite = suiteOfKind(kind);
-  if (suitebox.get(suite) !== undefined && store.get().suite !== suite) store.set({ suite });
+  showSuiteOf(suiteOfKind(kind), item);
   selectItem(item);
 }
 
@@ -242,12 +264,12 @@ export function showItem(item: string): void {
 export function showField(item: string, path: string, within?: string): void {
   const [kind] = item.split("/");
   const suite = suiteOfKind(kind);
-  if (suitebox.get(suite) !== undefined && store.get().suite !== suite) store.set({ suite });
+  showSuiteOf(suite, item);
   const holds = (tool: Tool): boolean =>
     (tool.paths ?? []).some((held) => path === held || path.startsWith(`${held}.`));
   const tool = toolbox.of(suite).find((each) => each.id === within) ?? toolbox.of(suite).find(holds);
   selectItem(item, tool?.id ?? null);
-  if (tool !== undefined) void focusField(path);
+  if (tool !== undefined) void focusField(path, tool.id);
 }
 
 // The queue's entry whose line asked for a tool, held until that tool's next `shown` write carries it.
@@ -268,7 +290,7 @@ export function takeEntry(item: string, tool: string): number | undefined {
 export function showTool(item: string, id: string, entry?: number): void {
   const tool = toolbox.get(id);
   if (tool === undefined) throw new Error(`no tool ${id} is registered`);
-  if (suitebox.get(tool.suite) !== undefined && store.get().suite !== tool.suite) store.set({ suite: tool.suite });
+  showSuiteOf(tool.suite, item);
   opening = entry === undefined ? null : { item, tool: id, entry };
   const again = state.selection() === item && shownTool(item)?.id === id;
   selectItem(item, id);
@@ -359,9 +381,17 @@ export function layoutCommandsOf(suite: string): string[] {
   return [...layoutCommands].filter(([, held]) => held.suite === suite).map(([id]) => id);
 }
 
+/** The unfolded study's item of a kind: its model, or the study itself; null for none. */
+function ofOpenStudy(kind: string): string | null {
+  const { tree, study } = store.get();
+  if (study === null) return null;
+  if (kind === "study") return `study/${study}`;
+  return tree?.studies.find((each) => each.name === study)?.models[kind]?.item ?? null;
+}
+
 /**
- * Lay out a suite's default views (WB-71): those its first tool opens for the open item of the suite's kind, else
- * for its first item; for a suite that edits no kind, its tree's own layout where it gives one, else those each tool
+ * Lay out a suite's default views (WB-71): those its first tool opens for the item it is shown for, else the unfolded
+ * study's of the suite's kind, else the project's open item, else its first; for a suite that edits no kind, its tree's own layout where it gives one, else those each tool
  * opens for none, in the tools' order. A kind no plugin registered is skipped. With no project open the view area shows the start instead.
  */
 export function layOutDefault(suite: string): void {
@@ -370,9 +400,10 @@ export function layOutDefault(suite: string): void {
   const kind = suitebox.kindOf(suite);
   if (kind !== undefined) {
     const [first] = toolbox.of(suite);
-    const current = project.current?.startsWith(`${kind}/`) ? project.current : null;
+    const ofKind = (item: string | null): string | null => (item?.startsWith(`${kind}/`) ? item : null);
     const firstItem = project.items[kind]?.[0];
-    const item = current ?? (firstItem ? `${kind}/${firstItem.name}` : null);
+    const item =
+      ofKind(aimed) ?? ofOpenStudy(kind) ?? ofKind(project.current) ?? (firstItem ? `${kind}/${firstItem.name}` : null);
     if (first !== undefined && item !== null) openViews(first, item);
     return;
   }
@@ -542,6 +573,37 @@ const APP: Command[] = [
       );
     },
   },
+  {
+    id: "app:dialog",
+    label: "Show a view in a dialog",
+    hidden: true,
+    run: (args) => {
+      const kind = typeof args?.kind === "string" ? args.kind : "";
+      const title = typeof args?.title === "string" ? args.title : "";
+      if (!workspace.hasKind(kind) || title === "")
+        throw new Error("app:dialog takes a registered view kind and a title");
+      const given = typeof args?.subject === "object" && args.subject !== null ? Object.entries(args.subject) : [];
+      const subject = Object.fromEntries(given.map(([key, value]) => [key, String(value)]));
+      store.set({ dialog: "view", viewing: { kind, subject, title } });
+    },
+  },
+  {
+    id: "app:dialog-close",
+    label: "Close the dialog of a view",
+    hidden: true,
+    run: () => {
+      if (store.get().dialog === "view") store.set({ dialog: null, viewing: null });
+    },
+  },
+  // The browser's own chord for its history: in the workbench it walks the tab's places, and a text box keeps it.
+  {
+    id: "app:back",
+    label: "Back",
+    keys: ["Alt ArrowLeft"],
+    outsideText: true,
+    enabled: () => store.get().trail.length > 0,
+    run: goBack,
+  },
   // A box that takes typed text keeps the two chords for its own text (`outsideText`).
   {
     id: "app:undo",
@@ -564,6 +626,45 @@ const APP: Command[] = [
   // A branch's + names its kind; a kind a plugin declares makes its items by `app:new-item`, a model by `app:new-model`.
   { id: "app:new-model", label: "New model…", hidden: true, enabled: hasProject, run: newItem },
   { id: "app:new-item", label: "New item…", hidden: true, enabled: hasProject, run: newItem },
+  {
+    id: "app:clone-model",
+    label: "Clone a model…",
+    hidden: true,
+    enabled: hasProject,
+    run: (args) => openNaming("clone-model", modelOf(args), args?.answer === true),
+  },
+  {
+    // The study the tree unfolds is the tab's own: a view that follows it asks here.
+    id: "app:open-study",
+    label: "Name the open study",
+    hidden: true,
+    run: () => store.get().study,
+  },
+  {
+    id: "app:clone-study",
+    label: "Clone a study…",
+    hidden: true,
+    enabled: hasProject,
+    run: (args) => {
+      if (typeof args?.study !== "string" || args.study === "") throw new Error("app:clone-study takes a study");
+      open("clone-study", args.study);
+    },
+  },
+  {
+    id: "app:rename-model",
+    label: "Rename a model…",
+    hidden: true,
+    enabled: hasProject,
+    run: (args) => openNaming("rename-model", modelOf(args), args?.answer === true),
+  },
+  {
+    id: "app:delete-model",
+    label: "Delete a model…",
+    hidden: true,
+    enabled: hasProject,
+    run: (args) => deleteModel(modelOf(args)),
+  },
+  { id: "app:open-library", label: "Open my library", run: () => store.write("open-library") },
   { id: "app:open-project", label: "Open project…", keys: ["Accel O"], run: () => open("open-project") },
   {
     id: "app:import-case",
@@ -652,7 +753,7 @@ const APP: Command[] = [
 const suiteCommands = new Map<string, () => void>();
 
 /**
- * Register `app:suite-<id>` for each suite the bar lists, its chord Ctrl+Alt+1 to 9 by its place in the listing, and
+ * Register `app:suite-<id>` for each suite the bar lists, its chord Ctrl+Alt+0 to 9 by its place in the listing, and
  * remove those of suites gone, as a refused plugin's.
  */
 function syncSuiteCommands(): void {
@@ -675,11 +776,62 @@ function syncSuiteCommands(): void {
   }
 }
 
+/** A kind of item as a sentence names one: `continuum model`; `item` for a kind not listed. */
+export const oneOf = (kind: string): string => suitebox.kind(kind)?.one ?? "item";
+
+/**
+ * Open a naming dialog. With `answer` the command resolves with the item made or renamed, null where it is cancelled,
+ * and its caller shows it; without, the dialog selects it.
+ */
+function openNaming(dialog: Dialog, opening: string, answer: boolean): Promise<string | null> | undefined {
+  open(dialog, opening);
+  if (!answer) return undefined;
+  return new Promise((naming) => store.set({ naming }));
+}
+
 /** Name a new item of a listed kind in the frame's dialog, which makes it (WB-110). */
-function newItem(args?: Record<string, unknown>): void {
+function newItem(args?: Record<string, unknown>): Promise<string | null> | undefined {
   const kind = typeof args?.kind === "string" ? args.kind : "";
   if (suitebox.kind(kind) === undefined) throw new Error(`no kind of item ${kind || "named"} is listed`);
-  open("new-model", kind);
+  return openNaming("new-model", kind, args?.answer === true);
+}
+
+/** The model or the plugin's item a command's `item` names, `<kind>/<name>`. */
+function modelOf(args?: Record<string, unknown>): string {
+  const item = typeof args?.item === "string" ? args.item : "";
+  if (!item.includes("/")) throw new Error("the command takes an item");
+  return item;
+}
+
+/**
+ * Delete a model, asked first whatever the setting *Ask before resetting or quitting* says; a model the project uses
+ * is refused before the question, its refusal naming what uses it (WB-110). Its views close once it is deleted.
+ */
+export async function deleteModel(item: string): Promise<void> {
+  const said = (error: unknown): void => {
+    if (!(error instanceof Stale)) notices.notify("frame", reasonOf(error));
+  };
+  try {
+    await store.write("delete-model", { item, check: true });
+  } catch (error) {
+    said(error);
+    return;
+  }
+  const [kind, name] = [item.slice(0, item.indexOf("/")), item.slice(item.indexOf("/") + 1)];
+  store.set({
+    dialog: "confirm",
+    asking: {
+      title: `Delete the ${oneOf(kind)} ${name}?`,
+      text: `Its file is removed from the project. Nothing in the project uses ${name}.`,
+      action: "Delete",
+      always: true,
+      run: () =>
+        store.write("delete-model", { item }).then(() => {
+          workspace.forget(item);
+          if (state.selection() === item) state.select(null);
+        }, said),
+    },
+  });
 }
 
 const WORKSPACE: Command[] = [

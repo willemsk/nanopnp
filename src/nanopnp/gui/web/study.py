@@ -1,7 +1,7 @@
 """A study in the workbench: its walk to the charge, its run records, and what its tools show.
 
 What Study's tools decide without drawing lives here, apart from the Study suite's side that
-serves them: its models and values, its graph, its sweep's plan and points, and its runs.
+serves them: its models and values, its sweep's plan and points, and its runs.
 """
 
 from __future__ import annotations
@@ -23,7 +23,7 @@ from nanopnp.core.quantities import unit_of
 from nanopnp.core.stages import walk_order
 from nanopnp.gui.solver import RunRequest
 from nanopnp.gui.web.builds import REFUSED, STAGE_TITLES, BuiltModel, relative
-from nanopnp.gui.web.fields import FIELDS, UNITS, output_label
+from nanopnp.gui.web.fields import FIELDS, UNITS
 from nanopnp.gui.web.runs import recorded_convergence, sweep_file, sweep_label
 from nanopnp.gui.web.screens import SUITES
 from nanopnp.io.case_paths import UnknownCasePathError, schema_default, value_at
@@ -53,8 +53,6 @@ __all__ = [
     "STAGE_WORDS",
     "STEPS",
     "SWEEP_MODES",
-    "Graph",
-    "GraphBox",
     "Listed",
     "Planned",
     "QueuePlaces",
@@ -66,8 +64,8 @@ __all__ = [
     "case_rows",
     "charge_record",
     "default_of",
+    "first_tool",
     "forget",
-    "graph",
     "listed",
     "listed_points",
     "listed_runs",
@@ -79,6 +77,7 @@ __all__ = [
     "own_path",
     "owner_of",
     "pair_charge_map",
+    "pair_question",
     "parsed",
     "physics_rows",
     "picked_run",
@@ -557,49 +556,11 @@ def value_hint(value: StudyValue) -> str:
     return ""
 
 
-# -- the graph ------------------------------------------------------------------------------
+# -- the study's parts ------------------------------------------------------------------------
 
 
-@dataclass(frozen=True)
-class GraphBox:
-    """One box of a study's graph: what it is, what it holds and what a press opens.
-
-    Parameters
-    ----------
-    id
-        ``molecular``, ``continuum``, ``physics``, ``charge``, ``solve`` or ``output:<word>``.
-    column
-        Its column, from 0, the models', to 3, the outputs'.
-    item
-        The project item a press shows, ``<kind>/<name>``; empty where it shows a study's field.
-    tool
-        The tool a press shows under ``item``; empty where it shows ``field``.
-    field
-        The study's case path a press shows; empty where it shows a tool.
-    question
-        What a press asks first, where it changes the project; empty where it asks nothing.
-    """
-
-    id: str
-    column: int
-    label: str
-    holds: str
-    item: str = ""
-    tool: str = ""
-    field: str = ""
-    question: str = ""
-
-
-@dataclass(frozen=True)
-class Graph:
-    """A study as a graph: its boxes, in their columns, and the lines from box to box."""
-
-    boxes: tuple[GraphBox, ...]
-    lines: tuple[tuple[str, str], ...]
-
-
-def _first_tool(suite: str) -> str:
-    # The first tool of a suite, as the tree's row of an item stands for it.
+def first_tool(suite: str) -> str:
+    """Return the id of a suite's first tool, which an item opened alone shows."""
     return f"{suite}:{next(each for each in SUITES if each.id == suite).tools[0].id}"
 
 
@@ -615,67 +576,16 @@ def _pairing(model: StudyModel) -> tuple[str | None, str | None, bool]:
     return continuum, molecular, differs
 
 
-def graph(model: StudyModel) -> Graph:
-    """Return the study as a graph: models feed the charge map or the solve, then its outputs."""
-    named = models(model)
-    case = model.case()
-    outputs = list(case.outputs) if case is not None else []
-    boxes = [
-        GraphBox(
-            id=kind,
-            column=0,
-            label=f"{KIND_TITLES[kind]} model",
-            holds=named.get(kind) or model_outside(model, kind) or "none",
-            item=f"{kind}/{named[kind]}" if kind in named else "",
-            tool=_first_tool(kind) if kind in named else "",
-            field="" if kind in named else f"models.{kind}",
-        )
-        for kind in MODEL_KINDS
-    ]
+def pair_question(model: StudyModel) -> str:
+    """Return what *Charge map* asks before it pairs a study's two models anew; empty for none."""
     continuum, molecular, differs = _pairing(model)
-    beside = model_outside(model, "continuum")
-    over = continuum or beside
-    boxes.append(
-        GraphBox(
-            id="charge",
-            column=1,
-            label="Charge map",
-            holds="the protein's fixed charge" if over is None else f"on {over}",
-            item="" if continuum is None else f"continuum/{continuum}",
-            tool="" if continuum is None else "meso:charge",
-            field="models.continuum" if continuum is None else "",
-            question=(
-                f"The continuum model {continuum} is built over another molecular model. Its "
-                f"charge map is shown over {molecular}, the study's, and the model keeps that "
-                "pairing."
-                if differs
-                else ""
-            ),
-        )
+    if not differs:
+        return ""
+    return (
+        f"The continuum model {continuum} is built over another molecular model. Its "
+        f"charge map is shown over {molecular}, the study's, and the model keeps that "
+        "pairing."
     )
-    boxes.append(
-        GraphBox(
-            id="solve", column=2, label="Solve", holds="continuation", field="numerics.continuation"
-        )
-    )
-    boxes += [
-        GraphBox(
-            id=f"output:{output}",
-            column=3,
-            label=output_label(output),
-            holds="output",
-            field="outputs",
-        )
-        for output in outputs
-    ]
-    lines = [
-        ("molecular", "charge"),
-        ("continuum", "charge"),
-        ("charge", "solve"),
-        ("physics", "solve"),
-        *(("solve", f"output:{output}") for output in outputs),
-    ]
-    return Graph(tuple(boxes), tuple(lines))
 
 
 def pair_charge_map(model: StudyModel, *, pair: bool = True) -> str | None:
@@ -693,7 +603,7 @@ def pair_charge_map(model: StudyModel, *, pair: bool = True) -> str | None:
     continuum, molecular = named.get("continuum"), named.get("molecular")
     if continuum is None or molecular is None:
         return continuum
-    # The graph's question is drawn quietly; the box pressed says why the pairing is not read.
+    # The map's question is drawn quietly; the cell pressed says why the pairing is not read.
     if model.project.models.molecular_for(continuum) != molecular and pair:
         model.project.models.set_built_with(continuum, molecular)
     return continuum

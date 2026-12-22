@@ -524,7 +524,7 @@ code {
   transform: rotate(90deg);
 }
 
-/* A branch's add, at the right of its count: *New study* at the head of Studies. */
+/* A row's add: *New study* at the project's name, a plugin's item at its kind's count. */
 .np-HeadAdd {
   width: 24px;
   height: 24px;
@@ -563,9 +563,93 @@ code {
   white-space: nowrap;
 }
 
-/* A suite's tree keeps each row on one line, the rest of a long name in the row's tooltip. */
-[data-suite-tree] .np-RowLabel {
+/* A suite's tree and the foot under the project's keep each row on one line, the rest of a long name in the row's
+   tooltip. */
+[data-suite-tree] .np-RowLabel,
+.np-RailFoot .np-RowLabel {
   white-space: nowrap;
+}
+
+/* The project's name, over its studies. */
+.np-RootRow {
+  padding-left: 9px;
+}
+
+/* A study's name over its newest finished run's current, in one row (WB-139). */
+.np-StudyName {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.np-StudyName > .np-RowLabel {
+  flex: none;
+  font-weight: 600;
+}
+
+.np-Headline {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* How a model stands: a fork, or shared, with the count of its studies. */
+.np-Standing {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 1px;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+/* A model of a file outside the project: named, and nothing to open. */
+.np-Outside {
+  color: var(--muted);
+  font-style: italic;
+}
+
+/* The models no study uses, counted under the tree: at the pane's foot, in view while the tree above it scrolls. */
+.np-Rail:has(> .np-RailFoot):not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 0;
+  overflow: hidden;
+}
+
+.np-Rail:has(> .np-RailFoot) > * {
+  flex: none;
+}
+
+/* The tree's own box, not the tree, scrolls: the tree sets its scroll back to the last it heard of as it takes focus. */
+.np-Rail > .np-RailScroll {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+.np-RailFoot {
+  margin-top: auto;
+  border-top: 1px solid var(--line);
+}
+
+.np-RailFoot > .np-Button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 4px 12px;
+  border-radius: 0;
+  color: var(--muted);
+  text-align: left;
+}
+
+/* The project tree's rows give their width to the names. */
+[data-project-tree] .np-ToolState {
+  padding: 0 2px;
 }
 
 .np-Refused,
@@ -867,6 +951,15 @@ code {
 
 .np-Ask {
   width: min(520px, 92vw);
+}
+
+/* A plugin's view in the dialog, as the models' chooser: wide, its own parts scrolling. */
+.np-Ask.np-AskView {
+  width: min(900px, calc(100vw - 48px));
+}
+
+.np-DialogView {
+  min-height: 0;
 }
 
 .np-Dialog,

@@ -5,7 +5,7 @@ REV-p961-3 (RUL-p957-7).
   fields and section currents, a reproduction and a rebuild use the copy, so you can edit, move or delete your file, and
   exports take the copies along. A run made before this has no copy, and is refused as before if its file changed.
 - **Added**: the workbench marks a run whose models changed since it was solved as *out of date*, with the first value that
-  changed, in Study and in Analysis. Study's *Case*, forms and graph now follow a model changed while they are open.
+  changed, in Study and in Analysis. Study's *Case* and forms and the project map now follow a model changed while they are open.
 - **Added**: *Zoom to* on a result's map lists the whole region and the pore. *Cut values* says what each section's average
   covers, and `SectionValues` gains `solids`.
 - **Added**, in the plugin interface (version 0): a view's `share`; the tool state `stale` with an optional `tip`; a tree

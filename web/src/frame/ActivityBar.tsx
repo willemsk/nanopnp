@@ -1,4 +1,4 @@
-// The suites' bar (WB-103): a slim column of icons, the Build suites over the Use suites, as the listing declares them
+// The suites' bar (WB-103): a slim column of icons, the Library over the Build suites over the Use suites, as the listing declares them
 // (D1), each named with its title and its chord, the one shown marked. While the project tree is folded, each suite
 // a kind of item belongs to carries its branch's count and state, so that the fold leaves no strip of its own. From 768 to 960 px its head holds
 // the drawer's button (WB-104).
@@ -66,7 +66,7 @@ export function ActivityBar({ head }: { head?: ReactNode }) {
   useSuites();
   const { suite, project, frame } = useFrame();
   const folded = folds(frame).rail && project?.name != null;
-  const groups = (["build", "use"] as const)
+  const groups = (["library", "build", "use"] as const)
     .map((group) => suitebox.all().filter((each) => each.group === group))
     .filter((group) => group.length > 0);
   return (

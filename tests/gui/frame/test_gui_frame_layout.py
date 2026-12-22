@@ -75,7 +75,7 @@ def test_ver102_q_at_1280_the_suite_bar_is_52_px_and_the_views_keep_760_px(
     assert (rail, properties) == (188, 230)
     assert views >= 760
     assert drawers == 0
-    assert [each["keys"] for each in buttons] == [f"Control+Alt+{n}" for n in range(1, 7)]
+    assert [each["keys"] for each in buttons] == [f"Control+Alt+{n}" for n in range(7)]
 
 
 def test_ver102_q_focus_gives_the_views_1200_px_and_a_second_press_undoes_it(
@@ -115,7 +115,7 @@ def test_ver102_q_the_tree_folded_leaves_no_strip_and_four_suites_name_its_count
     widened = page.evaluate(VIEWS_WIDTH)
     execute(page, "app:toggle-rail")
     _frame_set(page, "!f.rail_folded")
-    titles = ["Molecular", "Meso", "Continuum", "Physics", "Study", "Analysis"]
+    titles = ["Library", "Molecular", "Meso", "Continuum", "Physics", "Study", "Analysis"]
 
     def counted(kind: str, one: str, more: str) -> str:
         n = len(items.get(kind, []))
@@ -127,6 +127,7 @@ def test_ver102_q_the_tree_folded_leaves_no_strip_and_four_suites_name_its_count
     assert rail == 0
     assert widened == views + 188 + 4
     assert [each["name"] for each in folded] == [
+        "Library",
         f"Molecular{counted('molecular', 'model', 'models')}",
         "Meso",
         f"Continuum{counted('continuum', 'model', 'models')}",

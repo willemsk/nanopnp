@@ -109,7 +109,7 @@ class SuiteEntry(BaseModel):
     id: str
     plugin: str
     title: str
-    group: Literal["build", "use"]
+    group: Literal["library", "build", "use"]
     icon: str
     kind: str | None
 

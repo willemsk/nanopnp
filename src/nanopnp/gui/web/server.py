@@ -36,6 +36,7 @@ from nanopnp.core.public import __version__
 from nanopnp.gui.web import background, settings
 from nanopnp.gui.web.builds import cancel_builds
 from nanopnp.gui.web.states import (
+    SHARED,
     SOLVED,
     STATES,
     Workbench,
@@ -634,7 +635,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="nanopnp gui", description=serve.__doc__)
     parser.add_argument("case", nargs="?", type=Path, help="a case file, walked to its charge")
     parser.add_argument(
-        "--state", choices=(*STATES, SOLVED), help="a fixture state in place of a case"
+        "--state", choices=(*STATES, SOLVED, SHARED), help="a fixture state in place of a case"
     )
     parser.add_argument(
         "--project", type=Path, help="a project folder, opened with its first study walked"

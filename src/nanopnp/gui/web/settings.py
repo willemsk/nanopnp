@@ -14,7 +14,12 @@ from pydantic import AfterValidator, Field, JsonValue, TypeAdapter, ValidationEr
 
 from nanopnp.core.documents import load_yaml
 from nanopnp.core.errors import InvalidValueError, RuledValueError
-from nanopnp.core.paths import RECENT_PROJECTS_KEPT, config_root
+from nanopnp.core.paths import (
+    LIBRARY_SETTING,
+    RECENT_PROJECTS_KEPT,
+    SETTINGS_FILENAME,
+    config_root,
+)
 from nanopnp.core.plugins import PluginSetting, workbench_plugins
 from nanopnp.gui.web.glossary import GLOSSARY
 from nanopnp.io.case import said
@@ -34,8 +39,6 @@ __all__ = [
     "search",
     "write_atomically",
 ]
-
-SETTINGS_FILENAME = "workbench.yaml"
 
 logger = logging.getLogger(__name__)
 
@@ -323,6 +326,30 @@ register(
         True,
         _BOOL,
         applies="next start",
+    )
+)
+
+
+def _folder(value: str) -> str:
+    try:
+        full = not value or Path(value).expanduser().is_absolute()
+    except RuntimeError:  # ~name, of a user this computer does not know
+        full = False
+    if not full:
+        raise RuledValueError("Enter the folder's full path.", rule=("FR-50",))
+    return value
+
+
+register(
+    Setting(
+        LIBRARY_SETTING,
+        "runs",
+        "Your library's folder",
+        "Holds the models you share between projects. Blank for the folder beside these settings.",
+        ("library", "models", "folder", "share", "path"),
+        "user",
+        "",
+        TypeAdapter(Annotated[str, Field(max_length=4096), AfterValidator(_folder)]),
     )
 )
 register(

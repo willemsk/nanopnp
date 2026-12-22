@@ -262,34 +262,23 @@ def test_ver102_r_a_served_write_reads_its_form_once_and_the_tree_its_states_onc
     assert sorted(states) == sorted(set(states)), states
 
 
-def test_ver102_r_molecular_continuum_and_physics_models_each_hold_a_plus(
+def test_ver102_r_the_projects_name_holds_the_trees_one_plus_and_it_makes_a_study(
     charged: Served, page: Page
 ) -> None:
-    # Molecular models gained its + with the new model's first structure (WB-126).
+    # The models are made in the Library (WB-134), so the tree heads no kind of model.
     page.goto(charged.url)
     ready(page)
     heads = page.evaluate(
         "() => [...document.querySelectorAll('[data-region=rail] .np-RowHead')].map((head) => "
-        "head.querySelector('.np-HeadAdd')?.getAttribute('aria-label') ?? null)"
+        "head.querySelector('.np-HeadAdd:not(.np-RowMenu)')?.getAttribute('aria-label') ?? null)"
     )
-    assert heads == [
-        "New molecular model",
-        "New continuum model",
-        "New physics model",
-        "New study",
-    ]
+    assert heads == ["New study"]
 
 
 def _selected(page: Page, item: str) -> None:
     page.wait_for_function(
         "(item) => window.__nanopnp.state().selection === item", arg=item, timeout=WAIT_MS
     )
-
-
-def _model_menu(page: Page, item: str, entry: str) -> None:
-    page.locator(f"[data-item='{item}']").hover()
-    page.locator(f"[data-model-menu='{item}']").click()
-    page.get_by_role("menuitem", name=entry, exact=True).click()
 
 
 def test_ver102_r_a_models_clone_and_rename_show_in_the_tree_and_the_study_follows(
@@ -302,7 +291,7 @@ def test_ver102_r_a_models_clone_and_rename_show_in_the_tree_and_the_study_follo
     page.wait_for_function(
         "(id) => window.__nanopnp.state().groups.some((g) => g.views.includes(id))", arg=kept
     )
-    _model_menu(page, "physics/charged-tube", "Clone…")
+    execute(page, "app:clone-model", {"item": "physics/charged-tube"})
     dialog = page.locator("[role=dialog]")
     filled = dialog.get_by_role("textbox", name="Name").input_value()
     dialog.get_by_role("textbox", name="Name").fill("cloned")
@@ -310,11 +299,12 @@ def test_ver102_r_a_models_clone_and_rename_show_in_the_tree_and_the_study_follo
     _selected(page, "physics/cloned")
     page.wait_for_selector("[data-item='physics/cloned']", timeout=WAIT_MS)
     cloned = page.locator("[data-item='physics/cloned']").count()
-    _model_menu(page, "continuum/charged-tube", "Rename…")
+    execute(page, "app:rename-model", {"item": "continuum/charged-tube"})
     dialog.get_by_role("textbox", name="Name").fill("renamed")
     dialog.get_by_role("button", name="Rename", exact=True).click()
     _selected(page, "continuum/renamed")
     page.wait_for_selector("[data-item='continuum/charged-tube']", state="detached")
+    page.wait_for_selector("[data-item='continuum/renamed']", timeout=WAIT_MS)
     views = [view for group in state(page)["groups"] for view in group["views"]]
     root = project_root(page)
     study = yaml.safe_load((root / "studies" / "charged-tube.yaml").read_text(encoding="utf-8"))
@@ -329,7 +319,7 @@ def test_ver102_r_deleting_a_model_in_use_is_refused_naming_its_study(
 ) -> None:
     page.goto(robust.url)
     ready(page)
-    _model_menu(page, "physics/charged-tube", "Delete…")
+    execute(page, "app:delete-model", {"item": "physics/charged-tube"})
     refusal = "charged-tube is used by the study charged-tube."
     page.wait_for_function(NOTICE_SAYS, arg=refusal, timeout=WAIT_MS)
     asked = page.get_by_role("alertdialog").count()
@@ -354,7 +344,9 @@ def test_ver102_r_deleting_an_unused_model_asks_first_cancel_focused_with_the_qu
     try:
         page.reload()
         ready(page)
-        _model_menu(page, "physics/spare", "Delete…")
+        execute(page, "app:show-item", {"item": "physics/spare"})
+        page.wait_for_selector("[data-item='physics/spare']", timeout=WAIT_MS)
+        execute(page, "app:delete-model", {"item": "physics/spare"})
         dialog = page.get_by_role("alertdialog")
         dialog.wait_for(timeout=WAIT_MS)
         title = dialog.get_by_role("heading").inner_text()
@@ -405,9 +397,12 @@ def test_ver102_r_numbers_typed_with_a_power_or_a_unit_reach_the_write_as_typed(
 
 def test_ver102_r_an_optional_number_emptied_is_removed(robust: Served, page: Page) -> None:
     served_form(page, robust.url)
+    first = len(writes(page, 0))
     page.locator(COUNT).fill("6")
     page.locator(COUNT).press("Enter")
     _shows(page, COUNT, "6")
+    # The box shows the text typed before its write ends.
+    until(lambda: _field_writes(page, "panes.count", first) == ["6"], "the count written")
     before = len(writes(page, 0))
     page.locator(COUNT).fill("")
     page.locator(COUNT).press("Enter")
@@ -471,7 +466,7 @@ def test_ver102_r_the_palette_lists_no_internal_command_and_finds_a_setting_by_a
 def test_ver102_r_a_dialog_submits_on_enter(robust: Served, page: Page) -> None:
     page.goto(robust.url)
     ready(page)
-    page.get_by_role("button", name="New continuum model", exact=True).click()
+    execute(page, "app:new-model", {"kind": "continuum"})
     page.locator("[role=dialog]").get_by_role("textbox", name="Name").fill("entered")
     page.keyboard.press("Enter")
     _selected(page, "continuum/entered")

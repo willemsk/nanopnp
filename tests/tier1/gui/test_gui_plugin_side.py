@@ -119,7 +119,7 @@ def register(registrar):
     )
 """
 
-OWN_SUITES = ["molecular", "meso", "continuum", "physics", "study", "analysis"]
+OWN_SUITES = ["library", "molecular", "meso", "continuum", "physics", "study", "analysis"]
 
 
 @dataclass(frozen=True)
@@ -185,6 +185,7 @@ def test_ver113_f_the_listing_names_the_own_suites_in_the_bars_order_then_a_plug
     assert [each["id"] for each in suites] == [*OWN_SUITES, "probe"]
     kinds = {each["id"]: each["kind"] for each in suites}
     assert kinds == {
+        "library": None,
         "molecular": "molecular",
         "meso": "continuum",
         "continuum": "continuum",

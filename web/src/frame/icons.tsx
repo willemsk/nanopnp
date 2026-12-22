@@ -21,9 +21,12 @@ import {
   FlaskConical,
   GalleryVerticalEnd,
   GitCompare,
+  GitFork,
   Hash,
   Keyboard,
   Layers,
+  Library,
+  Link2,
   NotebookPen,
   PanelLeftOpen,
   Play,
@@ -69,6 +72,7 @@ const BANDED_SQUARE = `
 
 /** The icons the own suites and kinds name, each by its suite's id; a plugin's suite or kind may name them too. */
 export const OWN_ICONS: Record<string, string> = {
+  library: Library,
   molecular: Atom,
   meso: Layers,
   continuum: Triangle,
@@ -96,6 +100,8 @@ export const CONTROL_ICONS: Record<string, string> = {
   down: ChevronDown,
   python: CodeXml,
   notebook: NotebookPen,
+  shared: Link2,
+  fork: GitFork,
 };
 
 /** The icons a suite's tree may name for its nodes, by name (WB-54): a node names none of the others. */

@@ -4,12 +4,13 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Protocol
+from typing import TYPE_CHECKING, Literal, Protocol
 
 from nanopnp.core.plugins import PluginKind, PluginSuite
 from nanopnp.gui.workbench.suites.analysis import AnalysisSide
 from nanopnp.gui.workbench.suites.console import ConsoleSide
 from nanopnp.gui.workbench.suites.continuum import ContinuumSide
+from nanopnp.gui.workbench.suites.library import LibrarySide
 from nanopnp.gui.workbench.suites.meso import MesoSide
 from nanopnp.gui.workbench.suites.molecular import MolecularSide
 from nanopnp.gui.workbench.suites.physics import PhysicsSide
@@ -40,6 +41,7 @@ SIDES: Mapping[str, Callable[[Opened], Side]] = MappingProxyType(
         "analysis": AnalysisSide,
         "console": ConsoleSide,
         "continuum": ContinuumSide,
+        "library": LibrarySide,
         "meso": MesoSide,
         "molecular": MolecularSide,
         "physics": PhysicsSide,
@@ -51,7 +53,8 @@ SIDES: Mapping[str, Callable[[Opened], Side]] = MappingProxyType(
 
 
 def _suite(id_: str, title: str, group: str, kind: str | None) -> PluginSuite:
-    return PluginSuite(id_, title, "build" if group == "Build" else "use", id_, kind)
+    placed: dict[str, Literal["library", "build", "use"]] = {"Library": "library", "Build": "build"}
+    return PluginSuite(id_, title, placed.get(group, "use"), id_, kind)
 
 
 def _kind(kind: str, title: str, one: str, more: str, suite: str, add: str | None) -> PluginKind:
@@ -61,6 +64,7 @@ def _kind(kind: str, title: str, one: str, more: str, suite: str, add: str | Non
 
 OWN: Mapping[str, tuple[tuple[PluginSuite, ...], tuple[PluginKind, ...]]] = MappingProxyType(
     {
+        "library": ((_suite("library", "Library", "Library", None),), ()),
         "molecular": (
             (_suite("molecular", "Molecular", "Build", "molecular"),),
             (

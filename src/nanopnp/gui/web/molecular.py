@@ -32,7 +32,6 @@ from nanopnp.structure.protonated import parent_residue
 __all__ = [
     "EDIT_KINDS",
     "EDIT_STATES",
-    "LINKED_NOTE",
     "OVERLAY_MOST",
     "PQR_REASON",
     "STAGED_HELD",
@@ -62,8 +61,6 @@ STAGES: tuple[str, ...] = ("structure", "protonation")
 
 OVERLAY_MOST = 10
 """The most frames the view draws over one another."""
-LINKED_NOTE = ("prepare", "ensemble", "protonation")
-"""The tools whose values a linked variant reads from its parent."""
 # `structure.read` imports MDAnalysis, an extra, so its suffixes are written out here.
 STRUCTURE_SUFFIXES = (
     ".pdb",

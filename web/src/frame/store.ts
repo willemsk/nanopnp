@@ -109,6 +109,8 @@ export interface SettingView {
   terms: string[];
   /** The words the settings' search and the palette find it by, besides its title and description. */
   keywords: string[];
+  /** Why the page cannot change it now, as a value the environment gives; null where it can. */
+  held: string | null;
 }
 
 /** One colour of the theme chosen: its token, its title in the settings and its value, `#rrggbb`. */
@@ -158,12 +160,14 @@ export type Dialog =
   | "new-study"
   | "new-model"
   | "clone-model"
+  | "clone-study"
   | "rename-model"
   | "import-case"
   | "export"
   | "quit"
   | "confirm"
-  | "file";
+  | "file"
+  | "view";
 
 /** The question a `confirm` dialog puts before an action that changes the project on disk (WCAG 2.2 3.3.4). */
 export interface Asking {
@@ -188,6 +192,51 @@ export interface Choosing {
   choose: (path: string) => void;
 }
 
+/** The view the `view` dialog shows for a plugin (`app:dialog`): its kind, its subject and the dialog's title. */
+export interface Viewing {
+  kind: string;
+  subject: Record<string, string>;
+  title: string;
+}
+
+/** A model a study names: its item, null for a file outside the project, and how many studies use it, null unknown. */
+export interface NamedModel {
+  name: string;
+  item: string | null;
+  fork: boolean;
+  users: number | null;
+}
+
+/** A study of the project tree, with the model it names of each kind. */
+export interface StudyRow {
+  name: string;
+  refused: boolean;
+  models: Record<string, NamedModel>;
+  runs: number;
+  sweep: boolean;
+}
+
+/** The project open by study, and the count of its models no study uses; null where it is not known. */
+export interface TreeView {
+  project: string | null;
+  studies: StudyRow[];
+  unused: number | null;
+}
+
+/** What the run records say: the studies and the finished runs an edit of each model reaches, and each study's own. */
+export interface MarksView {
+  models: Record<string, { studies: string[]; runs: number }>;
+  studies: Record<string, { stale: number; headline: string | null; tip: string }>;
+}
+
+/** Where the tab stands: the suite shown, the study unfolded, the item selected and the tool its form shows. */
+export interface Place {
+  suite: string;
+  study: string | null;
+  item: string | null;
+  tool: string | null;
+}
+
 /** The project's history: the label of the step an undo would set back and of the one a redo would put back. */
 export interface HistoryView {
   undo: string | null;
@@ -208,6 +257,15 @@ export interface FrameState {
   suite: string;
   /** The tool selected in the tree under the selected item, by its id; null for the item's first tool. */
   tool: string | null;
+  /** The project by study, as the tree draws it; null before the first read. */
+  tree: TreeView | null;
+  marks: MarksView;
+  /** The study the tree unfolds; null where the user folded it, or the project holds none. */
+  study: string | null;
+  /** The tool last shown for each item, by item, which the item's own row shows again. */
+  shown: Record<string, string>;
+  /** The places *Back* returns to, the last the one before this. */
+  trail: Place[];
   /** Whether the tree and the form show the changed values alone (WB-36). */
   changedOnly: boolean;
   dialog: Dialog;
@@ -215,9 +273,13 @@ export interface FrameState {
   asking: Asking | null;
   /** The file field the `file` dialog chooses for. */
   choosing: Choosing | null;
+  /** Who waits for the item the naming dialog makes, null where it is cancelled; null where the frame selects it. */
+  naming: ((item: string | null) => void) | null;
+  /** The view the `view` dialog shows. */
+  viewing: Viewing | null;
   /**
    * The settings' search, the palette's text, the help's section and term (`glossary#<id>`), the kind of model *New
-   * model* makes, or the model, `<kind>/<name>`, that *Clone* or *Rename* names, a dialog opens with.
+   * model* makes, the model, `<kind>/<name>`, that *Clone* or *Rename* names, or the study *Clone study* copies.
    */
   opening: string;
 }
@@ -277,6 +339,8 @@ const PROJECT_WRITES = new Set([
   "workspace",
   "import-case",
   "new-study",
+  "clone-study",
+  "fork-for-study",
   "export",
   "reset",
   "open-item",
@@ -306,10 +370,17 @@ let current: FrameState = {
   frame: { ...FRAME_DEFAULTS },
   suite: "molecular",
   tool: null,
+  tree: null,
+  marks: { models: {}, studies: {} },
+  study: null,
+  shown: {},
+  trail: [],
   changedOnly: false,
   dialog: null,
   asking: null,
   choosing: null,
+  naming: null,
+  viewing: null,
   opening: "",
 };
 const listeners = new Set<() => void>();
@@ -377,6 +448,25 @@ const stale = async (): Promise<boolean> =>
     () => false,
   );
 
+// The read of the project by study under way to start: one write names several of its topics, and asks it once.
+let studied: Promise<unknown> | null = null;
+
+/** Read the project by study again, and what its runs say. */
+function byStudy(): Promise<unknown> {
+  studied ??= Promise.resolve().then(() => {
+    studied = null;
+    return Promise.all([store.tree(), store.marks()]);
+  });
+  return studied;
+}
+
+/** The runs a queue holds, each with its status. */
+const ran = (queue: QueueView): string =>
+  queue.entries
+    .filter((entry) => entry.item.startsWith("study/"))
+    .map((entry) => `${entry.number} ${entry.status}`)
+    .join("\n");
+
 export const store = {
   get: (): FrameState => current,
   set,
@@ -397,11 +487,22 @@ export const store = {
   async problems(): Promise<void> {
     await latest<Problem[]>("problems", (problems) => set({ problems }));
   },
+  async tree(): Promise<void> {
+    await latest<TreeView>("tree", (tree) => set({ tree }));
+  },
+  async marks(): Promise<void> {
+    await latest<MarksView>("marks", (marks) => set({ marks }));
+  },
   async changes(): Promise<void> {
     await latest<ChangedItem[]>("changes", (changes) => set({ changes }));
   },
   async queue(): Promise<void> {
-    await latest<QueueView>("queue", (queue) => set({ queue }));
+    await latest<QueueView>("queue", (queue) => {
+      const moved = ran(queue) !== ran(current.queue);
+      set({ queue });
+      // A run that started or ended moves what the run records say; its steps between do not.
+      if (moved) byStudy().catch((error: unknown) => console.error("the project by study was not read", error));
+    });
   },
   async log(): Promise<void> {
     const { lines } = await read<{ lines: Line[]; next: number }>("log", { after: current.log.length });
@@ -425,8 +526,12 @@ export const store = {
 
   /** Read everything once, then again on each topic a write names. */
   async start(): Promise<void> {
-    const topics: Record<string, () => Promise<void>> = {
-      "frame:project": store.project,
+    const topics: Record<string, () => Promise<unknown>> = {
+      "frame:project": () => Promise.all([store.project(), byStudy()]),
+      // A study's own write may name this alone, and moves the models it names.
+      "study:study": byStudy,
+      // What an edit would leave out of date is counted without the runs that are so already.
+      "study:stale": byStudy,
       "frame:problems": store.problems,
       "frame:changes": store.changes,
       "frame:queue": store.queue,
@@ -469,7 +574,8 @@ export const store = {
       if (open.length > 0) sessionValue(RESTART_CARRIED, JSON.stringify(open.map((notice) => notice.text)));
       void commands.execute("app:reload").catch(() => window.location.reload());
     });
-    await Promise.all([...Object.values(topics).map((each) => each()), store.glossary()]);
+    const once = Object.entries(topics).filter(([topic]) => topic !== "study:study");
+    await Promise.all([...once.map(([, each]) => each()), store.glossary()]);
   },
 
   /**

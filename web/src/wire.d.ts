@@ -36,7 +36,8 @@ export interface ListedSuite {
   id: string;
   plugin: string;
   title: string;
-  group: "build" | "use";
+  /** `library` for the workbench's own suite over every model; else whether it builds a model or uses one. */
+  group: "library" | "build" | "use";
   /** A host icon's name, or an `.svg` of the plugin's folder, relative to its `base`. */
   icon: string;
   /** The kind of item its tools edit, or null where they edit none. */

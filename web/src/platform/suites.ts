@@ -1,5 +1,5 @@
 // The suites of the bar and the kinds of item, as the server's listing declares them (D1, D2): the own plugins'
-// six suites and four kinds first, then each installed plugin's. The frame draws the bar, its chords, *Go*, the
+// seven suites and four kinds first, then each installed plugin's. The frame draws the bar, its chords, *Go*, the
 // project tree's branches and each kind's words from here alone. A suite whose plugin the page refuses stays in the
 // bar, where its banner says its plugin did not load.
 
@@ -7,7 +7,10 @@ import type { ListedKind, ListedSuite, Listing } from "../wire";
 
 /** A suite as the page holds it: its icon's name as `Icon` takes it, and the chord's place in the bar. */
 export interface HeldSuite extends ListedSuite {
-  /** Its place among the listing's suites, from 1, which names its chord Ctrl+Alt+1 to 9; null past 9. */
+  /**
+   * Its place among the listing's suites that build or use a model, from 1, which names its chord Ctrl+Alt+1 to 9;
+   * null past 9. The Library, which heads the bar, has place 0, so that its coming moved no other chord.
+   */
   place: number | null;
 }
 
@@ -36,10 +39,16 @@ const iconOf = (plugin: string, icon: string): string => (icon.endsWith(".svg") 
 export const suitebox = {
   /** Take the listing's suites and kinds, in its order. */
   set(listing: Pick<Listing, "suites" | "kinds">): void {
-    suites = listing.suites.map((suite, index) => ({
+    let placed = 0;
+    const placeOf = (suite: ListedSuite): number | null => {
+      if (suite.group === "library") return 0;
+      placed += 1;
+      return placed <= CHORDS ? placed : null;
+    };
+    suites = listing.suites.map((suite) => ({
       ...suite,
       icon: iconOf(suite.plugin, suite.icon),
-      place: index < CHORDS ? index + 1 : null,
+      place: placeOf(suite),
     }));
     kinds = listing.kinds.map((kind) => ({ ...kind, icon: iconOf(kind.plugin, kind.icon) }));
     changed();

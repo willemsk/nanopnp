@@ -197,8 +197,9 @@ def _gui(args: argparse.Namespace) -> int:
         if opened is not None:
             return opened
     server = importlib.import_module("nanopnp.gui.web.server")
-    # The solved state, the browser tests' alone, is admitted though not listed.
-    if args.state is not None and args.state not in (*server.STATES, server.SOLVED):
+    # The solved states, the browser tests' alone, are admitted though not listed.
+    admitted = (*server.STATES, server.SOLVED, server.SHARED)
+    if args.state is not None and args.state not in admitted:
         _refuse(args, f"--state {args.state!r}: the states are {', '.join(server.STATES)}.")
     if args.project is not None and args.state is not None:
         _refuse(args, "Give a project folder or --state, not both.")

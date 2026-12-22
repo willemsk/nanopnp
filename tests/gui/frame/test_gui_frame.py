@@ -48,6 +48,7 @@ from tests.gui.gui_server import (
     quiet,
     until,
 )
+from tests.gui.gui_states import unfold
 
 if TYPE_CHECKING:
     from playwright.sync_api import BrowserContext, Page
@@ -287,7 +288,7 @@ NAMES_DRAWN = """() => [...document.querySelectorAll("[data-region='rail'] [data
       return Math.round(range.getBoundingClientRect().top);
     }));
     const breaks = tops.flatMap((top, at) => at > 0 && top !== tops[at - 1] ? [text[at - 1]] : []);
-    return {name: text, title: label.title, breaks, cut: label.scrollWidth > label.clientWidth};
+    return {item: row.dataset.item, name: text, title: label.title, breaks, cut: label.scrollWidth > label.clientWidth};
   })"""
 
 
@@ -300,20 +301,28 @@ def test_a_name_in_the_tree_breaks_at_a_hyphen_or_an_underscore_and_is_else_cut_
         assert served.root is not None
         project = Project.open(served.root)
         kept = project.items("continuum")[0]
-        for name in ("dielectric-tube", underscored, long):
+        [study] = project.items("study")
+        names = ("dielectric-tube", underscored, long)
+        for name in names:
             project.models.derive("continuum", kept, name, {"geometry.reservoir.radius_nm": 33.0})
+            project.studies.clone(study, f"study-{name}")
+            project.studies.set_value(f"study-{name}", "models.continuum", name)
         page.set_viewport_size({"width": 1440, "height": 900})
         page.goto(served.url)
         ready(page)
-        execute(page, "app:suite-continuum")
-        expect(page.locator(f"[data-item='continuum/{long}'] .np-Mark")).to_be_visible()
-        drawn = {each["name"]: each for each in page.evaluate(NAMES_DRAWN)}
-    assert all(each["title"] == name for name, each in drawn.items())
+        drawn = {}
+        # The tree unfolds one study at a time, and a model's row stands under its study.
+        for unfolded, name in ((study, kept), *((f"study-{each}", each) for each in names)):
+            unfold(page, f"study/{unfolded}")
+            expect(page.locator(f"[data-item='continuum/{name}']")).to_be_visible()
+            drawn |= {each["item"]: each for each in page.evaluate(NAMES_DRAWN)}
+    assert all(each["title"] == each["name"] for each in drawn.values())
     assert all(set(each["breaks"]) <= {"-", "_", " "} for each in drawn.values())
-    assert not drawn["dielectric-tube"]["cut"] and not drawn[underscored]["cut"]
-    assert drawn[long]["cut"]
+    for name in ("dielectric-tube", underscored):
+        assert not drawn[f"continuum/{name}"]["cut"]
+    assert drawn[f"continuum/{long}"]["cut"]
     # The row's free width goes to the name before a second line does.
-    assert drawn[kept]["breaks"] == []
+    assert drawn[f"continuum/{kept}"]["breaks"] == []
 
 
 def test_ver102_y_the_stores_clean_ups_ask_with_the_confirmations_off_and_write_once(
@@ -1044,7 +1053,9 @@ def _new_study_dialog(page: Page, url: str, by: str) -> None:
     page.goto(url)
     ready(page)
     if by == "plus":
-        page.get_by_role("button", name="New study", exact=True).click()
+        page.locator("[data-region='rail']").get_by_role(
+            "button", name="New study", exact=True
+        ).click()
     else:
         execute(page, "app:new-study")
     page.locator(NEW_STUDY).get_by_role("heading", name="New study").wait_for(timeout=10_000)

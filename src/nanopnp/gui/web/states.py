@@ -24,6 +24,7 @@ from nanopnp.gui.web import settings
 from nanopnp.gui.web.queue import Queue
 from nanopnp.gui.web.runs import write_sweep
 from nanopnp.gui.web.study import StudyModel, named_model
+from nanopnp.io.models import MODEL_KINDS
 from nanopnp.io.project import (
     COMPARISON_SCHEMA,
     FOLDERS,
@@ -42,6 +43,7 @@ from nanopnp.sweep.plan import build_plan, write_plan
 from nanopnp.validation.charged_tube import write_charged_tube, write_dielectric_tube
 
 __all__ = [
+    "SHARED",
     "SOLVED",
     "STATES",
     "Workbench",
@@ -51,6 +53,7 @@ __all__ = [
     "cap_store",
     "legacy_comparison",
     "opening_stage",
+    "share",
 ]
 
 logger = logging.getLogger(__name__)
@@ -63,6 +66,10 @@ SOLVED = "solved"
 """The state the Analysis suite's browser tests alone open, outside :data:`STATES`: the charged
 tube solved at its 0.05 V, a sweep of its bias over -0.05 and 0.05 V, and comparison ``tube-bias``
 of the run with the sweep's point at -0.05 V."""
+
+SHARED = "shared"
+"""The state the tree's, the map's and the Library's tests open, outside :data:`STATES`: ``solved``
+with two more studies over its models and others, as :func:`share` makes them."""
 
 _BIAS = "boundary_conditions.bias_V"
 
@@ -198,8 +205,9 @@ def boot(state: str, work: Path) -> Workbench:
     """Return the named state: its fixture case imported into a project in ``work``, and walked."""
     if state == "empty":
         return Workbench("empty")
-    if state not in (*STATES, SOLVED):
-        raise UnknownNameError(f"no state {state!r}; the states are {', '.join((*STATES, SOLVED))}")
+    every = (*STATES, SOLVED, SHARED)
+    if state not in every:
+        raise UnknownNameError(f"no state {state!r}; the states are {', '.join(every)}")
     write = write_dielectric_tube if state == "uncharged" else write_charged_tube
     case = write(work / state)
     project = Project.create(work / state / "project", name=state)
@@ -213,8 +221,10 @@ def boot(state: str, work: Path) -> Workbench:
                 f"{model} holds no radius_nm: 30.0 for the refused state to replace"
             )
         model.write_text(text.replace("radius_nm: 30.0", "radius_nm: wide"), encoding="utf-8")
-    if state == SOLVED:
+    if state in (SOLVED, SHARED):
         _solve(project)
+    if state == SHARED:
+        share(project)
     return boot_project(project)
 
 
@@ -237,6 +247,26 @@ def _solve(project: Project) -> None:
     )
     assert minus.directory is not None
     legacy_comparison(project, "tube-bias", run.directory, Path(minus.directory))
+
+
+def share(project: Project) -> None:
+    """Grow the state ``solved`` into ``shared``, by the library's calls and with no solve.
+
+    The study ``second`` runs the first study's physics model over a molecular model with no
+    structure and the shipped cylinder, which draws its own pore; ``third`` runs a fork of that
+    physics model, at half its concentration, over the first study's molecular and continuum
+    models. No study uses the physics model ``spare``.
+    """
+    study = project.items("study")[0]
+    (molecular,), (continuum,), (physics,) = (project.items(kind) for kind in MODEL_KINDS)
+    project.models.new("molecular", "blank")
+    cylinder = project.library.take("presets", "continuum", "cylinder-2nm")
+    project.studies.new("second", "blank", cylinder, physics)
+    salt = "electrolyte.concentration_M"
+    held = project.studies.case(study).electrolyte.concentration_M
+    project.models.fork("physics", physics, "nacl-fork", {salt: held / 2})
+    project.studies.new("third", molecular, continuum, "nacl-fork")
+    project.models.new("physics", "spare")
 
 
 def legacy_comparison(

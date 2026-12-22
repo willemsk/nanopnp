@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import threading
 import time
 from collections.abc import Callable, Hashable
@@ -13,7 +14,12 @@ from pydantic import BaseModel, JsonValue, ValidationError
 from nanopnp.api.case import Case
 from nanopnp.api.project import Problem, Project
 from nanopnp.core.errors import InvalidValueError, UnknownNameError, listed
-from nanopnp.core.paths import recent_projects
+from nanopnp.core.paths import (
+    LIBRARY_SETTING,
+    LIBRARY_VARIABLE,
+    library_root,
+    recent_projects,
+)
 from nanopnp.core.plugins import (
     WORKBENCH_PLUGINS,
     Handler,
@@ -24,19 +30,19 @@ from nanopnp.core.plugins import (
 from nanopnp.core.public import __version__
 from nanopnp.gui.web import settings, theme
 from nanopnp.gui.web.blocked import SETUP_TOOL, setup_tool, study_blocked
-from nanopnp.gui.web.builds import move_held, refusals
+from nanopnp.gui.web.builds import refusals
 from nanopnp.gui.web.changes import listed_changes, unit_of
-from nanopnp.gui.web.continuum import move_edits
 from nanopnp.gui.web.fields import label_of, plain
 from nanopnp.gui.web.glossary import GLOSSARY, slug
+from nanopnp.gui.web.library import free_name, ladder_line, steps_without_ladder
 from nanopnp.gui.web.misread import misread_at
-from nanopnp.gui.web.molecular import move_drafts
 from nanopnp.gui.web.numbers import Style, shown, size_text
-from nanopnp.gui.web.physics import move_chosen
-from nanopnp.gui.web.queue import LOCK, Entry, Queue
+from nanopnp.gui.web.queue import Entry
 from nanopnp.gui.web.study import QueuePlaces, StudyModel, named_model
+from nanopnp.gui.web.tree import MarksView, TreeView, marks, named_models, project_tree
 from nanopnp.gui.workbench.events import Events
 from nanopnp.gui.workbench.follow import TOPICS_OF
+from nanopnp.gui.workbench.held import forget_retry, move_model, refuse_busy
 from nanopnp.gui.workbench.history import TOPIC as HISTORY
 from nanopnp.gui.workbench.history import Step, value_changed
 from nanopnp.gui.workbench.interface import Context, Look
@@ -120,6 +126,9 @@ UNRECORDED: frozenset[tuple[str, str]] = frozenset(
 project, Quit stops the workbench, a clean-up removes stored results a run rebuilds, a notebook
 written is the user's own file, which no undo takes back once Marimo has it, and the console's code
 runs in a process of its own, whose changes the follower finds as another program's."""
+
+LIBRARY_HELD = f"The environment variable {LIBRARY_VARIABLE} names the folder in use."
+"""Why the setting of the library's folder cannot be changed while the variable is set."""
 
 NEW_STUDY_TOOL = "study:overview"
 """The tool a study just made is shown at."""
@@ -274,7 +283,10 @@ class LogLines(BaseModel):
 
 
 class SettingView(BaseModel):
-    """One declared setting: where it is listed, its value and whose value that is."""
+    """One declared setting: where it is listed, its value and whose value that is.
+
+    ``held`` says why the page cannot change it now, None where it can.
+    """
 
     id: str
     section: str
@@ -289,6 +301,7 @@ class SettingView(BaseModel):
     choices: dict[str, str] | None
     terms: list[str]
     keywords: list[str]
+    held: str | None = None
 
 
 class ColourView(BaseModel):
@@ -343,6 +356,12 @@ class Folders(BaseModel):
     folders: list[str]
     files: list[str]
     project: bool
+
+
+# Why a setting cannot be changed from the page now, or None.
+def _setting_held(id: str) -> str | None:
+    named = id == LIBRARY_SETTING and os.environ.get(LIBRARY_VARIABLE)
+    return LIBRARY_HELD if named else None
 
 
 def _numeric(value: object) -> bool:
@@ -527,14 +546,6 @@ def _one(kind: str) -> str:
     return added.one if added is not None else kind.partition(":")[2]
 
 
-def _idle(queue: Queue, item: str, doing: str) -> None:
-    if any(entry.item == item and not entry.ended for entry in queue.entries):
-        raise InvalidValueError(
-            f"{item.partition('/')[2]} is being built. Wait for the build to end, or cancel it, "
-            f"before you {doing} the model."
-        )
-
-
 def _entry(opened: Opened, number: int) -> Entry:
     for entry in opened.bench.queue.entries:
         if entry.number == number:
@@ -619,6 +630,19 @@ class FrameSide:
             current=None if current is None else current.window.current,
             recent=[str(folder) for folder in recent_projects()],
         ).model_dump(mode="json")
+
+    def tree(self, context: Context) -> object:
+        """Return the project by study: its models, runs and sweep, and the unused count."""
+        current = context.project
+        refused = self._refused() if current is not None else frozenset()
+        found = self._once("tree", lambda: project_tree(current, refused))
+        return cast("TreeView", found).model_dump(mode="json")
+
+    def marks(self, context: Context) -> object:
+        """Return what the run records say of each model and study: what is stale, and a current."""
+        look = context.look
+        found = self._once(f"marks {look}", lambda: marks(context.project, look))
+        return cast("MarksView", found).model_dump(mode="json")
 
     def problems(self, context: Context) -> object:
         """Return the project's problems, and the refusal of the walk it opened with."""
@@ -733,6 +757,7 @@ class FrameSide:
                 else dict(each.choices),
                 terms=list(each.terms),
                 keywords=list(each.keywords),
+                held=_setting_held(each.id),
             ).model_dump(mode="json")
             for each in settings.SETTINGS.values()
         ]
@@ -824,6 +849,9 @@ class FrameSide:
         declared = settings.SETTINGS.get(id)
         if declared is None:
             raise UnknownNameError(f"No setting {id!r} is declared.")
+        reason = _setting_held(id)
+        if reason is not None:
+            raise InvalidValueError(reason)
         if isinstance(value, str) and _numeric(declared.default):
             number = typed_number(value)
             value = (
@@ -953,7 +981,51 @@ class FrameSide:
         current = _project(context, root)
         with refused(current):
             current.studies.new(name, molecular, continuum, physics)
-        self.opened.bench.queue.say(f"created study {name}")
+        made = self._study_made(context, f"created study {name}", name)
+        if steps_without_ladder(current, name):
+            self.opened.bench.queue.say(ladder_line(name, physics))
+        return made
+
+    def clone_study(
+        self, context: Context, study: str, name: str, root: str | None = None
+    ) -> object:
+        """Copy a study and its sweep into ``name``, over the same three models, with no run."""
+        current = _project(context, root)
+        with refused(current):
+            current.studies.clone(study, name)
+        return self._study_made(context, f"cloned study {study} as {name}", name)
+
+    def fork_for_study(
+        self, context: Context, study: str, kind: str, name: str = "", root: str | None = None
+    ) -> object:
+        """Fork the model of ``kind`` a study names, and name the fork in that study alone.
+
+        With no ``name`` the fork is named for its model and the study.
+        """
+        current = _project(context, root)
+        model_kind = next((each for each in MODEL_KINDS if each == kind), None)
+        if model_kind is None:
+            raise InvalidValueError(f"{kind} is no kind of model.")
+        if study not in current.items("study"):
+            raise UnknownNameError(f"The project holds no study {study}.")
+        named = named_models(current, study).get(model_kind)
+        source = kind if named is None else named.name
+        wanted = name or free_name(current, model_kind, f"{source}-{study}")
+        with refused(current):
+            current.models.fork_for_study(study, model_kind, wanted)
+        _files_changed(context, "study")
+        line = f"forked {kind}/{source} as {wanted} for study {study}"
+        return self._model_changed(context, line, f"{kind}/{wanted}", kind)
+
+    def open_library(self, context: Context) -> object:
+        """Open the user's library of models as the project, made empty where there is none."""
+        folder = library_root()
+        if not (folder / PROJECT_FILENAME).is_file():
+            Project.create(folder, "library")
+        return self.switched(context, Project.open(folder))
+
+    def _study_made(self, context: Context, line: str, name: str) -> object:
+        self.opened.bench.queue.say(line)
         for topic in (*_PROJECT_TOPICS, "frame:log"):
             context.changed(topic)
         _files_changed(context, "study")
@@ -1026,18 +1098,18 @@ class FrameSide:
         current = _project(context, root)
         plugin_item = _plugin_item(current, item)
         if plugin_item is not None:
-            _idle(self.opened.bench.queue, item, "rename")
+            refuse_busy(self.opened.bench.queue, item, "rename")
             current.plugin_items.rename(*plugin_item, name)
-            self._forget_again(item)
+            forget_retry(self.opened.bench.queue, item)
             self._move_plugin_held(current.root, *plugin_item, name)
             renamed = f"{plugin_item[0]}/{name}"
             return self._model_changed(
                 context, f"renamed {item} to {name}", renamed, plugin_item[0]
             )
         kind, old = _model_item(current, item)
-        _idle(self.opened.bench.queue, item, "rename")
+        refuse_busy(self.opened.bench.queue, item, "rename")
         current.models.rename(kind, old, name)
-        self._move(current, kind, old, name)
+        move_model(self.opened.bench.queue, current, kind, old, name)
         # The studies that name the model are written with its new name.
         _files_changed(context, "study")
         return self._model_changed(context, f"renamed {item} to {name}", f"{kind}/{name}", kind)
@@ -1052,37 +1124,22 @@ class FrameSide:
         current = _project(context, root)
         plugin_item = _plugin_item(current, item)
         if plugin_item is not None:
-            _idle(self.opened.bench.queue, item, "delete")
+            refuse_busy(self.opened.bench.queue, item, "delete")
             if check:
                 return None
             current.plugin_items.delete(*plugin_item)
-            self._forget_again(item)
+            forget_retry(self.opened.bench.queue, item)
             self._move_plugin_held(current.root, *plugin_item, None)
             self._model_changed(context, f"deleted {item}", None, plugin_item[0])
             return None
         kind, name = _model_item(current, item)
-        _idle(self.opened.bench.queue, item, "delete")
+        refuse_busy(self.opened.bench.queue, item, "delete")
         current.models.delete(kind, name, check=check)
         if check:
             return None
-        self._move(current, kind, name, None)
+        move_model(self.opened.bench.queue, current, kind, name, None)
         self._model_changed(context, f"deleted {item}", None, kind)
         return None
-
-    def _move(self, project: Project, kind: ModelKind, name: str, new: str | None) -> None:
-        # What the server holds of the model in memory goes with its file. A failed build's
-        # Retry would build the old name again, so it is taken from the model's entries.
-        move_held(project.root, kind, name, new)
-        if kind == "molecular":
-            move_drafts(project.root, name, new)
-        if kind == "continuum":
-            move_edits(project.root, name, new)
-        if kind == "physics":
-            move_chosen(project.root, name, new)
-        with LOCK:
-            for entry in self.opened.bench.queue.entries:
-                if entry.item == f"{kind}/{name}":
-                    entry.again = None
 
     def _move_plugin_held(self, root: Path, kind: str, name: str, new: str | None) -> None:
         # What a plugin's holders hold of the item goes with its file, as a model's draft does:
@@ -1098,13 +1155,6 @@ class FrameSide:
             if new is not None:
                 moved.update({f"{new}{key[len(name) :]}": held[key] for key in keys})
             holder.hold(root, moved)
-
-    def _forget_again(self, item: str) -> None:
-        # A failed job's Retry would act on the old name.
-        with LOCK:
-            for entry in self.opened.bench.queue.entries:
-                if entry.item == item:
-                    entry.again = None
 
     def _model_changed(self, context: Context, line: str, select: str | None, kind: str) -> object:
         self.opened.bench.queue.say(line)
@@ -1245,6 +1295,8 @@ class FrameSide:
         """Return the reads by the names the page calls them by."""
         return {
             "project": self.project,
+            "tree": self.tree,
+            "marks": self.marks,
             "problems": self.problems,
             "changes": self.changes,
             "queue": self.queue,
@@ -1270,6 +1322,9 @@ class FrameSide:
             "new-project": self.new_project,
             "import-case": self.import_case,
             "new-study": self.new_study,
+            "clone-study": self.clone_study,
+            "fork-for-study": self.fork_for_study,
+            "open-library": self.open_library,
             "export": self.export,
             "reset": self.reset,
             "open-item": self.open_item,

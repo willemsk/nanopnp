@@ -1,0 +1,182 @@
+// Where the tab stands, and the way back (WB-133). A place is the suite shown, the study the tree unfolds, the item
+// selected and the tool its form shows. Each change of one, by whatever route, puts the place before it on a trail
+// that *Back* walks, and the tab keeps its place and its trail for each project, so that a reload keeps them.
+
+import { state } from "../platform/state";
+import { suitebox } from "../platform/suites";
+import { toolbox } from "../platform/tools";
+import { isNode, treebox } from "../platform/trees";
+import { selectItem, shownTool } from "./commands";
+import { type Place, store } from "./store";
+
+/** Whether the page runs on macOS, where Alt+Left moves a text box's caret and leaves no page. */
+const MAC = /Mac|iPhone|iPad/.test(navigator.platform);
+
+/** How many places the trail keeps. */
+const TRAIL = 50;
+
+/** The tab's storage of the places, under the frame's name, by the project's folder. */
+const OWNER = "frame";
+
+/** The tool that is a study's own row, and the one over its pair of models, a row of the study. */
+export const OVERVIEW = "study:overview";
+export const CHARGE_MAP = "meso:charge";
+
+/** Whether the project holds an item, `<kind>/<name>`; a node of a suite's tree is not the project's to list. */
+export function holds(item: string): boolean {
+  const slash = item.indexOf("/");
+  const [kind, name] = [item.slice(0, slash), item.slice(slash + 1)];
+  return store.get().project?.items[kind]?.some((each) => each.name === name) ?? false;
+}
+
+/** The studies that name an item, a study naming itself, in the project's order. */
+const naming = (item: string): string[] =>
+  (store.get().tree?.studies ?? [])
+    .filter(
+      ({ name, models }) => `study/${name}` === item || Object.values(models).some((model) => model.item === item),
+    )
+    .map(({ name }) => name);
+
+/** The study to unfold for an item: the one unfolded where it names it, else the first that does; null for none. */
+function studyFor(item: string | null): string | null {
+  if (item === null) return null;
+  if (item.startsWith("study/")) return item.slice("study/".length);
+  const named = naming(item);
+  const { study } = store.get();
+  return study !== null && named.includes(study) ? study : (named[0] ?? null);
+}
+
+/** Whether a model of the library's kinds stands under no study of the tree. */
+export function inNoStudy(item: string | null): item is string {
+  if (item === null || isNode(item) || store.get().tree === null) return false;
+  const kind = item.slice(0, item.indexOf("/"));
+  return kind !== "study" && !kind.includes(":") && holds(item) && naming(item).length === 0;
+}
+
+// A selection of another study's item unfolds that study.
+state.on("selection", () => {
+  const study = studyFor(state.selection());
+  if (study !== null && study !== store.get().study) store.set({ study });
+});
+
+let read: unknown = null;
+// A tree read with the study unfolded gone, or the first read, unfolds the study of the selected item, else of the
+// project's current one, else the first; a study the user folded stays folded.
+store.subscribe(() => {
+  const { tree, study, project } = store.get();
+  if (tree === read) return;
+  const first = read === null;
+  read = tree;
+  const listed = (name: string | null): boolean => tree?.studies.some((each) => each.name === name) ?? false;
+  if (study === null ? !first : listed(study) || state.selection() === `study/${study}`) return;
+  const chosen = [studyFor(state.selection()), studyFor(project?.current ?? null)].find(listed);
+  store.set({ study: chosen ?? tree?.studies[0]?.name ?? null });
+});
+
+function placeNow(): Place {
+  const { suite, study } = store.get();
+  const item = state.selection();
+  return { suite, study, item, tool: item === null ? null : (shownTool(item)?.id ?? null) };
+}
+
+const same = (a: Place, b: Place): boolean =>
+  a.suite === b.suite && a.study === b.study && a.item === b.item && a.tool === b.tool;
+
+/** Whether a place waits for its suite's own tree to select a node, as Analysis does a moment after it shows. */
+const unsettled = ({ suite, item }: Place): boolean => treebox.of(suite).length > 0 && !isNode(item);
+
+let last: Place | null = null;
+let noted = false;
+
+// One gesture sets the suite, the item and the tool one after the other: the place is read once it is done.
+function note(): void {
+  if (noted || last === null) return;
+  noted = true;
+  queueMicrotask(() => {
+    noted = false;
+    const now = placeNow();
+    if (last === null || same(last, now)) return;
+    const { trail, shown } = store.get();
+    const settling = unsettled(last) && last.suite === now.suite && last.study === now.study;
+    const patch = {
+      ...(settling ? {} : { trail: [...trail, last].slice(-TRAIL) }),
+      ...(now.item !== null && now.tool !== null && now.tool !== CHARGE_MAP && !isNode(now.item)
+        ? { shown: { ...shown, [now.item]: now.tool } }
+        : {}),
+    };
+    last = now;
+    if (Object.keys(patch).length > 0) store.set(patch);
+    keep();
+  });
+}
+
+function keep(): void {
+  const root = store.laidOut();
+  if (root === null || last === null) return;
+  const { trail, shown } = store.get();
+  state.set(OWNER, root, { ...last, trail, shown });
+}
+
+/**
+ * The place this tab kept for the project open, its suite and tool set at once where they are still listed; false
+ * where it kept none, as a new tab, whose selection is then none of this project's.
+ */
+export function takeKept(): boolean {
+  const root = store.laidOut();
+  if (root === null) return false;
+  const kept = state.get(OWNER, root) as (Place & { trail?: Place[]; shown?: Record<string, string> }) | undefined;
+  if (kept === undefined) {
+    state.select(null);
+    return false;
+  }
+  const { suite, item, tool, study, trail = [], shown = {} } = kept;
+  store.set({
+    ...(suitebox.get(suite) === undefined ? {} : { suite }),
+    tool: tool !== null && toolbox.get(tool) !== undefined ? tool : null,
+    trail,
+    shown,
+  });
+  state.select(item !== null && (isNode(item) || holds(item)) ? item : null);
+  if (study === null || store.get().tree?.studies.some((each) => each.name === study)) store.set({ study });
+  return true;
+}
+
+/** Start the trail at the place the page opened on. */
+export function trackPlaces(): void {
+  last = placeNow();
+  keep();
+  store.subscribe(note);
+  state.on("selection", note);
+  toolbox.on(note);
+  // Alt+Left where *Back* does not take it, in a box typed in or with no place left: the browser would leave the page.
+  window.addEventListener("keydown", (event) => {
+    if (event.key === "ArrowLeft" && event.altKey && !event.ctrlKey && !event.shiftKey && !event.metaKey && !MAC)
+      event.preventDefault();
+  });
+}
+
+/** Return to the place before this one, passing over a place whose item is gone. */
+export function goBack(): void {
+  const trail = [...store.get().trail];
+  const now = placeNow();
+  let place = trail.pop();
+  while (
+    place !== undefined &&
+    (same(place, now) || (place.item !== null && !isNode(place.item) && !holds(place.item)))
+  )
+    place = trail.pop();
+  if (place === undefined) {
+    store.set({ trail });
+    return;
+  }
+  const { suite, study, item, tool } = place;
+  if (suitebox.get(suite) !== undefined) store.set({ suite });
+  if (item === null || (treebox.of(suite).length > 0 && !isNode(item))) {
+    store.set({ tool });
+    state.select(item);
+  } else selectItem(item, tool);
+  // Showing the suite may have selected another study's item on the way.
+  store.set({ study, trail });
+  last = placeNow();
+  keep();
+}

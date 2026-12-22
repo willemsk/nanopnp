@@ -1,14 +1,30 @@
-/* Study setup's graph (D5): four columns of boxes, each a button, the lines behind them in the text's colour. */
+/* The project's map (WB-138): a column a study and a row a stage, each cell what the study holds there. The stages'
+   names stay at the left edge as the map scrolls sideways, and the studies' heads at the top as it scrolls down. */
 
-.np-study-graph {
-  display: flex;
-  flex-direction: column;
+.np-study-map {
+  position: relative;
+  box-sizing: border-box;
   height: 100%;
   overflow: auto;
-  padding: var(--pad, 12px);
-  gap: var(--gap, 8px);
+  /* A cell brought into view stands clear of the heads and the names over it. */
+  scroll-padding: 40px 0 0 118px;
+  padding: 0 var(--pad, 12px) var(--pad, 12px) 0;
   color: var(--ink);
   background: var(--bg);
+}
+
+/* As wide as the view, not the grid, so that the hint and its button stay in sight. */
+.np-study-maphead {
+  position: sticky;
+  left: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap, 8px);
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--pad, 12px) 0 var(--gap, 8px) var(--pad, 12px);
 }
 
 .np-study-hint {
@@ -17,82 +33,218 @@
   font-size: var(--text-sm, 13px);
 }
 
-.np-study-stage {
-  position: relative;
-  flex: none;
-  min-width: 36em;
-}
-
-.np-study-lines {
-  position: absolute;
-  inset: 0;
-  overflow: visible;
-  pointer-events: none;
-  color: var(--muted);
-}
-
-.np-study-lines path {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.5;
-}
-
-.np-study-columns {
-  position: relative;
+.np-study-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(8em, 1fr));
-  column-gap: 3em;
+  width: max-content;
+  column-gap: var(--gap, 8px);
+  row-gap: var(--gap, 8px);
 }
 
-.np-study-column {
+.np-study-stage {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  grid-column: 1;
   display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: var(--gap, 8px);
-}
-
-.np-study-head {
-  align-self: flex-start;
+  align-items: center;
+  box-sizing: border-box;
+  padding: 4px 6px 4px var(--pad, 12px);
+  background: var(--bg);
   color: var(--muted);
-  font-size: var(--text-xs, 12px);
+  font-size: var(--text-sm, 13px);
 }
 
-.np-study-box {
+.np-study-corner {
+  top: 0;
+  z-index: 3;
+  grid-row: 1;
+}
+
+.np-study-colhead {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  grid-row: 1;
+  background: var(--bg);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  border-bottom: 2px solid var(--line);
+}
+
+.np-study-colhead[data-open] {
+  border-bottom-color: var(--accent);
+}
+
+.np-study-cell {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 2px;
-  min-height: var(--target-min, 24px);
-  padding: var(--gap, 8px) var(--pad, 12px);
-  border: 1px solid var(--control-edge, var(--line));
+  gap: 4px;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 4px 6px;
+  border: 1px solid var(--line);
   border-radius: var(--radius, 4px);
   background: var(--panel);
-  color: var(--ink);
+}
+
+.np-study-cell[data-lit] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.np-study-map button {
+  box-sizing: border-box;
+  min-height: var(--target-min, 24px);
+  border: 0;
+  border-radius: var(--radius, 4px);
+  background: none;
+  color: inherit;
   font: inherit;
   text-align: left;
   cursor: pointer;
 }
 
-.np-study-box:hover {
-  border-color: var(--accent);
+.np-study-map button:hover {
+  background: var(--sel);
 }
 
-.np-study-box:focus-visible {
+/* A cell's name is a link to its screen: the cell itself lights, so the name takes a line and no fill. */
+.np-study-map .np-study-cellmain:hover {
+  background: none;
+  text-decoration: underline;
+}
+
+.np-study-map button:focus-visible {
   outline: var(--focus-width, 2px) solid var(--focus);
-  outline-offset: 1px;
+  outline-offset: -1px;
 }
 
-.np-study-box[data-asks] {
-  border-style: dashed;
+.np-study-map .np-study-cellmain {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  padding: 2px 4px;
 }
 
-.np-study-label {
+.np-study-cell .np-study-cellmain {
+  flex: none;
+}
+
+.np-study-celltitle {
+  overflow: hidden;
   font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.np-study-holds {
+.np-study-headline {
+  flex: none;
+  margin-left: auto;
+  color: var(--muted);
+  font-size: var(--text-xs, 12px);
+}
+
+.np-study-mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  color: var(--muted);
+  font-size: var(--text-xs, 12px);
+}
+
+.np-study-mark[data-count]::after {
+  content: attr(data-count);
+}
+
+.np-study-icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.np-study-state {
+  flex: none;
+  color: var(--muted);
+}
+
+.np-study-cellmain .np-study-state {
+  margin-left: auto;
+}
+
+.np-study-state[data-state="built"] {
+  color: var(--ok);
+}
+
+.np-study-state[data-state="building"] {
+  color: var(--info);
+}
+
+.np-study-state[data-state="stale"] {
+  color: var(--warn);
+}
+
+.np-study-state[data-state="blocked"] {
+  color: var(--err);
+}
+
+.np-study-line {
   max-width: 100%;
+  padding: 0 4px;
   color: var(--muted);
   font-size: var(--text-sm, 13px);
   overflow-wrap: anywhere;
+}
+
+.np-study-parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 4px;
+}
+
+.np-study-map .np-study-part {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px;
+  font-size: var(--text-sm, 13px);
+}
+
+.np-study-map .np-study-change {
+  color: var(--accent);
+}
+
+.np-study-map .np-study-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border: 1px solid var(--control-edge, var(--line));
+  background: var(--panel);
+}
+
+.np-study-map .np-study-action[aria-disabled="true"] {
+  color: var(--muted);
+  cursor: default;
+}
+
+.np-study-map .np-study-icononly {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--target-min, 24px);
+  padding: 0;
+  color: var(--muted);
 }

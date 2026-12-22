@@ -24,8 +24,11 @@ made: `Project.models.rename` appends to it, an export copies it, and the histor
 rename leaves it. By it a run, whose record keeps the name its model had, finds the model: the one of that name where
 the project holds one, else the first held one the renames lead to from it, else the nearest they lead to in either
 direction (FR-50; WP8.31). The **user's own library** of models is a project folder that holds models, their inputs and
-no study: `$NANOPNP_LIBRARY`, else `library/` in the user's nanopnp folder (`$NANOPNP_CONFIG`, else the operating
-system's configuration folder) (`core/paths.py:library_root`; RUL-8.31-1).
+no study: `$NANOPNP_LIBRARY`, else the folder the user's setting `library_folder` names, else `library/` in the user's
+nanopnp folder (`$NANOPNP_CONFIG`, else the operating system's configuration folder). A settings file that does not
+read, or a folder in it that is not absolute, counts as no setting. The window, the command line and Python read the
+same (`core/paths.py:library_root`; RUL-8.31-1; WP8.32). While the variable is set, the setting is drawn held with its
+reason, and a write of it is refused.
 The folder is the truth: a file the index lacks is appended on opening, and an indexed name without its
 file is a problem, never a refusal to open. A workbench plugin's kind of item, `<plugin>:<noun>` (§5.5), is files of the project as a model is
 (RUL-8.23-1; WP8.23): an item is `plugins/<plugin>/<noun>/<name>.yaml`, its `name:` its stem, indexed by kind under
@@ -121,7 +124,18 @@ study's where its base is the study's file, whatever the sweep's own `name:`; on
 writes beside its plan, is the study's whose name it has.
 `Project.models.impact` names, before an edit, the model's studies and the finished runs that recorded the model or a
 fork of it and are not stale, whichever models their studies name now; with the values of the edit, only those it
-would make stale. It writes nothing.
+would make stale. It writes nothing. `Project.models.studies_by_model` and `Project.models.impacts` give every model
+what `studies_of` and `impact` give it, the project's files and each run read once; a model whose runs do not all
+read is left out of the second (WP8.32).
+Two models of a kind are compared, and a study is copied, by calls of the library (FR-50; WP8.32).
+`Project.library.differences` lists each case path at which a model of the project and one of the project, the user's
+library or the shipped models read apart, with both values: a fork is read with its source's values, and a value a
+model leaves out as the schema's default. `Project.library.take` with a study names the taken model in it in the same
+change, and takes nothing where the study refuses it. `Project.studies.clone` copies a study and its sweep under a new
+name: the same three models and values, and no run; a clone that fails leaves every file as it was. A study made over,
+or given, a physics model that admits no ladder, and which sets no `numerics.continuation`, is given `none` with it,
+since it could not run otherwise. No later change of model removes that key; `Project.studies.ladder_off` says where a
+study sets `none` under a model that admits the default ladder (RUL-8.32-5).
 `nanopnp model` gives these reads, the forks and the library of §5.3.1's NOTE on model files from the command line, each
 action a call of the library that takes `--json`; `send-back`, `tidy` and `update` say what they change and write only
 with `--yes` (QR-13).

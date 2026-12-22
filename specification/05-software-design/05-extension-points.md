@@ -98,7 +98,9 @@ apart from one that handed such a model a constant (FR-16, FR-25).
 A workbench plugin comes through the door `workbench_plugin` (ADR-004's NOTE on the front end rebuilt, its
 *Plugins*; from WP8.03): the package names the plugin, the folder of its prebuilt front-end files, the version of
 the plugin interface it was written for, and the named reads and writes of its Python side. From WP8.23 it may also
-give its title and add suites (`<plugin>` or `<plugin>-<noun>`), kinds of item (`<plugin>:<noun>`, §5.3.5's NOTE on
+give its title and add suites (`<plugin>` or `<plugin>-<noun>`, each in the group `build` or `use`; the group `library`
+is the workbench's own and refused to a package, and its suite heads the bar on Ctrl+Alt+0, outside the count that
+gives the other suites Ctrl+Alt+1 to 9; WP8.32), kinds of item (`<plugin>:<noun>`, §5.3.5's NOTE on
 the project), settings, glossary terms and holders of a tool's unsaved values, each named under the plugin's name,
 which the door refuses otherwise (RUL-P8.4-1; RUL-8.23-1). The door reads no
 disk; a folder or a module that is missing is found when the workbench lists its plugins, which refuses that

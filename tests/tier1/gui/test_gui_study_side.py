@@ -7,7 +7,7 @@ import json
 import os
 import shutil
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -18,19 +18,23 @@ import yaml
 from nanopnp.api.project import Project
 from nanopnp.api.project.runs import ProjectRuns, Staleness
 from nanopnp.core.errors import EXIT_CASE, InvalidValueError, Refusal
+from nanopnp.core.plugins import WORKBENCH_PLUGINS
 from nanopnp.gui.run_model import RunModel
 from nanopnp.gui.solver import Failed
 from nanopnp.gui.web import study as study_logic
 from nanopnp.gui.web.fields import label_of, plain
+from nanopnp.gui.web.library import what_it_is
 from nanopnp.gui.web.queue import Entry, Queue
 from nanopnp.gui.web.runs import sweep_file, sweep_label, write_sweep
-from nanopnp.gui.web.states import boot
+from nanopnp.gui.web.states import SHARED, Workbench, boot
 from nanopnp.gui.web.study import Listed, QueuePlaces, StudyModel, listed_runs, queue_places
 from nanopnp.gui.workbench import outdated
+from nanopnp.gui.workbench.app import register_own
 from nanopnp.gui.workbench.frame import FrameSide
-from nanopnp.gui.workbench.interface import Context
+from nanopnp.gui.workbench.interface import Context, Look
 from nanopnp.gui.workbench.opened import Opened
 from nanopnp.gui.workbench.outdated import STALE_TOPIC
+from nanopnp.gui.workbench.suites.analysis import AnalysisSide
 from nanopnp.gui.workbench.suites.study import (
     NEW_NAME,
     NEW_UNIT,
@@ -44,6 +48,7 @@ from nanopnp.io.manifest import MANIFEST_FILENAME
 from nanopnp.io.runs import RUN_RECORD_FILENAME
 from nanopnp.sweep.document import load_sweep
 from nanopnp.sweep.plan import build_plan, write_plan
+from tests.gui.gui_server import fixture_project
 
 BIAS = "boundary_conditions.bias_V"
 LATER = 10.0 * POLL_S
@@ -704,11 +709,12 @@ def test_study_side_run_study_queues_the_run_picks_it_and_follows_it(bench: Benc
     assert bench.due() == (RUN_TOPIC,)
 
 
-def test_study_side_charge_maps_box_asks_only_where_the_pairing_differs(bench: Bench) -> None:
+def test_study_side_charge_maps_cell_asks_only_where_the_pairing_differs(bench: Bench) -> None:
     def charge() -> dict[str, Any]:
-        found = bench.side.graph(bench.context(), bench.name)
+        found = bench.side.map(bench.context(), bench.name)
         assert isinstance(found, dict)
-        return next(box for box in found["boxes"] if box["id"] == "charge")
+        cells: list[dict[str, Any]] = found["cells"]
+        return next(cell for cell in cells if cell["stage"] == "charge")
 
     assert charge()["question"] == ""
     continuum = bench.project.items("continuum")[0]
@@ -718,8 +724,11 @@ def test_study_side_charge_maps_box_asks_only_where_the_pairing_differs(bench: B
     try:
         bench.project.models.set_built_with(continuum, "other")
         assert "other" in charge()["question"]
-        answer = bench.side.open(bench.context(), bench.root, bench.name, "charge")
-        assert answer == {"select": f"continuum/{continuum}", "tool": "meso:charge"}
+        opened = {"select": f"continuum/{continuum}", "tool": "meso:charge"}
+        # Opened with no pair asked for, it changes nothing.
+        assert bench.side.open(bench.context(), bench.root, bench.name) == opened
+        assert bench.project.models.molecular_for(continuum) == "other"
+        assert bench.side.open(bench.context(), bench.root, bench.name, pair=True) == opened
         assert bench.project.models.molecular_for(continuum) == molecular
         assert charge()["question"] == ""
     finally:
@@ -855,10 +864,21 @@ def test_study_side_a_model_outside_the_project_is_named_and_no_model_of_its_nam
             if row["id"] == "continuum"
         ]
         assert row["lines"] == [str(outside)] and row["actions"][0]["held"]
-        box = next(each for each in study_logic.graph(bench.model()).boxes if each.id == "charge")
-        assert (box.holds, box.item) == (f"on {outside}", "")
-        chosen = _fields(bench.pane("setup"))["models.continuum"]
-        assert chosen["value"] == str(outside) == chosen["choices"][0]["value"]
+        drawn = bench.side.map(bench.context(), bench.name)
+        assert isinstance(drawn, dict)
+        cells = {cell["stage"]: cell for cell in drawn["cells"]}
+        named = cells["continuum"]
+        assert (named["title"], named["item"]) == (outside.name, None)
+        assert named["line"] == "a file outside the project"
+        assert cells["charge"]["line"] == "no continuum model of the project"
+        [row] = [
+            row
+            for section in bench.pane("setup")["sections"]
+            for table in section["tables"]
+            for row in table["rows"]
+            if row["id"] == "models.continuum"
+        ]
+        assert row["lines"] == [f"{outside}, outside this project"]
     # The project's own model under another place's spelling is still linked.
     elsewhere = f"../models/../models/continuum/{own.name}"
     with _thin(bench), _study_sets(bench, "models.continuum", elsewhere):
@@ -903,3 +923,279 @@ def test_a_positive_numbers_refusal_says_its_bound_once_in_the_fields_unit(
     message: str, said: str
 ) -> None:
     assert plain(message) == said
+
+
+TUBE = "charged-tube"
+OWN = ("setup", "runs", "results")
+"""The stages of a study that every one of its models reaches."""
+
+
+@pytest.fixture(scope="module")
+def shared(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    return fixture_project(tmp_path_factory, SHARED)
+
+
+class Mapped:
+    """The state ``shared`` with the own suites' sides registered, as the server registers them."""
+
+    def __init__(self, root: Path) -> None:
+        self.project = Project.open(root)
+        self.opened = Opened(Workbench("shared", project=self.project))
+
+    def register(self, static: Path) -> None:
+        for name in ("molecular", "meso", "continuum", "physics", "study"):
+            folder = static / "plugins" / name
+            folder.mkdir(parents=True)
+            (folder / "plugin.json").write_text('{"api": 1}', encoding="utf-8")
+        register_own(static, self.opened)
+
+    def context(self) -> Context:
+        return Context(project=self.project)
+
+    def scene(self, **view: str) -> dict[str, Any]:
+        found = _read("study", "map")(self.context(), **view)
+        assert isinstance(found, dict)
+        return found
+
+    def cells(self, **view: str) -> dict[str, dict[str, Any]]:
+        listed = self.scene(**view)["cells"]
+        found = {cell["id"]: cell for cell in listed}
+        assert len(found) == len(listed)
+        return found
+
+
+def _read(plugin: str, name: str) -> Callable[..., object]:
+    served = WORKBENCH_PLUGINS.find(plugin)
+    assert served is not None
+    return served.reads[name]
+
+
+@pytest.fixture
+def mapped(shared: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Mapped]:
+    monkeypatch.setenv("NANOPNP_CONFIG", str(tmp_path / "config"))
+    monkeypatch.setenv("NANOPNP_LIBRARY", str(tmp_path / "library"))
+    root = tmp_path / "project"
+    shutil.copytree(shared, root)
+    with WORKBENCH_PLUGINS.scoped():
+        held = Mapped(root)
+        held.register(tmp_path / "static")
+        yield held
+
+
+def _reached(*studies: str, stages: tuple[str, ...] = OWN) -> set[str]:
+    return {f"{stage}@{study}" for stage in stages for study in studies}
+
+
+def test_ver120_d_the_map_has_a_column_a_study_and_shared_neighbours_span_theirs(
+    mapped: Mapped,
+) -> None:
+    scene, cells = mapped.scene(), mapped.cells()
+    assert [column["study"] for column in scene["columns"]] == [TUBE, "second", "third"]
+    assert [stage["id"] for stage in scene["stages"]] == [
+        "molecular",
+        "continuum",
+        "charge",
+        "physics",
+        "setup",
+        "runs",
+        "results",
+    ]
+    placed = {
+        id_: (cell["title"], cell["first"], cell["span"], cell["link"], cell["fork"])
+        for id_, cell in cells.items()
+        if cell["change"]
+    }
+    # The first and the second study name one physics model; the first and the third, apart, one
+    # molecular model and one continuum model.
+    assert placed == {
+        f"molecular@{TUBE}": (TUBE, 0, 1, 2, False),
+        "molecular@second": ("blank", 1, 1, None, False),
+        "molecular@third": (TUBE, 2, 1, 2, False),
+        f"continuum@{TUBE}": (TUBE, 0, 1, 2, False),
+        "continuum@second": ("cylinder-2nm", 1, 1, None, False),
+        "continuum@third": (TUBE, 2, 1, 2, False),
+        f"physics@{TUBE}": (TUBE, 0, 2, None, False),
+        "physics@third": ("nacl-fork", 2, 1, None, True),
+    }
+    own = {id_: (cell["first"], cell["span"]) for id_, cell in cells.items() if not cell["change"]}
+    assert own == {
+        f"{stage}@{study}": (at, 1)
+        for stage in ("charge", *OWN)
+        for at, study in enumerate((TUBE, "second", "third"))
+    }
+    topics = {"study:study", "frame:queue", "frame:project", "study:stale"}
+    assert set(scene["topics"]) == topics
+    # One study's map is its column alone, a model marked by every study of the project's.
+    alone = mapped.scene(study="second")
+    assert [column["study"] for column in alone["columns"]] == ["second"]
+    assert {cell["id"]: cell["link"] for cell in alone["cells"]} == {
+        "molecular@second": None,
+        "continuum@second": None,
+        "physics@second": 3,
+        **dict.fromkeys(_reached("second", stages=("charge", *OWN))),
+    }
+
+
+def test_ver120_d_each_cell_says_what_its_reads_say(mapped: Mapped) -> None:
+    context, project = mapped.context(), mapped.project
+    cells = mapped.cells()
+    seen: set[str] = set()
+    for cell in cells.values():
+        for tool in cell["tools"]:
+            if not tool["tool"]:
+                assert tool["field"] in {"numerics.continuation", "outputs"}
+                continue
+            suite = tool["tool"].partition(":")[0]
+            if suite == "physics":
+                # Physics builds nothing: it serves no state, and its tools show none.
+                assert (tool["state"], tool["word"]) == ("none", "")
+                continue
+            served = _read(suite, "states")(context, item=tool["item"])
+            assert isinstance(served, dict)
+            held = served[tool["tool"]]
+            assert (tool["state"], tool["word"]) == (held["state"], held["word"]), tool
+            seen.add(tool["state"])
+        if cell["change"]:
+            path = project.path(cell["stage"], cell["title"])
+            assert cell["line"] == what_it_is(project, cell["stage"], path, context.look)
+    assert len(seen) > 1, "states that differ"
+    assert [tool["tool"] for tool in cells[f"continuum@{TUBE}"]["tools"]] == [
+        "meso:density",
+        "meso:outline",
+        "continuum:region",
+        "continuum:mesh",
+        "continuum:exposed",
+    ]
+    runs = cells[f"runs@{TUBE}"]
+    assert len(project.runs.of(TUBE)) == 1
+    assert runs["line"] == "1 run"
+    assert (runs["state"], runs["word"]) == ("built", "solved")
+    assert (cells["runs@second"]["state"], cells["runs@second"]["line"]) == ("empty", "")
+
+
+def test_ver120_d_a_model_reaches_the_cells_listed_by_hand(mapped: Mapped) -> None:
+    cells = mapped.cells()
+    tube = _reached(TUBE, "third", stages=("charge", *OWN))
+    wanted = {
+        # A molecular model reaches no charge map under a model that draws its own pore.
+        f"molecular@{TUBE}": tube,
+        "molecular@second": _reached("second"),
+        "molecular@third": tube,
+        f"continuum@{TUBE}": tube,
+        "continuum@second": _reached("second", stages=("charge", *OWN)),
+        "continuum@third": tube,
+        # A fork follows its source, so its study is reached too.
+        f"physics@{TUBE}": {"physics@third"} | _reached(TUBE, "second", "third"),
+        "physics@third": _reached("third"),
+    }
+    found = {id_: set(cell["downstream"]) for id_, cell in cells.items() if cell["downstream"]}
+    assert found == wanted
+
+    # A continuum model with no value is built on the molecular model of the study naming it.
+    mapped.project.models.new("continuum", "bare")
+    mapped.project.studies.set_value("third", "models.continuum", "bare")
+    cells = mapped.cells()
+    assert cells["continuum@third"]["line"].startswith(f"built on {TUBE}")
+    assert set(cells[f"molecular@{TUBE}"]["downstream"]) == tube | {"continuum@third"}
+    assert set(cells["molecular@third"]["downstream"]) == tube | {"continuum@third"}
+
+
+def test_ver120_d_the_charge_maps_cell_asks_where_the_pairing_differs(mapped: Mapped) -> None:
+    assert {cell["question"] for cell in mapped.cells().values()} == {""}
+    mapped.project.models.set_built_with(TUBE, "blank")
+    asked = {id_: cell["question"] for id_, cell in mapped.cells().items() if cell["question"]}
+    assert set(asked) == {f"charge@{TUBE}", "charge@third"}
+    assert all(TUBE in question for question in asked.values())
+
+
+SALT = "electrolyte.concentration_M"
+
+
+def _run_nodes(nodes: list[dict[str, Any]]) -> Iterator[dict[str, Any]]:
+    for node in nodes:
+        if node["icon"] == "run":
+            yield node
+        yield from _run_nodes(node.get("nodes", []))
+
+
+def test_ver120_h_a_run_is_out_of_date_wherever_it_is_listed_until_the_change_is_undone(
+    mapped: Mapped, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Each list waits for every answer: the ones left to the watch have a test of their own.
+    monkeypatch.setattr(outdated, "READ_S", 60.0)
+    project, context = mapped.project, mapped.context()
+    side, analysis = StudySide(mapped.opened), AnalysisSide(mapped.opened)
+    item = f"study/{TUBE}"
+
+    def said() -> dict[str, Any]:
+        states = side.states(context, item)
+        table = side.runs(context, item)
+        tree = analysis.tree(context)
+        assert isinstance(states, dict)
+        assert isinstance(table, dict)
+        assert isinstance(tree, dict)
+        cell = mapped.cells()[f"runs@{TUBE}"]
+        nodes = list(_run_nodes(tree["branches"][0]["nodes"]))
+        run = f"data/run/{project.runs.of(TUBE)[0].relative_to(project.root).as_posix()}"
+        shown = next(node["id"] for node in nodes if node["id"].endswith(run.partition("/")[2]))
+        return {
+            "row": tuple(states["study:runs"].get(each, "") for each in ("state", "word", "tip")),
+            "cell": (cell["state"], cell["word"], cell["tip"]),
+            "line": cell["line"],
+            "table": (table["rows"][0][1], table["tips"][0]),
+            "overview": _notes(side.pane(context, item, "study:overview"))["runs"],
+            "picked": _notes(side.pane(context, item, "study:runs"))["picked"],
+            "marks": {node.get("stale") for node in nodes},
+            "result": _notes(analysis.pane(context, shown, "analysis:data")).get("stale"),
+        }
+
+    fresh = said()
+    assert fresh["row"] == fresh["cell"] == ("built", "solved", "")
+    assert fresh["line"] == "1 run"
+    assert fresh["table"][0] == "solved"
+    assert fresh["overview"]["tone"] == fresh["picked"]["tone"] == "info"
+    assert fresh["marks"] == {None}
+    assert fresh["result"] is None
+
+    recorded = project.studies.case(TUBE).electrolyte.concentration_M
+    assert recorded is not None
+    project.models.set_value("physics", TUBE, SALT, 2.0)
+    change = f"Physics model {TUBE}: Concentration was {recorded:g}\u202fM, now 2\u202fM"
+    late = said()
+    for name in ("row", "cell"):
+        assert late[name] == ("stale", "out of date", change), name
+    # The line counts the study's own runs alone, not the sweep's points, which are out of date too.
+    assert late["line"] == "1 run, 1 out of date"
+    assert late["table"][0] == "solved, out of date"
+    assert late["table"][1].startswith(f"Out of date. {change}.")
+    for name in ("overview", "picked"):
+        assert late[name]["tone"] == "warning"
+        assert "solved, out of date." in " ".join(late[name]["lines"])
+        assert f"{change}." in late[name]["lines"]
+    # The study's own run and its sweep's two points were solved over the model alike.
+    assert late["marks"] == {f"{change}."}
+    assert late["result"]["lines"] == [f"{change}."]
+
+    project.models.set_value("physics", TUBE, SALT, recorded)
+    assert said() == fresh
+
+
+def test_ver120_h_the_first_change_is_named_and_the_rest_are_counted() -> None:
+    look = Look()
+    one = ("physics", "nacl", SALT, 1.0, 2.0)
+    other = ("continuum", "tube", "numerics.mesh.size_scale", 1.0, 0.12)
+    first = "Physics model nacl: Concentration was 1\u202fM, now 2\u202fM"
+
+    def said(*changes: Any, sets: tuple[str, ...] = (), missing: tuple[str, ...] = ()) -> str:  # noqa: ANN401 - a change of any value
+        return outdated.stale_words(Staleness(changes, sets, missing), look)
+
+    assert said(one) == first
+    assert said(one, other) == f"{first}, and 1 more change"
+    assert said(one, other, sets=("data/a.yaml",), missing=("molecular/gone",)) == (
+        f"{first}, and 3 more changes"
+    )
+    assert said(missing=("molecular/gone",)) == "Molecular model gone is no longer in the project"
+    assert said(sets=("data/a.yaml",)) == "Parameter set data/a.yaml changed"
+    # A switch reads on or off, and the equations by their title, as every other list says them.
+    switch = ("physics", "nacl", "physics.corrections.steric", True, False)
+    assert said(switch).endswith(" was on, now off")

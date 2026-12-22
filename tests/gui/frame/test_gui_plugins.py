@@ -197,6 +197,7 @@ def test_ver101_the_workbenchs_own_plugin_lists_every_plugin_in_its_named_panel(
         "analysis",
         "console",
         "views",
+        "library",
         "continuum",
         "meso",
         "molecular",
@@ -279,7 +280,7 @@ SUITES = (
     "() => [...document.querySelectorAll('[data-region=suites] [data-suite]')]"
     ".map((e) => e.dataset.suite)"
 )
-OWN_SUITES = ["molecular", "meso", "continuum", "physics", "study", "analysis"]
+OWN_SUITES = ["library", "molecular", "meso", "continuum", "physics", "study", "analysis"]
 ICON = """() => {
   const icon = document.querySelector('[data-region=suites] [data-suite=example] [data-icon]');
   return icon && {
@@ -463,7 +464,7 @@ def noted(tmp_path_factory: pytest.TempPathFactory, browser: Browser) -> Noted:
     )
 
 
-def test_ver101_i_the_examples_suite_follows_the_own_six_named_by_its_tooltip_with_its_icon(
+def test_ver101_i_the_examples_suite_follows_the_own_suites_named_by_its_tooltip_with_its_icon(
     noted: Noted,
 ) -> None:
     source = (EXAMPLE / "public" / "example.svg").read_text(encoding="utf-8")

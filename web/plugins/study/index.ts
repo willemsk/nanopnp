@@ -1,10 +1,11 @@
 // The workbench's own plugin `study`: the Study suite's tools, each served, under a study (D2), and the view kind
-// `study:graph`, the study drawn as boxes and lines (D5). The plugin's Python side lists the tools, builds each
-// form, takes each value, says Runs' state and follows the runs; this module registers the tools, each with the views
-// it opens for the study, and the graph's view.
+// `study:map`, the project's studies and stages as cells, or one study's (WB-138). The plugin's Python side lists the
+// tools, builds each form, takes each value, says Runs' state and follows the runs; this module registers the tools,
+// each with the views it opens for the study, and the map's view.
 
 import type { Plugin, ViewRef } from "../../src/workbench-api";
-import { mountGraph } from "./graph";
+import { showChargeMap } from "./charge";
+import { mountMap } from "./map";
 
 const NAME = "study";
 
@@ -28,7 +29,7 @@ interface Opened {
 /** The views each tool opens, by its noun: Runs' plot, the runs at its right and its rungs under it (D8). */
 const VIEWS: Record<string, Opened[]> = {
   overview: [{ kind: "views:table", read: "case", title: "Case" }],
-  setup: [{ kind: `${NAME}:graph`, read: "graph", title: "Study" }],
+  setup: [{ kind: `${NAME}:map`, read: "map", title: "Study" }],
   sweep: [{ kind: "views:table", read: "points", title: "Points" }],
   runs: [
     { kind: "views:plot", read: "convergence", title: "Convergence" },
@@ -55,10 +56,30 @@ const plugin: Plugin = {
   api: 0,
   async activate(workbench) {
     workbench.views.register({
-      kind: `${NAME}:graph`,
-      keys: "Tab moves between the boxes; Enter or Space opens the part a box stands for.",
-      title: (context) => context.subject.title ?? "Study",
-      mount: (element, context) => mountGraph(element, context, workbench),
+      kind: `${NAME}:map`,
+      keys: "The arrows, Home and End move between the parts; Enter or Space opens one.",
+      title: (context) => context.subject.title ?? "Project map",
+      mount: (element, context) => mountMap(element, context, workbench),
+    });
+    // The project's row in the tree and a project opened anew show the map of every study.
+    workbench.commands.register({
+      id: `${NAME}:project-map`,
+      label: "Project map",
+      run: async () => {
+        await workbench.commands.execute(`app:suite-${NAME}`);
+        workbench.views.open(`${NAME}:map`);
+      },
+    });
+    // The project tree's *Charge map* opens here, for the study it stands under.
+    workbench.commands.register({
+      id: `${NAME}:charge-map`,
+      label: "Show a study's charge map",
+      hidden: true,
+      run: (args) => {
+        const study = args?.study;
+        if (typeof study !== "string") throw new Error("study:charge-map takes a study");
+        return showChargeMap(workbench, study);
+      },
     });
     const listed = await workbench.server.read<Listed[]>("tools");
     for (const tool of listed) {
