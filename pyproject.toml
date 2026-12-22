@@ -257,6 +257,6 @@ markers = [
     "nightly: an end-to-end walk, run every night and by the release, and left out of the development selection unless --nightly (section 7.6)",
     "records: holds code to a Markdown record or to the workflow's files; the push gate runs it on a prose-only change too (.claude/hooks/gate.sh)",
     "gui: a browser end-to-end test in tests/gui/, run in CI's browser legs and never by the push gate (SPECIFICATION.md section 7.1)",
-    "ci: runs in CI's pull-request and later legs, and not in the push gate: a Tier 2 test of 15 s or more (section 7.6)",
+    "ci: runs in CI's pull-request and later legs, and not in the push gate: a test too slow for it, which tests/ci_tests.txt lists (section 7.6)",
     "ledger: measures an analytic case for the verification ledger, tests/data/ledger.json; set on each test that takes the ledger fixture (FR-45)",
 ]

@@ -24,10 +24,18 @@ test-parallel:
     OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
         uv run pytest -n auto --dist loadfile
 
-# Record each browser test's time in a passed CI run, by which CI's browser legs are cut
-# (tests/gui/seconds.json); the run's id is the number after /actions/runs/ in its address
+# By these times CI's browser legs are cut (tests/gui/seconds.json). The run's id is the number after
+# /actions/runs/ in its address.
+# Record each browser test's time in a passed CI run
 gui-seconds run:
     uv run .github/scripts/gui_seconds.py "$1"
+
+# The list is tests/ci_tests.txt, by the limit of tests/ci_selection.py. The run includes the tests it
+# lists now, so it takes about 6 minutes on four idle cores; a test marked `ci` in its file stays out.
+# List the tests too slow for the push gate, which only CI then runs
+ci-tests:
+    OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NANOPNP_REQUIRE_BROWSER=1 \
+        uv run pytest -q -n auto --dist loadfile -m "(tier1 or tier2) and not ci" --record-ci-tests
 
 # Lint, format check and strict types; the gate adds the lock and records checks
 lint:
@@ -41,8 +49,16 @@ fix:
     uv run ruff format .
 
 # The documentation build with CI's checks: the docs tools, the records, links, style, strict build
-docs:
+docs: docs-sync docs-build
+
+# What the documentation build needs, added to .venv
+[private]
+docs-sync:
     uv sync --all-extras --group docs --frozen
+
+# The build and its checks on .venv as it is, which `land` runs beside the push gate
+[private]
+docs-build $UV_NO_SYNC="1":
     uv run .claude/scripts/decisions.py --check
     uv run .claude/scripts/bibliography.py --check
     uv run docs/scripts/brand.py --check

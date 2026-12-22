@@ -38,9 +38,11 @@ request that is ready in `tests (gui-1)` to `tests (gui-8)`: `--gui-shard K/N` (
 cuts it by each test's time in `gui/seconds.json`, which `uv run just gui-seconds <run>` records from
 a CI run, and a test with no time yet counts as the median one. Tier 1 refuses a test that takes a browser
 (`tier1/conftest.py`). `ci` keeps a per-push test out of the push gate and in CI's pull-request
-legs (§7.6; RUL-p822-2): a Tier 2 test measured at 15 s or more on four cores carries it, together
-with any test that shares its module fixture, or its cost moves to that test. The commit hook runs
-no test (RUL-p822-1).
+legs (§7.6; RUL-p822-2, RUL-p1000-6). `tests/ci_tests.txt` lists the tests that get it: those that cost
+1.5 s or more on four cores, each shared fixture's time split among the tests that use it
+(`ci_selection.py`). `uv run just ci-tests` records the list again; do it when the push gate says that
+its tests took longer than usual, and never edit the list to keep a failing test out of the gate. The
+commit hook runs no test (RUL-p822-1).
 
 Write a test only where it is in the test scope (`SPECIFICATION.md` §8.2.13 N1): physics and numerics,
 core mechanisms, and the licence and architecture guards. Each entry point keeps a thin smoke test. A

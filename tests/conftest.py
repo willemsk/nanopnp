@@ -42,6 +42,7 @@ from nanopnp.validation.ledger import (
     write_ledger,
 )
 from nanopnp.validation.stability import environment
+from tests.ci_selection import Marker, Recorder
 
 if TYPE_CHECKING:
     import MDAnalysis as mda  # noqa: N813 - the alias the library documents
@@ -61,6 +62,7 @@ REQUIRE_GMSH = "NANOPNP_REQUIRE_GMSH"
 NIGHTLY = "--nightly"
 SLOW = "--slow"
 GUI_SHARD = "--gui-shard"
+RECORD_CI_TESTS = "--record-ci-tests"
 
 # A `nightly`, `slow`, Tier 3 or Tier 4 test is bounded here; every other test by
 # pyproject.toml's `timeout`, PER_TEST_TIMEOUT_S = 600, measured on the per-push selection,
@@ -97,6 +99,17 @@ def pytest_addoption(parser: pytest.Parser) -> None:
         help="run the K-th of N shards of the browser suite, cut by the tests' times on CI "
         "(tests/gui/gui_shards.py), and leave every other test as it is",
     )
+    parser.addoption(
+        RECORD_CI_TESTS,
+        action="store_true",
+        help="time the tests run and write those too slow for the push gate to tests/ci_tests.txt "
+        "(tests/ci_selection.py); `just ci-tests` runs it on the right selection",
+    )
+
+
+def pytest_configure(config: pytest.Config) -> None:
+    recording = config.getoption(RECORD_CI_TESTS)
+    config.pluginmanager.register(Recorder(config) if recording else Marker())
 
 
 @pytest.hookimpl(trylast=True)

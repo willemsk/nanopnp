@@ -6,13 +6,14 @@
 #
 # 1. Checks the records (`decisions.py --check`), and commits nothing: the decisions pages, the
 #    review register and the indexes are built with the site (§8.2.67 BQ6). 2. Checks that the
-#    tree is clean. 3. Runs the strict documentation build when a documentation source changed
-#    since the last push, and checks that it left the tree clean: the navigation goes to the
-#    ignored `mkdocs.generated.yml` (§8.2.67 BQ9).
+#    tree is clean. 3. Finds whether a documentation source changed since the last push; where one
+#    did, step 5 runs the strict documentation build beside the push gate, and checks that it left
+#    the tree clean: the navigation goes to the ignored `mkdocs.generated.yml` (§8.2.67 BQ9).
 # 4. Rebases on `origin/<branch>` where it exists. Then logs the session's cost and reading
 #    (`usage.py --log`) to its own file, `.claude/measures/<branch>/<session>.jsonl`, and commits
 #    the line as `chore: log the measures`, amending a head that is such a commit not yet pushed;
-#    a failure of the log is named and the land goes on (RUL-p771-1). 5. Runs the push gate.
+#    a failure of the log is named and the land goes on (RUL-p771-1). 5. Runs the push gate, and
+#    waits for both, so that one land names the failures of both.
 #    6. Pushes, retrying after 2, 4, 8 and 16 s.
 #
 # `--lease <sha>` is for a branch rewritten on `main` (`land.md`, step 7): it skips the rebase and
@@ -135,7 +136,7 @@ uv run .claude/scripts/decisions.py --check || fail "the records (decisions.py -
     fail "a clean tree: commit or remove the changes above"
 }
 
-# 3. The documentation build, when a source changed since the last push (or since main).
+# 3. Whether a documentation source changed since the last push (or since main).
 git fetch -q origin main "$branch" 2>/dev/null || git fetch -q origin main || fail "the fetch"
 # The lease of a land that rewrites the branch: the sha last pushed, which HEAD must hold.
 if [[ -z $lease && (-n $onto || -n $group) ]] && pushed=$(git rev-parse -q --verify "origin/$branch"); then
@@ -173,11 +174,6 @@ else
 fi
 sources='^(SPECIFICATION\.md|specification/|knowledge/|CHANGELOG\.md|examples/[^/]+/README\.md|data/corrections/|mkdocs\.yml|src/|docs/)'
 changed=$(git diff --name-only "$since"...HEAD | grep -E "$sources" | grep -vE '^docs/(plans|code_reviews)/')
-if [[ -n $changed ]]; then
-    echo "land: the documentation build"
-    uv run just docs || fail "the documentation build"
-    [[ -z $(git status --porcelain) ]] || fail "the documentation build: it left changes in the tree"
-fi
 
 # 4. The rebase on origin/<branch>, where `--onto-main` did not rebase on origin/main.
 if [[ -z $onto && -z $lease ]] && git rev-parse -q --verify "origin/$branch" >/dev/null; then
@@ -208,9 +204,31 @@ else
     echo "land: the measures were not logged (usage.py --log failed); the land goes on"
 fi
 
-# 5. The push gate.
+# 5. The push gate, with the documentation build beside it. The environment is synced before
+# either starts: a sync while the tests import the package would take it from under them.
+building=""
+if [[ -n $changed ]]; then
+    uv run just docs-sync || fail "the documentation build: its environment"
+    build_log=$(mktemp)
+    uv run --no-sync just docs-build >"$build_log" 2>&1 &
+    building=$!
+fi
 echo "land: the push gate"
-.claude/hooks/gate.sh run || fail "the push gate"
+.claude/hooks/gate.sh run
+gated=$?
+if [[ -n $building ]]; then
+    wait "$building"
+    built=$?
+    echo "land: the documentation build"
+    cat "$build_log"
+    rm -f "$build_log"
+    ((built == 0)) || echo "land: the documentation build failed"
+fi
+((gated == 0)) || fail "the push gate"
+if [[ -n $building ]]; then
+    ((built == 0)) || fail "the documentation build"
+    [[ -z $(git status --porcelain) ]] || fail "the documentation build: it left changes in the tree"
+fi
 
 # Under `--group` the commits are joined once the gate has passed their tree, which stays as it is.
 if [[ -n $group ]]; then

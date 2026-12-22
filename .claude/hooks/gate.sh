@@ -508,6 +508,8 @@ fail() {
 }
 
 budget=${NANOPNP_GATE_BUDGET_S:-1500}
+# About a quarter over what the push selection takes on the 4-core cloud host.
+PYTEST_USUAL_S=150
 deadline=$((SECONDS + budget))
 have_timeout=false
 command -v timeout >/dev/null 2>&1 && have_timeout=true
@@ -574,9 +576,13 @@ else
         # The front end is built and linted (Biome) before pytest, as in CI's tier1 and gui legs.
         check "front end" uv run just web
         # The per-push selection less the browser suite (tests/gui/) and the `ci` tests, the
-        # heaviest Tier 2 benchmarks, which CI's pull-request legs run (SPECIFICATION.md 7.1, 7.6).
+        # slowest (tests/ci_tests.txt), which CI's pull-request legs run (SPECIFICATION.md 7.1, 7.6).
+        before=$SECONDS
         check "pytest (push selection)" uv run pytest -q -rsfE -n auto --dist loadfile \
             -m "(tier1 or tier2) and not ci"
+        took=$((SECONDS - before))
+        ((took <= PYTEST_USUAL_S)) || say "gate: the tests took ${took} s, over the usual \
+${PYTEST_USUAL_S} s. If this host is not slower or busy, \`uv run just ci-tests\` lists the slow ones again."
         check "self-test" uv run nanopnp gui --selftest
     fi
 fi
