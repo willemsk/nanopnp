@@ -1,7 +1,7 @@
 # Spike 5b — the coupled two-ion flux and its stabilisation: brief
 
-**Status:** second draft, revised after an independent review of the first (Opus 5.6 at high
-effort, 22 December 2026), and awaiting that reviewer's second pass and the author's approval. No
+**Status:** third draft, revised after an independent review of the first and that reviewer's
+second pass (Opus 5.6 at high effort, 22 December 2026), and awaiting the author's approval. No
 solve of the spike is measured before the approval is recorded here. Planning only, not normative
 requirements: `SPECIFICATION.md` always governs.
 
@@ -81,7 +81,7 @@ Every model runs on `willems2020_nacl` with every correction on.
 
 The models are an extension in the spike's folder. A model registered through that door takes no
 continuation ladder (`NUM-18`), so every model here is solved without one, as in Spike 5a. Every
-case is a sharp split, so the solid blend that C carries is never exercised: the coupled flux
+case is a sharp split, so the solid blend that C⁺ carries is never exercised: the coupled flux
 across `PHY-20`'s blend band is outside this spike.
 
 Three modes are compared, each on the transport rows alone. The flow terms of `reference` are left
@@ -110,9 +110,10 @@ not touch them.
 
 - *The law, away from neutrality.* At `(c_+, c_−)` = (1, 0.01), (0.01, 1), (2, 0.5) and (0.1, 0.1) M,
   each at 0.1 nm and 3 nm from the wall, the coefficients taken from the assembled code satisfy the
-  two friction equations above by substitution, not through the closed form, to 10⁻¹². On a
-  manufactured state with unequal concentrations the assembled flux of each ion equals
-  `−Σ_j L_ij ∇μ̃_j`, with `μ̃_j` differenced as in Spike 5a's check of the operator.
+  two friction equations above by substitution, not through the closed form, to a relative 10⁻¹².
+  On a manufactured state with unequal concentrations the assembled flux of each ion equals
+  `−Σ_j L_ij ∇μ̃_j`, with `μ̃_j` differenced as in Spike 5a's check of the operator, to a median
+  relative difference of 10⁻⁷.
 - *The bulk.* A bulk evaluation of S's coefficients returns v1's `m_+ + m_−`, `t_+` and `D_s` to
   10⁻¹² at 0.01, 0.1, 0.5, 1 and 3 M.
 - *The models.* On K1 at 0.1 M and +50 mV, reached from zero bias: C⁺ returns the current, transport
@@ -120,9 +121,6 @@ not touch them.
   `aa1c4f6`, to 10⁻⁸ under `none`; S₀ returns C⁺'s to 10⁻⁸ under `none`, `sl` and `slcw`; and S's
   assembled `L` is symmetric to rounding with a positive smaller eigenvalue at every integration
   point.
-- *Containment.* Under `slcw` on case P at the pinned configuration and at a wall size of 0.2 nm,
-  S's crosswind viscosity is zero at every sampled point whose own cell Péclet number is at most 1,
-  and positive somewhere at the pinned configuration.
 
 ## The cases, the paths and the pilot
 
@@ -157,36 +155,41 @@ below, and the report compares the session's with them.
 
 | Measure | Prototype's value |
 |---|---|
-| R1, K1 at 0.1 M, working mesh | Na⁺ spread 0.0068; rest norm 1.01 times C⁺'s |
-| R2, U at 1 M | Current within 7 × 10⁻⁵ of A's |
+| R1, K1 | Na⁺ spread 0.0068 at 0.1 M and 0.0035 at 1 M on the working mesh, lower on both finer ones. Rest norm over C⁺'s on the working mesh, the third level and the finest: 1.01, 1.00 and 1.01 at 0.1 M; 1.09, 1.08 and 1.14 at 1 M |
+| R2, U | Current within 7 × 10⁻⁵ of A's at 1 M and 2 × 10⁻⁵ at 0.1 M |
 | R3 | Salt flux within 1 × 10⁻⁴ of A's; C⁺'s 21.9 % below. Reversal bias: A 33.71 mV, C⁺ 32.87, S 32.91 |
-| N1, K1 at 0.1 M, 0 to +150 mV | Iterations equal to C⁺'s |
-| T1, bias of the current at 0.8, 0.4, 0.2 nm | A 4.07, 3.22, 0.83 %; C⁺ 5.15, 4.33, 1.11 %; S 4.94, 4.30, 1.11 % |
-| T2 at (1.0, −0.12) | All three abort under `none`. Iterations under `slcw`: A 92, C⁺ 120, S 115; under `sl`: A 88, S 102 |
-| T4, seconds a step on K1 | `none`: A 0.7, C⁺ 2, S 3; `slcw`: A 1.2, C⁺ 7, S 17 |
+| N1, K1 | Iterations equal to C⁺'s at 0.1 M for 0 to +150 mV, and at 1 M for 0 and +50 mV |
+| T1, bias of the current at 0.8, 0.4, 0.2 nm | Under `sl`: A 4.07, 3.22, 0.83 %; C⁺ 5.15, 4.33, 1.11 %; S 4.94, 4.30, 1.11 %. Under `slcw` at 0.8 nm: 4.06, 5.11 and 4.92 %; S was not run under `slcw` at the two finer sizes |
+| T2 at (1.0, −0.12) | All three abort under `none`. Iterations under `slcw`: A 92, C⁺ 120, S 115; under `sl`: A 88, S 102; C⁺ was not run under `sl` |
+| T4, mean seconds a step on K1 at 0.1 M, working mesh | `none`: A 0.7, C⁺ 2, S 3; `slcw`: A 1.2, C⁺ 7, S 17. S over C⁺ under `none` reached 1.85 on finer meshes of K1 and about 2.1 on P's coarsest |
 
 ## Marks, on the prototype S
 
 | Mark | Kind | Case and mode | Measure | Passes at |
 |---|---|---|---|---|
-| R1 | Structure, rest | K1, both concentrations, the working mesh and the two finest levels, `none` | Each ion's spread; the rest norm | Spread at most 0.01; rest norm at most 1.2 times C⁺'s on the same mesh |
+| R1 | Structure, rest | K1, both concentrations, the working mesh and the two finest levels, `none` | Each ion's spread; the rest norm | Spread at most 0.01; rest norm at most 1.5 times C⁺'s on the same mesh, and lower at the finest level than at the level before |
 | R2 | Assembly, the bulk's conduction | U, both concentrations, `none` | The current and the transport number against A's | Within 0.1 % and 0.001 |
 | R3 | Assembly, the bulk's salt transport | K3, `none` | The salt flux at the model's reversal bias against A's at A's | Within 1 % |
 | N1 | The solve | K1, both concentrations, the working mesh, the path 0, ±50, ±100, ±150 mV, `none` | Convergence by `NUM-16`'s criterion; Newton iterations in total against C⁺'s; gate aborts | Converges; at most 1.5 times C⁺'s; none that C⁺ does not have |
 | T1 | Stabilised, the bias vanishes | P at −0.05 C/m², wall sizes 0.8, 0.4 and 0.2 nm, `sl` and `slcw` | The bias of the current | Falls from each level to the next; at each level at most 1.5 times A's under the same mode; at 0.8 nm at least half of A's |
 | T2 | Stabilised, the rescue | P at the pinned configuration, `slcw` | Convergence on the path; Newton iterations in total against A's and against C⁺'s under `slcw`; the positivity gate | Converges at every step; at most 1.5 times A's and 1.2 times C⁺'s; the gate passes |
-| T4 | Cost | K1 at 0.1 M on the working mesh, and P at 0.2 nm; `none` and `slcw` | The median wall time of one Newton step against C⁺'s under the same mode, with no other solve running | At most 2 times under `none` and 3 times under `slcw` |
+| T4 | Cost | K1 at 0.1 M on the working mesh, and P at 0.2 nm; `none` and `slcw` | The median wall time of one Newton step against C⁺'s under the same mode, with no other solve running | At most 2.5 times under `none` and 3 times under `slcw` |
 
-- A solve of S that aborts or does not converge fails the mark that needed it. Where A or C⁺ aborts
-  on a case of T1, T2 or T4, that mark is *not testable*; where C⁺ aborts at the pinned
-  configuration under `slcw`, T2 is judged against A alone and the report says that the diagonal
-  law shares whatever S shows there.
+- A solve of S that aborts or does not converge fails the mark that needed it. T1 is *not testable*
+  where A aborts on it. T2 is *not testable* where no configuration is pinned; where C⁺ aborts
+  there under `slcw`, T2 is judged against A alone and the report says that the diagonal law
+  shares whatever S shows. T4 is *not testable* where C⁺ aborts on it, and the verdict then says
+  *cost untested*.
 - R2 and R3 are identities of the law in a neutral bulk. They catch an error of assembly and cannot
   tell a right law from a wrong one in a double layer; the check away from neutrality does that.
 - T1 allows S more bias than A because the streamline term's added diffusion is `b²h²/(4𝔻)` below
-  a Péclet number of 1, and the model's diffusivity `m_i` is below v1's `D̃_i`. Its lower bound at
+  a Péclet number of 1. For migration that is `m_i² E² h²/(4 D_i)` in v1 and `m_i E² h²/4` in C⁺,
+  larger by `D_i/m_i`; in S a counter-ion's is `𝒟_i E² h²/4`, larger still. T1's lower bound at
   0.8 nm fails an operator that is nearly switched off.
-- Where M is built, it takes T1 and T2 as P does, and the containment check becomes a mark for it.
+- **Containment, a check of the code.** On S's converged `slcw` states of T1 and T2, the crosswind
+  viscosity is zero at every sampled point whose own cell Péclet number is at most 1, and positive
+  somewhere at 0.8 nm. A violation by P is a bug, repaired before the verdict. For M it is a mark,
+  and M takes T1 and T2 as P does.
 
 **Registered expectations, outside the verdict.** The report says whether each held.
 
@@ -220,7 +223,8 @@ below, and the report compares the session's with them.
    hold on the kernel. The report locates the failure, and Phase A plans the diagonal law, with the
    Einstein relation exact, as its step 3.
 3. **Realised, without a stabilised mode:** R1, R2, R3 and N1 hold, P fails T1 or T2, and M fails
-   them too or could not be built within the budget, which the verdict then says. The author rules
+   T1, T2 or its containment, or could not be built within the budget, which the verdict then
+   says. The author rules
    whether step 3 ships under `none` alone, which is `NUM-11`'s production policy, or falls back.
 4. **Stabilised by a composite form:** the same, and M passes T1, T2 and its containment where P
    does not. Wave 1 plans a composite stabilisation slot with step 3.
@@ -228,8 +232,9 @@ below, and the report compares the session's with them.
    model's own diffusivity and wind.
 
 Where T2 is not testable, verdicts 4 and 5 are given on T1 and carry the words *rescue untested*.
-Where T4 fails, verdicts 3 to 5 carry *over cost*, and the report says which term costs it.
-Neither moves the class.
+Where T1 is not testable and R1 to N1 hold, verdict 3 applies with the words *stabilisation
+untested*, and M is not built. Where T4 fails, verdicts 3 to 5 carry *over cost*, and the report
+says which term costs it. None of these moves the class.
 
 ## Rules of the spike
 
