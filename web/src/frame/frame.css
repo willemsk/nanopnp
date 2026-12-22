@@ -1174,6 +1174,17 @@ code {
   padding: 40px 48px;
 }
 
+/* An empty tree's note over the area its suite opens no view in, at the width of a form's column. */
+.np-NothingYet {
+  padding: 40px 48px 0;
+}
+
+.np-NothingYet > .np-FormNote {
+  max-width: 420px;
+  margin: 0;
+  background: var(--panel);
+}
+
 .np-StartHead {
   font-size: var(--text-2xl);
   font-weight: 600;

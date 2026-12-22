@@ -9,9 +9,11 @@ import { commands } from "../platform/commands";
 import { AREA_MENU } from "../platform/dock";
 import { suitebox } from "../platform/suites";
 import { toolbox } from "../platform/tools";
+import { treebox } from "../platform/trees";
 import { workspace } from "../platform/workspace";
 import { chordOf, useSuites } from "./commands";
 import { RecentProject } from "./Recent";
+import { EmptyNote } from "./SuiteTree";
 import { store, useFrame } from "./store";
 import { Term } from "./Term";
 
@@ -89,6 +91,19 @@ function NoTools({ title }: { title: string }) {
   );
 }
 
+/** What a suite with nothing in its tree says in the place of its views: no blank area. */
+function NothingYet({ suite }: { suite: string }) {
+  const found = treebox.emptyOf(suite);
+  if (found.length === 0) return null;
+  return (
+    <div className="np-NothingYet" data-nothing-yet="">
+      {found.map(({ tree, note }) => (
+        <EmptyNote key={`${tree.owner}\n${tree.read}`} tree={tree} note={note} />
+      ))}
+    </div>
+  );
+}
+
 /** The area menu's entries: the command each runs, and its label. */
 const AREA_ACTIONS = [
   ["workspace:split-right", "Split right"],
@@ -163,7 +178,7 @@ export function ViewArea({ onWorkspace }: { onWorkspace: (element: HTMLElement) 
   const [, tick] = useState(0);
   useEffect(() => {
     const again = (): void => tick((n) => n + 1);
-    const stops = [toolbox.on(again), workspace.onLayout(again)];
+    const stops = [toolbox.on(again), treebox.on(again), workspace.onLayout(again)];
     return () => {
       for (const stop of stops) stop();
     };
@@ -176,6 +191,7 @@ export function ViewArea({ onWorkspace }: { onWorkspace: (element: HTMLElement) 
     <div className="np-ViewArea" data-region="view-area" data-docked={!workspace.empty() || undefined}>
       {start && <StartPage />}
       {noTools && <NoTools title={title} />}
+      {!start && workspace.empty() && <NothingYet suite={suite} />}
       <main
         className="np-Views"
         data-region="views"

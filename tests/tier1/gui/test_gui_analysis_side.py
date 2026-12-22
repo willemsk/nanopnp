@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import math
 import threading
 from collections.abc import Callable, Iterator
@@ -26,7 +27,7 @@ from nanopnp.gui.web.numbers import science
 from nanopnp.gui.web.states import boot
 from nanopnp.gui.workbench import scenes
 from nanopnp.gui.workbench.history import Step
-from nanopnp.gui.workbench.interface import Arrays, Context
+from nanopnp.gui.workbench.interface import Arrays, Context, Look
 from nanopnp.gui.workbench.opened import Opened
 from nanopnp.gui.workbench.suites.analysis import (
     ARROW_HEAD,
@@ -718,6 +719,36 @@ def test_ver112_f_a_probe_on_a_two_run_map_reads_what_the_map_draws_there(bench:
     relative = _marked(bench)
     assert values(relative)[:2] == pytest.approx(list(fraction[:2]), rel=1e-12)
     assert values(relative)[2] is None and "%" in relative[0]["text"]
+
+
+def test_ver112_f_a_maps_places_are_the_whole_of_its_run_and_the_runs_own_pore(
+    bench: Bench,
+) -> None:
+    # With no place listed, Zoom to offers its prompt alone.
+    def windows(drawn: object) -> dict[str, list[float]]:
+        assert isinstance(drawn, Arrays)
+        return {place["id"]: place["window_nm"] for place in drawn.head["places"]}
+
+    fields = bench.side.fields(bench.project, bench.shown_run())
+    points = np.asarray(fields.whole[0]) * 1e9
+    assert fields.wall_extent_nm is not None
+    r, z = fields.wall_extent_nm
+    one = windows(bench.side.map(bench.context(), "potential"))
+    assert one["whole"] == [0.0, points[:, 0].max(), points[:, 1].min(), points[:, 1].max()]
+    _, right, low, high = one["pore"]
+    assert r < right < 1.2 * r and z < high < 1.5 * z and low == -high
+    _compared(bench, "mirrored")
+    both = windows(bench.side.pair(bench.context(), "tube-bias"))
+    assert both == {key: [-at[1], *at[1:]] for key, at in one.items()}
+    _compared(bench, "difference")
+    drawn = bench.side.difference(bench.context(), "tube-bias")
+    grid = [np.asarray(drawn.arrays[f"field.{axis}"]) for axis in "rz"]
+    ends = [float(end) for axis in grid for end in (axis[0], axis[-1])]
+    assert windows(drawn)["whole"] == pytest.approx(ends, rel=1e-6)
+    assert windows(drawn)["pore"] == one["pore"]
+    # A supplied mesh that names no wall says nowhere where the pore is.
+    bare = dataclasses.replace(fields, wall_extent_nm=None)
+    assert set(windows(scenes.field(bare, "potential", look=Look()))) == {"whole"}
 
 
 def test_ver112_f_a_probe_on_a_sweeps_map_reads_the_point_the_scrubber_holds(bench: Bench) -> None:

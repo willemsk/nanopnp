@@ -364,7 +364,8 @@ its tree of results. Register it with
 
 - The `read` handler returns `{"branches": [...], "empty": note}`. Each branch has an `id`, a
   `title`, its `nodes` and an optional `add` action, which the workbench draws as a + on the branch's
-  head. `empty` is a form note shown when no branch holds a node, or `None`.
+  head. `empty` is a form note shown when no branch holds a node, or `None`. The note appears in the
+  tree and, while the suite has no view open, in the view area.
 - Each node has an `id` written `<plugin>/<branch>:<id>`, a `label`, and optionally an `icon` (one
   of `run`, `sweep`, `comparison`, `revolution`, `definition`, `probe`, `cut`, `quantity`, `map`,
   `line`, `point`, `global` and `data`), the `tool` whose form and views it shows, a `mark`

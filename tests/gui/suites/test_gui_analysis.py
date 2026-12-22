@@ -51,6 +51,7 @@ from tests.gui.gui_analysis import (
     view_of,
     write,
 )
+from tests.gui.gui_frame import ready
 from tests.gui.gui_server import reset, until
 from tests.gui.gui_views import execute, measure, probe, read, stands
 
@@ -469,6 +470,25 @@ def test_ver112_j_the_comparison_draws_mirrored_side_by_side_and_as_a_difference
     assert {"field", "outline"} <= set(difference["shown"])
     assert difference["coloured"] == ["field"]
     assert len(mirrored_head["bars"]) == 1
+
+
+def test_before_any_run_the_view_area_says_so_and_opens_the_studys_runs(
+    servers: Servers, page: Page
+) -> None:
+    # A blank area says nothing of what is missing or where to start.
+    unsolved = served(servers, "charged-tube")
+    reset(unsolved)
+    page.goto(unsolved.url)
+    ready(page)
+    execute(page, "app:suite-analysis")
+    execute(page, "workspace:reset-layout", {"asked": True})
+    note = page.locator("[data-region='view-area'] [data-note='no-run']")
+    expect(note).to_contain_text("No results yet")
+    note.get_by_role("button", name="Open Study's Runs").click()
+    expect(
+        page.locator("[data-region='properties'] section[data-tool='study:runs']")
+    ).to_be_visible()
+    expect(note).to_have_count(0)
 
 
 BAR_TEXTS = """(id) => [...[...document.querySelectorAll('[data-view-id]')]

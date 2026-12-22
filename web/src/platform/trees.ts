@@ -2,7 +2,7 @@
 // WB-103). A tree is a read of its plugin's side that returns its branches and nodes, a write that takes a row's or
 // a head's action, and the topics on which the host reads it again.
 
-import type { Suite, TreeLayout } from "../workbench-api";
+import type { Note, Suite, TreeLayout } from "../workbench-api";
 
 /** A tree as its plugin registered it, with the plugin whose reads and writes it names by default. */
 export interface ServedTree {
@@ -24,7 +24,14 @@ export interface KnownNode {
   tool?: string;
 }
 
+/** The note of a tree that holds no node, with the tree its actions are written to. */
+export interface EmptyTree {
+  tree: ServedTree;
+  note: Note;
+}
+
 const trees: ServedTree[] = [];
+let empties: { suite: string; found: EmptyTree[] } = { suite: "", found: [] };
 let known = new Map<string, KnownNode>();
 const listeners = new Set<() => void>();
 
@@ -82,6 +89,16 @@ export const treebox = {
     changed();
     return dropped;
   },
+
+  /** Keep the notes of the shown suite's trees that hold no node, as their last reads gave them. */
+  keepEmpty(suite: string, found: EmptyTree[]): void {
+    if (suite === empties.suite && found.length === 0 && empties.found.length === 0) return;
+    empties = { suite, found };
+    changed();
+  },
+
+  /** The notes of a suite's trees that hold no node, which the view area shows while no view is open. */
+  emptyOf: (suite: string): EmptyTree[] => (empties.suite === suite ? empties.found : []),
 
   /** A node the shown tree's last read listed; undefined where it listed none of that id. */
   node: (id: string): KnownNode | undefined => known.get(id),

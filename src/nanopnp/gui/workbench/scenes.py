@@ -23,6 +23,7 @@ from nanopnp.core.quantities import shown as display_unit
 from nanopnp.gui.geometry import lookup_table
 from nanopnp.gui.web.analysis import dark_palette, field_title, map_palette
 from nanopnp.gui.web.chart import Axis, Band, Chart, Panel, Rule, Series
+from nanopnp.gui.web.plane import MARGIN
 from nanopnp.gui.workbench.interface import Arrays, Look
 from nanopnp.io.case import said
 from nanopnp.io.results import MaterialLook
@@ -937,6 +938,34 @@ def _tick_values(scale: MapScale) -> list[float]:
     return [float(f"{k * step:.12g}") + 0.0 for k in range(first, last + 1)]
 
 
+def _map_places(*runs: SolutionFields, mirrored: bool = False) -> list[Place]:
+    """Return a field map's places: the whole region its runs were solved on, and their pore.
+
+    The pore is the box from the axis to the lumen's largest radius and the wall's ends, with a
+    margin; none where a run's mesh names no wall. ``mirrored`` takes both halves.
+    """
+
+    def place(ident: str, label: str, r: float, low: float, high: float) -> Place:
+        return Place(id=ident, label=label, window_nm=(-r if mirrored else 0.0, r, low, high))
+
+    points = [run.whole[0] * _NM for run in runs]
+    found = [
+        place(
+            "whole",
+            "Whole region",
+            max(float(each[:, 0].max()) for each in points),
+            min(float(each[:, 1].min()) for each in points),
+            max(float(each[:, 1].max()) for each in points),
+        )
+    ]
+    walls = [run.wall_extent_nm for run in runs if run.wall_extent_nm is not None]
+    if len(walls) == len(runs):
+        r, z = (max(ends) for ends in zip(*walls, strict=True))
+        pad = MARGIN * max(r, 2.0 * z, 1.0)
+        found.append(place("pore", "Pore", r + pad, -z - pad, z + pad))
+    return found
+
+
 def _reach_notes(bar: Bar, values: np.ndarray, look: Look, *, named: bool = False) -> list[str]:
     """Return the least and greatest of a map's values, where the bar's ends do not say them."""
     import numpy as np
@@ -1106,6 +1135,7 @@ def field(  # noqa: PLR0913 - each part of the map is a keyword of its own
         values=values or None,
         topics=list(topics),
         notes=notes,
+        places=_map_places(fields, *others),
     )
     return Arrays(head=head.model_dump(mode="json"), arrays=arrays)
 
@@ -1162,6 +1192,9 @@ def mirrored(
     )
     head = dict(right.head)
     head["window_nm"] = [-window[1], window[1], window[2], window[3]]
+    head["places"] = [
+        place.model_dump(mode="json") for place in _map_places(first, second, mirrored=True)
+    ]
     return Arrays(head=head, arrays=arrays)
 
 
@@ -1272,6 +1305,11 @@ def difference(  # noqa: PLR0913 - each part of the map is a keyword of its own
             *notes,
             *_reach_notes(bar, shown, look),
             *_fell_back(colours or {}, {"field": bar}),
+        ],
+        places=[
+            # The grid is the close-up's in z: the whole of the map is what it covers.
+            Place(id="whole", label="Whole map", window_nm=(box[0], box[1], box[2], box[3])),
+            *(each for each in _map_places(first, second) if each.id != "whole"),
         ],
     )
     return Arrays(head=head.model_dump(mode="json"), arrays=arrays)
