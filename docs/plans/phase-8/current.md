@@ -46,7 +46,7 @@ choices are in.
   WP8.19; the project re-plans after the close (RUL-P8.4-13).
 - **Planned:** [WP8.32, the project tree, the map and the Library](wp8.32-the-project-tree-the-map-and-the-library.md)
   (VER-120; WB-132 to WB-139;
-  [RUL-8.32-1 to RUL-8.32-3](../../../specification/history/wp8.32-the-project-tree-the-map-and-the-library.md)),
-  on WP8.31, merged.
-- **Next:** `/np-plan wp 8.32 review`, then `/np-implement wp 8.32`.
+  [RUL-8.32-1 to RUL-8.32-6](../../../specification/history/wp8.32-the-project-tree-the-map-and-the-library.md);
+  [its plan's review](../../code_reviews/wp8.32.md)), on WP8.31, merged.
+- **Next:** `/np-implement wp 8.32`, once its plan is merged.
 - **Waiting on the author:** the merge of WP8.32's plan.
