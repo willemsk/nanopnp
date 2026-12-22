@@ -406,6 +406,57 @@ def test_ver118_an_idealised_pores_reservoir_line_is_its_regions_outer_edge(tmp_
     assert whole["window_nm"] == [0.0, 10.0, -13.0, 13.0]
 
 
+def test_ver118_an_idealised_regions_names_are_its_meshs_the_reservoirs_among_them(
+    tmp_path: Path,
+) -> None:
+    # The region's drawing fills the fluid as one: named by its fill, neither reservoir is named,
+    # though the region's record holds an area for each.
+    project = Project.create(tmp_path / "project", name="idealised")
+    project.import_case(Case.load(REPOSITORY / "examples/01-quickstart/quickstart.case.yaml"))
+    name = project.items("continuum")[0]
+    side = ContinuumSide(Opened(boot_project(project)))
+    context = Context(project=project)
+
+    def named(drawn: object) -> dict[str, tuple[float, np.ndarray]]:
+        assert isinstance(drawn, Arrays)
+        layer = next(each for each in drawn.head["layers"] if each["id"] == "names")
+        return {
+            label["text"]: (
+                label["at_nm"][1],
+                np.asarray(drawn.arrays[label["outline"]], dtype=np.float64).reshape(-1, 2, 2),
+            )
+            for label in layer["labels"]
+        }
+
+    region, mesh = named(side.region(context, name)), named(side.mesh(context, name))
+    assert set(region) == set(mesh) == {"Cis", "Trans", "Electrolyte", "Membrane"}
+    drawing = region_drawing(ContinuumModel(project, name).artefacts()["region"])
+    assert drawing is not None
+    for found in (region, mesh):
+        assert found["Cis"][0] > 3.0 and found["Trans"][0] < -3.0
+        for text, (_, segments) in found.items():
+            # The area the segments fill even-odd, between each two heights they turn at.
+            (r0, z0), (r1, z1) = segments[:, 0].T, segments[:, 1].T
+            heights = np.unique(np.concatenate([z0, z1]))
+            middles = 0.5 * (heights[1:] + heights[:-1])
+            area = 0.0
+            for low, high, z in zip(heights[:-1], heights[1:], middles, strict=True):
+                crossed = (np.minimum(z0, z1) < z) & (z < np.maximum(z0, z1))
+                share = (z - z0[crossed]) / (z1 - z0)[crossed]
+                r = np.sort(r0[crossed] + share * (r1 - r0)[crossed])
+                area += (high - low) * float(np.sum(r[1::2] - r[0::2]))
+            expected = drawing.record.face_areas_nm2[text.lower()]
+            # The mesh's chords stand inside the reservoirs' arcs.
+            assert area == pytest.approx(expected, rel=2e-2), text
+    # The regions the map picks are the four domains' as they were.
+    picked = [
+        each.get("pick")
+        for each in side.region(context, name).head["layers"]  # type: ignore[attr-defined]
+        if each["kind"] == "regions"
+    ]
+    assert picked == ["membrane", "electrolyte"]
+
+
 def test_ver105_a_picked_domains_values_stand_in_a_section_titled_with_its_name(
     looked: Bench,
 ) -> None:

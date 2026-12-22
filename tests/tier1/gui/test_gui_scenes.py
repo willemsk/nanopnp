@@ -186,7 +186,9 @@ def test_scenes_a_plane_keeps_each_layers_points_and_refuses_a_picture_without_i
         arrays["residue.points"], np.array([[0.5, 0.5], [1.5, 1.5]], dtype=np.float32)
     )
     assert scene.head["layers"][5]["labels"][0]["at_nm"] == [3.0, 0.0]
-    assert scene.head["layers"][6]["labels"] == [{"text": "protein", "at_nm": [1.5, 0.5]}]
+    assert scene.head["layers"][6]["labels"] == [
+        {"text": "protein", "at_nm": [1.5, 0.5], "outline": None}
+    ]
     assert np.array_equal(arrays["density.values"], np.array([[0.25, 0.75]], dtype=np.float32))
     with pytest.raises(InvalidValueError, match="density"):
         from_plane(plane, look=Look())

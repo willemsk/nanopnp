@@ -59,6 +59,11 @@ export interface Contours {
 export interface Label {
   text: string;
   at_nm: [number, number];
+  /**
+   * The segments that bound the domain the label names, two points each: with the label's point out of view, the map
+   * names the part of the domain in view, and hides the name where none is. A label without one is hidden then.
+   */
+  outline?: string | null;
 }
 
 /** One layer of a map; `shown` is whether it is drawn as the map opens. */
