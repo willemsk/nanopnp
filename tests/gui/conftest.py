@@ -15,7 +15,9 @@ from typing import TYPE_CHECKING, Any
 import pytest
 from playwright.sync_api import expect
 
+from tests.conftest import GUI_SHARD
 from tests.gui.gui_server import BROWSER_ARGS, VIEWPORT, Servers
+from tests.gui.gui_shards import parsed, shares
 
 if TYPE_CHECKING:
     from playwright.sync_api import Browser
@@ -29,10 +31,21 @@ EXPECT_WAIT_MS = 30_000
 # A session hook: it sees every collected item, so the path check keeps the suite apart. The
 # suite runs in CI's browser legs, never in the push gate (SPECIFICATION.md 7.1).
 @pytest.hookimpl(tryfirst=True)
-def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
-    for item in items:
-        if Path(item.path).is_relative_to(_SUITE_DIR):
-            item.add_marker(pytest.mark.gui)
+def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
+    suite = [item for item in items if Path(item.path).is_relative_to(_SUITE_DIR)]
+    for item in suite:
+        item.add_marker(pytest.mark.gui)
+    asked = config.getoption(GUI_SHARD)
+    if asked is None or not suite:
+        return
+    try:
+        shard, count = parsed(asked)
+    except ValueError as error:
+        raise pytest.UsageError(f"{GUI_SHARD} takes K/N with 1 <= K <= N: {error}") from error
+    of = dict(zip(suite, shares([item.nodeid for item in suite], count), strict=True))
+    others = [item for item in suite if of[item] != shard]
+    config.hook.pytest_deselected(items=others)
+    items[:] = [item for item in items if of.get(item, shard) == shard]
 
 
 @pytest.fixture(scope="session")

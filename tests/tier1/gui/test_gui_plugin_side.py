@@ -15,6 +15,7 @@ import pytest
 import yaml
 
 from nanopnp.gui.workbench.events import UNSENT_MOST, Events, Message
+from tests import REPOSITORY
 from tests.gui.gui_server import CLI, _start, _stop, require_front_end, run_apart, until
 from tests.tier1.gui.test_gui_workbench import _get, _post
 
@@ -410,3 +411,10 @@ def test_ver118_l_a_read_a_json_write_and_a_file_write_hand_the_tab_to_the_handl
 def test_ver118_l_a_call_sent_without_a_tab_answers_the_empty_tab(served: Served) -> None:
     assert served.read("probe", "tab") == ""
     assert served.write("probe", "tab", {}) == ""
+
+
+# Kept out of the example's browser tests, so that the push gate finds a copy left behind.
+def test_ver101_h_the_examples_interface_file_is_the_workbenchs() -> None:
+    copy = REPOSITORY / "examples" / "plugin" / "src" / "workbench-api.d.ts"
+    interface = REPOSITORY / "web" / "src" / "workbench-api.d.ts"
+    assert copy.read_bytes() == interface.read_bytes()

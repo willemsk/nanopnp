@@ -51,7 +51,13 @@ from tests.conftest import shared_directory
 if TYPE_CHECKING:
     from playwright.sync_api import Page, ViewportSize
 
-BROWSER_ARGS = ["--enable-unsafe-swiftshader", "--use-gl=angle", "--use-angle=swiftshader"]
+# Text without subpixels, so that every host draws it as a picture of the window does.
+BROWSER_ARGS = [
+    "--enable-unsafe-swiftshader",
+    "--use-gl=angle",
+    "--use-angle=swiftshader",
+    "--disable-lcd-text",
+]
 VIEWPORT: ViewportSize = {"width": 1440, "height": 900}
 """The size of every browser test's page: the workbench's desktop layout."""
 READY_WAIT_S = 120
