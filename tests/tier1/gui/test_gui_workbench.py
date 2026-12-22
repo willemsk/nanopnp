@@ -188,6 +188,7 @@ def test_ver111_g_a_write_through_the_route_is_undone_by_the_frames_undo(
             "label": f"Temperature of physics model {name}",
             "item": f"physics/{name}",
             "path": "electrolyte.temperature_K",
+            "values": ["310\u202fK", "298.1\u202fK"],
         }
         assert model.read_bytes() == before
         steps = json.loads(_get(host, port, "/api/read/frame/history", cookie)[2])["value"]
