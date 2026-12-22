@@ -32,9 +32,11 @@ gui-seconds run:
 
 # The list is tests/ci_tests.txt, by the limit of tests/ci_selection.py. The run includes the tests it
 # lists now, so it takes about 6 minutes on four idle cores; a test marked `ci` in its file stays out.
+# It fails where a backend is missing, since a skipped test has no time and would leave the list.
 # List the tests too slow for the push gate, which only CI then runs
 ci-tests:
-    OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NANOPNP_REQUIRE_BROWSER=1 \
+    OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
+        NANOPNP_REQUIRE_BROWSER=1 NANOPNP_REQUIRE_GMSH=1 NANOPNP_REQUIRE_APBS=1 \
         uv run pytest -q -n auto --dist loadfile -m "(tier1 or tier2) and not ci" --record-ci-tests
 
 # Lint, format check and strict types; the gate adds the lock and records checks
