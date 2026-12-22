@@ -48,6 +48,7 @@ from nanopnp.gui.web.study import (
     listed_runs,
     models,
     offered,
+    own_path,
     pair_charge_map,
     parsed,
     physics_rows,
@@ -63,6 +64,7 @@ from nanopnp.gui.web.study import (
     text_of,
     value_mark,
     written_axes,
+    written_values,
 )
 from nanopnp.gui.workbench import scenes
 from nanopnp.gui.workbench.forms import (
@@ -668,10 +670,10 @@ class StudySide:
         words = options_at("outputs") or ()
         if word not in words:
             raise InvalidValueError(f"A study has no output {text_of(word)}.")
-        case = model.case()
-        if case is None:
+        held = _outputs_of(model)
+        if held is None:
             raise InvalidValueError(f"{NO_CASE}. Correct it first.")
-        chosen = list(case.outputs)
+        chosen = list(held)
         chosen = [each for each in chosen if each != word] if word in chosen else [*chosen, word]
         model.project.studies.set_value(model.name, "outputs", [w for w in words if w in chosen])
         self._written(context, model)
@@ -731,7 +733,7 @@ class StudySide:
             self._add_axis(context, model, value)
         elif field.startswith(AXIS):
             self._axis(context, model, field.removeprefix(AXIS), value)
-        elif "." in field:
+        elif "." in field or field == own_path(model, field):
             self._value(context, model, field, value)
         else:
             raise InvalidValueError(f"Study's forms have no field {text_of(field)}.")
@@ -909,10 +911,18 @@ def run_state(
     return "blocked", "stopped"
 
 
+# The words a path takes, or None: a study's file may write a key that is no path of a case.
+def _words_at(path: str) -> tuple[str, ...] | None:
+    try:
+        return options_at(path)
+    except UnknownCasePathError:
+        return None
+
+
 def _typed(path: str, value: object) -> object:
     # A word of a choice stays a word: YAML would read none as nothing. A number typed with its
     # unit is read in the field's; any other text is an expression, as `v` or `2 * v`.
-    if isinstance(value, str) and not options_at(path):
+    if isinstance(value, str) and not _words_at(path):
         try:
             return number_typed(value, path)
         except UnknownNameError:
@@ -963,6 +973,27 @@ def _value_line(value: StudyValue) -> str:
     limit = limit if limit == NO_LIMIT else f"range {limit}"
     head = who[0].upper() + who[1:] if value.name == value.path else f"{value.name}, {who}"
     return f"{head}; {limit}."
+
+
+# As the line above, of a value whose model's is not known while the study forms no case.
+def _written_line(value: StudyValue) -> str:
+    if value.kind == "study":
+        return _value_line(value)
+    limit = range_text(value.low, value.high)
+    limit = limit if limit == NO_LIMIT else f"range {limit}"
+    return f"Set by the study in place of the {value.kind} model's; {limit}."
+
+
+# The outputs a study asks for, those its file lists where it forms no case; None where unknown.
+def _outputs_of(model: StudyModel) -> list[str] | None:
+    case = model.case()
+    if case is not None:
+        return list(case.outputs)
+    body = model.body()
+    if "outputs" not in body:
+        return None
+    written = body["outputs"]
+    return [str(each) for each in written] if isinstance(written, list) else []
 
 
 # A case's value as a tool writes it: a number in its unit with its prefix.
@@ -1243,12 +1274,12 @@ class _Form:
         ]
 
     def _outputs(self) -> FormTable:
-        chosen = [] if self.case is None else list(self.case.outputs)
+        chosen = _outputs_of(self.model)
         rows = [
             TableRow(
                 id=word,
                 label=output_label(word),
-                pressed=word in chosen,
+                pressed=word in (chosen or ()),
                 actions=[Action(id=f"output:{word}", label=output_label(word))],
             )
             for word in options_at("outputs") or ()
@@ -1257,14 +1288,17 @@ class _Form:
             id="outputs",
             title="Outputs",
             columns=["Output"],
-            rows=rows if self.case is not None else [],
+            rows=rows if chosen is not None else [],
             empty=f"{NO_CASE}, so its outputs are not shown.",
         )
 
     def _continuation(self) -> FormField:
         path = "numerics.continuation"
         value = self._value_of(path)
-        return FormField(
+        if self.case is None:
+            written = {each.path: each.study for each in written_values(self.model)}
+            value = written.get(path)
+        box = FormField(
             id=path,
             label=label_of(path),
             kind="choice",
@@ -1276,6 +1310,7 @@ class _Form:
             help="Continuation reaches the bias rung by rung.",
             terms=["continuation"],
         )
+        return box if self.case is not None else self._unformed(box)
 
     def _value_of(self, path: str) -> object:
         if self.case is None:
@@ -1286,36 +1321,46 @@ class _Form:
             return None
 
     def _values(self) -> FormTable:
-        shown = [value for value in listed(self.model) if value.path not in self.tool.fields]
+        formed = self.case is not None
+        found = listed(self.model) if formed else written_values(self.model)
+        shown = [value for value in found if value.path not in self.tool.fields]
         rows = []
         for value in shown:
             label = study_label(value.path)
+            box = _field(
+                value.path,
+                label,
+                value.value,
+                unit=_unit_text(value.unit),
+                default=value.model,
+                changed=value_mark(value),
+                resets=not formed or value.study is not None,
+            )
             rows.append(
                 TableRow(
                     id=value.path,
                     label=label,
-                    lines=[_value_line(value)],
-                    fields=[
-                        _field(
-                            value.path,
-                            label,
-                            value.value,
-                            unit=_unit_text(value.unit),
-                            default=value.model,
-                            changed=value_mark(value),
-                            resets=value.study is not None,
-                        )
-                    ],
+                    lines=[_value_line(value) if formed else _written_line(value)],
+                    fields=[box if formed else self._unformed(box)],
                 )
             )
         said = (
-            "The values show once the study forms a case."
+            "The study sets no value. Its models' values show once it forms a case."
             if self.problem is not None
             else "No model exposes a value, and the study sets none."
         )
         return FormTable(
             id="values", title="Values", columns=["Value", "Set to"], rows=rows, empty=said
         )
+
+    # A value of a study that forms no case: the refused one is free to change and says why; no
+    # other can be written before it is.
+    def _unformed(self, box: FormField) -> FormField:
+        if self.blocked is None:
+            return box
+        if self.blocked.path == box.id:
+            return box.model_copy(update={"refusal": self.blocked.reason, "tone": "blocks"})
+        return box.model_copy(update={"held": self.blocked.first})
 
     def _more(self) -> list[FormField]:
         offered_paths = _more_offered(self.model, self.tool)
@@ -1598,7 +1643,7 @@ class _Form:
 
 # The link that shows the refused value in the form that holds it.
 def _to_field(blocked: Blocked) -> list[Action]:
-    if blocked.path is None:
+    if blocked.path is None or not blocked.item:
         return []
     args = {"item": blocked.item, "path": blocked.path}
     if blocked.tool is not None:
@@ -1646,7 +1691,7 @@ def _field(  # noqa: PLR0913 - a field's parts, each a keyword of its own
     resets: bool = False,
 ) -> FormField:
     at = path or id
-    words = options_at(at)
+    words = _words_at(at)
     if words:
         kind: Literal["number", "text", "choice", "toggle"] = "choice"
     elif isinstance(value, bool) or isinstance(default, bool):

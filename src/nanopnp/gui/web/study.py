@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, Literal, cast
 
 import yaml
 
+from nanopnp.api.project.studies import StudyValue, described
 from nanopnp.core.documents import load_yaml
 from nanopnp.core.errors import InvalidValueError, NanopnpError, Refusal, refusal_of
 from nanopnp.core.quantities import unit_of
@@ -26,7 +27,8 @@ from nanopnp.gui.web.fields import FIELDS, UNITS, output_label
 from nanopnp.gui.web.runs import recorded_convergence, sweep_file, sweep_label
 from nanopnp.gui.web.screens import SUITES
 from nanopnp.io.case_paths import UnknownCasePathError, schema_default, value_at
-from nanopnp.io.models import METADATA_KEYS, MODEL_KINDS
+from nanopnp.io.models import METADATA_KEYS, MODEL_KINDS, ModelKind, leaves
+from nanopnp.io.models import owner_of as kind_of
 from nanopnp.io.project import RUNS_FOLDER, STORE_FOLDER, ItemKind
 from nanopnp.io.runs import RUN_RECORD_FILENAME, held_record
 from nanopnp.pipeline.case import resolve
@@ -36,7 +38,7 @@ from nanopnp.sweep.plan import SweepPlan, build_plan
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.api.case import Case
-    from nanopnp.api.project import Project, StudyValue
+    from nanopnp.api.project import Project
     from nanopnp.gui.convergence import ConvergenceModel
     from nanopnp.gui.web.queue import Entry, Queue
     from nanopnp.io.resolved import ResolvedCase
@@ -70,7 +72,10 @@ __all__ = [
     "listed_points",
     "listed_runs",
     "models",
+    "named_file",
+    "named_model",
     "offered",
+    "own_path",
     "owner_of",
     "pair_charge_map",
     "parsed",
@@ -91,6 +96,7 @@ __all__ = [
     "value_label",
     "value_mark",
     "written_axes",
+    "written_values",
 ]
 
 _ORDER = walk_order()
@@ -361,6 +367,57 @@ def models(model: StudyModel) -> dict[str, str]:
     if not isinstance(named, dict):
         return {}
     return {kind: Path(str(path)).stem for kind, path in named.items() if kind in MODEL_KINDS}
+
+
+def named_file(model: StudyModel, kind: ModelKind) -> Path | None:
+    """Return the file of the model a study names for a kind, or None where it names none.
+
+    It is read from the study's own file, so that a study refused for its values gives it too.
+    """
+    named = model.body().get("models")
+    file = named.get(kind) if isinstance(named, dict) else None
+    if not isinstance(file, str):
+        return None
+    return (model.project.path("study", model.name).parent / file).resolve()
+
+
+def named_model(model: StudyModel, kind: ModelKind) -> str | None:
+    """Return the project's model of a kind that a study names, or None where it holds none.
+
+    It is the one of the file the study names, not one that only shares the file's name.
+    """
+    target = named_file(model, kind)
+    project = model.project
+    return next(
+        (name for name in project.items(kind) if project.path(kind, name).resolve() == target),
+        None,
+    )
+
+
+def _own_leaves(body: Mapping[str, Any]) -> dict[str, Any]:
+    apart = {*METADATA_KEYS, "variables"}
+    return {path: value for path, value in leaves(body) if path.split(".", 1)[0] not in apart}
+
+
+def own_path(model: StudyModel, path: str) -> str | None:
+    """Return the path the study's file writes a value at that holds ``path`` or lies in it.
+
+    None where the study sets nothing there.
+    """
+    own = _own_leaves(model.body())
+    over = (each for each in own if path == each or path.startswith(f"{each}."))
+    return next(over, next((each for each in own if each.startswith(f"{path}.")), None))
+
+
+def written_values(model: StudyModel) -> tuple[StudyValue, ...]:
+    """Return the values the study's file sets, as it writes them, whether or not it forms a case.
+
+    The value a model gives under one is not known, and reads None.
+    """
+    return tuple(
+        StudyValue(kind_of(path), path, path, *described(path), None, value)
+        for path, value in _own_leaves(model.body()).items()
+    )
 
 
 def listed(model: StudyModel) -> tuple[StudyValue, ...]:

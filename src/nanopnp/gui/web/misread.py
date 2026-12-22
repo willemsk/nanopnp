@@ -51,11 +51,16 @@ class Misread:
         return f"The file {self.file} holds “{self.text}”. {do}: it replaces “{self.text}”."
 
     @property
+    def said(self) -> str:
+        """Return what the file holds and what the value takes, for a file no form shows."""
+        return f"The file {self.file} holds “{self.text}”, and this value takes {self.takes}."
+
+    @property
     def as_problem(self) -> str:
         """Return what the problems' list says of it, beside the field's own link."""
         return (
-            f"The file {self.file} holds “{self.text}”, and this value takes {self.takes}. Change "
-            "it in its form. To use an expression, give it as an override in the study."
+            f"{self.said} Change it in its form. To use an expression, give it as an override in "
+            "the study."
         )
 
     @property

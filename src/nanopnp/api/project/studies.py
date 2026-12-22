@@ -31,7 +31,7 @@ from nanopnp.io.models import METADATA_KEYS, MODEL_KINDS, Kind, ModelKind, _put,
 from nanopnp.io.project import FOLDERS
 from nanopnp.io.variables import field_unit
 
-__all__ = ["ProjectStudies", "StudyValue"]
+__all__ = ["ProjectStudies", "StudyValue", "described"]
 
 
 @dataclass(frozen=True)
@@ -215,9 +215,9 @@ class ProjectStudies:
                 continue
             if owner_of(path) == "study":
                 own_value = to_jsonable_python(value_at(case, path))
-                found.append(StudyValue("study", path, path, *_described(path), None, own_value))
+                found.append(StudyValue("study", path, path, *described(path), None, own_value))
         for path, (model, study) in sorted(overrides.items()):
-            found.append(StudyValue(owner_of(path), path, path, *_described(path), model, study))
+            found.append(StudyValue(owner_of(path), path, path, *described(path), model, study))
         return tuple(found)
 
     def _model_path(self, kind: ModelKind, model: str) -> str:
@@ -255,8 +255,8 @@ def _case_value(case: Case, path: str, absent: FieldValue) -> JsonValue:
     return found
 
 
-def _described(path: str) -> tuple[str, float | None, float | None]:
-    # The unit and the schema bounds of a field; a field that is not a number has neither.
+def described(path: str) -> tuple[str, float | None, float | None]:
+    """Return a field's unit and schema bounds; one that is not a number has neither."""
     generic = ".".join(SEQUENCE_INDEX if part.isdigit() else part for part in path.split("."))
     try:
         unit = field_unit(generic)

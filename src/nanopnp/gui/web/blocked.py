@@ -10,9 +10,9 @@ from typing import TYPE_CHECKING
 from nanopnp.gui.web.changes import unit_of
 from nanopnp.gui.web.fields import label_of, plain
 from nanopnp.gui.web.misread import misread_at
-from nanopnp.gui.web.study import models, sets
+from nanopnp.gui.web.study import named_file, named_model, own_path
 from nanopnp.io.case_paths import input_paths
-from nanopnp.io.models import MODEL_KINDS, owner_of
+from nanopnp.io.models import owner_of
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from collections.abc import Callable
@@ -37,7 +37,8 @@ class Blocked:
     path
         The case path of the refused value; None where the refusal names none.
     item
-        The item that sets the value, a model or the study itself.
+        The item that sets the value, a model or the study itself; empty where no form of the
+        project's holds it.
     tool
         The tool whose form holds it, where the case path alone does not say so.
     """
@@ -75,7 +76,8 @@ def study_blocked(
             file = file.resolve()
             root = model.project.root.resolve()
             shown = file.relative_to(root) if file.is_relative_to(root) else file
-            return _placed(model, path, f"The file {shown} does not exist.")
+            place = _placed(model, path)
+            return place.blocked(f"The file {shown} does not exist.")
     return None
 
 
@@ -83,27 +85,54 @@ def blocked_by(
     model: StudyModel, refusal: Refusal, number: Callable[[float, str], str] | None = None
 ) -> Blocked:
     """Return a refusal of the study's case or run in plain words, with the field to change."""
-    path = next((path for path in refusal.case_paths if "." in path), None)
+    # A path of one part is a file's head or a whole block, unless the study writes a value there.
+    path = next((each for each in refusal.case_paths if "." in each or own_path(model, each)), None)
     if path is None:
         return Blocked(_reason(refusal, None, number))
-    placed = _placed(model, path, "")
-    kind, _, name = placed.item.partition("/")
+    place = _placed(model, path)
     wrong = None
-    for each in MODEL_KINDS:
-        if each == kind:
-            wrong = misread_at(model.project.path(each, name), model.project.root, (path,))
-    said = _reason(refusal, path, number) if wrong is None else wrong.at_field
-    return Blocked(said, path, placed.item, placed.tool)
+    if place.file is not None:
+        wrong = misread_at(place.file, model.project.root.resolve(), (path,))
+    if wrong is None:
+        return place.blocked(_reason(refusal, path, number))
+    return place.blocked(wrong.at_field if place.item else wrong.said)
 
 
 # Where a refused value is changed: the study where it sets the path, else the model that owns it.
-def _placed(model: StudyModel, path: str, reason: str) -> Blocked:
+# ``file`` is that model's, and ``outside`` its name where it is no model of the project's.
+@dataclass(frozen=True)
+class _Place:
+    path: str
+    item: str = ""
+    tool: str | None = None
+    file: Path | None = None
+    outside: str = ""
+
+    def blocked(self, reason: str) -> Blocked:
+        if self.outside:
+            reason = (
+                f"{reason} The model that sets it, {self.outside}, is no model of this project. "
+                "Correct it in that file."
+            )
+        return Blocked(reason, self.path, self.item, self.tool)
+
+
+def _placed(model: StudyModel, path: str) -> _Place:
     study = f"study/{model.name}"
     owner = owner_of(path)
-    named = models(model).get(owner)
-    if named is None or sets(model.body(), path):
-        return Blocked(reason, path, study, SETUP_TOOL)
-    return Blocked(reason, path, f"{owner}/{named}")
+    own = own_path(model, path)
+    if owner == "study" or own is not None:
+        return _Place(own or path, study, SETUP_TOOL)
+    file = named_file(model, owner)
+    if file is None:
+        # The study names no model that could set the value: naming one is what gives it.
+        return _Place(f"models.{owner}", study, SETUP_TOOL)
+    name = named_model(model, owner)
+    if name is None:
+        root = model.project.root.resolve()
+        shown = file.relative_to(root) if file.is_relative_to(root) else file
+        return _Place(path, file=file, outside=str(shown))
+    return _Place(path, f"{owner}/{name}", file=file)
 
 
 # The refusal's own sentence of the value, its case path said as the field's label and the number
@@ -111,6 +140,7 @@ def _placed(model: StudyModel, path: str, reason: str) -> Blocked:
 def _reason(refusal: Refusal, path: str | None, number: Callable[[float, str], str] | None) -> str:
     lines = [line.strip() for line in plain(refusal.message).splitlines() if line.strip()]
     lines = [re.sub(r"\s*\[from [^\]]*\]$", "", line) for line in lines]
+    lines = [line.removeprefix("<document>: ") for line in lines]
     if path is None:
         kept = [line for line in lines if not _HEAD.search(line)]
         return kept[0] if kept else (lines[0] if lines else "A check refused it.")

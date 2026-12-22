@@ -15,6 +15,7 @@ from playwright.sync_api import expect
 
 from nanopnp.api.project import Project
 from nanopnp.core.quantities import unit_of
+from nanopnp.gui.web.fields import label_of
 from nanopnp.gui.web.queue import Queue
 from nanopnp.gui.web.runs import (
     RUNG_COLUMNS,
@@ -794,6 +795,40 @@ def test_run_study_is_held_while_the_study_is_refused_and_its_link_shows_the_val
         expect(page.locator(f"{value} input")).to_be_focused()
     finally:
         location.write_bytes(before)
+
+
+def test_a_studys_own_refused_value_is_reached_by_its_link_changed_undone_and_reset(
+    alone: Shown,
+) -> None:
+    # The link led to a table that stayed empty while the study formed no case.
+    page = alone.page
+    clean = alone.file.read_bytes()
+    body = yaml.safe_load(clean)
+    body.setdefault("boundary_conditions", {})["bias_V"] = "wide"
+    alone.file.write_text(yaml.safe_dump(body, sort_keys=False), encoding="utf-8")
+    refused = alone.file.read_bytes()
+    select_tool(page, alone.item, "runs")
+    foot = page.locator("[data-region='properties'] .np-Footer")
+    foot.get_by_role("button", name=f"Go to {label_of(BIAS)}").click()
+    box = page.locator(f"{field('setup', BIAS)} input")
+    expect(box).to_be_focused()
+    expect(box).to_have_value("wide")
+    expect(page.locator(f"{field('setup', BIAS)} .np-Refusal")).to_contain_text("wide")
+    box.fill(str(TYPED_BIAS_V))
+    box.press("Enter")
+    until(
+        lambda: alone.body()["boundary_conditions"]["bias_V"] == TYPED_BIAS_V, "the value corrected"
+    )
+    expect(page.locator(action("setup", "to-field"))).to_have_count(0)
+    page.wait_for_function(
+        "() => window.__nanopnp.state().history.undo !== null", timeout=WRITTEN_WAIT_MS
+    )
+    page.keyboard.press("Control+z")
+    until(lambda: alone.file.read_bytes() == refused, "the correction undone")
+    expect(box).to_have_value("wide")
+    page.get_by_role("button", name=f"Reset {study_label(BIAS)}", exact=True).click()
+    until(lambda: "bias_V" not in alone.body().get("boundary_conditions", {}), "the value reset")
+    expect(page.locator(action("setup", "to-field"))).to_have_count(0)
 
 
 def test_a_run_goes_out_of_date_as_its_model_changes_and_clears_as_it_is_set_back_with_no_reload(
