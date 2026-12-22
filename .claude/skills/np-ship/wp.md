@@ -4,7 +4,7 @@
 
 ## 0. The PR and branch
 
-1. Locate the PR and branch using *The package's PR and branch* in `.claude/workflow/package.md`. If no open match exists, search closed PRs (`pulls?state=closed`) using the same title rule; if a matching PR is merged, follow `merged.md` beside this file.
+1. Locate the PR and branch using *The package's PR and branch* in `.claude/workflow/package.md`. If no open match exists, search closed PRs (`pulls?state=closed`) using the same title rule; if a matching PR is merged, follow `merged.md` beside this file. Where the plan's `Delivery` row names a stack, follow *Finding a work package's parts* and *`/np-ship`* in `.claude/workflow/stack.md` through every section below.
 2. If no PR exists and the branch holds no commits past `origin/main`, stop, because a plan on `main` is not a build.
 3. **Resuming.** If the PR's **Verification** records a completed review and the commits after its reviewed head are only hand-off notes, the reviewer's commits, `docs: WP<n> review recorded`, or `chore: log the measures`, go directly to §5. A subsequent `/np-ship`, or a fresh `np-shipper` passed the author's message, acts as the author's instruction to check.
 
@@ -16,7 +16,7 @@ Read the plan's Execution brief, then read the normative sections it points to, 
 - All changes to `SPECIFICATION.md`, `knowledge/`, and the Outcomes are committed.
 - The entry is in `changelog.d/wp<n>.md` and the log lines are in `knowledge/log.d/`, so `git diff origin/main... -- CHANGELOG.md knowledge/log.md` is empty except at a phase's close.
 
-If you are on `main` or at `origin/main`, stop and ask. If the branch is behind `main`, run `uv run just land <log> --onto-main` (`.claude/workflow/land.md`, step 7); resolve any conflict it cannot repair by hand on the author's instruction, and have `np-reviewer` review any resolution in code on its own diff at medium effort.
+If you are on `main` or at `origin/main`, stop and ask. If the branch is behind `main`, run `uv run just land <log> --onto-main` (`.claude/workflow/land.md`, step 7, which covers a stack); resolve any conflict it cannot repair by hand on the author's instruction, and have `np-reviewer` review any resolution in code on its own diff at medium effort.
 
 ## 2. Push
 
@@ -28,7 +28,7 @@ Reuse the PR found in §0. If none exists and the branch holds the package's com
 
 ## 4. Review
 
-Land every pre-review commit, then write the PR's base and head SHAs under its **Verification** so that the review covers that exact head.
+Land every pre-review commit, then write the PR's base and head SHAs (a stack part's base is the branch below it) under its **Verification** so that the review covers that exact head.
 
 If the PR changes a screen, run `/np-gui review` and `/np-gui publish`, link the gallery under **Verification**, and run `/np-gui collect` before the merge.
 

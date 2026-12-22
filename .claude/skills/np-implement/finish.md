@@ -6,7 +6,7 @@
 
 A compaction checkpoint is a work item (§8.2.16 R11):
 
-1. Tick the checkpoint in its own commit and land it per `.claude/workflow/core.md`. Under `/np-carry`, a helper commits the tick and hands back `DONE` with `land: yes` so that the main session lands it (§8.2.56 BF11).
+1. Tick the checkpoint in its own commit and land it per `.claude/workflow/core.md`. Where it closes a part of a stack, follow *`/np-implement`* in `.claude/workflow/stack.md` as well. Under `/np-carry`, a helper commits the tick and hands back `DONE` with `land: yes` so that the main session lands it (§8.2.56 BF11).
 2. Write a resumption prompt inside a `text` block. Include `/compact`, the package, the number of the next item, any values needed by later items that are absent from the plan and `git log`, the model required for the next step (per *Models and executors* in `.claude/workflow/core.md`), and "resume with `/np-implement wp <n>`".
 3. End the turn so that the author can compact and resume. The next item starts from the plan and `git log`.
 
@@ -19,6 +19,9 @@ The *Records* table in `.claude/workflow/core.md` specifies what goes into each 
 - Update the **Status** lines in both plans alongside the summary. Set the WP plan's line to `**Status: delivered, <date>.**`, and move `WP<n>` to the delivered list in the phase plan's roll-up.
 
 ## Finishing
+
+Where the package arrives as a stack, this section runs on the top part, and the pull request it
+opens is that part's (`.claude/workflow/stack.md`).
 
 Confirm each of the following yourself:
 

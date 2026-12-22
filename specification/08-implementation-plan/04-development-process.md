@@ -127,7 +127,8 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   RUL-p808-1 to RUL-p808-4; RUL-p817-1, RUL-p817-2; RUL-p821-1; RUL-p855-1, RUL-p855-2;
   `.claude/skills/np-carry/`)
 * Beside them, `/np-chore <what>` makes one change that no package owns: a branch from `origin/main`, the
-  change, a review, `just land` and a `chore:` pull request that the author merges, and that nothing tags.
+  change, a review, `just land` and a `chore:` pull request, or a stack of them, that the author merges,
+  and that nothing tags.
   Its content has no limit and it is no stream; a change that is not Markdown alone is reviewed once by
   `np-reviewer`, with the chore's statement for its plan, and always where it touches `.claude/settings*.json`,
   the hooks, the agents, the skills or the workflows of `.claude/` and `.github/`; where a changed path is
@@ -217,10 +218,11 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
 * The gate and CI run `decisions.py --check`, which checks the records alone: each ruling of
   `specification/history/` has its one `holds-now.yaml` entry, and each review item's file parses.
   (§8.2.36 AL3; §8.2.67 BQ6)
-* One work package makes one pull request, green on Tiers 1 and 2 before the next package of its stream
+* One work package makes one pull request, or one stack of linked ones where the author chose a stack,
+  green on Tiers 1 and 2 before the next package of its stream
   starts. `/np-implement` stops at the pull request and pauses for a compaction; `/np-ship` then runs
   in a fresh session, or in the implementing session where that runs on the ship's model. Its review
-  is one pass by `np-reviewer` (§8.4.5), which fixes and commits each finding it confirms and each small
+  is one pass by `np-reviewer` on each pull request (§8.4.5), which fixes and commits each finding it confirms and each small
   one. Before it, the session that starts it, never a helper, calls the `/code-review` skill directly
   at `high`, report-only, on the reviewed head, and puts its findings in the reviewer's prompt; the
   reviewer judges each on its axes and fixes, leaves or refutes it in its one report, and a second
@@ -298,7 +300,7 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   merge's rewrite of it is not corrected. (§8.2.11 L7; §8.2.16 R11; §8.2.56 BF1, BF9; the
   concurrent-development plan, D9; RUL-P6.19-4)
 * A build may run in two lanes. Before a work package is planned, `/np-plan wp` and `/np-carry` ask
-  the author, beside the planning model, whether its build runs in parallel lanes where they pay;
+  the author, beside the planning model and the delivery (below), whether its build runs in parallel lanes where they pay;
   `/np-chore` asks before its change where it will touch `src/` or `tests/`. On that answer the
   planner, or the chore's session, splits the items into at most two lanes only where no file is
   written by both, neither reads what the other adds, each lane's checks run inside it and none asks
@@ -309,6 +311,14 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   onto the branch, ticks them and lands, and the push gate checks the joined tree. Under
   `/np-carry` a builder hands back `LANES` and the main session starts the two workers.
   (RUL-p722-1 to RUL-p722-3; `.claude/workflow/lanes.md`)
+* A chore and a work package are delivered alike: as one pull request, or, where the author decides so
+  before planning, as a stack of linked ones. `/np-plan wp` and `/np-carry` ask with the planning model
+  and the lanes, and the plan records the answer; `/np-chore` asks before a change that has more than one
+  separable part and whose request does not already say. A stack holds one chore or one package. Its
+  parts are built from the bottom up, each based on the one below, passing the gate alone and reviewed
+  against it, and no session calls it ready to merge before GitHub holds them as one stack. A package's
+  changelog note, Outcome, status lines and position page go in the top part. The author merges.
+  (RUL-p986-1; `.claude/workflow/stack.md`)
 * Each level of `/np-plan` first asks the author which model plans, Fable 5.2 at high effort or Opus
   5.5 at `xhigh`, recommending one as §8.4.5 says. It pushes its plan, opens its pull request, reports and
   pauses for a compaction. `/np-plan <level> [n] review` then reviews the plan, fixes or records each
@@ -319,7 +329,7 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   `.claude/skills/np-plan/review.md`, `self-check.md`, `summary.md`)
 * A work-package plan merges before its build. Its pull request is titled `docs: plan WP<n>: <title>`,
   with no em dash, and the author approves the plan by merging it; the merge claims the package on
-  `main`, and the build opens the package's own pull request from `main`. A requirement identifier the
+  `main`, and the build opens the package's own pull request, or its stack, from `main`. A requirement identifier the
   package adds is born in the plan's pull request, with its rows in its tier's table and the
   traceability matrix, and so is the package's ruling record; a ruling taken at the build or the ship
   is a row of that record. (§8.2.67 BQ3, BQ9; the concurrent-development plan, D4;

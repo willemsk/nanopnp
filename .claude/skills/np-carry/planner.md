@@ -1,10 +1,10 @@
-# A planner's model and the lanes
+# A planner's model, the lanes and the delivery
 
 `/np-carry` reads this file before starting each `np-planner`, and handles a planner's `ASK` as described under *A planner's `ASK`*.
 
 ## At the plan's start
 
-When no `docs: WP<n> plan draft` commit exists yet, ask both questions in a single `AskUserQuestion` call (§8.2.56 BF9; RUL-p722-1):
+When no `docs: WP<n> plan draft` commit exists yet, ask these three questions in a single `AskUserQuestion` call (§8.2.56 BF9; RUL-p722-1):
 
 - Which model should plan: `"Fable 5.2 at high"` or `"Opus 5.6 at xhigh"` (this model runs every `np-planner` until the draft's commit; for Opus, pass `model: "opus"` and `effort: "xhigh"`). Judge from the package's entry in the phase plan and the ledger lines it inherits, and recommend Fable when any of the following holds; otherwise recommend Opus (§8.4.5; RUL-p927-1):
   - The package decides a physics, numerics, tolerance, or solver question, or amends a `PHY-`, `NUM-`, `VER-`, or `VAL-` clause.
@@ -14,10 +14,11 @@ When no `docs: WP<n> plan draft` commit exists yet, ask both questions in a sing
 
   Give each option its consequence: Fable is `"the stronger first draft; spends Fable's quota and takes longer"`, and Opus is `"saves Fable's quota and is faster; expect a larger plan review"`. When Fable's quota is spent, recommend Opus whatever the package, and say so in the question.
 - Whether the build should run in parallel lanes where they pay (*The question* in `.claude/workflow/lanes.md`).
+- How the package should arrive (*The question* in `.claude/workflow/stack.md`).
 
 If the author picks Opus against a recommended Fable, ask one short follow-up question for the reason, offering `"to save Fable's quota"`, `"for speed"`, `"judged small"`, and `"Fable's quota spent"`. If the author picks Fable against an Opus you recommended from the package's signals, the reason is `judged harder`, and no follow-up is asked, since it is the only reason for that pick (RUL-p927-7). If you recommended Opus only because Fable's quota is spent and the author picks Fable, ask no follow-up: the reason is `the package's signals` when the signals favour Fable, and `judged harder` otherwise (RUL-p927-7). When the author takes the recommendation, the reason is `the package's signals` (or `Fable's quota spent` if you recommended Opus for that reason) (RUL-p927-2).
 
-Include both answers in the first helper's prompt—recording lanes as `Lanes: <the answer>.` together with the model and its reason as `On <model> at <effort>, for <reason>.`—so that the helper can write them into its hand-off note's **Decided** section and the plan's status line.
+Include all three answers in the first helper's prompt—recording lanes as `Lanes: <the answer>.` and the delivery as `Delivery: <the answer>.` together with the model and its reason as `On <model> at <effort>, for <reason>.`—so that the helper can write them into its hand-off note's **Decided** section and the plan's status line.
 
 ## After the draft
 

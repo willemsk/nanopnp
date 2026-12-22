@@ -23,6 +23,9 @@ the same item, so that the commit building the behaviour also amends its specifi
 still carry the changelog fragment, the user guide, and the hand-off, which describe the behaviour
 without specifying it.
 
+**Delivery.** Add the `Delivery` row to `### Decisions` with the author's answer and, for a stack,
+each part's closing item, as *What the plan writes* in `.claude/workflow/stack.md` says.
+
 **Lanes** (RUL-p722-1 to RUL-p722-3). If the author selected "Lanes where they pay", read
 `.claude/workflow/lanes.md` and, once the work items are drafted, evaluate the split against *Can it
 be split* and *Does it pay*. In either outcome, add the `Lanes` row to `### Decisions`; if splitting

@@ -1,6 +1,8 @@
 <!--
 Use this template for the body of a pull request opened by the author's own sessions: a work package's PR, a plan's PR, or a chore's PR (`finish.md`, *The PR contract*; `np-chore/SKILL.md` step 8). An outside contributor's pull request uses `.github/pull_request_template.md` instead (section 8.2.67 BQ2).
 
+A part of a stack opens with its chain, above these sections (`.claude/workflow/stack.md`, *The description*).
+
 Delete any sections that do not apply — except "Specification changes", where "None." is a required answer and silence is not allowed.
 
 `/np-implement` fills this template in for a work package, and `/np-ship` keeps it current.

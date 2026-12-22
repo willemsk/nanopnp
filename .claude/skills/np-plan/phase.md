@@ -42,7 +42,8 @@ item that requires a decision.
 
 ### Breaking the phase into packages
 
-- **One PR per package:** Keep each package green on tiers 1 and 2 before starting the next package
+- **One PR per package** (or the stack the author chooses at the package's plan;
+  `.claude/workflow/stack.md`): Keep each package green on tiers 1 and 2 before starting the next package
   in its stream. If a package cannot be verified by the end of its own PR, split it into two
   packages.
 - **Order by evidence** (§7.1): Sequence a closed form before 2WCD, and 2WCD before the ensemble.
