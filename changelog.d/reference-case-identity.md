@@ -9,4 +9,4 @@ What makes two cases the same, or a finished run readable, is checked where it w
 - **Changed**: a finished run whose case names a correction file by its path is refused if the store no longer holds the
   record of that file. The fields and currents were computed with the file as it is now, without a message.
 - **Fixed**: a damaged reference file is refused by its name, where it was reported as an internal error.
-- **Added**: `nanopnp.post.export.check_recorded`.
+- **Added**: `nanopnp.post.export.check_recorded` and `nanopnp.solve.state.LostRecordError`.

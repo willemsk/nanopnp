@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import re
 import threading
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -57,6 +57,7 @@ from nanopnp.post.datasets import Dataset, Residuals, read_dataset, residuals
 from nanopnp.post.definitions import DefinitionError, Definitions, check_written, reads
 from nanopnp.post.fields import field_values
 from nanopnp.post.outputs import OUTPUTS, provided
+from nanopnp.solve.state import LostRecordError
 from nanopnp.sweep.collect import SweepCollectionError, read_members
 from nanopnp.sweep.plan import PLAN_FILENAME
 
@@ -64,6 +65,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     import numpy as np
     from matplotlib.figure import Figure
 
+    from nanopnp.io.store import Store
     from nanopnp.plot.data import MeshElements
     from nanopnp.post.fields import SolutionFields
     from nanopnp.post.sections import SectionCurrents
@@ -328,6 +330,21 @@ class ProjectResults:
     def _folder_of(self, run: str | Path) -> Path:
         return Path(run) if Path(run).is_absolute() else self._folder.root / run
 
+    def _from_either_store[Read](self, data: RunData, read: Callable[[Store | None], Read]) -> Read:
+        try:
+            return read(self._folder.store())
+        except (UnknownNameError, LostRecordError) as here:
+            try:
+                return read(None)  # the store the run's record names
+            except UnknownNameError:
+                if isinstance(here, LostRecordError):
+                    raise here from None
+                raise MissingFileError(
+                    f"The run {data.directory.name}'s solve is in neither the project's store "
+                    "nor the one its record names. Solve it again.",
+                    file=str(data.directory),
+                ) from None
+
     def fields(self, run: str | Path) -> SolutionFields:
         """Return a run's fields, writing its fields file first where it is not written.
 
@@ -353,17 +370,7 @@ class ProjectResults:
             found = data.fields()
             if found is not None:
                 return found
-            try:
-                data.write_fields(store=self._folder.store())
-            except UnknownNameError:
-                try:
-                    data.write_fields()
-                except UnknownNameError:
-                    raise MissingFileError(
-                        f"The run {data.directory.name}'s solve is in neither the project's store "
-                        "nor the one its record names. Solve it again.",
-                        file=str(data.directory),
-                    ) from None
+            self._from_either_store(data, lambda store: data.write_fields(store=store))
         found = data.fields()
         if found is None:
             raise MissingFileError(
@@ -396,17 +403,7 @@ class ProjectResults:
             A section at or beyond a face, or a model that solves no transport.
         """
         data = RunData.open(self._folder_of(run))
-        try:
-            return data.section_currents(z_nm, store=self._folder.store())
-        except UnknownNameError:
-            try:
-                return data.section_currents(z_nm)
-            except UnknownNameError:
-                raise MissingFileError(
-                    f"The run {data.directory.name}'s solve is in neither the project's store "
-                    "nor the one its record names. Solve it again.",
-                    file=str(data.directory),
-                ) from None
+        return self._from_either_store(data, lambda store: data.section_currents(z_nm, store=store))
 
     def mesh(self, run: str | Path) -> MeshElements | None:
         """Return the mesh a run solved on, each element's material named; None where unheld.
