@@ -13,6 +13,7 @@ __all__ = [
     "EXIT_GATE",
     "EXIT_MEANINGS",
     "EXIT_OK",
+    "EXIT_PIPE",
     "EXIT_UNEXPECTED",
     "EXIT_USAGE",
     "FOREIGN_EXIT_CODES",
@@ -45,6 +46,8 @@ EXIT_CONVERGENCE: Final = 5
 
 EXIT_CANCELLED: Final = 130
 
+EXIT_PIPE: Final = 141
+
 EXIT_MEANINGS: Final[dict[int, str]] = {
     EXIT_OK: "The command succeeded.",
     EXIT_UNEXPECTED: "An unexpected failure. It is the only kind whose traceback is worth "
@@ -56,6 +59,7 @@ EXIT_MEANINGS: Final[dict[int, str]] = {
     # FR-17, NUM-16: the ladder and the damped Newton method.
     EXIT_CONVERGENCE: "Newton or the continuation ladder did not converge.",
     EXIT_CANCELLED: "A token or SIGINT cancelled the run.",
+    EXIT_PIPE: "The program that read the output stopped before its end, as `head` does.",
 }
 
 FOREIGN_EXIT_CODES: Final[dict[str, int]] = {

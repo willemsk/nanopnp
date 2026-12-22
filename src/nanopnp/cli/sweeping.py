@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from nanopnp.cli.common import _common, _emit, _positive_int
-from nanopnp.core.errors import EXIT_OK
+from nanopnp.core.errors import EXIT_OK, listed
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.cli.common import Subparsers
@@ -23,6 +23,8 @@ def _sweep(args: argparse.Namespace) -> int:
     from nanopnp.sweep.forecast import forecast
     from nanopnp.sweep.plan import plan_from_document, read_plan, write_plan
 
+    if args.action == "run":
+        _refuse_unread_options(args, args.parser)
     store = Store(args.store)
     if args.action == "plan":
         plan = plan_from_document(args.document, check_meshes=not args.no_mesh_check)
@@ -100,6 +102,24 @@ def _refuse_another_plan(directory: Path, digest: str) -> None:
             f"{directory} already holds the plan of a different sweep. Its member records "
             "are then collected against points they were not solved for. Choose another "
             "--directory, or remove that one."
+        )
+
+
+def _refuse_unread_options(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:
+    unread = [
+        flag
+        for flag, given in (
+            ("--workers", (args.workers or 1) > 1),
+            ("--fail-fast", args.fail_fast),
+            ("--csv", args.csv),
+        )
+        if given
+    ]
+    if args.index is not None and unread:
+        parser.error(
+            "--index runs one member in this process and writes no dataset. Leave out "
+            f"{listed(unread)}. 'sweep collect --csv' writes the dataset and its CSV once the "
+            "members are done."
         )
 
 
@@ -230,7 +250,7 @@ def register(subparsers: Subparsers) -> None:
         "--fail-fast", action="store_true", help="Stop at the first member that does not succeed."
     )
     runner.add_argument("--csv", action="store_true", help="Also write the flat CSV export.")
-    runner.set_defaults(handler=_sweep)
+    runner.set_defaults(handler=_sweep, parser=runner)
 
     collector = _common(actions.add_parser("collect", help="Build the dataset from the members."))
     collector.add_argument("plan", type=Path, help="The plan file that 'sweep plan' wrote.")

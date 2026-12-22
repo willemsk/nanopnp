@@ -506,7 +506,7 @@ def load() -> Settings:
         raw: Any = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
     except FileNotFoundError:
         return Settings()
-    except (OSError, yaml.YAMLError) as error:
+    except (OSError, UnicodeDecodeError, yaml.YAMLError) as error:
         logger.warning("ignoring the settings in %s: %s", path, error)
         return Settings()
     if not isinstance(raw, Mapping):
@@ -515,8 +515,23 @@ def load() -> Settings:
     return Settings(_valid(raw, str(path), project=False))
 
 
+def _reads(path: Path) -> bool:
+    try:
+        raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+    except (UnicodeDecodeError, yaml.YAMLError):
+        return False
+    return raw is None or isinstance(raw, Mapping)
+
+
 def save(settings: Settings) -> Path:
-    """Write the user's values and return the file; a project's values stay in its own file."""
+    """Write the user's values and return the file; a project's values stay in its own file.
+
+    A file that does not read, whose values are not in ``settings``, is kept beside it as ``.bak``.
+    """
     path = config_root() / SETTINGS_FILENAME
+    if path.is_file() and not _reads(path):
+        kept = path.with_name(f"{path.name}.bak")
+        path.replace(kept)
+        logger.warning("The settings that do not read are kept as %s.", kept)
     write_atomically(path, yaml.safe_dump(dict(settings.user), sort_keys=False))
     return path

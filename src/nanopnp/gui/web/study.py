@@ -128,7 +128,7 @@ class StudyModel(BuiltModel):
         """Return the study file's own values, or none where it does not load."""
         try:
             raw = yaml.safe_load(self.project.path("study", self.name).read_text(encoding="utf-8"))
-        except (OSError, yaml.YAMLError):
+        except (OSError, UnicodeDecodeError, yaml.YAMLError):
             return {}
         return raw if isinstance(raw, dict) else {}
 
@@ -640,7 +640,7 @@ def _texts(model: StudyModel) -> tuple[str, ...]:
     for path in paths:
         try:
             texts.append(path.read_text(encoding="utf-8"))
-        except OSError:
+        except (OSError, UnicodeDecodeError):
             texts.append("")
     return tuple(texts)
 

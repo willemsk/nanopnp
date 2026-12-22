@@ -274,13 +274,20 @@ def read_region(path: Path) -> RegionRecord | IdealisedRegionRecord:
     InvalidValueError
         If the document declares another schema.
     """
-    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+    try:
+        raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+    except UnicodeDecodeError:
+        raise InvalidValueError(
+            "The file is not UTF-8 text. Save it as UTF-8.", file=str(path)
+        ) from None
+    except yaml.YAMLError as error:
+        raise InvalidValueError(f"The file is not valid YAML: {error}", file=str(path)) from error
     schema = raw.get("schema") if isinstance(raw, dict) else None
     if schema != REGION_SCHEMA:
         raise InvalidValueError(
             f"The schema is {schema!r}. It must be {REGION_SCHEMA!r}.", file=str(path)
         )
-    if "pore" in raw:
+    if isinstance(raw, dict) and "pore" in raw:
         return IdealisedRegionRecord.model_validate(raw)
     return RegionRecord.model_validate(raw)
 

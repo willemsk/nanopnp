@@ -230,7 +230,8 @@ the plugin's `context.setting` (RUL-P8.4-1). A user's values, key bindings and t
 `workbench.yaml` under `NANOPNP_CONFIG`, else the operating system's configuration folder; each entry is
 checked alone, and one that fails, or names no setting, is dropped with a warning, except a value `<plugin>.<name>`
 no plugin declares, which is kept as read and written back by each save, so that a plugin removed for a while finds
-its values again. A project carries its
+its values again. A file that does not read as a whole gives the defaults with a warning, and the next save keeps it as
+`workbench.yaml.bak` rather than writing over it. A project carries its
 own values under `settings:` in its project file, and the project's value wins where the setting's scope
 allows; in v0.6 only the store's size cap, the significant figures and the number style allow it. The
 project file carries the values and does not check them; the workbench does. The recent projects are per

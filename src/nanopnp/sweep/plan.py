@@ -980,7 +980,10 @@ def write_plan(plan: SweepPlan, directory: Path) -> Path:
 
 def read_plan(path: Path) -> SweepPlan:
     """Read a plan back from disk, rather than rebuilding it from the sweep document."""
-    parsed = decode_floats(json.loads(Path(path).read_text(encoding="utf-8")))
+    try:
+        parsed = decode_floats(json.loads(Path(path).read_text(encoding="utf-8")))
+    except (json.JSONDecodeError, UnicodeDecodeError) as error:
+        raise SweepPlanError(f"{path} is not a sweep's plan. It is not JSON: {error}.") from None
     if not isinstance(parsed, dict) or parsed.get("schema") != SWEEP_SCHEMA:
         found = parsed.get("schema") if isinstance(parsed, dict) else type(parsed).__name__
         raise SweepPlanError(

@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_valida
 from nanopnp.core.errors import EXIT_GATE, NanopnpError
 from nanopnp.core.hashing import content_hash
 from nanopnp.io.case import CaseValidationError, render_problems
+from nanopnp.io.models import read_case_file
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     import numpy as np
@@ -288,7 +289,7 @@ def loads_probe(text: str, *, source: str = "<string>") -> ProbeDocument:
 def load_probe(path: str | Path) -> ProbeDocument:
     """Read and validate a probe document file."""
     source = Path(path)
-    return loads_probe(source.read_text(encoding="utf-8"), source=str(source))
+    return loads_probe(read_case_file(source), source=str(source))
 
 
 @dataclass(frozen=True)
