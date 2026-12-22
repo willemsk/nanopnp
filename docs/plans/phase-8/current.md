@@ -1,28 +1,26 @@
 # Phase 8: where the stream stands
 
 **Status: planned on 4 December 2026 and amended on 5, 6, 13, 14, 15, 16, 17, 18, 20 and 21 December; WP8.01 to WP8.14,
-WP8.20 to WP8.27 and WP8.30 delivered and merged; WP8.31 planned on 21 December and built on 22 December, its review
-next.**
+WP8.20 to WP8.27, WP8.30 and WP8.31 delivered and merged; WP8.32 to be planned next.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 8's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
 ## In brief
 
-**What changes.** The library of models is built, with no screen yet. For any model nanopnp says which studies, sweeps
-and forks use it and what it is built on; marks a run out of date when a model it used has changed in a way that would
-change the run; and says, before an edit, which studies and finished runs it leaves out of date. A model of any kind
-can be forked, the fork holding only what it changes and following its source, and unused models are tidied in one
-step. As you chose, your own library lives in your nanopnp folder, three physics models and a starter pore ship
-ready-made, and an offered update lists only what its source changed, keeping your own edits. Ten commands do the same
-from a terminal. The screens over all of this are the package after.
+**What changes.** The screens for the library of models are planned next. The library itself is built and answers
+from a terminal: which studies use a model, which finished runs an edit leaves out of date, forks that follow their
+source, a tidy of unused models, and models taken from your own library or the shipped ones. The screens put all of
+this in the workbench, with a mark on an out-of-date run and a setting for where your library lives.
 
-**Cost.** One more time you act: the package's merge. Nothing new is installed.
+**Cost.** The screens' own plan gives the estimate. It starts from comparable packages, and you merge its plan and
+then its package. Nothing new is installed for the planning.
 
-**What could go wrong.** A model taken from outside holds its values twice in its file, so it is longer to read by
-hand; the starter pore is a toy geometry a new user may take for a recommended one, which the guide says; and the
-simplest shipped physics model needs one setting made in each study that uses it.
+**What could go wrong.** Until the screens arrive, the workbench holds most fields of a linked variant fixed, though
+the terminal and Python can change them. A project moved while its folder of runs is a link elsewhere judges those
+runs correctly but may fail to open one; a later chore can mend that.
 
-**Your call.** None yet: merge the package's pull request after its review.
+**Your call.** Start the plan for the screens when you wish. *Recommendation:* next, since the library has no screen
+without it.
 
 ## Position
 
@@ -33,20 +31,18 @@ simplest shipped physics model needs one setting made in each study that uses it
   [RUL-P8.4](../../../specification/history/phase-8.4-the-workbench-audit-folded-in.md),
   [RUL-P8.5](../../../specification/history/phase-8.5-the-gui-tests-made-fast-and-steady.md) and
   [RUL-P8.6](../../../specification/history/phase-8.6-the-library-of-models-scheduled.md)), `v0.9`.
-- **Merged:** WP8.01 to WP8.14, WP8.20 to WP8.27 and WP8.30, the last
-  [Continuum and Physics, a second pass](wp8.27-continuum-and-physics-a-second-pass.md) (PR #949,
-  `v0.9.0-alpha.21`; [its review](../../code_reviews/wp8.27-2.md)); Windows and macOS run at night (RUL-8.30-7). Open:
+- **Merged:** WP8.01 to WP8.14, WP8.20 to WP8.27, WP8.30 and WP8.31, the last
+  [the library of models](wp8.31-the-library-of-models.md) (PR #960,
+  `v0.9.0-alpha.22`; [its review](../../code_reviews/wp8.31-2.md); FR-50, VER-119,
+  [RUL-8.31-1 to RUL-8.31-4](../../../specification/history/wp8.31-the-library-of-models.md)); Windows and macOS run at night (RUL-8.30-7). Open:
   REV-8.06-1 and REV-8.06-3 (WP8.16), REV-8.08-1 and REV-8.08-3 (WP8.17), REV-8.12-4 (WP8.16), REV-8.12-7 (its own
   package), REV-8.10-5 (WP8.28), REV-274's point 5 (WP8.16), REV-8.05-2 (Phase 10), REV-8.20-1 (the author's nit),
   REV-8.21-1 and REV-8.21-2 (WP8.16), REV-8.22-1 and REV-8.22-2 (the author's), REV-8.24-1 (a
   browser-suite problem, cause not found), REV-8.24-2 and REV-8.24-3 (the author's), REV-8.25-1 and REV-8.25-2 (the
   author's), REV-8.14-1 (the project's re-plan), REV-8.14-3 (the author's), REV-8.26-1 and
-  REV-8.26-2 (the author's), REV-8.26-3 (its chore, RUL-p801-5), REV-8.27-1 and REV-8.27-2 (the author's).
+  REV-8.26-2 (the author's), REV-8.26-3 (its chore, RUL-p801-5), REV-8.27-1, REV-8.27-2 and REV-8.31-1 (the author's).
 - **The order** ([RUL-P8.4-11](../../../specification/history/phase-8.4-the-workbench-audit-folded-in.md);
   [the ledger](audit-ledger.md)): WP8.31 and WP8.32 (RUL-P8.6-1), WP8.28, WP8.29, WP8.15 to WP8.18, then
   WP8.19; the project re-plans after the close (RUL-P8.4-13).
-- **WP8.31, built:** [the library of models](wp8.31-the-library-of-models.md), with
-  [RUL-8.31-1 to RUL-8.31-4](../../../specification/history/wp8.31-the-library-of-models.md) and VER-119, for FR-50
-  in the library and on the command line; WP8.32, its screens, follows (RUL-P8.6-1 to RUL-P8.6-4; WB-132 to WB-139).
-- **Next:** `/np-ship wp 8.31`, its review and its merge; then `/np-plan wp 8.32`.
-- **Waiting on the author:** nothing until the review.
+- **Next:** `/np-plan wp 8.32`, the library's screens (RUL-P8.6-1 to RUL-P8.6-4; WB-132 to WB-139).
+- **Waiting on the author:** nothing.
