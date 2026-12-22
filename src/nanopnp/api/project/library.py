@@ -200,10 +200,11 @@ class ProjectLibrary:
             library = self._opened("user")
             self._refuse_itself(library)
         existed = root.is_dir()
-        made = library is None and not (existed and any(root.iterdir()))
+        made = False
         try:
             if library is None:
                 library = create_folder(root, "library")
+                made = True
             # Copied before the project and the library are held.
             with staging(library, named_files(found.body, location.parent)) as copies:
                 return self._save(library, copies, kind, name, wanted, replace=replace)

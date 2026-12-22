@@ -413,6 +413,27 @@ def test_fr32_a_refused_first_save_keeps_the_library_another_program_saved_to(
     assert [model.name for model in mine.library.models("user")] == [TUBE]
 
 
+def test_fr32_a_first_save_leaves_the_library_another_program_made_just_before(
+    tmp_path: Path, shelf: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Taken for its own, the other program's library, still empty, was removed under it.
+    project = _tube(tmp_path / "a")
+    made: list[ProjectFolder] = []
+
+    def second(root: Path, name: str) -> ProjectFolder:
+        made.append(create_folder(root, name))
+        return create_folder(root, name)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(library_module, "create_folder", second)
+        with pytest.raises(ProjectError, match="not empty"):
+            project.library.save("physics", TUBE)
+    assert len(made) == 1 and read_project(shelf) == made[0].file
+    assert (shelf / "inputs").is_dir()
+    project.library.save("physics", TUBE)
+    assert [model.name for model in project.library.models("user")] == [TUBE]
+
+
 def test_fr32_a_save_that_ends_on_a_full_disk_leaves_the_library_and_the_project_as_they_were(
     tmp_path: Path, shelf: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
