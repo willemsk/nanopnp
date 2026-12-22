@@ -1,0 +1,287 @@
+"""FR-32: a long copy into a project holds up no other program; one that fails leaves nothing."""
+
+from __future__ import annotations
+
+import os
+import shutil
+import subprocess
+import sys
+import threading
+import time
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from nanopnp import Case, Project, Session
+from nanopnp.api.project import ProjectError
+from nanopnp.api.project import inputs as inputs_module
+from nanopnp.api.project import runs as runs_module
+from nanopnp.api.project.runs import AdoptedRuns
+from nanopnp.core.paths import correction_file
+from nanopnp.io.project import read_project
+from nanopnp.io.runs import read_record
+from nanopnp.io.store import Store
+from nanopnp.pipeline.run import read_run
+from nanopnp.sweep.plan import ID_LENGTH
+
+SET = "electrolyte.parameters"
+SALT = "salt.yaml"
+
+_SAVING = """
+import sys
+from nanopnp import Project
+for root in sys.argv[1:]:
+    Project.open(root).window.save_setting("significant_figures", 4)
+"""
+
+
+@pytest.fixture(autouse=True)
+def shelf(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    monkeypatch.setenv("NANOPNP_LIBRARY", str(tmp_path / "shelf"))
+    return tmp_path / "shelf"
+
+
+def _case(folder: Path) -> Case:
+    folder.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(correction_file("willems2020_nacl"), folder / SALT)
+    return Case.cylinder(concentration_M=0.1, bias_V=0.05).with_({SET: str(folder / SALT)})
+
+
+def _author(folder: Path) -> Project:
+    # A project with a physics model that names a parameter set of its own.
+    project = Project.create(folder / "author")
+    project.import_case(_case(folder / "source"), "salty")
+    return project
+
+
+def _bytes(root: Path) -> dict[Path, bytes]:
+    files = (path for path in root.rglob("*") if path.is_file())
+    return {path: path.read_bytes() for path in files if path.parent.name != ".locks"}
+
+
+def _import(folder: Path) -> tuple[Project, Callable[[], object], list[Path]]:
+    case = _case(folder / "source")
+    project = Project.create(folder / "project")
+    return project, lambda: project.import_case(case, "salty"), []
+
+
+def _take(folder: Path) -> tuple[Project, Callable[[], object], list[Path]]:
+    _author(folder).library.save("physics", "salty")
+    project = Project.create(folder / "project")
+    return project, lambda: project.library.take("user", "physics", "salty"), []
+
+
+def _save(folder: Path) -> tuple[Project, Callable[[], object], list[Path]]:
+    project = _author(folder)
+    # A first save makes the library, so a small one goes before it.
+    project.models.new("physics", "plain")
+    project.library.save("physics", "plain")
+    return project, lambda: project.library.save("physics", "salty"), [folder / "shelf"]
+
+
+def _update(folder: Path) -> tuple[Project, Callable[[], object], list[Path]]:
+    author = _author(folder)
+    author.library.save("physics", "salty")
+    project = Project.create(folder / "project")
+    project.library.take("user", "physics", "salty")
+    shutil.copyfile(author.root / "inputs" / SALT, author.root / "inputs" / "other.yaml")
+    author.models.set_value("physics", "salty", SET, "../../inputs/other.yaml")
+    author.library.save("physics", "salty", replace=True)
+    return project, lambda: project.library.take_update("physics", "salty"), []
+
+
+def _embed(folder: Path) -> tuple[Project, Callable[[], object], list[Path]]:
+    case = _case(folder / "source")
+    project = Project.create(folder / "project")
+    project.import_case(case, "salty", link=True)
+    return project, lambda: project.inputs.embed(folder / "source" / SALT), []
+
+
+def _strayed(folder: Path) -> Project:
+    # A project with one run that an earlier parallel sweep left in its store.
+    project = Project.create(folder / "project")
+    case = _case(folder / "source").with_({"name": f"tube-{'a' * ID_LENGTH}"})
+    Session(Store(project.root / "store")).run(case, upto="materials")
+    assert len(project.runs.strays()) == 1
+    return project
+
+
+def _adopt(folder: Path) -> tuple[Project, Callable[[], object], list[Path]]:
+    project = _strayed(folder)
+    return project, project.runs.adopt, []
+
+
+@pytest.mark.parametrize("prepare", [_import, _take, _save, _update, _embed, _adopt])
+def test_fr32_another_program_saves_to_a_project_while_a_copy_into_it_goes_on(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, prepare: Callable[[Path], Any]
+) -> None:
+    """Copied under the project's lock, a long file refused each save made meanwhile."""
+    project, action, others = prepare(tmp_path)
+    monkeypatch.setattr(runs_module, "_other_disk", lambda run, place: True)
+    copyfile = shutil.copyfile
+    begun, go_on = threading.Event(), threading.Event()
+
+    def held_up(source: Path, target: Path, *, follow_symlinks: bool = True) -> Path:
+        begun.set()
+        assert go_on.wait(120)
+        return copyfile(source, target, follow_symlinks=follow_symlinks)
+
+    raised: list[BaseException] = []
+
+    def act() -> None:
+        try:
+            action()
+        except BaseException as error:
+            raised.append(error)
+
+    monkeypatch.setattr(shutil, "copyfile", held_up)
+    copying = threading.Thread(target=act)
+    copying.start()
+    try:
+        assert begun.wait(60)
+        saved = [project.root, *others]
+        found = subprocess.run(
+            [sys.executable, "-c", _SAVING, *map(str, saved)],
+            capture_output=True,
+            text=True,
+            timeout=100,
+            check=False,
+        )
+        assert found.returncode == 0, found.stderr
+        assert copying.is_alive()
+    finally:
+        go_on.set()
+        copying.join(120)
+    assert not raised, raised
+    for root in saved:
+        assert read_project(root).settings == {"significant_figures": 4}
+        assert not list(root.rglob("*.partial"))
+    if prepare is _adopt:
+        assert project.runs.strays() == ()
+    else:
+        held = saved[-1] / "inputs" / ("other.yaml" if prepare is _update else SALT)
+        assert held.read_bytes() == correction_file("willems2020_nacl").read_bytes()
+
+
+def test_fr32_a_refused_import_removes_its_copies_and_no_other_programs(tmp_path: Path) -> None:
+    """Every new file of the inputs folder was removed, another program's copy among them."""
+    case = _case(tmp_path / "source")
+    project = Project.create(tmp_path / "project")
+    before = _bytes(project.root)
+    theirs = project.root / "inputs" / f".long.xtc.{os.getpid()}.0123abcd.partial"
+    changed = Project.open(project.root)
+
+    def refused(*_: object) -> None:
+        theirs.write_bytes(b"half a trajectory")
+        changed.inputs.add(correction_file("willems2020_nacl"))
+        raise ProjectError("The items are refused.")
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr("nanopnp.api.project.transfer._verify", refused)
+        with pytest.raises(ProjectError, match="items are refused"):
+            project.import_case(case, "salty")
+    added = project.root / "inputs" / "willems2020_nacl.yaml"
+    assert _bytes(project.root).keys() == {*before, theirs, added}
+
+
+def test_fr32_a_project_file_that_is_not_saved_leaves_nothing_of_the_import(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Raised after the clean-up, a full disk left the items and inputs of an import in place."""
+    case = _case(tmp_path / "source")
+    project = Project.create(tmp_path / "project")
+    before = _bytes(project.root)
+
+    def full(*_: object) -> None:
+        raise OSError("the disk is full")
+
+    with monkeypatch.context() as patch:
+        patch.setattr("nanopnp.api.project.folder.write_project", full)
+        with pytest.raises(OSError, match="full"):
+            project.import_case(case, "salty")
+    assert _bytes(project.root) == before
+    assert project.items("study") == ()
+    assert project.import_case(case, "salty") == "salty"
+
+
+def test_fr32_a_copy_a_killed_import_left_is_no_input_and_the_next_import_clears_it(
+    tmp_path: Path,
+) -> None:
+    project = Project.create(tmp_path / "project")
+    kept = project.root / "inputs"
+    left, under_way = kept / ".old.pdb.41.partial", kept / ".new.pdb.42.89abcdef.partial"
+    own = kept / ".notes.partial"
+    for path in (left, under_way, own):
+        path.write_bytes(b"half")
+    week_ago = time.time() - 7 * 24 * 3600
+    for path in (left, own):
+        os.utime(path, (week_ago, week_ago))
+    copy = project.export(tmp_path / "copy")
+    assert {path.name for path in (copy / "inputs").iterdir()} == {own.name}
+    project.import_case(_case(tmp_path / "source"), "salty")
+    assert {path.name for path in kept.iterdir()} == {SALT, under_way.name, own.name}
+
+
+def test_fr32_an_input_changed_since_its_copy_was_made_is_compared_again(tmp_path: Path) -> None:
+    """The held file's hash, taken before the lock, passed another program's edit as the same."""
+    source = tmp_path / "source" / SALT
+    _case(source.parent)
+    project = Project.create(tmp_path / "project")
+    held = project.root / "inputs" / SALT
+    shutil.copyfile(source, held)
+    with inputs_module.staging(project._folder, [source]) as copies:
+        time_ns = held.stat().st_mtime_ns
+        held.write_bytes(b"x" * source.stat().st_size)
+        os.utime(held, ns=(time_ns, time_ns + 4 * 10**9))
+        with pytest.raises(ProjectError, match="is a different file"):
+            copies.place(source)
+        held.unlink()
+        assert copies.place(source).read_bytes() == source.read_bytes()
+
+
+def test_fr32_a_run_changed_since_it_was_copied_is_copied_again(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Moved as it was copied, the run lost what another program wrote to it before the lock."""
+    project = _strayed(tmp_path)
+    (run,) = project.runs.strays()
+    rename, copied = Path.rename, runs_module._copied
+
+    def across(self: Path, target: Path) -> Path:
+        if self == run and not Path(target).is_relative_to(run.parent):
+            raise OSError(runs_module.errno.EXDEV, "Invalid cross-device link")
+        return rename(self, target)
+
+    made: list[Path] = []
+
+    def then_changed(source: Path, place: Path) -> Path:
+        found = copied(source, place)
+        if not made:
+            assert project.runs.of(place.parent.name) == (), "a run under way is listed"
+            (source / "note.txt").write_text("written meanwhile", "utf-8")
+        made.append(found)
+        return found
+
+    monkeypatch.setattr(runs_module, "_other_disk", lambda run, place: True)
+    monkeypatch.setattr(runs_module, "_copied", then_changed)
+    monkeypatch.setattr(Path, "rename", across)
+    adopted: AdoptedRuns = project.runs.adopt()
+    (moved,) = adopted.moved
+    assert len(made) == 2
+    assert (moved / "note.txt").is_file()
+    assert read_run(moved).directory == moved
+    assert read_record(moved).directory == str(moved)
+    assert [path.name for path in moved.parent.iterdir()] == [moved.name]
+
+
+def test_fr32_an_adoption_refused_after_its_copies_leaves_none(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    project = _strayed(tmp_path)
+    monkeypatch.setattr(runs_module, "_other_disk", lambda run, place: True)
+    before = _bytes(project.root)
+    with project.session().store.using(), pytest.raises(ProjectError, match="another program"):
+        project.runs.adopt()
+    assert _bytes(project.root) == before

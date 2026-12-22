@@ -7,7 +7,9 @@ import errno
 import json
 import os
 import re
+import secrets
 import shutil
+import time
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager, suppress
 from dataclasses import dataclass
@@ -69,7 +71,7 @@ from nanopnp.io.results import (
     write_results,
 )
 from nanopnp.io.runs import RUN_RECORD_FILENAME, held_record, read_record, write_record
-from nanopnp.io.store import Store, StoreError, atomic_write_bytes
+from nanopnp.io.store import STALE_STAGING_SECONDS, Store, StoreError, atomic_write_bytes
 from nanopnp.pipeline.run import RecordedRun, read_run
 from nanopnp.sweep.collect import DATASET_FILENAME, SweepCollectionError, read_members
 from nanopnp.sweep.plan import ID_LENGTH, PLAN_FILENAME
@@ -136,6 +138,9 @@ _STRAY = re.compile(
 _MOVED = ".moved"
 # The suffix of a run's old folder while it is deleted, on a store that lies on another disk.
 
+_PARTIAL = ".partial"
+# The suffix of a run's hidden copy beside its place, from a store that lies on another disk.
+
 
 @dataclass(frozen=True)
 class AdoptedRuns:
@@ -171,7 +176,9 @@ class ProjectRuns:
         base = self._folder.root / RUNS_FOLDER / study
         if not base.is_dir():
             return ()
-        return tuple(sorted(d for d in base.iterdir() if held_record(d) is not None))
+        # A hidden folder is a run on its way here, whole only once it has its name.
+        listed = (run for run in base.iterdir() if not run.name.startswith("."))
+        return tuple(sorted(run for run in listed if held_record(run) is not None))
 
     def newest_first(self, study: str) -> tuple[Path, ...]:
         """Return a study's runs by their record's time, the newest first.
@@ -228,7 +235,8 @@ class ProjectRuns:
 
         Each sweep and each entry of the results that names such a run names its new folder.
         No run held is written over. A move that is interrupted loses nothing: calling this
-        again finishes it.
+        again finishes it. Where the store lies on another disk, each run is copied before the
+        project is held, so another program saves to it meanwhile.
 
         Raises
         ------
@@ -237,10 +245,10 @@ class ProjectRuns:
             or a sweep's record is not one this release reads; nothing is moved.
         """
         folder = self._folder
-        with folder.locked():
+        with _copied_ahead(folder) as copies, folder.locked():
             try:
                 with folder.store().cleaning():
-                    return self._adopt()
+                    return self._adopt(copies)
             except StoreError as error:
                 raise ProjectError(
                     "The runs are not moved, because another program is using the project's "
@@ -251,13 +259,14 @@ class ProjectRuns:
             except ResultsFormatError as error:
                 raise ProjectError(error.message, file=error.file, rule=error.rule) from None
 
-    def _adopt(self) -> AdoptedRuns:
+    def _adopt(self, copies: Mapping[Path, _RunCopy]) -> AdoptedRuns:
         store = self._folder.store().root
         found = _strays(self._folder)
         skipped = [run for run, place in found if place.exists()]
         moves = {run: place for run, place in found if not place.exists()}
         for left in (store / RUNS_FOLDER).glob(f".*{_MOVED}"):
             shutil.rmtree(left, ignore_errors=True)
+        _clear_copies(self._folder.root / RUNS_FOLDER)
         # Every file that names a run names its new folder before the run moves in one step, so
         # that a stop in between leaves the run in the store, where the next call finds it.
         # Each file is read before the first is written, so one that does not read stops it here.
@@ -266,8 +275,15 @@ class ProjectRuns:
             for write in renamed:
                 write()
             for run, place in moves.items():
+                copied = copies.get(run)
+                if copied is not None and copied.stamps != _stamps(run):
+                    copied = None  # the run was changed after its copy, which is made again
                 _redirect(run, place, store)
-                _move(run, place)
+                if copied is None:
+                    _move(run, place)
+                else:
+                    shutil.copy2(run / RUN_RECORD_FILENAME, copied.folder / RUN_RECORD_FILENAME)
+                    _take_place(run, copied.folder, place)
         except BaseException:
             # A run is moved once its place exists, whatever is left of its folder in the store.
             stay = {place: run for run, place in moves.items() if not place.exists()}
@@ -671,6 +687,66 @@ def _redirect(run: Path, place: Path, store: Path) -> None:
     os.utime(path, ns=(written.st_atime_ns, written.st_mtime_ns))
 
 
+@dataclass(frozen=True)
+class _RunCopy:
+    # A run's copy beside its place, and the run's files as they were when it was made.
+    folder: Path
+    stamps: dict[str, tuple[int, int]]
+
+
+def _stamps(run: Path) -> dict[str, tuple[int, int]]:
+    # Each file's size and time, by its path in the run.
+    found: dict[str, tuple[int, int]] = {}
+    for path in run.rglob("*"):
+        if path.is_file():
+            held = path.stat()
+            found[path.relative_to(run).as_posix()] = (held.st_size, held.st_mtime_ns)
+    return found
+
+
+def _other_disk(run: Path, place: Path) -> bool:
+    beside = next(each for each in place.parents if each.exists())
+    return run.stat().st_dev != beside.stat().st_dev
+
+
+@contextmanager
+def _copied_ahead(folder: ProjectFolder) -> Iterator[Mapping[Path, _RunCopy]]:
+    # Each run whose place is on another disk, copied beside it. A copy takes as long as the run
+    # is large, so it is made while neither the project nor its store is held. One that fails is
+    # made again by the move, which then says why. At the end each copy left is removed.
+    copies: dict[Path, _RunCopy] = {}
+    try:
+        for run, place in _strays(folder):
+            with suppress(OSError):
+                if not place.exists() and _other_disk(run, place):
+                    stamps = _stamps(run)
+                    copies[run] = _RunCopy(_copied(run, place), stamps)
+        yield copies
+    finally:
+        for copy in copies.values():
+            shutil.rmtree(copy.folder, ignore_errors=True)
+
+
+def _copied(run: Path, place: Path) -> Path:
+    place.parent.mkdir(parents=True, exist_ok=True)
+    copied = place.with_name(f".{place.name}.{os.getpid()}.{secrets.token_hex(4)}{_PARTIAL}")
+    try:
+        shutil.copytree(run, copied)
+    except BaseException:
+        shutil.rmtree(copied, ignore_errors=True)
+        raise
+    return copied
+
+
+def _clear_copies(runs: Path) -> None:
+    # The copies a killed adoption left, by their age: another program may be making one now. The
+    # change time is read, since a copied folder has the modification time of its run's.
+    for left in runs.glob(f"*/.*{_PARTIAL}"):
+        with suppress(OSError):
+            if time.time() - left.stat().st_ctime > STALE_STAGING_SECONDS:
+                shutil.rmtree(left, ignore_errors=True)
+
+
 def _move(run: Path, place: Path) -> None:
     place.parent.mkdir(parents=True, exist_ok=True)
     try:
@@ -679,19 +755,21 @@ def _move(run: Path, place: Path) -> None:
         if error.errno != errno.EXDEV:
             raise
         # The store is linked to another disk: the copy is whole before it takes the place.
-        copied = place.with_name(f".{place.name}.partial")
-        shutil.rmtree(copied, ignore_errors=True)
+        copied = _copied(run, place)
         try:
-            shutil.copytree(run, copied)
-            copied.rename(place)
+            _take_place(run, copied, place)
         except BaseException:
             shutil.rmtree(copied, ignore_errors=True)
             raise
-        # The run has moved. Its old folder is renamed first, so that one half deleted is taken
-        # for no run; what cannot be deleted now, the next adoption deletes.
-        with suppress(OSError):
-            old = run.rename(run.with_name(f".{run.name}{_MOVED}"))
-            shutil.rmtree(old, ignore_errors=True)
+
+
+def _take_place(run: Path, copied: Path, place: Path) -> None:
+    copied.rename(place)
+    # The run has moved. Its old folder is renamed first, so that one half deleted is taken
+    # for no run; what cannot be deleted now, the next adoption deletes.
+    with suppress(OSError):
+        old = run.rename(run.with_name(f".{run.name}{_MOVED}"))
+        shutil.rmtree(old, ignore_errors=True)
 
 
 def _renamed(node: DataNode, named: dict[str, str]) -> DataNode:
