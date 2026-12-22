@@ -84,6 +84,9 @@ Each completed run writes three files into its run directory:
   mesh quality, charge conservation, electrolyte parameters, solver settings, stabilisation mode,
   and any deviations from the validated model (see [Provenance and deviations](provenance.md)).
 
+A case that names its own correction files by path also gets a `corrections/` folder with a copy of each,
+as the run read it.
+
 Run records are versioned by schema. Prior to `v1.0`, records written by an older incompatible
 version are refused rather than silently migrated; re-run the case to generate a current record.
 
