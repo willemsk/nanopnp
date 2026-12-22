@@ -1,9 +1,11 @@
 # Spike 1 — the adjoint gradient for shape and charge: brief
 
-**Status:** third draft of 22 December 2026, revised after an independent review of the first
-draft and that reviewer's second pass (Opus 5.6 at high effort), and awaiting the reviewer's final
-read and the approval of its marks. No solve of the spike runs before that approval is recorded
-here. Planning only, not normative
+**Status:** approved on 22 December 2026 by the parent session, as written, under the author's
+delegation of that evening ("Run autonomously and use your best judgement for any decisions"),
+after an independent review of the first draft and that reviewer's second pass and final read
+(Opus 5.6 at high effort, the same day). The author has not read these marks and may overturn
+them. This commit precedes every measured solve of the spike, and the file is not edited
+afterwards; the spike's report records every departure from it. Planning only, not normative
 requirements: `SPECIFICATION.md` always governs.
 
 This is Spike 1 of [00-overview.md](../../00-overview.md), the *Tier B Adjoint Spike*. It decides
@@ -20,10 +22,12 @@ respect to the wall's shape and to the fixed charge's parameters, on the kernel 
 wired by hand at library level, and does that derivative follow the pore when it is meshed afresh?
 The spike tests the derivative. It builds no optimiser, and it judges no design.
 
-The review's prototype has already built such a gradient without a patch to `src/`, and most of
-it passed a Taylor test. The spike therefore does not ask whether a gradient can be had at all. It
-measures one against marks registered beforehand, by the transposed route Level 2 needs, in a
-session that does not see the prototype's code.
+The review's prototype has already built such a gradient without a patch to `src/`, and in its
+second pass every direction passed the tests registered here. The spike therefore does not ask
+whether a gradient can be had at all. It measures one against marks registered beforehand, by the
+transposed route Level 2 needs, in a session that does not see the prototype's code, and it
+measures what the prototype left out: the deposit by that route, the reach, the cost's parts and
+the sensitivity along the wall.
 
 ## What is differentiated
 
@@ -100,13 +104,13 @@ report compares the session's numbers with these.
 | The Jacobian | The residual's remainder falls at an order of 2.00 in three directions at all three states: nothing is lagged |
 | A1 | At most 9 × 10⁻¹⁴ at 0.1 M and 3.5 × 10⁻¹² at 1 M |
 | The residual's quadrature | Its eleven terms assemble at orders 3, 3, 8, 2, 3, 3, 3, 7, 3, 7 and 3. Re-assembled with those rules it equals production's to 2 × 10⁻¹⁴. With NGSolve's default rule on the derivative, the gradient of `I` is wrong by 3 × 10⁻⁵ to 1.6 × 10⁻³ |
-| C1 and S1 | All 117 combinations of state, direction and quantity pass. The worst gradient error is 1.3 × 10⁻⁷, for `Q` along `q4` at 0.1 M. One direction passes by the order's second limb: `Q` along `q3` at 1 M, whose orders run 1.83, 1.92, 1.91, 1.96, 2.31 and 0.38 because its remainder reaches the floor. With a first step of 0.1 in place of 2 × 10⁻³, the right gradient of `Q` along `q4` shows 4 × 10⁻⁵, the central difference's own truncation |
-| D1 and D2 | At a step of 2 × 10⁻⁵ nm every tangent agrees with the central difference to 4 × 10⁻⁸ or better, on all three meshes. At 10⁻⁴ nm the mollified chain's right tangent is 2.4 × 10⁻⁵ off along `s1`, and at 0.003 to 0.1 nm the production chain's is 1 to 5 × 10⁻² off, because integration points cross the cap at `d_max`. The transposed pass's identity holds to 10⁻¹² |
+| C1 and S1 | All 117 combinations of state, direction and quantity pass. The worst gradient error is 1.3 × 10⁻⁷, for `Q` along `q4` at 0.1 M. One direction passes by the order's second limb: `Q` along `q3` at 1 M, whose orders run 1.83, 1.92, 1.91, 1.96, 2.31 and 0.38; its remainder falls below 100 `φ_J` after the first step, so those orders do not count. With a first step of 0.1 in place of 2 × 10⁻³, the right gradient of `Q` along `q4` shows 4 × 10⁻⁵, the central difference's own truncation |
+| D1 and D2 | At a step of 2 × 10⁻⁵ nm every tangent agrees with the central difference to 4 × 10⁻⁸ or better, on all three meshes. At 10⁻⁴ nm the mollified chain's right tangent is 2.4 × 10⁻⁵ off along `s1`, and at 0.003 to 0.1 nm the production chain's is 1 to 5 × 10⁻² off for most fields, because integration points cross the cap at `d_max`. The transposed pass's identity holds to 10⁻¹² |
 | The chain's share of the gradient of `I` along `s1` | 7.6 % at 0.1 M and 6.9 % at 1 M with the reviewer's extension, and 13 to 32 % with extensions that decay faster: it depends on the extension. Along `s5` it is 0.3 to 0.6 % |
 | The controls | The rule: 3.3 to 7.8 × 10⁻⁴ along `s1`. The grid: 3.2 to 9.7 × 10⁻³ along `s1` and 4.9 to 6.6 × 10⁻³ along `s4`. The held deposit: 2.3 to 5.7 × 10⁻³ along `s1` and 3.9 × 10⁻² along `s5` |
 | T-grid | `I` within 3.4 × 10⁻⁷ of T's |
 | The deposit | Held, `s1` at 0.1 nm changes its charge by 1.0 %. E2's errors, with the chain by its tangent, are at most 8 × 10⁻⁸ |
-| The flow's indicator | Held against set again, the gradient of `Q` along `s5` differs by 3.3 × 10⁻⁵ |
+| The flow's indicator | Held against set again on the base's own band, the gradient of `Q` along `s5` differed by 3.3 × 10⁻⁵ under the reviewer's first extension. Set again on a band that follows the membrane under the explicit `s5` field, it equals the held one to 4 × 10⁻¹¹ |
 | M1 | For `s1` the fit and the adjoint are 0.01 % apart for `I` and for `Q`, with a standard error of at most 0.03 %. For `s5` they are 0.16 % and 0.13 % apart, with one of at most 0.28 % |
 | K1 | 1.05 s against 2.80 s on the working mesh, a ratio of 0.37, and 2.33 s against 6.55 s on the finer mesh, 0.36 |
 | The meshes | The working mesh has 2,890 elements, the finer 6,063 and the coarse 482. T passes `NUM-34`, the quality gates and `QR-03` on all three |
@@ -177,8 +181,9 @@ A shape parameter's scale is 1 nm.
 flow through the pore by `post/qoi.py:indicator_eof`. Each takes one adjoint solve. The reaction
 flux's indicator does not depend on the shape. The flow's does: `axial_indicator` sets it from the
 coordinate `z` on a band that scales with the membrane. The spike's `Q` *holds* the indicator's
-degrees of freedom while the mesh deforms, and the report gives the difference to an indicator set
-again along `s5`.
+degrees of freedom while the mesh deforms. Along `s5` that is production's own rule, because the
+band follows the membrane. The report gives the difference to an indicator set again on the base's
+own band, along `s4` and `s5`.
 
 ## The tests
 
@@ -224,7 +229,8 @@ again along `s5`.
 
 **Checks before any mark.** Their output is committed before a mark is measured.
 
-- *The residual.* Assembled with the explicit rules, it equals production's to a relative 10⁻¹².
+- *The residual.* Assembled with the explicit rules, it equals production's to 10⁻¹² of the norm
+  of the full residual vector, the constrained rows included.
 - *The Jacobian.* The matrix Newton assembles is the residual's derivative: along three random
   directions of the state, with steps of `10⁻² · 2⁻ᵏ` of each field's norm for `k` = 0 to 6, the
   remainder of the residual vector falls at an order of at least 1.9, at all three states. A
@@ -238,9 +244,10 @@ again along `s5`.
   freedom to 10⁻¹¹ nm on the working mesh, and again under `s1` at 0.05 nm.
 - *The partial derivatives.* At the base state held fixed, with the Taylor test's steps, the
   residual vector's remainder falls at an order of at least 1.9 along each shape parameter with
-  the distance field held, along the distance field alone, and along `q4` to `q6`. The residual is
-  linear in `q1` to `q3`, and along those the remainder is at most 10⁻¹² of the residual at every
-  step.
+  the distance field held, along the distance field alone, and along `q4` to `q6`. The review's
+  final read found an order of 2.00 along the distance field in six directions. The residual is
+  linear in `q1` to `q3`, and along those the remainder is at most 10⁻¹² of the full residual
+  vector's norm at every step.
 
 ## Marks
 
@@ -279,7 +286,7 @@ except through the qualifier for the mollifying pass.
   L2 norm over the fluid, with the norm over the lumen beside it; and the tangent and the
   transposed pass satisfy their identity to 10⁻¹⁰.
 - *D2.* The same with the mollifying pass, at a smoothing length of 0.1 nm, and S1's test along
-  `s1` for `I` at 0.1 M with that field in the residual.
+  `s1` for `I` at 0.1 M and +100 mV with that field in the residual.
 
 **Controls, after the marks.** Each is a gradient built wrong on purpose, and each has to fail.
 N1 is the first of them and stands among the marks because a class depends on it.
