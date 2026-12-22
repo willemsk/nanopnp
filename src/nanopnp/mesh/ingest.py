@@ -89,6 +89,13 @@ by a name, and calling an interior seam ``wall`` would put it in the PHY-02
 distance source set and impose no-slip across the middle of the electrolyte.
 """
 
+SEAMS: frozenset[str] = frozenset({"interface", "membrane_outer"})
+"""The boundary names no condition is set on, so no edge that bounds a fluid carries one (NUM-06).
+
+``interface`` lies inside the fluid or between two solids, and ``membrane_outer``
+is the membrane's own rim.
+"""
+
 VOCABULARY: frozenset[str] = frozenset(MATERIAL_VOCABULARY) | frozenset(BOUNDARY_VOCABULARY)
 """Every name the mapping may produce, across both namespaces."""
 
@@ -366,14 +373,15 @@ def check_names(data: MeshData, required: RequiredNames, *, where: str) -> None:
 
 
 def check_tagged_edges(data: MeshData, *, where: str) -> None:
-    """Abort unless every edge that bounds a fluid of ``data`` is in a boundary group.
+    """Abort unless every edge that bounds a fluid of ``data`` has a name that sets a condition.
 
-    The outer edges of a solid may stay without one: no condition is imposed on them.
+    An edge in no boundary group has none, and one named after a seam (:data:`SEAMS`) has no
+    condition. The outer edges of a solid may be either: no condition is imposed on them.
 
     Raises
     ------
     MeshVocabularyError
-        Naming how many edges carry no group, and where the first of them lies.
+        Naming how many edges there are, and where the first of them lies.
     """
     import numpy as np
 
@@ -383,19 +391,37 @@ def check_tagged_edges(data: MeshData, *, where: str) -> None:
     fluid = np.isin(np.array(data.materials), sorted(FLUID_MATERIALS))[data.triangle_material]
     # An edge inside the fluid has a fluid triangle on both sides, and one that bounds it has one.
     bounding = np.bincount(owner, weights=np.repeat(fluid, 3), minlength=len(keys)) == 1
-    named = np.sort(data.edges, axis=1)
-    bare = keys[bounding & ~np.isin(keys, named[:, 0] * n + named[:, 1])]
-    if not bare.size:
-        return
-    r_nm, z_nm = data.vertices[[bare[0] // n, bare[0] % n]].mean(axis=0)
-    count = "1 edge" if bare.size == 1 else f"{bare.size} edges"
-    raise MeshVocabularyError(
-        f"{where} has {count} around its fluid in no boundary group. The first is at "
-        f"(r, z) = ({r_nm:.4g}, {z_nm:.4g}) nm. No boundary condition reaches such an edge, "
-        "so the solver leaves it open. Put every curve around the fluid in a physical group.",
-        case_paths=("inputs.mesh.path",),
-        rule=("NUM-06", "QR-12"),
-    )
+    pairs = np.sort(data.edges, axis=1)
+    named = pairs[:, 0] * n + pairs[:, 1]
+
+    def counted(found: np.ndarray) -> tuple[str, str]:
+        r_nm, z_nm = data.vertices[[found[0] // n, found[0] % n]].mean(axis=0)
+        count = "1 edge" if found.size == 1 else f"{found.size} edges"
+        return count, f"(r, z) = ({r_nm:.4g}, {z_nm:.4g}) nm"
+
+    bare = keys[bounding & ~np.isin(keys, named)]
+    if bare.size:
+        count, place = counted(bare)
+        raise MeshVocabularyError(
+            f"{where} has {count} around its fluid in no boundary group. The first is at "
+            f"{place}. No boundary condition reaches such an edge, so the solver leaves it open. "
+            "Put every curve around the fluid in a physical group.",
+            case_paths=("inputs.mesh.path",),
+            rule=("NUM-06", "QR-12"),
+        )
+    around = np.isin(named, keys[bounding])
+    for position, name in enumerate(data.boundaries):
+        open_ = named[around & (data.edge_group == position)]
+        if name not in SEAMS or not open_.size:
+            continue
+        count, place = counted(open_)
+        raise MeshVocabularyError(
+            f"{where} has {count} around its fluid in the group {name!r}. The first is at "
+            f"{place}. No boundary condition is set on {name!r}, so the solver leaves such an "
+            "edge open. Map the group to the name of the surface it lies on, such as 'wall'.",
+            case_paths=("inputs.mesh.groups",),
+            rule=("NUM-06", "QR-12"),
+        )
 
 
 def fluid_permittivity_refusal(names: Iterable[str]) -> str | None:

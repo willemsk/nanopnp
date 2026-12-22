@@ -145,12 +145,12 @@ def case_identity(resolved: ResolvedCase, *, recorded: Mapping[str, Artefact] | 
     resolved
         The resolved frozen case, at any discretisation.
     recorded
-        A finished run's own ``structure`` and ``protonation`` artefacts, if available.
+        A finished run's own ``structure``, ``protonation`` and ``region`` artefacts, if available.
 
     Raises
     ------
     MissingFileError
-        Without ``recorded``, if a case's ``inputs.pqr`` is not on disk.
+        Without ``recorded``, if a case's ``inputs.pqr`` or ``inputs.profile`` is not on disk.
     """
     record: dict[str, object] = {
         key: value
@@ -183,10 +183,26 @@ def case_identity(resolved: ResolvedCase, *, recorded: Mapping[str, Artefact] | 
                 ("reservoir", resolved.reservoir),
             )
         }
+    elif resolved.generates_mesh:
+        record["region"] = _region_recipe(resolved, recorded)
     record.update(_stage7_recipe(resolved, recorded))
     if resolved.exclusion_offset_nm > 0.0:
         record["exclusion_shell"] = {"offset_nm": resolved.exclusion_offset_nm}
     return content_hash(CASE_IDENTITY_SCHEMA, record)
+
+
+def _region_recipe(
+    resolved: ResolvedCase, recorded: Mapping[str, Artefact] | None
+) -> dict[str, Canonicalisable]:
+    recipe: dict[str, Canonicalisable] = {
+        name: None if part is None else part.model_dump(mode="json")
+        for name, part in (("membrane", resolved.membrane), ("reservoir", resolved.reservoir))
+    }
+    if resolved.profile is not None:
+        recipe["profile"] = _upstream(resolved, recorded, "region", {}).inputs["profile"]
+    elif resolved.structure is not None:
+        recipe["structure"] = dict(_upstream(resolved, recorded, "structure", {}).parameters)
+    return recipe
 
 
 def _stage7_recipe(
