@@ -135,12 +135,14 @@ and a change to either changes both in one commit.
   typed in the session, because a session that holds the owner's token can post such a comment.
   (§8.2.49 AY5; §8.2.67 BQ2; RUL-p950-2, RUL-p950-4, RUL-p950-5; the concurrent-development plan, D11, D12;
   `.claude/skills/np-adopt/`; `CONTRIBUTING.md`)
-* No session watches a pull request: none subscribes to its activity or schedules a check-in. A session
-  that waits on one says what for and ends its turn. On a pull request, only the owner's new comment or
+* A session that waits on a pull request says what for and ends its turn, and none schedules a check-in.
+  A red CI run on a work package's ready pull request wakes the session that owns it, which subscribes to
+  that pull request and starts work on no other CI result; after two such fixes with no word from the
+  author it reports and stops. No other session subscribes to one. On a pull request, only the owner's new comment or
   review, or their edit of their own, is the author's word. Another person's new comment or review, and
   `conflicts.yml`'s comment, are told to the author and start nothing; any other comment or edit goes
-  without a word. (§8.2.67 BQ2; RUL-p808-3, RUL-p808-4; RUL-p821-1; `.claude/workflow/core.md`, *Waiting
-  on a pull request*)
+  without a word. (§8.2.67 BQ2; RUL-p808-3, RUL-p808-4; RUL-p821-1; RUL-p1000-5;
+  `.claude/workflow/core.md`, *Waiting on a pull request*)
 * A standalone package is a work package that belongs to no phase, for work that needs a plan, so more than a
   chore, and that no phase needs. `/np-plan new <what>` or `/np-carry new <what>`, on the author's own request
   alone, starts it, with no phase plan or amendment before it, and every later step is a work package's: its

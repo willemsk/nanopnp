@@ -20,7 +20,7 @@ repository and this folder.
 | `tier2/` | Analytic benchmarks (§7.3, VER-12 … VER-22) | minutes | every push, except the walks marked `nightly` |
 | `tier3/` | Cross-implementation comparison (§7.4): the published results (VAL-16, VAL-17), COMSOL fields where exported (VAL-01 … VAL-04), VAL-05, VAL-06, VAL-15 | hours | nightly |
 | `tier4/` | Experimental reproduction (§7.5, VAL-07 … VAL-14) | hours | before a release |
-| `gui/` | The browser suite, marked `gui` (§7.1; VER-78, VER-101 … VER-113): `frame/`, `states/`, `suites/`, `views/` and the helpers `gui_*.py` | minutes | every pull request, in CI's four browser legs |
+| `gui/` | The browser suite, marked `gui` (§7.1; VER-78, VER-101 … VER-113): `frame/`, `states/`, `suites/`, `views/` and the helpers `gui_*.py` | minutes | every pull request that is ready, in CI's browser legs |
 
 A test that walks the pipeline end to end, an executed example or the 2WCD entry through the
 stages, is marked `nightly` (`pytestmark = pytest.mark.nightly`). `uv run pytest` leaves `nightly`
@@ -34,9 +34,9 @@ example 01, while it solves in under 60 s, and example 02's charged ePNP-NS walk
 
 `uv run pytest` runs Tiers 1 and 2 and the browser suite. The push gate, `gate.sh run`, runs
 `(tier1 or tier2) and not ci`, so none of the suite (RUL-8.30-4), which CI runs on every pull
-request in `tests (gui-suites-1)` to `tests (gui-suites-3)`, which split `suites/` and `states/` by
-file (`GUI_SUITES_LEGS` in `.github/workflows/ci.yml`; a file no leg names runs in the third), and
-`tests (gui-frame)`. Tier 1 refuses a test that takes a browser
+request that is ready in `tests (gui-1)` to `tests (gui-8)`: `--gui-shard K/N` (`gui/gui_shards.py`)
+cuts it by each test's time in `gui/seconds.json`, which `uv run just gui-seconds <run>` records from
+a CI run, and a test with no time yet counts as the median one. Tier 1 refuses a test that takes a browser
 (`tier1/conftest.py`). `ci` keeps a per-push test out of the push gate and in CI's pull-request
 legs (§7.6; RUL-p822-2): a Tier 2 test measured at 15 s or more on four cores carries it, together
 with any test that shares its module fixture, or its cost moves to that test. The commit hook runs
