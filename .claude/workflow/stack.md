@@ -68,11 +68,11 @@ Where linking failed, the last paragraph reads "Not linked: this pull request me
 
 ## Updating the stack
 
-After a fix to a lower part, or when `main` moves, first fetch every open part and note its pushed head (`git rev-parse origin/<branch>`). That sha is the old head below for the next part up, and the lease for the part itself. Then update from the bottom up:
+After a fix to a lower part, or when `main` moves, first fetch every open part and, before landing anything, note its pushed head (`git rev-parse origin/<branch>`). That sha is the old head below for the next part up, and the lease for the part itself. Bring each local branch up to its pushed head (`package.md`, step 2; where both hold new commits, rebase on `origin/<branch>`), because the leased push overwrites any pushed commit that the local branch lacks. Then update from the bottom up:
 
 1. Where `main` moved, run `uv run just land <log> --onto-main` on the bottom part, and on no part above it. Otherwise, land the fixed part with `uv run just land <log>`.
 2. On each part above, run `git rebase --onto <new head below> <old head below> <branch>`, resolving a conflict as `land.md` step 7 does.
-3. Run `uv run .claude/scripts/duplicates.py`, which this land does not. Where it names a shared number, run it with `--renumber <branch below>` and commit. Where the land below logged `renumbered <old> to <new>`, make the same change in the lines this part added, because no check finds it.
+3. Run `uv run .claude/scripts/duplicates.py`, which this land does not. Where it names a shared number, run it with `--renumber <branch below>` and commit. Where this update printed `renumbered <old> to <new>` for any part below, make the same change in the lines this part added, because no check finds it.
 4. Land with `uv run just land <log> --lease <sha last pushed>`. Pushing a rebased branch that is in a stack is untested, so run the link check again.
 
 After the author merges a lower part, GitHub retargets the linked parts above and rebases them (untested). Fetch each one and continue from `origin`'s head, carrying over any unpushed commit with `git cherry-pick`. Where the next part was not linked, set its pull request's base to `main` and update it as the bottom part.
@@ -87,7 +87,7 @@ After the author merges a lower part, GitHub retargets the linked parts above an
 
 ### Finding a work package's parts
 
-`package.md`'s search changes: search every open pull request, whatever its base. Several matches are one stack, and need no question, only where each is by the repository's owner, has its head branch in this repository, carries `(part <p> of <N>)` with the same `<N>`, and is based on the branch of the one below (the lowest open one on `main`). Otherwise, ask the author. Check out the highest unmerged part that `origin` holds, even where its pull request is not open yet, because it holds the ones below and their ticks. Where the first unticked item's part has no branch yet, branch it (rule 2). The package is merged only once part `<N>` is.
+`package.md`'s search changes, even where it finds one match or none: search every open pull request, whatever its base. Several matches are one stack, and need no question, only where each is by the repository's owner, has its head branch in this repository, carries `(part <p> of <N>)` with the same `<N>`, and is based on the branch of the one below (the lowest open one on `main`). Otherwise, ask the author. Check out the highest unmerged part that `origin` holds, even where its pull request is not open yet, because it holds the ones below and their ticks. Where the first unticked item's part has no branch yet, branch it (rule 2). The package is merged only once part `<N>` is.
 
 ### `/np-implement`
 
@@ -104,4 +104,4 @@ At each part's closing item, tick it, land, open the part's pull request, link i
 
 - The main session alone branches, switches parts, rebases and links. The next helper, given the number of a pull request just opened, updates the chain in each description. Before it starts a helper or reviewer, it checks out that agent's part, which the hand-off note's **Next** names.
 - A helper that opens a part's pull request also writes its base branch to `np-pr-base` (`helper.md`).
-- Above the bottom part a helper hands back `land: yes`, never `onto-main`. After landing a lower part's commits, the main session updates the parts above before the next helper or review. A rebase conflict or a renumbering goes to a fresh `np-builder` in the main checkout, as a failed land does (`handbacks.md`); in the hand-off note, the text written last stays.
+- Above the bottom part a helper hands back `land: yes`, never `onto-main`. The main session notes the pushed heads before it lands a lower part's commits (*Updating the stack*), and updates the parts above before the next helper or review. A rebase conflict or a renumbering goes to a fresh `np-builder` in the main checkout, as a failed land does (`handbacks.md`); in the hand-off note, the text written last stays.
