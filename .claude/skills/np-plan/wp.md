@@ -4,7 +4,7 @@
 
 ## Before writing anything
 
-1. If the package is absent from its phase plan or marked **Provisional**, `/np-plan amend` comes first. A standalone package (`WP0.<pr>`) has no phase plan: check that it fits (*Standalone packages* in the core), and draft its `## Scope` from the author's request.
+1. If the package is absent from its phase plan or marked **Provisional**, `/np-plan amend` comes first. A standalone package (`WP0.<pr>`) has no phase plan: check that it fits (*Standalone packages* in the core), and draft its `## Scope` from the author's request, which its plan's file holds until the plan replaces it.
 2. Read `knowledge/index.md`, then the sections of the knowledge files this package touches. Read `.claude/rules/physics-numerics.md`, `.claude/rules/python.md`, and `.claude/rules/tests.md` yourself, so that the plan obeys them.
 3. Read `SPECIFICATION.md` §8.1, the sections the package implements, and its Appendix A rows. Collect the `FR-`, `QR-`, `CON-`, `PHY-`, `NUM-`, `VER-`, `VAL-`, and `RSK-` identifiers it discharges, the `IF-` interfaces it satisfies, the `ADR-` records that constrain it, and any open `OPN-` items in its area (closing one needs a specification edit; an unresolved one belongs in `### Open questions`).
 4. Read the package's scope, phase decisions, and verification rows (for a standalone package, the author's request and the open packages' plans that it could overlap), following a dependency's link only if it constrains this package. Repair an absent or stale brief from the phase and WP headings.
@@ -34,7 +34,7 @@ Classify each grounded decision (§8.2.33 AI6):
 
 Put each of the author's decisions as `.claude/workflow/author.md` says, and record the rulings as `rulings.md` beside this file says. A package that changes what a user sees typically has two to four; a mechanical one may have none, and its report says why. The build's and the ship's models belong to the agents (§8.2.56 BF1), not to the plan.
 
-**A standalone package's scope is the author's.** Put the drafted `## Scope` to the author as the first question of the first call, with the reason it is neither a chore nor a phase's work, and record the answer as `RUL-0.<pr>-1`. Later questions depend on it, so a changed scope is grounded again before they are asked.
+**A standalone package's scope is the author's.** Put the drafted `## Scope` to the author as the first question of the first call, with the reason it is neither a chore nor a phase's work, and record the answer as `RUL-0.<pr>-1`, in a record that quotes the request. The call's other questions assume the drafted scope. If the author changes it, ground the plan again on the new scope, and ask again each question that the change affects.
 
 **Scope.** Deliver one PR, or the stack the author chose (`.claude/workflow/stack.md`), green on Tiers 1 and 2 before the stream's next package begins. Split a package that cannot be verified within its own PR, preferably so that an analytic benchmark isolates an error to a single term (§7.1).
 

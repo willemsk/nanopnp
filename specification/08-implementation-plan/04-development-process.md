@@ -94,7 +94,7 @@ and a change to either changes both in one commit.
   the file of its level. (§8.2.16 R5, R12; `.claude/workflow/core.md`)
 * The workflow runs on Claude Code alone, and `.claude/` is its single source. (§8.2.49 AY5;
   §8.2.67 BQ2)
-* `/np-carry wp <n>` carries one package, from its plan to its merge, in one session that the author
+* `/np-carry <wp n | new what>` carries one package, from its plan to its merge, in one session that the author
   starts and may resume in a new one. A phase, an amendment or a ruling round is not carried, and the
   three commands stay the way back. (§8.2.53 BC10; §8.2.54 BD2, BD6; §8.2.56 BF1; RUL-p927-6;
   `.claude/skills/np-carry/`)
@@ -105,8 +105,9 @@ and a change to either changes both in one commit.
   * The main session does what a helper cannot: it asks the author, passing the questions and the
     answers on unchanged, starts agents, runs the hunt and any longer command, publishes a digest and
     reads its marks, keeps the task list, and lands. It edits no file of the checkout, only the boxes of
-    a pull request's body, and commits only what `just land` commits itself. (§8.2.56 BF11; RUL-8.06-4,
-    RUL-8.06-5; RUL-p808-1; RUL-p817-1; RUL-p855-1, RUL-p855-2)
+    a pull request's body, and commits only what `just land` commits itself, except for the request that
+    starts a standalone package. (§8.2.56 BF11; RUL-8.06-4, RUL-8.06-5; RUL-p808-1; RUL-p817-1;
+    RUL-p855-1, RUL-p855-2; RUL-p1000-4)
   * Each agent that may commit works in a worktree of its own, based on the main checkout's head, and
     the main session cherry-picks its commits before it lands them, so that the checkout stays clean
     while an agent runs. (RUL-p817-2)
@@ -140,12 +141,11 @@ and a change to either changes both in one commit.
   `conflicts.yml`'s comment, are told to the author and start nothing; any other comment or edit goes
   without a word. (§8.2.67 BQ2; RUL-p808-3, RUL-p808-4; RUL-p821-1; `.claude/workflow/core.md`, *Waiting
   on a pull request*)
-
 * A standalone package is a work package that belongs to no phase, for work that needs a plan, so more than a
-  chore, and that no phase needs. `/np-plan new <what>` or `/np-carry new <what>` starts it, with no phase plan
-  or amendment before it, and every later step is a work package's: its plan and the plan's review, its build,
-  its ship and its alpha tag. The author rules on its scope, which its own plan states in a `## Scope` section in
-  place of a phase plan's entry. Where the work changes an entry or a completion criterion of an open
+  chore, and that no phase needs. `/np-plan new <what>` or `/np-carry new <what>`, on the author's own request
+  alone, starts it, with no phase plan or amendment before it, and every later step is a work package's: its
+  plan and the plan's review, its build, its ship and its alpha tag. The author rules on its scope, which its
+  own plan states in a `## Scope` section in place of a phase plan's entry. Where the work changes an entry or a completion criterion of an open
   phase's plan, or outgrows one package, it goes to `/np-plan amend` or `/np-plan phase`.
   (RUL-p1000-1; `.claude/workflow/core.md`, *Standalone packages*)
   * It is named `WP0.<pr>` after the number of its plan's pull request, such as `WP0.1001`. The command opens
@@ -172,9 +172,10 @@ and a change to either changes both in one commit.
 * From Phase 5, a work package is named `WP<phase>.<nn>`, numbered from 01 within its phase
   (`WP5.01`): its plan is `docs/plans/phase-5/wp5.01-<slug>.md`, its pull request `feat: WP5.01 — …`,
   and the commands take `wp 5.01`. Phase 4 keeps its flat numbers. (§8.2.17 S16)
-* A plan is written in its phase's folder, `docs/plans/phase-<n>/`, from the commit that adds it, and
-  a standalone brief or review in `docs/plans/sessions/`; `current.md` and `index.md` stay at the
-  top, and a phase close moves nothing. (§8.2.36 AL5, AL28)
+* A plan is written in its phase's folder, `docs/plans/phase-<n>/`, or for a standalone package in
+  `docs/plans/standalone/`, from the commit that adds it, and a standalone brief or review in
+  `docs/plans/sessions/`; `current.md` and `index.md` stay at the top, and a phase close moves nothing.
+  (§8.2.36 AL5, AL28; RUL-p1000-4)
 * The decisions pages, the review register and the indexes of the plans, code reviews and design reviews are
   built with the documentation site and are not committed; `uv run just records` writes them to
   `docs/_generated/project/` for a local read. The committed `decisions.md`, `decisions-closed.md` and the

@@ -36,7 +36,7 @@ _BOOKKEEPING = re.compile(
 _REVIEW = re.compile(
     r"fix: close the review gaps|test: drop tests outside|docs: (code review |.*review recorded)"
 )
-_PLAN = re.compile(r"docs: (WP[\d.]+) (plan draft|implementation plan)")
+_PLAN = re.compile(r"docs: (WP[\d.]+) (request|plan draft|implementation plan)")
 _ITEM = re.compile(r"\((WP[\d.]+ item \d+)\)$")
 _TRAILER = re.compile(r"[A-Za-z][A-Za-z-]*: \S")
 

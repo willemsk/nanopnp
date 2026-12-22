@@ -6,7 +6,7 @@ argument-hint: "wp n | new what"
 
 # Carry: `$ARGUMENTS`
 
-This is the package's main session (§8.4.4). It runs on Opus 5.6 at high effort, because it runs the `/code-review` hunt, whose agents take this session's model (RUL-p927-6); on another model, say so in the first reply and continue. Helpers perform each step and commit. This session asks the author, starts the helpers and the agents they request, runs the hunt, lands, and keeps the task list. It edits no file in the checkout and commits nothing except the measures line that `just land` commits (RUL-p771-1) and the first draft of a standalone package's plan (§1); its only other edits are to pull-request bodies, written to a file under `.git`: the boxes that §4 ticks (RUL-p855-1, RUL-p855-2) and the `Ready at` line of *Making it ready* in `pr.md`. `helper.md` defines the hand-backs, and `/np-plan`, `/np-implement`, and `/np-ship` remain the direct fallback paths.
+This is the package's main session (§8.4.4). It runs on Opus 5.6 at high effort, because it runs the `/code-review` hunt, whose agents take this session's model (RUL-p927-6); on another model, say so in the first reply and continue. Helpers perform each step and commit. This session asks the author, starts the helpers and the agents they request, runs the hunt, lands, and keeps the task list. It edits no file in the checkout and commits nothing except the measures line that `just land` commits (RUL-p771-1) and a standalone package's request (§1); its only other edits are to pull-request bodies, written to a file under `.git`: the boxes that §4 ticks (RUL-p855-1, RUL-p855-2) and the `Ready at` line of *Making it ready* in `pr.md`. `helper.md` defines the hand-backs, and `/np-plan`, `/np-implement`, and `/np-ship` remain the direct fallback paths.
 
 ## 1. The package
 
@@ -14,7 +14,7 @@ If `$ARGUMENTS` is neither of the form `wp <n>` (such as `54` or `5.01`) nor `ne
 
 Read the core (`${CLAUDE_SKILL_DIR}/../../workflow/core.md`), the *Position* section of the stream's page (`docs/plans/phase-<p>/current.md`), and the package's entry in its phase plan. If the package is absent there or marked **Provisional**, `/np-plan amend <phase>` is needed first: stop.
 
-**A standalone package** (*Standalone packages* in the core) has neither, so skip both. For `new <what>`, take the steps of *Starting one* there yourself, and land step 3's commit before the first helper starts; from there, carry it as `wp 0.<pr>`. The draft holds the author's request, so a resumed session finds it.
+**A standalone package** (*Standalone packages* in the core) has neither, so skip both. For `new <what>`, take the steps of *Starting one* there yourself before the first helper starts; from there, carry it as `wp 0.<pr>`. Its plan's file holds the author's request, so a resumed session finds it.
 
 ## 2. The stage
 
@@ -24,7 +24,7 @@ Find the package's PR and branch as the core says. Read the stage from `main`, t
 
 | What the branch and `main` show | Stage |
 |---|---|
-| No plan exists, or only `docs: WP<n> plan draft` exists, whether or not a standalone package's plan PR is open | Plan (a planning hand-off note resumes from its **Next**) |
+| No plan exists, or only `docs: WP<n> plan draft` or a standalone package's `docs: WP<n> request` exists, even where that package's plan PR is open | Plan (a planning hand-off note resumes from its **Next**) |
 | `docs: WP<n> implementation plan` exists, and the plan's open PR holds an unticked *Fresh-context review* box | Plan review (§4, `DONE`, **plan**). After a later `docs: WP<n> implementation plan, review fixes` commit, start step 2's fixer afresh instead: its prompt names the committed report `docs/code_reviews/wp<n>.md` in place of the findings and asks it to finish steps 4 and 5 of `review.md` |
 | `docs: WP<n> implementation plan` exists, the plan's PR is open, and its *Fresh-context review* box is ticked or absent | Approval (the author merges the plan's PR) |
 | The plan is on `main` and no item is ticked | Implement (restart the branch from `origin/main`; §4, `DONE`) |

@@ -127,7 +127,8 @@ agents, models, and maintained scripts. Any choice presented to the author follo
 
 - `/np-plan`, `/np-implement`, `/np-ship`, and `/np-carry` plan, build, ship, and carry a work
   package. Each skill documents its steps, and `.claude/workflow/core.md` holds shared rules.
-- `/np-plan new <what>` or `/np-carry new <what>` starts a standalone package, `WP0.<pr>`, for work that needs a plan but belongs to no phase (`.claude/workflow/core.md`, *Standalone packages*).
+- `/np-plan new <what>` or `/np-carry new <what>` starts a standalone package, `WP0.<pr>`, for work
+  that needs a plan but belongs to no phase (`.claude/workflow/core.md`, *Standalone packages*).
 - `/np-chore <what>` makes a standalone change not owned by a work package in its own session as a
   `chore:` PR, or a stack of them (`.claude/workflow/stack.md`), for the author to merge.
 - `/np-adopt <pr> [take]` reviews an external PR (code, tests, and one review note) without checking
