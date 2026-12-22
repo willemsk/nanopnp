@@ -385,7 +385,7 @@ and that `study_blocked` passes; `unrun` counts the same studies.
   `api/project/runs.py`, `docs/project/review/REV-8.10-5.md`: the records kept by their stamps, the review item set
   fixed (D6); done when `tests/tier1/gui/test_gui_study_side.py` and `tests/tier1/api/test_project_stale.py` pass.
   **Executor:** main
-- [ ] 7. `gui/web/queue.py`, `gui/web/runs.py`, `gui/web/study.py`, `gui/workbench/suites/study.py`,
+- [x] 7. `gui/web/queue.py`, `gui/web/runs.py`, `gui/web/study.py`, `gui/workbench/suites/study.py`,
   `docs/design/workbench.md`: the sweeps' rows, the fold, the filter, the pace and the quiet note, with WB-98,
   WB-102 and VER-108 (h) amended and the tests that count *Runs*' rows rewritten (D3, D4, D7); done when
   `tests/tier1/gui/test_gui_study_side.py` and `tests/gui/suites/test_gui_study.py` pass. **Executor:** main

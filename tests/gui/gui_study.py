@@ -51,14 +51,18 @@ BOXES = ("whole", "more", "variable-name", "variable-value", "variable-unit")
 
 
 def reset_study(served: Served) -> None:
-    """Empty each study's typed boxes and pick none of its runs, as the server holds them."""
+    """Empty each study's typed boxes, pick none of its runs and shut its sweeps."""
     assert served.root is not None
     root = str(served.root)
-    for name in Project.open(served.root).items("study"):
+    project = Project.open(served.root)
+    for name in project.items("study"):
         for box in BOXES:
             body = {"root": root, "item": f"study/{name}", "tool": "study:setup", "field": box}
             post(served, "study", "set", {**body, "value": None})
         post(served, "study", "pick", {"root": root, "study": name, "key": None})
+        for sweep in project.runs.sweeps(name):
+            shut = {"root": root, "study": name, "key": f"sweep:{sweep.name}", "open": False}
+            post(served, "study", "fold", shut)
 
 
 def show_study(page: Page) -> str:
@@ -136,6 +140,13 @@ def table_rows(page: Page, view: str) -> list[dict[str, Any]]:
         view,
     )
     return found
+
+
+def run_rows(page: Page, view: str) -> list[dict[str, Any]]:
+    """Return the rows of *Runs* that are a run of the study's, not a sweep or a point."""
+    return [
+        row for row in table_rows(page, view) if str(row["key"]).startswith(("entry:", "record:"))
+    ]
 
 
 def table_groups(page: Page, view: str) -> list[str]:

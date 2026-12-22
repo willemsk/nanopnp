@@ -19,7 +19,7 @@ import yaml
 
 from nanopnp.api.project import Project
 from nanopnp.api.project.runs import ProjectRuns, Staleness
-from nanopnp.core.errors import EXIT_CASE, InvalidValueError, Refusal
+from nanopnp.core.errors import EXIT_CASE, EXIT_GATE, InvalidValueError, Refusal
 from nanopnp.core.plugins import WORKBENCH_PLUGINS
 from nanopnp.gui.run_model import RunModel
 from nanopnp.gui.solver import Failed
@@ -41,15 +41,16 @@ from nanopnp.gui.workbench.suites.study import (
     NEW_NAME,
     NEW_UNIT,
     NEW_VALUE,
-    POINTS_GROUP,
     POLL_S,
     RUN_TOPIC,
     StudySide,
 )
 from nanopnp.io.manifest import MANIFEST_FILENAME
-from nanopnp.io.runs import RUN_RECORD_FILENAME, held_record
-from nanopnp.sweep.document import load_sweep
-from nanopnp.sweep.plan import build_plan, write_plan
+from nanopnp.io.project import SWEEPS_FOLDER
+from nanopnp.io.runs import RUN_RECORD_FILENAME
+from nanopnp.sweep.document import Axis, load_sweep
+from nanopnp.sweep.plan import PLAN_FILENAME, SweepPlan, build_plan, write_plan
+from nanopnp.sweep.run import MEMBERS_DIRNAME, MemberResult
 from tests.gui.gui_server import fixture_project
 
 BIAS = "boundary_conditions.bias_V"
@@ -87,15 +88,37 @@ class Bench:
     def model(self) -> StudyModel:
         return StudyModel(self.project, self.name, self.opened.bench.queue)
 
-    def entry(self, status: str = "waiting", *, counted: bool = True, point: bool = False) -> Entry:
+    def entry(
+        self,
+        status: str = "waiting",
+        *,
+        counted: bool = True,
+        sweep: str = "",
+        index: int | None = None,
+    ) -> Entry:
         queue = self.opened.bench.queue
         entry = queue.add(f"{self.name} run", run=RunModel())
         entry.study = self.name
-        entry.counted = counted and not point
-        entry.point = point
+        entry.point = index is not None
+        entry.counted = counted and index is None
+        entry.sweep, entry.index = sweep, index
         if status != "waiting":
             queue.set(entry, status)  # type: ignore[arg-type]
         return entry
+
+    def runs(self) -> dict[str, dict[str, Any]]:
+        """Return the rows of *Runs* by their keys, each with what the table says of it."""
+        table = self.side.runs(self.context(), self.item)
+        assert isinstance(table, dict)
+        parts = ("rows", "values", "tips", "outdated", "levels", "opens")
+        rows = {
+            key: {part: table[part][index] for part in parts}
+            for index, key in enumerate(table["keys"])
+        }
+        return rows | {"picked": table["picked"]}
+
+    def fold(self, sweep: str, *, open: bool) -> None:
+        self.side.fold(self.context(), self.root, self.name, f"sweep:{sweep}", open)
 
     def due(self) -> tuple[str, ...]:
         return self.opened.run_due(now=_far())
@@ -203,8 +226,12 @@ def test_study_side_lists_each_run_once_an_ended_entry_as_its_record(bench: Benc
     table = bench.side.runs(bench.context(), bench.item)
     assert isinstance(table, dict)
     assert table["columns"] == ["Run", "State", "Bias", "Current", "Conductance"]
-    assert [cells[0] for cells in table["rows"]] == [row.name for row in rows]
-    assert table["tips"] == [None, f"Identifier {records[0].name[:12]}"]
+    keys = [row.key for row in rows]
+    assert table["keys"][:2] == keys and not {"entry", "record"} & {
+        key.partition(":")[0] for key in table["keys"][2:]
+    }
+    assert [cells[0] for cells in table["rows"][:2]] == [row.name for row in rows]
+    assert table["tips"][:2] == [None, f"Identifier {records[0].name[:12]}"]
     # An ended entry whose run wrote the record is that record's row alone.
     assert waiting.run is not None
     waiting.run.directory = records[0]
@@ -300,7 +327,7 @@ def test_study_side_names_a_run_by_one_place_in_its_queue_line_and_in_runs(bench
     model = bench.model()
     queue = bench.opened.bench.queue
     first = bench.entry()
-    point = bench.entry(point=True)
+    point = bench.entry(sweep="swept", index=0)
     point.label = sweep_label(bench.name, 0, 2)
     second = bench.entry()
     queue.set(first, "failed", "refused")
@@ -316,51 +343,186 @@ def test_study_side_names_a_run_by_one_place_in_its_queue_line_and_in_runs(bench
     assert labels[point.number] == point.label
 
 
-def test_study_side_lists_a_sweeps_point_apart_and_its_queue_line_picks_its_row(
-    bench: Bench, tmp_path: Path
+@pytest.fixture
+def swept(bench: Bench) -> Iterator[tuple[str, SweepPlan]]:
+    # A sweep of five biases on disk, planned and none of it run, by its folder's name.
+    axis = Axis(name="bias", path=BIAS, values=[-0.1, -0.05, 0.0, 0.05, 0.1], origin=2)
+    source = write_sweep(bench.project, bench.name, [axis])
+    plan = build_plan(load_sweep(source), source=source, check_meshes=False)
+    folder = bench.project.session().store.sweep_directory(plan.name, plan.hash)
+    write_plan(plan, folder)
+    yield folder.name, plan
+    shutil.rmtree(folder)
+
+
+def _member(
+    bench: Bench,
+    sweep: str,
+    plan: SweepPlan,
+    index: int,
+    status: str,
+    **held: Any,  # noqa: ANN401 - a member's parts
 ) -> None:
-    # A point's line opens its own row, waiting, running or ended, never the newest run's.
-    model = bench.model()
+    point = plan.points[index]
+    MemberResult(index, point.point_id, dict(point.assignments), point.wave, status, **held).write(
+        bench.project.root / SWEEPS_FOLDER / sweep / MEMBERS_DIRNAME
+    )
+
+
+def _on_disk(bench: Bench) -> str:
+    # The folder name of the one sweep the state holds, both of its points solved.
+    (folder,) = bench.project.runs.sweeps(bench.name)
+    return folder.name
+
+
+def test_ver121_d_a_sweep_on_disk_is_one_row_after_the_runs_that_opens_to_its_points(
+    bench: Bench,
+) -> None:
+    # After a restart the queue holds nothing, and a sweep's results were in no list of runs.
+    sweep = _on_disk(bench)
+    (record,) = bench.model().records()
+    points = bench.project.runs.sweep_points(bench.project.root / SWEEPS_FOLDER / sweep)
+    shut = bench.runs()
+    assert shut.pop("picked") == [f"record:{record.name}"]
+    assert list(shut) == [f"record:{record.name}", f"sweep:{sweep}"]
+    row = shut[f"sweep:{sweep}"]
+    assert row["rows"][0].startswith("Sweep over bias, ")
+    assert row["rows"][1:] == ["2 solved", "", "", ""]
+    assert (row["levels"], row["opens"]) == (0, False)
+    bench.fold(sweep, open=True)
+    rows = bench.runs()
+    keys = [f"point:{sweep}:{point.index}" for point in points]
+    assert list(rows)[:4] == [f"record:{record.name}", f"sweep:{sweep}", *keys]
+    assert rows[f"sweep:{sweep}"]["opens"] is True
+    units = {"bias_V": "volt", "current_A": "ampere", "conductance_S": "siemens"}
+    for key, point in zip(keys, points, strict=True):
+        assert point.quantities is not None
+        numbers = [float(str(point.quantities[name])) for name in units]
+        text = [Look().text(x, u) for x, u in zip(numbers, units.values(), strict=True)]
+        label = f"{bench.name} sweep, point {point.index + 1} of 2"
+        assert rows[key]["rows"] == [label, "solved", *text]
+        assert rows[key]["values"][2:] == pytest.approx(numbers, rel=1e-12)
+        assert (rows[key]["levels"], rows[key]["opens"]) == (1, None)
+    # A point picked stays the pick while its sweep is shut, and its sweep's row carries the mark.
+    bench.side.pick(bench.context(), bench.root, bench.name, keys[1])
+    assert bench.runs()["picked"] == [keys[1]]
+    bench.fold(sweep, open=False)
+    rows = bench.runs()
+    assert rows.pop("picked") == [f"sweep:{sweep}"]
+    assert list(rows) == list(shut)
+    picked = bench.side.picked(bench.model())
+    assert isinstance(picked, Listed) and picked.key == keys[1]
+    assert picked.record == points[1].run
+
+
+def test_ver121_d_a_point_is_said_by_its_entry_until_that_ends_and_then_by_its_file(
+    bench: Bench, swept: tuple[str, SweepPlan]
+) -> None:
+    # A point dropped while it waited has an earlier solve's results, which "stopped" would hide.
+    sweep, plan = swept
     queue = bench.opened.bench.queue
-    records = model.records()
+    solved = {"bias_V": -0.05, "current_A": -1.02e-9}
+    _member(bench, sweep, plan, 0, "ok", quantities=solved)
+    _member(bench, sweep, plan, 1, "failed", exit_class=EXIT_GATE)
+    _member(bench, sweep, plan, 2, "cancelled")
+    torn = bench.project.root / SWEEPS_FOLDER / sweep / MEMBERS_DIRNAME / "000003.json"
+    torn.write_text("[1, 2", encoding="utf-8")
+    bench.fold(sweep, open=True)
+
+    def words() -> list[str]:
+        rows = bench.runs()
+        return [rows[f"point:{sweep}:{index}"]["rows"][1] for index in range(5)]
+
+    assert words() == ["solved", "blocked", "stopped", "no record", "not run"]
+    row = bench.runs()[f"sweep:{sweep}"]["rows"]
+    assert row[1] == "1 solved, 1 blocked, 1 stopped, 1 not run, 1 no record"
+    entries = [bench.entry(sweep=sweep, index=index) for index in range(5)]
+    assert words() == ["waiting"] * 5
+    queue.set(entries[1], "running")
+    assert words()[:2] == ["waiting", "running"]
+    assert bench.runs()[f"sweep:{sweep}"]["rows"][1] == "1 running, 4 waiting"
+    # Queued last, it stands before the state's own sweep.
+    assert list(bench.runs())[1] == f"sweep:{sweep}"
+    for entry in entries:
+        queue.drop(entry)
+    queue.set(entries[1], "failed", "fault")
+    assert words() == ["solved", "failed", "stopped", "stopped", "stopped"]
+    held = bench.runs()[f"point:{sweep}:0"]
+    assert held["values"][2:4] == pytest.approx([-0.05, -1.02e-9], rel=1e-12)
+    # A sweep of the folder's name in another study's queue lines is not this one's.
+    other = bench.entry(sweep=sweep, index=4)
+    other.study = "another"
+    assert words()[4] == "stopped"
+
+
+def test_ver121_d_a_queue_line_of_a_point_opens_its_sweep_and_picks_its_row(
+    bench: Bench, swept: tuple[str, SweepPlan]
+) -> None:
+    # A line that led to the newest run instead showed another point's solve as this one's.
+    sweep, _ = swept
+    queue = bench.opened.bench.queue
     run = bench.entry()
-    point = bench.entry(point=True)
-    point.label = sweep_label(bench.name, 2, 5)
+    first, last = (bench.entry(sweep=sweep, index=3) for _ in range(2))
+    last.label = sweep_label(bench.name, 3, 5)
     rebuild = bench.entry(counted=False)
     labels = bench.queue_labels()
     assert labels[run.number] == f"{bench.name} run 2"
-    assert labels[point.number] == point.label
-    for status in ("waiting", "running"):
-        queue.set(point, status)  # type: ignore[arg-type]
-        bench.side.shown(bench.context(), bench.root, bench.item, "study:runs", entry=point.number)
-        table = bench.side.runs(bench.context(), bench.item)
-        assert isinstance(table, dict)
-        assert table["keys"] == [
-            f"entry:{run.number}",
-            f"record:{records[0].name}",
-            f"entry:{point.number}",
-        ]
-        assert table["groups"] == [None, None, POINTS_GROUP]
-        assert table["picked"] == [f"entry:{point.number}"]
-        assert table["rows"][2][:2] == [f"{bench.name} sweep, point 3 of 5", status]
-    assert f"entry:{rebuild.number}" not in table["keys"]
+    assert labels[last.number] == last.label
+    for entry in (first, last):
+        bench.side.kept.clear()
+        bench.side.shown(bench.context(), bench.root, bench.item, "study:runs", entry=entry.number)
+        rows = bench.runs()
+        assert rows.pop("picked") == [f"point:{sweep}:3"]
+        assert rows[f"point:{sweep}:3"]["rows"][0] == last.label
+        assert f"entry:{rebuild.number}" not in rows
+        # The state's own sweep stays shut.
+        assert f"point:{_on_disk_beside(bench, sweep)}:0" not in rows
+    queue.drop(first)
+    queue.set(last, "running")
+    assert last.run is not None
+    picked = bench.side.picked(bench.model())
+    assert isinstance(picked, Listed) and picked.entry is last
     states = bench.side.states(bench.context(), bench.item)
     assert isinstance(states, dict)
     assert states["study:runs"] == {"state": "building", "word": "waiting"}
-    # Ended with its record, written in its sweep's folder, the point keeps its row and draws it.
-    written = tmp_path / records[0].name
-    shutil.copytree(records[0], written)
-    assert point.run is not None
-    point.run.directory = written
-    queue.set(point, "done")
-    picked = bench.side.picked(model)
-    assert picked is not None
-    assert (picked.key, picked.record, picked.place) == (f"entry:{point.number}", written, 0)
-    table = bench.side.runs(bench.context(), bench.item)
-    assert isinstance(table, dict)
-    assert table["rows"][2][1] == "solved"
-    assert table["tips"][2] == f"Identifier {written.name[:12]}"
-    assert [row.place for row in listed_runs(model, queue)] == [2, 1]
+
+
+def _on_disk_beside(bench: Bench, sweep: str) -> str:
+    return next(f.name for f in bench.project.runs.sweeps(bench.name) if f.name != sweep)
+
+
+def test_ver121_d_a_point_two_sweeps_share_is_marked_out_of_date_under_each(
+    bench: Bench, swept: tuple[str, SweepPlan], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The two points share their run's folder: a mark kept by folder reached one row alone.
+    monkeypatch.setattr(outdated, "READ_S", 60.0)
+    sweep, plan = swept
+    first = _on_disk_beside(bench, sweep)
+    run = bench.project.runs.sweep_points(bench.project.root / SWEEPS_FOLDER / first)[0].run
+    _member(bench, sweep, plan, 1, "ok", directory=str(run))
+    for each in (first, sweep):
+        bench.fold(each, open=True)
+    both = [f"point:{first}:0", f"point:{sweep}:1"]
+    column = 1
+    assert [bench.runs()[key]["outdated"] for key in both] == [None, None]
+    with _edited(bench, radius_nm=32.0):
+        rows = bench.runs()
+        assert [rows[key]["outdated"] for key in both] == [column, column]
+        assert all(rows[key]["rows"][1] == "solved, out of date" for key in both)
+
+
+def test_ver121_d_a_sweep_whose_plan_no_longer_reads_is_one_row_that_says_so(
+    bench: Bench, swept: tuple[str, SweepPlan]
+) -> None:
+    # One sweep of an earlier release must not take the study's list of runs with it.
+    sweep, _ = swept
+    path = bench.project.root / SWEEPS_FOLDER / sweep / PLAN_FILENAME
+    held = json.loads(path.read_text(encoding="utf-8"))
+    path.write_text(json.dumps(held | {"hash": "0"}), encoding="utf-8")
+    bench.fold(sweep, open=True)
+    row = bench.runs()[f"sweep:{sweep}"]
+    assert (row["rows"][1], row["opens"]) == ("unreadable", None)
+    assert "Re-plan it" in row["tips"] and bench.root not in row["tips"]
 
 
 def test_study_side_counts_the_queues_places_again_only_where_a_studys_runs_moved(
@@ -621,8 +783,7 @@ def many(bench: Bench, monkeypatch: pytest.MonkeyPatch) -> Iterator[Counter[Path
             seen[self.parent] += 1
         return read_text(self, *args, **kwargs)
 
-    kept = study_logic.Stamped(lambda path: held_record(path.parent))
-    monkeypatch.setattr(study_logic, "_RECORDS", kept)
+    monkeypatch.setattr(study_logic, "_RECORDS", study_logic.Stamped())
     monkeypatch.setattr(bench.opened, "outdated", SimpleNamespace(of=lambda *_: {}))
     monkeypatch.setattr(Path, "read_text", counted)
     yield seen

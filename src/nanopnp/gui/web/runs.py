@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import math
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from pathlib import Path
 from typing import Any, cast
 
@@ -20,7 +20,7 @@ from nanopnp.gui.web.chart import Axis as ChartAxis
 from nanopnp.gui.web.chart import Band as ChartBand
 from nanopnp.gui.web.chart import Chart, Panel, Series
 from nanopnp.gui.web.plane import SERIES
-from nanopnp.gui.web.queue import Cause, Entry, Queue, cause_of
+from nanopnp.gui.web.queue import LOCK, Cause, Entry, Queue, cause_of
 from nanopnp.io.artefact import SWEEP_SCHEMA
 from nanopnp.io.case import CaseValidationError
 from nanopnp.io.manifest import MANIFEST_FILENAME
@@ -37,7 +37,7 @@ from nanopnp.io.store import Store, atomic_write_bytes
 from nanopnp.plot.data import NewtonRung, newton_history
 from nanopnp.sweep.collect import collect
 from nanopnp.sweep.document import Axis, load_sweep, loads_sweep
-from nanopnp.sweep.plan import build_plan, read_plan, write_plan
+from nanopnp.sweep.plan import PLAN_FILENAME, build_plan, read_plan, write_plan
 
 __all__ = [
     "OTHER_SOLVE_NOTE",
@@ -45,6 +45,7 @@ __all__ = [
     "RUNS_TOOL",
     "SERVED_NOTE",
     "convergence_chart",
+    "queue_points",
     "queue_rebuild",
     "queue_run",
     "queue_sweep",
@@ -273,21 +274,45 @@ def _write_sweep(project: Project, study: str, axes: Sequence[Axis]) -> Path:
 def queue_sweep(
     queue: Queue, project: Project, study: str, *, threads: int = 1
 ) -> tuple[Entry, ...]:
-    """Plan a study's sweep, write the plan, and queue one entry per point, wave by wave.
-
-    A point starts once every point of the earlier waves has ended, as its warm start needs;
-    the dataset is collected when the last ends.
-    """
+    """Plan a study's sweep, write the plan, and queue every point of it (:func:`queue_points`)."""
     source = sweep_file(project, study)
     # The members' meshes are gated by their own walks, in the children, not here.
     plan = build_plan(load_sweep(source), source=source, check_meshes=False)
     directory = project.session().store.sweep_directory(plan.name, plan.hash)
-    plan_file = write_plan(plan, directory)
-    entries: list[Entry] = []
-    earlier: dict[int, list[Entry]] = {}
+    write_plan(plan, directory)
+    return queue_points(
+        queue, project, study, directory.name, range(len(plan.points)), threads=threads
+    )
+
+
+def queue_points(
+    queue: Queue,
+    project: Project,
+    study: str,
+    sweep: str,
+    indices: Iterable[int],
+    *,
+    threads: int = 1,
+) -> tuple[Entry, ...]:
+    """Queue some points of the sweep of the folder ``sweep``, wave by wave, over its plan.
+
+    A point starts once every point queued here of an earlier wave has ended, as its warm start
+    needs. Its earlier entries lose their *Retry*, so that a point is queued again from its newest
+    entry alone. The dataset is collected when the last entry of the sweep ends.
+
+    Raises
+    ------
+    SweepPlanError, OSError, KeyError, TypeError, ValueError
+        The sweep's plan does not read; nothing is queued.
+    """
+    directory = project.root / SWEEPS_FOLDER / sweep
+    plan_file = directory / PLAN_FILENAME
+    plan = read_plan(plan_file)
+    chosen = sorted((plan.point(index) for index in set(indices)), key=lambda p: (p.wave, p.index))
 
     def gather() -> None:
-        if not all(entry.ended for entry in entries):
+        # Another entry of the sweep may still run: a point retried beside the ones left.
+        if not all(entry.ended for entry in queue.entries if entry.sweep == sweep):
             return
         try:
             collect(read_plan(plan_file), directory)
@@ -297,28 +322,31 @@ def queue_sweep(
             return
         queue.say(f"collected {study} sweep into {directory.relative_to(project.root)}")
 
-    total = len(plan.points)
-
     def member(index: int, after: tuple[Entry, ...]) -> Entry:
         request = _request(project, plan_file, threads=threads, plan=plan_file, index=index)
-        label = sweep_label(study, index, total)
+        label = sweep_label(study, index, len(plan.points))
         entry = _queued(queue, label, request, after=after, then=gather, study=study)
-        entry.point = True
-        entries.append(entry)
+        entry.point, entry.sweep, entry.index = True, sweep, index
 
         def again() -> None:
-            # The point alone, again, over the plan written; the sweep is collected once it ends.
-            member(index, ())
-            queue.pump()
+            queue_points(queue, project, study, sweep, (index,), threads=threads)
 
         entry.again = again
         return entry
 
-    for point in plan.points:
-        after = tuple(e for wave, held in earlier.items() if wave < point.wave for e in held)
-        earlier.setdefault(point.wave, []).append(member(point.index, after))
-    queue.pump()
-    return tuple(entries[:total])
+    entries: list[Entry] = []
+    # Held over them all, so that none starts, or ends and collects, before the last is queued.
+    with LOCK:
+        for entry in queue.entries:
+            if entry.sweep == sweep and entry.index in {point.index for point in chosen}:
+                entry.again = None
+        for point in chosen:
+            after = tuple(
+                e for e, held in zip(entries, chosen, strict=False) if held.wave < point.wave
+            )
+            entries.append(member(point.index, after))
+        queue.pump()
+    return tuple(entries)
 
 
 def _silence(band: Band) -> str:
