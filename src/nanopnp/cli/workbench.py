@@ -18,12 +18,14 @@ from nanopnp.core.paths import (
     CORRECTIONS_DIR,
     DATA_DIR,
     GEOMETRY_DIR,
+    LIBRARY_VARIABLE,
     LICENCE_NOTICE,
     REFERENCE_DATA_VARIABLE,
     STORE_ROOT_VARIABLE,
     STRUCTURE_SERVER_VARIABLE,
     config_root,
     last_project,
+    library_root,
     reference_data_root,
     remember_project,
     store_root,
@@ -50,6 +52,8 @@ def _environment() -> dict[str, Canonicalisable]:
         STORE_ROOT_VARIABLE: os.environ.get(STORE_ROOT_VARIABLE),
         "config": str(config_root()),
         CONFIG_VARIABLE: os.environ.get(CONFIG_VARIABLE),
+        "library": str(library_root()),
+        LIBRARY_VARIABLE: os.environ.get(LIBRARY_VARIABLE),
         "reference_data": str(reference) if reference is not None else None,
         REFERENCE_DATA_VARIABLE: os.environ.get(REFERENCE_DATA_VARIABLE),
         "structure_server": structure_server(),
@@ -107,6 +111,7 @@ def _env(args: argparse.Namespace) -> int:
         f"store     {found['store']} "
         f"({STORE_ROOT_VARIABLE}={found[STORE_ROOT_VARIABLE] or 'unset'})",
         f"config    {found['config']} ({CONFIG_VARIABLE}={found[CONFIG_VARIABLE] or 'unset'})",
+        f"library   {found['library']} ({LIBRARY_VARIABLE}={found[LIBRARY_VARIABLE] or 'unset'})",
         f"reference {found['reference_data'] or 'none'} "
         f"({REFERENCE_DATA_VARIABLE}={found[REFERENCE_DATA_VARIABLE] or 'unset'})",
         f"fetch     {found['structure_server']} "

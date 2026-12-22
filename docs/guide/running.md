@@ -17,9 +17,10 @@
 | `nanopnp sweep plan\|run\|collect` | Plan, execute, and collect parameter sweeps ([Sweeps and HPC](sweeps.md)) |
 | `nanopnp validate case case.yaml` | Validate a case file and parameter references without meshing or solving |
 | `nanopnp validate …` | Run cross-implementation COMSOL validation checks |
-| `nanopnp env` | Show version, Python path, correction data locations, licence notice, and active store |
+| `nanopnp env` | Show version, Python path, correction data locations, licence notice, your library of models, and active store |
 | `nanopnp gui` | Launch the local browser workbench on `127.0.0.1` (requires `gui` extra; [guide](workbench.md), [reference](../_generated/reference/cli.md#nanopnp-gui)) |
 | `nanopnp project new\|import\|embed\|fetch\|export\|figure\|data` | Create, populate, extract, or package project folders, fetch a structure by its PDB ID, or save a plot group as a figure or data file ([reference](../_generated/reference/cli.md#nanopnp-project)) |
+| `nanopnp model list\|users\|stale\|fork\|send-back\|tidy\|take\|save\|updates\|update` | List a project's models and what uses them, find out-of-date runs, fork models, and share them through your own library ([reference](../_generated/reference/cli.md#nanopnp-model)) |
 | `nanopnp store prune` | Inspect and clean unused entries in the artefact store ([reference](../_generated/reference/cli.md#nanopnp-store)) |
 
 Every subcommand and flag is listed in the auto-generated

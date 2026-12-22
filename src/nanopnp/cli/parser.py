@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from nanopnp.cli import building, running, sweeping, validating, workbench
+from nanopnp.cli import building, models, running, sweeping, validating, workbench
 from nanopnp.core.public import __version__
 
 _DESCRIPTION = (
@@ -53,5 +53,6 @@ def build_parser() -> argparse.ArgumentParser:
     sweeping.register(subparsers)
     validating.register(subparsers)
     workbench.register(subparsers)
+    models.register(subparsers)
 
     return parser
