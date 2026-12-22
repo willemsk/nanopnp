@@ -401,6 +401,8 @@ to add more.
 - **Streamlines:** choose a vector field under the map group's *Streamlines*, beside its arrows. The
   library traces the lines across the map's window, each with an arrowhead at its middle, once for
   each run and window; a fine mesh may take a second or more the first time.
+- **Zoom to:** in a map's strip, *Zoom to* fits the view to the *Whole region* or to the *Pore* of the
+  run the map draws. A run on a supplied mesh that names no pore wall lists the whole region alone.
 - **Two runs:** a comparison draws mirrored (the first run at negative r), side by side on one
   colour scale, as their difference with the fluid's outline, or as their relative difference in
   percent. The relative difference divides by the first run's magnitude, or by a floor where that is

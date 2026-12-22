@@ -162,7 +162,7 @@ BRANCHES: dict[str, tuple[str, str]] = {
 }
 """Each branch of the tree by its id: its title and the tool its nodes show."""
 
-NO_RUN = "No run yet. Run a study, and its results are listed here."
+NO_RUN = "No run yet. Run a study, and its results are shown here."
 NO_PROBE = "No probe yet. Place one on a map, or add one under Probes and cuts."
 NO_CUT = "No cut yet. Place one on a map."
 TWO_ENDS = "runs between two points: drag its ends on the map, or type them in its form."

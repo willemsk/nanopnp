@@ -115,6 +115,12 @@ function useServedTrees(suite: string): { found: Found[]; refusals: string[] } {
         }
       }
       setFound({ found: next, refusals });
+      treebox.keepEmpty(
+        suite,
+        next.flatMap(({ tree, read }) =>
+          read.empty && read.branches.every((branch) => branch.nodes.length === 0) ? [{ tree, note: read.empty }] : [],
+        ),
+      );
     });
     return () => {
       live = false;
@@ -196,8 +202,8 @@ function nodeItem(tree: ServedTree, node: TreeNode, icon: string | undefined): R
   );
 }
 
-/** The empty tree's note: its actions sent to the tree's write with no node. */
-function EmptyNote({ tree, note }: { tree: ServedTree; note: Note }) {
+/** The empty tree's note, drawn in the tree and in a view area with no view: its actions sent to the tree's write with no node. */
+export function EmptyNote({ tree, note }: { tree: ServedTree; note: Note }) {
   const actions = (note.actions ?? []).map((action) => ({ ...action, run: () => run(tree, null, action) }));
   return <FormNoteView note={{ ...note, lines: note.lines ?? [], actions }} />;
 }
