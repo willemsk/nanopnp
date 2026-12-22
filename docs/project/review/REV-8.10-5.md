@@ -3,7 +3,7 @@ id: REV-8.10-5
 title: Runs reads each ended sweep point's record at every read
 area: interface
 severity: low
-status: deferred
+status: fixed
 ruling: 'found by the review of WP8.10''s second fix (finding 1, a nit), left to the author because a cap or a fold of the points moves RUL-8.10-7; the reviewer recommends accepting as is; moved by RUL-P8.4-11 to WP8.28'
 ---
 
@@ -27,3 +27,7 @@ lists each point the queue holds.
 fold no longer waits on a ruling.
 
 **Moved** (RUL-P8.4-11, 13 December 2026): WP8.28, Study's runs and graph, where the workbench audit of that day repeats it ([the ledger](../../plans/phase-8/audit-ledger.md)).
+
+**Fixed** (WP8.28, D6; VER-121 (e)): `gui/web/study.py:record_of` keeps each record it read by its file's time, size and
+inode, at most 4,096 of them, and every read of *Runs*, its form, its state, *Convergence* and *Rungs* takes a record
+through it. Over 101 records, two reads of each read every `run.json` once in all.

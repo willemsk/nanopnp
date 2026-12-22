@@ -381,7 +381,7 @@ and that `study_blocked` passes; `unrun` counts the same studies.
   is not said, with VER-102 (o) amended, and the queue's spoken line (D7); done when
   `tests/gui/frame/test_gui_frame.py` passes. **Executor:** main
 - [x] 5. Compaction checkpoint. **Executor:** main
-- [ ] 6. `gui/web/study.py`, `gui/web/runs.py`, `gui/workbench/suites/study.py`, `gui/workbench/outdated.py`,
+- [x] 6. `gui/web/study.py`, `gui/web/runs.py`, `gui/workbench/suites/study.py`, `gui/workbench/outdated.py`,
   `api/project/runs.py`, `docs/project/review/REV-8.10-5.md`: the records kept by their stamps, the review item set
   fixed (D6); done when `tests/tier1/gui/test_gui_study_side.py` and `tests/tier1/api/test_project_stale.py` pass.
   **Executor:** main

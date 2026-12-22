@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 import threading
-from collections.abc import Hashable, Mapping, Sequence
+from collections.abc import Callable, Hashable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 from pathlib import Path
@@ -42,8 +42,10 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.gui.convergence import ConvergenceModel
     from nanopnp.gui.web.queue import Entry, Queue
     from nanopnp.io.resolved import ResolvedCase
+    from nanopnp.io.runs import RunRecord
 
 __all__ = [
+    "KEPT_FILES",
     "KIND_TITLES",
     "MODEL_PATHS",
     "PHYSICS_SHOWN",
@@ -56,6 +58,7 @@ __all__ = [
     "Listed",
     "Planned",
     "QueuePlaces",
+    "Stamped",
     "StudyModel",
     "SweepMode",
     "axes",
@@ -86,9 +89,11 @@ __all__ = [
     "point_states",
     "queue_places",
     "reached",
+    "record_of",
     "record_quantities",
     "replayed",
     "sets",
+    "stamp_of",
     "study_entries",
     "sweep_rows",
     "text_of",
@@ -104,15 +109,66 @@ STAGES: tuple[str, ...] = _ORDER[_ORDER.index("structure") : _ORDER.index("charg
 """The stages a study's build walks, stages 1 to 7, in the order the walk runs them."""
 
 
+KEPT_FILES = 4096
+"""The most files whose reading :class:`Stamped` keeps."""
+
+
+class Stamped[T]:
+    """What a reader made of each file, kept while the file's time, size and inode stand.
+
+    Above ``most`` files, the one read longest ago is dropped.
+    """
+
+    def __init__(self, read: Callable[[Path], T], most: int = KEPT_FILES) -> None:
+        self._read = read
+        self._most = most
+        self._lock = threading.Lock()
+        self._kept: dict[Path, tuple[Hashable, T]] = {}
+
+    def __call__(self, path: Path) -> T:
+        """Return what the reader makes of ``path``, read only where the file changed."""
+        # Taken before the file is read: one written meanwhile is read again.
+        stamp = stamp_of(path)
+        with self._lock:
+            found = self._kept.get(path)
+        if found is not None and found[0] == stamp:
+            return found[1]
+        made = self._read(path)
+        with self._lock:
+            self._kept.pop(path, None)
+            if stamp is not None:
+                self._kept[path] = (stamp, made)
+            while len(self._kept) > self._most:
+                del self._kept[next(iter(self._kept))]
+        return made
+
+
+def stamp_of(path: Path) -> tuple[int, int, int] | None:
+    """Return a file's time, size and inode, or None where no file stands."""
+    try:
+        stat = path.stat()
+    except OSError:
+        return None
+    return stat.st_mtime_ns, stat.st_size, stat.st_ino
+
+
+_RECORDS = Stamped(lambda path: held_record(path.parent))
+
+
+def record_of(directory: Path) -> RunRecord | None:
+    """Return the run record of ``directory`` as :func:`held_record` does, read once a change."""
+    return _RECORDS(directory / RUN_RECORD_FILENAME)
+
+
 def reached(directory: Path) -> tuple[str, ...]:
     """Return the stages a run record lists, in walk order."""
-    record = held_record(directory)
+    record = record_of(directory)
     return () if record is None else tuple(stage.name for stage in record.stages)
 
 
 def charge_record(directory: Path) -> str | None:
     """Return the hash of the charge a run record names, or None where it reached no charge."""
-    record = held_record(directory)
+    record = record_of(directory)
     charge = None if record is None else record.artefacts.get("charge")
     return charge.hash if charge is not None and charge.hash else None
 
@@ -178,7 +234,7 @@ class StudyModel(BuiltModel):
 
     def records(self) -> tuple[Path, ...]:
         """Return the study's run directories, the newest first."""
-        return self.project.runs.newest_first(self.name)
+        return self.project.runs.newest_first(self.name, read=record_of)
 
     def runs(self) -> tuple[Path, ...]:
         """Return the records of the runs that reached their quantities, the newest first."""
@@ -797,7 +853,7 @@ def listed_runs(model: StudyModel, queue: Queue) -> list[Listed]:
     point (:func:`listed_points`) and a rebuild are
     not counted. The queue's line names a run by the same place (:func:`queue_places`).
     """
-    folders = model.project.runs.of(model.name)
+    folders = model.project.runs.of(model.name, read=record_of)
     written = {folder.name: (folder / RUN_RECORD_FILENAME).stat().st_mtime for folder in folders}
     by_name = {folder.name: folder for folder in folders}
     # The runs of an unchanged study share one record: the last that wrote it stands for them all.
@@ -920,12 +976,15 @@ def _runs_seen(project: Project, study: str, queue: Queue) -> Hashable:
 
 def replayed(model: StudyModel, directory: Path) -> ConvergenceModel | None:
     """Return a recorded run's convergence, read from the project's store first."""
-    return recorded_convergence(directory, model.project.session().store)
+    record = record_of(directory)
+    if record is None:
+        return None
+    return recorded_convergence(directory, model.project.session().store, record=record)
 
 
 def record_quantities(directory: Path) -> list[tuple[str, float, str]]:
     """Return a record's scalar quantities, each its name, value and unit, as Runs lists them."""
-    record = held_record(directory)
+    record = record_of(directory)
     quantities = None if record is None else record.quantities
     found: list[tuple[str, float, str]] = []
     for name, value in quantities.items() if quantities is not None else ():

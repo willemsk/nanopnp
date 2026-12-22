@@ -32,7 +32,7 @@ from nanopnp.io.project import (
     ItemKind,
     project_lock,
 )
-from nanopnp.io.runs import read_record
+from nanopnp.io.runs import RunRecord, read_record
 from nanopnp.io.store import Store, atomic_write_bytes
 from nanopnp.plot.data import NewtonRung, newton_history
 from nanopnp.sweep.collect import collect
@@ -335,7 +335,9 @@ SERVED_NOTE = "Solve read from the store; these are the steps of the solve that 
 """The note a replayed record adds when its run took its solve from the store."""
 
 
-def recorded_convergence(directory: Path, store: Store | None = None) -> ConvergenceModel | None:
+def recorded_convergence(
+    directory: Path, store: Store | None = None, *, record: RunRecord | None = None
+) -> ConvergenceModel | None:
     """Return a recorded run's convergence, replayed from its solve's stored Newton history.
 
     None where the run reached no solve, the store no longer holds it, or the solve predates the
@@ -346,8 +348,10 @@ def recorded_convergence(directory: Path, store: Store | None = None) -> Converg
     store
         The project's store, read before the one the record names: a project moved or copied
         keeps its store and its records' old folder.
+    record
+        The run's record where the caller has read it; None reads it.
     """
-    record = read_record(directory)
+    record = read_record(directory) if record is None else record
     solve = record.artefacts.get("solve")
     root = record.store
     if solve is None:
