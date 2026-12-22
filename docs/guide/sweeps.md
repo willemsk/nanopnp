@@ -102,8 +102,9 @@ On SLURM, index each wave's job array starting from `0` and add `$SLURM_ARRAY_TA
 wave's starting offset so large sweeps do not exceed SLURM's `MaxArraySize` (commonly 1001).
 
 When invoked with `--index`, `sweep run` exits with that individual point's exit code so your
-scheduler can track per-task outcomes cleanly. Once all waves finish, collect the results into a
-single dataset:
+scheduler can track per-task outcomes cleanly. The options `--workers` (above 1), `--fail-fast`, and
+`--csv` act on a whole sweep, so they are rejected beside `--index`. Once all waves finish, collect
+the results into a single dataset:
 
 ```console
 $ nanopnp sweep collect <plan.json> --csv

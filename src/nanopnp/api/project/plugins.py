@@ -8,8 +8,6 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
-import yaml
-
 from nanopnp.api.project.folder import ProjectError, ProjectFolder, _body, _changing, _text
 from nanopnp.api.project.window import without_views
 from nanopnp.core.errors import NanopnpError
@@ -145,7 +143,7 @@ class ProjectPluginItems:
             raise ProjectError(f"{location} is indexed, but the file does not exist.")
         try:
             return _body(location)
-        except (OSError, ValueError, yaml.YAMLError) as error:
+        except OSError as error:
             raise ProjectError(f"{location} is not readable: {error}") from None
 
     @_changing

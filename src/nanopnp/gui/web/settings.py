@@ -506,7 +506,7 @@ def load() -> Settings:
         raw: Any = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
     except FileNotFoundError:
         return Settings()
-    except (OSError, UnicodeDecodeError, yaml.YAMLError) as error:
+    except (OSError, ValueError, yaml.YAMLError) as error:
         logger.warning("ignoring the settings in %s: %s", path, error)
         return Settings()
     if not isinstance(raw, Mapping):
@@ -518,7 +518,7 @@ def load() -> Settings:
 def _reads(path: Path) -> bool:
     try:
         raw = yaml.safe_load(path.read_text(encoding="utf-8"))
-    except (UnicodeDecodeError, yaml.YAMLError):
+    except (ValueError, yaml.YAMLError):
         return False
     return raw is None or isinstance(raw, Mapping)
 

@@ -308,13 +308,15 @@ def load_profile(name_or_path: str | Path) -> PoreProfile:
         if isinstance(name_or_path, Path) or Path(name_or_path).suffix in {".yaml", ".yml"}
         else profile_file(str(name_or_path))
     )
+    if path.is_dir():
+        raise InvalidValueError("The path is a folder. Give the file in it.", file=str(path))
     try:
         raw = yaml.safe_load(path.read_text(encoding="utf-8"))
     except UnicodeDecodeError:
         raise InvalidValueError(
             "The file is not UTF-8 text. Save it as UTF-8.", file=str(path)
         ) from None
-    except yaml.YAMLError as error:
+    except (yaml.YAMLError, ValueError) as error:  # or a date there is not
         raise InvalidValueError(f"The file is not valid YAML: {error}", file=str(path)) from error
     schema = raw.get("schema") if isinstance(raw, dict) else None
     if schema != PROFILE_SCHEMA:

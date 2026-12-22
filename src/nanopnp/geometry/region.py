@@ -272,7 +272,7 @@ def read_region(path: Path) -> RegionRecord | IdealisedRegionRecord:
     Raises
     ------
     InvalidValueError
-        If the document declares another schema.
+        If the file is not UTF-8 text or not YAML, or the document declares another schema.
     """
     try:
         raw = yaml.safe_load(path.read_text(encoding="utf-8"))
@@ -280,7 +280,7 @@ def read_region(path: Path) -> RegionRecord | IdealisedRegionRecord:
         raise InvalidValueError(
             "The file is not UTF-8 text. Save it as UTF-8.", file=str(path)
         ) from None
-    except yaml.YAMLError as error:
+    except (yaml.YAMLError, ValueError) as error:  # or a date there is not
         raise InvalidValueError(f"The file is not valid YAML: {error}", file=str(path)) from error
     schema = raw.get("schema") if isinstance(raw, dict) else None
     if schema != REGION_SCHEMA:

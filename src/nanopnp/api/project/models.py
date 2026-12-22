@@ -1388,10 +1388,10 @@ def _same_as_source(source: Mapping[str, Any], path: str, value: FieldValue) -> 
 def _read(location: Path) -> dict[str, Any]:
     try:
         return _body(location)
-    except yaml.YAMLError:
+    except ProjectError:
         raise ProjectError(
-            f"{location.name} cannot be read as YAML, so whether it names the model is unknown. "
-            "Repair the file first.",
+            f"{location.name} cannot be read as a YAML mapping, so whether it names the model "
+            "is unknown. Repair the file first.",
             file=str(location),
         ) from None
 

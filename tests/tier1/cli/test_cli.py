@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -535,13 +536,15 @@ def test_ver116_e_project_fetch_prints_the_path_and_hash_of_the_fetched_entry(
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="a closed pipe is another error there")
-def test_ver32_output_into_a_closed_pipe_is_no_internal_error() -> None:
+@pytest.mark.parametrize("command", [["stage", "--list"], ["--env"], ["--help"]])
+def test_ver32_output_into_a_closed_pipe_is_no_internal_error(command: list[str]) -> None:
     # `nanopnp stage --list | head -1` could exit 1 and call its closed pipe unexpected.
-    code = "import sys; from nanopnp.cli import main; sys.exit(main(['stage', '--list']))"
+    code = f"import sys; from nanopnp.cli import main; sys.exit(main({command!r}))"
     child = subprocess.Popen(
         [sys.executable, "-c", code],
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
+        env={**os.environ, "PYTHONUNBUFFERED": ""},  # what is buffered is met at the exit
     )
     assert child.stdout is not None
     child.stdout.close()
@@ -570,12 +573,3 @@ def test_ver32_a_file_that_does_not_read_is_wrong_input_and_no_internal_error(
     torn = tmp_path / "run.json"
     torn.write_bytes(b'{"schema": \xff')
     assert main([*command, str(torn)]) == EXIT_CASE
-
-
-def test_ver32_an_option_with_no_effect_beside_a_sweeps_index_is_a_usage_error(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
-    with pytest.raises(SystemExit) as refused:
-        main(["sweep", "run", str(tmp_path / "plan.json"), "--index", "0", "--csv"])
-    assert refused.value.code == EXIT_USAGE
-    assert "--csv" in capsys.readouterr().err

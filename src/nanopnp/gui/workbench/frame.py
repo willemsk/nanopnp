@@ -357,7 +357,7 @@ def _named_model(project: Project, study: str, kind: ModelKind) -> str | None:
     location = project.path("study", study)
     try:
         body = yaml.safe_load(location.read_text(encoding="utf-8"))
-    except (OSError, yaml.YAMLError):
+    except (OSError, ValueError, yaml.YAMLError):
         return None
     named = body.get("models") if isinstance(body, dict) else None
     file = named.get(kind) if isinstance(named, dict) else None
