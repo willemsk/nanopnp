@@ -1,0 +1,1 @@
+* **Record**: pull requests based on each other's branches merge into the branch below until they are linked as a GitHub stack, after which one merge takes every one below it into `main` as one push; `/add`, linking drafts and pushing a rebased branch of a stack are untested ([GitHub's stacked pull requests](../07-software-stack/githubs-stacked-pull-requests.md))
