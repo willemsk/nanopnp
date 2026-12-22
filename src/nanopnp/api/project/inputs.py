@@ -2,19 +2,160 @@
 
 from __future__ import annotations
 
+import logging
 import os
+import re
+import secrets
 import shutil
-from collections.abc import Callable
+import time
+from collections.abc import Callable, Iterable, Iterator
+from contextlib import contextmanager, suppress
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
-from nanopnp.api.project.folder import ProjectError, ProjectFolder, _changing
+from nanopnp.api.project.folder import ProjectError, ProjectFolder
 from nanopnp.core.hashing import file_hash
 from nanopnp.io.case_paths import input_paths, rewrite_inputs
 from nanopnp.io.project import INPUTS_FOLDER, ItemKind
+from nanopnp.io.store import STALE_STAGING_SECONDS
 from nanopnp.structure.fetch import fetch_structure
 
-__all__ = ["ProjectInputs"]
+__all__ = ["ProjectInputs", "StagedInputs", "is_staged", "staging"]
+
+logger = logging.getLogger(__name__)
+
+_STAGED = re.compile(r"\..+\.\d+(\.[0-9a-f]{8})?\.partial")
+# A copy under way: the input's name, the program's id and a token; an earlier release wrote none.
+
+
+def is_staged(path: Path) -> bool:
+    """Return whether a file of ``inputs/`` is a copy under way, or one a killed program left."""
+    return _STAGED.fullmatch(path.name) is not None
+
+
+@dataclass(frozen=True)
+class _Copy:
+    # A source's hash and its copy, or None where a file has its name in ``inputs/`` already.
+    digest: str
+    partial: Path | None
+
+
+class StagedInputs:
+    """Input files copied into ``inputs/`` under hidden names, each given its own name later.
+
+    A copy may take minutes and a rename does not, so :meth:`stage` runs before the project is
+    held and :meth:`place` while it is.
+    """
+
+    def __init__(self, folder: ProjectFolder) -> None:
+        self._inputs = folder.root / INPUTS_FOLDER
+        self._copies: dict[Path, _Copy] = {}
+        # The hash of each file of ``inputs/`` compared with, and its size and time at the hash.
+        self._hashed: dict[Path, tuple[tuple[int, int], str]] = {}
+        self._partials: list[Path] = []
+        self._placed: list[Path] = []
+
+    def stage(self, path: str | Path) -> None:
+        """Copy a file and take its hash; a missing file is left for :meth:`place` to refuse."""
+        source = Path(path).expanduser().resolve()
+        target = self._inputs / source.name
+        if source in self._copies or not source.is_file():
+            return
+        if target.is_file():
+            if target.resolve() != source:
+                self._hash(target)
+                self._copies[source] = _Copy(file_hash(source), None)
+            return
+        self._inputs.mkdir(parents=True, exist_ok=True)
+        token = secrets.token_hex(4)
+        partial = target.with_name(f".{target.name}.{os.getpid()}.{token}.partial")
+        self._partials.append(partial)
+        shutil.copyfile(source, partial)
+        self._copies[source] = _Copy(file_hash(partial), partial)
+
+    def place(self, path: str | Path) -> Path:
+        """Give a file's copy its own name in ``inputs/`` and return it; the project is held.
+
+        A file not staged before is copied now.
+
+        Raises
+        ------
+        ProjectError
+            If the file is absent, or a different file already has its name in ``inputs/``.
+        """
+        source = Path(path).expanduser().resolve()
+        target = self._inputs / source.name
+        if source not in self._copies and not source.is_file():
+            raise ProjectError(f"{source} is not a file. It cannot be an input.")
+        if target.is_file() and target.resolve() == source:
+            return target
+        self.stage(source)
+        copy = self._copies[source]
+        if target.is_file():
+            if self._hash(target) == copy.digest:
+                return target
+            raise ProjectError(
+                f"inputs/{source.name} is a different file from {source}. Rename one of them."
+            )
+        if copy.partial is None:
+            # The file that had the name went since the source was compared with it.
+            del self._copies[source]
+            self.stage(source)
+            copy = self._copies[source]
+            assert copy.partial is not None
+        copy.partial.replace(target)
+        self._placed.append(target)
+        self._copies[source] = _Copy(copy.digest, None)
+        self._hashed[target] = (_stamp(target), copy.digest)
+        return target
+
+    def withdraw(self) -> None:
+        """Remove each file this object placed, and no other."""
+        while self._placed:
+            self._placed.pop().unlink(missing_ok=True)
+
+    def discard(self) -> None:
+        """Remove each copy that did not take its name."""
+        while self._partials:
+            self._partials.pop().unlink(missing_ok=True)
+
+    def clear(self) -> None:
+        """Remove the copies a killed program left, known by their age."""
+        for left in self._inputs.glob(".*.partial"):
+            with suppress(OSError):  # another program cleared it first
+                if is_staged(left) and time.time() - left.stat().st_mtime > STALE_STAGING_SECONDS:
+                    left.unlink()
+                    logger.info("removed %s, which a killed copy left", left)
+
+    def _hash(self, target: Path) -> str:
+        # Taken again only where the file changed since, so that a long one is read once.
+        stamp = _stamp(target)
+        held = self._hashed.get(target)
+        if held is None or held[0] != stamp:
+            held = self._hashed[target] = (stamp, file_hash(target))
+        return held[1]
+
+
+def _stamp(path: Path) -> tuple[int, int]:
+    found = path.stat()
+    return found.st_size, found.st_mtime_ns
+
+
+@contextmanager
+def staging(folder: ProjectFolder, sources: Iterable[str | Path]) -> Iterator[StagedInputs]:
+    """Copy files beside their places in a project's ``inputs/`` before the project is held.
+
+    At the end each copy that did not take its name is removed.
+    """
+    copies = StagedInputs(folder)
+    copies.clear()
+    try:
+        for source in sources:
+            copies.stage(source)
+        yield copies
+    finally:
+        copies.discard()
 
 
 class ProjectInputs:
@@ -32,27 +173,12 @@ class ProjectInputs:
             If the file is absent, or a different file already has its name in ``inputs/``.
         """
         source = Path(path).expanduser().resolve()
-        if not source.is_file():
-            raise ProjectError(f"{source} is not a file. It cannot be an input.")
         if link:
+            if not source.is_file():
+                raise ProjectError(f"{source} is not a file. It cannot be an input.")
             return source
-        target = self._folder.root / INPUTS_FOLDER / source.name
-        if target.is_file():
-            if target.resolve() == source or file_hash(target) == file_hash(source):
-                return target
-            raise ProjectError(
-                f"inputs/{source.name} is a different file from {source}. Rename one of them."
-            )
-        target.parent.mkdir(parents=True, exist_ok=True)
-        # Copied whole before it takes its name: half a file, as a full disk leaves, would be the
-        # different file that refuses the next try.
-        partial = target.with_name(f".{target.name}.{os.getpid()}.partial")
-        try:
-            shutil.copyfile(source, partial)
-            partial.replace(target)
-        finally:
-            partial.unlink(missing_ok=True)
-        return target
+        with staging(self._folder, [source]) as copies, self._folder.locked():
+            return copies.place(source)
 
     def fetch(self, pdb_id: str, *, form: Literal["cif", "pdb"] = "cif") -> Path:
         """Download a deposited entry by its PDB ID into ``inputs/`` and return the file.
@@ -76,15 +202,15 @@ class ProjectInputs:
                     found[resolved] = None
         return tuple(sorted(found))
 
-    @_changing
     def embed(self, path: str | Path) -> Path:
         """Copy a linked input into ``inputs/`` and make each item that names it name the copy."""
         wanted = Path(path).expanduser().resolve()
-        copy = self.add(wanted)
-        for kind, name, body in self._folder.bodies():
-            changed = rewrite_inputs(body, self._pointing(kind, wanted, copy))
-            if changed:
-                self._folder.write_item(kind, name, body)
+        with staging(self._folder, [wanted]) as copies, self._folder.changing():
+            copy = copies.place(wanted)
+            for kind, name, body in self._folder.bodies():
+                changed = rewrite_inputs(body, self._pointing(kind, wanted, copy))
+                if changed:
+                    self._folder.write_item(kind, name, body)
         return copy
 
     def path_for(self, kind: ItemKind, target: Path) -> str:

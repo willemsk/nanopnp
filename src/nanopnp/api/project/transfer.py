@@ -18,12 +18,12 @@ import yaml
 
 from nanopnp.api.case import Case
 from nanopnp.api.project.folder import ProjectError, ProjectFolder, _body, _text
-from nanopnp.api.project.inputs import ProjectInputs
+from nanopnp.api.project.inputs import ProjectInputs, StagedInputs, is_staged, staging
 from nanopnp.api.project.runs import ProjectRuns, rename_members
 from nanopnp.core.errors import NanopnpError
 from nanopnp.core.hashing import file_hash
 from nanopnp.io.case import SCHEMA
-from nanopnp.io.case_paths import moved_inputs, rewrite_inputs
+from nanopnp.io.case_paths import input_paths, moved_inputs, rewrite_inputs
 from nanopnp.io.manifest import CASE_FILENAME, MANIFEST_FILENAME, Manifest
 from nanopnp.io.models import (
     HEADER_KEYS,
@@ -51,10 +51,10 @@ from nanopnp.io.project import (
 )
 from nanopnp.io.results import RESULTS_FILENAME
 from nanopnp.io.runs import RUN_RECORD_FILENAME, RunRecord, read_record, write_record
-from nanopnp.io.store import LOCKS, Store
+from nanopnp.io.store import LOCKS, Store, atomic_write_bytes
 from nanopnp.pipeline.run import CORRECTIONS_DIRNAME
 
-__all__ = ["export", "import_case", "importing"]
+__all__ = ["export", "import_case", "importing", "model_files", "named_files"]
 
 logger = logging.getLogger(__name__)
 
@@ -72,7 +72,8 @@ def import_case(
     """Import a case as a study and the models it is made of; return the study's name.
 
     A case that names model files brings them along. Each input file is copied into
-    ``inputs/``, or with ``link`` is left where it lies.
+    ``inputs/``, or with ``link`` is left where it lies. The files are copied before the project
+    is held, so another program saves to it meanwhile.
 
     Raises
     ------
@@ -83,35 +84,79 @@ def import_case(
     label = name if name is not None else case.name
     if not valid_name(label):
         raise ProjectError(f"{label!r} is not an item name. {NAME_HINT} Name the study with name=.")
-    with importing(folder, inputs, link=link) as importer:
+    with (
+        staging(folder, () if link else _case_files(case)) as copies,
+        importing(folder, inputs, copies, link=link) as importer,
+    ):
         record = case.models_record
         study = importer.split(case, label) if record is None else importer.carry(case, label)
         _verify(case, study, label)
     return label
 
 
+def named_files(body: Mapping[str, Any], base: Path) -> list[Path]:
+    """Return each input file a body names, a relative one beside ``base``."""
+    return [base / value for value in input_paths(body).values()]
+
+
+def model_files(file: ModelFile) -> list[Path]:
+    """Return each input file a model's file and the files it follows name."""
+    base = file.path.parent
+    found = named_files(_body(file.path), base)
+    # A fork's values are its source's too, which a copy from a library records.
+    found += named_files(read_model_file(file.kind, file.path, rebase=False).body, base)
+    if file.parent is not None:
+        found += model_files(read_model_file(file.kind, file.parent))
+    return found
+
+
+def _case_files(case: Case) -> list[Path]:
+    record = case.models_record
+    if record is None:
+        return named_files(_raw(case), _base(case))
+    found = named_files(yaml.safe_load(case.dumps(study=True)), record.base)
+    for file in record.files:
+        found += model_files(file)
+    return found
+
+
+def _base(case: Case) -> Path:
+    return case.source.base if case.source.base is not None else Path.cwd()
+
+
+def _raw(case: Case) -> dict[str, Any]:
+    raw = yaml.safe_load(case.source.text) if case.source.text else None
+    if isinstance(raw, dict):
+        return raw
+    dumped: dict[str, Any] = case.model_dump(by_alias=True, mode="json", exclude_defaults=True)
+    return dumped
+
+
 @contextmanager
 def importing(
-    folder: ProjectFolder, inputs: ProjectInputs, *, link: bool = False
+    folder: ProjectFolder, inputs: ProjectInputs, copies: StagedInputs, *, link: bool = False
 ) -> Iterator[_Importer]:
     """Yield what copies items and inputs into a project, held until its index is saved.
 
-    An error inside leaves the folder and the index as they were: each new item's file and each
-    input copied is removed. A file replaced inside is the caller's, to replace last.
+    An error inside, or a project file that cannot be saved, leaves the folder and the index as
+    they were: each new item's file and each input copied is removed, and each file told to
+    :meth:`_Importer.changes` has its text again.
+
+    Parameters
+    ----------
+    copies
+        The inputs, staged before any project is held.
     """
-    importer = _Importer(folder, inputs, link=link)
-    with folder.changing():
-        kept = set((folder.root / INPUTS_FOLDER).glob("*"))
+    importer = _Importer(folder, inputs, copies, link=link)
+    with folder.locked():
         try:
-            yield importer
+            with folder.changing():
+                yield importer
+                folder.index()
         except BaseException:
-            # The change under way puts its index back itself.
-            for target in importer.written:
-                target.unlink(missing_ok=True)
-            for copied in set((folder.root / INPUTS_FOLDER).glob("*")) - kept:
-                copied.unlink(missing_ok=True)
+            # The change under way put its index back itself.
+            importer.undo()
             raise
-        folder.index()
 
 
 def export(
@@ -156,20 +201,36 @@ def export(
 
 
 class _Importer:
-    def __init__(self, folder: ProjectFolder, inputs: ProjectInputs, *, link: bool) -> None:
+    def __init__(
+        self, folder: ProjectFolder, inputs: ProjectInputs, copies: StagedInputs, *, link: bool
+    ) -> None:
         self.folder = folder
         self.inputs = inputs
+        self.copies = copies
         self.link = link
         self.written: list[Path] = []
+        self.replaced: dict[Path, bytes] = {}
+
+    def changes(self, path: Path) -> None:
+        # The caller is about to write ``path``, which an error puts back.
+        if path in self.written or path in self.replaced:
+            return
+        if path.is_file():
+            self.replaced[path] = path.read_bytes()
+        else:
+            self.written.append(path)
+
+    def undo(self) -> None:
+        for target in self.written:
+            target.unlink(missing_ok=True)
+        for target, held in self.replaced.items():
+            atomic_write_bytes(target, held)
+        self.copies.withdraw()
 
     def split(self, case: Case, label: str) -> Path:
-        source = case.source
-        base = source.base if source.base is not None else Path.cwd()
-        raw = yaml.safe_load(source.text) if source.text else None
-        if not isinstance(raw, dict):
-            raw = case.model_dump(by_alias=True, mode="json", exclude_defaults=True)
+        base = _base(case)
         layers = split_case_layers(
-            raw,
+            _raw(case),
             pinned=frozenset(case.expressions),
             resolved=case.model_dump(by_alias=True, mode="json"),
         )
@@ -243,8 +304,9 @@ class _Importer:
         def move(_: str, value: str) -> str:
             source = Path(value)
             source = source if source.is_absolute() else base / source
-            target = self.inputs.add(source, link=self.link)
-            return str(target) if self.link else self.inputs.path_for(kind, target)
+            if self.link:
+                return str(self.inputs.add(source, link=True))
+            return self.inputs.path_for(kind, self.copies.place(source))
 
         rewrite_inputs(body, move)
 
@@ -374,7 +436,7 @@ def _export_plan(folder: ProjectFolder) -> _Plan:
             items[str(location.relative_to(folder.root))] = None
     # An input no item names goes at its own path, unless a linked input takes that path.
     for source in sorted(kept.rglob("*")) if kept.is_dir() else ():
-        if source.is_file():
+        if source.is_file() and not is_staged(source):
             # Its place as listed: a link in inputs/ resolves outside the folder.
             place = f"{INPUTS_FOLDER}/{source.relative_to(kept).as_posix()}"
             _take(places, place, source.resolve())

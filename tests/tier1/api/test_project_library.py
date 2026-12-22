@@ -17,7 +17,7 @@ from nanopnp.api.project.folder import ProjectFolder, create_folder
 from nanopnp.core.paths import PRESETS_DIR
 from nanopnp.io.case import CaseValidationError
 from nanopnp.io.models import MODEL_KINDS, ModelKind, leaves, read_model_file
-from nanopnp.io.project import STORE_FOLDER, read_project
+from nanopnp.io.project import STORE_FOLDER, ProjectFile, read_project, write_project
 from nanopnp.io.store import LOCKS
 from nanopnp.validation.charged_tube import write_charged_tube
 from tests.tier1.api.test_project import _identities
@@ -410,6 +410,47 @@ def test_fr32_a_refused_first_save_keeps_the_library_another_program_saved_to(
     with pytest.raises(ProjectError, match="already holds a physics model"):
         mine.library.save("physics", TUBE)
     assert [model.name for model in mine.library.models("user")] == [TUBE]
+
+
+def test_fr32_a_save_that_ends_on_a_full_disk_leaves_the_library_and_the_project_as_they_were(
+    tmp_path: Path, shelf: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The saved model's file stayed without its index entry, and the retry asked for `replace`.
+    project = _tube(tmp_path / "a")
+    kept = _bytes(project.root)
+
+    def fails(where: str, *, passed: int = 0, **options: bool) -> None:
+        left = [write_project] * passed
+
+        def full(root: Path, file: ProjectFile, *_: object) -> None:
+            if not left:
+                raise OSError("no space left")
+            left.pop()(root, file)
+
+        with monkeypatch.context() as patch:
+            patch.setattr(where, full)
+            with pytest.raises(OSError, match="no space"):
+                project.library.save("molecular", TUBE, **options)
+        assert _bytes(project.root) == kept
+
+    index = "nanopnp.api.project.folder.write_project"
+    for passed in (0, 1):  # the library's making, then the write that ends the save
+        fails(index, passed=passed)
+        assert not shelf.exists()
+    project.library.save("physics", TUBE)
+    kept, held = _bytes(project.root), _bytes(shelf)
+    fails(index)
+    assert _bytes(shelf) == held
+    # A project's model that cannot name the saved one, after the saved one was written.
+    fails("nanopnp.api.project.library.ProjectLibrary._record")
+    assert _bytes(shelf) == held
+    project.library.save("molecular", TUBE)
+    assert [model.version for model in project.library.models("user")] == [1, 1]
+
+    project.models.set_value("molecular", TUBE, "inputs.pqr", None)
+    kept, held = _bytes(project.root), _bytes(shelf)
+    fails("nanopnp.api.project.library.ProjectLibrary._record", replace=True)
+    assert _bytes(shelf) == held, "the replaced model has its text again"
 
 
 def test_fr32_a_save_is_refused_for_a_fork_the_librarys_index_lacks(

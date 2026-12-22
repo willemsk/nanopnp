@@ -59,7 +59,15 @@ a killed program; a change waits 10 s for another program's, then is refused; wh
 gives no lock, the change goes on after its read. A project file that does not read refuses each change, naming the
 file, is never replaced, and is the first of `Project.problems`, with no item. A rename and a deletion remove the old
 file only once the index is saved, under the same lock. A save to the user's library holds the library's lock too, from
-its look at the name to the library's index saved.
+its look at the name to the library's index saved, and a save that fails leaves the library and the project as they were.
+A copy may take minutes, so no copy of a file SHALL be made while the lock is held: an import, an embed, a model taken
+from a library, saved to it or updated from it, and `Project.inputs.add` first copy each input file into `inputs/` under
+a hidden name (`.<file>.<process>.<token>.partial`) and hash it, and under the lock give the copy its name. A file that
+has the name already is hashed before the lock too, and again under it only where its size or modification time changed.
+An import that is refused or stopped removes the copies and the files it placed, and no other program's. A copy that a
+killed program left is no input, no export takes it, and the next import clears it once it is 24 h old. An adoption of
+runs from a store on another disk copies each run beside its place in the same way, before it holds the project and the
+store, and copies under the lock only a run whose files changed since (REV-p957-2).
 A case file **imports** into a project (`Project.import_case`, `nanopnp project import`) split by the
 ownership table of §5.3.1's `models:` NOTE into a molecular model, a continuum model, a physics model and a study, and the
 study resolves to the case it was split from, so every stage's key but the first is the original's.
@@ -69,7 +77,7 @@ A case whose `models:` names files imports those files too, each under its `name
 is reused, a different file of a taken name is stored as `<name>-2`, and the study names the copies. An
 input file is **copied** into `inputs/` and written relative to the item, or **linked** where it lies
 (`link=True`) and written absolute; `Project.inputs.embed` copies a linked input in and rewrites each item that
-names it. An input is copied whole before it takes its name, so a copy that fails leaves no file. A different file of a taken input name is refused, naming both. A key hashes an input's
+names it. An input is copied whole before it takes its name, as above, so a copy that fails leaves no file. A different file of a taken input name is refused, naming both. A key hashes an input's
 contents and not its path (§5.3.2), so neither choice moves a key. `Project.inputs.fetch` (`nanopnp
 project fetch`, WP8.14; WB-109) downloads a deposited entry by its PDB ID, four characters, a digit then three letters or
 digits, from `$NANOPNP_STRUCTURE_SERVER` (by default `https://files.rcsb.org/download`) into `inputs/` as
