@@ -1,7 +1,8 @@
 # Spike 5b — the coupled two-ion flux and its stabilisation: brief
 
 **Status:** third draft, revised after an independent review of the first and that reviewer's
-second pass (Opus 5.6 at high effort, 22 December 2026), and awaiting the author's approval. No
+second pass and final read (Opus 5.6 at high effort, 22 December 2026), and awaiting the author's
+approval. No
 solve of the spike is measured before the approval is recorded here. Planning only, not normative
 requirements: `SPECIFICATION.md` always governs.
 
@@ -159,7 +160,7 @@ below, and the report compares the session's with them.
 | R2, U | Current within 7 × 10⁻⁵ of A's at 1 M and 2 × 10⁻⁵ at 0.1 M |
 | R3 | Salt flux within 1 × 10⁻⁴ of A's; C⁺'s 21.9 % below. Reversal bias: A 33.71 mV, C⁺ 32.87, S 32.91 |
 | N1, K1 | Iterations equal to C⁺'s at 0.1 M for 0 to +150 mV, and at 1 M for 0 and +50 mV |
-| T1, bias of the current at 0.8, 0.4, 0.2 nm | Under `sl`: A 4.07, 3.22, 0.83 %; C⁺ 5.15, 4.33, 1.11 %; S 4.94, 4.30, 1.11 %. Under `slcw` at 0.8 nm: 4.06, 5.11 and 4.92 %; S was not run under `slcw` at the two finer sizes |
+| T1, bias of the current at 0.8, 0.4, 0.2 nm | Under `sl`: A 4.07, 3.22, 0.83 %; C⁺ 5.15, 4.33, 1.11 %; S 4.94, 4.30, 1.11 %. Under `slcw` at 0.8 nm: 4.06, 5.11 and 4.92 %; S has no `slcw` result at the two finer sizes |
 | T2 at (1.0, −0.12) | All three abort under `none`. Iterations under `slcw`: A 92, C⁺ 120, S 115; under `sl`: A 88, S 102; C⁺ was not run under `sl` |
 | T4, mean seconds a step on K1 at 0.1 M, working mesh | `none`: A 0.7, C⁺ 2, S 3; `slcw`: A 1.2, C⁺ 7, S 17. S over C⁺ under `none` reached 1.85 on finer meshes of K1 and about 2.1 on P's coarsest |
 
@@ -224,8 +225,8 @@ below, and the report compares the session's with them.
    Einstein relation exact, as its step 3.
 3. **Realised, without a stabilised mode:** R1, R2, R3 and N1 hold, P fails T1 or T2, and M fails
    T1, T2 or its containment, or could not be built within the budget, which the verdict then
-   says. The author rules
-   whether step 3 ships under `none` alone, which is `NUM-11`'s production policy, or falls back.
+   says. The author rules whether step 3 ships under `none` alone, which is `NUM-11`'s production
+   policy, or falls back.
 4. **Stabilised by a composite form:** the same, and M passes T1, T2 and its containment where P
    does not. Wave 1 plans a composite stabilisation slot with step 3.
 5. **Stabilised per species:** P passes T1 and T2. v1's per-species operators serve, fed the
@@ -234,7 +235,8 @@ below, and the report compares the session's with them.
 Where T2 is not testable, verdicts 4 and 5 are given on T1 and carry the words *rescue untested*.
 Where T1 is not testable and R1 to N1 hold, verdict 3 applies with the words *stabilisation
 untested*, and M is not built. Where T4 fails, verdicts 3 to 5 carry *over cost*, and the report
-says which term costs it. None of these moves the class.
+says which term costs it. The words *rescue untested*, *over cost* and *cost untested* qualify a
+verdict and never change its class.
 
 ## Rules of the spike
 
