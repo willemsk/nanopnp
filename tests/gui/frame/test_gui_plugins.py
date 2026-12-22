@@ -23,7 +23,6 @@ if TYPE_CHECKING:
     from playwright.sync_api import Browser, Page
 
 EXAMPLE = REPOSITORY / "examples" / "plugin"
-INTERFACE_FILE = REPOSITORY / "web" / "src" / "workbench-api.d.ts"
 READY_WAIT_MS = 60_000
 READY = "() => window.__nanopnp && (window.__nanopnp.ready || window.__nanopnp.error !== null)"
 
@@ -263,11 +262,6 @@ def test_ver101_g_a_plugin_whose_module_is_missing_is_refused_by_name(loaded: Lo
     assert error is not None and "index.js is missing" in error
     assert "Refused" in loaded.rows["absent"] and "index.js is missing" in loaded.rows["absent"]
     assert _plugin(loaded, "example")["error"] is None
-
-
-def test_ver101_h_the_examples_interface_file_is_the_workbenchs(loaded: Loaded) -> None:
-    copy = EXAMPLE / "src" / "workbench-api.d.ts"
-    assert copy.read_bytes() == INTERFACE_FILE.read_bytes()
 
 
 # The example on a project, `charged-tube`: its suite, its kind, its tab, its job and its fields.

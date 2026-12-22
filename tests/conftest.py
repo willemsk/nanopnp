@@ -60,6 +60,7 @@ REQUIRE_GMSH = "NANOPNP_REQUIRE_GMSH"
 
 NIGHTLY = "--nightly"
 SLOW = "--slow"
+GUI_SHARD = "--gui-shard"
 
 # A `nightly`, `slow`, Tier 3 or Tier 4 test is bounded here; every other test by
 # pyproject.toml's `timeout`, PER_TEST_TIMEOUT_S = 600, measured on the per-push selection,
@@ -89,6 +90,12 @@ def pytest_addoption(parser: pytest.Parser) -> None:
         help="also run the tests marked slow: the measured budgets and benchmarks, which CI "
         "runs every night and before a release; it alone selects a test marked both slow and "
         "nightly (SPECIFICATION.md section 7.6)",
+    )
+    parser.addoption(
+        GUI_SHARD,
+        metavar="K/N",
+        help="run the K-th of N shards of the browser suite, cut by the tests' times on CI "
+        "(tests/gui/gui_shards.py), and leave every other test as it is",
     )
 
 

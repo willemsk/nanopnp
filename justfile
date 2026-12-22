@@ -24,6 +24,11 @@ test-parallel:
     OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
         uv run pytest -n auto --dist loadfile
 
+# Record each browser test's time in a passed CI run, by which CI's browser legs are cut
+# (tests/gui/seconds.json); the run's id is the number after /actions/runs/ in its address
+gui-seconds run:
+    uv run .github/scripts/gui_seconds.py "$1"
+
 # Lint, format check and strict types; the gate adds the lock and records checks
 lint:
     uv run ruff check .
