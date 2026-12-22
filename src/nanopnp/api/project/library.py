@@ -236,8 +236,9 @@ class ProjectLibrary:
         """Return what the source of a taken model changed since it was taken, or None.
 
         It is None where the model was taken from no library, where the source is gone, and where
-        the source holds the values it had. A value edited in the project is no change of the
-        source's, and neither are the contents of an input file under its old name.
+        the source holds the values it had. A source renamed in its library is still the source. A
+        value edited in the project is no change of the source's, and neither are the contents of
+        an input file under its old name.
 
         Raises
         ------
@@ -355,8 +356,8 @@ class ProjectLibrary:
 
     def _source(self, kind: ModelKind, origin: Origin) -> Path | None:
         library = self._opened(origin.library)
-        location = None if library is None else library.path(kind, origin.name)
-        return location if location is not None and location.is_file() else None
+        name = None if library is None else library.now_named(kind, origin.name)
+        return None if library is None or name is None else library.path(kind, name)
 
     def _as_taken(self, kind: ModelKind, body: Mapping[str, Any]) -> dict[str, Any]:
         # A model's values with each input at the place a copy of it takes in the project, so that
