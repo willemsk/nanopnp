@@ -97,7 +97,10 @@ reads as a case, so a refused value leaves the file's bytes. A file written by h
 already refused at the path set is written where only another path is refused after, so that each is corrected in turn.
 A value its models cannot run with is written and listed among the problems at its path. `Project.studies.values` lists what the Study suite
 shows: each model's exposed values in model order, then each key the study sets, then each other
-override, each with its owner, unit, range, the model's value and the study's. A model is edited
+override, each with its owner, unit, range, the model's value and the study's. `Project.studies.preflight` says what a
+run of a study would do (WP8.28; VER-121 (c)): the stages it would build and those the store holds, by the keys a run
+takes, the seconds the newest of its runs that built them all took for them, the case paths its file sets, and its
+outputs. No stage runs and nothing is written, and a study or a stage a check refuses raises that refusal. A model is edited
 in the same way: `Project.models.set_value` sets one value, and `Project.models.set_values` several in one write
 checked once with all of them in place (WP8.14; RUL-8.14-5), so a new molecular model's first structure file and its
 point group, neither of which forms a case alone, are written together; a refused write leaves the file's bytes,

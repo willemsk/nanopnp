@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import copy
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import yaml
 from pydantic import JsonValue
@@ -22,6 +22,7 @@ from nanopnp.api.project.folder import (
     _delete,
     _text,
 )
+from nanopnp.api.project.runs import ProjectRuns
 from nanopnp.core.documents import load_yaml
 from nanopnp.core.errors import NanopnpError, UnknownNameError
 from nanopnp.io.case import SCHEMA, CaseValidationError, FieldValue, current
@@ -44,12 +45,18 @@ from nanopnp.io.models import (
     read_model_file,
 )
 from nanopnp.io.project import FOLDERS
+from nanopnp.io.runs import held_record
 from nanopnp.io.store import _flush, atomic_write_bytes
 from nanopnp.io.variables import field_unit
 from nanopnp.physics.interface import LADDER_STRATEGY
 from nanopnp.physics.registry import declaration
+from nanopnp.pipeline.case import resolve
+from nanopnp.pipeline.run import keyed_walk
 
-__all__ = ["ProjectStudies", "StudyValue", "described"]
+if TYPE_CHECKING:  # pragma: no cover - annotations only
+    from nanopnp.io.runs import RunRecord
+
+__all__ = ["Preflight", "ProjectStudies", "StudyValue", "described"]
 
 _CONTINUATION = "numerics.continuation"
 _MODEL = "physics.model"
@@ -86,6 +93,32 @@ class StudyValue:
     def value(self) -> JsonValue:
         """The value the study runs with: its own where it sets one, else its model's."""
         return self.study if self.study is not None else self.model
+
+
+@dataclass(frozen=True)
+class Preflight:
+    """What a run of a study would do, as its files and the project's store stand.
+
+    Parameters
+    ----------
+    builds
+        The stages the run would build, in the order it walks them.
+    reuses
+        The stages whose result the store holds.
+    timed
+        The seconds the stages of ``builds`` took in the newest run that built them all, and
+        that run's folder; ``None`` where no run did, or none is to build.
+    own
+        The case paths the study's file sets itself.
+    outputs
+        The outputs the study asks for.
+    """
+
+    builds: tuple[str, ...]
+    reuses: tuple[str, ...]
+    timed: tuple[float, Path] | None
+    own: tuple[str, ...]
+    outputs: tuple[str, ...]
 
 
 class ProjectStudies:
@@ -281,7 +314,47 @@ class ProjectStudies:
         CaseValidationError
             If the study is refused.
         """
+        return self._values(name, self.case(name))
+
+    def preflight(
+        self, name: str, *, read: Callable[[Path], RunRecord | None] = held_record
+    ) -> Preflight:
+        """Return what a run of the study would build and reuse; no stage runs.
+
+        ``read`` reads each run folder's record.
+
+        Raises
+        ------
+        NanopnpError
+            If the study, or a stage's check of it, is refused, as its run would be.
+        """
         case = self.case(name)
+        walk = keyed_walk(
+            resolve(case, base=case.source.base), store=self._folder.store(), planned=set()
+        )
+        builds = tuple(stage for stage, identity in walk.items() if identity.built)
+        return Preflight(
+            builds=builds,
+            reuses=tuple(stage for stage, identity in walk.items() if not identity.built),
+            timed=self._timed(name, builds, read),
+            own=tuple(value.path for value in self._values(name, case) if value.study is not None),
+            outputs=tuple(case.outputs),
+        )
+
+    def _timed(
+        self, name: str, builds: tuple[str, ...], read: Callable[[Path], RunRecord | None]
+    ) -> tuple[float, Path] | None:
+        if not builds:
+            return None
+        for run in ProjectRuns(self._folder).newest_first(name, read=read):
+            record = read(run)
+            stages = () if record is None else record.stages
+            took = {stage.name: stage.seconds for stage in stages if not stage.cached}
+            if took.keys() >= set(builds):
+                return sum(took[stage] for stage in builds), run
+        return None
+
+    def _values(self, name: str, case: Case) -> tuple[StudyValue, ...]:
         record = case.models_record
         overrides = {
             path: (to_jsonable_python(model), to_jsonable_python(study))

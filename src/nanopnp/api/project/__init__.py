@@ -24,7 +24,7 @@ from nanopnp.api.project.problems import Problem
 from nanopnp.api.project.results import ProjectResults, ResultsProblem
 from nanopnp.api.project.runs import AdoptedRuns, ProjectRuns, RunState
 from nanopnp.api.project.storage import ProjectStorage
-from nanopnp.api.project.studies import ProjectStudies, StudyValue
+from nanopnp.api.project.studies import Preflight, ProjectStudies, StudyValue
 from nanopnp.api.project.window import ProjectWindow
 from nanopnp.api.session import Session
 from nanopnp.io.defaults import Change
@@ -42,6 +42,7 @@ __all__ = [
     "BUILD_UPTO",
     "AdoptedRuns",
     "LibraryModel",
+    "Preflight",
     "Problem",
     "Project",
     "ProjectError",
