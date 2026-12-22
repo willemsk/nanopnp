@@ -235,7 +235,9 @@ without its unit, and it replaces the text in the file; you can undo this like a
 0.1 nm with `Shift`)—to adjust membrane thickness, membrane centre, reservoir radius, or idealised
 pore radius, with automatic debounced rebuilds. Each handle's label names its place and the value it
 sets, such as "Cis face at z = 1.40 nm: thickness 2.80 nm". *Zoom to* on the map's toolbar fits the
-whole region or the pore, and picking a domain lists its own values first under its name.
+whole region or the pore, and picking a domain lists its own values first under its name. Each
+domain's name stays in view as you zoom and pan, and the region of an idealised pore names its *Cis*
+and *Trans* reservoirs.
 
 **Mesh** colours elements by material, SICN, or gamma, and provides element probes and per-part
 sizing controls in one *Mesh parts* table whose domain, boundary, and global groups fold. *Mesh
@@ -414,6 +416,9 @@ to add more.
 - **Streamlines:** choose a vector field under the map group's *Streamlines*, beside its arrows. The
   library traces the lines across the map's window, each with an arrowhead at its middle, once for
   each run and window; a fine mesh may take a second or more the first time.
+- **Colour bar:** the numbers between the bar's ends are round values, zero among them, and the line
+  under it gives the lowest and highest value on the map. The potential's bar is centred on zero, so
+  it can reach further than the values drawn.
 - **Zoom to:** in a map's strip, *Zoom to* fits the view to the *Whole region* or to the *Pore* of the
   run the map draws. A run on a supplied mesh that names no pore wall lists the whole region alone.
 - **Two runs:** a comparison draws mirrored (the first run at negative r), side by side on one

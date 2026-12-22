@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Any
 from nanopnp.api.project.runs import Staleness
 from nanopnp.core.errors import NanopnpError
 from nanopnp.gui.web.changes import unit_of
-from nanopnp.gui.web.fields import label_of, plain
+from nanopnp.gui.web.fields import label_of
 from nanopnp.gui.web.numbers import shown
 from nanopnp.io.manifest import MANIFEST_FILENAME
 from nanopnp.io.models import MODEL_KINDS
@@ -216,8 +216,9 @@ def stale_words(found: Staleness, look: Look) -> str:
     for kind, model, path, recorded, now in found.changes:
         name = f"{kind} model {model}"
         if recorded is None and isinstance(now, str) and (" " in now or not path):
-            # A model that no longer reads: the value now is the reader's refusal.
-            lines.append(f"{name} no longer loads: {plain(now).splitlines()[0]}")
+            # A model that no longer reads or forms a case: the value now is the refusal, whole
+            # with its file, which the problems list says in the workbench's words.
+            lines.append(f"{name} is refused now: see Problems")
             continue
         was, new = (
             shown(value, unit_of(path), figures=look.figures, style=look.style)

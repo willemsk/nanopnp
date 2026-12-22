@@ -85,11 +85,9 @@ def problem_words(model: BuiltModel, problem: Refusal) -> str:
     """Return why a model's file forms no case: what a value takes, else the library's words."""
     root = model.project.root
     # The refusal's own file: a study's may be of another model than the one shown.
-    wrong = (
-        model.misread()
-        if problem.file is None
-        else misread_at(root / problem.file, root, problem.case_paths)
-    )
+    # A study's refusal names the study before the file, as "In study a: models/physics/b.yaml".
+    file = "" if problem.file is None else problem.file.rpartition(": ")[2]
+    wrong = misread_at(root / file, root, problem.case_paths) if file else model.misread()
     return plain(problem.message) if wrong is None else wrong.as_problem
 
 

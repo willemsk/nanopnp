@@ -236,6 +236,22 @@ def test_physics_side_with_pnp_each_switch_the_model_holds_is_held(bench: Bench)
             assert fields[record.path]["held"], record.path
 
 
+def test_physics_side_a_word_in_the_continuum_models_file_is_said_as_what_the_value_takes(
+    bench: Bench,
+) -> None:
+    # The library's words offer an expression and an override; what is needed is a length.
+    location = bench.project.path("continuum", bench.project.items("continuum")[0])
+    before = location.read_bytes()
+    body = yaml.safe_load(before)
+    body["geometry"]["reservoir"]["radius_nm"] = "wide"
+    location.write_text(yaml.safe_dump(body), encoding="utf-8")
+    try:
+        (line, *rest) = _notes(bench.pane("equations"))["problem"]["lines"]
+    finally:
+        location.write_bytes(before)
+    assert "“wide”" in line and "a length in nm" in line and rest == []
+
+
 def test_physics_side_a_refused_pair_of_switches_is_the_notes_problem_and_stays_in_the_file(
     bench: Bench,
 ) -> None:

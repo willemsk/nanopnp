@@ -558,6 +558,10 @@ def test_study_side_a_run_solved_before_its_model_changed_reads_out_of_date_in_e
         # The run keeps its own values.
         table = bench.side.runs(bench.context(), bench.item)
         assert isinstance(table, dict) and table["rows"][0][2:] != ["", "", ""]
+    # A model that no longer loads is said shortly: the refusal holds its file's whole path.
+    with _edited(bench, radius_nm="wide"):
+        tip = shown()[0]["tip"]
+        assert tip == f"Continuum model {bench.name} is refused now: see Problems"
     # The change undone clears it, with no answer kept from before.
     assert shown() == fresh
 
