@@ -14,6 +14,8 @@ LISTED = Path(__file__).with_name("ci_tests.txt")
 """The tests the push gate leaves to CI, a node id without parameters a line."""
 LIMIT_S = 1.5
 """What a test may cost in the push gate, with its share of each fixture it shares."""
+SELECTION = "(tier1 or tier2) and not ci"
+"""The marker expression of a recording run, which is the push gate's."""
 
 
 def _name(item: pytest.Item) -> str:
@@ -59,7 +61,20 @@ class Recorder:
         self.own: dict[str, float] = defaultdict(float)
         self.shared: dict[str, float] = defaultdict(float)
         self.users: dict[str, set[str]] = defaultdict(set)
+        self.records: set[str] = set()
         self._within: list[float] = []
+        # The run replaces the whole list, so it must time every test the list can hold.
+        option = config.option
+        narrowed = option.keyword or option.deselect or option.ignore or option.ignore_glob
+        whole = [Path(argument).resolve() for argument in config.args] == [LISTED.parent]
+        if option.markexpr != SELECTION or option.collectonly or narrowed or not whole:
+            raise pytest.UsageError(
+                "the list is recorded from the whole push selection: just ci-tests"
+            )
+
+    def pytest_collection_finish(self, session: pytest.Session) -> None:
+        # Those run on a push of Markdown alone too, so they stay in the gate whatever they cost.
+        self.records = {_name(item) for item in session.items if item.get_closest_marker("records")}
 
     @pytest.hookimpl(wrapper=True)
     def pytest_fixture_setup(self, fixturedef: Any, request: Any) -> Iterator[None]:  # noqa: ANN401
@@ -92,7 +107,8 @@ class Recorder:
 
     @pytest.hookimpl(optionalhook=True)
     def pytest_testnodedown(self, node: Any) -> None:  # noqa: ANN401
-        own, shared, users = node.workeroutput["ci_selection"]
+        own, shared, users, records = node.workeroutput["ci_selection"]
+        self.records |= set(records)
         for test, seconds in own.items():
             self.own[test] += seconds
         for fixture, seconds in shared.items():
@@ -104,7 +120,8 @@ class Recorder:
         output = getattr(self.config, "workeroutput", None)
         if output is not None:
             users = {fixture: sorted(tests) for fixture, tests in self.users.items()}
-            output["ci_selection"] = (dict(self.own), dict(self.shared), users)
+            timed = (dict(self.own), dict(self.shared), users, sorted(self.records))
+            output["ci_selection"] = timed
         elif exitstatus == pytest.ExitCode.OK:
-            listed = sorted(costly(self.own, self.shared, self.users))
+            listed = sorted(costly(self.own, self.shared, self.users) - self.records)
             LISTED.write_text("".join(f"{test}\n" for test in listed), encoding="utf-8")
