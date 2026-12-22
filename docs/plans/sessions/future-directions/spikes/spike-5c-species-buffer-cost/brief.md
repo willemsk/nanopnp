@@ -1,10 +1,10 @@
 # Spike 5c — the cost of further species, of the buffer's two equations and of assembly: brief
 
-**Status:** third draft, revised after an independent review of the first and that reviewer's
-second pass and final read (Opus 5.6 at high effort, 22 December 2026), and awaiting the author's
-approval. No
-solve of the spike is measured before the approval is recorded here. Planning only, not normative
-requirements: `SPECIFICATION.md` always governs.
+**Status:** approved by the author on 22 December 2026, as written, after an independent review
+of the first draft and that reviewer's second pass and final read (Opus 5.6 at high effort, the same
+day). This commit precedes every measured solve of the spike, and the file is not edited afterwards;
+the spike's report records every departure from it. Planning only, not normative requirements:
+`SPECIFICATION.md` always governs.
 
 This is the third of three parts of Spike 5 of [00-overview.md](../../00-overview.md): the cost of
 one and two further species under the direct solver and under `NUM-22`'s `SplitGmres`, the
