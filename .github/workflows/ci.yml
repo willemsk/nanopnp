@@ -364,11 +364,17 @@ jobs:
         run: |
           start=$SECONDS
           status=0
-          # Leg gui-K runs the K-th of as many shards as the matrix above has legs. A
-          # gap in their numbers fails the leg past the count, so no shard goes unrun.
+          # Leg gui-K runs the K-th of as many shards as the matrix above has legs.
+          # Every browser leg fails unless their numbers run from 1 to that count, each
+          # once, so that no shard goes unrun.
           if [[ $SHARD == gui-* ]]; then
-            legs=$(grep -c '^ *- shard: gui-[0-9]*$' .github/workflows/ci.yml)
-            PATHS+=" --gui-shard ${SHARD#gui-}/$legs"
+            legs=$(sed -n 's/^ *- shard: gui-//p' .github/workflows/ci.yml | sort -n)
+            count=$(wc -l <<<"$legs")
+            if [[ $legs != "$(seq 1 "$count")" ]]; then
+              echo "::error::the browser legs must be numbered 1 to $count, each once, not: $(paste -sd ' ' <<<"$legs")"
+              exit 1
+            fi
+            PATHS+=" --gui-shard ${SHARD#gui-}/$count"
             echo "pytest's paths: $PATHS"
           fi
           # The browser legs are spread by worksteal: their slow files would each

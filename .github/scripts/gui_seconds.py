@@ -3,7 +3,7 @@
 Reads the logs of the ``tests (gui-*)`` jobs of one run through ``gh api`` and sums each test's
 set-up, call and teardown as pytest's ``--durations`` lists them, a parametrised test's cases
 averaged. Writes ``tests/gui/seconds.json`` whole and sorted, so a test the run did not hold leaves
-it. Refuses a run with no such job, or one where a browser leg did not pass.
+it. Refuses a run with no such job, or where a browser leg did not pass or lists no test's time.
 
 Run it as ``uv run just gui-seconds <run id>``, when one browser leg of a ready pull request takes
 about two minutes longer than another.
@@ -51,7 +51,11 @@ def main() -> int:
     tests: dict[str, list[float]] = defaultdict(list)
     for job in legs:
         log = _gh(f"repos/{{owner}}/{{repo}}/actions/jobs/{job['id']}/logs")
-        for node_id, seconds in cases(log).items():
+        listed = cases(log)
+        # A prose-only change's legs pass with no test run.
+        if not listed:
+            raise SystemExit(f"run {run}: {job['name']} lists no browser test's time")
+        for node_id, seconds in listed.items():
             tests[node_id.split("[")[0]].append(seconds)
     means = {name: round(sum(of) / len(of), 1) for name, of in sorted(tests.items())}
     SECONDS.write_text(json.dumps(means, indent=1) + "\n", encoding="utf-8")

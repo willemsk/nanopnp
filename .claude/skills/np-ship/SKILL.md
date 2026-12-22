@@ -25,7 +25,7 @@ If `$ARGUMENTS` is neither empty nor of the form `wp <n>` (such as `54` or `5.01
 
      Have `np-reviewer` review each change it shows, on its own diff at `effort: "medium"`, and record that under **Verification**, except for the measures, the reviewer's own commits, and what **Verification** already records as reviewed. Land any fix as *Making it ready* in `.claude/workflow/pr.md` says. Then go to §5.
 
-   A later `/np-ship`, or a fresh `np-shipper` given the author's message, is the author's instruction to check.
+   A later `/np-ship`, or a fresh `np-shipper` given the author's message, is the author's instruction to check; one told that CI is red goes to §5 the same way.
 
 ## 1. Preflight
 
