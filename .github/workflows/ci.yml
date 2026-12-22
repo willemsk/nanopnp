@@ -380,6 +380,9 @@ jobs:
           # The browser legs are spread by worksteal: their slow files would each
           # hold one worker under loadfile. The tiers keep loadfile, since each
           # worker that stole a test would set its module's fixtures up again.
+          # `auto` starts one worker for each of a runner's two cores. One for each of
+          # its four threads took as long for the browser suite (1,825 s of pytest in
+          # all against 1,817 s), and two tests failed.
           # DURATIONS, BROWSER_FLAGS and PATHS are unquoted, so that they split into
           # their options and folders.
           # shellcheck disable=SC2086
