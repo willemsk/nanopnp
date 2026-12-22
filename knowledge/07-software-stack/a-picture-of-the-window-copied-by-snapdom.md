@@ -1,7 +1,7 @@
 ---
 type: Software
 title: A picture of the window copied by SnapDOM
-description: How faithful the workbench's picture of its window is. SnapDOM copies the page through an SVG foreignObject, and each WebGL view draws its canvas afresh and reads it in the same task, so the picture differs from the browser's screenshot in under 0.9 % of the window's pixels, none of them inside a view's canvas; a picture takes 0.3 to 0.7 s at 1440 x 900.
+description: How faithful the workbench's picture of its window is. SnapDOM copies the page through an SVG foreignObject, and each WebGL view draws its canvas afresh and reads it in the same task, so the picture differs from the browser's screenshot in under 0.1 % of the window's pixels where text is antialiased in greyscale, none of them inside a view's canvas; a picture takes 0.3 to 0.7 s at 1440 x 900.
 tags:
 - workbench
 - front-end
@@ -18,7 +18,7 @@ generated:
   at: '2026-12-21T00:00:00Z'
 verified:
 - by: process:tests/gui/views/test_gui_views_others.py::test_ver103_y_the_windows_picture_holds_each_webgl_view_as_the_screen_shows_it
-  at: '2026-12-21T00:00:00Z'
+  at: '2026-12-22T00:00:00Z'
 ---
 
 ## A picture of the window copied by SnapDOM
@@ -44,8 +44,8 @@ Playwright's screenshot taken just before it, in the light and the dark theme:
 | The molecule | 0.85 % | none | 0.29 to 0.34 s |
 | The plot along the cut | 0.85 % | no canvas | 0.30 to 0.32 s |
 
-The differing pixels lie in the scrollbars, which SnapDOM draws as classic bars where the headless
-screen draws none, in one pane title's ellipsis, and in a pane footer drawn about 15 px higher in
+The differing pixels lay in the scrollbars, which the copy drew as classic bars where the headless
+screen draws none until WP8.32 (below), in one pane title's ellipsis, and in a pane footer drawn about 15 px higher in
 the copy. Text, icons, the views' furniture and their WebGL drawings match.
 
 The table's copies were sized by SnapDOM's `width` and `height`, which scale the whole body to that
@@ -68,6 +68,25 @@ the copy. The differing share grew to 1.85 to 1.98 % locally and 3.37 to 3.58 % 
 VER-103 (y)'s 3 %. With the body drawn only where the section holds fields, tables or actions,
 the share falls back to 0.36 % (map), 0.47 % (revolution) and 0.49 % (molecule) locally.
 
+### The copy draws scrollbars the screen does not show **[verified][^bars]** {#the-copy-draws-scrollbars-the-screen-does-not-show}
+
+The copy is an image, in which Chromium draws a classic bar on every box that scrolls, also where the
+screen's bars are hidden or lie over the content and take no room. Such a bar covers what the screen
+shows and narrows the box by 15 px, which can add a second bar across. WP8.32's project tree is longer
+than its pane, so the copy gained two bars there. With the *Study* pane's own bar they made 0.79 to
+0.84 % of the window. `picture()` now sets `scrollbar-width: none` in the copy of each box whose bars
+take no room on the screen, read as its outer size less its inner size and its borders. The window at
+1440 x 900 then differs in 0.03 % of its pixels for all three views, where it differed in 0.84 to
+0.89 %, and `main` without the project tree in 0.32 to 0.41 %.
+
+### Text antialiased by subpixels differs in the copy **[verified][^bars]** {#text-antialiased-by-subpixels-differs-in-the-copy}
+
+An image's text is antialiased in greyscale. Where the browser draws the page's text by subpixels, as
+Chromium does on CI's runners, the edges of every letter differ, so the share grows with the text on
+the screen. In CI's three failed pictures it was 2.37 to 2.49 % of the window, beside the bars'
+0.79 to 0.84 %, against VER-103 (y)'s 3 %. A Chromium started with `--disable-lcd-text`, as the cloud
+host's is, shows none of it, so a share measured there lies about 2.4 points under CI's.
+
 ### A canvas read in the same task as its draw keeps its drawing **[tested: tests/gui/views/test_gui_views_others.py::test_ver103_y_the_windows_picture_holds_each_webgl_view_as_the_screen_shows_it]** {#a-canvas-read-in-the-same-task-as-its-draw-keeps-its-drawing}
 
 Two animation frames after the map's last draw, its canvas reads blank, in headless Chromium as on
@@ -77,5 +96,7 @@ in the same task, would read the drawing, so a test that does not withhold the d
 tell the swap from luck.
 
 [^empty-body]: The fix of the red `tests (gui-frame)` job on pull request #949, 21 December 2026: the picture and the screenshot of VER-103 (y) compared region by region at 1440 x 900, the moved rows traced to the section's fixed height in SnapDOM's `dist/snapdom.mjs`.
+
+[^bars]: The fix of the red `tests (gui-frame)` job on pull request #989, 22 December 2026: the pictures and the screenshots in the traces of CI run 51056519331, and the same three cases of VER-103 (y) run on the cloud host on the branch, before and after the fix, and on `main` at `9e1b03c`.
 
 [^window-picture]: The window picture's chore, 21 December 2026: each of five screens shot in both themes by a throwaway browser test, the picture against `page.screenshot()`; pull request #945, *Measured*.

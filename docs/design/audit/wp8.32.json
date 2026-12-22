@@ -1,5 +1,5 @@
 {
-  "about": "WP8.32's screens measured against the Phase 8 plan's criterion 4 (items 11 and 12), on 22 December 2026, at 1440 x 900 in Playwright's Chromium on SwiftShader, four cores, on 685847a. library.states.json is new, 11 states over the browser tests' project shared (three studies, seven models, one finished run); study.states.json gains map, map-lit, map-1280, map-600, map-stale, runs-stale and ladder-off, and frame.states.json shared-model, fork-model and in-no-study. Every suite's file reaches the new tree's rows by app:show-tool and app:show-item, its keys by the tree's type-ahead. render_workbench.py --kit <r> --states <copy> --json --only k1,k2,cut,k3,k11 --shots <r>/shots over each file, a copy without its measures, whose server needs the trial's fixture. The Library's K3 is its last run's, after its keys were given waits; its chooser, chooser-picked and models-900 were measured again after the narrow window's fix. K4 is the walk (wp8.32-criteria.md). Analysis' states were not run: the package changes there a run's row and note alone, which the browser suite reads.",
+  "about": "WP8.32's screens measured against the Phase 8 plan's criterion 4 (items 11 and 12), on 22 December 2026, at 1440 x 900 in Playwright's Chromium on SwiftShader, four cores, on 685847a. library.states.json is new, 11 states over the browser tests' project shared (three studies, seven models, one finished run); study.states.json gains map, map-lit, map-1280, map-600, map-stale, runs-stale and ladder-off, and frame.states.json shared-model, fork-model and in-no-study. Every suite's file reaches the new tree's rows by app:show-tool and app:show-item, its keys by the tree's type-ahead. render_workbench.py --kit <r> --states <copy> --json --only k1,k2,cut,k3,k11 --shots <r>/shots over each file, a copy without its measures, whose server needs the trial's fixture. The Library's K3 is its last run's, after its keys were given waits; its chooser, chooser-picked and models-900 were measured again after the narrow window's fix. K4 is the walk (wp8.32-criteria.md). Molecular's 18 states are of a later run of k1, k2 and cut, the same day on 8dd8920, after the review's fixes. Analysis' states were not run: the package changes there a run's row and note alone, which the browser suite reads.",
   "marks": {
     "K1": {
       "met": "in every state run",
@@ -11,9 +11,8 @@
         "physics": 28,
         "continuum": 26,
         "meso": 38,
-        "molecular": 2
-      },
-      "not_run": "Molecular's other 17 states: only new-model was measured, so K1, K2 and cut stay open there until they are run, before the merge."
+        "molecular": 36
+      }
     },
     "K2": {
       "met": "in every state run",
@@ -25,14 +24,13 @@
         "physics": 56,
         "continuum": 52,
         "meso": 76,
-        "molecular": 4
-      },
-      "not_run": "Molecular's other 17 states: only new-model was measured, so K1, K2 and cut stay open there until they are run, before the merge."
+        "molecular": 72
+      }
     },
     "cut": {
       "met": "in every state run",
       "failing": 0,
-      "note": "The same runs as K2. Physics' exposed lists the name box of Concentration, 79 px for 88, a box the user scrolls, as before this package."
+      "note": "The same runs as K2. Physics' exposed lists the name box of Concentration, 79 px for 88, a box the user scrolls, as before this package. Molecular's edit-staged lists the box Name, 86 px for 143, and file-dialog the box File, 476 px for 510, two boxes the user scrolls too."
     },
     "K3": {
       "met": true,
@@ -70,7 +68,7 @@
     "The Change... window kept three columns at 320 px and scrolled both ways: they stack below 640 px (the walk)."
   ],
   "looks": [
-    "At its default width the tree cuts a model's name of twelve letters beside its marks, whole in its tooltip. On the digest's first detail card.",
+    "At its default width the tree cut a model's name of twelve letters beside its marks, whole in its tooltip, as on the digest's first detail card. Since the rebase on main the name breaks after its hyphen instead.",
     "A map cell that spans several studies holds its text at its left end, so it scrolls out of a narrow map's sight.",
     "In the Runs table the word out of date has no colour, as the tree and the map give it. On the digest's last card."
   ],
