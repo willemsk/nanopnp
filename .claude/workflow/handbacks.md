@@ -24,6 +24,7 @@ A `/np-carry` helper reads the matching section below before handing back one of
 
 ## A failed land
 
+- Where the next builder already runs, first follow *The next builder starts during the land* in `np-carry/SKILL.md` §4, which says when to start a fixer.
 - When `land: failed at <step>` occurs, keep the pending hand-back, start a fresh `np-builder` with the prompt below, land its commits, and then serve the kept hand-back.
 - If `git status --porcelain` is non-empty after the failure, start the fixer in the main checkout with no worktree and no base line so it can inspect and clean what the land left behind.
 - If the failure occurred at `the push` itself (not at `the push gate`), retry once first; a second failure at the same step is `BLOCKED`.

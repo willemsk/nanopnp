@@ -486,7 +486,7 @@ BF7: the WP6.07 plan
 BF8: §8.4.4; §8.4.5
 BF9: '§8.4.4; §8.4.5; `.claude/workflow/core.md`, *Models and executors*; amended for a plan''s later helpers by RUL-p683-1; its recommendation amended by RUL-p927-1'
 BF10: 'the Phase 6 plan; the WP6.07 plan; §8.4.1, unchanged'
-BF11: '§7.6; §8.4.2; §8.4.4; §8.4.5; `CLAUDE.md` *The gate*; `.claude/workflow/core.md`, *Gate and push*'
+BF11: '§7.6; §8.4.2; §8.4.4; §8.4.5; `CLAUDE.md` *The gate*; `.claude/workflow/core.md`, *Gate and push*; its wait on the land before the next builder amended by RUL-p988-2'
 BG1: '§8.4.4; `.claude/skills/np-chore/`'
 BG2: '§8.4.4; `.claude/skills/np-chore/`; §8.2.56 BF11 stands; its worktree refusal amended by BH1; set aside for one chore by BQ8; its "where no carry is running" amended by BQ3'
 BG3: '§8.4.4; `.claude/agents/np-reviewer.md`; `.claude/skills/np-chore/`; its rows for small findings and its failed land amended by BH1'

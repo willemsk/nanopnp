@@ -47,7 +47,7 @@ land: <yes | no | lease <sha> | onto-main>
 <body>
 ```
 
-Set `land:` to `yes` if you committed since the last push; `lease <sha>` if you rewrote the branch onto `main`, giving the SHA last pushed (`land.md`, step 7); `onto-main` if the branch is behind `main`; and `no` otherwise. The next helper's prompt will end with the land's `land: pushed <sha>` (the branch's `HEAD`).
+Set `land:` to `yes` if you committed since the last push; `lease <sha>` if you rewrote the branch onto `main`, giving the SHA last pushed (`land.md`, step 7); `onto-main` if the branch is behind `main`; and `no` otherwise. The next helper's prompt will end with the land's `land: pushed <sha>` (the branch's `HEAD`), unless it is a builder started while the land runs. If the main session then messages you that this land failed, read the log it names, fix the failure in a commit of its own, and hand back with `land: yes` (RUL-p988-2).
 
 - **`ASK`:** Provide the round's brief, followed by a fenced JSON array of at most three questions in `AskUserQuestion`'s format as `.claude/workflow/author.md` writes them.
 - **`WORKER`:** Provide `agent: <type>`, `model: <name>` (`none` for a project agent), and then the worker's complete prompt.
