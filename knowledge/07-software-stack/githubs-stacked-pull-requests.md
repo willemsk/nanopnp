@@ -39,10 +39,11 @@ Seen in this repository on 22 December 2026:
   `main` as one push, with one run of `tag.yml`.
 - A linked pull request's `stack` object holds `number`, `position` and `size`; an unlinked one has
   none.
-- #988 and #990 were linked as stack 992 while #990 was a draft. After #988's rebased branch was pushed
-  with a lease, both kept their `stack` objects.
+- #988 and #990 were linked as stack 992 while #990 was a draft. After the rebased branch of #988, the
+  bottom one, was pushed with a lease, both kept their `stack` objects.
 
-**Untested here:** the `/add` endpoint; and GitHub's own rebase of the parts above a merge.
+**Untested here:** the `/add` endpoint; pushing the rebased branch of a pull request above the bottom
+one; and GitHub's own rebase of the parts above a merge.
 
 In the repository's workflows, `conflicts.yml` reads only pull requests based on `main`, so it comments
 on a stack's bottom part alone. The stack's rules are `.claude/workflow/stack.md`.

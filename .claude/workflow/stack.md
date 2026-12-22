@@ -73,7 +73,7 @@ After a fix to a lower part, or when `main` moves, first fetch every open part a
 1. Where `main` moved, run `uv run just land <log> --onto-main` on the bottom part, and on no part above it. Otherwise, land the fixed part with `uv run just land <log>`.
 2. On each part above, run `git rebase --onto <new head below> <old head below> <branch>`, resolving a conflict as `land.md` step 7 does.
 3. Run `uv run .claude/scripts/duplicates.py`, which this land does not. Where it names a shared number, run it with `--renumber <branch below>` and commit. Where this update printed `renumbered <old> to <new>` for any part below, make the same change in the lines this part added, because no check finds it.
-4. Land with `uv run just land <log> --lease <sha last pushed>`. The link survives the push of a rebased branch, but run the link check again.
+4. Land with `uv run just land <log> --lease <sha last pushed>`. The link survived the push of a rebased bottom part, but for a part above it this is untested, so run the link check again.
 
 After the author merges a lower part, GitHub retargets the linked parts above and rebases them (untested). Fetch each one and continue from `origin`'s head, carrying over any unpushed commit with `git cherry-pick`. Where the next part was not linked, set its pull request's base to `main` and update it as the bottom part.
 

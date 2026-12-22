@@ -11,7 +11,7 @@
 | Land, gate, and push | Commit, and give your next hand-back `land: yes`, or `onto-main` if the branch is behind `main`. |
 | Read CI after committing | Hand back `WAIT` with `land: yes` first, because the PR's checks still reflect the old head. |
 | Wait for CI, or stop until the author says CI has run | Hand back `WAIT`. |
-| Run a command taking more than about 4 minutes that the push gate does not run (nightly VER-62 walks, a benchmark, a sweep, `pytest --nightly`, or a `slow` test named in the plan) | Hand back `RUN`. |
+| Run a command taking more than about 4 minutes that the push gate does not run (nightly VER-62 walks, a benchmark, a sweep, or a `nightly` or `slow` test named in the plan) | Hand back `RUN`. |
 | Publish a digest (`/np-gui publish` steps 7 and 8) | Build and check the digest (steps 1 to 6 and 9), commit, and hand back `PUBLISH` (RUL-8.06-4). |
 | Read a digest's marks (`/np-gui collect` step 1) | Hand back `MARKS`, then continue at step 2 with the rows you receive (RUL-8.06-5). |
 | Create the task list | Leave the list to the main session. Set your own items' tasks, and add tasks only for steps of your own stretch (RUL-p808-1). |
