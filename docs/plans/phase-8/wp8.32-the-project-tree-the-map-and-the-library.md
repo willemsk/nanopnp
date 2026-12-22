@@ -1,7 +1,8 @@
 # WP8.32 — The project tree, the map and the Library
 
 **Status: planned, not started.** Drafted on 22 December 2026 by Fable 5.2 at high, finished by Opus 5.6 at high and
-its review's findings fixed by Fable 5.2 at high, the author's choices. Inherits the Phase 8 plan's criterion 24 and
+its review's findings fixed by Fable 5.2 at high, the author's choices; one package over its word caps
+(RUL-8.32-6). Inherits the Phase 8 plan's criterion 24 and
 the work of [WP8.10](wp8.10-study-and-the-runs.md), [WP8.20](wp8.20-the-frame-tightened-and-made-robust.md),
 [WP8.22](wp8.22-undo-and-redo.md), [WP8.23](wp8.23-the-plugin-interface-opened.md) and
 [WP8.31](wp8.31-the-library-of-models.md).
@@ -12,30 +13,31 @@ every identifier here is a pointer into it, and where they disagree the plan is 
 ## In brief
 
 **What changes.** The list on the left shows your project by study, and a click opens the screen that edits what you
-clicked; Back returns. A project opens on a map of its studies, which scrolls sideways when they do not fit. A new
-Library lists your models, your own library's and the shipped ones, each with a line nanopnp writes about it. Change…
-opens a window that shows how each model differs from the one in use. A shared model says which studies use it and
-offers a copy for this study alone; a run whose model has since changed is marked out of date. Unused models are
-tidied after one question, and every change can be undone.
+clicked; Back returns. A project opens on a map of its studies, which scrolls sideways. A new Library lists your
+models, your own library's and the shipped ones, each with a line nanopnp writes about it. Change… opens a window that
+shows how each model differs from the one in use. A shared model says which studies use it and offers a copy for this
+study alone; a run whose model has since changed is marked out of date. Unused models are tidied after one question,
+and every change can be undone. A model in no study shows at the list's foot while you edit it.
 
 **Cost.** About 2 to 3 sessions, 7 to 12 agent hours, and about 4 more times you act: this plan's merge, two for the
 digest of its screens, and the package's merge. Nothing new is installed.
 
-**What could go wrong.** This is one large step: a problem in the tree holds back the Library too. Models
-move: the headings by kind leave the list on the left. A layout saved earlier loses its study graph, which returns as
-the map when you open Study setup. Saving a model to your own library is undone in the
-project only; the library keeps its copy.
+**What could go wrong.** This is one large step: a problem in the tree holds back the Library too. Models move: the
+headings by kind leave the list on the left. A layout saved earlier loses its study graph, which returns as the map
+when you open Study setup. Saving a model to your own library is undone in the project only; the library keeps its
+copy. A study switched to the full model solves without its ladder until you turn it on; a note says so.
 
 **Your call.** Merge this plan's pull request to approve it, or name the decision to change. *Recommendation:* merge;
-your three choices are in.
+your choices are in.
 
 ## Execution brief
 
 **Scope.** Every screen of WB-132 to WB-139, from boards A, B, D and E (`docs/design/concepts/library/`) (RUL-P8.6-3).
 Each list, count and number shown is an answer of WP8.31's library (QR-13); the calls it lacks are built there first
 (BC11). **Depends on** nothing unmerged. **Pointers:** FR-31, FR-32, FR-50; IF-09; VER-120; WB-20, WB-99, WB-103,
-WB-107, WB-110, WB-126. **Amended with the plan:** VER-120, with Appendix A's FR-50 row; WB-134; WB-138; [the ruling
-record](../../../specification/history/wp8.32-the-project-tree-the-map-and-the-library.md) (RUL-8.32-1 to RUL-8.32-3);
+WB-107, WB-110, WB-126. **Amended with the plan:** VER-120, with Appendix A's FR-50 row; WB-134; WB-137; WB-138; [the
+ruling record](../../../specification/history/wp8.32-the-project-tree-the-map-and-the-library.md) (RUL-8.32-1 to
+RUL-8.32-6);
 the Phase 8 plan's open decision 15. **Amended with their items:** §5.3.5's NOTEs (items 1 and 2), ADR-004's and
 §5.5's on the plugin interface (item 2), VER-78 (a), VER-102, VER-106 (h) and VER-116 (q) (item 6), VER-108 (b) and
 (f) (item 8).
@@ -44,7 +46,7 @@ the Phase 8 plan's open decision 15. **Amended with their items:** §5.3.5's NOT
 
 | Decision | Choice | Why/source |
 |---|---|---|
-| D1. The project tree | Under the project's name stand the studies, each with its three models, their tools across their suites, *Charge map*, Study's tools and *Results*. The study's own row is Overview. Only the open study unfolds. A row keeps its item's changed and blocked marks, and the changed values' filter keeps a study that is changed or names a changed model. An installed plugin's kinds keep their branches below; the heads by kind and their + go. The foot counts the unused models, and holds the selected model, with its tools, while it stands under no study | WB-132, WB-36; board E; decided by the plan. The foot's model: WB-137, put to the author (open question 1) |
+| D1. The project tree | Under the project's name stand the studies, each with its three models, their tools across their suites, *Charge map*, Study's tools and *Results*. The study's own row is Overview. Only the open study unfolds. A row keeps its item's changed and blocked marks, and the changed values' filter keeps a study that is changed or names a changed model. An installed plugin's kinds keep their branches below; the heads by kind and their + go. The foot counts the unused models, and holds the selected model, with its tools, while it stands under no study | WB-132, WB-36; board E; decided by the plan. The foot's model: WB-137, ruled by the author (RUL-8.32-4) |
 | D2. A row and *Back* | Selecting a row shows its suite at its tool; a model's own row shows the tool last shown for it in this tab, else its first. `app:back`, Alt+Left outside a text field and in *Go*, returns to the suite, study, item and tool before, over a trail of 50 the tab keeps | WB-133; decided by the plan |
 | D3. The map | One view kind, `study:map`, replaces `study:graph`: with no study the project map, a column per study and a row per stage; with one, that column, Study setup's view. Each cell and tool is a button; a model that neighbouring studies share spans them, one shared apart carries the link mark, and the cells downstream of the one hovered or focused light. No line is drawn. A project opens on it, in Study, whatever its layout saved | WB-138; WB-99 as amended; RUL-P8.6-4; decided by the plan |
 | D4. Many studies | Each study keeps a full column; the map scrolls sideways, the stage names pinned and the open study in view | Ruled by the author (RUL-8.32-2) |
@@ -52,7 +54,7 @@ the Phase 8 plan's open decision 15. **Amended with their items:** §5.3.5's NOT
 | D6. What the table says | *Model*, *What it is*, *Used by*, *State* and *Source*. *What it is* is written from the model's values at each read, and shown by the chooser and the map too | Ruled by the author (RUL-8.32-1) |
 | D7. The chooser | Board E's three columns: the sources, their models under *Find*, and only the values that differ. *Copy in and use* is one write, which leaves no copy where the study refuses it. *Change…* replaces Study setup's three lists. The host gains `app:dialog` and the library `ProjectLibrary.differences` | Ruled by the author (RUL-8.32-3); the command and the call decided by the plan |
 | D8. Shared, forked, out of date | Above any tool's form of a model several studies use, a note names them, counts the finished runs an edit would leave stale and offers *Fork for this study*. `ToolState` gains `stale`, *out of date*. Counts that read run records are read apart from the rows. Molecular's forms set a fork's values | WB-136, WB-139, WB-20; decided by the plan |
-| D9. A study cloned or made | `ProjectStudies.clone` copies the study's file and its sweep under the new name: the same three models, no run. A study made with, or given, a physics model that admits `numerics.continuation: none` alone has that key written, and says so; given one that admits the default ladder, it loses a `none` it held under such a model, and says so. A study's headline is its newest finished run's current | RUL-P8.6-4; BC11; WP8.31's outcome on `pnp-nacl`; decided by the plan. The key's removal: put to the author (open question 2) |
+| D9. A study cloned or made | `ProjectStudies.clone` copies the study's file and its sweep under the new name: the same three models, no run. A study made with, or given, a physics model that admits `numerics.continuation: none` alone has that key written, and says so. No later change of model removes it: where the study's model then admits the default ladder, the chooser and Study setup say that continuation is off, and *Turn the ladder on* removes the key. A study's headline is its newest finished run's current | RUL-P8.6-4; BC11; WP8.31's outcome on `pnp-nacl`; decided by the plan. The key kept: ruled by the author (RUL-8.32-5) |
 | D10. The library's folder | `library_root()` reads `$NANOPNP_LIBRARY`, else the user's setting `library_folder`, else `library/`, on every surface. *Open my library* opens it as the project | RUL-8.31-1; FR-50; decided by the plan |
 | D11. Verification | VER-120, its screens on a new state `shared` | Criterion 24; N1; decided by the plan |
 | D12. Lanes | Serial: about 520 minutes, or 475 with the Library beside the tree and the map, which saves under a quarter | Ruled by the author (RUL-p722-1) and decided by the plan |
@@ -129,7 +131,8 @@ Verified at `6a20a78`; the review's facts at `4833ec5`.
   name the model has in the project; `ProjectStudies.set_value` names it in a study. `take` writes inside
   `api/project/transfer.py:importing`, whose clean-up removes each file written where an error leaves it; the server
   records a write refused after it wrote as a step (`app.py:_write`).
-- Study setup's three lists are `suites/study.py:_Form._model_fields`.
+- Study setup's three lists are `suites/study.py:_Form._model_fields`; its *Continuation* section holds
+  `_continuation`'s field, and `gui/workbench/forms.py:FormNote` takes `actions`.
 
 **D8.**
 
@@ -171,9 +174,8 @@ each path of the two merged bodies' leaves that differs, an absent one as `schem
 study and puts back whatever stood at the sweep's path. `ProjectLibrary.take` gains `study=`, which names the taken
 model in that study before `importing` leaves, so that a study's refusal removes the copy; `Project` hands the library
 its `studies`. `new` and `set_value("models.physics", …)` write `numerics.continuation: none` where the study sets
-none and the default ladder is not among the strategies; `set_value` removes a `none` where the model named before
-admitted it alone and the new one admits the ladder. `library_root` reads the setting with `yaml` in `core/paths.py`,
-where `SETTINGS_FILENAME` moves.
+none and the default ladder is not among the strategies; no key is removed on a later change of model. `library_root`
+reads the setting with `yaml` in `core/paths.py`, where `SETTINGS_FILENAME` moves.
 
 **Item 2.** `app:dialog {kind, subject, title}` opens the host's modal and embeds the view kind in it; the view closes
 it with `app:dialog-close`. `SettingView` gains `held`, a sentence or None, and `Settings.tsx` draws the field fixed
@@ -201,7 +203,9 @@ at `schema_default`:
 models), `differences` and `form`, and the writes `pick`, `act`, `use`, `tidy`, `take-update` and `assign`; the frame
 gains `clone-study` and `fork-for-study`. Each source is read alone, by `models(source)`: one that raises stands with
 its refusal's sentence and no model. `use {study, kind, source, name}` is `take(…, study=)`, or `set_value` for the
-project's own model. The form's rows are what the model is, what it is built on, who uses it, its changed values, its
+project's own model. `differences` also answers `ladder_off`, true where the study sets `numerics.continuation: none`
+and the candidate admits the default ladder; the chooser then says "Continuation stays off for this study." The form's
+rows are what the model is, what it is built on, who uses it, its changed values, its
 source and version, and its file. Its actions are *Open in* its suite (primary), *Use in study* beside a choice of
 study, *Clone*, *Rename*, *Fork*, *Send back* (asked with its values, studies and runs), *Save to my library*, *Take
 into the project* and *Delete…*. *State* is `in use`, `unused` or `update offered`, and for a model of another source
@@ -224,9 +228,11 @@ changes by whatever route and not by `app:back`; a place whose item is gone is s
 take `changed` and `refused` from `project.items`; `changedOnly` hides a model's row with no changed value, and a
 study with none and no model row left. The selected model that stands under no study of `tree` has a row above the
 foot's count, under *In no study*, with its suite's tool rows, until the selection moves; `select_item` runs
-`app:show-item` where no row stands. Selecting an item of another study unfolds that study; a model in several studies
-keeps the open one. A model's row's menu holds *Change…*, *Fork for this study* and *Show in Library*; a study's holds
-*Clone study*. *Results* shows Analysis. A model outside the project is named by its file, with no tool row.
+`app:show-item` where no row stands. VER-116 (q) then makes its model in the Library and opens it in its suite, and
+VER-106 (h) reads the saved variant's row at the foot. Selecting an item of another study unfolds that study; a model
+in several studies keeps the open one. A model's row's menu holds *Change…*, *Fork for this study* and *Show in
+Library*; a study's holds *Clone study*. *Results* shows Analysis. A model outside the project is named by its file,
+with no tool row.
 
 **Item 7.** `StudySide.map(context, study="")` answers `{stages, columns: [{study, headline, open}], cells: [{id,
 stage, first, span, item, title, line, state, word, link, fork, tools, question, change, downstream}], topics,
@@ -241,7 +247,9 @@ study*, a study's head *Clone study*, and a not-run study's Runs cell *Run*. A c
 110 px and `position: sticky; left: 0`. The map is a CSS grid of buttons, reached by Tab and moved in by arrow keys.
 The root row shows Study and brings `study:map` with no study forward, opening it where Study's arrangement lacks it.
 A page that starts with no place kept for the project's root does the same once its layout is restored; a reload
-keeps its own.
+keeps its own. `_Form`'s *Continuation* section carries the note `ladder-off`, a warning, "Continuation is off for
+this study.", with the action `ladder-on`, *Turn the ladder on*, wherever the study sets `none` and its physics model
+admits the default ladder; the tool's write removes the study's key for it, by `set_value`.
 
 **Item 10.** `Properties.tsx` draws the note between head and form from `marks`, for any item that is a model; it is
 absent where one study uses the model. The stale glyph is ↻, in `--warn`. Its tooltip names the first change,
@@ -270,8 +278,8 @@ PQR and no-structure guards stay. The fork's form says which values are its own.
 - [ ] 7. `gui/web/study.py`, `suites/study.py:map` beside `graph`, `SCENE_TOPICS` (D3, D4, D8); done when VER-120 (d) in
   `tests/tier1/gui/test_gui_study_side.py` passes. **Executor:** main
 - [ ] 8. `web/plugins/study/map.ts` in place of `graph.ts` and both `graph`s, `study.css`, `main.tsx`, `_model_fields`
-  replaced by *Change…*; VER-108 (b) and (f) (D3, D4, D7); done when VER-120 (j) and (k) in `test_gui_tree.py` and
-  `test_gui_library.py`, and `tests/gui/suites/test_gui_study.py` pass. **Executor:** main
+  replaced by *Change…*, the note `ladder-off`; VER-108 (b) and (f) (D3, D4, D7, D9); done when VER-120 (j) and (k) in
+  `test_gui_tree.py` and `test_gui_library.py`, and `tests/gui/suites/test_gui_study.py` pass. **Executor:** main
 - [ ] 9. Compaction checkpoint. **Executor:** main
 - [ ] 10. `Properties.tsx`, `suites/study.py:run_state` and *Runs*, `suites/molecular.py` (D8); done when VER-120 (g)
   and (h) in the two side tests, (m) in `test_gui_tree.py`, `tests/tier1/gui/test_gui_molecular_side.py` and the
@@ -288,7 +296,7 @@ criterion 24's. Each file runs as `uv run pytest <file>`, the browser's after `u
 their projects with the file's `_tube`, `_saved` and `shelf`, a sweep's file written by hand; a study refuses a taken
 model as `tests/tier1/api/test_project_stale.py`'s models form no case. Side tests boot `shared` once a module; (d)
 makes its continuum model with no value, and (e) its project with no study and its library's refused project file.
-The browser's take a copy of one build. VER-120's row lists each assertion.
+The browser's take a copy of one build; (k) sets `none` in Study setup first. VER-120's row lists each assertion.
 
 | Test file | Tier | Identifiers |
 |---|---|---|
@@ -312,9 +320,4 @@ The browser's take a copy of one build. VER-120's row lists each assertion.
 
 ### Open questions
 
-Both arose in the review and are with the author; the plan holds each recommendation.
-
-1. Where a model that no study uses stands while it is edited: at the tree's foot while selected (D1), in a folded
-   branch of every such model, or in no row, its tools chosen in the properties (WB-137).
-2. Whether a study given a model that admits the default ladder loses the `numerics.continuation: none` it held
-   under a model that admitted nothing else (D9), or keeps it and says so.
+None.
