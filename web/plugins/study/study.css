@@ -6,6 +6,7 @@
   box-sizing: border-box;
   height: 100%;
   overflow: auto;
+  container-type: inline-size;
   /* A cell brought into view stands clear of the heads and the names over it. */
   scroll-padding: 40px 0 0 118px;
   padding: 0 var(--pad, 12px) var(--pad, 12px) 0;
@@ -301,6 +302,18 @@ h4.np-study-beforetitle {
   min-width: 0;
   margin: 0;
   overflow-wrap: anywhere;
+}
+
+/* Beside its name a line would hold a word at most here, so it stands under it. */
+@container (width < 320px) {
+  .np-study-lines {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0;
+  }
+
+  .np-study-lines > dd {
+    margin-bottom: 6px;
+  }
 }
 
 /* A link's words start where the other lines' do. */

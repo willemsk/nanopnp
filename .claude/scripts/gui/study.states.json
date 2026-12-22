@@ -1,5 +1,5 @@
 {
-  "about": "Study's states, keys and measures (WP8.10's items 5 and 7), over the solved fixture (states.boot(\"solved\"): the charged tube's study, solved once with its record and swept over two biases): kit.cjs --phase frame measures K1, K2, K3 and K11 (render_workbench.py --kit <out> --states <this file> --only k1,k2,k3,k11). A step is shoot.cjs's, as physics.states.json says; \"@<macro>\" stands for the macro's steps. What Study holds of a study (the whole case shown, the run picked, the adders' boxes) and what a run writes are the server's, so the states that write stand on servers of their own: `written` takes the whole case shown, then a variable added with its unit, then the solver chosen in More values with its list open; `picked` the older record picked in Runs; `swept` its sweep opened and picked, then its differences from the run; `running` the study's sweep run again, its two points recorded, then a run at 0.13 V on a mesh of size scale 0.5, about 100 s, the queue's fifth entry after the boot's two and the sweep's two, its Runs while it runs and the log filtered by it. The states over `shared` are WP8.32's: the project map, what a model's change reaches lit, at 1280 and 600 px, and beside a run out of date; Runs with one; and Study setup's note of a ladder left off. The states: each tool; the whole case; a variable; the solver; a record picked; a sweep opened and picked; two runs' differences; New study's dialog; a run running; the log filtered by it; Runs at 2560 x 1440 and in a page 600 px wide, its three views tabs of one area. K3's 22 key actions: Study shown; Overview's row, the whole case on and off, a model opened and Study again; Study setup's row, the bias typed and reset, an output on and off, the solver chosen under More values and its word, the map's physics cell and Study again; Sweep's row, an axis's removal asked and kept; Runs' row, the older record picked by the arrows and Enter; New study's dialog opened and closed. The keys' server is put back as it booted (`as-booted`) and runs the study once at 0.1 V (`second-record`) before each theme's run, so that Runs lists two records to pick between.",
+  "about": "Study's states, keys and measures (WP8.10's items 5 and 7), over the solved fixture (states.boot(\"solved\"): the charged tube's study, solved once with its record and swept over two biases): kit.cjs --phase frame measures K1, K2, K3 and K11 (render_workbench.py --kit <out> --states <this file> --only k1,k2,k3,k11). A step is shoot.cjs's, as physics.states.json says; \"@<macro>\" stands for the macro's steps. What Study holds of a study (the whole case shown, the run picked, the adders' boxes) and what a run writes are the server's, so the states that write stand on servers of their own: `written` takes the whole case shown, then a variable added with its unit, then the solver chosen in More values with its list open; `picked` the older record picked in Runs; `swept` its sweep opened and picked, then the run's manifest and its differences from the sweep's first point; `stopped` the sweep run again on a mesh of size scale 0.5, the question of Cancel sweep over it, then the sweep cancelled and opened, once React Aria's announcer has dropped the pressed button it named, 7 s after the press (its label left with the button, which K1 finds); `running` the study's sweep run again, its two points recorded, then a run at 0.13 V on a mesh of size scale 0.5, about 100 s, the queue's fifth entry after the boot's two and the sweep's two, its Runs while it runs and the log filtered by it. The states over `shared` are WP8.32's: the project map, what a model's change reaches lit, at 1280 and 600 px, and beside a run out of date; Runs with one; and Study setup's note of a ladder left off. The states: each tool; the whole case; a variable; the solver; a record picked; a sweep opened and picked; a run's manifest; two runs' differences; a sweep's cancelling asked, and the sweep stopped; Runs' tabs beside those of the other tools; New study's dialog; a run running; the log filtered by it; Runs at 2560 x 1440 and in a page 600 px wide, its three views tabs of one area. K3's 28 key actions: Study shown; Overview's row, the whole case on and off, a model opened and Study again; Study setup's row, the bias typed, its link under Before the run, and reset, an output on and off, the solver chosen under More values and its word, the map's physics cell and Study again; Sweep's row, an axis's removal asked and kept; Runs' row, the older record picked by the arrows and Enter, the sweep opened, its first point picked and the sweep shut, then Run 1 chosen under Diff with and Diff two runs; New study's dialog opened and closed. The keys' server is put back as it booted (`as-booted`) and runs the study once at 0.1 V (`second-record`) before each theme's run, so that Runs lists two records to pick between.",
   "servers": {
     "solved": {
       "state": "solved",
@@ -35,6 +35,10 @@
     },
     "laddered": {
       "state": "shared",
+      "recent": true
+    },
+    "stopped": {
+      "state": "solved",
       "recent": true
     }
   },
@@ -299,6 +303,19 @@
       ]
     },
     {
+      "id": "runs-tabs",
+      "server": "solved",
+      "steps": [
+        "@reset",
+        "@overview",
+        "@setup",
+        {
+          "execute": "study:project-map"
+        },
+        "@runs"
+      ]
+    },
+    {
       "id": "new-study",
       "server": "solved",
       "steps": [
@@ -451,13 +468,42 @@
       "steps": [
         "@reset",
         "@runs",
-        "[data-view-id=\"views:table?item=study%2Fcharged-tube&source=study%2Fruns&study=charged-tube&title=Runs%2C%20charged-tube\"] tbody tr[data-key^=\"sweep:\"] button",
+        {
+          "focus": "[data-view-id=\"views:table?item=study%2Fcharged-tube&source=study%2Fruns&study=charged-tube&title=Runs%2C%20charged-tube\"] tbody tr[data-key^=\"sweep:\"]"
+        },
+        {
+          "press": "ArrowRight"
+        },
         {
           "wait": 1000
         },
-        "[data-view-id=\"views:table?item=study%2Fcharged-tube&source=study%2Fruns&study=charged-tube&title=Runs%2C%20charged-tube\"] tbody tr[data-key^=\"sweep:\"] td",
+        {
+          "focus": "[data-view-id=\"views:table?item=study%2Fcharged-tube&source=study%2Fruns&study=charged-tube&title=Runs%2C%20charged-tube\"] tbody tr[data-key^=\"sweep:\"]"
+        },
+        {
+          "press": "Enter"
+        },
         {
           "wait": 1500
+        }
+      ]
+    },
+    {
+      "id": "manifest",
+      "server": "swept",
+      "steps": [
+        "@reset",
+        "@runs",
+        "[data-view-id=\"views:table?item=study%2Fcharged-tube&source=study%2Fruns&study=charged-tube&title=Runs%2C%20charged-tube\"] tbody tr[data-key^=\"record:\"] td",
+        {
+          "wait": 1000
+        },
+        ".lm-TabBar-tab[title^=\"Manifest\"]",
+        {
+          "drawn": "views:table?item=study%2Fcharged-tube&source=study%2Fmanifest&study=charged-tube&title=Manifest%2C%20charged-tube"
+        },
+        {
+          "wait": 500
         }
       ]
     },
@@ -487,6 +533,83 @@
         "[data-tool='study:runs'] button[data-action='diff']",
         {
           "drawn": "views:table?item=study%2Fcharged-tube&source=study%2Fdifferences&study=charged-tube&title=Differences%2C%20charged-tube"
+        },
+        {
+          "wait": 1000
+        }
+      ]
+    },
+    {
+      "id": "sweep-cancel",
+      "server": "stopped",
+      "steps": [
+        "@reset",
+        {
+          "write": "study/set",
+          "values": {
+            "root": "@root",
+            "item": "study/charged-tube",
+            "tool": "study:setup",
+            "field": "numerics.mesh.size_scale",
+            "value": 0.5
+          }
+        },
+        {
+          "write": "study/set",
+          "values": {
+            "root": "@root",
+            "item": "study/charged-tube",
+            "tool": "study:sweep",
+            "action": "sweep"
+          }
+        },
+        "@runs",
+        {
+          "wait": 1000
+        },
+        {
+          "focus": "[data-view-id=\"views:table?item=study%2Fcharged-tube&source=study%2Fruns&study=charged-tube&title=Runs%2C%20charged-tube\"] tbody tr[data-key^=\"sweep:\"]"
+        },
+        {
+          "press": "Enter"
+        },
+        {
+          "wait": 1500
+        },
+        "[data-region=\"properties\"] button[data-action^=\"cancel-sweep\"]",
+        {
+          "wait": 500
+        }
+      ]
+    },
+    {
+      "id": "sweep-stopped",
+      "server": "stopped",
+      "steps": [
+        "@reset",
+        "@runs",
+        {
+          "focus": "[data-view-id=\"views:table?item=study%2Fcharged-tube&source=study%2Fruns&study=charged-tube&title=Runs%2C%20charged-tube\"] tbody tr[data-key^=\"sweep:\"]"
+        },
+        {
+          "press": "Enter"
+        },
+        {
+          "wait": 1500
+        },
+        "[data-region=\"properties\"] button[data-action^=\"cancel-sweep\"]",
+        "[role=\"alertdialog\"] button:last-of-type",
+        {
+          "focus": "[data-region=\"properties\"] button[data-action^=\"run-rest\"]:not([disabled])"
+        },
+        {
+          "focus": "body:not(:has([data-live-announcer] [role=\"img\"]))"
+        },
+        {
+          "focus": "[data-view-id=\"views:table?item=study%2Fcharged-tube&source=study%2Fruns&study=charged-tube&title=Runs%2C%20charged-tube\"] tbody tr[data-key^=\"sweep:\"]"
+        },
+        {
+          "press": "ArrowRight"
         },
         {
           "wait": 1000
@@ -743,6 +866,7 @@
       "study-back",
       "setup-row",
       "type-value",
+      "before-link",
       "reset-value",
       "output",
       "output-off",
@@ -755,6 +879,11 @@
       "remove-axis-undone",
       "runs-row",
       "pick-record",
+      "open-sweep",
+      "pick-point",
+      "shut-sweep",
+      "diff-with",
+      "diff",
       "new-study",
       "close-dialog"
     ],
@@ -1011,6 +1140,78 @@
         {
           "press": "Escape"
         }
+      ],
+      "before-link": [
+        {
+          "wait": 1500
+        },
+        {
+          "focus": ".np-study-before button[data-field=\"boundary_conditions.bias_V\"]"
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "open-sweep": [
+        {
+          "wait": 1000
+        },
+        {
+          "press": "End"
+        },
+        {
+          "press": "ArrowRight"
+        }
+      ],
+      "pick-point": [
+        {
+          "wait": 500
+        },
+        {
+          "press": "ArrowDown"
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "shut-sweep": [
+        {
+          "wait": 1000
+        },
+        {
+          "press": "ArrowUp"
+        },
+        {
+          "press": "ArrowLeft"
+        }
+      ],
+      "diff-with": [
+        {
+          "focus": "[data-region=\"properties\"] [data-field=\"diff-with\"] input"
+        },
+        {
+          "type": "Run 1"
+        },
+        {
+          "wait": 200
+        },
+        {
+          "press": "ArrowDown"
+        },
+        {
+          "press": "Enter"
+        },
+        {
+          "wait": 1000
+        }
+      ],
+      "diff": [
+        {
+          "focus": "[data-region=\"properties\"] button[data-action=\"diff\"]"
+        },
+        {
+          "press": "Enter"
+        }
       ]
     },
     "checks": {
@@ -1035,7 +1236,13 @@
       "runs-row": "(s) => JSON.stringify(s.rows) === '[\"study/charged-tube#study:runs\"]' && s.views.includes(V.runs)",
       "pick-record": "(s, b) => JSON.stringify(s.probes[V.runs]?.picked) !== JSON.stringify(b.probes[V.runs]?.picked) && (s.probes[V.runs]?.picked || []).length === 1",
       "new-study": "(s) => /new study/i.test(s.dialog || '')",
-      "close-dialog": "(s) => s.dialog === null"
+      "close-dialog": "(s) => s.dialog === null",
+      "before-link": "(s) => s.region === 'properties' && s.field === 'boundary_conditions.bias_V'",
+      "open-sweep": "(s, b) => s.probes[V.runs].rows > b.probes[V.runs].rows",
+      "pick-point": "(s) => (s.probes[V.runs]?.picked || []).some((key) => key.startsWith('point:'))",
+      "shut-sweep": "(s, b) => s.probes[V.runs].rows < b.probes[V.runs].rows && s.probes[V.runs].picked.some((key) => key.startsWith('sweep:'))",
+      "diff-with": "(s) => (s.fields['diff-with'] || '').startsWith('Run 1')",
+      "diff": "(s) => (s.probes[V.differences]?.rows || 0) > 0"
     }
   }
 }

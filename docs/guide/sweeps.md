@@ -74,6 +74,10 @@ points again one at a time, then goes on in parallel. A point whose worker is ki
 recorded as failed, with a message that names memory as the likely cause, and the other points still
 run. To avoid it, use fewer `--workers`: each one holds a whole solve in memory.
 
+In the workbench, a sweep is one row of a study's *Runs*, from which you can cancel it, retry its
+failed points, or run the ones left over
+([Sweeps in Runs](workbench.md#sweeps-manifests-and-differences-in-runs)).
+
 ### Runs an earlier version left in a project's store
 
 Earlier versions saved the runs of a project's parallel sweep (`--workers` above 1) in `store/runs`

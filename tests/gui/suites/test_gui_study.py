@@ -1301,6 +1301,32 @@ def test_ver121_j_manifest_and_differences_stand_behind_convergence_and_diff_two
     assert _outside(shown.asked, solved.origin) == []
 
 
+CURRENT_TAB = """() => {
+  const tab = document.querySelector(".lm-DockPanel-tabBar .lm-TabBar-tab.lm-mod-current");
+  const at = tab.getBoundingClientRect();
+  const bar = tab.parentElement.getBoundingClientRect();
+  return {title: tab.querySelector(".lm-TabBar-tabLabel").textContent,
+    scrolls: tab.parentElement.scrollWidth > tab.parentElement.clientWidth,
+    whole: at.left >= bar.left - 1 && at.right <= Math.min(bar.right, innerWidth) + 1};
+}"""
+
+
+def test_ver121_j_differences_brought_forward_at_320_px_stands_whole_in_its_tab_bar(
+    shown: Shown,
+) -> None:
+    # Four tools' tabs do not fit in 320 px, and one past the edge was neither seen nor pressed.
+    page = shown.page
+    page.set_viewport_size({"width": 320, "height": 900})
+    execute(page, "workspace:reset-layout", {"asked": True})
+    for tool in ("overview", "setup", "sweep", "runs"):
+        select_tool(page, shown.item, tool)
+        drawn(page, views(tool, shown.item)[0])
+    execute(page, "study:show-differences", {"study": shown.name})
+    expected = {"title": "Differences", "scrolls": True, "whole": True}
+    until(lambda: page.evaluate(CURRENT_TAB) == expected, "Differences whole in the tab bar")
+    assert shown.errors == []
+
+
 HEARD = """() => {
   window.__heard = {pane: [], queue: []};
   const hear = (into, line) => new MutationObserver(() => into.push(line.textContent))

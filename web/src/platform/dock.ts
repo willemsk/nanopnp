@@ -7,7 +7,7 @@
 //   - Tab follows the areas as the layout nests them, each tab before its panel and the separator between two
 //     neighbours, whatever the document order Lumino gives them (WCAG 2.4.3).
 
-import { ConflatableMessage, MessageLoop } from "@lumino/messaging";
+import { ConflatableMessage, type Message, MessageLoop } from "@lumino/messaging";
 import { type DockLayout, DockPanel, TabBar, type Title, Widget } from "@lumino/widgets";
 import { iconNode } from "../frame/icons";
 
@@ -58,6 +58,30 @@ class PressedTabBar extends TabBar<Widget> {
   /** True while Lumino handles a `pointerdown`: the change of tab it makes then is held, not made. */
   private pressed = false;
   private held: { title: Title<Widget>; tab: Element } | null = null;
+  /** The current tab last brought into the sight of a bar that scrolls. */
+  private revealed: Title<Widget> | null = null;
+
+  protected onUpdateRequest(message: Message): void {
+    super.onUpdateRequest(message);
+    if (this.currentTitle !== this.revealed) this.reveal();
+  }
+
+  protected onResize(message: Widget.ResizeMessage): void {
+    super.onResize(message);
+    this.reveal();
+  }
+
+  /** Scroll the bar alone, never the page, until the current tab is whole in it. */
+  private reveal(): void {
+    this.revealed = this.currentTitle;
+    const content = this.contentNode;
+    const tab = content.children[this.currentIndex];
+    if (!tab || content.scrollWidth <= content.clientWidth) return;
+    const at = tab.getBoundingClientRect(),
+      bar = content.getBoundingClientRect();
+    if (at.left < bar.left) content.scrollLeft -= bar.left - at.left;
+    else if (at.right > bar.right) content.scrollLeft += at.right - bar.right;
+  }
 
   get currentIndex(): number {
     return super.currentIndex;

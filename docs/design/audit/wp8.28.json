@@ -1,0 +1,76 @@
+{
+  "about": "WP8.28's screens measured against the Phase 8 plan's criterion 4 (item 16), on 22 December 2026, at 1440 x 900 in Playwright's Chromium 159.0.8154.112 on SwiftShader, four cores, on d3c1bfd6 with this item's changes. study.states.json holds 28 states, eight of them the package's: before-run (a bias set in Study setup, its link under Before the run focused), project-map (the map of every study, Run all not run held), sweep-open (the sweep opened and picked), differences (Run 1 against the sweep's first point) and, added for the digest (item 17) and measured apart, manifest, runs-tabs (the tabs of the study's four tools and the project map in one bar), sweep-cancel (the question of Cancel sweep over a running sweep) and sweep-stopped (that sweep cancelled). K3's order gains six actions: before-link, open-sweep, pick-point, shut-sweep, diff-with and diff; kit.cjs's frameSnap gains the region that holds the focus, since a link under Before the run and the field it opens carry one data-field. render_workbench.py --kit <r> --states .claude/scripts/gui/study.states.json --json --only k1,k2,cut --shots <r>/shots over every state, and --only k3,k11 over a copy that holds the state runs alone, which starts two servers in place of nine. K4 is the walk (wp8.28-criteria.md).",
+  "marks": {
+    "K1": {
+      "met": true,
+      "runs": 56,
+      "failing": 0,
+      "states": "Study's 28 states in both themes",
+      "before_fix": "sweep-stopped failed role-img-alt within 7 s of the press on Cancel sweep: React Aria's announcer names a pending button by its label's id, and the button had left with the sweep it cancelled. The announcement was made before that, and the library drops the node by itself, so the state now waits for it; no code of the workbench changed."
+    },
+    "K2": {
+      "met": true,
+      "runs": 112,
+      "failing": 0
+    },
+    "cut": {
+      "met": false,
+      "runs": 112,
+      "failing": 4,
+      "listed": 8,
+      "open": "The state solver, in both themes and densities: before-run, which runs before it on one server, leaves the bias set by the study, and a row of Values that holds such a value is wider than the 230 px pane, so the table scrolls and the boxes of pH, Size scale and Concentration pass its edge. The shared form table did so before this package, in a state no kit measured: REV-8.28-1. With no value set by the study, solver passes (an earlier run of 72, none failing).",
+      "note": "The state differences lists the box of Diff with, a box the user scrolls, 83 px for the 278 px of a sweep point's name at medium density and 75 for 257 at compact."
+    },
+    "K3": {
+      "met": true,
+      "good": {
+        "light": 28,
+        "dark": 28,
+        "of": 28
+      },
+      "regions": "the six reached both ways in each theme, none unringed: light 52 presses forward and 57 back, dark 68 presses forward and 57 back",
+      "before_fix": "Two earlier runs failed on the scripts alone: the link and Diff two runs were sought before the server had answered the write before them, and in the dark theme, whose run follows the light one's, a third run stood before the sweep's row, which End now reaches."
+    },
+    "K4": {
+      "met": true,
+      "pass": 40,
+      "fail": 0,
+      "not_applicable": 15,
+      "walk": "wp8.28-criteria.md"
+    },
+    "K11": {
+      "met": true,
+      "dock": {
+        "tabs": 6,
+        "tabsWired": 6,
+        "separators": 2,
+        "separatorsGood": 2
+      },
+      "keys": {
+        "found": true,
+        "orientation": "vertical",
+        "moved": true,
+        "valueBefore": "47",
+        "valueAfter": "54"
+      }
+    }
+  },
+  "view_area": {
+    "runs-2560": 1757,
+    "runs-600 and map-600": 600,
+    "map-1280": 802,
+    "the other 24 states": 962
+  },
+  "faults_fixed": [
+    "Before the run kept two columns in a pane under 320 px wide, a value then one letter to a line (1.4.10): each value now stands under its name there (study.css).",
+    "The tabs of one area ran past its edge at 320 px, Runs' two new tabs among them, and one out of sight could be neither seen nor pressed (1.4.10): the tab bar scrolls sideways and brings the tab shown into sight (host.css, dock.ts; VER-121 (j))."
+  ],
+  "looks": [
+    "At 1440 x 900 Before the run starts at the view's lower edge, seen only by scrolling, while the area at the right of the study's column is empty. For the digest.",
+    "With Case, Study and Project map open beside Runs' views, the six tabs over Convergence are cut to a few letters at 1440 x 900. For the digest.",
+    "The second run's column of Differences stands past the view's edge at 1440 x 900, reached by More columns. For the digest.",
+    "An opened sweep's points widen the first column of Runs, so Conductance is reached by More columns at 1440 x 900. For the digest.",
+    "Outputs stand in one column at 1440 x 900 and in two at 2560 x 1440."
+  ],
+  "page_errors": 0
+}
