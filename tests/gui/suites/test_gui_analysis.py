@@ -485,7 +485,11 @@ def test_before_any_run_the_view_area_says_so_and_opens_the_studys_runs(
     execute(page, "workspace:reset-layout", {"asked": True})
     note = page.locator("[data-region='view-area'] [data-note='no-run']")
     expect(note).to_contain_text("No results yet")
-    note.get_by_role("button", name="Open Study's Runs").click()
+    # Said once: the tree gives the word, and the properties pane asks for no entry of it.
+    expect(page.locator("[data-note='no-run']")).to_have_count(1)
+    expect(page.locator("[data-region='rail']")).to_contain_text("No results yet")
+    expect(page.locator("[data-region='properties']")).not_to_contain_text("Select an entry")
+    note.get_by_role("button", name="Open Runs").click()
     expect(
         page.locator("[data-region='properties'] section[data-tool='study:runs']")
     ).to_be_visible()
@@ -1131,6 +1135,11 @@ def test_ver112_l_a_run_chosen_in_a_maps_strip_draws_that_run_and_the_form_names
     select(page, POTENTIAL, "group")
     view = view_of(page, POTENTIAL, "views:map")
     chooser = page.locator(f"[data-view-id='{view}'] select[data-chooser='data']")
+    expect(page.locator(f"[data-view-id='{view}'] select[data-places]")).to_be_visible()
+    lefts = page.locator(f"[data-view-id='{view}'] .np-views-chooser").evaluate_all(
+        "(rows) => rows.map((row) => Math.round(row.getBoundingClientRect().left))"
+    )
+    assert len(lefts) == 2 and lefts[0] == lefts[1]  # *Data* and, on its own row, *Zoom to*
     choices = chooser.evaluate("(e) => [...e.options].map((o) => o.value)")
     chosen = next(value for value in choices if value.startswith("run/") and "-" in value[4:])
     folder = shown.root / chosen.removeprefix("run/")

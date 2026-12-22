@@ -132,7 +132,8 @@
   padding: var(--gap) var(--pad);
   border-bottom: 1px solid var(--line);
 }
-.np-views-choosers:empty {
+.np-views-choosers:empty,
+.np-views-choosers[hidden] {
   display: none;
 }
 .np-views-chooser {

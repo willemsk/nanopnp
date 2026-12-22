@@ -363,7 +363,7 @@ export function Properties({ head = true, hidden = false }: { head?: boolean; hi
           {tools.map((tool) => (
             <ToolSection key={tool.id} tool={tool} titled={tools.length > 1} />
           ))}
-          {tools.length < every.length && (
+          {tools.length < every.length && !(treed && treebox.emptyOf(suite).length > 0) && (
             <p className="np-Empty">
               {treed
                 ? `Select an entry in ${suiteTitle}'s tree to see its values.`

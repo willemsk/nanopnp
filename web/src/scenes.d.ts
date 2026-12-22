@@ -120,13 +120,14 @@ export type Layer = { id: string; title: string; shown: boolean } & (
       /**
        * A region's rings, each an outline or a hole; `pick` names it to a pick. Where `fill`, `#rrggbb`,
        * is given, the region is filled in it under its rings and named in the map's key: `points` and
-       * `triangles` are the triangles of its area, even-odd.
+       * `triangles` are the triangles of its area, even-odd. `also` names its parts, each a row of the key too.
        */
       kind: "regions";
       rings: string[];
       role: string;
       pick?: string | null;
       fill?: string | null;
+      also?: string[];
       points?: string | null;
       triangles?: string | null;
     }

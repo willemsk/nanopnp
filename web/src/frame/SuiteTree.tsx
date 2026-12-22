@@ -214,10 +214,18 @@ function nodeItem(tree: ServedTree, node: TreeNode, icon: string | undefined): R
   );
 }
 
-/** The empty tree's note, drawn in the tree and in a view area with no view: its actions sent to the tree's write with no node. */
+/** An empty tree's note, its actions sent to the tree's write with no node. */
 export function EmptyNote({ tree, note }: { tree: ServedTree; note: Note }) {
   const actions = (note.actions ?? []).map((action) => ({ ...action, run: () => run(tree, null, action) }));
   return <FormNoteView note={{ ...note, lines: note.lines ?? [], actions }} />;
+}
+
+/** What an empty tree says in its own place: a word while the view area shows its note, the note itself where it does not. */
+function EmptyWord({ tree, note }: { tree: ServedTree; note: Note }) {
+  const [, tick] = useState(0);
+  useEffect(() => workspace.onLayout(() => tick((n) => n + 1)), []);
+  if (workspace.empty() && note.title) return <p className="np-Empty">{note.title}</p>;
+  return <EmptyNote tree={tree} note={note} />;
 }
 
 /** The shown suite's served trees in the project tree's place. */
@@ -245,7 +253,7 @@ export function SuiteTree({ suite, selection }: { suite: string; selection: stri
         </p>
       ))}
       {empties.map(({ tree, read }) =>
-        read.empty ? <EmptyNote key={`${tree.owner}\n${tree.read}`} tree={tree} note={read.empty} /> : null,
+        read.empty ? <EmptyWord key={`${tree.owner}\n${tree.read}`} tree={tree} note={read.empty} /> : null,
       )}
       <Tree
         aria-label="Tree of the suite"

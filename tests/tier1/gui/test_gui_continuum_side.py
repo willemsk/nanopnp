@@ -360,7 +360,14 @@ def test_a_word_where_a_number_belongs_is_shown_as_the_file_holds_it_and_a_numbe
         for each in FrameSide(bench.opened, stop=lambda: None).problems(bench.context())  # type: ignore[attr-defined]
         if each["path"] == "geometry.reservoir.radius_nm"
     )
-    assert "“wide”" in problem["message"] and "a length in nm" in problem["message"]
+    assert (
+        problem["message"] == f"The file {file} holds “wide”, and this value takes a length in nm."
+    )
+    # The walk that opens the project stops at the same value: it is one problem, not two.
+    booted = Opened(boot_project(Project.open(bench.project.root)))
+    every = FrameSide(booted, stop=lambda: None).problems(Context(project=booted.project))
+    assert isinstance(every, list)
+    assert [each["path"] for each in every] == ["geometry.reservoir.radius_nm"]
     bench.side.set(
         bench.context(),
         bench.root,
@@ -473,7 +480,11 @@ def test_ver118_an_idealised_regions_names_are_its_meshs_the_reservoirs_among_th
             for label in layer["labels"]
         }
 
-    region, mesh = named(side.region(context, name)), named(side.mesh(context, name))
+    drawn = side.region(context, name)
+    assert isinstance(drawn, Arrays)
+    fluid = next(each for each in drawn.head["layers"] if each["title"] == "Electrolyte")
+    assert fluid["fill"] and fluid["also"] == ["Cis", "Trans"]
+    region, mesh = named(drawn), named(side.mesh(context, name))
     assert set(region) == set(mesh) == {"Cis", "Trans", "Electrolyte", "Membrane"}
     drawing = region_drawing(ContinuumModel(project, name).artefacts()["region"])
     assert drawing is not None

@@ -305,6 +305,7 @@ class RegionsLayer(_Layer):
 
     Where ``fill``, ``#rrggbb``, is given, the region is filled in it under its rings and named
     in the map's key: ``points`` and ``triangles`` are the triangles of its area, even-odd.
+    ``also`` are the names of its parts, each a row of the key in the same colour.
     """
 
     kind: Literal["regions"] = "regions"
@@ -312,6 +313,7 @@ class RegionsLayer(_Layer):
     role: str
     pick: str | None = None
     fill: str | None = None
+    also: list[str] = Field(default_factory=list)
     points: str | None = None
     triangles: str | None = None
 
@@ -983,7 +985,10 @@ def _map_places(*runs: SolutionFields, mirrored: bool = False) -> list[Place]:
 
 
 def _reach_notes(bar: Bar, values: np.ndarray, look: Look, *, named: bool = False) -> list[str]:
-    """Return the least and greatest of a map's values, where the bar's ends do not say them."""
+    """Return the least and greatest of a map's whole field, where the bar's ends do not say them.
+
+    A map zoomed in shows a part of the field, so the words name the whole.
+    """
     import numpy as np
 
     finite = values[np.isfinite(values)]
@@ -992,8 +997,8 @@ def _reach_notes(bar: Bar, values: np.ndarray, look: Look, *, named: bool = Fals
     least, most = (look.text(float(end), bar.unit) for end in (finite.min(), finite.max()))
     if (least, most) == (bar.low_text, bar.high_text):
         return []
-    what = f"{bar.quantity}, values" if named else "Values"
-    return [f"{what} on the map: {least} to {most}." if least != most else f"{what}: all {least}."]
+    what = f"{bar.quantity}, whole field" if named else "Whole field"
+    return [f"{what}: {least} to {most}." if least != most else f"{what}: all {least}."]
 
 
 def _tables(
@@ -1645,6 +1650,7 @@ def _plane_layer(
             arrays[named], arrays[f"{identifier}.triangles"] = _area(layer["rings"])
             filled = {
                 "fill": layer["fill"],
+                "also": list(layer.get("also", [])),
                 "points": named,
                 "triangles": f"{identifier}.triangles",
             }

@@ -590,9 +590,11 @@ export class Furniture {
       } else if (layer.kind === "regions") {
         const fill = fillOf(layer, look);
         if (fill === null) continue;
-        const swatch = made("span", "np-map-swatch");
-        swatch.style.background = css(fill);
-        key.push(this.keyRow(swatch, layer.title));
+        for (const title of [layer.title, ...(layer.also ?? [])]) {
+          const swatch = made("span", "np-map-swatch");
+          swatch.style.background = css(fill);
+          key.push(this.keyRow(swatch, title));
+        }
       }
     }
     if (key.length) {

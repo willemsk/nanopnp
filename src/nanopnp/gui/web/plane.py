@@ -22,7 +22,7 @@ from nanopnp.density.map import PAYLOAD_NAME as DENSITY_PAYLOAD
 from nanopnp.density.map import DensityMap
 from nanopnp.geometry.profile import load_profile
 from nanopnp.gui.geometry import ImageModel, density_section, lookup_table, reduced_image
-from nanopnp.gui.web.builds import REFUSED
+from nanopnp.gui.web.builds import MODEL_BLOCKED, REFUSED
 from nanopnp.gui.web.chart import Axis, Band, Chart, Panel, Rule, Series
 from nanopnp.gui.web.continuum import PORE_RADIUS, ContinuumModel
 from nanopnp.io.case import Membrane, Reservoir
@@ -242,10 +242,10 @@ UNBUILT_REGION = (
 """What the Conditions view says where the shown case's stage-5 region is not stored."""
 UNMESHED = "The mesh of the shown study is not built. Build it in Continuum \u203a Mesh to see it."
 """What the Conditions view says where *Show mesh* is on and no mesh is stored."""
-REFUSED_SHOWN = "The shown study cannot run. The pane tells why."
+REFUSED_SHOWN = "The shown study is blocked. The pane says why."
 """What a Physics view says where the shown case does not resolve."""
 NO_ROLES = (
-    "The shown study cannot run with the model, so no boundary is shown. The region is its "
+    "The shown study is blocked with this model, so no boundary is shown. The region is its "
     "continuum model's."
 )
 """What the Conditions view says over the region of a study that refuses the model."""
@@ -605,7 +605,8 @@ def _region_layers(
     if drawing is None:
         return [], None
     record = drawing.record
-    # The domains are the region record's own faces, which the mesher meshes.
+    # The domains are the region record's own faces, which the mesher meshes. The fluid of an
+    # idealised pore is one face, whose reservoirs the map names (`_named_faces`), as the key does.
     faces = _kept(_REGION_FACES, held["region"].hash, lambda: region_faces(record))
     order = list(DOMAINS)
     layers: list[dict[str, Any]] = []
@@ -620,6 +621,7 @@ def _region_layers(
                 "fill": MATERIAL_COLOURS.get(name),
                 "filled": filled,
                 "picked": name == picked,
+                "also": ["Cis", "Trans"] if name == "electrolyte" and record.is_idealised else [],
                 "rings": [_flat(ring) for ring in faces[name]],
             }
         )
@@ -1616,7 +1618,7 @@ def plane(  # noqa: PLR0913 - each a view's look, keyword alone
         empty = ("No continuum model is open.",)
         return Plane(frame, ("r (nm)", "z (nm)"), _extent([], blank), (), empty)
     if model.problem() is not None:
-        refused = ("The model's file forms no case, so nothing is drawn: see the pane.",)
+        refused = (f"{MODEL_BLOCKED}, so nothing is drawn. The pane says why.",)
         return Plane(frame, ("r (nm)", "z (nm)"), _extent([], blank), (), refused)
     held = model.artefacts()
     if tool in MESO_TOOLS:

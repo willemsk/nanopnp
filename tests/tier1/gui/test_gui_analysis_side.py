@@ -436,6 +436,7 @@ def test_ver112_k_a_section_average_says_whether_the_solids_are_in_it(bench: Ben
     table = bench.side.cuts(bench.context())
     assert isinstance(table, dict)
     at = table["columns"].index("Averaged over")
+    assert table["columns"][at - 1] == "Section average"
     held = probe_quantities(bench.side.fields(bench.project, bench.shown_run()))
     said = [row[at] for row in table["rows"]]
     n = len(held)
