@@ -421,8 +421,9 @@ with project.results.changing():
     project.results.write(results.model_copy(update={"quantities": ["current_A"]}))
 ```
 
-Without `changing()`, a `write` of results that another program has changed since you read them is
-refused with a message.
+Without `changing()`, a `write` is refused with a message if the results have changed since you last
+called `read` or `write`, whether another program changed them or a call such as `set_definition` did.
+Read them again inside the block: results you read before it can be out of date.
 
 ## A project's library of models {#a-projects-library-of-models}
 

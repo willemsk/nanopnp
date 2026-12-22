@@ -45,6 +45,7 @@ __all__ = [
     "StateMismatchError",
     "WarmStart",
     "WarmStartError",
+    "check_corrections",
     "check_wall_distance",
     "cold_start",
     "covering_key",
@@ -704,6 +705,33 @@ def _gate_space(stored: Mapping[str, Any], expected: Mapping[str, Any], path: Pa
                 "one.\n"
                 f"  stored:   {json.dumps(found, sort_keys=True)}\n"
                 f"  this run: {json.dumps(wanted, sort_keys=True)}"
+            )
+
+
+def check_corrections(resolved: ResolvedCase, materials: Artefact | None) -> None:
+    """Refuse a case whose correction files, named by path, changed since its state was solved.
+
+    Parameters
+    ----------
+    materials
+        The run's materials artefact, which records each file's hash; None checks nothing.
+
+    Raises
+    ------
+    StateMismatchError
+        If a file differs, since the state would be read with coefficients it was not solved with.
+    """
+    recorded = {} if materials is None else materials.inputs
+    for name, digest in resolved.correction_digests.items():
+        reference = name == resolved.electrolyte.parameter_file
+        key = "corrections" if reference else f"corrections:{correction_identity(name)}"
+        if recorded.get(key, digest) != digest:
+            raise StateMismatchError(
+                f"The correction file {correction_identity(name)} has changed since this run, so "
+                "its coefficients do not describe the stored solution. Put the file back as it "
+                "was, or run the case again.",
+                file=name,
+                rule=("§5.3.2",),
             )
 
 

@@ -105,6 +105,27 @@ def test_ver114_g_a_line_break_inside_a_quoted_cell_keeps_the_rows_and_their_lin
         read_dataset(_written(tmp_path, text.format("none")), *columns)
 
 
+@pytest.mark.parametrize(
+    ("text", "line"),
+    [
+        ('V,I,note\n0.1,2,"first\n0.2,3,plain\n0.3,4,last\n', 2),
+        ('V,I,note\n0.1,2,"first\n0.2,3,"plain"\n0.3,4,last\n', 2),
+        ('V,I,note\n0.1,2,first\n0.2,3,"last', 3),
+    ],
+    ids=["to-the-end", "to-the-next-quote", "on-the-last-line"],
+)
+def test_ver114_g_a_quote_left_open_drops_no_point_without_a_message(
+    tmp_path: Path, text: str, line: int
+) -> None:
+    """The cell took the rows after it, and the residuals were of the points left."""
+    with pytest.raises(InvalidValueError, match=rf"line {line} opens a quote"):
+        read_dataset(
+            _written(tmp_path, text),
+            Column(column="V", key="bias_V", unit="V"),
+            Column(column="I", key="current_A", unit="A"),
+        )
+
+
 def test_ver114_g_a_unit_of_another_dimension_is_refused_naming_the_column(
     tmp_path: Path,
 ) -> None:

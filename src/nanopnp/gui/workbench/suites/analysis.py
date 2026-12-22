@@ -294,7 +294,8 @@ class _Run:
 
 def _results_held[F: Callable[..., object]](write: F) -> F:
     # A write reads the results, changes them and writes them: what another program changes
-    # comes before its read or after its write, never between.
+    # comes before its read or after its write, never between. Slow work, as writing a run's
+    # fields file, stays outside: the other program's save is refused after a short wait.
     @functools.wraps(write)
     def held(
         self: AnalysisSide, context: Context, root: str, *args: object, **kwargs: object
@@ -1653,9 +1654,21 @@ class AnalysisSide:
             project.results.write(results)
         context.changed(TOPIC)
 
-    @_results_held
     def act(self, context: Context, root: str, node: str | None, action: str) -> object:
         """Run a node's or a head's action: delete, show, plot, add, move; answer what to select."""
+        answered = self._act(context, root, node, action)
+        if node is not None and action in ("show", "follow"):
+            self._defaulted(context, root)
+        return answered
+
+    def _defaulted(self, context: Context, root: str) -> None:
+        # Outside the held write: the defaults restore the run's solve before they take the lock.
+        project = project_of(context, root)
+        with refused(project):
+            project.results.defaults()
+
+    @_results_held
+    def _act(self, context: Context, root: str, node: str | None, action: str) -> object:
         project = project_of(context, root)
         if node is None:
             if action == "study":
@@ -1746,11 +1759,11 @@ class AnalysisSide:
         if action == "show":
             kind, _, folder = key.partition("/")
             if kind == "run" and folder:
-                return self.show(context, str(project.root), "", run=folder)
+                return self._show(context, str(project.root), "", run=folder)
             node = _entry(results, key)
             if not isinstance(node, RunNode):
                 raise InvalidValueError(f"{key} is no run.")
-            return self.show(
+            return self._show(
                 context,
                 str(project.root),
                 node.study or "",
@@ -1770,7 +1783,7 @@ class AnalysisSide:
         if action in ("deviations", "again"):
             return self._act_run(context, project, key, action)
         if action == "follow":
-            return self.show(context, str(project.root), follow=True)
+            return self._show(context, str(project.root), follow=True)
         if action == "delete":
             if key == SHOWN:
                 raise InvalidValueError("The shown run is not deleted. Show another run instead.")
@@ -2026,7 +2039,6 @@ class AnalysisSide:
         )
         return True
 
-    @_results_held
     def set(  # noqa: PLR0913 - a form's write names one of these
         self,
         context: Context,
@@ -2046,6 +2058,29 @@ class AnalysisSide:
         on the workbench's computer as ``value``; its other ``measured.`` fields map the file's
         columns, held for the group until a file is added.
         """
+        if action is not None and _noun(tool) not in ("quantities", "group"):
+            return self.act(context, root, item, action)
+        if field == "axis" and value == "points":
+            # The cut's ends are read from the shown run's fields, whose file is written first.
+            with contextlib.suppress(NanopnpError):
+                project = project_of(context, root)
+                for run in project.results.runs_of(SHOWN)[:1]:
+                    self.fields(project, run)
+        return self._set(context, root, item, tool, field, value, reset, action, file)
+
+    @_results_held
+    def _set(  # noqa: PLR0913 - what the form's write names
+        self,
+        context: Context,
+        root: str,
+        item: str,
+        tool: str,
+        field: str | None,
+        value: object,
+        reset: bool,
+        action: str | None,
+        file: object,
+    ) -> object:
         project = project_of(context, root)
         noun = _noun(tool)
         branch, key = _parts(item)
@@ -2056,8 +2091,6 @@ class AnalysisSide:
                     context, root, ident, file=file, path=None if file is not None else value
                 )
             return self._map_column(project, ident, field.removeprefix("measured."), value, reset)
-        if action is not None and noun != "quantities" and noun != "group":
-            return self.act(context, root, item, action)
         if field is None and action is None:
             raise InvalidValueError("A write of a form names a field or an action.")
         if noun == "group" and field == "point":
@@ -2274,7 +2307,6 @@ class AnalysisSide:
         self._write(context, project, _validated(results, cuts=cuts), said=said)
         return True
 
-    @_results_held
     def show(
         self,
         context: Context,
@@ -2290,6 +2322,19 @@ class AnalysisSide:
         ``study`` is empty. Where the tree's defaults are not written, they are written in the same
         step.
         """
+        shown = self._show(context, root, study, run, follow)
+        self._defaulted(context, root)
+        return shown
+
+    @_results_held
+    def _show(
+        self,
+        context: Context,
+        root: str,
+        study: str = "",
+        run: str | None = None,
+        follow: bool = False,
+    ) -> object:
         project = project_of(context, root)
         results = self.results(project)
         if follow:
@@ -2310,8 +2355,6 @@ class AnalysisSide:
         if all(node.id != SHOWN for node in data):
             data.insert(0, shown)
         self._write(context, project, _validated(results, data=data), said=said)
-        with refused(project):
-            project.results.defaults()
         return _selected("data", SHOWN)
 
     def picked(self, context: Context, root: str, key: str | None = None) -> object:

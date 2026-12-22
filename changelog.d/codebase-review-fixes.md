@@ -20,7 +20,10 @@ The 33 findings of a review of half the codebase are fixed, except one that is d
   `Case.cylinder` asks for by default; a PDB ensemble whose models hold different atoms; and a project whose item names lead
   out of its folder.
 - **Changed**: a run whose name holds a character such as `/` or `:` gets a new folder name.
-- **Changed**: `ProjectResults.write` refuses results that another program changed since they were read; `ProjectResults.changing`
+- **Changed**: the fields and section currents of a finished run are refused if a correction file its case names by path has
+  changed since. They were computed with the new coefficients, without a message.
+- **Changed**: a measured file with a quote that does not close in its cell is refused, naming the line.
+- **Changed**: `ProjectResults.write` refuses results that changed since the caller read or wrote them; `ProjectResults.changing`
   holds the project over a read and a write. `Problem.item` and `Problem.suite` can be None. `ProjectFolder.write` is removed.
   `nanopnp.pipeline.run.WORKSPACE_DIRNAME` moved to `nanopnp.io.store`.
 - **Added**: `nanopnp project adopt-runs` and `Project.runs.adopt` move the runs an earlier parallel sweep left in `store/runs`

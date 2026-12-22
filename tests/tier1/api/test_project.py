@@ -1027,6 +1027,22 @@ def test_fr32_a_results_file_changed_elsewhere_is_written_over_by_no_stale_copy(
     assert (list(found.definitions.own), found.quantities) == (["k"], ["current_A"])
 
 
+def test_fr32_a_write_of_results_is_checked_against_the_callers_own_read(tmp_path: Path) -> None:
+    # Checked against the object's newest read, a stale copy passed once any method had read.
+    bench = Project.create(tmp_path / "project")
+    notebook = Project.open(bench.root)
+    changed = notebook.results.read()
+    changed.quantities.append("current_A")
+    notebook.results.write(changed)
+    assert bench.results.read().quantities == ["current_A"]
+    stale = notebook.results.read()
+    bench.results.set_definition("k", Variable(value=2.0))
+    assert notebook.results.problems() == ()
+    with pytest.raises(ProjectError, match="another program"):
+        notebook.results.write(stale)
+    assert list(bench.results.read().definitions.own) == ["k"]
+
+
 @pytest.fixture(scope="module")
 def strayed(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, str]:
     # A project as an earlier release left it: its parallel sweep's workers held the store's root
@@ -1122,6 +1138,63 @@ def test_fr32_an_interrupted_adoption_loses_no_run_and_the_next_one_ends_it(
     assert project.runs.adopt().skipped == (second,)
     assert second.is_dir()
     assert {path: path.read_bytes() for path in kept} == kept
+
+
+def test_fr32_an_adoption_that_meets_a_file_it_cannot_read_changes_no_name(
+    strayed: tuple[Path, str], tmp_path: Path
+) -> None:
+    # Found after the sweeps were written, the file left them naming folders that did not exist.
+    source, study = strayed
+    root = tmp_path / "project"
+    shutil.copytree(source, root)
+    project = Project.open(root)
+    (sweep,) = project.runs.sweeps(study)
+    members = sorted(sweep.glob("members/*.json"))
+    for path, text in ((root / RESULTS_FILENAME, "- a list"), (members[-1], "{}")):
+        held = path.read_bytes() if path.exists() else None
+        path.write_text(text, encoding="utf-8")
+        before = {each: each.read_bytes() for each in root.rglob("*") if each.is_file()}
+        with pytest.raises(ProjectError, match=path.name):
+            project.runs.adopt()
+        assert {each: each.read_bytes() for each in before} == before
+        path.unlink() if held is None else path.write_bytes(held)
+    assert len(project.runs.adopt().moved) == 2
+
+
+def test_fr32_an_adoption_to_another_disk_stopped_as_it_deletes_names_the_whole_copy(
+    strayed: tuple[Path, str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Taken for a run that had not moved, the half-deleted source got every name back.
+    source, study = strayed
+    root = tmp_path / "project"
+    shutil.copytree(source, root)
+    project = Project.open(root)
+    rename, remove = Path.rename, shutil.rmtree
+
+    def across(self: Path, target: Path) -> Path:
+        if self.parent == root / STORE_FOLDER / "runs" and not Path(target).is_relative_to(
+            self.parent
+        ):
+            raise OSError(errno.EXDEV, "Invalid cross-device link")
+        return rename(self, target)
+
+    def stopped(path: Path, ignore_errors: bool = False) -> None:
+        if Path(path).parent == root / STORE_FOLDER / "runs":
+            (Path(path) / "run.json").unlink()
+            raise KeyboardInterrupt
+        remove(path, ignore_errors=ignore_errors)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, "rename", across)
+        patch.setattr(shutil, "rmtree", stopped)
+        with pytest.raises(KeyboardInterrupt):
+            project.runs.adopt()
+    (sweep,) = project.runs.sweeps(study)
+    held = [Path(member.directory or "") for member in read_members(sweep)]
+    assert all(read_run(run).directory == run for run in held)
+    assert len(project.runs.strays()) == 1
+    assert len(project.runs.adopt().moved) == 1
+    assert list((root / STORE_FOLDER / "runs").iterdir()) == []
 
 
 def test_fr32_a_projects_parallel_sweep_puts_its_runs_in_the_project(tmp_path: Path) -> None:

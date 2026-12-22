@@ -33,6 +33,7 @@ from nanopnp.numerics.measures import AXISYMMETRIC, PLANAR
 from nanopnp.physics.pb import debye_length_nm, screened_residual, solve_pb_recorded
 from nanopnp.physics.poisson import PB
 from nanopnp.post.reaction_flux import boundary_reaction_flux
+from nanopnp.solve.stage import _FAILED_START
 
 
 def test_ngsolve_traps_1_2_and_7_trial_function_p2_indicator_and_components() -> None:
@@ -162,6 +163,19 @@ def test_ngsolve_traps_8_and_9_superlu_registration_and_singular_factorisation()
     res_sing_vec.data = a0.mat * vec_sing - f0.vec
     res_sing = float(np.linalg.norm(res_sing_vec.FV().NumPy()))
     assert res_sing > 1e-3
+
+
+def test_num18_a_matrix_umfpack_cannot_factorise_fails_as_a_failed_start_does() -> None:
+    """NGSolve's bare exception passed the fall back to a cold ladder, and the point was lost."""
+    mesh = ngs.Mesh(unit_square.GenerateMesh(maxh=0.5))
+    fes = ngs.H1(mesh, order=1)
+    u, v = fes.TnT()
+    outside = ngs.Parameter(-1.0)
+    a = ngs.BilinearForm(ngs.sqrt(outside + 0.0 * ngs.x) * u * v * ngs.dx).Assemble()
+    rhs = a.mat.CreateColVector()
+    rhs[:] = 1.0
+    with pytest.raises(_FAILED_START, match="UMFPACK factorisation failed"):
+        create_solver("umfpack").solve(a.mat, rhs, rhs.CreateVector(), fes.FreeDofs())
 
 
 def test_ngsolve_traps_10_12_13_14_and_19_forms_and_spaces() -> None:

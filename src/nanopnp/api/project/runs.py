@@ -8,9 +8,10 @@ import json
 import os
 import re
 import shutil
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass
-from functools import cache
+from functools import cache, partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, cast
 
@@ -131,6 +132,9 @@ _STRAY = re.compile(
     rf"-(?P<key>[0-9a-f]{{{SHORT_LENGTH}}})"
 )
 
+_MOVED = ".moved"
+# The suffix of a run's old folder while it is deleted, on a store that lies on another disk.
+
 
 @dataclass(frozen=True)
 class AdoptedRuns:
@@ -225,7 +229,7 @@ class ProjectRuns:
         ------
         ProjectError
             If a run is active in another program, the store takes no lock, or the results file
-            is not one this release reads; nothing is moved.
+            or a sweep's record is not one this release reads; nothing is moved.
         """
         folder = self._folder
         with folder.locked():
@@ -247,19 +251,27 @@ class ProjectRuns:
         found = _strays(self._folder)
         skipped = [run for run, place in found if place.exists()]
         moves = {run: place for run, place in found if not place.exists()}
+        for left in (store / RUNS_FOLDER).glob(f".*{_MOVED}"):
+            shutil.rmtree(left, ignore_errors=True)
         # Every file that names a run names its new folder before the run moves in one step, so
         # that a stop in between leaves the run in the store, where the next call finds it.
-        self._rename(moves)
-        for run, place in moves.items():
-            try:
+        # Each file is read before the first is written, so one that does not read stops it here.
+        renamed = self._renames(moves)
+        try:
+            for write in renamed:
+                write()
+            for run, place in moves.items():
                 _redirect(run, place, store)
                 _move(run, place)
-            except BaseException:
-                left = {to: source for source, to in moves.items() if source.is_dir()}
-                self._rename(left)
-                if run.is_dir():
+        except BaseException:
+            # A run is moved once its place exists, whatever is left of its folder in the store.
+            stay = {place: run for run, place in moves.items() if not place.exists()}
+            for write in self._renames(stay):
+                write()
+            for place, run in stay.items():
+                if read_record(run).directory == str(place):
                     _redirect(run, run, store)
-                raise
+            raise
         moved = tuple(moves.values())
         return AdoptedRuns(
             moved=moved,
@@ -267,7 +279,9 @@ class ProjectRuns:
             skipped=tuple(skipped),
         )
 
-    def _rename(self, moves: dict[Path, Path]) -> None:
+    def _renames(self, moves: dict[Path, Path]) -> list[Callable[[], object]]:
+        # Every file that names a run of ``moves`` is read here; each call returned writes one,
+        # naming the run's new folder.
         root = self._folder.root
         exact = {str(run): str(place) for run, place in moves.items()}
         # A project moved or copied since its sweep keeps the old folder's name in its members,
@@ -278,20 +292,22 @@ class ProjectRuns:
             place = placed.get(Path(directory).parts[-3:])
             return exact.get(directory, directory) if place is None else place
 
+        writes: list[Callable[[], object]] = []
         for base in (root / SWEEPS_FOLDER, root / STORE_FOLDER / SWEEPS_FOLDER):
             for sweep in sorted(base.iterdir()) if base.is_dir() else ():
                 if sweep.is_dir():
-                    rename_members(sweep, named)
+                    writes += _member_renames(sweep, named)
         relative = {
             run.relative_to(root).as_posix(): place.relative_to(root).as_posix()
             for run, place in moves.items()
         }
         results = read_results(root)
         if results is None:
-            return
+            return writes
         data = [_renamed(node, relative) for node in results.data]
         if data != results.data:
-            write_results(root, results.model_copy(update={"data": data}))
+            writes.append(partial(write_results, root, results.model_copy(update={"data": data})))
+        return writes
 
     def state(self, run: str | Path) -> RunState:
         """Return whether a run's solve is in the store, cleaned from it, or never reached.
@@ -658,11 +674,19 @@ def _move(run: Path, place: Path) -> None:
         if error.errno != errno.EXDEV:
             raise
         # The store is linked to another disk: the copy is whole before it takes the place.
-        partial = place.with_name(f".{place.name}.partial")
-        shutil.rmtree(partial, ignore_errors=True)
-        shutil.copytree(run, partial)
-        partial.rename(place)
-        shutil.rmtree(run)
+        copied = place.with_name(f".{place.name}.partial")
+        shutil.rmtree(copied, ignore_errors=True)
+        try:
+            shutil.copytree(run, copied)
+            copied.rename(place)
+        except BaseException:
+            shutil.rmtree(copied, ignore_errors=True)
+            raise
+        # The run has moved. Its old folder is renamed first, so that one half deleted is taken
+        # for no run; what cannot be deleted now, the next adoption deletes.
+        with suppress(OSError):
+            old = run.rename(run.with_name(f".{run.name}{_MOVED}"))
+            shutil.rmtree(old, ignore_errors=True)
 
 
 def _renamed(node: DataNode, named: dict[str, str]) -> DataNode:
@@ -677,26 +701,56 @@ def _renamed(node: DataNode, named: dict[str, str]) -> DataNode:
 
 
 def rename_members(sweep: Path, named: Callable[[str], str]) -> None:
-    """Write a sweep's member records and its dataset with each run folder as ``named`` gives it."""
+    """Write a sweep's member records and its dataset with each run folder as ``named`` gives it.
+
+    Raises
+    ------
+    ProjectError
+        If one of the files does not read; none is then written.
+    """
+    for write in _member_renames(sweep, named):
+        write()
+
+
+def _member_renames(sweep: Path, named: Callable[[str], str]) -> list[Callable[[], object]]:
+    # Each file of the sweep is read here; each call returned writes one that changes.
+    found: list[Callable[[], object]] = []
     for path in sorted((sweep / MEMBERS_DIRNAME).glob("*.json")):
-        raw = decode_floats(json.loads(path.read_bytes()))
-        if not isinstance(raw, dict):
-            continue
-        member = member_from_row(raw)
+        with _reading(path):
+            raw = decode_floats(json.loads(path.read_bytes()))
+            if not isinstance(raw, dict):
+                continue
+            member = member_from_row(raw)
         if member.directory is not None and named(member.directory) != member.directory:
-            dataclasses.replace(member, directory=named(member.directory)).write(path.parent)
+            moved = dataclasses.replace(member, directory=named(member.directory))
+            found.append(partial(moved.write, path.parent))
     dataset = sweep / DATASET_FILENAME
     if not dataset.is_file():
-        return
+        return found
     before = dataset.read_bytes()
-    document = decode_floats(json.loads(before))
+    with _reading(dataset):
+        document = decode_floats(json.loads(before))
     rows = document.get("rows") if isinstance(document, dict) else None
     for row in rows if isinstance(rows, list) else ():
         if isinstance(row, dict) and isinstance(directory := row.get("directory"), str):
             row["directory"] = named(directory)
     after = canonical(cast("Canonicalisable", document)) + b"\n"
     if after != before:
-        atomic_write_bytes(dataset, after)
+        found.append(partial(atomic_write_bytes, dataset, after))
+    return found
+
+
+@contextmanager
+def _reading(path: Path) -> Iterator[None]:
+    try:
+        yield
+    except (KeyError, TypeError, ValueError) as error:
+        raise ProjectError(
+            f"{path.name} is not a record that this version reads, so the runs it names keep "
+            "their folders. Restore the file, or delete the sweep's folder.",
+            file=str(path),
+            rule=("FR-32",),
+        ) from error
 
 
 def _written(directory: Path) -> float:

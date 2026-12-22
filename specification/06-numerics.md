@@ -422,7 +422,7 @@ the nine rungs below a converged neighbour would re-derive the answer the neighb
 provenance manifest SHALL record the rungs actually run and the artefact hash of the state the member
 started from, and a member whose neighbour is unavailable SHALL take the full ladder and record that
 it did, so that a sweep's timings say which members paid for what. A member whose solve from its neighbour's
-state fails, on a gate (QR-12) or without converging (NUM-16), SHALL be solved again from scratch, as the case run alone is, and
+state fails, on a gate (QR-12), without converging (NUM-16) or on a matrix that cannot be factorised, SHALL be solved again from scratch, as the case run alone is, and
 its warm-start record SHALL say `cold`, that the start failed, and why; only a failure of that second solve is
 the member's own (RUL-p957-1). A cancel ends the member and starts no second solve.
 
