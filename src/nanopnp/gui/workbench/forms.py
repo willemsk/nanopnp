@@ -202,6 +202,9 @@ class FormNote(_Part):
     verdict
         Whether the note is the answer of the tool's checks, which the host shows in the
         properties pane's footer beside the tool's main action; ``ok`` where they passed.
+    quiet
+        Whether the host leaves the note unsaid as it changes, as a count that moves with each
+        step of a run: a screen reader still reads it where it stands.
     """
 
     id: str
@@ -213,6 +216,7 @@ class FormNote(_Part):
     actions: builtins.list[Action] = Field(default_factory=builtins.list)
     detail: builtins.list[str] | None = None
     verdict: bool = False
+    quiet: bool = False
 
 
 class TableRow(_Part):

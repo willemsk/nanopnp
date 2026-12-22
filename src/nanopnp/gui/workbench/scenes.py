@@ -564,7 +564,8 @@ class PlotScene(BaseModel):
     """A plot's scene: the chart's JSON, its topics, the cut it follows, its table and its picks.
 
     ``picks`` gives, by a series' id, each point's key, None for a point that picks nothing; a
-    point clicked is sent to ``writes.pick`` with ``context`` and its key.
+    point clicked is sent to ``writes.pick`` with ``context`` and its key. ``pace_ms`` is the
+    least time between two reads that the topics ask for.
     """
 
     model_config = ConfigDict(extra="allow", allow_inf_nan=False, frozen=True)
@@ -578,6 +579,7 @@ class PlotScene(BaseModel):
     choosers: list[Chooser] = Field(default_factory=list)
     commands: list[SceneCommand] = Field(default_factory=list)
     stale: str | None = None
+    pace_ms: int | None = Field(default=None, gt=0)
 
 
 class MoleculeBar(_Head):
@@ -596,10 +598,11 @@ class PickWrites(_Head):
 
 
 class TableWrites(PickWrites):
-    """The writes of a table: a row picked, a number cell's text typed, and text pasted."""
+    """The writes of a table: a row picked or opened, a cell's text typed, and text pasted."""
 
     edit: str | None = None
     paste: str | None = None
+    fold: str | None = None
 
 
 class MoleculeSwitch(_Head):
@@ -716,6 +719,10 @@ class TableScene(_Head):
     typed in one is sent to ``writes.edit`` with ``context``, the row's key and the field.
     ``outdated`` gives each row the column whose cell ends in *, out of date*, None for a row
     current: the view draws those words as ↻, the row's tip its tooltip.
+    ``levels`` gives each row's level, 1 for a row under the nearest row of level 0 before it.
+    ``opens`` gives whether a row's own rows are shown, None for a row with no button: its button
+    sends ``writes.fold`` the ``context``, the row's key and ``open``. ``pace_ms`` is the least
+    time between two reads that the topics ask for.
     """
 
     title: str
@@ -733,6 +740,9 @@ class TableScene(_Head):
     values: list[list[float | None]] | None = None
     edits: list[list[str | None]] | None = None
     outdated: list[int | None] | None = None
+    levels: list[Literal[0, 1]] | None = None
+    opens: list[bool | None] | None = None
+    pace_ms: int | None = Field(default=None, gt=0)
     stale: str | None = None
 
 
@@ -1947,6 +1957,7 @@ def plot(
     picks: Mapping[str, Sequence[str | None]] | None = None,
     pick: str | None = None,
     context: Mapping[str, str] | None = None,
+    pace_ms: int | None = None,
 ) -> dict[str, Any]:
     """Return a chart as the plot's scene, with its table of values in the server's text.
 
@@ -1954,7 +1965,8 @@ def plot(
     otherwise a row per sample. ``follows`` is ``(cut, parameter)``: the cut the plot draws along,
     and the parameter of its read that places it. ``picks`` gives, by a series' id, a key per
     point of it, None for one that picks nothing: a point clicked sends ``pick`` its key with
-    ``context``.
+    ``context``. ``pace_ms``, where given, is the least time between two reads that ``topics``
+    ask for.
 
     Raises
     ------
@@ -1982,6 +1994,7 @@ def plot(
         picks=None if picks is None else {series: list(keys) for series, keys in picks.items()},
         writes={"pick": pick},
         context=dict(context or {}),
+        pace_ms=pace_ms,
         table={
             "columns": columns,
             "rows": [[each.model_dump(mode="json") for each in row] for row in rows],
@@ -2110,6 +2123,10 @@ def table(  # noqa: PLR0913 - each part of the scene is a keyword of its own
     edit: str | None = None,
     paste: str | None = None,
     outdated: Sequence[int | None] | None = None,
+    levels: Sequence[int] | None = None,
+    opens: Sequence[bool | None] | None = None,
+    fold: str | None = None,
+    pace_ms: int | None = None,
 ) -> dict[str, Any]:
     """Return a table alone as ``views:table`` draws it: its cells sentences, every number text.
 
@@ -2122,6 +2139,11 @@ def table(  # noqa: PLR0913 - each part of the scene is a keyword of its own
     text: the text typed in one is sent to ``edit`` with ``context``, the row's key and the field.
     ``paste``, where given, takes the text pasted on the table, sent with ``context``.
     ``outdated``, where given, holds per row the column whose cell ends in *, out of date*.
+    ``levels``, where given, holds 0 or 1 per row: a row of level 1 stands under the nearest row
+    of level 0 before it, in its group. ``opens``, where given, holds per row whether its own rows
+    are shown, None for a row with no button: its button sends ``fold`` the ``context``, the row's
+    key and ``open``, and the next read holds the rows under it or not. ``pace_ms``, where given,
+    is the least time between two reads that ``topics`` ask for.
     """
     listed = [list(map(str, row)) for row in rows]
     ragged = next((k for k, row in enumerate(listed) if len(row) != len(columns)), None)
@@ -2130,7 +2152,15 @@ def table(  # noqa: PLR0913 - each part of the scene is a keyword of its own
             f"The table's row {ragged} holds {len(listed[ragged])} cells for "
             f"{len(columns)} columns."
         )
-    held = {"keys": keys, "groups": groups, "tips": tips, "values": values, "outdated": outdated}
+    held = {
+        "keys": keys,
+        "groups": groups,
+        "tips": tips,
+        "values": values,
+        "outdated": outdated,
+        "levels": levels,
+        "opens": opens,
+    }
     for named, each in held.items():
         if each is not None and len(each) != len(listed):
             raise InvalidValueError(f"The table holds {len(listed)} rows and {len(each)} {named}.")
@@ -2138,6 +2168,7 @@ def table(  # noqa: PLR0913 - each part of the scene is a keyword of its own
         None if values is None else [_row_values(k, row, columns) for k, row in enumerate(values)]
     )
     edited = None if edits is None else _edits(edits, listed, columns, keys, edit)
+    _check_levels(levels, opens, groups=groups, keys=keys, fold=fold)
     return _checked(
         TableScene,
         title=title,
@@ -2148,14 +2179,45 @@ def table(  # noqa: PLR0913 - each part of the scene is a keyword of its own
         keys=None if keys is None else list(keys),
         picked=list(picked),
         filter=filter,
-        writes={"pick": pick, "edit": edit, "paste": paste},
+        writes={"pick": pick, "edit": edit, "paste": paste, "fold": fold},
         context=dict(context or {}),
         groups=None if groups is None else list(groups),
         tips=None if tips is None else list(tips),
         values=numbers,
         edits=edited,
         outdated=None if outdated is None else list(outdated),
+        levels=None if levels is None else list(levels),
+        opens=None if opens is None else list(opens),
+        pace_ms=pace_ms,
     ).model_dump(mode="json")
+
+
+def _check_levels(
+    levels: Sequence[int] | None,
+    opens: Sequence[bool | None] | None,
+    *,
+    groups: Sequence[str | None] | None,
+    keys: Sequence[str | None] | None,
+    fold: str | None,
+) -> None:
+    for index, level in enumerate(levels or ()):
+        if level not in (0, 1):
+            raise InvalidValueError(f"The table's row {index} has the level {level}, not 0 or 1.")
+        if level == 1 and index == 0:
+            raise InvalidValueError("The table's first row is of level 1 and has no row above it.")
+        if level == 1 and groups is not None and groups[index] != groups[index - 1]:
+            raise InvalidValueError(
+                f"The table's row {index} is of level 1 and not in the group of the row above it."
+            )
+    for index, mark in enumerate(opens or ()):
+        if mark is None:
+            continue
+        if keys is None or keys[index] is None:
+            raise InvalidValueError(f"The table's row {index} opens and has no key.")
+        if levels is not None and levels[index] == 1:
+            raise InvalidValueError(f"The table's row {index} opens and stands under another row.")
+        if fold is None:
+            raise InvalidValueError("A table whose rows open names the write they are sent to.")
 
 
 def _edits(

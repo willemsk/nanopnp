@@ -383,6 +383,7 @@ export interface TableWrites {
   pick?: string | null;
   edit?: string | null;
   paste?: string | null;
+  fold?: string | null;
 }
 
 /** One axis of a plot's panel. */
@@ -456,6 +457,8 @@ export interface PlotScene {
   commands?: SceneCommand[];
   /** What makes the results shown out of date, said in one line over the view; absent where nothing does. */
   stale?: string | null;
+  /** The least time in ms between two reads that the topics ask for, the last never dropped; absent for none. */
+  pace_ms?: number | null;
 }
 
 /**
@@ -537,7 +540,8 @@ export interface TableScene {
   /**
    * A row picked sends `{...context, key}` to `pick`, `<plugin>/<name>`; a number cell's text typed sends
    * `{...context, key, field, value}` to `edit`, `value` the text as typed; text pasted on the table, out of a cell's
-   * box, by Ctrl+V sends `{...context, text}` to `paste`.
+   * box, by Ctrl+V sends `{...context, text}` to `paste`; a row's button that shows or hides its own rows sends
+   * `{...context, key, open}` to `fold`.
    */
   writes?: TableWrites;
   context?: Record<string, string>;
@@ -561,6 +565,15 @@ export interface TableScene {
    * warning's colour, with the row's tip as its tooltip, and stay in the cell's text and in the copies.
    */
   outdated?: (number | null)[] | null;
+  /** Each row's level: 1 for a row under the nearest row of level 0 before it, in that row's group. */
+  levels?: (0 | 1)[] | null;
+  /**
+   * Whether each row's own rows are shown, null for a row with no button: its button sends
+   * `{...context, key, open}` to `writes.fold`, and the next read holds the rows under it or not.
+   */
+  opens?: (boolean | null)[] | null;
+  /** The least time in ms between two reads that the topics ask for, the last never dropped; absent for none. */
+  pace_ms?: number | null;
   /** What makes the results shown out of date, said in one line over the view; absent where nothing does. */
   stale?: string | null;
 }
