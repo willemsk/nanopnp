@@ -7,7 +7,7 @@ from collections import Counter
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from nanopnp.core.errors import worded
 from nanopnp.core.hashing import Canonicalisable
@@ -168,11 +168,21 @@ class IdealisedRegionRecord(BaseModel):
 
     schema_id: str = Field(alias="schema", default=REGION_SCHEMA)
     pore: Pore
-    membrane_thickness_nm: float
-    reservoir_radius_nm: float
+    membrane_thickness_nm: float = Field(gt=0.0, allow_inf_nan=False)
+    reservoir_radius_nm: float = Field(gt=0.0, allow_inf_nan=False)
     face_areas_nm2: dict[str, float] = Field(default_factory=dict)
     edge_counts: dict[str, int] = Field(default_factory=dict)
     wall_nm: list[tuple[float, float]] | None = None
+
+    @model_validator(mode="after")
+    def _lumen_opens_into_the_reservoir(self) -> IdealisedRegionRecord:
+        radius_nm = self.pore.radius_nm
+        if radius_nm is not None and not radius_nm < self.reservoir_radius_nm:
+            raise ValueError(
+                f"The pore's radius is {radius_nm:g} nm and the reservoir's is "
+                f"{self.reservoir_radius_nm:g} nm. pore.radius_nm < reservoir_radius_nm."
+            )
+        return self
 
     def geometry(self) -> CylinderPore:
         """Return the cylinder the record declares."""

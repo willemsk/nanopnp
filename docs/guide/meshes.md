@@ -29,11 +29,17 @@ The solver assigns physics and boundary conditions using a fixed set of domain a
 
 If an external mesh uses different physical group names, map them in `inputs.mesh.groups` as
 `{name_in_file: nanopnp_name}`. Multiple file groups can map to the same target name (useful when a
-CAD tool splits one surface into several curves). Three rules are enforced strictly:
+CAD tool splits one surface into several curves). Five rules are enforced strictly:
 
 - **Every group must be mapped or recognised.** An unclaimed boundary would silently receive a
   natural (zero-flux) condition, so unmapped groups are rejected. Map interior fluid–fluid seams to
   `interface`.
+- **Every edge around the fluid must be in a group.** Gmsh leaves a curve without a physical group
+  out of the file, so a forgotten piece of wall would get no boundary condition. `nanopnp` reports how
+  many edges have no group and where the first one is. Only the outer edge of a solid, such as the
+  membrane's rim, may stay without a group.
+- **Each surface and curve must be in one group only.** Gmsh allows several. The fluid would then be
+  counted twice, which doubles the current.
 - **Domains and boundaries cannot be mixed.** Mapping a 1D boundary group to a 2D domain name (or
   vice versa) is rejected.
 - **Mapping direction is checked.** Keys must be the names in your mesh file and values the

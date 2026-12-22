@@ -244,6 +244,60 @@ def test_if06_a_cell_that_is_not_a_straight_sided_triangle_is_refused_not_droppe
         read(path)
 
 
+# QR-12
+@pytest.mark.parametrize("version", ["2.2", "4.1"])
+def test_if06_a_cell_in_two_groups_is_refused_and_not_integrated_twice(
+    tmp_path: Path, version: str
+) -> None:
+    path = write_msh41(SQUARE, tmp_path / "square.msh")
+    if version == "4.1":
+        # The first surface's line of $Entities ends in its one physical tag and its curves.
+        text = path.read_text()
+        twice = re.sub(r"^(1(?: \S+){6}) 1 1 0$", r"\1 2 1 2 0", text, count=1, flags=re.MULTILINE)
+        assert twice != text, "no surface entity was found to put in a second group"
+        path.write_text(twice)
+    else:
+        import meshio
+
+        mesh = meshio.gmsh.read(str(path))
+        block, tags = mesh.cells[0], mesh.cell_data
+        assert block.type == "triangle"
+        mesh.cells.append(meshio.CellBlock("triangle", block.data))
+        tags["gmsh:physical"].append(np.full(len(block.data), 7))
+        tags["gmsh:geometrical"].append(tags["gmsh:geometrical"][0])
+        mesh.field_data["fluid_again"] = np.array([7, 2])
+        mesh.cell_sets = {}
+        meshio.write(str(path), mesh, file_format="gmsh22", binary=False)
+    with pytest.raises(MeshFormatError, match="more than one physical group"):
+        read(path)
+
+
+# QR-12
+@pytest.mark.parametrize("text", ["", "<!DOCTYPE html><html>not found</html>"])
+def test_if06_a_file_that_is_no_gmsh_mesh_is_refused_and_does_not_end_the_process(
+    tmp_path: Path, text: str
+) -> None:
+    path = tmp_path / "download.msh"
+    path.write_text(text)
+    with pytest.raises(MeshFormatError, match="cannot read"):
+        read(path)
+
+
+# QR-12
+@pytest.mark.parametrize("kept", [0.0, 0.2])
+def test_if06_a_netgen_mesh_cut_short_is_refused_and_does_not_end_the_process(
+    tmp_path: Path, kept: float
+) -> None:
+    whole = tmp_path / "whole.vol"
+    to_ngsolve(SQUARE).ngmesh.Save(str(whole))
+    data = whole.read_bytes()
+    cut = tmp_path / "cut.vol"
+    cut.write_bytes(data[: int(kept * len(data))])
+    assert read(whole).element_count == SQUARE.element_count
+    with pytest.raises(MeshFormatError, match="not a whole Netgen mesh"):
+        read(cut)
+
+
 def test_if06_to_ngsolve_then_from_ngsolve_is_the_identity_on_the_tag_maps() -> None:
     mesh = square_mesh()
     ngmesh = to_ngsolve(mesh)
