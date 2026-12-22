@@ -65,6 +65,7 @@ from nanopnp.post.fields import (
     FIELDS_FILENAME,
     SolutionFields,
     field_difference,
+    field_difference_at,
     field_values,
     quantity_name,
 )
@@ -589,6 +590,81 @@ def test_ver112_f_a_difference_is_the_librarys_field_difference_with_its_outline
     # Framed from r = 0, the plot reaches past the close-up: the grid runs on to the fluid's end.
     assert box[1] > drawn.head["window_nm"][1]
     assert r_edges[-1] == pytest.approx(box[1], rel=1e-6)
+
+
+def _marked(bench: Bench, group: str = "tube-bias", **view: str) -> list[dict[str, Any]]:
+    found = bench.side.marks(bench.context(), group, **view)
+    assert isinstance(found, dict)
+    probes = found["probes"]
+    assert isinstance(probes, list)
+    return probes
+
+
+def test_ver112_f_a_probe_on_a_two_run_map_reads_what_the_map_draws_there(bench: Bench) -> None:
+    # Read from one run alone, each map's label shows a value its colours do not: +15 mV on the
+    # half drawn at -15 mV.
+    place = np.array([0.25, 0.0, 12.0]), np.array([-1.0, 0.5, 0.0])
+    probes = [
+        Probe(id=f"p{k}", r_nm=float(r), z_nm=float(z))
+        for k, (r, z) in enumerate(zip(*place, strict=True))
+    ]
+    write_results(bench.project.root, bench.results().model_copy(update={"probes": probes}))
+    first, second = _compared(bench, "mirrored")
+    factor = scenes.display_of("potential")[1]
+    one, two = (each.locate(*place).read("potential") * factor for each in (first, second))
+    look = bench.context().look
+
+    def values(marked: list[dict[str, Any]]) -> list[float | None]:
+        return [each["value"] for each in marked]
+
+    mirrored = _marked(bench)
+    assert abs(one[0] - two[0]) > 1.0
+    assert [each["r_nm"] for each in mirrored] == [-0.25, 0.25, 0.0, -12.0, 12.0]
+    assert values(mirrored) == [one[0], two[0], two[1], one[2], two[2]]
+    assert mirrored[0]["text"].endswith(f": {look.text(float(one[0]), 'mV')}")
+    left, right = (look.text(float(each[1]), "mV") for each in (one, two))
+    assert mirrored[2]["text"].endswith(f": {left} on the left, {right} on the right")
+    _compared(bench, "side_by_side")
+    assert values(_marked(bench)) == values(_marked(bench, side="first")) == list(one)
+    assert values(_marked(bench, side="second")) == list(two)
+    # The last probe stands in the membrane, where the difference draws nothing.
+    _compared(bench, "difference")
+    at = field_difference_at(first, second, "potential", *place).difference * factor
+    assert values(_marked(bench)) == [*at[:2], None]
+    assert at[:2] == pytest.approx((two - one)[:2], rel=1e-12)
+    _compared(bench, "relative")
+    box, cells = difference_grid(first, second, MAP_CELLS)
+    _, floor = field_difference(first, second, "potential", window_nm=box, cells=cells).relative()
+    fraction = 100.0 * (two - one) / np.maximum(np.abs(one), floor * factor)
+    relative = _marked(bench)
+    assert values(relative)[:2] == pytest.approx(list(fraction[:2]), rel=1e-12)
+    assert values(relative)[2] is None and "%" in relative[0]["text"]
+
+
+def test_ver112_f_a_probe_on_a_sweeps_map_reads_the_point_the_scrubber_holds(bench: Bench) -> None:
+    probe = Probe(id="p", r_nm=0.25, z_nm=-1.0)
+    write_results(bench.project.root, bench.results().model_copy(update={"probes": [probe]}))
+    answer = bench.side.act(bench.context(), bench.root, f"analysis/data:{bench.sweep().id}", "map")
+    assert isinstance(answer, dict)
+    group = answer["select"].rpartition("/")[2]
+    factor = scenes.display_of("potential")[1]
+    read = []
+    for k, point in enumerate(bench.points()):
+        bench.side.scrub(bench.context(), bench.root, group, k)
+        fields = bench.side.fields(bench.project, bench.project.root / point)
+        located = fields.locate(np.array([0.25]), np.array([-1.0])).read("potential")
+        (marked,) = _marked(bench, group)
+        assert marked["value"] == float(located[0]) * factor
+        read.append(marked["value"])
+    assert len(set(read)) == len(read) > 1
+    marks = bench.side.marks(bench.context(), group)
+    assert isinstance(marks, dict) and SCRUB_TOPIC in marks["topics"]
+
+
+def test_ver112_h_a_probe_placed_on_the_first_runs_half_stands_at_its_radius(bench: Bench) -> None:
+    # Kept at -r, where neither run has a field, it reads no value on any map.
+    bench.side.probe(bench.context(), bench.root, r_nm=-0.25, z_nm=-1.0)
+    assert (bench.results().probes[-1].r_nm, bench.results().probes[-1].z_nm) == (0.25, -1.0)
 
 
 def test_ver112_f_a_point_graph_is_the_located_read_at_its_probe_over_each_point(

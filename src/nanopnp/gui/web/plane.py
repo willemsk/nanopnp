@@ -113,6 +113,7 @@ __all__ = [
     "quality_picks",
     "region_handles",
     "region_preview",
+    "region_reach_nm",
     "shown_solids",
     "stored_stages",
     "unit_text",
@@ -567,11 +568,35 @@ def _unbuilt(model: ContinuumModel, note: str) -> str:
     return "A build is running: the view draws the model when it ends."
 
 
-def _arc(radius_nm: float) -> list[tuple[float, float]]:
+def _arc(radius_nm: float, mouth_nm: float = 0.0) -> list[tuple[float, float]]:
+    """Return a region's outer edge, from its trans end on the axis to its cis end.
+
+    A structure's reservoir is one half disc about z = 0. An idealised pore's are two quarter
+    discs, each centred on its mouth at z = ±``mouth_nm``, joined by the membrane's outer edge.
+    """
+    angles = [math.pi * (k / 64 - 0.5) for k in range(65)]
+    lower = [(angle, -mouth_nm) for angle in angles[:33]]
+    upper = [(angle, mouth_nm) for angle in angles[32 if mouth_nm else 33 :]]
     return [
-        (radius_nm * math.cos(angle), radius_nm * math.sin(angle))
-        for angle in (math.pi * (k / 64 - 0.5) for k in range(65))
+        (radius_nm * math.cos(angle), centre + radius_nm * math.sin(angle))
+        for angle, centre in (*lower, *upper)
     ]
+
+
+def _mouth(drawing: RegionDrawing) -> float:
+    # Where a drawn region's reservoirs are centred: ±this, in nm.
+    return drawing.membrane_half_thickness_m * 1e9 if drawing.record.is_idealised else 0.0
+
+
+def _model_mouth(model: ContinuumModel) -> float:
+    # _mouth of the region a model's values give.
+    return 0.5 * _values(model)[0].thickness_nm if model.own_outline() == "geometry.pore" else 0.0
+
+
+def region_reach_nm(model: ContinuumModel) -> tuple[float, float]:
+    """Return how far a model's region reaches from its axis and from z = 0, in nm."""
+    radius = _values(model)[1].radius_nm
+    return radius, _model_mouth(model) + radius
 
 
 def _region_layers(
@@ -604,7 +629,8 @@ def _region_layers(
         {**_polygon("pore", "pore", drawing.pore_m * 1e9, "Pore outline"), "hidden": True}
     )
     radius = drawing.reservoir_radius_m * 1e9
-    layers.append(_line("reservoir", "reservoir", _arc(radius), "Reservoir boundary"))
+    edge = _arc(radius, _mouth(drawing))
+    layers.append(_line("reservoir", "reservoir", edge, "Reservoir boundary"))
     return layers, drawing
 
 
@@ -613,7 +639,7 @@ def _part_lines(drawing: RegionDrawing, part: str) -> list[dict[str, Any]]:
     outlines = drawing.record.outlines_nm()
     lines: list[Sequence[Sequence[float]]]
     if part == "arc":
-        lines = [_arc(outlines.reservoir_radius_nm)]
+        lines = [_arc(outlines.reservoir_radius_nm, _mouth(drawing))]
     elif part == "axis":
         low, high = outlines.z_extent_nm
         lines = [[(0.0, low), (0.0, high)]]
@@ -809,7 +835,7 @@ def region_preview(model: ContinuumModel | None) -> Plane:
     """Return Region's lines drawn from the values, as it shows them before a build ends.
 
     The outline is moved into the model frame; the membrane's faces run from its outer edge,
-    or an idealised pore's wall, to the reservoir's edge, which is drawn as its arc. A model
+    or an idealised pore's wall, to the reservoir's edge, which is drawn as :func:`_arc`. A model
     that supplies its mesh draws none, and says so.
     """
     if model is None or model.case() is None:
@@ -832,7 +858,8 @@ def region_preview(model: ContinuumModel | None) -> Plane:
         layers.append(
             _line(f"membrane-{side}", "membrane", [(start, z), (radius, z)], "Membrane faces")
         )
-    layers.append(_line("reservoir", "reservoir", _arc(radius), "Reservoir boundary"))
+    edge = _arc(radius, _model_mouth(model))
+    layers.append(_line("reservoir", "reservoir", edge, "Reservoir boundary"))
     extent = _extent(layers, (0.0, 10.0, -10.0, 10.0))
     notes = (_unbuilt(model, UNBUILT_PREVIEW),)
     return Plane("model", ("r (nm)", "z (nm)"), extent, tuple(layers), notes)
@@ -1978,7 +2005,8 @@ def _region_alone(
     if drawing is None:
         return Plane("model", axes, _extent([], blank), (), (REFUSED_SHOWN,))
     radius = drawing.reservoir_radius_m * 1e9
-    extent = _extent([], (0.0, radius, -radius, radius))
+    reach = _mouth(drawing) + radius
+    extent = _extent([], (0.0, radius, -reach, reach))
     return Plane("model", axes, extent, tuple(domains), (NO_ROLES,))
 
 

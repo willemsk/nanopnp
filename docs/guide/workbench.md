@@ -364,7 +364,8 @@ and physics model into a new study.
 - **Definitions:** your own constants and expressions, evaluated by the library over a run.
 - **Probes and cuts:** points and lines of the `(r, z)` plane. A cut runs along z at a fixed r,
   along r at a fixed z, or between any two points. Place them on a map, then drag them or type their
-  coordinates.
+  coordinates. A probe's label gives the value that map draws there: a *Mirrored* map marks the probe
+  on both halves, each with its own run's value, and a *Difference* map gives the difference.
 - **Quantities:** the scalar results shown, checked and ordered.
 - **Plot groups:** what the views draw. A *map* shows a field with its layers (surface, contours,
   flow arrows, streamlines, the outline and the mesh) on a linear, logarithmic, or

@@ -166,6 +166,8 @@ NO_RUN = "No run yet. Run a study, and its results are listed here."
 NO_PROBE = "No probe yet. Place one on a map, or add one under Probes and cuts."
 NO_CUT = "No cut yet. Place one on a map."
 TWO_ENDS = "runs between two points: drag its ends on the map, or type them in its form."
+type _Half = tuple[float, list[float | None]]
+"""One half of a map: the sign of r it is drawn at, and its values at the file's probes."""
 END_FIELDS: dict[str, tuple[int, int]] = {
     "end1_r_nm": (0, 0),
     "end1_z_nm": (0, 1),
@@ -900,8 +902,7 @@ class AnalysisSide:
     ) -> tuple[list[np.ndarray], tuple[str, float]]:
         import numpy as np
 
-        r = np.array([probe.r_nm for probe in probes], dtype=np.float64)
-        z = np.array([probe.z_nm for probe in probes], dtype=np.float64)
+        r, z = _places(probes)
         try:
             found = [self.fields(project, run).locate(r, z).read(group.quantity) for run in runs]
         except UnknownNameError:
@@ -1319,36 +1320,47 @@ class AnalysisSide:
             held.append((label, currents, departure))
         return section_current_chart(tuple(held), notes=tuple(notes))
 
-    def marks(self, context: Context, group: str = "", **_view: str) -> object:
+    def marks(self, context: Context, group: str = "", side: str = "", **_view: str) -> object:
         """Return a map's marks: the file's probes, each with the map's value there, and cuts.
+
+        A probe reads what the map draws at its place: the run it shows, a sweep's point the
+        scrubber holds, the ``side`` of a pair, or the difference. A mirrored map marks it on
+        both halves, each with its own run's value (WB-63), and once on the axis, with both.
 
         A cut along r or z is a mark the map moves; the file's last cut between two points has
         its ends as the map's two grips, its line the scene's layer ``cut/<id>``.
         """
         project = self.project(context)
         results = self.results(project)
-        values: list[float | None] = [None] * len(results.probes)
-        unit = ""
         found = next((each for each in results.plot_groups if each.id == group), None)
+        halves: list[_Half] = []
+        unit = ""
         if isinstance(found, MapGroup) and results.probes:
             try:
-                runs = project.results.runs_of(found.data)
-                if runs:
-                    fields = self.fields(project, runs[0])
-                    unit, factor = scenes.display_of(found.quantity)
-                    values = self._probe_values(fields, found.quantity, results.probes, factor)
+                halves, unit = self._drawn_at(project, results, found, side)
             except NanopnpError:
-                values = [None] * len(results.probes)
-        probes = [
-            {
-                "r_nm": probe.r_nm,
-                "z_nm": probe.z_nm,
-                "value": value,
-                "text": f"{_probe_label(probe)}: "
-                + (context.look.text(value, unit) if value is not None else "no value here"),
-            }
-            for probe, value in zip(results.probes, values, strict=True)
-        ]
+                halves = []
+        halves = halves or [(1.0, [None] * len(results.probes))]
+
+        def said(value: float | None) -> str:
+            return "no value here" if value is None else context.look.text(value, unit)
+
+        probes: list[dict[str, object]] = []
+        for k, probe in enumerate(results.probes):
+            read = [(sign, values[k]) for sign, values in halves]
+            texts = [said(value) for _, value in read]
+            if len(read) > 1 and probe.r_nm == 0.0:
+                # The halves meet on the axis: one mark says each run's value, the left's first.
+                read, texts = read[-1:], [f"{texts[0]} on the left, {texts[1]} on the right"]
+            probes += [
+                {
+                    "r_nm": sign * probe.r_nm,
+                    "z_nm": probe.z_nm,
+                    "value": value,
+                    "text": f"{_probe_label(probe)}: {text}",
+                }
+                for (sign, value), text in zip(read, texts, strict=True)
+            ]
         cuts = [
             {"id": cut.id, "axis": cut.axis, "at_nm": cut.at_nm, "text": _cut_label(cut)}
             for cut in results.cuts
@@ -1367,9 +1379,44 @@ class AnalysisSide:
             closed=False,
             outline=None if ends is None else f"cut/{ends.id}",
             writes=writes,
-            topics=list(SCENE_TOPICS),
+            topics=list(MAP_TOPICS),
             context=held,
         )
+
+    def _drawn_at(
+        self, project: Project, results: ResultsFile, group: MapGroup, side: str
+    ) -> tuple[list[_Half], str]:
+        """Return each half a map group draws with its values at the file's probes, and their unit.
+
+        The runs are the ones :meth:`map` draws. A half is the sign of r it is drawn at.
+        """
+        runs = project.results.runs_of(group.data)
+        if not runs:
+            return [], ""
+        unit, factor = scenes.display_of(group.quantity)
+
+        def read(run: Path) -> list[float | None]:
+            return self._probe_values(
+                self.fields(project, run), group.quantity, results.probes, factor
+            )
+
+        if not isinstance(_entry(results, group.data), ComparisonNode):
+            return [(1.0, read(runs[self.point_of(project, group.id, len(runs))]))], unit
+        if group.view in ("difference", "relative"):
+            first, second = (self.fields(project, run) for run in runs)
+            values, unit = scenes.difference_at(
+                first,
+                second,
+                group.quantity,
+                *_places(results.probes),
+                cells=MAP_CELLS,
+                relative=group.view == "relative",
+                floor=group.relative_floor,
+            )
+            return [(1.0, [_number(float(value)) for value in values])], unit
+        if side or group.view == "side_by_side":
+            return [(1.0, read(runs[1] if side == "second" else runs[0]))], unit
+        return [(-1.0, read(runs[0])), (1.0, read(runs[1]))], unit
 
     @staticmethod
     def _probe_values(
@@ -1377,9 +1424,7 @@ class AnalysisSide:
     ) -> list[float | None]:
         import numpy as np
 
-        r = np.array([probe.r_nm for probe in probes], dtype=np.float64)
-        z = np.array([probe.z_nm for probe in probes], dtype=np.float64)
-        read = fields.locate(r, z).read(quantity)
+        read = fields.locate(*_places(probes)).read(quantity)
         return [_number(float(value) * factor) for value in np.asarray(read)]
 
     def _group[G: MapGroup | LineGroup | PointGroup | GlobalGroup | SectionGroup](
@@ -2109,9 +2154,13 @@ class AnalysisSide:
         id: str | None = None,
         **_context: object,
     ) -> object:
-        """Place a probe at ``(r_nm, z_nm)``, a new one each time, or move the probe ``id``."""
+        """Place a probe at ``(r_nm, z_nm)``, a new one each time, or move the probe ``id``.
+
+        A place at negative r, on the first run's half of a mirrored map, is the point at ``|r|``.
+        """
         project = project_of(context, root)
         r, z = (_finite(value, f"A probe's {axis}") for value, axis in ((r_nm, "r"), (z_nm, "z")))
+        r = abs(r)
         results = self.results(project)
         probes = list(results.probes)
         if id is None:
@@ -3339,6 +3388,13 @@ def _headed(quantity: str, names: dict[str, str]) -> str:
     unit = scenes.display_of(quantity)[0]
     title = field_title(quantity, names)
     return f"{title} ({unit})" if unit else title
+
+
+def _places(probes: Sequence[Probe]) -> tuple[np.ndarray, np.ndarray]:
+    import numpy as np
+
+    r = np.array([probe.r_nm for probe in probes], dtype=np.float64)
+    return r, np.array([probe.z_nm for probe in probes], dtype=np.float64)
 
 
 def _probe_label(probe: Probe) -> str:

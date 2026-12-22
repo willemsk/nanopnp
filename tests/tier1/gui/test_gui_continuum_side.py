@@ -9,17 +9,19 @@ import re
 import sys
 import time
 from collections.abc import Callable, Iterator
+from pathlib import Path
 from typing import Any
 
 import numpy as np
 import pytest
 import yaml
 
+from nanopnp.api.case import Case
 from nanopnp.api.project import Project
 from nanopnp.gui.web.checks import CHECKS
 from nanopnp.gui.web.continuum import ContinuumModel
 from nanopnp.gui.web.plane import mesh_quality
-from nanopnp.gui.web.states import boot
+from nanopnp.gui.web.states import Workbench, boot, boot_project
 from nanopnp.gui.workbench.interface import Arrays, Context
 from nanopnp.gui.workbench.opened import Opened
 from nanopnp.gui.workbench.suites.continuum import GMSH_HELD, MESHER, ContinuumSide
@@ -367,6 +369,41 @@ def test_ver118_regions_places_hold_the_whole_region_and_the_pore(bench: Bench) 
     assert places["whole"]["label"] == "Whole region"
     assert places["whole"]["window_nm"] == [0.0, 30.0, -30.0, 30.0]
     assert places["pore"]["window_nm"] == drawn.head["window_nm"]
+
+
+def test_ver118_an_idealised_pores_reservoir_line_is_its_regions_outer_edge(tmp_path: Path) -> None:
+    # Its reservoirs are quarter discs about each mouth: one circle about z = 0 runs through the
+    # electrolyte and the membrane, and passes for the edge of the domains.
+    project = Project.create(tmp_path / "project", name="idealised")
+    project.import_case(Case.load(REPOSITORY / "examples/01-quickstart/quickstart.case.yaml"))
+    name = project.items("continuum")[0]
+
+    def line(drawn: object, layer: str) -> np.ndarray:
+        assert isinstance(drawn, Arrays)
+        found = next(each for each in drawn.head["layers"] if each["id"] == layer)
+        return np.asarray(drawn.arrays[found["points"]], dtype=np.float64).reshape(-1, 2)
+
+    unbuilt = Opened(Workbench(project.name, project=project))
+    context = Context(project=project)
+    lines = [line(ContinuumSide(unbuilt).region(context, name), "reservoir")]
+    opened = Opened(boot_project(project))
+    side = ContinuumSide(opened)
+    region = side.region(context, name)
+    lines.append(line(region, "reservoir"))
+    side.pick(context, str(project.root), name, "mesh", "arc")
+    lines.append(line(side.mesh(context, name), "part"))
+    drawing = region_drawing(ContinuumModel(project, name).artefacts()["region"])
+    assert drawing is not None
+    faces = drawing.record.face_areas_nm2
+    for r, z in (each.T for each in lines):
+        # The line and the axis close on the whole region, and it holds the membrane's corners.
+        area = 0.5 * abs(float(np.dot(r, np.roll(z, -1)) - np.dot(z, np.roll(r, -1))))
+        assert area == pytest.approx(sum(faces.values()), rel=1e-3)
+        assert (z.min(), z.max()) == pytest.approx((-13.0, 13.0))
+        assert {(10.0, -3.0), (10.0, 3.0)} <= set(zip(r.tolist(), z.tolist(), strict=True))
+    assert isinstance(region, Arrays)
+    whole = next(each for each in region.head["places"] if each["id"] == "whole")
+    assert whole["window_nm"] == [0.0, 10.0, -13.0, 13.0]
 
 
 def test_ver105_a_picked_domains_values_stand_in_a_section_titled_with_its_name(

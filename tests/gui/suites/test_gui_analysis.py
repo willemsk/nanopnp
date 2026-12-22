@@ -418,6 +418,8 @@ def test_ver112_j_the_comparison_draws_mirrored_side_by_side_and_as_a_difference
     shown: Shown,
 ) -> None:
     page = shown.page
+    status, _ = write(page, "probe", {"root": str(shown.root), "r_nm": 2.0, "z_nm": 0.0})
+    assert status == 200
     select(page, COMPARED, "group")
     first = view_of(page, COMPARED, "views:map")
     drawn_as: dict[str, list[dict[str, Any]]] = {}
@@ -440,7 +442,14 @@ def test_ver112_j_the_comparison_draws_mirrored_side_by_side_and_as_a_difference
         drawn_as[how] = [_framed(page, view) for view in _compared_views(page)]
         if how == "mirrored":
             mirrored_head, mirrored = arrays(page, "analysis/pair", {"group": "tube-bias"})
+            # Each run's value stands on that run's half: opened over the axis, the two labels
+            # cross, and each reads as the other run's.
+            halves = page.locator(".np-map-probe text")
+            expect(halves).to_have_count(2)
+            on_left, on_right = (halves.nth(k).bounding_box() for k in range(2))
     (pair,) = drawn_as["mirrored"]
+    assert on_left is not None and on_right is not None
+    assert on_left["x"] + on_left["width"] < on_right["x"]
     assert first
     assert pair["triangles"] == len(mirrored["field.triangles"])
     assert mirrored["field.points"][:, 0].min() < 0 < mirrored["field.points"][:, 0].max()
