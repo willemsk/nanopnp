@@ -541,7 +541,7 @@ def _register_export(subparsers: Subparsers) -> None:
     export = _common(
         subparsers.add_parser(
             "export",
-            help="Export a finished run's fields and its case file.",
+            help="Export a finished run's fields, its case file and its own correction files.",
             description="Write a finished run's solved fields, restored from the store, as XDMF "
             "with HDF5 data. Or write them as VTK's .vtu, with a .json beside it for a "
             "third-order field. Copy its case file beside them.",

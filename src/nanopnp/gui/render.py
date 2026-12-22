@@ -152,13 +152,9 @@ def _recorded_artefact(
 
 
 def _resolved_run(run: Path) -> ResolvedCase:
-    # Against the folder of the case file the run read, as open_run resolves it: a relative path
-    # in the case, as its outline's, names a file beside that case, not beside the run.
-    from nanopnp.pipeline.case import resolve
-    from nanopnp.pipeline.run import read_run, recorded_base
+    from nanopnp.pipeline.run import read_run, resolve_recorded
 
-    recorded = read_run(run)
-    return resolve(recorded.document, base=recorded_base(recorded.manifest.inputs))
+    return resolve_recorded(read_run(run))
 
 
 def _mesh_need(mesh: SuppliedArtefact | None) -> str | None:

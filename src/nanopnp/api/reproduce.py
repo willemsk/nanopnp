@@ -21,8 +21,9 @@ from nanopnp.io.manifest import CASE_FILENAME, MANIFEST_FILENAME, environment
 from nanopnp.io.manifest import read as read_manifest
 from nanopnp.io.runs import RunRecord, read_record
 from nanopnp.io.store import Store
+from nanopnp.pipeline.case import resolve
 from nanopnp.pipeline.extension import walked as installed_stages
-from nanopnp.pipeline.run import RUN_RECORD_FILENAME, recorded_base
+from nanopnp.pipeline.run import RUN_RECORD_FILENAME, held_corrections, recorded_base
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.core.stages import CancelToken, Progress
@@ -211,12 +212,18 @@ def compare(
     return tuple(drifts), worst
 
 
-def check_inputs(manifest: Mapping[str, Canonicalisable], *, where: Path) -> None:
-    """Re-hash every input file the manifest recorded, aborting on any that moved."""
+def check_inputs(manifest: Mapping[str, Canonicalisable], *, where: Path) -> dict[str, Path]:
+    """Re-hash every input file the manifest recorded, aborting on any that moved.
+
+    Returns the run's own copy of each correction file that moved, by case key: a reproduction
+    reads it in place of the file.
+    """
     inputs = manifest.get("inputs")
     files = inputs.get("files", {}) if isinstance(inputs, dict) else {}
     if not isinstance(files, dict):
-        return
+        return {}
+    held = held_corrections(where, inputs if isinstance(inputs, dict) else None)
+    taken: dict[str, Path] = {}
     # A study's run reads its case.yaml, the merged case the manifest embeds; the study and model
     # files it was formed from are not read again, so an edit of them moves no reproduction.
     study = any(str(role).startswith("models.") for role in files)
@@ -232,6 +239,11 @@ def check_inputs(manifest: Mapping[str, Canonicalisable], *, where: Path) -> Non
             # directory, and the manifest embeds its text. Its recorded path is
             # wherever it was read from, which need not still exist.
             path = where / CASE_FILENAME
+        copy = held.get(role)
+        moved = not path.is_file() or file_hash(path) != recorded
+        if copy is not None and moved and file_hash(copy) == recorded:
+            taken[role] = copy
+            continue
         if not path.is_file():
             raise InputMovedError(
                 # Quoted rather than ``!r``: ``repr`` of a Windows path doubles
@@ -249,6 +261,7 @@ def check_inputs(manifest: Mapping[str, Canonicalisable], *, where: Path) -> Non
                 "a different calculation reported as the same one.",
                 rule=("QR-08",),
             )
+    return taken
 
 
 def _recorded_directory(manifest: Mapping[str, Canonicalisable]) -> Path:
@@ -502,7 +515,7 @@ def reproduce(
     record = read_record(where)
     reached = _recorded_stages(record, where=where)
     last = _target_stage(upto, reached, where=where)
-    check_inputs(manifest, where=where)
+    copies = check_inputs(manifest, where=where)
     moved = check_extensions(manifest)
     drift = (*check_environment(manifest), *moved)
     if drift and strict_environment:
@@ -522,11 +535,16 @@ def reproduce(
     with tempfile.TemporaryDirectory(prefix="nanopnp-reproduce-") as scratch:
         target = store if store is not None else Store(Path(scratch) / "store")
         session = Session(target, write=False, workspace=Path(scratch) / "work")
-        result = session.run(
-            Case.load(case_path, base=_recorded_directory(manifest)),
+        case = Case.load(case_path, base=_recorded_directory(manifest))
+        result = session._walk(
+            case,
+            case_text=case.source.text,
+            case_path=case.source.path,
+            base=case.source.base,
             upto=last,
             progress=progress,
             cancel=cancel,
+            resolved=resolve(case, base=case.source.base, corrections=copies),
         )
         solve = next((record for record in result.stages if record.name == "solve"), None)
         if solve is not None and solve.cached:
