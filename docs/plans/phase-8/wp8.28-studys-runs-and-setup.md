@@ -389,7 +389,7 @@ and that `study_blocked` passes; `unrun` counts the same studies.
   `docs/design/workbench.md`: the sweeps' rows, the fold, the filter, the pace and the quiet note, with WB-98,
   WB-102 and VER-108 (h) amended and the tests that count *Runs*' rows rewritten (D3, D4, D7); done when
   `tests/tier1/gui/test_gui_study_side.py` and `tests/gui/suites/test_gui_study.py` pass. **Executor:** main
-- [ ] 8. `gui/workbench/suites/study.py`, `gui/web/runs.py`, `docs/design/workbench.md`'s row of Runs: the sweep's
+- [x] 8. `gui/workbench/suites/study.py`, `gui/web/runs.py`, `docs/design/workbench.md`'s row of Runs: the sweep's
   form and its three actions (D8); done when `tests/tier1/gui/test_gui_study_side.py` and
   `tests/gui/suites/test_gui_study.py` pass. **Executor:** main
 - [ ] 9. `gui/workbench/suites/study.py`, `web/plugins/study/index.ts`, `tests/gui/gui_study.py`,
