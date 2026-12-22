@@ -238,6 +238,32 @@ def test_ver27_an_edge_of_the_fluid_in_no_group_aborts_and_is_not_left_open(
     assert raised.value.rule == ("NUM-06", "QR-12")
 
 
+@pytest.mark.parametrize("name", ["interface", "membrane_outer"])
+def test_ver27_an_edge_of_the_fluid_named_after_a_seam_aborts_and_is_not_left_open(
+    tmp_path: Path, name: str
+) -> None:
+    whole = exported_mesh()
+    # The membrane's own rim, from 5 to 8, takes the name of a seam as before.
+    rim = (whole.edges == [5, 8]).all(axis=1)
+    whole = replace(
+        whole,
+        edge_group=np.where(rim, len(whole.boundaries), whole.edge_group),
+        boundaries=(*whole.boundaries, "Rim"),
+    )
+    path = write_msh41(whole, tmp_path / "rim.msh")
+    groups = FILE_GROUPS.replace("}", ", Rim: membrane_outer}")
+    _, resolved = resolved_case(path, groups=groups)
+    assert "membrane_outer" in ingest(resolved.mesh, resolved).data.boundaries
+
+    _, resolved = resolved_case(
+        path, groups=groups.replace("Bilayer: membrane", f"Bilayer: {name}")
+    )
+    with pytest.raises(MeshVocabularyError, match=f"2 edges .* in the group '{name}'") as raised:
+        ingest(resolved.mesh, resolved)
+    assert "(0.25, 0.5) nm" in str(raised.value)
+    assert raised.value.rule == ("NUM-06", "QR-12")
+
+
 def test_phy03_a_solid_domain_with_no_permittivity_aborts_naming_phy20(
     mesh_file: Path,
 ) -> None:
@@ -292,7 +318,7 @@ def test_ver27_the_artefact_key_is_the_contents_and_the_mapping(
 
     other_map = (
         "{PoreFluid: electrolyte, Membrane: membrane, "
-        "Axis: axis, Wall: wall, Bilayer: interface, Top: cis, Bottom: trans}"
+        "Axis: axis, Wall: wall, Bilayer: wall, Top: cis, Bottom: trans}"
     )
     remapped = stage.key(
         StageInputs(resolved=resolve(loads_case(case_text(mesh_file, groups=other_map))))

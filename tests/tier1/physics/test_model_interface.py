@@ -799,9 +799,9 @@ def test_ver56_rerecorded_models_have_bit_identical_fingerprints(
         .replace("continuation: default_ladder", "continuation: none")
         .replace("outputs: [current, transport_numbers, eof_rate]", "outputs: []")
     )
-    u_pb["inputs"]["mesh"]["groups"] = {"wall": "interface"}
+    u_pb["inputs"]["mesh"]["groups"] = {}
     e_pb = yaml.safe_load(variants_fluid["pb"])
-    e_pb["inputs"]["mesh"]["groups"] = {"wall": "interface"}
+    e_pb["inputs"]["mesh"]["groups"] = {}
     assert equal(fingerprint(u_pb), fingerprint(e_pb))
 
     pb_lin_model_str = (
@@ -817,9 +817,9 @@ def test_ver56_rerecorded_models_have_bit_identical_fingerprints(
         .replace("continuation: default_ladder", "continuation: none")
         .replace("outputs: [current, transport_numbers, eof_rate]", "outputs: []")
     )
-    u_pb_lin["inputs"]["mesh"]["groups"] = {"wall": "interface"}
+    u_pb_lin["inputs"]["mesh"]["groups"] = {}
     e_pb_lin = yaml.safe_load(variants_fluid["pb-linear"])
-    e_pb_lin["inputs"]["mesh"]["groups"] = {"wall": "interface"}
+    e_pb_lin["inputs"]["mesh"]["groups"] = {}
     assert equal(fingerprint(u_pb_lin), fingerprint(e_pb_lin))
 
 
@@ -853,7 +853,7 @@ def _slab(path: Path, *, membrane: tuple[float, float] | None) -> Path:
             inside = membrane is not None and membrane[0] < z < membrane[1]
             edge.name = "membrane_outer" if inside else "wall"
         else:
-            edge.name = "interface"
+            edge.name = "membrane"
     mesh = ngs.Mesh(occ.OCCGeometry(shape, dim=2).GenerateMesh(maxh=0.15))
     return write_msh41(from_ngsolve(mesh), path)
 
