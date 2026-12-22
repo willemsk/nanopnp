@@ -1,11 +1,23 @@
 # WP8.32 — The project tree, the map and the Library
 
-**Status: planned, not started.** Drafted on 22 December 2026 by Fable 5.2 at high, finished by Opus 5.6 at high and
+**Status: built, 22 December 2026; the digest's marks still to be collected (item 12).** Drafted on 22 December 2026 by Fable 5.2 at high, finished by Opus 5.6 at high and
 its review's findings fixed by Fable 5.2 at high, the author's choices; one package over its word caps
 (RUL-8.32-6). Inherits the Phase 8 plan's criterion 24 and
 the work of [WP8.10](wp8.10-study-and-the-runs.md), [WP8.20](wp8.20-the-frame-tightened-and-made-robust.md),
 [WP8.22](wp8.22-undo-and-redo.md), [WP8.23](wp8.23-the-plugin-interface-opened.md) and
 [WP8.31](wp8.31-the-library-of-models.md).
+
+**Built.** The project tree lists each study with its models and their tools, a row opens its screen and *Back*
+returns (FR-31, WB-132, WB-133); a project opens on a map of its studies (WB-138); the Library lists the models of the
+project, the user's library and nanopnp, and *Change…* shows how one differs before it is used (FR-50, WB-134 to
+WB-137); a shared model, a fork and a run out of date are marked wherever they show (FR-32, WB-139), which closes
+REV-p961-3. VER-120 (a) to (m) holds in the files under *Verification*; VER-78 (a), VER-102, VER-106 (h), VER-108 (b)
+and (f), and VER-116 (q) are amended. Live: the front end counts nothing the library answers (QR-13);
+`gui/web/map.py:ProjectMap` and `gui/web/stale.py:stale_words` are the one source of the map's cells and of a stale
+run's words; `app:show-tool`, `app:show-item` and `app:back` move between screens, so a new way in calls them; a tree
+node takes `stale`, and a plugin's dialog opens by `app:dialog`, plugin interface version 0; a study keeps
+`numerics.continuation` when its model changes (RUL-8.32-5). Evidence: [the measures](../../design/audit/wp8.32.json),
+[the walk](../../design/audit/wp8.32-criteria.md) and [the digest's round](../../design/library/round-2/digest.json).
 
 This plan executes the [Phase 8 plan](phase-8-the-workbench-rebuilt.md)'s WP8.32 entry. `SPECIFICATION.md` governs;
 every identifier here is a pointer into it, and where they disagree the plan is wrong.
@@ -61,7 +73,13 @@ the Phase 8 plan's open decision 15. **Amended with their items:** §5.3.5's NOT
 
 ### Grounding
 
-Verified at `6a20a78`; the review's facts at `4833ec5`.
+Verified at `6a20a78`; the review's facts at `4833ec5`; read again at `be1ad17`, after pull requests 957 and 961.
+
+**Every write (pull request 957).** A write of the project runs inside `ProjectFolder.changing()`, by the decorator
+`_changing` on the parts' methods: it holds the project's lock, reads the project file again, saves it at the
+outermost end and puts the index back where anything raises. `ProjectFolder.write` is gone. A file to delete goes to
+`gone()`, which removes it once the index is saved. The files of items are the method's own to put back. `path()`
+refuses a name that is no item name. An undo holds the lock. `Project.problems` may hold a problem with no item.
 
 **D1, D2.**
 
@@ -170,8 +188,10 @@ builds its projects with `_tube` and `_saved`, and its `shelf` sets `$NANOPNP_LI
 **Item 1.** `ProjectLibrary.differences(kind, name, other, *, source="project")` returns `(path, value, other's)` for
 each path of the two merged bodies' leaves that differs, an absent one as `schema default`, `other` read from
 `source`. `ProjectStudies.clone(study, name)` calls `free_name("study", name)` first, writes the study through
-`_checked_study`, then the sweep with its `name` and `base` the clone's; an error after the first write removes the
-study and puts back whatever stood at the sweep's path. `ProjectLibrary.take` gains `study=`, which names the taken
+`_checked_study`, then the sweep with its `name` and `base` the clone's; an error after the first write, the saving of
+the index among them, removes the study and puts back whatever stood at the sweep's path. A sweep left under the new
+name goes where the source has none. `ProjectStudies.ladder_off(name, physics=None)` says whether a study sets `none`
+under a model that admits the default ladder. `ProjectLibrary.take` gains `study=`, which names the taken
 model in that study before `importing` leaves, so that a study's refusal removes the copy; `Project` hands the library
 its `studies`. `new` and `set_value("models.physics", …)` write `numerics.continuation: none` where the study sets
 none and the default ladder is not among the strategies; no key is removed on a later change of model. `library_root`
@@ -199,6 +219,10 @@ at `schema_default`:
 | Molecular | `<structure file>, pH <value>`; `<structure file>, no charge`; `<file>, a PQR file`; `no structure` |
 | Fork | `fork of <source>, <n> values changed` |
 
+The equations' titles are `ModelDeclaration.title`, since `gui/` may name no case value (IF-09). The
+frame gains `open-library` too, which makes the folder where missing, and `gui/workbench/held.py` holds what a rename
+or a deletion moves beside a model's file.
+
 `suites/library.py:LibrarySide` serves the reads `tree`, `models`, `matrix`, `choices` (the chooser's sources and
 models), `differences` and `form`, and the writes `pick`, `act`, `use`, `tidy`, `take-update` and `assign`; the frame
 gains `clone-study` and `fork-for-study`. Each source is read alone, by `models(source)`: one that raises stands with
@@ -219,7 +243,9 @@ the project's models down by kind; a dot pressed asks "Use <model> in <study> in
 
 **Item 4.** The chooser is 900 px wide, or the window less 48 px, its columns 160 px, 300 px and the rest, each
 scrolling alone; the model in use is marked and not offered. The primary button reads *Use* for a model of the
-project. *Matrix* and the chooser are `library:matrix` and `library:chooser`.
+project. *Matrix* and the chooser are `library:matrix` and `library:chooser`. `library:choose {study, kind}` opens the
+chooser from anywhere, for item 8's *Change…*. The naming dialogs answer a command given `answer: true` with the item
+made, so that a clone or a renamed model stays picked in the Library.
 
 **Item 6.** The foot's count shows the Library's *Unused*. Meso's `density` and `outline` stand before Continuum's
 tools, and Study's as `setup`, `sweep` and `runs`. `store.ts` gains `study`, `shown` (the last tool by item) and
@@ -230,9 +256,17 @@ study with none and no model row left. The selected model that stands under no s
 foot's count, under *In no study*, with its suite's tool rows, until the selection moves; `select_item` runs
 `app:show-item` where no row stands. VER-116 (q) then makes its model in the Library and opens it in its suite, and
 VER-106 (h) reads the saved variant's row at the foot. Selecting an item of another study unfolds that study; a model
-in several studies keeps the open one. A model's row's menu holds *Change…*, *Fork for this study* and *Show in
+in several studies keeps the open one. A name too long for its row is cut at its end, whole in its tooltip
+(REV-p961-3). A model's row's menu holds *Change…*, *Fork for this study* and *Show in
 Library*; a study's holds *Clone study*. *Results* shows Analysis. A model outside the project is named by its file,
 with no tool row.
+
+As built, `web/src/frame/places.ts` holds the places, the trail and the study unfolded, and `RowStates.tsx` holds the
+rows' states. The tool last shown for an item leaves out *Charge map*, which stands for the pair. The project's name
+heads the tree and holds the + of *New study*; a study's headline stands under its name. A model is cloned, renamed
+and deleted in the Library or by command, so a model's row in the tree offers none of the three. Three commands serve
+the rows: `study:open` (item 8 replaces it), `library:show` (a model, or a node of the Library's tree) and
+`app:clone-study`.
 
 **Item 7.** `StudySide.map(context, study="")` answers `{stages, columns: [{study, headline, open}], cells: [{id,
 stage, first, span, item, title, line, state, word, link, fork, tools, question, change, downstream}], topics,
@@ -241,6 +275,10 @@ model is downstream-linked thus: a molecular model to the continuum models built
 map unless the study's continuum model draws its own pore or supplies its mesh; a continuum model to its studies'
 Charge map; every model to its studies' Setup, Runs and Results. States are each suite's own `states`, called by the
 side. `SCENE_TOPICS` gains `frame:project`, and `topics` are those.
+
+As built, `gui/web/map.py:ProjectMap` works out the columns and the cells. A column carries its headline's tooltip in
+place of `open`, because the study unfolded is the tab's own and the front end reads it there. A model reaches the
+linked forks that follow it and their studies too, and a not-run study's Runs cell carries `held`, why it cannot run.
 
 **Item 8.** *Solve* and each output are chips of Setup's cell. A model's cell holds *Change…*, the map's head *New
 study*, a study's head *Clone study*, and a not-run study's Runs cell *Run*. A column is 200 px wide, the stage names'
@@ -251,40 +289,70 @@ keeps its own. `_Form`'s *Continuation* section carries the note `ladder-off`, a
 this study.", with the action `ladder-on`, *Turn the ladder on*, wherever the study sets `none` and its physics model
 admits the default ladder; the tool's write removes the study's key for it, by `set_value`.
 
+As built, `study:project-map` opens the map and stands in the palette, and `study:charge-map`, in `charge.ts`, takes
+the place of `study:open`; `app:open-study` gives the map the study unfolded. A model's name in a cell shows its
+kind's own suite, and each tool in the cell shows its own. The studies' heads stay at the top as the map scrolls down.
+Study setup's three models are rows with *Change…*, which `app:show-field` focuses. A new tab selects the study the tree unfolds
+where its layout selects none.
+
 **Item 10.** `Properties.tsx` draws the note between head and form from `marks`, for any item that is a model; it is
 absent where one study uses the model. The stale glyph is ↻, in `--warn`. Its tooltip names the first change,
 "<model>: <label> was <recorded>, now <now>", and counts the rest. Runs' row and *Runs* read again on `frame:project`
 (item 7). Of `_unlinked` and `_Form.held` the linked branch alone goes, with `LINKED_HELD` and the note `linked`; the
-PQR and no-structure guards stay. The fork's form says which values are its own.
+PQR and no-structure guards stay. The fork's form says which values are its own. Analysis' tree of results marks a
+stale run as *Runs* does, and Study's *Overview* no longer calls such a run solved without the mark (REV-p961-3).
+
+As built, `gui/web/stale.py:stale_words` words a stale run for every screen and keeps each answer for 3 s while no model
+or study file moves, since one `staleness` takes 11 ms. The word in the tree and on the map is "out of date. <the first
+change>"; *Runs* says it in its cell and why in the row's tooltip, and *Overview*, *Picked run* and Analysis' form of a
+run in a note. A node of a suite's tree takes `stale`, drawn beside its mark. The shared note offers the fork to the
+study unfolded, where it names the model itself, and shows the fork at the same tool. `served.py:Fork` says a fork's own
+values, and beside each the source's in place of the default, in Molecular, Physics and Continuum alike. A fork over a
+source that leaves out a chain holds every chain as its own value.
+
+As built, `.claude/scripts/gui/library.states.json` is new and the other suites' states files name rows by
+`app:show-tool`, `app:show-item` and type-ahead, no longer by the old tree's selectors; the states that need an edited
+or a switched project have servers of their own. The kit and the criteria's walk found four faults, fixed with the item: a map column's
+accessible name left out the text it shows; the project tree's rows lay under its foot, below the target size, so the
+rows now scroll in `np-RailScroll` above the foot; a row's menu drew a white ground on the selected row; and the
+chooser's three columns ran out of a 320 px window, so they stack below 640 px. The map's *Runs* cell counts the
+study's own runs out of date, no longer its sweep's points too.
+
+The author ruled on item 12's digest while item 11 was built. Offered the package's pull request as soon as the
+screens are ready, with the review and CI run while they mark, and a round of about six cards on the project tree, the
+map, the Library's table, the *Change…* window, the ladder's note and the out-of-date marks, they answered: "Yes, run
+review and CI while I mark, about 6 cards". The marks are collected and applied before the merge, and item 12 is
+ticked then.
 
 ### Work items
 
-- [ ] 1. `api/project/{library,studies,__init__}.py`, `core/paths.py`, `gui/web/settings.py`; §5.3.5's NOTEs
+- [x] 1. `api/project/{library,studies,__init__}.py`, `core/paths.py`, `gui/web/settings.py`; §5.3.5's NOTEs
   (D7, D9, D10); done when VER-120 (a) and (b) in `tests/tier1/api/test_project_library.py` pass. **Executor:** main
-- [ ] 2. The seams: `builds.py:RowState`, `Rail.tsx:GLYPHS`, the two `workbench-api.d.ts`, `PluginSuite.group`,
+- [x] 2. The seams: `builds.py:RowState`, `Rail.tsx:GLYPHS`, the two `workbench-api.d.ts`, `PluginSuite.group`,
   `app:dialog`, `SettingView.held`, `states.py`'s `shared`, the reads `tree` and `marks`; §5.3.5's, §5.5's and
   ADR-004's NOTEs (D1, D5, D7, D8, D10, D11); done when VER-120 (c) in `tests/tier1/gui/test_gui_library_side.py` and
   `test_gui_plugin_side.py` pass. **Executor:** main
-- [ ] 3. `gui/web/library.py`, `suites/library.py`, the frame's two writes (D5 to D7); done when VER-120 (e) and (f)
+- [x] 3. `gui/web/library.py`, `suites/library.py`, the frame's two writes (D5 to D7); done when VER-120 (e) and (f)
   in `test_gui_library_side.py` pass. **Executor:** main
-- [ ] 4. `web/plugins/library/` with its matrix and chooser, `ActivityBar.tsx`, `suites.ts:place` (D5 to D7); done
+- [x] 4. `web/plugins/library/` with its matrix and chooser, `ActivityBar.tsx`, `suites.ts:place` (D5 to D7); done
   when VER-120 (l), and (k) opened by command, in `tests/gui/suites/test_gui_library.py` and
   `tests/gui/frame/test_gui_plugins.py` pass. **Executor:** main
-- [ ] 5. Compaction checkpoint. **Executor:** main
-- [ ] 6. `Rail.tsx`, `store.ts`, `commands.ts`, `TitleBar.tsx`, `gui_states.py`, `tests/gui/gui_molecular.py` and the
+- [x] 5. Compaction checkpoint. **Executor:** main
+- [x] 6. `Rail.tsx`, `store.ts`, `commands.ts`, `TitleBar.tsx`, `gui_states.py`, `tests/gui/gui_molecular.py` and the
   tests naming the old heads; VER-78 (a), VER-102, VER-106 (h), VER-116 (q) (D1, D2); done when VER-120 (i) in
   `tests/gui/frame/test_gui_tree.py`, `tests/gui/states/`, `tests/gui/frame/` and `tests/gui/suites/` pass.
   **Executor:** main
-- [ ] 7. `gui/web/study.py`, `suites/study.py:map` beside `graph`, `SCENE_TOPICS` (D3, D4, D8); done when VER-120 (d) in
+- [x] 7. `gui/web/study.py`, `suites/study.py:map` beside `graph`, `SCENE_TOPICS` (D3, D4, D8); done when VER-120 (d) in
   `tests/tier1/gui/test_gui_study_side.py` passes. **Executor:** main
-- [ ] 8. `web/plugins/study/map.ts` in place of `graph.ts` and both `graph`s, `study.css`, `main.tsx`, `_model_fields`
+- [x] 8. `web/plugins/study/map.ts` in place of `graph.ts` and both `graph`s, `study.css`, `main.tsx`, `_model_fields`
   replaced by *Change…*, the note `ladder-off`; VER-108 (b) and (f) (D3, D4, D7, D9); done when VER-120 (j) and (k) in
   `test_gui_tree.py` and `test_gui_library.py`, and `tests/gui/suites/test_gui_study.py` pass. **Executor:** main
-- [ ] 9. Compaction checkpoint. **Executor:** main
-- [ ] 10. `Properties.tsx`, `suites/study.py:run_state` and *Runs*, `suites/molecular.py` (D8); done when VER-120 (g)
+- [x] 9. Compaction checkpoint. **Executor:** main
+- [x] 10. `Properties.tsx`, `suites/study.py:run_state` and *Runs*, `suites/molecular.py`, Analysis' run rows (D8;
+  REV-p961-3); done when VER-120 (g)
   and (h) in the two side tests, (m) in `test_gui_tree.py`, `tests/tier1/gui/test_gui_molecular_side.py` and the
   land's push gate pass. **Executor:** main
-- [ ] 11. `docs/guide/workbench.md`, `docs/guide/plugins.md`, `docs/design/workbench.md`'s areas and tools,
+- [x] 11. `docs/guide/workbench.md`, `docs/guide/plugins.md`, `docs/design/workbench.md`'s areas and tools,
   `changelog.d/wp8.32.md`, the digest's states `.claude/scripts/gui/{library,study,frame,molecular}.states.json`; done
   when the code and review say so. **Executor:** main
 - [ ] 12. The digest (`/np-gui publish`); done when its marks are collected. **Executor:** main
