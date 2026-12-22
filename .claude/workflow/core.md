@@ -18,6 +18,7 @@ A package has two pull requests, or the plan's and a stack where its plan's `Del
    - **One match:** Take it.
    - **Several matches:** If they are the parts of one stack, follow *Finding a work package's parts* in `stack.md`. Otherwise, ask which PR to use.
    - **No match, and the plan is on `main`:** `/np-implement` works on the session's branch for `wp <n>`, or for the next package named in the stream's `current.md`. If that branch still holds the merged plan's commits, restart it with `git checkout -B <branch> origin/main` and land its first commit with `--lease <the sha last pushed>` (`land.md`, step 7).
+   - **No match, and `wp <n>` is a standalone package without a plan:** Its first step is `/np-plan new <what>`. Under `/np-plan` or `/np-carry`, work on the session's branch, restarted from `origin/main`.
    - **No match, and the plan's PR is open:** Stop and report that the plan waits for the author's merge.
    - **No match otherwise:** Ask for the PR or branch.
 2. **Check out `<head>`.** Run `git fetch origin <head>`. If a local `<head>` holds commits that `origin/<head>` lacks, check it out as it is, and gate and push those commits; never reset a branch that holds unpushed commits. Otherwise, run `git checkout -B <head> origin/<head>`. Read the plan from this tree.
@@ -27,10 +28,27 @@ A package has two pull requests, or the plan's and a stack where its plan's `Del
 
 Up to three streams may be open, each covering one phase, built one package at a time, with at most one phase close open at a time (§8.4.4). `docs/plans/current.md` holds one line per open stream: its phase, its series, and a link to its position page, but no state and no next step. Only a phase plan adds a line and only its close removes it. A close that leaves no stream open puts `No stream is open.` and the next step in its place, and the next phase plan replaces that line.
 
+- A standalone package is no stream (*Standalone packages* below).
 - Edit only your own stream's position page. No package edits `docs/plans/current.md`, except a phase plan and a phase's close as above.
 - While more than one stream is open, `/np-implement`, `/np-ship`, and `/np-carry` need `wp <n>`; if it is omitted, ask which package to work on.
 - Your phase plan names whatever your package needs from another stream. Until that merges, wait for it or amend the phase plan (`/np-plan amend`).
 - Bring a branch that is behind `main` up to date with `just land <log> --onto-main` (`land.md`, step 7), which renumbers any requirement identifier that `main` has taken. Review items, review reports, and ruling records are named after their unit and need no renumbering.
+
+## Standalone packages
+
+A standalone package is a work package that belongs to no phase (§8.4.4). It suits work that needs a plan, so it is more than a chore, and that no phase needs. It is named `WP0.<nn>`, numbered from 01, and every command takes it as `wp 0.<nn>`. Everything in the workflow applies to it as to any other package, its plan's review, its ship, and its alpha tag included, with these differences:
+
+| Where a file says | A standalone package |
+|---|---|
+| `docs/plans/phase-<p>/` | Uses `docs/plans/standalone/`, for its plan and its hand-off note. |
+| The phase plan, or the package's entry in it | Has none. The `## Scope` section of its own plan, which the author rules on, takes its place. Until that is written, the author's request does. |
+| The stream's position page, `docs/plans/phase-<p>/current.md` | Has none. Its plan's **Status** line says where it stands and names the next step. It edits no position page and not `docs/plans/current.md`. |
+| "The next package of its stream", or a command without `wp <n>` | Belongs to no stream, so its commands always name it. |
+
+- **When it fits:** The work needs a plan (it has decisions for the author, or more than one session of work), fits in one package, and changes neither an entry nor a completion criterion of an open phase's plan. Otherwise, a smaller change is a chore, and work that a phase owns or that needs several packages goes to `/np-plan amend` or `/np-plan phase`. If a package stops fitting while it is planned or built, stop and put that to the author.
+- **No limit:** It does not count towards the three streams, and any number may be open at once. Its *Scope* therefore names each open package and pull request whose files it will also change, and says which should merge first.
+- **Its number:** Take the number after the highest `WP0.<nn>` found in `docs/plans/standalone/` on `origin/main` and in the titles of open pull requests (`gh api "repos/{owner}/{repo}/pulls?state=open&per_page=100" --jq '.[].title'`). Claim it before the author is asked anything: commit the plan's title, **Status** line and drafted `## Scope` as `docs: WP0.<nn> plan draft`, land it, and open the plan's pull request as a draft on it. The commit that finishes the plan reuses that pull request. A `/np-carry` planner commits the same draft with its `ASK` and writes the pull request for the main session to open (`helper.md`). If another package merges with the same number first, rename this one, its records, its identifiers, and its pull request before landing again.
+- **Its open items:** Each names as its owner the phase whose work it concerns, or the open phase, as a chore's do, because no close of its own will check them.
 
 ## Normativity
 

@@ -58,6 +58,7 @@ For a stack, this section runs on the top part (`.claude/workflow/stack.md`). Fi
 - **The WP plan:** Set its line to `**Status: delivered, <date>.**`, and beneath it write a delivered summary of about 150 words: scope, identifiers, live inherited constraints, and links to evidence.
 - **The phase plan:** Replace the `### WP<n>` section with a single line holding *Delivered <date>.*, the link to the WP plan, and `Live:` with the constraints for later packages (§8.4.4), and move `WP<n>` to the delivered list in the roll-up of its **Status** line.
 - **The stream's position page:** Update `docs/plans/phase-<p>/current.md` in place, within the word target of the *Handoff Rules* in `docs/plans/current.md`.
+- **A standalone package** has neither a phase plan nor a position page, so its own plan's status and summary are enough (*Standalone packages* in the core).
 - **The notes:** Put the changelog entry in `changelog.d/wp<n>.md` and each knowledge-log line in `knowledge/log.d/<date>-wp<n>.md`, and change neither `CHANGELOG.md` nor `knowledge/log.md` (`changelog.d/README.md`, `knowledge/log.d/README.md`).
 
 Then confirm that every item is ticked, or deferred with a reason in the plan and a review item; that every in-scope `VER-` or `VAL-` identifier the plan claims has a passing test (N3), and every other claimed identifier is verified against the code and reported in the PR; and that every change to the specification, the knowledge base, and the Outcome annotations is committed.

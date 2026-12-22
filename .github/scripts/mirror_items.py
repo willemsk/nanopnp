@@ -19,8 +19,9 @@ never read.
 A closed item is mirrored too, so the whole record shows: its issue is opened and closed at once.
 Each merged pull request gets the milestone of its phase, from the
 work package or phase its title names (an undotted ``WPnn`` is looked up in ``docs/plans/phase-*/``)
-or else from the pull request merged before it; a pull request's labels and body are not touched,
-and a ``Phase <n>`` milestone set on one by hand is overwritten, so its title is what moves it.
+or else, for a standalone package's too, from the pull request merged before it; a pull request's
+labels and body are not touched, and a ``Phase <n>`` milestone set on one by hand is overwritten, so
+its title is what moves it.
 A phase is also read from a link into ``docs/plans/phase-<n>/``, and for a closed item whose ruling
 names none, from its text's *Found* line or else its first paragraph.
 
@@ -32,6 +33,8 @@ plan's status paragraph, or its heading's first paragraph, with a link to the pl
 pull requests whose titles name it. It is closed as completed when its plan's status says
 delivered or merged, when its phase's plan no longer says the phase is planned or in progress, or
 when only the phase's record names it; a package gone from the plans is closed as not planned.
+A standalone package, ``WP0.nn`` with its plan in ``docs/plans/standalone/`` (§8.4.4), belongs to no
+phase, so it gets no phase label and no milestone, and only its own plan's status closes it.
 While the title of an open pull request of the owner names a package that is not delivered, its
 issue is labelled ``in-progress``: the claim that two sessions read before they take a package
 (§8.4.4); another's title claims nothing.
@@ -93,6 +96,9 @@ FOLDER = "docs/project/review"
 FRONT_MATTER_RE = re.compile(r"\A---\n(.*?)\n---\n", re.DOTALL)
 API = "https://api.github.com"
 PLANS = "docs/plans"
+STANDALONE = "standalone"
+# The number a standalone package's name holds in place of a phase's (§8.4.4).
+NO_PHASE = 0
 LABEL = "rev"
 WP_LABEL = "wp"
 KIND_LABELS = {LABEL, WP_LABEL}
@@ -209,7 +215,8 @@ def phases_in(text: str) -> set[int]:
     found |= {int(n) for n in re.findall(r"\bplans/phase-(\d+)/", text)}
     for major, minor in re.findall(r"\bWP(\d+)(\.\d+)?\b", text):
         if minor:
-            found.add(int(major))
+            if int(major) != NO_PHASE:
+                found.add(int(major))
         elif (phase := wp_phase(int(major))) is not None:
             found.add(phase)
     return found
@@ -499,10 +506,13 @@ def read_items(branch: str, repo: str) -> list[Item]:
 
 @dataclass(frozen=True)
 class WorkPackage:
-    """A work package as the plans give it: its own plan, or a heading in its phase's plan."""
+    """A work package as the plans give it: its own plan, or a heading in its phase's plan.
+
+    A standalone package has no phase.
+    """
 
     id: str
-    phase: int
+    phase: int | None
     title: str
     source: str
     text: str
@@ -510,7 +520,7 @@ class WorkPackage:
 
     @property
     def order(self) -> tuple[int, ...]:
-        return (self.phase, *(int(n) for n in self.id.removeprefix("WP").split(".")))
+        return (self.phase or NO_PHASE, *(int(n) for n in self.id.removeprefix("WP").split(".")))
 
 
 def clean_title(title: str) -> str:
@@ -553,29 +563,36 @@ def in_progress(phase_dir: Path) -> bool:
     return False
 
 
+def own_plans(folder: Path, phase: int | None, open_phase: bool) -> dict[str, WorkPackage]:
+    """Read the work packages that have a plan of their own in ``folder``."""
+    found: dict[str, WorkPackage] = {}
+    for path in sorted(folder.glob("wp*.md")):
+        if HANDOFF_RE.match(path.name):
+            continue
+        text = path.read_text(encoding="utf-8")
+        heading = WP_HEADING_RE.match(text.splitlines()[0]) if text else None
+        if not heading:
+            raise SystemExit(f"{path.name}: its first line is not '# WPn — title'")
+        id_ = f"WP{heading.group(1)}"
+        status = STATUS_RE.search(text)
+        status_text = status.group(0) if status else ""
+        delivered = not open_phase or bool(DELIVERED_RE.match(status_text))
+        source = path.relative_to(ROOT).as_posix()
+        title = clean_title(heading.group(2))
+        found[id_] = WorkPackage(id_, phase, title, source, status_text, delivered)
+    return found
+
+
 def read_work_packages() -> list[WorkPackage]:
     """Read every work package the plans name, its own plan first, then its phase's headings."""
-    found: dict[str, WorkPackage] = {}
+    found = own_plans(ROOT / PLANS / STANDALONE, None, open_phase=True)
     phase_dirs = sorted(
         (ROOT / PLANS).glob("phase-*"), key=lambda p: int(p.name.removeprefix("phase-"))
     )
     for phase_dir in phase_dirs:
         phase = int(phase_dir.name.removeprefix("phase-"))
         open_phase = in_progress(phase_dir)
-        for path in sorted(phase_dir.glob("wp*.md")):
-            if HANDOFF_RE.match(path.name):
-                continue
-            text = path.read_text(encoding="utf-8")
-            heading = WP_HEADING_RE.match(text.splitlines()[0]) if text else None
-            if not heading:
-                raise SystemExit(f"{path.name}: its first line is not '# WPn — title'")
-            id_ = f"WP{heading.group(1)}"
-            status = STATUS_RE.search(text)
-            status_text = status.group(0) if status else ""
-            delivered = not open_phase or bool(DELIVERED_RE.match(status_text))
-            source = path.relative_to(ROOT).as_posix()
-            title = clean_title(heading.group(2))
-            found[id_] = WorkPackage(id_, phase, title, source, status_text, delivered)
+        found.update(own_plans(phase_dir, phase, open_phase))
         plans = sorted(phase_dir.glob("phase-*.md"), key=lambda p: p.stem.endswith("-record"))
         for path in plans:
             for id_, title, paragraph in heading_sections(path.read_text(encoding="utf-8")):
@@ -636,7 +653,7 @@ def read_work_package_items(
             WP_LABEL,
             f"{wp.id} — {wp.title}",
             work_package_body(wp, named.get(wp.id, []), branch, repo),
-            (wp.phase,),
+            () if wp.phase is None else (wp.phase,),
             "completed" if wp.delivered else None,
             claimed=wp.id in claimed and not wp.delivered,
         )

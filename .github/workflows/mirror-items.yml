@@ -25,6 +25,7 @@ on:
     paths:
       - docs/project/review/*.md
       - docs/plans/phase-*/*.md
+      - docs/plans/standalone/*.md
       - .github/scripts/mirror_items.py
       - src/nanopnp/validation/findings.py
       - .github/workflows/mirror-items.yml

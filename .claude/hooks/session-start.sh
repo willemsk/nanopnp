@@ -143,7 +143,7 @@ else
     echo "- current brief unavailable; locate the requested plan in docs/plans/ when needed"
 fi
 
-echo "- workflow: /np-plan wp <n> -> /np-implement -> /np-ship, under a phase planned by /np-plan phase <n>; CLAUDE.md 'Implementation workflow'"
+echo "- workflow: /np-plan wp <n> -> /np-implement -> /np-ship, under a phase planned by /np-plan phase <n>, or with no phase from /np-plan new <what>; CLAUDE.md 'Implementation workflow'"
 
 if [ "$session_source" = compact ]; then
     echo "- after a compaction: under /np-implement, call TaskList and rebuild the task list from the plan's ticks before the next item (.claude/skills/np-implement/SKILL.md, 'Load the brief')"
