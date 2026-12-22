@@ -175,7 +175,8 @@ any directory.
 
 Keep a custom correction file as it was for as long as you use its runs. The fields and section
 currents of a finished run are computed with the coefficients in that file, so `nanopnp` rejects the
-run's fields if the file has changed since. To try other coefficients, save them under a new file name.
+run's fields if the file has changed since, or if the artefact store no longer holds the record of
+what the file contained. To try other coefficients, save them under a new file name.
 
 In Python, `Case.load()` remembers the case file's directory, and `Case.with_()` resolves any new
 relative paths against that same directory so the manifest always records unambiguous absolute

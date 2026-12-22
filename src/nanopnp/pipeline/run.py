@@ -216,6 +216,9 @@ class RunResult:
             The run holds no artefact of ``stage``.
         MissingExtraError
             Matplotlib is not installed.
+        LostRecordError
+            The stage is ``solve``, its case names a correction file by path, and the store lost
+            the record of that file.
         """
         try:
             artefact = self.artefacts[stage]
@@ -397,6 +400,8 @@ class RunResult:
         ------
         UnknownNameError
             The run did not reach stage 10, ``solve``, or holds no resolved case.
+        LostRecordError
+            The case names a correction file by path, and the store lost the record of it.
         """
         solution = self.artefacts.get("solve")
         if solution is None:
@@ -427,6 +432,8 @@ class RunResult:
         ------
         UnknownNameError
             The run did not reach stage 10, ``solve``, or holds no resolved case.
+        LostRecordError
+            The case names a correction file by path, and the store lost the record of it.
         InvalidValueError
             A section at or beyond a face, or a model that solves no transport.
         """

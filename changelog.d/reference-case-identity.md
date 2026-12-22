@@ -3,7 +3,7 @@ What makes two cases the same, or a finished run readable, is checked where it w
 
 - **Changed**: `nanopnp validate case-hash` gives other hashes than before. The hash now covers the sizes of an idealised
   pore and the contents of a correction file given by its path, and leaves out the revision of this program's solver.
-  A reference set stays valid when the solver changes, and none is accepted for another pore.
+  A reference set stays valid when the solver changes, and none is accepted for an idealised pore of another size.
 - **Changed**: `nanopnp validate compare` refuses a field whose probe points all lie on the axis. Its main error was
   reported as 0, whatever the fields held.
 - **Changed**: a finished run whose case names a correction file by its path is refused if the store no longer holds the

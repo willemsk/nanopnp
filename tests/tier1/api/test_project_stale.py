@@ -156,7 +156,7 @@ def test_a_run_whose_figure_is_refused_still_shows_its_table(copied: Solved) -> 
     _drop(copied.project, run, "materials")
     opened = open_run(copied.project.root / run, store=Store(copied.project.root / "store"))
     shown = opened._repr_mimebundle_()["text/html"]
-    assert "quantity" in shown or "solve" in shown
+    assert "10 solve" in shown
     assert "no longer holds the record" in shown
 
 
