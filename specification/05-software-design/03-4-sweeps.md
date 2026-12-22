@@ -73,7 +73,11 @@ status and — where it failed — the exit class of §3.1, the scalar quantitie
 explicit absence, the run directory, the manifest and solution hashes, the elapsed time, whether it
 was served from cache, and the warm-start record. The quantities of a member that did not succeed
 SHALL be absent rather than defaulted, so that a failed member is distinguishable from a refused one
-and from one that was never dispatched (FR-24; §3.1's exit codes). A flat tabular export MAY be written beside it
+and from one that was never dispatched (FR-24; §3.1's exit codes). A member that is cancelled SHALL leave in place
+a record with status `ok` that the sweep's folder holds for its point, one of the same identity, since a cancel says
+nothing of the earlier solve: the dataset then carries the point as solved, with that solve's quantities, while the
+call that was cancelled still answers *cancelled*. A cancelled member with no such record writes its own, and a member
+that fails SHALL replace whatever record its point has (FR-24; RUL-8.28-1; WP8.28's review, finding 5). A flat tabular export MAY be written beside it
 and is derived rather than normative. Where the base case asks for `mesh_error` (§5.3.1's NOTE on `outputs`;
 FR-46), each member's record also carries its mesh's element count, the plan its ladders with each one's
 `numerics.nonlinear.rtol` and solved element order, so that collection reads no base case, and the dataset

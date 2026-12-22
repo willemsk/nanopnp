@@ -22,6 +22,7 @@ __all__ = [
     "StageRecord",
     "held_record",
     "read_record",
+    "record_stamp",
     "write_record",
 ]
 
@@ -172,6 +173,18 @@ def held_record(directory: str | Path) -> RunRecord | None:
         return read_record(directory)
     except (MissingFileError, RunRecordError):
         return None
+
+
+def record_stamp(directory: str | Path) -> tuple[int, int, int] | None:
+    """Return the time, size and inode of ``directory``'s run record; None where none stands.
+
+    A record read under one stamp is current for as long as the stamp stays the same.
+    """
+    try:
+        stat = (Path(directory) / RUN_RECORD_FILENAME).stat()
+    except OSError:
+        return None
+    return stat.st_mtime_ns, stat.st_size, stat.st_ino
 
 
 def write_record(directory: str | Path, record: RunRecord) -> Path:

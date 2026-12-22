@@ -2,12 +2,17 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
 from nanopnp import Case, Project
+from nanopnp.api.session import Session
+from nanopnp.api.sweep import run_point
 from nanopnp.core.errors import EXIT_CANCELLED, EXIT_CASE, EXIT_CONVERGENCE, EXIT_GATE
+from nanopnp.core.stages import CancelFlag
+from nanopnp.sweep.collect import collect
 from nanopnp.sweep.document import loads_sweep
 from nanopnp.sweep.plan import PLAN_FILENAME, SweepPlan, SweepPlanError, build_plan, write_plan
 from nanopnp.sweep.run import MEMBERS_DIRNAME, MemberResult
@@ -98,3 +103,43 @@ def test_ver121_a_a_sweep_whose_plan_does_not_read_is_refused_as_that(
         (folder / PLAN_FILENAME).write_text(text, encoding="utf-8")
     with pytest.raises(SweepPlanError, match="plan"):
         project.runs.sweep_points(folder)
+
+
+def test_ver38_a_cancelled_member_leaves_its_points_earlier_solve_in_place(
+    swept: tuple[Project, SweepPlan, Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A solved point that is running again when the sweep is cancelled lost its numbers.
+    project, plan, folder = swept
+    members = folder / MEMBERS_DIRNAME
+    numbers = {"current_A": 1.25e-12, "bias_V": 0.0}
+    for index in (0, 2):
+        _member(plan, index, "ok", quantities=numbers, directory="../run-0").write(members)
+    # Another point's solve in this one's place, an earlier failure, and a torn file.
+    replace(_member(plan, 3, "ok", quantities=numbers), index=1).write(members)
+    _member(plan, 3, "failed", exit_class=EXIT_CONVERGENCE).write(members)
+    (members / "000004.json").write_text("[1, 2", encoding="utf-8")
+    kept = (members / "000000.json").read_bytes()
+    session, cancel = project.session(), CancelFlag()
+    cancel.cancel()
+
+    for index in (0, 1, 3, 4, 5):
+        member = run_point(plan, index, session=session, directory=folder, cancel=cancel)
+        assert (member.status, member.exit_class) == ("cancelled", EXIT_CANCELLED)
+        assert member.quantities is None
+    assert (members / "000000.json").read_bytes() == kept
+
+    def broken(*_: object, **__: object) -> None:
+        raise RuntimeError("The walk broke off.")
+
+    # A failure says that the point does not solve now, so it replaces the earlier solve.
+    monkeypatch.setattr(Session, "_walk", broken)
+    assert run_point(plan, 2, session=session, directory=folder).status == "failed"
+
+    wanted = ["ok", "cancelled", "failed", "cancelled", "cancelled", "cancelled"]
+    points = project.runs.sweep_points(folder)
+    assert [point.status for point in points] == [*wanted, "not_run"]
+    assert (points[0].quantities, points[0].run) == (numbers, folder / "../run-0")
+    rows = collect(plan, folder).summary["rows"]
+    assert isinstance(rows, list)
+    assert [row["status"] for row in rows] == [*wanted, "not_dispatched"]
+    assert [row["quantities"] for row in rows] == [numbers, *[None] * 6]
