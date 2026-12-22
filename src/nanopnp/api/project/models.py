@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import copy
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from functools import cache
 from pathlib import Path
@@ -403,18 +403,21 @@ class ProjectModels:
             wanted["boundary_conditions.wall_charge_C_m2"] = None
         earlier: dict[str, FieldValue | None] = {}
         changed: dict[str, FieldValue] = {}
+        defaults: list[str] = []
         linked = _linked(held)
         itself = dict(leaves(held))
         for path, value in wanted.items():
-            if value is None and linked:
-                # Without a value of its own a fork reads its source's, the one refused here.
-                value = to_jsonable_python(schema_default(path)[1])
-            if own.get(path) == value:
+            # Without a value of its own a fork reads its source's, the one refused here.
+            default = to_jsonable_python(schema_default(path)[1]) if linked else None
+            if own.get(path) == (default if value is None else value):
                 continue
             earlier[path] = itself.get(path)
-            changed[path] = value
-        if changed:
-            self.set_values("physics", name, changed)
+            if value is None:
+                defaults.append(path)
+            else:
+                changed[path] = value
+        if earlier:
+            self.set_values("physics", name, changed, defaults=defaults)
         return earlier
 
     def set_built_with(self, name: str, molecular: str | None) -> None:
@@ -745,7 +748,14 @@ class ProjectModels:
         """
         self.set_values(kind, name, {path: value})
 
-    def set_values(self, kind: ModelKind, name: str, values: Mapping[str, FieldValue]) -> None:
+    def set_values(
+        self,
+        kind: ModelKind,
+        name: str,
+        values: Mapping[str, FieldValue],
+        *,
+        defaults: Iterable[str] = (),
+    ) -> None:
         """Set several values of a model in one write, ``None`` removing one; all or none.
 
         Each value is checked as :meth:`set_value` checks it, and the model is checked once
@@ -753,15 +763,21 @@ class ProjectModels:
         structure file and its point group, is written as one edit. A fork keeps no value equal
         to its source's.
 
+        Parameters
+        ----------
+        defaults
+            Paths the model is to read at their defaults, set or not. A fork whose source sets one
+            holds the default itself; where there is no default, it follows its source again.
+
         Raises
         ------
         ProjectError
             If another kind of model owns a path, the model sets no such value to remove, or a
-            block set on a fork leaves out a value of its source that has no default.
+            fork is to leave out a value that it reads from its source and that has no default.
         CaseValidationError
-            If the edited model is refused, or its values no longer form a case.
+            If the edited model or a fork of it is refused, or its values no longer form a case.
         """
-        self._checked_write(kind, name, self._edited(kind, name, values))
+        self._checked_write(kind, name, self._edited(kind, name, values, defaults=defaults))
 
     def _edited(
         self,
@@ -769,17 +785,21 @@ class ProjectModels:
         name: str,
         values: Mapping[str, FieldValue],
         body: dict[str, Any] | None = None,
+        defaults: Iterable[str] = (),
     ) -> dict[str, Any]:
         # The model's file, or ``body`` in its place, with the values set and nothing written. A
         # linked variant keeps no value equal to its source's.
         body = _body(self._folder.path(kind, name)) if body is None else body
-        for path, value in values.items():
+        defaults = tuple(defaults)
+        for path in (*values, *defaults):
             if owner_of(path) != kind:
                 raise ProjectError(
                     f"{path} belongs to {_holder(owner_of(path))}, not to the {kind} model "
                     f"{name!r}.",
                     case_paths=(path,),
                 )
+        own = {path for path in defaults if _delete(body, path)}
+        for path, value in values.items():
             if value is None:
                 if not _delete(body, path):
                     raise ProjectError(f"{kind} {name!r} sets no {path}.", case_paths=(path,))
@@ -789,10 +809,23 @@ class ProjectModels:
             beside = self._folder.path(kind, name).parent
             source = read_model_file(kind, beside / body["variant_of"]["model"], rebase=False).body
             self._cover(kind, name, body, source, values)
+            for path in defaults:
+                if not _holds(source, path):
+                    continue
+                has_default, default = schema_default(path)
+                if has_default:
+                    _put(body, path, to_jsonable_python(default))
+                elif path not in own:
+                    raise ProjectError(
+                        f"{kind} {name!r} reads {path} from its source, "
+                        f"{Path(body['variant_of']['model']).stem}, and the value has no default. "
+                        "Set it here, or change it in the source.",
+                        case_paths=(path,),
+                    )
             for leaf, value in list(leaves(body)):
-                if any(leaf == path or leaf.startswith(f"{path}.") for path in values) and (
-                    _same_as_source(source, leaf, value)
-                ):
+                if any(
+                    leaf == path or leaf.startswith(f"{path}.") for path in (*values, *defaults)
+                ) and _same_as_source(source, leaf, value):
                     _delete(body, leaf)
         return body
 
@@ -848,7 +881,8 @@ class ProjectModels:
         ProjectError
             If another exposed value already has that name.
         CaseValidationError
-            If the path is not a numeric value of this kind of model, or the range is refused.
+            If the path is not a numeric value of this kind of model, or the range is refused,
+            by the model's own value or by that of a fork that reads its list.
         """
         location = self._folder.path(kind, name)
         body = _body(location)
@@ -994,8 +1028,8 @@ class ProjectModels:
         ProjectError
             If the project holds no such model, or the model is no fork.
         CaseValidationError
-            If the fork no longer reads, or the source is refused with the values; nothing is
-            written.
+            If the fork no longer reads, or the source or another fork of it is refused with the
+            values; nothing is written.
         """
         self._held(kind, name)
         folder = self._folder
@@ -1005,8 +1039,9 @@ class ProjectModels:
             raise ProjectError(
                 f"{kind} {name!r} is no fork. Only a fork sends its values back to its source."
             )
-        # Refuses a fork whose source is gone or is itself a fork.
-        read_model_file(kind, location, rebase=False)
+        # Refuses a fork whose source is gone or is itself a fork, and any value the source would
+        # be refused with: once they are sent, the source holds every value the fork reads now.
+        self._check_file(kind, name, location, location)
         source = Path(body["variant_of"]["model"]).stem
         beside = folder.path(kind, source)
         own = _without_header(body)
@@ -1015,6 +1050,7 @@ class ProjectModels:
         held = _body(beside)
         merged = {**held, **merge_layers([_without_header(held), own])}
         exposed_values(kind, merged, str(beside))
+        self._check_forks(kind, source, merged)
         namings = self._namings((kind,))
         forks = self._users(namings, kind, source).forks
         after = self._layers_over(kind, source, _own_layer(merged, beside), forks)
@@ -1036,8 +1072,9 @@ class ProjectModels:
             emptied = {key: value for key, value in body.items() if key in HEADER_KEYS}
             staged: list[tuple[Path, Path]] = []
             try:
-                for model, written in ((source, merged), (name, emptied)):
-                    staged.append(self._staged(kind, model, written))
+                staged.append(self._staged(kind, source, merged))
+                # The fork reads as it did, but over the source not yet replaced, so it is not read.
+                staged.append(self._staged(kind, name, emptied, check=False))
                 # The source first: a stop between the two leaves the fork's values in both files,
                 # and every study reading what it is to read.
                 for ready, place in staged:
@@ -1233,6 +1270,7 @@ class ProjectModels:
             folder.path(kind, name).unlink(missing_ok=True)
 
     def _checked_write(self, kind: ModelKind, name: str, body: Mapping[str, Any]) -> Path:
+        self._check_forks(kind, name, body)
         staged, location = self._staged(kind, name, body)
         try:
             staged.replace(location)
@@ -1243,7 +1281,52 @@ class ProjectModels:
             names.append(name)
         return location
 
-    def _staged(self, kind: ModelKind, name: str, body: Mapping[str, Any]) -> tuple[Path, Path]:
+    def _check_forks(self, kind: ModelKind, name: str, body: Mapping[str, Any]) -> None:
+        # A fork reads its source's exposed list, or its own over the source's values, so an edit of
+        # the source may leave one refused; it is refused here, naming the fork. A fork refused
+        # already is no reason to refuse the edit that may repair it.
+        folder = self._folder
+        place = folder.path(kind, name).resolve()
+        for fork in folder.names(kind):
+            location = folder.path(kind, fork)
+            try:
+                held = _body(location)
+                if not _linked(held) or (
+                    folder.resolved(kind, str(held["variant_of"].get("model"))) != place
+                ):
+                    continue
+                read_model_file(kind, location, rebase=False)
+            except (ProjectError, CaseValidationError, OSError, ValueError, yaml.YAMLError):
+                continue
+            merged = merge_layers([_without_header(body), _without_header(held)])
+            listed = held if isinstance(held.get("exposes"), list) else body
+            if listed.get("exposes") is not None:
+                merged["exposes"] = listed["exposes"]
+            try:
+                exposed_values(kind, merged, str(location))
+            except CaseValidationError as error:
+                raise CaseValidationError(
+                    f"The fork {fork} of {kind} model {name!r} cannot be read after this edit. "
+                    f"{error.message}",
+                    case_paths=error.case_paths,
+                    file=str(location),
+                ) from None
+
+    def _check_file(self, kind: ModelKind, name: str, file: Path, location: Path) -> None:
+        # Refuses a file, staged for ``location`` or in its place, that does not read as a model
+        # or, for a kind built alone, as a case.
+        body = read_model_file(kind, file, rebase=False).body
+        # A continuum model is checked by its values alone: its build reads a molecular model,
+        # whose own refusal is no reason to refuse this edit.
+        if kind == "molecular":
+            self._build_case(kind, name, file)
+        else:
+            for path, value in leaves(body):
+                _check_leaf(path, value, location)
+
+    def _staged(
+        self, kind: ModelKind, name: str, body: Mapping[str, Any], *, check: bool = True
+    ) -> tuple[Path, Path]:
         # Written beside the item, where a linked variant finds its parent, and kept only where it
         # reads as a model and, for a kind built alone, as a case. Returns it and its place.
         location = self._folder.path(kind, name)
@@ -1254,14 +1337,8 @@ class ProjectModels:
         staged = location.with_name(f".{location.name}.staged")
         staged.write_text(_text(body), encoding="utf-8")
         try:
-            read_model_file(kind, staged, rebase=False)
-            # A continuum model is checked by its values alone: its build reads a molecular
-            # model, whose own refusal is no reason to refuse this edit.
-            if kind == "molecular":
-                self._build_case(kind, name, staged)
-            else:
-                for path, value in leaves(read_model_file(kind, staged, rebase=False).body):
-                    _check_leaf(path, value, location)
+            if check:
+                self._check_file(kind, name, staged, location)
         except BaseException:
             staged.unlink(missing_ok=True)
             raise

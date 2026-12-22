@@ -60,6 +60,7 @@ from nanopnp.gui.workbench.suites.served import (
     refused,
     shown_default,
     typed,
+    write_value,
 )
 from nanopnp.io.case import said
 from nanopnp.io.project import INPUTS_FOLDER
@@ -392,7 +393,7 @@ class PhysicsSide:
         elif field in _paths():
             if value is None and model.own(field) is None:
                 return
-            model.project.models.set_value("physics", model.name, field, typed(field, value))
+            write_value(model.project, "physics", model.name, field, typed(field, value))
         else:
             raise InvalidValueError(f"Physics' forms have no field {field!r}.")
         model.dismiss()
@@ -416,15 +417,16 @@ class PhysicsSide:
         earlier = str(model.shown(PARAMETERS))
         target = str(default(PARAMETERS)) if chosen is None else chosen
         values: dict[str, Any] = {}
-        if chosen is not None or model.own(PARAMETERS) is not None:
+        defaults = [PARAMETERS] if chosen is None and model.own(PARAMETERS) is not None else []
+        if chosen is not None:
             values[PARAMETERS] = chosen
         if target != earlier:
             for name in CORRECTED:
                 path = f"{CORRECTIONS}.{name}.model"
                 if model.own(path) == earlier:
                     values[path] = target
-        if values:
-            model.project.models.set_values("physics", model.name, values)
+        if values or defaults:
+            model.project.models.set_values("physics", model.name, values, defaults=defaults)
 
     def _take(self, context: Context, model: PhysicsModel, field: str, file: object) -> None:
         if field != SET_FILE:
@@ -488,12 +490,14 @@ class PhysicsSide:
             raise InvalidValueError(reason)
         chosen = str(model.shown(PARAMETERS))
         values: dict[str, Any] = {}
+        defaults: list[str] = []
 
         def put(path: str, value: object) -> None:
-            # A value equal to its default is removed rather than written.
+            # A value equal to its default is removed rather than written, but in a fork, which
+            # would then read its source's.
             if value == default(path):
                 if model.own(path) is not None:
-                    values[path] = None
+                    defaults.append(path)
             elif model.own(path) != value:
                 values[path] = value
 
@@ -508,16 +512,16 @@ class PhysicsSide:
         if not model.unread(STERIC[0]):
             put(STERIC[0], VALIDATED_STERIC_MODEL if preset == "all" else NO_STERIC_MODEL)
         context.named(f"{PRESETS[preset]} in {model.name}")
-        if values:
-            model.project.models.set_values("physics", model.name, values)
+        if values or defaults:
+            model.project.models.set_values("physics", model.name, values, defaults=defaults)
 
     def _orders(self, model: PhysicsModel, field: str, value: object) -> None:
         # The two orders are equal or the study refuses them: the other follows, once written.
         models = model.project.models
         if value is None:
-            for each in ORDERS:
-                if model.own(each) is not None:
-                    models.set_value("physics", model.name, each, None)
+            held = [each for each in ORDERS if model.own(each) is not None]
+            if held:
+                models.set_values("physics", model.name, {}, defaults=held)
             return
         models.set_value("physics", model.name, field, str(value))
         other = ORDERS[1 - ORDERS.index(field)]
@@ -538,7 +542,7 @@ class PhysicsSide:
             mapping.pop(solid)
         else:
             raise InvalidValueError(f"The permittivity of the {solid} is a number, not {value!r}.")
-        model.project.models.set_value("physics", model.name, PERMITTIVITIES, mapping or None)
+        write_value(model.project, "physics", model.name, PERMITTIVITIES, mapping or None)
 
     def _rename(self, context: Context, model: PhysicsModel, library: str, name: object) -> None:
         if not isinstance(name, str):
@@ -548,7 +552,7 @@ class PhysicsSide:
         kept = {key: value for key, value in table.items() if value and value != key}
         if not kept and model.own(NAMES) is None:
             return
-        model.project.models.set_value("physics", model.name, NAMES, kept or None)
+        write_value(model.project, "physics", model.name, NAMES, kept or None)
         model.dismiss()
         file_changed(context, TOPIC)
 

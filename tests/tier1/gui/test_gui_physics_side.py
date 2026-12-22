@@ -13,7 +13,14 @@ from nanopnp.api.project import Project
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.paths import correction_file
 from nanopnp.gui.web import physics
-from nanopnp.gui.web.physics import MODEL, NAMES, PERMITTIVITIES, SPECIES, PhysicsModel
+from nanopnp.gui.web.physics import (
+    MODEL,
+    NAMES,
+    PARAMETERS,
+    PERMITTIVITIES,
+    SPECIES,
+    PhysicsModel,
+)
 from nanopnp.gui.web.screens import SUITES
 from nanopnp.gui.web.states import boot
 from nanopnp.gui.workbench.history import Step
@@ -457,6 +464,37 @@ def test_ver118_h_each_preset_sets_every_correction_the_model_reads_in_one_step(
     assert step is not None
     for name in (*read, "steric"):
         assert bench.leaf(_model_of(name)) in (None, "none"), name
+
+
+def test_ver119_d_a_correction_switched_off_on_a_fork_is_off_where_its_source_has_it_on(
+    bench: Bench,
+) -> None:
+    # A default written by leaving the value out would read the source's correction again.
+    models, name = bench.project.models, "plain"
+    corrected = (*(_model_of(each) for each in ("diffusivity", "viscosity")), PARAMETERS)
+    models.choose_physics(bench.name, "epnp-ns")
+    models.set_values("physics", bench.name, dict.fromkeys(corrected, SHIPPED))
+    temperature = "electrolyte.temperature_K"
+    models.set_value("physics", bench.name, temperature, 310.0)
+    models.fork("physics", bench.name, name)
+    fork = Bench(bench.opened)
+    fork.name, fork.item = name, f"physics/{name}"
+    try:
+        fork.set("electrolyte", action="preset:none")
+        for each in ("diffusivity", "viscosity"):
+            assert fork.model().own(_model_of(each)) == "none", each
+        fork.set("electrolyte", field=temperature, reset=True)
+        assert fork.model().own(temperature) == 298.15
+
+        trans = "electrolyte.trans_concentration_M"
+        models.set_value("physics", bench.name, trans, 0.5)
+        fork.set("equations", field=MODEL, value="poisson")
+        assert fork.model().own(trans) is None
+        fork.set("equations", action="undo")
+        assert fork.model().own(trans) == 0.5
+    finally:
+        fork.model().forget()
+        models.delete("physics", name)
 
 
 def test_ver118_h_the_presets_are_held_where_the_model_reads_no_correction(bench: Bench) -> None:

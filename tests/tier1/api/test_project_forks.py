@@ -254,6 +254,37 @@ def test_ver119_d_a_physics_model_chosen_on_a_fork_drops_the_sources_refused_cor
     assert _body(project, "physics", "plain").keys() == {"schema", "name", "variant_of"}
 
 
+def test_ver119_d_a_forks_refused_value_with_no_default_of_its_own_is_written_as_none(
+    tmp_path: Path,
+) -> None:
+    # The trans concentration's default is none, which the fork must hold itself: without it, it
+    # reads the source's second reservoir under a model that has one.
+    project = _tube(tmp_path)
+    models, trans = project.models, "electrolyte.trans_concentration_M"
+    models.set_value("physics", "charged-tube", trans, 0.5)
+    for name, own in (("plain", {}), ("held", {trans: 0.25})):
+        models.fork("physics", "charged-tube", name, own)
+        earlier = models.choose_physics(name, "poisson")
+        assert _body(project, "physics", name)["electrolyte"][trans.split(".")[1]] is None
+        project.studies.set_value("charged-tube", "models.physics", name)
+        assert project.studies.case("charged-tube").electrolyte.trans_concentration_M is None
+        models.set_values("physics", name, dict(earlier))
+        case = project.studies.case("charged-tube")
+        assert case.electrolyte.trans_concentration_M == own.get(trans, 0.5)
+
+
+def test_ver119_d_a_value_a_study_resets_through_a_fork_reads_its_default(tmp_path: Path) -> None:
+    project = _tube(tmp_path)
+    models, corrected = project.models, "electrolyte.corrections.diffusivity.model"
+    models.set_value("physics", "charged-tube", corrected, "willems2020_nacl")
+    models.fork_for_study("charged-tube", "physics", "plain")
+    source = project.path("physics", "charged-tube").read_bytes()
+    project.reset("study", "charged-tube", corrected)
+    case = project.studies.case("charged-tube")
+    assert case.electrolyte.corrections.diffusivity.model == "none"
+    assert project.path("physics", "charged-tube").read_bytes() == source
+
+
 def test_ver119_j_a_fork_holds_only_what_differs_from_the_one_source_it_follows(
     tmp_path: Path,
 ) -> None:
@@ -356,5 +387,45 @@ def test_ver119_e_a_source_that_refuses_the_values_leaves_both_files(tmp_path: P
     before = _bytes(project)
     for check in (True, False):
         with pytest.raises(CaseValidationError):
+            models.send_back("physics", "tube-half", check=check)
+    assert _bytes(project) == before
+
+
+def test_ver119_e_a_fork_sends_back_a_value_only_its_own_range_holds(tmp_path: Path) -> None:
+    # The fork's range holds its own 0.5 M and not its source's 1.0 M, which the send replaces.
+    project = _forked_study(tmp_path)
+    models, salt = project.models, "electrolyte.concentration_M"
+    models.set_exposed("physics", "tube-half", salt, True, span=(0.1, 0.6))
+    sent = models.send_back("physics", "tube-half", check=True)
+    assert models.send_back("physics", "tube-half") == sent
+    read = {
+        name: read_model_file("physics", project.path("physics", name)).body
+        for name in ("charged-tube", "tube-half")
+    }
+    assert read["tube-half"] == read["charged-tube"]
+    assert read["charged-tube"]["electrolyte"]["concentration_M"] == 0.5
+
+
+def test_ver119_j_an_edit_of_a_source_that_would_leave_a_fork_unreadable_writes_nothing(
+    tmp_path: Path,
+) -> None:
+    project = _forked_study(tmp_path)
+    models = project.models
+    salt, bias = "electrolyte.concentration_M", "boundary_conditions.bias_V"
+    models.set_exposed("physics", "charged-tube", salt, True)
+    models.fork("physics", "charged-tube", "ranged")
+    models.set_exposed("physics", "ranged", bias, True, span=(0.0, 0.1))
+    before = _bytes(project)
+    # The list the fork reads, against its own 0.5 M; and its own list, against the source's bias.
+    with pytest.raises(CaseValidationError, match="The fork tube-half"):
+        models.set_exposed("physics", "charged-tube", salt, True, span=(0.9, 2.0))
+    with pytest.raises(CaseValidationError, match="The fork ranged"):
+        models.set_value("physics", "charged-tube", bias, 0.2)
+    models.set_value("physics", "tube-half", bias, 0.2)
+    before[project.path("physics", "tube-half")] = _bytes(project)[
+        project.path("physics", "tube-half")
+    ]
+    for check in (True, False):
+        with pytest.raises(CaseValidationError, match="The fork ranged"):
             models.send_back("physics", "tube-half", check=check)
     assert _bytes(project) == before

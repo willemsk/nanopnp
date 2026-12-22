@@ -777,8 +777,10 @@ class PhysicsModel(BuiltModel):
         if held is None:
             return ()
         refused = []
+        written = {path for path, _ in leaves(_read(self.project.path(self.kind, self.name)))}
         for path, value in held[1].items():
-            if value is None and self.own(path) is None:
+            # A fork may hold an explicit null over its source's value, which is written back too.
+            if value is None and path not in written:
                 continue
             try:
                 self.project.models.set_value("physics", self.name, path, value)

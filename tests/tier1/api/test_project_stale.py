@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import json
 import shutil
+import sys
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -13,9 +15,11 @@ import yaml
 from nanopnp import Project
 from nanopnp.api.case import Case
 from nanopnp.api.project.runs import Staleness
+from nanopnp.cli import main
+from nanopnp.core.errors import EXIT_OK
 from nanopnp.core.paths import CORRECTIONS_DIR
 from nanopnp.io.case_paths import schema_default
-from nanopnp.io.models import MODEL_KINDS, ModelKind
+from nanopnp.io.models import MODEL_KINDS, SCHEMAS, ModelKind, read_model_file
 from nanopnp.sweep.collect import read_members
 from nanopnp.validation.charged_tube import write_charged_tube
 
@@ -199,6 +203,70 @@ def test_ver119_b_a_changed_parameter_set_of_the_project_leaves_its_runs_stale(
     for name in ("own", "at", "off", "forked"):
         assert copied.read(name) == Staleness(sets=(SET,)), name
     assert copied.stale() == {"own", "at", "off", "forked"}
+
+
+def test_ver119_b_an_exported_projects_runs_read_the_copys_own_parameter_set(
+    solved: Solved, tmp_path: Path
+) -> None:
+    # An export writes each record's folder anew and keeps its manifest's paths, so the set read
+    # by its recorded path is the original's, which here stays as it was.
+    copy = Solved(Project.open(solved.project.export(tmp_path / "copy")), solved.runs)
+    assert copy.stale() == set()
+    location = copy.project.root / SET
+    location.write_text(location.read_text("utf-8") + "# corrected\n", "utf-8")
+    assert copy.stale() == {"own", "at", "off", "forked"}
+    assert copy.read("own") == Staleness(sets=(SET,))
+
+
+def test_ver119_b_a_model_file_outside_the_project_is_read_where_the_run_recorded_it(
+    copied: Solved, tmp_path: Path
+) -> None:
+    project = copied.project
+    shared = tmp_path / "shared" / "models" / "physics" / "half.yaml"
+    shared.parent.mkdir(parents=True)
+    body = read_model_file("physics", project.path("physics", "other"), rebase=False).body
+    whole = {"schema": SCHEMAS["physics"], "name": "half", **body}
+    shared.write_text(yaml.safe_dump(whole), "utf-8")
+    study = project.path("study", "other")
+    named = yaml.safe_load(study.read_text("utf-8"))
+    named["models"]["physics"] = str(shared)
+    study.write_text(yaml.safe_dump(named), "utf-8")
+    forked = copied.runs["forked"]
+    copied.runs = {"shared": _run(project, "other")}
+    # The project's own model of the name is another one.
+    assert copied.stale() == set()
+    assert project.models.impact("physics", "half").runs == (forked,)
+    whole["boundary_conditions"] = {"bias_V": 0.2}
+    shared.write_text(yaml.safe_dump(whole), "utf-8")
+    [change] = copied.read("shared").changes
+    assert change[:3] == ("physics", shared.as_posix(), BIAS)
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="a link needs a privilege there")
+def test_ver119_b_a_run_kept_elsewhere_by_a_link_is_still_its_studys(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    project = Project.create(tmp_path / "project")
+    project.import_case(Case.load(write_charged_tube(tmp_path / "tube")))
+    models = project.models
+    models.choose_physics(TUBE, "poisson")
+    runs = project.root / "runs"
+    (tmp_path / "scratch").mkdir()
+    runs.symlink_to(tmp_path / "scratch", target_is_directory=True)
+    _study(project, TUBE, (TUBE, TUBE, TUBE))
+    # The study writes the value at its model's own, which no manifest says.
+    project.studies.set_value(TUBE, SCALE, 5.0)
+    project.session().run(project.studies.case(TUBE))
+    [run] = project.runs.of(TUBE)
+    linked = Solved(project, {"own": run.relative_to(project.root).as_posix()})
+    project.session().sweep(project.studies.case(TUBE), axis=BIAS, values=[0.1])
+    models.set_value("continuum", TUBE, SCALE, 6.0)
+    assert linked.stale() == set()
+    models.set_value("physics", TUBE, "electrolyte.temperature_K", 310.0)
+    assert linked.stale() == {"own"}
+    assert main(["model", "stale", str(project.root), "--json"]) == EXIT_OK
+    listed = json.loads(capsys.readouterr().out)["runs"]
+    assert [run["study"] for run in listed] == [TUBE, TUBE], "its own run and its sweep's point"
 
 
 def test_ver119_b_a_deleted_model_leaves_its_run_stale_and_a_study_renamed_from_it_does_not(

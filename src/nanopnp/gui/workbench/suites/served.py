@@ -50,6 +50,7 @@ __all__ = [
     "shown_default",
     "typed",
     "value_text",
+    "write_value",
 ]
 
 FILE_TOPICS = ("frame:project", "frame:changes", "frame:problems")
@@ -184,6 +185,14 @@ def typed(path: str, value: object) -> Any:  # noqa: ANN401 - a field's value
             raise InvalidValueError(f"{spec.label} is a number, not {value!r}.")
         return value
     return str(value)
+
+
+def write_value(project: Project, kind: ModelKind, name: str, path: str, value: Any) -> None:  # noqa: ANN401 - a field's value
+    """Set a model's value, or with None return it to its default, in a fork over its source's."""
+    if value is None:
+        project.models.set_values(kind, name, {}, defaults=(path,))
+    else:
+        project.models.set_value(kind, name, path, value)
 
 
 def number_typed(text: str, path: str) -> int | float | None:

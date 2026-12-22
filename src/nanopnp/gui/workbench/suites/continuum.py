@@ -67,6 +67,7 @@ from nanopnp.gui.workbench.suites.served import (
     refused,
     shown_default,
     typed,
+    write_value,
 )
 from nanopnp.mesh.meshers import GMSH_EXTRA
 from nanopnp.mesh.quality import QUALITY_FLOOR, quality_histogram
@@ -624,7 +625,7 @@ class ContinuumSide:
                 raise InvalidValueError(_held_reason(model, field))
             if value is None and _value_of(model.body(), field) is None:
                 return
-            model.project.models.set_value("continuum", model.name, field, typed(field, value))
+            write_value(model.project, "continuum", model.name, field, typed(field, value))
         else:
             raise InvalidValueError(f"Continuum's forms have no field {field!r}.")
         model.dismiss()
