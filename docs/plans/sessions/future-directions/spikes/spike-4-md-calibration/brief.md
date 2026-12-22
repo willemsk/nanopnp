@@ -1,9 +1,10 @@
 # Spike 4 — bulk electrolyte MD on rented GPUs, its cost and its calibration: brief
 
-**Status:** third draft, revised after an independent review of the first and that reviewer's
-second pass and final read (Opus 5.6 at high effort, 22 December 2026), and awaiting the author's
-approval. No
-production run of the spike starts before the approval is recorded here. Planning only, not
+**Status:** approved by the author on 22 December 2026, as written, with model M ruled to be
+Madrid-Transport and the budget of 110 T4-hours confirmed against the Colab allowance, after an
+independent review of the first draft and that reviewer's second pass and final read (Opus 5.6 at
+high effort, the same day). This commit precedes every production run of the spike, and the file
+is not edited afterwards; the spike's report records every departure from it. Planning only, not
 normative requirements: `SPECIFICATION.md` always governs.
 
 This is Spike 4 of [00-overview.md](../../00-overview.md), the calibration of MD-2 in
