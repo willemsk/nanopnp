@@ -224,6 +224,76 @@ function made<K extends keyof HTMLElementTagNameMap>(
 }
 
 /** The furniture of one map, built once into its element and drawn again on each change. */
+/** A cut's label, and where its line meets the plot's axes. */
+interface CutText {
+  words: SVGElement;
+  id: string;
+  axis: "r" | "z";
+  x: number;
+  y: number;
+}
+
+/** Where a cut's line stands, its `at` as it is held or dragged: on both halves for a mirrored one off the axis. */
+export function cutPlaces(cut: Marks["cuts"][number], at = cut.at_nm): number[] {
+  return cut.mirrored && at !== 0 ? [Math.abs(at), -Math.abs(at)] : [at];
+}
+
+/**
+ * The top of each box in turn, at the nearest place, a pixel at a time, that crosses neither the plot's edge nor a box
+ * before it nor one `taken`. Boxes too many for their places stand one under another, from as near their own places as
+ * the plot allows.
+ */
+function spreadTops(boxes: readonly Box[], plot: Box, taken: readonly Box[] = []): number[] {
+  const placed: Box[] = [...taken];
+  const clear = (box: Box): boolean =>
+    box.left >= 0 &&
+    box.top >= 0 &&
+    box.left + box.width <= plot.width &&
+    box.top + box.height <= plot.height &&
+    placed.every(
+      (other) =>
+        box.left + box.width + NAME_GAP_PX <= other.left ||
+        other.left + other.width + NAME_GAP_PX <= box.left ||
+        box.top + box.height + NAME_GAP_PX <= other.top ||
+        other.top + other.height + NAME_GAP_PX <= box.top,
+    );
+  const tops: number[] = [];
+  for (const box of boxes) {
+    let found: number | undefined;
+    for (let shift = 0; shift <= plot.height && found === undefined; shift += 1)
+      found = [box.top - shift, box.top + shift].find((each) => clear({ ...box, top: each }));
+    if (found === undefined) break;
+    placed.push({ ...box, top: found });
+    tops.push(found);
+  }
+  if (tops.length === boxes.length) return tops;
+  const height = boxes.reduce((sum, box) => sum + box.height + NAME_GAP_PX, -NAME_GAP_PX);
+  const order = boxes.map((_, k) => k).sort((a, b) => boxes[a].top - boxes[b].top);
+  const stacked = boxes.map(() => 0);
+  let top = Math.max(0, Math.min(boxes[order[0]].top, plot.height - height));
+  for (const k of order) {
+    stacked[k] = top;
+    top += boxes[k].height + NAME_GAP_PX;
+  }
+  return stacked;
+}
+
+/** A leader from a name's point, marked by a dot, to its box. */
+function leaderTo(x: number, y: number, toX: number, toY: number): SVGElement[] {
+  const line = document.createElementNS(SVG, "line");
+  line.setAttribute("class", "np-map-leader");
+  line.setAttribute("x1", String(x));
+  line.setAttribute("y1", String(y));
+  line.setAttribute("x2", String(toX));
+  line.setAttribute("y2", String(toY));
+  const dot = document.createElementNS(SVG, "circle");
+  dot.setAttribute("class", "np-map-anchor");
+  dot.setAttribute("cx", String(x));
+  dot.setAttribute("cy", String(y));
+  dot.setAttribute("r", String(ANCHOR_R));
+  return [line, dot];
+}
+
 export class Furniture {
   readonly axes = made("div", "np-map-axes");
   readonly column = made("div", "np-map-column");
@@ -381,45 +451,11 @@ export class Furniture {
       const box = text.getBoundingClientRect();
       return { left: box.left - origin.left, top: box.top - origin.top, width: box.width, height: box.height };
     });
-    const placed: Box[] = [];
-    const clear = (box: Box): boolean =>
-      box.left >= 0 &&
-      box.top >= 0 &&
-      box.left + box.width <= plot.width &&
-      box.top + box.height <= plot.height &&
-      placed.every(
-        (other) =>
-          box.left + box.width + NAME_GAP_PX <= other.left ||
-          other.left + other.width + NAME_GAP_PX <= box.left ||
-          box.top + box.height + NAME_GAP_PX <= other.top ||
-          other.top + other.height + NAME_GAP_PX <= box.top,
-      );
-    // Each name at the nearest place, a pixel at a time, that crosses neither the plot's edge nor a name before it.
-    const tops = boxes.map((box) => {
-      for (let shift = 0; shift <= plot.height; shift += 1) {
-        const top = [box.top - shift, box.top + shift].find((each) => clear({ ...box, top: each }));
-        if (top !== undefined) {
-          placed.push({ ...box, top });
-          return top;
-        }
-      }
-      return undefined;
-    });
-    const stacked = tops.includes(undefined);
-    if (stacked) {
-      // Names too many for their places stand one under another, from as near their points as the plot allows.
-      const height = boxes.reduce((sum, box) => sum + box.height + NAME_GAP_PX, -NAME_GAP_PX);
-      const order = boxes.map((_, k) => k).sort((a, b) => boxes[a].top - boxes[b].top);
-      let top = Math.max(0, Math.min(boxes[order[0]].top, plot.height - height));
-      for (const k of order) {
-        tops[k] = top;
-        top += boxes[k].height + NAME_GAP_PX;
-      }
-    }
+    const tops = spreadTops(boxes, plot);
     const leaders: SVGElement[] = [];
     texts.forEach((text, k) => {
       const box = boxes[k];
-      const shift = (tops[k] ?? box.top) - box.top;
+      const shift = tops[k] - box.top;
       if (Math.abs(shift) < 0.5) return;
       const moved = { ...box, top: box.top + shift };
       text.style.top = `${Number.parseFloat(text.style.top) + shift}px`;
@@ -432,18 +468,7 @@ export class Furniture {
       const toX = text.classList.contains("np-map-label-left")
         ? Math.min(moved.left + moved.width - NAME_GAP_PX, x)
         : Math.max(moved.left + NAME_GAP_PX, x);
-      const line = document.createElementNS(SVG, "line");
-      line.setAttribute("class", "np-map-leader");
-      line.setAttribute("x1", String(x));
-      line.setAttribute("y1", String(y));
-      line.setAttribute("x2", String(toX));
-      line.setAttribute("y2", String(toY));
-      const dot = document.createElementNS(SVG, "circle");
-      dot.setAttribute("class", "np-map-anchor");
-      dot.setAttribute("cx", String(x));
-      dot.setAttribute("cy", String(y));
-      dot.setAttribute("r", String(ANCHOR_R));
-      leaders.push(line, dot);
+      leaders.push(...leaderTo(x, y, toX, toY));
     });
     return leaders;
   }
@@ -647,19 +672,25 @@ export class Furniture {
         shape("line", { x1: x, x2: x, y1: y - CROSS_PX, y2: y + CROSS_PX }, `np-map-mark ${className}`),
       ];
     };
+    const cutTexts: CutText[] = [];
     for (const cut of marks?.cuts ?? []) {
       const moving = dragged?.kind === "cut" && dragged.id === cut.id;
       const isChosen = chosen?.kind === "cut" && chosen.id === cut.id;
       const at = dragged?.kind === "cut" && moving ? dragged.at : cut.at_nm;
       const group = shape("g", { "data-cut": cut.id }, "np-map-cut");
-      group.append(...line(cut.axis, at, isChosen || moving ? "np-map-mark-chosen" : ""));
-      if (!moving) {
-        const [x, y] = pixel(cut.axis === "r" ? at : 0, cut.axis === "z" ? at : 0);
-        group.append(
+      // A mirrored map's cut along z stands on both halves, on each at its own run's radius.
+      for (const where of cutPlaces(cut, at)) {
+        group.append(...line(cut.axis, where, isChosen || moving ? "np-map-mark-chosen" : ""));
+        if (moving) continue;
+        const [x, y] = pixel(cut.axis === "r" ? where : 0, cut.axis === "z" ? where : 0);
+        const words =
           cut.axis === "r"
-            ? text(x + TEXT_GAP_PX / 2, TEXT_GAP_PX * 1.5, cut.text)
-            : text(TEXT_GAP_PX, y - TEXT_GAP_PX, cut.text),
-        );
+            ? text(x + (where < 0 ? -1 : 1) * (TEXT_GAP_PX / 2), TEXT_GAP_PX * 1.5, cut.text)
+            : text(TEXT_GAP_PX, y - TEXT_GAP_PX - NAME_GAP_PX, cut.text);
+        if (cut.axis === "r" && where < 0) words.setAttribute("text-anchor", "end");
+        // A line out of the map names nothing in it.
+        if (cut.axis === "r" ? x < 0 || x > plot.width : y < 0 || y > plot.height) continue;
+        cutTexts.push({ words, id: cut.id, axis: cut.axis, x, y });
       }
       parts.push(group);
     }
@@ -799,8 +830,71 @@ export class Furniture {
         ...(pending.mark === "cut" ? line("r", r, "np-map-mark-pending") : probe(r, z, "np-map-mark-pending")),
       );
     }
+    // The labels are drawn last, so that no line crosses one.
+    for (const { words, id } of cutTexts) {
+      const group = shape("g", { "data-cut-label": id }, "np-map-cut-label");
+      group.append(words);
+      parts.push(group);
+    }
     this.marks.replaceChildren(...parts);
     for (const [words, room, height] of wrapped) wrapWithin(words, room, height);
+    this.spreadCuts(
+      cutTexts,
+      wrapped.map(([words]) => words),
+      (marks?.probes ?? []).map((each) => pixel(each.r_nm, each.z_nm)),
+      plot,
+    );
+  }
+
+  /** Move each cut's label clear of the probes, of their labels and of the cuts' labels before it, along its cut. */
+  private spreadCuts(cuts: CutText[], probeTexts: SVGElement[], probes: [number, number][], plot: Box): void {
+    const boxOf = (element: SVGElement): Box => {
+      const box = (element as SVGTextElement).getBBox();
+      return { left: box.x, top: box.y, width: box.width, height: box.height };
+    };
+    for (const { words, axis, x } of cuts) {
+      if (axis !== "r") continue;
+      // Where the label's side has no room for it, it stands on the cut's other side.
+      const { left, width } = boxOf(words);
+      if (left >= 0 && left + width <= plot.width) continue;
+      const leftwards = words.getAttribute("text-anchor") !== "end";
+      if (leftwards ? x - TEXT_GAP_PX / 2 < width : x + TEXT_GAP_PX / 2 + width > plot.width) continue;
+      words.setAttribute("x", String(x + (leftwards ? -1 : 1) * (TEXT_GAP_PX / 2)));
+      words.setAttribute("text-anchor", leftwards ? "end" : "start");
+    }
+    // The upper of two cuts along r is named first, over its line, so that the lower's name goes under both.
+    cuts.sort((a, b) => (a.axis === b.axis ? (a.axis === "z" ? a.y - b.y : 0) : a.axis === "r" ? -1 : 1));
+    // The labels move up and down alone: one wider than the plot is held to its width.
+    const boxes = cuts.map(({ words }) => {
+      const box = boxOf(words);
+      const left = Math.max(0, box.left);
+      return { ...box, left, width: Math.max(0, Math.min(plot.width, box.left + box.width) - left) };
+    });
+    const crosses = probes.map(([x, y]) => ({
+      left: x - CROSS_PX,
+      top: y - CROSS_PX,
+      width: 2 * CROSS_PX,
+      height: 2 * CROSS_PX,
+    }));
+    // A label is clear of the cuts along r as well, its own among them.
+    const lines = cuts
+      .filter(({ axis }) => axis === "z")
+      .map(({ y }) => ({ left: 0, top: y - 0.5, width: LABEL_MIN_PX, height: 1 }));
+    const tops = spreadTops(boxes, plot, [...probeTexts.map(boxOf), ...crosses, ...lines]);
+    cuts.forEach(({ words, axis, y }, k) => {
+      const box = boxes[k];
+      const shift = tops[k] - box.top;
+      if (Math.abs(shift) < 0.5) return;
+      words.setAttribute("y", String(Number(words.getAttribute("y")) + shift));
+      words.dataset.moved = "true";
+      // A label moved along a cut along z still stands beside it; one moved off a cut along r takes a leader.
+      if (axis === "r") return;
+      const top = box.top + shift;
+      if (y >= top - 2 * TEXT_GAP_PX && y <= top + box.height + 2 * TEXT_GAP_PX) return;
+      words.parentElement?.append(
+        ...leaderTo(box.left + NAME_GAP_PX, y, box.left + NAME_GAP_PX, shift < 0 ? top + box.height : top),
+      );
+    });
   }
 }
 

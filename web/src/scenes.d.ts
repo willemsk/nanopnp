@@ -240,8 +240,8 @@ export interface Hovered {
 export interface Marks {
   /** Each probe and the server's value there, null outside the field or where the probe reads another quantity. */
   probes: { r_nm: number; z_nm: number; value: number | null; text: string }[];
-  /** A cut is the line at `axis` = `at_nm`. */
-  cuts: { id: string; axis: "r" | "z"; at_nm: number; text: string }[];
+  /** A cut is the line at `axis` = `at_nm`, and at minus it too where `mirrored`, on a map of two runs' halves. */
+  cuts: { id: string; axis: "r" | "z"; at_nm: number; text: string; mirrored?: boolean }[];
   /**
    * An outline's vertices in their order along it; `closed` joins the last to the first. `layer` names
    * the scene's layer that draws the outline: the map hides it while a vertex is dragged and draws the
