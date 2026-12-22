@@ -9,12 +9,16 @@ import signal
 import subprocess
 import sys
 import threading
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NoReturn
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from multiprocessing.process import BaseProcess
 
-__all__ = ["end_tree", "own_group"]
+__all__ = ["end_own_tree", "end_tree", "own_group"]
+
+# Held by the thread that ends this process, and never released: on Windows a second taskkill of
+# the same tree could end the first before it is done.
+_ENDING = threading.Lock()
 
 
 def own_group() -> None:
@@ -37,13 +41,26 @@ def own_group() -> None:
 def _end_with(parent: BaseProcess) -> None:
     # The parent's sentinel is ready once the parent has gone, whatever ended it.
     parent.join()
-    if sys.platform == "win32":
-        subprocess.run(
-            ["taskkill", "/PID", str(os.getpid()), "/T", "/F"], check=False, capture_output=True
-        )
-    else:
-        # The group is this child's own: own_group made it its leader.
-        os.killpg(os.getpgrp(), signal.SIGKILL)
+    end_own_tree()
+
+
+def end_own_tree() -> NoReturn:
+    """End the calling process at once, with every process it started.
+
+    For a child that called :func:`own_group`. It must not simply exit where it may have started
+    processes: on Windows they are found through their parent, and outlive one that has gone.
+    """
+    _ENDING.acquire()
+    try:
+        if sys.platform == "win32":
+            subprocess.run(
+                ["taskkill", "/PID", str(os.getpid()), "/T", "/F"], check=False, capture_output=True
+            )
+        else:
+            # The group is this child's own: own_group made it its leader.
+            os.killpg(os.getpgrp(), signal.SIGKILL)
+    finally:
+        os._exit(1)
 
 
 def end_tree(process: BaseProcess, wait_s: float) -> None:

@@ -131,13 +131,19 @@ def test_fr32_another_program_saves_to_a_project_while_a_copy_into_it_goes_on(
     """Copied under the project's lock, a long file refused each save made meanwhile."""
     project, action, others = prepare(tmp_path)
     monkeypatch.setattr(runs_module, "_other_disk", lambda run, place: True)
-    copyfile = shutil.copyfile
+    copyfile, copytree = shutil.copyfile, shutil.copytree
     begun, go_on = threading.Event(), threading.Event()
 
     def held_up(source: Path, target: Path, *, follow_symlinks: bool = True) -> Path:
         begun.set()
         assert go_on.wait(120)
         return copyfile(source, target, follow_symlinks=follow_symlinks)
+
+    def tree_held_up(*given: Any, **named: Any) -> Path:  # noqa: ANN401
+        # On Windows a tree's files are copied by the system, past copyfile.
+        begun.set()
+        assert go_on.wait(120)
+        return copytree(*given, **named)
 
     raised: list[BaseException] = []
 
@@ -148,6 +154,7 @@ def test_fr32_another_program_saves_to_a_project_while_a_copy_into_it_goes_on(
             raised.append(error)
 
     monkeypatch.setattr(shutil, "copyfile", held_up)
+    monkeypatch.setattr(shutil, "copytree", tree_held_up)
     copying = threading.Thread(target=act)
     copying.start()
     try:

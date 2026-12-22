@@ -28,7 +28,7 @@ from types import FrameType
 from typing import TYPE_CHECKING, Literal, cast
 
 from nanopnp.api.project import Project, ProjectError
-from nanopnp.gui.processes import own_group
+from nanopnp.gui.processes import end_own_tree, own_group
 from nanopnp.io.project import PROJECT_FILENAME
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
@@ -66,7 +66,7 @@ class _Sender:
                 self.connection.send(message)
             except (OSError, ValueError):
                 # The workbench has gone: nothing is left to run for.
-                os._exit(0)
+                end_own_tree()
 
 
 def shell(namespace: dict[str, object]) -> Callable[[str], None]:
@@ -227,8 +227,9 @@ def _listened(connection: Connection, sources: queue.Queue[tuple[int, str]], tur
         try:
             message = connection.recv()
         except (EOFError, OSError):
-            # The workbench closed the connection, or ended: so does the console.
-            os._exit(0)
+            # The workbench closed the connection, or ended: so does the console, with what its
+            # sources started.
+            end_own_tree()
         if message[0] == "run":
             sent += 1
             sources.put((sent, message[1]))

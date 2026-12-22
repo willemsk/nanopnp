@@ -72,10 +72,6 @@ RESIDUES = (100, 130)
 EMPTY_PROJECT = "empty-project"
 """A server of a project ``Project.create`` makes, holding no item, given to the command line."""
 
-# uvicorn restarts a --dev worker on Windows by a Ctrl+C event, which every process of the console
-# may hear: in the tests' console it most likely ended pytest itself, with tests left unrun.
-_OWN_CONSOLE = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
-
 POLL_S = 0.05
 """How often ``until`` asks again."""
 
@@ -193,7 +189,6 @@ def _launched(
             stderr=errors,
             text=True,
             env=environment,
-            creationflags=_OWN_CONSOLE,
         )
         stdout = process.stdout
         assert stdout is not None
