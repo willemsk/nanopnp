@@ -12,7 +12,7 @@ from collections import Counter
 from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, Any, Literal, cast
 
 from pydantic import BaseModel, ValidationError
 
@@ -768,7 +768,7 @@ class AnalysisSide:
                     look=context.look,
                     window_nm=pore_window(first, second),
                     colours=colours,
-                    marks=f"{NAME}/marks",
+                    marks=f"{NAME}/pair_marks",
                     topics=MAP_TOPICS,
                     names=names,
                     others=(other,),
@@ -786,7 +786,7 @@ class AnalysisSide:
                 found.quantity,
                 look=context.look,
                 colours=colours,
-                marks=f"{NAME}/marks",
+                marks=f"{NAME}/pair_marks",
                 topics=MAP_TOPICS,
                 names=names,
             )
@@ -817,7 +817,7 @@ class AnalysisSide:
                 look=context.look,
                 cells=MAP_CELLS,
                 colours=self._colours(project, found, node, scenes.colours_of(view)),
-                marks=f"{NAME}/marks",
+                marks=f"{NAME}/difference_marks",
                 topics=MAP_TOPICS,
                 names=_names(runs[0]),
                 relative=found.view == "relative",
@@ -1320,12 +1320,22 @@ class AnalysisSide:
             held.append((label, currents, departure))
         return section_current_chart(tuple(held), notes=tuple(notes))
 
-    def marks(self, context: Context, group: str = "", side: str = "", **_view: str) -> object:
+    def marks(
+        self,
+        context: Context,
+        group: str = "",
+        side: str = "",
+        *,
+        drawn: Literal["map", "pair", "difference"] = "map",
+        **_view: str,
+    ) -> object:
         """Return a map's marks: the file's probes, each with the map's value there, and cuts.
 
         A probe reads what the map draws at its place: the run it shows, a sweep's point the
         scrubber holds, the ``side`` of a pair, or the difference. A mirrored map marks it on
         both halves, each with its own run's value (WB-63), and once on the axis, with both.
+        ``drawn`` is the read whose scene names these marks: an open map keeps its drawing after
+        its group's view is set, until its views are opened again.
 
         A cut along r or z is a mark the map moves; the file's last cut between two points has
         its ends as the map's two grips, its line the scene's layer ``cut/<id>``.
@@ -1337,7 +1347,7 @@ class AnalysisSide:
         unit = ""
         if isinstance(found, MapGroup) and results.probes:
             try:
-                halves, unit = self._drawn_at(project, results, found, side)
+                halves, unit = self._drawn_at(project, results, found, side, drawn)
             except NanopnpError:
                 halves = []
         halves = halves or [(1.0, [None] * len(results.probes))]
@@ -1384,11 +1394,11 @@ class AnalysisSide:
         )
 
     def _drawn_at(
-        self, project: Project, results: ResultsFile, group: MapGroup, side: str
+        self, project: Project, results: ResultsFile, group: MapGroup, side: str, drawn: str
     ) -> tuple[list[_Half], str]:
         """Return each half a map group draws with its values at the file's probes, and their unit.
 
-        The runs are the ones :meth:`map` draws. A half is the sign of r it is drawn at.
+        The runs are the ones the read ``drawn`` draws. A half is the sign of r it is drawn at.
         """
         runs = project.results.runs_of(group.data)
         if not runs:
@@ -1400,9 +1410,9 @@ class AnalysisSide:
                 self.fields(project, run), group.quantity, results.probes, factor
             )
 
-        if not isinstance(_entry(results, group.data), ComparisonNode):
+        if drawn == "map" or not isinstance(_entry(results, group.data), ComparisonNode):
             return [(1.0, read(runs[self.point_of(project, group.id, len(runs))]))], unit
-        if group.view in ("difference", "relative"):
+        if drawn == "difference":
             first, second = (self.fields(project, run) for run in runs)
             values, unit = scenes.difference_at(
                 first,
@@ -1597,6 +1607,8 @@ class AnalysisSide:
             "export": self.export,
             "python": self.python,
             "marks": self.marks,
+            "pair_marks": functools.partial(self.marks, drawn="pair"),
+            "difference_marks": functools.partial(self.marks, drawn="difference"),
             "quantities": self.quantities,
             "probes": self.probes,
             "cuts": self.cuts,

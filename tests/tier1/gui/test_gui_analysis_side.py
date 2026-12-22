@@ -25,7 +25,7 @@ from nanopnp.gui.web.numbers import science
 from nanopnp.gui.web.states import boot
 from nanopnp.gui.workbench import scenes
 from nanopnp.gui.workbench.history import Step
-from nanopnp.gui.workbench.interface import Context
+from nanopnp.gui.workbench.interface import Arrays, Context
 from nanopnp.gui.workbench.opened import Opened
 from nanopnp.gui.workbench.suites.analysis import (
     ARROW_HEAD,
@@ -592,8 +592,16 @@ def test_ver112_f_a_difference_is_the_librarys_field_difference_with_its_outline
     assert r_edges[-1] == pytest.approx(box[1], rel=1e-6)
 
 
-def _marked(bench: Bench, group: str = "tube-bias", **view: str) -> list[dict[str, Any]]:
-    found = bench.side.marks(bench.context(), group, **view)
+def _marked(
+    bench: Bench, group: str = "tube-bias", read: str = "map", **view: str
+) -> list[dict[str, Any]]:
+    # As the page reads them: by the name the map's own scene gives.
+    reads = bench.side.reads()
+    drawn = reads[read](bench.context(), group=group, **view)
+    assert isinstance(drawn, Arrays)
+    found = reads[drawn.head["marks"].removeprefix("analysis/")](
+        bench.context(), group=group, **view
+    )
     assert isinstance(found, dict)
     probes = found["probes"]
     assert isinstance(probes, list)
@@ -625,13 +633,16 @@ def test_ver112_f_a_probe_on_a_two_run_map_reads_what_the_map_draws_there(bench:
     left, right = (look.text(float(each[1]), "mV") for each in (one, two))
     assert mirrored[2]["text"].endswith(f": {left} on the left, {right} on the right")
     _compared(bench, "side_by_side")
-    assert values(_marked(bench)) == values(_marked(bench, side="first")) == list(one)
-    assert values(_marked(bench, side="second")) == list(two)
+    assert values(_marked(bench)) == list(one)
+    assert values(_marked(bench, read="pair", side="first")) == list(one)
+    assert values(_marked(bench, read="pair", side="second")) == list(two)
     # The last probe stands in the membrane, where the difference draws nothing.
     _compared(bench, "difference")
     at = field_difference_at(first, second, "potential", *place).difference * factor
     assert values(_marked(bench)) == [*at[:2], None]
     assert at[:2] == pytest.approx((two - one)[:2], rel=1e-12)
+    # A map left open while the group's view is set keeps its drawing, and its marks with it.
+    assert values(_marked(bench, read="pair")) == values(mirrored)
     _compared(bench, "relative")
     box, cells = difference_grid(first, second, MAP_CELLS)
     _, floor = field_difference(first, second, "potential", window_nm=box, cells=cells).relative()
