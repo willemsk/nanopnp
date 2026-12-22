@@ -64,8 +64,8 @@ within the word target defined under *Handoff Rules* in `docs/plans/current.md`.
    *Verification*. Add the unticked box
    ``- [ ] Fresh-context review: `code-review` at medium on the plan's head, before the author approves it (RUL-p855-1).``
    under *Verification*, which the review ticks (`review.md`). Merging the PR approves the plan and
-   claims the package on `main`, after which implementation opens its own PR from `main` (see *The
-   package's PR and branch* in `package.md`).
+   claims the package on `main`, after which implementation opens its own PR, or its stack, from
+   `main` (see *The package's PR and branch* in `package.md`).
 5. Report the plan's path, the PR, any close calls, what the grounding pass changed, every
    specification amendment, and any open questions. Then pause as described under *The pause* in
    `SKILL.md`; `/np-implement` will run in a later turn after the plan is merged. Under

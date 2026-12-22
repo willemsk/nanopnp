@@ -33,7 +33,7 @@ Read on 22 December 2026, in the documentation the sources name:
 
 Seen in this repository on 22 December 2026:
 
-- #973 to #979 were based on each other's branches and not linked. Merging #979 put it into #978's
+- #973, #974 and #976 to #979 were based on each other's branches and not linked. Merging #979 put it into #978's
   branch, not into `main`.
 - #973, #974, #976, #977 and #978 were then linked as stack 980. One merge brought all five into
   `main` as one push, with one run of `tag.yml`.

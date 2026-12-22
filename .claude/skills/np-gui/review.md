@@ -6,7 +6,7 @@ Command: `/np-gui review [<r>]`, run after `render`. If `<r>` is omitted, use th
    - The render directory path `<r>`.
    - The design document path (`docs/design/workbench.md`), or `"none yet"` if none exists yet.
    - The job or screens under review, specified by shot id.
-   - For a change, the diff file path generated via `git diff origin/main...HEAD > <r>/change.diff`.
+   - For a change, the diff file path generated via `git diff origin/main...HEAD > <r>/change.diff` (for a part of a stack, with `origin/<the branch below>` in place of `origin/main`).
 
    Ask only for the agent's findings, including checks against the standing rules on its checklist (WB-80 to WB-86, WB-119, WB-120 and WB-127), so that any breach is caught before the author sees the screen.
 2. Save the reviewer's reply unedited to `<r>/review.md`.

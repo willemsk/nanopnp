@@ -22,9 +22,9 @@ author first (*Putting a choice to the author* in `.claude/workflow/author.md`).
    must be able to complete the item without opening any file the plan does not name or choosing
    between two behaviours. If the author was asked about lanes, verify that the `Lanes` row is
    present; if the plan uses lanes, verify that every condition in *Can it be split* in
-   `.claude/workflow/lanes.md` holds and that the row's estimates satisfy *Does it pay*. The
-   `Delivery` row is present, and a stack's row and closing items match *What the plan writes* in
-   `.claude/workflow/stack.md`.
+   `.claude/workflow/lanes.md` holds and that the row's estimates satisfy *Does it pay*. If
+   the author was asked how the package should arrive, verify that the `Delivery` row is present and
+   that a stack's row and closing items match *What the plan writes* in `.claude/workflow/stack.md`.
 5. Every verification row explains how its test obtains the object it checks, every decision using
    *never*, *always*, or *every* has one assertion per point of failure, and every claimed in-scope
    `VER-` or `VAL-` identifier has its own row.
