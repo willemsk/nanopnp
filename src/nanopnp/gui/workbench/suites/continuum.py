@@ -58,6 +58,7 @@ from nanopnp.gui.workbench.forms import (
 )
 from nanopnp.gui.workbench.suites.served import (
     EXPOSE,
+    ITEM_TOPICS,
     Exposing,
     default,
     every_state,
@@ -89,7 +90,7 @@ __all__ = ["NAME", "REBUILD_PAUSE_S", "SCENE_TOPICS", "TOPIC", "ContinuumSide"]
 NAME = "continuum"
 """The plugin Continuum's front end reads and writes through."""
 
-TOPIC = "continuum:model"
+TOPIC = ITEM_TOPICS["continuum"]
 """The topic a write of a continuum model names; Continuum's forms and views read again on it."""
 
 SCENE_TOPICS = (TOPIC, "frame:queue")

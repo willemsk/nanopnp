@@ -712,6 +712,8 @@ class TableScene(_Head):
     cells' numbers, None for a cell that holds none: a column holding one sorts by them.
     ``edits`` gives each row's cells the field each edits, None for a cell drawn as text: the text
     typed in one is sent to ``writes.edit`` with ``context``, the row's key and the field.
+    ``outdated`` gives each row the column whose cell ends in *, out of date*, None for a row
+    current: the view draws those words as ↻, the row's tip its tooltip.
     """
 
     title: str
@@ -728,6 +730,7 @@ class TableScene(_Head):
     tips: list[str | None] | None = None
     values: list[list[float | None]] | None = None
     edits: list[list[str | None]] | None = None
+    outdated: list[int | None] | None = None
     stale: str | None = None
 
 
@@ -2100,6 +2103,7 @@ def table(  # noqa: PLR0913 - each part of the scene is a keyword of its own
     edits: Sequence[Sequence[str | None]] | None = None,
     edit: str | None = None,
     paste: str | None = None,
+    outdated: Sequence[int | None] | None = None,
 ) -> dict[str, Any]:
     """Return a table alone as ``views:table`` draws it: its cells sentences, every number text.
 
@@ -2111,6 +2115,7 @@ def table(  # noqa: PLR0913 - each part of the scene is a keyword of its own
     where given, holds per cell of each keyed row the field it edits, None for a cell drawn as
     text: the text typed in one is sent to ``edit`` with ``context``, the row's key and the field.
     ``paste``, where given, takes the text pasted on the table, sent with ``context``.
+    ``outdated``, where given, holds per row the column whose cell ends in *, out of date*.
     """
     listed = [list(map(str, row)) for row in rows]
     ragged = next((k for k, row in enumerate(listed) if len(row) != len(columns)), None)
@@ -2119,7 +2124,8 @@ def table(  # noqa: PLR0913 - each part of the scene is a keyword of its own
             f"The table's row {ragged} holds {len(listed[ragged])} cells for "
             f"{len(columns)} columns."
         )
-    for named, each in (("keys", keys), ("groups", groups), ("tips", tips), ("values", values)):
+    held = {"keys": keys, "groups": groups, "tips": tips, "values": values, "outdated": outdated}
+    for named, each in held.items():
         if each is not None and len(each) != len(listed):
             raise InvalidValueError(f"The table holds {len(listed)} rows and {len(each)} {named}.")
     numbers = (
@@ -2142,6 +2148,7 @@ def table(  # noqa: PLR0913 - each part of the scene is a keyword of its own
         tips=None if tips is None else list(tips),
         values=numbers,
         edits=edited,
+        outdated=None if outdated is None else list(outdated),
     ).model_dump(mode="json")
 
 

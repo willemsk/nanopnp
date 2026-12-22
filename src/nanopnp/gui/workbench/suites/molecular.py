@@ -76,6 +76,7 @@ from nanopnp.gui.workbench.history import Holder
 from nanopnp.gui.workbench.interface import Text, Upload
 from nanopnp.gui.workbench.suites.served import (
     EXPOSE,
+    ITEM_TOPICS,
     Exposing,
     default,
     every_state,
@@ -118,7 +119,7 @@ __all__ = [
 NAME = "molecular"
 """The plugin Molecular's front end reads and writes through."""
 
-TOPIC = "molecular:model"
+TOPIC = ITEM_TOPICS["molecular"]
 """The topic a write of a molecular model names; Molecular's forms and views read again on it."""
 
 LAYERS_TOPIC = "molecular:layers"

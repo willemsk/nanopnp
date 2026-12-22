@@ -63,7 +63,7 @@ from tests.gui.gui_study import (
 from tests.gui.gui_views import execute, read
 
 if TYPE_CHECKING:
-    from playwright.sync_api import Page
+    from playwright.sync_api import Page, Route
 
     from tests.gui.gui_server import Served, Servers
 
@@ -739,20 +739,46 @@ BAND_LABELS = """(view) => {
 }"""
 
 
+MINUS = "\N{MINUS SIGN}"
+WIDE_FONT = ':root { --font-ui: "DejaVu Sans", Verdana, sans-serif !important; }'
+"""A font a tenth wider than the workbench's own, which a machine without that one falls back to."""
+WIDEST_RUN = [
+    "solved, out of date",
+    f"{MINUS}100\u202fmV",
+    f"{MINUS}12.34\u202fnA",
+    f"{MINUS}123.4\u202fnS",
+]
+"""An out-of-date run's cells after its name, each as wide as an ordinary run's gets."""
+SLACK_PX = 12
+
+
+def _widest(route: Route) -> None:
+    # *Runs*' answer with its rows as wide as ordinary runs' get.
+    answer = route.fetch()
+    body = answer.json()
+    scene = body["value"]
+    scene["rows"] = [["Run 12, 22 Dec 04:55", *WIDEST_RUN] for _ in scene["rows"]]
+    scene["outdated"] = [scene["columns"].index("State") for _ in scene["rows"]]
+    route.fulfill(response=answer, json=body)
+
+
 def test_a_run_reads_whole_at_1440_by_900_its_rungs_numbered_over_the_plot_and_columns_reached(
     solved: Served, page: Page
 ) -> None:
     # A column cut at the area's edge hides the conductance, and a point over a rung's number both.
     page.set_viewport_size({"width": 1440, "height": 900})
+    page.route("**/api/read/study/runs?*", _widest)
     with _shown(page, solved.url) as shown:
+        page.add_style_tag(content=WIDE_FONT)
         select_tool(page, shown.item, "runs")
         plot, runs, rungs = views("runs", shown.item)
         for view in (plot, runs, rungs):
             drawn(page, view)
         body = "[data-view-id='{}'] .np-views-table-body"
-        fits = "(selector) => { const e = document.querySelector(selector);"
-        fits += " return e.scrollWidth <= e.clientWidth; }"
-        page.wait_for_function(fits, arg=body.format(runs))
+        fits = """([selector, slack]) => { const e = document.querySelector(selector);
+          const wide = e.querySelector('table').getBoundingClientRect().width;
+          return wide + slack <= e.clientWidth; }"""
+        page.wait_for_function(fits, arg=[body.format(runs), SLACK_PX])
         # The rungs' last update stands whole; the columns past it are named, one press away.
         whole = """([selector, name]) => { const body = document.querySelector(selector);
           const head = [...body.querySelectorAll('thead th')].find((e) => e.textContent === name);
@@ -767,9 +793,31 @@ def test_a_run_reads_whole_at_1440_by_900_its_rungs_numbered_over_the_plot_and_c
         expect(more).to_be_hidden()
         expect(page.locator(body.format(rungs))).to_be_focused()
         placed = page.evaluate(BAND_LABELS, plot)
+        # The bottom panel takes its height from both areas by their shares: neither is crushed.
+        execute(page, "app:toggle-bottom")
+        page.wait_for_function(
+            """([rungs, plot]) => { const body = document.querySelector(rungs);
+              const foot = body.getBoundingClientRect().bottom + 1;
+              const rows = [...body.querySelectorAll('tbody tr')];
+              const drawn = document.querySelector(`[data-view-id="${plot}"] .nsewdrag`);
+              return rows.filter((row) => row.getBoundingClientRect().bottom <= foot).length >= 4
+                && drawn.getBoundingClientRect().height >= 145; }""",
+            arg=[body.format(rungs), plot],
+        )
+        execute(page, "app:toggle-bottom")
+        page.wait_for_function(
+            """([plot, height]) => { const drawn = document.querySelector(
+              `[data-view-id="${plot}"] .nsewdrag`).getBoundingClientRect().height;
+              return Math.abs(drawn - height) <= 2; }""",
+            arg=[plot, placed["plot"][3] - placed["plot"][1]],
+        )
     left, top, right, bottom = placed["plot"]
     assert bottom - top >= 200
-    labels = placed["labels"]
+    # The numbers' row says what they number, at its left end.
+    named = [label for label in placed["labels"] if label[0] == "Rung"]
+    assert len(named) == 1 and named[0][3] <= left
+    labels = [label for label in placed["labels"] if label[0] != "Rung"]
+    assert all(label[0].isdigit() for label in labels) and named[0][3] < labels[0][1]
     assert len(labels) > 5
     assert all(low <= top + 1 for _, _, _, _, low in labels)
     assert all(left - 8 <= start and end <= right + 8 for _, start, _, end, _ in labels)
@@ -854,6 +902,36 @@ def test_a_run_goes_out_of_date_as_its_model_changes_and_clears_as_it_is_set_bac
         location.write_bytes(before)
     expect(solved_cell).to_have_text("solved", timeout=WRITTEN_WAIT_MS)
     expect(told).not_to_contain_text("out of date")
+
+
+def test_overviews_case_and_form_follow_a_model_changed_while_they_are_open(alone: Shown) -> None:
+    # A case left as it was when its page opened shows a value the study no longer holds.
+    page = alone.page
+    select_tool(page, alone.item, "overview")
+    case = alone.view("overview")
+    drawn(page, case)
+    name = alone.item.partition("/")[2]
+    location = root(page) / "models" / "continuum" / f"{name}.yaml"
+    before = location.read_bytes()
+    body = yaml.safe_load(before)
+    body["geometry"]["reservoir"]["radius_nm"] = 32.0
+    cells = page.locator(f"[data-view-id='{case}'] tbody tr", has_text="reservoir.radius_nm")
+    foot = page.locator("[data-region='properties'] .np-Footer")
+    try:
+        location.write_text(yaml.safe_dump(body), encoding="utf-8")
+        expect(cells).to_contain_text("32\u202fnm", timeout=WRITTEN_WAIT_MS)
+        body["geometry"]["membrane"] = {"thickness_nm": -5}
+        location.write_text(yaml.safe_dump(body), encoding="utf-8")
+        expect(foot).to_contain_text(f"{MINUS}5\u202fnm", timeout=WRITTEN_WAIT_MS)
+        expect(
+            page.locator(f"[data-view-id='{case}'] tbody tr", has_text="membrane.thickness_nm")
+        ).to_contain_text(f"{MINUS}5\u202fnm")
+        marked = page.locator(f"[data-item='{alone.item}'] .np-Refused")
+        expect(marked).to_have_count(1)
+        expect(page.get_by_role("button", name="1 problem")).to_be_visible()
+    finally:
+        location.write_bytes(before)
+    expect(cells).to_contain_text("30\u202fnm", timeout=WRITTEN_WAIT_MS)
 
 
 # -- (i) ------------------------------------------------------------------------------------------

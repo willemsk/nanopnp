@@ -5,16 +5,17 @@ REV-p961-3 (RUL-p957-7).
   fields and section currents, a reproduction and a rebuild use the copy, so you can edit, move or delete your file, and
   exports take the copies along. A run made before this has no copy, and is refused as before if its file changed.
 - **Added**: the workbench marks a run whose models changed since it was solved as *out of date*, with the first value that
-  changed, in Study and in Analysis.
+  changed, in Study and in Analysis. Study's *Case*, forms and graph now follow a model changed while they are open.
 - **Added**: *Zoom to* on a result's map lists the whole region and the pore. *Cut values* says what each section's average
   covers, and `SectionValues` gains `solids`.
 - **Added**, in the plugin interface (version 0): a view's `share`; the tool state `stale` with an optional `tip`; a tree
-  node's `stale`; `tool` for `app:show-field`; `stale` on a scene's head, `outline` on a label and `mirrored` on a cut's
-  mark. A tree's `empty` note also shows in the view area.
+  node's `stale`; `tool` for `app:show-field`; `stale` on a scene's head, `outline` on a label, `mirrored` on a cut's
+  mark, `outdated` on a table's rows and `banded` on a plot. A tree's `empty` note also shows in the view area.
 - **Changed**: *Run study* is held, with the reason and a link to the field, while a check refuses the study. A run that a
   check refused reads *blocked* everywhere, and one that was dropped or cancelled reads *stopped*.
 - **Changed**: one notice stands for the last undo or redo, with the value it went from and to. *Convergence* opens taller,
-  with the rung numbers above its plot.
+  with the rung numbers above its plot, and areas side by side keep their shares when the window or the bottom panel
+  changes size.
 - **Changed**: a sweep axis that holds one number twice, such as `1` and `1.0`, is refused, and so is a structure download
   over 1 GiB.
 - **Changed**: `nanopnp.pipeline.case.resolve` takes `corrections=`, `nanopnp.api.project.transfer.importing` takes staged
