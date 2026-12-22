@@ -57,7 +57,8 @@ together. Leaving out the tests over 2 s by pytest's `--durations` saved less th
 332 s, because the set-up of a shared fixture moves to the next test that uses it **[verified][^pr1000]**.
 
 `tests/ci_selection.py` therefore splits each shared fixture's time among its users and leaves out a test
-that costs 1.5 s or more with its share: 194 of the 2,343 test functions (RUL-p1000-6). The pytest stage
+that costs 1.5 s or more with its share: 194 of the 2,343 test functions when first recorded and 185 when
+recorded again the same day, 11 of them new (RUL-p1000-6). The pytest stage
 then takes 122 s wall, its four workers ending within 3 s of each other. With the documentation build
 beside it the gate took 158 s and the land 164 s **[verified][^pr1000]**.
 
