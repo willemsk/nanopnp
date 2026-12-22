@@ -722,7 +722,8 @@ class TableScene(_Head):
     ``levels`` gives each row's level, 1 for a row under the nearest row of level 0 before it.
     ``opens`` gives whether a row's own rows are shown, None for a row with no button: its button
     sends ``writes.fold`` the ``context``, the row's key and ``open``. ``pace_ms`` is the least
-    time between two reads that the topics ask for.
+    time between two reads that the topics ask for. ``fit`` shares the view's width among the
+    columns, so that all stand in sight, a longer text cut with an ellipsis.
     """
 
     title: str
@@ -743,6 +744,7 @@ class TableScene(_Head):
     levels: list[Literal[0, 1]] | None = None
     opens: list[bool | None] | None = None
     pace_ms: int | None = Field(default=None, gt=0)
+    fit: bool = False
     stale: str | None = None
 
 
@@ -2127,6 +2129,7 @@ def table(  # noqa: PLR0913 - each part of the scene is a keyword of its own
     opens: Sequence[bool | None] | None = None,
     fold: str | None = None,
     pace_ms: int | None = None,
+    fit: bool = False,
 ) -> dict[str, Any]:
     """Return a table alone as ``views:table`` draws it: its cells sentences, every number text.
 
@@ -2143,7 +2146,8 @@ def table(  # noqa: PLR0913 - each part of the scene is a keyword of its own
     of level 0 before it, in its group. ``opens``, where given, holds per row whether its own rows
     are shown, None for a row with no button: its button sends ``fold`` the ``context``, the row's
     key and ``open``, and the next read holds the rows under it or not. ``pace_ms``, where given,
-    is the least time between two reads that ``topics`` ask for.
+    is the least time between two reads that ``topics`` ask for. ``fit`` shares the view's width
+    among the columns, so that all stand in sight, a longer text cut with an ellipsis.
     """
     listed = [list(map(str, row)) for row in rows]
     ragged = next((k for k, row in enumerate(listed) if len(row) != len(columns)), None)
@@ -2189,6 +2193,7 @@ def table(  # noqa: PLR0913 - each part of the scene is a keyword of its own
         levels=None if levels is None else list(levels),
         opens=None if opens is None else list(opens),
         pace_ms=pace_ms,
+        fit=fit,
     ).model_dump(mode="json")
 
 

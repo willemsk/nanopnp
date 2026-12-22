@@ -582,7 +582,11 @@ class StudySide:
                 shown = sweep.folder in opened
                 rows.append(_sweep_row(sweep, labels, shown=shown))
                 if shown:
-                    rows += [_run_row(look, point, stale, level=1) for point in sweep.points]
+                    total = len(sweep.points)
+                    rows += [
+                        _run_row(look, point, stale, name=f"Point {point.index + 1} of {total}")
+                        for point in sweep.points
+                    ]
         mark = None if picked is None else picked.key
         if isinstance(picked, Listed) and picked.point and picked.sweep not in opened:
             mark = f"sweep:{picked.sweep}"
@@ -715,6 +719,7 @@ class StudySide:
             topics=PICK_TOPICS,
             filter=True,
             pace_ms=PACE_MS,
+            fit=True,
         )
 
     def comparable(self, model: StudyModel, rows: RunsListed) -> dict[str, tuple[str, Path]]:
@@ -1533,11 +1538,14 @@ def _sweep_row(sweep: ListedSweep, labels: Mapping[str, str], *, shown: bool) ->
     )
 
 
-def _run_row(look: Look, row: Listed, stale: Mapping[str, Staleness], *, level: int = 0) -> _Row:
+def _run_row(
+    look: Look, row: Listed, stale: Mapping[str, Staleness], *, name: str | None = None
+) -> _Row:
     # Each cell's text, and the number a quantity's cell is written from, which sorts its column.
+    # A sweep's point is given its place as its `name`: the row over it names the sweep.
     cells = [DASH] * len(RUN_COLUMNS)
     values: list[float | None] = [None] * len(RUN_COLUMNS)
-    cells[0] = row.name
+    cells[0] = name or row.name
     cells[STATE_COLUMN] = state = run_state(row)[1]
     # An entry's stage and rung stand in the form and the queue's line.
     stages = () if row.record is None else reached(row.record)
@@ -1545,10 +1553,11 @@ def _run_row(look: Look, row: Listed, stale: Mapping[str, Staleness], *, level: 
         cells[STATE_COLUMN] = f"{state} at its {STAGE_WORDS.get(stages[-1], stages[-1])}"
     if row.key in stale:
         cells[STATE_COLUMN] = f"{state}, {STALE_WORD}"
-    for name, value, pint in _numbers(row):
-        if name in QUANTITY_COLUMNS:
-            cells[QUANTITY_COLUMNS[name]] = look.text(value, pint)
-            values[QUANTITY_COLUMNS[name]] = value
+    for quantity, value, pint in _numbers(row):
+        if quantity in QUANTITY_COLUMNS:
+            cells[QUANTITY_COLUMNS[quantity]] = look.text(value, pint)
+            values[QUANTITY_COLUMNS[quantity]] = value
+    level = 0 if name is None else 1
     return _Row(row.key, cells, values, tip=_run_tip(look, row, stale), level=level)
 
 

@@ -23,6 +23,8 @@ from nanopnp.gui.workbench.scenes import BOUNDARY, display_of, revolved
 from nanopnp.plot.data import axial_cutline
 from tests.gui.gui_server import quiet, until
 from tests.gui.gui_views import (
+    READY,
+    READY_WAIT_MS,
     click_residue,
     drawn_points,
     execute,
@@ -34,7 +36,7 @@ from tests.gui.gui_views import (
 )
 
 if TYPE_CHECKING:
-    from playwright.sync_api import BrowserContext, Page, Route
+    from playwright.sync_api import BrowserContext, Locator, Page, Route
 
     from tests.gui.gui_server import Served
 
@@ -1427,6 +1429,154 @@ def test_ver103_z_a_paced_view_reads_once_for_many_topics_and_never_drops_the_la
     context.clock.run_for(PACE_MS)
     quiet(page)
     assert len(reads) == 1
+
+
+# A column's width set by its edge (WB-143).
+
+MEANING = 1
+STEP_PX = 16
+
+
+def _grip(page: Page, view: str, column: int) -> Locator:
+    return page.locator(f"{_panel(view)} thead th[data-column='{column}'] [role='separator']")
+
+
+def _widths(page: Page, view: str) -> list[float]:
+    found: list[float] = page.locator(f"{_panel(view)} thead th").evaluate_all(
+        "(heads) => heads.map((head) => head.getBoundingClientRect().width)"
+    )
+    return found
+
+
+def _drag_edge(page: Page, grip: Locator, by: float) -> None:
+    box = grip.bounding_box()
+    assert box is not None
+    x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+    page.mouse.move(x, y)
+    page.mouse.down()
+    page.mouse.move(x + by / 2, y)
+    page.mouse.move(x + by, y)
+    page.mouse.up()
+
+
+def _cut(page: Page, column: int) -> int:
+    count: int = page.locator(f"{_panel(TABLE)} tbody tr[data-key]").evaluate_all(
+        """(rows, column) => rows.map((row) => row.cells[column])
+          .filter((cell) => cell.scrollWidth > cell.clientWidth).length""",
+        column,
+    )
+    return count
+
+
+def test_ver103_aa_a_columns_edge_dragged_sets_its_width_alone_until_the_page_is_loaded_again(
+    page: Page,
+) -> None:
+    # A drag that moved the columns beside it, or that the next read undid, loses a reader's place.
+    scene = _as_read(page)
+    before = _widths(page, TABLE)
+    by = 60.0 - before[MEANING]
+    _drag_edge(page, _grip(page, TABLE, MEANING), by)
+    dragged = _widths(page, TABLE)
+    draws = _table_probe(page)["draws"]
+    _write(page, "gallery/clear", {})
+    page.wait_for_function(
+        "([id, n]) => window.__nanopnp.probe(id).draws > n",
+        arg=[TABLE, draws],
+        timeout=DRAWN_WAIT_MS,
+    )
+    after = _widths(page, TABLE)
+    # The row's words are cut, and whole in the cell's tooltip.
+    cell = page.locator(f"{_panel(TABLE)} tbody tr[data-key='s0'] td").first
+    cell.hover()
+    expect(cell).to_have_attribute("title", scene["rows"][0][MEANING].replace("$", ""))
+    assert dragged[MEANING] == pytest.approx(60.0, abs=1.0)
+    for column in (0, 2, ORDER):
+        assert dragged[column] == pytest.approx(before[column], abs=1.0)
+    assert after == pytest.approx(dragged, abs=1.0)
+    assert _table_probe(page)["sort"] is None
+    page.reload()
+    page.wait_for_function(READY, timeout=READY_WAIT_MS)
+    _as_read(page)
+    assert _widths(page, TABLE) == pytest.approx(before, abs=1.0)
+
+
+def test_ver103_aa_the_arrows_and_enter_on_a_columns_edge_set_its_width(page: Page) -> None:
+    # Set by a drag alone, a width is out of a keyboard's reach (WCAG 2.2 2.1.1, 2.5.7).
+    _as_read(page)
+    before = _widths(page, TABLE)
+    grip = _grip(page, TABLE, MEANING)
+    page.locator(f"{_panel(TABLE)} thead th[data-column='{MEANING}'] button").focus()
+    page.keyboard.press("Tab")
+    expect(grip).to_be_focused()
+    expect(grip).to_have_accessible_name("Width of Meaning")
+    page.keyboard.press("ArrowLeft")
+    page.keyboard.press("ArrowLeft")
+    page.keyboard.press("ArrowRight")
+    stepped = _widths(page, TABLE)
+    expect(grip).to_have_attribute("aria-valuenow", str(round(stepped[MEANING])))
+    page.keyboard.press("Enter")
+    back = _widths(page, TABLE)
+    page.keyboard.press("Enter")
+    whole = _cut(page, MEANING)
+    page.keyboard.press("Enter")
+    assert stepped[MEANING] == pytest.approx(before[MEANING] - STEP_PX, abs=1.0)
+    assert back == pytest.approx(before, abs=1.0)
+    assert whole == 0
+    assert _widths(page, TABLE) == pytest.approx(before, abs=1.0)
+    # The column keeps its own name, without its edge's.
+    expect(
+        page.locator(_panel(TABLE)).get_by_role("columnheader", name="Meaning", exact=True)
+    ).to_have_count(1)
+
+
+def test_ver103_aa_a_double_click_shows_a_columns_longest_text_and_a_box_is_never_cut(
+    page: Page,
+) -> None:
+    _as_read(page)
+    before = _widths(page, TABLE)
+    _drag_edge(page, _grip(page, TABLE, ORDER), -before[ORDER])
+    boxed = _widths(page, TABLE)[ORDER]
+    _drag_edge(page, _grip(page, TABLE, MEANING), 60.0 - before[MEANING])
+    cut = _cut(page, MEANING)
+    grip = _grip(page, TABLE, MEANING)
+    grip.dblclick()
+    given_back = _widths(page, TABLE)[MEANING]
+    grip.dblclick()
+    assert boxed == pytest.approx(before[ORDER], abs=1.0)
+    assert cut > 0
+    assert given_back == pytest.approx(before[MEANING], abs=1.0)
+    assert _cut(page, MEANING) == 0
+
+
+def test_ver103_aa_a_command_shows_every_columns_text_whole_and_gives_the_widths_back(
+    page: Page,
+) -> None:
+    # An edge is under 24 px wide: this press does its work for a pointer that cannot hit it.
+    _as_read(page)
+    before = _widths(page, TABLE)
+    page.locator(f"{_panel(TABLE)} .np-views-table-body").click()
+    page.get_by_role("button", name="View", exact=True).click()
+    item = page.get_by_role("menuitem", name="Show the table's texts whole")
+    item.click()
+    until(lambda: _widths(page, TABLE) != before, "the widths set")
+    cut = [_cut(page, column) for column in range(ORDER)]
+    execute(page, "views:whole-columns")
+    assert cut == [0, 0, 0]
+    assert _widths(page, TABLE) == pytest.approx(before, abs=1.0)
+
+
+def test_ver103_aa_a_long_table_keeps_a_width_set_as_it_scrolls(page: Page) -> None:
+    # Measured again at each scroll, a column would follow the rows the window happens to hold.
+    _long(page)
+    before = _widths(page, LONG)
+    _drag_edge(page, _grip(page, LONG, 0), 80)
+    dragged = _widths(page, LONG)
+    page.locator(f"{_panel(LONG)} .np-views-table-body").focus()
+    page.keyboard.press("End")
+    expect(page.locator(f"{_panel(LONG)} tbody tr[data-key='n{LONG_ROWS - 1}']")).to_be_focused()
+    assert dragged[0] == pytest.approx(before[0] + 80, abs=1.0)
+    assert dragged[1:] == pytest.approx(before[1:], abs=1.0)
+    assert _widths(page, LONG) == pytest.approx(dragged, abs=1.0)
 
 
 def test_ver103_x_a_tables_copy_csv_holds_its_columns_and_quotes_a_field_as_rfc_4180_says(

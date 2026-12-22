@@ -14,12 +14,12 @@
       "failing": 0
     },
     "cut": {
-      "met": false,
+      "met": true,
       "runs": 112,
-      "failing": 4,
+      "failing": 0,
       "listed": 8,
-      "open": "The state solver, in both themes and densities: before-run, which runs before it on one server, leaves the bias set by the study, and a row of Values that holds such a value is wider than the 230 px pane, so the table scrolls and the boxes of pH, Size scale and Concentration pass its edge. The shared form table did so before this package, in a state no kit measured: REV-8.28-1. With no value set by the study, solver passes (an earlier run of 72, none failing).",
-      "note": "The state differences lists the box of Diff with, a box the user scrolls, 83 px for the 278 px of a sweep point's name at medium density and 75 for 257 at compact."
+      "note": "The state differences lists the box of Diff with, a box the user scrolls, 83 px for the 278 px of a sweep point's name at medium density and 75 for 257 at compact.",
+      "before_fix": "At item 16 the state solver failed in both themes and densities, 4 of 112: a value the study sets itself made the table of Values wider than its 230 px pane (REV-8.28-1). At the author's mark each label stands above its box in a pane under 280 px (item 17)."
     },
     "K3": {
       "met": true,
@@ -28,8 +28,8 @@
         "dark": 28,
         "of": 28
       },
-      "regions": "the six reached both ways in each theme, none unringed: light 52 presses forward and 57 back, dark 68 presses forward and 57 back",
-      "before_fix": "Two earlier runs failed on the scripts alone: the link and Diff two runs were sought before the server had answered the write before them, and in the dark theme, whose run follows the light one's, a third run stood before the sweep's row, which End now reaches."
+      "regions": "the six reached both ways in each theme, none unringed: 66 presses forward and 70 back in each",
+      "before_fix": "Two earlier runs failed on the scripts alone: the link and Diff two runs were sought before the server had answered the write before them, and in the dark theme, whose run follows the light one's, a third run stood before the sweep's row, which End now reaches. At item 17 the grip of a column's width covered the middle of the sort button of a head as narrow as #: the grip is 8 px wide in a narrow area and leaves that button 24 px."
     },
     "K4": {
       "met": true,
@@ -43,8 +43,8 @@
       "dock": {
         "tabs": 6,
         "tabsWired": 6,
-        "separators": 2,
-        "separatorsGood": 2
+        "separators": 14,
+        "separatorsGood": 14
       },
       "keys": {
         "found": true,
@@ -52,7 +52,8 @@
         "moved": true,
         "valueBefore": "47",
         "valueAfter": "54"
-      }
+      },
+      "note": "Twelve of the 14 separators are the edges of table columns, each focusable, named and with a value. kit.cjs moves the dock's own, passing over a table's."
     }
   },
   "view_area": {
@@ -72,5 +73,43 @@
     "An opened sweep's points widen the first column of Runs, so Conductance is reached by More columns at 1440 x 900. For the digest.",
     "Outputs stand in one column at 1440 x 900 and in two at 2560 x 1440."
   ],
-  "page_errors": 0
+  "page_errors": 0,
+  "after_the_marks": {
+    "about": "The author's marks applied (item 17; reviews/2026-12-22-study.md), on 22 December 2026, the same machine: --only k1,k2,cut over every states file, since the shared table and the form tables reach every suite. The files of Continuum, Physics and the shared views were run from copies without the server fixture and the speed measures, which no measured state uses and whose fixture run this machine lacks.",
+    "K1": {
+      "study": "0 of 56",
+      "frame": "0 of 88",
+      "library": "0 of 22",
+      "molecular": "1 of 36",
+      "meso": "0 of 38",
+      "continuum": "0 of 26",
+      "physics": "0 of 28",
+      "analysis": "0 of 40",
+      "views": "0 of 38 measured, cut-table not set up in 2"
+    },
+    "K2": {
+      "study": "0 of 112",
+      "frame": "0 of 176",
+      "library": "0 of 44",
+      "molecular": "0 of 72",
+      "meso": "0 of 76",
+      "continuum": "0 of 52",
+      "physics": "0 of 56",
+      "analysis": "0 of 80",
+      "views": "0 of 76"
+    },
+    "cut": {
+      "study": "0 of 112",
+      "frame": "0 of 176",
+      "library": "0 of 44",
+      "molecular": "0 of 72",
+      "meso": "0 of 76",
+      "continuum": "0 of 52",
+      "physics": "0 of 56",
+      "analysis": "0 of 80",
+      "views": "0 of 76 measured, cut-table not set up in 2"
+    },
+    "molecular_K1": "new-model, dark, role-img-alt: React Aria's announcer names a pressed button that has left, for 7 s, as K1's before_fix says of sweep-stopped; no table is involved.",
+    "views_cut_table": "The kit's script cannot split the area a second time on one server, before item 17 too: REV-8.28-2."
+  }
 }

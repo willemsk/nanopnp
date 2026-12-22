@@ -132,7 +132,10 @@ export function mountMap(element: HTMLElement, context: ViewContext, workbench: 
   const grid = made("div", "np-study-grid");
   const before = made("section", "np-study-before");
   before.hidden = true;
-  root.append(head, grid, before);
+  // The summary stands at the right of the study's column where there is room, else under it.
+  const both = made("div", "np-study-both");
+  both.append(grid, before);
+  root.append(head, both);
   element.replaceChildren(root);
 
   let scene: MapScene | null = null;

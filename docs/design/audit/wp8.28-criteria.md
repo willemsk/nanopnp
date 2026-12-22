@@ -3,7 +3,7 @@
 This walks WCAG 2.2's 31 A and 24 AA criteria over what WP8.28 changes in the workbench (K4; QR-16; the Phase 8 plan's
 criterion 4): *Runs* with its filter, its window of rows and each sweep as a row that opens to its points; a sweep's
 form and its three actions; the tabs *Manifest* and *Differences* with *Diff with* and *Diff two runs*; the quiet
-notes and the queue's spoken line; *Outputs* as checkboxes; *Before the run* under the study's map; and *Run all not
+notes and the queue's spoken line; *Outputs* as checkboxes; *Before the run* beside the study's column; and *Run all not
 run* on the project map. 40 pass, none fails once two faults were fixed, and 15 are not applicable, so K4 is met:
 A 23 pass and 8 not applicable; AA 17 pass and 7 not applicable. Study was walked by WP8.10
 ([its walk](wp8.10-criteria.md)), the shared table by WP8.21 ([its walk](wp8.21-criteria.md)) and the map by WP8.32
@@ -28,7 +28,7 @@ kit's numbers are in [`wp8.28.json`](wp8.28.json). No person with a screen reade
 | 1.2.3 Audio Description or Media Alternative (Prerecorded) | A | not applicable | No video. |
 | 1.2.4 Captions (Live) | AA | not applicable | No live audio. |
 | 1.2.5 Audio Description (Prerecorded) | AA | not applicable | No video. |
-| 1.3.1 Info and Relationships | A | pass | Walk: *Runs* is a table whose rows have a row header each, the sweep's holding a button that states `aria-expanded`; a point's header names its sweep and its place, "charged-tube sweep, point 1 of 2"; a long table states `aria-rowcount` and each drawn row `aria-rowindex` (VER-103 (z)); *Outputs of a run* is a group of ten checkboxes, each named; *Before the run* is a region of that name with headings and a description list; *Manifest*'s groups are buttons that state `aria-expanded`. |
+| 1.3.1 Info and Relationships | A | pass | Walk: *Runs* is a table whose rows have a row header each, the sweep's holding a button that states `aria-expanded`; a point's header names its place, "Point 1 of 2", under its sweep's row, the table's one level of rows under rows; a long table states `aria-rowcount` and each drawn row `aria-rowindex` (VER-103 (z)); *Outputs of a run* is a group of ten checkboxes, each named; *Before the run* is a region of that name with headings and a description list; *Manifest*'s groups are buttons that state `aria-expanded`. |
 | 1.3.2 Meaningful Sequence | A | pass | A sweep's points follow its row; *Before the run* reads its verdict, the stages, the time, the outputs, the threads, the study's own values, then the physics, and follows the map. |
 | 1.3.3 Sensory Characteristics | A | pass | The words name parts by name: "A sweep is picked. Open its row in Runs and pick a point.", "Choose a run under Diff with." |
 | 1.3.4 Orientation | AA | pass | Nothing locks an orientation; the frame stacks at 720 and 320 px wide (WB-73). |
@@ -60,8 +60,8 @@ kit's numbers are in [`wp8.28.json`](wp8.28.json). No person with a screen reade
 | 2.5.2 Pointer Cancellation | A | pass | A row, a checkbox, a link and a button act on the pointer's release. |
 | 2.5.3 Label in Name | A | pass | K1's `label-content-name-mismatch` passes. |
 | 2.5.4 Motion Actuation | A | not applicable | Nothing answers device motion. |
-| 2.5.7 Dragging Movements | AA | pass | No new drag. |
-| 2.5.8 Target Size (Minimum) | AA | pass | K2: no target under 24 × 24 px, a checkbox with its label and a link of *Before the run* among them. |
+| 2.5.7 Dragging Movements | AA | pass | A column's width is set by dragging its head's edge; a double click on the edge shows its text whole and gives the width back, the arrows move it, and *Show the table's texts whole* in the *View* menu does so for every column (VER-103 (aa)). |
+| 2.5.8 Target Size (Minimum) | AA | pass | K2: no target under 24 × 24 px, a checkbox with its label and a link of *Before the run* among them. A column's edge, 12 px wide as the frame's separators are and 8 px in a narrow area, passes by the equivalent of the *View* menu's command (WP8.04's row). |
 | 3.1.1 Language of Page | A | pass | The frame's `lang="en"` stands (WP8.04's row). |
 | 3.1.2 Language of Parts | AA | pass | All the new text is English; a manifest's keys are code. |
 | 3.2.1 On Focus | A | pass | A focused row, checkbox or link changes nothing. |

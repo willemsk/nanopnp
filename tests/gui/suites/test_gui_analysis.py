@@ -1158,7 +1158,8 @@ def test_ver112_l_a_run_chosen_in_a_maps_strip_draws_that_run_and_the_form_names
         arg=[f"{field('group', 'data')} button.np-SelectButton", label],
         timeout=FORM_WAIT_MS,
     )
-    strip = chooser.evaluate("(e) => e.options[e.selectedIndex].textContent")
+    # The strip is drawn by a read of its own, which may end after the form's.
+    expect(chooser.locator("option:checked")).to_have_text(label)
     _, served_arrays = arrays(page, "analysis/map", {"group": "potential"})
     coloured = measure(page, view, "values")["field"]["values"]
     factor = scenes.display_of("potential")[1]
@@ -1167,7 +1168,6 @@ def test_ver112_l_a_run_chosen_in_a_maps_strip_draws_that_run_and_the_form_names
     )
     assert isinstance(entry, RunNode) and entry.run == chosen.removeprefix("run/")
     assert data["value"] == group.data
-    assert strip == label
     assert np.array_equal(np.asarray(coloured, dtype=np.float32), served_arrays["field.values"])
     assert np.array_equal(
         served_arrays["field.values"], expected.astype(np.float32), equal_nan=True

@@ -1018,7 +1018,8 @@ async function frameK11(browser, spec) {
   const dock = await p.evaluate(dockAria, '[data-region="views"]');
   const before = await p.evaluate(frameSnap);
   const found = await p.evaluate(() => {
-    const el = [...document.querySelectorAll('[data-region="views"] [role="separator"]')].find((s) => s.offsetParent !== null && s.tabIndex >= 0);
+    // The dock's own, not the edge of a table's column, which moves no area.
+    const el = [...document.querySelectorAll('[data-region="views"] [role="separator"]')].find((s) => s.offsetParent !== null && s.tabIndex >= 0 && !s.closest("table"));
     if (!el) return null;
     el.focus();
     return { orientation: el.getAttribute("aria-orientation"), value: el.getAttribute("aria-valuenow") };
