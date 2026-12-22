@@ -743,7 +743,7 @@ def read_case_text[D: CaseDocument](
     """
     try:
         raw = load_yaml(text)
-    except (yaml.YAMLError, ValueError) as error:  # or a date there is not
+    except yaml.YAMLError as error:
         raise CaseValidationError(f"The case is not valid YAML: {error}", file=source) from None
     return read_mapping(raw, base=base, source=source, model=model)
 
@@ -886,7 +886,7 @@ def _model_mapping(kind: ModelKind, location: Path, source: str | None) -> Mappi
         )
     try:
         raw = load_yaml(read_case_file(location))
-    except (yaml.YAMLError, ValueError) as error:  # or a date there is not
+    except yaml.YAMLError as error:
         raise CaseValidationError(
             f"The {kind} model is not valid YAML: {error}", file=str(location)
         ) from None

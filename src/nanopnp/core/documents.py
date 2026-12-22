@@ -34,7 +34,8 @@ def load_yaml(text: str) -> object:
         If the document contains itself, is nested too deeply, or has aliases that repeat more
         than ``ALIASED_VALUES`` values.
     UnreadDocumentError
-        If a value is not what its form says, as the date ``2020-13-45``.
+        If a value is not what its form says, as the date ``2020-13-45``
+        or ``!!bool maybe``.
     yaml.YAMLError
         If the text is not YAML.
     """
@@ -56,6 +57,10 @@ def load_yaml(text: str) -> object:
             found: object = loader.construct_document(node)
         except ValueError as error:
             raise UnreadDocumentError(f"A value does not read: {error}. Correct it.") from None
+        except (LookupError, AttributeError):  # PyYAML looks a tagged value up unchecked
+            raise UnreadDocumentError(
+                "A value does not read as its tag says. Correct the value, or remove the tag."
+            ) from None
         return found
     except RecursionError:
         raise ExpandedDocumentError(

@@ -418,21 +418,16 @@ def test_ver103_l_a_residue_clicked_in_the_molecule_is_written_with_its_key(page
     assert found[0] in RESIDUES
 
 
-@pytest.mark.parametrize("answered", [True, False])
-def test_ver103_l_a_click_made_while_the_molecule_reads_what_it_drew_picks_its_residue(
-    page: Page, answered: bool
-) -> None:
-    # After a redraw Mol* reads the residues under the pointer in the background, a few frames and
-    # longer on a busy computer, and gives up where the graphics card does not answer. A click made
-    # meanwhile found nothing, and nothing said so.
+def _click_as_it_reads(page: Page, *, answered: bool, turned: bool = False) -> None:
+    # A click placed at the start of Mol*'s read of what it drew, and handled. The pointer's move
+    # starts the read, whose fence is the sign to click at once.
     _write(page, "gallery/clear", {})
     _molecule(page)
     still(page, MOLECULE)
     x, y = drawn_points(page, MOLECULE)[0]
     before = _probe(page, MOLECULE)["clicks"]
-    # The pointer's move starts the read, whose fence is the sign to click at once.
     page.evaluate(
-        """([id, x, y, answered]) => {
+        """([id, x, y, answered, turned]) => {
           const canvas = document.querySelector(`[data-view-id="${id}"] canvas`);
           const context = WebGL2RenderingContext.prototype;
           if (!answered) context.clientWaitSync = () => context.TIMEOUT_EXPIRED;
@@ -445,12 +440,17 @@ def test_ver103_l_a_click_made_while_the_molecule_reads_what_it_drew_picks_its_r
                   new MouseEvent(type, { clientX: x, clientY: y, buttons, bubbles: true }),
                 );
               }
+              if (turned) {
+                canvas.dispatchEvent(
+                  new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }),
+                );
+              }
               window.__clickedAtFence = true;
             });
             return fence.apply(this, given);
           };
         }""",
-        [MOLECULE, x, y, answered],
+        [MOLECULE, x, y, answered, turned],
     )
     page.mouse.move(x, y)
     page.wait_for_function(
@@ -458,9 +458,28 @@ def test_ver103_l_a_click_made_while_the_molecule_reads_what_it_drew_picks_its_r
         arg=[MOLECULE, before],
         timeout=PICK_WAIT_MS,
     )
+
+
+@pytest.mark.parametrize("answered", [True, False])
+def test_ver103_l_a_click_made_while_the_molecule_reads_what_it_drew_picks_its_residue(
+    page: Page, answered: bool
+) -> None:
+    # After a redraw Mol* reads the residues under the pointer in the background, a few frames and
+    # longer on a busy computer, and gives up where the graphics card does not answer. A click made
+    # meanwhile found nothing, and nothing said so.
+    _click_as_it_reads(page, answered=answered)
     clicked = _probe(page, MOLECULE)["clicked"]
     assert clicked in RESIDUES
     assert read(page, "gallery/molecule")["picked"] == [clicked]
+
+
+def test_ver103_l_a_click_whose_molecule_turns_before_it_is_read_picks_no_other_residue(
+    page: Page,
+) -> None:
+    # The point clicked shows another residue once the molecule has turned.
+    _click_as_it_reads(page, answered=False, turned=True)
+    assert _probe(page, MOLECULE)["clicked"] is None
+    assert read(page, "gallery/molecule")["picked"] == []
 
 
 def test_ver103_l_the_scenes_picked_residues_are_drawn_selected_with_no_file_read_again(

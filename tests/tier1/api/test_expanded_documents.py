@@ -24,6 +24,7 @@ BOMB = "\n".join(
 
 
 NO_DATE = "made: 2020-13-45"
+NO_SWITCH = "steric: !!bool maybe"
 
 
 def _case(path: Path, text: str) -> object:
@@ -73,8 +74,12 @@ def _sweep(path: Path, text: str) -> object:
 
 @pytest.mark.parametrize(
     ("text", "said"),
-    [(BOMB, "aliases of the document repeat"), (NO_DATE, "A value does not read: month")],
-    ids=["aliases", "no-date"],
+    [
+        (BOMB, "aliases of the document repeat"),
+        (NO_DATE, "A value does not read: month"),
+        (NO_SWITCH, "A value does not read as its tag says"),
+    ],
+    ids=["aliases", "no-date", "no-switch"],
 )
 @pytest.mark.parametrize(
     "read", [_case, _model, _parameters, _outline, _region, _field, _golden, _project, _sweep]
