@@ -13,10 +13,10 @@ from nanopnp.gui.web.study import (
     named_file,
     named_model,
     pair_question,
+    record_of,
     record_quantities,
 )
 from nanopnp.io.models import MODEL_KINDS, ModelKind
-from nanopnp.io.runs import held_record
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.api.project import Project
@@ -167,7 +167,7 @@ def project_tree(project: Project | None, refused: frozenset[str]) -> TreeView:
                 refused=f"study/{study}" in refused,
                 models={str(kind): model for kind, model in models.items()},
                 paired=not pair_question(StudyModel(project, study)),
-                runs=len(project.runs.of(study)),
+                runs=len(project.runs.of(study, read=record_of)),
                 sweep=sweep_file(project, study).is_file(),
             )
         )
@@ -179,8 +179,8 @@ def headline(project: Project, study: str, look: Look) -> tuple[str | None, str]
 
     The text is None where the study has no finished run, or its run recorded no current.
     """
-    for run in project.runs.newest_first(study):
-        record = held_record(run)
+    for run in project.runs.newest_first(study, read=record_of):
+        record = record_of(run)
         if record is None or "solve" not in record.artefacts:
             continue
         found = {name: (value, unit) for name, value, unit in record_quantities(run)}

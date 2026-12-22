@@ -7,9 +7,11 @@ import json
 import os
 import shutil
 import time
+from collections import Counter
 from collections.abc import Callable, Iterator
 from datetime import datetime
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -45,7 +47,7 @@ from nanopnp.gui.workbench.suites.study import (
     StudySide,
 )
 from nanopnp.io.manifest import MANIFEST_FILENAME
-from nanopnp.io.runs import RUN_RECORD_FILENAME
+from nanopnp.io.runs import RUN_RECORD_FILENAME, held_record
 from nanopnp.sweep.document import load_sweep
 from nanopnp.sweep.plan import build_plan, write_plan
 from tests.gui.gui_server import fixture_project
@@ -585,9 +587,9 @@ def test_study_side_a_long_list_is_given_what_is_known_and_the_rest_is_read_by_t
     asked: list[Path] = []
     staleness = ProjectRuns.staleness
 
-    def counted(self: ProjectRuns, run: Path) -> Staleness:
+    def counted(self: ProjectRuns, run: Path, **read: Any) -> Staleness:  # noqa: ANN401
         asked.append(run)
-        return staleness(self, run)
+        return staleness(self, run, **read)
 
     monkeypatch.setattr(ProjectRuns, "staleness", counted)
     monkeypatch.setattr(outdated, "READ_S", -1.0)
@@ -603,6 +605,70 @@ def test_study_side_a_long_list_is_given_what_is_known_and_the_rest_is_read_by_t
     assert not any(each.stale for each in held.of(bench.project, runs).values())
 
 
+@pytest.fixture
+def many(bench: Bench, monkeypatch: pytest.MonkeyPatch) -> Iterator[Counter[Path]]:
+    # A hundred copies of the state's run, and how often the text of each run.json was read. The
+    # out-of-date answers, whose own reads are one a run, are left aside.
+    run = bench.model().records()[0]
+    copies = [run.with_name(f"copy-{index:03d}") for index in range(100)]
+    for copy in copies:
+        shutil.copytree(run, copy)
+    seen: Counter[Path] = Counter()
+    read_text = Path.read_text
+
+    def counted(self: Path, *args: Any, **kwargs: Any) -> str:  # noqa: ANN401 - read_text's own
+        if self.name == RUN_RECORD_FILENAME:
+            seen[self.parent] += 1
+        return read_text(self, *args, **kwargs)
+
+    kept = study_logic.Stamped(lambda path: held_record(path.parent))
+    monkeypatch.setattr(study_logic, "_RECORDS", kept)
+    monkeypatch.setattr(bench.opened, "outdated", SimpleNamespace(of=lambda *_: {}))
+    monkeypatch.setattr(Path, "read_text", counted)
+    yield seen
+    for copy in copies:
+        shutil.rmtree(copy)
+
+
+def test_ver121_e_a_record_is_read_once_for_every_read_of_runs_until_it_is_written_again(
+    bench: Bench, many: Counter[Path]
+) -> None:
+    # A long list that reads every record at each queue tick holds the window up.
+    context, item = bench.context(), bench.item
+    folder = bench.model().records()[0].parent
+    reads: dict[str, Callable[[], object]] = {
+        "runs": lambda: bench.side.runs(context, item),
+        "form": lambda: bench.pane("runs"),
+        "state": lambda: bench.side.states(context, item),
+        "convergence": lambda: bench.side.convergence(context, item),
+        "rungs": lambda: bench.side.rungs(context, item),
+    }
+    for name, read in reads.items():
+        for _ in range(2):
+            read()
+        own = {run: count for run, count in many.items() if run.parent == folder}
+        assert len(own) == 101 and set(own.values()) == {1}, name
+        assert set(many.values()) == {1}, name
+    record = folder / "copy-007" / RUN_RECORD_FILENAME
+    stamp = record.stat()
+    # Two seconds, the coarsest step a file system keeps a time to.
+    os.utime(record, ns=(stamp.st_atime_ns, stamp.st_mtime_ns + 2_000_000_000))
+    for _ in range(2):
+        bench.side.runs(context, item)
+    assert [run.name for run, count in many.items() if count == 2] == ["copy-007"]
+    assert sum(many.values()) == len(many) + 1
+
+
+def test_ver121_e_one_out_of_date_answer_reads_its_own_runs_record_alone(
+    bench: Bench, many: Counter[Path]
+) -> None:
+    run = bench.model().records()[50]
+    bench.side.runs(bench.context(), bench.item)
+    many.clear()
+    assert not bench.project.runs.staleness(run, read=study_logic.record_of).stale
+    assert many == {run: 1}
+
+
 def test_study_side_a_run_is_read_again_where_a_file_beside_the_projects_folders_moves(
     bench: Bench, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -614,7 +680,7 @@ def test_study_side_a_run_is_read_again_where_a_file_beside_the_projects_folders
     before = tmp_path / "before the move" / "sets" / "own.yaml"
     asked: list[Path] = []
 
-    def counted(_: ProjectRuns, run: Path) -> Staleness:
+    def counted(_: ProjectRuns, run: Path, **_read: object) -> Staleness:
         asked.append(run)
         return Staleness()
 

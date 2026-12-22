@@ -14,6 +14,7 @@ from nanopnp.api.project.runs import Staleness
 from nanopnp.core.errors import NanopnpError
 from nanopnp.gui.web.fields import label_of
 from nanopnp.gui.web.library import value_words
+from nanopnp.gui.web.study import record_of
 from nanopnp.io.manifest import MANIFEST_FILENAME
 from nanopnp.io.models import MODEL_KINDS
 from nanopnp.io.project import INPUTS_FOLDER, PROJECT_FILENAME, RENAMES_FILENAME, item_folder
@@ -105,7 +106,7 @@ class Outdated:
         # Taken before the answer is read: a file that moves meanwhile makes it read again.
         signature = _signature(run, files, outside)
         try:
-            answer = project.runs.staleness(run)
+            answer = project.runs.staleness(run, read=record_of)
         except (NanopnpError, OSError, ValueError):
             # A record this version does not read says nothing of its models.
             answer = Staleness()

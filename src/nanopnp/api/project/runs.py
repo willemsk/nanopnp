@@ -223,24 +223,26 @@ class ProjectRuns:
     def __init__(self, folder: ProjectFolder) -> None:
         self._folder = folder
 
-    def of(self, study: str) -> tuple[Path, ...]:
+    def of(self, study: str, *, read: _ReadRecord = held_record) -> tuple[Path, ...]:
         """Return the run directories of one study whose record this version reads.
 
-        A run an earlier version recorded is not listed until its study is run again.
+        A run an earlier version recorded is not listed until its study is run again. ``read``
+        reads each run folder's record.
         """
         base = self._folder.root / RUNS_FOLDER / study
         if not base.is_dir():
             return ()
         # A hidden folder is a run on its way here, whole only once it has its name.
         listed = (run for run in base.iterdir() if not run.name.startswith("."))
-        return tuple(sorted(run for run in listed if held_record(run) is not None))
+        return tuple(sorted(run for run in listed if read(run) is not None))
 
-    def newest_first(self, study: str) -> tuple[Path, ...]:
+    def newest_first(self, study: str, *, read: _ReadRecord = held_record) -> tuple[Path, ...]:
         """Return a study's runs by their record's time, the newest first.
 
-        Two records of one time keep the order of their folders' names.
+        Two records of one time keep the order of their folders' names. ``read`` reads each run
+        folder's record.
         """
-        return tuple(sorted(self.of(study), key=_written, reverse=True))
+        return tuple(sorted(self.of(study, read=read), key=_written, reverse=True))
 
     def sweeps(self, study: str) -> tuple[Path, ...]:
         """Return the sweep directories of one study, each holding its plan.
@@ -470,7 +472,7 @@ class ProjectRuns:
         )
         return "solved" if found else "removed"
 
-    def staleness(self, run: str | Path) -> Staleness:
+    def staleness(self, run: str | Path, *, read: _ReadRecord = held_record) -> Staleness:
         """Return what makes a run out of date, empty where its models still give its case.
 
         The models the run recorded are read as they are now, each found by its new name where
@@ -478,7 +480,8 @@ class ProjectRuns:
         study's, and no change to a model's value under it counts. A parameter set the run read
         from a file counts by its text, and any other input by its path. A model file outside the
         project is read where the run recorded it. A run that recorded no model is never out of
-        date.
+        date. ``read`` reads the records of the project's other runs, among which the run is
+        found; its own files are always read as they are.
 
         Raises
         ------
@@ -488,7 +491,7 @@ class ProjectRuns:
             The run's own files are not ones this version reads, or disagree.
         """
         folder = self._run_folder(run)
-        study, member = self._listed_by(folder)
+        study, member = self._listed_by(folder, read)
         return self._staleness(read_run(folder), study, member, {})
 
     def stale(self, study: str) -> tuple[Path, ...]:
@@ -528,19 +531,21 @@ class ProjectRuns:
             self._run_folder(run), store=self._folder.store(), progress=progress, cancel=cancel
         )
 
-    def _listed_by(self, run: Path) -> tuple[str, MemberResult | None]:
+    def _listed_by(
+        self, run: Path, read: _ReadRecord = held_record
+    ) -> tuple[str, MemberResult | None]:
         # The study whose own runs, or whose sweeps' points, list the run, and then the point; an
         # empty name where none does.
         run = run.resolve()
         for study in self._folder.names("study"):
-            if run in {own.resolve() for own in self.of(study)}:
+            if run in {own.resolve() for own in self.of(study, read=read)}:
                 return study, None
-            member = self._points(study).get(run)
+            member = self._points(study, read=read).get(run)
             if member is not None:
                 return study, member
         return "", None
 
-    def _points(self, study: str) -> dict[Path, MemberResult]:
+    def _points(self, study: str, *, read: _ReadRecord = held_record) -> dict[Path, MemberResult]:
         # Each run folder a study's sweeps name, with the first point that names it.
         found: dict[Path, MemberResult] = {}
         for sweep in self.sweeps(study):
@@ -550,7 +555,8 @@ class ProjectRuns:
                 continue
             for member in members:
                 if member.directory is not None:
-                    found.setdefault(self.member(sweep, member.directory).resolve(), member)
+                    own = self.member(sweep, member.directory, read=read)
+                    found.setdefault(own.resolve(), member)
         return found
 
     def _finished(self, study: str) -> dict[Path, MemberResult | None]:

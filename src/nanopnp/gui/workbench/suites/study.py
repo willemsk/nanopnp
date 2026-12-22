@@ -68,6 +68,7 @@ from nanopnp.gui.web.study import (
     point_rows,
     point_states,
     reached,
+    record_of,
     record_quantities,
     replayed,
     sets,
@@ -108,7 +109,6 @@ from nanopnp.io.case import CaseValidationError, asked
 from nanopnp.io.case_paths import UnknownCasePathError, case_fields, field_at, value_at
 from nanopnp.io.models import MODEL_KINDS
 from nanopnp.io.project import project_lock
-from nanopnp.io.runs import held_record
 from nanopnp.io.variables import known_unit, unit_symbol
 from nanopnp.physics.registry import case_model, role_conditions
 from nanopnp.physics.terms import CONDITIONS
@@ -357,7 +357,7 @@ class StudySide:
             for each in shown
             if not each.runs
         }
-        own = {each.name: project.runs.of(each.name) for each in shown}
+        own = {each.name: project.runs.of(each.name, read=record_of) for each in shown}
         answers = self.opened.outdated.of(project, [run for runs in own.values() for run in runs])
         stale = {
             name: sum(run in answers and answers[run].stale for run in runs)
@@ -1717,7 +1717,7 @@ class _Form:
                 lines.append(f"{stale_words(each, self.context.look)}.")
             if stages:
                 lines.append(f"Reached: {STAGE_WORDS.get(stages[-1], stages[-1])}.")
-            record = held_record(directory)
+            record = record_of(directory)
             if record is not None and record.threads is not None and "solve" in stages:
                 lines.append(f"Threads: {record.threads}.")
             found, said = _convergence(self.model, row)
@@ -1747,7 +1747,7 @@ class _Form:
 
 def _show_result(model: StudyModel, row: Listed | None) -> Action | None:
     # A run that recorded its quantities is shown in Analysis as the shown run.
-    record = None if row is None or row.record is None else held_record(row.record)
+    record = None if row is None or row.record is None else record_of(row.record)
     if row is None or row.record is None or record is None or not record.quantities:
         return None
     root = model.project.root
