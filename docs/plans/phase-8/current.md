@@ -42,7 +42,7 @@ later, since none blocks the next package.
   browser-suite problem, cause not found), REV-8.24-2 and REV-8.24-3 (the author's), REV-8.25-1 and REV-8.25-2 (the
   author's), REV-8.14-1 (the project's re-plan), REV-8.14-3 (the author's), REV-8.26-1 and
   REV-8.26-2 (the author's), REV-8.26-3 (its chore, RUL-p801-5), REV-8.27-1, REV-8.27-2, REV-8.31-1 and
-  REV-8.32-1 to REV-8.32-5 (the author's).
+  REV-8.32-1 to REV-8.32-7 (the author's).
 - **The order** ([RUL-P8.4-11](../../../specification/history/phase-8.4-the-workbench-audit-folded-in.md);
   [the ledger](audit-ledger.md)): WP8.31 and WP8.32 (RUL-P8.6-1), WP8.28, WP8.29, WP8.15 to WP8.18, then
   WP8.19; the project re-plans after the close (RUL-P8.4-13).

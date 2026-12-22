@@ -88,3 +88,41 @@ and no element of the page held `scrollbar-width: none` after a picture. A captu
 style behind either; this was read, not run. The only thing left on the page is SnapDOM's own hidden `iframe`, as before
 the fix. The test's limits, 3 % of the window and 1 % of the canvas, and its assertions are unchanged, so it catches a
 blank canvas as before. A return of the bars alone is caught on CI only, since here they make 0.84 %.
+
+## The fix of the results changed during a read
+
+2026-12-22 · PR #989, base `cb67f152`, head `15ac7536` · scope: `git diff cb67f152e...15ac75360`, against VER-115 (d)
+and ADR-004's paragraph on the follower · reviewer: `np-reviewer`, Opus 5.6, no hunt · status: completed.
+
+Checks run: `tests/tier1/gui/test_gui_follow.py`, all 37 passing; the new test's two cases fail with the follower as it
+was at the base. A throwaway probe, not kept, over `Follow` and two `Project` objects in one process, on Linux: 72
+results writes from six threads of overlapping reads, the pump polling, and 40 rounds of another object's write placed
+at random about a read's own. No browser test, no benchmark, no gate, no `--nightly`.
+
+| # | Severity | Where | Finding | Disposition |
+|---|---|---|---|---|
+| 22 | Minor | `specification/05-software-design/06-architecture-decisions.md:256`; specification axis (ADR-004) | The new sentence said that a served write leaves to the next catch-up whatever another program saves while it runs. `Follow.settle` takes a file silently where the write's own topics hold all those of its kind, since every page then reads it again | Fixed in the commit that holds this section |
+| 23 | Doubt, minor | `src/nanopnp/api/project/results.py:338`; specification axis (VER-115 (d)) | The gap the fix's author names: a program that takes no project lock, and saves between the server's write and the stat just after it, is taken as the server. It lasts one stat call, and the next change shows both | **Left to the author.** *Recommendation:* keep it. To close it, `atomic_write_bytes` would return the temporary file's stat from before its rename, which every caller in `io/` shares |
+| 24 | Minor, older code | `src/nanopnp/gui/workbench/follow.py:220`; specification axis (ADR-004) | Where another program changes or removes a model while a served write of the same kind runs, `settle` takes it, and the pages read it again, but `forget` is not called: a refused build stays refused, and a removed model's held build stays. Read, not run | **Left to the author**, as a review item. *Recommendation:* a chore in which `settle` leaves to the next catch-up an item the write did not itself record |
+
+**Checked and found true.**
+
+- **No other program's change is taken silently.** A change under the lock breaks the chain of stamps, whether it comes
+  before, between or after the server's writes. The probe missed none in 40 rounds.
+- **No loop.** One read's own write names nothing. Of overlapping reads that each write, a write can be named once more:
+  the probe's 72 writes gave one such naming, and the next catch-up gave none. A read writes the defaults, a comparison
+  or a reserved name once only, so the page's second read ends it. The follower did this before the fix too.
+- **Threads.** Each `_save` holds the project's lock, which also excludes the process's other threads, so its two stats
+  enclose its own write. `wrote` only looks up entries, and none is ever removed.
+- **The record's growth.** One small entry a write of the results, for as long as the project is open. A walk of 100,000
+  took 0.06 s, so no bound is needed.
+- **One tick of the clock.** Writes of equal time and size are one stamp, a limit of the follower everywhere and not of
+  this fix. A chain that returns to an earlier stamp ends, since the walk is bounded by the record's length.
+- **Windows.** The time is set before the rename, which keeps it, and the file is flushed and closed by then. This was
+  read, not run.
+- **The other files of a read.** The project file is taken only where nothing of another program's was taken in
+  (`reads_back`), and models, studies, sweeps, inputs and runs are never taken by a read. A comparison's removal is taken
+  once the server's index lacks it; removed by another program that read it in, it has changed the results file too,
+  which is now named.
+- **The results written outside `_save`.** A study's rename writes them through `write_results`, unrecorded. A read then
+  leaves them to that write's `settle` or to the next catch-up, so the worst is one more read.

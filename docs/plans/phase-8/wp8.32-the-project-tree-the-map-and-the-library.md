@@ -23,7 +23,10 @@ node takes `stale`, and a plugin's dialog opens by `app:dialog`, plugin interfac
 > confirmed and fixed 14 findings: among them a reset of a fork's own value now follows the source again (§5.3.1,
 > VER-120 (g)), a clone's sweep keeps a base that is not the source study (§5.3.5), and a cell over several studies
 > offers *Change in …* for each. The longer tree gave the window's picture scrollbars the screen does not show, which
-> took VER-103 (y) past its 3 % on CI; `picture()` hides them in its copy. Left open: REV-8.32-1 to REV-8.32-5.
+> took VER-103 (y) past its 3 % on CI; `picture()` hides them in its copy. CI's next run then found a fault that
+> `main` has too: the file follower took another program's change of `results.yaml`, made during a page's read, as that
+> read's own write, so the page never read again. The follower now tells the two apart (VER-115 (d), ADR-004; reviewed
+> on its own diff). Left open: REV-8.32-1 to REV-8.32-7.
 
 Measured (claude/adoring-cannon-j5qsth), against an estimate of 2 to 3 sessions, 7 to 12 agent hours and about 4
 touches: 2 sessions, 11 sub-agents, 8.4 agent hours, 15 touches; claude-fable-5-2 0.20 M out, 30 M cached,
