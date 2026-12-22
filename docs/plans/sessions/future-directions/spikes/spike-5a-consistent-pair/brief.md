@@ -1,7 +1,8 @@
 # Spike 5a — v1's closures in the variational structure, and rest at zero bias: brief
 
-**Status:** second draft of 22 December 2026, revised after an independent review of the first
-(Opus 5.6 at high effort, the same day), awaiting the author's approval of its marks. The approval is recorded here in a commit made before any measured solve of
+**Status:** third draft of 22 December 2026, revised after an independent review of the first and
+that reviewer's second pass on the next (Opus 5.6 at high effort, the same day), awaiting the
+author's approval of its marks. The approval is recorded here in a commit made before any measured solve of
 the spike runs, and the file is not edited afterwards; the spike's report records every departure
 from it. Planning only, not normative requirements: `SPECIFICATION.md` always governs.
 
@@ -39,8 +40,9 @@ Every model runs on `willems2020_nacl` with every correction on and `numerics.st
      `∂ε_r/∂c_i = (1 − χ) ∂ε_r,f/∂c_i` under a solid fraction `χ` (`PHY-23`'s NOTE).
   3. *The body force is* `ρ_ion E + Σ_i μ_i^diel ∇c_i`, with the same `μ_i^diel`. Only the
      concentrations' gradients enter: never the blend's `∇χ` or `∇ε_p`, and never a wall distance's.
-- **E, C_D**, reported only: E is A with change 1 alone; C_D is C with the relation exact on the
-  diffusivity instead, `μ_i = D_i/(RT)`.
+- **E, C_S**, the controls: E is A with change 1 alone, and so without the decrement; C_S is C
+  without the force that cancels the blend's solid parts, the error the note warns of.
+- **C_D**, reported only: C with the relation exact on the diffusivity instead, `μ_i = D_i/(RT)`.
 
 **How C is built.** C is an extension in the spike's folder (`docs/guide/extensions.md`), a
 `Registrar.variant` of `epnp-ns` run with `physics.dielectric_gradient_forces: true`, because the
@@ -58,7 +60,7 @@ refuse the log branch. Mark L1 therefore takes C built a second way, with the sw
 dielectric terms written for `w_i = ln c̃_i`, where `∂ε_r/∂c_i = (∂ε_r/∂w_i)/c_i`. It serves the
 sharp split alone, and so case K1 alone.
 
-**Checks before any measurement**, on case K1 at 0.1 M, at zero bias and at +50 mV reached from it:
+**Checks before any measurement**, on case K1 at 0.1 M and +50 mV, reached from zero bias:
 C with its changes switched off returns B's current, transport number and flow to 10⁻⁸, and with the
 switch off as well returns A's; C with change 1 alone switched off returns B's to 10⁻⁸, because under
 the sharp split and a permittivity with no wall fit the whole gradient of the permittivity is the
@@ -84,30 +86,34 @@ composition's alone; and the log branch's C, run in the primitive branch, return
 - **The spread** of an ion's `μ̃_i` is the root mean square, under the axisymmetric measure without
   its `2π`, over the lumen's core, of `ln c̃_i + z_i φ̃ + μ̃_i^st + μ̃_i^diel` less its value in the
   reservoir, in units of `RT`; `μ̃_i^st = −(a_i³/a_0³) ln(1 − Φ)` is the potential of `PHY-05`'s
-  flux. It is evaluated with this one expression for every model.
+  flux. It is evaluated with this one expression for every model, `μ̃_i^diel` and its factor `1 − χ`
+  included, with `χ` read from the case's supplied field where the kernel hands a model none.
 - **The rest norm** is the L² norm of the velocity over the whole fluid at zero bias, in the
   solve's units, as the run's record gives it.
 
 In the review's probes of K1 at 0.1 M the rest norm of A fell over the four levels from
 9.5 × 10⁻⁴ to 1.0 × 10⁻⁴, and C's and E's fell likewise: the flow at rest is the discretisation's on
 these meshes, for v1 as for the prototype, as `NUM-01`'s Taylor–Hood pair predicts for a force that
-is nearly a gradient. The spread is what tells the models apart: about 0.33 for Na⁺ in A at every
-level, about 0.01 in C and 10⁻³ and falling in E.
+is nearly a gradient. The spread is what tells the fluxes apart: for Na⁺ at 0.1 M about 0.32 in A at
+every level, 0.022 in E and 0.005 to 0.007 in C. The flow at rest against A's is what tells the
+forces apart: on K2 at a wall size of 0.05 nm C's rest norm was 0.9 of A's and C_S's was 10.8 of it.
 
 ## Marks, on the prototype C
 
-Two marks test the structure, and A is expected to fail both. Three are guards, which v1 also
-meets: they show that the prototype has broken nothing.
+Three marks test the structure: the spread tests the fluxes, and the flow at rest against v1's tests
+the body force. The controls are expected to fail them. Two marks are guards, which v1 also meets.
 
 | Mark | Kind | Case | Measure | Passes at |
 |---|---|---|---|---|
-| S1 | Structure | K1, both concentrations, the working mesh and the two finest levels | Each ion's spread | At most 0.02; at most a tenth of A's on the same mesh; at the finest level at most 1.1 times its value at the level before |
-| S2 | Structure | K2, both concentrations, both levels | Each ion's spread | As S1, the working mesh left out |
-| G1 | Guard | K1 at its four levels and K2 at its two, both concentrations | The rest norm | Falls from each level to the next, and is at most twice A's at every level |
-| G2 | Guard | K1, both concentrations, the working mesh | The rest norm against the velocity's norm at +50 mV | At most 10⁻² |
-| G3 | Guard | K3, the working mesh and K1's third level | The flow rate against `Q_Π = 2RT Δc · πR⁴/(8 η₀ L) / (1 + 3πR/(8L))`, with `Δc` of 0.85 M and `η₀` the corrections file's viscosity at infinite dilution | At most 0.1 |
+| S1 | Structure, the fluxes | K1, both concentrations, the working mesh and the two finest levels | Each ion's spread | At most 0.01; at most a tenth of A's on the same mesh; at the finest level at most 1.1 times its value at the level before, wherever it exceeds 0.005 |
+| S2 | Structure, the fluxes | K2, both concentrations, both levels | Each ion's spread | As S1, the working mesh left out |
+| S3 | Structure, the force | K1 at its four levels and K2 at its two, both concentrations | The rest norm | Falls from each level to the next; at most three times A's at every level; and on K2 at most a third of C_S's at every level |
+| G2 | Guard, the size of rest | K1, both concentrations, the working mesh | The rest norm against the velocity's norm at +50 mV | At most 10⁻² |
+| G3 | Guard, the pressure | K3, the working mesh and K1's third level | The flow rate against `Q_Π = 2RT Δc · πR⁴/(8 η₀ L) / (1 + 3πR/(8L))`, with `Δc` of 0.85 M and `η₀` the corrections file's viscosity at infinite dilution | At most 0.1 |
 | N1 | The solve | K1, both concentrations, the working mesh, the path 0, ±50, ±100, ±150 mV | Convergence by `NUM-16`'s criterion at every step; Newton iterations in total against A's on the same path; gate aborts | Converges; at most 1.5 times A's; none that A does not have |
-| L1 | The log branch | K1 at 0.1 M, the working mesh, zero bias and +50 mV, the log branch's C under `numerics.log_variables: true` | Convergence; the current, the transport number and the flow against C's in the primitive branch; S1 | Converges; within 1 %, 0.005 and 3 %; S1 holds |
+| L1 | The log branch | K1 at 0.1 M, the working mesh, zero bias and +50 mV, the log branch's C under `numerics.log_variables: true` | Convergence; the current, the transport number and the flow at +50 mV against C's in the primitive branch; S1 | Converges; within 1 %, 0.005 and 3 %; S1 holds |
+
+A solve of C that aborts or does not converge fails the mark that needed it.
 
 G3 is a guard against mixing the two formulations of the pressure, which would drive a flow near
 `Q_Π` itself. The flow it bounds is real and does not vanish with the mesh: zero applied bias leaves
@@ -117,12 +123,13 @@ the electrodes' term of `PHY-09`, about −49 mV, across the pore, and a current
 
 - A's spread exceeds S1's ceiling at every mesh and does not fall. If A meets the ceiling, S1 tells
   nothing apart and the verdict is *inconclusive*.
-- B's rest norm on K2 does not fall with the mesh, because its momentum term carries the blend's
-  solid part; C's does.
+- E's spread exceeds S1's ceiling: a prototype without the decrement fails S1.
+- C_S's rest norm on K2 is more than three times A's, and B's does not fall with the mesh, because
+  each momentum term carries the blend's solid part.
 
 **Reported, outside the verdict:**
 
-- Every measure above for A, B and E beside C's.
+- Every measure above for A, B, E and C_S beside C's.
 - Each ion's current-density norm at zero bias over the lumen's core, for each model and level.
 - The shift of the current, the transport number, the flow and the counter-ion's concentration at
   the wall between A, B, C, E and C_D, on K1 at ±50 and ±150 mV and both concentrations.
@@ -137,12 +144,12 @@ the electrodes' term of `PHY-09`, about −49 mV, across the pore, and a current
 1. **Inconclusive:** a check fails and cannot be repaired as a bug, A aborts on a case a mark needs,
    or A meets S1's ceiling. The report says which, and Spikes 5b and 5c wait for the parent
    session's word.
-2. **Not sound:** S1, S2, G3 or N1 fails. The structure is not realised as the note derives it. The
-   report locates the failure, by term and by place, and Spikes 5b and 5c do not start.
-3. **Sound with a remedy:** G1 or G2 fails: the structure holds, and the flow at rest is larger than
-   v1's or too large at the working mesh. Wave 1 plans the reduced-pressure form, or the mesh that
-   rest needs, with step 1; Spikes 5b and 5c go on.
-4. **Sound:** S1, S2, G1, G2, G3 and N1 hold. Wave 1 plans Phase A's free-energy model on the
+2. **Not sound:** S1, S2, S3, G3 or N1 fails. The structure is not realised as the note derives it.
+   The report locates the failure, by term and by place, and Spikes 5b and 5c do not start.
+3. **Sound with a remedy:** G2 fails: the structure holds, and the flow at rest is too large at the
+   working mesh. Wave 1 plans the reduced-pressure form, or the mesh that rest needs, with step 1;
+   Spikes 5b and 5c go on.
+4. **Sound:** S1, S2, S3, G2, G3 and N1 hold. Wave 1 plans Phase A's free-energy model on the
    kernel's present formulation, and Spikes 5b and 5c build on C.
 
 L1 moves no verdict. Where it fails, the report records the log branch as a limit of the model and
