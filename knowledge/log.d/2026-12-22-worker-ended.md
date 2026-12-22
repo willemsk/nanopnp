@@ -1,0 +1,1 @@
+* **Record**: pytest-xdist 3.9.0 stops the whole run, exit status 3, where it sends a file to a worker that has just ended; the suite's `loadfile` scheduler puts the file back in the queue ([12.3 A worker's death under `loadfile`](../07-software-stack/12-the-suites-blas-threads-buy-nothing.md#123-a-workers-death-under-loadfile))
