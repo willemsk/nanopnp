@@ -7,7 +7,7 @@ import json
 import logging
 import threading
 from collections.abc import Callable, Iterator, Mapping
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from functools import wraps
 from pathlib import Path
 from typing import Any, Concatenate, Protocol
@@ -344,17 +344,26 @@ def create_folder(root: Path, name: str) -> ProjectFolder:
     ------
     ProjectError
         If the folder holds anything.
+
+    One that fails after that takes away what it made.
     """
     if root.exists() and (not root.is_dir() or any(root.iterdir())):
         raise ProjectError(
             f"{root} is not empty. A project cannot be created in it. Use an empty folder."
         )
-    root.mkdir(parents=True, exist_ok=True)
-    # Comparisons are kept in the results file; a new project has no folder for them.
-    for sub in (*(FOLDERS[kind] for kind in FOLDERS if kind != "comparison"), INPUTS_FOLDER):
-        (root / sub).mkdir(parents=True, exist_ok=True)
-    file = ProjectFile(name=name)
-    write_project(root, file)
+    existed = root.is_dir()
+    try:
+        root.mkdir(parents=True, exist_ok=True)
+        # Comparisons are kept in the results file; a new project has no folder for them.
+        for sub in (*(FOLDERS[kind] for kind in FOLDERS if kind != "comparison"), INPUTS_FOLDER):
+            (root / sub).mkdir(parents=True, exist_ok=True)
+        file = ProjectFile(name=name)
+        write_project(root, file)
+    except BaseException:
+        if discard_folder(root) and not existed:
+            with suppress(OSError):
+                root.rmdir()
+        raise
     return ProjectFolder(root, file)
 
 

@@ -59,7 +59,8 @@ a killed program; a change waits 10 s for another program's, then is refused; wh
 gives no lock, the change goes on after its read. A project file that does not read refuses each change, naming the
 file, is never replaced, and is the first of `Project.problems`, with no item. A rename and a deletion remove the old
 file only once the index is saved, under the same lock. A save to the user's library holds the library's lock too, from
-its look at the name to the library's index saved, and a save that fails leaves the library and the project as they were.
+its look at the name to the library's index saved, and a save that fails leaves the library and the project as they were;
+only a library that the save itself made is taken away.
 A copy may take minutes, so no copy of a file SHALL be made while the lock is held: an import, an embed, a model taken
 from a library, saved to it or updated from it, `Project.inputs.add` and `Project.results.add_dataset` first copy each
 input file into `inputs/` under a hidden name (`.<file>.<process>.<token>.partial`) and hash it, and under the lock
