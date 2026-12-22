@@ -151,6 +151,8 @@ def case_identity(resolved: ResolvedCase, *, recorded: Mapping[str, Artefact] | 
     ------
     MissingFileError
         Without ``recorded``, if a case's ``inputs.pqr`` or ``inputs.profile`` is not on disk.
+    StructureInputError
+        Without ``recorded``, if a file of its ``structure:`` is not on disk.
     """
     record: dict[str, object] = {
         key: value
