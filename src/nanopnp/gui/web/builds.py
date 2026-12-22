@@ -442,6 +442,11 @@ class BuiltModel:
         if build is None or build.entry.status == "waiting":
             # A build waiting for a slot has no process yet: it has not ended.
             return
+        if build.entry.cause == "dropped" and build.began is None:
+            # Dropped from the queue's list before it started: cancelled, not refused.
+            held.build = None
+            shutil.rmtree(build.folder, ignore_errors=True)
+            return
         # Read before the drain: a child that ended by then has posted its last word, which the
         # drain reads, where one ending after the drain would be taken for one that said nothing.
         # The queue marks the entry running before it spawns the child, maybe on another thread:

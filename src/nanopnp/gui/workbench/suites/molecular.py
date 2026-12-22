@@ -90,6 +90,7 @@ from nanopnp.io.project import INPUTS_FOLDER
 from nanopnp.pipeline.checks import options_at
 from nanopnp.structure.fetch import fetched_name
 from nanopnp.structure.orient import protein_chains
+from nanopnp.structure.protonated import parent_residue
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.core.errors import Refusal
@@ -871,11 +872,10 @@ class MolecularSide:
 
     def _as_edit(self, shown: MolecularModel, key: str) -> None:
         # A residue picked is the edit's: the parent residue, as an edit names it.
-        number = key.partition(":")[2]
-        named = shown.residue_choices()
-        label = next((n for n, k in named.items() if k.partition(":")[2] == number), None)
-        if label is not None:
-            self._set_edit(shown, residue=label)
+        named = dict(residues(shown)).get(key)
+        if named is not None:
+            resname, _, number = named.split(",")[0].partition(" ")
+            self._set_edit(shown, residue=f"{parent_residue(resname)} {number}")
 
     def reads(self) -> dict[str, Handler]:
         """Return the reads by the names the page calls them by."""
@@ -1095,6 +1095,8 @@ class MolecularSide:
             model.project.models.set_values(
                 "molecular", model.name, {SOURCE: path, POINT_GROUP: group}
             )
+        # What was typed was of the file before.
+        draft(model).typed = False
         model.dismiss()
         file_changed(context, TOPIC)
 
@@ -2146,9 +2148,12 @@ def _float(value: object, label: str) -> float:
     if isinstance(value, bool) or not isinstance(value, int | float | str):
         raise InvalidValueError(f"{label} is a number, not {value}.")
     try:
-        return float(value)
+        number = float(value)
     except ValueError:
         raise InvalidValueError(f"{label} is a number, not {value}.") from None
+    if not math.isfinite(number):
+        raise InvalidValueError(f"{label} is a finite number, not {value}.")
+    return number
 
 
 def _number(value: object) -> float | None:

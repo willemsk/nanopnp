@@ -394,6 +394,20 @@ def test_ver112_k_a_probes_text_that_is_no_number_is_refused_and_the_file_unchan
     assert bench.file.read_bytes() == before
 
 
+def test_ver112_g_a_sweep_with_a_record_that_does_not_read_is_named_and_not_left_out_unsaid(
+    bench: Bench,
+) -> None:
+    member = next((bench.project.root / bench.sweep().sweep / "members").glob("*.json"))
+    held = member.read_bytes()
+    try:
+        member.write_bytes(b"{")
+        shown = bench.side.global_(bench.context(), "current-bias")
+    finally:
+        member.write_bytes(held)
+    assert isinstance(shown, dict)
+    assert any("is not drawn" in note for note in shown["notes"])
+
+
 def test_ver112_k_cut_values_are_the_librarys_lowest_and_highest_along_each_cut(
     bench: Bench,
 ) -> None:

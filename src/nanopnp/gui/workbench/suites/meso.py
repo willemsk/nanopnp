@@ -160,7 +160,7 @@ OUTLINE_TOOLS = (
     ("redo", "Redo", "redo"),
 )
 """Outline's tools on the map's strip, in their order: each id, label and icon."""
-STALE = "The outline changed while it was measured. Measure it again."
+STALE = "The outline or the model changed during the measure. Measure it again."
 SHARPNESS = "geometry.density.sharpness"
 SHARPNESS_HELP = "Each atom's kernel width is its radius times the kernel sharpness."
 NEAREST_HELP = "The five nearest the point, by distance in kernel widths."
@@ -187,7 +187,7 @@ Key = tuple[str, str]
 
 
 # ``edits`` counts the held edit's changes, and ``measuring`` the count a running measure was
-# started at: an answer for a loop the edit has left is stale.
+# started at: an answer for a loop the edit has left is stale. ``judged`` is the case measured.
 @dataclass
 class _Held:
     tool: str = "density"
@@ -207,6 +207,7 @@ class _Held:
     assessed: Assessment | str | None = None
     edits: int = 0
     measuring: int = 0
+    judged: str = ""
     name: str = ""
     drawing: str | None = None
     drawing_step: RenderStep | None = None
@@ -215,6 +216,11 @@ class _Held:
         """Hold ``chosen`` and the vertices ``selected`` with it; none chosen selects none."""
         self.chosen = chosen
         self.selected = () if chosen is None else tuple(sorted({*selected, chosen}))
+
+
+def _case_text(model: MesoModel) -> str:
+    case = model.case()
+    return "" if case is None else case.dumps()
 
 
 class MesoSide:
@@ -257,6 +263,9 @@ class MesoSide:
         """Return what the views show of the model, or a form of ``tool`` shows of it."""
         held = self.held(model)
         held.overlay.held(model)
+        if held.assess is None and held.assessed is not None and _case_text(model) != held.judged:
+            # A verdict is of one case: a change of it, here, in Molecular or by an undo, ends it.
+            held.assessed = None
         shown = held.tool if tool is None else tool
         image = held.images.get(shown, "")
         pictures = STAGE_THREE if shown == "outline" else IMAGES
@@ -1185,7 +1194,7 @@ class MesoSide:
         )
         process.start()
         held.assess, held.folder, held.assessed = process, folder, None
-        held.measuring = held.edits
+        held.measuring, held.judged = held.edits, case.dumps()
         root, name = self._key(model)
         self.opened.later(
             (NAME, "assess", root, name), POLL_S, lambda: self._poll_assess(root, name)
@@ -1203,6 +1212,10 @@ class MesoSide:
             if isinstance(event, Assessed):
                 # A measure of a loop the edit has since left marks places the outline lacks.
                 held.assessed = event.assessment if held.edits == held.measuring else STALE
+                model = self._opened_model(root, name)
+                now = held.judged if model is None else _case_text(model)
+                if now != held.judged:
+                    held.assessed, held.judged = STALE, now
             elif isinstance(event, Seeded):
                 model = self._opened_model(root, name)
                 seed = event.seed

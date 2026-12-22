@@ -384,3 +384,26 @@ def test_lumen_window_follows_the_lumen_not_the_proteins_outer_face() -> None:
     assert radius == pytest.approx(2.5 + 0.1 * 12.0)
     assert half_length == pytest.approx(12.0)
     assert lumen_extent_nm(np.empty((0, 2))) is None
+
+
+def test_two_runs_arrows_on_one_figure_are_drawn_to_one_scale() -> None:
+    from matplotlib.quiver import Quiver
+
+    from nanopnp.plot.groups import MapSide, map_figure
+
+    r, z = np.linspace(0.5, 4.5, 5), np.linspace(-4.0, 4.0, 5)
+    places = np.array([(a, b) for b in z for a in r])
+
+    def side(sign: int, speed: float) -> MapSide:
+        arrows = np.column_stack([places, np.zeros(len(places)), np.full(len(places), speed)])
+        return MapSide(np.ones((5, 5)), grid_nm=(r, z), arrows=arrows, sign=sign)
+
+    for panels in (((side(-1, 0.01), side(1, 1.0)),), ((side(1, 0.01),), (side(1, 1.0),))):
+        figure = map_figure(
+            panels, width_mm=85, label="x", cmap="viridis", limits=(0, 1), window_nm=(0, 5, -5, 5)
+        )
+        drawn = [each for ax in figure.axes for each in ax.collections if isinstance(each, Quiver)]
+        assert len(drawn) == 2
+        lengths = [float(each.V[0]) / float(each.scale) for each in drawn]
+        assert lengths[1] == pytest.approx(100.0 * lengths[0], rel=1e-12)
+        assert len({each.scale_units for each in drawn}) == 1

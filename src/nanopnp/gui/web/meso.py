@@ -749,9 +749,18 @@ def scene(model: MesoModel, look: MesoLook, address: Address) -> Scene | None:
             if layer.colour != "one"
         )
     )
+    # A charge edit changes the residues listed where no atom moves: another list, another address.
+    changed = annotation(model, "changed") if "changed" in used else None
+    tint = hashlib.sha256(repr(changed).encode()).hexdigest()[:12]
     colours: dict[str, str | None] = {
         each: address(
-            "annotation", {"colour": each, "positive": look.positive, "v": key, "edit": edit}
+            "annotation",
+            {
+                "colour": each,
+                "positive": look.positive,
+                "v": f"{key}-{tint}" if each == "changed" else key,
+                "edit": edit,
+            },
         )
         for each in used
     }
