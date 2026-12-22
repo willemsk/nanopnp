@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING, Any, Literal, NamedTuple
 
 import yaml
 
+from nanopnp.core.documents import load_yaml
 from nanopnp.core.errors import (
     EXIT_CASE,
     EXIT_GATE,
@@ -664,7 +665,11 @@ def _moved_case(text: str, recorded: Path, source: Path, name: str) -> CaseDocum
     old = recorded.parts
     if len(old) <= len(place) or old[len(old) - len(place) :] != place:
         return loads_case(text, source=name)
-    body = yaml.safe_load(text)
+    try:
+        body = load_yaml(text)
+    except yaml.YAMLError:
+        # The case's own reader refuses it, and names its file.
+        return loads_case(text, source=name)
     if isinstance(body, dict) and moved_inputs(body, Path(*old[: len(old) - len(place)]), root):
         return check_document(read_mapping(body, source=name), source=name)
     return loads_case(text, source=name)

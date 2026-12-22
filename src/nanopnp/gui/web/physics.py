@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, Literal, cast
 import yaml
 from pydantic import ValidationError
 
+from nanopnp.core.documents import load_yaml
 from nanopnp.core.errors import (
     InvalidValueError,
     NanopnpError,
@@ -880,8 +881,8 @@ def _listed(items: list[str]) -> str:
 
 def _read(location: Path) -> dict[str, Any]:
     try:
-        raw = yaml.safe_load(location.read_text(encoding="utf-8"))
-    except (OSError, ValueError, yaml.YAMLError):
+        raw = load_yaml(location.read_text(encoding="utf-8"))
+    except (OSError, yaml.YAMLError):
         return {}
     return raw if isinstance(raw, dict) else {}
 

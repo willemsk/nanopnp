@@ -12,6 +12,7 @@ from nanopnp.api.case import Case
 from nanopnp.api.project import Project
 from nanopnp.api.session import Session
 from nanopnp.api.sweep import run_plan
+from nanopnp.core.documents import load_yaml
 from nanopnp.core.errors import (
     EXIT_CASE,
     EXIT_GATE,
@@ -163,8 +164,8 @@ def boot_project(project: Project, queue: Queue | None = None) -> Workbench:
 
 def _continuum_of(project: Project, study: str) -> str | None:
     try:
-        body = yaml.safe_load(project.path("study", study).read_text(encoding="utf-8"))
-    except (OSError, ValueError, yaml.YAMLError):
+        body = load_yaml(project.path("study", study).read_text(encoding="utf-8"))
+    except (OSError, yaml.YAMLError):
         return None
     named = body.get("models") if isinstance(body, dict) else None
     path = named.get("continuum") if isinstance(named, dict) else None

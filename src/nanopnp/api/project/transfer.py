@@ -20,6 +20,7 @@ from nanopnp.api.case import Case
 from nanopnp.api.project.folder import ProjectError, ProjectFolder, _body, _text
 from nanopnp.api.project.inputs import ProjectInputs, StagedInputs, is_staged, staging
 from nanopnp.api.project.runs import ProjectRuns, rename_members
+from nanopnp.core.documents import load_yaml
 from nanopnp.core.errors import NanopnpError
 from nanopnp.core.hashing import file_hash
 from nanopnp.io.case import SCHEMA
@@ -125,7 +126,7 @@ def _base(case: Case) -> Path:
 
 
 def _raw(case: Case) -> dict[str, Any]:
-    raw = yaml.safe_load(case.source.text) if case.source.text else None
+    raw = load_yaml(case.source.text) if case.source.text else None
     if isinstance(raw, dict):
         return raw
     dumped: dict[str, Any] = case.model_dump(by_alias=True, mode="json", exclude_defaults=True)
@@ -264,7 +265,7 @@ class _Importer:
 
     def copy_model(self, file: ModelFile, *, origin: LibrarySource | None = None) -> str:
         # With ``origin``, the copy records the library it was taken from, its version and values.
-        body: dict[str, Any] = yaml.safe_load(file.path.read_text(encoding="utf-8"))
+        body = _body(file.path)
         if origin is not None:
             whole = read_model_file(file.kind, file.path, rebase=False)
             values = copy.deepcopy(dict(whole.body))
@@ -508,7 +509,7 @@ def _moved_case(root: Path, run: Path, place: Path, partial: Path, target: Path)
     if not (run / MANIFEST_FILENAME).is_file() or not (run / CASE_FILENAME).is_file():
         return
     manifest = Manifest.from_document(json.loads((run / MANIFEST_FILENAME).read_bytes()))
-    body = yaml.safe_load(manifest.case_text)
+    body = load_yaml(manifest.case_text)
     if isinstance(body, dict) and moved_inputs(body, root.resolve(), target, where=partial):
         text = yaml.safe_dump(body, sort_keys=False, allow_unicode=True)
         dataclasses.replace(manifest, case_text=text).write(place)

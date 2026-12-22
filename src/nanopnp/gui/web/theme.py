@@ -11,6 +11,7 @@ from typing import Any, Literal
 import yaml
 from pydantic import BaseModel, ConfigDict, Field
 
+from nanopnp.core.documents import load_yaml
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.paths import config_root
 from nanopnp.gui.web.settings import write_atomically
@@ -141,7 +142,7 @@ def _read_user_themes(folder: Path) -> dict[str, Theme]:
     found: dict[str, Theme] = {}
     for path in sorted(folder.glob("*.yaml")):
         try:
-            raw: Any = yaml.safe_load(path.read_text(encoding="utf-8"))
+            raw: Any = load_yaml(path.read_text(encoding="utf-8"))
             theme = Theme.model_validate(raw)
         except (OSError, ValueError, yaml.YAMLError) as error:
             logger.warning("ignoring the theme %s: %s", path, error)
