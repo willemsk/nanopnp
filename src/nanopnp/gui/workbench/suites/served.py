@@ -17,6 +17,7 @@ from pydantic import ValidationError
 from nanopnp.core.errors import InvalidValueError, NanopnpError, UnknownNameError
 from nanopnp.gui.web.builds import REFUSED
 from nanopnp.gui.web.fields import FIELDS, label_of, plain
+from nanopnp.gui.web.misread import misread_at
 from nanopnp.gui.workbench import scenes
 from nanopnp.gui.workbench.forms import Action, Choice, FormField, FormSection, FormTable, TableRow
 from nanopnp.io.case import asked
@@ -26,6 +27,8 @@ from nanopnp.io.variables import typed_number, unit_symbol
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.api.project import Project
+    from nanopnp.core.errors import Refusal
+    from nanopnp.gui.web.builds import BuiltModel
     from nanopnp.gui.workbench.interface import Context
     from nanopnp.io.models import ExposedValue, ModelKind
     from nanopnp.io.project import ItemKind
@@ -34,21 +37,23 @@ __all__ = [
     "EXPOSE",
     "FILE_TOPICS",
     "NO_LIMIT",
-    "UNLOADED",
     "Exposing",
     "Named",
     "default",
     "every_state",
     "exposed",
     "file_changed",
+    "misread_field",
     "none_exposed",
     "number_typed",
     "point_nm",
+    "problem_words",
     "project_of",
     "range_text",
     "refused",
     "shown_default",
     "typed",
+    "unloaded",
     "value_text",
     "write_value",
 ]
@@ -62,7 +67,43 @@ EXPOSE = "expose"
 NO_LIMIT = "no limit set"
 """What an end of a range that is not set says, as a hint and in words."""
 
-UNLOADED = "The model's file does not load. Correct it, and its values can be set here."
+
+def unloaded(model: BuiltModel) -> str:
+    """Return why the values of a model whose file does not load cannot be set, and what to do."""
+    wrong = model.misread()
+    if wrong is not None:
+        return wrong.others_held
+    file = model.project.path(cast("ModelKind", model.kind), model.name)
+    within = file.relative_to(model.project.root).as_posix()
+    return (
+        f"The model's file, {within}, does not load. Correct it in a text editor, outside the "
+        "workbench, and its values can be set here."
+    )
+
+
+def problem_words(model: BuiltModel, problem: Refusal) -> str:
+    """Return why a model's file forms no case: what a value takes, else the library's words."""
+    root = model.project.root
+    # The refusal's own file: a study's may be of another model than the one shown.
+    wrong = (
+        model.misread()
+        if problem.file is None
+        else misread_at(root / problem.file, root, problem.case_paths)
+    )
+    return plain(problem.message) if wrong is None else wrong.as_problem
+
+
+def misread_field(model: BuiltModel, path: str) -> dict[str, Any]:
+    """Return what a field shows where the file holds a value there that the field cannot take.
+
+    The text the file holds, never the default; free to change, so that a value typed there
+    replaces it; and the file and what belongs there under the box. None for another field.
+    """
+    wrong = model.misread()
+    if wrong is None or wrong.path != path:
+        return {}
+    shown = {"value": wrong.text} if FIELDS[path].kind == "number" else {}
+    return {**shown, "held": None, "refusal": wrong.at_field, "tone": "blocks"}
 
 
 class Named(Protocol):
@@ -352,7 +393,7 @@ class Exposing:
             terms=terms,
             held=None
             if usable and offered
-            else UNLOADED
+            else unloaded(cast("BuiltModel", model))
             if not usable
             else "Every value the model can expose is listed.",
             help="Exposed values are listed first in studies that use the model.",

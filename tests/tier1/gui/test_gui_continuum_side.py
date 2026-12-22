@@ -22,6 +22,7 @@ from nanopnp.gui.web.checks import CHECKS
 from nanopnp.gui.web.continuum import ContinuumModel
 from nanopnp.gui.web.plane import mesh_quality
 from nanopnp.gui.web.states import Workbench, boot, boot_project
+from nanopnp.gui.workbench.frame import FrameSide
 from nanopnp.gui.workbench.interface import Arrays, Context
 from nanopnp.gui.workbench.opened import Opened
 from nanopnp.gui.workbench.suites.continuum import GMSH_HELD, MESHER, ContinuumSide
@@ -330,6 +331,50 @@ def test_ver118_the_centre_grip_writes_the_centre_plus_its_move_and_the_membrane
     z = drawing.membrane_m[:, 1]
     assert float(z.max()) == pytest.approx(half, abs=1e-15)
     assert float(z.min()) == pytest.approx(-half, abs=1e-15)
+
+
+def test_a_word_where_a_number_belongs_is_shown_as_the_file_holds_it_and_a_number_replaces_it(
+    bench: Bench,
+) -> None:
+    # The default in a disabled box says neither what is wrong nor which file to correct.
+    location = bench.project.path("continuum", bench.name)
+    body = bench.body()
+    body["geometry"]["reservoir"]["radius_nm"] = "wide"
+    location.write_text(yaml.safe_dump(body), encoding="utf-8")
+
+    def shown() -> dict[str, dict[str, Any]]:
+        return {
+            each["id"]: each
+            for section in _pane(bench, "region")["sections"]
+            for each in section.get("fields", [])
+        }
+
+    fields = shown()
+    radius = fields["geometry.reservoir.radius_nm"]
+    assert radius["value"] == "wide" and radius.get("held") is None
+    file = f"models/continuum/{bench.name}.yaml"
+    assert file in radius["refusal"] and "a length in nm" in radius["refusal"]
+    assert "Change Reservoir radius first" in fields["geometry.membrane.thickness_nm"]["held"]
+    (problem,) = (
+        each
+        for each in FrameSide(bench.opened, stop=lambda: None).problems(bench.context())  # type: ignore[attr-defined]
+        if each["path"] == "geometry.reservoir.radius_nm"
+    )
+    assert "“wide”" in problem["message"] and "a length in nm" in problem["message"]
+    bench.side.set(
+        bench.context(),
+        bench.root,
+        bench.item,
+        "continuum:region",
+        field="geometry.reservoir.radius_nm",
+        value="28 nm",
+    )
+    assert bench.body()["geometry"]["reservoir"]["radius_nm"] == 28
+    assert shown()["geometry.reservoir.radius_nm"].get("refusal") is None
+    # A file that is no mapping at all names itself, and where it is corrected.
+    location.write_text("- not a model\n", encoding="utf-8")
+    held = shown()["geometry.reservoir.radius_nm"]["held"]
+    assert file in held and "outside the workbench" in held
 
 
 def test_ver118_each_grips_text_names_its_place_and_the_value_it_sets(bench: Bench) -> None:

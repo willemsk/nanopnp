@@ -16,8 +16,8 @@ from nanopnp.gui.web.continuum import ContinuumModel
 from nanopnp.gui.web.molecular import MolecularModel
 from nanopnp.gui.web.queue import Entry
 from nanopnp.gui.web.states import Workbench, boot
-from nanopnp.gui.workbench.frame import FrameSide
-from nanopnp.gui.workbench.history import LIMIT, TOPIC, Step
+from nanopnp.gui.workbench.frame import FrameSide, look
+from nanopnp.gui.workbench.history import LIMIT, TOPIC, Step, value_changed
 from nanopnp.gui.workbench.interface import Context
 from nanopnp.gui.workbench.opened import Opened
 from nanopnp.gui.workbench.suites.continuum import ContinuumSide
@@ -25,6 +25,7 @@ from nanopnp.gui.workbench.suites.meso import MesoSide
 from nanopnp.gui.workbench.suites.molecular import MolecularSide
 from nanopnp.gui.workbench.suites.physics import PhysicsSide
 from nanopnp.gui.workbench.suites.study import StudySide
+from nanopnp.io.case_paths import schema_default
 from nanopnp.io.project import (
     FOLDERS,
     ITEM_KINDS,
@@ -421,6 +422,41 @@ def test_ver111_c_a_write_that_changes_no_edit_records_no_step(bench: Bench, wri
     assert history is not None
     assert bench.written(calls[write]) is None
     assert history.next_undo() is None
+
+
+def test_ver111_a_an_undo_answers_the_one_value_it_went_from_and_to(bench: Bench) -> None:
+    # "Undone: Temperature" alone leaves the user to look up what the value now is.
+    context = bench.context()
+    item = _physics(bench)
+    root = str(bench.root)
+
+    def values(back: bool) -> object:
+        answered = (bench.frame.undo if back else bench.frame.redo)(context, root)
+        assert isinstance(answered, dict)
+        return answered["values"]
+
+    for kelvin in (310, 310.0004):
+        call = bench.set("physics", "electrolyte", item, field=TEMPERATURE, value=kelvin)
+        assert bench.written(call) is not None
+    # Two values that round to one text are told apart by the figures it takes.
+    assert values(back=True) == ["310.0004\u202fK", "310\u202fK"]
+    # The file held no temperature before the first edit: the default is what it went back to.
+    _, held = schema_default(TEMPERATURE)
+    assert isinstance(held, float)
+    default = look(bench.opened).text(held, "K")
+    assert values(back=True) == ["310\u202fK", default]
+    assert values(back=False) == [default, "310\u202fK"]
+    # A step of two values names neither.
+    path = bench.project.path("physics", NAME)
+    body = yaml.safe_load(path.read_text(encoding="utf-8"))
+    body["electrolyte"]["temperature_K"], body["physics"]["flow"] = 320.0, False
+    changed = yaml.safe_dump(body)
+
+    def both(_context: Context) -> object:
+        return path.write_text(changed, encoding="utf-8")
+
+    step = bench.written(both)
+    assert step is not None and value_changed(step) is None
 
 
 def test_ver111_d_a_new_step_empties_redo(bench: Bench) -> None:

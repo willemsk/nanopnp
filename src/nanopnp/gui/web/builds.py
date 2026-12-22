@@ -21,6 +21,7 @@ from nanopnp.core.errors import (
 )
 from nanopnp.core.stages import describe, walk_order
 from nanopnp.gui.solver import Cancelled, Failed, Finished, RunRequest, SolverProcess, Stage
+from nanopnp.gui.web.misread import Misread, misread_at, written_body
 from nanopnp.gui.web.queue import LOCK, Entry, Queue, cause_of
 from nanopnp.gui.web.screens import Tool
 from nanopnp.io.models import owner_of, read_model_file
@@ -338,6 +339,32 @@ class BuiltModel:
         """Return the model file's own values, or none where it does not load."""
         found = self._read_body()
         return {} if found is None else found
+
+    def written(self) -> dict[str, Any]:
+        """Return the model file's own values, where it does not load as the file writes them."""
+        found = self._read_body()
+        return written_body(self._location()) if found is None else found
+
+    def misread(self) -> Misread | None:
+        """Return the value of the file that is not what its field takes, where it refuses it."""
+        return self._once("misread", self._misread)
+
+    def _misread(self) -> Misread | None:
+        if self.kind == "study":
+            # A study's value may be an expression, which its form shows as its text.
+            return None
+        location = self._location()
+        try:
+            read_model_file(cast("ModelKind", self.kind), location, rebase=False)
+        except REFUSED as error:
+            paths = getattr(error, "case_paths", ())
+        else:
+            problem = self.problem()
+            paths = () if problem is None else problem.case_paths
+        return misread_at(location, self.project.root, paths)
+
+    def _location(self) -> Path:
+        return self.project.path(cast("ModelKind", self.kind), self.name)
 
     def loads(self) -> bool:
         """Return whether the model's file loads, though it may hold no value of its own."""

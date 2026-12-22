@@ -21,6 +21,7 @@ from nanopnp.core.plugins import plugin_kinds
 from nanopnp.gui.web.builds import dismiss_held, move_held
 from nanopnp.gui.web.fields import FIELDS, label_of
 from nanopnp.gui.web.queue import LOCK
+from nanopnp.io.case_paths import UnknownCasePathError, schema_default
 from nanopnp.io.models import MODEL_KINDS
 from nanopnp.io.project import (
     FOLDERS,
@@ -599,6 +600,61 @@ def forget(root: Path, queue: Queue, removed: list[str], changed: list[str]) -> 
         kind, name = split_item(item)
         if is_own_kind(kind) and kind in MODEL_KINDS:
             dismiss_held(root, kind, name)
+
+
+def value_changed(step: Step) -> tuple[str, object, object] | None:
+    """Return the one value a step changed: its path, and its value before and after.
+
+    None for a step of more values than one, of a file made or gone, or of a value that is
+    neither a number, a word nor a switch. A value a model's file does not hold is its default's.
+    """
+    if step.held or any(key not in WINDOW_KEYS for key in step.keys) or len(step.files) != 1:
+        return None
+    ((path, (before, after)),) = step.files.items()
+    if before is None or after is None:
+        return None
+    try:
+        was, now = (_leaves(yaml.safe_load(each)) for each in (before, after))
+    except (UnicodeDecodeError, yaml.YAMLError):
+        return None
+    changed = [key for key in {**was, **now} if was.get(key, _ABSENT) != now.get(key, _ABSENT)]
+    if len(changed) != 1:
+        return None
+    # A study's override is held under its path, which holds dots of its own.
+    name = changed[0][-1] if "." in changed[0][-1] else ".".join(changed[0])
+    results = path.name == RESULTS_FILENAME
+    values = []
+    for held in (was, now):
+        value = held.get(changed[0], _ABSENT)
+        if value is _ABSENT:
+            if results or changed[0][0] == "overrides":
+                return None
+            value = _default_of(name)
+        numeric = isinstance(value, int | float) and not isinstance(value, bool)
+        if not numeric and (results or not isinstance(value, bool | str)):
+            return None
+        values.append(value)
+    return name, values[0], values[1]
+
+
+def _default_of(path: str) -> object:
+    try:
+        has_default, found = schema_default(path)
+    except UnknownCasePathError:
+        return None
+    return found if has_default else None
+
+
+def _leaves(found: object, at: tuple[str, ...] = ()) -> dict[tuple[str, ...], object]:
+    if isinstance(found, Mapping) and found:
+        entries = [(str(key), value) for key, value in found.items()]
+    elif isinstance(found, list) and found:
+        entries = [(str(k), value) for k, value in enumerate(found)]
+    else:
+        return {at: found}
+    return {
+        leaf: value for key, each in entries for leaf, value in _leaves(each, (*at, key)).items()
+    }
 
 
 def _wanted[T](pair: tuple[T, T], back: bool) -> T:

@@ -29,6 +29,7 @@ from nanopnp.gui.web.changes import listed_changes, unit_of
 from nanopnp.gui.web.continuum import move_edits
 from nanopnp.gui.web.fields import label_of, plain
 from nanopnp.gui.web.glossary import GLOSSARY, slug
+from nanopnp.gui.web.misread import misread_at
 from nanopnp.gui.web.molecular import move_drafts
 from nanopnp.gui.web.numbers import Style, shown, size_text
 from nanopnp.gui.web.physics import move_chosen
@@ -37,7 +38,7 @@ from nanopnp.gui.web.study import QueuePlaces
 from nanopnp.gui.workbench.events import Events
 from nanopnp.gui.workbench.follow import TOPICS_OF
 from nanopnp.gui.workbench.history import TOPIC as HISTORY
-from nanopnp.gui.workbench.history import Step
+from nanopnp.gui.workbench.history import Step, value_changed
 from nanopnp.gui.workbench.interface import Context, Look
 from nanopnp.gui.workbench.opened import Opened
 from nanopnp.gui.workbench.suites import OWN
@@ -49,6 +50,7 @@ from nanopnp.io.project import (
     PROJECT_FILENAME,
     ItemKind,
     Workspace,
+    is_own_kind,
     is_plugin_kind,
     split_item,
     split_reference,
@@ -393,7 +395,7 @@ def _problems(opened: Opened) -> tuple[ProblemView, ...]:
             ProblemView(
                 item=p.item,
                 path=p.path,
-                message=plain(p.message),
+                message=_message(project, p),
                 suite=p.suite,
                 label=None if p.path is None else label_of(p.path),
                 target=None if p.item is None else _target(project, p.item, p.path),
@@ -404,6 +406,18 @@ def _problems(opened: Opened) -> tuple[ProblemView, ...]:
     if refusal is not None and not any(p.message == refusal for p in found):
         found.append(ProblemView(item=None, path=None, message=refusal, suite=None))
     return tuple(found)
+
+
+def _message(project: Project, problem: Problem) -> str:
+    # A value of another type than its field's says what the field takes; else the library's words.
+    if problem.item is not None and problem.path is not None:
+        held = _target(project, problem.item, problem.path) or problem.item
+        kind, name = split_item(held)
+        if is_own_kind(kind) and kind in MODEL_KINDS and name in project.items(kind):
+            wrong = misread_at(project.path(kind, name), project.root, (problem.path,))
+            if wrong is not None:
+                return wrong.as_problem
+    return plain(problem.message)
 
 
 def _refused(opened: Opened) -> frozenset[str]:
@@ -1160,7 +1174,42 @@ class FrameSide:
             kind, name = split_item(item)
             if name not in current.items(kind):
                 item = None
-        return {"label": step.label, "item": item, "path": step.path if item else None}
+        return {
+            "label": step.label,
+            "item": item,
+            "path": step.path if item else None,
+            "values": self._values_of(step, back=back),
+        }
+
+    def _values_of(self, step: Step, *, back: bool) -> list[str] | None:
+        # What a step of one value set back or forward went from and to, each as the settings show
+        # a number; None for a step of more.
+        found = value_changed(step)
+        if found is None:
+            return None
+        path, before, after = found
+        figures, style = _style(self.opened)
+        unit = unit_of(path)
+        if unit is None:
+            unit = "nm" if path.endswith("_nm") else ""
+
+        def words(value: object, places: int) -> str:
+            if isinstance(value, bool):
+                return "on" if value else "off"
+            return shown(value, unit, figures=places, style=style)
+
+        # Two values that round to one text take the figures that tell them apart.
+        texts = next(
+            (
+                texts
+                for places in range(figures, 17)
+                if (texts := (words(before, places), words(after, places)))[0] != texts[1]
+            ),
+            None,
+        )
+        if texts is None:
+            return None
+        return [texts[1], texts[0]] if back else list(texts)
 
     def clean_store(self, context: Context, everything: bool, root: str | None = None) -> object:
         """Remove the stored results no run, sweep or this window uses, or every one.

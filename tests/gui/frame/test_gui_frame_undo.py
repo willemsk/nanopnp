@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
 import yaml
+from playwright.sync_api import expect
 
 from tests.gui.gui_frame import (
     FOCUSED,
@@ -181,6 +183,32 @@ def test_ver102_t_a_notice_says_what_was_undone_moving_nothing_and_show_opens_it
     assert stayed == "continuum"
     assert shown["suite"] == "physics"
     assert shown["selection"] == item
+
+
+def test_ver102_t_one_notice_stands_for_the_last_undo_or_redo_and_says_both_values(
+    undoing: Served, page: Page
+) -> None:
+    # A notice for each step stacks over the plot, and none says what the value went back to.
+    item, file = _physics(page, undoing.url)
+    first = _type_temperature(page, item, file, "303.5")
+    second = _type_temperature(page, item, file, "304.5")
+    notices = page.locator(".np-NoticeText")
+    page.keyboard.press("Control+z")
+    expect(notices).to_have_text([f"Undone: {first.label}, from 304.5\u202fK to 303.5\u202fK"])
+    page.keyboard.press("Control+z")
+    _becomes(file, first.before)
+    expect(notices).to_have_count(1)
+    page.wait_for_function(REDO_NAMES, arg=first.label, timeout=WAIT_MS)
+    page.keyboard.press("Control+Shift+z")
+    _becomes(file, first.after)
+    expect(notices).to_have_text(re.compile("^Redone: .* to 303"))
+    page.keyboard.press("Control+Shift+z")
+    expect(notices).to_have_text([f"Redone: {first.label}, from 303.5\u202fK to 304.5\u202fK"])
+    assert file.read_bytes() == second.after
+    execute(page, "app:show-log")
+    log = page.locator("[data-region='bottom'] [role='tabpanel']")
+    for words in (f"Undone: {first.label}, from", f"Redone: {first.label}, from"):
+        expect(log.get_by_text(words)).to_have_count(2)
 
 
 def test_ver102_t_a_second_page_of_the_project_undoes_the_step_the_first_made(

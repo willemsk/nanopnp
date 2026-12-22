@@ -712,6 +712,41 @@ def test_ver105_i_refused_rows_read_blocked_and_the_problems_link_selects_region
     assert errors == []
 
 
+def test_a_word_in_the_file_shows_in_its_box_which_the_problems_link_reaches_and_a_number_corrects(
+    shown: Shown,
+) -> None:
+    # A disabled box of the default hides what the file holds, and the link leaves it below the
+    # fold, under the form's footer, until a second click.
+    page = shown.page
+    before = shown.file.read_bytes()
+    body = shown.body()
+    body["geometry"]["reservoir"]["radius_nm"] = "wide"
+    shown.file.write_text(yaml.safe_dump(body), encoding="utf-8")
+    execute(page, "app:suite-study")
+    execute(page, "app:show-problems")
+    problem = page.locator(".np-Problems li", has_text="“wide”")
+    expect(problem).to_contain_text("a length in nm")
+    problem.locator(".np-Link").first.click()
+    box = page.locator(f"{field('region', RESERVOIR)} input")
+    expect(box).to_be_focused()
+    expect(box).to_have_value("wide")
+    expect(box).to_be_enabled()
+    foot = page.locator("[data-region='properties'] .np-Footer")
+    bounds, under = box.bounding_box(), foot.bounding_box()
+    assert bounds is not None and under is not None
+    assert bounds["y"] + bounds["height"] <= under["y"]
+    words = page.locator(field("region", RESERVOIR))
+    expect(words).to_contain_text(f"models/continuum/{shown.name}.yaml holds “wide”")
+    box.fill("30 nm")
+    box.press("Enter")
+    until(lambda: shown.value(RESERVOIR) == 30, "the word replaced")
+    expect(problem).to_have_count(0)
+    page.evaluate("() => document.activeElement?.blur()")
+    page.keyboard.press("Control+z")
+    until(lambda: shown.value(RESERVOIR) == "wide", "the word set back")
+    shown.file.write_bytes(before)
+
+
 def test_ver105_j_a_blocked_builds_link_shows_its_field_and_the_full_message_unfolds(
     shown: Shown,
 ) -> None:

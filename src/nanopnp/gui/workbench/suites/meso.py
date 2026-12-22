@@ -85,7 +85,6 @@ from nanopnp.gui.workbench.suites.molecular import (
     _variation_bar,
 )
 from nanopnp.gui.workbench.suites.served import (
-    UNLOADED,
     every_state,
     file_changed,
     point_nm,
@@ -1337,7 +1336,7 @@ class MesoSide:
         elif field in _paths():
             if model.held(field):
                 raise InvalidValueError(_held_reason(model, field))
-            if value is None and _value_of(model.body(), field) is None:
+            if value is None and _value_of(model.written(), field) is None:
                 return
             write_value(model.project, "continuum", model.name, field, typed(field, value))
         else:
@@ -1594,7 +1593,7 @@ class _MesoForm(_Form):
                 Action(
                     id="edit",
                     label="Edit outline",
-                    held=UNLOADED
+                    held=self.unloaded
                     if not self.loads
                     else busy or (None if outlined else "Build the outline first."),
                 )

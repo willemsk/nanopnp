@@ -51,15 +51,17 @@ from nanopnp.gui.workbench.history import Holder
 from nanopnp.gui.workbench.interface import Look, Upload
 from nanopnp.gui.workbench.suites.served import (
     EXPOSE,
-    UNLOADED,
     Exposing,
     default,
     file_changed,
+    misread_field,
     number_typed,
+    problem_words,
     project_of,
     refused,
     shown_default,
     typed,
+    unloaded,
     write_value,
 )
 from nanopnp.io.case import said
@@ -592,6 +594,7 @@ class _Form:
         self.meshed = meshed
         self.look = look
         self.loads = model.loads()
+        self.unloaded = "" if self.loads else unloaded(model)
         try:
             listed = model.project.changes("physics", model.name)
         except (*REFUSED, OSError):
@@ -646,7 +649,7 @@ class _Form:
         notes = [] if status is None else [FormNote(id="status", tone="info", lines=[status])]
         if self.problem is not None and self.card is not None:
             lead = self.model.lead(self.card.path)
-            message = plain(self.problem.message)
+            message = problem_words(self.model, self.problem)
             notes.append(
                 FormNote(
                     id="problem",
@@ -708,7 +711,7 @@ class _Form:
                 # Beside none no part applies: each is drawn off, whatever the file holds.
                 value = False
                 held = held or "The correction is none: no part of it applies."
-        return FormField(
+        found = FormField(
             id=path,
             label=label or spec.label,
             kind=kind,
@@ -724,10 +727,11 @@ class _Form:
             resets=own is not None,
             **self.refusal(path),
         )
+        return found.model_copy(update=misread_field(model, path))
 
     def held(self, path: str) -> str | None:
         if not self.loads:
-            return UNLOADED
+            return self.unloaded
         return self.model.held(
             path, where="above" if self.tool.id == "equations" else "in Equations"
         )
@@ -801,7 +805,7 @@ class _Form:
             columns=["Property", "Model", "Bulk", "Wall"],
             rows=rows,
         )
-        reason = UNLOADED if not self.loads else _presets_held(self.model)
+        reason = self.unloaded if not self.loads else _presets_held(self.model)
         presets = [
             Action(id=f"preset:{key}", label=label, held=reason) for key, label in PRESETS.items()
         ]
@@ -1020,7 +1024,7 @@ class _Form:
         name is said once, under the field, with the field's unit; the box's reset gives it back.
         """
         path = f"{NAMES}.{library}"
-        reason = UNLOADED if not self.loads else None if what else STRAY
+        reason = self.unloaded if not self.loads else None if what else STRAY
         box = FormField(
             id=path,
             label=f"Name of {library}",

@@ -58,16 +58,18 @@ from nanopnp.gui.workbench.forms import (
 )
 from nanopnp.gui.workbench.suites.served import (
     EXPOSE,
-    UNLOADED,
     Exposing,
     default,
     every_state,
     file_changed,
+    misread_field,
     point_nm,
+    problem_words,
     project_of,
     refused,
     shown_default,
     typed,
+    unloaded,
     write_value,
 )
 from nanopnp.mesh.meshers import GMSH_EXTRA
@@ -624,7 +626,7 @@ class ContinuumSide:
         elif field in _paths():
             if model.held(field):
                 raise InvalidValueError(_held_reason(model, field))
-            if value is None and _value_of(model.body(), field) is None:
+            if value is None and _value_of(model.written(), field) is None:
                 return
             write_value(model.project, "continuum", model.name, field, typed(field, value))
         else:
@@ -648,8 +650,9 @@ class _Form:
         self.model = model
         self.tool = tool
         self.look = look
-        self.body = model.body()
+        self.body = model.written()
         self.loads = model.loads()
+        self.unloaded = "" if self.loads else unloaded(model)
         try:
             listed = model.project.changes("continuum", model.name)
         except (*REFUSED, OSError):
@@ -659,6 +662,7 @@ class _Form:
         self.refusal = model.refusal()
         self.said = None if self.refusal is None else said(self.refusal[1], self.context.look.text)
         self.usable = self.loads and self.problem is None
+        self.unusable = self.unloaded or "The model's file forms no case."
 
     def text(self, value: object, unit: str = "") -> str:
         if not isinstance(value, int | float) or isinstance(value, bool):
@@ -677,7 +681,7 @@ class _Form:
         names = list(model.project.items("molecular"))
         supplied = model.own_outline() if self.usable else None
         held = (
-            UNLOADED
+            self.unloaded
             if not self.loads
             else "Not used: the model draws its own pore."
             if supplied is not None
@@ -722,7 +726,7 @@ class _Form:
                     id="problem",
                     tone="error",
                     title="No case",
-                    lines=[plain(self.problem.message)],
+                    lines=[problem_words(self.model, self.problem)],
                 )
             )
         if self.refusal is not None:
@@ -780,7 +784,7 @@ class _Form:
         if stage is None or (self.usable and self.model.unbuilt(self.tool.id) is not None):
             return []
         held = (
-            UNLOADED
+            self.unloaded
             if not self.loads
             else "The model's file forms no case."
             if not self.usable
@@ -820,10 +824,10 @@ class _Form:
             kind, value = "text", None if shown is None else str(shown)
         if hint is None and value is None and spec.hint:
             hint = spec.hint
-        held = UNLOADED if not self.loads else None
+        held = self.unloaded if not self.loads else None
         if held is None and self.usable and self.model.held(path):
             held = _held_reason(self.model, path)
-        return FormField(
+        found = FormField(
             id=path,
             label=label or spec.label,
             kind=kind,
@@ -837,6 +841,7 @@ class _Form:
             resets=own is not None,
             **self.refused_at(path),
         )
+        return found.model_copy(update=misread_field(self.model, path))
 
     def refused_at(self, path: str) -> dict[str, Any]:
         """Return the field's refusal and its tone where the file's problem or a build names it."""
@@ -884,7 +889,7 @@ class _Form:
                 Choice(value=ALL_DOMAINS, label="All domains"),
                 *(Choice(value=name, label=DOMAINS[name]) for name in named),
             ],
-            held=None if self.usable else UNLOADED,
+            held=None if self.usable else self.unusable,
             help="Or pick one on the map.",
         )
         paths = list(self.tool.fields)
@@ -996,7 +1001,7 @@ class _Form:
             kind="choice",
             value=colour,
             choices=[Choice(value=name, label=COLOUR_TITLES[name]) for name in COLOURINGS],
-            held=None if self.usable else UNLOADED,
+            held=None if self.usable else self.unusable,
             help="SICN and gamma measure each element's quality.",
         )
         # The bars list the colouring's measure, and SICN under Material, as the probe reads it.
