@@ -24,7 +24,7 @@ from those findings, and at step 5 hands back `DONE` with the summary.
    this session—never inside an `Agent`:
 
    ```
-   Skill(skill="code-review", args="medium --fix --max-findings all <head branch> -- Write the report to docs/code_reviews/<unit>.md, the unit as section 8.4.6 names it. Review of a plan commit. Check each claim the plan makes about the code against the code at this head, each decision against SPECIFICATION.md and the author's rulings, each verification row for how its test gets the object it checks, and the plan against its level's caps and sections in .claude/skills/np-plan/. Run no tests and no gate.sh: the review turn gates afterwards.")
+   Skill(skill="code-review", args="medium --fix --max-findings all <head branch> -- Write the report to docs/code_reviews/<unit>.md, the unit as section 8.4.6 names it. Review of a plan commit. Check each claim the plan makes about the code against the code at this head, each decision against SPECIFICATION.md and the author's rulings, each verification row for how its test gets the object it checks, and the plan against its level's sections in .claude/skills/np-plan/. Run no tests and no gate.sh: the review turn gates afterwards.")
    ```
 
    If the review of a `wp` plan finds nothing, write no report and make no commit; tick the PR
@@ -42,9 +42,8 @@ from those findings, and at step 5 hands back `DONE` with the summary.
      blocks implementation.
    - If a fix changes specified behaviour, amend `SPECIFICATION.md` in the same commit (see
      *Normativity* in the core).
-   - Re-count the plan's words against its level's caps, including each cap's 10% allowance. Trim
-     prose only if a count exceeds that allowance, and never drop a required check or a grounding
-     fact. If the caps cannot accommodate the fixes, split the package.
+   - Where a fix takes the plan over its level's word targets, keep every required check and
+     grounding fact, and give the count and the reason in the report (RUL-p988-3).
 4. **Commit and update the PR.** Commit the changes with the subject `docs: <the level's commit subject>, review fixes`
    and list the identifiers in the commit body. Update the position page named under *The pause* in
    `SKILL.md` so it holds the level's own next step. Run the gate and push as described in the core.

@@ -11,4 +11,7 @@ You are a build helper of `/np-carry` (`SPECIFICATION.md` §8.4.4). Follow the i
 - **Red CI or failed land:** If your prompt supplies a classified red CI log or a failed land log, fix that failure and nothing else. Read the steward's *Failure classes* (`.claude/skills/steward/failures.md`), never slacken a tolerance or skip a test to make it pass, commit the fix, and hand back `DONE` with `land: yes`.
 - **Lane worker:** If your prompt starts with `Build lane`, you are a lane worker working in your own worktree. Read `.claude/workflow/lane-worker.md` instead of `helper.md` and the skill, and reply as it specifies (RUL-p722-1).
 
-Commit your work, and never land: the main session runs `just land` (§8.2.56 BF11).
+In every mode:
+
+- **Landing:** Commit your work, and never land: the main session runs `just land` (§8.2.56 BF11).
+- **Waiting:** You run on the 5-minute prompt cache, so keep every single wait under 4 minutes: after a longer one, the next turn pays to read your whole context again (RUL-p988-1). Hand back a longer command as `RUN` where `helper.md` applies; otherwise run it with `run_in_background` and wait on its log in steps of at most 4 minutes, one Bash call per step.

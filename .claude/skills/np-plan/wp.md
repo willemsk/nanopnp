@@ -92,29 +92,29 @@ Write the plan to `docs/plans/phase-<p>/wp<n>-<slug>.md` with the following sect
 | Normativity note | Include one paragraph stating the parent phase plan, that `SPECIFICATION.md` governs, and that all identifiers serve as pointers. |
 | `## In brief` | Place this before `## Execution brief`, following the template in `.claude/workflow/in-brief.md`. |
 | `## Execution brief` | State the scope, dependencies, requirement pointers, and the subsections below. Link to evidence rather than retelling earlier packages. |
-| `### Decisions` | This is **the deliverable**. Provide a `Decision \| Choice \| Why/source` table of roughly six rows (*The caps*), where each row states a choice rather than an implementation detail. Resolve every choice that affects correctness now, and end every *Why/source* cell with either `ruled by the author` (citing the ruling) or `decided by the plan`. |
+| `### Decisions` | This is **the deliverable**. Provide a `Decision \| Choice \| Why/source` table of roughly six rows (*The word targets*), where each row states a choice rather than an implementation detail. Resolve every choice that affects correctness now, and end every *Why/source* cell with either `ruled by the author` (citing the ruling) or `decided by the plan`. |
 | `### Grounding` | Group the facts from *Grounding the plan* by decision (`D1`, `D2`, …), with one bullet per fact stating `path:symbol`, what the code does today, and what the change does. Include verified facts only—no alternatives, history, or restated specification—and cite symbols rather than line numbers. |
 | `### Implementation details` | Add this optional section (about 1,000 words) organised by work item to specify exact steps, layouts, commands, and file formats needed by a smaller model. Include execution steps only, as design choices belong in *Decisions*. |
-| `### Work items` | Provide a checklist in dependency order with one commit per item, formatted as `- [ ] 3. <files and deliverable> (D4); done when <tests> pass. **Executor:** <main, or a sub-agent type on a model>`. Replace `<tests>` with the item's test files in backticks or `the land's push gate` (and also name any `ci` test file that checks its code, since the push gate skips `ci` tests—never use `Tier 2` or `the carried tests` alone). For an item outside the test scope (`SPECIFICATION.md` §8.2.13 N1, N3), state `done when the code and review say so`. After each group of items, add `- [ ] 5. Compaction checkpoint. **Executor:** main` (§8.2.16 R11). |
+| `### Work items` | Provide a checklist in dependency order with one commit per item, formatted as `- [ ] 3. <files and deliverable> (D4); done when <tests> pass. **Executor:** <main, or a sub-agent type on a model>`. Replace `<tests>` with the item's test files in backticks or `the land's push gate` (for an item that changes a screen, that screen's own files in `tests/gui/`; RUL-p827-3; and also name any `ci` test file that checks its code, since the push gate skips `ci` tests—never use `Tier 2` or `the carried tests` alone). For an item outside the test scope (`SPECIFICATION.md` §8.2.13 N1, N3), state `done when the code and review say so`. After each group of items, add `- [ ] 5. Compaction checkpoint. **Executor:** main` (§8.2.16 R11). |
 | `### Verification` | List in-scope tests only (N1), specifying test file, tier, identifiers, oracle, tolerance source, and command. Ensure every claimed in-scope `VER-` or `VAL-` identifier has its own row. |
 | `### Out of scope` | List all deferrals along with the owner responsible for each. |
 | `### Open questions` | List any author rulings still needed before implementation; resolve all blocking questions before committing the plan. |
 
-**The caps.**
+**The word targets.**
 
-| What is counted | About | At most, with 10% |
-|---|---|---|
-| The plan, outside its Outcome annotations | 3,500 | 3,850 |
-| Of those, the words outside `### Grounding` and `### Implementation details` | 1,500 | 1,650 |
-| `### Implementation details` | 1,000 | 1,100 |
+| What is counted | About |
+|---|---|
+| The plan, outside its Outcome annotations | 3,500 |
+| Of those, the words outside `### Grounding` and `### Implementation details` | 1,500 |
+| `### Implementation details` | 1,000 |
 
-A word count within the 10% allowance needs no rewording; if a count exceeds the allowance, trim
-prose or split the package. If a plan genuinely requires more than six decisions, keep them and
-explain why in its report (§8.2.15 Q1; §8.2.16 R11; §8.2.33 AI15). Treat the plan as an index and
-an execution contract: include no per-item design prose and no `## Design` heading, and place any new
-load-bearing derivation in `SPECIFICATION.md` and link to it from the plan. If the caps with their
-10% allowance cannot hold all correctness-critical choices and grounding facts, split the package
-rather than omitting a required check or grounding fact.
+These are targets, and so are the six decisions. Trim what repeats the code, the specification or
+another plan. Where a plan needs more to hold every choice that affects correctness, every required
+check and every grounding fact, keep it whole, and give its counts and the reason in its report. Ask
+the author for no ruling on length, and split a package for its scope, not its words (§8.2.15 Q1;
+§8.2.16 R11; §8.2.33 AI15; RUL-p988-3). Treat the plan as an index and an execution contract: include no
+per-item design prose and no `## Design` heading, and place any new load-bearing derivation in
+`SPECIFICATION.md` and link to it from the plan.
 
 Next, write the work items and update the stream's position page, then finish the plan as described
 in `write.md` in this directory. Before the author approves the plan, `code-review` at medium reviews

@@ -116,7 +116,10 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   commit hook. A helper runs on the 5-minute prompt cache and the main session on the 1-hour one, so a helper waits in the
   foreground on nothing longer than about four minutes: it hands back, the main session lands each
   hand-back's commits with `just land` before it serves it, and runs a longer command a helper hands
-  back; a failed land goes to a fresh `np-builder` with its log. The main session asks for each helper
+  back; a failed land goes to a fresh `np-builder` with its log. Between two stretches of a build the
+  next builder, or a worker, starts from the committed head while the land runs, and a failure of that
+  land goes to it (RUL-p827-1; RUL-p988-2). An agent outside `/np-carry` waits in steps of at most four
+  minutes (RUL-p988-1). The main session asks for each helper
   and agent in the foreground, which the cloud host does not assure, and waits on each land in the
   same turn, so that no turn of it ends on a helper's edits or on unpushed commits, which the
   environment's stop hook turns into another turn;
@@ -231,8 +234,9 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   one. Before it, the session that starts it, never a helper, calls the `/code-review` skill directly
   at `high`, report-only, on the reviewed head, and puts its findings in the reviewer's prompt; the
   reviewer judges each on its axes and fixes, leaves or refutes it in its one report, and a second
-  start of the reviewer takes the same findings. A small finding it leaves is fixed by `np-builder`,
-  a finding it leaves that outlives the session is an open `REV` row, the pull request merges as
+  start of the reviewer takes the same findings. A small finding it leaves in the package's own code is
+  fixed by `np-builder`, any other finding it leaves is an open `REV` row, a small one in older code the
+  package neither changed nor broke among them (RUL-p988-4), the pull request merges as
   reviewed, and a finding the author pulls in is fixed;
   the diff of either fix alone is reviewed at medium effort. Of a red CI the ship fixes only format and
   lint, with `ruff format` and `ruff check --fix`, and reruns a flaky runner once; `np-builder` fixes
@@ -289,14 +293,12 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
 * A work-package plan is grounded in the code. Its `### Grounding` records, by symbol, what the code
   does today, the call path of the change, the shape of what it reads and writes, every variant of its
   input, the registry and layering rows it adds, and how each test gets the object it checks. The plan
-  holds 3,500 words outside its Outcome annotations, and 1,500 of them outside its Grounding and its
-  `### Implementation details`. The details hold 1,000 words and give a smaller model the exact steps.
-  Each count may run up to 10% over; beyond that the plan is trimmed or split. About six decisions is a
-  guideline, not a cap: a package that needs more holds them, and its plan's report says why. The plan
+  aims at 3,500 words outside its Outcome annotations, 1,500 of them outside its Grounding and its
+  `### Implementation details`, which take 1,000 and give a smaller model the exact steps, and at about
+  six decisions. These are targets, not limits: a plan that needs more is kept whole, its report gives
+  the count and the reason, and no ruling is asked for; a package is split for its scope. The plan
   has no `## Design` heading; `.claude/skills/np-plan/wp.md` holds the template. (§8.2.15 Q1;
-  §8.2.16 R11; §8.2.33 AI15) WP57's plan is exempt: it has no
-  word or decision cap, and keeps its compaction checkpoints (§8.2.23 Y11). WP5.08's plan holds the
-  words its seven decisions need (§8.2.33 AI11).
+  §8.2.16 R11; §8.2.33 AI15; RUL-p988-3)
 * Each work item names its executor: the main session, or a sub-agent by type and model. The plan's
   status line names the model and effort that wrote it, with its reason (RUL-p927-2), each helper's
   under `/np-carry` (RUL-p683-1); the models of the build and the ship are the agents' (§8.4.5). One commit per work item, ticked `[x]`, its commit's subject ending
@@ -353,7 +355,8 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   the WP5.10 plan, D10; RUL-p821-5)
 * A phase plan states each package's current scope. The text of each amendment goes to the phase's
   record, read on demand. (§8.2.16 R4)
-* A phase plan holds 2,500 words, up to 10% over, without its end-of-phase report; review checks it.
+* A phase plan aims at 2,500 words without its end-of-phase report; one that needs more says why in its
+  report (RUL-p988-3).
   When a package is delivered its entry becomes one line: the date, the link to its plan and the
   constraints live for later packages. Its delivered summary goes under its own plan's Status line.
   (§8.2.47 AW5; §8.2.50 AZ14)
@@ -365,8 +368,8 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
 * The first window of an `/np-implement` session reads at most 10,000 words of
   project text before its first edit: the instruction files, the records and `CLAUDE.md`, as
   `usage.py --reading` counts them (§8.4.5). Each land logs the count, and the ship's summary names
-  a bound window over it (RUL-p771-1). The number holds the standing instructions, the largest
-  plan this section allows, which the session reads whole, and room for the clauses the plan cites.
+  a bound window over it (RUL-p771-1). The number holds the standing instructions, a plan near
+  its target, which the session reads whole, and room for the clauses the plan cites.
   A session's first window is the one no message precedes.
   A later window, after a compaction or not, and the plan and ship windows are logged beside it,
   not limited. Under `/np-carry`, nothing precedes a helper, so every helper that implements is
@@ -465,9 +468,11 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   A new item is named after its unit, `REV-<unit>-<k>` with k from 1: the unit is the package's number
   (`REV-6.17-1`), or `p` and the pull request's number for a chore or an adopted change (`REV-p641-1`).
   The serial items, `REV-01` to `REV-306`, keep their names.
-  The commit that resolves it sets its `status` to `fixed`. A pull request body is never its only record. A small finding, a doubt among them
-  whose fix moves no ruling, is fixed in the session that finds it and gets no row; a review, a ship and
-  a chore are not done until each is fixed. (§8.2.8 H12; §8.2.58 BH1)
+  The commit that resolves it sets its `status` to `fixed`. A pull request body is never its only record. A small finding in the change's
+  own code, a doubt among them whose fix moves no ruling, is fixed in the session that finds it and gets
+  no row; a review, a ship and a chore are not done until each is fixed. A small finding of a review in
+  older code, which the change neither touched nor broke, is a review item too. (§8.2.8 H12; §8.2.58 BH1;
+  RUL-p988-4)
 * An item never moves: a `fixed`, `declined` or `wontfix` item keeps its file, and its `status` says
   that it is closed. No item's name is reused. (§8.2.67 BQ5, BQ9)
 * A phase closes when each item it owns is `fixed`, or ruled `accepted` with its later package,

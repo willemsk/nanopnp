@@ -204,7 +204,7 @@ Y7: IF-01's NOTE on the interface
 Y8: IF-01, IF-02, IF-09 and its NOTE on the browser shell
 Y9: §5.5's NOTE on a stage of one's own
 Y10: §5.5 and its NOTE on a stage of one's own
-Y11: §8.4.4; the Phase 4 plan
+Y11: spent; WP57's plan is delivered
 Z1: spent
 Z2: the Phase 4 plan
 Z3: §8.1's Phase 4 documentation increment
@@ -264,11 +264,11 @@ AI7: §8.4.4
 AI8: '§8.4.1; its dispatch after the merge amended by BQ11'
 AI9: '§5.3.5''s NOTE; the design document''s *The project folder*'
 AI10: '§5.3.5''s NOTE; the design document''s *The project folder*'
-AI11: §8.4.4
+AI11: spent; WP5.08's plan is delivered
 AI12: '§5.3.5''s NOTE'
 AI13: its per-user rule amended by AJ9; WP5.08 spent
 AI14: §5.3.2's NOTE on older entries; its rule that a current result is never removed amended by AN5
-AI15: §8.4.4
+AI15: '§8.4.4; its 10% on a plan''s words amended by RUL-p988-3'
 AJ1: 'the design document''s WB-33, for today''s shell; the rebuilt frame''s parts are RUL-P8.2-10''s'
 AJ2: 'FR-31; FR-32; §8.1''s Phase 5 row; the design document''s WB-34; §5.3.1''s NOTE on `models:`, §5.3.2, §5.3.3'
 AJ3: FR-39; §5.3.1's NOTE on `models:`
@@ -493,7 +493,7 @@ BG3: '§8.4.4; `.claude/agents/np-reviewer.md`; `.claude/skills/np-chore/`; its 
 BG4: '§8.4.4; its rebase at the ship amended by BQ7'
 BG5: '§8.4.4; `ci.yml`; `.claude/skills/np-chore/`'
 BG6: '§8.4.4; §8.4.5; `.claude/skills/np-chore/`; widened to a chore whose paths start the hunt by RUL-p927-8; its consequence that only the author starts a chore set aside by RUL-p950-2'
-BH1: '§8.4.4; §8.4.6; `.claude/workflow/core.md`, *Open items*; `.claude/agents/`; `.claude/skills/`; `.claude/workflow/`'
+BH1: '§8.4.4; §8.4.6; `.claude/workflow/core.md`, *Open items*; `.claude/agents/`; `.claude/skills/`; `.claude/workflow/`; a review''s small finding in older code amended by RUL-p988-4'
 BI1: 'VER-80; the Phase 6 plan'
 BI2: 'VER-80; §7.6''s NOTE on the per-push selection'
 BJ1: spent

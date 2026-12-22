@@ -28,8 +28,8 @@ author first (*Putting a choice to the author* in `.claude/workflow/author.md`).
 5. Every verification row explains how its test obtains the object it checks, every decision using
    *never*, *always*, or *every* has one assertion per point of failure, and every claimed in-scope
    `VER-` or `VAL-` identifier has its own row.
-6. All sections listed under *What to write* in `wp.md` are present, all word counts are within
-   *The caps* (including the 10% allowance), and the In brief is at most 275 words with no
+6. All sections listed under *What to write* in `wp.md` are present, the report gives the
+   reason for any count over *The word targets*, and the In brief is at most 275 words with no
    identifiers or backticks.
 7. Every deferral in `### Out of scope` names its owner, and every item in `### Open questions`
    genuinely blocks implementation.

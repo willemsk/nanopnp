@@ -39,10 +39,10 @@ If you are on `main`, switch to this session's development branch. If no develop
 | `specification/history/` | Each ruling round's record (`np-plan/rulings.md`). |
 | `knowledge/` | Durable findings (`CLAUDE.md`, *Durable learnings*). |
 | The WP's plan | The current Execution brief, short `> **Outcome — <what changed>.**` annotations linking evidence, and the numbers requested by the plan. |
-| `docs/project/review/` | One `REV-<unit>-<k>` file per open item that outlives the session (*Open items* below), and none for small findings. |
+| `docs/project/review/` | One `REV-<unit>-<k>` file per open item that outlives the session (*Open items* below), and none for a small finding in the change's own code. |
 
 - **Open items** (§8.4.6): An open item outlives the session that found it—a deferral to a later package, a doubt only the author can settle, or a finding requiring more than a small edit. Record each as `docs/project/review/REV-<unit>-<k>.md` (such as `REV-6.17-1`, or `REV-p641-1` for a chore) until the commit that resolves it sets its `status` to `fixed`.
-- **Small findings:** A small finding—including a doubt whose fix moves no ruling—receives no `REV` file; the session that finds it must fix it, and no review, ship, or chore is done until it does (§8.2.58 BH1). A PR body is never the sole record of an open item.
+- **Small findings:** A small finding in the change's own code—including a doubt whose fix moves no ruling—receives no `REV` file; the session that finds it must fix it, and no review, ship, or chore is done until it does (§8.2.58 BH1). A small finding that a review makes in older code, which the change neither touched nor broke, is an open item instead (RUL-p988-4). A PR body is never the sole record of an open item.
 
 ## Gate and push
 
