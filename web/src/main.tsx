@@ -7,6 +7,7 @@ import "./frame/frame.css";
 import { createRoot } from "react-dom/client";
 import { App } from "./frame/App";
 import { layOutDefault, registerHostCommands } from "./frame/commands";
+import { takeKept, trackPlaces } from "./frame/places";
 import { FRAME_DEFAULTS, type FrameSizes, Stale, store } from "./frame/store";
 import { commands } from "./platform/commands";
 import type { SavedArea } from "./platform/dock";
@@ -19,6 +20,9 @@ import { suitebox } from "./platform/suites";
 import { mounts, revs, workspace } from "./platform/workspace";
 
 const SAVE_AFTER_MS = 300;
+
+/** The suite whose first screen is the project's map. */
+const MAP_SUITE = "study";
 
 /** The workspace as saved: the frame, the suite shown, and each suite's arrangement by its id (WB-13). */
 interface Saved {
@@ -49,6 +53,8 @@ const nanopnp = {
       shownDock: workspace.saveShown(),
       suite: frame.suite,
       tool: frame.tool,
+      study: frame.study,
+      trail: frame.trail.length,
       dialog: frame.dialog,
       project: frame.project?.name ?? null,
       laidOut: store.laidOut(),
@@ -156,9 +162,25 @@ async function start(): Promise<void> {
   const opened = store.laidOut();
   const restored = asSaved(opened === null ? state.workspace() : await server.read("frame", "workspace"));
   if (restored) store.set({ frame: restored.frame, suite: restored.suite });
+  // The tab's own place goes before the project's saved suite, which another tab may have moved.
+  const kept = takeKept();
+  const place = state.selection();
+  // A tab that kept no place of the project opens on its map, whatever suite and views the project saved (WB-138).
+  const fresh = !kept && opened !== null && suitebox.get(MAP_SUITE) !== undefined;
+  if (fresh) store.set({ suite: MAP_SUITE });
   // A suite with no saved arrangement opens on its default views; the plugins' table is never first.
   workspace.keepingSelection(() => showSuite(store.get().suite, restored?.dock ?? {}));
+  if (kept && place === null) state.select(null);
+  if (fresh) {
+    await commands
+      .execute("study:project-map")
+      .catch((error: unknown) => console.warn("the project map did not open", error));
+    // A layout restored with no view of an item selects none: the study the tree unfolds is then the one shown.
+    const { study } = store.get();
+    if (state.selection() === null && study !== null) state.select(`study/${study}`);
+  }
   lastSaved = JSON.stringify(current());
+  trackPlaces();
 
   workspace.onLayout(save);
   let { frame, suite } = store.get();

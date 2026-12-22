@@ -58,7 +58,7 @@ build a Python wheel:
    install into your `nanopnp` environment with `uv pip install` or `pip install`.
 
 Then launch `nanopnp gui`: `example` will appear in the loaded plugins list, its commands will be
-available in the command palette (`Ctrl+K`), and its suite will follow the workbench's own six in
+available in the command palette (`Ctrl+K`), and its suite will follow the workbench's own in
 the suite bar (`Ctrl+Alt+7`).
 
 TypeScript catches interface mismatches or API version errors at build time before installation. At

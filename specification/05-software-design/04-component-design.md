@@ -74,6 +74,9 @@ ladder is the one place outside `physics/` that names models, because §6.5 defi
 through named models; it is a strategy a model admits, not a branch on the model, and only the
 models it ends at, `epnp-ns` and `pnp-ns`, may admit it.
 
+NOTE (a model's title; WP8.32): the declaration MAY state the model's name in words, as `Poisson-Boltzmann`, which the
+Library writes in *What it is*; a model without one is shown by its registered name.
+
 NOTE (what a model does not read; WP42): the declaration also states the case leaves the model does
 not read. A value other than the schema default at one of them SHALL be refused at resolution, in
 one message naming every such key, its default and the models that read it, because it would be

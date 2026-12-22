@@ -26,6 +26,7 @@ import type { Action, Note, TreeBranch, TreeNode } from "../workbench-api";
 import { selectItem } from "./commands";
 import { FormNoteView } from "./FormNote";
 import { Icon } from "./icons";
+import { GLYPHS } from "./RowStates";
 import { store } from "./store";
 
 /** A tree's read: its branches, and the note shown where none holds a node. */
@@ -144,6 +145,17 @@ function Mark({ node }: { node: TreeNode }) {
   );
 }
 
+/** The mark of a run out of date, its glyph the tools' rows' (WB-20), with why in its tooltip. */
+function StaleMark({ node }: { node: TreeNode }) {
+  if (!node.stale) return null;
+  return (
+    <span className="np-TreeMark" data-stale title={`Out of date. ${node.stale}`}>
+      <span aria-hidden="true">{GLYPHS.stale}</span>
+      <span className="sr-only">, out of date</span>
+    </span>
+  );
+}
+
 /** A node row's menu: its actions, each sent to the tree's write. */
 function NodeMenu({ tree, node }: { tree: ServedTree; node: TreeNode }) {
   const actions = node.actions ?? [];
@@ -200,11 +212,9 @@ function nodeItem(tree: ServedTree, node: TreeNode, icon: string | undefined): R
             {node.label}
           </span>
           <Mark node={node} />
-          {node.stale && (
-            <span className="np-TreeMark" data-stale title={`Out of date. ${node.stale}`}>
-              <span aria-hidden="true">↻</span>
-              <span className="sr-only">, out of date</span>
-            </span>
+          <StaleMark node={node} />
+          {!node.mark && node.count !== undefined && node.count !== null && (
+            <span className="np-Count">{node.count}</span>
           )}
           <NodeMenu tree={tree} node={node} />
         </span>
@@ -282,7 +292,10 @@ export function SuiteTree({ suite, selection }: { suite: string; selection: stri
                     <Icon name="chevron" size={14} />
                   </Button>
                   {branch.title}
-                  <span className="np-Count">{branch.nodes.length}</span>
+                  {/* Nodes that count what they stand for are not counted themselves. */}
+                  {!branch.nodes.some((node) => typeof node.count === "number" && !node.mark) && (
+                    <span className="np-Count">{branch.nodes.length}</span>
+                  )}
                   {branch.add && (
                     <TooltipTrigger delay={300}>
                       <Button

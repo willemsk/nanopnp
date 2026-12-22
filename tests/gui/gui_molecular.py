@@ -91,9 +91,12 @@ def field(tool: str, path: str) -> str:
 
 
 def select_item(page: Page, item: str) -> None:
-    """Select a molecular model in the tree, so that its tools' rows stand under it."""
+    """Select a molecular model, so that its tools' rows stand under it in the tree.
+
+    A model no study uses has no row until it is selected, so it is shown by its command.
+    """
     if page.evaluate("() => window.__nanopnp.state().selection") != item:
-        page.locator(f"[data-item='{item}']").click()
+        execute(page, "app:show-item", {"item": item})
         page.wait_for_function(
             "(item) => window.__nanopnp.state().selection === item",
             arg=item,

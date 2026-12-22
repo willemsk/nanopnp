@@ -542,8 +542,9 @@ if update is not None:
   keeps its name, `update` does not list it; copy the new file into your project's `inputs/` folder
   yourself.
 
-Your own library is the `library/` folder in your `nanopnp` configuration folder. Set
-`$NANOPNP_LIBRARY` to keep it elsewhere; `nanopnp env` prints the location in use.
+Your own library is the `library/` folder in your `nanopnp` configuration folder. To keep it
+elsewhere, choose a folder in the workbench's Settings or set `$NANOPNP_LIBRARY`, which takes
+precedence; `nanopnp env` prints the location in use.
 
 The same actions are available on the command line. `send-back`, `tidy`, and `update` show what they
 would change, and write it only with `--yes`:

@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from tests.gui.gui_physics import served
-from tests.gui.gui_states import SUITES, walk
+from tests.gui.gui_states import SUITES, TREED, walk
 
 if TYPE_CHECKING:
     from playwright.sync_api import Page
@@ -44,4 +44,4 @@ def test_ver78_each_tool_row_of_the_refused_state_draws_its_form_and_views(
     assert walked.failed == []
     assert walked.errors == []
     assert walked.outside == []
-    assert walked.rows or suite == "analysis", "the suite lists no tool row"
+    assert walked.rows or suite in TREED, "the suite lists no tool row"

@@ -63,6 +63,7 @@ from nanopnp.gui.workbench.suites.served import (
     default,
     every_state,
     file_changed,
+    fork_of,
     misread_field,
     point_nm,
     problem_words,
@@ -661,6 +662,7 @@ class _Form:
         except (*REFUSED, OSError):
             listed = ()
         self.changes = {change.path: change.kind for change in listed}
+        self.fork = fork_of(context.look, model.project, "continuum", model.name, listed)
         self.problem = model.problem()
         self.refusal = model.refusal()
         self.said = None if self.refusal is None else said(self.refusal[1], self.context.look.text)
@@ -712,6 +714,8 @@ class _Form:
         model = self.model
         # What the model is built over, or that it draws its own pore, is said at Built over alone.
         notes = []
+        if self.fork is not None and self.tool.id != "exposed":
+            notes.append(self.fork.note())
         progress = model.progress()
         if progress is not None:
             k, n, title, began = progress
@@ -830,7 +834,7 @@ class _Form:
         held = self.unloaded if not self.loads else None
         if held is None and self.usable and self.model.held(path):
             held = _held_reason(self.model, path)
-        found = FormField(
+        field = FormField(
             id=path,
             label=label or spec.label,
             kind=kind,
@@ -844,7 +848,9 @@ class _Form:
             resets=own is not None,
             **self.refused_at(path),
         )
-        return found.model_copy(update=misread_field(self.model, path))
+        if self.fork is not None:
+            field = self.fork.field(field)
+        return field.model_copy(update=misread_field(self.model, path))
 
     def refused_at(self, path: str) -> dict[str, Any]:
         """Return the field's refusal and its tone where the file's problem or a build names it."""

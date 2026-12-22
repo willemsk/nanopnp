@@ -57,6 +57,7 @@ from nanopnp.gui.workbench.suites.served import (
     Exposing,
     default,
     file_changed,
+    fork_of,
     misread_field,
     number_typed,
     problem_words,
@@ -607,6 +608,7 @@ class _Form:
         except (*REFUSED, OSError):
             listed = ()
         self.changes = {change.path: change.kind for change in listed}
+        self.fork = fork_of(look, model.project, "physics", model.name, listed)
         problem = model.problem()
         self.problem = problem
         self.card = None if problem is None else model.card(problem)
@@ -654,6 +656,8 @@ class _Form:
     def notes(self) -> FormSection:
         status = self.model.status()
         notes = [] if status is None else [FormNote(id="status", tone="info", lines=[status])]
+        if self.fork is not None and self.tool.id != "exposed":
+            notes.insert(0, self.fork.note())
         if self.problem is not None and self.card is not None:
             lead = self.model.lead(self.card.path)
             elsewhere = self.elsewhere(self.problem)
@@ -735,7 +739,7 @@ class _Form:
                 # Beside none no part applies: each is drawn off, whatever the file holds.
                 value = False
                 held = held or "The correction is none: no part of it applies."
-        found = FormField(
+        field = FormField(
             id=path,
             label=label or spec.label,
             kind=kind,
@@ -751,7 +755,9 @@ class _Form:
             resets=own is not None,
             **self.refusal(path),
         )
-        return found.model_copy(update=misread_field(model, path))
+        if self.fork is not None:
+            field = self.fork.field(field)
+        return field.model_copy(update=misread_field(model, path))
 
     def held(self, path: str) -> str | None:
         if not self.loads:

@@ -24,7 +24,6 @@ from nanopnp.gui.web.layers import acted, components, named, section, written
 from nanopnp.gui.web.molecular import (
     EDIT_KINDS,
     EDIT_STATES,
-    LINKED_NOTE,
     OVERLAY_MOST,
     STRUCTURE_SUFFIXES,
     TRAJECTORY_SUFFIXES,
@@ -81,6 +80,7 @@ from nanopnp.gui.workbench.suites.served import (
     default,
     every_state,
     file_changed,
+    fork_of,
     misread_field,
     problem_words,
     project_of,
@@ -142,7 +142,6 @@ CHARGES = {"blue-positive": "blue", "red-positive": "red"}
 BAR_STOPS = 5
 # A PQR model says why in its note ``pqr``: a held field and an empty table say it no more.
 PQR_HELD = "Set by the PQR file."
-LINKED_HELD = "A linked variant reads this from its parent. Change it there."
 GROUPED_HELD = "The chains are named in groups, as A+B: change the groups in Chains."
 NO_STRUCTURE = "Name a structure file first."
 EMPTY_MOLECULE = "No structure yet: drop a file here, or choose it in Prepare structure."
@@ -505,9 +504,9 @@ class MolecularSide:
     def drop(self, model: MolecularModel) -> dict[str, Any] | None:
         """Return where a file dropped on the empty molecule is sent: its structure file's write.
 
-        None where the model takes no file: one that reads a PQR file, or a linked variant.
+        None where the model takes no file: one that reads a PQR file.
         """
-        if model.pqr() is not None or model.parent() is not None:
+        if model.pqr() is not None:
             return None
         return {
             "write": f"{NAME}/set",
@@ -971,7 +970,7 @@ class MolecularSide:
         context.changed(TOPIC)
         context.changed("frame:queue")
 
-    def _unlinked(self, model: MolecularModel, tool: str, *, source: bool = False) -> None:
+    def _writable(self, model: MolecularModel, *, source: bool = False) -> None:
         # A model with neither a structure nor a PQR file takes its structure file first, and
         # ``source`` names that write: the file's field, its upload, the drop and the fetch.
         if not model.has_structure():
@@ -979,11 +978,9 @@ class MolecularSide:
                 raise InvalidValueError(PQR_HELD)
             if not source:
                 raise InvalidValueError(NO_STRUCTURE)
-        if tool in LINKED_NOTE and model.parent() is not None:
-            raise InvalidValueError(LINKED_HELD)
 
     def _chain(self, context: Context, model: MolecularModel, chain: str) -> None:
-        self._unlinked(model, "prepare")
+        self._writable(model)
         held = _chains_of(model)
         if "+" in held:
             raise InvalidValueError(GROUPED_HELD, case_paths=(CHAINS,))
@@ -996,8 +993,11 @@ class MolecularSide:
         whole = set(chosen) == set(found)
         # A chain named that the file's list lacks stays named, after the file's own.
         ordered = [*(c for c in found if c in chosen), *(c for c in chosen if c not in found)]
-        value = None if whole else ",".join(ordered)
-        model.project.models.set_value("molecular", model.name, CHAINS, value)
+        # Every chain is the default, which a fork over a source that names some holds itself.
+        values = {} if whole else {CHAINS: ",".join(ordered)}
+        model.project.models.set_values(
+            "molecular", model.name, values, defaults=(CHAINS,) if whole else ()
+        )
         model.dismiss()
         file_changed(context, TOPIC)
 
@@ -1060,7 +1060,7 @@ class MolecularSide:
         name = file.name
         _named(field, name)
         # A model that takes no file is refused before the file is copied into the inputs.
-        self._unlinked(model, "prepare" if field == SOURCE else "ensemble", source=field == SOURCE)
+        self._writable(model, source=field == SOURCE)
         with tempfile.TemporaryDirectory(prefix="nanopnp-upload-") as folder:
             held = file.save(Path(folder) / name)
             group = self._first_group(model, held) if field == SOURCE else None
@@ -1091,7 +1091,7 @@ class MolecularSide:
     def _source(
         self, context: Context, model: MolecularModel, copied: Path, group: str | None
     ) -> None:
-        self._unlinked(model, "prepare", source=True)
+        self._writable(model, source=True)
         path = model.project.inputs.path_for("molecular", copied)
         if group is None:
             model.project.models.set_value("molecular", model.name, SOURCE, path)
@@ -1106,7 +1106,7 @@ class MolecularSide:
         file_changed(context, TOPIC)
 
     def _save_prepared(self, context: Context, model: MolecularModel) -> None:
-        self._unlinked(model, "prepare")
+        self._writable(model)
         written = save_prepared(model, draft(model))
         path = model.project.inputs.path_for("molecular", written)
         model.project.models.set_value("molecular", model.name, SOURCE, path)
@@ -1118,7 +1118,7 @@ class MolecularSide:
         # The download is the model's structure file, as a file browsed or sent would be.
         if self.opened.settings.value(FETCH_SETTING) is not True:
             raise InvalidValueError(FETCH_OFF)
-        self._unlinked(model, "prepare", source=True)
+        self._writable(model, source=True)
         pdb_id = str(self.look(model)["fetch"])
         if not pdb_id:
             raise InvalidValueError(FETCH_UNTYPED)
@@ -1144,7 +1144,7 @@ class MolecularSide:
         self, context: Context, model: MolecularModel, tool: Tool, field: str, value: object
     ) -> None:
         if field.startswith("prepare."):
-            self._unlinked(model, "prepare")
+            self._writable(model)
             name = field.removeprefix("prepare.")
             if name in ("tilt", "azimuth", "centre"):
                 value = None if value is None else _float(value, label_of_field(field))
@@ -1175,18 +1175,18 @@ class MolecularSide:
             if value is None:
                 raise InvalidValueError("A molecular model names a structure file.")
             _named(field, Path(str(value)).name)
-            self._unlinked(model, "prepare", source=True)
+            self._writable(model, source=True)
             group = self._first_group(model, Path(str(value)).expanduser())
             copied = model.project.inputs.add(str(value))
             self._source(context, model, copied, group)
             return
         elif field == TRAJECTORY and field in tool.fields and value is not None:
             _named(field, Path(str(value)).name)
-            self._unlinked(model, tool.id)
+            self._writable(model)
             self._trajectory(context, model, model.project.inputs.add(str(value)))
             return
         elif field in tool.fields:
-            self._unlinked(model, tool.id)
+            self._writable(model)
             if value is None and _value_of(model.written(), field) is None:
                 return
             model.project.models.set_value("molecular", model.name, field, typed(field, value))
@@ -1198,7 +1198,7 @@ class MolecularSide:
     def _look(self, context: Context, model: MolecularModel, field: str, value: object) -> None:
         name = field.removeprefix("look.")
         if field == FETCH_ID:
-            self._unlinked(model, "prepare", source=True)
+            self._writable(model, source=True)
             # The ID is held as the residue typed is: the fetch reads it, and says what an ID is.
             self._set_look(model, fetch="" if value is None else str(value).strip())
         elif field in LOOKS:
@@ -1277,6 +1277,7 @@ class _Form:
         except (*REFUSED, OSError):
             found = ()
         self.changes = {change.path: change.kind for change in found}
+        self.fork = fork_of(context.look, model.project, "molecular", model.name, found)
         self.problem = model.problem()
         self.refusal = model.refusal()
         self.said = None if self.refusal is None else said(self.refusal[1], self.context.look.text)
@@ -1286,15 +1287,14 @@ class _Form:
         self.pqr = self.usable and not self.structure and model.pqr() is not None
         # A new model that names neither a structure nor a PQR file takes its structure first.
         self.empty = self.usable and not self.structure and not self.pqr
-        self.parent = model.parent() if self.loads else None
 
     def text(self, value: object, unit: str = "") -> str:
         if not isinstance(value, int | float) or isinstance(value, bool):
             return "unknown"
         return self.context.look.text(float(value), unit)
 
-    def held(self, tool: str | None = None, *, path: str | None = None) -> str | None:
-        """Return why the tool's values cannot be set: the file, a PQR model, a linked variant.
+    def held(self, *, path: str | None = None) -> str | None:
+        """Return why the tool's values cannot be set: the file, or a PQR model.
 
         A model with no structure yet holds every value but ``path`` the structure file's.
         """
@@ -1304,8 +1304,6 @@ class _Form:
             return PQR_HELD
         if self.empty and path != SOURCE:
             return NO_STRUCTURE
-        if self.parent is not None and (tool or self.tool.id) in LINKED_NOTE:
-            return LINKED_HELD
         return None
 
     def sections(self) -> list[FormSection]:
@@ -1319,18 +1317,8 @@ class _Form:
     def notes(self) -> FormSection:
         model = self.model
         notes = []
-        if self.parent is not None and self.tool.id in LINKED_NOTE:
-            notes.append(
-                FormNote(
-                    id="linked",
-                    tone="info",
-                    lines=[
-                        f"Values of {self.parent}. Change them there, or this variant's "
-                        "residues in Charge edit."
-                    ],
-                    terms=["variant"],
-                )
-            )
+        if self.fork is not None and self.tool.id != "exposed":
+            notes.append(self.fork.note())
         if self.pqr and self.tool.id != "exposed":
             notes.append(
                 FormNote(
@@ -1467,7 +1455,7 @@ class _Form:
                 "accepts": list(STRUCTURE_SUFFIXES if path == SOURCE else TRAJECTORY_SUFFIXES),
                 "folder": str(self.model.project.root / INPUTS_FOLDER),
             }
-        found = FormField(
+        field = FormField(
             id=path,
             label=label or spec.label,
             kind=kind,
@@ -1484,7 +1472,9 @@ class _Form:
             **extra,
             **self.refused_at(path),
         )
-        return found.model_copy(update=misread_field(self.model, path))
+        if self.fork is not None:
+            field = self.fork.field(field)
+        return field.model_copy(update=misread_field(self.model, path))
 
     def refused_at(self, path: str) -> dict[str, Any]:
         """Return the field's refusal and its tone where the file's problem or a build names it."""

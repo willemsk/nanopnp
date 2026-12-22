@@ -12,9 +12,8 @@ from typing import TYPE_CHECKING, Any
 
 from nanopnp.api.project.runs import Staleness
 from nanopnp.core.errors import NanopnpError
-from nanopnp.gui.web.changes import unit_of
 from nanopnp.gui.web.fields import label_of
-from nanopnp.gui.web.numbers import shown
+from nanopnp.gui.web.library import value_words
 from nanopnp.io.manifest import MANIFEST_FILENAME
 from nanopnp.io.models import MODEL_KINDS
 from nanopnp.io.project import INPUTS_FOLDER, PROJECT_FILENAME, RENAMES_FILENAME, item_folder
@@ -230,6 +229,13 @@ def _outside(project: Project, run: Path) -> tuple[Path, ...]:
     return tuple(found)
 
 
+def _words(look: Look, path: str, value: object) -> str:
+    # A file by its whole path, since one of its name in another folder is another file.
+    if isinstance(value, str) and "/" in value:
+        return value
+    return value_words(look, path, value)
+
+
 def stale_words(found: Staleness, look: Look) -> str:
     """Return the first thing that makes a run out of date in words, and how many more there are."""
     lines: list[str] = []
@@ -241,10 +247,7 @@ def stale_words(found: Staleness, look: Look) -> str:
             # the workbench's words.
             lines.append(f"{name} is blocked: see Problems")
             continue
-        was, new = (
-            shown(value, unit_of(path), figures=look.figures, style=look.style)
-            for value in (recorded, now)
-        )
+        was, new = (_words(look, path, value) for value in (recorded, now))
         lines.append(f"{name}: {label_of(path)} was {was}, now {new}")
     lines += [f"parameter set {name} changed" for name in found.sets]
     for item in found.missing:

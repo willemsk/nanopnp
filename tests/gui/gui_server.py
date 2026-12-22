@@ -41,7 +41,7 @@ from nanopnp.api.project import Project
 from nanopnp.core.paths import DATA_DIR
 from nanopnp.gui.web import server
 from nanopnp.gui.web.settings import SETTINGS_FILENAME
-from nanopnp.gui.web.states import SOLVED, boot
+from nanopnp.gui.web.states import SHARED, SOLVED, boot, share
 from nanopnp.gui.web.theme import TOKENS
 from nanopnp.gui.workbench.app import STATIC, built
 from nanopnp.io.project import STORE_FOLDER
@@ -492,23 +492,28 @@ def reset(served: Served) -> None:
 
 
 def fixture_project(tmp_path_factory: pytest.TempPathFactory, name: str) -> Path:
-    """Return the root of the project ``name``, ``solved`` or the pore, built once per run.
+    """Return the root of the project ``name``, ``solved``, ``shared`` or the pore, built once.
 
     Every worker shares one build under a lock; a server serves a copy of it. The build stands
     where it was made, so the store its run records name stays readable; a file beside it marks
     it whole.
     """
-    if name == SOLVED:
-        key, inside = SOLVED, Path(SOLVED, "project")
+    if name in {SOLVED, SHARED}:
+        key, inside = name, Path(SOLVED, "project")
     else:
         key, inside = f"{PORE}-{RESIDUES[0]}-{RESIDUES[1]}", Path("project")
+    # ``shared`` grows out of a copy of ``solved``, so that one solve serves both.
+    solved = fixture_project(tmp_path_factory, SOLVED) if name == SHARED else None
     shared = shared_directory(tmp_path_factory)
     built_at = shared / f"gui-{key}"
     whole = shared / f"gui-{key}.built"
     with FileLock(str(shared / f"gui-{key}.lock")):
         if not whole.is_file():
             shutil.rmtree(built_at, ignore_errors=True)
-            if name == SOLVED:
+            if solved is not None:
+                shutil.copytree(solved, built_at / inside)
+                share(Project.open(built_at / inside))
+            elif name == SOLVED:
                 boot(SOLVED, built_at)
             else:
                 pore().build(built_at / inside, RESIDUES)
@@ -562,11 +567,11 @@ class Servers:
 
     def _start(self, state: str, site: Site | None) -> tuple[subprocess.Popen[str], Served]:
         require_views()
-        if state in {SOLVED, PORE}:
+        if state in {SOLVED, SHARED, PORE}:
             copy = self._factory.mktemp(f"project-{state}") / "project"
             shutil.copytree(fixture_project(self._factory, state), copy)
             given, entry = (
-                (["--project", str(copy)], MODULE) if state == SOLVED else ([str(copy)], CLI)
+                ([str(copy)], CLI) if state == PORE else (["--project", str(copy)], MODULE)
             )
         elif state == EMPTY_PROJECT:
             made = Project.create(self._factory.mktemp(f"project-{state}") / "project", "empty")
@@ -578,6 +583,8 @@ class Servers:
         config = self._factory.mktemp(f"config-{state}")
         with pytest.MonkeyPatch.context() as patch:
             patch.setenv("PYTHONPATH", os.pathsep.join(paths))
+            # A test's save to the library of the user goes to a folder of its own.
+            patch.setenv("NANOPNP_LIBRARY", str(config / "library"))
             process, found = _start(*given, entry=entry, config=config)
         try:
             return process, served_at(found.group(1), config)

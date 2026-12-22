@@ -1,0 +1,301 @@
+/* The Library's own views: the matrix of studies and models, and the chooser's three columns in the host's dialog. */
+
+.np-library-matrix {
+  box-sizing: border-box;
+  height: 100%;
+  overflow: auto;
+  padding: var(--pad, 12px);
+  color: var(--ink);
+  background: var(--panel);
+}
+
+.np-library-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm, 13px);
+}
+
+.np-library-name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.np-library-grid {
+  margin-top: var(--gap, 8px);
+  border-collapse: collapse;
+  font-size: var(--text-sm, 13px);
+}
+
+.np-library-grid th {
+  font-weight: 400;
+  text-align: left;
+}
+
+.np-library-corner,
+.np-library-model {
+  position: sticky;
+  left: 0;
+  background: var(--panel);
+}
+
+.np-library-model {
+  max-width: 16em;
+  padding: 2px var(--pad, 12px) 2px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.np-library-study {
+  width: 8em;
+  min-width: 8em;
+  max-width: 8em;
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--line);
+}
+
+.np-library-grid .np-library-study {
+  text-align: center;
+}
+
+.np-library-grid .np-library-group th {
+  padding: var(--pad, 12px) 0 4px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.np-library-place {
+  padding: 2px 6px;
+  border-bottom: 1px solid var(--line);
+  text-align: center;
+}
+
+.np-library-dot {
+  display: inline-flex;
+  vertical-align: middle;
+  width: 24px;
+  height: 24px;
+  box-sizing: border-box;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.np-library-dot::before {
+  content: "";
+  display: block;
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  margin: auto;
+  border: 1.5px solid var(--control-edge);
+  border-radius: 50%;
+}
+
+.np-library-dot:hover::before {
+  border-color: var(--accent);
+}
+
+/* The dot is the button's own fill, clipped to its middle, so that the contrast check measures it. */
+.np-library-dot[aria-pressed="true"] {
+  padding: 6px;
+  background: var(--accent) content-box;
+  cursor: default;
+}
+
+.np-library-dot[aria-pressed="true"]::before {
+  content: none;
+}
+
+.np-library-dot:focus-visible,
+.np-library-source:focus-visible,
+.np-library-differences:focus-visible,
+.np-library-candidate:has(input:focus-visible) {
+  outline: var(--focus-width, 2px) solid var(--focus);
+  outline-offset: -2px;
+}
+
+.np-library-chooser {
+  display: grid;
+  grid-template: minmax(0, min(440px, 60vh)) auto / 160px 300px minmax(0, 1fr);
+  color: var(--ink);
+  font-size: var(--text-sm, 13px);
+}
+
+.np-library-sources,
+.np-library-candidates,
+.np-library-differences {
+  min-height: 0;
+  border-block: 1px solid var(--line);
+}
+
+.np-library-sources {
+  overflow: auto;
+}
+
+.np-library-source {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 30px;
+  padding: 4px 10px 4px 8px;
+  border: 0;
+  border-left: 3px solid transparent;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.np-library-source:hover {
+  background: var(--hover, var(--panel));
+}
+
+.np-library-source[aria-pressed="true"] {
+  border-left-color: var(--accent);
+  background: var(--sel);
+}
+
+.np-library-candidates {
+  display: flex;
+  flex-direction: column;
+  border-inline: 1px solid var(--line);
+}
+
+.np-library-find {
+  flex: none;
+  box-sizing: border-box;
+  width: auto;
+  min-width: 0;
+  margin: 8px 10px;
+}
+
+.np-library-list {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.np-library-from {
+  margin: 0;
+  padding: 8px 10px 4px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.np-library-list > .np-library-hint,
+.np-library-list > .np-Refusal {
+  padding: 4px 10px;
+}
+
+.np-library-candidate {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1px 8px;
+  padding: 6px 10px 6px 7px;
+  border-bottom: 1px solid var(--line);
+  border-left: 3px solid transparent;
+  cursor: pointer;
+}
+
+.np-library-candidate input {
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.np-library-candidate:has(input:disabled) {
+  cursor: default;
+}
+
+.np-library-candidate:has(input:checked) {
+  border-left-color: var(--accent);
+  background: var(--sel);
+}
+
+.np-library-strong {
+  font-weight: 600;
+}
+
+.np-library-where,
+.np-library-what {
+  color: var(--muted);
+}
+
+.np-library-what {
+  grid-column: 2 / 4;
+}
+
+.np-library-differences {
+  overflow: auto;
+  padding: 8px 12px;
+}
+
+.np-library-title {
+  margin: 0 0 6px;
+  font-size: inherit;
+  font-weight: 600;
+}
+
+.np-library-values {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.np-library-values th,
+.np-library-values td {
+  padding: 4px 8px 4px 0;
+  border-bottom: 1px solid var(--line);
+  font-weight: 400;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.np-library-values thead th {
+  color: var(--muted);
+}
+
+.np-library-values td:last-child {
+  font-weight: 600;
+}
+
+.np-library-note {
+  margin: 10px 0 0;
+  padding: 6px 8px;
+  border-left: 3px solid var(--warn);
+}
+
+.np-library-foot {
+  grid-column: 1 / -1;
+  padding-top: 10px;
+}
+
+.np-library-foot .np-Refusal {
+  flex: 1;
+  margin: 0;
+}
+
+.np-library-foot .np-Button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* A narrow window, 400 % zoom among them: the columns stack and the dialog scrolls one way alone. */
+@media (max-width: 640px) {
+  .np-library-chooser {
+    grid-template: auto minmax(0, 45vh) auto auto / minmax(0, 1fr);
+  }
+
+  .np-library-candidates {
+    min-height: 200px;
+    border-inline: 0;
+  }
+}

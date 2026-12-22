@@ -153,7 +153,11 @@ class ModelSolution:
 
 @dataclass(frozen=True)
 class ModelDeclaration:
-    """What a registered model admits, readable without building it (section 5.4.3 NOTE)."""
+    """What a registered model admits, readable without building it (section 5.4.3 NOTE).
+
+    ``title`` is the model's name in words, such as ``Poisson-Boltzmann``; a model without one is
+    shown by the name it is registered under.
+    """
 
     options: tuple[str, ...]
     switches: Mapping[str, tuple[bool, ...]]
@@ -165,6 +169,7 @@ class ModelDeclaration:
     reports_newton: bool = False
     unread: frozenset[str] = frozenset()
     kernel_terms: tuple[KernelTerm, ...] = ()
+    title: str = ""
 
     @property
     def terms(self) -> tuple[Term, ...]:

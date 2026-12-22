@@ -27,8 +27,7 @@ import { commands } from "../platform/commands";
 import { server } from "../platform/server";
 import { reasonOf } from "../platform/words";
 import { workspace } from "../platform/workspace";
-import { selectItem } from "./commands";
-import { oneOf } from "./Rail";
+import { oneOf, selectItem } from "./commands";
 import { RecentProject } from "./Recent";
 import { plainEntry, store, useFrame, type Dialog as Which } from "./store";
 import { Term } from "./Term";
@@ -43,11 +42,12 @@ interface Folders {
 
 const join = (folder: string, name: string): string => `${folder.replace(/[\\/]$/, "")}/${name}`;
 const message = reasonOf;
-// A question closed unconfirmed tells its caller, which may wait on the answer (`app:ask`).
+// A question closed unconfirmed, and a name not given, tell their callers, which may wait on the answer (`app:ask`).
 const close = (): void => {
-  const { asking } = store.get();
-  store.set({ dialog: null, asking: null, choosing: null });
+  const { asking, naming } = store.get();
+  store.set({ dialog: null, asking: null, choosing: null, naming: null, viewing: null });
   asking?.cancel?.();
+  naming?.(null);
 };
 
 /** The suffixes of a case file. */
@@ -386,9 +386,37 @@ function NewStudy() {
   );
 }
 
+/** A study's copy, over the same three models with no run; its Overview is shown once it is written. */
+function CloneStudy() {
+  const { opening } = useFrame();
+  const [name, setName] = useState(`${opening}-copy`);
+  return (
+    <Ask
+      title={`Clone the study ${opening}`}
+      action="Clone"
+      ready={name !== "" && name !== opening}
+      why={name === "" ? "Name the study." : "Type a new name."}
+      act={async () => {
+        const answer = await store.write<{ select: string; tool: string }>("clone-study", { study: opening, name });
+        await commands
+          .execute("app:show-tool", { item: answer.select, tool: answer.tool })
+          .catch(() => selectItem(answer.select));
+      }}
+    >
+      <p className="np-Muted">
+        The clone uses the same three models and holds a copy of {opening}'s own values and its sweep. It has no run.
+      </p>
+      <TextField value={name} onChange={setName} className="np-Text np-Stacked" autoFocus>
+        <Label className="np-Label">Name</Label>
+        <Input className="np-Input" placeholder="my-study" />
+      </TextField>
+    </Ask>
+  );
+}
+
 /**
  * An item's name: a new model's or plugin item's, a clone's, or an item's new name, worded by its kind's `one`. The
- * tree selects the item once it is written; an item renamed takes its views with it (WB-110).
+ * tree selects the item once it is written, or the command that waits for it takes it; an item renamed takes its views with it (WB-110).
  */
 function NameModel({ dialog, opening }: { dialog: Which; opening: string }) {
   const making = dialog === "new-model";
@@ -413,7 +441,10 @@ function NameModel({ dialog, opening }: { dialog: Which; opening: string }) {
           ? await store.write<{ select: string }>("new-model", { kind, name })
           : await store.write<{ select: string }>(dialog ?? "", { item: opening, name });
         if (dialog === "rename-model") workspace.forget(opening);
-        selectItem(answer.select);
+        const { naming } = store.get();
+        store.set({ naming: null });
+        if (naming === null) selectItem(answer.select);
+        else naming(answer.select);
       }}
     >
       {dialog === "clone-model" && <p className="np-Muted">The clone holds a copy of {model}'s own values.</p>}
@@ -593,18 +624,44 @@ function Confirm() {
   );
 }
 
+/** A plugin's view in the dialog, as `app:dialog` names it: mounted outside the dock, its refused read said above it. */
+function ShownView() {
+  const { viewing } = useFrame();
+  const host = useRef<HTMLDivElement>(null);
+  const [reason, setReason] = useState<string | null>(null);
+  useEffect(() => {
+    if (viewing === null || host.current === null) return;
+    setReason(null);
+    return workspace.embed(host.current, "dialog", viewing.kind, viewing.subject, setReason);
+  }, [viewing]);
+  if (viewing === null) return null;
+  return (
+    <Dialog className="np-Dialog" aria-labelledby="np-view-title">
+      <Heading slot="title" id="np-view-title" className="np-DialogTitle">
+        {viewing.title}
+      </Heading>
+      <p className="np-ViewRefusal" role="alert" hidden={reason === null}>
+        {reason}
+      </p>
+      <div ref={host} className="np-DialogView" data-view-kind={viewing.kind} />
+    </Dialog>
+  );
+}
+
 const DIALOGS: Partial<Record<Exclude<Which, null>, () => ReactNode>> = {
   "open-project": OpenProject,
   "new-project": NewProject,
   "new-study": NewStudy,
   "new-model": ModelDialog,
   "clone-model": ModelDialog,
+  "clone-study": CloneStudy,
   "rename-model": ModelDialog,
   "import-case": ImportCase,
   export: Export,
   quit: Quit,
   confirm: Confirm,
   file: ChooseFile,
+  view: ShownView,
 };
 
 // The last focus outside a dialog and a menu. React Aria gives the focus back to what held it when a dialog opened;
@@ -656,7 +713,7 @@ export function Dialogs() {
       isDismissable
       onOpenChange={(isOpen) => !isOpen && close()}
     >
-      <Modal className="np-Ask">{Shown && <Shown />}</Modal>
+      <Modal className={dialog === "view" ? "np-Ask np-AskView" : "np-Ask"}>{Shown && <Shown />}</Modal>
     </ModalOverlay>
   );
 }

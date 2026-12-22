@@ -11,11 +11,21 @@ from pydantic import BaseModel, ConfigDict, ValidationError
 
 from nanopnp.core.errors import InvalidValueError, NanopnpError, UnknownNameError
 from nanopnp.core.errors import listed as listed_words
+from nanopnp.core.plugins import WORKBENCH_PLUGINS
 from nanopnp.core.quantities import unit_of
 from nanopnp.gui.convergence import ConvergenceModel
 from nanopnp.gui.web.blocked import blocked_by, study_blocked
 from nanopnp.gui.web.builds import REFUSED
 from nanopnp.gui.web.fields import FIELDS, UNITS, label_of, output_label, plain
+from nanopnp.gui.web.map import (
+    CHARGE_MAP,
+    EDITORS,
+    STAGES,
+    MapCell,
+    MapColumn,
+    MapStage,
+    ProjectMap,
+)
 from nanopnp.gui.web.physics import field_tex
 from nanopnp.gui.web.plane import ROLE_TITLES
 from nanopnp.gui.web.runs import (
@@ -41,8 +51,8 @@ from nanopnp.gui.web.study import (
     axis_paths,
     case_rows,
     default_of,
+    first_tool,
     forget,
-    graph,
     listed,
     listed_points,
     listed_runs,
@@ -51,6 +61,7 @@ from nanopnp.gui.web.study import (
     offered,
     own_path,
     pair_charge_map,
+    pair_question,
     parsed,
     physics_rows,
     planned,
@@ -67,6 +78,7 @@ from nanopnp.gui.web.study import (
     written_axes,
     written_values,
 )
+from nanopnp.gui.web.tree import project_tree
 from nanopnp.gui.workbench import scenes
 from nanopnp.gui.workbench.forms import (
     Action,
@@ -106,9 +118,12 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.api.project import StudyValue
     from nanopnp.api.project.runs import Staleness
     from nanopnp.core.plugins import Handler
+    from nanopnp.gui.web.map import States
     from nanopnp.gui.web.screens import Tool
+    from nanopnp.gui.web.tree import StudyRow
     from nanopnp.gui.workbench.interface import Context, Look
     from nanopnp.gui.workbench.opened import Opened
+    from nanopnp.io.models import ModelKind
 
 __all__ = [
     "NAME",
@@ -116,8 +131,7 @@ __all__ = [
     "RUN_TOPIC",
     "SCENE_TOPICS",
     "TOPIC",
-    "GraphNode",
-    "GraphScene",
+    "MapScene",
     "StudySide",
     "run_state",
     "study_label",
@@ -138,6 +152,9 @@ SCENE_TOPICS = (*ITEM_TOPICS.values(), "frame:queue")
 LIST_TOPICS = (*SCENE_TOPICS, STALE_TOPIC)
 """The topics on which *Runs* and Study's forms read again: a run that came out of date too."""
 
+MAP_TOPICS = (TOPIC, "frame:queue", "frame:project", STALE_TOPIC)
+"""The topics on which the project map reads again: any item written, made, renamed or deleted."""
+
 RUN_TOPICS = (TOPIC, "frame:queue", RUN_TOPIC)
 """The topics on which *Convergence* and *Rungs* read again: a followed run's steps too."""
 
@@ -155,6 +172,7 @@ ADD_AXIS = "sweep-add"
 AXIS = "axis:"
 """The ids of the fields that hold no case path: the toggle, the adders' boxes and the sweep's."""
 
+CONTINUATION = "numerics.continuation"
 NO_RUN = "No run yet. Run study starts one."
 NO_CASE = "The study is blocked"
 NO_SWEEP = "No sweep yet. Add an axis."
@@ -191,29 +209,16 @@ RowState = Literal["empty", "building", "built", "stale", "blocked"]
 Key = tuple[str, str]
 
 
-class GraphNode(BaseModel):
-    """One box of *Study*'s graph: its id, column, label, what it holds and what a press asks."""
+class MapScene(BaseModel):
+    """The project map's scene: its rows, a column a study, the cells, and where to write."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    id: str
-    column: int
-    label: str
-    holds: str
-    question: str = ""
-
-
-class GraphScene(BaseModel):
-    """*Study*'s scene: the boxes in their columns, the lines between them, and where to write."""
-
-    model_config = ConfigDict(extra="forbid", frozen=True)
-
-    title: str
-    boxes: list[GraphNode]
-    lines: list[tuple[str, str]]
+    stages: list[MapStage]
+    columns: list[MapColumn]
+    cells: list[MapCell]
     topics: list[str]
     context: dict[str, str]
-    write: str
 
 
 # What no file holds of one study: what is shown, the run picked and the adders' boxes.
@@ -283,6 +288,8 @@ class StudySide:
     def states(self, context: Context, item: str = "") -> object:
         """Return each tool's state for ``item``: Runs' the newest run's, the others none.
 
+        A newest run that is out of date names the change that made it so.
+
         With no item, each study's, by item.
         """
         if not item:
@@ -335,28 +342,74 @@ class StudySide:
             groups=groups,
         )
 
-    def graph(self, context: Context, study: str, **_view: str) -> object:
-        """Return *Study*: a box for each model, the charge map, the solve and each output."""
-        model = self.model(context, study)
-        with model.keyed_once():
-            drawn = graph(model)
-        return GraphScene(
-            title=f"Study {model.name}",
-            boxes=[
-                GraphNode(
-                    id=box.id,
-                    column=box.column,
-                    label=box.label,
-                    holds=box.holds,
-                    question=box.question,
-                )
-                for box in drawn.boxes
-            ],
-            lines=[(start, end) for start, end in drawn.lines],
-            topics=list(SCENE_TOPICS),
-            context={"root": str(model.project.root), "study": model.name},
-            write=f"{NAME}/open",
+    def map(self, context: Context, study: str = "", **_view: str) -> object:
+        """Return the project map: a column a study and a row a stage; with ``study``, its alone."""
+        project = context.project
+        if project is None:
+            raise InvalidValueError("No project is open. Open or create one first.")
+        only = self.model(context, study).name if study else ""
+        tree = project_tree(project, frozenset())
+        shown = [each for each in tree.studies if only in ("", each.name)]
+        read = {each.name: self.model(context, each.name) for each in shown}
+        unrun = {
+            each.name: study_blocked(read[each.name], context.look.text)
+            for each in shown
+            if not each.runs
+        }
+        own = {each.name: project.runs.of(each.name) for each in shown}
+        answers = self.opened.outdated.of(project, [run for runs in own.values() for run in runs])
+        stale = {
+            name: sum(run in answers and answers[run].stale for run in runs)
+            for name, runs in own.items()
+        }
+        drawn = ProjectMap(
+            project=project,
+            tree=tree,
+            states=self._tool_states(context, shown),
+            questions={name: pair_question(model) for name, model in read.items()},
+            held={
+                name: f"{NO_CASE}. {blocked.reason}"
+                for name, blocked in unrun.items()
+                if blocked is not None
+            },
+            stale=stale,
+            look=context.look,
+            study=only,
+        )
+        return MapScene(
+            stages=[MapStage(id=stage, title=title) for stage, title in STAGES.items()],
+            columns=list(drawn.columns()),
+            cells=list(drawn.cells()),
+            topics=list(MAP_TOPICS),
+            context={"root": str(project.root), "study": only},
         ).model_dump(mode="json")
+
+    def _tool_states(self, context: Context, shown: Sequence[StudyRow]) -> States:
+        """Return each tool's state of each study and of its models, by each suite's ``states``.
+
+        They are the reads the suites serve, which hold what the tab shows; an item whose states
+        are refused has none.
+        """
+        found: dict[str, dict[str, Any]] = {}
+        for row in shown:
+            items = {f"{NAME}/{row.name}": (NAME,)} | {
+                model.item: EDITORS[cast("ModelKind", kind)]
+                for kind, model in row.models.items()
+                if model.item is not None
+            }
+            for item, suites in items.items():
+                if item in found:
+                    continue
+                found[item] = {}
+                for suite in suites:
+                    served = WORKBENCH_PLUGINS.find(suite)
+                    states = None if served is None else served.reads.get("states")
+                    try:
+                        read = {} if states is None else states(context, item=item)
+                    except REFUSED:
+                        continue
+                    found[item] |= cast("dict[str, Any]", read)
+        return found
 
     def points(self, context: Context, study: str, **_view: str) -> object:
         """Return *Points*: a row a point of the sweep's plan, its values, wave and state."""
@@ -383,7 +436,8 @@ class StudySide:
     def runs(self, context: Context, study: str, **_view: str) -> object:
         """Return *Runs*: each run of the study once, the newest first, the picked one marked.
 
-        A sweep's points follow under a header of their own, each by its label.
+        A sweep's points follow under a header of their own, each by its label. A run that is out
+        of date says so, and its tooltip why.
         """
         model = self.model(context, study)
         with model.keyed_once():
@@ -499,27 +553,23 @@ class StudySide:
         self.follow(model)
         return key
 
-    def open(self, context: Context, root: str, study: str, box: str) -> object:
-        """Open what a box of *Study* stands for: answer the item and tool, or the study's field.
+    def open(self, context: Context, root: str, study: str, pair: bool = False) -> object:
+        """Answer the item and tool of a study's charge map, which stands over its two models.
 
-        *Charge map* pairs the study's continuum model with its molecular model first, where
-        they differ.
+        With ``pair``, its continuum model is paired with its molecular model first, as the
+        map's question asked. A study that names no continuum model of the project shows its
+        setup.
         """
         project = project_of(context, root)
         model = self.model(context, study)
         with refused(project):
-            found = next((each for each in graph(model).boxes if each.id == box), None)
-            if found is None:
-                raise InvalidValueError(f"Study {model.name} has no box {text_of(box)}.")
-            if found.id == "charge":
-                # Paired only where the press asked; a pairing that cannot be read is refused.
-                pair_charge_map(model, pair=bool(found.question))
-            if found.question:
-                file_changed(context, TOPIC)
-                context.changed("continuum:model")
-        if found.item:
-            return {"select": found.item, "tool": found.tool}
-        return {"select": f"{NAME}/{model.name}", "field": found.field}
+            continuum = pair_charge_map(model, pair=pair)
+        if continuum is None or continuum not in project.items("continuum"):
+            return {"select": f"{NAME}/{model.name}", "tool": f"{NAME}:setup"}
+        if pair:
+            file_changed(context, TOPIC)
+            context.changed("continuum:model")
+        return {"select": f"continuum/{continuum}", "tool": CHARGE_MAP}
 
     def reads(self) -> dict[str, Handler]:
         """Return the reads by the names the page calls them by."""
@@ -528,7 +578,7 @@ class StudySide:
             "pane": self.pane,
             "states": self.states,
             "case": self.case,
-            "graph": self.graph,
+            "map": self.map,
             "points": self.points,
             "runs": self.runs,
             "convergence": self.convergence,
@@ -644,10 +694,13 @@ class StudySide:
             context.changed(TOPIC)
             context.changed("frame:queue")
         elif verb == "open" and what in MODEL_KINDS:
-            box = next(each for each in graph(model).boxes if each.id == what)
-            if not box.item:
+            named = models(model).get(what)
+            if named is None:
                 raise InvalidValueError(f"The study names no {what} model.")
-            return {"select": box.item, "tool": box.tool}
+            return {"select": f"{what}/{named}", "tool": first_tool(what)}
+        elif verb == "ladder-on":
+            project.studies.set_value(model.name, CONTINUATION, None)
+            self._written(context, model)
         elif verb == "output" and what:
             self._output(context, model, what)
         elif verb == "remove-variable" and what:
@@ -1123,7 +1176,6 @@ class _Form:
     def _overview(self) -> list[FormSection]:
         named = models(self.model)
         outside = {kind: model_outside(self.model, kind) for kind in MODEL_KINDS}
-        boxes = {box.id: box for box in graph(self.model).boxes}
         rows = [
             TableRow(
                 id=kind,
@@ -1134,7 +1186,7 @@ class _Form:
                         id=f"open:{kind}",
                         label="Open",
                         held=None
-                        if boxes[kind].item
+                        if kind in named
                         else "The model's file is outside this project."
                         if outside[kind]
                         else f"The study names no {kind} model.",
@@ -1172,9 +1224,7 @@ class _Form:
             FormSection(
                 title="Sweep", notes=[FormNote(id="sweep", tone="info", lines=self._sweep_lines())]
             ),
-            FormSection(
-                title="Runs", notes=[FormNote(id="runs", tone="info", lines=self._runs_lines())]
-            ),
+            FormSection(title="Runs", notes=[self._runs_note()]),
             FormSection(title="Boundary conditions", tables=[self._roles()]),
             FormSection(
                 title="Case",
@@ -1203,7 +1253,7 @@ class _Form:
             for axis in found
         ]
 
-    def _runs_lines(self) -> list[str]:
+    def _runs_note(self) -> FormNote:
         records = self.model.records()
         solved = self.model.runs()
         rows = listed_runs(self.model, self.side.opened.bench.queue)
@@ -1213,7 +1263,7 @@ class _Form:
         said = f"solved, {newest}" if state == "stale" else newest
         lines = [f"{counted}, {len(solved) or 'none'} solved. The newest: {said}."]
         lines += [f"{stale_words(each, self.context.look)}." for each in stale.values()]
-        return lines
+        return FormNote(id="runs", tone="warning" if stale else "info", lines=lines)
 
     def _roles(self) -> FormTable:
         resolved = self.model.resolved()
@@ -1248,9 +1298,11 @@ class _Form:
 
     def _setup(self) -> list[FormSection]:
         return [
-            FormSection(title="Models", fields=self._model_fields()),
+            FormSection(title="Models", tables=[self._model_rows()]),
             FormSection(title="Outputs", tables=[self._outputs()]),
-            FormSection(title="Continuation", fields=[self._continuation()]),
+            FormSection(
+                title="Continuation", notes=self._ladder_notes(), fields=[self._continuation()]
+            ),
             FormSection(title="Values", tables=[self._values()]),
             FormSection(title="More values", fields=self._more()),
             FormSection(title="Variables", tables=[self._variables()]),
@@ -1269,26 +1321,50 @@ class _Form:
             ),
         ]
 
-    def _model_fields(self) -> list[FormField]:
+    def _model_rows(self) -> FormTable:
         named = models(self.model)
-        project = self.model.project
-        fields = []
-        for kind in MODEL_KINDS:
-            choices = [Choice(value=name, label=name) for name in project.items(kind)]
-            outside = model_outside(self.model, kind)
-            if outside is not None:
-                # Shown as what the study names, and no model of the project that shares its name.
-                choices.insert(0, Choice(value=outside, label=f"{outside}, outside this project"))
-            fields.append(
-                FormField(
+        outside = {kind: model_outside(self.model, kind) for kind in MODEL_KINDS}
+        return FormTable(
+            id="models",
+            title="Models",
+            rows=[
+                TableRow(
                     id=f"models.{kind}",
                     label=f"{KIND_TITLES[kind]} model",
-                    kind="choice",
-                    value=named.get(kind) or outside,
-                    choices=choices,
+                    lines=[
+                        named.get(kind)
+                        # What the study names, not a model of the project that shares its name.
+                        or (f"{outside[kind]}, outside this project" if outside[kind] else "none")
+                    ],
+                    actions=[
+                        Action(
+                            id=f"change:{kind}",
+                            label="Change\N{HORIZONTAL ELLIPSIS}",
+                            command="library:choose",
+                            args={"study": self.model.name, "kind": str(kind)},
+                        )
+                    ],
                 )
+                for kind in MODEL_KINDS
+            ],
+        )
+
+    def _ladder_notes(self) -> list[FormNote]:
+        """Return the note that continuation is off where the study's physics model admits it."""
+        try:
+            off = self.model.project.studies.ladder_off(self.model.name)
+        except REFUSED:
+            off = False
+        if not off:
+            return []
+        return [
+            FormNote(
+                id="ladder-off",
+                tone="warning",
+                lines=["Continuation is off for this study."],
+                actions=[Action(id="ladder-on", label="Turn the ladder on")],
             )
-        return fields
+        ]
 
     def _outputs(self) -> FormTable:
         chosen = _outputs_of(self.model)
@@ -1310,7 +1386,7 @@ class _Form:
         )
 
     def _continuation(self) -> FormField:
-        path = "numerics.continuation"
+        path = CONTINUATION
         value = self._value_of(path)
         if self.case is None:
             written = {each.path: each.study for each in written_values(self.model)}
@@ -1602,6 +1678,7 @@ class _Form:
         row = self.side.picked(self.model)
         lines: list[str] = []
         links: list[Action] = []
+        old: dict[str, Staleness] = {}
         title = "No run"
         if row is None:
             lines.append(NO_RUN)
@@ -1633,7 +1710,8 @@ class _Form:
             stages = reached(directory)
             lines.append(f"Identifier: {row.identifier}.")
             lines.append(f"State: {run_state(row)[1]}.")
-            for each in self.side.stale(self.model, [row]).values():
+            old = self.side.stale(self.model, [row])
+            for each in old.values():
                 lines[-1] = f"State: {run_state(row)[1]}, {STALE_WORD}."
                 lines.append(f"{stale_words(each, self.context.look)}.")
             if stages:
@@ -1652,7 +1730,15 @@ class _Form:
         return [
             FormSection(
                 title="Picked run",
-                notes=[FormNote(id="picked", tone="info", title=title, lines=lines, actions=links)],
+                notes=[
+                    FormNote(
+                        id="picked",
+                        tone="warning" if old else "info",
+                        title=title,
+                        lines=lines,
+                        actions=links,
+                    )
+                ],
                 actions=actions,
             )
         ]

@@ -50,6 +50,7 @@ function asField(setting: SettingView, scope: Scope): Field {
     changed: setting.source === "default" ? undefined : "value",
     help: `${setting.description}${setting.source === "project" ? " Set by the project." : ""}`,
     terms: setting.terms,
+    held: setting.held ?? undefined,
     async set(value) {
       await write(value);
     },

@@ -15,7 +15,7 @@ from playwright.sync_api import expect
 
 from nanopnp.api.project import Project
 from nanopnp.core.quantities import unit_of
-from nanopnp.gui.web.fields import label_of
+from nanopnp.gui.web.fields import label_of, output_label
 from nanopnp.gui.web.queue import Queue
 from nanopnp.gui.web.runs import (
     RUNG_COLUMNS,
@@ -27,7 +27,6 @@ from nanopnp.gui.web.settings import SETTINGS
 from nanopnp.gui.web.study import (
     StudyModel,
     case_rows,
-    graph,
     physics_rows,
     record_quantities,
     replayed,
@@ -332,7 +331,9 @@ def test_ver108_b_case_lists_the_values_set_and_with_the_whole_case_every_value(
     every = [path for path, _, _ in case_rows(model, case, whole=True)]
     until(lambda: [r["head"] for r in table_rows(page, view)] == set_only, "the values set")
     rev = state(page)["revs"][view]
-    page.locator(f"{field('overview', 'whole')} input[role='switch']").click(force=True)
+    # Its label toggles it. The click waits for the label to stand still, which a click forced on
+    # the hidden box does not while the page's first reads lay the pane out.
+    page.locator(f"{field('overview', 'whole')} .np-Label").click()
     drawn(page, view, rev + 1)
     until(lambda: [r["head"] for r in table_rows(page, view)] == every, "the whole case")
     assert len(every) > len(set_only) > 0
@@ -523,55 +524,48 @@ def test_ver108_e_a_variable_stands_with_its_unit_and_an_unknown_unit_is_refused
 # -- (f) ------------------------------------------------------------------------------------------
 
 
-def _graph(shown: Shown) -> tuple[list[str], list[str]]:
-    view = shown.view("setup")
-    drawn(shown.page, view)
-    boxes = shown.page.locator(f"[data-view-id='{view}'] button[data-box]").evaluate_all(
-        "(each) => each.map((e) => e.dataset.box)"
-    )
-    lines = shown.page.locator(f"[data-view-id='{view}'] svg path[data-line]").evaluate_all(
-        "(each) => each.map((e) => e.dataset.line)"
-    )
-    return boxes, lines
-
-
-def test_ver108_f_the_study_is_a_button_a_box_joined_by_four_lines_and_one_an_output(
+def test_ver108_f_the_studys_map_is_its_column_with_a_part_for_the_solve_and_each_output(
     shown: Shown,
 ) -> None:
-    select_tool(shown.page, shown.item, "setup")
-    boxes, lines = _graph(shown)
-    expected = graph(shown.model())
+    page = shown.page
+    select_tool(page, shown.item, "setup")
+    view = shown.view("setup")
+    drawn(page, view)
+    cells = page.locator(f"[data-view-id='{view}'] [data-cell]").evaluate_all(
+        "(each) => each.map((e) => e.dataset.cell)"
+    )
+    parts = page.locator(
+        f"[data-view-id='{view}'] [data-cell='setup@{shown.name}'] button:not([data-main])"
+    ).all_text_contents()
     case = shown.model().case()
     assert case is not None
-    outputs = list(case.outputs)
-    assert sorted(boxes) == sorted(
-        ["molecular", "continuum", "physics", "charge", "solve", *(f"output:{o}" for o in outputs)]
-    )
-    assert sorted(boxes) == sorted(box.id for box in expected.boxes)
-    assert sorted(lines) == sorted(f"{start} {end}" for start, end in expected.lines)
-    assert len(lines) == 4 + len(outputs)
+    stages = ("molecular", "continuum", "charge", "physics", "setup", "runs", "results")
+    assert cells == [f"{stage}@{shown.name}" for stage in stages]
+    assert parts == ["Sweep", "Solve", *(output_label(word) for word in case.outputs)]
+    assert page.locator(f"[data-view-id='{view}'] button[data-main]").count() == len(stages) + 1
 
 
-def _press_box(shown: Shown, box: str, key: str) -> None:
+def _press_cell(shown: Shown, stage: str, key: str) -> None:
     view = shown.view("setup")
     select_tool(shown.page, shown.item, "setup")
     drawn(shown.page, view)
-    buttons = shown.page.locator(f"[data-view-id='{view}'] button[data-box]")
-    buttons.first.focus()
-    for _ in range(buttons.count()):
-        if shown.page.evaluate("() => document.activeElement?.dataset?.box") == box:
+    grid = shown.page.locator(f"[data-view-id='{view}'] .np-study-grid")
+    grid.locator("button[tabindex='0']").focus()
+    here = "() => document.activeElement?.closest('[data-cell]')?.dataset?.cell"
+    for _ in range(8):
+        if shown.page.evaluate(here) == f"{stage}@{shown.name}":
             break
-        shown.page.keyboard.press("Tab")
-    assert shown.page.evaluate("() => document.activeElement?.dataset?.box") == box
+        shown.page.keyboard.press("ArrowDown")
+    assert shown.page.evaluate(here) == f"{stage}@{shown.name}"
     shown.page.keyboard.press(key)
 
 
-def test_ver108_f_by_keys_a_models_box_shows_its_suite_and_charge_maps_shows_mesos_charge_map(
+def test_ver108_f_by_keys_a_models_cell_shows_its_suite_and_charge_maps_shows_mesos_charge_map(
     shown: Shown,
 ) -> None:
     page = shown.page
     named = {kind: Path(str(path)).stem for kind, path in shown.body()["models"].items()}
-    _press_box(shown, "continuum", "Enter")
+    _press_cell(shown, "continuum", "Enter")
     page.wait_for_function(
         "() => window.__nanopnp.state().suite === 'continuum'", timeout=WRITTEN_WAIT_MS
     )
@@ -580,7 +574,7 @@ def test_ver108_f_by_keys_a_models_box_shows_its_suite_and_charge_maps_shows_mes
     page.wait_for_function(
         "() => window.__nanopnp.state().suite === 'study'", timeout=WRITTEN_WAIT_MS
     )
-    _press_box(shown, "charge", " ")
+    _press_cell(shown, "charge", " ")
     page.wait_for_function(
         "() => window.__nanopnp.state().tool === 'meso:charge'", timeout=WRITTEN_WAIT_MS
     )

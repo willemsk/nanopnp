@@ -377,6 +377,7 @@ _COUPLED = ModelDeclaration(
     transport=True,
     reports_newton=True,
     kernel_terms=EPNP_NS,
+    title="ePNP-NS",
 )
 
 _ELECTROSTATIC_SWITCHES: dict[str, tuple[bool, ...]] = {
@@ -407,6 +408,7 @@ MODELS.register(
             },
             unread=CORRECTION_LEAVES | WALL_DISTANCE_LEAVES,
             kernel_terms=PNP_NS,
+            title="PNP-NS",
         ),
     ),
 )
@@ -435,6 +437,7 @@ MODELS.register(
                 | VELOCITY_PRESSURE
             ),
             kernel_terms=PNP,
+            title="PNP",
         ),
     ),
 )
@@ -448,6 +451,7 @@ MODELS.register(
             solids=False,
             unread=ELECTROSTATIC,
             kernel_terms=PB,
+            title="Poisson-Boltzmann",
         ),
     ),
 )
@@ -461,6 +465,7 @@ MODELS.register(
             solids=False,
             unread=ELECTROSTATIC | LINEAR,
             kernel_terms=PB_LINEAR,
+            title="linear Poisson-Boltzmann",
         ),
     ),
 )
@@ -475,6 +480,7 @@ MODELS.register(
             coefficients=COEFFICIENTS,
             unread=ELECTROSTATIC | LINEAR | frozenset({"electrolyte.concentration_M"}),
             kernel_terms=POISSON,
+            title="Poisson",
         ),
     ),
 )

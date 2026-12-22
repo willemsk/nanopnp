@@ -106,16 +106,19 @@ directly reachable at `localhost` from Windows.
 
 ## Workspace layout
 
-The workbench has six suites: **Molecular**, **Meso**, **Continuum**, **Physics**, **Study**, and
-**Analysis**. The top bar provides menus, the active project name, a counter of modified settings, and the
-command palette (`Ctrl+K`). Below it sit five coordinated regions:
+The workbench has seven suites: the **Library**, which lists every model you can use, then
+**Molecular**, **Meso**, **Continuum**, **Physics**, **Study**, and **Analysis**. The top bar
+provides menus, the active project name, a counter of modified settings, and the command palette
+(`Ctrl+K`). Below it sit five coordinated regions:
 
-- **Suite bar (far left):** switches between model-building suites (**Molecular**, **Meso**,
-  **Continuum**, **Physics**) and execution/inspection suites (**Study**, **Analysis**). An
-  installed [plugin](plugins.md) can add suites of its own after these six; `Ctrl+Alt+1` to
-  `Ctrl+Alt+9` show the first nine suites.
-- **Project tree:** lists the project's models and studies along with each suite's tools (`Ctrl+B`
-  collapses or expands it). In **Analysis**, a tree of results takes its place.
+- **Suite bar (far left):** switches between the **Library**, the model-building suites
+  (**Molecular**, **Meso**, **Continuum**, **Physics**), and the execution/inspection suites
+  (**Study**, **Analysis**). An installed [plugin](plugins.md) can add suites of its own after
+  these. `Ctrl+Alt+0` shows the Library, and `Ctrl+Alt+1` to `Ctrl+Alt+9` show the next nine suites.
+- **Project tree:** lists the project's studies, each with the models it uses and their tools
+  (`Ctrl+B` collapses or expands it); see
+  [The project tree and the map](#the-project-tree-and-the-map). In the **Library** and
+  **Analysis**, a tree of their own takes its place.
 - **Properties pane:** displays settings, validation messages, and per-field reset buttons for the
   selected tool or active view.
 - **View area:** tabbed, splittable panels (`Ctrl+\` splits right) synchronised with the project
@@ -130,6 +133,42 @@ in a single scrollable column.
 Numbers are written with a true minus sign (−) and, where no SI prefix fits, a raised power of ten
 (`1.02 × 10⁻¹⁶`), and each ion's concentration carries its charge raised (*Na⁺ concentration*). A
 number box shows its minus the same way and accepts either − or `-` as you type.
+
+### The project tree and the map
+
+The project tree shows your project study by study. Unfold a study to see its three models with
+their tools, its *Charge map*, *Study setup*, *Sweep*, and *Runs*, and its *Results*; one study is
+unfolded at a time. Clicking a row opens the screen that edits it, whichever suite that is. Press
+`Alt+Left` (or choose *Back* in the *Go* menu) to return to where you were; the browser tab
+remembers your last 50 places.
+
+- A link mark with a number shows that several studies share a model, and a branch mark shows a
+  fork. The filled diamond marks a model or study with changed values.
+- Right-click a model for *Change…*, *Fork for this study*, and *Show in Library*, or a study for
+  *Clone study…*, which copies the study and its sweep over the same three models, without its runs.
+- The last line counts the models that no study uses; click it to see them in the
+  [Library](#library). While you edit such a model, it stands above that line under *In no study*.
+
+Click the project's name to open the **project map**: one column for each study and one row for each
+stage, from the molecular model to the results. A model shared by neighbouring studies spans their
+columns. Point at a model, or move to it with the arrow keys, to highlight everything a change to it
+would affect. Click a cell, or a tool in it, to open it; press *Change…* to give the study another
+model. With many studies, the map scrolls sideways while the stage names stay in view. A project you
+open for the first time in a browser tab starts on this map.
+
+### Shared models, forks, and out-of-date runs
+
+Editing a model changes it for every study that uses it. When several studies share the model you
+are editing, a note above its form names them and says how many finished runs the edit would leave
+out of date. Press *Fork for this study* to give the current study a copy of its own instead. A fork
+holds only the values you change in it and follows its source for all the others; its form lists its
+own values and shows what the source gives beside each, and resetting a value follows the source
+again.
+
+A finished run whose models, or whose parameter set, have changed since it was solved is marked ↻
+*out of date* in the project tree, on the project map, in *Runs*, and in **Analysis**, and its
+tooltip names the first change. The run keeps the values it was solved with, and the mark goes when
+you undo the change.
 
 ### Settings
 
@@ -191,6 +230,36 @@ Keep these limits in mind:
   An undo that would remove a model while it is still building is refused until the build finishes
   or you cancel it.
 
+### Library
+
+The **Library** lists the models you can use in a study, from three sources: *This project*, *My
+library* (your own collection, shared by all your projects), and *Shipped* with nanopnp. Under them,
+*In use*, *Unused*, and *Updates* list the project's models that a study uses, that none does, and
+whose source has a newer version. The *Models* table describes each model in a line written from its
+values, with the studies that use it, its state, and its source. The *Matrix* tab beside it shows
+which study uses which model; click an empty place to use that model in that study.
+
+- **Make and manage models.** Select *This project* to make a new molecular, continuum, or physics
+  model. Select a model to open it in its suite, use it in a study, clone, rename, or delete it, or
+  save it to your library. *Fork* makes a model that follows this one, and *Send back* moves a
+  fork's own values into its source, after listing the studies and runs this affects.
+- **Take a model.** *Take into the project* copies a model from your library or from the shipped
+  ones, together with its input files. The project then works without the source. When the source
+  changes, *Updates* lists each value it would change, with the value you took, the value you have
+  now, and the source's; tick the ones you want.
+- **Tidy up.** *Unused* lists the models no study uses, ticked; *Tidy unused* deletes the ticked
+  ones after one question. Runs keep the values they were solved with, and `Ctrl+Z` brings the
+  models back.
+- **Your library** is a folder of models, `library/` in your configuration directory unless you
+  choose another under Settings › *Runs and storage*, *Your library's folder*, or set
+  `$NANOPNP_LIBRARY`. *Open my library* opens it as a project so that you can edit its models.
+  Undoing *Save to my library* restores your project only: the library keeps its copy.
+
+**Changing a study's model.** *Change…*, in a model's menu in the project tree, on the map, and in
+**Study setup**, opens a window with the sources on the left, their models in the middle, and, on
+the right, only the values that differ from the model in use. *Use* (or *Copy in and use*, for a
+model from outside the project) puts the picked model in the study.
+
 ### Physics
 
 Under each physics model, five tools configure **Equations**, **Electrolyte**, **Conditions**,
@@ -251,26 +320,27 @@ edges. The mesher `gmsh` is offered only when its optional extra is installed.
 ### Molecular
 
 **Prepare structure**, **Ensemble**, **Protonation**, **Charge edit**, **View**, and **Exposed
-values** guide you from raw structure files (browsed on the workbench's computer, or sent from
-yours with *From this computer…*, of any size, with its progress and *Cancel*) to
-protonated pore variants. A structure file is PDB or mmCIF (`.pdb`, `.ent`, `.cif`, `.mmcif`),
-plain or gzipped. **Prepare structure** opens the side-on *Orientation* view with the pore axis and membrane leaflets
+values** guide you from raw structure files (browsed on the workbench's computer, or sent from yours
+with *From this computer…*, of any size, with its progress and *Cancel*) to protonated pore
+variants. A structure file is PDB or mmCIF (`.pdb`, `.ent`, `.cif`, `.mmcif`), plain or gzipped.
+**Prepare structure** opens the side-on *Orientation* view with the pore axis and membrane leaflets
 (*Estimate*, *Flip*, and *Save prepared structure*). As you type a tilt, an azimuth, a flip, a
 centre, or registration residues, *Orientation* turns the structure to where *Save prepared
-structure* would place it, before you save; a value the preparation cannot use is explained in
-place of the molecule. **Ensemble**, **Protonation**, **Charge
-edit**, and **View** share a single 3D Mol* *Structure* viewer, with **Protonation**, **Charge
-edit**, and **View** opening the filterable *Titratable groups* table beside it—clicking residues or
-searching in *Find a residue* (e.g. `GLU 57`, `57`, or `A:57`) synchronises across both views.
-**Charge edit** stages per-residue overrides before saving a linked or independent variant.
+structure* would place it, before you save; a value the preparation cannot use is explained in place
+of the molecule. **Ensemble**, **Protonation**, **Charge edit**, and **View** share a single 3D Mol*
+*Structure* viewer, with **Protonation**, **Charge edit**, and **View** opening the filterable
+*Titratable groups* table beside it—clicking residues or searching in *Find a residue* (e.g.
+`GLU 57`, `57`, or `A:57`) synchronises across both views. **Charge edit** stages per-residue
+overrides before saving a linked or independent variant. A linked variant is a fork: set any of its
+values, in any tool, to make that value its own.
 
-**Starting from an empty project.** Click `+` beside *Molecular models* and give the model a name.
-The new model opens on **Prepare structure** with an empty molecule: drop a structure file on it,
-or choose one with *Browse…* or *From this computer…*. The workbench copies the file into the
-project and sets the point group to C*n*, where *n* is the number of protein chains in the file.
-If the pore is made of fewer chains than the file holds, correct the chains and the point group in
-**Prepare structure**; a build whose chains do not match the point group stops with a message.
-Until the model has a structure file, its other values are held.
+**Starting from an empty project.** In the [Library](#library), select *This project*, make a new
+molecular model, and give it a name. The new model opens on **Prepare structure** with an empty
+molecule: drop a structure file on it, or choose one with *Browse…* or *From this computer…*. The
+workbench copies the file into the project and sets the point group to C*n*, where *n* is the number
+of protein chains in the file. If the pore is made of fewer chains than the file holds, correct the
+chains and the point group in **Prepare structure**; a build whose chains do not match the point
+group stops with a message. Until the model has a structure file, its other values are held.
 
 **Fetching a structure by its PDB ID.** In Settings, under *Network*, switch on *Fetch structures
 by PDB ID* (it is off by default, and while it is off the workbench reaches no address outside the
@@ -350,16 +420,19 @@ Under each study, the tree lists **Overview**, **Study setup**, **Sweep**, and *
 *Runs* showing the latest status: *no run*, *waiting*, *running*, *solved*, *stopped*, *blocked*
 where a check refused the run, *failed* where it broke off, or *out of date* where a model changed
 after the newest run was solved; the row's tooltip names the first value that changed). Click
-`+` beside *Studies* (or run *New study* from the command palette) to pair a molecular, continuum,
-and physics model into a new study.
+`+` beside the project's name (or run *New study* from the command palette) to pair a molecular,
+continuum, and physics model into a new study.
 
 - **Overview** summarises the three linked models (with *Open* links to each suite), effective
   physics parameters with units and sources, rendered boundary-condition equations, and a *Case*
   table (toggle *Show the whole case* to inspect defaults too).
-- **Study setup** selects the three models, outputs, and continuation strategy, lets you override
-  exposed parameters under *Values* or any other case field under *More values*, and adds
-  unit-checked expressions via *New variable*. Its interactive *Study* graph draws the models,
-  charge map, solve, and outputs as clickable nodes that jump straight to each component.
+- **Study setup** shows the three models, each with *Change…*, the outputs, and the continuation
+  strategy, lets you override exposed parameters under *Values* or any other case field under *More
+  values*, and adds unit-checked expressions via *New variable*. Beside the form stands the study's
+  column of the project map. A physics model that is solved in one step (such as PNP or
+  Poisson-Boltzmann) needs continuation set to `none`, which the workbench does for you when you
+  choose the model. If you later choose a model that can use the default ladder of steps,
+  continuation stays off and a note says so; press *Turn the ladder on* to restore it.
 - **Sweep** configures sweep axes with live point/wave counts and a *Points* status table.
 - **Runs** launches studies through the queue and displays three coordinated panels (stacked into
   tabs below 640 px): live *Convergence* plots per continuation rung, a *Rungs* summary table, and

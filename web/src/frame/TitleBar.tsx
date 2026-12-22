@@ -48,7 +48,7 @@ const MENUS: [string, NonNullable<Command["menu"]>, string[]][] = [
       "workspace:reset-layout",
     ],
   ],
-  // The suites' commands, in the bar's order, as the listing declares them.
+  // *Back*, then the suites' commands, in the bar's order, as the listing declares them.
   ["Go", "go", []],
   ["Help", "help", ["app:help", "app:glossary", "workspace:show-plugins"]],
 ];
@@ -111,7 +111,7 @@ export function TitleBar() {
             menu === "view"
               ? [...ids, ...layoutCommandsOf(state.suite)]
               : menu === "go"
-                ? suitebox.all().map(({ id }) => `app:suite-${id}`)
+                ? ["app:back", "-", ...suitebox.all().map(({ id }) => `app:suite-${id}`)]
                 : ids;
           const added = commands.ofMenu(menu);
           return (

@@ -224,8 +224,9 @@ export interface ViewRef {
 
 /**
  * What a tool's row in the project tree says of the part the tool builds for the item: `none` where it builds
- * nothing, else its state, which the host draws as a glyph, with a bar along the row's foot while it builds, `stale`
- * where what it was built from changed since; `word` says it in the row's name and tooltip, `tip` in the tooltip alone.
+ * nothing, else its state, which the host draws as a glyph, with a bar along the row's foot while it builds; `stale`
+ * is a part built, or a run solved, of values changed since; `word` says it in the row's name and tooltip, `tip` in the
+ * tooltip alone.
  */
 export interface ToolState {
   state: "none" | "empty" | "building" | "built" | "stale" | "blocked";
@@ -249,11 +250,15 @@ export type Suite = string;
  * them, which shows that tool's suite and selects its row under the item. The host reads a served form again after
  * its own write and on each of `topics`.
  *
- * Three of the host's commands serve a plugin's own view: `app:show-tool` with `{item, tool, entry?}` shows the
+ * Eight of the host's commands serve a plugin's own view: `app:show-tool` with `{item, tool, entry?}` shows the
  * tool's suite and selects its row under the item; `app:reopen-views` with `{item}`, where that node of the shown
  * suite's tree is selected, selects it again, so that its tool's views open and the node's views it no longer names
- * close; and `app:ask` with `{question, label?}` asks the question in the host's dialog, its confirming button named
- * `label`, and resolves true once it is confirmed and false where it is cancelled.
+ * close; `app:ask` with `{question, label?}` asks the question in the host's dialog, its confirming button named
+ * `label`, and resolves true once it is confirmed and false where it is cancelled; `app:dialog` with `{kind, subject?,
+ * title}` shows a view of a registered kind in the host's dialog under its title, up to 900 CSS px wide; and
+ * `app:dialog-close` closes that dialog, as Escape does. `app:new-model` with `{kind}`, and `app:clone-model` and
+ * `app:rename-model` with `{item}`, ask for the name in the host's dialog; with `answer: true` they resolve with the
+ * item made or renamed, or null where cancelled, and leave showing it to the caller.
  */
 export interface Tool {
   /** `<plugin>:<noun>`, for example `example:settings`. */
@@ -294,9 +299,10 @@ export interface TreeNode {
   /** A mark beside the label: `warning`, as a run's deviations, or `blocked`; `word` says it, `count` counts it. */
   mark?: "warning" | "blocked";
   word?: string;
-  count?: number;
-  /** What makes the node's result out of date, drawn as a mark of its own; absent where nothing does. */
+  /** What makes the node's result out of date, drawn as ↻ in amber after the mark; absent where nothing does. */
   stale?: string;
+  /** With no mark, how many the node stands for, after its label; none is drawn for null. */
+  count?: number | null;
   /** The row's menu: each action is sent to the tree's write as `{root, node, action}`. */
   actions?: Action[];
   nodes?: TreeNode[];

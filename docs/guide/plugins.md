@@ -10,7 +10,7 @@ Plugins add custom views, commands, and suite tools to the browser workbench lau
 Installed Python packages register plugins through `registrar.workbench_plugin()` in the standard
 `nanopnp.extensions` entry point ([Extensions](extensions.md)). A plugin can add its own suite to the
 suite bar, its own kind of item to the project, settings, glossary terms, jobs in the queue, live
-data streams, bottom-panel tabs and menu entries. The workbench's own six suites and its built-in
+data streams, bottom-panel tabs and menu entries. The workbench's own seven suites and its built-in
 views use the exact same plugin interface, and the workbench UI lists every loaded or rejected
 plugin.
 
@@ -78,7 +78,7 @@ def register(registrar):
   `<plugin>-<noun>`. `group` places it among the suites that build models (`"build"`) or those that
   use them (`"use"`). `icon` names one of the workbench's icons or an `.svg` file in your static
   folder, drawn in the colour of the text, and `kind` names the kind of item the suite edits.
-  Installed suites follow the workbench's own six in the bar, ordered by package and name. The first
+  Installed suites follow the workbench's own in the bar, ordered by package and name. The first
   three take the shortcuts `Ctrl+Alt+7` to `Ctrl+Alt+9`, and every suite is listed under *Go* and in
   the command palette, as the command `app:suite-<id>`.
 - **A kind of item** is `PluginKind(kind, title, one, more, icon, suite, add="app:new-item",
@@ -286,7 +286,8 @@ models under Physics, studies under Study, and a plugin's items under its own su
   straight to the relevant tool and focus its field. Plugins can also navigate directly via
   `app:show-tool` (`{item, tool, entry?}`) or `app:show-item` (`{item}`, which shows the item in its
   suite), or prompt for user confirmation via `app:ask` (`{question, label}`, resolving `true` on
-  confirmation or when confirmations are disabled). When a node of your tree is selected, its tool's
+  confirmation or when confirmations are disabled). `app:dialog` (`{kind, subject?, title}`) shows a
+  view of a registered kind in a dialog, which the view closes with `app:dialog-close`. When a node of your tree is selected, its tool's
   views open and the node's views the tool no longer names close; if a write changes which views a
   selected node's tool names, run `app:reopen-views` (`{item}`) to show its views again.
 - Instead of building forms in TypeScript, a tool can declare
