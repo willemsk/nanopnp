@@ -30,7 +30,7 @@ from urllib.parse import parse_qs
 
 import uvicorn
 from fastapi import FastAPI
-from uvicorn.supervisors import ChangeReload
+from uvicorn.supervisors.watchfilesreload import WatchFilesReload
 
 from nanopnp.api.project import Project
 from nanopnp.core.public import __version__
@@ -278,7 +278,9 @@ ANNOUNCE_WAIT_S = 60.0
 STOP_GRACE_S = 5.0
 """How long a ``--dev`` worker has to stop on its own before its supervisor terminates it."""
 
-RELOAD_GRACE_S = 3 * STOP_GRACE_S
+# Its shutdown gives the open responses 5 s, then each console and, last, each notebook server up to
+# 10 s: a worker killed before that end leaves its notebook servers running for good.
+RELOAD_GRACE_S = 60.0
 """How long a ``--dev`` worker has to stop for a reload before its supervisor kills it."""
 
 _DEV_STOP = "dev-stop"
@@ -329,9 +331,9 @@ def _watch_input(server: uvicorn.Server | None, source: int) -> None:
 
 # The reloading supervisor asks its workers to stop through a file in the folder they share, and
 # stops on SIGINT in its main thread. On Windows uvicorn's supervisor only waits for its worker,
-# which a console's Ctrl+C would end, os.kill with SIGINT would orphan the worker, and a SIGINT
-# during a reload is taken for the reload's own. So it repeats the signal until it exits, and
-# terminates each worker, one started by a reload included, that outlives STOP_GRACE_S.
+# which a console's Ctrl+C would end, and os.kill with SIGINT would orphan the worker. So it
+# repeats the signal until it exits, and terminates each worker, one started by a reload included,
+# that outlives STOP_GRACE_S.
 def _stop_dev(work: Path) -> None:
     (work / _DEV_STOP).touch()
     seen: dict[int | None, float] = {}
@@ -352,7 +354,7 @@ def _reload_stop(work: Path, pid: int | None) -> Path:
 # uvicorn restarts a worker on Windows by a Ctrl+C event, which every process of the console may
 # hear and a worker may never get: the reload then waits for it for ever. So a reload asks its
 # worker through a file on every platform, as a stop does, and ends one that does not answer.
-class _Reloader(ChangeReload):  # type: ignore[misc,valid-type]
+class _Reloader(WatchFilesReload):
     def __init__(
         self,
         config: uvicorn.Config,
@@ -371,7 +373,10 @@ class _Reloader(ChangeReload):  # type: ignore[misc,valid-type]
             self.process.kill()
             self.process.join()
         stop.unlink(missing_ok=True)
-        self.startup()  # starts the next worker
+        # Asked to stop meanwhile, it starts no other: on Windows its shutdown only waits for the
+        # worker, and one started after the Ctrl+C never heard it.
+        if not self.should_exit.is_set():
+            self.startup()  # starts the next worker
 
 
 # A --dev worker stops through its own shutdown, which cancels its solves and builds, when the

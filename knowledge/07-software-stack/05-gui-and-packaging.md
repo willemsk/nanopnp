@@ -493,8 +493,10 @@ With each test's server in a console of its own (`CREATE_NO_WINDOW`), a reload n
 51079563375). uvicorn then waits without limit for a worker that does not end. Why the worker did not end is not known:
 a process can inherit a setting that ignores Ctrl+C, and `GenerateConsoleCtrlEvent` documents no delivery of Ctrl+C to
 a named process group. So nanopnp's supervisor (`_Reloader` in `gui/web/server.py`) sends no such event: on every
-platform it asks its worker to stop through a file, as its own stop does, kills it after 15 s, and starts the next. No
-Windows run has confirmed it.
+platform it asks its worker to stop through a file, as its own stop does, kills it after 60 s, and starts the next. The
+time is longer than a worker's own stop, which ends its notebook servers last: one killed before that leaves them
+running, as they watch no parent. It is also longer than the 30 s the Tier 1 test waits for the new boot, so a worker
+that does not answer fails that test. No Windows run has confirmed the reload.
 
 ### A console that only exits leaves running what its source started **[tested: tests/tier1/gui/test_gui_console.py::test_ver115_j_a_console_whose_workbench_dies_ends_with_what_its_source_started]** {#a-console-that-only-exits-leaves-running-what-its-source-started}
 

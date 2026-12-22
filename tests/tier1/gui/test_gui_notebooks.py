@@ -15,7 +15,7 @@ from nanopnp.api.project import Project
 from nanopnp.core.stages import MissingExtraError
 from nanopnp.gui.web.states import SOLVED
 from nanopnp.gui.workbench.interface import Context
-from nanopnp.gui.workbench.notebooks import Notebooks, marimo_installed
+from nanopnp.gui.workbench.notebooks import STOP_S, Notebooks, marimo_installed
 from nanopnp.gui.workbench.suites.analysis import AnalysisSide
 from nanopnp.io.project import NOTEBOOKS_FOLDER
 from tests.gui.gui_server import _start, _stop, fixture_project, require_front_end, until
@@ -107,8 +107,13 @@ def test_ver115_k_a_notebook_server_serves_by_its_token_alone_once_and_ends_at_i
         assert "login" in (refused.getheader("Location") or "")
     finally:
         notebooks.stop()
+    # The stop waits for the process it started: on Windows the Python under it may still be ending.
+    until(
+        lambda: not any(process.is_running() for process in processes),
+        "the notebook server's processes ended",
+        STOP_S,
+    )
     assert _refuses(port)
-    assert not any(process.is_running() for process in processes)
 
 
 @pytest.fixture(scope="module")
