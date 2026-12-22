@@ -58,20 +58,26 @@
   "macros": {
     "reset": [
       {
+        "execute": "app:suite-continuum"
+      },
+      {
         "execute": "workspace:reset-layout",
         "args": {
           "asked": true
         }
       },
       {
-        "execute": "app:suite-continuum"
-      },
-      {
         "wait": 500
       }
     ],
     "region": [
-      "[data-tool-row=\"continuum/charged-tube#continuum:region\"]",
+      {
+        "execute": "app:show-tool",
+        "args": {
+          "item": "continuum/charged-tube",
+          "tool": "continuum:region"
+        }
+      },
       {
         "drawn": "views:map?item=continuum%2Fcharged-tube&model=charged-tube&source=continuum%2Fregion&title=Region%2C%20charged-tube&tool=region"
       },
@@ -80,7 +86,13 @@
       }
     ],
     "mesh": [
-      "[data-tool-row=\"continuum/charged-tube#continuum:mesh\"]",
+      {
+        "execute": "app:show-tool",
+        "args": {
+          "item": "continuum/charged-tube",
+          "tool": "continuum:mesh"
+        }
+      },
       {
         "drawn": "views:map?item=continuum%2Fcharged-tube&model=charged-tube&source=continuum%2Fmesh&title=Mesh%2C%20charged-tube&tool=mesh"
       },
@@ -89,7 +101,13 @@
       }
     ],
     "exposed": [
-      "[data-tool-row=\"continuum/charged-tube#continuum:exposed\"]",
+      {
+        "execute": "app:show-tool",
+        "args": {
+          "item": "continuum/charged-tube",
+          "tool": "continuum:exposed"
+        }
+      },
       {
         "drawn": "views:table?item=continuum%2Fcharged-tube&model=charged-tube&source=continuum%2Fexposed&title=Exposed%20values%2C%20charged-tube&tool=exposed"
       },
@@ -526,7 +544,10 @@
           "focus": "[data-region=\"rail\"] [role=\"row\"]"
         },
         {
-          "press": "ArrowDown"
+          "type": "Region"
+        },
+        {
+          "wait": 200
         },
         {
           "press": "Enter"
@@ -595,7 +616,10 @@
           "back": true
         },
         {
-          "press": "ArrowDown"
+          "type": "Mesh"
+        },
+        {
+          "wait": 200
         },
         {
           "press": "Enter"
@@ -657,7 +681,10 @@
           "back": true
         },
         {
-          "press": "ArrowDown"
+          "type": "Exposed"
+        },
+        {
+          "wait": 200
         },
         {
           "press": "Enter"
@@ -685,10 +712,10 @@
           "back": true
         },
         {
-          "press": "ArrowUp"
+          "type": "Region"
         },
         {
-          "press": "ArrowUp"
+          "wait": 200
         },
         {
           "press": "Enter"
@@ -747,7 +774,13 @@
         {
           "wait": 500
         },
-        "[data-tool-row=\"continuum/charged-tube#continuum:region\"]",
+        {
+          "execute": "app:show-tool",
+          "args": {
+            "item": "continuum/charged-tube",
+            "tool": "continuum:region"
+          }
+        },
         {
           "drawn": "views:map?item=continuum%2Fcharged-tube&model=charged-tube&source=continuum%2Fregion&title=Region%2C%20charged-tube&tool=region"
         },

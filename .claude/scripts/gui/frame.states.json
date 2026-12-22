@@ -13,14 +13,15 @@
     "themed": { "state": "charged-tube", "recent": true },
     "stored": { "state": "solved", "recent": true },
     "plugin": { "state": "charged-tube", "recent": true },
-    "consoled": { "state": "charged-tube", "recent": true }
+    "consoled": { "state": "charged-tube", "recent": true },
+    "shared": { "state": "shared", "recent": true }
   },
   "macros": {
     "reset": [{ "execute": "workspace:reset-layout", "args": { "asked": true } }],
-    "open-boards": ["@reset", { "execute": "app:suite-analysis" }, { "execute": "boards:open" }],
+    "open-boards": [{ "execute": "app:suite-analysis" }, "@reset", { "execute": "boards:open" }],
     "open-split": [
-      "@reset",
       { "execute": "app:suite-analysis" },
+      "@reset",
       { "execute": "boards:open" },
       { "execute": "workspace:split-right" },
       { "execute": "boards:show-map" }
@@ -54,7 +55,7 @@
   },
   "states": [
     { "id": "layout-a", "server": "charged-tube", "steps": ["@open-split"] },
-    { "id": "uncharged", "server": "uncharged", "steps": ["@reset", { "execute": "app:suite-analysis" }, { "execute": "boards:open" }, { "execute": "workspace:split-right" }] },
+    { "id": "uncharged", "server": "uncharged", "steps": [{ "execute": "app:suite-analysis" }, "@reset", { "execute": "boards:open" }, { "execute": "workspace:split-right" }] },
     { "id": "settings", "server": "charged-tube", "steps": ["@open-split", { "execute": "app:settings" }] },
     { "id": "settings-keys", "server": "charged-tube", "steps": ["@open-split", { "execute": "app:settings" }, ".np-NavItem:has-text(\"Keyboard\")"] },
     { "id": "settings-modified", "server": "modified", "steps": ["@open-split", { "write": "frame/setting", "values": { "id": "significant_figures", "value": 5, "scope": "user" } }, { "execute": "app:settings" }, ".np-ModifiedOnly"] },
@@ -83,6 +84,9 @@
     { "id": "import-case", "server": "charged-tube", "steps": ["@open-split", { "execute": "app:import-case" }] },
     { "id": "export", "server": "charged-tube", "steps": ["@open-split", { "execute": "app:export" }] },
     { "id": "new-study", "server": "charged-tube", "steps": ["@reset", { "execute": "app:suite-study" }, { "execute": "app:new-study" }] },
+    { "id": "shared-model", "server": "shared", "steps": ["@reset", { "execute": "app:show-tool", "args": { "item": "physics/charged-tube", "tool": "physics:electrolyte" } }, { "drawn": "views:plot?item=physics%2Fcharged-tube&model=charged-tube&source=physics%2Felectrolyte&title=Electrolyte%2C%20charged-tube" }, { "wait": 1000 }] },
+    { "id": "fork-model", "server": "shared", "steps": ["@reset", { "execute": "app:show-tool", "args": { "item": "physics/nacl-fork", "tool": "physics:electrolyte" } }, { "drawn": "views:plot?item=physics%2Fnacl-fork&model=nacl-fork&source=physics%2Felectrolyte&title=Electrolyte%2C%20nacl-fork" }, { "wait": 1000 }] },
+    { "id": "in-no-study", "server": "shared", "steps": ["@reset", { "execute": "app:show-tool", "args": { "item": "physics/spare", "tool": "physics:equations" } }, { "wait": 1000 }] },
     { "id": "quit", "server": "charged-tube", "steps": ["@open-split", { "execute": "app:quit" }] },
     { "id": "reset-layout", "server": "charged-tube", "steps": ["@open-split", { "execute": "workspace:reset-layout" }] },
     { "id": "help", "server": "charged-tube", "steps": ["@open-split", { "execute": "app:help" }] },

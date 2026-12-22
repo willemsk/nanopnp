@@ -1,0 +1,281 @@
+{
+ "title": "WP8.32, the project tree, the map and the Library",
+ "lede": "You chose the boards of round 1; these are the working screens built from them, on a small test project of three studies called charged-tube, second and third. There are six cards, one for each subject you named. Mark each card keep, drop or change, and add a note on what you would change.",
+ "round": 2,
+ "label": "Round 2, the screens",
+ "earlier": {
+  "render": "docs/design/library/round-1/shots",
+  "label": "Round 1, the boards"
+ },
+ "verdicts": [
+  "keep",
+  "drop",
+  "change"
+ ],
+ "unjudged": {
+  "patterns": [
+   "*-dark",
+   "frame-fork-model-light",
+   "frame-in-no-study-light",
+   "frame-overview-light",
+   "frame-setup-light"
+  ],
+  "why": "You asked for about six cards on six subjects. The dark screens were measured for contrast, targets and cut text. The form of a fork, a model in no study, and the forms of Overview and Study setup hold no choice among those six: the tests check them.",
+  "members": [
+   "frame-chooser-dark",
+   "frame-chooser-picked-dark",
+   "frame-fork-dark",
+   "frame-fork-model-dark",
+   "frame-fork-model-light",
+   "frame-in-no-study-dark",
+   "frame-in-no-study-light",
+   "frame-ladder-off-dark",
+   "frame-map-1280-dark",
+   "frame-map-600-dark",
+   "frame-map-dark",
+   "frame-map-lit-dark",
+   "frame-map-stale-dark",
+   "frame-matrix-dark",
+   "frame-model-dark",
+   "frame-models-2560-dark",
+   "frame-models-900-dark",
+   "frame-models-dark",
+   "frame-overview-dark",
+   "frame-overview-light",
+   "frame-runs-stale-dark",
+   "frame-saved-dark",
+   "frame-setup-dark",
+   "frame-setup-light",
+   "frame-shared-model-dark",
+   "frame-shipped-dark",
+   "frame-unused-dark"
+  ]
+ },
+ "picks": [
+  {
+   "id": "tree",
+   "kind": "detail",
+   "shot": "frame-shared-model-light",
+   "region": [
+    52,
+    40,
+    190,
+    820
+   ],
+   "before": {
+    "shot": "concepts-library-a-study-tree-1440-light",
+    "region": [
+     52,
+     109,
+     188,
+     520
+    ],
+    "crop": [
+     40,
+     97,
+     212,
+     544
+    ],
+    "file": "cards/tree-before.png"
+   },
+   "title": "The project tree",
+   "question": "Your project by study, with each study's models and their tools under it: do you find your way in this list?",
+   "hint": "A click on a row opens its screen. The two other studies stand below, out of view. The link mark says how many studies share a model, and the current stands under the study's name. The names here are cut because the pane is at its narrow default width; its edge can be dragged.",
+   "record": "D1, D2; WB-132, WB-133, WB-137; RUL-8.32-4; board A.",
+   "file": "shots/frame-shared-model-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    40,
+    28,
+    214,
+    844
+   ],
+   "after": "cards/tree-after.png",
+   "where": "cards/tree-where.png",
+   "members": [
+    "frame-shared-model-light"
+   ]
+  },
+  {
+   "id": "map",
+   "kind": "feel",
+   "shot": "frame-map-light",
+   "stands_for": [
+    "frame-map-lit-light",
+    "frame-map-1280-light",
+    "frame-map-600-light"
+   ],
+   "title": "The project map",
+   "question": "A project opens on this map, a column for each study and a row for each stage: does it read well as the first screen?",
+   "hint": "A model that neighbouring studies share is one wide cell. Pointing at a model outlines every cell a change to it reaches.",
+   "record": "D3, D4; WB-138; RUL-8.32-2; board B.",
+   "file": "shots/frame-map-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "members": [
+    "frame-map-1280-light",
+    "frame-map-600-light",
+    "frame-map-light",
+    "frame-map-lit-light"
+   ]
+  },
+  {
+   "id": "library",
+   "kind": "feel",
+   "shot": "frame-model-light",
+   "stands_for": [
+    "frame-models-light",
+    "frame-models-2560-light",
+    "frame-models-900-light",
+    "frame-shipped-light",
+    "frame-unused-light",
+    "frame-matrix-light",
+    "frame-saved-light",
+    "frame-fork-light"
+   ],
+   "title": "The Library's table",
+   "question": "Every model with a line on what it is, who uses it and where it comes from, and a form for the model you pick: does the table tell you what you need?",
+   "hint": "The list at the left chooses the source. The tab Matrix shows the same models against the studies.",
+   "record": "D5, D6; WB-134, WB-135, WB-139; RUL-8.32-1; board D.",
+   "file": "shots/frame-model-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "members": [
+    "frame-fork-light",
+    "frame-matrix-light",
+    "frame-model-light",
+    "frame-models-2560-light",
+    "frame-models-900-light",
+    "frame-models-light",
+    "frame-saved-light",
+    "frame-shipped-light",
+    "frame-unused-light"
+   ]
+  },
+  {
+   "id": "chooser",
+   "kind": "detail",
+   "shot": "frame-chooser-picked-light",
+   "region": [
+    268,
+    70,
+    902,
+    533
+   ],
+   "stands_for": [
+    "frame-chooser-light"
+   ],
+   "before": {
+    "shot": "concepts-library-e-library-picker-1440-light",
+    "region": [
+     377,
+     215,
+     818,
+     558
+    ],
+    "crop": [
+     365,
+     203,
+     842,
+     582
+    ],
+    "file": "cards/chooser-before.png"
+   },
+   "title": "The Change… window",
+   "question": "You pick another model for a study and see only the values that would differ: is it clear what the change does?",
+   "hint": "The board's box for a new name and its button for a new model are not here: a copy takes a free name by itself, and new models are made in the Library.",
+   "record": "D7; WB-134; RUL-8.32-3; board E.",
+   "file": "shots/frame-chooser-picked-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    256,
+    58,
+    926,
+    557
+   ],
+   "after": "cards/chooser-after.png",
+   "where": "cards/chooser-where.png",
+   "members": [
+    "frame-chooser-light",
+    "frame-chooser-picked-light"
+   ]
+  },
+  {
+   "id": "ladder",
+   "kind": "detail",
+   "shot": "frame-ladder-off-light",
+   "region": [
+    245,
+    680,
+    230,
+    150
+   ],
+   "title": "The note on the solver ladder",
+   "question": "This study went back to a full model after a simple one, and its step-by-step solving is still off: does the note tell you enough to decide?",
+   "hint": "You chose that the setting stays off until you turn it on.",
+   "record": "D9; RUL-8.32-5.",
+   "file": "shots/frame-ladder-off-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    233,
+    668,
+    254,
+    174
+   ],
+   "after": "cards/ladder-after.png",
+   "where": "cards/ladder-where.png",
+   "members": [
+    "frame-ladder-off-light"
+   ]
+  },
+  {
+   "id": "stale",
+   "kind": "detail",
+   "shot": "frame-runs-stale-light",
+   "region": [
+    245,
+    40,
+    1195,
+    430
+   ],
+   "stands_for": [
+    "frame-map-stale-light"
+   ],
+   "title": "A run out of date",
+   "question": "The concentration was changed after this run: do the round arrow and the words out of date show it plainly enough?",
+   "hint": "The form at the left names what changed. The same arrow stands in the tree, on the map and in the list of results. In the table at the right it has no colour.",
+   "record": "D8; WB-20, WB-139; REV-p961-3.",
+   "file": "shots/frame-runs-stale-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    233,
+    28,
+    1207,
+    454
+   ],
+   "after": "cards/stale-after.png",
+   "where": "cards/stale-where.png",
+   "members": [
+    "frame-map-stale-light",
+    "frame-runs-stale-light"
+   ]
+  }
+ ],
+ "total": 46
+}

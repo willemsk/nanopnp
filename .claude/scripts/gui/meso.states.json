@@ -86,20 +86,26 @@
   "macros": {
     "reset": [
       {
+        "execute": "app:suite-meso"
+      },
+      {
         "execute": "workspace:reset-layout",
         "args": {
           "asked": true
         }
       },
       {
-        "execute": "app:suite-meso"
-      },
-      {
         "wait": 800
       }
     ],
     "density": [
-      "[data-tool-row=\"continuum/pore#meso:density\"]",
+      {
+        "execute": "app:show-tool",
+        "args": {
+          "item": "continuum/pore",
+          "tool": "meso:density"
+        }
+      },
       {
         "drawn": "views:molecule?item=continuum%2Fpore&model=pore&source=meso%2Fscene&title=Structure%2C%20pore"
       },
@@ -114,7 +120,13 @@
       }
     ],
     "outline": [
-      "[data-tool-row=\"continuum/pore#meso:outline\"]",
+      {
+        "execute": "app:show-tool",
+        "args": {
+          "item": "continuum/pore",
+          "tool": "meso:outline"
+        }
+      },
       {
         "drawn": "views:molecule?item=continuum%2Fpore&model=pore&source=meso%2Fscene&title=Structure%2C%20pore"
       },
@@ -129,7 +141,13 @@
       }
     ],
     "charge": [
-      "[data-tool-row=\"continuum/pore#meso:charge\"]",
+      {
+        "execute": "app:show-tool",
+        "args": {
+          "item": "continuum/pore",
+          "tool": "meso:charge"
+        }
+      },
       {
         "drawn": "views:molecule?item=continuum%2Fpore&model=pore&source=meso%2Fscene&title=Structure%2C%20pore"
       },
@@ -594,7 +612,13 @@
       "server": "charged-tube",
       "steps": [
         "@reset",
-        "[data-tool-row=\"continuum/charged-tube#meso:outline\"]",
+        {
+          "execute": "app:show-tool",
+          "args": {
+            "item": "continuum/charged-tube",
+            "tool": "meso:outline"
+          }
+        },
         {
           "drawn": "views:molecule?item=continuum%2Fcharged-tube&model=charged-tube&source=meso%2Fscene&title=Structure%2C%20charged-tube"
         },
@@ -764,6 +788,12 @@
         }
       },
       {
+        "execute": "app:show-item",
+        "args": {
+          "item": "continuum/pore"
+        }
+      },
+      {
         "execute": "app:suite-analysis"
       },
       {
@@ -866,25 +896,10 @@
           "focus": "[data-region=\"rail\"] [role=\"row\"]"
         },
         {
-          "press": "Home"
+          "type": "Density"
         },
         {
-          "press": "ArrowDown"
-        },
-        {
-          "press": "ArrowDown"
-        },
-        {
-          "press": "ArrowDown"
-        },
-        {
-          "press": "ArrowDown"
-        },
-        {
-          "press": "ArrowDown"
-        },
-        {
-          "press": "ArrowDown"
+          "wait": 200
         },
         {
           "press": "Enter"
@@ -933,7 +948,10 @@
           "back": true
         },
         {
-          "press": "ArrowDown"
+          "type": "Outline"
+        },
+        {
+          "wait": 200
         },
         {
           "press": "Enter"
@@ -985,7 +1003,10 @@
           "back": true
         },
         {
-          "press": "ArrowDown"
+          "type": "Charge"
+        },
+        {
+          "wait": 200
         },
         {
           "press": "Enter"
@@ -1173,7 +1194,13 @@
       "view": "views:molecule?item=continuum%2Fpore&model=pore&source=meso%2Fscene&title=Structure%2C%20pore",
       "table": "views:table?item=continuum%2Fpore&model=pore&source=meso%2Fresidues&title=Residues%2C%20pore",
       "steps": [
-        "[data-tool-row=\"continuum/pore#meso:density\"]"
+        {
+          "execute": "app:show-tool",
+          "args": {
+            "item": "continuum/pore",
+            "tool": "meso:density"
+          }
+        }
       ],
       "activate": [
         ".lm-TabBar-tab[title=\"Structure, pore\"]",
@@ -1188,7 +1215,13 @@
         }
       ],
       "show": [
-        "[data-tool-row=\"continuum/pore#meso:outline\"]",
+        {
+          "execute": "app:show-tool",
+          "args": {
+            "item": "continuum/pore",
+            "tool": "meso:outline"
+          }
+        },
         {
           "drawn": "views:map?item=continuum%2Fpore&model=pore&source=meso%2Fmap&title=Map%2C%20pore"
         }
@@ -1204,7 +1237,13 @@
     "vertex": {
       "view": "views:map?item=continuum%2Fpore&model=pore&source=meso%2Fmap&title=Map%2C%20pore",
       "steps": [
-        "[data-tool-row=\"continuum/pore#meso:outline\"]",
+        {
+          "execute": "app:show-tool",
+          "args": {
+            "item": "continuum/pore",
+            "tool": "meso:outline"
+          }
+        },
         {
           "drawn": "views:map?item=continuum%2Fpore&model=pore&source=meso%2Fmap&title=Map%2C%20pore"
         },

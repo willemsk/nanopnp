@@ -21,40 +21,40 @@
   },
   "macros": {
     "reset": [
-      {"execute": "workspace:reset-layout", "args": {"asked": true}},
       {"execute": "app:suite-physics"},
+      {"execute": "workspace:reset-layout", "args": {"asked": true}},
       {"wait": 500}
     ],
     "equations": [
-      "[data-tool-row=\"physics/charged-tube#physics:equations\"]",
+      { "execute": "app:show-tool", "args": { "item": "physics/charged-tube", "tool": "physics:equations" } },
       {
         "drawn": "views:equations?item=physics%2Fcharged-tube&model=charged-tube&source=physics%2Fequations&title=Equations%2C%20charged-tube"
       },
       {"wait": 500}
     ],
     "electrolyte": [
-      "[data-tool-row=\"physics/charged-tube#physics:electrolyte\"]",
+      { "execute": "app:show-tool", "args": { "item": "physics/charged-tube", "tool": "physics:electrolyte" } },
       {
         "drawn": "views:plot?item=physics%2Fcharged-tube&model=charged-tube&source=physics%2Felectrolyte&title=Electrolyte%2C%20charged-tube"
       },
       {"wait": 500}
     ],
     "conditions": [
-      "[data-tool-row=\"physics/charged-tube#physics:conditions\"]",
+      { "execute": "app:show-tool", "args": { "item": "physics/charged-tube", "tool": "physics:conditions" } },
       {
         "drawn": "views:map?item=physics%2Fcharged-tube&model=charged-tube&source=physics%2Fconditions&title=Conditions%2C%20charged-tube"
       },
       {"wait": 500}
     ],
     "names": [
-      "[data-tool-row=\"physics/charged-tube#physics:names\"]",
+      { "execute": "app:show-tool", "args": { "item": "physics/charged-tube", "tool": "physics:names" } },
       {
         "drawn": "views:table?item=physics%2Fcharged-tube&model=charged-tube&source=physics%2Fnames&title=Variable%20names%2C%20charged-tube"
       },
       {"wait": 500}
     ],
     "exposed": [
-      "[data-tool-row=\"physics/charged-tube#physics:exposed\"]",
+      { "execute": "app:show-tool", "args": { "item": "physics/charged-tube", "tool": "physics:exposed" } },
       {
         "drawn": "views:table?item=physics%2Fcharged-tube&model=charged-tube&source=physics%2Fexposed&title=Exposed%20values%2C%20charged-tube"
       },
@@ -347,8 +347,8 @@
       ],
       "electrolyte-row": [
         {"focus": "[data-region=\"rail\"] [role=\"row\"]"},
-        {"press": "ArrowDown"},
-        {"press": "ArrowDown"},
+        {"type": "Electrolyte"},
+        {"wait": 200},
         {"press": "Enter"}
       ],
       "type-value": [
@@ -363,7 +363,8 @@
       ],
       "conditions-row": [
         {"focus": "[data-region=\"rail\"] [role=\"row\"]", "back": true},
-        {"press": "ArrowDown"},
+        {"type": "Conditions"},
+        {"wait": 200},
         {"press": "Enter"}
       ],
       "choose": [
@@ -387,8 +388,8 @@
       ],
       "equations-row": [
         {"focus": "[data-region=\"rail\"] [role=\"row\"]", "back": true},
-        {"press": "ArrowUp"},
-        {"press": "ArrowUp"},
+        {"type": "Equations"},
+        {"wait": 200},
         {"press": "Enter"}
       ],
       "choose-model": [
@@ -401,10 +402,8 @@
       ],
       "exposed-row": [
         {"focus": "[data-region=\"rail\"] [role=\"row\"]", "back": true},
-        {"press": "ArrowDown"},
-        {"press": "ArrowDown"},
-        {"press": "ArrowDown"},
-        {"press": "ArrowDown"},
+        {"type": "Exposed"},
+        {"wait": 200},
         {"press": "Enter"}
       ],
       "expose": [
@@ -417,10 +416,8 @@
       ],
       "equations-again": [
         {"focus": "[data-region=\"rail\"] [role=\"row\"]", "back": true},
-        {"press": "ArrowUp"},
-        {"press": "ArrowUp"},
-        {"press": "ArrowUp"},
-        {"press": "ArrowUp"},
+        {"type": "Equations"},
+        {"wait": 200},
         {"press": "Enter"}
       ],
       "switch": [

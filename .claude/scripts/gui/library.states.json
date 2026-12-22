@@ -1,0 +1,599 @@
+{
+  "about": "The Library's states, keys and measures (WP8.32's item 11), over the fixture `shared` (states.boot(\"shared\")): `solved` with a second study over the shipped cylinder, a third over a fork of the first's physics model, and one physics model no study uses. A step is shoot.cjs's, as physics.states.json says; \"@<macro>\" stands for the macro's steps. The states: every model; the shipped ones, one picked; a fork's form, its Send back among the actions; the unused models, ticked; the matrix, and the question its dot asks; the chooser, and a model picked in it that a study would run without continuation. `saved` stands on a server of its own, where a model is saved to the user's library first. The updates of a taken model need a library changed after the take, which VER-120 (e) covers. K3's key actions: the Library shown; two nodes of its tree; a model picked, forked and the fork undone; the unused; the matrix, a place asked and kept; the project map from the project's name, a cell, its Change…, a model found, picked and used, and that undone; a cell opened; Back.",
+  "boards": false,
+  "servers": {
+    "shared": {
+      "state": "shared",
+      "recent": true
+    },
+    "saved": {
+      "state": "shared",
+      "recent": true
+    },
+    "keys": {
+      "state": "shared",
+      "recent": true
+    }
+  },
+  "views": {
+    "models": "views:table?source=library%2Fmodels&title=Models",
+    "matrix": "library:matrix",
+    "map": "study:map"
+  },
+  "macros": {
+    "reset": [
+      {
+        "execute": "app:suite-library"
+      },
+      {
+        "execute": "workspace:reset-layout",
+        "args": {
+          "asked": true
+        }
+      },
+      {
+        "wait": 800
+      }
+    ],
+    "chooser": [
+      {
+        "execute": "library:choose",
+        "args": {
+          "study": "second",
+          "kind": "physics"
+        }
+      },
+      {
+        "until": "document.querySelector('.np-library-candidate') !== null"
+      },
+      {
+        "wait": 500
+      }
+    ]
+  },
+  "states": [
+    {
+      "id": "models",
+      "server": "shared",
+      "steps": [
+        "@reset",
+        {
+          "execute": "library:show",
+          "args": {
+            "node": "library/sources:all"
+          }
+        },
+        {
+          "drawn": "views:table?source=library%2Fmodels&title=Models"
+        },
+        {
+          "wait": 800
+        }
+      ]
+    },
+    {
+      "id": "model",
+      "server": "shared",
+      "steps": [
+        "@reset",
+        {
+          "execute": "library:show",
+          "args": {
+            "item": "physics/charged-tube"
+          }
+        },
+        {
+          "drawn": "views:table?source=library%2Fmodels&title=Models"
+        },
+        {
+          "wait": 1000
+        }
+      ]
+    },
+    {
+      "id": "fork",
+      "server": "shared",
+      "steps": [
+        "@reset",
+        {
+          "execute": "library:show",
+          "args": {
+            "item": "physics/nacl-fork"
+          }
+        },
+        {
+          "drawn": "views:table?source=library%2Fmodels&title=Models"
+        },
+        {
+          "wait": 1000
+        }
+      ]
+    },
+    {
+      "id": "shipped",
+      "server": "shared",
+      "steps": [
+        "@reset",
+        {
+          "execute": "library:show",
+          "args": {
+            "node": "library/sources:presets"
+          }
+        },
+        {
+          "drawn": "views:table?source=library%2Fmodels&title=Models"
+        },
+        {
+          "wait": 800
+        },
+        "tr[data-key=\"presets/continuum/cylinder-2nm\"]",
+        {
+          "wait": 1000
+        }
+      ]
+    },
+    {
+      "id": "unused",
+      "server": "shared",
+      "steps": [
+        "@reset",
+        {
+          "execute": "library:show",
+          "args": {
+            "node": "library/use:unused"
+          }
+        },
+        {
+          "drawn": "views:table?source=library%2Fmodels&title=Models"
+        },
+        {
+          "wait": 800
+        }
+      ]
+    },
+    {
+      "id": "matrix",
+      "server": "shared",
+      "steps": [
+        "@reset",
+        {
+          "execute": "library:show",
+          "args": {
+            "node": "library/sources:project"
+          }
+        },
+        {
+          "drawn": "views:table?source=library%2Fmodels&title=Models"
+        },
+        {
+          "wait": 800
+        },
+        "[role=\"tab\"]:has-text(\"Matrix\")",
+        {
+          "wait": 800
+        }
+      ]
+    },
+    {
+      "id": "chooser",
+      "server": "shared",
+      "steps": [
+        "@reset",
+        "@chooser"
+      ]
+    },
+    {
+      "id": "chooser-picked",
+      "server": "shared",
+      "steps": [
+        "@reset",
+        "@chooser",
+        ".np-library-candidate[data-key=\"presets/physics/pnp-nacl\"]",
+        {
+          "wait": 1000
+        }
+      ]
+    },
+    {
+      "id": "saved",
+      "server": "saved",
+      "steps": [
+        "@reset",
+        {
+          "execute": "library:show",
+          "args": {
+            "item": "physics/spare"
+          }
+        },
+        {
+          "drawn": "views:table?source=library%2Fmodels&title=Models"
+        },
+        {
+          "wait": 1000
+        },
+        {
+          "write": "library/act",
+          "values": {
+            "root": "@root",
+            "action": "save"
+          }
+        },
+        {
+          "wait": 500
+        },
+        {
+          "execute": "library:show",
+          "args": {
+            "node": "library/sources:all"
+          }
+        },
+        {
+          "drawn": "views:table?source=library%2Fmodels&title=Models"
+        },
+        {
+          "wait": 800
+        }
+      ]
+    },
+    {
+      "id": "models-2560",
+      "server": "shared",
+      "viewport": [
+        2560,
+        1440
+      ],
+      "steps": [
+        "@reset",
+        {
+          "execute": "library:show",
+          "args": {
+            "node": "library/sources:all"
+          }
+        },
+        {
+          "drawn": "views:table?source=library%2Fmodels&title=Models"
+        },
+        {
+          "wait": 800
+        }
+      ]
+    },
+    {
+      "id": "models-900",
+      "server": "shared",
+      "viewport": [
+        900,
+        800
+      ],
+      "steps": [
+        "@reset",
+        {
+          "execute": "library:show",
+          "args": {
+            "node": "library/sources:all"
+          }
+        },
+        {
+          "drawn": "views:table?source=library%2Fmodels&title=Models"
+        },
+        {
+          "wait": 800
+        }
+      ]
+    }
+  ],
+  "dock": {
+    "server": "shared",
+    "steps": [
+      "@reset",
+      {
+        "execute": "library:show",
+        "args": {
+          "node": "library/sources:all"
+        }
+      },
+      {
+        "drawn": "views:table?source=library%2Fmodels&title=Models"
+      },
+      {
+        "wait": 800
+      },
+      "[role=\"tab\"]:has-text(\"Matrix\")",
+      {
+        "execute": "workspace:split-right"
+      },
+      {
+        "wait": 500
+      }
+    ]
+  },
+  "keys": {
+    "server": "keys",
+    "steps": [
+      {
+        "execute": "workspace:reset-layout",
+        "args": {
+          "asked": true
+        }
+      },
+      {
+        "execute": "app:suite-study"
+      },
+      {
+        "wait": 500
+      }
+    ],
+    "regions": [
+      "title",
+      "suites",
+      "rail",
+      "views",
+      "properties",
+      "bottom"
+    ],
+    "order": [
+      "show-library",
+      "shipped",
+      "this-project",
+      "pick-model",
+      "fork",
+      "fork-undone",
+      "unused",
+      "matrix",
+      "place",
+      "kept",
+      "map",
+      "cell",
+      "change",
+      "find",
+      "pick",
+      "use",
+      "use-undone",
+      "tool",
+      "back"
+    ],
+    "actions": {
+      "show-library": [
+        {
+          "press": "Control+Alt+0"
+        },
+        {
+          "wait": 800
+        }
+      ],
+      "shipped": [
+        {
+          "focus": "[data-region=\"rail\"] [role=\"row\"]"
+        },
+        {
+          "type": "Shipped"
+        },
+        {
+          "wait": 200
+        },
+        {
+          "press": "Enter"
+        },
+        {
+          "wait": 800
+        }
+      ],
+      "this-project": [
+        {
+          "focus": "[data-region=\"rail\"] [role=\"row\"]",
+          "back": true
+        },
+        {
+          "press": "Home"
+        },
+        {
+          "type": "This project"
+        },
+        {
+          "wait": 200
+        },
+        {
+          "press": "Enter"
+        },
+        {
+          "wait": 800
+        }
+      ],
+      "pick-model": [
+        {
+          "focus": "[data-view-id=\"views:table?source=library%2Fmodels&title=Models\"] .np-views-table-body"
+        },
+        {
+          "press": "ArrowDown"
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "fork": [
+        {
+          "focus": "[data-region=\"properties\"] button[data-action=\"fork\"]"
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "fork-undone": [
+        {
+          "press": "Control+z"
+        }
+      ],
+      "unused": [
+        {
+          "focus": "[data-region=\"rail\"] [role=\"row\"]",
+          "back": true
+        },
+        {
+          "type": "Unused"
+        },
+        {
+          "wait": 200
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "matrix": [
+        {
+          "focus": "[data-region=\"views\"] [role=\"tab\"][aria-selected=\"true\"]"
+        },
+        {
+          "press": "ArrowRight"
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "place": [
+        {
+          "focus": ".np-library-matrix [tabindex=\"0\"]"
+        },
+        {
+          "press": "ArrowDown"
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "kept": [
+        {
+          "press": "Escape"
+        }
+      ],
+      "map": [
+        {
+          "press": "Control+k"
+        },
+        {
+          "wait": 200
+        },
+        {
+          "type": "Go to Study"
+        },
+        {
+          "wait": 200
+        },
+        {
+          "press": "Enter"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "focus": "[data-region=\"rail\"] [role=\"row\"]",
+          "back": true
+        },
+        {
+          "press": "Home"
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "cell": [
+        {
+          "focus": "[data-view-id=\"study:map\"] [data-stage] button[tabindex=\"0\"], [data-view-id=\"study:map\"] [data-study] button[tabindex=\"0\"]"
+        },
+        {
+          "press": "ArrowDown"
+        }
+      ],
+      "change": [
+        {
+          "press": "End"
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "find": [
+        {
+          "focus": "[role=\"dialog\"] input[type=\"search\"]"
+        },
+        {
+          "type": "blank"
+        }
+      ],
+      "pick": [
+        {
+          "focus": "[role=\"dialog\"] input[type=\"radio\"]"
+        },
+        {
+          "press": "Space"
+        }
+      ],
+      "tool": [
+        {
+          "focus": "[data-view-id=\"study:map\"] button[tabindex=\"0\"]"
+        },
+        {
+          "press": "ArrowDown"
+        },
+        {
+          "press": "ArrowDown"
+        },
+        {
+          "press": "ArrowDown"
+        },
+        {
+          "press": "ArrowDown"
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "back": [
+        {
+          "press": "Alt+ArrowLeft"
+        }
+      ],
+      "use": [
+        {
+          "focus": "[role=\"dialog\"] .np-library-foot .np-Primary"
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "use-undone": [
+        {
+          "press": "Control+z"
+        }
+      ]
+    },
+    "checks": {
+      "show-library": "(s) => s.suite === 'library'",
+      "shipped": "(s) => s.selection === 'library/sources:presets'",
+      "this-project": "(s) => s.selection === 'library/sources:project'",
+      "pick-model": "(s) => s.actions.includes('fork')",
+      "fork": "(s) => s.actions.includes('send-back')",
+      "fork-undone": "(s) => !s.actions.includes('send-back')",
+      "unused": "(s) => s.actions.includes('tidy')",
+      "matrix": "(s) => s.activeView === V.matrix",
+      "place": "(s) => s.dialog === 'Change the model?'",
+      "kept": "(s) => s.dialog === null",
+      "map": "(s) => s.suite === 'study' && s.activeView === V.map",
+      "cell": "(s) => (s.probes[V.map]?.lit ?? 0) > 1",
+      "change": "(s) => / for /.test(s.dialog ?? '')",
+      "find": "(s) => s.dialog !== null",
+      "pick": "(s) => s.dialog !== null",
+      "tool": "(s) => s.suite === 'physics'",
+      "back": "(s) => s.suite === 'study'",
+      "use": "(s) => s.dialog === null && s.history.undo !== null",
+      "use-undone": "(s) => s.history.redo !== null"
+    },
+    "walk": [
+      {
+        "press": "Control+Alt+0"
+      },
+      {
+        "wait": 3000
+      }
+    ]
+  }
+}

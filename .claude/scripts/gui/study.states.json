@@ -1,5 +1,5 @@
 {
-  "about": "Study's states, keys and measures (WP8.10's items 5 and 7), over the solved fixture (states.boot(\"solved\"): the charged tube's study, solved once with its record and swept over two biases): kit.cjs --phase frame measures K1, K2, K3 and K11 (render_workbench.py --kit <out> --states <this file> --only k1,k2,k3,k11). A step is shoot.cjs's, as physics.states.json says; \"@<macro>\" stands for the macro's steps. What Study holds of a study (the whole case shown, the run picked, the adders' boxes) and what a run writes are the server's, so the states that write stand on servers of their own: `written` takes the whole case shown, then a variable added with its unit, then the solver chosen in More values with its list open; `picked` the older record picked in Runs; `running` the study's sweep run again, its two points recorded, then a run at 0.13 V on a mesh of size scale 0.5, about 100 s, the queue's fifth entry after the boot's two and the sweep's two, its Runs while it runs and the log filtered by it. The states: each tool; the whole case; a variable; the solver; a record picked; New study's dialog; a run running; the log filtered by it; Runs at 2560 x 1440 and in a page 600 px wide, its three views tabs of one area. K3's 22 key actions: Study shown; Overview's row, the whole case on and off, a model opened and Study again; Study setup's row, the bias typed and reset, an output on and off, the solver chosen under More values and its word, the graph's physics box and Study again; Sweep's row, an axis's removal asked and kept; Runs' row, the older record picked by the arrows and Enter; New study's dialog opened and closed. The keys' server is put back as it booted (`as-booted`) and runs the study once at 0.1 V (`second-record`) before each theme's run, so that Runs lists two records to pick between.",
+  "about": "Study's states, keys and measures (WP8.10's items 5 and 7), over the solved fixture (states.boot(\"solved\"): the charged tube's study, solved once with its record and swept over two biases): kit.cjs --phase frame measures K1, K2, K3 and K11 (render_workbench.py --kit <out> --states <this file> --only k1,k2,k3,k11). A step is shoot.cjs's, as physics.states.json says; \"@<macro>\" stands for the macro's steps. What Study holds of a study (the whole case shown, the run picked, the adders' boxes) and what a run writes are the server's, so the states that write stand on servers of their own: `written` takes the whole case shown, then a variable added with its unit, then the solver chosen in More values with its list open; `picked` the older record picked in Runs; `running` the study's sweep run again, its two points recorded, then a run at 0.13 V on a mesh of size scale 0.5, about 100 s, the queue's fifth entry after the boot's two and the sweep's two, its Runs while it runs and the log filtered by it. The states over `shared` are WP8.32's: the project map, what a model's change reaches lit, at 1280 and 600 px, and beside a run out of date; Runs with one; and Study setup's note of a ladder left off. The states: each tool; the whole case; a variable; the solver; a record picked; New study's dialog; a run running; the log filtered by it; Runs at 2560 x 1440 and in a page 600 px wide, its three views tabs of one area. K3's 22 key actions: Study shown; Overview's row, the whole case on and off, a model opened and Study again; Study setup's row, the bias typed and reset, an output on and off, the solver chosen under More values and its word, the map's physics cell and Study again; Sweep's row, an axis's removal asked and kept; Runs' row, the older record picked by the arrows and Enter; New study's dialog opened and closed. The keys' server is put back as it booted (`as-booted`) and runs the study once at 0.1 V (`second-record`) before each theme's run, so that Runs lists two records to pick between.",
   "servers": {
     "solved": {
       "state": "solved",
@@ -20,18 +20,34 @@
     "keys": {
       "state": "solved",
       "recent": true
+    },
+    "shared": {
+      "state": "shared",
+      "recent": true
+    },
+    "stale": {
+      "state": "shared",
+      "recent": true
+    },
+    "laddered": {
+      "state": "shared",
+      "recent": true
     }
   },
   "views": {
     "case": "views:table?item=study%2Fcharged-tube&source=study%2Fcase&study=charged-tube&title=Case%2C%20charged-tube",
-    "graph": "study:graph?item=study%2Fcharged-tube&source=study%2Fgraph&study=charged-tube&title=Study%2C%20charged-tube",
+    "map": "study:map?item=study%2Fcharged-tube&source=study%2Fmap&study=charged-tube&title=Study%2C%20charged-tube",
     "points": "views:table?item=study%2Fcharged-tube&source=study%2Fpoints&study=charged-tube&title=Points%2C%20charged-tube",
     "convergence": "views:plot?item=study%2Fcharged-tube&source=study%2Fconvergence&study=charged-tube&title=Convergence%2C%20charged-tube",
     "runs": "views:table?item=study%2Fcharged-tube&source=study%2Fruns&study=charged-tube&title=Runs%2C%20charged-tube",
-    "rungs": "views:table?item=study%2Fcharged-tube&source=study%2Frungs&study=charged-tube&title=Rungs%2C%20charged-tube"
+    "rungs": "views:table?item=study%2Fcharged-tube&source=study%2Frungs&study=charged-tube&title=Rungs%2C%20charged-tube",
+    "project-map": "study:map"
   },
   "macros": {
     "reset": [
+      {
+        "execute": "app:suite-study"
+      },
       {
         "execute": "workspace:reset-layout",
         "args": {
@@ -39,14 +55,17 @@
         }
       },
       {
-        "execute": "app:suite-study"
-      },
-      {
         "wait": 500
       }
     ],
     "overview": [
-      "[data-tool-row=\"study/charged-tube#study:overview\"]",
+      {
+        "execute": "app:show-tool",
+        "args": {
+          "item": "study/charged-tube",
+          "tool": "study:overview"
+        }
+      },
       {
         "drawn": "views:table?item=study%2Fcharged-tube&source=study%2Fcase&study=charged-tube&title=Case%2C%20charged-tube"
       },
@@ -55,16 +74,28 @@
       }
     ],
     "setup": [
-      "[data-tool-row=\"study/charged-tube#study:setup\"]",
       {
-        "drawn": "study:graph?item=study%2Fcharged-tube&source=study%2Fgraph&study=charged-tube&title=Study%2C%20charged-tube"
+        "execute": "app:show-tool",
+        "args": {
+          "item": "study/charged-tube",
+          "tool": "study:setup"
+        }
+      },
+      {
+        "drawn": "study:map?item=study%2Fcharged-tube&source=study%2Fmap&study=charged-tube&title=Study%2C%20charged-tube"
       },
       {
         "wait": 500
       }
     ],
     "sweep": [
-      "[data-tool-row=\"study/charged-tube#study:sweep\"]",
+      {
+        "execute": "app:show-tool",
+        "args": {
+          "item": "study/charged-tube",
+          "tool": "study:sweep"
+        }
+      },
       {
         "drawn": "views:table?item=study%2Fcharged-tube&source=study%2Fpoints&study=charged-tube&title=Points%2C%20charged-tube"
       },
@@ -73,7 +104,13 @@
       }
     ],
     "runs": [
-      "[data-tool-row=\"study/charged-tube#study:runs\"]",
+      {
+        "execute": "app:show-tool",
+        "args": {
+          "item": "study/charged-tube",
+          "tool": "study:runs"
+        }
+      },
       {
         "drawn": "views:plot?item=study%2Fcharged-tube&source=study%2Fconvergence&study=charged-tube&title=Convergence%2C%20charged-tube"
       },
@@ -169,6 +206,24 @@
           "field": "boundary_conditions.bias_V",
           "reset": true
         }
+      }
+    ],
+    "project-map": [
+      {
+        "execute": "workspace:reset-layout",
+        "args": {
+          "asked": true
+        }
+      },
+      {
+        "execute": "app:suite-study"
+      },
+      "[data-root]",
+      {
+        "drawn": "study:map"
+      },
+      {
+        "wait": 500
       }
     ]
   },
@@ -422,6 +477,122 @@
           "wait": 1000
         }
       ]
+    },
+    {
+      "id": "map",
+      "server": "shared",
+      "steps": [
+        "@project-map"
+      ]
+    },
+    {
+      "id": "map-lit",
+      "server": "shared",
+      "steps": [
+        "@project-map",
+        {
+          "hover": "[data-view-id=\"study:map\"] [data-stage=\"physics\"] [data-main]"
+        },
+        {
+          "wait": 300
+        }
+      ]
+    },
+    {
+      "id": "map-1280",
+      "server": "shared",
+      "viewport": [
+        1280,
+        800
+      ],
+      "steps": [
+        "@project-map"
+      ]
+    },
+    {
+      "id": "map-600",
+      "server": "shared",
+      "viewport": [
+        600,
+        900
+      ],
+      "steps": [
+        "@project-map"
+      ]
+    },
+    {
+      "id": "map-stale",
+      "server": "stale",
+      "steps": [
+        "@project-map",
+        {
+          "write": "physics/set",
+          "values": {
+            "root": "@root",
+            "item": "physics/charged-tube",
+            "tool": "physics:electrolyte",
+            "field": "electrolyte.concentration_M",
+            "value": 2
+          }
+        },
+        {
+          "wait": 1500
+        }
+      ]
+    },
+    {
+      "id": "runs-stale",
+      "server": "stale",
+      "steps": [
+        "@reset",
+        {
+          "write": "physics/set",
+          "values": {
+            "root": "@root",
+            "item": "physics/charged-tube",
+            "tool": "physics:electrolyte",
+            "field": "electrolyte.concentration_M",
+            "value": 2
+          }
+        },
+        "@runs"
+      ]
+    },
+    {
+      "id": "ladder-off",
+      "server": "laddered",
+      "steps": [
+        "@reset",
+        {
+          "write": "library/use",
+          "values": {
+            "root": "@root",
+            "study": "second",
+            "kind": "physics",
+            "source": "presets",
+            "name": "pnp-nacl"
+          },
+          "refusable": true
+        },
+        {
+          "write": "library/assign",
+          "values": {
+            "root": "@root",
+            "study": "second",
+            "item": "physics/charged-tube"
+          }
+        },
+        {
+          "execute": "app:show-tool",
+          "args": {
+            "item": "study/second",
+            "tool": "study:setup"
+          }
+        },
+        {
+          "wait": 1500
+        }
+      ]
     }
   ],
   "dock": {
@@ -491,7 +662,7 @@
       "output-off",
       "more",
       "more-value",
-      "graph-box",
+      "map-cell",
       "study-again",
       "sweep-row",
       "remove-axis",
@@ -522,6 +693,9 @@
       "overview-row": [
         {
           "focus": "[data-region=\"rail\"] [role=\"row\"]"
+        },
+        {
+          "press": "Home"
         },
         {
           "press": "ArrowDown"
@@ -573,10 +747,10 @@
           "focus": "[data-region=\"rail\"] [role=\"row\"]"
         },
         {
-          "press": "ArrowDown"
+          "type": "Study setup"
         },
         {
-          "press": "ArrowDown"
+          "wait": 200
         },
         {
           "press": "Enter"
@@ -634,9 +808,24 @@
           "choose": "superlu"
         }
       ],
-      "graph-box": [
+      "map-cell": [
         {
-          "focus": "[data-view-id=\"study:graph?item=study%2Fcharged-tube&source=study%2Fgraph&study=charged-tube&title=Study%2C%20charged-tube\"] button[data-box=\"physics\"]"
+          "focus": "[data-view-id=\"study:map?item=study%2Fcharged-tube&source=study%2Fmap&study=charged-tube&title=Study%2C%20charged-tube\"] button[tabindex=\"0\"]"
+        },
+        {
+          "press": "Home"
+        },
+        {
+          "press": "ArrowDown"
+        },
+        {
+          "press": "ArrowDown"
+        },
+        {
+          "press": "ArrowDown"
+        },
+        {
+          "press": "ArrowDown"
         },
         {
           "press": "Enter"
@@ -664,13 +853,10 @@
           "focus": "[data-region=\"rail\"] [role=\"row\"]"
         },
         {
-          "press": "ArrowDown"
+          "type": "Sweep"
         },
         {
-          "press": "ArrowDown"
-        },
-        {
-          "press": "ArrowDown"
+          "wait": 200
         },
         {
           "press": "Enter"
@@ -695,7 +881,10 @@
           "back": true
         },
         {
-          "press": "ArrowDown"
+          "type": "Runs"
+        },
+        {
+          "wait": 200
         },
         {
           "press": "Enter"
@@ -740,19 +929,19 @@
     },
     "checks": {
       "show-study": "(s) => s.suite === 'study'",
-      "overview-row": "(s) => JSON.stringify(s.rows) === '[\"study/charged-tube#study:overview\"]' && s.views.includes(V.case)",
+      "overview-row": "(s) => s.selection === 'study/charged-tube' && s.views.includes(V.case)",
       "whole": "(s) => s.fields.whole === 'true' && (s.probes[V.case]?.rows || 0) > 50",
       "whole-off": "(s) => s.fields.whole === 'false' && (s.probes[V.case]?.rows || 0) < 50",
       "open-model": "(s) => s.suite === 'physics' && s.selection === 'physics/charged-tube'",
       "study-back": "(s) => s.suite === 'study'",
-      "setup-row": "(s) => JSON.stringify(s.rows) === '[\"study/charged-tube#study:setup\"]' && s.views.includes(V.graph)",
+      "setup-row": "(s) => JSON.stringify(s.rows) === '[\"study/charged-tube#study:setup\"]' && s.views.includes(V.map)",
       "type-value": "(s, b) => s.fields['boundary_conditions.bias_V'] === '0.06' && s.changed === b.changed + 1",
       "reset-value": "(s, b) => s.changed === b.changed - 1 && s.dialog === null",
       "output": "(s, b) => s.changed === b.changed + 1",
       "output-off": "(s, b) => s.changed === b.changed - 1",
       "more": "(s) => 'more-value' in s.fields",
       "more-value": "(s) => s.listed.includes('values/numerics.linear.solver') && !('more-value' in s.fields)",
-      "graph-box": "(s) => s.suite === 'physics'",
+      "map-cell": "(s) => s.suite === 'physics'",
       "study-again": "(s) => s.suite === 'study'",
       "sweep-row": "(s) => JSON.stringify(s.rows) === '[\"study/charged-tube#study:sweep\"]' && s.views.includes(V.points)",
       "remove-axis": "(s) => s.dialog === null && !s.actions.includes('remove-axis:0')",
