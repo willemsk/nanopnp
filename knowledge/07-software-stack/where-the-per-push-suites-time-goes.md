@@ -48,6 +48,19 @@ left are the two that seed the vendored 2WCD, `test_models.py` (51 s, its proton
 `test_project.py` (46 s, its structure, contour and mesh), the only per-push users of those seeds
 **[verified][^pr822]**.
 
+### The slowest tests left to CI
+
+By 22 December 2026 the push gate had grown to 329 to 399 s in five lands, and a land to 370 to 440 s.
+Its pytest stage took 332 s wall, 1,229 s of test time: 800 s in the tests themselves and about 400 s in
+fixtures shared by a module or a session. Lint, types, the front end's build and the self-test took 12 s
+together. Leaving out the tests over 2 s by pytest's `--durations` saved less than their sum, 162 s wall of
+332 s, because the set-up of a shared fixture moves to the next test that uses it **[verified][^pr1000]**.
+
+`tests/ci_selection.py` therefore splits each shared fixture's time among its users and leaves out a test
+that costs 1.5 s or more with its share: 194 of the 2,343 test functions (RUL-p1000-6). The pytest stage
+then takes 122 s wall, its four workers ending within 3 s of each other. With the documentation build
+beside it the gate took 158 s and the land 164 s **[verified][^pr1000]**.
+
 ### A browser test's fresh context
 
 Each VER-78 test opens a page in a new browser context, so the workbench's script bundle loads cold:
@@ -82,6 +95,10 @@ physical cores through psutil **[verified][^wp830]**.
     ([its record](../../specification/history/pr822-the-gates-selections.md)): pytest's
     `--durations=0` over the commit hook's and the push gate's selections, before and after, and a
     Playwright script that timed each navigation of the `charged-tube` state's screens.
+
+[^pr1000]: The chore of pull request 1000, 22 December 2026, on the 4-core cloud host at `87898212` and
+    `fc922b6e`: `gate.sh`'s own lines in the lands' logs, each stage timed apart, pytest's `--durations=0`,
+    and each worker's first and last test.
 
 [^ci]: The `tests (tier1)` and `tests (tier2)` jobs of CI runs 48530301513 and 48658196229 on 10 December 2026,
     from the GitHub API's job start and end times.
