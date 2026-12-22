@@ -207,9 +207,28 @@ _CITED = re.compile(
 )
 
 
-def plain(text: str) -> str:
-    """Return a message as a user reads it: the specification's identifiers in brackets left out.
+# What a check says of a number that must be finite and positive, with what the number is: the
+# field's label says that, and a number that is written is finite.
+_NUMBER = r"-?\d+(?:\.\d+)?(?:e[-+]?\d+)?"
+_POSITIVE = re.compile(
+    rf"(?P<path>[\w.]+) is (?P<value>{_NUMBER})\. (?:It is [^.]*\. )?"
+    r"(?:It must be finite and positive"
+    r"|It must be `auto`, or an element size in nm that is finite and positive)\."
+)
 
-    An identifier means nothing to a user; comments, docstrings and the documentation keep them.
+
+def _bound(found: re.Match[str]) -> str:
+    spec = FIELDS.get(found["path"])
+    unit = f" {spec.unit}" if spec is not None and spec.unit else ""
+    either = "auto or " if "`auto`" in found[0] else ""
+    return f"{found['path']} is {found['value']}. It must be {either}> 0{unit}."
+
+
+def plain(text: str) -> str:
+    """Return a message as a user reads it, with no identifier and a positive number's bound short.
+
+    The specification's identifiers in brackets are left out: they mean nothing to a user;
+    comments, docstrings and the documentation keep them. *It must be finite and positive* reads
+    ``It must be > 0 nm``, in the field's unit.
     """
-    return _CITED.sub("", text)
+    return _POSITIVE.sub(_bound, _CITED.sub("", text))

@@ -15,7 +15,8 @@ from typing import TYPE_CHECKING, Any, Protocol, cast
 from pydantic import ValidationError
 
 from nanopnp.core.errors import InvalidValueError, NanopnpError, UnknownNameError
-from nanopnp.gui.web.builds import REFUSED
+from nanopnp.gui.web.blocked import Blocked
+from nanopnp.gui.web.builds import MODEL_BLOCKED, REFUSED
 from nanopnp.gui.web.fields import FIELDS, label_of, plain
 from nanopnp.gui.web.misread import misread_at
 from nanopnp.gui.workbench import scenes
@@ -53,6 +54,7 @@ __all__ = [
     "range_text",
     "refused",
     "shown_default",
+    "to_field",
     "typed",
     "unloaded",
     "value_text",
@@ -85,8 +87,8 @@ def unloaded(model: BuiltModel) -> str:
     file = model.project.path(cast("ModelKind", model.kind), model.name)
     within = file.relative_to(model.project.root).as_posix()
     return (
-        f"The model's file, {within}, does not load. Correct it in a text editor, outside the "
-        "workbench, and its values can be set here."
+        f"{MODEL_BLOCKED}. Its file, {within}, does not read. Correct it in a text editor, "
+        "outside the workbench, and its values can be set here."
     )
 
 
@@ -97,7 +99,24 @@ def problem_words(model: BuiltModel, problem: Refusal) -> str:
     # A study's refusal names the study before the file, as "In study a: models/physics/b.yaml".
     file = "" if problem.file is None else problem.file.rpartition(": ")[2]
     wrong = misread_at(root / file, root, problem.case_paths) if file else model.misread()
-    return plain(problem.message) if wrong is None else wrong.as_problem
+    return plain(problem.message) if wrong is None else wrong.said
+
+
+def to_field(blocked: Blocked) -> list[Action]:
+    """Return the link that shows a refused value in the form that holds it, or none."""
+    if blocked.path is None or not blocked.item:
+        return []
+    args = {"item": blocked.item, "path": blocked.path}
+    if blocked.tool is not None:
+        args["tool"] = blocked.tool
+    return [
+        Action(
+            id="to-field",
+            label=f"Go to {label_of(blocked.path)}",
+            command="app:show-field",
+            args=args,
+        )
+    ]
 
 
 def misread_field(model: BuiltModel, path: str) -> dict[str, Any]:
@@ -304,7 +323,7 @@ def exposed(kind: ModelKind, model: Named) -> tuple[ExposedValue, ...] | None:
 def none_exposed(listed: tuple[ExposedValue, ...] | None) -> str:
     """Return what an exposed values' table says where it has no row."""
     if listed is None:
-        return "The model's file forms no case, so its list is not read."
+        return f"{MODEL_BLOCKED}, so its list is not read."
     return "The model exposes no value."
 
 

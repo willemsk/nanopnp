@@ -14,6 +14,7 @@ from pydantic import ValidationError
 from nanopnp.core.errors import InvalidValueError, NanopnpError, UnknownNameError
 from nanopnp.core.paths import correction_source
 from nanopnp.core.quantities import unit_of
+from nanopnp.gui.web.blocked import Blocked, blocked_by
 from nanopnp.gui.web.builds import REFUSED
 from nanopnp.gui.web.fields import FIELDS, plain
 from nanopnp.gui.web.physics import (
@@ -35,6 +36,7 @@ from nanopnp.gui.web.physics import (
 )
 from nanopnp.gui.web.plane import ROLE_TITLES, SOLID_PICK, ion_text, mesh_stored
 from nanopnp.gui.web.screens import CORRECTED, SUITES
+from nanopnp.gui.web.study import StudyModel
 from nanopnp.gui.workbench import scenes
 from nanopnp.gui.workbench.forms import (
     Action,
@@ -61,6 +63,7 @@ from nanopnp.gui.workbench.suites.served import (
     project_of,
     refused,
     shown_default,
+    to_field,
     typed,
     unloaded,
     write_value,
@@ -78,6 +81,7 @@ from nanopnp.pipeline.checks import APPLIED_WALLS, options_at
 from nanopnp.post.definitions import DefinitionError, field_names
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
+    from nanopnp.core.errors import Refusal
     from nanopnp.core.plugins import Handler
     from nanopnp.gui.web.screens import Tool
     from nanopnp.gui.workbench.interface import Context
@@ -104,11 +108,11 @@ ION_FLUX = "boundary_conditions.walls.ion_flux"
 SLIP = "boundary_conditions.walls.slip"
 WALL_CHARGE = "boundary_conditions.wall_charge_C_m2"
 WALL_DISTANCE = ("numerics.wall_distance.sources", "numerics.wall_distance.max_distance_nm")
-UNLISTED = "Not listed while the study cannot run"
+UNLISTED = "Not listed while the study is blocked"
 STRAY = "Not a field of this model"
 NOT_APPLIED = "Not applied in this release."
 COMPOSER = "Building a model from terms comes in a later phase. Choose a registered model."
-CANNOT_RUN = "The shown study cannot run with the model"
+CANNOT_RUN = "The shown study is blocked with this model"
 SET_FILE = "parameters-file"
 """The field that adds a parameter set from a file, copied into the project's inputs."""
 SET_TEXT = "parameters-text"
@@ -651,16 +655,29 @@ class _Form:
         notes = [] if status is None else [FormNote(id="status", tone="info", lines=[status])]
         if self.problem is not None and self.card is not None:
             lead = self.model.lead(self.card.path)
-            message = problem_words(self.model, self.problem)
+            elsewhere = self.elsewhere(self.problem)
+            message = (
+                problem_words(self.model, self.problem) if elsewhere is None else elsewhere.reason
+            )
             notes.append(
                 FormNote(
                     id="problem",
                     tone=self.card.tone,
                     title=self.card.title,
                     lines=[lead, message] if lead and lead != message else [message],
+                    actions=[] if elsewhere is None else to_field(elsewhere),
                 )
             )
         return FormSection(notes=notes)
+
+    def elsewhere(self, problem: Refusal) -> Blocked | None:
+        # The reason and the field of a refusal the shown study's other models or its own values
+        # cause, None for one of this model's values, which this form holds.
+        study = self.model.within()
+        if study is None:
+            return None
+        found = blocked_by(StudyModel(self.model.project, study), problem, self.look.text)
+        return None if not found.item or found.item.startswith("physics/") else found
 
     # -- a field ---------------------------------------------------------------------------
 
@@ -880,7 +897,7 @@ class _Form:
             value=stored and self.meshed,
             held=None
             if stored
-            else "The shown study cannot run, so no mesh is shown."
+            else f"{CANNOT_RUN}, so no mesh is shown."
             if resolved is None
             else "No mesh is stored for the shown study. Build it in Continuum \u203a Mesh.",
         )

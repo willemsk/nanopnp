@@ -100,8 +100,11 @@ STATES = {
 }
 """Each stage state's glyph and word, the glyph never alone, and its colour class."""
 
-NO_CASE = "blocked: the file forms no case"
+NO_CASE = "blocked"
 """A tool's word where its model's file forms no case: it blocks every stage the suite builds."""
+
+MODEL_BLOCKED = "The model is blocked"
+"""What a form or a view says of a model whose file forms no case: its own note says why."""
 
 _ROW_STATES: dict[StageState, RowState] = {
     "empty": "empty",
@@ -591,7 +594,7 @@ class BuiltModel:
         if case is None:
             problem = self.problem()
             if problem is None:
-                raise InvalidValueError(f"{self.kind} {self.name!r} forms no case")
+                raise InvalidValueError(f"The {self.kind} model {self.name} is blocked.")
             raise InvalidValueError(
                 problem.message,
                 case_paths=problem.case_paths,

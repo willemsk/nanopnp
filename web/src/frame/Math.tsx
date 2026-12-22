@@ -3,6 +3,7 @@
 // between `$` signs; a sentence with none loads nothing.
 
 import { useEffect, useRef } from "react";
+import { broken } from "./breaks";
 import { Marked } from "./Term";
 
 interface Katex {
@@ -90,7 +91,7 @@ function Formula({ latex }: { latex: string }) {
  * odd `$` is kept as it is.
  */
 export function Sentence({ text, terms = [] }: { text: string; terms?: readonly string[] }) {
-  const words = (part: string) => (terms.length > 0 ? <Marked text={part} ids={terms} /> : part);
+  const words = (part: string) => (terms.length > 0 ? <Marked text={part} ids={terms} /> : broken(part));
   if (!hasMath(text)) return <>{words(text)}</>;
   const parts = text.split("$");
   // An unpaired last `$` is a sign, not the start of a formula.

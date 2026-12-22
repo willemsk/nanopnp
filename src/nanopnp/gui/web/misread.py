@@ -52,21 +52,13 @@ class Misread:
 
     @property
     def said(self) -> str:
-        """Return what the file holds and what the value takes, for a file no form shows."""
+        """Return what the file holds and what the value takes, as the problems list says it."""
         return f"The file {self.file} holds “{self.text}”, and this value takes {self.takes}."
-
-    @property
-    def as_problem(self) -> str:
-        """Return what the problems' list says of it, beside the field's own link."""
-        return (
-            f"{self.said} Change it in its form. To use an expression, give it as an override in "
-            "the study."
-        )
 
     @property
     def others_held(self) -> str:
         """Return why the file's other values cannot be set before this one is changed."""
-        return f"The model's file does not load. Change {label_of(self.path)} first."
+        return f"The model is blocked. Change {label_of(self.path)} first."
 
 
 def written_body(location: Path) -> dict[str, Any]:

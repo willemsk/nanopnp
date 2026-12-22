@@ -29,7 +29,7 @@ from nanopnp.gui.assess import (
 from nanopnp.gui.geometry import EditorState, ProfileEditor
 from nanopnp.gui.render import RenderFailed, RenderStep
 from nanopnp.gui.web import meso
-from nanopnp.gui.web.builds import BUILDS, tool_states
+from nanopnp.gui.web.builds import BUILDS, MODEL_BLOCKED, tool_states
 from nanopnp.gui.web.checks import POINT_GROUP, said
 from nanopnp.gui.web.continuum import SUPPLIED, held_edits, hold_edits
 from nanopnp.gui.web.fields import plain
@@ -1182,7 +1182,7 @@ class MesoSide:
             raise InvalidValueError("A measure of the outline is running. Wait for its answer.")
         case = model.case()
         if case is None:
-            raise InvalidValueError("The model's file forms no case, so no outline is measured.")
+            raise InvalidValueError(f"{MODEL_BLOCKED}, so no outline is measured.")
         folder = Path(tempfile.mkdtemp(prefix="nanopnp-assess-"))
         written = folder / f"{model.name}.case.yaml"
         written.write_text(case.dumps(), encoding="utf-8")

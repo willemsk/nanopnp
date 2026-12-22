@@ -560,18 +560,7 @@ class PhysicsModel(BuiltModel):
         own = study is not None and self.names_this(study)
         path = self.problem_path(problem)
         tone: Literal["error", "warning"] = "error" if own or study is None else "warning"
-        # A value the physics model does not hold is named where it is held.
-        owner = None if path is None else owner_of(path)
-        if study is not None and owner in ("molecular", "continuum"):
-            title = f"Study {study} cannot run. Its {owner} model has a problem."
-        elif study is not None and owner == "study":
-            title = f"Study {study} cannot run. One of its own values has a problem."
-        elif study is None:
-            title = "No case forms"
-        elif own:
-            title = f"Study {study} cannot run with this model"
-        else:
-            title = f"Preview: study {study} cannot run with this model"
+        title = "No case" if study is None else "Study blocked" if own else "Preview blocked"
         return Card(tone, title, path)
 
     # -- the electrolyte ----------------------------------------------------------------------
