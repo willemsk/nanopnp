@@ -496,7 +496,8 @@ a named process group. So nanopnp's supervisor (`_Reloader` in `gui/web/server.p
 platform it asks its worker to stop through a file, as its own stop does, kills it after 60 s, and starts the next. The
 time is longer than a worker's own stop, which ends its notebook servers last: one killed before that leaves them
 running, as they watch no parent. It is also longer than the 30 s the Tier 1 test waits for the new boot, so a worker
-that does not answer fails that test. No Windows run has confirmed the reload.
+that does not answer fails that test. The test passed on Windows in run 51098380965 (22 December 2026, Python 3.14),
+and no Ctrl+C reached pytest there, with the test servers in pytest's own console.
 
 ### A console that only exits leaves running what its source started **[tested: tests/tier1/gui/test_gui_console.py::test_ver115_j_a_console_whose_workbench_dies_ends_with_what_its_source_started]** {#a-console-that-only-exits-leaves-running-what-its-source-started}
 
@@ -504,7 +505,8 @@ A console's process exited by itself once its connection closed. Two races follo
 
 - On Windows, `taskkill /T` finds a process's children through that process, so it must run while the process does. The
   workbench closed the connection first, and in run 51079563375 VER-115 (j) found a process alive 5 s after the server
-  had stopped. The workbench now ends the tree, then closes the connection. That the order was the cause is inferred.
+  had stopped. The workbench now ends the tree, then closes the connection. The test passed
+  there in run 51098380965. That the order was the cause is inferred.
 - With the workbench killed outright, the console could exit before its own watch of the workbench ended its group. On
   Linux what the source started was then left running in one run of three. The console now ends its whole tree itself
   (`end_own_tree`) wherever it exited.
