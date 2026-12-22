@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import gzip
 import logging
+import zlib
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -13,6 +15,7 @@ from nanopnp.core.typing import Mesh
 from nanopnp.io.artefact import MESH_ARTEFACT_SCHEMA
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
+    import meshio
     import numpy as np
 
 _LOGGER = logging.getLogger(__name__)
@@ -394,10 +397,12 @@ def _read_meshio(path: Path) -> MeshData:
     import numpy as np
 
     try:
-        # meshio tries ANSYS first for ``.msh`` and prints an empty line to stdout (IF-02).
-        mesh = meshio.read(str(path), file_format="gmsh")
+        # Not ``meshio.read``, which ends the process with ``sys.exit(1)`` on a file it cannot
+        # read, and tries ANSYS first for ``.msh``, printing an empty line to stdout (IF-02).
+        mesh = meshio.gmsh.read(str(path))
     except Exception as error:  # meshio raises a dozen unrelated types
-        raise MeshFormatError(f"The meshio library cannot read {path}: {error}") from error
+        reason = str(error) or "it is no Gmsh mesh"
+        raise MeshFormatError(f"The meshio library cannot read {path}: {reason}") from error
 
     points = np.asarray(mesh.points, dtype=np.float64)
     if points.ndim != 2 or points.shape[1] < 2:
@@ -455,6 +460,13 @@ def _read_meshio(path: Path) -> MeshData:
 
     materials, triangles, triangle_material = table("triangle", 2, 3)
     boundaries, edges, edge_group = table("line", 1, 2)
+    if _in_two_groups(mesh, triangles, edges):
+        raise MeshFormatError(
+            f"{path} holds cells that are in more than one physical group. Such a cell is "
+            "integrated once for each group, or loses all its names but one. Put each surface and "
+            "each curve in one group.",
+            rule=("QR-12",),
+        )
     if not materials:
         raise MeshFormatError(f"{path} holds no triangles, so there is nothing to solve on.")
     if not boundaries:
@@ -474,9 +486,25 @@ def _read_meshio(path: Path) -> MeshData:
     )
 
 
+def _in_two_groups(mesh: meshio.Mesh, *tables: np.ndarray) -> bool:
+    import numpy as np
+
+    # Of the groups of an MSH 4.1 entity, meshio's cell data keep the first; its cell sets hold
+    # them all. An MSH 2.2 file writes a cell once for each of its groups.
+    members = [mesh.cell_sets.get(name, []) for name in mesh.field_data]
+    if any(sum(len(cells) > 0 for cells in block) > 1 for block in zip(*members, strict=True)):
+        return True
+    return any(len(np.unique(np.sort(cells, axis=1), axis=0)) != len(cells) for cells in tables)
+
+
 def _read_netgen(path: Path) -> MeshData:
     import ngsolve as ngs
 
+    if not _ends_whole(path):
+        # Netgen ends the process on a file cut short, and reads a foreign one as no points.
+        raise MeshFormatError(
+            f"{path} is not a whole Netgen mesh: it has no 'endmesh' line. Export or copy it again."
+        )
     try:
         mesh = ngs.Mesh(str(path))
     except Exception as error:
@@ -484,12 +512,20 @@ def _read_netgen(path: Path) -> MeshData:
     return from_ngsolve(mesh)
 
 
+def _ends_whole(path: Path) -> bool:
+    try:
+        data = path.read_bytes()
+        return b"endmesh" in (gzip.decompress(data) if path.suffix == ".gz" else data)
+    except (EOFError, zlib.error, gzip.BadGzipFile):
+        return False
+
+
 def from_ngsolve(mesh: Mesh) -> MeshData:
     """Return the arrays and tag maps of an ``ngsolve.Mesh``."""
     import numpy as np
 
     ngmesh = mesh.ngmesh
-    points = np.array([point.p for point in ngmesh.Points()], dtype=np.float64)
+    points = np.array([point.p for point in ngmesh.Points()], dtype=np.float64).reshape(-1, 3)
     if points.shape[1] > 2 and not bool(
         np.all(np.abs(points[:, 2]) <= TOL_NM)
     ):  # pragma: no cover - 3D mesh in ngsolve adapter
@@ -503,7 +539,9 @@ def from_ngsolve(mesh: Mesh) -> MeshData:
     triangles = np.array(
         [[vertex.nr - 1 for vertex in element.vertices] for element in elements], dtype=np.int64
     )
-    if triangles.size and triangles.shape[1] != 3:
+    if not elements:
+        raise MeshFormatError("The mesh holds no triangles, so there is nothing to solve on.")
+    if triangles.shape[1] != 3:
         raise MeshFormatError("Only straight-sided triangles are supported.", rule=("§5.2.2",))
     material_names = [ngmesh.GetMaterial(element.index) for element in elements]
     segments = list(ngmesh.Elements1D())

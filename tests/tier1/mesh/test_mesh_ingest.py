@@ -1,5 +1,6 @@
 """VER-27: the ingestion gate, the one place a mis-named boundary can be caught."""
 
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -61,8 +62,8 @@ def exported_mesh(
         triangles=triangles,
         triangle_material=np.array([0, 0, 0, 0, 1, 1, 1, 1]),
         materials=materials,
-        edges=np.array([[0, 3], [3, 6], [2, 5], [5, 8], [3, 4], [4, 5], [0, 1], [6, 7]]),
-        edge_group=np.array([0, 0, 1, 1, 2, 2, 3, 4]),
+        edges=np.array([[0, 3], [3, 6], [2, 5], [5, 8], [3, 4], [4, 5], [0, 1], [1, 2], [6, 7]]),
+        edge_group=np.array([0, 0, 1, 1, 2, 2, 3, 3, 4]),
         boundaries=boundaries,
     )
 
@@ -219,6 +220,21 @@ def test_ver27_a_name_the_run_selects_on_and_no_group_supplies_aborts(mesh_file:
     assert "'wall'" in message
     assert "wall-distance sources" in message or "no-slip" in message
     assert "is silent" in message
+    assert raised.value.rule == ("NUM-06", "QR-12")
+
+
+def test_ver27_an_edge_of_the_fluid_in_no_group_aborts_and_is_not_left_open(
+    tmp_path: Path,
+) -> None:
+    whole = exported_mesh()
+    # The fluid's edge from 1 to 2; the membrane's own, from 7 to 8, is unnamed in every mesh here.
+    kept = ~(whole.edges == [1, 2]).all(axis=1)
+    assert kept.sum() == len(kept) - 1
+    torn = replace(whole, edges=whole.edges[kept], edge_group=whole.edge_group[kept])
+    _, resolved = resolved_case(write_msh41(torn, tmp_path / "torn.msh"))
+    with pytest.raises(MeshVocabularyError, match="1 edge around its fluid") as raised:
+        ingest(resolved.mesh, resolved)
+    assert "(0.75, 0) nm" in str(raised.value)
     assert raised.value.rule == ("NUM-06", "QR-12")
 
 

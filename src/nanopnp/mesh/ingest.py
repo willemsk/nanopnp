@@ -365,6 +365,39 @@ def check_names(data: MeshData, required: RequiredNames, *, where: str) -> None:
     )
 
 
+def check_tagged_edges(data: MeshData, *, where: str) -> None:
+    """Abort unless every edge that bounds a fluid of ``data`` is in a boundary group.
+
+    The outer edges of a solid may stay without one: no condition is imposed on them.
+
+    Raises
+    ------
+    MeshVocabularyError
+        Naming how many edges carry no group, and where the first of them lies.
+    """
+    import numpy as np
+
+    n = data.vertex_count
+    sides = np.sort(data.triangles[:, [[0, 1], [1, 2], [2, 0]]].reshape(-1, 2), axis=1)
+    keys, owner = np.unique(sides[:, 0] * n + sides[:, 1], return_inverse=True)
+    fluid = np.isin(np.array(data.materials), sorted(FLUID_MATERIALS))[data.triangle_material]
+    # An edge inside the fluid has a fluid triangle on both sides, and one that bounds it has one.
+    bounding = np.bincount(owner, weights=np.repeat(fluid, 3), minlength=len(keys)) == 1
+    named = np.sort(data.edges, axis=1)
+    bare = keys[bounding & ~np.isin(keys, named[:, 0] * n + named[:, 1])]
+    if not bare.size:
+        return
+    r_nm, z_nm = data.vertices[[bare[0] // n, bare[0] % n]].mean(axis=0)
+    count = "1 edge" if bare.size == 1 else f"{bare.size} edges"
+    raise MeshVocabularyError(
+        f"{where} has {count} around its fluid in no boundary group. The first is at "
+        f"(r, z) = ({r_nm:.4g}, {z_nm:.4g}) nm. No boundary condition reaches such an edge, "
+        "so the solver leaves it open. Put every curve around the fluid in a physical group.",
+        case_paths=("inputs.mesh.path",),
+        rule=("NUM-06", "QR-12"),
+    )
+
+
 def fluid_permittivity_refusal(names: Iterable[str]) -> str | None:
     """Return the refusal for fluid domains named in ``physics.solid_permittivities``, else None."""
     fluid = sorted(name for name in names if name in FLUID_MATERIALS)
@@ -548,6 +581,7 @@ def ingest(supplied: SuppliedArtefact, resolved: ResolvedCase) -> IngestedMesh:
         solids=resolved.declaration.solids,
     )
 
+    check_tagged_edges(mapped, where=where)
     quality = check_quality(mapped, where=where)
     check_radii(mapped, where=where)
 

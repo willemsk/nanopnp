@@ -207,6 +207,28 @@ def test_ver27_an_outlines_written_record_meshes_with_no_extension(tmp_path: Pat
     assert "wall" in mesh.GetBoundaries()
 
 
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [("reservoir_radius_nm", 1.0), ("membrane_thickness_nm", math.nan), ("reservoir_radius_nm", 0)],
+)
+def test_fr09_a_geometry_file_whose_sizes_fit_no_pore_is_refused_and_not_meshed(
+    tmp_path: Path, key: str, value: float
+) -> None:
+    # A reservoir inside the pore meshed with no membrane, and a NaN ended the process.
+    record = derive_idealised_region(
+        Pore.model_validate({"shape": "cylinder", "radius_nm": 2.0}),
+        Membrane(thickness_nm=2 * HALF),
+        Reservoir(radius_nm=RESERVOIR),
+    )
+    path = write_region(record, tmp_path / "region.yaml")
+    text = path.read_text(encoding="utf-8")
+    body = yaml.safe_load(text)
+    assert key in body
+    path.write_text(yaml.safe_dump({**body, key: value}), encoding="utf-8")
+    with pytest.raises(ValueError, match=key):
+        read_idealised_region(path)
+
+
 def _drawing(
     lumen: Shape, mouths_nm: tuple[float, float], rename: dict[str, str | None] | None = None
 ) -> Shape:
