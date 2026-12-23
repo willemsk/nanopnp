@@ -3,16 +3,25 @@
 from __future__ import annotations
 
 import math
+import re
 from pathlib import Path
 from typing import Any, cast
 
 import pytest
 
+from nanopnp.core.hashing import file_hash
 from nanopnp.io.case import CaseValidationError
 from nanopnp.sweep.collect import collect
-from nanopnp.sweep.document import Axis, SweepDocument, loads_sweep
+from nanopnp.sweep.document import Axis, SweepDocument, linked_files, load_sweep, loads_sweep
 from nanopnp.sweep.generate import Range, Sample, sampled
-from nanopnp.sweep.plan import SweepPlan, plan_from_document, read_plan, write_plan
+from nanopnp.sweep.plan import (
+    SweepPlan,
+    SweepPlanError,
+    build_plan,
+    plan_from_document,
+    read_plan,
+    write_plan,
+)
 from tests.tier1.sweep.test_sweep_plan import BASE
 
 BIAS = "boundary_conditions.bias_V"
@@ -283,6 +292,92 @@ def test_ver123_a_crossed_axis_chains_inside_each_sampled_point(base: Path) -> N
 def test_ver123_a_sampled_axis_that_declares_an_origin_is_refused() -> None:
     with pytest.raises(CaseValidationError, match="The axis 'draw'"):
         loads_sweep(_text(_sample("sobol") + "    origin: 0\n"))
+
+
+# -- a CSV of points ----------------------------------------------------------
+
+CSV = f"{BIAS},{SALT}\n0.05,0.1\n1e-1,0.3\n,\n-0.05,1\n"
+ROWS = (
+    f"  - name: points\n    assignments:\n"
+    f"      - {{{BIAS}: 0.05, {SALT}: 0.1}}\n"
+    f"      - {{{BIAS}: 0.1, {SALT}: 0.3}}\n"
+    f"      - {{{BIAS}: -0.05, {SALT}: 1}}\n"
+)
+LINKED = "  - {name: points, csv: points.csv}\n"
+
+
+def _identities(plan: SweepPlan) -> list[str]:
+    return [point.point_id for point in plan.points]
+
+
+def test_ver123_a_linked_csv_plans_to_the_points_its_rows_would_give(base: Path) -> None:
+    table = base.parent / "points.csv"
+    # As a spreadsheet saves it, with a byte-order mark.
+    table.write_text(CSV, encoding="utf-8-sig")
+    linked = _plan(base, LINKED)
+    assert _identities(linked) == _identities(_plan(base, ROWS))
+    assert _identities(_plan(base, f"  - {{name: points, csv: {table}}}\n")) == _identities(linked)
+    (axis,) = cast("list[dict[str, Any]]", linked.document["axes"])
+    assert axis["csv"] == {"file": "points.csv", "sha256": file_hash(table)}
+    table.write_text(CSV.replace("0.3", "0.4"), encoding="utf-8")
+    assert _plan(base, LINKED).hash != linked.hash
+
+
+def test_ver123_a_planned_member_is_built_with_its_csv_gone(base: Path, tmp_path: Path) -> None:
+    (base.parent / "pore.vol").write_text("mesh", encoding="utf-8")
+    table = base.parent / "points.csv"
+    table.write_text(CSV, encoding="utf-8")
+    plan = read_plan(write_plan(_plan(base, LINKED), tmp_path / "run"))
+    table.unlink()
+    assert plan.case(1).boundary_conditions.bias_V == plan.points[1].assignments[BIAS]
+
+
+@pytest.mark.parametrize(
+    ("text", "named"),
+    [
+        (None, "points.csv is not there"),
+        (f"{BIAS},{SALT}\n0.05,0.1\n0.1,\n", f"row 3, column {SALT}"),
+        (f"{BIAS},{SALT}\n0.05,0.1,7\n", "row 2"),
+        (f"{BIAS},{BIAS}\n0.05,0.1\n", BIAS),
+        (f"{BIAS},models.continuum\n0.05,a.yaml\n", "models.continuum"),
+    ],
+)
+def test_ver123_a_csv_that_is_no_table_of_points_is_refused_by_its_place(
+    base: Path, text: str | None, named: str
+) -> None:
+    if text is not None:
+        (base.parent / "points.csv").write_text(text, encoding="utf-8")
+    with pytest.raises(CaseValidationError, match=re.escape(named)) as refused:
+        _plan(base, LINKED)
+    assert "points.csv" in str(refused.value)
+
+
+def test_ver123_a_sweep_whose_csv_is_gone_loads_unread_and_is_never_planned(base: Path) -> None:
+    source = base.parent / "made.sweep.yaml"
+    source.write_text(_text(LINKED), encoding="utf-8")
+    document = load_sweep(source, read_linked=False)
+    (axis,) = document.axes
+    assert axis.unread
+    assert axis.csv == "points.csv"
+    assert axis.points() == ()
+    assert axis.written() == {"name": "points", "csv": "points.csv"}
+    with pytest.raises(SweepPlanError, match="points") as refused:
+        build_plan(document, source=source, check_meshes=False)
+    assert "points.csv" in str(refused.value)
+    assert linked_files(source) == ((base.parent / "points.csv").resolve(),)
+
+
+def test_ver123_an_imported_csv_is_read_no_more_and_plans_the_same(base: Path) -> None:
+    table = base.parent / "points.csv"
+    table.write_text(CSV, encoding="utf-8")
+    source = base.parent / "made.sweep.yaml"
+    linked = _plan(base, "  - {name: points, csv: points.csv, origin: 1}\n")
+    imported = load_sweep(source).imported()
+    table.unlink()
+    assert imported.axes[0].csv is None
+    assert imported.axes[0].origin == 1
+    plan = build_plan(imported, source=source, check_meshes=False)
+    assert _identities(plan) == _identities(linked)
 
 
 # -- the plan's record --------------------------------------------------------

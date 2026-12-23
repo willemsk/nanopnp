@@ -6,7 +6,6 @@ serves them: its models and values, its sweep's plan and points, and its runs.
 
 from __future__ import annotations
 
-import re
 import threading
 from collections.abc import Callable, Hashable, Mapping, Sequence
 from dataclasses import dataclass, replace
@@ -35,6 +34,7 @@ from nanopnp.io.runs import RUN_RECORD_FILENAME, held_record, record_stamp
 from nanopnp.pipeline.case import resolve
 from nanopnp.sweep.document import Axis, load_sweep
 from nanopnp.sweep.forecast import Forecast, forecast
+from nanopnp.sweep.generate import cell_value
 from nanopnp.sweep.plan import PLAN_FILENAME, SweepPlan, SweepPlanError, build_plan, read_plan
 from nanopnp.sweep.run import MEMBERS_DIRNAME
 
@@ -293,9 +293,6 @@ SWEEP_MODES: dict[SweepMode, str] = {"every": "Every combination", "stepped": "S
 STEPS = "steps"
 """The name of a stepped list's one axis."""
 
-# A number with an exponent and no point, which YAML 1.1 reads as text.
-_EXPONENT = re.compile(r"[+-]?(?:\d+\.?\d*|\.\d+)[eE][+-]?\d+")
-
 
 def text_of(value: object) -> str:
     """Return a value as a tool writes it in words: unset, on or off, a number, a list."""
@@ -340,13 +337,7 @@ def offered(path: str) -> bool:
 
 def parsed(text: str) -> object:
     """Return a typed value as YAML reads it, a number, a word or a list; 1e-3 is a number."""
-    try:
-        found = load_yaml(text)
-    except yaml.YAMLError:
-        return text
-    if isinstance(found, str) and _EXPONENT.fullmatch(found.strip()):
-        return float(found)
-    return found
+    return cell_value(text)
 
 
 def sweep_rows(axes: Sequence[Axis]) -> tuple[SweepMode, list[tuple[str, list[Any]]]] | None:
