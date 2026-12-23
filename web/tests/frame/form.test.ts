@@ -5,6 +5,7 @@ import { beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { press } from "../browser";
 import { type OpenPage, openPage } from "../page";
+import { PATIENCE_MS } from "../patience";
 
 const STUDY = "study/charged-tube";
 const SERVED = "[data-tool='panes:served']";
@@ -17,7 +18,8 @@ beforeAll(async () => {
 beforeEach(async () => {
   await page.fresh();
   await page.execute("app:show-tool", { item: STUDY, tool: "panes:served" });
-  await vi.waitFor(() => one("panes.count"));
+  await vi.waitFor(() => one("panes.count"), PATIENCE_MS);
+  await page.quiet();
 });
 
 function part<T extends HTMLElement = HTMLElement>(selector: string): T {
@@ -31,7 +33,7 @@ const focused = (): string | null =>
   document.activeElement?.closest<HTMLElement>("[data-field]")?.dataset.field ?? null;
 
 test("test_ver102_j_a_served_form_draws_each_of_its_parts", async () => {
-  expect(one<HTMLInputElement>("panes.count", "input").value).toBe("");
+  await expect.poll(() => one<HTMLInputElement>("panes.count", "input").value).toBe("");
   expect(one("panes.count", "[data-hint]").textContent).toMatch(/^Empty: as/);
   await expect.poll(() => one("panes.count", "[data-hint]").querySelectorAll("math").length).toBe(1);
   expect(one("panes.held", "[data-held]").textContent).toBe("The model holds it.");
@@ -47,12 +49,12 @@ test("test_ver102_j_a_served_form_draws_each_of_its_parts", async () => {
   expect([...rows.querySelectorAll("[aria-pressed='true']")].map((each) => each.textContent)).toEqual(["One"]);
   const actions = part("[data-note='status']").querySelectorAll<HTMLElement>("[data-action]");
   expect([...actions].map((each) => each.dataset.action)).toEqual(["undo", "dismiss"]);
-  await press(one("panes.mode", "button"));
+  await press(() => one("panes.mode", "button"));
   const option = await vi.waitFor(() => {
     const found = document.querySelector("[role='option'][data-key='b']");
     if (found === null) throw new Error("the choice b is not offered");
     return found;
-  });
+  }, PATIENCE_MS);
   expect(option.getAttribute("aria-disabled")).toBe("true");
   expect(option.textContent).toContain("B needs flow.");
   await userEvent.keyboard("{Escape}");
@@ -82,19 +84,19 @@ test("test_ver102_j_a_served_forms_value_reset_and_action_reach_its_write_naming
   await typed("3");
   await expect.poll(values).toEqual([{ ...common, field: "panes.count", value: "3" }]);
   count(3);
-  const reset = await vi.waitFor(() => {
+  const reset = (): HTMLElement => {
     const found = [...one("panes.count").querySelectorAll("button")].find((each) =>
       each.textContent?.includes("Reset"),
     );
     if (found === undefined) throw new Error("the count offers no reset");
     return found;
-  });
+  };
   await press(reset);
   await expect.poll(values).toHaveLength(2);
   expect(values()[1]).toEqual({ ...common, field: "panes.count", reset: true });
   count(null);
   await expect.poll(() => box().value).toBe("");
-  await press(part("[data-note='status'] [data-action='undo']"));
+  await press(() => part("[data-note='status'] [data-action='undo']"));
   await expect.poll(values).toHaveLength(3);
   expect(values()[2]).toEqual({ ...common, action: "undo" });
   page.answers["write/panes/set"] = () => {
@@ -121,27 +123,27 @@ const groups = () =>
 
 async function fold(group: string, expanded: "true" | "false"): Promise<void> {
   const header = (): HTMLElement => part(`[data-table='parts'] [data-group='${group}'] [data-fold]`);
-  await press(header());
+  await press(header);
   await expect.poll(() => header().getAttribute("aria-expanded")).toBe(expanded);
 }
 
 const DOMAINS = { group: "Domains", folded: false, expanded: "true", rows: ["alpha", "beta"] };
 const BOUNDARIES = { group: "Boundaries", folded: false, expanded: "true", rows: ["gamma"] };
 
-test("test_ver102_s_a_forms_table_draws_one_header_over_each_groups_rows", () => {
-  expect(groups()).toEqual([DOMAINS, BOUNDARIES]);
+test("test_ver102_s_a_forms_table_draws_one_header_over_each_groups_rows", async () => {
+  await expect.poll(groups).toEqual([DOMAINS, BOUNDARIES]);
 });
 
 test("test_ver102_s_a_groups_header_pressed_folds_its_rows_and_shows_them_again", async () => {
   await fold("Domains", "false");
-  expect(groups()).toEqual([{ group: "Domains", folded: true, expanded: "false", rows: [] }, BOUNDARIES]);
+  await expect.poll(groups).toEqual([{ group: "Domains", folded: true, expanded: "false", rows: [] }, BOUNDARIES]);
   await fold("Domains", "true");
-  expect(groups()).toEqual([DOMAINS, BOUNDARIES]);
+  await expect.poll(groups).toEqual([DOMAINS, BOUNDARIES]);
 });
 
 test("test_ver102_s_a_link_to_a_field_in_a_folded_group_unfolds_it", async () => {
   await fold("Boundaries", "false");
   await page.execute("app:show-field", { item: STUDY, path: "panes.parts.gamma" });
   await expect.poll(focused).toBe("panes.parts.gamma");
-  expect(groups()[1]).toEqual(BOUNDARIES);
+  await expect.poll(() => groups()[1]).toEqual(BOUNDARIES);
 });

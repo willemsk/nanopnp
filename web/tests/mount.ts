@@ -11,6 +11,7 @@ import views from "../plugins/views/index";
 import { typeset } from "../src/frame/Math";
 import type { Arrays, Command, ViewContext, ViewHandle, ViewKind, WorkbenchApi } from "../src/workbench-api";
 import { type Answers, answered, keyOf, Unanswered, type Write } from "./answers";
+import { lettered } from "./browser";
 
 export interface Mounted {
   /** The view's panel, `.np-View`; the view's own content stands in it. */
@@ -58,7 +59,8 @@ function dress(): Promise<void> {
 const full = (name: string): string => (name.includes("/") ? name : `${PLUGIN}/${name}`);
 
 /**
- * Mount the view `kind` on `subject` in a panel of `size`, over `answers`, and wait for its first draw or its refusal.
+ * Mount the view `kind` on `subject` in a panel of `size`, over `answers`, and wait for its first draw, with the fonts of
+ * its texts, or its refusal.
  * The view is disposed after the test, which fails there where the view asked a read with no answer.
  */
 export async function mountView(
@@ -220,6 +222,7 @@ export async function mountView(
   if (found === undefined) throw new Error(`the plugin ${PLUGIN} registers no view ${kind}`);
   handle = await found.mount(content, context);
   await settled;
+  await lettered();
   return {
     element,
     handle,

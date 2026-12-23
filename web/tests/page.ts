@@ -7,6 +7,8 @@ import { page as window_ } from "vitest/browser";
 import type { FrameState } from "../src/frame/store";
 import type { Arrays } from "../src/workbench-api";
 import { type Answers, answered, answersOf, indexOf, keyOf, Unanswered, type Write } from "./answers";
+import { frames, lettered } from "./browser";
+import { PATIENCE_MS } from "./patience";
 
 export interface OpenPage {
   /** The answers the page draws from: a test changes one, then calls `changed`. */
@@ -21,14 +23,17 @@ export interface OpenPage {
   changed(...topics: string[]): void;
   /** Send `data` on a plugin's stream channel, `<plugin>:<name>`. */
   streamed(channel: string, data: unknown): void;
-  /** Run a command of the page, as the palette does. */
+  /** Run a command of the page, as the palette does, once the page is quiet: a read may bring what the command needs. */
   execute(command: string, parameters?: Record<string, unknown>): Promise<unknown>;
   /** The page's state, as its test hook gives it. */
   state(): Record<string, unknown>;
   /** What a view draws, as its probe gives it, and one of its measures too costly for the probe. */
   probe(view: string): Record<string, unknown> | undefined;
   measure(view: string, name: string): unknown;
-  /** Wait until the page has no request in flight and no save waiting on its timer. */
+  /**
+   * Wait until the page has had no request in flight, no save waiting on its timer and no font to come for two frames:
+   * what was answered last is then drawn, and has asked for what it needs.
+   */
   quiet(): Promise<void>;
   /** Take the page back to its start, in `beforeEach`; it fails the test where the page's state is not the start's. */
   fresh(): Promise<void>;
@@ -43,10 +48,12 @@ interface Hook {
   state(): Record<string, unknown>;
 }
 
+const hookOf = (): Hook => (window as unknown as { __nanopnp: Hook }).__nanopnp;
+/** The requests the page has in flight, and one while a save waits on its timer. */
+export const pending = (): number => Number(hookOf().state().pending);
+
 const WIDTH = 1440;
 const HEIGHT = 900;
-const START_WITHIN_MS = 30_000;
-const SETTLED_WITHIN_MS = 10_000;
 const ARRAYS_MEDIA_TYPE = "application/vnd.nanopnp.arrays";
 /** Where the page keeps the tab's own values, `src/platform/state.ts`. */
 const KEPT = "nanopnp/workbench/v0";
@@ -262,8 +269,8 @@ export async function openPage(folder: string, change?: (answers: Answers) => vo
   document.body.append(root);
 
   await import("../src/main");
-  const hook = (window as unknown as { __nanopnp: Hook }).__nanopnp;
-  const patience = { timeout: START_WITHIN_MS, interval: 20 };
+  const hook = hookOf();
+  const patience = { timeout: PATIENCE_MS, interval: 20 };
   await vi.waitFor(() => expect(["true", "failed"]).toContain(document.body.dataset.ready), patience);
   if (document.body.dataset.ready !== "true") throw new Error(`the page did not start: ${hook.error}`);
 
@@ -276,11 +283,16 @@ export async function openPage(folder: string, change?: (answers: Answers) => vo
     import("../src/platform/server"),
   ]);
   const answeredAll = (): Promise<void> =>
-    vi.waitFor(() => expect(server.pending()).toBe(0), { timeout: SETTLED_WITHIN_MS, interval: 10 });
-  const quiet = (): Promise<void> =>
-    vi.waitFor(() => expect(hook.state().pending).toBe(0), { timeout: SETTLED_WITHIN_MS, interval: 10 });
-  const frames = async (count: number): Promise<void> => {
-    for (let each = 0; each < count; each += 1) await new Promise((done) => requestAnimationFrame(done));
+    vi.waitFor(() => expect(server.pending()).toBe(0), { timeout: PATIENCE_MS, interval: 10 });
+  const quiet = async (): Promise<void> => {
+    const until = Date.now() + PATIENCE_MS;
+    for (let idle = 0; idle < 2; ) {
+      await frames(1);
+      await lettered();
+      const waiting = pending();
+      idle = waiting === 0 ? idle + 1 : 0;
+      if (idle === 0 && Date.now() >= until) throw new Error(`the page still waits on ${waiting} requests`);
+    }
   };
   const lasting = (): Record<string, unknown> =>
     JSON.parse(JSON.stringify(Object.fromEntries(Object.entries(hook.state()).filter(([name]) => !LIFE.has(name)))));
@@ -309,13 +321,20 @@ export async function openPage(folder: string, change?: (answers: Answers) => vo
     errors,
     changed: (...topics) => Stream.current?.say("changed", { topics }),
     streamed: (channel, data) => Stream.current?.say("stream", { channel, data }),
-    execute: (command, parameters) => hook.execute(command, parameters),
+    async execute(command, parameters) {
+      await quiet();
+      return hook.execute(command, parameters);
+    },
     state: () => hook.state(),
     probe: (view) => hook.probe(view),
     measure: (view, name) => hook.measure(view, name),
     quiet,
     async fresh() {
-      onTestFinished(fail);
+      // A read the test's last step brings is asked before the check, however slow the computer.
+      onTestFinished(async () => {
+        await quiet();
+        fail();
+      });
       await window_.viewport(WIDTH, HEIGHT);
       (document.activeElement as HTMLElement | null)?.blur();
       await given();
@@ -339,7 +358,8 @@ export async function openPage(folder: string, change?: (answers: Answers) => vo
       store.set({ trail, shown, study, tool });
       await answeredAll();
       // A place, a suite or a fold a test left behind is named here, where it happens, not in a later test.
-      await vi.waitFor(() => expect(lasting()).toEqual(start.state), { timeout: SETTLED_WITHIN_MS, interval: 20 });
+      await vi.waitFor(() => expect(lasting()).toEqual(start.state), { timeout: PATIENCE_MS, interval: 20 });
+      await quiet();
       writes.length = 0;
       asked.length = 0;
       errors.length = 0;
