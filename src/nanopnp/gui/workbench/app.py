@@ -54,6 +54,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.gui.workbench.opened import Opened
 
 __all__ = [
+    "HELD_HEADER",
     "INTERFACE",
     "PACKAGE",
     "STATIC",
@@ -85,6 +86,9 @@ TAB_HEADER = "X-Nanopnp-Tab"
 """The header a page sends its tab's id in with each read and write (``Context.tab``)."""
 TAB_MOST = 64
 """The longest tab id taken; a longer one is cut, as a page sends a 36-character UUID."""
+
+HELD_HEADER = "X-Nanopnp-Held"
+"""The header a page names the arrays it holds in, their keys joined by commas (``Arrays``)."""
 
 Kind = Literal["reads", "writes"]
 
@@ -308,6 +312,10 @@ def _tab(request: Request) -> str:
     return request.headers.get(TAB_HEADER, "")[:TAB_MOST]
 
 
+def _held(request: Request) -> frozenset[str]:
+    return frozenset(filter(None, request.headers.get(HELD_HEADER, "").split(",")))
+
+
 def _refusal(message: str, status: int) -> JSONResponse:
     return JSONResponse({"refusal": message}, status_code=status)
 
@@ -368,6 +376,7 @@ def _call(
     context: Context,
     parameters: dict[str, object],
     recording: Recording | None = None,
+    held: frozenset[str] = frozenset(),
 ) -> Response:
     found = WORKBENCH_PLUGINS.find(plugin)
     handler = None if found is None else getattr(found, kind).get(name)
@@ -386,7 +395,7 @@ def _call(
             with recording:
                 value = handler(context, **parameters)
         if isinstance(value, Arrays):
-            return Response(value.encode(), media_type=ARRAYS_MEDIA_TYPE)
+            return Response(value.encode(held), media_type=ARRAYS_MEDIA_TYPE)
         if isinstance(value, Text):
             return Response(value.text, media_type=value.media_type)
         if kind == "writes":
@@ -402,12 +411,17 @@ def _call(
 
 
 def _read(
-    opened: Opened, plugin: str, name: str, context: Context, parameters: dict[str, object]
+    opened: Opened,
+    plugin: str,
+    name: str,
+    context: Context,
+    parameters: dict[str, object],
+    held: frozenset[str],
 ) -> Response:
     # What the read writes itself, the results file and a run's fields among them, is taken
     # silently by the follower.
     with opened.follow.reading(opened):
-        return _call("reads", plugin, name, context, parameters)
+        return _call("reads", plugin, name, context, parameters, held=held)
 
 
 def _write_followed(
@@ -520,7 +534,9 @@ def install(
         parameters.pop("token", None)
         host = Host(opened, plugin, events)
         context = Context(opened.project, look=frame.look(opened), host=host, tab=_tab(request))
-        return await run_in_threadpool(_read, opened, plugin, name, context, parameters)
+        return await run_in_threadpool(
+            _read, opened, plugin, name, context, parameters, _held(request)
+        )
 
     @app.post("/api/write/{plugin}/{name}")
     async def write(plugin: str, name: str, request: Request) -> Response:

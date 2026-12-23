@@ -128,7 +128,13 @@ function answering(
 function line(id: string, title: string, points: Point[], role = id): void {
   const { arrays } = answer<Arrays>(MAP);
   const name = `${id}.points`;
-  arrays[name] = { name, dtype: "float32", shape: [points.length, 2], values: new Float32Array(points.flat()) };
+  arrays[name] = {
+    name,
+    key: name,
+    dtype: "float32",
+    shape: [points.length, 2],
+    values: new Float32Array(points.flat()),
+  };
   const [like] = head().layers.filter((each) => each.kind === "lines");
   head().layers.push({ ...like, id, title, points: name, role, pick: null } as typeof like);
 }

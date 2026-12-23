@@ -6,7 +6,7 @@
     {
      "id": "picked",
      "tone": "info",
-     "title": "Run 1, 23 Dec 16:33",
+     "title": "Run 1, 23 Dec 22:51",
      "lines": ["State: solved.", "Identifier: 000000000001."],
      "list": null,
      "terms": null,
@@ -36,8 +36,8 @@
      "value": null,
      "unit": null,
      "choices": [
-      {"value": "point:charged-tube-000000000002:0", "label": "Sweep over bias, 23 Dec 16:33, point 1 of 2", "held": null},
-      {"value": "point:charged-tube-000000000002:1", "label": "Sweep over bias, 23 Dec 16:33, point 2 of 2", "held": null}
+      {"value": "point:charged-tube-000000000002:0", "label": "Sweep over bias, 23 Dec 22:51, point 1 of 2", "held": null},
+      {"value": "point:charged-tube-000000000002:1", "label": "Sweep over bias, 23 Dec 22:51, point 2 of 2", "held": null}
      ],
      "default": null,
      "changed": null,

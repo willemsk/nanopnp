@@ -112,8 +112,9 @@ on a charged tube meshed at `numerics.mesh.size_scale` 0.16, 97,374 triangles, b
   `LOOK`, so each reads the map's scene, its grid included, again. Its section's conversion is kept by the artefact's
   hash. D1 leaves the grid's bytes out, and the suite does not change.
 - `web/tests/answers/` holds recorded arrays answers, which VER-122 compares with the server's. Each gains its keys,
-  so the folders that hold an arrays answer are recorded again with `uv run just web-answers all`. The stand-in server
-  of `web/tests/answers.ts` sends every array whole, which D1 allows.
+  so the folders that hold an arrays answer are recorded again with `uv run just web-answers all`. The component tests' two
+  stand-ins (`web/tests/answers.ts:encoded`) leave a held array out as the server does, with a key they make anew from
+  its bytes, so an array that a test changed is sent.
 - `docs/guide/plugins.md` describes `arrays(name, params)` and `interface.Arrays(head, arrays)`; the interface stays
   version 0 (`app.py:INTERFACE`), and the argument and the key are additions.
 
@@ -446,7 +447,7 @@ Part 1, the measures and what the server sends.
   `docs/design/audit/wp8.15.json` with `before` (D8, D9); `.claude/skills/np-gui/render.md` names the
   marks; done when the code and review say so and `before` holds each mark on `continuum`, `meso`, `analysis` and
   `big`. **Executor:** main
-- [ ] 3. `interface.py`, `app.py`, `web/src/platform/server.ts`, `web/src/platform/workbench.ts`,
+- [x] 3. `interface.py`, `app.py`, `web/src/platform/server.ts`, `web/src/platform/workbench.ts`,
   `web/src/workbench-api.d.ts`, `web/plugins/views/source.ts`, `docs/guide/plugins.md`, `web/tests/answers/` recorded again (D1); the fixture
   plugin of `tests/tier1/gui/test_gui_workbench.py` gains a read that answers arrays; done when
   `tests/tier1/gui/test_gui_scenes.py`, `tests/tier1/gui/test_gui_workbench.py`, `tests/tier1/gui/test_gui_answers.py`

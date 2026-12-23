@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import shutil
@@ -279,6 +280,12 @@ def _padding(length: int) -> bytes:
     return b"\0" * (-length % _ALIGN)
 
 
+def _key(dtype: str, shape: list[int], data: bytes) -> str:
+    digest = hashlib.blake2b(f"{dtype} {shape} ".encode(), digest_size=8)
+    digest.update(data)
+    return digest.hexdigest()
+
+
 @dataclass(frozen=True)
 class Arrays:
     """A read's value as named arrays and a head of JSON beside them.
@@ -294,12 +301,19 @@ class Arrays:
     head: Mapping[str, object]
     arrays: Mapping[str, Any]
 
-    def encode(self) -> bytes:
+    def encode(self, held: frozenset[str] = frozenset()) -> bytes:
         """Return the answer's body.
 
         A little-endian uint32 length, the JSON head ``{"head", "arrays": [{name, dtype, shape,
-        offset}]}``, zero padding to 8 bytes, then each array little-endian and C-ordered at
-        ``offset`` bytes after the padding, each padded to 8 bytes.
+        key, offset}]}``, zero padding to 8 bytes, then each array little-endian and C-ordered at
+        ``offset`` bytes after the padding, each padded to 8 bytes. ``key`` is a digest of the
+        array's dtype, shape and bytes.
+
+        Parameters
+        ----------
+        held
+            The keys of the arrays the caller holds: such an array has a null ``offset`` and no
+            bytes.
         """
         import numpy as np
 
@@ -314,14 +328,20 @@ class Arrays:
                     f"{', '.join(sorted(DTYPES))}."
                 )
             data = np.ascontiguousarray(array, dtype=array.dtype.newbyteorder("<")).tobytes()
+            shape = list(array.shape)
+            key = _key(array.dtype.name, shape, data)
+            left_out = key in held
             described.append(
                 {
                     "name": name,
                     "dtype": array.dtype.name,
-                    "shape": list(array.shape),
-                    "offset": offset,
+                    "shape": shape,
+                    "key": key,
+                    "offset": None if left_out else offset,
                 }
             )
+            if left_out:
+                continue
             blocks += [data, _padding(len(data))]
             offset += len(data) + len(blocks[-1])
         # As a JSON answer is: a non-finite number in the head is the read's failure, not bare NaN.

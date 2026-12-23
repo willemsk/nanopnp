@@ -3,7 +3,8 @@
 // again at most one at a time: a read asked while one is in flight waits, and only the newest of
 // those waiting is made. A read that newly listens, and over which a write was heard, is made again.
 // A scene may name a pace: a read its topics ask for then starts no sooner than that after the last
-// read started, the last asked for never dropped; the view's own read goes at once.
+// read started, the last asked for never dropped; the view's own read goes at once. A scene of arrays
+// is kept, so that the next read is sent only the arrays that changed.
 
 import type { Arrays, Parameters, ViewContext, WorkbenchApi } from "../../src/workbench-api";
 import { reasonOf } from "./words";
@@ -32,6 +33,7 @@ export class Source<K extends Kind, T = Record<string, unknown>> {
   private paceMs = 0;
   private startedAt = Number.NEGATIVE_INFINITY;
   private timer: ReturnType<typeof setTimeout> | undefined;
+  private held: Arrays | undefined;
 
   constructor(
     private readonly workbench: WorkbenchApi,
@@ -85,10 +87,11 @@ export class Source<K extends Kind, T = Record<string, unknown>> {
     try {
       const scene = (
         this.kind === "arrays"
-          ? await this.workbench.server.arrays(this.source, parameters)
+          ? await this.workbench.server.arrays(this.source, parameters, this.held)
           : await this.workbench.server.read<T>(this.source, parameters)
       ) as Scene<K, T>;
       if (this.disposed) return;
+      if (this.kind === "arrays") this.held = scene as Arrays;
       this.workbench.views.refused(this.context.id, null);
       this.paceMs = paceOf(scene);
       const fresh = this.listen(topicsOf(scene));
@@ -115,6 +118,7 @@ export class Source<K extends Kind, T = Record<string, unknown>> {
 
   dispose(): void {
     this.disposed = true;
+    this.held = undefined;
     this.unpaced();
     for (const stop of this.listening.stop) stop();
     this.listening = { topics: "", stop: [] };

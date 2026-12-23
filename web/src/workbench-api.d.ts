@@ -14,11 +14,15 @@ export interface Sending {
   signal?: AbortSignal;
 }
 
-/** One named array of a binary read, its values in a typed array of its dtype. */
+/**
+ * One named array of a binary read, its values in a typed array of its dtype. `key` is a digest of its dtype, shape
+ * and bytes.
+ */
 export interface NamedArray {
   name: string;
   dtype: "float64" | "float32" | "int64" | "int32" | "uint32" | "uint8";
   shape: number[];
+  key: string;
   values: Float64Array | Float32Array | BigInt64Array | Int32Array | Uint32Array | Uint8Array;
 }
 
@@ -477,8 +481,11 @@ export interface WorkbenchApi {
      * refusal rejects with `{ refusal }`.
      */
     read<T>(name: string, parameters?: Parameters): Promise<T>;
-    /** Call a read that returns arrays. */
-    arrays(name: string, parameters?: Parameters): Promise<Arrays>;
+    /**
+     * Call a read that returns arrays. With `held`, an answer the caller holds, the server sends no array of it again:
+     * the new answer's array then has the same `values` object.
+     */
+    arrays(name: string, parameters?: Parameters, held?: Arrays): Promise<Arrays>;
     /** Call a write, its values as the body. */
     write<T>(name: string, values?: Record<string, unknown>): Promise<T>;
     /**

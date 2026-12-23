@@ -6,7 +6,17 @@ import { expect, onTestFinished, vi } from "vitest";
 import { page as window_ } from "vitest/browser";
 import type { FrameState } from "../src/frame/store";
 import type { Arrays } from "../src/workbench-api";
-import { type Answers, answered, answersOf, indexOf, keyOf, Unanswered, unadmitted, type Write } from "./answers";
+import {
+  type Answers,
+  answered,
+  answersOf,
+  encoded,
+  indexOf,
+  keyOf,
+  Unanswered,
+  unadmitted,
+  type Write,
+} from "./answers";
 import { frames, lettered } from "./browser";
 import { PATIENCE_MS } from "./patience";
 
@@ -17,6 +27,8 @@ export interface OpenPage {
   writes: Write[];
   /** The reads the page sent since `fresh`, by key, in their order. */
   asked: string[];
+  /** The arrays each read left out since `fresh`, by its key: those the page said it holds, by name. */
+  leftOut: Map<string, string[]>;
   /** What the page wrote to the console as an error since `fresh`. */
   errors: string[];
   /** Send `topics` as a write's event names them: the page reads again what listens on each. */
@@ -55,30 +67,11 @@ export const pending = (): number => Number(hookOf().state().pending);
 const WIDTH = 1440;
 const HEIGHT = 900;
 const ARRAYS_MEDIA_TYPE = "application/vnd.nanopnp.arrays";
+const HELD_HEADER = "X-Nanopnp-Held";
 /** Where the page keeps the tab's own values, `src/platform/state.ts`. */
 const KEPT = "nanopnp/workbench/v0";
 /** What `state()` counts or measures of the page's life, which no start gives back. */
 const LIFE = new Set(["mounts", "revs", "notices", "probes", "boxes", "pending"]);
-
-/** An arrays answer as the server sends it: `src/platform/server.ts:decodeArrays` reads it. */
-function encoded({ head, arrays }: Arrays): Uint8Array<ArrayBuffer> {
-  const padded = (length: number): number => Math.ceil(length / 8) * 8;
-  let offset = 0;
-  const described = Object.values(arrays).map(({ name, dtype, shape, values }) => {
-    const at = offset;
-    offset += padded(values.byteLength);
-    return { name, dtype, shape, offset: at };
-  });
-  const text = new TextEncoder().encode(JSON.stringify({ head, arrays: described }));
-  const start = padded(4 + text.length);
-  const body = new Uint8Array(start + offset);
-  new DataView(body.buffer).setUint32(0, text.length, true);
-  body.set(text, 4);
-  Object.values(arrays).forEach(({ values }, at) => {
-    body.set(new Uint8Array(values.buffer, values.byteOffset, values.byteLength), start + described[at].offset);
-  });
-  return body;
-}
 
 const isArrays = (value: unknown): value is Arrays =>
   typeof value === "object" &&
@@ -185,6 +178,7 @@ export async function openPage(folder: string, change?: (answers: Answers) => vo
   const answers: Answers = {};
   const writes: Write[] = [];
   const asked: string[] = [];
+  const leftOut = new Map<string, string[]>();
   const errors: string[] = [];
   const unanswered: string[] = [];
   const refused: string[] = [];
@@ -226,11 +220,20 @@ export async function openPage(folder: string, change?: (answers: Answers) => vo
     }
     return answered(answers, name, key, values);
   };
-  const responded = async (key: string, work: () => Promise<unknown>, wrapped: boolean): Promise<Response> => {
+  const responded = async (
+    key: string,
+    work: () => Promise<unknown>,
+    wrapped: boolean,
+    held = new Set<string>(),
+  ): Promise<Response> => {
     try {
       const value = await work();
       if (value instanceof Blob) return new Response(value);
-      if (isArrays(value)) return new Response(encoded(value), { headers: { "Content-Type": ARRAYS_MEDIA_TYPE } });
+      if (isArrays(value)) {
+        const sent = encoded(value, held);
+        leftOut.set(key, sent.leftOut);
+        return new Response(sent.body, { headers: { "Content-Type": ARRAYS_MEDIA_TYPE } });
+      }
       return Response.json(wrapped ? { value, topics: [] } : value);
     } catch (error) {
       if (error instanceof Unanswered) unanswered.push(key);
@@ -263,7 +266,8 @@ export async function openPage(folder: string, change?: (answers: Answers) => vo
       const name = path.slice("api/read/".length);
       const key = keyOf(name, query);
       asked.push(key);
-      return responded(key, () => answer(name, key, query), true);
+      const held = new Headers(init?.headers).get(HELD_HEADER)?.split(",");
+      return responded(key, () => answer(name, key, query), true, new Set(held));
     }
     if (path in answers) return responded(path, () => answered(answers, path, path, query), false);
     return fetch.call(window, input, init);
@@ -342,6 +346,7 @@ export async function openPage(folder: string, change?: (answers: Answers) => vo
     answers,
     writes,
     asked,
+    leftOut,
     errors,
     changed: (...topics) => Stream.current?.say("changed", { topics }),
     streamed: (channel, data) => Stream.current?.say("stream", { channel, data }),
@@ -386,6 +391,7 @@ export async function openPage(folder: string, change?: (answers: Answers) => vo
       await quiet();
       writes.length = 0;
       asked.length = 0;
+      leftOut.clear();
       errors.length = 0;
       unanswered.length = 0;
       // A write the way back to the start sent is checked too.

@@ -440,7 +440,7 @@ function band(key: string): number {
   const [low, high] = key.replace("sicn:", "").split(",").map(Number);
   const values = new Uint32Array(inBand(low, high));
   const name = "mesh.outlined";
-  drawing("mesh").arrays[name] = { name, dtype: "uint32", shape: [values.length], values };
+  drawing("mesh").arrays[name] = { name, key: name, dtype: "uint32", shape: [values.length], values };
   Object.assign(cells(), { outlined: name });
   for (const each of rowsOf("mesh", "bands")) each.pressed = each.id === key;
   return values.length;

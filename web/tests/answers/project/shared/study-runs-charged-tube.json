@@ -2,8 +2,8 @@
  "title": "Runs",
  "columns": ["Run", "State", "Bias", "Current", "Conductance"],
  "rows": [
-  ["Run 1, 23 Dec 16:33", "solved", "50 mV", "1.712 nA", "34.23 nS"],
-  ["Sweep over bias, 23 Dec 16:33", "2 solved", "", "", ""]
+  ["Run 1, 23 Dec 22:51", "solved", "50 mV", "1.712 nA", "34.23 nS"],
+  ["Sweep over bias, 23 Dec 22:51", "2 solved", "", "", ""]
  ],
  "notes": [],
  "topics": ["molecular:model", "continuum:model", "physics:model", "study:study", "frame:queue", "study:stale"],
@@ -14,7 +14,7 @@
  "context": {"root": "/project", "study": "charged-tube"},
  "groups": null,
  "tips": ["Identifier 000000000001", null],
- "values": [[null, null, 0.05, 1.7115075510727663e-09, 3.4230151021455326e-08], [null, null, null, null, null]],
+ "values": [[null, null, 0.05, 1.7115075510727656e-09, 3.423015102145531e-08], [null, null, null, null, null]],
  "edits": null,
  "outdated": [null, null],
  "levels": [0, 0],

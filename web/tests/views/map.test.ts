@@ -158,6 +158,29 @@ test("test_ver103_b_a_field_map_draws_the_scenes_layers_on_one_webgl_canvas_with
   expect(foreign).toEqual([]);
 });
 
+test("test_ver124_g_a_scene_read_again_is_sent_none_of_the_arrays_the_map_holds_and_draws_them_all", async () => {
+  const { head, arrays } = answers["gallery/field?quantity=potential"] as Arrays;
+  head.topics = [TOPIC];
+  const view = await potential();
+  const { layers } = head as unknown as MapHead;
+  const [surface] = layers.filter((each) => each.kind === "surface") as unknown as { values: string }[];
+  const drawn = probe(view).triangles;
+  expect(view.leftOut).toEqual([[]]);
+  // One array changed: it alone is sent.
+  arrays[surface.values].values = (arrays[surface.values].values as Float32Array).map((each) => each / 2);
+  const before = view.drawn();
+  view.changed(TOPIC);
+  await eventually(() => view.leftOut.length).toBe(2);
+  await eventually(() => view.drawn()).toBeGreaterThan(before);
+  expect(view.leftOut[1].sort()).toEqual(
+    Object.keys(arrays)
+      .filter((each) => each !== surface.values)
+      .sort(),
+  );
+  expect(view.refusal()).toBeNull();
+  expect(probe(view).triangles).toBe(drawn);
+});
+
 /** How many of the canvas's pixels are near the dark table alone, and near the light one alone. */
 async function shares(view: Mounted): Promise<{ dark: number; light: number }> {
   const { arrays } = answers["gallery/field?quantity=potential"] as Arrays;

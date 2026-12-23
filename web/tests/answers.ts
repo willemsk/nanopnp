@@ -115,4 +115,43 @@ export async function answered(
   return value instanceof Blob ? value : structuredClone(value);
 }
 
+// A digest of an array as `interface.Arrays.encode` makes one: equal for equal dtypes, shapes and bytes.
+function digest(dtype: string, shape: number[], bytes: Uint8Array): string {
+  let [one, two] = [0x811c9dc5, 0x9dc5811c];
+  const take = (byte: number): void => {
+    one = Math.imul(one ^ byte, 0x01000193);
+    two = Math.imul(two ^ byte, 0x5bd1e995) ^ (two >>> 13);
+  };
+  for (const letter of `${dtype} ${shape}`) take(letter.charCodeAt(0));
+  bytes.forEach(take);
+  return [one, two].map((each) => (each >>> 0).toString(16).padStart(8, "0")).join("");
+}
+
+/**
+ * An arrays answer as the server sends it to a page that holds the arrays of `held`'s keys, and the names of those it
+ * leaves out: `src/platform/server.ts:decodeArrays` reads it. Each key is made here anew, so that an array a test changed
+ * is another.
+ */
+export function encoded(
+  { head, arrays }: Arrays,
+  held: ReadonlySet<string> = new Set(),
+): { body: Uint8Array<ArrayBuffer>; leftOut: string[] } {
+  const padded = (length: number): number => Math.ceil(length / 8) * 8;
+  let offset = 0;
+  const each = Object.values(arrays).map(({ name, dtype, shape, values }) => {
+    const bytes = new Uint8Array(values.buffer, values.byteOffset, values.byteLength);
+    const key = digest(dtype, shape, bytes);
+    const at = held.has(key) ? null : offset;
+    if (at !== null) offset += padded(bytes.length);
+    return { bytes, described: { name, dtype, shape, key, offset: at } };
+  });
+  const text = new TextEncoder().encode(JSON.stringify({ head, arrays: each.map(({ described }) => described) }));
+  const start = padded(4 + text.length);
+  const body = new Uint8Array(start + offset);
+  new DataView(body.buffer).setUint32(0, text.length, true);
+  body.set(text, 4);
+  for (const { bytes, described } of each) if (described.offset !== null) body.set(bytes, start + described.offset);
+  return { body, leftOut: each.filter((one) => one.described.offset === null).map((one) => one.described.name) };
+}
+
 export type { Arrays };

@@ -59,7 +59,7 @@ export function handTo(owner: string, plugins: () => PluginEntry[]): Handed {
     plugins: () => plugins().map((each) => ({ ...each })),
     server: {
       read: (name, parameters) => server.read(owner, name, parameters),
-      arrays: (name, parameters) => server.arrays(owner, name, parameters),
+      arrays: (name, parameters, held) => server.arrays(owner, name, parameters, held),
       write: (name, values) => server.write(owner, name, values),
       upload: async (name, values, files, sending) =>
         (await server.upload<never>(owner, name, values, files, sending)).value,

@@ -193,7 +193,7 @@ built workbench and copied into the example plugin's `src/`):
 |---|---|
 | `views` | `register(kind)`, `open(kind, subject)`, `active()`, `changed(id)`, `refused(id, reason)`, and `retitle(id, title)` to name an open view anew |
 | `commands` | `register(command)`, `execute(id, args)`, and `list()` |
-| `server` | `read(name, params)`, `arrays(name, params)`, `write(name, values)`, `upload(name, values, files, sending)`, `on(topic, listener)`, and `stream(channel, listener)` |
+| `server` | `read(name, params)`, `arrays(name, params, held)`, `write(name, values)`, `upload(name, values, files, sending)`, `on(topic, listener)`, and `stream(channel, listener)` |
 | `state` | Per-tab state, active theme, and current selection |
 | `plugin` | Plugin name and `asset(path)` URL helper |
 | `plugins()` | List of all plugins reported by the server, including any refusal reasons |
@@ -510,7 +510,9 @@ writes during an in-flight read.
 Handlers return:
 - plain JSON-serialisable data (no `NaN` or `Infinity`);
 - `nanopnp.gui.workbench.interface.Arrays(head, arrays)` for binary typed arrays transferred via
-  `workbench.server.arrays()` (arrays may contain `NaN`); or
+  `workbench.server.arrays()` (arrays may contain `NaN`). To read the same arrays again, pass the last
+  answer as `held`: the server then sends only the arrays that changed, and the new answer shares the
+  `values` of the others; or
 - `nanopnp.gui.workbench.interface.Text(text, media_type)` for raw text payloads such as PDB files.
 
 Raising a `NanopnpError` rejects the browser promise with `{refusal}` so views can display clean
