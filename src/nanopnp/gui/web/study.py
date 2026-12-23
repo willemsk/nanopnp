@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar, Literal, cast
 
 import yaml
+from pydantic import ValidationError
 
 from nanopnp.api.project.studies import Preflight, StudyValue, described
 from nanopnp.core.documents import load_yaml
@@ -29,10 +30,10 @@ from nanopnp.gui.web.screens import SUITES
 from nanopnp.io.case_paths import UnknownCasePathError, input_paths, schema_default, value_at
 from nanopnp.io.models import METADATA_KEYS, MODEL_KINDS, ModelKind, leaves
 from nanopnp.io.models import owner_of as kind_of
-from nanopnp.io.project import RUNS_FOLDER, STORE_FOLDER, ItemKind
+from nanopnp.io.project import RUNS_FOLDER, STORE_FOLDER, SWEEPS_FOLDER, ItemKind
 from nanopnp.io.runs import RUN_RECORD_FILENAME, held_record, record_stamp
 from nanopnp.pipeline.case import resolve
-from nanopnp.sweep.document import Axis, load_sweep
+from nanopnp.sweep.document import Axis, linked_files, load_sweep
 from nanopnp.sweep.forecast import Forecast, forecast
 from nanopnp.sweep.generate import (
     Linear,
@@ -73,6 +74,7 @@ __all__ = [
     "SWEEP_MODES",
     "AxisForm",
     "AxisRow",
+    "LinkedCsv",
     "Listed",
     "ListedSweep",
     "Planned",
@@ -80,6 +82,7 @@ __all__ = [
     "Stamped",
     "StudyModel",
     "SweepMode",
+    "SweepRead",
     "SweepRows",
     "axes",
     "axis_names",
@@ -87,12 +90,14 @@ __all__ = [
     "case_rows",
     "charge_record",
     "check_range",
+    "check_unlinked",
     "default_of",
     "first_sample",
     "first_tool",
     "forget",
     "in_mode",
     "is_number",
+    "linked_points",
     "listed",
     "listed_runs",
     "listed_sweeps",
@@ -115,6 +120,7 @@ __all__ = [
     "queue_places",
     "range_of",
     "reached",
+    "read_sweep",
     "recipe_of",
     "record_of",
     "record_quantities",
@@ -387,15 +393,37 @@ class AxisRow:
 
 
 @dataclass(frozen=True)
+class LinkedCsv:
+    """The CSV that a stepped list's points are in, read each time the sweep is planned.
+
+    Parameters
+    ----------
+    file
+        The CSV as the sweep's file names it.
+    columns, count
+        The paths its first row names, and its points; none where it was not read.
+    refusal
+        Why it was not read, in words; None where it was.
+    """
+
+    file: str
+    columns: tuple[str, ...] = ()
+    count: int = 0
+    refusal: str | None = None
+
+
+@dataclass(frozen=True)
 class SweepRows:
     """A sweep as its form shows it: how its rows make its points, the rows, and its sample.
 
-    ``sample`` gives a sample's method, count and seed; its ranges are the rows'.
+    ``sample`` gives a sample's method, count and seed; its ranges are the rows'. ``linked`` is
+    the CSV that holds a stepped list's points in place of rows.
     """
 
     mode: SweepMode
     rows: tuple[AxisRow, ...] = ()
     sample: Sample = field(default_factory=first_sample)
+    linked: LinkedCsv | None = None
 
     def drawn(self) -> Sample:
         """Return the sample over the rows' ranges."""
@@ -454,12 +482,18 @@ def is_number(value: object) -> bool:
     return isinstance(value, int | float) and not isinstance(value, bool)
 
 
-def sweep_rows(axes: Sequence[Axis]) -> SweepRows | None:
+def sweep_rows(axes: Sequence[Axis], refusal: str | None = None) -> SweepRows | None:
     """Return a sweep's axes as its form's rows with their mode; None where they form none.
 
-    One axis of assignments is a stepped list and one sample a sample; axes of one path each are
-    crossed. A file written by hand in another form has no rows.
+    One axis of assignments or of a linked CSV is a stepped list and one sample a sample; axes of
+    one path each are crossed. A file written by hand in another form has no rows. ``refusal`` is
+    why the CSV was not read, where it was not.
     """
+    if len(axes) == 1 and axes[0].csv is not None:
+        (axis,) = axes
+        said = refusal if axis.unread else None
+        linked = LinkedCsv(str(axis.csv), axis.paths(), len(axis.points()), said)
+        return SweepRows("stepped", linked=linked)
     if len(axes) == 1 and axes[0].sample is not None:
         sample = axes[0].sample
         ranges = (AxisRow(path, range=each) for path, each in sample.ranges.items())
@@ -541,6 +575,15 @@ def check_range(given: Range) -> None:
         )
 
 
+def check_unlinked(found: SweepRows) -> None:
+    """Refuse a change of rows that a linked CSV holds."""
+    if found.linked is not None:
+        raise InvalidValueError(
+            f"The points are in the CSV {Path(found.linked.file).name}. Copy them into the sweep "
+            "first, or remove its axis."
+        )
+
+
 def in_mode(found: SweepRows, mode: SweepMode, labels: Mapping[str, str]) -> SweepRows:
     """Return a sweep's rows turned to another way of making points from them.
 
@@ -554,6 +597,7 @@ def in_mode(found: SweepRows, mode: SweepMode, labels: Mapping[str, str]) -> Swe
     """
     if mode == found.mode:
         return found
+    check_unlinked(found)
     if mode == "sampled":
         for row in found.rows:
             if not all(is_number(value) for value in row.values):
@@ -599,16 +643,29 @@ def axis_names(rows: Sequence[AxisRow], kept: Sequence[Axis]) -> list[str]:
 
 
 def written_axes(
-    found: SweepRows, labels: Mapping[str, str], kept: Sequence[Axis] = ()
+    found: SweepRows,
+    labels: Mapping[str, str],
+    kept: Sequence[Axis] = (),
+    beside: Path | None = None,
 ) -> list[Axis]:
     """Return the axes a sweep's rows write; ``kept`` are its file's, whose names stand.
+
+    ``beside`` is the folder that a linked CSV is named from.
 
     Raises
     ------
     InvalidValueError
-        If a row of a stepped list holds neither one value nor as many as the longest row.
+        If a row of a stepped list holds neither one value nor as many as the longest row, or a
+        linked CSV is refused.
     """
     rows = found.rows
+    if found.linked is not None:
+        name = next((axis.name for axis in kept if axis.csv is not None), STEPS)
+        drawn = {"name": name, "csv": found.linked.file}
+        try:
+            return [Axis.model_validate(drawn, context={"beside": beside})]
+        except ValidationError as error:
+            raise InvalidValueError(str(error.errors()[0]["ctx"]["error"])) from None
     if found.mode == "every":
         return [row.axis(name) for name, row in zip(axis_names(rows, kept), rows, strict=True)]
     if found.mode == "sampled":
@@ -712,15 +769,61 @@ def listed(model: StudyModel) -> tuple[StudyValue, ...]:
         return ()
 
 
-def axes(model: StudyModel) -> tuple[Axis, ...]:
-    """Return the axes of the study's sweep, or none where it has no sweep or it does not load."""
+@dataclass(frozen=True)
+class SweepRead:
+    """A study's sweep file as read: its axes, and why it, or a CSV it names, does not read.
+
+    With a refusal, the axes are those of the file read with its CSVs unread, or none where it
+    does not load that way either.
+    """
+
+    axes: tuple[Axis, ...] = ()
+    refusal: str | None = None
+
+
+_LINKED: Stamped[tuple[Path, ...]] = Stamped()
+
+
+def _linked_by(source: Path) -> tuple[Path, ...]:
+    return _LINKED(source, linked_files)
+
+
+def linked_points(root: Path) -> tuple[Path, ...]:
+    """Return each CSV that a sweep file of the project at ``root`` names, there or not."""
+    sources = sorted((root / SWEEPS_FOLDER).glob("*.sweep.yaml"))
+    return tuple(dict.fromkeys(each for source in sources for each in _linked_by(source)))
+
+
+def _linked_stamps(source: Path) -> tuple[Hashable, ...]:
+    return tuple(stamp_of(each) for each in _linked_by(source))
+
+
+# Kept while the sweep's file and each CSV it names stand: a form asks for it several times over.
+_READ: Stamped[SweepRead] = Stamped(lambda source: (stamp_of(source), _linked_stamps(source)))
+
+
+def read_sweep(model: StudyModel) -> SweepRead:
+    """Return the study's sweep as its file and the CSVs it names give it."""
     source = sweep_file(model.project, model.name)
     if not source.is_file():
-        return ()
-    try:
-        return tuple(load_sweep(source).axes)
-    except (*REFUSED, TypeError):
-        return ()
+        return SweepRead()
+
+    def read(path: Path) -> SweepRead:
+        try:
+            return SweepRead(tuple(load_sweep(path).axes))
+        except (*REFUSED, TypeError) as error:
+            said = str(error).replace(f"{model.project.root}/", "")
+        try:
+            return SweepRead(tuple(load_sweep(path, read_linked=False).axes), said)
+        except (*REFUSED, TypeError):
+            return SweepRead((), said)
+
+    return _READ(source, read)
+
+
+def axes(model: StudyModel) -> tuple[Axis, ...]:
+    """Return the axes of the study's sweep, or none where it has no sweep or it does not load."""
+    return read_sweep(model).axes
 
 
 def axis_paths(model: StudyModel, *, units: bool = True) -> dict[str, str]:
@@ -938,10 +1041,11 @@ def planned(model: StudyModel, ended: int = 0) -> Planned:
     """Return the study's sweep planned, with its forecast, built once while nothing it reads moves.
 
     The plan is kept by project and study while the texts of the sweep's file, the study's and
-    its three models' stand, and ``ended``, the count of the queue's ended entries, which may have
-    filled the store the forecast reads.
+    its three models' and the stamps of the CSVs the sweep names stand, and ``ended``, the count
+    of the queue's ended entries, which may have filled the store the forecast reads.
     """
-    return _PLANS(model, (_texts(model), ended), lambda: _plan(model))
+    linked = _linked_stamps(sweep_file(model.project, model.name))
+    return _PLANS(model, (_texts(model), linked, ended), lambda: _plan(model))
 
 
 def preflight(model: StudyModel, ended: int = 0, cleaned: int = 0) -> Preflight | str:
@@ -972,8 +1076,9 @@ def _preflight(model: StudyModel) -> Preflight | str:
 
 
 def _plan(model: StudyModel) -> Planned:
-    if not axes(model):
-        return Planned(None, None, None)
+    read = read_sweep(model)
+    if read.refusal is not None or not read.axes:
+        return Planned(None, None, read.refusal)
     source = sweep_file(model.project, model.name)
     try:
         plan = build_plan(load_sweep(source), source=source, check_meshes=False)

@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from nanopnp.api.project import ProjectError
+from nanopnp.gui.web.study import linked_points
 from nanopnp.gui.workbench.history import History, forget
 from nanopnp.gui.workbench.suites.analysis import TOPIC as RESULTS
 from nanopnp.gui.workbench.suites.continuum import TOPIC as CONTINUUM
@@ -55,6 +56,7 @@ TOPICS_OF: Mapping[str, tuple[str, ...]] = {
     "plugin": FILE_TOPICS,
     "sweep-file": (STUDY,),
     "input": (*FILE_TOPICS, MOLECULAR),
+    "points": (STUDY, *FILE_TOPICS),
     "run": (RUN_TOPIC, RESULTS),
     "sweep": (RUN_TOPIC, RESULTS),
 }
@@ -96,6 +98,9 @@ def _read(root: Path) -> Stamps:
     # A hidden name is a copy on its way there, which is an input or a run once it has its own.
     for path in sorted((root / INPUTS_FOLDER).glob("[!.]*")):
         add("input", path)
+    # After the inputs, so that a CSV among them which a sweep names is Study's too.
+    for path in linked_points(root):
+        add("points", path)
     for record in sorted((root / RUNS_FOLDER).glob(f"*/[!.]*/{RUN_RECORD_FILENAME}")):
         add("run", record.parent, record)
     for path in sorted((root / SWEEPS_FOLDER).glob("*")):

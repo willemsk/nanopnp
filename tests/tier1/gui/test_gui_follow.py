@@ -20,6 +20,7 @@ from nanopnp.gui.web.states import SOLVED
 from nanopnp.gui.workbench.follow import TOPICS_OF
 from nanopnp.gui.workbench.interface import Context
 from nanopnp.gui.workbench.suites.analysis import AnalysisSide
+from nanopnp.io.artefact import SWEEP_SCHEMA
 from nanopnp.io.project import COMPARISON_SCHEMA, PROJECT_FILENAME, read_project
 from nanopnp.io.results import RESULTS_FILENAME, Cut, ResultsFile, write_results
 from nanopnp.post.fields import FIELDS_FILENAME
@@ -171,6 +172,32 @@ def test_ver115_c_each_kind_of_path_rewritten_or_added_is_named_with_its_topics(
     _rewrite(bench.root / place, text)
     assert set(bench.opened.follow.catch_up(bench.opened)) == set(TOPICS_OF[kind])
     assert bench.opened.follow.catch_up(bench.opened) == ()
+
+
+@pytest.mark.parametrize("inside", [True, False])
+def test_ver123_k_a_linked_csv_written_again_names_studys_topic_wherever_it_lies(
+    bench: Bench, tmp_path: Path, inside: bool
+) -> None:
+    csv = bench.root / "inputs" / "points.csv" if inside else tmp_path / "far.csv"
+    csv.parent.mkdir(parents=True, exist_ok=True)
+    csv.write_text("boundary_conditions.bias_V\n0.05\n", encoding="utf-8")
+    sweep = {
+        "schema": SWEEP_SCHEMA,
+        "name": NAME,
+        "base": f"../studies/{NAME}.yaml",
+        "axes": [{"name": "steps", "csv": "../inputs/points.csv" if inside else str(csv)}],
+    }
+    (bench.root / "sweeps").mkdir(exist_ok=True)
+    (bench.root / f"sweeps/{NAME}.sweep.yaml").write_text(yaml.safe_dump(sweep), encoding="utf-8")
+    follow = bench.opened.follow
+    follow.catch_up(bench.opened)
+    assert follow.catch_up(bench.opened) == ()
+    _rewrite(csv, "")
+    assert set(follow.catch_up(bench.opened)) == set(TOPICS_OF["points"])
+    assert TOPICS_OF["sweep-file"][0] in TOPICS_OF["points"]
+    # Gone, it is named once more.
+    csv.unlink()
+    assert set(follow.catch_up(bench.opened)) == set(TOPICS_OF["points"])
 
 
 @pytest.mark.parametrize("edit", EDITS)

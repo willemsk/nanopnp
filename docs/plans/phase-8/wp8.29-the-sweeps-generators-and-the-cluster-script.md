@@ -406,7 +406,7 @@ kept by a `Stamped`, so read once while the file stands; `follow.py:_read` stamp
   `docs/design/workbench.md`'s row of Sweep: an axis's form and origin, *Sample*, and what each refuses (D2, D9);
   done when `tests/tier1/gui/test_gui_study_side.py` and `tests/gui/suites/test_gui_study.py` pass.
   **Executor:** main
-- [ ] 11. `gui/web/study.py`, `gui/web/runs.py`, `gui/workbench/suites/study.py`, `gui/workbench/follow.py`,
+- [x] 11. `gui/web/study.py`, `gui/web/runs.py`, `gui/workbench/suites/study.py`, `gui/workbench/follow.py`,
   `docs/design/workbench.md`'s row of Sweep: *Import points…*, *Keep the file linked*, *Copy into the sweep*, a
   CSV that does not read, the kept plan's signature and the followed CSV (D5, D9); done when
   `tests/tier1/gui/test_gui_study_side.py`, `tests/tier1/gui/test_gui_follow.py` and

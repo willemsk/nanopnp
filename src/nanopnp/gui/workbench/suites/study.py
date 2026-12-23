@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import math
+import tempfile
 import threading
-from collections.abc import Hashable, Mapping, Sequence
+from collections.abc import Hashable, Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
+from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, cast
 
 from pydantic import BaseModel, ConfigDict, ValidationError
@@ -51,8 +54,10 @@ from nanopnp.gui.web.study import (
     METHODS,
     MODEL_PATHS,
     STAGE_WORDS,
+    STEPS,
     SWEEP_MODES,
     AxisRow,
+    LinkedCsv,
     Listed,
     ListedSweep,
     StudyModel,
@@ -63,6 +68,7 @@ from nanopnp.gui.web.study import (
     axis_paths,
     case_rows,
     check_range,
+    check_unlinked,
     default_of,
     first_tool,
     forget,
@@ -85,6 +91,7 @@ from nanopnp.gui.web.study import (
     preflight,
     range_of,
     reached,
+    read_sweep,
     recipe_of,
     record_of,
     record_quantities,
@@ -112,6 +119,7 @@ from nanopnp.gui.workbench.forms import (
     ToolEntry,
     ToolState,
 )
+from nanopnp.gui.workbench.interface import Upload
 from nanopnp.gui.workbench.outdated import STALE_TOPIC, STALE_WORD, stale_words
 from nanopnp.gui.workbench.suites.served import (
     ITEM_TOPICS,
@@ -128,17 +136,17 @@ from nanopnp.io.case import CaseValidationError, asked
 from nanopnp.io.case_paths import UnknownCasePathError, case_fields, field_at, value_at
 from nanopnp.io.manifest import DEVIATIONS_GROUP
 from nanopnp.io.models import MODEL_KINDS
-from nanopnp.io.project import SWEEPS_FOLDER, project_lock
+from nanopnp.io.project import INPUTS_FOLDER, SWEEPS_FOLDER, project_lock
 from nanopnp.io.variables import known_unit, unit_symbol
 from nanopnp.physics.registry import case_model, role_conditions
 from nanopnp.physics.terms import CONDITIONS
 from nanopnp.pipeline.checks import options_at
 from nanopnp.sweep.collect import DATASET_FILENAME
+from nanopnp.sweep.document import Axis
+from nanopnp.sweep.generate import points_from_csv
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
-    from pathlib import Path
-
-    from nanopnp.api.project import Preflight, StudyValue
+    from nanopnp.api.project import Preflight, Project, StudyValue
     from nanopnp.api.project.runs import Staleness
     from nanopnp.core.plugins import Handler
     from nanopnp.gui.web.map import States
@@ -148,7 +156,6 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.gui.workbench.interface import Context, Look
     from nanopnp.gui.workbench.opened import Opened
     from nanopnp.io.models import ModelKind
-    from nanopnp.sweep.document import Axis
 
 __all__ = [
     "NAME",
@@ -232,6 +239,8 @@ RANGE_KEYS = {
 SAMPLE_METHOD = "sample-method"
 SAMPLE_COUNT = "sample-count"
 SAMPLE_SEED = "sample-seed"
+POINTS_FILE = "points-file"
+POINTS_LINKED = "points-linked"
 DIFF_WITH = "diff-with"
 """The ids of the fields that hold no case path: the toggle, the adders' boxes and the sweep's."""
 
@@ -277,6 +286,8 @@ AXES_COLUMNS: dict[SweepMode, list[str]] = {
 }
 SCALES = {"linear": "Linear", "log": "Logarithmic"}
 NO_RANGE = "Add an axis first."
+UNLOADED = "The sweep's file does not load. Correct it in the file."
+LINKED_ROWS = "The points are the linked CSV's. Copy them into the sweep to add an axis."
 WAVE_NOTE = "A point waits for the wave before it, whose solution it starts from."
 RUN_COLUMNS = ("Run", "State", "Bias", "Current", "Conductance")
 STATE_COLUMN = RUN_COLUMNS.index("State")
@@ -363,6 +374,8 @@ class _Held:
     boxes: dict[str, str] = field(default_factory=dict)
     more: str | None = None
     mode: SweepMode = "every"
+    # Whether a CSV of points chosen next stays linked, or is copied in.
+    linked: bool = False
     seen: Hashable = None
     # The folder names of the sweeps whose points *Runs* lists.
     opened: set[str] = field(default_factory=set)
@@ -811,7 +824,7 @@ class StudySide:
 
     # -- the writes --------------------------------------------------------------------------
 
-    def set(
+    def set(  # noqa: PLR0913 - a form's write names one of these
         self,
         context: Context,
         root: str,
@@ -821,8 +834,13 @@ class StudySide:
         value: object = None,
         reset: bool = False,
         action: str | None = None,
+        file: object = None,
     ) -> object:
-        """Set ``field``, reset it, or run ``action``, in ``tool``'s form of ``item``."""
+        """Set ``field``, reset it, or run ``action``, in ``tool``'s form of ``item``.
+
+        ``file`` is the :class:`~nanopnp.gui.workbench.interface.Upload` a multipart write hands
+        over, a CSV of points.
+        """
         project = project_of(context, root)
         found = _tool(tool)
         model = self.model(context, item)
@@ -831,7 +849,10 @@ class StudySide:
                 return self._act(context, model, found, action)
             if field is None:
                 raise InvalidValueError("A write of a form names a field or an action.")
-            self._write(context, model, found, field, None if reset else value)
+            if file is not None:
+                self._take(context, model, field, file)
+            else:
+                self._write(context, model, found, field, None if reset else value)
         return True
 
     def shown(
@@ -1067,13 +1088,21 @@ class StudySide:
             self._written(context, model)
         elif verb == "add-variable":
             self._add_variable(context, model)
-        elif verb == "remove-axis" and what.isdigit():
+        elif not self._act_on_rows(context, model, verb, what):
+            raise InvalidValueError(f"Study's forms have no action {text_of(action)}.")
+        return True
+
+    # Run an action on the rows of Sweep's form; return whether ``verb`` is one.
+    def _act_on_rows(self, context: Context, model: StudyModel, verb: str, what: str) -> bool:
+        if verb == "remove-axis" and what.isdigit():
             self._remove_axis(context, model, int(what))
         elif verb == "new-seed":
             found = self._formed(model, "sampled")
             self._sample(context, model, SAMPLE_SEED, found.sample.seed + 1)
+        elif verb == "copy-points":
+            self._copy_points(context, model)
         else:
-            raise InvalidValueError(f"Study's forms have no action {text_of(action)}.")
+            return False
         return True
 
     def _run_study(self, context: Context, model: StudyModel) -> None:
@@ -1239,6 +1268,13 @@ class StudySide:
             self._range(context, model, name, index, value)
         elif field in (SAMPLE_METHOD, SAMPLE_COUNT, SAMPLE_SEED):
             self._sample(context, model, field, value)
+        elif field == POINTS_LINKED:
+            self.held(model).linked = bool(value)
+            context.changed(TOPIC)
+        elif field == POINTS_FILE:
+            if not isinstance(value, str) or not value:
+                raise InvalidValueError("Choose a CSV of points.")
+            self._import(context, model, Path(value).expanduser().resolve())
         else:
             return False
         return True
@@ -1259,14 +1295,17 @@ class StudySide:
     # -- the sweep ---------------------------------------------------------------------------
 
     def _rows(self, model: StudyModel) -> SweepRows | None:
-        found = axes(model)
-        return sweep_rows(found) if found else SweepRows(self.held(model).mode)
+        read = read_sweep(model)
+        if not read.axes and read.refusal is None:
+            return SweepRows(self.held(model).mode)
+        return sweep_rows(read.axes, read.refusal) if read.axes else None
 
     # The sweep's rows, where its file writes them in a form the rows hold, and in ``mode``.
     def _formed(self, model: StudyModel, mode: SweepMode | None = None) -> SweepRows:
         found = self._rows(model)
         if found is None:
-            raise InvalidValueError(OTHER_FORM)
+            read = read_sweep(model)
+            raise InvalidValueError(OTHER_FORM if read.axes else str(read.refusal))
         if mode is not None and (found.mode != mode or not found.rows):
             raise InvalidValueError(
                 f"The sweep has no row of {SWEEP_MODES[mode]}. Its form has changed since."
@@ -1275,19 +1314,32 @@ class StudySide:
 
     def _write_rows(self, context: Context, model: StudyModel, found: SweepRows) -> None:
         project = model.project
-        try:
-            if found.rows:
-                written = written_axes(found, axis_paths(model), axes(model))
+        source = sweep_file(project, model.name)
+        written: list[Axis] = []
+        with _said(project):
+            if found.rows or found.linked is not None:
+                kept = axes(model)
+                written = written_axes(found, axis_paths(model), kept, beside=source.parent)
+        self._write_axes(context, model, written)
+        self.held(model).mode = found.mode
+
+    # Write the sweep over ``written``, or remove its file where there is no axis.
+    def _write_axes(self, context: Context, model: StudyModel, written: Sequence[Axis]) -> None:
+        project = model.project
+        linked = [axis for axis in (*axes(model), *written) if axis.csv is not None]
+        with _said(project):
+            if written:
                 write_sweep(project, model.name, written)
             else:
                 with project_lock(project.root):
                     sweep_file(project, model.name).unlink(missing_ok=True)
-        except (*REFUSED, TypeError) as error:
-            raise InvalidValueError(str(error).replace(f"{project.root}/", "")) from None
-        self.held(model).mode = found.mode
         forget(model)
-        context.changed(TOPIC)
-        context.changed("frame:changes")
+        if linked:
+            # A CSV linked or let go is another file that the frame follows.
+            file_changed(context, TOPIC)
+        else:
+            context.changed(TOPIC)
+            context.changed("frame:changes")
 
     def _write_row(
         self, context: Context, model: StudyModel, found: SweepRows, index: int, row: AxisRow
@@ -1297,6 +1349,9 @@ class StudySide:
 
     def _remove_axis(self, context: Context, model: StudyModel, index: int) -> None:
         found = self._formed(model)
+        if found.linked is not None and index == 0:
+            self._write_rows(context, model, SweepRows(found.mode))
+            return
         at = _place(found, str(index))
         rows = (*found.rows[:at], *found.rows[at + 1 :])
         self._write_rows(context, model, replace(found, rows=rows))
@@ -1321,6 +1376,7 @@ class StudySide:
         if path not in offered_paths:
             raise InvalidValueError(f"A sweep of this study cannot vary {path}.")
         found = self._formed(model)
+        check_unlinked(found)
         if any(row.path == path for row in found.rows):
             raise InvalidValueError(f"{offered_paths[path]} has an axis already.")
         current = _current(model, path)
@@ -1415,8 +1471,62 @@ class StudySide:
             context, model, replace(found, sample=found.sample.model_copy(update=update))
         )
 
+    # -- the CSV of points -------------------------------------------------------------------
+
+    def _take(self, context: Context, model: StudyModel, field: str, file: object) -> None:
+        if field != POINTS_FILE:
+            raise InvalidValueError("Study's forms take a file only as a CSV of points.")
+        if not isinstance(file, Upload):
+            raise InvalidValueError(
+                "A file from this computer is sent as a part of the write, not as a value."
+            )
+        with tempfile.TemporaryDirectory(prefix="nanopnp-upload-") as folder:
+            sent = file.save(Path(folder) / file.name)
+            if self.held(model).linked:
+                # The user's computer may be another one, so what is linked is the project's copy.
+                points_from_csv(sent)
+                sent = model.project.inputs.add(sent)
+            self._import(context, model, sent.resolve())
+
+    def _import(self, context: Context, model: StudyModel, source: Path) -> None:
+        project = model.project
+        if self._formed(model).mode != "stepped":
+            raise InvalidValueError("A CSV's points make a stepped list. Choose that first.")
+        points, _ = points_from_csv(source)
+        if not self.held(model).linked:
+            copied = Axis(name=STEPS, assignments=cast("Any", [dict(point) for point in points]))
+            self._write_axes(context, model, [copied])
+            return
+        naming = [path for path in points[0] if path in MODEL_PATHS]
+        if naming:
+            raise InvalidValueError(
+                f"The column {naming[0]} chooses a model, which a linked CSV cannot. Turn "
+                "Keep the file linked off, and choose the CSV again."
+            )
+        inputs = (project.root / INPUTS_FOLDER).resolve()
+        if inputs in source.parents:
+            named = f"../{INPUTS_FOLDER}/{source.relative_to(inputs).as_posix()}"
+        else:
+            named = str(project.inputs.add(source, link=True))
+        self._write_rows(context, model, SweepRows("stepped", linked=LinkedCsv(named)))
+
+    def _copy_points(self, context: Context, model: StudyModel) -> None:
+        found = self._formed(model)
+        if found.linked is None:
+            raise InvalidValueError("The sweep links no CSV.")
+        if found.linked.refusal is not None:
+            raise InvalidValueError(found.linked.refusal)
+        self._write_axes(context, model, [axis.imported() for axis in axes(model)])
+
     def _sweep_held(self, model: StudyModel) -> str | None:
-        if not axes(model):
+        read = read_sweep(model)
+        if read.refusal is not None:
+            return (
+                "The CSV of points is not read. Its axis says why."
+                if read.axes
+                else "The sweep's file does not load. Its note says why."
+            )
+        if not read.axes:
             return "Add an axis to sweep."
         # A point takes its axis's value for the study's: the plan says whether one is refused.
         if planned(model, _ended(self.opened)).refusal is None:
@@ -1430,6 +1540,15 @@ class StudySide:
 
 
 # -- what the reads and writes share ----------------------------------------------------------
+
+
+# Refuse what a sweep's write raises in the library's words, free of the project's folder.
+@contextmanager
+def _said(project: Project) -> Iterator[None]:
+    try:
+        yield
+    except (*REFUSED, TypeError) as error:
+        raise InvalidValueError(str(error).replace(f"{project.root}/", "")) from None
 
 
 # A field's id parted into what it is and the place of its row: ``axis-start:0``.
@@ -1881,7 +2000,10 @@ class _Form:
         ]
 
     def _sweep_lines(self) -> list[str]:
-        found = axes(self.model)
+        read = read_sweep(self.model)
+        found = read.axes
+        if not found and read.refusal is not None:
+            return [plain(read.refusal)]
         if not found:
             return [NO_SWEEP]
         names = axis_paths(self.model)
@@ -1893,6 +2015,8 @@ class _Form:
             if axis.generate is not None
             else f"{METHODS[axis.sample.method]} sample: {_points(axis.sample.count)}"
             if axis.sample is not None
+            else _linked_line(axis)
+            if axis.csv is not None
             else f"{axis.name}: {len(axis.points())} steps"
             for axis in found
         ]
@@ -2181,20 +2305,27 @@ class _Form:
     def _sweep(self) -> list[FormSection]:
         model = self.model
         found = self.side._rows(model)
+        read = read_sweep(model)
+        # Why the rows cannot be edited: the file writes another form, or does not load at all.
+        closed = None if found is not None else OTHER_FORM if read.axes else UNLOADED
+        linked = None if found is None else found.linked
         mode = self.held.mode if found is None else found.mode
         names = axis_paths(model)
         plan = planned(model, _ended(self.side.opened))
         warned = plan.forecast.warnings() if plan.forecast is not None else ()
         notes = []
         rows: list[TableRow] = []
-        if found is None:
+        if closed == OTHER_FORM:
             notes.append(FormNote(id="form", tone="warning", lines=[OTHER_FORM]))
-        else:
+        if linked is not None:
+            rows.append(_linked_row(linked, names))
+        if found is not None:
             labels = axis_names(found.rows, axes(model))
             for index, row in enumerate(found.rows):
                 mine = [line for line in warned if f"axis '{labels[index]}'" in line]
                 rows.append(self._axis_row(mode, index, row, names.get(row.path, row.path), mine))
-        if plan.refusal is not None:
+        # A CSV that does not read says so in its row.
+        if plan.refusal is not None and (linked is None or linked.refusal is None):
             notes.append(
                 FormNote(
                     id="refused",
@@ -2222,20 +2353,21 @@ class _Form:
                         hint=MODE_HINTS[mode],
                         help=said,
                         terms=terms,
-                        held=None if found is not None else OTHER_FORM,
+                        held=closed,
                     )
                 ],
                 tables=[
                     FormTable(
                         id="axes",
                         title="Axes",
-                        columns=AXES_COLUMNS[mode],
+                        columns=AXES_COLUMNS[mode] if linked is None else ["CSV"],
                         rows=rows,
-                        empty="No axis yet.",
+                        empty="No axis yet." if closed is None else closed,
                     )
                 ],
             ),
             *([] if found is None or mode != "sampled" else [self._sample(found)]),
+            *([] if found is None or mode != "stepped" else [self._points(found)]),
             FormSection(
                 title="New axis",
                 fields=[
@@ -2253,7 +2385,7 @@ class _Form:
                         help="A new axis starts around the study's value; set its ends in its row."
                         if mode == "sampled"
                         else "A new axis starts at the study's value; type more in its row.",
-                        held=None if found is not None else OTHER_FORM,
+                        held=closed if linked is None else LINKED_ROWS,
                     )
                 ],
             ),
@@ -2377,6 +2509,42 @@ class _Form:
                 ),
             ],
             actions=[Action(id="new-seed", label="New seed", held=held)],
+        )
+
+    # Where a stepped list takes its points from a CSV, linked or copied in.
+    def _points(self, found: SweepRows) -> FormSection:
+        linked = found.linked
+        copy = Action(
+            id="copy-points",
+            label="Copy into the sweep",
+            held=None
+            if linked is None or linked.refusal is None
+            else "The CSV is not read, so it has no points to copy.",
+        )
+        return FormSection(
+            title="Points from a CSV",
+            fields=[
+                FormField(
+                    id=POINTS_LINKED,
+                    label="Keep the file linked",
+                    kind="toggle",
+                    value=self.held.linked,
+                    help="On, the sweep reads the file each time it is planned. Off, its rows are "
+                    "copied into the sweep.",
+                ),
+                FormField(
+                    id=POINTS_FILE,
+                    label="Import points\N{HORIZONTAL ELLIPSIS}",
+                    kind="file",
+                    value=None,
+                    accepts=[".csv"],
+                    folder=str(self.model.project.root / INPUTS_FOLDER),
+                    hint="The first row names what each column sets, such as "
+                    "boundary_conditions.bias_V, and each later row is a point."
+                    + (" Its points replace the axes above." if found.rows or linked else ""),
+                ),
+            ],
+            actions=[] if linked is None else [copy],
         )
 
     def _plan_lines(self, found: Any, warned: Sequence[str]) -> list[str]:  # noqa: ANN401 - a Planned
@@ -2528,6 +2696,26 @@ class _Form:
             ],
             actions=[self._run_action(), *actions],
         )
+
+
+def _linked_line(axis: Axis) -> str:
+    said = "not read" if axis.unread else _points(len(axis.points()))
+    return f"Points of {Path(str(axis.csv)).name}: {said}"
+
+
+# The row of a linked CSV: its name, where it lies, and what it holds or why it is not read.
+def _linked_row(linked: LinkedCsv, names: Mapping[str, str]) -> TableRow:
+    if linked.refusal is None:
+        columns = listed_words(names.get(path, path) for path in linked.columns)
+        said = f"{_points(linked.count)}, each setting {columns}."
+    else:
+        said = plain(linked.refusal)
+    return TableRow(
+        id="axis-0",
+        label=Path(linked.file).name,
+        lines=[f"Linked: {linked.file}", said],
+        actions=[Action(id="remove-axis:0", label="Remove axis", icon="remove")],
+    )
 
 
 def _values(axis: Axis) -> list[object]:
