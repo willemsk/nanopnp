@@ -386,3 +386,90 @@ break them.
 narrow widths; a clean clone; mark B4 again.
 
 [ruling-8.md](ruling-8.md) carries the six points to the builder.
+
+## Stage 2: the second check of the storyboard, at `4d58cab`
+
+The writer revised the first part under ruling 7: 23 slides, with a new slide for the filter test
+and a table of plain words for Spike 2b's verdict. The source checker of the first pass read the
+revision in full on 23 December 2026, and a new reader took K5 from a new extract with the same
+key and with the three classes of terms that the author confirmed.
+
+**The first part is close, and not yet checked.** K2, K4 and K7 now hold. K3 fails on seven
+sentences, three of which the revision broke, K6 on two entries, and K5 on two terms.
+
+| Mark | Result | Why |
+|---|---|---|
+| K1, traced | Pass with one minor finding | Every numeral agrees with its source and every item has its row. One row cites a ruling for a fact of physics (13) |
+| K2, verdicts | Holds, under the confirmed readings | 2-09, 2b-10 and 2b-11 tell their verdicts rightly; both halves of rule 4 stand on 2b-10 with their reasons; registered words, rulings and dates are exact |
+| K3, nothing new | Fail | Seven findings (1 to 7) |
+| K4, shape | Holds | Opening 3; Spike 2 has 1, 3, 4 and 1; Spike 2b has 2, 3, 4 and 2. The checker's recount equals every stated count |
+| K5, the viewer's test | Fail on two terms | All ten answers hold the key's elements. Two card labels of 0-03 must be looked up |
+| K6, buildable | Fail on two entries | The limit mark of D2b-07 contradicts itself (8); 2b-04 says its notes hold what they no longer hold (9) |
+| K7, form | Holds; land not run by the checker | |
+
+All 24 findings of the first pass are repaired, two with a remainder (4 and 10 below). The
+checker accepts the three points that the writer read differently from ruling 7: the block left
+out of I2b-1 as a range; no reason given for W1's conductance being too high, because
+`report.md` gives none; and "the factor of 2.55 goes" on 2b-03. The physics of the arrows in
+D0-01, D2b-02 and D2-07 is now right.
+
+**What must be repaired.**
+
+1. **2-03 and 2-04 name the wrong quantity.** They say the models rank the pores "by
+   conductance". The marks rank the conductance over its bulk value. The checker ranked the plain
+   conductance from the committed files: the 1D model then gives 0.992 pooled, 0.902 in the
+   median group and 0.543 in the lowest, and meets every ranking limit. The failure exists for
+   the conductance over its bulk value alone.
+2. **2-04's recall is not the registered one.** The report counts kept designs that are best or
+   near-best. By the slide's own definition 0.76 would be 0.72 and 0.90 would be 0.85.
+3. **2-05 and 2b-07 have lost the goal.** The recall of 0.76 belongs to the third goal alone, the
+   most selective pores among those that conduct at least the median; on the other two it is
+   1.00. 2b-07 names its goal nowhere.
+4. **2-07 says "an ion alone".** The factor of 2.55 is Na⁺'s; for Cl⁻ alone the same arithmetic
+   gives about 1.6.
+5. **2b-11 drops a scope and an attribution.** "W2 ranks the conductance better than W1" is the
+   parent session's reading, of the pooled value, the median group and the lowest scored group;
+   W1 ranks better in 5 of the 22 scored groups. "Its one failure" holds at the assumed error
+   alone.
+6. **2b-06's title** says both repairs rank the pores, without "in every scored group". W1 has
+   0.454 in a group that is not scored, and the figure prints it.
+7. **D2b-10 is marked *registered* as a whole.** Its line on the errors as measured is
+   exploratory, by the entry of S2b-2.
+8. **D2b-07's limit mark** on the row of 12 stands "between the tenth and the eleventh" dot. Ten
+   of 12 is 0.83 and fails; eleven are needed.
+9. **2b-04's setting** sends the rest of *What must be said* to the notes, which no longer hold
+   the 20 to 29 times nor that it is a guide and not a test.
+
+**What should be repaired.** 10: 0-02's *What the viewer must grasp* still has every result
+checked. 11: 0-02's notes have "registered" cover the words of each verdict, and Spike 3's report
+gives no class in words. 12: "ranked almost perfectly" on 2-05 has lost "pooled"; the flow's
+lowest group is 0.294. 13: the row of 0-01's fact F4 cites a ruling for physics. 14: the tag
+"selective: one ion carries most of the current" is not the goal, which is the cation's share.
+15: 2-07 credits the reading to the check, and it is the spike's session's. 16: 2b-01 no longer
+says "at low salt" or "charged" on the slide. 17: "the two faults" on 2b-04 can be taken for the
+two parts of 2-07. 18: 2b-03 does not say what W1 does about the salt that the water carries.
+19: the row of 2b-10's "one set below the model's median" cites too little. 20: "by up to 2.1
+times" on 2b-08 can be read as 210 % too high. 21: 2b-07's notes say "before any of these pores
+was solved", and the brief's reviewer had solved 28 of them; the report says "before any solve".
+
+**K6, what is still to guess.** 2b-09's setting quotes the report's table and not the built
+figure's labels, and gives its two middle rows no heading. 2b-06 names a "line at 0.50" that the
+figure does not have. On the turned A2-1 the curve's legend still reads "V3", the axis title
+still says "the upper mouth", and 2b-01 does not say whether W2's curve goes with its picture.
+Four entries give axis labels without units. The struck-through arrow of D2-07 has no direction.
+
+**K5, the reader.** Every element of the key is in the answers; for Spike 2b's proposal the
+reader names the new set of 360 pores and does not repeat why it had to be new. Two terms must be
+looked up, both card labels of 0-03: "design gradients" and "consistent energy model". Nineteen
+terms could be worked out from the slide, and the rest are standard. The hardest slides are
+2b-02, 2b-09 and 2-07. Where the reader was still lost: on 2b-07 the 17 filled dots before a
+limit mark after the eighteenth look like a fail, with the near-best dot beside the row; 2b-06's
+words count pores while its picture shows rank agreement; 2-02's title has three resistors and
+its picture six; "as measured" on 2b-10 names no range; and the 20 best of 2b-07 cannot be
+derived from 360 pores without knowing that they are five at each of four concentrations.
+
+**Not checked:** `just land`, which the writer ran; the modules in a browser; the other spikes'
+files behind the cards of 0-03.
+
+[ruling-9.md](ruling-9.md) carries the repairs to the writer and names the entries that the
+builder may start on.
