@@ -2,8 +2,9 @@
 
 **Status:** rulings of the parent session of 23 December 2026, on the findings of the independent
 check of the 14 static figures ([check.md](check.md), *Stage 2: the check of the static
-figures*). The author has not yet confirmed them. Planning only, not normative requirements:
-`SPECIFICATION.md` always governs.
+figures*). The author confirmed them on 23 December 2026, with ruling 8: asked whether the
+static figures are accepted subject to the repairs, the answer was "Accept with repairs".
+Planning only, not normative requirements: `SPECIFICATION.md` always governs.
 
 ## For the writer: three entries of `figures.md`
 

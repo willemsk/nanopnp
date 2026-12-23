@@ -1,9 +1,10 @@
 # Report-out, stage 2 — ruling 8: six small repairs to the static figures
 
 **Status:** rulings of the parent session of 23 December 2026, on the second check of the static
-figures ([check.md](check.md), *Stage 2: the second check of the static figures*). The author has
-not yet confirmed them. Planning only, not normative requirements: `SPECIFICATION.md` always
-governs.
+figures ([check.md](check.md), *Stage 2: the second check of the static figures*). The author
+confirmed them on 23 December 2026, with ruling 6: asked whether the static figures are accepted
+subject to the repairs, the answer was "Accept with repairs". Planning only, not normative
+requirements: `SPECIFICATION.md` always governs.
 
 The static figures are checked: the repairs of ruling 6 hold. These six points are drawing
 repairs and one of provenance. None changes a number, a caption or an entry of `figures.md`. The

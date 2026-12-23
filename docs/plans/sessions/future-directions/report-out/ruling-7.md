@@ -3,8 +3,8 @@
 **Status:** rulings of the parent session of 23 December 2026, on the two independent checks of
 the storyboard's first part at `dbe1f78` ([check.md](check.md), *Stage 2: the first check of the
 storyboard*). The three readings under *How two marks are read* change how a registered mark is
-applied, and the author has not yet confirmed them. Planning only, not normative requirements:
-`SPECIFICATION.md` always governs.
+applied; the author confirmed them on 23 December 2026 with the answer "Confirm all". Planning
+only, not normative requirements: `SPECIFICATION.md` always governs.
 
 The first part is not yet checked, so the builder builds no slide from `dbe1f78`. The writer
 revises the opening and the parts of Spikes 2 and 2b under this ruling and hands them back. The
