@@ -902,5 +902,12 @@ drawn by the parent session at 1280 by 720 px with no console error and no outsi
 put on the private artifact. It is not independently checked: the built deck is checked once, as
 a whole.
 
+**The corrections are made.** The writer repaired all of them at `a16fd8f` on
+`claude/report-out` (head `b4888e6`), on 19 slides, in `figures.md` and in two places of
+`report.md`, and brought the grasp of 5a-06 to the same cost of a step, 3.2 to 6.3 times v1's.
+The parent session read the whole change against the list: each correction says what its source
+says, no identifier moved, and the deck keeps 70 slides. That commit is named to the builder as
+the one the whole deck is built from.
+
 **Not checked:** unchanged text; any slide in a browser by a checker; the K4 counts beyond the
 writer's own generator.
