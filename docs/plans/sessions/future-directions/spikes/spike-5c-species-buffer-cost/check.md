@@ -1,9 +1,10 @@
 # Spike 5c — the independent check of the result
 
 **Status:** record of the parent session, 23 December 2026. The spike's report, scripts and results
-are on the branch `claude/spike-5c-species-buffer-cost`, in this folder, at `d5a368e` as checked
-and at `faf7ccc` with the section its report gained afterwards; this file records the check that the [brief](brief.md) asks for before `00-overview.md` links the
-outcome. Planning only, not normative requirements: `SPECIFICATION.md` always governs.
+are on the branch `claude/spike-5c-species-buffer-cost`, in this folder, at `d5a368e` as checked and
+at `faf7ccc` with the section its report gained afterwards; this file records the check that the
+[brief](brief.md) asks for before `00-overview.md` links the outcome. Planning only, not normative
+requirements: `SPECIFICATION.md` always governs.
 
 **The check's verdict.** Part I's *scales* stands. Part III's *bounded* stands, with a thin margin
 on Y2. Part II's *not sound, by the brief's rule* stands as the outcome of the registered rule, and
@@ -84,9 +85,10 @@ on a trace species at or near zero.
 - **The constants** are plausible and carry no unit error. Acetate's recombination rate comes to
   4.49 × 10¹⁰ per molar second, and the Tris-like buffer's 340 per second is its `K_a` times
   4 × 10¹⁰.
-- **The timing marks.** Every ratio that has committed repeats recomputes exactly. The checker's
-  own runs, 41 repeats on K1's working mesh, alone on the machine, give A₄ᵐ over A₂ 2.36 (bound 2.6), C⁺ over A 2.83
-  (bound 3) and C⁺ over B 1.015 (bound 1.25), with null ratios of 1.020, 0.984 and 0.963.
+- **The timing marks.** Every ratio that has committed repeats recomputes exactly. The checker's own
+  runs, 41 repeats on K1's working mesh, alone on the machine, give A₄ᵐ over A₂ 2.36 (bound 2.6), C⁺
+  over A 2.83 (bound 3) and C⁺ over B 1.015 (bound 1.25), with null ratios of 1.020, 0.984 and
+  0.963.
 - **The order of work.** The extension has one commit, `383891e`, whose hash matches the records
   sampled, and each part's marks follow its checks. After Q3 the script gained the abort's record
   and the diagnosis, and nothing else.
