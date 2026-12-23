@@ -8,6 +8,7 @@ import json
 import logging
 from collections.abc import Mapping, Sequence
 from pathlib import Path
+from typing import Any, cast
 
 from nanopnp.core.errors import EXIT_GATE, InvalidValueError, MissingFileError, NanopnpError, listed
 from nanopnp.core.hashing import Canonicalisable, canonical, decode_floats
@@ -340,6 +341,10 @@ def collect(
         "rectification_notes": notes,
         "rows": rows,
     }
+    samples = _samples(plan)
+    if samples:
+        # Only where the plan holds one, as the crossing's below.
+        summary["sample"] = samples
     if plan.crossing:
         # Only where asked, so a dataset of a sweep that asks none keeps its keys.
         summary["reversal"], summary["reversal_notes"] = _crossings(plan, by_index)
@@ -404,6 +409,12 @@ def read_dataset(directory: Path) -> SweepArtefact:
         payload={"dataset": path},
         summary=summary,
     )
+
+
+def _samples(plan: SweepPlan) -> list[Canonicalisable]:
+    # Each sampled axis's recipe, from which its points are drawn again (FR-25).
+    axes = cast("Sequence[Mapping[str, Any]]", plan.document.get("axes", ()))
+    return [{"axis": axis["name"], **axis["sample"]} for axis in axes if "sample" in axis]
 
 
 def _undispatched(

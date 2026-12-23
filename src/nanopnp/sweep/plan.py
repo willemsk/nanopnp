@@ -8,6 +8,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from functools import cached_property, lru_cache
 from itertools import product
+from math import prod
 from pathlib import Path
 from typing import cast
 
@@ -485,7 +486,8 @@ def _crossed(axis: Axis, base: CaseDocument) -> tuple[str, ...]:
 
 
 def _barriers(document: SweepDocument, base: CaseDocument) -> tuple[bool, ...]:
-    return tuple(bool(_crossed(axis, base)) for axis in document.axes)
+    # A sample's neighbours in its list are near each other in no value, so each point is a root.
+    return tuple(axis.sample is not None or bool(_crossed(axis, base)) for axis in document.axes)
 
 
 WALL_SIZE_PATHS: tuple[str, ...] = (
@@ -622,8 +624,23 @@ def _warnings(
     document: SweepDocument, barriers: Sequence[bool], base: CaseDocument
 ) -> tuple[str, ...]:
     found: list[str] = []
+    rooted = prod(
+        len(axis.points()) for axis, barrier in zip(document.axes, barriers, strict=True) if barrier
+    )
     for axis, barrier in zip(document.axes, barriers, strict=True):
+        if axis.sample is not None and not axis.sample.balanced:
+            found.append(
+                f"axis {axis.name!r} takes {axis.sample.count} points of a Sobol sample, which "
+                "covers its ranges evenly only where the count is a power of 2, such as 8 or 16"
+            )
         if not barrier:
+            continue
+        if axis.sample is not None and not _crossed(axis, base):
+            found.append(
+                # §5.3.4; NUM-18 for the ladder
+                f"axis {axis.name!r} is a random sample, whose points start from no neighbour, so "
+                f"{rooted} members of this sweep climb the full continuation ladder"
+            )
             continue
         resized = (path for path in _moved_paths(axis, base) if _under(path, WALL_SIZE_PATHS))
         crossed = sorted({*_crossed(axis, base), *resized})

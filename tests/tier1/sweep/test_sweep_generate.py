@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
+import math
 from pathlib import Path
+from typing import Any, cast
 
 import pytest
 
 from nanopnp.io.case import CaseValidationError
+from nanopnp.sweep.collect import collect
 from nanopnp.sweep.document import Axis, SweepDocument, loads_sweep
-from nanopnp.sweep.plan import SweepPlan, plan_from_document
+from nanopnp.sweep.generate import Range, Sample, sampled
+from nanopnp.sweep.plan import SweepPlan, plan_from_document, read_plan, write_plan
 from tests.tier1.sweep.test_sweep_plan import BASE
 
 BIAS = "boundary_conditions.bias_V"
@@ -127,10 +131,166 @@ def test_ver123_a_recipe_that_gives_no_axis_is_refused_by_its_name(form: str) ->
         _axis(form)
 
 
+# -- a seeded sample ----------------------------------------------------------
+
+METHODS = ("latin_hypercube", "sobol")
+
+
+def _sample(method: str, *, count: int = 8, seed: int = 7) -> str:
+    return (
+        f"  - name: draw\n    sample:\n      method: {method}\n      count: {count}\n"
+        f"      seed: {seed}\n      ranges:\n"
+        f"        {BIAS}: {{min: -0.15, max: 0.15}}\n"
+        f"        {SALT}: {{min: 0.01, max: 1, scale: log}}\n"
+    )
+
+
+def _units(axis: Axis) -> tuple[list[float], list[float]]:
+    # Each value's place in its range, 0 to 1, the second by ratio.
+    points = axis.points()
+    bias = [(float(point[BIAS]) + 0.15) / 0.3 for point in points]
+    salt = [math.log(float(point[SALT]) / 0.01) / math.log(100.0) for point in points]
+    return bias, salt
+
+
+@pytest.mark.parametrize("method", METHODS)
+def test_ver123_a_sample_is_planned_again_identically_from_its_seed(
+    base: Path, method: str
+) -> None:
+    first = _plan(base, _sample(method))
+    second = _plan(base, _sample(method))
+    assert [point.assignments for point in first.points] == [
+        point.assignments for point in second.points
+    ]
+    assert first.hash == second.hash
+    assert _plan(base, _sample(method, seed=8)).hash != first.hash
+
+
+@pytest.mark.parametrize("method", METHODS)
+def test_ver123_a_sample_fills_each_range_as_its_method_says(method: str) -> None:
+    axis = loads_sweep(_text(_sample(method))).axes[0]
+    parts = 8 if method == "latin_hypercube" else 2
+    for units in _units(axis):
+        assert all(0.0 <= unit <= 1.0 for unit in units)
+        held = [sum(1 for unit in units if int(unit * parts) == part) for part in range(parts)]
+        assert held == [8 // parts] * parts
+
+
+@pytest.mark.parametrize(
+    ("method", "expected"),
+    [
+        (
+            "latin_hypercube",
+            [
+                (0.090160560987, 0.0297476770751),
+                (0.030648666193, 0.367779424028),
+                (-0.129700475016, 0.260267209656),
+                (-0.006621930583, 0.0431009535303),
+            ],
+        ),
+        (
+            "sobol",
+            [
+                (0.045128055476, 0.683314006649),
+                (-0.104190739151, 0.0994806620427),
+                (-0.057822761033, 0.132907322254),
+                (0.092857871577, 0.0161634718934),
+            ],
+        ),
+    ],
+)
+def test_ver123_a_seed_gives_the_recorded_points_whatever_the_sampling_library(
+    method: str, expected: list[tuple[float, float]]
+) -> None:
+    # Recorded from SciPy 1.18.1: another library's points for one seed are another sample.
+    axis = loads_sweep(_text(_sample(method, count=4))).axes[0]
+    assert [(point[BIAS], point[SALT]) for point in axis.points()] == expected
+
+
+def test_ver123_an_unbalanced_sobol_count_plans_with_a_warning(base: Path) -> None:
+    def said(count: int) -> list[str]:
+        plan = _plan(base, _sample("sobol", count=count))
+        return [line for line in plan.warnings if "power of 2" in line]
+
+    assert said(8) == []
+    (line,) = said(6)
+    assert "'draw'" in line
+
+
+def test_ver123_a_sample_without_its_seed_is_refused() -> None:
+    text = _text(_sample("sobol").replace("      seed: 7\n", ""))
+    with pytest.raises(CaseValidationError, match="seed"):
+        loads_sweep(text)
+
+
+@pytest.mark.parametrize("method", METHODS)
+def test_ver123_the_plan_and_the_dataset_record_what_draws_the_sample_again(
+    base: Path, tmp_path: Path, method: str
+) -> None:
+    axes = _sample(method).replace(BIAS, "swapped").replace(SALT, BIAS).replace("swapped", SALT)
+    axes = axes.replace("min: -0.15, max: 0.15", "min: 0.1, max: 0.2")
+    plan = read_plan(write_plan(_plan(base, axes), tmp_path / "run"))
+    recorded = {
+        "method": method,
+        "count": 8,
+        "seed": 7,
+        "ranges": [
+            {"path": SALT, "min": 0.1, "max": 0.2, "scale": "linear"},
+            {"path": BIAS, "min": 0.01, "max": 1.0, "scale": "log"},
+        ],
+    }
+    (axis,) = cast("list[dict[str, Any]]", plan.document["axes"])
+    assert axis["sample"] == recorded
+    dataset = collect(plan, tmp_path / "run", members=())
+    assert dataset.summary["sample"] == [{"axis": "draw", **recorded}]
+    # The record alone, its ranges in their order, gives the points back.
+    again = Sample(
+        method=axis["sample"]["method"],
+        count=axis["sample"]["count"],
+        seed=axis["sample"]["seed"],
+        ranges={
+            each["path"]: Range(min=each["min"], max=each["max"], scale=each["scale"])
+            for each in axis["sample"]["ranges"]
+        },
+    )
+    assert list(sampled(again)) == [dict(point.assignments) for point in plan.points]
+
+
+@pytest.mark.parametrize("method", METHODS)
+def test_ver123_every_sampled_point_is_a_root_in_the_first_wave(base: Path, method: str) -> None:
+    plan = _plan(base, _sample(method))
+    assert [(point.parent, point.wave) for point in plan.points] == [(None, 0)] * 8
+    (line,) = [line for line in plan.warnings if "climb" in line]
+    assert "'draw'" in line
+    assert "8 members" in line
+
+
+def test_ver123_a_crossed_axis_chains_inside_each_sampled_point(base: Path) -> None:
+    membrane = "physics.solid_permittivities.membrane"
+    crossed = f"  - {{name: membrane, path: {membrane}, values: [2.0, 3.2, 4.0]}}\n"
+    plan = _plan(base, _sample("sobol") + crossed)
+    assert len(plan.points) == 24
+    for point in plan.points:
+        assert point.wave == point.coordinates[1]
+        if point.coordinates[1] == 0:
+            assert point.parent is None
+            continue
+        assert point.parent is not None
+        parent = plan.points[point.parent]
+        assert parent.coordinates == (point.coordinates[0], point.coordinates[1] - 1)
+
+
+def test_ver123_a_sampled_axis_that_declares_an_origin_is_refused() -> None:
+    with pytest.raises(CaseValidationError, match="The axis 'draw'"):
+        loads_sweep(_text(_sample("sobol") + "    origin: 0\n"))
+
+
 # -- the plan's record --------------------------------------------------------
 
 
-def test_ver123_an_axis_of_a_listed_form_keeps_its_record_and_so_its_plans_hash() -> None:
+def test_ver123_an_axis_of_a_listed_form_keeps_its_record_and_so_its_plans_hash(
+    base: Path, tmp_path: Path
+) -> None:
     document: SweepDocument = loads_sweep(
         _text(
             f"  - {{name: bias, path: {BIAS}, values: [0.05, 0.1]}}\n"
@@ -140,3 +300,5 @@ def test_ver123_an_axis_of_a_listed_form_keeps_its_record_and_so_its_plans_hash(
     axes = document.summary()["axes"]
     assert isinstance(axes, list)
     assert [set(axis) for axis in axes] == [{"name", "paths", "length", "origin"}] * 2
+    plan = _plan(base, f"  - {{name: bias, path: {BIAS}, values: [0.05, 0.1]}}\n")
+    assert "sample" not in collect(plan, tmp_path / "run", members=()).summary
