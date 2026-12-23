@@ -314,7 +314,9 @@ quantities are left to build, names the count of earlier runs instead.
 directives)` and `shell(plan, plan_file, *, store, runs, workdir, out, workers)` each return `{path: text}`, and the
 command writes each with `newline="\n"`. Every path in a command is quoted by `shlex.quote`; a value of an `#SBATCH`
 line passes the check of `render_slurm.py:directive`, moved here, which refuses what `sbatch` would not read as
-written, a working directory with a space among it.
+written, a working directory with a space among it. The job's name is only a label, so what `sbatch` cannot read in the
+sweep's name becomes a hyphen there and refuses nothing. A directive is given as `account=lab` or `--account=lab`, and
+an option of the other scheduler is refused, as `sweep run --index` refuses what it does not read.
 
 - **Slurm** gives three texts: `<out>`, `<stem>.member.sbatch` and `<stem>.collect.sbatch`. The member's is
   `render_slurm.py`'s, with each directive as an `#SBATCH` line and `--runs` in its command where given. The
@@ -385,7 +387,7 @@ kept by a `Stamped`, so read once while the file stands; `follow.py:_read` stamp
   record): the estimate, a study's stage times, the time a run made again keeps, and the plan's lines (D6, D7);
   done when `tests/tier1/sweep/test_sweep_estimate.py`, `tests/tier1/pipeline/test_run_record.py`,
   `tests/tier1/api/test_project_preflight.py` and `tests/tier1/sweep/test_sweep_cli.py` pass. **Executor:** main
-- [ ] 6. `sweep/cluster.py`, `cli/sweeping.py`, §5.3.4: the scripts, a large wave's arrays, the collecting job
+- [x] 6. `sweep/cluster.py`, `cli/sweeping.py`, §5.3.4: the scripts, a large wave's arrays, the collecting job
   and `--runs` (D8); done when `tests/tier1/sweep/test_sweep_script.py` and
   `tests/tier1/sweep/test_sweep_cli.py` pass. **Executor:** main
 - [ ] 7. `api/project/inputs.py`, `api/project/transfer.py`,
