@@ -174,9 +174,10 @@ server and tells you when they differ. If a new component test takes more than 3
 tag `ci`, as in `test("name", { tags: ["ci"] }, async () => { ... })`; it then runs in GitHub Actions
 but not before a push.
 
-The browser tests drive the page and a live server together. They live in `tests/gui/` and use Playwright with Chromium through pytest-playwright.
-To run either kind locally, install Chromium once with `uv run playwright install chromium` (or set
-`NANOPNP_CHROMIUM` to an existing browser executable). Run the browser tests with
+The browser tests drive the page and a live server together. They live in `tests/gui/` and use
+Playwright with Chromium through pytest-playwright. To run either kind locally, install Chromium
+once with `uv run playwright install chromium` (or set `NANOPNP_CHROMIUM` to an existing browser
+executable). Run the browser tests with
 `NANOPNP_REQUIRE_BROWSER=1 uv run pytest tests/gui`. In CI, a failing test of either kind
 uploads its trace and screenshot as the `test-results-<leg>` artifact.
 
@@ -230,12 +231,12 @@ numerical methods, and verification. When contributing code:
   validated ePNP-NS model must be opt-in and recorded in the run's provenance manifest.
 
 Tests live in `tests/tier{1,2,3,4}/` (the directory sets the tier marker automatically), and the
-browser tests in `tests/gui/` (marked `gui`). The workbench's component tests live in `web/tests/`. Inside Tiers 1 and 2, put a test in the folder named
-after the `nanopnp` subpackage it tests, such as `tests/tier1/mesh/`, with the guards in
-`architecture/` and the worked examples in `tests/tier2/examples/`; give it a name no other test
-file has. Tests import shared helpers absolutely, as in
-`from tests.gui.gui_server import until`. Tests must not access the network or require a COMSOL
-licence.
+browser tests in `tests/gui/` (marked `gui`). The workbench's component tests live in `web/tests/`.
+Inside Tiers 1 and 2, put a test in the folder named after the `nanopnp` subpackage it tests, such
+as `tests/tier1/mesh/`, with the guards in `architecture/` and the worked examples in
+`tests/tier2/examples/`; give it a name no other test file has. Tests import shared helpers
+absolutely, as in `from tests.gui.gui_server import until`. Tests must not access the network or
+require a COMSOL licence.
 
 ## Physics guidelines
 

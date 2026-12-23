@@ -40,7 +40,7 @@ from nanopnp.core.plugins import WORKBENCH_PLUGINS
 from nanopnp.core.quantities import unit_of
 from nanopnp.core.stages import walk_order
 from nanopnp.gui.run_model import RunModel
-from nanopnp.gui.solver import Failed
+from nanopnp.gui.solver import Failed, Rung, Stage, Started
 from nanopnp.gui.web import study as study_logic
 from nanopnp.gui.web.fields import label_of, output_label, plain
 from nanopnp.gui.web.library import what_it_is
@@ -94,6 +94,7 @@ from nanopnp.sweep.document import Axis, load_sweep
 from nanopnp.sweep.estimate import StageTimes, estimate, words
 from nanopnp.sweep.plan import PLAN_FILENAME, SweepPlan, build_plan, read_plan, write_plan
 from nanopnp.sweep.run import MEMBERS_DIRNAME, MemberResult
+from tests.gui.gui_heard import Call, formed, redrawn
 from tests.gui.gui_server import fixture_project, until
 
 BIAS = "boundary_conditions.bias_V"
@@ -1700,7 +1701,8 @@ def test_study_side_run_study_is_held_with_its_reason_and_field_while_a_check_re
             form = bench.pane(tool)
             actions = _actions(form)
             assert actions["run"]["held"] == "Correct Membrane thickness first."
-            assert _notes(form)["problem"]["lines"] == [SAID]
+            problem = _notes(form)["problem"]
+            assert (problem["lines"], problem["verdict"]) == ([SAID], True)
             link = actions["to-field"]
             assert (link["command"], link["args"]) == (
                 "app:show-field",
@@ -2667,3 +2669,106 @@ def test_ver120_h_the_first_change_is_named_and_the_rest_are_counted() -> None:
     # A switch reads on or off, and the equations by their title, as every other list says them.
     switch = ("physics", "nacl", "physics.corrections.steric", True, False)
     assert said(switch).endswith(" was on, now off")
+
+
+def test_ver121_each_write_names_the_topics_of_every_view_it_changes(bench: Bench) -> None:
+    # A write that names too few leaves the charts, the points or *Case* on the run or the value
+    # before, until the page is loaded again.
+    side, root, name, item = bench.side, bench.root, bench.name, bench.item
+    sweep = _on_disk(bench)
+    views: dict[str, Call] = {
+        "runs": lambda c: side.runs(c, item),
+        "case": lambda c: side.case(c, item),
+        "points": lambda c: side.points(c, item),
+        "convergence": lambda c: side.convergence(c, item),
+        "rungs": lambda c: side.rungs(c, item),
+        "manifest": lambda c: side.manifest(c, item),
+        "differences": lambda c: side.differences(c, item),
+    }
+
+    def setting(tool: str, **values: Any) -> Call:  # noqa: ANN401 - a form's value
+        return lambda c: side.set(c, root, item, f"study:{tool}", **values)
+
+    point = f"point:{sweep}:0"
+    (record,) = bench.model().records()
+    ended = bench.entry("failed")
+    side.pick(bench.context(), root, name, f"record:{record.name}")
+    writes: tuple[tuple[str, str, Call, set[str]], ...] = (
+        ("diff", "runs", setting("runs", field="diff-with", value=point), {"form", "differences"}),
+        ("open", "runs", lambda c: side.fold(c, root, name, f"sweep:{sweep}", True), {"runs"}),
+        (
+            "queue's line",
+            "runs",
+            lambda c: side.shown(c, root, item, "study:runs", entry=ended.number),
+            {"form", "runs", "convergence", "rungs", "manifest"},
+        ),
+        (
+            "pick",
+            "runs",
+            lambda c: side.pick(c, root, name, f"point:{sweep}:1"),
+            {"form", "runs", "manifest", "differences"},
+        ),
+        ("whole", "overview", setting("overview", field="whole", value=True), {"form", "case"}),
+        ("value", "setup", setting("setup", field=BIAS, value=0.07), {"form", "case"}),
+    )
+    for write, tool, call, changed in writes:
+        reads = {"form": formed(side, item, f"study:{tool}"), **views}
+        assert redrawn(bench.context, reads, call) >= changed, write
+
+
+def test_ver121_k_the_steps_of_a_run_and_the_counts_of_a_sweep_are_kept_from_a_screen_reader(
+    bench: Bench,
+) -> None:
+    # A note that is not quiet is read aloud at every Newton step and every point's end.
+    entry = bench.entry("running")
+    assert entry.run is not None
+    entry.run.consume(
+        [
+            Started(case="case.yaml", store=None),
+            Stage(name="solve", index=8, total=10),
+            Rung(name="bias", stage=8, index=6, total=20, reporting=True, tolerance=1e-8),
+        ]
+    )
+    (record,) = bench.model().records()
+    for key in (f"entry:{entry.number}", f"record:{record.name}", f"sweep:{_on_disk(bench)}"):
+        bench.side.pick(bench.context(), bench.root, bench.name, key)
+        notes = _notes(bench.pane("runs"))
+        assert notes["progress"]["lines"], key
+        assert (notes["picked"]["quiet"], notes["progress"]["quiet"]) == (False, True), key
+
+
+def test_ver112_l_show_result_and_a_queue_lines_result_name_the_folder_of_their_own_run(
+    bench: Bench,
+) -> None:
+    # A button that named the newest run would show another run's numbers under the one picked.
+    project = bench.project
+    root = Path(bench.root)
+    sweep = _on_disk(bench)
+    (record,) = bench.model().records()
+    points = project.runs.sweep_points(project.root / SWEEPS_FOLDER / sweep)
+    folders = {f"record:{record.name}": record}
+    folders |= {f"point:{sweep}:{p.index}": p.run for p in points if p.run is not None}
+    assert len(set(folders.values())) == 3
+    for key, folder in folders.items():
+        bench.side.pick(bench.context(), bench.root, bench.name, key)
+        shown = _actions(bench.pane("runs"))["show-result"]
+        assert (shown["command"], shown["args"]) == (
+            "analysis:show-run",
+            {"run": folder.relative_to(root).as_posix()},
+        )
+    ended = {}
+    for key, folder in folders.items():
+        entry = bench.entry()
+        assert entry.run is not None
+        entry.run.directory = folder
+        ended[entry.number] = (key, folder.relative_to(root).as_posix())
+        bench.opened.bench.queue.set(entry, "done")
+    build = bench.opened.bench.queue.add("a build", run=RunModel())
+    assert build.run is not None
+    build.run.directory = record
+    bench.opened.bench.queue.set(build, "done")
+    sent = FrameSide(bench.opened, lambda: None).queue(bench.context())
+    assert isinstance(sent, dict)
+    results = {each["number"]: each["result"] for each in sent["entries"]}
+    assert {number: results[number] for number in ended} == {n: r for n, (_, r) in ended.items()}
+    assert results[build.number] == ""

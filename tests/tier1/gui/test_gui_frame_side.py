@@ -229,6 +229,8 @@ def test_ver110_f_cleared_runs_stay_in_runs_a_retry_queues_anew_and_a_run_names_
     assert isinstance(shown, dict)
     row = next(row for row in shown["entries"] if row["number"] == again.number)
     assert row["steps"] == {"done": 7, "of": 20}
+    # Its line selects the study with its runs.
+    assert (row["item"], row["tool"]) == (f"study/{study}", "study:runs")
     assert "rung 7 of 20" in row["progress"]
     again.status = "failed"
 

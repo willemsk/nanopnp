@@ -16,6 +16,8 @@ carries the tag `ci`; a change to what a read answers has its folder recorded ag
 legs whose times drift apart are cut again by `uv run just gui-seconds`. Evidence: item 23's Outcome;
 [where the suite's time goes](../../../knowledge/07-software-stack/where-the-per-push-suites-time-goes.md);
 [what a component test needs](../../../knowledge/07-software-stack/component-tests-over-recorded-answers.md).
+Merged, it takes the next alpha tag of the open series. [The review](../../code_reviews/wp0.1015-2.md) left one open
+item, [REV-0.1015-1](../../project/review/REV-0.1015-1.md).
 
 This plan has no parent phase plan:
 [RUL-0.1015-1](../../../specification/history/wp0.1015-browser-tests-to-component-tests.md) sets its scope.
@@ -628,6 +630,16 @@ The counts are those of `fe7c083`, with WP8.28's tests added in items 2 and 18 a
   > and stands at the limit past which the gate asks for more tags. Pytest took 183 s, 3 s past the
   > gate's usual 180 s. A run of all 314 component tests, in two halves on four cores, then showed nine untagged tests
   > over 3 s, at 3.0 to 4.1 s; §7.1 has them tagged `ci`, which leaves 205 for the push: 85 s, run alone.
+
+  > **Outcome — one review of the three parts, and the whole package's cost.** The review (RUL-0.1015-5, base
+  > `3ce3555e`, head `bad701d1`) made nine findings: eight are fixed on part 3, most of them checks of what the server
+  > sends that no test held once a test had moved, and one is left open,
+  > [REV-0.1015-1](../../project/review/REV-0.1015-1.md). The fixes add Tier 1 tests, seven of them tagged `ci` by
+  > hand. Part 3's push gate then took 236 s, of it 85 s the component tests. The In brief estimated 3 to 4 sessions,
+  > 10 to 16 agent hours and 8 touches. Measured over part 3's branch, which carries the log of all three, before this
+  > record: 3 sessions and 30 sub-agents, 13.8 agent hours, 19 touches, 1.82 M tokens written and 286 M read from the
+  > cache. Five windows of `np-implement` read 11,244 to 17,212 words before their first edit, over the 10,000-word
+  > limit.
 
 ### Verification
 
