@@ -653,7 +653,9 @@ async function namesStay(tool: Tool, view: string): Promise<void> {
   await eventually(() => [said("Protein").length, said("Membrane").length]).toEqual([0, 1]);
   expect(page.errors).toEqual([]);
 }
-test("test_a_zoomed_maps_names_stay_in_its_frame_on_the_domains_in_view", () => namesStay("region", REGION));
+test("test_a_zoomed_maps_names_stay_in_its_frame_on_the_domains_in_view", { tags: ["ci"] }, () =>
+  namesStay("region", REGION),
+);
 test("test_a_zoomed_maps_names_stay_in_its_frame_on_the_domains_in_view_mesh", { tags: ["ci"] }, () =>
   namesStay("mesh", MESH),
 );

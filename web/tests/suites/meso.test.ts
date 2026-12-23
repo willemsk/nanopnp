@@ -571,7 +571,7 @@ test("test_ver107_f_charge_maps_residues_are_the_charges_and_picks_follow_until_
 
 // -- (n): the charge map's probe ------------------------------------------------------------------------------------
 
-test("test_ver117_n_a_charge_probe_shows_its_density_and_residues_at_the_probe", async () => {
+test("test_ver117_n_a_charge_probe_shows_its_density_and_residues_at_the_probe", { tags: ["ci"] }, async () => {
   await show("charge");
   probing();
   await probeSent(1, await probeByKeys([-2, 1]));

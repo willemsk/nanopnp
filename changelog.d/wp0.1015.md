@@ -1,5 +1,5 @@
 WP0.1015: most browser tests moved to fast component tests (VER-122, new; VER-79 (d); VER-102 to VER-108, VER-112,
-VER-115 to VER-118, VER-120 and VER-123 (m), whose claims about the page change their place and not their content;
+VER-115 to VER-118, VER-120, VER-121 (i) to (m) and VER-123 (m), whose claims about the page change their place and not their content;
 §7.1; §7.6; RUL-0.1015-1 to RUL-0.1015-4). The
 [plan](../docs/plans/standalone/wp0.1015-browser-tests-to-component-tests.md) records the work and its measures.
 
@@ -15,5 +15,5 @@ VER-115 to VER-118, VER-120 and VER-123 (m), whose claims about the page change 
   (gui-2)`, where eight ran. What the moved tests asserted of a file, a scene or the library stands in
   `tests/tier1/gui/`.
 - **Changed**: for contributors, a pull request that is ready runs the component tests in two legs of their own,
-  `tests (web-1)` and `tests (web-2)`, cut by each file's recorded time. The push gate runs those of at most 3 s where a change reaches the workbench; a slower one carries the tag
-  `ci`.
+  `tests (web-1)` and `tests (web-2)`, cut by each file's recorded time. The push gate runs those of at most 3 s where a
+  change reaches the workbench; a slower one carries the tag `ci`.

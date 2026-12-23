@@ -267,7 +267,7 @@ async function areaMenu(title: string, entry: string): Promise<void> {
   await eventually(() => all("[data-area-menu]").length).toBe(0);
 }
 
-test("test_ver102_q_a_tab_bars_menu_splits_maximises_restores_and_closes_the_others", async () => {
+test("test_ver102_q_a_tab_bars_menu_splits_maximises_restores_and_closes_the_others", { tags: ["ci"] }, async () => {
   const [one, two] = [pane("1"), pane("2")];
   const holding = (view: string): Group | undefined => groups().find((each) => each.views.includes(view));
   await opened("1", "2");

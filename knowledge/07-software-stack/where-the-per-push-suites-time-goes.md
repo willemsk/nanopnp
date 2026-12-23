@@ -1,7 +1,7 @@
 ---
 type: Measurement
 title: Where the per-push suite's time goes
-description: What the commit hook and the push gate cost on the 4-core cloud host before and after the gates' selections were ruled, which tests carry the time, what a browser test spends on a fresh browser context, and what CI's browser tests took before and after WP8.30's conversion.
+description: What the commit hook and the push gate cost on the 4-core cloud host before and after the gates' selections were ruled, which tests carry the time, what a browser test spends on a fresh browser context, what CI's browser tests took before and after WP8.30's conversion, and what they and the component tests took once WP0.1015 had moved most of them.
 tags:
 - software
 - testing
@@ -65,6 +65,15 @@ recorded again the same day, 11 of them new (RUL-p1000-6). With the first list t
 took 122 s wall, its four workers ending within 3 s of each other. With the documentation build
 beside it the gate took 158 s and the land 164 s **[verified][^pr1000]**.
 
+### The component tests before a push
+
+Since WP0.1015 the push gate also runs the component tests of at most 3 s where a change reaches the workbench. In the
+land of `deda55cc3` that stage took 120 s for 214 tests, pytest's 183 s, and the whole gate 320 s; the author had chosen
+these tests on an estimate of about 6 minutes a push (RUL-0.1015-4). The stage takes longer than its tests did alone:
+the 211 of an earlier head took 78 s, before their waits asked again for what is still drawn, and the stage took 96, 107
+and 120 s in three lands. Nine more tests took over 3 s in a later run of them all and were tagged `ci`; the 205 left
+took 85 s, run alone **[verified][^wp1015-after]**.
+
 ### A browser test's fresh context
 
 Each VER-78 test opens a page in a new browser context, so the workbench's script bundle loads cold:
@@ -99,6 +108,12 @@ physical cores through psutil **[verified][^wp830]**.
   the slowest leg's tests took 308 to 370 s, a median of 340 s, and the eight legs' together 1,862 to 2,196 s, a
   median of 2,018 s. With each job's set-up the slowest took 374 to 568 s, a median of 416 s, and the eight together
   2,383 to 2,881 s, a median of 2,520 s **[verified][^wp1015]**.
+- **Cut to two browser legs and two of component tests,** once 298 of the 364 browser tests had moved: in five runs of
+  one head the same day, all passed, the slower browser leg's tests took 200 to 270 s, a median of 256 s, and the slower
+  component leg's 249 to 336 s, a median of 295 s. The four legs' tests took 933 to 1,172 s together, a median of 950 s,
+  under half of the eight legs' 2,018 s. With each job's set-up the slowest of the four took 319 to 381 s, a median of
+  349 s, and the four together 1,178 to 1,407 s, a median of 1,208 s against 2,520 s. The slowest job of a ready pull
+  request is now `tests (tier1)`, 401 to 620 s, a median of 440 s **[verified][^wp1015-after]**.
 
 [^pr822]: Measured by the chore of pull request 822 in this container
     ([its record](../../specification/history/pr822-the-gates-selections.md)): pytest's
@@ -119,3 +134,7 @@ physical cores through psutil **[verified][^wp830]**.
 [^wp1015]: Measured for [WP0.1015](../../docs/plans/standalone/wp0.1015-browser-tests-to-component-tests.md)'s
     criterion 5: CI runs 51284603090, 51285569390, 51287368062 (its second attempt), 51288123349 and 51288799301, all
     passed, the tests' time from the line `### tests (gui-k)` of each job's log and the job's from the GitHub API.
+
+[^wp1015-after]: WP0.1015's item 23: CI run 51362528932 of `deda55cc3`, its five attempts read as those above; the push
+    gate's own lines in three lands on the 4-core cloud host, the documentation build beside it; and `uv run just
+    web-test '--tags-filter=!ci'` there, one run.

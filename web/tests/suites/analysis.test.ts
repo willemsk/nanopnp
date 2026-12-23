@@ -227,7 +227,9 @@ interface Frame {
 }
 const frame = (): Frame => structuredClone((page.state().workspace as { frame: Frame }).frame);
 
-test("test_ver112_i_analysis_opens_in_layout_b_tiles_lays_out_four_and_reset_gives_b_again", async () => {
+test("test_ver112_i_analysis_opens_in_layout_b_tiles_lays_out_four_and_reset_gives_b_again", {
+  tags: ["ci"],
+}, async () => {
   const start = frame();
   expect([start.rail_folded, start.properties_folded]).toEqual([false, false]);
   await page.execute("analysis:lay-out-tiles", { asked: true });
@@ -461,7 +463,7 @@ const barNumbers = async (height: number): Promise<void> => {
 test("test_a_maps_bar_numbers_zero_and_no_number_crosses_another", { tags: ["ci"] }, () => barNumbers(900));
 test("test_a_maps_bar_numbers_zero_and_no_number_crosses_another_in_a_low_window", () => barNumbers(420));
 
-test("test_a_mirrored_maps_cut_stands_on_both_halves_and_no_label_covers_another", async () => {
+test("test_a_mirrored_maps_cut_stands_on_both_halves_and_no_label_covers_another", { tags: ["ci"] }, async () => {
   // Two cuts 0.2 nm apart and a probe between them: drawn at one place, no label could be read.
   changing(() => {
     nodeOf("groups", COMPARED).draws = "mirrored";

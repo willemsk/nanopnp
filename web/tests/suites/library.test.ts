@@ -5,7 +5,7 @@ import { beforeAll, beforeEach, expect, test } from "vitest";
 import { commands, userEvent } from "vitest/browser";
 import type { TableScene } from "../../src/scenes";
 import { press } from "../browser";
-import { all, eventually, first, focused, found, named, nameOf, pressed, settled } from "../frame/frame";
+import { all, dialogFocused, eventually, first, focused, found, named, nameOf, pressed, settled } from "../frame/frame";
 import { type OpenPage, openPage } from "../page";
 import { still } from "../views/helpers";
 
@@ -198,7 +198,7 @@ interface Use {
 
 // -- (l) The lists, the tidy and the matrix -----------------------------------------------------------------------
 
-test("test_ver120_l_each_source_and_filter_keeps_exactly_the_rows_it_counts", async () => {
+test("test_ver120_l_each_source_and_filter_keeps_exactly_the_rows_it_counts", { tags: ["ci"] }, async () => {
   await library();
   for (const node of Object.keys(NODES) as Node[]) {
     await show(node);
@@ -442,6 +442,7 @@ test("test_ver120_k_change_opens_the_chooser_from_the_models_row_and_from_its_ce
   await eventually(() => all<HTMLInputElement>(`${row("project/continuum/cylinder-2nm")} input`)[0]?.disabled).toBe(
     true,
   );
+  await dialogFocused();
   await userEvent.keyboard("{Escape}");
   await chooserLeaves();
 
@@ -468,12 +469,14 @@ test("test_ver120_k_change_opens_the_chooser_from_the_models_row_and_from_its_ce
   await eventually(() => offered().map((each) => each.textContent)).toEqual(["Change in second…", "Change in third…"]);
   await pressed(async () => offered()[1]);
   await eventually(dialog).toContain("third");
+  await dialogFocused();
   await userEvent.keyboard("{Escape}");
   await chooserLeaves();
   await pressed(`${tree} [data-item='study/second'] .np-StudyName`);
   await page.execute("app:show-tool", { item: "study/second", tool: "study:setup" });
   await pressed(`${line} button`);
   await eventually(() => all<HTMLInputElement>(`${row("project/physics/nacl-fork")} input`)[0]?.disabled).toBe(true);
+  await dialogFocused();
   await userEvent.keyboard("{Escape}");
   await chooserLeaves();
   expect(page.errors).toEqual([]);
