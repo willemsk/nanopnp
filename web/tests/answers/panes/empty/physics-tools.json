@@ -1,0 +1,32 @@
+[
+ {
+  "id": "physics:equations",
+  "title": "Equations",
+  "paths": ["physics.model", "physics.flow", "physics.variable_density", "physics.inertia", "physics.density_continuity", "physics.dielectric_gradient_forces", "numerics.log_variables", "numerics.elements.phi", "numerics.elements.c", "numerics.elements.u", "numerics.elements.p", "numerics.stabilisation"],
+  "topics": ["molecular:model", "continuum:model", "physics:model", "study:study"]
+ },
+ {
+  "id": "physics:electrolyte",
+  "title": "Electrolyte",
+  "paths": ["electrolyte.parameters", "electrolyte.species", "electrolyte.concentration_M", "electrolyte.trans_concentration_M", "electrolyte.temperature_K", "electrolyte.driver", "electrolyte.corrections.diffusivity.model", "electrolyte.corrections.diffusivity.concentration", "electrolyte.corrections.diffusivity.wall", "electrolyte.corrections.mobility.model", "electrolyte.corrections.mobility.concentration", "electrolyte.corrections.mobility.wall", "electrolyte.corrections.viscosity.model", "electrolyte.corrections.viscosity.concentration", "electrolyte.corrections.viscosity.wall", "electrolyte.corrections.permittivity.model", "electrolyte.corrections.permittivity.concentration", "electrolyte.corrections.permittivity.wall", "electrolyte.corrections.density.model", "electrolyte.corrections.density.concentration", "electrolyte.corrections.density.wall", "electrolyte.corrections.steric.model", "electrolyte.corrections.steric.a_ion_nm", "electrolyte.corrections.steric.a_water_nm", "numerics.wall_distance.sources", "numerics.wall_distance.max_distance_nm"],
+  "topics": ["molecular:model", "continuum:model", "physics:model", "study:study"]
+ },
+ {
+  "id": "physics:conditions",
+  "title": "Conditions",
+  "paths": ["boundary_conditions.bias_V", "boundary_conditions.ground", "boundary_conditions.walls.ion_flux", "boundary_conditions.walls.slip", "physics.solid_permittivities", "boundary_conditions.wall_charge_C_m2"],
+  "topics": ["molecular:model", "continuum:model", "physics:model", "study:study"]
+ },
+ {
+  "id": "physics:names",
+  "title": "Variable names",
+  "paths": ["physics.names"],
+  "topics": ["molecular:model", "continuum:model", "physics:model", "study:study"]
+ },
+ {
+  "id": "physics:exposed",
+  "title": "Exposed values",
+  "paths": [],
+  "topics": ["molecular:model", "continuum:model", "physics:model", "study:study"]
+ }
+]

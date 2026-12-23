@@ -34,6 +34,18 @@
   "plugins/panes/index.js": {"file": "panes.js", "type": "file", "model": null, "media": "text/javascript; charset=utf-8"},
   "panes/form?item=study/charged-tube&tool=panes:served": {"file": "panes-served.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
   "panes/form?item=study/charged-tube&tool=panes:other": {"file": "panes-other.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
-  "panes/form?item=study/charged-tube&tool=panes:file": {"file": "panes-file.json", "type": "json", "model": "gui.workbench.forms.ServedForm"}
+  "panes/form?item=study/charged-tube&tool=panes:file": {"file": "panes-file.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "frame/folders?path=/project": {"file": "folders.json", "type": "json", "model": "gui.workbench.frame.Folders"},
+  "molecular/pane?item=molecular/charged-tube&tool=molecular:prepare": {"file": "molecular-prepare.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "physics/pane?item=physics/charged-tube&tool=physics:conditions": {"file": "physics-conditions.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "panes/form?item=panes/things:one&tool=panes:node": {"file": "panes-node-one.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "panes/form?item=panes/things:inner&tool=panes:node": {"file": "panes-node-inner.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "panes/form?item=panes/things:two&tool=panes:node": {"file": "panes-node-two.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "analysis/probes": {"file": "analysis-probes.json", "type": "json", "model": "gui.workbench.scenes.TableScene"},
+  "physics/conditions?model=charged-tube": {"file": "physics-conditions-map.bin", "type": "arrays", "model": "gui.workbench.scenes.MapHead"},
+  "physics/marks?model=charged-tube": {"file": "physics-marks.json", "type": "json", "model": "gui.workbench.scenes.Marks"},
+  "physics/equations?model=charged-tube": {"file": "physics-equations.json", "type": "json", "model": "gui.workbench.scenes.EquationsScene"},
+  "physics/electrolyte?model=charged-tube": {"like": "gallery/solved:gallery/chart?which=electrolyte", "type": "json", "model": "gui.workbench.scenes.PlotScene"},
+  "physics/pane?item=physics/charged-tube&tool=physics:electrolyte": {"file": "physics-electrolyte.json", "type": "json", "model": "gui.workbench.forms.ServedForm"}
  }
 }

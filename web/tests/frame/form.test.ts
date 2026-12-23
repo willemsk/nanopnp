@@ -1,15 +1,25 @@
-// VER-102 (j) and (s), on the page's side: a served form's parts, what it writes, and its table's groups, over the
-// fixture plugin `panes`'s recorded form.
+// VER-102 (j), (l) to (p) and (s), on the page's side: a served form's parts, what it writes, its actions, its file
+// field and its notes said, and its table's groups, over the fixture plugin `panes`'s recorded forms.
 
 import { beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { press } from "../browser";
 import { type OpenPage, openPage } from "../page";
 import { PATIENCE_MS } from "../patience";
+import {
+  all,
+  button,
+  eventually,
+  FILE_FORM,
+  FORM,
+  focusedField as focused,
+  found,
+  pressed,
+  STUDY,
+  settled,
+} from "./frame";
 
-const STUDY = "study/charged-tube";
 const SERVED = "[data-tool='panes:served']";
-const FORM = `panes/form?item=${STUDY}&tool=panes:served`;
 
 let page: OpenPage;
 beforeAll(async () => {
@@ -29,8 +39,6 @@ function part<T extends HTMLElement = HTMLElement>(selector: string): T {
 }
 const one = <T extends HTMLElement = HTMLElement>(path: string, selector = ""): T =>
   part<T>(`[data-field='${path}'] ${selector}`);
-const focused = (): string | null =>
-  document.activeElement?.closest<HTMLElement>("[data-field]")?.dataset.field ?? null;
 
 test("test_ver102_j_a_served_form_draws_each_of_its_parts", async () => {
   await expect.poll(() => one<HTMLInputElement>("panes.count", "input").value).toBe("");
@@ -146,4 +154,141 @@ test("test_ver102_s_a_link_to_a_field_in_a_folded_group_unfolds_it", async () =>
   await page.execute("app:show-field", { item: STUDY, path: "panes.parts.gamma" });
   await expect.poll(focused).toBe("panes.parts.gamma");
   await expect.poll(() => groups()[1]).toEqual(BOUNDARIES);
+});
+
+test("test_ver102_l_a_held_action_is_disabled_with_its_reason_and_a_primary_one_is_the_main", async () => {
+  const build = part<HTMLButtonElement>("[data-action='build']");
+  const cancel = part<HTMLButtonElement>("[data-action='cancel']");
+  expect(build.dataset.primary).toBe("true");
+  expect(build.classList).toContain("np-Primary");
+  expect(cancel.classList).not.toContain("np-Primary");
+  expect(cancel.disabled).toBe(true);
+  // The reason's id is the form's own, so that two forms showing one action repeat no id.
+  const described = cancel.getAttribute("aria-describedby") ?? "";
+  expect(described).toMatch(/-cancel-held$/);
+  expect(part(`[id='${described}']`).textContent).toBe("Nothing is building.");
+  expect(getComputedStyle(build).backgroundColor).not.toBe(getComputedStyle(cancel).backgroundColor);
+});
+
+const FILE_TOOL = "[data-tool='panes:file']";
+const FILE_FIELD = `${FILE_TOOL} [data-field='panes.file']`;
+const FOLDER = "frame/folders?path=/project";
+// The writes of the form, less the tool's own `shown`, which says that its row was selected.
+const wrote = (): Record<string, unknown>[] =>
+  page.writes.filter((each) => each.name === "panes/set").map((each) => each.values);
+
+async function fileTool(): Promise<void> {
+  await page.execute("app:show-field", { item: STUDY, path: "panes.file" });
+  await found(FILE_FIELD);
+}
+
+test("test_ver102_m_a_file_field_lists_its_suffixes_files_alone_and_writes_the_path_chosen", async () => {
+  const listed = page.answers[FOLDER] as { files: string[] };
+  listed.files = ["a.pdb", "b.txt", ...listed.files];
+  page.answers["write/panes/set"] = ({ value }: Record<string, unknown>) => {
+    (page.answers[FILE_FORM] as { sections: { fields: Field[] }[] }).sections[0].fields[0].value = value;
+    return null;
+  };
+  await fileTool();
+  await pressed(`${FILE_FIELD} [data-browse]`);
+  const file = await vi.waitFor(() => {
+    const each = all("[role='dialog'] .np-Folders button").find((one) => one.textContent?.includes("a.pdb"));
+    if (each === undefined) throw new Error("the dialog lists no a.pdb");
+    return each;
+  });
+  expect(page.asked).toContain(FOLDER);
+  expect(all("[role='dialog'] .np-Folders button").filter((one) => one.textContent?.includes("b.txt"))).toEqual([]);
+  await press(file);
+  await button("Choose", "[role='dialog']");
+  await eventually(() => all(`${FILE_FIELD} [data-file-name]`)[0]?.textContent).toBe("a.pdb");
+  expect(wrote()).toEqual([
+    { root: "/project", item: STUDY, tool: "panes:file", field: "panes.file", value: "/project/a.pdb" },
+  ]);
+});
+
+test("test_ver102_m_a_file_from_this_computer_reaches_the_write_with_its_bytes", async () => {
+  await fileTool();
+  const data = new Uint8Array([...new TextEncoder().encode("ATOM      1  N   GLU A  57\n"), 0x00, 0xff]);
+  const input = await found(`${FILE_FIELD} [data-file-input]`);
+  await userEvent.upload(input, new File([data], "c.pdb", { type: "chemical/x-pdb" }));
+  await eventually(() => wrote().length).toBe(1);
+  const [{ values, files }] = page.writes.filter((each) => each.name === "panes/set");
+  expect(values.field).toBe("panes.file");
+  expect(files.file.name).toBe("c.pdb");
+  expect(new Uint8Array(await files.file.arrayBuffer())).toEqual(data);
+});
+
+test("test_ver102_m_a_writes_select_selects_its_item", async () => {
+  page.answers["write/panes/set"] = { select: "molecular/charged-tube" };
+  await fileTool();
+  await pressed(`${FILE_TOOL} [data-action='make']`);
+  await eventually(() => page.state().selection).toBe("molecular/charged-tube");
+  expect(wrote().map((each) => each.action)).toEqual(["make"]);
+  await page.quiet();
+});
+
+async function discard(answer: string): Promise<void> {
+  await fileTool();
+  await pressed(`${FILE_TOOL} [data-action='discard']`);
+  await button(answer, "[role='alertdialog']");
+  await eventually(() => all("[role='alertdialog']").length).toBe(0);
+  await page.quiet();
+}
+
+test("test_ver102_n_an_action_that_names_confirm_writes_nothing_where_cancelled", async () => {
+  await discard("Cancel");
+  expect(wrote()).toEqual([]);
+});
+
+test("test_ver102_n_an_action_that_names_confirm_writes_once_confirmed", async () => {
+  await discard("Discard");
+  expect(wrote().map((each) => each.action)).toEqual(["discard"]);
+});
+
+test("test_ver102_o_a_note_a_write_adds_is_said_by_the_panes_status_and_the_first_draw_is_silent", async () => {
+  const pane = "[data-region='properties']";
+  const said = (): string | null | undefined => all(`${pane} [data-said='notes']`)[0]?.textContent;
+  // A count written adds two notes, as the fixture's form does: one that says it, and a quiet one.
+  const note = { tone: "info", list: null, terms: null, actions: [], detail: null, verdict: false };
+  page.answers["write/panes/set"] = ({ value }: Record<string, unknown>) => {
+    const [section] = (page.answers[FORM] as { sections: { notes: Record<string, unknown>[]; fields: Field[] }[] })
+      .sections;
+    Object.assign(section.fields[0], { value: Number(value), changed: "value" });
+    section.notes = [
+      ...section.notes.filter((each) => each.id === "status"),
+      { ...note, id: "progress", title: "Progress", lines: [`Step ${value} of 100.`], quiet: true },
+      {
+        ...note,
+        id: "counted",
+        title: "Counted",
+        lines: [`The count is ${value} nm.`, "A second line."],
+        quiet: false,
+      },
+    ];
+    return null;
+  };
+  await settled(page);
+  expect(said()).toBe("");
+  // Each value is typed once the form read after the one before stands, which redraws the box.
+  for (const value of ["7", "8"]) {
+    await userEvent.fill(one("panes.count", "input"), value);
+    await userEvent.keyboard("{Enter}");
+    await eventually(said).toContain(`${value} nm`);
+  }
+  expect(said()).toBe("Note: Counted. The count is 8 nm.");
+  // The note marked quiet changed with each write too: said, a run's every step is read aloud.
+  await eventually(() => all(`${pane} [data-note='progress']`)[0]?.textContent).toContain("Step 8 of 100.");
+  expect(all(`${pane} [data-said='notes']`).map((each) => each.getAttribute("role"))).toEqual(["status"]);
+  expect(all(`${pane} [aria-live]:not([role='status'])`)).toEqual([]);
+});
+
+test("test_ver102_p_a_writes_tool_shows_its_suite_and_selects_its_row", async () => {
+  page.answers["write/panes/set"] = { select: "physics/charged-tube", tool: "physics:conditions" };
+  await fileTool();
+  await pressed(`${FILE_TOOL} [data-action='show']`);
+  await eventually(() => page.state().tool).toBe("physics:conditions");
+  const row = await found("[data-tool-row='physics/charged-tube#physics:conditions']");
+  expect([page.state().suite, page.state().selection]).toEqual(["physics", "physics/charged-tube"]);
+  await eventually(() => row.closest("[role='row']")?.getAttribute("aria-selected")).toBe("true");
+  await page.quiet();
 });

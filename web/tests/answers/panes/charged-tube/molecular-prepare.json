@@ -1,0 +1,230 @@
+{
+ "sections": [
+  {
+   "title": null,
+   "notes": [
+    {
+     "id": "pqr",
+     "tone": "info",
+     "title": null,
+     "lines": ["A PQR file supplies the atoms and charges: nothing to prepare, align or protonate."],
+     "list": null,
+     "terms": null,
+     "actions": [],
+     "detail": null,
+     "verdict": false,
+     "quiet": false
+    }
+   ],
+   "fields": [],
+   "tables": [],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": null,
+   "notes": [],
+   "fields": [
+    {
+     "id": "structure.source.path",
+     "label": "Structure file",
+     "kind": "file",
+     "value": null,
+     "unit": null,
+     "choices": null,
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": "A PDB or mmCIF file",
+     "held": "Set by the PQR file.",
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": [".pdb", ".ent", ".cif", ".mmcif", ".pdb.gz", ".ent.gz", ".cif.gz", ".mmcif.gz"],
+     "folder": "/project/inputs",
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    },
+    {"id": "structure.source.chains", "label": "Chains", "kind": "text", "value": "all", "unit": null, "choices": null, "default": "all", "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": "Set by the PQR file.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+    {
+     "id": "structure.symmetry.point_group",
+     "label": "Point group",
+     "kind": "text",
+     "value": null,
+     "unit": null,
+     "choices": null,
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": "Cn for a point group of n chains in one ring.",
+     "terms": ["point-group"],
+     "hint": "C1, or Cn of the ring",
+     "held": "Set by the PQR file.",
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    },
+    {
+     "id": "structure.symmetry.axis",
+     "label": "Axis",
+     "kind": "choice",
+     "value": "auto",
+     "unit": null,
+     "choices": [
+      {"value": "auto", "label": "auto", "held": null},
+      {"value": "z", "label": "z", "held": null},
+      {"value": "cavity", "label": "cavity", "held": null}
+     ],
+     "default": "auto",
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": null,
+     "held": "Set by the PQR file.",
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    }
+   ],
+   "tables": [
+    {
+     "id": "chains",
+     "title": "Chains",
+     "columns": ["Chain"],
+     "rows": [],
+     "empty": "The file is read once a structure is named.",
+     "folds": true,
+     "folded": true
+    }
+   ],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": "Orientation",
+   "notes": [
+    {
+     "id": "cis",
+     "tone": "info",
+     "title": null,
+     "lines": ["Name a structure file first."],
+     "list": null,
+     "terms": ["cis-and-trans"],
+     "actions": [],
+     "detail": null,
+     "verdict": false,
+     "quiet": false
+    }
+   ],
+   "fields": [
+    {"id": "prepare.tilt", "label": "Tilt", "kind": "number", "value": null, "unit": "°", "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "Blank: the axis is estimated when the structure is saved.", "held": "Set by the PQR file.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+    {"id": "prepare.azimuth", "label": "Azimuth", "kind": "number", "value": null, "unit": "°", "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": "Set by the PQR file.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+   ],
+   "tables": [],
+   "actions": [
+    {"id": "estimate", "label": "Estimate", "icon": null, "symbol": null, "primary": false, "held": "Set by the PQR file.", "field": null, "confirm": null, "command": null, "args": null},
+    {"id": "flip", "label": "Flip", "icon": null, "symbol": null, "primary": false, "held": "Set by the PQR file.", "field": null, "confirm": null, "command": null, "args": null}
+   ],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": "Membrane",
+   "notes": [
+    {
+     "id": "leaflets",
+     "tone": "info",
+     "title": null,
+     "lines": ["The registration residues' centre, or all C-alphas', sits at this height.", "The leaflets drawn are study charged-tube's membrane, centred at 0 nm, 2.8 nm thick, set in its continuum model."],
+     "list": null,
+     "terms": ["registration-residues"],
+     "actions": [],
+     "detail": null,
+     "verdict": false,
+     "quiet": false
+    }
+   ],
+   "fields": [
+    {
+     "id": "prepare.registration",
+     "label": "Registration residues",
+     "kind": "text",
+     "value": null,
+     "unit": null,
+     "choices": null,
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": ["registration-residues"],
+     "hint": "First and last, as 164:186.",
+     "held": "Set by the PQR file.",
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    },
+    {"id": "prepare.centre", "label": "Centre, z", "kind": "number", "value": null, "unit": "nm", "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": "Set by the PQR file.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+   ],
+   "tables": [],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": "Built",
+   "notes": [],
+   "fields": [],
+   "tables": [
+    {
+     "id": "built",
+     "title": "Built",
+     "columns": ["Value"],
+     "rows": [],
+     "empty": "Nothing to build.",
+     "folds": false,
+     "folded": false
+    }
+   ],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  }
+ ]
+}

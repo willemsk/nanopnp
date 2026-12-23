@@ -1,0 +1,3 @@
+[
+ {"item": "continuum/charged-tube", "path": "geometry.reservoir.radius_nm", "message": "The file models/continuum/charged-tube.yaml holds “wide”, and this value takes a length in nm.", "suite": "continuum", "label": "Reservoir radius", "target": "continuum/charged-tube", "tool": null}
+]

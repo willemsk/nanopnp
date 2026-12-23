@@ -1,0 +1,7 @@
+{
+ "continuum/charged-tube": {
+  "continuum:region": {"state": "blocked", "word": "blocked"},
+  "continuum:mesh": {"state": "blocked", "word": "blocked"},
+  "continuum:exposed": {"state": "none", "word": ""}
+ }
+}

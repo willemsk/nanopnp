@@ -317,6 +317,40 @@ def _root(side: FrameSide) -> str:
     return str(project.root)
 
 
+def test_ver102_w_a_setting_written_is_listed_as_the_users_and_no_other_is(
+    configured: FrameSide,
+) -> None:
+    # *Modified only* lists what the read does not call the default's.
+    context = _context(configured.opened)
+    configured.setting(context, "density", "compact")
+    listed = cast("list[dict[str, Any]]", configured.listed_settings(context))
+    changed = {each["id"]: (each["value"], each["source"]) for each in listed}
+    assert {id for id, (_, source) in changed.items() if source != "default"} == {"density"}
+    assert changed["density"] == ("compact", "user")
+    assert "frame:settings" in context.topics
+
+
+def test_ver102_d_a_value_the_opening_walk_refuses_is_among_the_problems(tmp_path: Path) -> None:
+    refused = Opened(boot("refused", tmp_path / "work"))
+    listed = FrameSide(refused, stop=lambda: None).problems(_context(refused))
+    (problem,) = cast("list[dict[str, Any]]", listed)
+    assert problem["path"] == "geometry.reservoir.radius_nm"
+    assert "wide" in problem["message"]
+
+
+def test_ver102_m_a_folder_lists_its_files_and_its_folders_apart(
+    opened: Opened, tmp_path: Path
+) -> None:
+    folder = tmp_path / "listed"
+    (folder / "inner").mkdir(parents=True)
+    for name in ("a.pdb", "b.txt", ".hidden"):
+        (folder / name).write_text("text\n", encoding="utf-8")
+    found = FrameSide(opened, stop=lambda: None).folders(_context(opened), str(folder))
+    listed = cast("dict[str, Any]", found)
+    assert (listed["path"], listed["parent"]) == (str(folder.resolve()), str(tmp_path.resolve()))
+    assert (listed["files"], listed["folders"]) == (["a.pdb", "b.txt"], ["inner"])
+
+
 def _store(side: FrameSide) -> dict[str, Any]:
     found = side.store(_context(side.opened))
     assert found is not None
