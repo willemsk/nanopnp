@@ -16,6 +16,7 @@ from pydantic import BaseModel, ConfigDict, ValidationError
 from nanopnp.api.results import RunData
 from nanopnp.core.errors import InvalidValueError, NanopnpError, UnknownNameError
 from nanopnp.core.errors import listed as listed_words
+from nanopnp.core.paths import without_root
 from nanopnp.core.plugins import WORKBENCH_PLUGINS
 from nanopnp.core.quantities import unit_of
 from nanopnp.gui.convergence import ConvergenceModel
@@ -489,9 +490,9 @@ class StudySide:
                     notes=[f"{NO_CASE}, so no case is shown."],
                     topics=SCENE_TOPICS,
                 )
-            root = f"{model.project.root}/"
+            root = model.project.root
             rows = [
-                (path, _plain_value(context.look, path, value).replace(root, ""), owner)
+                (path, without_root(_plain_value(context.look, path, value), root), owner)
                 for path, value, owner in case_rows(model, found, whole=whole)
             ]
         # Each top-level key heads its rows, as the file's indentation groups them.
@@ -808,7 +809,7 @@ class StudySide:
             ("Value", *heads),
             [cells for _, *cells in rows],
             groups=[title for title, *_ in rows],
-            notes=[each.replace(f"{root}/", "") for each in notes],
+            notes=[without_root(each, root) for each in notes],
             topics=PICK_TOPICS,
             filter=True,
             pace_ms=PACE_MS,
@@ -1076,7 +1077,7 @@ class StudySide:
             try:
                 queue_sweep(queue, project, model.name, threads=self._threads())
             except (*REFUSED, TypeError) as error:
-                raise InvalidValueError(str(error).replace(f"{project.root}/", "")) from None
+                raise InvalidValueError(without_root(str(error), project.root)) from None
             self._queued(context, model)
         elif verb == "cancel":
             picked = self.picked(model)
@@ -1172,7 +1173,7 @@ class StudySide:
             try:
                 queue_points(queue, project, model.name, folder, indices, threads=threads)
             except (*REFUSED, TypeError) as error:
-                raise InvalidValueError(str(error).replace(f"{project.root}/", "")) from None
+                raise InvalidValueError(without_root(str(error), project.root)) from None
         self._queued(context, model)
 
     def _queued(self, context: Context, model: StudyModel) -> None:
@@ -1638,7 +1639,7 @@ def _said(project: Project) -> Iterator[None]:
     try:
         yield
     except (*REFUSED, TypeError) as error:
-        raise InvalidValueError(str(error).replace(f"{project.root}/", "")) from None
+        raise InvalidValueError(without_root(str(error), project.root)) from None
 
 
 # A field's id parted into what it is and the place of its row: ``axis-start:0``.
@@ -2720,8 +2721,7 @@ class _Form:
                 lines += said
                 moving += _moving(row.entry)
             elif row.member is not None and row.member.error is not None:
-                root = f"{self.model.project.root}/"
-                lines.append(plain(row.member.error).replace(root, ""))
+                lines.append(without_root(plain(row.member.error), self.model.project.root))
         else:
             directory = row.record
             title = row.name

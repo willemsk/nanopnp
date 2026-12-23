@@ -15,7 +15,7 @@ import yaml
 from nanopnp.api.project import own_outline
 from nanopnp.core.documents import load_yaml
 from nanopnp.core.errors import UnknownNameError
-from nanopnp.core.paths import PRESETS_DIR, library_root
+from nanopnp.core.paths import PRESETS_DIR, library_root, without_root
 from nanopnp.gui.web.builds import REFUSED
 from nanopnp.gui.web.changes import unit_of
 from nanopnp.gui.web.fields import label_of, plain
@@ -467,7 +467,7 @@ def _unused(project: Project) -> tuple[tuple[tuple[ModelKind, str], ...] | None,
     try:
         return project.models.unused(), ""
     except REFUSED as error:
-        return None, plain(str(error).replace(f"{project.root}/", ""))
+        return None, plain(without_root(str(error), project.root))
 
 
 def split_model(item: str) -> tuple[ModelKind, str]:

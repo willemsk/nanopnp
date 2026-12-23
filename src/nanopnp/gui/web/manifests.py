@@ -16,6 +16,7 @@ from nanopnp.api.results import (
     quantity_differences,
 )
 from nanopnp.core.hashing import decode_floats
+from nanopnp.core.paths import without_root
 from nanopnp.core.quantities import unit_of
 from nanopnp.gui.web.fields import plain
 from nanopnp.gui.web.library import words_apart
@@ -120,7 +121,7 @@ def _leaves(value: object, at: str) -> Iterator[tuple[str, object]]:
 
 def _words(value: object, root: Path) -> str:
     said = "none" if isinstance(value, Mapping) else plain(text_of(value))
-    return said.replace(f"{root}/", "")
+    return without_root(said, root)
 
 
 class Differing(NamedTuple):
@@ -143,7 +144,7 @@ def difference_rows(look: Look, first: RunData, second: RunData, root: Path) -> 
     """
     rows: list[tuple[str, str, str, str]] = []
     for path, one, two in differences(first, second):
-        a, b = (words.replace(f"{root}/", "") for words in words_apart(look, path, one, two))
+        a, b = (without_root(words, root) for words in words_apart(look, path, one, two))
         rows.append((CASE_TITLE, path, a, b))
     for path, one, two in manifest_differences(first, second):
         a, b = _apart(look, path, one, two, root)

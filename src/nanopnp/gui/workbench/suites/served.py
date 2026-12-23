@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Any, Protocol, cast
 from pydantic import ValidationError
 
 from nanopnp.core.errors import InvalidValueError, NanopnpError, UnknownNameError, listed
+from nanopnp.core.paths import without_root
 from nanopnp.gui.web.blocked import Blocked
 from nanopnp.gui.web.builds import MODEL_BLOCKED, REFUSED
 from nanopnp.gui.web.fields import FIELDS, label_of, plain
@@ -175,7 +176,7 @@ def refused(project: Project, field: str | None = None) -> Iterator[None]:
     except (NanopnpError, ValueError, KeyError) as error:
         asked_of = _asked(error) if _at(error, field) else None
         said = str(error.args[0] if isinstance(error, KeyError) and error.args else error)
-        raise InvalidValueError(asked_of or plain(said.replace(f"{project.root}/", ""))) from None
+        raise InvalidValueError(asked_of or plain(without_root(said, project.root))) from None
 
 
 # Return whether a refusal names the written field alone, not another value of the file.
