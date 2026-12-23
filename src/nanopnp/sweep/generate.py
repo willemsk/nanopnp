@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import csv
+import hashlib
+import io
 import math
 import re
 import warnings
@@ -15,7 +17,6 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from nanopnp.core.documents import load_yaml
 from nanopnp.core.errors import RuledValueError, listed
-from nanopnp.core.hashing import file_hash
 
 __all__ = [
     "FIGURES",
@@ -208,6 +209,9 @@ def _within(unit: float, each: Range) -> float:
 # A number with an exponent and no point, which YAML 1.1 reads as text.
 _EXPONENT = re.compile(r"[+-]?(?:\d+\.?\d*|\.\d+)[eE][+-]?\d+")
 
+# YAML's own words for no value.
+_NULLS = frozenset({"null", "Null", "NULL", "~"})
+
 
 def cell_value(text: str) -> object:
     """Return a typed value as YAML reads it, a number, a word or a list; 1e-3 is a number."""
@@ -232,9 +236,9 @@ def points_from_csv(path: Path) -> tuple[tuple[dict[str, object], ...], str]:
         If the file is not there or not a table of points, naming it and the row or the column.
     """
     try:
-        with path.open(encoding="utf-8-sig", newline="") as handle:
-            rows = list(csv.reader(handle))
-        digest = file_hash(path)
+        # Read once, so the digest is of the bytes the points come from.
+        held = path.read_bytes()
+        rows = list(csv.reader(io.StringIO(held.decode("utf-8-sig"), newline="")))
     except FileNotFoundError:
         raise _no_points(path, "is not there. Put it back, or name another file") from None
     except OSError as error:
@@ -265,10 +269,23 @@ def points_from_csv(path: Path) -> tuple[tuple[dict[str, object], ...], str]:
             raise _no_points(
                 path, f"has an empty cell in row {number}, column {paths[cells.index('')]}"
             )
-        points.append({name: cell_value(cell) for name, cell in zip(paths, cells, strict=True)})
+        points.append(_point(path, number, dict(zip(paths, cells, strict=True))))
     if not points:
         raise _no_points(path, "holds no row of values below its first row")
-    return tuple(points), digest
+    return tuple(points), hashlib.sha256(held).hexdigest()
+
+
+def _point(path: Path, number: int, cells: dict[str, str]) -> dict[str, object]:
+    point = {name: cell_value(cell) for name, cell in cells.items()}
+    for name, value in point.items():
+        # YAML reads a spreadsheet's error, such as #N/A, as a comment and so as no value.
+        if value is None and cells[name] not in _NULLS:
+            raise _no_points(
+                path,
+                f"holds {cells[name]} in row {number}, column {name}, which gives no value. Write "
+                "the value, or null to leave the field unset",
+            )
+    return point
 
 
 def _no_points(path: Path, why: str) -> RuledValueError:

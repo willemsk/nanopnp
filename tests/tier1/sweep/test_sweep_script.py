@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import os
 import re
 import shlex
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -175,6 +178,38 @@ def test_ver123_a_working_folder_slurm_cannot_be_given_is_refused_and_a_paths_sp
     assert collect[3:6] == [str(spaced / "plan.json"), "--store", str(spaced / "store")]
     assert f"'{spaced / 'submit.member.sbatch'}')" in submit
     assert f"'{spaced / 'submit.collect.sbatch'}')" in submit
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the script is bash, for a cluster")
+def test_ver123_a_submission_to_a_named_cluster_still_chains_every_job(tmp_path: Path) -> None:
+    submit, _, _ = _submission(_planned(tmp_path, WAVED), tmp_path)
+    (tmp_path / "submit.sh").write_text(submit, encoding="utf-8")
+    # What sbatch --parsable prints where a cluster is named: the job, a semicolon, the cluster.
+    sent = tmp_path / "sent"
+    sent.touch()
+    sbatch = tmp_path / "bin" / "sbatch"
+    sbatch.parent.mkdir()
+    sbatch.write_text(
+        f'#!/bin/bash\necho "$*" >> {shlex.quote(str(sent))}\n'
+        f'echo "$(wc -l < {shlex.quote(str(sent))} | tr -d " ");genius"\n',
+        encoding="utf-8",
+    )
+    sbatch.chmod(0o755)
+    path = f"{sbatch.parent}{os.pathsep}{os.environ['PATH']}"
+    said = subprocess.run(
+        ["bash", str(tmp_path / "submit.sh")],
+        env={**os.environ, "PATH": path},
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=True,
+    ).stdout
+    after = [
+        re.findall(r"--dependency=(\S+)", line)
+        for line in sent.read_text(encoding="utf-8").splitlines()
+    ]
+    assert after == [[], ["afterany:1"], ["afterany:2"], ["afterany:3"]]
+    assert "The last job, 4, collects" in said
 
 
 # -- shell --------------------------------------------------------------------

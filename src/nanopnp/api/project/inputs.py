@@ -20,7 +20,7 @@ from nanopnp.io.case_paths import input_paths, rewrite_inputs
 from nanopnp.io.project import INPUTS_FOLDER, ItemKind
 from nanopnp.io.store import STALE_STAGING_SECONDS, _flush, atomic_write_bytes
 from nanopnp.structure.fetch import fetch_structure
-from nanopnp.sweep.document import linked_files
+from nanopnp.sweep.document import linked_axes, linked_files
 
 __all__ = [
     "ProjectInputs",
@@ -182,9 +182,9 @@ def sweep_pointing(folder: ProjectFolder, study: str, copies: Mapping[Path, Path
     source = folder.sweep_file(study)
     body = _body(source)
     changed = False
-    for axis in body["axes"]:
-        named = axis.get("csv")
-        copy = None if named is None else copies.get((source.parent / named).resolve())
+    for axis in linked_axes(body):
+        named = axis["csv"]
+        copy = copies.get((source.parent / named).resolve())
         if copy is None:
             continue
         place = copy.relative_to(source.parent, walk_up=True).as_posix()

@@ -651,7 +651,7 @@ def _warnings(
             "to its space and its operator, and reading one onto another either raises on a "
             "length mismatch or silently seeds Newton with a meaningless state. Each value of "
             f"this axis is therefore its own warm-start component, rooted and cold, so "
-            f"{len(axis.points())} members of this sweep climb the full continuation ladder"
+            f"{rooted} members of this sweep climb the full continuation ladder"
         )
     record = base.variables_record
     for axis in document.axes:

@@ -394,3 +394,22 @@ def test_ver123_an_export_leaves_a_csv_beside_its_sweep_and_refuses_one_that_is_
     with pytest.raises(ProjectError, match=r"bias\.csv"):
         project.export(tmp_path / "second")
     assert not (tmp_path / "second").exists()
+
+
+def test_ver123_a_mistake_elsewhere_in_a_sweep_hides_no_csv_from_an_export_or_an_embed(
+    tmp_path: Path,
+) -> None:
+    project = _author(tmp_path)
+    csv = _points(tmp_path / "bias.csv")
+    _swept(project, csv.as_posix())
+    sweep = Path("sweeps") / "salty.sweep.yaml"
+    with (project.root / sweep).open("a", encoding="utf-8") as handle:
+        handle.write("  - {name: salt, genrate: {kind: log}}\n")
+    assert csv.resolve() in project.inputs.linked()
+    exported = Project.open(project.export(tmp_path / "copy"))
+    project.inputs.embed(csv)
+    for held in (project, exported):
+        assert (held.root / "inputs" / "bias.csv").read_bytes() == csv.read_bytes()
+        text = (held.root / sweep).read_text(encoding="utf-8")
+        assert "csv: ../inputs/bias.csv" in text
+        assert "genrate" in text
