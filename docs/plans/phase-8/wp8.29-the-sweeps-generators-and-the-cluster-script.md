@@ -393,11 +393,11 @@ kept by a `Stamped`, so read once while the file stands; `follow.py:_read` stamp
 - [x] 7. `api/project/inputs.py`, `api/project/transfer.py`,
   `specification/05-software-design/03-5-project-folder.md`: a sweep's linked CSV listed, embedded and exported
   (D5); done when `tests/tier1/api/test_project_copies.py` passes. **Executor:** main
-- [ ] 8. `examples/05-clya-reference/README.md`, `examples/05-clya-reference/render_slurm.py` (removed),
+- [x] 8. `examples/05-clya-reference/README.md`, `examples/05-clya-reference/render_slurm.py` (removed),
   `docs/guide/sweeps.md`: the example's `plan` block on the command, and the guide's sections on the three forms,
   the estimate and the script (D2 to D8); done when `tests/tier2/examples/test_examples_readmes.py` passes.
   **Executor:** main
-- [ ] 9. Close part 1 (D1); done when it lands and its pull request is open. **Executor:** main
+- [x] 9. Close part 1 (D1); done when it lands and its pull request is open. **Executor:** main
 - [ ] 10. `gui/web/study.py`, `gui/web/runs.py`, `gui/web/glossary.py`, `gui/workbench/suites/study.py`,
   `docs/design/workbench.md`'s row of Sweep: an axis's form and origin, *Sample*, and what each refuses (D2, D9);
   done when `tests/tier1/gui/test_gui_study_side.py` and `tests/gui/suites/test_gui_study.py` pass.
