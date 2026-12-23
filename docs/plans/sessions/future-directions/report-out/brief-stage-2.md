@@ -1,8 +1,8 @@
 # Report-out of the future-directions spikes — stage 2, the figures, the page and the slides: brief
 
-**Status:** draft of 23 December 2026, revised after an independent review of the first draft
-and that reviewer's second pass (Opus 5.6 at high effort, the same day). Not yet approved, and no work starts from it. Planning
-only, not normative requirements: `SPECIFICATION.md` always governs.
+**Status:** draft of 23 December 2026, revised after an independent review of the first draft and
+that reviewer's second pass (Opus 5.6 at high effort, the same day). Not yet approved, and no work
+starts from it. Planning only, not normative requirements: `SPECIFICATION.md` always governs.
 
 Stage 1 of the report-out produced the written report under [brief.md](brief.md) and its rulings 1
 to 3, and the author approved its text ([check.md](check.md), *The author's approval*). This brief
@@ -187,13 +187,13 @@ The deck is therefore one HTML file that pages sideways.
   that may scroll is the panel a reader opens for a figure's text alternative. The deck has at
   most 80 slides.
 - **A proposal of the parent session, for the author to accept or refuse at approval: the deck's
-  words are the report's.** Every sentence on a slide is a sentence, a list entry or a table cell
-  of `report.md`, or a caption, a text alternative or a *What must be said* of `figures.md`, word
-  for word, or a table that a text alternative names. The builder selects and does not rephrase. The only other words are labels: a slide's heading that names a
-  spike, a wave or a part of the report, a figure's axis, legend, control and status, the
-  navigation, and a line that names the section of the report that holds a spike's limits. If the
-  author refuses, the builder may condense in its own words, and the author approves the deck's
-  text before it is published.
+  words are the report's.** Every sentence on a slide is a sentence, a list entry or a table cell of
+  `report.md`, or a caption, a text alternative or a *What must be said* of `figures.md`, word for
+  word, or a table that a text alternative names. The builder selects and does not rephrase. The
+  only other words are labels: a slide's heading that names a spike, a wave or a part of the report,
+  a figure's axis, legend, control and status, the navigation, and a line that names the section of
+  the report that holds a spike's limits. If the author refuses, the builder may condense in its own
+  words, and the author approves the deck's text before it is published.
 - **A slide is 16:9** and is read at 1280 by 720 px and at 1920 by 1080 px. The arrow keys and two
   buttons page through it, and each slide has a name in the address (`#slide-12`).
 
@@ -289,8 +289,8 @@ for the others. Each is computed from the table the figure draws.
 first builds one slice on every surface: I0-1, the three figures of Spike 2b (S2b-1, S2b-2 and
 I2b-1), the animation A5c-1 and the last frame of A2-1 as a still, which is the one field picture.
 The slice stands in the illustrated report, on the page, and on these slides: items 1 to 3 of the
-deck's order, Spike 2b's, and the figure slides of A5c-1 and A2-1. The builder hands the slice back, and the parent session publishes
-it privately for the author's look.
+deck's order, Spike 2b's, and the figure slides of A5c-1 and A2-1. The builder hands the slice back,
+and the parent session publishes it privately for the author's look.
 
 While the author looks, the builder carries on with what the look cannot change: the extraction
 and the checks of every other figure, and the showcases. It builds no further figure module until
