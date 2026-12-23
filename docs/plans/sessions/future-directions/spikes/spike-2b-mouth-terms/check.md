@@ -2,7 +2,7 @@
 
 **Status:** record of the parent session, 23 December 2026. The spike's report, scripts and results
 are on the branch `claude/spike-2b-mouth-terms`, in this folder, at `9b848b7` as checked and at
-`64df70d` with the section its report gained afterwards; this file
+`271764f` with the section its report gained afterwards; this file
 records the check that the [brief](brief.md) asks for before `00-overview.md` links the outcome.
 Planning only, not normative requirements: `SPECIFICATION.md` always governs.
 
@@ -157,7 +157,8 @@ author to rule.
 
 ## The spike's own answer
 
-The session added *After the independent check* to its report (`b0a40bc`, branch head `64df70d`).
+The session added *After the independent check* to its report (`b0a40bc`), and brought its record
+of the ruling into line with this file's (`f50b7e0`, branch head `271764f`).
 It accepts all eight findings put to it and changes no mark, class or result file. It repeated six
 from its stored files; the checker's finer mesh and its cold start need solves and stand on the
 checker's evidence.
