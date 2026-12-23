@@ -2,12 +2,12 @@
 // project that holds a refused value.
 
 import { beforeAll, beforeEach, test } from "vitest";
-import type { OpenPage } from "../page";
-import { marked, openProject, WALK, walked } from "./tree";
+import { type OpenPage, openPage } from "../page";
+import { marked, WALK, walked } from "./tree";
 
 let page: OpenPage;
 beforeAll(async () => {
-  page = await openProject("project/refused");
+  page = await openPage("project/refused");
 });
 beforeEach(() => page.fresh());
 

@@ -119,41 +119,57 @@ class Stream extends EventTarget {
   }
 }
 
-/** What `server.ts:upload` uses of a request, answered by `send` as a write is. */
-const uploads = (send: (name: string, body: FormData) => Promise<Response>) =>
-  class {
-    status = 0;
-    responseText = "";
-    responseType = "";
-    readonly upload: { onprogress: ((event: ProgressEvent) => void) | null } = { onprogress: null };
-    onload: (() => void) | null = null;
-    onerror: (() => void) | null = null;
-    onabort: (() => void) | null = null;
-    private address = "";
+/**
+ * The browser's own request, but for an address of the workbench's API, which `send` answers as a write: the page sends
+ * its uploads this way, and Mol* reads a molecule's files so.
+ */
+const uploads = (send: (name: string, body: FormData) => Promise<Response>): typeof XMLHttpRequest =>
+  class extends window.XMLHttpRequest {
+    private write: string | null = null;
+    private answer: { status: number; text: string } | null = null;
     private aborted = false;
 
-    open(_method: string, address: string): void {
-      this.address = address;
+    override get status(): number {
+      return this.write === null ? super.status : (this.answer?.status ?? 0);
     }
 
-    setRequestHeader(): void {}
+    override get responseText(): string {
+      return this.write === null ? super.responseText : (this.answer?.text ?? "");
+    }
 
-    send(body: FormData): void {
-      const name = decodeURIComponent(new URL(this.address, document.baseURI).pathname).replace(/^\/api\/write\//, "");
-      this.upload.onprogress?.(new ProgressEvent("progress", { lengthComputable: true, loaded: 1, total: 1 }));
-      send(name, body)
+    override open(method: string, address: string | URL, ...rest: unknown[]): void {
+      const path = decodeURIComponent(new URL(address, document.baseURI).pathname);
+      this.write = path.startsWith("/api/write/") ? path.slice("/api/write/".length) : null;
+      if (this.write === null) (super.open as (...all: unknown[]) => void)(method, address, ...rest);
+    }
+
+    override setRequestHeader(name: string, value: string): void {
+      if (this.write === null) super.setRequestHeader(name, value);
+    }
+
+    override send(body?: Document | XMLHttpRequestBodyInit | null): void {
+      if (this.write === null) {
+        super.send(body);
+        return;
+      }
+      this.upload.dispatchEvent(new ProgressEvent("progress", { lengthComputable: true, loaded: 1, total: 1 }));
+      send(this.write, body as FormData)
         .then(async (response) => {
+          const text = await response.text();
           if (this.aborted) return;
-          this.status = response.status;
-          this.responseText = await response.text();
-          this.onload?.();
+          this.answer = { status: response.status, text };
+          this.dispatchEvent(new ProgressEvent("load"));
         })
-        .catch(() => this.onerror?.());
+        .catch(() => this.dispatchEvent(new ProgressEvent("error")));
     }
 
-    abort(): void {
+    override abort(): void {
+      if (this.write === null) {
+        super.abort();
+        return;
+      }
       this.aborted = true;
-      this.onabort?.();
+      this.dispatchEvent(new ProgressEvent("abort"));
     }
   };
 
@@ -250,7 +266,7 @@ export async function openPage(folder: string, change?: (answers: Answers) => vo
   window.XMLHttpRequest = uploads((name, body) => {
     const parts = [...body.entries()].filter((part): part is [string, File] => part[1] instanceof File);
     return written(name, JSON.parse(String(body.get("values"))), Object.fromEntries(parts));
-  }) as unknown as typeof XMLHttpRequest;
+  });
   const { error: complain } = console;
   console.error = (...said: unknown[]): void => {
     errors.push(said.map(String).join(" "));

@@ -24,11 +24,11 @@ verified:
   at: '2026-12-14T00:00:00Z'
 - by: process:tests/tier1/gui/test_gui_frame_side.py::test_ver110_e_one_write_walks_the_problems_once_and_lists_the_changes_once
   at: '2026-12-14T00:00:00Z'
-- by: process:web/tests/frame/layout.test.ts::test_ver102_q_at_900_the_drawer_holds_the_tree_and_properties_over_the_views
+- by: process:tests/gui/frame/test_gui_frame_layout.py::test_ver102_q_at_900_the_drawer_holds_the_tree_and_properties_over_the_views
   at: '2026-12-14T00:00:00Z'
 - by: process:tests/gui/frame/test_gui_frame_robust.py::test_ver102_r_a_cut_stream_is_said_and_once_it_reopens_each_topic_is_read_again
   at: '2026-12-14T00:00:00Z'
-- by: process:web/tests/frame/robust.test.ts::test_ver102_r_the_log_finds_a_typed_word_and_copies_the_lines_shown
+- by: process:tests/gui/frame/test_gui_frame_robust.py::test_ver102_r_the_log_finds_a_typed_word_and_copies_the_lines_shown
   at: '2026-12-14T00:00:00Z'
 generated:
   by: claude-code/0.9.0-alpha.9

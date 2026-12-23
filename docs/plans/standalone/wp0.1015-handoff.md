@@ -1,27 +1,28 @@
 # WP0.1015 hand-off
 
-- **Step:** Implement, part 2 of 3. Part 1 (items 1 to 5) has landed. The two lanes of part 2 are handed to the main
-  session to start; no lane item is built yet.
-- **Done:** This note's commit alone. No earlier fan-out left a worktree or a branch.
-- **Measured:** Nothing in this step.
-- **Decided:**
-  - The lanes' base is `5e47a2ba7338af544259bf3fa66a528cc322dab7`, part 1's landed head. This note's commit follows it
-    on the branch and touches no lane's file.
-  - A lane that finds a test which must stay in the browser names it in its reply, because *What stays* is in the plan,
-    which the join writes.
-  - The `verified:` lines of the knowledge notes record past runs, so they keep the paths of tests that move. The
-    `[tested: …]` tags with a path in `a-click-while-mol-star-reads-its-pick-buffer.md` change in item 8.
-- **Open:** None.
-- **Next:** Item 12, *The join* in `.claude/workflow/lanes.md`, with both lanes' replies in the prompt: cherry-pick
-  `5e47a2b..<lane A's branch>`, then `5e47a2b..<lane B's branch>`. Then:
-  1. Run `uv sync --all-extras --frozen` and `uv run just web`. The test files are those of items 6 to 11:
-     `uv run just web-test`; `uv run pytest` on `test_gui_answers.py`, `test_gui_scenes.py`, `test_gui_frame_side.py`,
-     `test_gui_settings.py` and `test_gui_history.py` of `tests/tier1/gui/`, and on `test_written_architecture.py` and
-     `test_fixed_waits.py` of `tests/tier1/architecture/`; and the browser files kept in `tests/gui/views/` and
-     `tests/gui/frame/`, with `NANOPNP_REQUIRE_BROWSER=1` and
-     `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium_headless_shell`. Split what takes over 4 minutes.
-  2. Run criterion 1's command with `B=5be778d`; it must print nothing.
-  3. Tick items 6 to 12, add to *What stays* what the replies name, correct any count, and set the plan's status line to
-     part 2 of 3 with item 13 next.
+- **Step:** Implement, part 2 of 3, item 13: the author is asked about the component stage's time. Nothing of item 13
+  is built, and part 2 has no pull request yet.
+- **Done:** `docs: WP0.1015 hand-off, the component stage's time put to the author`, the commit that holds this note.
+- **Measured:** At the head `c660e10`, on the 4-core session host with nothing else running; the plan's Grounding, D3,
+  holds the measurements and the estimate for part 3. Beside them:
+  - The gate of that land: 396 s, of it 167 s the component tests and 202 s pytest.
+  - The 36 tests over 3 s hold 330 s of the 453 s: the six walks 175 s; of the rest most are Mol*'s, Undo's and the
+    maps'. The other 144 passed in 55 s.
+  - Of the last 70 merges to `main` (four weeks), 23 reached the workbench and 22 of those its shared code, so running
+    only the tests of the suite that changed would save almost nothing.
+- **Decided:** Nothing beyond the records. Splitting the long files and a fourth worker were ruled out by measurement.
+- **Open:** One question, handed back with this note: "Which of the new screen tests should run before a push that
+  changes the workbench? …", its options "Only the quick ones (Recommended)", "All of them" and "None of them".
+- **Next:** Take the author's answer from the prompt and record it as `RUL-0.1015-4` in
+  `specification/history/wp0.1015-browser-tests-to-component-tests.md` and its holds file. Then build it as item 13's
+  own commit:
+  - *Only the quick ones:* `tags: [{ name: "ci" }]` in `web/vitest.config.mjs`; `{ tags: ["ci"] }` on each test over
+    3 s, found by `uv run just web-test --reporter=json --outputFile=<file>`; `--tags-filter='!ci'` in
+    `.claude/hooks/gate.sh`, with a line where the stage passes 120 s; the self-tests of the gate; §7.1, §7.6, D3, the
+    In brief, `.claude/rules/tests.md`, `tests/README.md` and `CLAUDE.md`'s gate paragraph. Items 14 to 20 then tag
+    their own tests over 3 s, which the lanes' prompts must say.
+  - *All of them:* D3's limit and the In brief say about five minutes; nothing else changes.
+  - *None of them:* the stage leaves `gate.sh`, and §7.6, D3, criterion 4, the In brief and the texts of item 4 follow.
 
-  If a reply is missing, or is neither a `LANE` nor `NO WORKTREE`, restart at step 1 of *The fan-out*.
+  Then write part 2's pull request, `np-pr-title`, `np-pr.md` and `np-pr-base`, as `.claude/workflow/stack.md` says,
+  over part 1's, 1027, tick item 13 and hand back `DONE`.

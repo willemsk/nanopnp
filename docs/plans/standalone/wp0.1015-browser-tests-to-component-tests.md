@@ -1,10 +1,10 @@
 # WP0.1015 — Move most browser tests down to fast component tests
 
-**Status: being built, part 1 of 3.** Written on 22 December 2026 by Opus 5.6 at `xhigh`, for `judged small`, the author's
+**Status: being built, part 2 of 3.** Written on 22 December 2026 by Opus 5.6 at `xhigh`, for `judged small`, the author's
 choice against the recommended Fable. One helper drafted it at `fe7c083` and finished it at `ef4b195`, resumed with the
 author's three answers; a fresh helper, Opus 5.6 at high, applied [the review's ten
 findings](../../code_reviews/wp0.1015.md) at `e7ab1bd`. Inherits
-[WP8.30](../phase-8/wp8.30-the-gui-tests-made-fast-and-steady.md)'s browser suite and its rules. Next step: item 6, by `/np-carry wp 0.1015`.
+[WP8.30](../phase-8/wp8.30-the-gui-tests-made-fast-and-steady.md)'s browser suite and its rules. Next step: item 13, by `/np-carry wp 0.1015`.
 
 This plan has no parent phase plan:
 [RUL-0.1015-1](../../../specification/history/wp0.1015-browser-tests-to-component-tests.md) sets its scope.
@@ -183,6 +183,14 @@ build 1243.
   the matrix is required with no other change. A draft's run skips `tests` (RUL-p988-7).
 - The suite's estimate is about a minute and a half on two workers: the spike's 95 tests in 22 s, scaled to 269, and
   `fresh()` before each of the 190 that open the whole page. About 20 are Mol*'s, and the files are about 30.
+- Measured at `c660e10`, with 180 component tests: the gate's stage took 167 s and the rest of the gate 229 s; run alone,
+  the suite took 178 s, its files' times summing to 453 s over Vitest's three workers. Four workers took 179 s, so the
+  processor is the limit. Without the six walks of `ver120_i_each_row…` it took 115 s, and without the 36 tests over
+  3 s, 55 s. A test tagged `ci` was left out by `--tags-filter='!ci'`.
+- Estimated from it: part 3's 127 tests add about 330 s of test time, 184 s at the least (each tool of the recorded
+  `project/charged-tube` shown alone took 2.7 s in Meso and Molecular, 0.9 s elsewhere) and up to 700 s (the browser
+  tests' seconds times the ratio of the views' or the frame's moved tests), so the stage would take about 5 minutes,
+  between 4 and 7.
 - `actions/upload-artifact` leaves out a hidden folder unless `include-hidden-files` is set.
 
 **D4, the answers.**
@@ -405,9 +413,10 @@ as a plugin whose module is missing (`ver102_w_a_suite_whose_plugin…`, in a fi
 `web/src/main.tsx`; and waits for `data-ready` and for `state().pending` to be 0. It keeps that start: the store's whole
 state, the layout, the selection, each plugin's kept values and `state()`.
 
-The stand-in for `XMLHttpRequest` has what `server.ts:upload` uses: `open`, `setRequestHeader`, `upload.onprogress`,
-`send`, `abort`, `status`, `responseText` and the three handlers. It takes the values and the files from the form sent
-and answers as a write does. A write answers null and names no topic unless `answers` holds its key. The page's save of
+The stand-in for `XMLHttpRequest` answers an address under `/api/write/` alone, with what `server.ts:upload` uses:
+`open`, `setRequestHeader`, `upload.onprogress`, `send`, `abort`, `status`, `responseText` and the three handlers. It
+takes the values and the files from the form sent and answers as a write does. Any other address goes to the browser's
+own request, by which Mol* reads a molecule's files. A write answers null and names no topic unless `answers` holds its key. The page's save of
 its layout, `frame/workspace`, is answered and left out of `writes`.
 
 `fresh()`, in `beforeEach`, takes the page back to its start, in this order: the window's size, 1440 × 900, and the
@@ -495,29 +504,29 @@ The counts are those of `fe7c083`, with WP8.28's tests added in items 2 and 18.
 - [x] 4. `.claude/hooks/gate.sh`, `.github/workflows/ci.yml`, §7.6 and the texts *Implementation details* names (D3);
   done when the land's push gate passes, its log naming the component tests. **Executor:** main
 - [x] 5. Close part 1 (D9); done when it lands and its pull request is open. **Executor:** main
-- [ ] 6. `web/tests/views/{map,linked}.test.ts`: the map's 27 tests and the linked views' one moved, and
+- [x] 6. `web/tests/views/{map,linked}.test.ts`: the map's 27 tests and the linked views' one moved, and
   `tests/gui/views/test_gui_views_linked.py` deleted (D6, D7); done when both component files,
   `tests/tier1/gui/test_gui_scenes.py` and `tests/gui/views/test_gui_views_map.py` pass. **Executor:** np-builder, lane
   A
-- [ ] 7. `web/tests/views/{plot,equations,revolved}.test.ts`: 24 tests moved (D6, D7); done when the three component
+- [x] 7. `web/tests/views/{plot,equations,revolved}.test.ts`: 24 tests moved (D6, D7); done when the three component
   files, `tests/tier1/gui/test_gui_scenes.py` and `tests/gui/views/test_gui_views_others.py` pass. **Executor:**
   np-builder, lane A
-- [ ] 8. `web/tests/views/molecule.test.ts`: 17 tests moved, a residue found in a screenshot of the canvas (D6, D7);
+- [x] 8. `web/tests/views/molecule.test.ts`: 17 tests moved, a residue found in a screenshot of the canvas (D6, D7);
   done when it, `tests/tier1/gui/test_gui_scenes.py` and `tests/gui/views/test_gui_views_others.py` pass. **Executor:**
   np-builder, lane A
-- [ ] 9. `web/tests/frame/{form,tools,dialogs,settings,plugins}.test.ts`, `settings.empty.test.ts` and
+- [x] 9. `web/tests/frame/{form,tools,dialogs,settings,plugins}.test.ts`, `settings.empty.test.ts` and
   `problems.refused.test.ts` beside them, `web/tests/answers/panes/`: the other 31 tests of `test_gui_frame.py` moved,
   by what each drives (D4, D6, D7); done when the seven component files, `tests/tier1/gui/test_gui_answers.py`,
   `tests/tier1/gui/test_gui_frame_side.py`, `tests/tier1/gui/test_gui_settings.py` and `tests/gui/frame/test_gui_frame.py` pass. **Executor:** np-builder, lane B
-- [ ] 10. `web/tests/frame/{layout,robust,undo}.test.ts`: 31 tests moved, and `test_gui_frame_layout.py` deleted (D6,
+- [x] 10. `web/tests/frame/{layout,robust,undo}.test.ts`: 31 tests moved, and `test_gui_frame_layout.py` deleted (D6,
   D7); done when the three component files, `tests/tier1/gui/test_gui_answers.py`,
   `tests/tier1/gui/test_gui_history.py`,
   `tests/gui/frame/test_gui_frame_robust.py` and `tests/gui/frame/test_gui_frame_undo.py` pass. **Executor:**
   np-builder, lane B
-- [ ] 11. `web/tests/frame/project.test.ts` and its files for `charged-tube`, `uncharged` and `refused`,
+- [x] 11. `web/tests/frame/project.test.ts` and its files for `charged-tube`, `uncharged` and `refused`,
   `web/tests/answers/project/`: the project tree's and the map's 7 tests moved (D4, D6, D7); done when the four,
   `tests/tier1/gui/test_gui_answers.py` and `tests/gui/frame/test_gui_tree.py` pass. **Executor:** np-builder, lane B
-- [ ] 12. Join lanes A and B (D10); done when both lanes' commits are on the branch and it lands. **Executor:** main
+- [x] 12. Join lanes A and B (D10); done when both lanes' commits are on the branch and it lands. **Executor:** main
 - [ ] 13. Close part 2, with the component stage's time read from the land's log (D3, D9); done when it lands and its
   pull request is open. **Executor:** main
 - [ ] 14. Meso's 24 tests moved: `web/tests/suites/meso.test.ts` and `meso.charged-tube.test.ts`,

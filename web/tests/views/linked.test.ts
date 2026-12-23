@@ -23,14 +23,10 @@ let page: OpenPage;
 let platform: Workspace;
 beforeAll(async () => {
   const gallery = await answersOf("gallery/solved");
-  const { XMLHttpRequest } = window;
   page = await openPage("panes/charged-tube", (answers) => {
     Object.assign(answers, structuredClone(gallery));
     answers["gallery/value"] = () => gallery["gallery/value?quantity=potential&r_nm=1&z_nm=0.5"];
   });
-  // Mol* reads a molecule's file, a blob of the page's own, by the browser's request, which `openPage` stands in for as
-  // an upload's; no test here uploads a file.
-  window.XMLHttpRequest = XMLHttpRequest;
   platform = await import("../../src/platform/workspace");
 });
 beforeEach(async () => {

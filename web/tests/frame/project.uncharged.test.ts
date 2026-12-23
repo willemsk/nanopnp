@@ -1,12 +1,12 @@
 // VER-120 (i), on the page's side: every row of the project tree and *Back*, over the recorded project with no charge.
 
 import { beforeAll, beforeEach, test } from "vitest";
-import type { OpenPage } from "../page";
-import { openProject, WALK, walked } from "./tree";
+import { type OpenPage, openPage } from "../page";
+import { WALK, walked } from "./tree";
 
 let page: OpenPage;
 beforeAll(async () => {
-  page = await openProject("project/uncharged");
+  page = await openPage("project/uncharged");
 });
 beforeEach(() => page.fresh());
 

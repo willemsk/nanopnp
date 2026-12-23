@@ -3,19 +3,8 @@
 
 import { expect } from "vitest";
 import { userEvent } from "vitest/browser";
-import { type OpenPage, openPage } from "../page";
+import type { OpenPage } from "../page";
 import { all, button, eventually, found, items, pressed } from "./frame";
-
-/**
- * Open the page over a project's recorded answers. Mol* reads a molecule's files by the browser's own requests, for
- * which `openPage` leaves the stand-in of an upload; the tree's tests upload nothing.
- */
-export async function openProject(folder: string): Promise<OpenPage> {
-  const own = window.XMLHttpRequest;
-  const page = await openPage(folder);
-  window.XMLHttpRequest = own;
-  return page;
-}
 
 export const TREE = "[data-region='rail'] [data-project-tree]";
 export const STUDIES = `${TREE} .np-StudyRow`;

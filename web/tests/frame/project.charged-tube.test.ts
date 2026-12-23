@@ -1,12 +1,12 @@
 // VER-120 (i), on the page's side: every row of the project tree and *Back*, over the charged tube's recorded project.
 
 import { beforeAll, beforeEach, test } from "vitest";
-import type { OpenPage } from "../page";
-import { openProject, WALK, walked } from "./tree";
+import { type OpenPage, openPage } from "../page";
+import { WALK, walked } from "./tree";
 
 let page: OpenPage;
 beforeAll(async () => {
-  page = await openProject("project/charged-tube");
+  page = await openPage("project/charged-tube");
 });
 beforeEach(() => page.fresh());
 
