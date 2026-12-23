@@ -1,7 +1,7 @@
 # Report-out of the future-directions spikes — stage 1, the written report: brief
 
-**Status:** draft of 23 December 2026, revised after an independent review (Opus 5.6 at high
-effort, the same day), awaiting that reviewer's second pass and the author's approval. Once
+**Status:** draft of 23 December 2026, revised after an independent review and again after that
+reviewer's second pass (Opus 5.6 at high effort, the same day), awaiting the author's approval. Once
 approved, the approval is recorded here in a commit that precedes the writer's first commit, and
 the file is not edited afterwards; later rulings go in `ruling-N.md` beside it. Planning only, not
 normative requirements: `SPECIFICATION.md` always governs.
@@ -63,7 +63,7 @@ writer's memory are not.
 
 Four further sources count:
 
-- the overview's table *Spike outcomes*;
+- the overview's sections *Pre-implementation technical spikes* and *Spike outcomes*;
 - the dated correction in
   [first-principles-electrolyte-models.md](../first-principles-electrolyte-models.md);
 - the replan's wave table in [01-project-replan-input.md](../01-project-replan-input.md);
@@ -73,8 +73,9 @@ Four further sources count:
 
 **Which source governs.**
 
-- **A number** comes from a spike's report or result file. The overview is not a source for a
-  number where a report or a result file holds it.
+- **A measured number** comes from a spike's report, a result file or its `check.md`. A registered
+  limit comes from the spike's brief, and what a ruling decides comes from the ruling. The overview
+  is not a source for a number where one of these holds it.
 - **A correction outranks what it corrects.** Several reports were corrected in a later section
   (*After the independent check*) or by their check, and the first numbers still stand higher up
   and in the result files. Where a later section or the check corrects a number or a reading, the
@@ -90,15 +91,18 @@ Four further sources count:
   `spike-2b-mouth-terms/development.md`, whose scores are on designs already seen.
 - The slot's section holds the question and the registered marks from its brief, and the line
   *Result: not yet checked*. Its row of the front part has *Result: not yet checked* as its verdict
-  and *nothing yet* under what the replan may plan.
+  and *nothing yet* under what the replan may plan. A ruling of a slot's spike is given by its date
+  and what it decides, and its measurements are not quoted.
 - The parent session's message names the report's commit and the commit of this branch that holds
   the spike's `check.md` and its row of the overview. The writer reads the latter with `git show`
   and merges nothing. It then fills the section, the front part and `sources.md`.
 - The parent session has every filled part, and the whole front part, checked again against the
   marks.
-- The writer hands the report back with the slots open and does not wait for them. Stage 2 may
-  start on the approved text with a slot open, and builds a slot's figures only after its text is
-  approved.
+- The writer hands the report back with the slots open and does not wait for them.
+- **A proposal of the parent session, for the author to accept or refuse at approval.** The author
+  chose "Strictly in sequence". With a slot still open when the rest of the text is approved,
+  stage 2 would start on the approved text and build a slot's figures only after that slot's text
+  is approved. If the author refuses, stage 2 waits for both slots.
 
 ## The shape of the report
 
@@ -155,14 +159,16 @@ the same ruling differently, and the check's wording governs.
 ## Rules for the writing
 
 1. **A verdict is quoted as registered,** in the words of the table above, and is not re-judged.
-   No sentence beside it weakens or strengthens it. A ruling is quoted as a ruling, with its date,
+   No sentence beside it weakens or strengthens it; a caveat from a source, stated as a caveat,
+   does not count as one. A ruling is quoted as a ruling, with its date,
    beside the registered verdict and never in its place.
 2. **A failure is as prominent as a pass.** Spike 2 failed as registered, and one mark of Spike 5c
    was not met. Each stands in the front part's table in the same type as a pass.
 3. **What a spike found after its scores were seen is called exploratory,** as its report calls it.
 4. **The writer's own inference is marked.** A sentence that draws a consequence for the replan
    which no source states begins *The writer's reading:* and stands only under *What it means for
-   the replan*.
+   the replan*. An entry of *What no spike tested* may state that something was not run, and
+   `sources.md` names the briefs that show it.
 5. **Every number comes from a source,** by the rules of *Which source governs*, and has its row in
    `sources.md`. A number is a measured or computed quantity, a count or a limit; a date, an
    identifier, a commit and the number of a spike, a section or a pull request are not. The writer
@@ -208,7 +214,7 @@ there inaccurate or the mesh's own, the entry and the caption say so.
 |---|---|---|
 | Ion cloud at the mouth | 2, and 2b once its slot is filled | The counter-ion's cloud leaving the mouth as the wall charge rises at low salt, beside what a 1D model assumes there |
 | pH through the pore | 5c | The pH along the axis as the bias changes, for each model of the buffer the spike ran: the reduction that is judged, the reacting species, and no reaction |
-| Stabilisation rescue | 5b | The under-resolved two-ion solve with the per-species stabilisation and without it, as far as each converges |
+| Stabilisation rescue | 5b | The under-resolved two-ion solve without stabilisation and with the per-species streamline term, as far as each converges. The caption says that the exact wall distance was supplied |
 | Sensitivity along the wall | 1 | The adjoint gradient of the current on the wall, for shape and for charge, in the states the spike ran |
 
 ## The marks
@@ -217,12 +223,12 @@ These are registered before the writer starts. The check of stage 1 reports agai
 
 | Mark | What is required |
 |---|---|
-| R1, traced numbers | Every number in `report.md` has a row in `sources.md` that gives the file, the commit and the place in the file, and for a corrected number the correcting passage. The checker lists by script every numeral of `report.md`, and tests every number of the front part and at least five drawn at random from each further section. None is untraceable, none differs from its source beyond rounding to the figures shown, and none is a number that its spike withdrew |
-| R2, verdicts | Each verdict in the front part and in a spike's section is in the words of the table *The verdicts, word for word*, and no sentence beside it changes its strength. Each ruling carries its date and whose it is |
-| R3, limits and caveats | Every caveat and every item *not checked* in a spike's `check.md`, and every limit in the report's own section on what the spike does not show, appears in that spike's section. One may be left out only if it changes no verdict, no number of the report-out and no statement on the replan. The section then says how many were left out, and `sources.md` lists each with the reason |
-| R4, nothing new | The report holds no result, number or verdict that no source holds, apart from derived numbers under rule 5 and marked readings under rule 4 |
+| R1, traced numbers | Every number in `report.md` has a row in `sources.md` that gives the file, the commit and the place in the file, and for a corrected number the correcting passage. The checker lists by script every numeral of `report.md`, and tests every number of the front part and at least five drawn at random from each further section. None is untraceable, none differs from its source beyond rounding to the figures shown, and a withdrawn number appears only beside its correction, labelled as withdrawn |
+| R2, verdicts | Each verdict in the front part and in a spike's section is in the words of the table *The verdicts, word for word*, and no sentence beside it changes its strength; a source's caveat, stated as a caveat, does not count as one. Each ruling carries its date and whose it is |
+| R3, limits and caveats | Every caveat and every item *not checked* in a spike's `check.md`, and every limit its report states in the sections named here, appears in that spike's section: *What the spike does not show* for Spikes 5a, 5b and 5c; *What feasible does not establish* for Spike 1; *Limits* for Spike 2; *In brief*, *What the result means* and *After the independent check* for Spike 3; for a slot, the sections the parent session's message names. One may be left out only if it changes no verdict, no number of the report-out and no statement on the replan. The section then says how many were left out, and `sources.md` lists each with the reason |
+| R4, nothing new | The report holds no result, number or verdict that no source holds, apart from derived numbers under rule 5, and marked readings and stated absences under rule 4 |
 | R5, length | At most 1,300 words for the front part, 1,200 for each of the sections on Spikes 5c and 2, 900 for each other section, 400 for *How the spikes were run*, 400 for *Where everything is*, and 10,500 in all. Words are counted as the tokens between white space after every `\|` and every table's rule row is removed. Captions do not count |
-| R6, the reader's test | A fresh reader who has `report.md` and the questions, and neither this brief nor the keys, answers each question. An answer passes when it holds every element of its key and nothing that contradicts one. The reader also lists every term or symbol of the front part that is not defined there, and that list is empty |
+| R6, the reader's test | A fresh reader who has `report.md` and the questions, and neither this brief nor the keys, answers each question. An answer passes when it holds every element of its key and nothing that contradicts one. The reader also lists every symbol and every spike's own label of the front part that is not defined there, and that list is empty. Standard terms of physics and numerics do not count |
 | R7, form | The text meets rule 7, and `uv run --frozen just land` passes |
 
 Two agents check stage 1. One reports against R1 to R5 and R7 with every source open. The other is
@@ -238,10 +244,10 @@ ruling when each is checked.
 | Question | Key |
 |---|---|
 | 1. Is the variational pair of Spike 5a sound, and what limits the bound on its flow at rest? | Sound; the bound holds on the brief's meshes; it would probably fail one or two levels finer; the cause is the decrement at the mouths' sharp rims |
-| 2. May Wave 1 plan the symmetric two-ion flux, how is it stabilised, and what does a Newton step cost? | Yes; v1's per-species operators stabilise it when fed its own diffusivity and wind; the rescue was shown at one under-resolved configuration; the streamline term alone is the more robust; a step costs 1.2 to 1.4 times the diagonal law's; 2 to 4 times v1's without stabilisation; about 6 times v1's with the crosswind term; the author accepts the cost, with a work item to cut it; the friction is a stand-in, so no parameterisation is tested |
+| 2. May Wave 1 plan the symmetric two-ion flux, how is it stabilised, and what does a Newton step cost? | Yes; v1's per-species operators stabilise it when fed its own diffusivity and wind; the rescue was shown at one under-resolved configuration; the streamline term alone is the more robust; a step costs 1.2 to 1.4 times the diagonal law's; 2 to 4 times v1's without stabilisation; about 6 times v1's with the crosswind term; the cost with the streamline term alone was not measured; the author accepts the cost, with a work item to cut it; the friction is a stand-in, so no parameterisation is tested |
 | 3. What did Spike 5c's registered verdict say of the buffer's two equations, and what did the author rule? | Not sound as registered, on one mark; the step to a reservoir with no buffer aborts on the brief's gate; the author rules it sound for planning; the plan carries a rule for the gate on a trace species at or near zero |
 | 4. Does the buffer reach equilibrium in Spike 5c's pore? | Not in the case tested; that case is 10 mM of the acetate-like buffer at pH 4 and ±100 mV in the 6 nm pore; there the kinetic model lies within 1.4 % of no reaction at all |
-| 5. How does the cost of a Newton step grow with further species, and what does the consistent model cost beside v1? | With two tracers, 1.6 times the two-ion step's; with two further ions, 2.3 times; the split solver's iterations do not grow; a step of the consistent model costs about 2.8 times v1's; that is close to its bound of 3 |
+| 5. How does the cost of a Newton step grow with further species, and what does the consistent model cost beside v1? | With two tracers, 1.6 times the two-ion step's; with two further ions, 2.3 times; the split solver's iterations do not grow; a step of the consistent model costs 2.7 to 2.8 times v1's on the small pore, against a bound of 3; a plan counts about three |
 | 6. Up to which size ratio may BD-1 take its force from the open pore's fields, and what of the current? | The force up to a ratio of 0.2; undecided at 0.3; the current at no ratio, so a charged analyte's blockade needs blocked-pore tables; an uncharged sphere's blockade follows the slice formula with its factor of 3/2; provisional until Phase 11 validates the forces; the 0.2 belongs to this pore, salt and wall charge and is not a size limit |
 | 7. May Wave 2b plan the adjoint gradient, and what is not shown? | Yes, feasible; shown on one pore, in the mode `none`, with affine elements; not shown: a curved or real wall, a free contour's rims, meshing within a loop |
 | 8. Did the 1D model of Spike 2 pass, where does the failure lie, and may Wave 2 plan the pre-filter on it? | It failed as registered on both ranges; the failure lies in the brief's mouth term and not in 1D models in general; Wave 2 does not plan the pre-filter on this evidence; a second brief tests repaired mouth terms on designs not yet seen |
