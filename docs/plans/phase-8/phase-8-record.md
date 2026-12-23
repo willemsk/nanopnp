@@ -736,3 +736,15 @@ all not run*, which WP8.32 left to it. The entry read:
 >   manifest's inspector and *Diff two runs*. *Outputs* as checkboxes in two columns, and a pre-flight summary under the
 >   study's map. The graph's states, a model swapped and *Clone study* are WP8.32's, and the map draws no line to route
 >   (WB-138).
+
+## Amended 23 December 2026 (RUL-8.29-1 to RUL-8.29-3)
+
+At WP8.29's plan, the author ruled how a sample's points start, that a CSV of points is both linked and imported, and
+what the time estimate says, the points the entry left open; the plan names the command, `nanopnp sweep script`. The
+entry read:
+
+> - **WP8.29 — The sweep's generators and the cluster script** (FR-25, FR-39; CON-07; RUL-P8.4-12). Library and
+>   command line first: linear, logarithmic and symmetric steps; Latin hypercube and Sobol samples, each with its seed
+>   in the sweep file (criterion 18); a CSV of points through `Axis.assignments`; the axis's origin, the workers and
+>   each point's warm start shown; a wall-time estimate from the project's run times; a command that writes a Slurm or
+>   shell array over `nanopnp sweep run --index`, with no scheduler dependency. Then Sweep's form.
