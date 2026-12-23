@@ -1,0 +1,56 @@
+{
+ "sections": [
+  {
+   "title": "New model",
+   "notes": [],
+   "fields": [],
+   "tables": [],
+   "actions": [
+    {
+     "id": "new-molecular",
+     "label": "New molecular model…",
+     "icon": null,
+     "symbol": null,
+     "primary": false,
+     "held": null,
+     "field": null,
+     "confirm": null,
+     "command": "library:new",
+     "args": {
+      "kind": "molecular"
+     }
+    },
+    {
+     "id": "new-continuum",
+     "label": "New continuum model…",
+     "icon": null,
+     "symbol": null,
+     "primary": false,
+     "held": null,
+     "field": null,
+     "confirm": null,
+     "command": "library:new",
+     "args": {
+      "kind": "continuum"
+     }
+    },
+    {
+     "id": "new-physics",
+     "label": "New physics model…",
+     "icon": null,
+     "symbol": null,
+     "primary": false,
+     "held": null,
+     "field": null,
+     "confirm": null,
+     "command": "library:new",
+     "args": {
+      "kind": "physics"
+     }
+    }
+   ],
+   "folds": false,
+   "folded": false
+  }
+ ]
+}

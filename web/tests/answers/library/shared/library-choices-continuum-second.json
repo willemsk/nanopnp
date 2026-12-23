@@ -1,0 +1,75 @@
+{
+ "topics": [
+  "library:shown",
+  "frame:project",
+  "frame:settings",
+  "study:study"
+ ],
+ "root": "/project",
+ "study": "second",
+ "kind": "continuum",
+ "one": "continuum model",
+ "current": {
+  "name": "cylinder-2nm",
+  "key": "project/continuum/cylinder-2nm",
+  "outside": false
+ },
+ "sources": [
+  {
+   "id": "all",
+   "title": "All models",
+   "count": 3,
+   "refusal": null
+  },
+  {
+   "id": "project",
+   "title": "This project",
+   "count": 2,
+   "refusal": null
+  },
+  {
+   "id": "user",
+   "title": "My library",
+   "count": 0,
+   "refusal": null
+  },
+  {
+   "id": "presets",
+   "title": "Shipped",
+   "count": 1,
+   "refusal": null
+  }
+ ],
+ "models": [
+  {
+   "key": "project/continuum/charged-tube",
+   "source": "project",
+   "name": "charged-tube",
+   "what": "own profile, profile.yaml, mesh size × 5",
+   "users": "charged-tube, third",
+   "state": "in use",
+   "from": "this project",
+   "current": false
+  },
+  {
+   "key": "project/continuum/cylinder-2nm",
+   "source": "project",
+   "name": "cylinder-2nm",
+   "what": "own pore, cylinder, 2 nm, mesh 4 nm",
+   "users": "second",
+   "state": "in use",
+   "from": "this project, from nanopnp, version 1",
+   "current": true
+  },
+  {
+   "key": "presets/continuum/cylinder-2nm",
+   "source": "presets",
+   "name": "cylinder-2nm",
+   "what": "own pore, cylinder, 2 nm, mesh 4 nm",
+   "users": "",
+   "state": "taken",
+   "from": "nanopnp, version 1",
+   "current": false
+  }
+ ]
+}

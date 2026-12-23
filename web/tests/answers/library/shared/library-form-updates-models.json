@@ -1,0 +1,28 @@
+{
+ "sections": [
+  {
+   "title": null,
+   "notes": [
+    {
+     "id": "updates",
+     "tone": "info",
+     "title": null,
+     "lines": [
+      "No model has an update to take."
+     ],
+     "list": null,
+     "terms": null,
+     "actions": [],
+     "detail": null,
+     "verdict": false,
+     "quiet": false
+    }
+   ],
+   "fields": [],
+   "tables": [],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  }
+ ]
+}

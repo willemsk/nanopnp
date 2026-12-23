@@ -20,6 +20,7 @@ from nanopnp.gui.workbench.interface import Context, Look
 from nanopnp.gui.workbench.opened import Opened
 from nanopnp.gui.workbench.suites.library import LibrarySide
 from nanopnp.gui.workbench.suites.molecular import NO_STRUCTURE, PQR_HELD, SOURCE, MolecularSide
+from nanopnp.gui.workbench.suites.study import StudySide
 from nanopnp.io.manifest import MANIFEST_FILENAME
 from nanopnp.io.runs import read_record
 from nanopnp.io.store import LOCKS
@@ -490,6 +491,49 @@ def test_ver120_e_the_chooser_lists_what_differs_and_that_continuation_stays_off
     assert compared("second", "presets", "pnp-nacl")["ladder_off"] is None
 
 
+def test_ver120_e_the_choosers_sources_count_the_models_it_lists_and_one_is_in_use(
+    bench: Bench,
+) -> None:
+    found = bench.library.choices(bench.context(), "second", "physics")
+    assert isinstance(found, dict)
+    models = bench.project.library.models()
+    listed = {(m.source, m.name) for m in models if m.kind == "physics"}
+    assert {(each["source"], each["name"]) for each in found["models"]} == listed
+    counts = {each["id"]: each["count"] for each in found["sources"]}
+    for source in ("project", "user", "presets"):
+        assert counts[source] == len([each for each in listed if each[0] == source]), source
+    assert counts["all"] == len(listed)
+    assert counts["user"] == 0
+    in_use = [each["key"] for each in found["models"] if each["current"]]
+    assert in_use == [found["current"]["key"]] == [f"project/physics/{TUBE}"]
+
+
+def test_ver120_f_the_ladder_turned_on_in_setup_is_one_step_and_its_note_says_it_is_off(
+    bench: Bench,
+) -> None:
+    study, item = StudySide(bench.opened), "study/second"
+
+    def said() -> list[str]:
+        form = study.pane(bench.context(), item, "study:setup")
+        assert isinstance(form, dict)
+        notes = [note for section in form["sections"] for note in section["notes"]]
+        return [line for note in notes if note["id"] == "ladder-off" for line in note["lines"]]
+
+    def held() -> object:
+        path = bench.project.path("study", "second")
+        return yaml.safe_load(path.read_text("utf-8")).get("numerics", {}).get("continuation")
+
+    assert said() == []
+    # A model that admits no ladder turns continuation off, and nothing is said of it.
+    bench.library.use(bench.context(), bench.root, "second", "physics", "presets", "pnp-nacl")
+    assert (held(), said()) == ("none", [])
+    # Given the first model again, the study keeps it off, and says so.
+    bench.library.use(bench.context(), bench.root, "second", "physics", "project", TUBE)
+    assert (held(), said()) == ("none", ["Continuation is off for this study."])
+    bench.written(lambda c: study.set(c, bench.root, item, "study:setup", action="ladder-on"))
+    assert (held(), said()) == (None, [])
+
+
 def test_ver120_f_each_write_of_a_model_or_a_study_is_undone_and_redone_whole(
     bench: Bench,
 ) -> None:
@@ -538,12 +582,15 @@ def test_ver120_f_tidy_deletes_the_ticked_models_in_one_step(bench: Bench) -> No
     form = bench.form("library/use:unused")[-1]
     assert [row["id"] for row in form["tables"][0]["rows"]] == unused
     library.act(bench.context(), root, field="tick|physics/kept", value=False)
-    tidy = next(
-        action["id"]
+    asked = next(
+        action
         for section in bench.form("library/use:unused")
         for action in section["actions"]
         if action["id"].startswith("tidy|")
     )
+    tidy = asked["id"]
+    assert asked["confirm"].startswith("Delete 3 models no study uses: ")
+    assert "kept" not in asked["confirm"]
     # Unused only since the question was asked, so not among the models it named.
     project.models.new("physics", "since")
     bench.written(lambda context: library.act(context, root, action=tidy))

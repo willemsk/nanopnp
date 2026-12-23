@@ -1,0 +1,227 @@
+[
+ {
+  "id": "artefact",
+  "name": "Artefact",
+  "meaning": "What a stage writes: typed, stored, keyed by the hash of its inputs and settings."
+ },
+ {
+  "id": "blocked",
+  "name": "Blocked",
+  "meaning": "A build a check stops, or a value the library declines at its field, shown with the rule, the value, the case path and a remedy."
+ },
+ {
+  "id": "case-file",
+  "name": "Case file",
+  "meaning": "One complete description of a run, which the command line runs; the unit of reproducibility."
+ },
+ {
+  "id": "changed-mark",
+  "name": "Changed mark",
+  "meaning": "A filled diamond on a value set away from its default; an outlined one on a study's override."
+ },
+ {
+  "id": "cis-and-trans",
+  "name": "Cis and trans",
+  "meaning": "The two sides of the membrane: cis the side the +z axis points to, trans the other. A prepared structure names which end of the pore faces cis."
+ },
+ {
+  "id": "comparison",
+  "name": "Comparison",
+  "meaning": "Two runs as one Data node of the tree of results, drawn on one colour scale, mirrored, side by side or as their difference."
+ },
+ {
+  "id": "continuation",
+  "name": "Continuation",
+  "meaning": "How a solve reaches the problem asked for: rung by rung from an easy one, each rung starting from the solution of the one before."
+ },
+ {
+  "id": "continuum-model",
+  "name": "Continuum model",
+  "meaning": "A library item built in the Meso and Continuum suites: the pore's outline and charge drawn from a molecular model, the region and the mesh."
+ },
+ {
+  "id": "data-node",
+  "name": "Data node",
+  "meaning": "A node of the tree of results naming what a plot group draws: a run, a sweep's runs, two runs compared or a revolution about the axis."
+ },
+ {
+  "id": "default-mesh-sizes",
+  "name": "Default mesh sizes",
+  "meaning": "The element size each part of a generated mesh takes when none is typed: global 10 nm, protein 0.1 nm, electrolyte 2.8 nm, the reservoir's arc 5 nm, the pore's axis 0.075 nm, and the wall a fifth of the Debye length, at most 0.05 nm; the size scale multiplies each."
+ },
+ {
+  "id": "deployed-charge",
+  "name": "Deployed charge",
+  "meaning": "The fixed charge as the solve reads it: deposited onto the mesh's elements, one r-weighted mean per element, each atom's charge kept."
+ },
+ {
+  "id": "exposed-value",
+  "name": "Exposed value",
+  "meaning": "A value a model declares for the other suites, with its name, unit, range and default, such as a physics model's concentration and bias; the Study suite lists it first."
+ },
+ {
+  "id": "gamma",
+  "name": "Gamma",
+  "meaning": "A mesh triangle's quality: twice its inscribed circle's radius over its circumscribed circle's, 1 for an equilateral triangle and near 0 for a flat one."
+ },
+ {
+  "id": "gate",
+  "name": "Gate",
+  "meaning": "A check a stage passes before its artefact is used, such as the orientation gate or the mesh's quality gate."
+ },
+ {
+  "id": "kernel-sharpness",
+  "name": "Kernel sharpness",
+  "meaning": "The factor that sets each atom's kernel width from its radius: the width is the sharpness times the radius, for the density and for the charge alike."
+ },
+ {
+  "id": "kernel-width",
+  "name": "Kernel width",
+  "meaning": "The width of the Gaussian an atom is smeared with. A distance in kernel widths is a distance over the width of the atom it is measured to."
+ },
+ {
+  "id": "later-phase",
+  "name": "Later phase",
+  "meaning": "A tool drawn with its banner and no working control: designed, not built yet."
+ },
+ {
+  "id": "library",
+  "name": "Library",
+  "meaning": "The project's models and studies, each reused without being rebuilt."
+ },
+ {
+  "id": "live-link",
+  "name": "Live link",
+  "meaning": "Two views that select together until unlinked."
+ },
+ {
+  "id": "meso",
+  "name": "Meso",
+  "meaning": "The suite between Molecular and Continuum that draws a continuum model's pore and charge from the molecular model it is built over, beside the molecule; it adds no kind of model."
+ },
+ {
+  "id": "molecular-model",
+  "name": "Molecular model",
+  "meaning": "A library item built in the Molecular suite: the prepared structure, its ensemble and protonation."
+ },
+ {
+  "id": "override",
+  "name": "Override",
+  "meaning": "A value a study sets in place of a named model's, for a sweep or a ramp; any value of the models it names, their exposed values first. It is recorded in the manifest beside the model's value, and a value equal to the model's is none."
+ },
+ {
+  "id": "physics-model",
+  "name": "Physics model",
+  "meaning": "A library item built in the Physics suite: the equations chosen from the registry, the electrolyte, the boundary conditions and their discretisation, reused across pores."
+ },
+ {
+  "id": "pka",
+  "name": "pKa",
+  "meaning": "The pH at which a titratable group holds its proton half the time: below it the group mostly holds it, above it mostly not."
+ },
+ {
+  "id": "plot-group",
+  "name": "Plot group",
+  "meaning": "A node of the tree of results that draws one view of its data: a 2D map with its layers, a 1D plot or a 3D revolution."
+ },
+ {
+  "id": "point-group",
+  "name": "Point group",
+  "meaning": "The pore's rotational symmetry: Cn for n identical chains turned into one another about one axis."
+ },
+ {
+  "id": "project",
+  "name": "Project",
+  "meaning": "The folder that holds the library, the runs, the store and the project file."
+ },
+ {
+  "id": "queue",
+  "name": "Queue",
+  "meaning": "The builds and runs waiting, running and done, always on screen."
+ },
+ {
+  "id": "registration-residues",
+  "name": "Registration residues",
+  "meaning": "The first and last residue whose C-alpha atoms the prepared structure centres on the axis, at the membrane's height."
+ },
+ {
+  "id": "resolved-case-file",
+  "name": "Resolved case file",
+  "meaning": "The one complete case file a study's run resolves to, written with its manifest."
+ },
+ {
+  "id": "route",
+  "name": "Route",
+  "meaning": "A guided path through the suites, a layer over them."
+ },
+ {
+  "id": "rung",
+  "name": "Rung",
+  "meaning": "One step of the continuation ladder, from an easy problem to the one asked for; a run shows \"rung x of N\"."
+ },
+ {
+  "id": "schematic",
+  "name": "Schematic",
+  "meaning": "A drawing that shows where a field lies, not its values."
+ },
+ {
+  "id": "sicn",
+  "name": "SICN",
+  "meaning": "A mesh triangle's quality, its signed inverse condition number: 4√3 times its area over the sum of its sides squared, 1 for an equilateral triangle, 0 for a flat one and negative for one turned over."
+ },
+ {
+  "id": "store",
+  "name": "Store",
+  "meaning": "Where artefacts are kept, keyed by their hash."
+ },
+ {
+  "id": "study",
+  "name": "Study",
+  "meaning": "A Study-suite item pairing one molecular, one continuum and one physics model with its overrides and sweep, and running it."
+ },
+ {
+  "id": "suite",
+  "name": "Suite",
+  "meaning": "One of the six parts of the workbench: Molecular, Meso, Continuum and Physics, which build models, and Study and Analysis, which use them."
+ },
+ {
+  "id": "sweep",
+  "name": "Sweep",
+  "meaning": "A study run over lists of values: each point sets one value or more of the study and is a run of its own in the queue."
+ },
+ {
+  "id": "switch",
+  "name": "Switch",
+  "meaning": "A setting away from its validated default, recorded in every result's manifest."
+ },
+ {
+  "id": "titration",
+  "name": "Titration",
+  "meaning": "The charge state each titratable group takes at the case's pH, set from its pKa when the molecular model is built."
+ },
+ {
+  "id": "tool",
+  "name": "Tool",
+  "meaning": "One task in a suite, with its settings docked beside its live view."
+ },
+ {
+  "id": "tree-of-results",
+  "name": "Tree of results",
+  "meaning": "The Analysis suite's one tool: Data, Definitions, Probes and cuts, Quantities and Plot groups, saved in results.yaml."
+ },
+ {
+  "id": "variable",
+  "name": "Variable",
+  "meaning": "A name a study defines with a value or an expression and its unit, which a value of the case can be set to and a sweep can vary."
+ },
+ {
+  "id": "variant",
+  "name": "Variant",
+  "meaning": "A model derived from a parent and shown as its difference from it, such as a residue's charge changed."
+ },
+ {
+  "id": "wave",
+  "name": "Wave",
+  "meaning": "The points of a sweep that start together. A point starts from the solution of a point in the wave before it, so it waits for that wave."
+ }
+]
