@@ -379,7 +379,9 @@ class CoupledModel:
             solid_fraction_gradient=solid_fraction_gradient,
         )
         return {
-            name: species_cell_peclet(transport_state(context, context.trial, name))
+            name: context.ops.compile(
+                species_cell_peclet(transport_state(context, context.trial, name))
+            )
             for name in self.species
         }
 
