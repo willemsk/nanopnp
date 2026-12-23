@@ -5,6 +5,7 @@
 import { beforeAll, beforeEach, expect, test } from "vitest";
 import { userEvent, page as window_ } from "vitest/browser";
 import { type OpenPage, openPage } from "../page";
+import { still } from "../views/helpers";
 import { all, areas, button, eventually, focusedField, found, named, pressed, STUDY, viewIds } from "./frame";
 
 let page: OpenPage;
@@ -20,10 +21,12 @@ test("test_ver102_k_show_field_selects_the_row_of_the_tool_that_holds_the_path_a
   await page.execute("app:show-field", { item: STUDY, path: "panes.label" });
   await eventually(focusedField).toBe("panes.label");
   expect(page.state().suite).toBe("study");
-  const selected = all("[role='row'][aria-selected='true'] [data-tool-row]").map((each) => each.dataset.toolRow);
-  expect(selected).toEqual([`${STUDY}#panes:other`]);
+  const selected = () => all("[role='row'][aria-selected='true'] [data-tool-row]").map((each) => each.dataset.toolRow);
+  await eventually(selected).toEqual([`${STUDY}#panes:other`]);
   // The tool's section and its footer each name the tool.
-  expect(new Set(all(`${PANE} [data-tool]`).map((each) => each.dataset.tool))).toEqual(new Set(["panes:other"]));
+  await eventually(() => new Set(all(`${PANE} [data-tool]`).map((each) => each.dataset.tool))).toEqual(
+    new Set(["panes:other"]),
+  );
 });
 
 test("test_ver102_l_a_tool_row_shows_its_states_glyph_and_word_and_a_bar_while_it_builds", async () => {
@@ -48,7 +51,9 @@ test("test_ver102_l_a_tool_row_shows_its_states_glyph_and_word_and_a_bar_while_i
     ).toContain(`, word ${state}`);
     expect(all(".np-ToolBar", row), state).toHaveLength(state === "building" ? 1 : 0);
   }
-  expect(all(`${toolRow("panes:other")} .np-ToolState`).map((each) => each.textContent)).toEqual(["\u2013"]);
+  await eventually(() => all(`${toolRow("panes:other")} .np-ToolState`).map((each) => each.textContent)).toEqual([
+    "\u2013",
+  ]);
 });
 
 /** The areas of the fixture's tool of three views, by the view each holds: `file`, `beside` it and `under` it. */
@@ -156,7 +161,7 @@ test("test_a_name_in_the_tree_breaks_at_a_hyphen_or_an_underscore_and_is_else_cu
   for (const [unfolded, name] of [[study.name, kept.name], ...names.map((each) => [`study-${each}`, each])]) {
     if (page.state().study !== unfolded) await pressed(`[data-item='study/${unfolded}'] .np-Chevron`);
     await found(`[data-item='continuum/${name}']`);
-    for (const each of namesDrawn()) rows.set(each.item, each);
+    for (const each of await still(namesDrawn)) rows.set(each.item, each);
   }
   const drawn = [...rows.values()];
   expect(drawn.map((each) => each.title)).toEqual(drawn.map((each) => each.name));
@@ -178,9 +183,9 @@ async function analysisTree(): Promise<void> {
 test("test_ver102_v_a_served_tree_stands_for_the_items_and_a_node_shows_its_tools_form_and_views", async () => {
   await analysisTree();
   expect(all("[data-region='rail'] [data-item]")).toEqual([]);
-  const one = await found(nodeRow("panes/things:one"));
-  expect(one.querySelector<HTMLElement>("[data-mark='warning']")?.title).toBe("two deviations");
-  await pressed(async () => one);
+  const one = nodeRow("panes/things:one");
+  await eventually(() => all(`${one} [data-mark='warning']`)[0]?.title).toBe("two deviations");
+  await pressed(one);
   await eventually(nodeShown).toBe("panes/things:one");
   await eventually(() => viewIds().some((each) => each.includes("node panes/things:one"))).toBe(true);
   expect(page.state().selection).toBe("panes/things:one");
@@ -210,7 +215,7 @@ test("test_ver102_v_a_heads_add_selects_its_answer_and_a_node_deleted_closes_its
   await eventually(() => page.state().selection).toBe("panes/things:two");
   await pressed(nodeRow("panes/things:one"));
   await eventually(nodeShown).toBe("panes/things:one");
-  expect(viewIds().filter((each) => each.includes("things")).length).toBeGreaterThanOrEqual(1);
+  await eventually(() => viewIds().filter((each) => each.includes("things")).length).toBeGreaterThanOrEqual(1);
   await pressed("[data-node-menu='panes/things:one']");
   await pressed(() => named("[role='menuitem']", "Delete"));
   await button("Delete", "[role='alertdialog']");
@@ -236,12 +241,15 @@ test("test_ver112_k_analysis_lists_its_tables_in_the_bottom_panel_and_another_su
   await pressed(() => named(TABS, "Probes"));
   await found("[data-region='bottom'] .np-PanelView .np-ViewContent :is(table, p)");
   const frame = ["Queue", "Log", "Problems", "Changed values"];
-  expect(tabs()).toEqual({ names: [...frame, "Probes", "Quantities", "Cut values", "Console"], shown: ["Probes"] });
+  await eventually(tabs).toEqual({
+    names: [...frame, "Probes", "Quantities", "Cut values", "Console"],
+    shown: ["Probes"],
+  });
   await page.execute("app:suite-study");
   await eventually(tabs).toEqual({ names: [...frame, "Console"], shown: ["Queue"] });
   const { frame: saved } = page.state().workspace as { frame: { bottom_tab: string } };
   expect(saved.bottom_tab).toBe("analysis:probes");
   await page.execute("app:suite-analysis");
   await eventually(() => tabs().shown).toEqual(["Probes"]);
-  expect(tabs().names).toHaveLength(8);
+  await eventually(() => tabs().names).toHaveLength(8);
 });

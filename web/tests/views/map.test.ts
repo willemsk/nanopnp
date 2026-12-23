@@ -6,22 +6,9 @@ import { commands, userEvent } from "vitest/browser";
 import type { MapHead, Marks } from "../../src/scenes";
 import type { Arrays, Field } from "../../src/workbench-api";
 import { type Answers, answersOf } from "../answers";
-import { drag, press, type Step, saved, scheme } from "../browser";
+import { drag, frames, middle, press, type Step, saved, scheme } from "../browser";
 import { type Mounted, mountView } from "../mount";
-import {
-  all,
-  answering,
-  eventually,
-  frames,
-  one,
-  pixels,
-  pointerAway,
-  probeOf,
-  shot,
-  still,
-  TOPIC,
-  tool,
-} from "./helpers";
+import { all, answering, eventually, one, pixels, pointerAway, probeOf, shot, still, TOPIC, tool } from "./helpers";
 
 const HUNDREDTH = 0.01;
 /** A point inside the pore's lumen, in nm, where the potential is defined. */
@@ -117,6 +104,13 @@ function near(found: number[], expected: number[], within: number): void {
   for (const [at, value] of expected.entries())
     expect(Math.abs(found[at] - value), `${found} is not ${expected}`).toBeLessThanOrEqual(within);
 }
+
+/** As `near`, of a reading that a draw may still move or have gone for a moment. */
+const nears = (read: () => number[], expected: () => number[], within: number): Promise<void> =>
+  eventually(() => {
+    near(read(), expected(), within);
+    return true;
+  }).toBe(true) as unknown as Promise<void>;
 
 /** The window's pixel of a point of the plane, from the map's camera and plot box, and the reverse. */
 function pixel({ camera, plot }: Probe, [r, z]: Point): { x: number; y: number } {
@@ -244,21 +238,26 @@ test("test_ver103_d_a_cut_moved_by_a_typed_value_an_arrow_and_a_drag_stands_wher
   let start = pixel(await settled(view), [1.34, LUMEN[1]]);
   const to = { x: start.x + 20, y: start.y };
   await commands.mouse([{ do: "move", ...start }, { do: "down" }, { do: "move", ...to, steps: 4 }]);
-  const line = one<SVGLineElement>(view, "[data-cut='c1'] line.np-map-mark");
-  const plot = one(view, ".np-map-plot").getBoundingClientRect();
-  near([Number(line.getAttribute("x1")) + plot.left], [to.x], 0.5);
+  const x = (): number =>
+    Number(one(view, "[data-cut='c1'] line.np-map-mark").getAttribute("x1")) +
+    one(view, ".np-map-plot").getBoundingClientRect().left;
+  await nears(
+    () => [x()],
+    () => [to.x],
+    0.5,
+  );
   expect(sent()).toHaveLength(3);
   await commands.mouse([{ do: "up" }]);
-  await eventually(cut).not.toBe(1.34);
-  expect(sent()).toHaveLength(4);
-  expect(sent()[3]).toBe(cut());
+  await eventually(sent).toHaveLength(4);
+  await eventually(cut).toBe(sent()[3]);
+  expect(cut()).not.toBe(1.34);
 
   const before = await settled(view);
   start = pixel(before, [cut(), LUMEN[1]]);
   await drag(start, { x: 57, y: 3 });
-  await eventually(cut).not.toBe(before.cuts[0].at_nm);
-  expect(sent()).toHaveLength(5);
-  expect(sent()[4]).toBe(cut());
+  await eventually(sent).toHaveLength(5);
+  await eventually(cut).toBe(sent()[4]);
+  expect(cut()).not.toBe(before.cuts[0].at_nm);
   expect(sent().every(hundredths)).toBe(true);
   near([cut()], [plane(before, { x: start.x + 57, y: start.y })[0]], HUNDREDTH);
 });
@@ -290,11 +289,13 @@ test("test_ver103_e_an_outlines_vertex_moved_by_an_arrow_and_a_drag_is_written_a
   const view = await outline();
   const before = structuredClone(outlined().points);
   const moves = () => written(view).filter(({ name }) => name === "move-vertex");
-  const drawn = (index: number, point: Point): void => {
-    expect(probe(view).vertices?.[index]).toEqual(point);
-    const box = one<SVGElement>(view, `[data-vertex='${index}']`).getBoundingClientRect();
-    const at = pixel(probe(view), point);
-    near([box.x + box.width / 2, box.y + box.height / 2], [at.x, at.y], 0.5);
+  const drawn = async (index: number, point: Point): Promise<void> => {
+    await eventually(() => probe(view).vertices?.[index]).toEqual(point);
+    await nears(
+      () => Object.values(middle(one(view, `[data-vertex='${index}']`))),
+      () => Object.values(pixel(probe(view), point)),
+      0.5,
+    );
   };
   const scene = probe(view).scene;
   await chooseFirst(view);
@@ -303,7 +304,7 @@ test("test_ver103_e_an_outlines_vertex_moved_by_an_arrow_and_a_drag_is_written_a
   await eventually(() => probe(view).vertices?.[0]).toEqual(moved);
   expect(moves()).toEqual([{ name: "move-vertex", values: { index: 0, r_nm: moved[0], z_nm: moved[1] } }]);
   await settled(view);
-  drawn(0, moved);
+  await drawn(0, moved);
   await keys("{Escape}");
   // The corner's write has the scene read again, and a map fitted to its window fits again to the one read back.
   await eventually(() => probe(view).scene).toBeGreaterThan(scene);
@@ -319,8 +320,8 @@ test("test_ver103_e_an_outlines_vertex_moved_by_an_arrow_and_a_drag_is_written_a
   // The marks' outline, drawn while the corner moved, gives way to the scene's once read.
   await eventually(() => probe(view).outline).toBe(false);
   await settled(view);
-  drawn(1, [r_nm, z_nm]);
-  expect(all(view, "[data-outline]")).toHaveLength(0);
+  await drawn(1, [r_nm, z_nm]);
+  await eventually(() => all(view, "[data-outline]")).toHaveLength(0);
 });
 
 const handled = (): NonNullable<Marks["handles"]> => marksOf("gallery/handle-marks").handles as never;
@@ -339,10 +340,7 @@ test("test_ver103_j_a_handle_moved_by_an_arrow_a_click_and_a_drag_is_written_alo
   const view = await regions();
   const before = structuredClone(handled());
   const at = (index: number): number => probe(view).handles[index].at_nm;
-  const grip = (id: string): { x: number; y: number } => {
-    const box = one<SVGElement>(view, `[data-handle='${id}'] rect`).getBoundingClientRect();
-    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-  };
+  const grip = (id: string): { x: number; y: number } => middle(one(view, `[data-handle='${id}'] rect`));
   const last = () => written(view).at(-1);
   focus(view);
   await keys("]");
@@ -352,8 +350,11 @@ test("test_ver103_j_a_handle_moved_by_an_arrow_a_click_and_a_drag_is_written_alo
   await eventually(() => at(0)).toBe(moved);
   expect(last()).toEqual({ name: "move-handle", values: { source: "gallery", id: "face", at_nm: moved } });
   expect(probe(view).handles[0].span_nm).toEqual(before[0].span_nm);
-  const face = await settled(view);
-  near([grip("face").y], [pixel(face, [0, moved]).y], 0.5);
+  await nears(
+    () => [grip("face").y],
+    () => [pixel(probe(view), [0, moved]).y],
+    0.5,
+  );
 
   // Under *Move*, by its key, a click moves the chosen handle to it, along its axis alone.
   await keys("m");
@@ -362,20 +363,26 @@ test("test_ver103_j_a_handle_moved_by_an_arrow_a_click_and_a_drag_is_written_alo
   const to = pixel(aimed, [1.0, -1.0]);
   await click(to);
   await eventually(() => at(0)).not.toBe(moved);
-  expect(last()).toEqual({ name: "move-handle", values: { source: "gallery", id: "face", at_nm: at(0) } });
+  await eventually(last).toEqual({ name: "move-handle", values: { source: "gallery", id: "face", at_nm: at(0) } });
   expect(hundredths(at(0))).toBe(true);
   near([at(0)], [plane(aimed, to)[1]], HUNDREDTH);
   await keys("{Escape}");
 
   const held = await settled(view);
-  const start = grip("edge");
+  const start = await still(() => grip("edge"));
   await drag(start, { x: -30, y: 20 });
-  await eventually(() => at(1)).not.toBe(before[1].at_nm);
+  await eventually(() => last()?.values.id).toBe("edge");
+  await eventually(() => at(1)).toBe(last()?.values.at_nm);
+  expect(at(1)).not.toBe(before[1].at_nm);
   expect(last()).toEqual({ name: "move-handle", values: { source: "gallery", id: "edge", at_nm: at(1) } });
   expect(hundredths(at(1))).toBe(true);
   near([at(1)], [plane(held, { x: start.x - 30, y: start.y })[0]], HUNDREDTH);
   expect(probe(view).handles[1].span_nm).toEqual(before[1].span_nm);
-  near([grip("edge").x], [pixel(await settled(view), [at(1), 0]).x], 0.5);
+  await nears(
+    () => [grip("edge").x],
+    () => [pixel(probe(view), [at(1), 0]).x],
+    0.5,
+  );
 });
 
 test("test_ver103_j_a_region_chosen_by_keys_is_picked", async () => {
@@ -517,7 +524,7 @@ function endsWhole(view: Mounted): void {
 }
 
 /** Wait until the bar's column and its ends stand where the style and the box leave them. */
-const laidOut = (view: Mounted): Promise<void> =>
+const laidOut = (view: Mounted): Promise<unknown> =>
   still(() =>
     all(view, ".np-map-column, .np-map-column .np-map-bar-high, .np-map-column .np-map-bar-low").map((each) => [
       each.className,
@@ -564,14 +571,15 @@ test("test_ver103_q_the_value_under_the_pointer_is_field_at_the_point_sent_after
   const held = await settled(view);
   const at = pixel(held, LUMEN);
   await hover(at);
+  // The point sent is the pointer's, within a pixel: the first of the two moves' is answered too.
   await eventually(() => {
     const { hovered, readout } = probe(view);
-    return hovered !== null && readout.startsWith("r = ") && readout.endsWith(`, ${hovered.text}`);
+    if (hovered === null) throw new Error("the map holds no value under the pointer");
+    near([hovered.r_nm, hovered.z_nm], plane(held, at), 1 / held.camera.scale);
+    return readout.startsWith("r = ") && readout.endsWith(`, ${hovered.text}`);
   }).toBe(true);
   const { hovered, readout } = probe(view);
   if (hovered === null) throw new Error("the map holds no value under the pointer");
-  // The point sent is the pointer's, within a pixel.
-  near([hovered.r_nm, hovered.z_nm], plane(held, at), 1 / held.camera.scale);
   expect(view.asked).toContain(`gallery/value?quantity=potential&r_nm=${hovered.r_nm}&z_nm=${hovered.z_nm}`);
   expect({ value: hovered.value, text: hovered.text }).toEqual(valued(hovered.r_nm, hovered.z_nm));
   const said = `r = ${hovered.r_nm.toFixed(2)} nm, z = ${hovered.z_nm.toFixed(2)} nm, `.replaceAll("-", "−");
@@ -607,19 +615,21 @@ function ruling(): void {
 
 async function ruled(view: Mounted): Promise<Point[]> {
   await eventually(() => probe(view).ruler?.texts ?? null).not.toBeNull();
-  const { ruler, readout } = probe(view);
+  const { ruler } = probe(view);
   const ends = ruler?.ends ?? [];
   const text = (name: string): string => `${name} of ${ends.flat()}`;
   expect(ruler?.texts).toEqual({ dr: text("dr"), dz: text("dz"), distance: text("distance") });
-  expect(readout).toBe(`Ruler: Δr = ${text("dr")}, Δz = ${text("dz")}, distance ${text("distance")}.`);
-  expect(all(view, "[data-ruler] text").map((each) => each.textContent)).toEqual([text("distance")]);
+  await eventually(() => probe(view).readout).toBe(
+    `Ruler: Δr = ${text("dr")}, Δz = ${text("dz")}, distance ${text("distance")}.`,
+  );
+  await eventually(() => all(view, "[data-ruler] text").map((each) => each.textContent)).toEqual([text("distance")]);
   return ends;
 }
 
 test("test_ver103_r_a_ruler_set_by_two_clicks_shows_the_servers_texts_for_the_ends_sent", async () => {
   ruling();
   const view = await potential();
-  await press(tool(view, "ruler"));
+  await press(() => tool(view, "ruler"));
   expect(probe(view).tool).toBe("ruler");
   const held = await settled(view);
   const [first, second] = [pixel(held, [0.5, -1.0]), pixel(held, [2.0, 1.5])];
@@ -655,7 +665,7 @@ test("test_ver103_s_a_click_on_empty_canvas_lets_a_chosen_vertex_go_and_moves_no
   view.writes.length = 0;
   await click(emptyPoint(held));
   await eventually(() => outlined().chosen).toBeNull();
-  expect(probe(view).chosen).toBeNull();
+  await eventually(() => probe(view).chosen).toBeNull();
   expect(probe(view).vertices).toEqual(before);
   expect(written(view)).toEqual([{ name: "choose-vertex", values: { index: null } }]);
 });
@@ -680,15 +690,15 @@ test("test_ver103_s_move_and_the_key_m_move_a_chosen_cut_and_vertex_to_the_next_
   const view = await outline();
   expect(tool(view, "move").disabled).toBe(true);
   await chooseFirst(view);
-  expect(tool(view, "move").disabled).toBe(false);
-  await press(tool(view, "move"));
+  await eventually(() => tool(view, "move").disabled).toBe(false);
+  await press(() => tool(view, "move"));
   expect(probe(view).tool).toBe("move");
   held = await settled(view);
   at = emptyPoint(held);
   await click(at);
   const target = plane(held, at).map((value) => round(value)) as Point;
   await eventually(() => probe(view).vertices?.[0]).toEqual(target);
-  expect(probe(view).tool).toBe("select");
+  await eventually(() => probe(view).tool).toBe("select");
   expect(written(view).at(-1)).toEqual({
     name: "move-vertex",
     values: { index: 0, r_nm: target[0], z_nm: target[1] },
@@ -697,7 +707,7 @@ test("test_ver103_s_move_and_the_key_m_move_a_chosen_cut_and_vertex_to_the_next_
 
 test("test_ver103_s_clear_marks_writes_the_marks_clear", async () => {
   const view = await potential();
-  await press(tool(view, "clear"));
+  await press(() => tool(view, "clear"));
   await eventually(() => written(view)).toEqual([{ name: "clear", values: {} }]);
 });
 
@@ -729,7 +739,7 @@ test("test_ver117_k_the_marks_tools_are_named_held_with_their_reason_and_pressed
 test("test_ver103_s_a_middle_drag_pans_over_a_vertex_and_in_the_probes_mode_writing_nothing", {
   tags: ["ci"],
 }, async () => {
-  const middle = async (view: Mounted, from: Point, by: { x: number; y: number }): Promise<void> => {
+  const panned = async (view: Mounted, from: Point, by: { x: number; y: number }): Promise<void> => {
     const before = await settled(view);
     const start = pixel(before, from);
     const end = { x: start.x + by.x, y: start.y + by.y };
@@ -742,19 +752,21 @@ test("test_ver103_s_a_middle_drag_pans_over_a_vertex_and_in_the_probes_mode_writ
     await commands.mouse(steps);
     // The point under the press stands under the release: the map moved with the pointer. The readout may grow as the
     // press focuses the map, so the camera alone does not say it.
-    const after = probe(view);
-    expect(after.camera.scale).toBe(before.camera.scale);
-    const now = pixel(after, plane(before, start));
-    near([now.x, now.y], [end.x, end.y], 1.5);
+    await nears(
+      () => Object.values(pixel(probe(view), plane(before, start))),
+      () => [end.x, end.y],
+      1.5,
+    );
+    expect(probe(view).camera.scale).toBe(before.camera.scale);
     await frames(2);
     expect(view.writes).toEqual([]);
   };
   const vertices = await outline();
-  await middle(vertices, outlined().points[1], { x: -40, y: 25 });
+  await panned(vertices, outlined().points[1], { x: -40, y: 25 });
   const field = await potential();
-  await press(tool(field, "probe"));
+  await press(() => tool(field, "probe"));
   expect(probe(field).tool).toBe("probe");
-  await middle(field, LUMEN, { x: 30, y: -20 });
+  await panned(field, LUMEN, { x: 30, y: -20 });
 });
 
 // -- (t): a bar's scale ---------------------------------------------------------------------------------------------
@@ -854,20 +866,21 @@ test("test_ver103_t_a_bar_set_to_log_and_symlog_is_read_with_them_and_draws_the_
 
 test("test_ver103_x_two_maps_linked_share_the_camera_moved_in_either", async () => {
   const sodium = await map("field", { quantity: "c_Na+_mol_m3" }, [700, 420]);
-  await press(tool(sodium, "link"));
+  await press(() => tool(sodium, "link"));
   const view = await potential([700, 420]);
-  await press(tool(view, "link"));
+  await press(() => tool(view, "link"));
   expect([probe(view).linked, probe(sodium).linked]).toEqual([true, true]);
-  await press(tool(view, "zoom-in"));
+  const { scale } = probe(view).camera;
+  await press(() => tool(view, "zoom-in"));
+  await eventually(() => probe(view).camera.scale).toBeGreaterThan(scale);
   const moved = probe(view).camera;
-  expect(probe(sodium).camera).toEqual(moved);
+  await eventually(() => probe(sodium).camera).toEqual(moved);
 
   focus(sodium);
   await keys("{ArrowLeft}-");
-  const back = probe(sodium).camera;
-  expect(back).not.toEqual(moved);
-  expect(probe(view).camera).toEqual(back);
-  await press(tool(sodium, "link"));
+  await eventually(() => probe(sodium).camera).not.toEqual(moved);
+  await eventually(() => probe(view).camera).toEqual(probe(sodium).camera);
+  await press(() => tool(sodium, "link"));
   expect(probe(sodium).linked).toBe(false);
 });
 
@@ -877,7 +890,7 @@ test("test_ver103_x_a_maps_save_png_downloads_a_white_picture_at_twice_its_pixel
   const view = await potential([640, 640]);
   const { plot } = await settled(view);
   const box = one(view, ".np-map").getBoundingClientRect();
-  await press(tool(view, "save-png"));
+  await press(() => tool(view, "save-png"));
   await eventually(() => files).toHaveLength(1);
   expect(files[0].name).toMatch(/\.png$/);
   const { data, width, height } = await pixels(files[0].blob);

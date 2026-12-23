@@ -254,12 +254,12 @@ test("test_ver103_o_a_molecules_switch_pressed_is_written_and_drawn_as_the_scene
   });
   const pressed = (): string | null => one(view, SWITCH).getAttribute("aria-pressed");
   expect(pressed()).toBe("false");
-  await press(one(view, SWITCH));
+  await press(() => one(view, SWITCH));
   await eventually(() => probe(view).switches).toEqual([{ id: "one", on: true }]);
   expect(view.writes).toEqual([
     { name: "gallery/switch", values: { source: "gallery", id: "one", on: true }, files: {} },
   ]);
-  expect(pressed()).toBe("true");
+  await eventually(pressed).toBe("true");
 });
 
 test("test_ver103_o_the_molecules_keys_stand_under_its_canvas", { tags: ["ci"] }, async () => {
@@ -280,8 +280,8 @@ const apart = (a: Camera, b: Camera): number =>
 /** Turn the molecule by two of its strip's tools; return the camera once it has stopped. */
 async function turned(view: Mounted): Promise<Camera> {
   const before = probe(view).camera;
-  await press(tool(view, "turn-left"));
-  await press(tool(view, "turn-up"));
+  await press(() => tool(view, "turn-left"));
+  await press(() => tool(view, "turn-up"));
   const { camera } = await rested(view);
   expect(distance(camera.position, before.position)).toBeGreaterThan(1e-3);
   return camera;
@@ -311,7 +311,7 @@ test("test_ver103_w_a_molecule_fits_again_once_its_framing_changes", { tags: ["c
 test("test_ver103_w_top_stands_the_camera_on_the_axis_on_the_cis_side", { tags: ["ci"] }, async () => {
   const view = await molecule();
   const before = probe(view).camera;
-  await press(tool(view, "top"));
+  await press(() => tool(view, "top"));
   const { camera } = await rested(view);
   const [low, high] = scene().axis ?? [Number.NaN, Number.NaN];
   const middle = (low + high) / 2;
@@ -346,8 +346,8 @@ test("test_ver103_w_an_empty_scene_shows_its_sentence_in_place_of_the_canvas", a
 
 test("test_ver103_x_two_molecules_pinned_by_link_share_the_camera_moved_in_either", { tags: ["ci"] }, async () => {
   const [one_, other] = [await molecule([600, 400]), await molecule([600, 400])];
-  for (const view of [other, one_]) await press(tool(view, "link"));
-  expect([probe(one_).linked, probe(other).linked]).toEqual([true, true]);
+  for (const view of [other, one_]) await press(() => tool(view, "link"));
+  await eventually(() => [probe(one_).linked, probe(other).linked]).toEqual([true, true]);
   for (const [moved, follows] of [
     [one_, other],
     [other, one_],
@@ -355,15 +355,15 @@ test("test_ver103_x_two_molecules_pinned_by_link_share_the_camera_moved_in_eithe
     const camera = await turned(moved);
     await eventually(() => apart(probe(follows).camera, camera)).toBeLessThanOrEqual(KEPT_A);
   }
-  await press(tool(one_, "link"));
-  expect(probe(one_).linked).toBe(false);
+  await press(() => tool(one_, "link"));
+  await eventually(() => probe(one_).linked).toBe(false);
 });
 
 test("test_ver103_x_a_molecules_save_png_is_a_picture_of_its_canvas", { tags: ["ci"] }, async () => {
   const view = await molecule();
   const files = saved();
   const { width, height } = one<HTMLCanvasElement>(view, "canvas");
-  await press(tool(view, "save-png"));
+  await press(() => tool(view, "save-png"));
   await eventually(() => files).toHaveLength(1);
   const [{ blob }] = files;
   expect([...new Uint8Array(await blob.slice(1, 4).arrayBuffer())]).toEqual(

@@ -185,14 +185,15 @@ test("test_ver102_m_a_file_field_lists_its_suffixes_files_alone_and_writes_the_p
   };
   await fileTool();
   await pressed(`${FILE_FIELD} [data-browse]`);
-  const file = await vi.waitFor(() => {
+  const file = (): HTMLElement => {
     const each = all("[role='dialog'] .np-Folders button").find((one) => one.textContent?.includes("a.pdb"));
     if (each === undefined) throw new Error("the dialog lists no a.pdb");
     return each;
-  });
+  };
+  await vi.waitFor(file, PATIENCE_MS);
   expect(page.asked).toContain(FOLDER);
   expect(all("[role='dialog'] .np-Folders button").filter((one) => one.textContent?.includes("b.txt"))).toEqual([]);
-  await press(() => file);
+  await press(file);
   await button("Choose", "[role='dialog']");
   await eventually(() => all(`${FILE_FIELD} [data-file-name]`)[0]?.textContent).toBe("a.pdb");
   expect(wrote()).toEqual([
@@ -254,14 +255,14 @@ test("test_ver102_o_a_note_a_write_adds_is_said_by_the_panes_status_and_the_firs
     return null;
   };
   await settled(page);
-  expect(said()).toBe("");
+  await eventually(said).toBe("");
   // Each value is typed once the form read after the one before stands, which redraws the box.
   for (const value of ["7", "8"]) {
     await userEvent.fill(one("panes.count", "input"), value);
     await userEvent.keyboard("{Enter}");
     await eventually(said).toContain(`${value} nm`);
   }
-  expect(said()).toBe("Note: Counted. The count is 8 nm.");
+  await eventually(said).toBe("Note: Counted. The count is 8 nm.");
   // The note marked quiet changed with each write too: said, a run's every step is read aloud.
   await eventually(() => all(`${pane} [data-note='progress']`)[0]?.textContent).toContain("Step 8 of 100.");
   expect(all(`${pane} [data-said='notes']`).map((each) => each.getAttribute("role"))).toEqual(["status"]);
@@ -273,8 +274,8 @@ test("test_ver102_p_a_writes_tool_shows_its_suite_and_selects_its_row", async ()
   await fileTool();
   await pressed(`${FILE_TOOL} [data-action='show']`);
   await eventually(() => page.state().tool).toBe("physics:conditions");
-  const row = await found("[data-tool-row='physics/charged-tube#physics:conditions']");
-  expect([page.state().suite, page.state().selection]).toEqual(["physics", "physics/charged-tube"]);
-  await eventually(() => row.closest("[role='row']")?.getAttribute("aria-selected")).toBe("true");
+  await eventually(() => [page.state().suite, page.state().selection]).toEqual(["physics", "physics/charged-tube"]);
+  const row = "[data-tool-row='physics/charged-tube#physics:conditions']";
+  await eventually(() => all(row)[0]?.closest("[role='row']")?.getAttribute("aria-selected")).toBe("true");
   await page.quiet();
 });

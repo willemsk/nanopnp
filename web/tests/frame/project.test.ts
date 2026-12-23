@@ -3,9 +3,10 @@
 
 import { beforeAll, beforeEach, expect, test } from "vitest";
 import { commands, userEvent, page as window_ } from "vitest/browser";
-import { middle } from "../browser";
+import { aim } from "../browser";
 import { type OpenPage, openPage } from "../page";
-import { all, button, eventually, found, items, pressed } from "./frame";
+import { still } from "../views/helpers";
+import { all, button, eventually, first, focused, found, items, pressed } from "./frame";
 import {
   back,
   CHARGE_MAP,
@@ -62,11 +63,11 @@ test("test_ver120_i_a_model_in_no_study_stands_at_the_foot_while_it_is_selected"
     return { select: "library/use:unused" };
   };
   await found(STUDIES);
-  expect(foot()).toBe(0);
+  await eventually(foot).toBe(0);
   // The foot's line counts the unused models and shows them in the Library.
-  const line = await found("[data-region='rail'] .np-RailFoot button");
-  expect(line.dataset.unused).toBe(String(treeOf(page).unused));
-  await pressed(async () => line);
+  const line = "[data-region='rail'] .np-RailFoot button";
+  await eventually(() => first(line).dataset.unused).toBe(String(treeOf(page).unused));
+  await pressed(line);
   await pressed(row);
   await button("Open in Physics");
   expect(page.writes.filter((each) => each.name === "library/pick").map((each) => each.values)).toEqual([
@@ -104,6 +105,8 @@ async function mapInFront(): Promise<void> {
   await eventually(() => page.state().activeView).toBe("study:map");
   expect(page.state().suite).toBe("study");
   await found(`${MAP} [data-cell]`);
+  // What each cell says comes by reads of its own.
+  await page.quiet();
 }
 const cellOf = (id: string): string => `${MAP} [data-cell='${id}']`;
 const root = (): Promise<void> => pressed(`${TREE} [data-root] .np-RowLabel`);
@@ -111,20 +114,21 @@ const root = (): Promise<void> => pressed(`${TREE} [data-root] .np-RowLabel`);
 test("test_ver120_j_each_cell_shows_its_read_and_lights_what_a_change_of_it_reaches", { tags: ["ci"] }, async () => {
   await mapInFront();
   const { cells, columns } = scene();
-  const drawn = all(`${MAP} [data-cell]`).map((cell) => ({
-    id: cell.dataset.cell,
-    title: cell.querySelector(".np-study-celltitle")?.textContent,
-    line: cell.querySelector(".np-study-line")?.textContent ?? "",
-    link: cell.dataset.link === "" ? null : Number(cell.dataset.link),
-    state: cell.querySelector<HTMLElement>("[data-main] .np-study-state")?.dataset.state ?? "none",
-    tools: all("[data-tool]", cell).map((tool) => [
-      tool.dataset.tool,
-      tool.querySelector<HTMLElement>(".np-study-state")?.dataset.state ?? "none",
-    ]),
-  }));
+  const drawn = () =>
+    all(`${MAP} [data-cell]`).map((cell) => ({
+      id: cell.dataset.cell,
+      title: cell.querySelector(".np-study-celltitle")?.textContent,
+      line: cell.querySelector(".np-study-line")?.textContent ?? "",
+      link: cell.dataset.link === "" ? null : Number(cell.dataset.link),
+      state: cell.querySelector<HTMLElement>("[data-main] .np-study-state")?.dataset.state ?? "none",
+      tools: all("[data-tool]", cell).map((tool) => [
+        tool.dataset.tool,
+        tool.querySelector<HTMLElement>(".np-study-state")?.dataset.state ?? "none",
+      ]),
+    }));
   const byId = <T extends { id?: string }>(each: T[]): T[] =>
     each.toSorted((a, b) => ((a.id ?? "") < (b.id ?? "") ? -1 : 1));
-  expect(byId(drawn)).toEqual(
+  await eventually(() => byId(drawn())).toEqual(
     byId(
       cells.map(({ id, title, line, link, state, tools, change }) => ({
         id,
@@ -137,32 +141,34 @@ test("test_ver120_j_each_cell_shows_its_read_and_lights_what_a_change_of_it_reac
       })),
     ),
   );
-  const heads = all(`${MAP} .np-study-colhead`).map((head) => [
-    head.dataset.study,
-    head.querySelector(".np-study-headline")?.textContent,
-  ]);
-  expect(heads).toEqual(columns.map((each) => [each.study, each.headline ?? ""]));
+  const headed = () =>
+    all(`${MAP} .np-study-colhead`).map((head) => [
+      head.dataset.study,
+      head.querySelector(".np-study-headline")?.textContent,
+    ]);
+  await eventually(headed).toEqual(columns.map((each) => [each.study, each.headline ?? ""]));
+  const heads = headed();
   const marks = (page.answers["frame/marks"] as { studies: Record<string, { headline: string | null }> }).studies;
   expect(Object.fromEntries(heads.map(([study, text]) => [study, text || null]))).toEqual(
     Object.fromEntries(Object.entries(marks).map(([study, mark]) => [study, mark.headline])),
   );
   // The model neighbours share stands over both their columns.
-  const box = async (id: string): Promise<DOMRect> => (await found(cellOf(id))).getBoundingClientRect();
-  const [span, first, last] = [await box(`physics@${TUBE}`), await box(`runs@${TUBE}`), await box("runs@second")];
-  expect([Math.round(span.left), Math.round(span.right)]).toEqual([Math.round(first.left), Math.round(last.right)]);
+  const [span, start, end] = await still(() =>
+    [`physics@${TUBE}`, `runs@${TUBE}`, "runs@second"].map((id) => first(cellOf(id)).getBoundingClientRect()),
+  );
+  expect([Math.round(span.left), Math.round(span.right)]).toEqual([Math.round(start.left), Math.round(end.right)]);
 
   const lit = (): string[] =>
     all(`${MAP} [data-lit]`)
       .map((each) => each.dataset.cell ?? "")
       .toSorted();
   for (const { id, downstream } of cells) {
-    const main = await found(`${cellOf(id)} [data-main]`);
+    const main = `${cellOf(id)} [data-main]`;
     const reached = [...new Set(downstream)].toSorted();
-    main.scrollIntoView({ block: "nearest", inline: "nearest" });
-    await commands.mouse([{ do: "move", ...middle(main) }]);
+    await commands.mouse([{ do: "move", ...(await aim(() => found(main))) }]);
     await eventually(lit).toEqual(reached);
-    main.focus();
-    expect(lit(), id).toEqual(reached);
+    await focused(main);
+    await eventually(lit, id).toEqual(reached);
     await commands.mouse([{ do: "move", x: 0, y: 0 }]);
   }
 
@@ -220,12 +226,12 @@ test("test_ver120_j_eight_studies_scroll_sideways_with_the_stages_pinned_and_the
     const names = Math.max(...stages().map((each) => each.right));
     return left >= names - 1 && right <= box(map).left + map.clientWidth + 1 ? (open.dataset.study ?? null) : null;
   };
-  expect(map.scrollWidth).toBeGreaterThan(map.clientWidth);
-  expect([map.scrollLeft, edge()]).toEqual([0, 0]);
+  await eventually(() => map.scrollWidth - map.clientWidth).toBeGreaterThan(0);
+  await eventually(() => [map.scrollLeft, edge()]).toEqual([0, 0]);
   for (const study of [studies[studies.length - 1], studies[0], studies[4]]) {
     await pressed(`${TREE} [data-item='study/${study}'] .np-Chevron`);
     await eventually(inView).toBe(study);
-    expect(edge(), "the stages' names at the left edge").toBeLessThanOrEqual(1);
+    await eventually(edge, "the stages' names at the left edge").toBeLessThanOrEqual(1);
   }
   expect(map.scrollLeft).toBeGreaterThan(0);
   await page.quiet();
@@ -240,17 +246,17 @@ test("test_ver120_j_the_arrows_walk_the_map_and_one_button_takes_the_tab_key", a
     const cell = document.activeElement?.closest<HTMLElement>("[data-cell], .np-study-colhead");
     return cell?.dataset.cell ?? cell?.dataset.study;
   };
-  (await found(`${cellOf("molecular@second")} [data-main]`)).focus();
+  await focused(`${cellOf("molecular@second")} [data-main]`);
   // The column walked is kept through the cell that spans two.
   for (const cell of ["continuum@second", "charge@second", `physics@${TUBE}`, "setup@second"]) {
     await userEvent.keyboard("{ArrowDown}");
-    expect(at()).toBe(cell);
+    await eventually(at).toBe(cell);
   }
   await userEvent.keyboard("{Home}");
-  expect(at()).toBe(`setup@${TUBE}`);
+  await eventually(at).toBe(`setup@${TUBE}`);
   await userEvent.keyboard("{End}");
-  expect(at()).toBe("setup@third");
-  expect(stops()).toBe(1);
+  await eventually(at).toBe("setup@third");
+  await eventually(stops).toBe(1);
   expect(page.errors).toEqual([]);
 });
 
@@ -288,8 +294,8 @@ test("test_ver120_m_the_note_over_a_shared_model_names_its_studies_and_a_fork_en
   for (const each of ["physics:equations", tool]) {
     await page.execute("app:show-tool", { item, tool: each });
     await eventually(noteText).toContain("Shared by 3 studies");
-    for (const study of mark.studies) expect(noteText()).toContain(study);
-    expect(noteText()).toContain(`leaves ${mark.runs} finished runs out of date`);
+    for (const study of mark.studies) await eventually(noteText).toContain(study);
+    await eventually(noteText).toContain(`leaves ${mark.runs} finished runs out of date`);
   }
   // A model one study uses has no note.
   await page.execute("app:show-item", { item: "molecular/blank" });
@@ -303,9 +309,9 @@ test("test_ver120_m_the_note_over_a_shared_model_names_its_studies_and_a_fork_en
   };
   await unfold(page, TUBE);
   await page.execute("app:show-tool", { item, tool });
-  const action = await found(`${NOTE} [data-action='fork-for-study']`);
-  expect(action.textContent).toMatch(/^Fork for this study/);
-  await pressed(async () => action);
+  const action = `${NOTE} [data-action='fork-for-study']`;
+  await eventually(() => first(action).textContent).toMatch(/^Fork for this study/);
+  await pressed(action);
   const fork = `physics/${TUBE}-${TUBE}`;
   await stands(page, "physics", fork, tool);
   expect(page.writes.filter((each) => each.name === "frame/fork-for-study").map((each) => each.values)).toEqual([

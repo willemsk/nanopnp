@@ -61,9 +61,9 @@ async function pressRow(page: OpenPage, row: string): Promise<void> {
   if (asked()) await button("Pair the models", "[role='alertdialog']");
 }
 
-/** How long a walk may take: it shows some 50 places, each with its form and views, on a machine that may be loaded; and
- * the mark that leaves it to CI (RUL-0.1015-4). */
-export const WALK = { timeout: 90_000, tags: ["ci"] };
+/** How long a walk may take: it shows some 50 places, each with its form and views, which took up to 68 s on CI; and the
+ * mark that leaves it to CI (RUL-0.1015-4). */
+export const WALK = { timeout: 180_000, tags: ["ci"] };
 
 /** Press each row of the study at `at` and check where the tab then stands, then *Back* over them all. */
 export async function walked(page: OpenPage, at: number): Promise<void> {
@@ -77,6 +77,7 @@ export async function walked(page: OpenPage, at: number): Promise<void> {
   await eventually(() => all(OPEN_STUDIES).length).toBe(1);
 
   const others = studies.map((each) => `study/${each.name}`).filter((each) => each !== item);
+  await page.quiet();
   const listed = all(`${TREE} [role='row'] .np-Row`)
     .map(({ dataset }) => dataset.toolRow ?? dataset.item ?? (dataset.results === undefined ? null : "results"))
     .filter((row): row is string => row !== null && !others.includes(row));

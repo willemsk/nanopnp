@@ -2,7 +2,7 @@
 
 import { expect } from "vitest";
 import type { OpenPage } from "../page";
-import { all, found, pressed } from "./frame";
+import { all, eventually, first, pressed } from "./frame";
 
 /** Check that the page marks a term, and each term it marks is one the glossary lists. */
 export function markersNamed(page: OpenPage, screen: string): void {
@@ -17,8 +17,13 @@ export function markersNamed(page: OpenPage, screen: string): void {
 
 /** Press the first marker shown, and check that the glossary opens at its own entry. */
 export async function openedByItsMarker(): Promise<void> {
-  const [marker] = all("[data-term]").filter((each) => each.offsetParent !== null);
-  expect(marker?.dataset.term).toBeTruthy();
-  await pressed(async () => marker);
-  expect((await found("[data-glossary].np-At")).dataset.glossary).toBe(marker.dataset.term);
+  let term: string | undefined;
+  await pressed(() => {
+    const [marker] = all("[data-term]").filter((each) => each.offsetParent !== null);
+    if (marker === undefined) throw new Error("the page shows no marker of a term");
+    term = marker.dataset.term;
+    return marker;
+  });
+  expect(term).toBeTruthy();
+  await eventually(() => first("[data-glossary].np-At").dataset.glossary).toBe(term);
 }
