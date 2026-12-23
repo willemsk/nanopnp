@@ -1,0 +1,46 @@
+---
+type: Ruling Record
+title: "8.2 8.29: The sweep's generators and the cluster script, agreed 23 December 2026"
+description: "Records the author's rulings at WP8.29's plan: each point of a Latin hypercube or Sobol sample is solved alone, so a sample is one wave; a CSV of points can be kept as a link to its source file or imported in full, both in every place a sweep is written; and a sweep's time estimate is one rounded figure with what it rests on, and says so where it has no run to rest on."
+---
+
+#### 8.2 8.29: The sweep's generators and the cluster script, agreed 23 December 2026
+
+Rulings by the author on 23 December 2026, at `/np-plan wp 8.29`, carried by `/np-carry`. The author chose Fable 5.2
+at high effort for the plan, the recommendation, for the package's signals (§8.2.56 BF9; RUL-p927-2), lanes where
+they pay (RUL-p722-1) and a stack of linked pull requests (RUL-p986-1). The plan's decisions were drafted and grounded
+on the code at `5be778d` by the draft's helper, which handed back three questions, the points the Phase 8 plan's
+WP8.29 entry leaves open, each with its options, their consequences and a preview; the carrying session put them to
+the author in one call and returned the answers unchanged, and the same helper, resumed, finished the plan. The author
+took two recommendations and answered the question on a CSV in free text, picking no option.
+
+Not asked again, as already ruled: the library and the command line come first, a sample records its seed, and the
+script needs no scheduler library (RUL-P8.4-12; CON-07); the screen's layout is judged at its digest (§8.4.4). Decided
+by the plan and told to the author in the round's brief, with no objection: the command's name,
+`nanopnp sweep script PLAN --scheduler slurm|shell`, which open decision 11 leaves to this plan, and its one job array
+per wave with a collecting job; a recipe kept in the sweep file and expanded when it is read; generated values rounded
+to 12 significant figures; a symmetric axis rooted at its value nearest zero; a warning, not a refusal, for a Sobol
+count that is no power of two; `--runs` on `nanopnp sweep run`; example 05's own script replaced by the command; and
+a third way to combine rows in Sweep's form, *Sample*.
+
+RUL-8.29-2 is recorded in the author's own words. The plan reads it as the two ways each offered wherever a sweep is
+written, which is wider than any option the question held: the sweep file may name a CSV on the command line, in
+Python and in the workbench, and its rows may be copied into the sweep file in each of the three. The second and
+third options' previews gave what each half costs, about 2.5 agent hours together. The plan's summary puts this
+reading before the author, who approves it or narrows it at the plan's merge.
+
+The carrying session's review of the committed plan reported ten findings, several on the linked CSV in the
+workbench. Before the fixes were written, and so before the merge, it put the reach of RUL-8.29-2 to the author in
+one question; the author took the recommendation, the plan's reading (RUL-8.29-4), and a fresh helper wrote the
+fixes in. Decided by the plan with those fixes, none the author's choice: a sweep file can be read with its CSV
+unread, so that Sweep shows and repairs a linked axis whose CSV is gone; a run made again keeps in its record the
+time each stage first took, so that the estimate keeps its basis; a wave of more than 1,000 points is submitted
+to Slurm as several arrays, and the collecting job is a script with the member's directives; the shell script
+runs each wave through `nanopnp sweep run --wave`; and a row that holds no numbers cannot be sampled.
+
+| # | Decision | Consequence | Clause changed, and when |
+|---|---|---|---|
+| RUL-8.29-1 | *Added 23 December 2026, at WP8.29's plan.* **Each point of a sample is solved alone, and a sample is one wave.** Asked "How should the points of a random sample (Latin hypercube or Sobol) start their solves? Today each point of a sweep starts from the solution of its neighbour one step nearer the axis's origin, and waits for it. A sample's neighbours in its list are not near each other in value, and the rule is written for a grid only (the specification's sweep section, 5.3.4).", and offered each point alone and all at once (*the recommendation*: a start from a far-off point often fails and is then solved from scratch anyway, and points that wait for each other cannot run in parallel), a start from the nearest solved point, and the list's order, one by one, the author chose "Each alone, all at once (Recommended)", with its preview as written | A sampled axis is a warm-start component at each of its points, whatever it varies: every sampled point climbs the full ladder and waits for no other, so a sample alone is one wave, and one crossed with a grid axis keeps that axis's chain inside each sampled point. The plan warns with the count of points that climb the ladder, and the time estimate counts each as a first run. A sampled axis that declares an origin is refused | §5.3.4, with WP8.29's item 2; VER-123 (c), in this commit. Open: WP8.29's item 2 |
+| RUL-8.29-2 | *Added 23 December 2026, at WP8.29's plan. Its reach is confirmed by RUL-8.29-4.* **A CSV of points is linked or imported, and both are offered.** Asked "When you bring a table of points into a sweep as a CSV file, where should the points live? Today a sweep file lists every value itself. The phase plan says a CSV comes in as a list of steps, and leaves open whether the sweep file keeps naming the CSV or takes a copy of its rows (the Phase 8 plan's WP8.29 entry).", and offered the file named on the command line and its rows copied in the workbench (*the recommendation*), always copied, and always named, the author picked none and answered: "Both options should be available, keep link to source file + import fully." | An axis of a sweep file may name a CSV, read where it lies each time the sweep is planned, its digest in the plan's record. Its rows may instead be copied into the sweep file as a list of assignments, after which the CSV is not read again. The workbench's *Import points…* offers both, and a linked axis there can be copied in later; the command line and Python name a CSV in the file and copy one in with `nanopnp sweep import`. A project lists a CSV linked from outside its inputs among its linked inputs, embeds it as one, and carries it in an export | WB-144, in this commit; VER-123 (d), (i) and (j), in this commit; the Phase 8 plan's WP8.29 entry, in this commit; §5.3.4 with WP8.29's item 3 and §5.3.5 with its item 7. Open: WP8.29's items 3, 7 and 11 |
+| RUL-8.29-3 | *Added 23 December 2026, at WP8.29's plan.* **A sweep's time estimate is one figure with its basis.** Asked "What should a sweep's time estimate say? Today Sweep shows its waves and how many of each stage it builds, and no time. The phase plan asks for an estimate from the project's recorded run times and leaves its form open (the Phase 8 plan's WP8.29 entry; the audit ledger's line 4.5-9).", and offered one figure with its basis (*the recommendation*: it is honest about what it knows and reads at a glance), a range from the quickest to the slowest recorded solve, and the figure with a button that times one point, the author chose "One figure with its basis (Recommended)", with its preview as written | The estimate is one rounded time, the count of solves at once it assumes and the count of earlier solves it rests on, from the typical recorded time of each stage and only for what is left to build. Where no warm-started solve is recorded it says that the real time is likely less. Before a study's first run, or where a stage that builds has never been timed, it gives no figure and says why. The command line prints the same sentence | WB-145, in this commit; VER-123 (f) and (k), in this commit; §5.3.4 with WP8.29's item 5. Open: WP8.29's items 5 and 12 |
+| RUL-8.29-4 | *Added 23 December 2026, at WP8.29's plan, before its merge.* **Both ways of bringing in a CSV are offered everywhere a sweep is written.** Asked "How far should your answer on the CSV reach? You asked for both ways: keeping a link to the source file, and importing it fully. The planner read that as both being offered everywhere a sweep is written, in the workbench as well as on the command line. Several review findings concern the linked CSV in the workbench, so your answer decides whether they need fixing.", the author chose "Both ways, everywhere (Recommended)", described as "In the workbench, importing a CSV offers to keep the file linked or to copy its rows in. The command line offers both too." | The plan's reading of RUL-8.29-2 stands as written: the workbench's *Import points…* keeps the file linked or copies its rows in, and the command line and Python offer both. The review's findings on the linked CSV in the workbench are therefore fixed in the plan and not dropped with the link: a linked axis whose CSV is gone or refused is shown with its reason and can be linked again or removed, an open Sweep follows the CSV wherever it lies, and the form builds a linked axis beside its sweep file. The plan's open question is closed | WB-144, amended in this commit for a CSV that does not read; VER-123 (d), (j) and (k), amended in this commit. Open: WP8.29's items 3, 7 and 11 |

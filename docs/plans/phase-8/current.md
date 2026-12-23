@@ -7,16 +7,18 @@ Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only 
 
 ## In brief
 
-**What changes.** Study's list of runs and the study's setup are built: a long list stays quick, a sweep folds under
-one row and is finished by two buttons, two tabs show a run's manifest and two runs' differences, and Study setup says
-what a run will do. Next is the plan for a sweep's generators and the cluster script.
+**What changes.** The sweep's generators and the cluster script are planned. A sweep will say how its values are made:
+even, logarithmic or mirrored steps, or a seeded random sample. A table of points will come from a CSV file, linked
+or copied in. A sweep will say about how long it takes, and one command will write a script that runs it on a
+cluster. The library and the command line come first, Sweep's form in a second pull request.
 
-**Cost.** The next package's plan says it.
+**Cost.** About 2 sessions, 8 to 11 agent hours and about 6 touches. No new dependency.
 
-**What could go wrong.** A layout saved earlier gains two tabs in Runs. Five small points from the last review are
-open, among them that a run asking for an output only a sweep gives is refused only after its solve.
+**What could go wrong.** A later release of the sampling library could give other points for one seed, which a test
+would catch. The estimate can be well off where a study's runs differ much in time.
 
-**Your call.** Nothing now. *Recommendation:* go on to the next package's plan.
+**Your call.** Did you mean both ways of bringing in a CSV to be offered in the workbench too? *Recommendation:* yes,
+as the plan reads your answer.
 
 ## Position
 
@@ -43,5 +45,10 @@ open, among them that a run asking for an output only a sweep gives is refused o
 - **The order** ([RUL-P8.4-11](../../../specification/history/phase-8.4-the-workbench-audit-folded-in.md);
   [the ledger](audit-ledger.md)): WP8.31 and WP8.32 (RUL-P8.6-1), WP8.28, WP8.29, WP8.15 to WP8.18, then
   WP8.19; the project re-plans after the close (RUL-P8.4-13).
-- **Next:** `/np-plan wp 8.29`, the sweep's generators and the cluster script, which builds on WP8.28.
-- **Waiting on the author:** nothing.
+- **Planned:** [WP8.29, the sweep's generators and the cluster script](wp8.29-the-sweeps-generators-and-the-cluster-script.md)
+  (VER-123; WB-144, WB-145;
+  [RUL-8.29-1 to RUL-8.29-4](../../../specification/history/wp8.29-the-sweeps-generators-and-the-cluster-script.md)),
+  a stack of two parts, built serially, on WP8.28's reads of a sweep and of a run to come.
+- **Next:** `/np-implement wp 8.29` once the plan's pull request has merged; its review is
+  [done](../../code_reviews/wp8.29.md).
+- **Waiting on the author:** the plan's merge.
