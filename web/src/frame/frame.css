@@ -2993,6 +2993,15 @@ code {
   min-width: 0;
 }
 
+/* A heading's margins go to the line, so that its symbol stands centred on it. */
+.np-LabelLine:has(> .np-SubHead) {
+  margin: 12px 0 4px;
+}
+
+.np-LabelLine > .np-SubHead {
+  margin: 0;
+}
+
 .np-Info {
   display: inline-flex;
   flex: none;

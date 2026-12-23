@@ -7,13 +7,36 @@
 // in the page, hidden, so that a link to a field finds them and unfolds the table. A run of rows of one group stands
 // under a header that folds them the same way, and a link to a field among them unfolds the group (WB-106).
 
-import { type CSSProperties, type ReactNode, useState } from "react";
+import { type CSSProperties, type ReactNode, useId, useState } from "react";
 import { Button, ToggleButton } from "react-aria-components";
 import { inWords } from "../platform/words";
-import type { Row, Table } from "../workbench-api";
-import { Actions, FieldRow, runAction } from "./Form";
+import type { Field, Row, Table } from "../workbench-api";
+import { Actions, Explanation, FieldRow, runAction } from "./Form";
 import { Icon } from "./icons";
 import { Sentence } from "./Math";
+
+/** One of a row's further fields: its name, with its (i) symbol where it has help, then its box. */
+function TablePart({ name, field }: { name: string; field: Field }) {
+  const id = useId();
+  const key = (
+    <span className="np-TableKey" aria-hidden="true">
+      {name}
+    </span>
+  );
+  return (
+    <div className="np-TablePart">
+      {field.help ? (
+        <div className="np-LabelLine">
+          {key}
+          <Explanation field={field} id={id} />
+        </div>
+      ) : (
+        key
+      )}
+      <FieldRow field={field} compact explainedBy={id} />
+    </div>
+  );
+}
 
 function RowLabel({ row }: { row: Row }) {
   const [first] = row.actions ?? [];
@@ -98,14 +121,7 @@ function TableRowView({
               const head = columns[index + 2];
               // Rows whose fields differ share no column: a reader hears the field's label with its row's.
               const read = head === undefined ? { ...field, label: `${field.label}, ${named}` } : field;
-              return (
-                <div key={field.id} className="np-TablePart">
-                  <span className="np-TableKey" aria-hidden="true">
-                    {head ?? field.label}
-                  </span>
-                  <FieldRow field={read} compact />
-                </div>
-              );
+              return <TablePart key={field.id} name={head ?? field.label} field={read} />;
             })}
           </div>
         )}

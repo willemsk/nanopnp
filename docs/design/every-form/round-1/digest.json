@@ -1,0 +1,380 @@
+{
+ "title": "Every form as Sweep",
+ "round": 1,
+ "label": "Round 1, every screen",
+ "lede": "The two rules you marked on Sweep now hold in every form: names stand above their boxes while the panel is narrow, and explanations stand behind (i) symbols. Settings and the dialogs follow too.",
+ "unjudged": {
+  "patterns": [
+   "frame-prepare-*",
+   "frame-protonation-*",
+   "frame-density-layered-*",
+   "frame-sweep-crossed-*",
+   "frame-measured-*",
+   "frame-export-*",
+   "frame-{equations,exposed,import-case,relative,settings-keys,variable,view-layered}-dark"
+  ],
+  "why": "They follow the same rules as the cards and bring no question of their own.",
+  "members": [
+   "frame-density-layered-dark",
+   "frame-density-layered-light",
+   "frame-equations-dark",
+   "frame-export-dark",
+   "frame-export-light",
+   "frame-exposed-dark",
+   "frame-import-case-dark",
+   "frame-measured-dark",
+   "frame-measured-light",
+   "frame-prepare-dark",
+   "frame-prepare-light",
+   "frame-protonation-dark",
+   "frame-protonation-light",
+   "frame-relative-dark",
+   "frame-settings-keys-dark",
+   "frame-sweep-crossed-dark",
+   "frame-sweep-crossed-light",
+   "frame-variable-dark",
+   "frame-view-layered-dark"
+  ]
+ },
+ "picks": [
+  {
+   "id": "electrolyte",
+   "kind": "feel",
+   "shot": "frame-electrolyte-light",
+   "title": "Physics, Electrolyte",
+   "question": "Every name stands above its box, and explanations are behind (i) symbols. Does the form at the left read well as a whole?",
+   "record": "RUL-8.29-5, RUL-8.29-6; WB-79, WB-82, WB-119",
+   "stands_for": [
+    "frame-electrolyte-dark"
+   ],
+   "hint": "Judge the narrow form beside the tree, not the plots.",
+   "file": "shots/frame-electrolyte-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "members": [
+    "frame-electrolyte-dark",
+    "frame-electrolyte-light"
+   ]
+  },
+  {
+   "id": "plot-group",
+   "kind": "feel",
+   "shot": "frame-map-light",
+   "title": "Analysis, a plot group",
+   "question": "This form has many switches and lists, each under its name. Is it easy to find a setting in it?",
+   "record": "RUL-8.29-6; WB-82",
+   "stands_for": [
+    "frame-map-dark"
+   ],
+   "file": "shots/frame-map-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "members": [
+    "frame-map-dark",
+    "frame-map-light"
+   ]
+  },
+  {
+   "id": "settings",
+   "kind": "feel",
+   "shot": "frame-settings-light",
+   "title": "Settings",
+   "question": "Each line under a setting is now behind the (i) symbol by its name. Does the window still tell you enough at first sight?",
+   "record": "RUL-p1044-1; WB-119",
+   "stands_for": [
+    "frame-settings-dark"
+   ],
+   "file": "shots/frame-settings-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "members": [
+    "frame-settings-dark",
+    "frame-settings-light"
+   ]
+  },
+  {
+   "id": "switches",
+   "kind": "detail",
+   "shot": "frame-equations-light",
+   "title": "Switches",
+   "question": "A switch now stands under its name, as a box does, which makes the form longer. Do you want switches kept this way?",
+   "region": [
+    242,
+    240,
+    234,
+    420
+   ],
+   "record": "RUL-8.29-6; WB-82",
+   "hint": "Sweep's switches already stand so.",
+   "file": "shots/frame-equations-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    230,
+    228,
+    258,
+    444
+   ],
+   "after": "cards/switches-after.png",
+   "where": "cards/switches-where.png",
+   "members": [
+    "frame-equations-light"
+   ]
+  },
+  {
+   "id": "values-in-sight",
+   "kind": "detail",
+   "shot": "frame-electrolyte-light",
+   "title": "Grey lines that stay",
+   "question": "The grey lines left under a box tell a value, such as the fitted range or what an empty box uses. Is it right that these stay in sight?",
+   "region": [
+    242,
+    480,
+    234,
+    245
+   ],
+   "record": "RUL-8.29-5; WB-119; the sorting of hints",
+   "file": "shots/frame-electrolyte-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    230,
+    468,
+    258,
+    269
+   ],
+   "after": "cards/values-in-sight-after.png",
+   "where": "cards/values-in-sight-where.png",
+   "members": [
+    "frame-electrolyte-light"
+   ]
+  },
+  {
+   "id": "example-hidden",
+   "kind": "detail",
+   "shot": "frame-view-layered-light",
+   "title": "Find a residue",
+   "question": "How to type a residue, such as GLU 57 or A:57, now shows only when you open the (i) symbol. Is that where you would look for it?",
+   "region": [
+    242,
+    130,
+    234,
+    185
+   ],
+   "record": "RUL-8.29-5; WB-119; the sorting of hints",
+   "file": "shots/frame-view-layered-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    230,
+    118,
+    258,
+    209
+   ],
+   "after": "cards/example-hidden-after.png",
+   "where": "cards/example-hidden-where.png",
+   "members": [
+    "frame-view-layered-light"
+   ]
+  },
+  {
+   "id": "layers",
+   "kind": "detail",
+   "shot": "frame-view-layered-light",
+   "title": "Layers of the molecule",
+   "question": "In a list whose rows hold several boxes, the (i) symbol stands by the name of its own box. Is it clear what it explains?",
+   "region": [
+    242,
+    330,
+    234,
+    290
+   ],
+   "record": "RUL-8.29-5; WB-82, WB-119",
+   "file": "shots/frame-view-layered-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    230,
+    318,
+    258,
+    314
+   ],
+   "after": "cards/layers-after.png",
+   "where": "cards/layers-where.png",
+   "members": [
+    "frame-view-layered-light"
+   ]
+  },
+  {
+   "id": "floor",
+   "kind": "detail",
+   "shot": "frame-relative-light",
+   "title": "A default and an explanation",
+   "question": "Floor keeps its default in sight, and what it does is behind the (i) symbol. Is that the right split?",
+   "region": [
+    242,
+    345,
+    234,
+    100
+   ],
+   "record": "WB-119; the sorting of hints",
+   "file": "shots/frame-relative-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    230,
+    333,
+    258,
+    124
+   ],
+   "after": "cards/floor-after.png",
+   "where": "cards/floor-where.png",
+   "members": [
+    "frame-relative-light"
+   ]
+  },
+  {
+   "id": "variable",
+   "kind": "detail",
+   "shot": "frame-variable-light",
+   "title": "New variable",
+   "question": "Name and Value explain themselves behind (i) symbols, and Unit keeps its line because it says what an empty box means. Does the group read well?",
+   "region": [
+    242,
+    560,
+    234,
+    260
+   ],
+   "record": "WB-119; the sorting of hints",
+   "file": "shots/frame-variable-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    230,
+    548,
+    258,
+    284
+   ],
+   "after": "cards/variable-after.png",
+   "where": "cards/variable-where.png",
+   "members": [
+    "frame-variable-light"
+   ]
+  },
+  {
+   "id": "exposed",
+   "kind": "detail",
+   "shot": "frame-exposed-light",
+   "title": "Exposed values",
+   "question": "Each value has a name and a range, one under another where they do not fit side by side. Does the list read well?",
+   "region": [
+    242,
+    130,
+    234,
+    540
+   ],
+   "record": "RUL-8.29-6; WB-82",
+   "file": "shots/frame-exposed-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    230,
+    118,
+    258,
+    564
+   ],
+   "after": "cards/exposed-after.png",
+   "where": "cards/exposed-where.png",
+   "members": [
+    "frame-exposed-light"
+   ]
+  },
+  {
+   "id": "import",
+   "kind": "detail",
+   "shot": "frame-import-case-light",
+   "title": "Import a case",
+   "question": "The two ways to bring in the input files explain themselves behind (i) symbols, so the risk of a link shows only when you ask. Is that right for a choice you make once?",
+   "region": [
+    460,
+    72,
+    520,
+    395
+   ],
+   "record": "RUL-p1044-1; WB-119",
+   "hint": "The hidden lines are: The project then stands alone. A file moved later breaks its link.",
+   "file": "shots/frame-import-case-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    448,
+    60,
+    544,
+    419
+   ],
+   "after": "cards/import-after.png",
+   "where": "cards/import-where.png",
+   "members": [
+    "frame-import-case-light"
+   ]
+  },
+  {
+   "id": "shortcuts",
+   "kind": "detail",
+   "shot": "frame-settings-keys-light",
+   "title": "Keyboard shortcuts",
+   "question": "How to change a key is behind the (i) symbol by the heading. Would you find it?",
+   "region": [
+    510,
+    150,
+    690,
+    130
+   ],
+   "record": "RUL-p1044-1; WB-119",
+   "file": "shots/frame-settings-keys-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    498,
+    138,
+    714,
+    154
+   ],
+   "after": "cards/shortcuts-after.png",
+   "where": "cards/shortcuts-where.png",
+   "members": [
+    "frame-settings-keys-light"
+   ]
+  }
+ ],
+ "total": 32,
+ "verdicts": [
+  "keep",
+  "drop",
+  "change"
+ ]
+}

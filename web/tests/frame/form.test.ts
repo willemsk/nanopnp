@@ -11,6 +11,7 @@ import {
   button,
   eventually,
   FILE_FORM,
+  first,
   focusedField as focused,
   found,
   note,
@@ -44,12 +45,24 @@ const one = <T extends HTMLElement = HTMLElement>(path: string, selector = ""): 
 test("test_ver102_z_a_served_forms_names_stand_above_until_it_is_wide_and_its_explanation_behind_the_symbol", async () => {
   // Drawn under its box, or its hint behind the symbol, a plugin's field would read unlike the workbench's own.
   Object.assign(section(page).fields[0], { help: "How many are kept." });
+  const { tables } = section(page) as unknown as { tables: { id: string; rows: { fields: object[] }[] }[] };
+  const [row] = tables.find((each) => each.id === "parts")?.rows ?? [];
+  row.fields.push({ ...row.fields[0], id: "panes.parts.reach", label: "Reach", help: "How far it reaches." });
   page.changed("panes:form");
   const box = await found(`${SERVED} [data-field='panes.count'] .np-InfoBox`);
   expect(box.textContent).toBe("How many are kept.");
   expect(box.checkVisibility()).toBe(false);
   expect(one("panes.count").innerText).not.toContain("How many are kept.");
   expect(one("panes.count", "[data-hint]").checkVisibility()).toBe(true);
+  // In a table's row, a further box's explanation stands by the name drawn over it, and describes the box.
+  const size = first<HTMLElement>(
+    "[data-row='alpha'] .np-TablePart .np-LabelLine .np-InfoBox",
+    part("[data-table='parts']"),
+  );
+  expect(size.textContent).toBe("How far it reaches.");
+  const input = one("panes.parts.reach", "input");
+  expect(input.getAttribute("aria-describedby")?.split(" ")).toContain(size.id);
+  expect(all("[data-info]", one("panes.parts.reach"))).toHaveLength(0);
   const host = part(".np-Form");
   const above = (): boolean =>
     one("panes.count", ".np-Label").getBoundingClientRect().bottom <=
