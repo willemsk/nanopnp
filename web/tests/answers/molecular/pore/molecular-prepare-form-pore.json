@@ -1,0 +1,673 @@
+{
+ "sections": [
+  {
+   "title": null,
+   "notes": [],
+   "fields": [],
+   "tables": [],
+   "actions": [
+    {
+     "id": "save-prepared",
+     "label": "Save prepared structure",
+     "icon": null,
+     "symbol": null,
+     "primary": false,
+     "held": null,
+     "field": null,
+     "confirm": null,
+     "command": null,
+     "args": null
+    },
+    {
+     "id": "build",
+     "label": "Build ensemble",
+     "icon": null,
+     "symbol": null,
+     "primary": true,
+     "held": null,
+     "field": null,
+     "confirm": null,
+     "command": null,
+     "args": null
+    }
+   ],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": null,
+   "notes": [],
+   "fields": [
+    {
+     "id": "structure.source.path",
+     "label": "Structure file",
+     "kind": "file",
+     "value": "../../inputs/pore.pdb",
+     "unit": null,
+     "choices": null,
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": [
+      ".pdb",
+      ".ent",
+      ".cif",
+      ".mmcif",
+      ".pdb.gz",
+      ".ent.gz",
+      ".cif.gz",
+      ".mmcif.gz"
+     ],
+     "folder": "/project/inputs",
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    },
+    {
+     "id": "structure.source.chains",
+     "label": "Chains",
+     "kind": "text",
+     "value": "all",
+     "unit": null,
+     "choices": null,
+     "default": "all",
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    },
+    {
+     "id": "structure.symmetry.point_group",
+     "label": "Point group",
+     "kind": "text",
+     "value": "C12",
+     "unit": null,
+     "choices": null,
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": "Cn for a point group of n chains in one ring.",
+     "terms": [
+      "point-group"
+     ],
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": true,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    },
+    {
+     "id": "structure.symmetry.axis",
+     "label": "Axis",
+     "kind": "choice",
+     "value": "auto",
+     "unit": null,
+     "choices": [
+      {
+       "value": "auto",
+       "label": "auto",
+       "held": null
+      },
+      {
+       "value": "z",
+       "label": "z",
+       "held": null
+      },
+      {
+       "value": "cavity",
+       "label": "cavity",
+       "held": null
+      }
+     ],
+     "default": "auto",
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    }
+   ],
+   "tables": [
+    {
+     "id": "chains",
+     "title": "Chains",
+     "columns": [
+      "Chain"
+     ],
+     "rows": [
+      {
+       "id": "A",
+       "label": "A",
+       "lines": [],
+       "fields": [],
+       "pressed": true,
+       "actions": [
+        {
+         "id": "chain:A",
+         "label": "Use chain A",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": null,
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": null
+      },
+      {
+       "id": "B",
+       "label": "B",
+       "lines": [],
+       "fields": [],
+       "pressed": true,
+       "actions": [
+        {
+         "id": "chain:B",
+         "label": "Use chain B",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": null,
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": null
+      },
+      {
+       "id": "C",
+       "label": "C",
+       "lines": [],
+       "fields": [],
+       "pressed": true,
+       "actions": [
+        {
+         "id": "chain:C",
+         "label": "Use chain C",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": null,
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": null
+      },
+      {
+       "id": "D",
+       "label": "D",
+       "lines": [],
+       "fields": [],
+       "pressed": true,
+       "actions": [
+        {
+         "id": "chain:D",
+         "label": "Use chain D",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": null,
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": null
+      },
+      {
+       "id": "E",
+       "label": "E",
+       "lines": [],
+       "fields": [],
+       "pressed": true,
+       "actions": [
+        {
+         "id": "chain:E",
+         "label": "Use chain E",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": null,
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": null
+      },
+      {
+       "id": "F",
+       "label": "F",
+       "lines": [],
+       "fields": [],
+       "pressed": true,
+       "actions": [
+        {
+         "id": "chain:F",
+         "label": "Use chain F",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": null,
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": null
+      },
+      {
+       "id": "G",
+       "label": "G",
+       "lines": [],
+       "fields": [],
+       "pressed": true,
+       "actions": [
+        {
+         "id": "chain:G",
+         "label": "Use chain G",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": null,
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": null
+      },
+      {
+       "id": "H",
+       "label": "H",
+       "lines": [],
+       "fields": [],
+       "pressed": true,
+       "actions": [
+        {
+         "id": "chain:H",
+         "label": "Use chain H",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": null,
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": null
+      },
+      {
+       "id": "I",
+       "label": "I",
+       "lines": [],
+       "fields": [],
+       "pressed": true,
+       "actions": [
+        {
+         "id": "chain:I",
+         "label": "Use chain I",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": null,
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": null
+      },
+      {
+       "id": "J",
+       "label": "J",
+       "lines": [],
+       "fields": [],
+       "pressed": true,
+       "actions": [
+        {
+         "id": "chain:J",
+         "label": "Use chain J",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": null,
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": null
+      },
+      {
+       "id": "K",
+       "label": "K",
+       "lines": [],
+       "fields": [],
+       "pressed": true,
+       "actions": [
+        {
+         "id": "chain:K",
+         "label": "Use chain K",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": null,
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": null
+      },
+      {
+       "id": "L",
+       "label": "L",
+       "lines": [],
+       "fields": [],
+       "pressed": true,
+       "actions": [
+        {
+         "id": "chain:L",
+         "label": "Use chain L",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": null,
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": null
+      }
+     ],
+     "empty": null,
+     "folds": true,
+     "folded": true
+    }
+   ],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": "Orientation",
+   "notes": [
+    {
+     "id": "cis",
+     "tone": "info",
+     "title": null,
+     "lines": [
+      "Left empty, the axis is estimated when the structure is saved.",
+      "Cis (+z): the wider end.",
+      "Flip makes the other end cis: cis and trans change places."
+     ],
+     "list": null,
+     "terms": [
+      "cis-and-trans"
+     ],
+     "actions": [],
+     "detail": null,
+     "verdict": false,
+     "quiet": false
+    }
+   ],
+   "fields": [
+    {
+     "id": "prepare.tilt",
+     "label": "Tilt",
+     "kind": "number",
+     "value": null,
+     "unit": "°",
+     "choices": null,
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": "Blank: the axis is estimated when the structure is saved.",
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    },
+    {
+     "id": "prepare.azimuth",
+     "label": "Azimuth",
+     "kind": "number",
+     "value": null,
+     "unit": "°",
+     "choices": null,
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    }
+   ],
+   "tables": [],
+   "actions": [
+    {
+     "id": "estimate",
+     "label": "Estimate",
+     "icon": null,
+     "symbol": null,
+     "primary": false,
+     "held": null,
+     "field": null,
+     "confirm": null,
+     "command": null,
+     "args": null
+    },
+    {
+     "id": "flip",
+     "label": "Flip",
+     "icon": null,
+     "symbol": null,
+     "primary": false,
+     "held": null,
+     "field": null,
+     "confirm": null,
+     "command": null,
+     "args": null
+    }
+   ],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": "Membrane",
+   "notes": [
+    {
+     "id": "leaflets",
+     "tone": "info",
+     "title": null,
+     "lines": [
+      "The registration residues' centre, or all C-alphas', sits at this height.",
+      "No study names this model yet: the leaflets drawn are the default membrane, centred at 0 nm, 2.8 nm thick."
+     ],
+     "list": null,
+     "terms": [
+      "registration-residues"
+     ],
+     "actions": [],
+     "detail": null,
+     "verdict": false,
+     "quiet": false
+    }
+   ],
+   "fields": [
+    {
+     "id": "prepare.registration",
+     "label": "Registration residues",
+     "kind": "text",
+     "value": null,
+     "unit": null,
+     "choices": null,
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": [
+      "registration-residues"
+     ],
+     "hint": "First and last, as 164:186.",
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    },
+    {
+     "id": "prepare.centre",
+     "label": "Centre, z",
+     "kind": "number",
+     "value": 0.0,
+     "unit": "nm",
+     "choices": null,
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    }
+   ],
+   "tables": [],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": "Built",
+   "notes": [],
+   "fields": [],
+   "tables": [
+    {
+     "id": "built",
+     "title": "Built",
+     "columns": [
+      "Value"
+     ],
+     "rows": [],
+     "empty": "Not built yet.",
+     "folds": false,
+     "folded": false
+    }
+   ],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  }
+ ]
+}

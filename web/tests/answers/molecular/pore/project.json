@@ -1,0 +1,37 @@
+{
+ "name": "pore",
+ "root": "/project",
+ "version": "0.0.0",
+ "items": {
+  "molecular": [
+   {
+    "name": "pore",
+    "changed": false,
+    "refused": false
+   },
+   {
+    "name": "pore-prepared",
+    "changed": false,
+    "refused": false
+   },
+   {
+    "name": "pore-frames",
+    "changed": false,
+    "refused": false
+   }
+  ],
+  "continuum": [
+   {
+    "name": "pore",
+    "changed": false,
+    "refused": false
+   }
+  ],
+  "physics": [],
+  "study": []
+ },
+ "current": null,
+ "recent": [
+  "/project"
+ ]
+}

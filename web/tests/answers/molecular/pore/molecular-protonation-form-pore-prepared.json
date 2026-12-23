@@ -1,0 +1,490 @@
+{
+ "sections": [
+  {
+   "title": null,
+   "notes": [],
+   "fields": [],
+   "tables": [],
+   "actions": [
+    {
+     "id": "build",
+     "label": "Build molecular model",
+     "icon": null,
+     "symbol": null,
+     "primary": true,
+     "held": null,
+     "field": null,
+     "confirm": null,
+     "command": null,
+     "args": null
+    }
+   ],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": null,
+   "notes": [],
+   "fields": [
+    {
+     "id": "charge.ph",
+     "label": "pH",
+     "kind": "number",
+     "value": 7.5,
+     "unit": null,
+     "choices": null,
+     "default": 7.5,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": "PROPKA compares each group's pKa with it.",
+     "terms": [
+      "pka"
+     ],
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    },
+    {
+     "id": "charge.forcefield",
+     "label": "Force field",
+     "kind": "choice",
+     "value": "CHARMM",
+     "unit": null,
+     "choices": [
+      {
+       "value": "CHARMM",
+       "label": "CHARMM",
+       "held": null
+      },
+      {
+       "value": "PEOEPB",
+       "label": "PEOEPB",
+       "held": null
+      },
+      {
+       "value": "SWANSON",
+       "label": "SWANSON",
+       "held": null
+      }
+     ],
+     "default": "CHARMM",
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    },
+    {
+     "id": "charge.titration",
+     "label": "Titration",
+     "kind": "choice",
+     "value": "propka",
+     "unit": null,
+     "choices": [
+      {
+       "value": "propka",
+       "label": "propka",
+       "held": null
+      },
+      {
+       "value": "none",
+       "label": "none",
+       "held": null
+      }
+     ],
+     "default": "propka",
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": "Without a titration, each group keeps the force field's standard state.",
+     "terms": [
+      "titration"
+     ],
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    }
+   ],
+   "tables": [],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": "Molecule",
+   "notes": [],
+   "fields": [
+    {
+     "id": "look.colour",
+     "label": "Colour by",
+     "kind": "choice",
+     "value": "charge",
+     "unit": null,
+     "choices": [
+      {
+       "value": "chain",
+       "label": "Chain",
+       "held": null
+      },
+      {
+       "value": "charge",
+       "label": "Residue charge",
+       "held": null
+      },
+      {
+       "value": "changed",
+       "label": "Changed residues",
+       "held": null
+      }
+     ],
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    },
+    {
+     "id": "look.find",
+     "label": "Find a residue",
+     "kind": "text",
+     "value": null,
+     "unit": null,
+     "choices": null,
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": "As GLU 57, 57 or A:57.",
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    }
+   ],
+   "tables": [
+    {
+     "id": "unapplied",
+     "title": "Unapplied states",
+     "columns": [
+      "State"
+     ],
+     "rows": [],
+     "empty": "None.",
+     "folds": true,
+     "folded": false
+    },
+    {
+     "id": "warnings",
+     "title": "Warnings",
+     "columns": [
+      "Warning"
+     ],
+     "rows": [
+      {
+       "id": "0",
+       "label": "Ignoring 545 header lines in output.",
+       "lines": [],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "1",
+       "label": "Missing atom OXT in residue ALA A 130 (3 times)",
+       "lines": [],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "2",
+       "label": "Missing atom OXT in residue ALA B 130 (3 times)",
+       "lines": [],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "3",
+       "label": "Missing atom OXT in residue ALA C 130 (3 times)",
+       "lines": [],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "4",
+       "label": "Missing atom OXT in residue ALA D 130 (3 times)",
+       "lines": [],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "5",
+       "label": "Missing atom OXT in residue ALA E 130 (3 times)",
+       "lines": [],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "6",
+       "label": "Missing atom OXT in residue ALA F 130 (3 times)",
+       "lines": [],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "7",
+       "label": "Missing atom OXT in residue ALA G 130 (3 times)",
+       "lines": [],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "8",
+       "label": "Missing atom OXT in residue ALA H 130 (3 times)",
+       "lines": [],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "9",
+       "label": "Missing atom OXT in residue ALA I 130 (3 times)",
+       "lines": [],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "10",
+       "label": "Missing atom OXT in residue ALA J 130 (3 times)",
+       "lines": [],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "11",
+       "label": "Missing atom OXT in residue ALA K 130 (3 times)",
+       "lines": [],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "12",
+       "label": "Missing atom OXT in residue ALA L 130 (3 times)",
+       "lines": [],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      }
+     ],
+     "empty": "None.",
+     "folds": true,
+     "folded": false
+    },
+    {
+     "id": "differences",
+     "title": "Differences",
+     "columns": [
+      "Residue"
+     ],
+     "rows": [],
+     "empty": "None.",
+     "folds": true,
+     "folded": false
+    }
+   ],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": "Built",
+   "notes": [],
+   "fields": [],
+   "tables": [
+    {
+     "id": "built",
+     "title": "Built",
+     "columns": [
+      "Value"
+     ],
+     "rows": [
+      {
+       "id": "Net charge per frame",
+       "label": "Net charge per frame",
+       "lines": [
+        "−24 e"
+       ],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "Residues",
+       "label": "Residues",
+       "lines": [
+        "372"
+       ],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "Titratable groups",
+       "label": "Titratable groups",
+       "lines": [
+        "180 groups…"
+       ],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "Unapplied states",
+       "label": "Unapplied states",
+       "lines": [
+        "0"
+       ],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "Warnings",
+       "label": "Warnings",
+       "lines": [
+        "13 warnings…"
+       ],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "Differences",
+       "label": "Differences",
+       "lines": [
+        "0"
+       ],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "Charges set by",
+       "label": "Charges set by",
+       "lines": [
+        "PDB2PQR, with PROPKA's states"
+       ],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "Variant label",
+       "label": "Variant label",
+       "lines": [
+        "none"
+       ],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      }
+     ],
+     "empty": "Not built yet.",
+     "folds": false,
+     "folded": false
+    }
+   ],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  }
+ ]
+}

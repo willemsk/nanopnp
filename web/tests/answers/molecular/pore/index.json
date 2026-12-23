@@ -1,0 +1,266 @@
+{
+  "plugin": null,
+  "answers": {
+    "api/plugins": {
+      "file": "plugins.json",
+      "type": "json",
+      "model": "gui.workbench.app.Listing"
+    },
+    "frame/project": {
+      "file": "project.json",
+      "type": "json",
+      "model": "gui.workbench.frame.ProjectView"
+    },
+    "frame/tree": {
+      "file": "tree.json",
+      "type": "json",
+      "model": "gui.web.tree.TreeView"
+    },
+    "frame/marks": {
+      "file": "marks.json",
+      "type": "json",
+      "model": "gui.web.tree.MarksView"
+    },
+    "frame/problems": {
+      "file": "problems.json",
+      "type": "json",
+      "model": "gui.workbench.frame.ProblemView[]"
+    },
+    "frame/changes": {
+      "file": "changes.json",
+      "type": "json",
+      "model": "gui.workbench.frame.ChangedItem[]"
+    },
+    "frame/queue": {
+      "file": "queue.json",
+      "type": "json",
+      "model": "gui.workbench.frame.QueueView"
+    },
+    "frame/log?after=0": {
+      "file": "log.json",
+      "type": "json",
+      "model": "gui.workbench.frame.LogLines"
+    },
+    "frame/settings": {
+      "file": "settings.json",
+      "type": "json",
+      "model": "gui.workbench.frame.SettingView[]"
+    },
+    "frame/theme": {
+      "file": "theme.json",
+      "type": "json",
+      "model": "gui.workbench.frame.ThemeView"
+    },
+    "frame/glossary": {
+      "file": "glossary.json",
+      "type": "json",
+      "model": "gui.workbench.frame.Term[]"
+    },
+    "frame/history": {
+      "file": "history.json",
+      "type": "json",
+      "model": null
+    },
+    "frame/workspace": {
+      "file": "workspace.json",
+      "type": "json",
+      "model": "io.project.Workspace"
+    },
+    "analysis/tools": {
+      "file": "analysis-tools.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ToolEntry[]"
+    },
+    "analysis/tree": {
+      "file": "analysis-tree.json",
+      "type": "json",
+      "model": null
+    },
+    "continuum/states": {
+      "file": "continuum-states.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ToolState{}"
+    },
+    "continuum/tools": {
+      "file": "continuum-tools.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ToolEntry[]"
+    },
+    "meso/states": {
+      "file": "meso-states.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ToolState{}"
+    },
+    "meso/tools": {
+      "file": "meso-tools.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ToolEntry[]"
+    },
+    "molecular/states": {
+      "file": "molecular-states.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ToolState{}"
+    },
+    "molecular/tools": {
+      "file": "molecular-tools.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ToolEntry[]"
+    },
+    "physics/tools": {
+      "file": "physics-tools.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ToolEntry[]"
+    },
+    "study/states": {
+      "file": "study-states.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ToolState{}"
+    },
+    "study/tools": {
+      "file": "study-tools.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ToolEntry[]"
+    },
+    "study/map?study=": {
+      "file": "study-map.json",
+      "type": "json",
+      "model": "gui.workbench.suites.study.MapScene"
+    },
+    "molecular/exposed?model=pore": {
+      "file": "molecular-exposed-pore.json",
+      "type": "json",
+      "model": "gui.workbench.scenes.TableScene"
+    },
+    "molecular/exposed?model=pore-prepared": {
+      "file": "molecular-exposed-pore-prepared.json",
+      "type": "json",
+      "model": "gui.workbench.scenes.TableScene"
+    },
+    "molecular/file?by=charge&model=pore-prepared&v=d4f1fd5408e6-155a95d9060f&what=colours": {
+      "file": "molecular-file-pore-prepared-colours.txt",
+      "type": "file",
+      "model": null,
+      "media": "application/json"
+    },
+    "molecular/file?frame=0&model=pore&v=5eeb4dc5e113&what=structure": {
+      "like": "meso/pore:meso/file?frame=0&model=pore&v=1c57b22ce0c7f598-7d23432535de&what=structure",
+      "type": "file",
+      "model": null
+    },
+    "molecular/file?frame=0&model=pore-prepared&v=d4f1fd5408e6&what=structure": {
+      "like": "meso/pore:meso/file?frame=0&model=pore&v=1c57b22ce0c7f598-7d23432535de&what=structure",
+      "type": "file",
+      "model": null
+    },
+    "molecular/groups?model=pore": {
+      "file": "molecular-groups-pore.json",
+      "type": "json",
+      "model": "gui.workbench.scenes.TableScene"
+    },
+    "molecular/groups?model=pore-prepared": {
+      "file": "molecular-groups-pore-prepared.json",
+      "type": "json",
+      "model": "gui.workbench.scenes.TableScene"
+    },
+    "molecular/pane?item=molecular/pore&tool=molecular:edit": {
+      "file": "molecular-edit-form-pore.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ServedForm"
+    },
+    "molecular/pane?item=molecular/pore&tool=molecular:ensemble": {
+      "file": "molecular-ensemble-form-pore.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ServedForm"
+    },
+    "molecular/pane?item=molecular/pore&tool=molecular:exposed": {
+      "file": "molecular-exposed-form-pore.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ServedForm"
+    },
+    "molecular/pane?item=molecular/pore&tool=molecular:prepare": {
+      "file": "molecular-prepare-form-pore.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ServedForm"
+    },
+    "molecular/pane?item=molecular/pore&tool=molecular:protonation": {
+      "file": "molecular-protonation-form-pore.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ServedForm"
+    },
+    "molecular/pane?item=molecular/pore&tool=molecular:view": {
+      "file": "molecular-view-form-pore.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ServedForm"
+    },
+    "molecular/pane?item=molecular/pore-prepared&tool=molecular:edit": {
+      "file": "molecular-edit-form-pore-prepared.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ServedForm"
+    },
+    "molecular/pane?item=molecular/pore-prepared&tool=molecular:ensemble": {
+      "file": "molecular-ensemble-form-pore-prepared.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ServedForm"
+    },
+    "molecular/pane?item=molecular/pore-prepared&tool=molecular:exposed": {
+      "file": "molecular-exposed-form-pore-prepared.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ServedForm"
+    },
+    "molecular/pane?item=molecular/pore-prepared&tool=molecular:prepare": {
+      "file": "molecular-prepare-form-pore-prepared.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ServedForm"
+    },
+    "molecular/pane?item=molecular/pore-prepared&tool=molecular:protonation": {
+      "file": "molecular-protonation-form-pore-prepared.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ServedForm"
+    },
+    "molecular/pane?item=molecular/pore-prepared&tool=molecular:view": {
+      "file": "molecular-view-form-pore-prepared.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ServedForm"
+    },
+    "molecular/rmsd?model=pore": {
+      "file": "molecular-rmsd-pore.json",
+      "type": "json",
+      "model": "gui.workbench.scenes.PlotScene"
+    },
+    "molecular/rmsd?model=pore-prepared": {
+      "file": "molecular-rmsd-pore-prepared.json",
+      "type": "json",
+      "model": "gui.workbench.scenes.PlotScene"
+    },
+    "molecular/scene?model=pore&part=orientation": {
+      "file": "molecular-scene-pore-orientation.json",
+      "type": "json",
+      "model": "gui.workbench.scenes.MoleculeScene"
+    },
+    "molecular/scene?model=pore&part=structure": {
+      "file": "molecular-scene-pore-structure.json",
+      "type": "json",
+      "model": "gui.workbench.scenes.MoleculeScene"
+    },
+    "molecular/scene?model=pore-prepared&part=orientation": {
+      "file": "molecular-scene-pore-prepared-orientation.json",
+      "type": "json",
+      "model": "gui.workbench.scenes.MoleculeScene"
+    },
+    "molecular/scene?model=pore-prepared&part=structure": {
+      "file": "molecular-scene-pore-prepared-structure.json",
+      "type": "json",
+      "model": "gui.workbench.scenes.MoleculeScene"
+    },
+    "molecular/titration?model=pore": {
+      "file": "molecular-titration-pore.json",
+      "type": "json",
+      "model": "gui.workbench.scenes.PlotScene"
+    },
+    "molecular/titration?model=pore-prepared": {
+      "file": "molecular-titration-pore-prepared.json",
+      "type": "json",
+      "model": "gui.workbench.scenes.PlotScene"
+    }
+  }
+}

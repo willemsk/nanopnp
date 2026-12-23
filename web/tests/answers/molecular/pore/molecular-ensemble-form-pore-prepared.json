@@ -1,0 +1,275 @@
+{
+ "sections": [
+  {
+   "title": null,
+   "notes": [],
+   "fields": [],
+   "tables": [],
+   "actions": [
+    {
+     "id": "build",
+     "label": "Build ensemble",
+     "icon": null,
+     "symbol": null,
+     "primary": true,
+     "held": null,
+     "field": null,
+     "confirm": null,
+     "command": null,
+     "args": null
+    }
+   ],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": null,
+   "notes": [],
+   "fields": [
+    {
+     "id": "structure.ensemble.trajectory",
+     "label": "Trajectory",
+     "kind": "file",
+     "value": null,
+     "unit": null,
+     "choices": null,
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": "None: the file's models",
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": [
+      ".dcd",
+      ".xtc",
+      ".trr",
+      ".nc",
+      ".ncdf"
+     ],
+     "folder": "/project/inputs",
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    },
+    {
+     "id": "structure.ensemble.frames.count",
+     "label": "Frames kept",
+     "kind": "number",
+     "value": null,
+     "unit": null,
+     "choices": null,
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    },
+    {
+     "id": "structure.ensemble.frames.last_ns",
+     "label": "Time window",
+     "kind": "number",
+     "value": null,
+     "unit": "ns",
+     "choices": null,
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    }
+   ],
+   "tables": [],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": "Frames",
+   "notes": [],
+   "fields": [
+    {
+     "id": "look.frame",
+     "label": "Frame shown",
+     "kind": "number",
+     "value": 1,
+     "unit": null,
+     "choices": null,
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": null,
+     "held": "The ensemble holds one frame.",
+     "aside": null,
+     "step": 1.0,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    },
+    {
+     "id": "look.overlay",
+     "label": "Overlay first 10 frames",
+     "kind": "toggle",
+     "value": false,
+     "unit": null,
+     "choices": null,
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": null,
+     "held": "The ensemble holds one frame.",
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    }
+   ],
+   "tables": [],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": "Built",
+   "notes": [],
+   "fields": [],
+   "tables": [
+    {
+     "id": "built",
+     "title": "Built",
+     "columns": [
+      "Value"
+     ],
+     "rows": [
+      {
+       "id": "Frames used",
+       "label": "Frames used",
+       "lines": [
+        "1"
+       ],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "Frames available",
+       "label": "Frames available",
+       "lines": [
+        "1"
+       ],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "Atoms",
+       "label": "Atoms",
+       "lines": [
+        "2964"
+       ],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "Chains, in ring order",
+       "label": "Chains, in ring order",
+       "lines": [
+        "A, B, C, D, E, F, G, H, I, J, K, L"
+       ],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "Largest axis drift",
+       "label": "Largest axis drift",
+       "lines": [
+        "0°"
+       ],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "Net charge per frame",
+       "label": "Net charge per frame",
+       "lines": [
+        "−24 e"
+       ],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      }
+     ],
+     "empty": "Not built yet.",
+     "folds": false,
+     "folded": false
+    }
+   ],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  }
+ ]
+}

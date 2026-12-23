@@ -1,0 +1,569 @@
+{
+ "sections": [
+  {
+   "title": null,
+   "notes": [],
+   "fields": [],
+   "tables": [],
+   "actions": [
+    {
+     "id": "build",
+     "label": "Build molecular model",
+     "icon": null,
+     "symbol": null,
+     "primary": true,
+     "held": null,
+     "field": null,
+     "confirm": null,
+     "command": null,
+     "args": null
+    }
+   ],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": "New edit",
+   "notes": [
+    {
+     "id": "every",
+     "tone": "info",
+     "title": null,
+     "lines": [
+      "An edit acts on the residue in every chain and frame."
+     ],
+     "list": null,
+     "terms": null,
+     "actions": [],
+     "detail": null,
+     "verdict": false,
+     "quiet": false
+    }
+   ],
+   "fields": [
+    {
+     "id": "edit.residue",
+     "label": "Residue",
+     "kind": "choice",
+     "value": null,
+     "unit": null,
+     "choices": [
+      {
+       "value": "LEU 100",
+       "label": "LEU 100",
+       "held": null
+      },
+      {
+       "value": "PHE 101",
+       "label": "PHE 101",
+       "held": null
+      },
+      {
+       "value": "ASP 102",
+       "label": "ASP 102",
+       "held": null
+      },
+      {
+       "value": "GLU 103",
+       "label": "GLU 103",
+       "held": null
+      },
+      {
+       "value": "TYR 104",
+       "label": "TYR 104",
+       "held": null
+      },
+      {
+       "value": "ASN 105",
+       "label": "ASN 105",
+       "held": null
+      },
+      {
+       "value": "GLU 106",
+       "label": "GLU 106",
+       "held": null
+      },
+      {
+       "value": "LYS 107",
+       "label": "LYS 107",
+       "held": null
+      },
+      {
+       "value": "LYS 108",
+       "label": "LYS 108",
+       "held": null
+      },
+      {
+       "value": "ALA 109",
+       "label": "ALA 109",
+       "held": null
+      },
+      {
+       "value": "SER 110",
+       "label": "SER 110",
+       "held": null
+      },
+      {
+       "value": "ALA 111",
+       "label": "ALA 111",
+       "held": null
+      },
+      {
+       "value": "GLN 112",
+       "label": "GLN 112",
+       "held": null
+      },
+      {
+       "value": "LYS 113",
+       "label": "LYS 113",
+       "held": null
+      },
+      {
+       "value": "ASP 114",
+       "label": "ASP 114",
+       "held": null
+      },
+      {
+       "value": "ILE 115",
+       "label": "ILE 115",
+       "held": null
+      },
+      {
+       "value": "LEU 116",
+       "label": "LEU 116",
+       "held": null
+      },
+      {
+       "value": "ILE 117",
+       "label": "ILE 117",
+       "held": null
+      },
+      {
+       "value": "LYS 118",
+       "label": "LYS 118",
+       "held": null
+      },
+      {
+       "value": "VAL 119",
+       "label": "VAL 119",
+       "held": null
+      },
+      {
+       "value": "LEU 120",
+       "label": "LEU 120",
+       "held": null
+      },
+      {
+       "value": "ASP 121",
+       "label": "ASP 121",
+       "held": null
+      },
+      {
+       "value": "ASP 122",
+       "label": "ASP 122",
+       "held": null
+      },
+      {
+       "value": "GLY 123",
+       "label": "GLY 123",
+       "held": null
+      },
+      {
+       "value": "ILE 124",
+       "label": "ILE 124",
+       "held": null
+      },
+      {
+       "value": "THR 125",
+       "label": "THR 125",
+       "held": null
+      },
+      {
+       "value": "LYS 126",
+       "label": "LYS 126",
+       "held": null
+      },
+      {
+       "value": "LEU 127",
+       "label": "LEU 127",
+       "held": null
+      },
+      {
+       "value": "ASN 128",
+       "label": "ASN 128",
+       "held": null
+      },
+      {
+       "value": "GLU 129",
+       "label": "GLU 129",
+       "held": null
+      },
+      {
+       "value": "ALA 130",
+       "label": "ALA 130",
+       "held": null
+      }
+     ],
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": "Type to find one, or pick one in the molecule or the titratable groups.",
+     "terms": null,
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": true,
+     "columns": null
+    },
+    {
+     "id": "edit.kind",
+     "label": "Edit",
+     "kind": "choice",
+     "value": "state",
+     "unit": null,
+     "choices": [
+      {
+       "value": "state",
+       "label": "Protonation state",
+       "held": null
+      },
+      {
+       "value": "charge_change_e",
+       "label": "Charge change",
+       "held": null
+      },
+      {
+       "value": "radius_scale",
+       "label": "Radius scale",
+       "held": null
+      }
+     ],
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    },
+    {
+     "id": "edit.state",
+     "label": "State",
+     "kind": "choice",
+     "value": null,
+     "unit": null,
+     "choices": [
+      {
+       "value": "charged",
+       "label": "charged",
+       "held": null
+      },
+      {
+       "value": "neutral",
+       "label": "neutral",
+       "held": null
+      }
+     ],
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    }
+   ],
+   "tables": [],
+   "actions": [
+    {
+     "id": "add-edit",
+     "label": "Add edit",
+     "icon": null,
+     "symbol": null,
+     "primary": false,
+     "held": null,
+     "field": null,
+     "confirm": null,
+     "command": null,
+     "args": null
+    }
+   ],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": null,
+   "notes": [],
+   "fields": [],
+   "tables": [
+    {
+     "id": "edits",
+     "title": "Edits",
+     "columns": [
+      "Edit"
+     ],
+     "rows": [],
+     "empty": "None.",
+     "folds": false,
+     "folded": false
+    }
+   ],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": "Variant",
+   "notes": [],
+   "fields": [
+    {
+     "id": "variant.name",
+     "label": "Name",
+     "kind": "text",
+     "value": "pore-prepared-variant",
+     "unit": null,
+     "choices": null,
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    },
+    {
+     "id": "variant.kind",
+     "label": "Kind",
+     "kind": "choice",
+     "value": "linked",
+     "unit": null,
+     "choices": [
+      {
+       "value": "linked",
+       "label": "Linked: follows its parent's values",
+       "held": null
+      },
+      {
+       "value": "copy",
+       "label": "Full copy: holds every value itself",
+       "held": null
+      }
+     ],
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": [
+      "variant"
+     ],
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    }
+   ],
+   "tables": [],
+   "actions": [
+    {
+     "id": "save-variant",
+     "label": "Save as variant",
+     "icon": null,
+     "symbol": null,
+     "primary": false,
+     "held": "Add an edit first: a variant holds its edits.",
+     "field": null,
+     "confirm": null,
+     "command": null,
+     "args": null
+    }
+   ],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": "Molecule",
+   "notes": [],
+   "fields": [
+    {
+     "id": "look.colour",
+     "label": "Colour by",
+     "kind": "choice",
+     "value": "charge",
+     "unit": null,
+     "choices": [
+      {
+       "value": "chain",
+       "label": "Chain",
+       "held": null
+      },
+      {
+       "value": "charge",
+       "label": "Residue charge",
+       "held": null
+      },
+      {
+       "value": "changed",
+       "label": "Changed residues",
+       "held": null
+      }
+     ],
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    }
+   ],
+   "tables": [],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": "Built",
+   "notes": [],
+   "fields": [],
+   "tables": [
+    {
+     "id": "built",
+     "title": "Built",
+     "columns": [
+      "Value"
+     ],
+     "rows": [
+      {
+       "id": "Net charge per frame",
+       "label": "Net charge per frame",
+       "lines": [
+        "−24 e"
+       ],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "Residues",
+       "label": "Residues",
+       "lines": [
+        "372"
+       ],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "Titratable groups",
+       "label": "Titratable groups",
+       "lines": [
+        "180 groups…"
+       ],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "Unapplied states",
+       "label": "Unapplied states",
+       "lines": [
+        "0"
+       ],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "Warnings",
+       "label": "Warnings",
+       "lines": [
+        "13 warnings…"
+       ],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      }
+     ],
+     "empty": "Not built yet.",
+     "folds": false,
+     "folded": false
+    }
+   ],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  }
+ ]
+}
