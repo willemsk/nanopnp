@@ -333,7 +333,7 @@ test("test_ver103_w_the_scenes_switches_stand_in_the_tools_one_strip", { tags: [
   expect(strips[0].slice(-2)).toEqual(["|", "one"]);
 });
 
-test("test_ver103_w_an_empty_scene_shows_its_sentence_in_place_of_the_canvas", async () => {
+test("test_ver103_w_an_empty_scene_shows_its_sentence_in_place_of_the_canvas", { tags: ["ci"] }, async () => {
   const view = await mountView("views:molecule", { source: SCENE, empty: "1" }, answers);
   await eventually(() => one(view, "[data-empty]").checkVisibility()).toBe(true);
   const said = (answers[`${SCENE}?empty=1`] as MoleculeScene).empty;

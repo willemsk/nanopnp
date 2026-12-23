@@ -67,14 +67,15 @@ server's.
 - **The whole page** starts in 1.7 s, once in a file. Taking it back to its start before each test costs 0.3 to 1.1 s,
   of which 0.3 s waits out the save of its layout **[verified][^wp1015]**.
 - **The processor is the limit,** not the number of workers: 180 tests took 178 s on three workers and 179 s on four, on
-  four cores. The 310 of WP0.1015's item 21 took 310 s twice, alone on those cores, and the 211 of at most 3 s took 78 s
-  **[verified][^wp1015]**.
+  four cores. The 310 of WP0.1015's item 21 took 310 s twice, alone on those cores, and the 211 of at most 3 s took 78 s.
+  Once every wait asked again for what is still drawn, all 314 took 334 s and the 205 of at most 3 s took 85 s, one run
+  each **[verified][^wp1015]**.
 - **A trace of every test makes the suite about a third longer,** though `retain-on-failure` keeps only the failed
   ones': alone on the four cores it took 336 s and 347 s with it and 258 s without, one to two runs each. CI therefore
   runs only the failed files again with a trace **[verified][^wp1015]**.
-- **A CI runner takes 1.8 to 1.9 times as long as those cores:** with the trace, 629 s in one job
-  **[verified][^wp1015]**. Vitest's `--shard` cuts the files by their number, so `web/vitest.config.mjs` cuts them by
-  their recorded times **[verified][^wp1015]**.
+- **A CI runner takes 1.4 to 1.9 times as long as those cores:** without the trace, the two legs' tests took 474 to
+  640 s together in five runs, a median of 544 s; with it, 629 s in one job **[verified][^wp1015]**. Vitest's
+  `--shard` cuts the files by their number, so `web/vitest.config.mjs` cuts them by their recorded times **[verified][^wp1015]**.
 - **Neither `jsdom` nor `happy-dom` replaces the browser.** `jsdom` lacks the `ResizeObserver` that the table's view
   constructs, and neither lays out a page or draws WebGL **[verified][^wp1015]**.
 

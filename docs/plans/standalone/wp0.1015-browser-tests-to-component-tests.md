@@ -1,10 +1,21 @@
 # WP0.1015 — Move most browser tests down to fast component tests
 
-**Status: being built, part 3 of 3.** Written on 22 December 2026 by Opus 5.6 at `xhigh`, for `judged small`, the author's
+**Status: delivered, 23 December 2026.** Written on 22 December 2026 by Opus 5.6 at `xhigh`, for `judged small`, the author's
 choice against the recommended Fable. One helper drafted it at `fe7c083` and finished it at `ef4b195`, resumed with the
 author's three answers; a fresh helper, Opus 5.6 at high, applied [the review's ten
 findings](../../code_reviews/wp0.1015.md) at `e7ab1bd`. Inherits
-[WP8.30](../phase-8/wp8.30-the-gui-tests-made-fast-and-steady.md)'s browser suite and its rules. Next step: item 23, by `/np-carry wp 0.1015`.
+[WP8.30](../phase-8/wp8.30-the-gui-tests-made-fast-and-steady.md)'s browser suite and its rules.
+
+**Delivered.** 298 of the 364 browser test functions are component tests in `web/tests/`, run by `uv run just web-test`:
+Vitest draws one view, or the whole page, in a real Chromium over answers recorded from the workbench's server. VER-122
+holds those answers to a live server's. The other 66 keep driving the real workbench, and Tier 1 holds what the moved
+tests asserted of a file, a scene or the library (VER-79 (d); VER-102 to VER-108, VER-112, VER-115 to VER-118, VER-120,
+VER-121 (i) to (m), VER-123 (m); §7.1; §7.6). CI runs two browser legs and two component legs, whose jobs take a median of 20 minutes of
+machine time where the eight browser legs took 42. Live: D1's rule places each new GUI test; a component test over 3 s
+carries the tag `ci`; a change to what a read answers has its folder recorded again by `uv run just web-answers`; two
+legs whose times drift apart are cut again by `uv run just gui-seconds`. Evidence: item 23's Outcome;
+[where the suite's time goes](../../../knowledge/07-software-stack/where-the-per-push-suites-time-goes.md);
+[what a component test needs](../../../knowledge/07-software-stack/component-tests-over-recorded-answers.md).
 
 This plan has no parent phase plan:
 [RUL-0.1015-1](../../../specification/history/wp0.1015-browser-tests-to-component-tests.md) sets its scope.
@@ -15,13 +26,13 @@ This plan has no parent phase plan:
 **What changes.** Nothing on screen. Of the 334 tests that drive the whole workbench in a browser, 269 become small
 tests that draw one part of the page, in the same kind of browser, from answers recorded from the workbench's server.
 The 65 that stay open every screen on live data, edit or build in each suite, and check reloads, restarts, two tabs and
-plugins. The tests that stay take about 9 minutes of machine time on a pull request instead of 50, and the new ones
-an estimated 11, in two parts side by side of about five and a half each. Those that take at most 3 seconds also run before a push that changes the workbench, so most broken screens
-stop that push.
+plugins. On a finished pull request both kinds together take about 20 minutes of machine time, where the browser tests
+took 42. The new tests that take at most 3 seconds also run before a push that changes the workbench, so most broken
+screens stop that push.
 
 **Cost.** About 3 to 4 sessions, 10 to 16 agent hours and 8 times you act, among them the merges of this plan and of
-three linked pull requests. A push that changes the workbench will take an estimated 6 minutes. One new test tool, for
-development only.
+three linked pull requests. A push that changes the workbench took 5 minutes 20 seconds, for an estimated 6. One new test
+tool, for development only.
 
 **What could go wrong.** A fault that shows only when one screen meets the live server can slip past; you would see it
 in use. The recorded answers could fall behind the server; a test fails when a field, a column or a label differs,
@@ -76,10 +87,10 @@ rule once part 1 has merged.
 
 ## Execution brief
 
-**Dependencies.** WP8.28's merge. **Requirements.** VER-122, new; VER-102 to VER-108, VER-112, VER-115 to VER-118 and
-VER-120, and VER-123 (m), whose claims about the page change their place and not their content; VER-78, VER-79 (d);
+**Dependencies.** WP8.28's merge. **Requirements.** VER-122, new; VER-102 to VER-108, VER-112, VER-115 to VER-118,
+VER-120, VER-121 (i) to (m) and VER-123 (m), whose claims about the page change their place and not their content; VER-78, VER-79 (d);
 CON-09; §7.1, §7.6;
-RUL-0.1015-1 to RUL-0.1015-4, RUL-8.30-4, RUL-8.30-6, RUL-P8.5-3, RUL-P8.5-4, RUL-p1000-6. No open `OPN-` item lies in
+RUL-0.1015-1 to RUL-0.1015-5, RUL-8.30-4, RUL-8.30-6, RUL-P8.5-3, RUL-P8.5-4, RUL-p1000-6. No open `OPN-` item lies in
 its area.
 
 **The specification, amended by this plan's commit:** VER-122 defined, with its row in §7.2 and its lines in the
@@ -98,7 +109,7 @@ VER-79 (d), item 4 §7.6, items 9 and 10 the matrix's paths.
 | D6. A moved test is split, not dropped | What it asserts of the page goes to the component test; what it asserts of a file, a scene or the library goes to the suite's `_side` test in Tier 1, unless one there already asserts it. The item's commit body lists each moved test with both places | *Regression discipline*: no kept test is weakened; decided by the plan |
 | D7. Names | A component test's title is the name of the browser test it replaces, `test_ver103_m_…`; where one becomes several, one keeps the name and the others begin with it. VER-79 (d) reads the titles of `web/tests/` too | The knowledge tags, the `VER-` rows and criterion 1 stay checkable by name; decided by the plan |
 | D8. No fixed wait | The guard of RUL-P8.5-4 also reads `web/tests/`, and refuses a `setTimeout` or `setInterval` there off a line marked `fixed-wait:` with its reason | The rule holds for every GUI test; decided by the plan |
-| D9. Delivery | A stack of three parts, bottom to top: part 1 (items 1 to 5: the answers and their guard, the tool with the table's tests, the whole page with the form's, the gate and CI); part 2 (items 6 to 13: the other shared views, the frame and the project tree); part 3 (items 14 to 23: the suites, the browser legs cut to two, the records) | Each part passes the gate alone, since a moved test leaves `tests/gui/` in the commit that adds its replacement; ruled by the author (RUL-p986-1) |
+| D9. Delivery | A stack of three parts, bottom to top: part 1 (items 1 to 5: the answers and their guard, the tool with the table's tests, the whole page with the form's, the gate and CI); part 2 (items 6 to 13: the other shared views, the frame and the project tree); part 3 (items 14 to 23: the suites, the browser legs cut to two, the records) | Each part passes the gate alone, since a moved test leaves `tests/gui/` in the commit that adds its replacement; ruled by the author (RUL-p986-1). The three parts get one review together, whose fixes stand on part 3 only, so the stack is best merged together; ruled by the author for this package alone (RUL-0.1015-5) |
 | D10. Lanes | In part 2, lane A (items 6 to 8, the shared views) and lane B (items 9 to 11, the frame and the project tree), joined A then B at item 12; in part 3, lane A (items 14 to 16: Meso, Molecular, Continuum) and lane B (items 17 to 20: Analysis, Study, Physics, Library), joined A then B at item 21 | About 970 minutes serial and 690 in lanes: 280 saved, 29 %. A moved test is taken at 2.5 minutes: some 5,000 tokens written, assumed, at the 130,000 to 210,000 an agent hour that WP8.31 and WP8.32 measured. Each lane has its own answers, component and Tier 1 files; ruled by the author (RUL-p722-1) and decided by the plan |
 | D11. The answers' layout | Each JSON answer has a table's row to a line, and keeps on one line any array or object that holds plain values alone or fits in 120 characters; `.gitattributes` marks `web/tests/answers` as generated, so that GitHub folds it in a diff. `uv run python -m tests.gui.gui_answers [<suite>/<state> ...]` lays folders out again with no server, every folder where none is named, so a rebase's conflict in an answer is resolved by taking the upper part's file and running it | At an indent of 1 the answers were most of the lines of each pull request; ruled by the author on 23 December 2026 during part 3 ("Yes shorten and fold."), to "Write each table row on one line" and "Mark the folder as generated" |
 
@@ -209,9 +220,10 @@ build 1243.
   the browser legs. On the 4-core host, alone, the suite took 336 s and 347 s with the trace of every test that this leg
   recorded, and 258 s without: a trace costs about a third more. Item 21's two runs, also without, took 310 s, so the
   host's own spread is up to a fifth. Without it the one leg would still take about 530 s.
-- Estimated from those: each of two legs takes about 4.5 minutes of tests and 50 s of set-up, so about five and a half
-  minutes as a job, until the five runs of criterion 5 measure it. The longest file, Meso's, took 281 s of the leg's and
-  bounds a leg from below, so a third leg would save nothing. On the 4-core host the two took 132 s and 137 s.
+- Estimated from those: each of two legs would take about 4.5 minutes of tests and 50 s of set-up, so about five and a
+  half minutes as a job. Measured by the five runs of criterion 5: a median of 4.3 minutes of tests and 5.3 as a job. The
+  longest file, then Meso's, took 281 s of the leg's and bounds a leg from below, so a third leg would save nothing. On
+  the 4-core host the two took 132 s and 137 s.
 - `actions/upload-artifact` leaves out a hidden folder unless `include-hidden-files` is set.
 
 **D4, the answers.**
@@ -590,10 +602,32 @@ The counts are those of `fe7c083`, with WP8.28's tests added in items 2 and 18 a
 - [x] 22. `.github/workflows/ci.yml`: legs `gui-1` and `gui-2` alone; the helpers of `tests/gui/gui_*.py` that no test
   uses deleted; `tests/ci_tests.txt` recorded again by `uv run just ci-tests`; `tests/README.md`'s leg names (D3); done
   when `tests/gui/states/` passes and the land's push gate does. **Executor:** main
-- [ ] 23. `tests/gui/seconds.json` by `uv run just gui-seconds`, the five runs of criterion 5 and the times before and
+- [x] 23. `tests/gui/seconds.json` by `uv run just gui-seconds`, the five runs of criterion 5 and the times before and
   after; a knowledge note, *Component tests over recorded answers*, with the note on where the suite's time goes;
   `changelog.d/wp0.1015.md`; this plan's Outcome, status and the hand-off (D9); done when the land's push gate passes
   and the code and review say so. **Executor:** main
+
+  > **Outcome — five runs of one head passed, and the browser legs' machine time fell by half.** Run 51362528932 of
+  > `deda55cc3`, attempts 1 to 5: every job passed and no test was rerun (criterion 5). Before, the medians of five runs
+  > of eight browser legs; after, those of two browser and two component legs. Each figure is a median of its own, so
+  > the two kinds do not add up to their total:
+  >
+  > | | Before | After |
+  > |---|---|---|
+  > | The legs' tests together | 2,018 s | 950 s: 459 s browser, 544 s component |
+  > | The legs' jobs together | 2,520 s | 1,208 s |
+  > | The slowest leg's tests | 340 s | 295 s |
+  > | The slowest leg's job | 416 s | 349 s |
+  >
+  > Three earlier heads had failed a component test on CI, each because a test did not wait for the page; the shared
+  > waits of `web/tests/` answer that. The slowest job is now `tests (tier1)`, a median of 440 s.
+  >
+  > **The push.** Part 3's land took 320 s in its gate, within the 6 minutes that the author chose on (RUL-0.1015-4), and
+  > part 2's 226 s. The records hold no estimate of the component stage alone; with the rest of the gate then taking 229 s,
+  > the 6 minutes left it about 130 s. It took 120 s, 42 s more than the 78 s that item 21 measured for its tests alone,
+  > and stands at the limit past which the gate asks for more tags. Pytest took 183 s, 3 s past the
+  > gate's usual 180 s. A run of all 314 component tests, in two halves on four cores, then showed nine untagged tests
+  > over 3 s, at 3.0 to 4.1 s; §7.1 has them tagged `ci`, which leaves 205 for the push: 85 s, run alone.
 
 ### Verification
 
@@ -605,7 +639,7 @@ A Tier 1 test uses its file's `Bench` or fixture, and a browser test that stays 
 | `tests/tier1/gui/test_gui_answers.py` | Tier 1 | VER-122 (a), files, entries and size; (b), each answer and its live read by its model; (c), each answer's outline and its live read's; (d), the glossary and the settings; (e), a key and a field's id renamed, a field dropped, and an answer of another model, one assertion each | The server's models; a live read of the folder's own state, through the file's own `gui_server.Servers`, never reset, with no browser; the changed copy failing |
 | `web/tests/views/*.test.ts` | component | VER-103 (b), (d) to (x), VER-112 (d), VER-117 (k) and VER-118 (p), on the page's side | The recorded scene's own values and texts, the write sent |
 | `web/tests/frame/*.test.ts` | component | VER-102 (d), (h), (j) to (y), VER-112 (k) and VER-120 (i), (j), (m), on the page's side | The recorded form, tree or map; the write sent; the box measured |
-| `web/tests/suites/*.test.ts` | component | VER-104 to VER-108, VER-112, VER-115 (m), VER-116 to VER-118, VER-120 (k), (l) and VER-123 (m), on the page's side | The suite's recorded form, table and scene; the write sent |
+| `web/tests/suites/*.test.ts` | component | VER-104 to VER-108, VER-112, VER-115 (m), VER-116 to VER-118, VER-120 (k), (l), VER-121 (i) to (m) and VER-123 (m), on the page's side | The suite's recorded form, table and scene; the write sent |
 | `tests/tier1/gui/test_gui_scenes.py`, `test_gui_*_side.py`, `test_gui_history.py`, `test_gui_settings.py` | Tier 1 | The same rows on the server's side, where no test there holds an assertion yet | The library's own read; the file written |
 | `tests/gui/` | browser | What stays: VER-78, VER-101 and the 66 functions' letters | As today |
 | `tests/tier1/architecture/test_written_architecture.py` | Tier 1 | VER-79 (d): a tag naming a component test's title or path passes, and one naming no title fails | A tag planted in the test |

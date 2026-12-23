@@ -71,6 +71,13 @@ export const pressed = (find: string | Find, how: "click" | "double" = "click"):
 /** Focus the element of a selector, or the one `find` gives, once it stands and keeps the focus. */
 export const focused = (find: string | Find): Promise<void> => focus(settledAt(find));
 
+/**
+ * Wait until a dialog holds the focus. It takes it a frame after it is drawn, while the page behind it has lost it: a
+ * key pressed between the two reaches the page's body, and the dialog never hears it.
+ */
+export const dialogFocused = () =>
+  eventually(() => document.activeElement?.closest("[role='dialog']") ?? null, "a dialog's focus").not.toBeNull();
+
 /** Press the button named exactly `name`, within `within` where it is given. */
 export const button = (name: string, within = "") => pressed(() => named(`${within} button`, name));
 

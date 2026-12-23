@@ -5,7 +5,7 @@ import { beforeAll, beforeEach, expect, onTestFinished, test, vi } from "vitest"
 import { commands, userEvent, page as window_ } from "vitest/browser";
 import type { PlotScene, TableScene } from "../../src/scenes";
 import { aim, drag, press } from "../browser";
-import { all, button, eventually, first, focused, found, pressed } from "../frame/frame";
+import { all, button, dialogFocused, eventually, first, focused, found, pressed } from "../frame/frame";
 import { type OpenPage, openPage } from "../page";
 import { still } from "../views/helpers";
 
@@ -542,7 +542,9 @@ async function pressCell(stage: string, key: string): Promise<void> {
   await userEvent.keyboard(key);
 }
 
-test("test_ver108_f_by_keys_a_models_cell_shows_its_suite_and_charge_maps_shows_mesos_charge_map", async () => {
+test("test_ver108_f_by_keys_a_models_cell_shows_its_suite_and_charge_maps_shows_mesos_charge_map", {
+  tags: ["ci"],
+}, async () => {
   const item = `continuum/${NAME}`;
   page.answers["write/study/open"] = { select: item, tool: "meso:charge" };
   await pressCell("continuum", "{Enter}");
@@ -741,6 +743,8 @@ test("test_ver123_m_symmetric_steps_set_by_their_boxes_list_their_values_and_ctr
   });
   await select("sweep");
   await choose("axis-form:0", "symmetric");
+  await found(field("sweep", "axis-max:0"));
+  await page.quiet();
   for (const [name, text] of [
     ["max", "0.15"],
     ["count", "3"],
@@ -780,6 +784,7 @@ test("test_ver123_m_sweeps_names_stand_above_their_boxes_until_the_pane_is_dragg
   combined("every");
   await select("sweep");
   await found(field("sweep", "axis-form:0"));
+  await page.quiet();
   const host = await found(form("sweep", ".np-Form"));
   const above = (): boolean[] => {
     const over = (name: string, box: string, within: string): boolean =>
@@ -791,7 +796,6 @@ test("test_ver123_m_sweeps_names_stand_above_their_boxes_until_the_pane_is_dragg
       over(".np-TableKey", ".np-FieldControl", "[data-row='axis-0'] .np-TablePart"),
     ];
   };
-  await page.quiet();
   await eventually(above).toEqual([true, true, true]);
   await eventually(() => host.scrollWidth <= host.clientWidth).toBe(true);
   onTestFinished(() => {
@@ -811,11 +815,12 @@ test("test_ver123_m_an_explanation_opens_by_its_symbol_describes_its_control_and
   const stands = (shown: boolean) => eventually(() => box().matches(":popover-open")).toBe(shown);
   const onSymbol = () => eventually(() => document.activeElement === symbol()).toBe(true);
   const { help } = fieldOf("sweep", "sweep-mode") as Field & { help: string };
-  expect(box().textContent).toContain(help);
+  await eventually(() => box().textContent).toContain(help);
   await stands(false);
   await eventually(() => commands.named("button", "About Combine rows as")).toBe(1);
-  const described = first(`${mode} button.np-SelectButton`).getAttribute("aria-describedby")?.split(" ") ?? [];
-  expect(described).toContain(box().id);
+  await eventually(() =>
+    first(`${mode} button.np-SelectButton`).getAttribute("aria-describedby")?.split(" ").includes(box().id),
+  ).toBe(true);
   await focused(symbol);
   await stands(true);
   // The first of its glossary's terms is the next stop, and leaves the box open.
@@ -841,7 +846,7 @@ test("test_ver123_m_an_explanation_opens_by_its_symbol_describes_its_control_and
   // A press on its text takes the focus from the symbol, and the box stays to be read.
   await press(symbol);
   await onSymbol();
-  const { x, y } = box().getBoundingClientRect();
+  const { x, y } = await still(() => box().getBoundingClientRect());
   await commands.mouse([{ do: "click", x: x + 4, y: y + 4 }]);
   await eventually(() => document.activeElement === symbol()).toBe(false);
   vi.advanceTimersByTime(2 * HOVER_MS);
@@ -856,10 +861,11 @@ test("test_ver123_m_an_explanation_opens_by_its_symbol_describes_its_control_and
   vi.useRealTimers();
   // The glossary opened from its term gives the focus back to the symbol, not to the page.
   await focused(symbol);
+  await stands(true);
   await userEvent.keyboard("{Tab}");
   await eventually(() => document.activeElement === first("[data-term]", box())).toBe(true);
   await userEvent.keyboard("{Enter}");
-  await found("[role='dialog']");
+  await dialogFocused();
   await stands(false);
   await userEvent.keyboard("{Escape}");
   await eventually(() => all("[role='dialog']").length).toBe(0);
@@ -1246,7 +1252,9 @@ test("test_ver108_j_a_runs_line_in_the_queue_shows_study_selects_runs_and_marks_
   expect(line).toBe(`${marked} of ${NAME}`);
 });
 
-test("test_ver112_l_result_on_a_queue_line_and_show_result_in_runs_show_that_run_in_analysis", async () => {
+test("test_ver112_l_result_on_a_queue_line_and_show_result_in_runs_show_that_run_in_analysis", {
+  tags: ["ci"],
+}, async () => {
   // A button that showed Analysis alone would leave the shown run following the newest, which the run just solved is:
   // the second run shown is the older one, so that only its folder passes.
   secondRun();
