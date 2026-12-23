@@ -662,6 +662,7 @@ def test_ver108_g_points_holds_a_row_a_planned_point_with_its_values_wave_and_st
     rows = table_rows(page, view)
     names = list(plan.points[0].assignments)
     waves = scene["columns"].index("Wave")
+    starts = scene["columns"].index("Start")
     states = scene["columns"].index("State")
     assert [r["cells"] for r in rows] == [
         [cell["text"] if isinstance(cell, dict) else cell for cell in line]
@@ -671,6 +672,8 @@ def test_ver108_g_points_holds_a_row_a_planned_point_with_its_values_wave_and_st
         cells = shown_row["cells"]
         assert cells[1 : 1 + len(names)] == [text_of(point.assignments[n]) for n in names]
         assert cells[waves] == str(point.wave + 1)
+        parent = point.parent
+        assert cells[starts] == ("from scratch" if parent is None else f"from point {parent + 1}")
         assert cells[states]
     assert len(rows) == 2
 

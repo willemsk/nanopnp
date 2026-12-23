@@ -34,6 +34,7 @@ from nanopnp.io.project import RUNS_FOLDER, STORE_FOLDER, SWEEPS_FOLDER, ItemKin
 from nanopnp.io.runs import RUN_RECORD_FILENAME, held_record, record_stamp
 from nanopnp.pipeline.case import resolve
 from nanopnp.sweep.document import Axis, linked_files, load_sweep
+from nanopnp.sweep.estimate import Estimate, StageTimes, estimate
 from nanopnp.sweep.forecast import Forecast, forecast
 from nanopnp.sweep.generate import (
     Linear,
@@ -129,6 +130,7 @@ __all__ = [
     "sets",
     "stamp_of",
     "study_entries",
+    "sweep_estimate",
     "sweep_rows",
     "text_of",
     "value_hint",
@@ -1022,6 +1024,7 @@ class _Kept[T]:
 
 _PLANS: _Kept[Planned] = _Kept()
 _PREFLIGHTS: _Kept[Preflight | str] = _Kept()
+_TIMES: _Kept[StageTimes] = _Kept()
 
 
 def _texts(model: StudyModel) -> tuple[str, ...]:
@@ -1046,6 +1049,27 @@ def planned(model: StudyModel, ended: int = 0) -> Planned:
     """
     linked = _linked_stamps(sweep_file(model.project, model.name))
     return _PLANS(model, (_texts(model), linked, ended), lambda: _plan(model))
+
+
+def sweep_estimate(
+    model: StudyModel, found: Planned, *, workers: int, ended: int = 0
+) -> Estimate | None:
+    """Return how long the study's planned sweep will take at ``workers`` solves at once.
+
+    None where it does not plan. The times are those of the study's own runs and its sweeps'
+    points, read again only where one is written.
+    """
+    if found.plan is None or found.forecast is None:
+        return None
+    runs = model.project.runs
+    folders = runs.sweeps(model.name)
+    signature = (
+        _written(model.project, model.name),
+        tuple((folder.name, _sweep_stamp(folder)) for folder in folders),
+        ended,
+    )
+    times = _TIMES(model, signature, lambda: runs.stage_times(model.name, read=record_of))
+    return estimate(found.plan, found.forecast, times, workers=workers)
 
 
 def preflight(model: StudyModel, ended: int = 0, cleaned: int = 0) -> Preflight | str:
@@ -1109,6 +1133,7 @@ def point_rows(
         "Point",
         *(labels.get(name, name) for name in names),
         "Wave",
+        "Start",
         "Stages it builds",
         "State",
     )
@@ -1117,6 +1142,7 @@ def point_rows(
             str(point.index + 1),
             *(text_of(point.assignments.get(name)) for name in names),
             str(point.wave + 1),
+            "from scratch" if point.parent is None else f"from point {point.parent + 1}",
             ", ".join(STAGE_WORDS.get(stage, stage) for stage in built[point.index])
             if point.index < len(built)
             else "",

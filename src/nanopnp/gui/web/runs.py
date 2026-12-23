@@ -7,7 +7,7 @@ import logging
 import math
 from collections.abc import Callable, Iterable, Sequence
 from pathlib import Path
-from typing import Any, cast
+from typing import Any, Literal, cast
 
 import yaml
 
@@ -35,15 +35,26 @@ from nanopnp.io.project import (
 from nanopnp.io.runs import RunRecord, read_record
 from nanopnp.io.store import Store, atomic_write_bytes
 from nanopnp.plot.data import NewtonRung, newton_history
+from nanopnp.sweep import cluster
 from nanopnp.sweep.collect import collect
 from nanopnp.sweep.document import Axis, load_sweep, loads_sweep
-from nanopnp.sweep.plan import PLAN_FILENAME, SweepPlanError, build_plan, read_plan, write_plan
+from nanopnp.sweep.plan import (
+    PLAN_FILENAME,
+    SweepPlan,
+    SweepPlanError,
+    build_plan,
+    read_plan,
+    write_plan,
+)
 
 __all__ = [
     "OTHER_SOLVE_NOTE",
     "RUNG_COLUMNS",
     "RUNS_TOOL",
+    "SCHEDULERS",
     "SERVED_NOTE",
+    "Scheduler",
+    "cluster_script",
     "convergence_chart",
     "queue_points",
     "queue_rebuild",
@@ -53,6 +64,7 @@ __all__ = [
     "rung_rows",
     "sweep_file",
     "sweep_label",
+    "write_script",
     "write_sweep",
 ]
 
@@ -271,15 +283,92 @@ def _write_sweep(project: Project, study: str, axes: Sequence[Axis]) -> Path:
     return target
 
 
-def queue_sweep(
-    queue: Queue, project: Project, study: str, *, threads: int = 1
-) -> tuple[Entry, ...]:
-    """Plan a study's sweep, write the plan, and queue every point of it (:func:`queue_points`)."""
+def _write_planned(project: Project, study: str) -> tuple[SweepPlan, Path]:
+    # The study's sweep planned, its plan written into the sweep's own folder.
     source = sweep_file(project, study)
     # The members' meshes are gated by their own walks, in the children, not here.
     plan = build_plan(load_sweep(source), source=source, check_meshes=False)
     directory = project.session().store.sweep_directory(plan.name, plan.hash)
     write_plan(plan, directory)
+    return plan, directory
+
+
+Scheduler = Literal["slurm", "shell"]
+SCHEDULERS: dict[Scheduler, str] = {"slurm": "Slurm", "shell": "Shell script"}
+"""What a cluster script is written for, with the title each shows."""
+
+_LEAST_LIMIT_MIN = 10
+
+
+def cluster_script(
+    project: Project,
+    plan: SweepPlan,
+    scheduler: Scheduler,
+    *,
+    workers: int,
+    longest_seconds: float | None = None,
+) -> dict[Path, str]:
+    """Return the script that runs a study's planned sweep on a cluster, by file; none is written.
+
+    The first file is the one to run.
+
+    Parameters
+    ----------
+    workers
+        The points a plain script runs at once.
+    longest_seconds
+        What the longest point is estimated to take: a Slurm job's limit is twice that, and 10
+        minutes at least. None leaves the library's own limit.
+
+    Raises
+    ------
+    InvalidValueError
+        Slurm cannot read the project's folder as written, as where it holds a space.
+    """
+    root = project.root
+    folder = project.session().store.sweep_directory(plan.name, plan.hash)
+    plan_file = folder / PLAN_FILENAME
+    store, runs = root / STORE_FOLDER, root / RUNS_FOLDER
+    if scheduler == "shell":
+        out = folder / "run.sh"
+        return cluster.shell(
+            plan, plan_file, store=store, runs=runs, workdir=root, out=out, workers=workers
+        )
+    limit = cluster.TIME_LIMIT
+    if longest_seconds is not None:
+        minutes = max(math.ceil(2.0 * longest_seconds / 60.0), _LEAST_LIMIT_MIN)
+        limit = f"{minutes // 60:02d}:{minutes % 60:02d}:00"
+    out = folder / "submit.sh"
+    return cluster.slurm(plan, plan_file, store=store, runs=runs, workdir=root, out=out, time=limit)
+
+
+def write_script(
+    project: Project,
+    study: str,
+    scheduler: Scheduler,
+    *,
+    workers: int,
+    longest_seconds: float | None = None,
+) -> tuple[Path, ...]:
+    """Plan a study's sweep and write its cluster script beside the plan; return the files.
+
+    See :func:`cluster_script` for the parameters.
+    """
+    plan, _ = _write_planned(project, study)
+    texts = cluster_script(
+        project, plan, scheduler, workers=workers, longest_seconds=longest_seconds
+    )
+    for path, text in texts.items():
+        # As bytes: bash reads no carriage return, which a text written on Windows would hold.
+        atomic_write_bytes(path, text.encode("utf-8"))
+    return tuple(texts)
+
+
+def queue_sweep(
+    queue: Queue, project: Project, study: str, *, threads: int = 1
+) -> tuple[Entry, ...]:
+    """Plan a study's sweep, write the plan, and queue every point of it (:func:`queue_points`)."""
+    plan, directory = _write_planned(project, study)
     return queue_points(
         queue, project, study, directory.name, range(len(plan.points)), threads=threads
     )

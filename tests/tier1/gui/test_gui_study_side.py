@@ -61,6 +61,7 @@ from nanopnp.gui.workbench.frame import FrameSide
 from nanopnp.gui.workbench.interface import Context, Look, Upload
 from nanopnp.gui.workbench.opened import Opened
 from nanopnp.gui.workbench.outdated import STALE_TOPIC
+from nanopnp.gui.workbench.suites import study as study_suite
 from nanopnp.gui.workbench.suites.analysis import AnalysisSide
 from nanopnp.gui.workbench.suites.study import (
     NEW_NAME,
@@ -74,8 +75,10 @@ from nanopnp.io.manifest import MANIFEST_FILENAME
 from nanopnp.io.project import SWEEPS_FOLDER
 from nanopnp.io.runs import RUN_RECORD_FILENAME, read_record, write_record
 from nanopnp.pipeline.checks import options_at
+from nanopnp.sweep import cluster
 from nanopnp.sweep.document import Axis, load_sweep
-from nanopnp.sweep.plan import PLAN_FILENAME, SweepPlan, build_plan, write_plan
+from nanopnp.sweep.estimate import estimate, words
+from nanopnp.sweep.plan import PLAN_FILENAME, SweepPlan, build_plan, read_plan, write_plan
 from nanopnp.sweep.run import MEMBERS_DIRNAME, MemberResult
 from tests.gui.gui_server import fixture_project
 
@@ -635,6 +638,103 @@ def test_ver123_k_a_linked_csv_written_again_plans_the_sweep_again(
     _csv(listed, [*ROWS, {BIAS: 0.15, CONCENTRATION: 0.5}])
     after = study_logic.planned(bench.model()).plan
     assert after is not None and len(after.points) == 3
+
+
+def _plan_said(bench: Bench) -> list[str]:
+    return list(_notes(bench.pane("sweep"))["plan"]["lines"])
+
+
+def test_ver123_k_plan_holds_the_librarys_estimate_at_the_settings_count(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    settings = bench.opened.settings.with_user("solves_at_once", 2)
+    monkeypatch.setattr(bench.opened, "settings", settings)
+    bench.set("sweep", field="axis:0", value="0.05, 0.1, 0.17")
+    found = study_logic.planned(bench.model())
+    assert found.plan is not None and found.forecast is not None
+    times = bench.project.runs.stage_times(bench.name)
+    sentence = words(
+        estimate(found.plan, found.forecast, times, workers=2),
+        at="solves at once",
+        of="this study",
+    )
+    assert "at 2 solves at once, from " in sentence
+    said = _plan_said(bench)
+    assert sentence in said
+    assert [line for line in said if line.startswith("Solves at once: 2")]
+
+
+def test_ver123_k_plan_says_there_is_no_estimate_before_the_studys_first_run(bench: Bench) -> None:
+    copy = bench.project.studies.clone(bench.name, "unrun")
+    try:
+        bench.name, bench.item = "unrun", "study/unrun"
+        # Values of its own: the store holds the solves of the values of the study it is a copy of.
+        bench.set("sweep", field="axis:0", value="0.17, 0.18")
+        assert "No estimate yet: run the study once." in _plan_said(bench)
+    finally:
+        sweep_file(bench.project, "unrun").unlink()
+        copy.unlink()
+
+
+def test_ver123_k_points_names_where_each_point_starts(bench: Bench) -> None:
+    _crossed(bench, "0.05, 0.1, 0.15")
+    bench.set("sweep", field="axis-origin:0", value="0.1")
+    plan = study_logic.planned(bench.model()).plan
+    assert plan is not None
+    table = bench.side.points(bench.context(), bench.name)
+    assert isinstance(table, dict)
+    starts = [row[table["columns"].index("Start")] for row in table["rows"]]
+    parents = [point.parent for point in plan.points]
+    assert parents.count(None) == 1 and len(parents) == 3
+    assert starts == [
+        "from scratch" if parent is None else f"from point {parent + 1}" for parent in parents
+    ]
+
+
+@pytest.mark.parametrize("scheduler", ["slurm", "shell"])
+def test_ver123_l_the_cluster_script_is_the_librarys_beside_the_plan(
+    bench: Bench, scheduler: str
+) -> None:
+    bench.set("sweep", field="axis:0", value="0.05, 0.1, 0.17")
+    bench.set("sweep", field="script-scheduler", value=scheduler)
+    assert "script" not in _notes(bench.pane("sweep"))
+    bench.set("sweep", action="write-script")
+    plan = study_logic.planned(bench.model()).plan
+    assert plan is not None
+    root = bench.project.root
+    folder = bench.project.session().store.sweep_directory(plan.name, plan.hash)
+    where = {"store": root / "store", "runs": root / "runs", "workdir": root}
+    texts = (
+        # A point of this study takes seconds, so the limit is the least one.
+        cluster.slurm(
+            plan, folder / PLAN_FILENAME, out=folder / "submit.sh", time="00:10:00", **where
+        )
+        if scheduler == "slurm"
+        else cluster.shell(plan, folder / PLAN_FILENAME, out=folder / "run.sh", workers=1, **where)
+    )
+    assert {path: path.read_text(encoding="utf-8") for path in texts} == texts
+    assert read_plan(folder / PLAN_FILENAME).hash == plan.hash
+    said = _notes(bench.pane("sweep"))["script"]["lines"][0]
+    assert all(path.name in said for path in texts)
+    shutil.rmtree(folder)
+
+
+def test_ver123_l_the_cluster_script_is_held_with_its_reason(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def refuse(*_args: object, **_given: object) -> dict[Path, str]:
+        return cluster.slurm(plan, Path("p"), store=Path(), workdir=Path("a b"), out=Path("s.sh"))
+
+    plan = study_logic.planned(bench.model()).plan
+    assert plan is not None
+    with monkeypatch.context() as patched:
+        patched.setattr(study_suite, "cluster_script", refuse)
+        held = _actions(bench.pane("sweep"))["write-script"]["held"]
+        assert "it holds a space" in held
+    bench.set("sweep", action="remove-axis:0")
+    assert _actions(bench.pane("sweep"))["write-script"]["held"] == "Add an axis to sweep."
+    with pytest.raises(InvalidValueError, match="Add an axis"):
+        bench.set("sweep", action="write-script")
 
 
 def test_study_side_names_a_run_by_one_place_in_its_queue_line_and_in_runs(bench: Bench) -> None:
