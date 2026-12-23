@@ -26,7 +26,7 @@ and reach the repository through `tests.REPOSITORY` or `tests.TESTS`, never thro
 | 3 | Cross-implementation comparison (VAL-01 … VAL-06, VAL-16, VAL-17) | hours | nightly, recorded not gated |
 | 4 | Experimental reproduction (VAL-07 … VAL-14) | hours | before a tagged release |
 | `gui` | The browser suite (VER-78, VER-101 … VER-113), in `frame/`, `states/`, `suites/` and `views/` | minutes | every pull request that is ready, in CI's browser legs; never in the push gate |
-| `web/tests/` | The component tests (§7.1), in `frame/`, `suites/` and `views/`, run by `uv run just web-test` | a minute or two | every pull request that is ready, in CI's `web-` legs; the push gate where the change reaches the workbench, less those tagged `ci` |
+| `web/tests/` | The component tests (§7.1), in `frame/`, `suites/` and `views/`, with the stand-ins' own in `writes.test.ts`, run by `uv run just web-test` | a minute or two | every pull request that is ready, in CI's `web-` legs; the push gate where the change reaches the workbench, less those tagged `ci` |
 
 *When* names what the push gate, CI and the nightly run start; the push gate leaves the
 tests marked `ci`, most of them listed in `tests/ci_tests.txt`, to CI (§7.6; RUL-p1000-6). By hand,
@@ -84,7 +84,11 @@ existing test that breaks one is brought into line when a session changes that t
   a note and a run's folder are the component test's own there, so nothing says that the server
   sends them. Add the write to its suite's `…_names_the_topics_…` test, which
   `tests/gui/gui_heard.py`'s `redrawn` fails where a changed answer is read again on none of the
-  topics named, and assert the flag or the folder beside it.
+  topics named, and assert the flag or the folder beside it. A write's name and arguments need no
+  such test: both stand-ins fail a test whose page sends what `web/tests/writes.json` does not
+  admit, and VER-122 (f) holds that file to the handlers. Record it with
+  `uv run just web-answers writes` after changing a handler's arguments, never by hand, and name a
+  new fixture plugin in `SITES` of `tests/gui/gui_answers.py`.
 - **Tag a slow component test `ci`.** One that takes over 3 s in a run of them all takes
   `{ tags: ["ci"] }` after its title: the push gate leaves it out, and CI runs it (§7.6;
   RUL-0.1015-4). `uv run just web-test --reporter=json --outputFile=<file>` gives each test's
