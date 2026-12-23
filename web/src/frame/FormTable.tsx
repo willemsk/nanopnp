@@ -2,8 +2,8 @@
 // actions; a row that is a toggle draws its label as a button, pressed where the row stands for what is picked,
 // that runs its first action. A row's sentences take the table's width. A table whose rows hold one field or
 // none stands under its columns' heads. In a table whose rows hold two fields or more, a row is a small form of
-// its own: its label beside its first field, then its other fields, each named by its column's head, and its
-// actions, on a line that wraps. A table that folds has its title as a button that folds its rows away, which stay
+// its own: its label beside its first field, then its other fields, each named by its column's head, or by its own
+// label where the table has no column for it, and its actions, on a line that wraps. A table that folds has its title as a button that folds its rows away, which stay
 // in the page, hidden, so that a link to a field finds them and unfolds the table. A run of rows of one group stands
 // under a header that folds them the same way, and a link to a field among them unfolds the group (WB-106).
 
@@ -94,14 +94,19 @@ function TableRowView({
         {lines}
         {others.length > 0 && (
           <div className="np-TableSpan np-TableMore">
-            {others.map((field, index) => (
-              <div key={field.id} className="np-TablePart">
-                <span className="np-TableKey" aria-hidden="true">
-                  {columns[index + 2] ?? ""}
-                </span>
-                <FieldRow field={field} compact />
-              </div>
-            ))}
+            {others.map((field, index) => {
+              const head = columns[index + 2];
+              // Rows whose fields differ share no column: a reader hears the field's label with its row's.
+              const read = head === undefined ? { ...field, label: `${field.label}, ${named}` } : field;
+              return (
+                <div key={field.id} className="np-TablePart">
+                  <span className="np-TableKey" aria-hidden="true">
+                    {head ?? field.label}
+                  </span>
+                  <FieldRow field={read} compact />
+                </div>
+              );
+            })}
           </div>
         )}
         {held}

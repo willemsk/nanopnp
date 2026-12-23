@@ -151,6 +151,12 @@ GLOSSARY: tuple[Term, ...] = (
         "WB-11",
     ),
     Term(
+        "Origin",
+        "The value of a sweep's axis where the warm starts begin: the points there run first, and "
+        "each other point starts from the solution of its neighbour one step nearer the origin.",
+        "NUM-18",
+    ),
+    Term(
         "Override",
         "A value a study sets in place of a named model's, for a sweep or a ramp; any value of the "
         "models it names, their exposed values first. It is recorded in the manifest beside the "
@@ -207,7 +213,19 @@ GLOSSARY: tuple[Term, ...] = (
         'shows "rung x of N".',
         "WB-23",
     ),
+    Term(
+        "Sample",
+        "Points of a sweep drawn at random over a range per value, by a Latin hypercube or a "
+        "Sobol sequence. Each point starts from scratch, and all can run at once.",
+        "FR-24; RUL-8.29-1",
+    ),
     Term("Schematic", "A drawing that shows where a field lies, not its values."),
+    Term(
+        "Seed",
+        "The whole number a random sample is drawn from: the same seed, count and ranges give the "
+        "same points again.",
+        "FR-25",
+    ),
     Term(
         "SICN",
         "A mesh triangle's quality, its signed inverse condition number: 4√3 times its area "

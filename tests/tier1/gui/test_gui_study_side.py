@@ -43,7 +43,16 @@ from nanopnp.gui.web.library import what_it_is
 from nanopnp.gui.web.queue import Entry, Queue
 from nanopnp.gui.web.runs import sweep_file, sweep_label, write_sweep
 from nanopnp.gui.web.states import SHARED, Workbench, boot
-from nanopnp.gui.web.study import Listed, QueuePlaces, StudyModel, listed_runs, queue_places
+from nanopnp.gui.web.study import (
+    AxisRow,
+    Listed,
+    QueuePlaces,
+    StudyModel,
+    SweepRows,
+    listed_runs,
+    queue_places,
+    written_axes,
+)
 from nanopnp.gui.workbench import outdated
 from nanopnp.gui.workbench.app import register_own
 from nanopnp.gui.workbench.follow import TOPICS_OF
@@ -341,6 +350,192 @@ def test_study_side_an_axis_of_models_names_their_files_in_either_mode(
     bench.set("sweep", field="sweep-add", value="models.physics")
     bench.set("sweep", field="axis:0", value=bench.project.items("physics")[0])
     assert study_logic.planned(bench.model()).refusal is None
+
+
+def _axis_of(bench: Bench) -> dict[str, Any]:
+    # The one axis of the study's sweep, as its file writes it.
+    text = sweep_file(bench.project, bench.name).read_text(encoding="utf-8")
+    (axis,) = yaml.safe_load(text)["axes"]
+    assert isinstance(axis, dict)
+    return axis
+
+
+def _axis_lines(bench: Bench) -> list[str]:
+    tables = (table for section in bench.pane("sweep")["sections"] for table in section["tables"])
+    (row,) = next(table["rows"] for table in tables if table["id"] == "axes")
+    return list(row["lines"])
+
+
+def _crossed(bench: Bench, values: str = "-0.15, 0.15", path: str = BIAS) -> None:
+    # A sweep of one axis over ``path``, its rows crossed.
+    sweep_file(bench.project, bench.name).unlink(missing_ok=True)
+    bench.set("sweep", field="sweep-mode", value="every")
+    bench.set("sweep", field="sweep-add", value=path)
+    bench.set("sweep", field="axis:0", value=values)
+
+
+def _refused(bench: Bench, match: str, **values: Any) -> None:  # noqa: ANN401 - a form's value
+    location = sweep_file(bench.project, bench.name)
+    before = location.read_bytes()
+    with pytest.raises(InvalidValueError, match=match):
+        bench.set("sweep", **values)
+    assert location.read_bytes() == before
+
+
+def test_ver123_j_a_recipe_stands_in_the_file_and_its_row_lists_the_librarys_values(
+    bench: Bench,
+) -> None:
+    _crossed(bench)
+    bench.set("sweep", field="axis-form:0", value="linear")
+    assert _axis_of(bench)["generate"] == {
+        "kind": "linear",
+        "start": -0.15,
+        "stop": 0.15,
+        "count": 2,
+    }
+    bench.set("sweep", field="axis-start:0", value="-100 mV")
+    bench.set("sweep", field="axis-stop:0", value=0.2)
+    bench.set("sweep", field="axis-count:0", value=4)
+    assert _axis_of(bench) == {
+        "name": "bias_V",
+        "path": BIAS,
+        "generate": {"kind": "linear", "start": -0.1, "stop": 0.2, "count": 4},
+    }
+    (axis,) = load_sweep(sweep_file(bench.project, bench.name)).axes
+    values = [point[BIAS] for point in axis.points()]
+    assert values == [-0.1, 0.0, 0.1, 0.2]
+    assert _axis_lines(bench) == [f"Values: {study_logic.text_of(values)}"]
+    bench.set("sweep", field="axis-form:0", value="symmetric")
+    assert _axis_of(bench)["generate"] == {
+        "kind": "symmetric",
+        "max": 0.2,
+        "count": 2,
+        "zero": True,
+    }
+    bench.set("sweep", field="axis-form:0", value="typed")
+    assert _axis_of(bench)["values"] == [-0.2, -0.1, 0.0, 0.1, 0.2]
+    # One value starts the steps around it, for a row just added.
+    _crossed(bench, "0.1")
+    bench.set("sweep", field="axis-form:0", value="log")
+    recipe = _axis_of(bench)["generate"]
+    assert (recipe["start"], recipe["stop"], recipe["count"]) == (0.05, 0.15, 2)
+
+
+def test_ver123_j_an_origin_stands_only_where_it_was_chosen_and_follows_its_value(
+    bench: Bench,
+) -> None:
+    def shown() -> object:
+        return _fields(bench.pane("sweep"))["axis-origin:0"]["value"]
+
+    _crossed(bench)
+    bench.set("sweep", field="axis-form:0", value="linear")
+    bench.set("sweep", field="axis-count:0", value=7)
+    # Worked out from the recipe, and not written, so that it moves with the recipe.
+    assert shown() == "0.0" and "origin" not in _axis_of(bench)
+    bench.set("sweep", field="axis-origin:0", value="-0.15")
+    assert shown() == "-0.15" and _axis_of(bench)["origin"] == 0
+    bench.set("sweep", field="axis-origin:0", value="0.05")
+    assert shown() == "0.05" and _axis_of(bench)["origin"] == 4
+    # 13 values hold 0.05 at another place, and 2 values do not hold it.
+    bench.set("sweep", field="axis-count:0", value=13)
+    assert shown() == "0.05" and _axis_of(bench)["origin"] == 8
+    bench.set("sweep", field="axis-count:0", value=2)
+    assert "origin" not in _axis_of(bench)
+    bench.set("sweep", field="axis-form:0", value="typed")
+    bench.set("sweep", field="axis-origin:0", value="0.15")
+    bench.set("sweep", field="axis:0", value="-0.2, -0.15, 0.15")
+    assert shown() == "0.15" and _axis_of(bench)["origin"] == 2
+    bench.set("sweep", field="axis-origin:0", reset=True)
+    assert "origin" not in _axis_of(bench)
+
+
+def test_ver123_j_a_recipe_its_row_cannot_give_is_refused_in_words_and_writes_nothing(
+    bench: Bench,
+) -> None:
+    _crossed(bench)
+    signs = "Logarithmic steps need two ends of one sign, neither 0"
+    _refused(bench, signs, field="axis-form:0", value="log")
+    bench.set("sweep", field="axis-form:0", value="linear")
+    _refused(bench, "Set count >= 2", field="axis-count:0", value=1)
+    _refused(bench, "Type a whole number", field="axis-count:0", value=2.5)
+    _refused(bench, "Type a number", field="axis-start:0", value=None)
+    _crossed(bench, bench.project.items("physics")[0], "models.physics")
+    for form in ("linear", "log", "symmetric"):
+        _refused(bench, "Steps are made of numbers", field="axis-form:0", value=form)
+
+
+def test_ver123_j_a_sample_stands_with_its_ranges_and_a_new_seed_changes_the_seed_alone(
+    bench: Bench,
+) -> None:
+    _crossed(bench, "0.05, 0.2, 0.1")
+    bench.set("sweep", field="sweep-add", value="electrolyte.concentration_M")
+    fixed = float(study_logic.value_at(bench.model().case() or {}, "electrolyte.concentration_M"))
+    bench.set("sweep", field="sweep-mode", value="sampled")
+    ranges = {
+        BIAS: {"min": 0.05, "max": 0.2},
+        "electrolyte.concentration_M": {"min": 0.5 * fixed, "max": 1.5 * fixed},
+    }
+    first = {"method": "latin_hypercube", "count": 8, "seed": 1, "ranges": ranges}
+    assert _axis_of(bench) == {"name": "sample", "sample": first}
+    bench.set("sweep", action="new-seed")
+    assert _axis_of(bench) == {"name": "sample", "sample": {**first, "seed": 2}}
+    bench.set("sweep", field="sample-method", value="sobol")
+    bench.set("sweep", field="sample-count", value=4)
+    bench.set("sweep", field="range-scale:1", value="log")
+    bench.set("sweep", field="range-max:0", value="300 mV")
+    held = _axis_of(bench)["sample"]
+    assert (held["method"], held["count"], held["seed"]) == ("sobol", 4, 2)
+    assert list(held["ranges"]) == list(ranges)
+    assert held["ranges"][BIAS] == {"min": 0.05, "max": 0.3}
+    assert held["ranges"]["electrolyte.concentration_M"]["scale"] == "log"
+    assert study_logic.planned(bench.model()).refusal is None
+    # Left for a list it keeps its points, and left for every combination each range's ends.
+    (axis,) = load_sweep(sweep_file(bench.project, bench.name)).axes
+    text = sweep_file(bench.project, bench.name).read_text(encoding="utf-8")
+    bench.set("sweep", field="sweep-mode", value="stepped")
+    assert _axis_of(bench)["assignments"] == [dict(point) for point in axis.points()]
+    sweep_file(bench.project, bench.name).write_text(text, encoding="utf-8")
+    bench.set("sweep", field="sweep-mode", value="every")
+    crossed = load_sweep(sweep_file(bench.project, bench.name)).axes
+    assert [axis.values for axis in crossed] == [[0.05, 0.3], [0.5 * fixed, 1.5 * fixed]]
+
+
+def test_ver123_j_a_sample_takes_no_row_or_range_it_cannot_draw(bench: Bench) -> None:
+    _crossed(bench, bench.project.items("physics")[0], "models.physics")
+    named = "Physics model takes other values, so remove its axis first"
+    _refused(bench, named, field="sweep-mode", value="sampled")
+    _crossed(bench, "0.0, 0.1")
+    bench.set("sweep", field="sweep-mode", value="sampled")
+    fields = _fields(bench.pane("sweep"))
+    offered = [choice["value"] for choice in fields["sweep-add"]["choices"]]
+    assert "electrolyte.concentration_M" in offered
+    assert not [path for path in offered if path.startswith("models.")]
+    _refused(bench, "takes other values", field="sweep-add", value="models.physics")
+    needs = "A logarithmic range needs a minimum above 0"
+    _refused(bench, needs, field="range-scale:0", value="log")
+    bench.set("sweep", field="range-min:0", value=0.05)
+    bench.set("sweep", field="range-scale:0", value="log")
+    _refused(bench, needs, field="range-min:0", value=0.0)
+    _refused(bench, "Set minimum < maximum", field="range-min:0", value=0.2)
+    _refused(bench, "whole number of 1 or more", field="sample-count", value=0)
+
+
+def test_ver123_j_a_sweep_in_another_form_is_said_so_and_no_write_changes_it(bench: Bench) -> None:
+    location = sweep_file(bench.project, bench.name)
+    held = yaml.safe_load(location.read_text(encoding="utf-8"))
+    ranges = {"electrolyte.concentration_M": {"min": 0.1, "max": 1.0}}
+    sample = {"method": "sobol", "count": 2, "seed": 1, "ranges": ranges}
+    axes = [{"name": "bias", "path": BIAS, "values": [0.1]}, {"name": "drawn", "sample": sample}]
+    location.write_text(yaml.safe_dump({**held, "axes": axes}), encoding="utf-8")
+    assert "another form" in _notes(bench.pane("sweep"))["form"]["lines"][0]
+    for write in (
+        {"field": "sweep-mode", "value": "sampled"},
+        {"field": "sweep-add", "value": "models.physics"},
+        {"field": "axis-form:0", "value": "linear"},
+        {"action": "new-seed"},
+        {"action": "remove-axis:0"},
+    ):
+        _refused(bench, "another form", **write)
 
 
 def test_study_side_names_a_run_by_one_place_in_its_queue_line_and_in_runs(bench: Bench) -> None:
@@ -905,8 +1100,8 @@ def test_study_side_a_sweep_is_held_only_where_its_own_points_are_refused(bench:
     # Held for the study's value, a sweep that sets that value at each point could not be run.
     with _thin(bench):
         for mode_values, held in (({THICKNESS: [2.0, 3.0]}, None), ({BIAS: [0.05, 0.1]}, "first")):
-            rows = list(mode_values.items())
-            axes = study_logic.written_axes("every", rows, study_logic.axis_paths(bench.model()))
+            rows = tuple(AxisRow(path, tuple(values)) for path, values in mode_values.items())
+            axes = written_axes(SweepRows("every", rows), study_logic.axis_paths(bench.model()))
             write_sweep(bench.project, bench.name, axes)
             form = bench.pane("sweep")
             reason = _actions(form)["sweep"]["held"]

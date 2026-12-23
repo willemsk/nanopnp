@@ -236,7 +236,8 @@ def write_sweep(project: Project, study: str, axes: Sequence[Axis]) -> Path:
 
 def _write_sweep(project: Project, study: str, axes: Sequence[Axis]) -> Path:
     target = sweep_file(project, study)
-    held = load_sweep(target) if target.is_file() else None
+    # Its CSV unread, so that a sweep whose CSV is gone can still be written over.
+    held = load_sweep(target, read_linked=False) if target.is_file() else None
     base = None if held is None else held.base_path(target)
     if base is not None and (base.parent.name, base.stem) != (FOLDERS["study"], study):
         raise CaseValidationError(
@@ -245,8 +246,7 @@ def _write_sweep(project: Project, study: str, axes: Sequence[Axis]) -> Path:
         )
     written: list[dict[str, Any]] = []
     for axis in axes:
-        drawn = axis.model_dump(exclude_none=True, exclude_defaults=True)
-        drawn["name"] = axis.name
+        drawn = axis.written()
         if axis.path is not None and axis.values is not None:
             drawn["values"] = [_filed(axis.path, value) for value in axis.values]
         if axis.assignments is not None:

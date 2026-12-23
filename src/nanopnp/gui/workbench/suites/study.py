@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import threading
 from collections.abc import Hashable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
@@ -45,21 +46,28 @@ from nanopnp.gui.web.runs import (
 )
 from nanopnp.gui.web.screens import SUITES
 from nanopnp.gui.web.study import (
+    AXIS_FORMS,
     KIND_TITLES,
+    METHODS,
     MODEL_PATHS,
     STAGE_WORDS,
     SWEEP_MODES,
+    AxisRow,
     Listed,
     ListedSweep,
     StudyModel,
     SweepMode,
+    SweepRows,
     axes,
     axis_names,
     axis_paths,
     case_rows,
+    check_range,
     default_of,
     first_tool,
     forget,
+    in_mode,
+    is_number,
     listed,
     listed_runs,
     listed_sweeps,
@@ -75,7 +83,9 @@ from nanopnp.gui.web.study import (
     point_rows,
     point_states,
     preflight,
+    range_of,
     reached,
+    recipe_of,
     record_of,
     record_quantities,
     replayed,
@@ -138,6 +148,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.gui.workbench.interface import Context, Look
     from nanopnp.gui.workbench.opened import Opened
     from nanopnp.io.models import ModelKind
+    from nanopnp.sweep.document import Axis
 
 __all__ = [
     "NAME",
@@ -202,6 +213,25 @@ NEW_UNIT = "variable-unit"
 MODE = "sweep-mode"
 ADD_AXIS = "sweep-add"
 AXIS = "axis:"
+AXIS_FORM = "axis-form:"
+AXIS_ORIGIN = "axis-origin:"
+RECIPE_KEYS = {
+    "axis-start:": ("start", "Start"),
+    "axis-stop:": ("stop", "Stop"),
+    "axis-max:": ("max", "Largest"),
+    "axis-count:": ("count", "Count"),
+    "axis-zero:": ("zero", "With 0"),
+}
+"""The fields of a recipe, each with its key and its label."""
+RANGE_KEYS = {
+    "range-scale:": ("scale", "Scale"),
+    "range-min:": ("min", "Minimum"),
+    "range-max:": ("max", "Maximum"),
+}
+"""The fields of a sample's range, each with its key and its label."""
+SAMPLE_METHOD = "sample-method"
+SAMPLE_COUNT = "sample-count"
+SAMPLE_SEED = "sample-seed"
 DIFF_WITH = "diff-with"
 """The ids of the fields that hold no case path: the toggle, the adders' boxes and the sweep's."""
 
@@ -226,7 +256,27 @@ OTHER_FORM = "The sweep's file writes its axes in another form. Edit them in the
 MODE_HINTS: dict[SweepMode, str] = {
     "every": "Each combination of the rows' values is a point.",
     "stepped": "Point k takes each row's k-th value; a row of one value keeps it.",
+    "sampled": "Each point takes a value of each row's range, drawn at random from the seed.",
 }
+MODE_HELP: dict[SweepMode, tuple[str, list[str]]] = {
+    "every": (
+        "The sweep runs the study once a point, first at each axis's origin.",
+        ["sweep", "origin"],
+    ),
+    "stepped": ("The sweep runs the study once a point.", ["sweep"]),
+    "sampled": (
+        "The sweep runs the study once a point, each point of the sample from scratch.",
+        ["sweep", "sample"],
+    ),
+}
+"""What each way of making points runs, with the glossary's terms it uses."""
+AXES_COLUMNS: dict[SweepMode, list[str]] = {
+    "every": ["Axis", "Steps"],
+    "stepped": ["Axis", "Values"],
+    "sampled": ["Axis", "Scale"],
+}
+SCALES = {"linear": "Linear", "log": "Logarithmic"}
+NO_RANGE = "Add an axis first."
 WAVE_NOTE = "A point waits for the wave before it, whose solution it starts from."
 RUN_COLUMNS = ("Run", "State", "Bias", "Current", "Conductance")
 STATE_COLUMN = RUN_COLUMNS.index("State")
@@ -1019,6 +1069,9 @@ class StudySide:
             self._add_variable(context, model)
         elif verb == "remove-axis" and what.isdigit():
             self._remove_axis(context, model, int(what))
+        elif verb == "new-seed":
+            found = self._formed(model, "sampled")
+            self._sample(context, model, SAMPLE_SEED, found.sample.seed + 1)
         else:
             raise InvalidValueError(f"Study's forms have no action {text_of(action)}.")
         return True
@@ -1158,18 +1211,37 @@ class StudySide:
             model.project.studies.set_value(model.name, held.more, _typed(held.more, value))
             held.more = None
             self._written(context, model)
-        elif field == MODE:
-            self._mode(context, model, value)
-        elif field == ADD_AXIS:
-            self._add_axis(context, model, value)
         elif field == OUTPUTS and value is not None:
             self._outputs(context, model, value)
-        elif field.startswith(AXIS):
-            self._axis(context, model, field.removeprefix(AXIS), value)
+        elif self._write_sweep(context, model, field, value):
+            return
         elif "." in field or field == own_path(model, field):
             self._value(context, model, field, value)
         else:
             raise InvalidValueError(f"Study's forms have no field {text_of(field)}.")
+
+    # Write a field of Sweep's form; return whether ``field`` is one.
+    def _write_sweep(self, context: Context, model: StudyModel, field: str, value: object) -> bool:
+        name, index = _split(field)
+        if field == MODE:
+            self._mode(context, model, value)
+        elif field == ADD_AXIS:
+            self._add_axis(context, model, value)
+        elif name == AXIS:
+            self._axis(context, model, index, value)
+        elif name == AXIS_FORM:
+            self._axis_form(context, model, index, value)
+        elif name == AXIS_ORIGIN:
+            self._origin(context, model, index, value)
+        elif name in RECIPE_KEYS:
+            self._recipe(context, model, name, index, value)
+        elif name in RANGE_KEYS:
+            self._range(context, model, name, index, value)
+        elif field in (SAMPLE_METHOD, SAMPLE_COUNT, SAMPLE_SEED):
+            self._sample(context, model, field, value)
+        else:
+            return False
+        return True
 
     def _value(self, context: Context, model: StudyModel, path: str, value: object) -> None:
         if path.split(".", 1)[0] in ("variables", "schema", "name"):
@@ -1186,55 +1258,60 @@ class StudySide:
 
     # -- the sweep ---------------------------------------------------------------------------
 
-    def _rows(self, model: StudyModel) -> tuple[SweepMode, list[tuple[str, list[Any]]]] | None:
+    def _rows(self, model: StudyModel) -> SweepRows | None:
         found = axes(model)
-        if not found:
-            return self.held(model).mode, []
-        return sweep_rows(found)
+        return sweep_rows(found) if found else SweepRows(self.held(model).mode)
 
-    def _write_rows(
-        self,
-        context: Context,
-        model: StudyModel,
-        mode: SweepMode,
-        rows: Sequence[tuple[str, Sequence[Any]]],
-    ) -> None:
+    # The sweep's rows, where its file writes them in a form the rows hold, and in ``mode``.
+    def _formed(self, model: StudyModel, mode: SweepMode | None = None) -> SweepRows:
+        found = self._rows(model)
+        if found is None:
+            raise InvalidValueError(OTHER_FORM)
+        if mode is not None and (found.mode != mode or not found.rows):
+            raise InvalidValueError(
+                f"The sweep has no row of {SWEEP_MODES[mode]}. Its form has changed since."
+            )
+        return found
+
+    def _write_rows(self, context: Context, model: StudyModel, found: SweepRows) -> None:
         project = model.project
         try:
-            if rows:
-                kept = axes(model)
-                write_sweep(project, model.name, written_axes(mode, rows, axis_paths(model), kept))
+            if found.rows:
+                written = written_axes(found, axis_paths(model), axes(model))
+                write_sweep(project, model.name, written)
             else:
                 with project_lock(project.root):
                     sweep_file(project, model.name).unlink(missing_ok=True)
         except (*REFUSED, TypeError) as error:
             raise InvalidValueError(str(error).replace(f"{project.root}/", "")) from None
-        self.held(model).mode = mode
+        self.held(model).mode = found.mode
         forget(model)
         context.changed(TOPIC)
         context.changed("frame:changes")
 
+    def _write_row(
+        self, context: Context, model: StudyModel, found: SweepRows, index: int, row: AxisRow
+    ) -> None:
+        rows = (*found.rows[:index], row, *found.rows[index + 1 :])
+        self._write_rows(context, model, replace(found, rows=rows))
+
     def _remove_axis(self, context: Context, model: StudyModel, index: int) -> None:
-        found = self._rows(model)
-        if found is None:
-            raise InvalidValueError(OTHER_FORM)
-        mode, rows = found
-        if index >= len(rows):
-            raise InvalidValueError(f"The sweep has no axis {index}.")
-        self._write_rows(context, model, mode, [r for k, r in enumerate(rows) if k != index])
+        found = self._formed(model)
+        at = _place(found, str(index))
+        rows = (*found.rows[:at], *found.rows[at + 1 :])
+        self._write_rows(context, model, replace(found, rows=rows))
 
     def _mode(self, context: Context, model: StudyModel, value: object) -> None:
         if value not in SWEEP_MODES:
-            raise InvalidValueError("A sweep combines its rows as every combination or a list.")
-        mode = value
-        found = self._rows(model)
-        if found is None:
-            raise InvalidValueError(OTHER_FORM)
-        if not found[1]:
-            self.held(model).mode = mode
+            raise InvalidValueError(
+                "A sweep combines its rows as every combination, a stepped list or a sample."
+            )
+        turned = in_mode(self._formed(model), value, axis_paths(model, units=False))
+        if not turned.rows:
+            self.held(model).mode = turned.mode
             context.changed(TOPIC)
             return
-        self._write_rows(context, model, mode, found[1])
+        self._write_rows(context, model, turned)
 
     def _add_axis(self, context: Context, model: StudyModel, value: object) -> None:
         offered_paths = axis_paths(model)
@@ -1243,30 +1320,100 @@ class StudySide:
         path = str(value)
         if path not in offered_paths:
             raise InvalidValueError(f"A sweep of this study cannot vary {path}.")
-        found = self._rows(model)
-        if found is None:
-            raise InvalidValueError(OTHER_FORM)
-        mode, rows = found
-        if any(each == path for each, _ in rows):
+        found = self._formed(model)
+        if any(row.path == path for row in found.rows):
             raise InvalidValueError(f"{offered_paths[path]} has an axis already.")
-        self._write_rows(context, model, mode, [*rows, (path, [_current(model, path)])])
+        current = _current(model, path)
+        if found.mode != "sampled":
+            row = AxisRow(path, (current,))
+        elif is_number(current):
+            row = AxisRow(path, range=range_of((current,)))
+        else:
+            raise InvalidValueError(
+                "A sample draws numbers between two ends. "
+                f"{offered_paths[path]} takes other values."
+            )
+        self._write_rows(context, model, replace(found, rows=(*found.rows, row)))
 
     def _axis(self, context: Context, model: StudyModel, index: str, value: object) -> None:
-        found = self._rows(model)
-        if found is None:
-            raise InvalidValueError(OTHER_FORM)
-        mode, rows = found
-        if not index.isdigit() or int(index) >= len(rows):
-            raise InvalidValueError(f"The sweep has no axis {index}.")
+        found = self._formed(model)
+        at = _place(found, index)
+        row = found.rows[at]
+        if found.mode == "sampled" or row.generate is not None:
+            raise InvalidValueError("The row's values are made, not typed. Set it to Typed first.")
         values = [parsed(part.strip()) for part in str(value or "").split(",") if part.strip()]
         if not values:
             raise InvalidValueError("An axis takes one value or more, apart by commas.")
-        path = rows[int(index)][0]
-        if not path.startswith(("variables.", "models.")):
+        if not row.path.startswith(("variables.", "models.")):
             for each in values:
-                _axis_value(path, each)
-        rows[int(index)] = (path, values)
-        self._write_rows(context, model, mode, rows)
+                _axis_value(row.path, each)
+        self._write_row(context, model, found, at, row.given(values))
+
+    def _axis_form(self, context: Context, model: StudyModel, index: str, value: object) -> None:
+        if value not in AXIS_FORMS:
+            raise InvalidValueError("An axis is typed, linear, logarithmic or symmetric.")
+        found = self._formed(model, "every")
+        at = _place(found, index)
+        row = found.rows[at]
+        if value == row.form:
+            return
+        made = row.given(row.values) if value == "typed" else row.made(recipe_of(value, row.values))
+        self._write_row(context, model, found, at, made)
+
+    def _recipe(
+        self, context: Context, model: StudyModel, field: str, index: str, value: object
+    ) -> None:
+        found = self._formed(model, "every")
+        at = _place(found, index)
+        row = found.rows[at]
+        key, label = RECIPE_KEYS[field]
+        if row.generate is None or key not in type(row.generate).model_fields:
+            raise InvalidValueError(f"{label} is no part of this row's steps.")
+        if key == "zero":
+            given: object = bool(value)
+        else:
+            given = _whole(value) if key == "count" else _number(row.path, value)
+        self._write_row(
+            context, model, found, at, row.made(row.generate.model_copy(update={key: given}))
+        )
+
+    def _origin(self, context: Context, model: StudyModel, index: str, value: object) -> None:
+        found = self._formed(model, "every")
+        at = _place(found, index)
+        row = found.rows[at]
+        said = [_boxed(each) for each in row.values]
+        if value is not None and value not in said:
+            raise InvalidValueError(f"The axis holds no value {text_of(value)}.")
+        origin = None if value is None else said.index(str(value))
+        self._write_row(context, model, found, at, replace(row, origin=origin))
+
+    def _range(
+        self, context: Context, model: StudyModel, field: str, index: str, value: object
+    ) -> None:
+        found = self._formed(model, "sampled")
+        at = _place(found, index)
+        row = found.rows[at]
+        key, _ = RANGE_KEYS[field]
+        if key == "scale" and value not in SCALES:
+            raise InvalidValueError("A range's scale is linear or logarithmic.")
+        given = value if key == "scale" else _number(row.path, value)
+        assert row.range is not None
+        changed = row.range.model_copy(update={key: given})
+        check_range(changed)
+        self._write_row(context, model, found, at, replace(row, range=changed))
+
+    def _sample(self, context: Context, model: StudyModel, field: str, value: object) -> None:
+        found = self._formed(model, "sampled")
+        if field == SAMPLE_METHOD:
+            if value not in METHODS:
+                raise InvalidValueError("A sample is drawn as a Latin hypercube or by Sobol.")
+            update: dict[str, object] = {"method": value}
+        else:
+            least = 1 if field == SAMPLE_COUNT else 0
+            update = {field.removeprefix("sample-"): _whole(value, least)}
+        self._write_rows(
+            context, model, replace(found, sample=found.sample.model_copy(update=update))
+        )
 
     def _sweep_held(self, model: StudyModel) -> str | None:
         if not axes(model):
@@ -1275,12 +1422,49 @@ class StudySide:
         if planned(model, _ended(self.opened)).refusal is None:
             return None
         blocked = study_blocked(model)
-        if blocked is None or blocked.path in [str(axis.path) for axis in axes(model)]:
+        if blocked is None or blocked.path in [
+            path for axis in axes(model) for path in axis.paths()
+        ]:
             return "The sweep does not plan. Its note says why."
         return blocked.first
 
 
 # -- what the reads and writes share ----------------------------------------------------------
+
+
+# A field's id parted into what it is and the place of its row: ``axis-start:0``.
+def _split(field: str) -> tuple[str, str]:
+    name, colon, index = field.partition(":")
+    return name + colon, index
+
+
+def _place(found: SweepRows, index: str) -> int:
+    if not index.isdigit() or int(index) >= len(found.rows):
+        raise InvalidValueError(f"The sweep has no axis {index}.")
+    return int(index)
+
+
+# A value as an axis's box writes it: it is read back whole, so a number keeps every figure.
+def _boxed(value: object) -> str:
+    return repr(value) if isinstance(value, float) else text_of(value)
+
+
+# A number typed at a row of the case path ``path``, with its unit or without.
+def _number(path: str, value: object) -> float:
+    number = number_typed(value, path) if isinstance(value, str) else value
+    if not isinstance(number, int | float) or isinstance(number, bool):
+        raise InvalidValueError("Type a number.")
+    if not math.isfinite(number):
+        raise InvalidValueError("Type a finite number.")
+    return float(number)
+
+
+def _whole(value: object, least: int | None = None) -> int:
+    number = _number("", value)
+    if number != int(number) or (least is not None and number < least):
+        floor = "" if least is None else f" of {least} or more"
+        raise InvalidValueError(f"Type a whole number{floor}.")
+    return int(number)
 
 
 # Refuse a value an axis of the case path ``path`` cannot take, at the axis's box, in the words
@@ -1704,6 +1888,11 @@ class _Form:
         return [
             f"{names.get(str(axis.path), axis.name)}: {text_of(axis.values)}"
             if axis.values is not None
+            else f"{names.get(str(axis.path), axis.name)}: "
+            f"{AXIS_FORMS[axis.generate.kind].lower()} steps, {text_of(_values(axis))}"
+            if axis.generate is not None
+            else f"{METHODS[axis.sample.method]} sample: {_points(axis.sample.count)}"
+            if axis.sample is not None
             else f"{axis.name}: {len(axis.points())} steps"
             for axis in found
         ]
@@ -1992,7 +2181,7 @@ class _Form:
     def _sweep(self) -> list[FormSection]:
         model = self.model
         found = self.side._rows(model)
-        mode = self.held.mode if found is None else found[0]
+        mode = self.held.mode if found is None else found.mode
         names = axis_paths(model)
         plan = planned(model, _ended(self.side.opened))
         warned = plan.forecast.warnings() if plan.forecast is not None else ()
@@ -2001,37 +2190,10 @@ class _Form:
         if found is None:
             notes.append(FormNote(id="form", tone="warning", lines=[OTHER_FORM]))
         else:
-            labels = axis_names(found[1], axes(model))
-            for index, (path, values) in enumerate(found[1]):
-                label = names.get(path, path)
+            labels = axis_names(found.rows, axes(model))
+            for index, row in enumerate(found.rows):
                 mine = [line for line in warned if f"axis '{labels[index]}'" in line]
-                rows.append(
-                    TableRow(
-                        id=f"axis-{index}",
-                        label=label,
-                        lines=mine if mode == "every" else [],
-                        fields=[
-                            FormField(
-                                id=f"{AXIS}{index}",
-                                label=f"Values of {label}",
-                                kind="text",
-                                # The box is read back whole, so a number keeps every figure.
-                                value=", ".join(
-                                    repr(each) if isinstance(each, float) else text_of(each)
-                                    for each in values
-                                ),
-                                hint="Values apart by commas.",
-                            )
-                        ],
-                        actions=[
-                            Action(
-                                id=f"remove-axis:{index}",
-                                label="Remove axis",
-                                icon="remove",
-                            )
-                        ],
-                    )
-                )
+                rows.append(self._axis_row(mode, index, row, names.get(row.path, row.path), mine))
         if plan.refusal is not None:
             notes.append(
                 FormNote(
@@ -2041,8 +2203,9 @@ class _Form:
                     lines=[plain(plan.refusal)],
                 )
             )
-        taken = {path for path, _ in (found[1] if found is not None else [])}
-        lines = self._plan_lines(plan, warned if mode == "stepped" else ())
+        taken = {row.path for row in (() if found is None else found.rows)}
+        lines = self._plan_lines(plan, () if mode == "every" else warned)
+        said, terms = MODE_HELP[mode]
         return [
             FormSection(
                 title="Sweep",
@@ -2057,8 +2220,8 @@ class _Form:
                             Choice(value=key, label=title) for key, title in SWEEP_MODES.items()
                         ],
                         hint=MODE_HINTS[mode],
-                        help="The sweep runs the study once a point.",
-                        terms=["sweep"],
+                        help=said,
+                        terms=terms,
                         held=None if found is not None else OTHER_FORM,
                     )
                 ],
@@ -2066,12 +2229,13 @@ class _Form:
                     FormTable(
                         id="axes",
                         title="Axes",
-                        columns=["Axis", "Values"],
+                        columns=AXES_COLUMNS[mode],
                         rows=rows,
                         empty="No axis yet.",
                     )
                 ],
             ),
+            *([] if found is None or mode != "sampled" else [self._sample(found)]),
             FormSection(
                 title="New axis",
                 fields=[
@@ -2084,8 +2248,11 @@ class _Form:
                             Choice(value=path, label=label)
                             for path, label in names.items()
                             if path not in taken
+                            and (mode != "sampled" or is_number(_current(model, path)))
                         ],
-                        help="A new axis starts at the study's value; type more in its row.",
+                        help="A new axis starts around the study's value; set its ends in its row."
+                        if mode == "sampled"
+                        else "A new axis starts at the study's value; type more in its row.",
                         held=None if found is not None else OTHER_FORM,
                     )
                 ],
@@ -2103,6 +2270,114 @@ class _Form:
                 ],
             ),
         ]
+
+    # One axis of the table of axes: its box in a stepped list, its form with its boxes and its
+    # origin where rows are crossed, its scale and its ends in a sample.
+    def _axis_row(
+        self, mode: SweepMode, index: int, row: AxisRow, label: str, warned: Sequence[str]
+    ) -> TableRow:
+        lines = list(warned) if mode == "every" else []
+        if mode == "sampled":
+            fields = self._range_fields(index, row)
+        elif mode == "stepped":
+            fields = [_values_field(index, row, f"Values of {label}")]
+        else:
+            fields = [
+                FormField(
+                    id=f"{AXIS_FORM}{index}",
+                    label=f"Steps of {label}",
+                    kind="choice",
+                    value=row.form,
+                    choices=[Choice(value=key, label=title) for key, title in AXIS_FORMS.items()],
+                ),
+                *self._steps_fields(index, row),
+            ]
+            if row.generate is not None:
+                lines.insert(0, f"Values: {text_of(row.values)}")
+        return TableRow(
+            id=f"axis-{index}",
+            label=label,
+            lines=lines,
+            fields=fields,
+            actions=[Action(id=f"remove-axis:{index}", label="Remove axis", icon="remove")],
+        )
+
+    def _steps_fields(self, index: int, row: AxisRow) -> list[FormField]:
+        if row.generate is None:
+            made = [_values_field(index, row, "Values")]
+        else:
+            held = row.generate.model_dump()
+            made = [
+                FormField(
+                    id=f"{name}{index}",
+                    label="Count each side"
+                    if row.form == "symmetric" and key == "count"
+                    else label,
+                    kind="toggle" if key == "zero" else "number",
+                    value=held[key],
+                )
+                for name, (key, label) in RECIPE_KEYS.items()
+                if key in held
+            ]
+        said = [_boxed(value) for value in row.values]
+        origin = FormField(
+            id=f"{AXIS_ORIGIN}{index}",
+            label="Origin",
+            kind="choice",
+            value=said[row.root()],
+            choices=[Choice(value=each, label=each) for each in dict.fromkeys(said)],
+            changed=None if row.origin is None else "value",
+            resets=row.origin is not None,
+        )
+        return [*made, origin]
+
+    def _range_fields(self, index: int, row: AxisRow) -> list[FormField]:
+        assert row.range is not None
+        return [
+            FormField(
+                id=f"{name}{index}",
+                label=label,
+                kind="choice" if key == "scale" else "number",
+                value=getattr(row.range, key),
+                choices=[Choice(value=word, label=title) for word, title in SCALES.items()]
+                if key == "scale"
+                else None,
+            )
+            for name, (key, label) in RANGE_KEYS.items()
+        ]
+
+    def _sample(self, found: SweepRows) -> FormSection:
+        held = None if found.rows else NO_RANGE
+        return FormSection(
+            title="Sample",
+            fields=[
+                FormField(
+                    id=SAMPLE_METHOD,
+                    label="Method",
+                    kind="choice",
+                    value=found.sample.method,
+                    choices=[Choice(value=key, label=title) for key, title in METHODS.items()],
+                    held=held,
+                ),
+                FormField(
+                    id=SAMPLE_COUNT,
+                    label="Points",
+                    kind="number",
+                    value=found.sample.count,
+                    held=held,
+                ),
+                FormField(
+                    id=SAMPLE_SEED,
+                    label="Seed",
+                    kind="number",
+                    value=found.sample.seed,
+                    help="The same seed draws the same points again.",
+                    terms=["seed"],
+                    held=held,
+                ),
+            ],
+            actions=[Action(id="new-seed", label="New seed", held=held)],
+        )
 
     def _plan_lines(self, found: Any, warned: Sequence[str]) -> list[str]:  # noqa: ANN401 - a Planned
         plan = found.plan
@@ -2253,6 +2528,20 @@ class _Form:
             ],
             actions=[self._run_action(), *actions],
         )
+
+
+def _values(axis: Axis) -> list[object]:
+    return [point[str(axis.path)] for point in axis.points()]
+
+
+def _values_field(index: int, row: AxisRow, label: str) -> FormField:
+    return FormField(
+        id=f"{AXIS}{index}",
+        label=label,
+        kind="text",
+        value=", ".join(_boxed(each) for each in row.values),
+        hint="Values apart by commas.",
+    )
 
 
 def _points(count: int) -> str:

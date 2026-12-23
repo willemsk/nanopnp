@@ -356,6 +356,10 @@ each written through `_write_rows`:
 | the action `copy-points` | `SweepDocument.imported()` |
 | `script-scheduler`, the action `write-script` | Plans as `queue_sweep` does and writes `cluster.slurm` or `cluster.shell` with the project's `store/` and `runs/`, the time twice the estimate's longest point, at least ten minutes, where it has one |
 
+> **Outcome — a row's fields are named by their labels.** The forms of one table hold different fields, so no column
+> can head them: the host's `FormTable` names a field that has no column by the field's own label, and its box by that
+> label with the row's for a reader. An origin is kept by value on a typed axis too.
+
 `points-linked` and `script-scheduler` are held in `_Held`. The glossary gains *origin*, *sample* and *seed*.
 
 **Item 11, a CSV that does not read.** `gui/web/study.py:axes` reads the file again with `read_linked=False` where
@@ -398,7 +402,7 @@ kept by a `Stamped`, so read once while the file stands; `follow.py:_read` stamp
   the estimate and the script (D2 to D8); done when `tests/tier2/examples/test_examples_readmes.py` passes.
   **Executor:** main
 - [x] 9. Close part 1 (D1); done when it lands and its pull request is open. **Executor:** main
-- [ ] 10. `gui/web/study.py`, `gui/web/runs.py`, `gui/web/glossary.py`, `gui/workbench/suites/study.py`,
+- [x] 10. `gui/web/study.py`, `gui/web/runs.py`, `gui/web/glossary.py`, `gui/workbench/suites/study.py`,
   `docs/design/workbench.md`'s row of Sweep: an axis's form and origin, *Sample*, and what each refuses (D2, D9);
   done when `tests/tier1/gui/test_gui_study_side.py` and `tests/gui/suites/test_gui_study.py` pass.
   **Executor:** main
