@@ -1,5 +1,5 @@
 {
-  "about": "Study's states, keys and measures (WP8.10's items 5 and 7), over the solved fixture (states.boot(\"solved\"): the charged tube's study, solved once with its record and swept over two biases): kit.cjs --phase frame measures K1, K2, K3 and K11 (render_workbench.py --kit <out> --states <this file> --only k1,k2,k3,k11). A step is shoot.cjs's, as physics.states.json says; \"@<macro>\" stands for the macro's steps. What Study holds of a study (the whole case shown, the run picked, the adders' boxes) and what a run writes are the server's, so the states that write stand on servers of their own: `written` takes the whole case shown, then a variable added with its unit, then the solver chosen in More values with its list open; `picked` the older record picked in Runs; `swept` its sweep opened and picked, then the run's manifest and its differences from the sweep's first point; `stopped` the sweep run again on a mesh of size scale 0.5, the question of Cancel sweep over it, then the sweep cancelled and opened, once React Aria's announcer has dropped the pressed button it named, 7 s after the press (its label left with the button, which K1 finds); `running` the study's sweep run again, its two points recorded, then a run at 0.13 V on a mesh of size scale 0.5, about 100 s, the queue's fifth entry after the boot's two and the sweep's two, its Runs while it runs and the log filtered by it. The states over `shared` are WP8.32's: the project map, what a model's change reaches lit, at 1280 and 600 px, and beside a run out of date; Runs with one; and Study setup's note of a ladder left off. The states: each tool; the whole case; a variable; the solver; a record picked; a sweep opened and picked; a run's manifest; two runs' differences; a sweep's cancelling asked, and the sweep stopped; Runs' tabs beside those of the other tools; New study's dialog; a run running; the log filtered by it; Runs at 2560 x 1440 and in a page 600 px wide, its three views tabs of one area. K3's 28 key actions: Study shown; Overview's row, the whole case on and off, a model opened and Study again; Study setup's row, the bias typed, its link under Before the run, and reset, an output on and off, the solver chosen under More values and its word, the map's physics cell and Study again; Sweep's row, an axis's removal asked and kept; Runs' row, the older record picked by the arrows and Enter, the sweep opened, its first point picked and the sweep shut, then Run 1 chosen under Diff with and Diff two runs; New study's dialog opened and closed. The keys' server is put back as it booted (`as-booted`) and runs the study once at 0.1 V (`second-record`) before each theme's run, so that Runs lists two records to pick between.",
+  "about": "Study's states, keys and measures (WP8.10's items 5 and 7), over the solved fixture (states.boot(\"solved\"): the charged tube's study, solved once with its record and swept over two biases): kit.cjs --phase frame measures K1, K2, K3 and K11 (render_workbench.py --kit <out> --states <this file> --only k1,k2,k3,k11). A step is shoot.cjs's, as physics.states.json says; \"@<macro>\" stands for the macro's steps. What Study holds of a study (the whole case shown, the run picked, the adders' boxes) and what a run writes are the server's, so the states that write stand on servers of their own: `written` takes the whole case shown, then a variable added with its unit, then the solver chosen in More values with its list open; `picked` the older record picked in Runs; `swept` its sweep opened and picked, then the run's manifest and its differences from the sweep's first point; `stopped` the sweep run again on a mesh of size scale 0.5, the question of Cancel sweep over it, then the sweep cancelled and opened, once React Aria's announcer has dropped the pressed button it named, 7 s after the press (its label left with the button, which K1 finds); `running` the study's sweep run again, its two points recorded, then a run at 0.13 V on a mesh of size scale 0.5, about 100 s, the queue's fifth entry after the boot's two and the sweep's two, its Runs while it runs and the log filtered by it. The states over `shared` are WP8.32's: the project map, what a model's change reaches lit, at 1280 and 600 px, and beside a run out of date; Runs with one; and Study setup's note of a ladder left off. The states: each tool; Sweep's form as a sample of the bias and the concentration (`sampled`) and as every combination of symmetric steps of the bias with the concentration (`crossed`), each on a server of its own; the whole case; a variable; the solver; a record picked; a sweep opened and picked; a run's manifest; two runs' differences; a sweep's cancelling asked, and the sweep stopped; Runs' tabs beside those of the other tools; New study's dialog; a run running; the log filtered by it; Runs at 2560 x 1440 and in a page 600 px wide, its three views tabs of one area. K3's 28 key actions: Study shown; Overview's row, the whole case on and off, a model opened and Study again; Study setup's row, the bias typed, its link under Before the run, and reset, an output on and off, the solver chosen under More values and its word, the map's physics cell and Study again; Sweep's row, an axis's removal asked and kept; Runs' row, the older record picked by the arrows and Enter, the sweep opened, its first point picked and the sweep shut, then Run 1 chosen under Diff with and Diff two runs; New study's dialog opened and closed. The keys' server is put back as it booted (`as-booted`) and runs the study once at 0.1 V (`second-record`) before each theme's run, so that Runs lists two records to pick between.",
   "servers": {
     "solved": {
       "state": "solved",
@@ -38,6 +38,14 @@
       "recent": true
     },
     "stopped": {
+      "state": "solved",
+      "recent": true
+    },
+    "sampled": {
+      "state": "solved",
+      "recent": true
+    },
+    "crossed": {
       "state": "solved",
       "recent": true
     }
@@ -292,6 +300,98 @@
       "steps": [
         "@reset",
         "@sweep"
+      ]
+    },
+    {
+      "id": "sweep-sample",
+      "server": "sampled",
+      "steps": [
+        "@reset",
+        "@sweep",
+        {
+          "write": "study/set",
+          "values": {
+            "root": "@root",
+            "item": "study/charged-tube",
+            "tool": "study:sweep",
+            "field": "sweep-mode",
+            "value": "sampled"
+          }
+        },
+        {
+          "write": "study/set",
+          "values": {
+            "root": "@root",
+            "item": "study/charged-tube",
+            "tool": "study:sweep",
+            "field": "sweep-add",
+            "value": "electrolyte.concentration_M"
+          }
+        },
+        {
+          "wait": 2000
+        }
+      ]
+    },
+    {
+      "id": "sweep-crossed",
+      "server": "crossed",
+      "steps": [
+        "@reset",
+        "@sweep",
+        {
+          "write": "study/set",
+          "values": {
+            "root": "@root",
+            "item": "study/charged-tube",
+            "tool": "study:sweep",
+            "field": "sweep-mode",
+            "value": "every"
+          }
+        },
+        {
+          "write": "study/set",
+          "values": {
+            "root": "@root",
+            "item": "study/charged-tube",
+            "tool": "study:sweep",
+            "field": "axis-form:0",
+            "value": "symmetric"
+          }
+        },
+        {
+          "write": "study/set",
+          "values": {
+            "root": "@root",
+            "item": "study/charged-tube",
+            "tool": "study:sweep",
+            "field": "axis-max:0",
+            "value": 0.15
+          }
+        },
+        {
+          "write": "study/set",
+          "values": {
+            "root": "@root",
+            "item": "study/charged-tube",
+            "tool": "study:sweep",
+            "field": "axis-count:0",
+            "value": 3
+          }
+        },
+        {
+          "write": "study/set",
+          "values": {
+            "root": "@root",
+            "item": "study/charged-tube",
+            "tool": "study:sweep",
+            "field": "sweep-add",
+            "value": "electrolyte.concentration_M"
+          }
+        },
+        {
+          "wait": 2000
+        }
       ]
     },
     {

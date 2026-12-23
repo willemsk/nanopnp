@@ -710,6 +710,82 @@ def test_ver108_g_an_axis_removed_at_once_holds_run_sweep_and_ctrl_z_restores_th
     assert any(text.strip() for text in held), held
 
 
+def _chosen(page: Page, name: str, value: str) -> None:
+    # Choose ``value`` in a choice of Sweep's form.
+    _open_choice(page, field("sweep", name))
+    page.locator(f"[role='option'][data-key='{value}']").click()
+
+
+def _points_drawn(shown: Shown) -> int:
+    # Wait until *Points* holds a row a point of the plan of the sweep's file; return their count.
+    plan = build_plan(load_sweep(shown.sweep), source=shown.sweep, check_meshes=False)
+    view = shown.view("sweep")
+    until(lambda: len(table_rows(shown.page, view)) == len(plan.points), "a row a point")
+    return len(plan.points)
+
+
+@pytest.mark.parametrize("mode", ["every", "stepped", "sampled"])
+def test_ver123_m_each_way_of_combining_rows_shows_them_and_draws_points(
+    shown: Shown, mode: str
+) -> None:
+    page = shown.page
+    select_tool(page, shown.item, "sweep")
+    drawn(page, shown.view("sweep"))
+    if mode != "stepped":
+        _chosen(page, "sweep-mode", mode)
+    box = {"every": "axis-form:0", "stepped": "axis:0", "sampled": "range-min:0"}[mode]
+    expect(page.locator(field("sweep", box))).to_be_visible(timeout=WRITTEN_WAIT_MS)
+    if mode == "sampled":
+        expect(page.locator(action("sweep", "new-seed"))).to_be_enabled()
+    (axis,) = load_sweep(shown.sweep).axes
+    form_written = {
+        "every": axis.values,
+        "stepped": axis.assignments,
+        "sampled": axis.sample,
+    }[mode]
+    assert form_written is not None
+    assert _points_drawn(shown) == len(axis.points())
+    assert page.locator(VIEW_REFUSAL).count() == 0
+    assert shown.errors == []
+    assert _outside(shown.asked, page.evaluate("() => location.origin")) == []
+
+
+def test_ver123_m_symmetric_steps_set_by_their_boxes_list_their_values_and_ctrl_z_undoes_them(
+    shown: Shown,
+) -> None:
+    page = shown.page
+    select_tool(page, shown.item, "sweep")
+    _chosen(page, "sweep-mode", "every")
+    expect(page.locator(field("sweep", "axis-form:0"))).to_be_visible(timeout=WRITTEN_WAIT_MS)
+    before = shown.sweep.read_bytes()
+
+    def recipe() -> dict[str, Any]:
+        (axis,) = yaml.safe_load(shown.sweep.read_text(encoding="utf-8"))["axes"]
+        found: dict[str, Any] = axis.get("generate", {})
+        return found
+
+    _chosen(page, "axis-form:0", "symmetric")
+    for name, text, value in (("max", "0.15", 0.15), ("count", "3", 3)):
+        typed = page.locator(f"{field('sweep', f'axis-{name}:0')} input")
+        expect(typed).to_be_visible(timeout=WRITTEN_WAIT_MS)
+        typed.fill(text)
+        typed.press("Enter")
+        until(lambda n=name, v=value: recipe().get(n) == v, f"{name} written")
+    said = page.locator(form("sweep", "[data-row='axis-0'] .np-TableLine")).first
+    expect(said).to_have_text("Values: -0.15, -0.1, -0.05, 0.05, 0.1, 0.15")
+    assert _points_drawn(shown) == 6
+    page.evaluate("() => document.activeElement?.blur()")
+    # The state sweeps -0.05 V and 0.05 V, which the steps started from.
+    for largest, count in ((0.15, 1), (0.05, 1), (None, None)):
+        page.keyboard.press("Control+z")
+        until(
+            lambda m=largest, n=count: (recipe().get("max"), recipe().get("count")) == (m, n),
+            "one write undone",
+        )
+    until(lambda: shown.sweep.read_bytes() == before, "the sweep's file as it was")
+    assert _points_drawn(shown) == 2
+
+
 # -- (h) ------------------------------------------------------------------------------------------
 
 

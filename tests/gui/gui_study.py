@@ -51,9 +51,12 @@ SHOWN = {
 BOXES = ("whole", "more", "variable-name", "variable-value", "variable-unit")
 """Setup's boxes whose typing the server holds, not the study's file."""
 
+HELD = {"points-linked": False, "script-scheduler": "slurm"}
+"""Sweep's fields that the server holds, not the sweep's file, each with its first value."""
+
 
 def reset_study(served: Served) -> None:
-    """Empty each study's typed boxes, pick none of its runs and shut its sweeps."""
+    """Empty each study's typed boxes, reset what Sweep holds, pick no run and shut its sweeps."""
     assert served.root is not None
     root = str(served.root)
     project = Project.open(served.root)
@@ -61,6 +64,9 @@ def reset_study(served: Served) -> None:
         for box in BOXES:
             body = {"root": root, "item": f"study/{name}", "tool": "study:setup", "field": box}
             post(served, "study", "set", {**body, "value": None})
+        for name_held, value in HELD.items():
+            body = {"root": root, "item": f"study/{name}", "tool": "study:sweep"}
+            post(served, "study", "set", {**body, "field": name_held, "value": value})
         post(served, "study", "pick", {"root": root, "study": name, "key": None})
         for sweep in project.runs.sweeps(name):
             shut = {"root": root, "study": name, "key": f"sweep:{sweep.name}", "open": False}

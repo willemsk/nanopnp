@@ -415,10 +415,10 @@ kept by a `Stamped`, so read once while the file stands; `follow.py:_read` stamp
   (VER-108 (g)), `docs/design/workbench.md`'s row of Sweep: *Plan*'s count and estimate, *Points*' starts and
   *Cluster script* (D6 to D9); done when `tests/tier1/gui/test_gui_study_side.py` and
   `tests/gui/suites/test_gui_study.py` pass. **Executor:** main
-- [ ] 13. `tests/gui/suites/test_gui_study.py`, `tests/gui/gui_study.py`, `.claude/scripts/gui/study.states.json`:
+- [x] 13. `tests/gui/suites/test_gui_study.py`, `tests/gui/gui_study.py`, `.claude/scripts/gui/study.states.json`:
   the form's browser tests and a kit state with the form in *Sample* (D9, D10); done when
   `tests/gui/suites/test_gui_study.py` passes. **Executor:** main
-- [ ] 14. Compaction checkpoint. **Executor:** main
+- [x] 14. Compaction checkpoint. **Executor:** main
 - [ ] 15. `docs/design/audit/wp8.29.json`, `docs/design/audit/wp8.29-criteria.md`, `audit-ledger.md`,
   `docs/guide/workbench.md`, `docs/guide/sweeps.md`, `changelog.d/wp8.29.md`: the marks K1 to K4 on Sweep by
   `render_workbench.py --kit`, the ledger's lines 4.5-7 to 4.5-10, the guide and the changelog, the run record's
