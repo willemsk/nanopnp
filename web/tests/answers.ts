@@ -31,10 +31,10 @@ export function unadmitted({ name, values, files }: Write): string | null {
   // A value left undefined is left out of the body sent.
   const sent = [...Object.keys(values).filter((each) => values[each] !== undefined), ...Object.keys(files)];
   const known = [...taken.required, ...taken.optional];
+  // The server hands each handler its `context` itself, so that not even one that takes others takes a value so named.
+  const admits = (each: string): boolean => known.includes(each) || (taken.others && each !== "context");
   const wrong = [
-    ...sent
-      .filter((each) => !taken.others && !known.includes(each))
-      .map((each) => `with ${each}, which it does not take`),
+    ...sent.filter((each) => !admits(each)).map((each) => `with ${each}, which it does not take`),
     ...taken.required.filter((each) => !sent.includes(each)).map((each) => `without ${each}, which it needs`),
   ];
   return wrong.length === 0 ? null : `${name} ${wrong.join(", and ")}`;

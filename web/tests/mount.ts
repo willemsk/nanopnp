@@ -11,7 +11,7 @@ import views from "../plugins/views/index";
 import { typeset } from "../src/frame/Math";
 import type { Arrays, Command, ViewContext, ViewHandle, ViewKind, WorkbenchApi } from "../src/workbench-api";
 import { type Answers, answered, keyOf, Unanswered, unadmitted, type Write } from "./answers";
-import { lettered } from "./browser";
+import { frames, lettered } from "./browser";
 
 export interface Mounted {
   /** The view's panel, `.np-View`; the view's own content stands in it. */
@@ -61,7 +61,8 @@ const full = (name: string): string => (name.includes("/") ? name : `${PLUGIN}/$
 /**
  * Mount the view `kind` on `subject` in a panel of `size`, over `answers`, and wait for its first draw, with the fonts of
  * its texts, or its refusal.
- * The view is disposed after the test, which fails there where the view asked a read with no answer.
+ * The view is disposed after the test, which fails there where the view asked a read with no answer or sent a write that
+ * the server would refuse.
  */
 export async function mountView(
   kind: string,
@@ -95,6 +96,7 @@ export async function mountView(
   const notices: string[] = [];
   const unanswered: string[] = [];
   const refused: string[] = [];
+  let writing = 0;
   let heard = 0;
   let draws = 0;
   let refusal: string | null = null;
@@ -145,7 +147,12 @@ export async function mountView(
           throw new Error(`The server takes no such write: ${wrong}`);
         }
         const key = `write/${full(name)}`;
-        return (key in answers ? await answered(answers, key, key, values) : null) as T;
+        writing += 1;
+        try {
+          return (key in answers ? await answered(answers, key, key, values) : null) as T;
+        } finally {
+          writing -= 1;
+        }
       },
       upload: absent("upload"),
       on: (topic, listener) => listen(topics, topic, listener),
@@ -215,7 +222,10 @@ export async function mountView(
   };
 
   let handle: ViewHandle | null = null;
-  onTestFinished(() => {
+  onTestFinished(async () => {
+    // A view may send its next write once the last is answered: the test's last step is checked with all it sends.
+    do await frames(1);
+    while (writing > 0);
     handle?.dispose();
     element.remove();
     dark.removeEventListener("change", themed);
