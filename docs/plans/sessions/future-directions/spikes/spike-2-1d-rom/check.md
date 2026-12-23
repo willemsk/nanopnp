@@ -74,8 +74,8 @@ changed.
    followed, because it judges pilot designs alone, but "a reference error of 1 %" is not a bound
    over the set. No class changes.
 4. **The two ranges fail with different strength.** On the whole set V3 passes M1's pooled and
-   median limits and fails on the floor, which five cells miss, and it fails M4. Above 1 nm it fails all three
-   parts of M1, and M4.
+   median limits and fails on the floor, which five cells miss, and it fails M4. Above 1 nm it
+   fails all three parts of M1, and M4.
 
 ## What carries the failure
 
