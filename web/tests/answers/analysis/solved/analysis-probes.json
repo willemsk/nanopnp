@@ -1,0 +1,42 @@
+{
+ "title": "Probes, charged-tube, +50 mV, 07:02:49",
+ "columns": [
+  "Probe",
+  "r (nm)",
+  "z (nm)",
+  "potential φ (mV)",
+  "Cl⁻ concentration (M)",
+  "Na⁺ concentration (M)"
+ ],
+ "rows": [],
+ "notes": [
+  "No probe yet. Place one on a map, or add one under Probes and cuts."
+ ],
+ "topics": [
+  "analysis:results",
+  "frame:queue",
+  "study:stale"
+ ],
+ "keys": [],
+ "picked": [],
+ "filter": false,
+ "writes": {
+  "pick": null,
+  "edit": "analysis/edit",
+  "paste": null,
+  "fold": null
+ },
+ "context": {
+  "root": "/project"
+ },
+ "groups": null,
+ "tips": null,
+ "values": [],
+ "edits": [],
+ "outdated": null,
+ "levels": null,
+ "opens": null,
+ "pace_ms": null,
+ "fit": false,
+ "stale": null
+}

@@ -1,0 +1,61 @@
+{
+ "title": "Quantities, charged-tube, +50 mV, 07:02:49",
+ "columns": [
+  "Quantity",
+  "Value",
+  "Unit"
+ ],
+ "rows": [
+  [
+   "current",
+   "1.712",
+   "nA"
+  ],
+  [
+   "conductance",
+   "34.23",
+   "nS"
+  ],
+  [
+   "currents (Cl-)",
+   "1.044",
+   "nA"
+  ],
+  [
+   "currents (Na+)",
+   "0.6677",
+   "nA"
+  ],
+  [
+   "bias",
+   "50",
+   "mV"
+  ]
+ ],
+ "notes": [],
+ "topics": [
+  "analysis:results",
+  "frame:queue",
+  "study:stale"
+ ],
+ "keys": null,
+ "picked": [],
+ "filter": false,
+ "writes": {
+  "pick": null,
+  "edit": null,
+  "paste": null,
+  "fold": null
+ },
+ "context": {},
+ "groups": null,
+ "tips": null,
+ "values": null,
+ "edits": null,
+ "outdated": null,
+ "levels": null,
+ "opens": null,
+ "pace_ms": null,
+ "fit": false,
+ "stale": null
+}

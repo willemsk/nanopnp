@@ -1,0 +1,690 @@
+{
+ "sections": [
+  {
+   "title": null,
+   "notes": [],
+   "fields": [
+    {
+     "id": "label",
+     "label": "Label",
+     "kind": "text",
+     "value": "",
+     "unit": null,
+     "choices": null,
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": [
+      "plot-group"
+     ],
+     "hint": "Current against bias",
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    },
+    {
+     "id": "residuals",
+     "label": "Residuals",
+     "kind": "toggle",
+     "value": true,
+     "unit": null,
+     "choices": null,
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": "Under the plot: each measured file against each line of a sweep.",
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    }
+   ],
+   "tables": [
+    {
+     "id": "data",
+     "title": "Data",
+     "columns": [],
+     "rows": [
+      {
+       "id": "data:charged-tube-000000000002",
+       "label": "charged-tube, bias −50 to +50 mV",
+       "lines": [],
+       "fields": [],
+       "pressed": true,
+       "actions": [
+        {
+         "id": "data:charged-tube-000000000002",
+         "label": "Show or hide",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": null,
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": null
+      },
+      {
+       "id": "data:shown",
+       "label": "charged-tube, +50 mV, 07:02:49",
+       "lines": [],
+       "fields": [],
+       "pressed": false,
+       "actions": [
+        {
+         "id": "data:shown",
+         "label": "Show or hide",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": null,
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": null
+      }
+     ],
+     "empty": "Nothing to choose yet.",
+     "folds": false,
+     "folded": false
+    },
+    {
+     "id": "quantities",
+     "title": "Quantities",
+     "columns": [],
+     "rows": [
+      {
+       "id": "quantities:current_A",
+       "label": "current",
+       "lines": [],
+       "fields": [],
+       "pressed": true,
+       "actions": [
+        {
+         "id": "quantities:current_A",
+         "label": "Show or hide",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": null,
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": null
+      },
+      {
+       "id": "quantities:conductance_S",
+       "label": "conductance",
+       "lines": [],
+       "fields": [],
+       "pressed": false,
+       "actions": [
+        {
+         "id": "quantities:conductance_S",
+         "label": "Show or hide",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": null,
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": null
+      },
+      {
+       "id": "quantities:transport_number",
+       "label": "transport number",
+       "lines": [],
+       "fields": [],
+       "pressed": false,
+       "actions": [
+        {
+         "id": "quantities:transport_number",
+         "label": "Show or hide",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": null,
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": null
+      },
+      {
+       "id": "quantities:bias_V",
+       "label": "bias",
+       "lines": [],
+       "fields": [],
+       "pressed": false,
+       "actions": [
+        {
+         "id": "quantities:bias_V",
+         "label": "Show or hide",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": null,
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": null
+      }
+     ],
+     "empty": "Nothing to choose yet.",
+     "folds": false,
+     "folded": false
+    }
+   ],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": "Measured data",
+   "notes": [],
+   "fields": [
+    {
+     "id": "measured.x_column",
+     "label": "Bias column",
+     "kind": "text",
+     "value": "bias",
+     "unit": null,
+     "choices": null,
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": "Its header. The bias is the trans side's less the cis.",
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    },
+    {
+     "id": "measured.x_unit",
+     "label": "Bias unit",
+     "kind": "text",
+     "value": "mV",
+     "unit": null,
+     "choices": null,
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    },
+    {
+     "id": "measured.y_column",
+     "label": "Measured column",
+     "kind": "text",
+     "value": "current",
+     "unit": null,
+     "choices": null,
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": "Its header.",
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    },
+    {
+     "id": "measured.y_key",
+     "label": "It holds",
+     "kind": "choice",
+     "value": "current_A",
+     "unit": null,
+     "choices": [
+      {
+       "value": "current_A",
+       "label": "current",
+       "held": null
+      },
+      {
+       "value": "conductance_S",
+       "label": "conductance",
+       "held": null
+      }
+     ],
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    },
+    {
+     "id": "measured.y_unit",
+     "label": "Measured unit",
+     "kind": "text",
+     "value": "pA",
+     "unit": null,
+     "choices": null,
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    },
+    {
+     "id": "measured.error_column",
+     "label": "Error column",
+     "kind": "text",
+     "value": "",
+     "unit": null,
+     "choices": null,
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": "Its header; no error bars where empty.",
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    },
+    {
+     "id": "measured.error_unit",
+     "label": "Error unit",
+     "kind": "text",
+     "value": "pA",
+     "unit": null,
+     "choices": null,
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    },
+    {
+     "id": "measured.file",
+     "label": "Measured file",
+     "kind": "file",
+     "value": null,
+     "unit": null,
+     "choices": null,
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": "A table with a header row, read by the columns above and copied into the project's inputs.",
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": [
+      ".csv",
+      ".tsv",
+      ".txt"
+     ],
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    }
+   ],
+   "tables": [],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": "Export",
+   "notes": [],
+   "fields": [
+    {
+     "id": "export.figure",
+     "label": "Figure",
+     "kind": "choice",
+     "value": "pdf",
+     "unit": null,
+     "choices": [
+      {
+       "value": "pdf",
+       "label": "PDF",
+       "held": null
+      },
+      {
+       "value": "svg",
+       "label": "SVG",
+       "held": null
+      },
+      {
+       "value": "png",
+       "label": "PNG",
+       "held": null
+      }
+     ],
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    },
+    {
+     "id": "export.width_mm",
+     "label": "Width",
+     "kind": "choice",
+     "value": "85",
+     "unit": null,
+     "choices": [
+      {
+       "value": "85",
+       "label": "85 mm",
+       "held": null
+      },
+      {
+       "value": "175",
+       "label": "175 mm",
+       "held": null
+      }
+     ],
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": "85 mm is a journal's column, 175 mm its page.",
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    },
+    {
+     "id": "export.dpi",
+     "label": "Resolution",
+     "kind": "choice",
+     "value": "300",
+     "unit": null,
+     "choices": [
+      {
+       "value": "300",
+       "label": "300 dpi",
+       "held": null
+      },
+      {
+       "value": "600",
+       "label": "600 dpi",
+       "held": null
+      }
+     ],
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": null,
+     "held": "A PDF and an SVG are drawn as vectors.",
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    },
+    {
+     "id": "export.data",
+     "label": "Data",
+     "kind": "choice",
+     "value": "csv",
+     "unit": null,
+     "choices": [
+      {
+       "value": "csv",
+       "label": "CSV",
+       "held": null
+      },
+      {
+       "value": "npz",
+       "label": "NPZ",
+       "held": null
+      }
+     ],
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    }
+   ],
+   "tables": [],
+   "actions": [
+    {
+     "id": "save-figure",
+     "label": "Save figure",
+     "icon": null,
+     "symbol": null,
+     "primary": false,
+     "held": null,
+     "field": null,
+     "confirm": null,
+     "command": "analysis:save",
+     "args": {
+      "group": "current-bias",
+      "kind": "figure"
+     }
+    },
+    {
+     "id": "save-data",
+     "label": "Save data",
+     "icon": null,
+     "symbol": null,
+     "primary": false,
+     "held": null,
+     "field": null,
+     "confirm": null,
+     "command": "analysis:save",
+     "args": {
+      "group": "current-bias",
+      "kind": "data"
+     }
+    },
+    {
+     "id": "copy-python",
+     "label": "Copy Python",
+     "icon": null,
+     "symbol": "python",
+     "primary": false,
+     "held": null,
+     "field": null,
+     "confirm": null,
+     "command": "analysis:copy-python",
+     "args": {
+      "group": "current-bias"
+     }
+    },
+    {
+     "id": "open-notebook",
+     "label": "Open in Marimo",
+     "icon": null,
+     "symbol": "notebook",
+     "primary": false,
+     "held": null,
+     "field": null,
+     "confirm": null,
+     "command": "analysis:open-notebook",
+     "args": {
+      "group": "current-bias"
+     }
+    }
+   ],
+   "folds": false,
+   "folded": false
+  }
+ ]
+}

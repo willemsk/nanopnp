@@ -1,0 +1,667 @@
+{
+ "sections": [
+  {
+   "title": null,
+   "notes": [],
+   "fields": [
+    {
+     "id": "label",
+     "label": "Label",
+     "kind": "text",
+     "value": "",
+     "unit": null,
+     "choices": null,
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": [
+      "plot-group"
+     ],
+     "hint": "Potential φ map, bias +50 or −50 mV, and 1 more difference",
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    },
+    {
+     "id": "data",
+     "label": "Data",
+     "kind": "choice",
+     "value": "tube-bias",
+     "unit": null,
+     "choices": [
+      {
+       "value": "tube-bias",
+       "label": "bias +50 or −50 mV, and 1 more difference",
+       "held": null
+      },
+      {
+       "value": "shown",
+       "label": "charged-tube, +50 mV, 07:02:49",
+       "held": null
+      },
+      {
+       "value": "charged-tube-000000000002",
+       "label": "charged-tube, bias −50 to +50 mV",
+       "held": null
+      }
+     ],
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": [
+      "data-node"
+     ],
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    },
+    {
+     "id": "quantity",
+     "label": "Quantity",
+     "kind": "choice",
+     "value": "potential",
+     "unit": null,
+     "choices": [
+      {
+       "value": "potential",
+       "label": "potential φ",
+       "held": null
+      },
+      {
+       "value": "c_Cl-_mol_m3",
+       "label": "Cl⁻ concentration",
+       "held": null
+      },
+      {
+       "value": "c_Na+_mol_m3",
+       "label": "Na⁺ concentration",
+       "held": null
+      },
+      {
+       "value": "p_Pa",
+       "label": "pressure p",
+       "held": null
+      },
+      {
+       "value": "u_r",
+       "label": "radial velocity u_r",
+       "held": null
+      },
+      {
+       "value": "u_z",
+       "label": "axial velocity u_z",
+       "held": null
+      }
+     ],
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    },
+    {
+     "id": "view",
+     "label": "Two runs",
+     "kind": "choice",
+     "value": "difference",
+     "unit": null,
+     "choices": [
+      {
+       "value": "mirrored",
+       "label": "Mirrored",
+       "held": null
+      },
+      {
+       "value": "side_by_side",
+       "label": "Side by side",
+       "held": null
+      },
+      {
+       "value": "difference",
+       "label": "Difference",
+       "held": null
+      },
+      {
+       "value": "relative",
+       "label": "Relative difference",
+       "held": null
+      }
+     ],
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    },
+    {
+     "id": "scale",
+     "label": "Colour scale",
+     "kind": "choice",
+     "value": "linear",
+     "unit": null,
+     "choices": [
+      {
+       "value": "linear",
+       "label": "Linear",
+       "held": null
+      },
+      {
+       "value": "log",
+       "label": "Log",
+       "held": null
+      },
+      {
+       "value": "symlog",
+       "label": "Symlog",
+       "held": null
+      }
+     ],
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    },
+    {
+     "id": "layers.surface",
+     "label": "Surface",
+     "kind": "toggle",
+     "value": true,
+     "unit": null,
+     "choices": null,
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    },
+    {
+     "id": "layers.contours",
+     "label": "Contours",
+     "kind": "toggle",
+     "value": true,
+     "unit": null,
+     "choices": null,
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    },
+    {
+     "id": "layers.outline",
+     "label": "Outline",
+     "kind": "toggle",
+     "value": true,
+     "unit": null,
+     "choices": null,
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    },
+    {
+     "id": "mesh",
+     "label": "Mesh",
+     "kind": "toggle",
+     "value": false,
+     "unit": null,
+     "choices": null,
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    },
+    {
+     "id": "layers.arrows",
+     "label": "Arrows",
+     "kind": "choice",
+     "value": "",
+     "unit": null,
+     "choices": [
+      {
+       "value": "",
+       "label": "None",
+       "held": null
+      },
+      {
+       "value": "j_Cl-_A_m2",
+       "label": "Cl- current density j",
+       "held": null
+      },
+      {
+       "value": "j_Na+_A_m2",
+       "label": "Na+ current density j",
+       "held": null
+      },
+      {
+       "value": "u_m_s",
+       "label": "velocity u",
+       "held": null
+      }
+     ],
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    },
+    {
+     "id": "layers.streamlines",
+     "label": "Streamlines",
+     "kind": "choice",
+     "value": "",
+     "unit": null,
+     "choices": [
+      {
+       "value": "",
+       "label": "None",
+       "held": null
+      },
+      {
+       "value": "j_Cl-_A_m2",
+       "label": "Cl- current density j",
+       "held": null
+      },
+      {
+       "value": "j_Na+_A_m2",
+       "label": "Na+ current density j",
+       "held": null
+      },
+      {
+       "value": "u_m_s",
+       "label": "velocity u",
+       "held": null
+      }
+     ],
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    }
+   ],
+   "tables": [],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": "Export",
+   "notes": [],
+   "fields": [
+    {
+     "id": "export.figure",
+     "label": "Figure",
+     "kind": "choice",
+     "value": "pdf",
+     "unit": null,
+     "choices": [
+      {
+       "value": "pdf",
+       "label": "PDF",
+       "held": null
+      },
+      {
+       "value": "svg",
+       "label": "SVG",
+       "held": null
+      },
+      {
+       "value": "png",
+       "label": "PNG",
+       "held": null
+      }
+     ],
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    },
+    {
+     "id": "export.width_mm",
+     "label": "Width",
+     "kind": "choice",
+     "value": "85",
+     "unit": null,
+     "choices": [
+      {
+       "value": "85",
+       "label": "85 mm",
+       "held": null
+      },
+      {
+       "value": "175",
+       "label": "175 mm",
+       "held": null
+      }
+     ],
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": "85 mm is a journal's column, 175 mm its page.",
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    },
+    {
+     "id": "export.dpi",
+     "label": "Resolution",
+     "kind": "choice",
+     "value": "300",
+     "unit": null,
+     "choices": [
+      {
+       "value": "300",
+       "label": "300 dpi",
+       "held": null
+      },
+      {
+       "value": "600",
+       "label": "600 dpi",
+       "held": null
+      }
+     ],
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": null,
+     "held": "A PDF and an SVG are drawn as vectors.",
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    },
+    {
+     "id": "export.data",
+     "label": "Data",
+     "kind": "choice",
+     "value": "npz",
+     "unit": null,
+     "choices": [
+      {
+       "value": "npz",
+       "label": "NPZ",
+       "held": null
+      },
+      {
+       "value": "vtu",
+       "label": "VTU",
+       "held": null
+      }
+     ],
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    }
+   ],
+   "tables": [],
+   "actions": [
+    {
+     "id": "save-figure",
+     "label": "Save figure",
+     "icon": null,
+     "symbol": null,
+     "primary": false,
+     "held": null,
+     "field": null,
+     "confirm": null,
+     "command": "analysis:save",
+     "args": {
+      "group": "tube-bias",
+      "kind": "figure"
+     }
+    },
+    {
+     "id": "save-data",
+     "label": "Save data",
+     "icon": null,
+     "symbol": null,
+     "primary": false,
+     "held": null,
+     "field": null,
+     "confirm": null,
+     "command": "analysis:save",
+     "args": {
+      "group": "tube-bias",
+      "kind": "data"
+     }
+    },
+    {
+     "id": "copy-python",
+     "label": "Copy Python",
+     "icon": null,
+     "symbol": "python",
+     "primary": false,
+     "held": null,
+     "field": null,
+     "confirm": null,
+     "command": "analysis:copy-python",
+     "args": {
+      "group": "tube-bias"
+     }
+    },
+    {
+     "id": "open-notebook",
+     "label": "Open in Marimo",
+     "icon": null,
+     "symbol": "notebook",
+     "primary": false,
+     "held": null,
+     "field": null,
+     "confirm": null,
+     "command": "analysis:open-notebook",
+     "args": {
+      "group": "tube-bias"
+     }
+    }
+   ],
+   "folds": false,
+   "folded": false
+  }
+ ]
+}

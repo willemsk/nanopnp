@@ -1,0 +1,400 @@
+[
+ {
+  "id": "theme",
+  "section": "appearance",
+  "section_title": "Appearance and accessibility",
+  "title": "Theme",
+  "description": "Light, dark or a theme of your own.",
+  "scope": "user",
+  "applies": "at once",
+  "default": "system",
+  "value": "system",
+  "source": "default",
+  "choices": {
+   "system": "Follow the system",
+   "light": "Light",
+   "dark": "Dark"
+  },
+  "terms": [],
+  "keywords": [
+   "colour",
+   "color",
+   "dark",
+   "light",
+   "palette"
+  ],
+  "held": null
+ },
+ {
+  "id": "density",
+  "section": "appearance",
+  "section_title": "Appearance and accessibility",
+  "title": "Density",
+  "description": "Height of rows and controls.",
+  "scope": "user",
+  "applies": "at once",
+  "default": "medium",
+  "value": "medium",
+  "source": "default",
+  "choices": {
+   "medium": "Medium",
+   "compact": "Compact"
+  },
+  "terms": [],
+  "keywords": [
+   "compact",
+   "rows",
+   "size"
+  ],
+  "held": null
+ },
+ {
+  "id": "spacing",
+  "section": "appearance",
+  "section_title": "Appearance and accessibility",
+  "title": "Spacing",
+  "description": "Space between groups in a panel.",
+  "scope": "user",
+  "applies": "at once",
+  "default": "default",
+  "value": "default",
+  "source": "default",
+  "choices": {
+   "default": "Default",
+   "tight": "Tight"
+  },
+  "terms": [],
+  "keywords": [
+   "tight",
+   "padding",
+   "gaps"
+  ],
+  "held": null
+ },
+ {
+  "id": "charge_colours",
+  "section": "appearance",
+  "section_title": "Appearance and accessibility",
+  "title": "Charge colours",
+  "description": "In the 3D view and the charge map.",
+  "scope": "user",
+  "applies": "at once",
+  "default": "blue-positive",
+  "value": "blue-positive",
+  "source": "default",
+  "choices": {
+   "blue-positive": "Positive blue, negative red",
+   "red-positive": "Positive red, negative blue"
+  },
+  "terms": [],
+  "keywords": [
+   "colour map",
+   "red",
+   "blue",
+   "positive",
+   "negative",
+   "electrostatics"
+  ],
+  "held": null
+ },
+ {
+  "id": "viewer_background",
+  "section": "appearance",
+  "section_title": "Appearance and accessibility",
+  "title": "3D view background",
+  "description": "Behind the molecule and mesh views.",
+  "scope": "user",
+  "applies": "at once",
+  "default": "near-black",
+  "value": "near-black",
+  "source": "default",
+  "choices": {
+   "near-black": "Near-black",
+   "theme": "The theme's",
+   "white": "White"
+  },
+  "terms": [],
+  "keywords": [
+   "viewer",
+   "canvas",
+   "black",
+   "white"
+  ],
+  "held": null
+ },
+ {
+  "id": "reduced_motion",
+  "section": "appearance",
+  "section_title": "Appearance and accessibility",
+  "title": "Reduced motion",
+  "description": "Animation of panels and menus.",
+  "scope": "user",
+  "applies": "at once",
+  "default": "system",
+  "value": "system",
+  "source": "default",
+  "choices": {
+   "system": "Follow the system",
+   "on": "Reduce motion",
+   "off": "Full motion"
+  },
+  "terms": [],
+  "keywords": [
+   "animation",
+   "motion",
+   "accessibility"
+  ],
+  "held": null
+ },
+ {
+  "id": "keys",
+  "section": "keyboard",
+  "section_title": "Keyboard and editing guards",
+  "title": "Keyboard shortcuts",
+  "description": "The keys that run each command.",
+  "scope": "user",
+  "applies": "at once",
+  "default": {},
+  "value": {},
+  "source": "default",
+  "choices": null,
+  "terms": [],
+  "keywords": [
+   "shortcuts",
+   "keybindings",
+   "chords",
+   "hotkeys"
+  ],
+  "held": null
+ },
+ {
+  "id": "confirm",
+  "section": "keyboard",
+  "section_title": "Keyboard and editing guards",
+  "title": "Ask before resetting or quitting",
+  "description": "When off, Reset layout, Cancel all, Quit and plugin actions run without asking.",
+  "scope": "user",
+  "applies": "at once",
+  "default": true,
+  "value": true,
+  "source": "default",
+  "choices": null,
+  "terms": [],
+  "keywords": [
+   "guard",
+   "confirm",
+   "reset",
+   "quit"
+  ],
+  "held": null
+ },
+ {
+  "id": "recent_projects",
+  "section": "runs",
+  "section_title": "Runs and storage",
+  "title": "Recent projects",
+  "description": "How many projects the welcome screen and dialogs list.",
+  "scope": "user",
+  "applies": "at once",
+  "default": 8,
+  "value": 8,
+  "source": "default",
+  "choices": null,
+  "terms": [
+   "project"
+  ],
+  "keywords": [
+   "recent",
+   "history",
+   "projects"
+  ],
+  "held": null
+ },
+ {
+  "id": "open_last_project",
+  "section": "runs",
+  "section_title": "Runs and storage",
+  "title": "Open the last project at start",
+  "description": "Unless the workbench is started with a project.",
+  "scope": "user",
+  "applies": "next start",
+  "default": true,
+  "value": true,
+  "source": "default",
+  "choices": null,
+  "terms": [],
+  "keywords": [
+   "startup",
+   "start",
+   "reopen",
+   "projects"
+  ],
+  "held": null
+ },
+ {
+  "id": "library_folder",
+  "section": "runs",
+  "section_title": "Runs and storage",
+  "title": "Your library's folder",
+  "description": "Holds the models you share between projects. Blank for the folder beside these settings.",
+  "scope": "user",
+  "applies": "at once",
+  "default": "",
+  "value": "",
+  "source": "default",
+  "choices": null,
+  "terms": [],
+  "keywords": [
+   "library",
+   "models",
+   "folder",
+   "share",
+   "path"
+  ],
+  "held": "The environment variable NANOPNP_LIBRARY names the folder in use."
+ },
+ {
+  "id": "store_cap_gb",
+  "section": "runs",
+  "section_title": "Runs and storage",
+  "title": "Store size cap (GB)",
+  "description": "Above it, the store removes unused results, oldest first. Blank for no cap.",
+  "scope": "both",
+  "applies": "next run",
+  "default": null,
+  "value": null,
+  "source": "default",
+  "choices": null,
+  "terms": [
+   "store"
+  ],
+  "keywords": [
+   "store",
+   "disk",
+   "cache",
+   "storage",
+   "limit",
+   "clean"
+  ],
+  "held": null
+ },
+ {
+  "id": "solves_at_once",
+  "section": "compute",
+  "section_title": "Compute",
+  "title": "Solves at once",
+  "description": "Builds and runs beyond it wait in the queue.",
+  "scope": "user",
+  "applies": "next run",
+  "default": 1,
+  "value": 1,
+  "source": "default",
+  "choices": null,
+  "terms": [
+   "queue"
+  ],
+  "keywords": [
+   "parallel",
+   "concurrent",
+   "queue",
+   "processes",
+   "workers",
+   "builds"
+  ],
+  "held": null
+ },
+ {
+  "id": "threads_per_solve",
+  "section": "compute",
+  "section_title": "Compute",
+  "title": "Threads per solve",
+  "description": "More can change a result's last digits.",
+  "scope": "user",
+  "applies": "next run",
+  "default": 1,
+  "value": 1,
+  "source": "default",
+  "choices": null,
+  "terms": [],
+  "keywords": [
+   "threads",
+   "cores",
+   "cpu",
+   "blas",
+   "parallel",
+   "performance"
+  ],
+  "held": null
+ },
+ {
+  "id": "significant_figures",
+  "section": "numbers",
+  "section_title": "Units and numbers",
+  "title": "Significant figures",
+  "description": "For display; stored values keep every figure.",
+  "scope": "both",
+  "applies": "at once",
+  "default": 4,
+  "value": 4,
+  "source": "default",
+  "choices": null,
+  "terms": [],
+  "keywords": [
+   "digits",
+   "precision",
+   "figures",
+   "numbers"
+  ],
+  "held": null
+ },
+ {
+  "id": "number_style",
+  "section": "numbers",
+  "section_title": "Units and numbers",
+  "title": "Number style",
+  "description": "How numbers and units are shown.",
+  "scope": "both",
+  "applies": "at once",
+  "default": "prefixes",
+  "value": "prefixes",
+  "source": "default",
+  "choices": {
+   "prefixes": "Unit prefixes (12.5 nm)",
+   "powers": "Powers of ten (1.25e-8 m)"
+  },
+  "terms": [],
+  "keywords": [
+   "prefixes",
+   "powers",
+   "scientific",
+   "units",
+   "numbers"
+  ],
+  "held": null
+ },
+ {
+  "id": "fetch_structures",
+  "section": "network",
+  "section_title": "Network",
+  "title": "Fetch structures by PDB ID",
+  "description": "Prepare structure downloads an entry from the RCSB databank by its PDB ID. Off, the workbench reaches no address outside this computer.",
+  "scope": "user",
+  "applies": "at once",
+  "default": false,
+  "value": false,
+  "source": "default",
+  "choices": null,
+  "terms": [],
+  "keywords": [
+   "network",
+   "internet",
+   "download",
+   "fetch",
+   "pdb",
+   "rcsb",
+   "databank",
+   "structure"
+  ],
+  "held": null
+ }
+]

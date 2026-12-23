@@ -1,0 +1,265 @@
+{
+  "plugin": null,
+  "answers": {
+    "api/plugins": {
+      "file": "plugins.json",
+      "type": "json",
+      "model": "gui.workbench.app.Listing"
+    },
+    "frame/project": {
+      "file": "project.json",
+      "type": "json",
+      "model": "gui.workbench.frame.ProjectView"
+    },
+    "frame/tree": {
+      "file": "tree.json",
+      "type": "json",
+      "model": "gui.web.tree.TreeView"
+    },
+    "frame/marks": {
+      "file": "marks.json",
+      "type": "json",
+      "model": "gui.web.tree.MarksView"
+    },
+    "frame/problems": {
+      "file": "problems.json",
+      "type": "json",
+      "model": "gui.workbench.frame.ProblemView[]"
+    },
+    "frame/changes": {
+      "file": "changes.json",
+      "type": "json",
+      "model": "gui.workbench.frame.ChangedItem[]"
+    },
+    "frame/queue": {
+      "file": "queue.json",
+      "type": "json",
+      "model": "gui.workbench.frame.QueueView"
+    },
+    "frame/log?after=0": {
+      "file": "log.json",
+      "type": "json",
+      "model": "gui.workbench.frame.LogLines"
+    },
+    "frame/settings": {
+      "file": "settings.json",
+      "type": "json",
+      "model": "gui.workbench.frame.SettingView[]"
+    },
+    "frame/theme": {
+      "file": "theme.json",
+      "type": "json",
+      "model": "gui.workbench.frame.ThemeView"
+    },
+    "frame/glossary": {
+      "file": "glossary.json",
+      "type": "json",
+      "model": "gui.workbench.frame.Term[]"
+    },
+    "frame/history": {
+      "file": "history.json",
+      "type": "json",
+      "model": null
+    },
+    "frame/workspace": {
+      "file": "workspace.json",
+      "type": "json",
+      "model": "io.project.Workspace"
+    },
+    "analysis/tools": {
+      "file": "analysis-tools.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ToolEntry[]"
+    },
+    "analysis/tree": {
+      "file": "analysis-tree.json",
+      "type": "json",
+      "model": null
+    },
+    "continuum/states": {
+      "file": "continuum-states.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ToolState{}"
+    },
+    "continuum/tools": {
+      "file": "continuum-tools.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ToolEntry[]"
+    },
+    "meso/states": {
+      "file": "meso-states.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ToolState{}"
+    },
+    "meso/tools": {
+      "file": "meso-tools.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ToolEntry[]"
+    },
+    "molecular/states": {
+      "file": "molecular-states.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ToolState{}"
+    },
+    "molecular/tools": {
+      "file": "molecular-tools.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ToolEntry[]"
+    },
+    "physics/tools": {
+      "file": "physics-tools.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ToolEntry[]"
+    },
+    "study/states": {
+      "file": "study-states.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ToolState{}"
+    },
+    "study/tools": {
+      "file": "study-tools.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ToolEntry[]"
+    },
+    "analysis/cuts": {
+      "file": "analysis-cuts.json",
+      "type": "json",
+      "model": "gui.workbench.scenes.TableScene"
+    },
+    "analysis/probes": {
+      "file": "analysis-probes.json",
+      "type": "json",
+      "model": "gui.workbench.scenes.TableScene"
+    },
+    "analysis/quantities": {
+      "file": "analysis-quantities.json",
+      "type": "json",
+      "model": "gui.workbench.scenes.TableScene"
+    },
+    "analysis/global?group=current-bias": {
+      "file": "analysis-global-current-bias.json",
+      "type": "json",
+      "model": "gui.workbench.scenes.PlotScene"
+    },
+    "analysis/line?group=axial": {
+      "file": "analysis-line-axial.json",
+      "type": "json",
+      "model": "gui.workbench.scenes.PlotScene"
+    },
+    "analysis/map?group=potential": {
+      "file": "analysis-map-potential.bin",
+      "type": "arrays",
+      "model": "gui.workbench.scenes.MapHead"
+    },
+    "analysis/map?group=u_z": {
+      "file": "analysis-map-u_z.bin",
+      "type": "arrays",
+      "model": "gui.workbench.scenes.MapHead"
+    },
+    "analysis/marks?group=potential": {
+      "file": "analysis-marks-potential.json",
+      "type": "json",
+      "model": "gui.workbench.scenes.Marks"
+    },
+    "analysis/marks?group=u_z": {
+      "file": "analysis-marks-u_z.json",
+      "type": "json",
+      "model": "gui.workbench.scenes.Marks"
+    },
+    "analysis/pair?group=tube-bias": {
+      "file": "analysis-pair-tube-bias.bin",
+      "type": "arrays",
+      "model": "gui.workbench.scenes.MapHead"
+    },
+    "analysis/pair?group=tube-bias&linked=yes&side=first": {
+      "file": "analysis-pair-tube-bias-yes-first.bin",
+      "type": "arrays",
+      "model": "gui.workbench.scenes.MapHead"
+    },
+    "analysis/pair?group=tube-bias&linked=yes&side=second": {
+      "like": "analysis/solved:analysis/pair?group=tube-bias&linked=yes&side=first",
+      "type": "arrays",
+      "model": "gui.workbench.scenes.MapHead"
+    },
+    "analysis/difference?group=tube-bias": {
+      "like": "analysis/solved:analysis/pair?group=tube-bias&linked=yes&side=first",
+      "type": "arrays",
+      "model": "gui.workbench.scenes.MapHead"
+    },
+    "analysis/pair_marks?group=tube-bias": {
+      "file": "analysis-pair-marks-tube-bias.json",
+      "type": "json",
+      "model": "gui.workbench.scenes.Marks"
+    },
+    "analysis/pair_marks?group=tube-bias&linked=yes&side=first": {
+      "file": "analysis-pair-marks-tube-bias-yes-first.json",
+      "type": "json",
+      "model": "gui.workbench.scenes.Marks"
+    },
+    "analysis/pair_marks?group=tube-bias&linked=yes&side=second": {
+      "file": "analysis-pair-marks-tube-bias-yes-second.json",
+      "type": "json",
+      "model": "gui.workbench.scenes.Marks"
+    },
+    "analysis/pane?item=analysis/data:shown&tool=analysis:data": {
+      "file": "analysis-pane-shown-data.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ServedForm"
+    },
+    "analysis/pane?item=analysis/groups:global/current-bias&tool=analysis:group": {
+      "file": "analysis-pane-current-bias-group.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ServedForm"
+    },
+    "analysis/pane?item=analysis/groups:line/axial&tool=analysis:group": {
+      "file": "analysis-pane-axial-group.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ServedForm"
+    },
+    "analysis/pane?item=analysis/groups:map/potential&tool=analysis:group": {
+      "file": "analysis-pane-potential-group.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ServedForm"
+    },
+    "analysis/pane?item=analysis/groups:map/tube-bias&tool=analysis:group": {
+      "file": "analysis-pane-tube-bias-group.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ServedForm"
+    },
+    "analysis/pane?item=analysis/groups:map/u_z&tool=analysis:group": {
+      "file": "analysis-pane-u_z-group.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ServedForm"
+    },
+    "analysis/pane?item=analysis/marks:cut/axis&tool=analysis:marks": {
+      "file": "analysis-pane-axis-marks.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ServedForm"
+    },
+    "analysis/python?group=axial": {
+      "file": "analysis-python-axial.json",
+      "type": "json",
+      "model": null
+    },
+    "analysis/python?group=potential": {
+      "file": "analysis-python-potential.json",
+      "type": "json",
+      "model": null
+    },
+    "study/case?study=charged-tube": {
+      "file": "study-case-charged-tube.json",
+      "type": "json",
+      "model": "gui.workbench.scenes.TableScene"
+    },
+    "study/map?study=": {
+      "file": "study-map.json",
+      "type": "json",
+      "model": "gui.workbench.suites.study.MapScene"
+    },
+    "study/pane?item=study/charged-tube&tool=study:overview": {
+      "file": "study-pane-charged-tube-overview.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ServedForm"
+    }
+  }
+}

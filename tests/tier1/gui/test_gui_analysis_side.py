@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
+import io
 import math
 import threading
 from collections.abc import Callable, Iterator
@@ -28,7 +29,7 @@ from nanopnp.gui.web.numbers import science
 from nanopnp.gui.web.states import boot
 from nanopnp.gui.workbench import scenes
 from nanopnp.gui.workbench.history import Step
-from nanopnp.gui.workbench.interface import Arrays, Context, Look
+from nanopnp.gui.workbench.interface import Arrays, Context, Look, Upload
 from nanopnp.gui.workbench.opened import Opened
 from nanopnp.gui.workbench.suites.analysis import (
     ARROW_HEAD,
@@ -474,6 +475,13 @@ def test_ver112_b_data_lists_the_shown_run_then_each_study_then_the_comparisons(
     assert not any(node["id"].startswith("analysis/data:kind/") for node in data["nodes"])
 
 
+def test_with_no_run_open_runs_answers_the_studys_runs_in_study(bench: Bench) -> None:
+    # Analysis before any run says where a run starts: an answer naming no suite leaves it shown.
+    [study] = bench.project.items("study")
+    answer = bench.side.act(bench.context(), bench.root, None, "runs")
+    assert answer == {"select": f"study/{study}", "tool": "study:runs", "suite": "study"}
+
+
 def test_ver112_b_follow_newest_writes_the_shown_run_naming_no_study(bench: Bench) -> None:
     # A shown run tied to one study would stay on it once another study is solved.
     bench.side.show(bench.context(), bench.root, run=bench.points()[1])
@@ -569,6 +577,7 @@ def test_ver112_m_a_runs_form_counts_its_deviations_and_lists_them_one_press_awa
     assert isinstance(tree, dict)
     [shown] = [node for node in tree["branches"][0]["nodes"] if node["id"].endswith(":shown")]
     assert shown["mark"] == "warning" and shown["count"] == count
+    assert shown["word"] == f"{count} deviations from the validated model"
 
 
 # -- (g) global plots and a sweep's one scale ------------------------------------------------
@@ -1018,6 +1027,11 @@ def test_ver112_h_turning_a_run_in_3d_adds_its_revolution_and_map_in_one_step_un
     assert isinstance(node, RevolutionNode) and node.of == "shown"
     assert step.label == f"Revolution {node.id} added"
     assert bench.side.revolved(bench.context(), group).head["parts"]
+    # A revolution listed among a study's runs reads as a run of its own.
+    tree = bench.side.tree(bench.context())
+    assert isinstance(tree, dict)
+    listed = [each["icon"] for each in tree["branches"][0]["nodes"]]
+    assert listed == ["run", "data", "comparison", "revolution"]
     bench.undo()
     assert bench.file.read_bytes() == before
 
@@ -1627,6 +1641,29 @@ def test_ver114_k_a_measured_files_markers_are_its_values_in_display_units_with_
     assert measured.error is not None
     assert np.allclose(series["errors"], measured.error * factor, rtol=1e-12, atol=0.0)
     assert math.isclose(series["y"][1], -30e-12 * factor, rel_tol=1e-12)
+
+
+def test_ver114_k_a_measured_file_sent_from_this_computer_is_copied_byte_for_byte_and_drawn(
+    bench: Bench,
+) -> None:
+    # A file sent and read by its name alone would be looked for on the workbench's computer.
+    _, group = _measured(bench)
+    sent = MEASURED_CSV.encode()
+    bench.side.set(
+        bench.context(),
+        bench.root,
+        f"analysis/groups:global/{group}",
+        "analysis:group",
+        field="measured.file",
+        file=Upload("measured-here.csv", len(sent), io.BytesIO(sent)),
+    )
+    [node] = [node for node in bench.results().data if node.kind == "dataset"]
+    held = next(g for g in bench.results().plot_groups if g.id == group)
+    assert isinstance(held, GlobalGroup) and held.data[-1] == node.id
+    assert (bench.project.root / "inputs" / "measured-here.csv").read_bytes() == sent
+    plot = bench.side.global_(bench.context(), group)
+    assert isinstance(plot, dict)
+    assert [s["errors"] for s in plot["series"] if s["id"].startswith("dataset-")] != [None]
 
 
 def test_ver114_k_a_global_plots_note_holds_the_librarys_residuals(bench: Bench) -> None:
