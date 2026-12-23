@@ -1,0 +1,4 @@
+{
+ "script": "\"\"\"potential: the plot group potential of the project solved, by nanopnp 0.0.0.\"\"\"\n\nfrom pathlib import Path\n\nfrom nanopnp import Project\n\nPROJECT = Path('/project')\nGROUP = 'potential'\nPOINT = 0\n\nproject = Project.open(PROJECT)\ndata = project.results.data(GROUP, point=POINT)\nfor name, values in data.items():\n    print(name, values.shape)\nprint(project.results.export_figure(GROUP, Path(f\"{GROUP}.pdf\"), point=POINT))\n",
+ "name": "Potential φ map, shown run"
+}

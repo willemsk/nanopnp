@@ -1,0 +1,991 @@
+// VER-112 (i) to (m) and VER-115 (m), on the page's side: Analysis over the recorded solved project, its tree of
+// results, the views each plot group opens, the bottom panel's tables and a plot's Python.
+
+import { beforeAll, beforeEach, expect, test } from "vitest";
+import { commands, userEvent, page as window_ } from "vitest/browser";
+import type { MapHead, Marks, PlotScene, RevolvedHead, TableScene } from "../../src/scenes";
+import type { Arrays } from "../../src/workbench-api";
+import { answersOf } from "../answers";
+import { clipboard, drag, middle, tabs } from "../browser";
+import { all, eventually, type Field, found, named, pressed } from "../frame/frame";
+import { type OpenPage, openPage } from "../page";
+
+const SHOWN = "analysis/data:shown";
+const CUT = "analysis/marks:cut/axis";
+const POTENTIAL = "analysis/groups:map/potential";
+const FLOW = "analysis/groups:map/u_z";
+const COMPARED = "analysis/groups:map/tube-bias";
+const AXIAL = "analysis/groups:line/axial";
+const AGAINST_BIAS = "analysis/groups:global/current-bias";
+/** The topics each write of the results names. */
+const TOPICS = ["analysis:results", "frame:history"];
+
+let page: OpenPage;
+beforeAll(async () => {
+  page = await openPage("analysis/solved");
+});
+beforeEach(async () => {
+  await page.fresh();
+  await commands.mouse([{ do: "move", x: 0, y: 0 }]);
+  // The plugin holds how each group is drawn, which the test before may have changed.
+  page.changed("analysis:results");
+  await page.execute("app:suite-analysis");
+  await found(row(SHOWN));
+  await page.execute("workspace:reset-layout", { asked: true });
+  await eventually(() => groups().length).toBe(0);
+  await page.quiet();
+  before = { ...(page.state().revs as Record<string, number>) };
+});
+/** Each view's draws at the test's start: the page counts them over its life. */
+let before: Record<string, number>;
+
+// -- What the page shows ------------------------------------------------------------------------------------------
+
+const row = (node: string): string => `[data-region='rail'] [data-node='${node}']`;
+const form = (tool: string, inner = ""): string =>
+  `[data-region='properties'] [data-tool='analysis:${tool}'] ${inner}`.trim();
+const field = (tool: string, path: string): string => form(tool, `[data-field='${path}']`);
+
+const groups = (): { views: string[] }[] => page.state().groups as { views: string[] }[];
+const opened = (kind = ""): string[] =>
+  groups()
+    .flatMap((each) => each.views)
+    .filter((each) => each.startsWith(kind));
+const viewsOf = (node: string, kind = "views:"): string[] =>
+  opened(kind).filter((each) => decodeURIComponent(each).includes(`item=${node}`));
+const revision = (view: string): number =>
+  ((page.state().revs as Record<string, number>)[view] ?? 0) - (before[view] ?? 0);
+/** A view's own element. */
+const panel = (view: string): HTMLElement => {
+  const each = all("[data-view-id]").find((one) => one.dataset.viewId === view);
+  if (each === undefined) throw new Error(`no view ${view} stands`);
+  return each;
+};
+
+/** Select a node of the tree, and wait for its tool's form. */
+async function select(node: string, tool = "group"): Promise<void> {
+  await pressed(row(node));
+  await found(form(tool, ":is([data-field], [data-note], [data-table])"));
+}
+
+/** The view `node` opens, once it is drawn. */
+async function viewOf(node: string, kind = "views:"): Promise<string> {
+  await eventually(() => viewsOf(node, kind).length).toBeGreaterThan(0);
+  const view = viewsOf(node, kind).at(-1) ?? "";
+  await eventually(() => revision(view)).toBeGreaterThan(0);
+  return view;
+}
+
+/** What a map draws, as its probe gives it. */
+interface MapProbe {
+  coloured: string[];
+  shown: string[];
+  triangles: number;
+  frames: number;
+  linked: boolean;
+  vertices: [number, number][];
+  probes: { r_nm: number; z_nm: number }[];
+}
+const probe = <T = MapProbe>(view: string): T => page.probe(view) as T;
+async function framed(view: string): Promise<MapProbe> {
+  await eventually(() => page.probe(view)?.frames ?? 0).toBeGreaterThan(0);
+  return probe(view);
+}
+
+// -- What the server would answer ---------------------------------------------------------------------------------
+
+interface Node {
+  id: string;
+  label: string;
+  icon: string;
+  tool: string;
+  word?: string;
+  count?: number;
+  stale?: string;
+  draws?: string;
+  actions: { id: string; label: string; primary: boolean }[];
+  nodes?: Node[];
+}
+interface Tree {
+  branches: { id: string; nodes: Node[] }[];
+}
+const tree = (): Tree => page.answers["analysis/tree"] as Tree;
+const branch = (id: string): Node[] => tree().branches.find((each) => each.id === id)?.nodes ?? [];
+const nodeOf = (branchOf: string, id: string): Node => {
+  const each = branch(branchOf).find((one) => one.id === id);
+  if (each === undefined) throw new Error(`the recorded tree holds no ${id}`);
+  return each;
+};
+const walk = (nodes: Node[]): string[] => nodes.flatMap((each) => [each.id, ...walk(each.nodes ?? [])]);
+
+const map = (group: string, read = "map"): Arrays => page.answers[`analysis/${read}?group=${group}`] as Arrays;
+const headOf = (group: string, read = "map"): MapHead => map(group, read).head as unknown as MapHead;
+const marks = (group: string): Marks => page.answers[`analysis/marks?group=${group}`] as Marks;
+const against = (): PlotScene => page.answers["analysis/global?group=current-bias"] as PlotScene;
+
+interface Form {
+  sections: { fields: Field[]; notes: { id: string; title: string; list: string[] | null }[] }[];
+}
+const paneOf = (item: string, tool = "group"): Form =>
+  page.answers[`analysis/pane?item=${item}&tool=analysis:${tool}`] as Form;
+const fieldOf = (item: string, path: string, tool = "group") => {
+  const each = paneOf(item, tool)
+    .sections.flatMap((section) => section.fields)
+    .find((one) => one.id === path);
+  if (each === undefined) throw new Error(`the recorded form of ${item} holds no ${path}`);
+  return each as Field & { choices: { value: string; label: string }[] | null };
+};
+
+const written = (name: string): Record<string, unknown>[] =>
+  page.writes.filter((each) => each.name === `analysis/${name}`).map((each) => each.values);
+
+/** Answer the write `name` by `change`, which changes the answers as the server's own would, then name its topics. */
+function answering<V = Record<string, unknown>>(name: string, change: (values: V) => unknown, topics = TOPICS): void {
+  page.answers[`write/analysis/${name}`] = (values: Record<string, unknown>) => {
+    const value = change(values as V) ?? true;
+    queueMicrotask(() => page.changed(...topics));
+    return new Blob([JSON.stringify({ value, topics })]);
+  };
+}
+/** The answers changed by another page's write, and the page told. */
+function changing(change: () => void): void {
+  change();
+  page.changed(...TOPICS);
+}
+
+// -- (i) the tree and the layout ----------------------------------------------------------------------------------
+
+const TREE_ROWS = "[data-region='rail'] :is([data-node], [data-branch])";
+const nameOfRow = (each: HTMLElement | null | undefined): string | null =>
+  each?.dataset.node ?? each?.dataset.branch ?? null;
+const rows = (): (string | null)[] => all(TREE_ROWS).map(nameOfRow);
+
+test("test_ver112_i_analysis_shows_the_tree_of_results_in_place_of_the_items_each_row_reached_by_keys", async () => {
+  const expected = tree().branches.flatMap((each) => [`analysis/${each.id}`, ...walk(each.nodes)]);
+  expect(rows()).toEqual(expected);
+  expect(all("[data-region='rail'] [data-item]")).toHaveLength(0);
+  const at = (): string | null =>
+    nameOfRow(document.activeElement?.querySelector<HTMLElement>("[data-node], [data-branch]"));
+  (await found("[data-region='rail'] [role='row']")).focus();
+  const reached = [at()];
+  while (reached.length <= expected.length) {
+    await userEvent.keyboard("{ArrowDown}");
+    if (at() === reached.at(-1)) break;
+    reached.push(at());
+  }
+  expect(reached).toEqual(expected);
+});
+
+const REVOLUTION = "shown-3d-1";
+const TURNED = `analysis/groups:map/${REVOLUTION}-map-1`;
+const REVOLVED = `analysis/revolved?group=${REVOLUTION}-map-1`;
+
+/** Answer *Turn in 3D* as the server does: a revolution last under *Data*, its map last under *Plot groups*. */
+async function revolving(): Promise<void> {
+  const scene = (await answersOf("gallery/solved"))["gallery/revolved?quantity=c_Na+_mol_m3"] as Arrays;
+  const { topics } = headOf("potential");
+  page.answers[REVOLVED] = { ...scene, head: { ...scene.head, topics } };
+  const pane = structuredClone(paneOf(POTENTIAL));
+  const [text, number] = [fieldOf(POTENTIAL, "label"), fieldOf(CUT, "at_nm", "marks")];
+  const fields = [
+    { ...number, id: "materials.electrolyte.opacity", label: "Electrolyte, opacity", unit: null, value: 1 },
+    { ...text, id: "materials.protein.colour", label: "Protein, colour", value: "" },
+  ];
+  pane.sections.splice(1, 0, { ...pane.sections[0], fields, notes: [] });
+  page.answers[`analysis/pane?item=${TURNED}&tool=analysis:group`] = pane;
+  answering("act", () => {
+    const at = { actions: [], label: "shown revolved" };
+    branch("data").push({ ...at, id: `analysis/data:${REVOLUTION}`, icon: "revolution", tool: "analysis:data" });
+    branch("groups").push({ ...at, id: TURNED, icon: "map", tool: "analysis:group", draws: "revolved" });
+    return { select: TURNED, tool: "analysis:group" };
+  });
+}
+
+test("test_ver112_i_data_lists_the_shown_run_then_each_study_then_comparisons_and_revolutions", async () => {
+  // A revolution listed among a study's runs, or Shown run anywhere but first, reads as a run of its own.
+  await revolving();
+  await pressed(`[data-node-menu='${SHOWN}']`);
+  await pressed(() => named("[role='menuitem']", "Turn in 3D"));
+  await found(row(`analysis/data:${REVOLUTION}`));
+  const data = branch("data");
+  expect(data.map((each) => each.icon)).toEqual(["run", "data", "comparison", "revolution"]);
+  expect(data[0].id).toBe(SHOWN);
+  expect(all(row(SHOWN))[0].textContent).toContain("Shown: ");
+  const study = data[1].nodes ?? [];
+  expect(study.map((each) => each.icon)).toEqual(["run", "sweep"]);
+  expect(study[1].nodes?.map((each) => each.icon)).toEqual(["run", "run"]);
+  expect(rows().filter((each) => each?.startsWith("analysis/data:"))).toEqual(walk(data));
+  await viewOf(TURNED, "views:revolved");
+});
+
+interface Frame {
+  rail_folded: boolean;
+  properties_folded: boolean;
+  rail_px: number;
+}
+const frame = (): Frame => structuredClone((page.state().workspace as { frame: Frame }).frame);
+
+test("test_ver112_i_analysis_opens_in_layout_b_tiles_lays_out_four_and_reset_gives_b_again", async () => {
+  const start = frame();
+  expect([start.rail_folded, start.properties_folded]).toEqual([false, false]);
+  await page.execute("analysis:lay-out-tiles", { asked: true });
+  await eventually(() => (page.state().boxes as unknown[]).length).toBe(4);
+  for (const view of opened()) await eventually(() => revision(view)).toBeGreaterThan(0);
+  const boxes = page.state().boxes as { views: string[]; left: number; top: number }[];
+  const at = (kind: string, source: string): [number, number] => {
+    const [box, ...more] = boxes.filter(
+      ({ views: [first] }) =>
+        first.startsWith(`${kind}?`) && first.split("source=")[1].split("&")[0] === encodeURIComponent(source),
+    );
+    expect(more).toEqual([]);
+    return [box.left, box.top];
+  };
+  const [drawing, line] = [at("views:map", "analysis/map"), at("views:plot", "analysis/line")];
+  const [table, bias] = [at("views:table", "analysis/quantities"), at("views:plot", "analysis/global")];
+  expect([line[1], bias[1]]).toEqual([drawing[1], table[1]]);
+  expect(drawing[1]).toBeLessThan(table[1]);
+  expect([table[0], bias[0]]).toEqual([drawing[0], line[0]]);
+  expect(drawing[0]).toBeLessThan(line[0]);
+  expect(frame().properties_folded).toBe(true);
+  expect(frame().rail_px).toBeLessThan(start.rail_px);
+  await page.execute("workspace:reset-layout", { asked: true });
+  await eventually(() => groups().length).toBe(0);
+  expect(frame()).toEqual(start);
+});
+
+test("test_ver112_i_with_the_tree_folded_no_strip_stands_and_analysis_carries_no_count", async () => {
+  await page.execute("app:toggle-rail");
+  await eventually(() => frame().rail_folded).toBe(true);
+  await eventually(() => all("[data-region='rail']")[0]?.getBoundingClientRect().width ?? 0).toBe(0);
+  const names = all("[data-region='suites'] [data-suite='analysis']").map((each) => each.getAttribute("aria-label"));
+  expect(names).toEqual(["Analysis"]);
+});
+
+// -- (j) the maps -------------------------------------------------------------------------------------------------
+
+const float32 = (values: ArrayLike<number | null>): Float32Array =>
+  Float32Array.from(values, (each) => (each === null ? Number.NaN : each));
+const colouredBy = (view: string): Float32Array =>
+  float32((page.measure(view, "values") as { field: { values: ArrayLike<number | null> } }).field.values);
+
+test("test_ver112_j_a_map_draws_its_surface_and_with_arrows_on_their_segments", async () => {
+  // Arrows drawn as one polyline would join each arrow's head to the next arrow's tail.
+  await select(POTENTIAL);
+  const potential = await viewOf(POTENTIAL, "views:map");
+  const { arrays } = map("potential");
+  const drawn = await framed(potential);
+  expect(drawn.coloured).toEqual(["field"]);
+  expect(drawn.triangles).toBe(arrays["field.triangles"].shape[0]);
+  expect(colouredBy(potential)).toEqual(float32(arrays["field.values"].values as Float32Array));
+  await select(FLOW);
+  const flow = await viewOf(FLOW, "views:map");
+  expect((await framed(flow)).shown).toContain("arrows");
+  const arrows = headOf("u_z").layers.filter((each) => each.id === "arrows");
+  expect(arrows).toMatchObject([{ kind: "lines", segments: true }]);
+  expect(map("u_z").arrays["arrows.points"].values.length).toBeGreaterThan(0);
+});
+
+test("test_a_maps_streamlines_and_a_cut_between_two_points_show_and_its_dragged_end_is_written", {
+  tags: ["ci"],
+}, async () => {
+  // A thin smoke test of WP8.24's maps: their values are the side test's (VER-114 (k)).
+  await select(FLOW);
+  const flow = await viewOf(FLOW, "views:map");
+  const drawn = revision(flow);
+  changing(() => {
+    const scene = map("u_z");
+    const [arrows] = headOf("u_z").layers.filter((each) => each.id === "arrows");
+    const points = `streamlines.points`;
+    scene.arrays[points] = { ...scene.arrays["arrows.points"], name: points };
+    headOf("u_z").layers.push({ ...arrows, id: "streamlines", points } as typeof arrows);
+  });
+  await eventually(() => revision(flow)).toBeGreaterThan(drawn);
+  await eventually(() => probe(flow).shown).toContain("streamlines");
+
+  const ends: [number, number][] = [
+    [0, -13],
+    [0, 13],
+  ];
+  changing(() => {
+    const scene = map("potential");
+    const [outline] = headOf("potential").layers.filter((each) => each.kind === "lines");
+    const points = "cut/axis.points";
+    const of = scene.arrays[(outline as unknown as { points: string }).points];
+    scene.arrays[points] = { ...of, name: points, shape: [2, 2], values: new Float32Array(ends.flat()) };
+    headOf("potential").layers.push({ ...outline, id: "cut/axis", points } as typeof outline);
+    const held = marks("potential");
+    held.cuts = [];
+    held.vertices = { layer: "cut/axis", points: ends, closed: false } as unknown as Marks["vertices"];
+    held.writes.vertex = "analysis/ends";
+    held.context = { ...held.context, cut: "axis" };
+  });
+  await select(POTENTIAL);
+  const view = await viewOf(POTENTIAL, "views:map");
+  await eventually(() => probe(view)?.vertices ?? []).toHaveLength(2);
+  expect(probe(view).shown).toContain("cut/axis");
+  answering<{ index: number; r_nm: number; z_nm: number }>("ends", ({ index, r_nm, z_nm }) => {
+    ends[index] = [r_nm, z_nm];
+    Object.assign(marks("potential").vertices ?? {}, { points: ends });
+  });
+  const grip = await found("[data-vertex='1']", panel(view));
+  await drag(middle(grip), { x: 40, y: 60 });
+  await eventually(() => written("ends").length).toBe(1);
+  const [sent] = written("ends");
+  expect(sent).toMatchObject({ root: "/project", group: "potential", cut: "axis", index: 1 });
+  expect(sent.z_nm).toBeLessThan(13);
+  expect(sent.r_nm).toBeGreaterThan(0);
+  await eventually(() => probe(view).vertices).toEqual([
+    [0, -13],
+    [sent.r_nm, sent.z_nm],
+  ]);
+  await page.quiet();
+  expect(page.errors).toEqual([]);
+});
+
+/** Answer the group's form and strip as the server does where its view is set. */
+function viewsSet(): void {
+  answering<{ value: string }>("set", ({ value }) => {
+    nodeOf("groups", COMPARED).draws = value;
+    for (const [key, answer] of Object.entries(page.answers)) {
+      if (!/^analysis\/(pair|difference)\?/.test(key)) continue;
+      const chooser = (answer as { head: MapHead }).head.choosers?.find((each) => each.id === "view");
+      if (chooser !== undefined) chooser.value = value;
+    }
+  });
+}
+
+test("test_ver112_j_the_comparison_draws_mirrored_side_by_side_and_as_a_difference_outlined", {
+  tags: ["ci"],
+}, async () => {
+  viewsSet();
+  const label = { value: 1, r_nm: 2, z_nm: 0 };
+  // The probe's one mark on each half of the mirrored map.
+  (page.answers["analysis/pair_marks?group=tube-bias"] as Marks).probes = [
+    { ...label, r_nm: -2, text: "Probe p1 at r = 2 nm, z = 0 nm: −1 mV" },
+    { ...label, text: "Probe p1 at r = 2 nm, z = 0 nm: 1 mV" },
+  ] as Marks["probes"];
+  // Its marks are read by the name the scene gives.
+  await select(COMPARED);
+  await viewOf(COMPARED, "views:map");
+  const compared = (): string[] => viewsOf(COMPARED, "views:map");
+  const drawnAs = async (how: string, source: string, sides: number): Promise<MapProbe[]> => {
+    const strip = panel(compared().at(-1) ?? "").querySelector<HTMLSelectElement>("select[data-chooser='view']");
+    if (strip === null) throw new Error("the map's strip chooses no view");
+    await userEvent.selectOptions(strip, how);
+    // The open views are the new drawing's alone, with no reset: its views opened, the last drawing's closed (WB-117).
+    await eventually(
+      () =>
+        compared().length === Math.max(sides, 1) &&
+        compared().every(
+          (view) => decodeURIComponent(view).includes(`source=${source}`) && view.includes("side=") === sides > 0,
+        ),
+    ).toBe(true);
+    return Promise.all(compared().map(framed));
+  };
+  const [pair] = await drawnAs("mirrored", "analysis/pair", 0);
+  const mirrored = map("tube-bias", "pair");
+  expect(pair.triangles).toBe(mirrored.arrays["field.triangles"].shape[0]);
+  const radii = (mirrored.arrays["field.points"].values as Float32Array).filter((_, at) => at % 2 === 0);
+  expect(Math.min(...radii)).toBeLessThan(0);
+  expect(Math.max(...radii)).toBeGreaterThan(0);
+  expect(Object.keys(headOf("tube-bias", "pair").bars)).toHaveLength(1);
+  // Each run's value stands on that run's half: opened over the axis, the two labels cross.
+  await eventually(() => all(".np-map-probe text").length).toBe(2);
+  const [left, right] = all(".np-map-probe text").map((each) => each.getBoundingClientRect());
+  expect(left.right).toBeLessThan(right.left);
+
+  const sides = await drawnAs("side_by_side", "analysis/pair", 2);
+  expect(sides.map((each) => [each.linked, each.coloured])).toEqual([
+    [true, ["field"]],
+    [true, ["field"]],
+  ]);
+  const [difference] = await drawnAs("difference", "analysis/difference", 0);
+  expect(difference.shown).toEqual(expect.arrayContaining(["field", "outline"]));
+  expect(difference.coloured).toEqual(["field"]);
+  expect(written("set").map((each) => [each.item, each.field, each.value])).toEqual([
+    [COMPARED, "view", "mirrored"],
+    [COMPARED, "view", "side_by_side"],
+    [COMPARED, "view", "difference"],
+  ]);
+});
+
+test("test_a_map_of_a_run_out_of_date_says_so_over_it_and_the_line_leaves_with_the_change", async () => {
+  const first = branch("groups").find((each) => each.icon === "map")?.id ?? "";
+  await select(first);
+  await framed(await viewOf(first, "views:map"));
+  const line = (): (string | null)[] =>
+    all(".np-views-map .np-views-stale")
+      .filter((each) => each.checkVisibility())
+      .map((each) => each.textContent);
+  expect(line()).toEqual([]);
+  const said = "Continuum model charged-tube: Reservoir radius was 30 nm, now 32 nm.";
+  const read = decodeURIComponent(viewsOf(first)[0]).split("source=")[1].split("&")[0].split("/")[1];
+  const stale = (words: string | null): void => {
+    Object.assign(headOf(first.split("/").at(-1) ?? "", read), { stale: words });
+    const shown = nodeOf("data", SHOWN);
+    if (words === null) delete shown.stale;
+    else shown.stale = words;
+    page.changed("study:stale");
+  };
+  stale(said);
+  await eventually(() => line().join()).toContain("Reservoir radius was 30");
+  await eventually(() => all(`${row(SHOWN)} [data-stale]`)[0]?.title).toMatch(/^Out of date/);
+  stale(null);
+  await eventually(line).toEqual([]);
+  await eventually(() => all(`${row(SHOWN)} [data-stale]`).length).toBe(0);
+});
+
+const barNumbers = async (height: number): Promise<void> => {
+  // In a low window the numbers come to stand over one another, or zero is the one dropped.
+  await window_.viewport(1440, height);
+  await select(POTENTIAL);
+  const view = await viewOf(POTENTIAL, "views:map");
+  await framed(view);
+  await eventually(() => all("[data-zero]", panel(view)).some((each) => each.checkVisibility())).toBe(true);
+  const boxes = (): DOMRect[] =>
+    all(":is(.np-map-bar-end, .np-map-bar-tick-text)", panel(view))
+      .filter((each) => getComputedStyle(each).visibility !== "hidden")
+      .map((each) => each.getBoundingClientRect())
+      .sort((a, b) => a.top - b.top);
+  await eventually(() => boxes().length).toBeGreaterThan(2);
+  await eventually(() =>
+    boxes()
+      .slice(1)
+      .every((each, at) => boxes()[at].bottom <= each.top + 0.5),
+  ).toBe(true);
+};
+test("test_a_maps_bar_numbers_zero_and_no_number_crosses_another", () => barNumbers(900));
+test("test_a_maps_bar_numbers_zero_and_no_number_crosses_another_in_a_low_window", () => barNumbers(420));
+
+test("test_a_mirrored_maps_cut_stands_on_both_halves_and_no_label_covers_another", async () => {
+  // Two cuts 0.2 nm apart and a probe between them: drawn at one place, no label could be read.
+  changing(() => {
+    nodeOf("groups", COMPARED).draws = "mirrored";
+    const held = page.answers["analysis/pair_marks?group=tube-bias"] as Marks;
+    const [axis] = held.cuts;
+    for (const [id, at_nm] of [["c1", 0.4] as const, ["c2", 0.6] as const])
+      held.cuts.push({ ...axis, id, at_nm, text: `Cut ${id}, r = ${at_nm} nm` });
+    held.probes = [
+      { r_nm: -0.5, z_nm: 9.5, value: 1.9786, text: "Probe p1 at r = 0.5 nm, z = 9.5 nm: 1.979 mV" },
+      { r_nm: 0.5, z_nm: 9.5, value: -1.9798, text: "Probe p1 at r = 0.5 nm, z = 9.5 nm: −1.98 mV" },
+    ] as Marks["probes"];
+  });
+  // The tree's read names how the group is drawn, before its views are opened.
+  await page.quiet();
+  await select(COMPARED);
+  const view = await viewOf(COMPARED, "views:map");
+  await framed(view);
+  const at = (cut: string): number[] =>
+    all(`[data-cut='${cut}'] line.np-map-mark`, panel(view)).map((each) => Number(each.getAttribute("x1")));
+  await eventually(() => [at("c2").length, at("axis").length]).toEqual([2, 1]);
+  const [centre] = at("axis");
+  const [low, high] = at("c2")
+    .map((each) => each - centre)
+    .toSorted((a, b) => a - b);
+  expect(low).toBeLessThan(0);
+  expect(high).toBeGreaterThan(0);
+  expect(Math.abs(low + high)).toBeLessThanOrEqual(0.01);
+  const labels = (): { words: string; box: DOMRect }[] =>
+    all(":is(.np-map-cut-label, .np-map-probe) text", panel(view)).map((each) => ({
+      words: each.textContent ?? "",
+      box: each.getBoundingClientRect(),
+    }));
+  expect(labels().filter((each) => each.words.startsWith("Probe p1"))).toHaveLength(2);
+  expect(labels().filter((each) => each.words.startsWith("Cut c2"))).toHaveLength(2);
+  const crossing = (): string[] =>
+    labels().flatMap(({ words, box }, k) =>
+      labels()
+        .slice(0, k)
+        .filter(
+          ({ box: other }) =>
+            !(box.right <= other.left || other.right <= box.left || box.bottom <= other.top || other.bottom <= box.top),
+        )
+        .map((other) => `${words} over ${other.words}`),
+    );
+  await eventually(crossing).toEqual([]);
+});
+
+type Point = [number, number, number];
+interface TurnedProbe {
+  parts: { id: string; mapped: boolean; opacity: number; colours: Point | null }[];
+  camera: { position: Point; focal: Point };
+  frames: number;
+}
+
+/** Turn the shown run in 3D from its node's menu; give the view of its map group, once it is drawn. */
+async function turned(): Promise<string> {
+  await revolving();
+  await pressed(`[data-node-menu='${SHOWN}']`);
+  await pressed(() => named("[role='menuitem']", "Turn in 3D"));
+  await eventually(() => page.state().selection).toBe(TURNED);
+  await found(field("group", "quantity"));
+  const view = await viewOf(TURNED, "views:revolved");
+  await eventually(() => page.probe(view)?.frames ?? 0).toBeGreaterThan(0);
+  expect(written("act")).toEqual([{ root: "/project", node: SHOWN, action: "revolve" }]);
+  return view;
+}
+/** Whether each coordinate stands where it did, as `numpy.allclose` reads it. */
+const same = (a: Point, b: Point): boolean =>
+  a.every((each, at) => Math.abs(each - b[at]) <= 1e-8 + 1e-5 * Math.abs(b[at]));
+
+test("test_ver112_j_a_revolution_draws_its_parts_turns_by_the_keys_and_is_built_once_through_a_move", async () => {
+  // A second view in the area, so that the revolution can be split off from it and moved.
+  await select(POTENTIAL);
+  await viewOf(POTENTIAL, "views:map");
+  // The count runs over the file's tests, which turn the same run.
+  const mounts = (): number => (page.state().mounts as Record<string, number>)[viewsOf(TURNED)[0]] ?? 0;
+  const turns = Object.entries(page.state().mounts as Record<string, number>)
+    .filter(([id]) => decodeURIComponent(id).includes(`item=${TURNED}`))
+    .reduce((sum, [, count]) => sum + count, 0);
+  const view = await turned();
+  const start = structuredClone(probe<TurnedProbe>(view));
+  const { parts } = (page.answers[REVOLVED] as Arrays).head as unknown as RevolvedHead;
+  expect(start.parts.map((each) => each.id)).toEqual(parts.map((each) => each.id));
+  (await found(".np-revolved", panel(view))).focus();
+  await userEvent.keyboard("{ArrowRight}");
+  await eventually(() => probe<TurnedProbe>(view).frames).toBeGreaterThan(start.frames);
+  const after = probe<TurnedProbe>(view).camera;
+  expect(same(after.position, start.camera.position)).toBe(false);
+  expect(same(after.focal, start.camera.focal)).toBe(true);
+  await page.execute("workspace:split-right");
+  await eventually(() => groups().length).toBe(2);
+  await page.execute("workspace:move-to-next");
+  await eventually(() => page.state().activeView).toBe(view);
+  expect(mounts() - turns).toBe(1);
+  expect((page.state().probes as Record<string, { contextLost: number }>)[view].contextLost).toBe(0);
+  await page.quiet();
+  expect(page.errors).toEqual([]);
+});
+
+test("test_ver112_j_a_materials_opacity_is_the_forms_and_an_unmapped_one_grey_unless_coloured", async () => {
+  // The sodium's concentration maps the fluid alone: the protein is drawn from its own elements.
+  const view = await turned();
+  const part = (id: string) => probe<TurnedProbe>(view).parts.find((each) => each.id === id);
+  answering<{ field: string; value: string }>("set", ({ field: path, value }) => {
+    const [, id, what] = path.split(".");
+    const held = ((page.answers[REVOLVED] as Arrays).head as unknown as RevolvedHead).parts.find(
+      (each) => each.id === id,
+    );
+    Object.assign(held ?? {}, { [what]: what === "opacity" ? Number(value) : value });
+    fieldOf(TURNED, path).value = what === "opacity" ? Number(value) : value;
+  });
+  const typed = async (path: string, text: string): Promise<void> => {
+    await userEvent.fill(await found(`${field("group", path)} input`), text);
+    await userEvent.keyboard("{Enter}");
+  };
+  const grey = 0xb4 / 255;
+  expect(part("protein")?.mapped).toBe(false);
+  for (const each of part("protein")?.colours ?? [0]) expect(each).toBeCloseTo(grey, 6);
+  await typed("materials.electrolyte.opacity", "0.4");
+  await eventually(() => part("electrolyte")?.opacity).toBeCloseTo(0.4, 6);
+  await typed("materials.protein.colour", "#ff0000");
+  await eventually(() => part("protein")?.colours).toEqual([1, 0, 0]);
+  expect(part("electrolyte")?.mapped).toBe(true);
+  for (const each of part("membrane")?.colours ?? [0]) expect(each).toBeCloseTo(grey, 6);
+  expect(written("set").map((each) => [each.item, each.field, each.value])).toEqual([
+    [TURNED, "materials.electrolyte.opacity", "0.4"],
+    [TURNED, "materials.protein.colour", "#ff0000"],
+  ]);
+});
+
+// -- (k) the bottom panel's tables --------------------------------------------------------------------------------
+
+const BOTTOM = "[data-region='bottom']";
+const TABS = `${BOTTOM} [role='tab']`;
+const tabNames = (): (string | undefined)[] => all(TABS).map((each) => each.textContent?.trim());
+const chosen = (): (string | undefined)[] =>
+  all(`${TABS}[aria-selected='true']`).map((each) => each.textContent?.trim());
+/** The cells of each row of the table the bottom panel shows; a number cell's text is its box's. */
+const bottomRows = (): string[][] =>
+  all<HTMLTableRowElement>(`${BOTTOM} .np-PanelView tbody tr:not(.np-views-group)`).map((each) =>
+    [...each.children].map((cell) => cell.querySelector("input")?.value ?? cell.textContent ?? ""),
+  );
+
+async function tab(name: string): Promise<void> {
+  await pressed(() => named(TABS, name));
+  await found(`${BOTTOM} .np-PanelView .np-ViewContent :is(table, p)`);
+}
+
+test("test_ver112_k_the_tables_are_bottom_tabs_in_analysis_alone_and_another_suite_opens_queue", async () => {
+  await page.execute("app:show-queue");
+  await tab("Cut values");
+  const shared = ["Queue", "Log", "Problems", "Changed values"];
+  const analysis = [...shared, "Probes", "Quantities", "Cut values", "Console"];
+  const stand = (names: string[], picked: string) =>
+    eventually(() => ({ names: tabNames(), chosen: chosen() })).toEqual({ names, chosen: [picked] });
+  await stand(analysis, "Cut values");
+  await page.execute("app:suite-study");
+  await stand([...shared, "Console"], "Queue");
+  await page.execute("app:suite-analysis");
+  await stand(analysis, "Cut values");
+});
+
+const probesTable = (): TableScene => page.answers["analysis/probes"] as TableScene;
+const PROBE_ROW = `${BOTTOM} .np-PanelView tr[data-key='probe/p1']`;
+const probeBox = (path: string): string => `${PROBE_ROW} input[data-field='${path}']`;
+
+/** One probe at (0.5, 1) nm in the answers that show it, and the *Probes* tab open. */
+async function probesTabWithOne(): Promise<void> {
+  const [cut] = branch("marks");
+  const pane = structuredClone(paneOf(CUT, "marks"));
+  const number = fieldOf(CUT, "at_nm", "marks");
+  Object.assign(pane.sections[0], {
+    fields: ["r_nm", "z_nm"].map((id) => ({ ...number, id, label: id[0], value: id === "r_nm" ? 0.5 : 1 })),
+  });
+  changing(() => {
+    page.answers["analysis/pane?item=analysis/marks:probe/p1&tool=analysis:marks"] = pane;
+    branch("marks").unshift({ ...cut, id: "analysis/marks:probe/p1", label: "Probe p1", icon: "probe" });
+    Object.assign(probesTable(), {
+      rows: [["p1", "0.5", "1", "12.49", "0.9969", "0.9969"]],
+      values: [[null, 0.5, 1, 12.48825136859356, 0.9968656028981789, 0.9968871609044581]],
+      keys: ["probe/p1"],
+      edits: [[null, "r_nm", "z_nm", null, null, null]],
+      notes: [],
+    });
+  });
+  await page.execute("app:show-queue");
+  await tab("Probes");
+  await found(probeBox("r_nm"));
+}
+const probeForm = (): Field[] => paneOf("analysis/marks:probe/p1", "marks").sections[0].fields;
+
+test("test_ver112_k_a_probes_r_and_z_typed_in_its_row_are_its_marks_and_its_forms", async () => {
+  // A box that writes nothing, or writes its text to the other field, leaves the probe where the map and its form
+  // still show it.
+  await probesTabWithOne();
+  answering<{ field: string; value: string }>("edit", ({ field: path, value }) => {
+    const at = path === "r_nm" ? 1 : 2;
+    Object.assign(probesTable().rows[0], { [at]: value.replace("-", "\u2212") });
+    Object.assign(probesTable().values?.[0] ?? [], { [at]: Number(value) });
+    Object.assign(probeForm()[at - 1], { value: Number(value) });
+  });
+  const sent = (): unknown[] => written("edit").map((each) => [each.key, each.field, each.value]);
+  await userEvent.fill(await found(probeBox("r_nm")), "0.25");
+  await userEvent.keyboard("{Enter}");
+  await eventually(sent).toEqual([["probe/p1", "r_nm", "0.25"]]);
+  await eventually(() => bottomRows()[0]?.[1]).toBe("0.25");
+  await userEvent.fill(await found(probeBox("z_nm")), "-2");
+  await userEvent.keyboard("{Tab}");
+  await eventually(sent).toEqual([
+    ["probe/p1", "r_nm", "0.25"],
+    ["probe/p1", "z_nm", "-2"],
+  ]);
+  await select("analysis/marks:probe/p1", "marks");
+  const typed = (path: string): number =>
+    Number(all<HTMLInputElement>(`${field("marks", path)} input`)[0]?.value.replace("\u2212", "-"));
+  await eventually(() => [typed("r_nm"), typed("z_nm")]).toEqual([0.25, -2]);
+});
+
+test("test_ver112_k_a_probes_text_refused_is_said_by_its_box_and_escape_gives_back_the_read", async () => {
+  await probesTabWithOne();
+  const refusal = "A probe's r is a finite number in nm, not abc.";
+  page.answers["write/analysis/edit"] = () => {
+    throw { refusal };
+  };
+  const box = await found<HTMLInputElement>(probeBox("r_nm"));
+  const read = box.value;
+  await userEvent.fill(box, "abc");
+  await userEvent.keyboard("{Enter}");
+  const refused = await found(`${probeBox("r_nm")}[aria-invalid='true']`);
+  const described = (refused.getAttribute("aria-describedby") ?? "")
+    .split(" ")
+    .map((id) => document.getElementById(id)?.textContent ?? "");
+  expect(described.join(" ")).toContain(refusal);
+  expect(all(`${BOTTOM} .np-PanelView .np-views-readout`)[0]?.textContent).toContain(refusal);
+  await userEvent.keyboard("{Escape}");
+  const after = await found<HTMLInputElement>(probeBox("r_nm"));
+  expect([after.value, after.getAttribute("aria-invalid")]).toEqual([read, null]);
+  expect(written("edit")).toHaveLength(1);
+});
+
+test("test_ver112_k_quantities_and_cut_values_show_the_shown_runs_numbers_as_the_library_reads_them", async () => {
+  await page.execute("app:show-queue");
+  await tab("Quantities");
+  await eventually(bottomRows).toEqual((page.answers["analysis/quantities"] as TableScene).rows);
+  await tab("Cut values");
+  await eventually(bottomRows).toEqual((page.answers["analysis/cuts"] as TableScene).rows);
+});
+
+// -- A plot's data and its Python ---------------------------------------------------------------------------------
+
+interface Trace {
+  x: number[];
+  y: number[];
+  mode?: string;
+  xaxis?: string;
+  yaxis?: string;
+  error_y?: { visible?: boolean };
+}
+interface Axis {
+  _offset: number;
+  d2p(value: number): number;
+}
+interface Graph extends HTMLElement {
+  data?: Trace[];
+  _fullLayout?: Record<string, Axis>;
+}
+const graph = (view: string): Graph | null => panel(view).querySelector<Graph>(".js-plotly-plot");
+
+test("test_a_section_plot_and_a_measured_file_sent_from_this_computer_show_with_error_bars", async () => {
+  // A thin smoke test of WP8.24's plots: their values are the side test's (VER-114 (k)).
+  const item = "analysis/groups:section/shown-section1";
+  page.answers["analysis/section?group=shown-section1"] = page.answers["analysis/line?group=axial"];
+  page.answers[`analysis/pane?item=${item}&tool=analysis:group`] = paneOf(AXIAL);
+  answering("act", () => {
+    const [line] = branch("groups").filter((each) => each.id === AXIAL);
+    branch("groups").push({ ...line, id: item, label: "Potential φ over sections", icon: "section", draws: "section" });
+    return { select: item, tool: "analysis:group" };
+  });
+  await pressed(`[data-node-menu='${SHOWN}']`);
+  await pressed(() => named("[role='menuitem']", "Plot over sections"));
+  await found(row(item));
+  const sections = await viewOf(item, "views:plot");
+  await eventually(() => page.probe(sections)?.series).toBe(1);
+
+  await select(AGAINST_BIAS);
+  const plot = await viewOf(AGAINST_BIAS, "views:plot");
+  answering("set", () => {
+    const { series, notes } = against();
+    series.push({
+      ...series[0],
+      id: "dataset-0",
+      label: "Measured, measured.csv",
+      x: [-50, 0, 50],
+      y: [-0.03, 0.001, 0.035],
+      errors: [0.003, 0.001, 0.002],
+      marks: true,
+      joined: false,
+    });
+    notes.push("Measured, measured.csv, simulated less measured: RMSE 1.37 nA");
+  });
+  const sent = "bias,current,err\n-50,-30,3\n0,1,1\n50,35,2\n";
+  const input = await found(`${field("group", "measured.file")} [data-file-input]`);
+  await userEvent.upload(input, new File([sent], "measured.csv", { type: "text/csv" }));
+  await eventually(() => written("set").length).toBe(1);
+  const [write] = page.writes.filter((each) => each.name === "analysis/set");
+  expect(write.values).toMatchObject({ item: AGAINST_BIAS, tool: "analysis:group", field: "measured.file" });
+  const [[, file], ...more] = Object.entries(write.files);
+  expect(more).toEqual([]);
+  expect([file.name, await file.text()]).toEqual(["measured.csv", sent]);
+  const measured = (): boolean =>
+    (graph(plot)?.data ?? []).some((trace) => trace.mode === "markers" && trace.error_y?.visible === true);
+  await eventually(measured).toBe(true);
+  await eventually(() => panel(plot).textContent).toContain("RMSE");
+  await page.quiet();
+  expect(page.errors).toEqual([]);
+});
+
+const script = (group: string): string => (page.answers[`analysis/python?group=${group}`] as { script: string }).script;
+
+test("test_ver115_m_copy_python_copies_the_reads_script_and_open_in_marimo_opens_its_address", async () => {
+  const copied = clipboard();
+  const opening = tabs();
+  const address = "http://127.0.0.1:39971/?file=axial.py&access_token=recorded";
+  page.answers["write/analysis/notebook"] = { address, file: "notebooks/axial.py" };
+  await select(AXIAL);
+  await pressed(form("group", "button[data-action='copy-python']"));
+  await eventually(() => copied.text).toBe(script("axial"));
+  await pressed(form("group", "button[data-action='open-notebook']"));
+  await eventually(() => opening.map((each) => each.address)).toEqual([address]);
+  // Marimo's page is another program's: it is given no handle on this one.
+  expect(opening.map((each) => [each.closed, each.opener])).toEqual([[false, null]]);
+  expect(written("notebook")).toEqual([{ root: "/project", group: "axial" }]);
+  await page.quiet();
+  expect(page.errors).toEqual([]);
+});
+
+test("test_ver115_m_a_plots_strip_offers_its_python_as_icons_and_its_form_with_their_words", async () => {
+  // The author's answer on the digest's card copy-python (WB-122): icons alone in the plot's own strip, a map's and a
+  // line's, and the form's buttons keep their words beside the icons.
+  const copied = clipboard();
+  for (const [node, group, kind] of [
+    [POTENTIAL, "potential", "views:map"],
+    [AXIAL, "axial", "views:plot"],
+  ]) {
+    await select(node);
+    for (const [action, symbol, word] of [
+      ["copy-python", "python", "Copy Python"],
+      ["open-notebook", "notebook", "Open in Marimo"],
+    ]) {
+      const each = await found(form("group", `button[data-action='${action}']`));
+      expect(each.textContent).toContain(word);
+      expect(all(`[data-icon='${symbol}'] svg`, each)).toHaveLength(1);
+    }
+    const strip = await found("[role='toolbar']", panel(await viewOf(node, kind)));
+    const copy = await named("button", "Copy Python", strip);
+    expect(copy.dataset.tool).toBe("copy-python");
+    expect(all("svg", copy)).toHaveLength(1);
+    expect(copy.textContent).toBe("");
+    await named("button", "Open in Marimo", strip);
+    expect(all("button", strip).filter((each) => each.ariaLabel === "Open in Marimo")).toHaveLength(1);
+    copied.text = "";
+    await pressed(async () => copy);
+    await eventually(() => copied.text).toBe(script(group));
+  }
+  await page.quiet();
+  expect(page.errors).toEqual([]);
+});
+
+// -- (l) the shown run --------------------------------------------------------------------------------------------
+
+/** The first series of the plot against the bias whose points are runs, and its first point's run. */
+function firstPicked(): { joined: number; run: string } {
+  const { series, picks } = against() as unknown as { series: { id: string }[]; picks: Record<string, string[]> };
+  const joined = series.findIndex((each) => each.id in picks);
+  return { joined, run: picks[series[joined].id][0] };
+}
+const PICKED = "Shown run: charged-tube, \u221250 mV.";
+const COPY = "Shown: charged-tube, \u221250 mV";
+
+/** Answer a point picked as the server does: its run is the shown one, and *Follow newest* sets it back. */
+function picking(): void {
+  const shown = nodeOf("data", SHOWN);
+  const newest = structuredClone(shown);
+  answering("picked", () => {
+    shown.label = COPY;
+    shown.actions.unshift({ ...shown.actions[0], id: "follow", label: "Follow newest" });
+    return { select: SHOWN, tool: "analysis:data", said: PICKED };
+  });
+  answering("act", () => {
+    Object.assign(shown, newest);
+    return { select: SHOWN, tool: "analysis:data" };
+  });
+}
+
+test("test_ver112_l_a_point_clicked_against_the_bias_shows_its_run_and_follow_newest_sets_it_back", async () => {
+  // The sweep's first point is the run at -50 mV, not the newest: only a click that reached the server shows it.
+  await select(POTENTIAL);
+  const potential = await viewOf(POTENTIAL, "views:map");
+  await select(AGAINST_BIAS);
+  const plot = await viewOf(AGAINST_BIAS, "views:plot");
+  const { joined, run } = firstPicked();
+  picking();
+  const at = (): { x: number; y: number } | null => {
+    const each = graph(plot);
+    const [layout, trace] = [each?._fullLayout, each?.data?.[joined]];
+    if (each === null || layout === undefined || trace === undefined) return null;
+    const [xa, ya] = [
+      layout[(trace.xaxis || "x").replace("x", "xaxis")],
+      layout[(trace.yaxis || "y").replace("y", "yaxis")],
+    ];
+    const box = each.getBoundingClientRect();
+    return { x: box.left + xa._offset + xa.d2p(trace.x[0]), y: box.top + ya._offset + ya.d2p(trace.y[0]) };
+  };
+  let last = "";
+  await eventually(() => {
+    const now = JSON.stringify(at());
+    const stands = now === last && now !== "null";
+    last = now;
+    return stands;
+  }).toBe(true);
+  const drawn = revision(potential);
+  const point = at();
+  if (point === null) throw new Error("the plot is not laid out");
+  await commands.mouse([{ do: "click", ...point }]);
+  await eventually(() => written("picked")).toEqual([{ root: "/project", key: run }]);
+  await eventually(() => revision(potential)).toBeGreaterThan(drawn);
+  expect(page.state().suite).toBe("analysis");
+  await eventually(() => all(row(SHOWN))[0]?.textContent).toContain("\u221250 mV");
+  await pressed(`[data-node-menu='${SHOWN}']`);
+  await pressed(() => named("[role='menuitem']", "Follow newest"));
+  await eventually(() => written("act")).toEqual([{ root: "/project", node: SHOWN, action: "follow" }]);
+  await eventually(() => all(row(SHOWN))[0]?.textContent).not.toContain("\u221250 mV");
+});
+
+test("test_ver112_l_a_point_entered_says_the_run_it_shows_and_the_chart_says_enter_picks", async () => {
+  // A pick that changes the shown run unsaid leaves a keyboard user unaware the click did anything; a chart whose
+  // description leaves out Enter hides that the keys pick at all.
+  await select(AGAINST_BIAS);
+  const plot = await viewOf(AGAINST_BIAS, "views:plot");
+  const { joined, run } = firstPicked();
+  picking();
+  const chart = await found(".np-views-chart", panel(plot));
+  chart.focus();
+  await userEvent.keyboard("{ArrowRight}");
+  for (let each = 0; each < joined; each += 1) await userEvent.keyboard("{ArrowDown}");
+  await userEvent.keyboard("{Enter}");
+  await eventually(() => written("picked")).toEqual([{ root: "/project", key: run }]);
+  await eventually(() => all(".np-views-readout", panel(plot))[0]?.textContent).toBe(PICKED);
+  const says = "Enter picks the point chosen, as a click does.";
+  expect(document.getElementById(chart.getAttribute("aria-describedby") ?? "")?.textContent).toBe(says);
+  expect(chart.title.endsWith(says)).toBe(true);
+});
+
+test("test_ver112_l_a_run_chosen_in_a_maps_strip_draws_that_run_and_the_form_names_it", async () => {
+  await select(POTENTIAL);
+  const view = await viewOf(POTENTIAL, "views:map");
+  const chooser = await found<HTMLSelectElement>("select[data-chooser='data']", panel(view));
+  expect((await found("select[data-places]", panel(view))).checkVisibility()).toBe(true);
+  // *Data* and, on its own row, *Zoom to*.
+  const lefts = all(".np-views-chooser", panel(view)).map((each) => Math.round(each.getBoundingClientRect().left));
+  expect(lefts).toHaveLength(2);
+  expect(lefts[0]).toBe(lefts[1]);
+  const run = [...chooser.options].map((each) => each.value).find((each) => /^run\/.*-/.test(each)) ?? "";
+  const label = [...chooser.options].find((each) => each.value === run)?.text ?? "";
+  answering<{ data: string }>("choose", ({ data }) => {
+    const entry = data.split("/").at(-1) ?? "";
+    const strip = headOf("potential").choosers?.find((each) => each.id === "data");
+    const choice = { value: entry, label };
+    Object.assign(strip ?? {}, { value: entry });
+    strip?.choices.push({ ...strip.choices[0], ...choice });
+    const held = fieldOf(POTENTIAL, "data");
+    held.value = entry;
+    held.choices?.push({ ...held.choices[0], ...choice });
+    // The other run's own values: each of this one's with its sign turned.
+    const values = map("potential").arrays["field.values"];
+    values.values = (values.values as Float32Array).map((each) => -each);
+  });
+  const drawn = revision(view);
+  await userEvent.selectOptions(chooser, run);
+  await eventually(() => written("choose")).toEqual([{ root: "/project", group: "potential", data: run }]);
+  await eventually(() => revision(view)).toBeGreaterThan(drawn);
+  await eventually(() => all(`${field("group", "data")} button.np-SelectButton`)[0]?.textContent).toBe(
+    `${label}\u25be`,
+  );
+  // The strip is drawn by a read of its own, which may end after the form's.
+  const picked = (): string | undefined =>
+    all<HTMLSelectElement>("select[data-chooser='data']", panel(view))[0]?.selectedOptions[0]?.text;
+  await eventually(picked).toBe(label);
+  await eventually(() => colouredBy(view)).toEqual(
+    float32(map("potential").arrays["field.values"].values as Float32Array),
+  );
+});
+
+// -- (m) ----------------------------------------------------------------------------------------------------------
+
+test("test_ver112_m_the_runs_node_carries_its_deviations_and_its_form_heads_with_one_line_of_them", async () => {
+  const shown = nodeOf("data", SHOWN);
+  const mark = await found(`${row(SHOWN)} [data-mark='warning']`);
+  const { count = 0 } = shown;
+  expect(count).toBeGreaterThan(1);
+  expect(mark.title).toBe(shown.word);
+  expect(mark.textContent).toContain(String(count));
+  const listed = Array.from({ length: count }, (_, at) => `electrolyte.corrections.${at}: none`);
+  const notes = paneOf(SHOWN, "data").sections.flatMap((section) => section.notes);
+  const held = notes.find((each) => each.id === "deviations") as (typeof notes)[0] & { actions: { label: string }[] };
+  page.answers["write/analysis/set"] = () => {
+    held.list = held.list === null ? listed : null;
+    held.actions[0].label = held.list === null ? "Show list" : "Hide list";
+    return new Blob([JSON.stringify({ value: true, topics: [] })]);
+  };
+  await select(SHOWN, "data");
+  const DEVIATIONS = form("data", "[data-note='deviations']");
+  const first = await found(form("data", "[data-note]"));
+  expect(first.dataset.note).toBe("deviations");
+  expect(first.querySelector(".np-FormNoteTitle")?.textContent).toMatch(new RegExp(`${count} changed settings$`));
+  expect(all("li", first)).toHaveLength(0);
+  // The button's spoken name adds the note's title after its label.
+  const toggle = async (label: string): Promise<void> => {
+    const each = await found("button[data-action='deviations']", first);
+    await eventually(() => each.textContent).toMatch(new RegExp(`^${label}`));
+    await pressed(async () => each);
+  };
+  await toggle("Show list");
+  await eventually(() => all(`${DEVIATIONS} li`).map((each) => each.textContent)).toEqual(listed);
+  await toggle("Hide list");
+  await eventually(() => all(`${DEVIATIONS} li`).length).toBe(0);
+  expect(written("set").map((each) => [each.item, each.action])).toEqual([
+    [SHOWN, "deviations"],
+    [SHOWN, "deviations"],
+  ]);
+});
