@@ -1,0 +1,33 @@
+{
+ "lines": [
+  {
+   "number": 0,
+   "time": 1798011242.4541953,
+   "entry": 1,
+   "text": "queued charged-tube to charge",
+   "job": false
+  },
+  {
+   "number": 1,
+   "time": 1798011243.5435438,
+   "entry": 1,
+   "text": "done charged-tube to charge",
+   "job": false
+  },
+  {
+   "number": 2,
+   "time": 1798011243.5514517,
+   "entry": 2,
+   "text": "queued charged-tube to charge",
+   "job": false
+  },
+  {
+   "number": 3,
+   "time": 1798011243.5896733,
+   "entry": 2,
+   "text": "done charged-tube to charge",
+   "job": false
+  }
+ ],
+ "next": 4
+}
