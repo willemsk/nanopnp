@@ -1,0 +1,37 @@
+{
+ "name": "uncharged",
+ "root": "/project",
+ "version": "0.0.0",
+ "items": {
+  "molecular": [
+   {
+    "name": "dielectric-tube",
+    "changed": false,
+    "refused": false
+   }
+  ],
+  "continuum": [
+   {
+    "name": "dielectric-tube",
+    "changed": true,
+    "refused": false
+   }
+  ],
+  "physics": [
+   {
+    "name": "dielectric-tube",
+    "changed": true,
+    "refused": false
+   }
+  ],
+  "study": [
+   {
+    "name": "dielectric-tube",
+    "changed": false,
+    "refused": false
+   }
+  ]
+ },
+ "current": null,
+ "recent": []
+}

@@ -1,0 +1,57 @@
+{
+ "topics": [
+  "study:study",
+  "frame:queue",
+  "study:run"
+ ],
+ "follows": null,
+ "table": {
+  "columns": [
+   "Series",
+   "x",
+   "y"
+  ],
+  "rows": []
+ },
+ "picks": null,
+ "writes": {
+  "pick": null
+ },
+ "context": {},
+ "choosers": [],
+ "commands": [],
+ "stale": null,
+ "pace_ms": 500,
+ "panels": [
+  {
+   "x": {
+    "label": "Newton step",
+    "scale": "linear",
+    "range": [
+     0.0,
+     1.0
+    ],
+    "ticks": []
+   },
+   "y": {
+    "label": "Residual, update",
+    "scale": "log",
+    "range": [
+     0.1,
+     10.0
+    ],
+    "ticks": []
+   }
+  }
+ ],
+ "series": [],
+ "bands": [],
+ "rules": [],
+ "notes": [
+  "No run yet. Run study starts one."
+ ],
+ "omitted": 0,
+ "label": "The convergence of the run: nothing drawn",
+ "key": "beside",
+ "banded": ""
+}

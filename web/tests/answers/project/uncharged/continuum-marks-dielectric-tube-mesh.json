@@ -1,0 +1,30 @@
+{
+ "probes": [],
+ "cuts": [],
+ "vertices": null,
+ "handles": [],
+ "tools": [],
+ "writes": {
+  "probe": "continuum/probe",
+  "cut": null,
+  "vertex": null,
+  "handle": null,
+  "pick": "continuum/pick",
+  "clear": "continuum/clear",
+  "choose": null,
+  "insert": null,
+  "remove": null,
+  "select": null,
+  "shift": null,
+  "tool": null,
+  "paste": null
+ },
+ "topics": [
+  "continuum:model"
+ ],
+ "context": {
+  "root": "/project",
+  "model": "dielectric-tube",
+  "tool": "mesh"
+ }
+}

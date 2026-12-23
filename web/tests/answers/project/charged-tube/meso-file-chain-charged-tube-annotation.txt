@@ -1,0 +1,1 @@
+[{"auth_asym_id": "A", "auth_seq_id": 18, "color": "#4e9ad6"}]

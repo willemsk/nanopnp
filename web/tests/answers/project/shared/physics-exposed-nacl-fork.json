@@ -1,0 +1,54 @@
+{
+ "title": "Exposed values",
+ "columns": [
+  "Value",
+  "Name",
+  "Model's value",
+  "Unit",
+  "Range"
+ ],
+ "rows": [
+  [
+   "Concentration",
+   "concentration",
+   "0.5",
+   "M",
+   "no limit set"
+  ],
+  [
+   "Bias",
+   "bias",
+   "0.05",
+   "V",
+   "no limit set"
+  ]
+ ],
+ "notes": [],
+ "topics": [
+  "molecular:model",
+  "continuum:model",
+  "physics:model",
+  "study:study",
+  "frame:queue"
+ ],
+ "keys": null,
+ "picked": [],
+ "filter": false,
+ "writes": {
+  "pick": null,
+  "edit": null,
+  "paste": null,
+  "fold": null
+ },
+ "context": {},
+ "groups": null,
+ "tips": null,
+ "values": null,
+ "edits": null,
+ "outdated": null,
+ "levels": null,
+ "opens": null,
+ "pace_ms": null,
+ "fit": false,
+ "stale": null
+}

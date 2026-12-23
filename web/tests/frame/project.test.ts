@@ -1,0 +1,320 @@
+// VER-120 (i), (j) and (m), on the page's side: the project tree and the project map, over the recorded project of
+// three studies that share their models, and the note over a model they share.
+
+import { beforeAll, beforeEach, expect, test } from "vitest";
+import { commands, userEvent, page as window_ } from "vitest/browser";
+import { middle } from "../browser";
+import type { OpenPage } from "../page";
+import { all, button, eventually, found, items, pressed } from "./frame";
+import {
+  back,
+  CHARGE_MAP,
+  marked,
+  openProject,
+  placeOf,
+  STUDIES,
+  type Study,
+  stands,
+  TREE,
+  toolRow,
+  treeOf,
+  unfold,
+  WALK,
+  walked,
+} from "./tree";
+
+const TUBE = "charged-tube";
+const MAP = "[data-view-id='study:map']";
+
+let page: OpenPage;
+beforeAll(async () => {
+  page = await openProject("project/shared");
+});
+beforeEach(() => page.fresh());
+
+test("test_ver120_i_each_row_shows_its_suite_and_tool_and_back_walks_them_all_first_of_three", WALK, () =>
+  walked(page, 0),
+);
+test("test_ver120_i_each_row_shows_its_suite_and_tool_and_back_walks_them_all_second_of_three", WALK, () =>
+  walked(page, 1),
+);
+test("test_ver120_i_each_row_shows_its_suite_and_tool_and_back_walks_them_all_third_of_three", WALK, () =>
+  walked(page, 2),
+);
+
+test("test_ver120_i_models_carry_their_marks_and_the_filter_keeps_what_is_changed", () => marked(page));
+
+test("test_ver120_i_a_model_in_no_study_stands_at_the_foot_while_it_is_selected", async () => {
+  const spare = "physics/spare";
+  const row = "tr[data-key='project/physics/spare']";
+  const foot = (): number => all(`${TREE} [data-item='${spare}']`).length;
+  // The form of the model picked, as the write's topic has the page read it again.
+  page.answers["write/library/pick"] = () => {
+    const form = page.answers["library/form?item=library/use:unused&tool=library:models"] as { sections: unknown[] };
+    const open = {
+      id: "open",
+      label: "Open in Physics",
+      primary: true,
+      command: "app:show-item",
+      args: { item: spare },
+    };
+    form.sections.push({ title: "spare", notes: [], fields: [], tables: [], actions: [open] });
+    queueMicrotask(() => page.changed("library:shown"));
+    return { select: "library/use:unused" };
+  };
+  await found(STUDIES);
+  expect(foot()).toBe(0);
+  // The foot's line counts the unused models and shows them in the Library.
+  const line = await found("[data-region='rail'] .np-RailFoot button");
+  expect(line.dataset.unused).toBe(String(treeOf(page).unused));
+  await pressed(async () => line);
+  await pressed(row);
+  await button("Open in Physics");
+  expect(page.writes.filter((each) => each.name === "library/pick").map((each) => each.values)).toEqual([
+    { root: "/project", key: "project/physics/spare" },
+  ]);
+  await eventually(foot).toBe(1);
+  await pressed(toolRow(`${spare}#physics:conditions`));
+  await stands(page, "physics", spare, "physics:conditions");
+  await pressed(`${TREE} [data-item='study/second'] .np-RowLabel`);
+  await eventually(foot).toBe(0);
+  await back();
+  await eventually(foot).toBe(1);
+  await stands(page, "physics", spare, "physics:conditions");
+  expect(page.errors).toEqual([]);
+});
+
+interface Cell {
+  id: string;
+  title: string;
+  line: string;
+  link: number | null;
+  state: string;
+  change: string;
+  first: number;
+  tools: { tool: string; state: string }[];
+  downstream: string[];
+}
+interface MapScene {
+  columns: { study: string; headline: string | null }[];
+  cells: Cell[];
+}
+const scene = (): MapScene => page.answers["study/map?study="] as MapScene;
+
+async function mapInFront(): Promise<void> {
+  await eventually(() => page.state().activeView).toBe("study:map");
+  expect(page.state().suite).toBe("study");
+  await found(`${MAP} [data-cell]`);
+}
+const cellOf = (id: string): string => `${MAP} [data-cell='${id}']`;
+const root = (): Promise<void> => pressed(`${TREE} [data-root] .np-RowLabel`);
+
+test("test_ver120_j_each_cell_shows_its_read_and_lights_what_a_change_of_it_reaches", async () => {
+  await mapInFront();
+  const { cells, columns } = scene();
+  const drawn = all(`${MAP} [data-cell]`).map((cell) => ({
+    id: cell.dataset.cell,
+    title: cell.querySelector(".np-study-celltitle")?.textContent,
+    line: cell.querySelector(".np-study-line")?.textContent ?? "",
+    link: cell.dataset.link === "" ? null : Number(cell.dataset.link),
+    state: cell.querySelector<HTMLElement>("[data-main] .np-study-state")?.dataset.state ?? "none",
+    tools: all("[data-tool]", cell).map((tool) => [
+      tool.dataset.tool,
+      tool.querySelector<HTMLElement>(".np-study-state")?.dataset.state ?? "none",
+    ]),
+  }));
+  const byId = <T extends { id?: string }>(each: T[]): T[] =>
+    each.toSorted((a, b) => ((a.id ?? "") < (b.id ?? "") ? -1 : 1));
+  expect(byId(drawn)).toEqual(
+    byId(
+      cells.map(({ id, title, line, link, state, tools, change }) => ({
+        id,
+        title,
+        line,
+        link,
+        state,
+        // A study's own cell opens its first tool by its title.
+        tools: (change ? tools : tools.slice(1)).filter((each) => each.tool).map((each) => [each.tool, each.state]),
+      })),
+    ),
+  );
+  const heads = all(`${MAP} .np-study-colhead`).map((head) => [
+    head.dataset.study,
+    head.querySelector(".np-study-headline")?.textContent,
+  ]);
+  expect(heads).toEqual(columns.map((each) => [each.study, each.headline ?? ""]));
+  const marks = (page.answers["frame/marks"] as { studies: Record<string, { headline: string | null }> }).studies;
+  expect(Object.fromEntries(heads.map(([study, text]) => [study, text || null]))).toEqual(
+    Object.fromEntries(Object.entries(marks).map(([study, mark]) => [study, mark.headline])),
+  );
+  // The model neighbours share stands over both their columns.
+  const box = async (id: string): Promise<DOMRect> => (await found(cellOf(id))).getBoundingClientRect();
+  const [span, first, last] = [await box(`physics@${TUBE}`), await box(`runs@${TUBE}`), await box("runs@second")];
+  expect([Math.round(span.left), Math.round(span.right)]).toEqual([Math.round(first.left), Math.round(last.right)]);
+
+  const lit = (): string[] =>
+    all(`${MAP} [data-lit]`)
+      .map((each) => each.dataset.cell ?? "")
+      .toSorted();
+  for (const { id, downstream } of cells) {
+    const main = await found(`${cellOf(id)} [data-main]`);
+    const reached = [...new Set(downstream)].toSorted();
+    main.scrollIntoView({ block: "nearest", inline: "nearest" });
+    await commands.mouse([{ do: "move", ...middle(main) }]);
+    await eventually(lit).toEqual(reached);
+    main.focus();
+    expect(lit(), id).toEqual(reached);
+    await commands.mouse([{ do: "move", x: 0, y: 0 }]);
+  }
+
+  page.answers["write/study/open"] = { select: `continuum/${TUBE}`, tool: CHARGE_MAP };
+  await pressed(`${cellOf("physics@third")} [data-tool='physics:conditions']`);
+  await stands(page, "physics", "physics/nacl-fork", "physics:conditions");
+  await root();
+  await pressed(`${cellOf(`charge@${TUBE}`)} [data-main]`);
+  await stands(page, "meso", `continuum/${TUBE}`, CHARGE_MAP);
+  expect(page.writes.filter((each) => each.name === "study/open").map((each) => each.values)).toEqual([
+    { root: "/project", study: TUBE, pair: false },
+  ]);
+  await root();
+  await pressed(`${cellOf("setup@second")} [data-tool='study:sweep']`);
+  await stands(page, "study", "study/second", "study:sweep");
+  await page.quiet();
+  expect(page.errors).toEqual([]);
+});
+
+/** Clone the study `third` five times, in every answer that lists a study. */
+function eightStudies(): string[] {
+  const names = [0, 1, 2, 3, 4].map((each) => `study-${each}`);
+  const { cells, columns } = scene();
+  const { studies } = treeOf(page);
+  const states = page.answers["study/states"] as Record<string, unknown>;
+  const marks = page.answers["frame/marks"] as { studies: Record<string, unknown> };
+  const own = cells.filter((each) => each.id.endsWith("@third"));
+  for (const name of names) {
+    const first = columns.push({ ...columns[2], study: name }) - 1;
+    const renamed = (id: string): string => id.replace(/@third$/, `@${name}`);
+    for (const each of own)
+      cells.push({ ...each, id: renamed(each.id), first, downstream: each.downstream.map(renamed) });
+    studies.push({ ...studies[2], name });
+    items(page).study.push({ ...items(page).study[2], name });
+    states[`study/${name}`] = states["study/third"];
+    marks.studies[name] = marks.studies.third;
+  }
+  return studies.map((each) => each.name);
+}
+
+test("test_ver120_j_eight_studies_scroll_sideways_with_the_stages_pinned_and_the_open_one_in_view", async () => {
+  await window_.viewport(1280, 800);
+  await mapInFront();
+  const studies = eightStudies();
+  page.changed("frame:project", "study:study");
+  await eventually(() => all(`${MAP} .np-study-colhead`).length).toBe(8);
+  const map = await found(`${MAP} .np-study-map`);
+  const box = (each: Element): DOMRect => each.getBoundingClientRect();
+  const stages = (): DOMRect[] => all(".np-study-stage", map).map(box);
+  const edge = (): number => Math.max(...stages().map((each) => Math.abs(each.left - box(map).left)));
+  const inView = (): string | null => {
+    const open = map.querySelector<HTMLElement>(".np-study-colhead[data-open]");
+    if (open === null) return null;
+    const { left, right } = box(open);
+    const names = Math.max(...stages().map((each) => each.right));
+    return left >= names - 1 && right <= box(map).left + map.clientWidth + 1 ? (open.dataset.study ?? null) : null;
+  };
+  expect(map.scrollWidth).toBeGreaterThan(map.clientWidth);
+  expect([map.scrollLeft, edge()]).toEqual([0, 0]);
+  for (const study of [studies[studies.length - 1], studies[0], studies[4]]) {
+    await pressed(`${TREE} [data-item='study/${study}'] .np-Chevron`);
+    await eventually(inView).toBe(study);
+    expect(edge(), "the stages' names at the left edge").toBeLessThanOrEqual(1);
+  }
+  expect(map.scrollLeft).toBeGreaterThan(0);
+  await page.quiet();
+  expect(page.errors).toEqual([]);
+});
+
+test("test_ver120_j_the_arrows_walk_the_map_and_one_button_takes_the_tab_key", async () => {
+  await mapInFront();
+  const stops = (): number => all(`${MAP} .np-study-grid button[tabindex='0']`).length;
+  await eventually(stops).toBe(1);
+  const at = (): string | undefined => {
+    const cell = document.activeElement?.closest<HTMLElement>("[data-cell], .np-study-colhead");
+    return cell?.dataset.cell ?? cell?.dataset.study;
+  };
+  (await found(`${cellOf("molecular@second")} [data-main]`)).focus();
+  // The column walked is kept through the cell that spans two.
+  for (const cell of ["continuum@second", "charge@second", `physics@${TUBE}`, "setup@second"]) {
+    await userEvent.keyboard("{ArrowDown}");
+    expect(at()).toBe(cell);
+  }
+  await userEvent.keyboard("{Home}");
+  expect(at()).toBe(`setup@${TUBE}`);
+  await userEvent.keyboard("{End}");
+  expect(at()).toBe("setup@third");
+  expect(stops()).toBe(1);
+  expect(page.errors).toEqual([]);
+});
+
+const NOTE = "[data-region='properties'] [data-note='shared']";
+const noteText = (): string | undefined => all(NOTE)[0]?.textContent ?? undefined;
+
+/** Fork the physics model of `study` in each answer that names it; give the fork's item. */
+function forked(study: Study, marks: Record<string, { studies: string[]; runs: number }>): string {
+  const was = study.models.physics;
+  const name = `${was.name}-${study.name}`;
+  const item = `physics/${name}`;
+  study.models.physics = { ...was, name, item, fork: true, users: 1 };
+  for (const each of treeOf(page).studies) if (each.models.physics.item === was.item) each.models.physics.users -= 1;
+  items(page).physics.push({ name, changed: false, refused: false });
+  marks[was.item].studies = marks[was.item].studies.filter((each) => each !== study.name);
+  marks[item] = { studies: [study.name], runs: 0 };
+  // The project's own fork of the same model stands for the new one, whose form says whose fork it is.
+  for (const key of Object.keys(page.answers)) {
+    const read = key.split("?")[0];
+    if (/^physics\/\w+\?.*nacl-fork/.test(key))
+      page.answers[read] ??= ({ tool }: Record<string, unknown>) =>
+        page.answers[tool === undefined ? key : `${read}?item=physics/nacl-fork&tool=${tool}`];
+  }
+  return item;
+}
+
+test("test_ver120_m_the_note_over_a_shared_model_names_its_studies_and_a_fork_ends_it", async () => {
+  const [item, tool] = [`physics/${TUBE}`, "physics:electrolyte"];
+  const { models } = page.answers["frame/marks"] as { models: Record<string, { studies: string[]; runs: number }> };
+  const mark = models[item];
+  // The fork's study is reached too.
+  expect(mark.studies).toEqual([TUBE, "second", "third"]);
+  expect(mark.runs).toBeGreaterThan(1);
+  await found(STUDIES);
+  for (const each of ["physics:equations", tool]) {
+    await page.execute("app:show-tool", { item, tool: each });
+    await eventually(noteText).toContain("Shared by 3 studies");
+    for (const study of mark.studies) expect(noteText()).toContain(study);
+    expect(noteText()).toContain(`leaves ${mark.runs} finished runs out of date`);
+  }
+  // A model one study uses has no note.
+  await page.execute("app:show-item", { item: "molecular/blank" });
+  await eventually(() => placeOf(page).item).toBe("molecular/blank");
+  await eventually(noteText).toBeUndefined();
+
+  page.answers["write/frame/fork-for-study"] = () => {
+    const select = forked(treeOf(page).studies[0], models);
+    queueMicrotask(() => page.changed("frame:project"));
+    return { select };
+  };
+  await unfold(page, TUBE);
+  await page.execute("app:show-tool", { item, tool });
+  const action = await found(`${NOTE} [data-action='fork-for-study']`);
+  expect(action.textContent).toMatch(/^Fork for this study/);
+  await pressed(async () => action);
+  const fork = `physics/${TUBE}-${TUBE}`;
+  await stands(page, "physics", fork, tool);
+  expect(page.writes.filter((each) => each.name === "frame/fork-for-study").map((each) => each.values)).toEqual([
+    { root: "/project", study: TUBE, kind: "physics" },
+  ]);
+  await eventually(noteText).toBeUndefined();
+  await eventually(() => all("[data-region='properties'] [data-note='fork']")[0]?.textContent).toContain(TUBE);
+  await found(`${TREE} [data-item='${fork}']`);
+  await page.quiet();
+  expect(page.errors).toEqual([]);
+});

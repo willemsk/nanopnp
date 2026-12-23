@@ -1,0 +1,546 @@
+{
+ "sections": [
+  {
+   "title": null,
+   "notes": [],
+   "fields": [
+    {
+     "id": "built-over",
+     "label": "Molecular model",
+     "kind": "choice",
+     "value": null,
+     "unit": null,
+     "choices": [
+      {
+       "value": "charged-tube",
+       "label": "charged-tube",
+       "held": null
+      },
+      {
+       "value": "blank",
+       "label": "blank",
+       "held": null
+      }
+     ],
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": "The molecular model this model is built over outside a study. A study names its own.",
+     "terms": [
+      "molecular-model"
+     ],
+     "hint": null,
+     "held": "Not used: the model draws its own pore.",
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    }
+   ],
+   "tables": [],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": null,
+   "notes": [
+    {
+     "id": "gate",
+     "tone": "info",
+     "title": "Quality gate",
+     "lines": [
+      "SICN and gamma each above 0.3. The mesh is not built yet."
+     ],
+     "list": null,
+     "terms": [
+      "gate"
+     ],
+     "actions": [],
+     "detail": null,
+     "verdict": true,
+     "quiet": false
+    }
+   ],
+   "fields": [],
+   "tables": [],
+   "actions": [
+    {
+     "id": "build",
+     "label": "Build mesh",
+     "icon": null,
+     "symbol": null,
+     "primary": true,
+     "held": null,
+     "field": null,
+     "confirm": null,
+     "command": null,
+     "args": null
+    }
+   ],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": null,
+   "notes": [],
+   "fields": [
+    {
+     "id": "numerics.mesh.backend",
+     "label": "Mesher",
+     "kind": "choice",
+     "value": "netgen",
+     "unit": null,
+     "choices": [
+      {
+       "value": "gmsh",
+       "label": "gmsh",
+       "held": null
+      },
+      {
+       "value": "netgen",
+       "label": "netgen",
+       "held": null
+      }
+     ],
+     "default": "netgen",
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": null,
+     "held": "An idealised pore sits at z = 0 and is meshed by netgen.",
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    },
+    {
+     "id": "numerics.mesh.size_scale",
+     "label": "Size scale",
+     "kind": "number",
+     "value": 1.0,
+     "unit": null,
+     "choices": null,
+     "default": 1.0,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    }
+   ],
+   "tables": [],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": "Mesh parts",
+   "notes": [
+    {
+     "id": "salt",
+     "tone": "info",
+     "title": null,
+     "lines": [
+      "Built alone at 0.15 M. A study at another salt builds its own mesh."
+     ],
+     "list": null,
+     "terms": null,
+     "actions": [],
+     "detail": null,
+     "verdict": false,
+     "quiet": false
+    },
+    {
+     "id": "later",
+     "tone": "info",
+     "title": null,
+     "lines": [
+      "Refinement regions and boundary layers come in a later phase."
+     ],
+     "list": null,
+     "terms": null,
+     "actions": [],
+     "detail": null,
+     "verdict": false,
+     "quiet": false
+    }
+   ],
+   "fields": [],
+   "tables": [
+    {
+     "id": "parts",
+     "title": null,
+     "columns": [
+      "Part",
+      "Size the build uses, × 1"
+     ],
+     "rows": [
+      {
+       "id": "protein",
+       "label": "Protein",
+       "lines": [
+        "not used",
+        "An idealised pore's mesh reads only the global and wall sizes."
+       ],
+       "fields": [],
+       "pressed": false,
+       "actions": [
+        {
+         "id": "pick:protein",
+         "label": "Pick protein",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": null,
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": "Domains"
+      },
+      {
+       "id": "electrolyte",
+       "label": "Electrolyte",
+       "lines": [
+        "not used",
+        "An idealised pore's mesh reads only the global and wall sizes."
+       ],
+       "fields": [],
+       "pressed": false,
+       "actions": [
+        {
+         "id": "pick:electrolyte",
+         "label": "Pick electrolyte",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": null,
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": "Domains"
+      },
+      {
+       "id": "membrane",
+       "label": "Membrane",
+       "lines": [
+        "4 nm, the global size",
+        "The membrane takes the global size."
+       ],
+       "fields": [],
+       "pressed": false,
+       "actions": [
+        {
+         "id": "pick:membrane",
+         "label": "Pick membrane",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": null,
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": "Domains"
+      },
+      {
+       "id": "wall",
+       "label": "Wall, the protein's surface",
+       "lines": [
+        "0.35 nm, typed"
+       ],
+       "fields": [
+        {
+         "id": "numerics.mesh.wall_h_nm",
+         "label": "Size, wall",
+         "kind": "number",
+         "value": 0.35,
+         "unit": "nm",
+         "choices": null,
+         "default": "auto",
+         "changed": "value",
+         "refusal": null,
+         "tone": null,
+         "help": null,
+         "terms": null,
+         "hint": "Blank: a fifth of the Debye length, at most 0.05 nm, × the size scale.",
+         "held": null,
+         "aside": null,
+         "step": null,
+         "digits": null,
+         "resets": true,
+         "accepts": null,
+         "folder": null,
+         "min": null,
+         "max": null,
+         "lines": null,
+         "search": false,
+         "columns": null
+        }
+       ],
+       "pressed": false,
+       "actions": [
+        {
+         "id": "pick:wall",
+         "label": "Pick wall, the protein's surface",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": null,
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": "Boundaries"
+      },
+      {
+       "id": "arc",
+       "label": "Outer boundary",
+       "lines": [
+        "not used",
+        "An idealised pore's mesh reads only the global and wall sizes."
+       ],
+       "fields": [],
+       "pressed": false,
+       "actions": [
+        {
+         "id": "pick:arc",
+         "label": "Pick outer boundary",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": null,
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": "Boundaries"
+      },
+      {
+       "id": "axis",
+       "label": "Axis in the pore",
+       "lines": [
+        "not used",
+        "An idealised pore's mesh reads only the global and wall sizes."
+       ],
+       "fields": [],
+       "pressed": false,
+       "actions": [
+        {
+         "id": "pick:axis",
+         "label": "Pick axis in the pore",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": null,
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": "Boundaries"
+      },
+      {
+       "id": "global",
+       "label": "Global",
+       "lines": [
+        "4 nm, typed"
+       ],
+       "fields": [
+        {
+         "id": "numerics.mesh.maxh_nm",
+         "label": "Global size",
+         "kind": "number",
+         "value": 4,
+         "unit": "nm",
+         "choices": null,
+         "default": null,
+         "changed": "value",
+         "refusal": null,
+         "tone": null,
+         "help": null,
+         "terms": null,
+         "hint": "Blank uses the default, 10 nm.",
+         "held": null,
+         "aside": null,
+         "step": null,
+         "digits": null,
+         "resets": true,
+         "accepts": null,
+         "folder": null,
+         "min": null,
+         "max": null,
+         "lines": null,
+         "search": false,
+         "columns": null
+        }
+       ],
+       "pressed": false,
+       "actions": [
+        {
+         "id": "pick:global",
+         "label": "Pick global",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": null,
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": "Global"
+      }
+     ],
+     "empty": null,
+     "folds": true,
+     "folded": false
+    }
+   ],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": "Elements",
+   "notes": [],
+   "fields": [
+    {
+     "id": "colour",
+     "label": "Coloured by",
+     "kind": "choice",
+     "value": "material",
+     "unit": null,
+     "choices": [
+      {
+       "value": "material",
+       "label": "Material",
+       "held": null
+      },
+      {
+       "value": "sicn",
+       "label": "SICN",
+       "held": null
+      },
+      {
+       "value": "gamma",
+       "label": "Gamma",
+       "held": null
+      }
+     ],
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": "SICN and gamma measure each element's quality.",
+     "terms": null,
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    }
+   ],
+   "tables": [
+    {
+     "id": "bands",
+     "title": "SICN",
+     "columns": [
+      "Quality"
+     ],
+     "rows": [],
+     "empty": "The mesh is not built yet: build it to see its quality.",
+     "folds": true,
+     "folded": false
+    },
+    {
+     "id": "worst",
+     "title": "Worst elements",
+     "columns": [
+      "Element"
+     ],
+     "rows": [],
+     "empty": "The mesh is not built yet: build it to see its worst elements.",
+     "folds": true,
+     "folded": false
+    }
+   ],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": "Built",
+   "notes": [],
+   "fields": [],
+   "tables": [
+    {
+     "id": "built",
+     "title": "Built",
+     "columns": [
+      "Figure"
+     ],
+     "rows": [],
+     "empty": "Not built yet.",
+     "folds": false,
+     "folded": false
+    }
+   ],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  }
+ ]
+}

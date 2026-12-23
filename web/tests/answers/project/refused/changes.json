@@ -1,0 +1,60 @@
+[
+ {
+  "item": "molecular/charged-tube",
+  "changes": [
+   {
+    "path": "inputs.pqr.format",
+    "kind": "value",
+    "owner": "molecular",
+    "value": "pqr",
+    "default": "not set",
+    "label": "Format",
+    "target": "molecular/charged-tube",
+    "tool": null
+   },
+   {
+    "path": "inputs.pqr.path",
+    "kind": "value",
+    "owner": "molecular",
+    "value": "../../inputs/atoms.pqr",
+    "default": "not set",
+    "label": "Path",
+    "target": "molecular/charged-tube",
+    "tool": null
+   }
+  ]
+ },
+ {
+  "item": "continuum/charged-tube",
+  "changes": null
+ },
+ {
+  "item": "physics/charged-tube",
+  "changes": [
+   {
+    "path": "physics.model",
+    "kind": "value",
+    "owner": "physics",
+    "value": "pnp-ns",
+    "default": "epnp-ns",
+    "label": "Model",
+    "target": "physics/charged-tube",
+    "tool": null
+   },
+   {
+    "path": "physics.solid_permittivities",
+    "kind": "value",
+    "owner": "physics",
+    "value": "protein 20, membrane 3.2",
+    "default": "none",
+    "label": "Solid permittivities",
+    "target": "physics/charged-tube",
+    "tool": null
+   }
+  ]
+ },
+ {
+  "item": "study/charged-tube",
+  "changes": null
+ }
+]

@@ -1,0 +1,53 @@
+{
+ "document": {
+  "metadata": {
+   "version": "1.4"
+  },
+  "root": {
+   "kind": "root",
+   "children": []
+  }
+ },
+ "files": {},
+ "background": "#0d0f13",
+ "topics": [
+  "molecular:model",
+  "molecular:layers",
+  "frame:queue",
+  "frame:settings"
+ ],
+ "picked": [],
+ "bar": null,
+ "switches": null,
+ "keys": null,
+ "writes": {
+  "pick": null,
+  "switch": null
+ },
+ "context": {
+  "root": "/project",
+  "model": "blank"
+ },
+ "framing": null,
+ "axis": null,
+ "empty": "No structure yet: drop a file here, or choose it in Prepare structure.",
+ "drop": {
+  "write": "molecular/set",
+  "context": {
+   "root": "/project",
+   "item": "molecular/blank",
+   "tool": "molecular:prepare",
+   "field": "structure.source.path"
+  },
+  "accepts": [
+   ".pdb",
+   ".ent",
+   ".cif",
+   ".mmcif",
+   ".pdb.gz",
+   ".ent.gz",
+   ".cif.gz",
+   ".mmcif.gz"
+  ]
+ }
+}

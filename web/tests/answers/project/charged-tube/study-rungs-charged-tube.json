@@ -1,0 +1,41 @@
+{
+ "title": "Rungs",
+ "columns": [
+  "#",
+  "Rung",
+  "Steps",
+  "Closed on",
+  "Last update",
+  "Least damping",
+  "Forced"
+ ],
+ "rows": [],
+ "notes": [
+  "No run yet. Run study starts one."
+ ],
+ "topics": [
+  "study:study",
+  "frame:queue",
+  "study:run"
+ ],
+ "keys": null,
+ "picked": [],
+ "filter": false,
+ "writes": {
+  "pick": null,
+  "edit": null,
+  "paste": null,
+  "fold": null
+ },
+ "context": {},
+ "groups": null,
+ "tips": null,
+ "values": null,
+ "edits": null,
+ "outdated": null,
+ "levels": null,
+ "opens": null,
+ "pace_ms": 500,
+ "fit": false,
+ "stale": null
+}

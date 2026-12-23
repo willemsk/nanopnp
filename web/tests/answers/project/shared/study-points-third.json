@@ -1,0 +1,37 @@
+{
+ "title": "Points",
+ "columns": [
+  "Point"
+ ],
+ "rows": [],
+ "notes": [
+  "No sweep yet. Add an axis."
+ ],
+ "topics": [
+  "molecular:model",
+  "continuum:model",
+  "physics:model",
+  "study:study",
+  "frame:queue"
+ ],
+ "keys": null,
+ "picked": [],
+ "filter": false,
+ "writes": {
+  "pick": null,
+  "edit": null,
+  "paste": null,
+  "fold": null
+ },
+ "context": {},
+ "groups": null,
+ "tips": null,
+ "values": null,
+ "edits": null,
+ "outdated": null,
+ "levels": null,
+ "opens": null,
+ "pace_ms": null,
+ "fit": false,
+ "stale": null
+}

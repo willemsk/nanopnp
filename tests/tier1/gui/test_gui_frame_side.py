@@ -30,6 +30,7 @@ from nanopnp.gui.workbench.events import Events
 from nanopnp.gui.workbench.frame import FrameSide
 from nanopnp.gui.workbench.interface import Context
 from nanopnp.gui.workbench.opened import Opened, pump
+from nanopnp.gui.workbench.suites.library import LibrarySide
 from tests.gui.gui_server import run_apart
 
 
@@ -374,6 +375,45 @@ def test_ver102_r_a_models_writes_answer_the_item_the_tree_selects_and_one_in_us
     assert spare.is_file(), "asked alone, the deletion deletes nothing"
     configured.delete_model(context, "physics/spare", root)
     assert not spare.exists()
+
+
+def test_ver120_m_a_fork_for_a_study_is_named_in_that_study_alone(configured: FrameSide) -> None:
+    context, project = _context(configured.opened), configured.opened.project
+    assert project is not None
+    project.studies.clone("charged-tube", "second")
+
+    def named() -> dict[tuple[str, str], str]:
+        tree = cast("dict[str, Any]", configured.tree(context))
+        return {
+            (study["name"], kind): model["item"]
+            for study in tree["studies"]
+            for kind, model in study["models"].items()
+        }
+
+    before = named()
+    made = configured.fork_for_study(context, "charged-tube", "physics", root=str(project.root))
+    fork = "physics/charged-tube-charged-tube"
+    assert made == {"select": fork}
+    assert named() == before | {("charged-tube", "physics"): fork}
+    marks = cast("dict[str, Any]", configured.marks(context))["models"]
+    assert marks[fork]["studies"] == ["charged-tube"]
+
+
+def test_ver120_i_a_model_picked_in_the_library_opens_in_its_suite_by_the_frames_command(
+    configured: FrameSide,
+) -> None:
+    context, project = _context(configured.opened), configured.opened.project
+    assert project is not None
+    library = LibrarySide(configured.opened)
+    picked = library.pick(context, str(project.root), "project/physics/charged-tube")
+    node = cast("dict[str, Any]", picked)["select"]
+    form = cast("dict[str, Any]", library.form(context, node))
+    actions = {each["label"]: each for part in form["sections"] for each in part["actions"]}
+    opens = actions["Open in Physics"]
+    assert (opens["command"], opens["args"]) == (
+        "app:show-item",
+        {"item": "physics/charged-tube"},
+    )
 
 
 def _store(side: FrameSide) -> dict[str, Any]:
