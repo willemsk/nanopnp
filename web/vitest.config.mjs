@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { playwright } from "@vitest/browser-playwright";
 import { chromium } from "playwright";
 import { defineConfig } from "vitest/config";
+import { PATIENCE_MS } from "./tests/patience.ts";
 
 const web = dirname(fileURLToPath(import.meta.url));
 
@@ -121,8 +122,10 @@ export default defineConfig({
   },
   test: {
     include: ["tests/**/*.test.{ts,tsx}"],
-    testTimeout: 30_000,
-    hookTimeout: 60_000,
+    testTimeout: 2 * PATIENCE_MS,
+    hookTimeout: 2 * PATIENCE_MS,
+    // `expect.poll` gives up after 1 s of its own, which a busy computer takes over one draw.
+    expect: { poll: { timeout: PATIENCE_MS } },
     browser: {
       enabled: true,
       headless: true,

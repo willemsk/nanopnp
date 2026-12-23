@@ -4,6 +4,7 @@
 
 import { onTestFinished } from "vitest";
 import { commands } from "vitest/browser";
+import { PATIENCE_MS } from "./patience";
 
 export type Button = "left" | "middle" | "right";
 
@@ -40,17 +41,74 @@ export function middle(element: Element): { x: number; y: number } {
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
+/** Wait for `count` animation frames. */
+export async function frames(count: number): Promise<void> {
+  for (let each = 0; each < count; each += 1) await new Promise((done) => requestAnimationFrame(done));
+}
+
+/** Wait for the fonts of what is drawn: the browser asks for one at its first use, and a text widens as it comes. */
+export async function lettered(): Promise<void> {
+  // A text drawn since the last frame asks for its font as it is laid out.
+  document.body.getBoundingClientRect();
+  while (document.fonts.status !== "loaded") await document.fonts.ready;
+}
+
+/** What gives the element a pointer aims at, asked anew at each try: a page that draws again may replace it. */
+export type Find = () => Element | Promise<Element>;
+
 /**
- * Click an element with the real mouse, or double-click it, in the middle of its box once that is scrolled into view.
+ * The middle of the element `find` gives, once it is scrolled into view, has stood still for two frames and has nothing
+ * over it. What the page measures itself by, as the pane's room for its footer, is right a frame after it is drawn,
+ * and a menu slides in. An element that never comes to stand so fails, by what was wrong at the last try.
+ */
+export async function aim(find: Find): Promise<{ x: number; y: number }> {
+  const until = Date.now() + PATIENCE_MS;
+  for (;;) {
+    try {
+      const element = await find();
+      element.scrollIntoView({ block: "nearest", inline: "nearest" });
+      const before = middle(element);
+      await frames(2);
+      const at = middle(element);
+      if (!element.isConnected) throw new Error("the element to press left the page");
+      if (at.x !== before.x || at.y !== before.y) throw new Error("the element to press moves");
+      const hit = document.elementFromPoint(at.x, at.y);
+      if (hit === null || !(element.contains(hit) || hit.contains(element)))
+        throw new Error(`${hit?.outerHTML.slice(0, 200) ?? "nothing"} lies over the element to press`);
+      return at;
+    } catch (error) {
+      if (Date.now() >= until) throw error;
+      await frames(1);
+    }
+  }
+}
+
+/**
+ * Focus the element `find` gives, once it has kept the focus for two frames: one drawn anew leaves the focus behind, and
+ * the keys pressed next would reach the page's body. One that never keeps it fails by its own text.
+ */
+export async function focus(find: Find): Promise<void> {
+  const until = Date.now() + PATIENCE_MS;
+  for (;;) {
+    try {
+      const element = (await find()) as HTMLElement;
+      element.focus();
+      await frames(2);
+      if (document.activeElement === element && element.isConnected) return;
+      throw new Error(`the focus did not stay on ${element.outerHTML.slice(0, 200)}`);
+    } catch (error) {
+      if (Date.now() >= until) throw error;
+      await frames(1);
+    }
+  }
+}
+
+/**
+ * Click with the real mouse, or double-click, the element `find` gives, once a pointer can aim at it.
  * `userEvent.click` finds the element again by its role and name, which it reads wrongly as `named` says.
  */
-export async function press(element: Element, how: "click" | "double" = "click"): Promise<void> {
-  element.scrollIntoView({ block: "nearest", inline: "nearest" });
-  const at = middle(element);
-  const hit = document.elementFromPoint(at.x, at.y);
-  if (hit === null || !(element.contains(hit) || hit.contains(element)))
-    throw new Error(`${hit?.outerHTML.slice(0, 200) ?? "nothing"} lies over the element to press`);
-  await commands.mouse([{ do: how, ...at }]);
+export async function press(find: Find, how: "click" | "double" = "click", button: Button = "left"): Promise<void> {
+  await commands.mouse([{ do: how, ...(await aim(find)), button }]);
 }
 
 /** Press the real mouse at `from`, move it by `by` in two steps, and release it. */

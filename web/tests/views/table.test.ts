@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { commands, userEvent } from "vitest/browser";
 import type { TableScene } from "../../src/scenes";
 import { type Answers, answersOf } from "../answers";
-import { clipboard, drag, middle, press } from "../browser";
+import { aim, clipboard, drag, press } from "../browser";
 import { type Mounted, mountView } from "../mount";
 
 const MARKS = "gallery:marks";
@@ -37,8 +37,9 @@ const all = (view: Mounted, selector: string): HTMLElement[] => [
 const row = (view: Mounted, key: string): HTMLElement => one(view, `tbody tr[data-key='${key}']`);
 const body = (view: Mounted): HTMLElement => one(view, ".np-views-table-body");
 const head = (view: Mounted, column: number): Promise<void> =>
-  press(one(view, `thead th[data-column='${column}'] button`));
-const group = (view: Mounted, name: string): Promise<void> => press(one(view, `tr[data-header='${name}'] button`));
+  press(() => one(view, `thead th[data-column='${column}'] button`));
+const group = (view: Mounted, name: string): Promise<void> =>
+  press(() => one(view, `tr[data-header='${name}'] button`));
 const filter = (view: Mounted, words: string): Promise<void> => userEvent.fill(one(view, "[data-filter]"), words);
 const probe = (view: Mounted): Record<string, unknown> => view.handle.probe?.() ?? {};
 const focused = (): string | null => (document.activeElement as HTMLElement | null)?.dataset.key ?? null;
@@ -68,7 +69,7 @@ const picked = { name: "gallery/pick-row", values: { source: "gallery", key: "s1
 
 test("test_ver103_m_a_tables_row_clicked_is_written_with_its_key_and_drawn_picked", async () => {
   const view = await table("table");
-  await press(one(view, "tbody tr[data-key='s1'] td"));
+  await press(() => one(view, "tbody tr[data-key='s1'] td"));
   expect(view.writes).toEqual([picked]);
   await reread(view, () => {
     sceneOf("table").picked = ["s1"];
@@ -232,7 +233,7 @@ function csvRows(text: string): string[][] {
 
 async function copied(view: Mounted, tool: string): Promise<string> {
   const held = clipboard();
-  await press(one(view, `.np-views-strip button[data-tool='${tool}']`));
+  await press(() => one(view, `.np-views-strip button[data-tool='${tool}']`));
   await expect.poll(() => held.text).not.toBe("");
   return held.text;
 }
@@ -305,7 +306,7 @@ test("test_ver103_z_a_rows_button_and_the_right_arrow_show_the_rows_under_it", a
   };
   expect(await commands.named("button", "Sweep A")).toBe(1);
   expect(button().getAttribute("aria-expanded")).toBe("false");
-  await press(button());
+  await press(button);
   // The one write folds: none picks the row.
   expect(view.writes).toEqual([fold(true)]);
   await reread(view, answer(open(shut)));
@@ -313,7 +314,7 @@ test("test_ver103_z_a_rows_button_and_the_right_arrow_show_the_rows_under_it", a
   expect(document.activeElement).toBe(button());
   const opened = keys(view);
   expect(opened).toEqual(["r1", "r2", "a", "a:0", "a:1", "a:2", "b", "b:0", "b:1", "b:2", "c"]);
-  await press(button());
+  await press(button);
   expect(view.writes.at(-1)).toEqual(fold(false));
   await reread(view, answer(shut));
   expect(keys(view)).not.toContain("a:0");
@@ -374,10 +375,11 @@ test("test_ver103_z_a_long_table_draws_the_rows_near_the_visible_ones_and_reache
   await userEvent.keyboard("{End}");
   await expect.poll(focused).toBe(last);
   await expect.element(row(view, last)).toBeInViewport({ ratio: 1 });
+  await expect.poll(() => rowsDrawn(view)).toBeGreaterThan(0);
   expect(row(view, last).getAttribute("aria-rowindex")).toBe(String(LONG_ROWS + 1));
   const atLast = rowsDrawn(view);
   await userEvent.keyboard("{ArrowUp}");
-  expect(focused()).toBe(`n${LONG_ROWS - 2}`);
+  await expect.poll(focused).toBe(`n${LONG_ROWS - 2}`);
   await userEvent.keyboard("{ArrowDown}{Enter}");
   expect(view.writes).toEqual([{ name: "gallery/pick-row", values: { source: "gallery", key: last }, files: {} }]);
   await reread(view, () => {
@@ -405,15 +407,18 @@ test("test_ver103_z_a_row_scrolled_out_of_a_long_table_keeps_the_arrows_place", 
   halfway(view);
   await expect.poll(() => all(view, "tbody tr[data-key='n2']").length).toBe(0);
   expect(document.activeElement).toBe(body(view));
-  const box = body(view).getBoundingClientRect();
-  const centre = box.top + box.height / 2;
-  const across = all(view, "tbody tr[data-key]").some((each) => {
-    const at = each.getBoundingClientRect();
-    return at.top <= centre && at.bottom >= centre;
-  });
-  expect(across).toBe(true);
+  await expect
+    .poll(() => {
+      const box = body(view).getBoundingClientRect();
+      const centre = box.top + box.height / 2;
+      return all(view, "tbody tr[data-key]").some((each) => {
+        const at = each.getBoundingClientRect();
+        return at.top <= centre && at.bottom >= centre;
+      });
+    })
+    .toBe(true);
   await userEvent.keyboard("{ArrowDown}");
-  expect(focused()).toBe("n3");
+  await expect.poll(focused).toBe("n3");
   await expect.element(row(view, "n3")).toBeInViewport({ ratio: 1 });
 });
 
@@ -479,9 +484,21 @@ test("test_ver103_z_a_paced_view_reads_once_for_many_topics_and_never_drops_the_
 
 const grip = (view: Mounted, column: number): HTMLElement =>
   one(view, `thead th[data-column='${column}'] [role='separator']`);
+/** Wait until the columns are as wide as `expected`, within a pixel: a width is set as the table is laid out. */
+const wide = (view: Mounted, expected: number[], columns = [...expected.keys()]): Promise<void> =>
+  expect
+    .poll(() => {
+      const found = widths(view);
+      near(
+        columns.map((column) => found[column]),
+        columns.map((column) => expected[column]),
+      );
+      return found.length;
+    })
+    .toBe(expected.length) as unknown as Promise<void>;
 const widths = (view: Mounted): number[] => all(view, "thead th").map((each) => each.getBoundingClientRect().width);
-const dragEdge = (view: Mounted, column: number, by: number): Promise<void> =>
-  drag(middle(grip(view, column)), { x: by, y: 0 });
+const dragEdge = async (view: Mounted, column: number, by: number): Promise<void> =>
+  drag(await aim(() => grip(view, column)), { x: by, y: 0 });
 
 /** How many of a column's cells an ellipsis cuts. */
 const cut = (view: Mounted, column: number): number =>
@@ -524,13 +541,13 @@ test("test_ver103_aa_a_double_click_shows_a_columns_longest_text_and_a_box_is_ne
   const view = await table("table");
   const before = widths(view);
   await dragEdge(view, ORDER, -before[ORDER]);
-  near([widths(view)[ORDER]], [before[ORDER]]);
+  await wide(view, before, [ORDER]);
   await dragEdge(view, MEANING, 60 - before[MEANING]);
-  expect(cut(view, MEANING)).toBeGreaterThan(0);
-  await press(grip(view, MEANING), "double");
-  near([widths(view)[MEANING]], [before[MEANING]]);
-  await press(grip(view, MEANING), "double");
-  expect(cut(view, MEANING)).toBe(0);
+  await expect.poll(() => cut(view, MEANING)).toBeGreaterThan(0);
+  await press(() => grip(view, MEANING), "double");
+  await wide(view, before, [MEANING]);
+  await press(() => grip(view, MEANING), "double");
+  await expect.poll(() => cut(view, MEANING)).toBe(0);
 });
 
 test("test_ver103_aa_a_command_shows_every_columns_text_whole_and_gives_the_widths_back", async () => {
@@ -542,10 +559,10 @@ test("test_ver103_aa_a_command_shows_every_columns_text_whole_and_gives_the_widt
   expect(command?.label).toContain("Show the table's texts whole");
   view.execute("views:whole-columns");
   await expect.poll(() => widths(view)).not.toEqual(before);
-  expect([0, 1, 2].map((column) => cut(view, column))).toEqual([0, 0, 0]);
-  expect(cutNames(view)).toEqual([]);
+  await expect.poll(() => [0, 1, 2].map((column) => cut(view, column))).toEqual([0, 0, 0]);
+  await expect.poll(() => cutNames(view)).toEqual([]);
   view.execute("views:whole-columns");
-  near(widths(view), before);
+  await wide(view, before);
 });
 
 test("test_ver103_aa_a_name_beside_its_chevron_and_a_head_longer_than_its_cells_stand_whole", async () => {
@@ -554,9 +571,9 @@ test("test_ver103_aa_a_name_beside_its_chevron_and_a_head_longer_than_its_cells_
   const before = widths(view);
   view.execute("views:whole-columns");
   await expect.poll(() => all(view, "table[data-sized]").length).toBe(1);
-  expect(cutNames(view)).toEqual([]);
+  await expect.poll(() => cutNames(view)).toEqual([]);
   view.execute("views:whole-columns");
-  near(widths(view), before);
+  await wide(view, before);
 });
 
 test("test_ver103_aa_a_long_tables_column_is_as_wide_as_the_longest_text_out_of_the_page", async () => {
@@ -564,11 +581,10 @@ test("test_ver103_aa_a_long_tables_column_is_as_wide_as_the_longest_text_out_of_
   const longest = 900;
   sceneOf("long").rows[longest][0] = `Row ${longest}, whose name is the longest of all`;
   const view = await table("long");
-  await press(grip(view, 0), "double");
+  await press(() => grip(view, 0), "double");
   body(view).scrollTop = (body(view).scrollHeight * longest) / LONG_ROWS;
   const name = `tbody tr[data-key='n${longest}'] th`;
-  await expect.poll(() => all(view, name).length).toBe(1);
-  expect(one(view, name).scrollWidth).toBeLessThanOrEqual(one(view, name).clientWidth);
+  await expect.poll(() => one(view, name).scrollWidth - one(view, name).clientWidth).toBeLessThanOrEqual(0);
 });
 
 test("test_ver103_aa_a_long_table_keeps_a_width_set_as_it_scrolls", async () => {
@@ -576,10 +592,10 @@ test("test_ver103_aa_a_long_table_keeps_a_width_set_as_it_scrolls", async () => 
   const view = await table("long");
   const before = widths(view);
   await dragEdge(view, 0, 80);
+  await wide(view, [before[0] + 80, ...before.slice(1)]);
   const dragged = widths(view);
   body(view).focus();
   await userEvent.keyboard("{End}");
   await expect.poll(focused).toBe(`n${LONG_ROWS - 1}`);
-  near(dragged, [before[0] + 80, ...before.slice(1)]);
-  near(widths(view), dragged);
+  await wide(view, dragged);
 });
