@@ -193,6 +193,8 @@ build 1243.
   `project/charged-tube` shown alone took 2.7 s in Meso and Molecular, 0.9 s elsewhere) and up to 700 s (the browser
   tests' seconds times the ratio of the views' or the frame's moved tests), so the stage would take about 5 minutes,
   between 4 and 7.
+- Measured again once every wait asks anew and WP8.29 has merged, one run each on four cores, alone: all 180 took 162 s,
+  and the 146 without the tag 55 s.
 - Two more runs of all 180, before the tags, gave 32 and 29 tests over 3 s, and 34 took over 3 s in one or the other.
   Those 34 carry `ci`; the other 146 took 41 s, run alone.
 - `actions/upload-artifact` leaves out a hidden folder unless `include-hidden-files` is set.
