@@ -14,13 +14,14 @@ import pytest
 from nanopnp.cli import build_parser, main
 from nanopnp.core.errors import EXIT_OK
 from nanopnp.core.hashing import decode_floats
-from nanopnp.io.runs import ArtefactRef, RunRecord, StageRecord, write_record
+from nanopnp.io.runs import RUN_RECORD_FILENAME, ArtefactRef, RunRecord, StageRecord, write_record
 from nanopnp.io.store import Store
-from nanopnp.sweep.collect import DATASET_CSV, DATASET_FILENAME, collect
+from nanopnp.sweep.collect import DATASET_CSV, DATASET_FILENAME, collect, read_members
 from nanopnp.sweep.document import load_sweep, loads_sweep
 from nanopnp.sweep.forecast import forecast
 from nanopnp.sweep.plan import PLAN_FILENAME, plan_from_document, read_plan, write_plan
 from nanopnp.sweep.run import MEMBERS_DIRNAME, THREAD_VARIABLES, MemberResult, pin_threads
+from tests.tier1.sweep.test_forecast import _plan as small_plan
 
 BASE = """
 schema: nanopnp/case/v0.8
@@ -328,3 +329,41 @@ def test_ver123_plan_prints_each_axis_and_an_estimate_from_its_own_folders_membe
     assert [axis["form"] for axis in payload["axes"]] == ["generate", "csv", "sample"]
     assert payload["workers"] == 1
     assert payload["estimate"]["solves"] == 1
+
+
+# -- the cluster script and the runs folder -----------------------------------
+
+
+@pytest.mark.parametrize(
+    ("scheduler", "names"),
+    [
+        ("slurm", ["submit.sh", "submit.member.sbatch", "submit.collect.sbatch"]),
+        ("shell", ["run.sh"]),
+    ],
+)
+def test_ver123_script_writes_its_files_beside_the_plan_with_no_carriage_return(
+    planned: Path,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    scheduler: str,
+    names: list[str],
+) -> None:
+    command = ["sweep", "script", str(planned), "--scheduler", scheduler, "--workdir"]
+    assert main([*command, str(tmp_path), "--store", str(tmp_path / "s"), "--json"]) == EXIT_OK
+    written = [Path(path) for path in json.loads(capsys.readouterr().out)["scripts"]]
+    assert written == [planned.parent / name for name in names]
+    for path in written:
+        assert b"\r" not in path.read_bytes()
+    assert str(tmp_path / "s") in written[-1].read_text(encoding="utf-8")
+
+
+def test_ver123_run_keeps_a_members_run_folder_where_runs_says(tmp_path: Path) -> None:
+    path = write_plan(small_plan(tmp_path / "study"), tmp_path / "run")
+    runs, store = tmp_path / "project-runs", tmp_path / "s"
+    command = ["sweep", "run", str(path), "--index", "0", "--store", str(store)]
+    assert main([*command, "--runs", str(runs)]) == EXIT_OK
+    (member,) = read_members(path.parent)
+    assert member.directory is not None
+    assert Path(member.directory).is_relative_to(runs)
+    assert (Path(member.directory) / RUN_RECORD_FILENAME).is_file()
+    assert not (store / "runs").exists()

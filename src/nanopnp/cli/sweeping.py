@@ -1,8 +1,9 @@
-"""The sweep command, plan, run, collect and import, and the mesh-error command over a sweep."""
+"""The sweep command with its actions, and the mesh-error command over a sweep."""
 
 from __future__ import annotations
 
 import argparse
+import shlex
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -30,7 +31,7 @@ def _sweep(args: argparse.Namespace) -> int:
 
     if args.action == "run":
         _refuse_unread_options(args, args.parser)
-    store = Store(args.store)
+    store = Store(args.store, runs=getattr(args, "runs", None))
     if args.action == "plan":
         plan = plan_from_document(args.document, check_meshes=not args.no_mesh_check)
         if args.directory is None:
@@ -151,6 +152,66 @@ def _axis_line(axis: Mapping[str, Canonicalisable]) -> str:
     else:
         start = f"origin {worded(at)}"
     return f"{axis['name']}: {axis['length']} value(s), {made}, {start}"
+
+
+def _sweep_script(args: argparse.Namespace) -> int:
+    from nanopnp.io.store import Store, atomic_write_bytes
+    from nanopnp.sweep import cluster
+    from nanopnp.sweep.plan import read_plan
+
+    slurm = args.scheduler == "slurm"
+    _refuse_other_schedulers(args, args.parser)
+    plan = read_plan(args.plan)
+    out: Path = args.out or args.plan.parent / ("submit.sh" if slurm else "run.sh")
+    # The root as the store resolves it: a script names every path in full.
+    store = Store(args.store).root
+    if slurm:
+        texts = cluster.slurm(
+            plan,
+            args.plan,
+            store=store,
+            runs=args.runs,
+            workdir=args.workdir,
+            out=out,
+            time=args.time or cluster.TIME_LIMIT,
+            concurrency=args.concurrency or cluster.CONCURRENCY,
+            array_size=args.array_size or cluster.ARRAY_SIZE,
+            directives=args.directive or (),
+        )
+    else:
+        texts = cluster.shell(
+            plan,
+            args.plan,
+            store=store,
+            runs=args.runs,
+            workdir=args.workdir,
+            out=out,
+            workers=args.workers or plan.workers or 1,
+        )
+    for path, text in texts.items():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        # As bytes: these are bash scripts, which a carriage return written on Windows breaks.
+        atomic_write_bytes(path, text.encode("utf-8"))
+    first, *_ = texts
+    lines = [f"script   {path}" for path in texts]
+    lines.append(
+        f"Read {'them' if len(texts) > 1 else 'it'} first, then run: bash {shlex.quote(str(first))}"
+    )
+    _emit({"scripts": [str(path) for path in texts]}, lines, as_json=args.json)
+    return EXIT_OK
+
+
+def _refuse_other_schedulers(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:
+    slurm = {
+        "--time": args.time,
+        "--concurrency": args.concurrency,
+        "--array-size": args.array_size,
+        "--directive": args.directive,
+    }
+    unread = {"--workers": args.workers} if args.scheduler == "slurm" else slurm
+    given = [flag for flag, value in unread.items() if value is not None]
+    if given:
+        parser.error(f"A {args.scheduler} script has no use for {listed(given)}. Leave it out.")
 
 
 def _sweep_import(args: argparse.Namespace) -> int:
@@ -302,9 +363,11 @@ def _sweep_dataset(args: argparse.Namespace, plan: SweepPlan, directory: Path) -
 
 
 def register(subparsers: Subparsers) -> None:
-    """Add the sweep subcommand with its plan, run, collect and import actions."""
+    """Add the sweep subcommand with its plan, run, collect, script and import actions."""
     # FR-24
-    sweep = subparsers.add_parser("sweep", help="Plan, run or collect a parameter sweep.")
+    sweep = subparsers.add_parser(
+        "sweep", help="Plan, run or collect a parameter sweep, or script it for a cluster."
+    )
     actions = sweep.add_subparsers(dest="action", required=True)
 
     planner = _common(actions.add_parser("plan", help="Enumerate and check every point."))
@@ -338,6 +401,14 @@ def register(subparsers: Subparsers) -> None:
     )
     runner.add_argument("plan", type=Path, help="The plan file that 'sweep plan' wrote.")
     runner.add_argument("--store", type=Path, default=None, help="The root of the artefact store.")
+    runner.add_argument(
+        "--runs",
+        type=Path,
+        default=None,
+        metavar="FOLDER",
+        help="The folder that keeps the members' run folders, such as a project's runs/. The "
+        "default is runs/ in the store.",
+    )
     target = runner.add_mutually_exclusive_group()
     target.add_argument(
         "--index",
@@ -366,6 +437,75 @@ def register(subparsers: Subparsers) -> None:
     )
     collector.add_argument("--csv", action="store_true", help="Also write the flat CSV export.")
     collector.set_defaults(handler=_sweep)
+
+    writer = _common(
+        actions.add_parser(
+            "script",
+            help="Write a script that runs a plan on a cluster.",
+            description="Write a script that runs a sweep plan wave by wave and then collects its "
+            "dataset. With --scheduler slurm, it submits each wave as job arrays, each after the "
+            "one before. With --scheduler shell, it runs the waves itself, for a workstation or "
+            "as the start of a script for another scheduler. The paths in it are this computer's, "
+            "so plan the sweep and write the script where they run.",
+        )
+    )
+    writer.add_argument("plan", type=Path, help="The plan file that 'sweep plan' wrote.")
+    writer.add_argument("--scheduler", choices=("slurm", "shell"), required=True)
+    writer.add_argument("--store", type=Path, default=None, help="The root of the artefact store.")
+    writer.add_argument(
+        "--runs",
+        type=Path,
+        default=None,
+        metavar="FOLDER",
+        help="The folder that keeps the members' run folders, such as a project's runs/. The "
+        "default is runs/ in the store.",
+    )
+    writer.add_argument(
+        "--out",
+        type=Path,
+        default=None,
+        metavar="FILE",
+        help="The script to write. The default is submit.sh for Slurm and run.sh for the shell, "
+        "beside the plan.",
+    )
+    writer.add_argument(
+        "--workdir",
+        type=Path,
+        default=Path(),
+        help="The folder the script works in. The default is the current one.",
+    )
+    writer.add_argument(
+        "--time", default=None, help="Slurm: each job's time limit. The default is 02:00:00."
+    )
+    writer.add_argument(
+        "--concurrency",
+        type=_positive_int,
+        default=None,
+        help="Slurm: how many points run at once at most. The default is 64.",
+    )
+    writer.add_argument(
+        "--array-size",
+        type=_positive_int,
+        default=None,
+        help="Slurm: how many points one job array holds at most, under the cluster's "
+        "MaxArraySize. The default is 1000.",
+    )
+    writer.add_argument(
+        "--directive",
+        action="append",
+        default=None,
+        metavar="NAME=VALUE",
+        help="Slurm: a further sbatch option of every job, such as account=my-project. Repeat it "
+        "for more.",
+    )
+    writer.add_argument(
+        "--workers",
+        type=_positive_int,
+        default=None,
+        help="Shell: how many points run at once. The default is the sweep document's workers:, "
+        "or 1.",
+    )
+    writer.set_defaults(handler=_sweep_script, parser=writer)
 
     importer = _common(
         actions.add_parser(
