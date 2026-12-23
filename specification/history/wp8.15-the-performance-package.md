@@ -1,0 +1,35 @@
+---
+type: Ruling Record
+title: "8.2 8.15: The performance package, agreed 23 December 2026"
+description: "Records the author's rulings at WP8.15's plan: the speeds of the first read after start-up and of a big project are measured and reported and gate nothing; a hidden view gives up its graphics memory only under pressure, past eight kept alive; and the store says when it was cleaned, with a setting that also looks through its folders."
+---
+
+#### 8.2 8.15: The performance package, agreed 23 December 2026
+
+Rulings by the author on 23 December 2026, at `/np-plan wp 8.15`, carried by `/np-carry`. The author chose Fable 5.2
+at high effort for the plan, the recommendation, for the package's signals (§8.2.56 BF9; RUL-p927-2), lanes where
+they pay (RUL-p722-1) and a stack of linked pull requests (RUL-p986-1). The plan's decisions were drafted and grounded
+on the code at `774b45c` by the draft's helper, which handed back three questions, the points the Phase 8 plan's
+WP8.15 entry and REV-8.28-3 leave open, each with its options, their consequences and a preview; the carrying session
+put them to the author in one call and returned the answers unchanged, and the same helper, resumed, finished the
+plan. The author took one recommendation, chose another offered option on the speed lines, and answered the question
+on the store in free text, picking no option.
+
+Not asked again, as already ruled: the maps' lines in software and on a graphics card, the control on an empty page,
+and what happens with no valid login (RUL-P8.3-7; RUL-P8.1-5; the Phase 8 plan's criteria 6, 7 and 16 and *What the
+author supplies*). Decided by the plan and told to the author in the round's brief, with no objection: the routes by
+which a map's arrays are sent once, a grid is drawn as an image and the molecule's text is kept, and that the card's
+measure runs the real server on the Colab machine.
+
+RUL-8.15-3 is recorded in the author's own words. The question's options were listed in the order "The store says
+when it was cleaned (Recommended)", "Look through the store's folders" and "Leave it as it is", so the plan reads
+"A" as the first and "B" as the second, and "a toggle … in options" as a setting on the workbench's Settings page,
+off unless the user turns it on. This is wider than any option the question held: both are built, about 2 agent hours
+together by the two options' previews. The plan's summary puts this reading before the author, who approves it or
+changes it at the plan's merge.
+
+| # | Decision | Consequence | Clause changed, and when |
+|---|---|---|---|
+| RUL-8.15-1 | *Added 23 December 2026, at WP8.15's plan.* **The first read after start-up and a big project are measured and reported, and gate nothing.** Asked "Which speed lines must the first read after start-up and a big project meet? The phase plan gives the maps their lines, but asks for 'the server's cold reads' with no line, and three earlier packages left this one speeds to measure with no size: a long sweep opened in Runs, the project map, and Points with a large sample. Nothing measures them today. (The Phase 8 plan's WP8.15 entry; RUL-P7.1-8.)", and offered a gate at stated sizes (*the recommendation*: the phase registers a line before its number is known), a measure reported that gates nothing, and a gate at ten times those sizes, the author chose "Measure and report, gate nothing", described as "The same reads are timed and written down, and nothing fails on them. A slow one becomes a review item for the polish package." | WP8.15 times each view's first draw on a freshly started server, and, on a project with a sweep of 1,000 points, 50 studies and a sample of 5,000 points, how long *Runs*, the project map and *Points* take to open and to answer a change. The numbers go into the package's record and no criterion of the phase holds them. A read slower than 5 s to open, or than 200 ms to answer a change, is recorded as a review item owned by WP8.16; those two numbers say what is reported as slow and are no line of the phase | The Phase 8 plan's WP8.15 entry, in this commit. Open: WP8.15's items 2 and 12 |
+| RUL-8.15-2 | *Added 23 December 2026, at WP8.15's plan.* **A hidden view gives up its graphics memory only under pressure.** Asked "When should a view you are not looking at give up its graphics memory? Every map, 3D view and molecule you open keeps a graphics context until you close it, also in suites you have left. A browser lets one page hold only so many (about 16 in Chrome; the build measures it), then takes the oldest away, and today nothing redraws that view. The phase plan says a hidden suite's are 'released' but not when. (Audit ledger line 3-8.)", and offered release under pressure alone (*the recommendation*: it bounds graphics memory and stays under the browser's cap without slowing every change of suite), release as soon as a suite is hidden, and no release with a lost view repaired, the author chose "Only under pressure (Recommended)", with its preview as written | The workbench keeps at most 8 maps, 3D views and molecules alive. A view on screen is never released. Past 8, the hidden view shown longest ago gives up its WebGL context and is drawn again when shown, from what the page holds, with no read from the server and its camera kept. A view whose context the browser took is drawn again the same way. A view kind takes part by two optional calls of the plugin interface, whose version stays 0 | WB-146, in this commit; VER-124 (i) and (j), in this commit. Open: WP8.15's item 10 |
+| RUL-8.15-3 | *Added 23 December 2026, at WP8.15's plan.* **The store says when it was cleaned, and a setting also looks through its folders.** Asked "Should the workbench notice when another program cleans the project's store? Study's 'Before the run' says which stages a run will reuse. If you clean the store from a terminal or a second window while the workbench is open, it goes on saying 'reused' until something else makes it read again. The run itself is always right, because it builds what is missing. Nothing in the workbench follows another program's clean-up today. (REV-8.28-3.)", and offered a mark the store writes at each clean-up (*the recommendation*: one check a second costs nothing measurable, where looking through the store's folders grows with the store), a look through the store's folders, and no change, the author picked none and answered: "A, with a toggle for B in options." | Every clean-up of a store by nanopnp that removes an entry writes a mark in the store. The workbench reads that one file each second, and every screen that says what is built reads again: *Before the run*, the project map and each suite's tools and views. A setting under *Runs and storage*, off by default and settable by the user or by a project, makes the workbench also look through the store's folders every 5 s, so that an entry deleted by hand is noticed too. With the setting off, a deletion by hand is not noticed, as today | §5.3.2's NOTE on the store's clean-up, with WP8.15's item 6; WB-147, in this commit; VER-124 (f), in this commit. Open: WP8.15's item 6 |
