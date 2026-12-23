@@ -465,6 +465,38 @@ def test_ver111_a_an_undo_answers_the_one_value_it_went_from_and_to(bench: Bench
     assert step is not None and value_changed(step) is None
 
 
+def test_ver102_t_the_history_names_a_values_step_and_its_undo_names_the_field_it_set_back(
+    bench: Bench,
+) -> None:
+    # The menu and the notice read these: a step with no field would leave *Show* nowhere to go.
+    context, item, label = bench.context(), _physics(bench), f"Temperature of physics model {NAME}"
+    call = bench.set("physics", "electrolyte", item, field=TEMPERATURE, value=302.25)
+    assert bench.written(call, {"item": item, "field": TEMPERATURE})
+    assert bench.frame.history(context) == {"undo": label, "redo": None}
+    undone = bench.frame.undo(context, str(bench.root))
+    assert isinstance(undone, dict)
+    assert {name: undone[name] for name in ("label", "item", "path", "tool")} == {
+        "label": label,
+        "item": item,
+        "path": TEMPERATURE,
+        "tool": None,
+    }
+    assert bench.frame.history(context) == {"undo": None, "redo": label}
+
+
+def test_ver102_u_a_changed_values_reset_takes_it_out_of_the_file_and_undoes(bench: Bench) -> None:
+    item = _physics(bench)
+    path = bench.project.path("physics", NAME)
+    bench.written(bench.set("physics", "electrolyte", item, field=TEMPERATURE, value=307.25))
+    edited = path.read_bytes()
+    reset = bench.written(lambda c: bench.frame.reset(c, item, TEMPERATURE, str(bench.root)))
+    assert reset is not None
+    body = yaml.safe_load(path.read_text(encoding="utf-8"))
+    assert "temperature_K" not in body.get("electrolyte", {})
+    bench.undo()
+    assert path.read_bytes() == edited
+
+
 def test_ver111_d_a_new_step_empties_redo(bench: Bench) -> None:
     item = f"physics/{NAME}"
     bench.written(bench.set("physics", "electrolyte", item, field=TEMPERATURE, value=310))

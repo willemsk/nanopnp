@@ -46,6 +46,10 @@
   "physics/marks?model=charged-tube": {"file": "physics-marks.json", "type": "json", "model": "gui.workbench.scenes.Marks"},
   "physics/equations?model=charged-tube": {"file": "physics-equations.json", "type": "json", "model": "gui.workbench.scenes.EquationsScene"},
   "physics/electrolyte?model=charged-tube": {"like": "gallery/solved:gallery/chart?which=electrolyte", "type": "json", "model": "gui.workbench.scenes.PlotScene"},
-  "physics/pane?item=physics/charged-tube&tool=physics:electrolyte": {"file": "physics-electrolyte.json", "type": "json", "model": "gui.workbench.forms.ServedForm"}
+  "physics/pane?item=physics/charged-tube&tool=physics:electrolyte": {"file": "physics-electrolyte.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "physics/pane?item=physics/charged-tube&tool=physics:equations": {"file": "physics-equations-form.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "continuum/pane?item=continuum/charged-tube&tool=continuum:region": {"file": "continuum-region.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "continuum/region?model=charged-tube&tool=region": {"file": "continuum-region.bin", "type": "arrays", "model": "gui.workbench.scenes.MapHead"},
+  "continuum/marks?model=charged-tube&tool=region": {"file": "continuum-region-marks.json", "type": "json", "model": "gui.workbench.scenes.Marks"}
  }
 }

@@ -1,0 +1,167 @@
+{
+ "sections": [
+  {
+   "title": null,
+   "notes": [],
+   "fields": [
+    {
+     "id": "built-over",
+     "label": "Molecular model",
+     "kind": "choice",
+     "value": null,
+     "unit": null,
+     "choices": [{"value": "charged-tube", "label": "charged-tube", "held": null}],
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": "The molecular model this model is built over outside a study. A study names its own.",
+     "terms": ["molecular-model"],
+     "hint": null,
+     "held": "Not used: the model draws its own pore.",
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    }
+   ],
+   "tables": [],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": null,
+   "notes": [],
+   "fields": [],
+   "tables": [],
+   "actions": [
+    {"id": "build", "label": "Build region", "icon": null, "symbol": null, "primary": true, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+   ],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": null,
+   "notes": [],
+   "fields": [
+    {
+     "id": "domain",
+     "label": "Domain",
+     "kind": "choice",
+     "value": "all",
+     "unit": null,
+     "choices": [
+      {"value": "all", "label": "All domains", "held": null},
+      {"value": "protein", "label": "Protein", "held": null},
+      {"value": "membrane", "label": "Membrane", "held": null},
+      {"value": "electrolyte", "label": "Electrolyte", "held": null}
+     ],
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": "Or pick one on the map.",
+     "terms": null,
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    },
+    {"id": "geometry.membrane.thickness_nm", "label": "Membrane thickness", "kind": "number", "value": 2.8, "unit": "nm", "choices": null, "default": 2.8, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+    {"id": "geometry.membrane.centre_z_nm", "label": "Membrane centre, z", "kind": "number", "value": 0.0, "unit": "nm", "choices": null, "default": 0.0, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+    {"id": "geometry.reservoir.radius_nm", "label": "Reservoir radius", "kind": "number", "value": 30.0, "unit": "nm", "choices": null, "default": 250.0, "changed": "value", "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": true, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+    {"id": "charge.exclusion_offset_nm", "label": "Ion-exclusion offset", "kind": "number", "value": 0.0, "unit": "nm", "choices": null, "default": 0.0, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+   ],
+   "tables": [],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": null,
+   "notes": [
+    {
+     "id": "later",
+     "tone": "info",
+     "title": null,
+     "lines": ["Drawing the domains by hand comes in a later phase."],
+     "list": null,
+     "terms": null,
+     "actions": [],
+     "detail": null,
+     "verdict": false,
+     "quiet": false
+    }
+   ],
+   "fields": [],
+   "tables": [],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": "Built",
+   "notes": [],
+   "fields": [],
+   "tables": [
+    {
+     "id": "built",
+     "title": "Built",
+     "columns": ["Figure"],
+     "rows": [
+      {
+       "id": "Area, electrolyte",
+       "label": "Area, electrolyte",
+       "lines": ["1336 nm²"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "Area, membrane",
+       "label": "Area, membrane",
+       "lines": ["71.37 nm²"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "Area, protein",
+       "label": "Area, protein",
+       "lines": ["6 nm²"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      }
+     ],
+     "empty": "Not built yet.",
+     "folds": false,
+     "folded": false
+    }
+   ],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  }
+ ]
+}
