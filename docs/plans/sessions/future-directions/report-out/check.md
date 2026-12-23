@@ -231,3 +231,114 @@ one series alone, and some series hide each other.
 widths; a rebuild from a clean clone.
 
 [ruling-6.md](ruling-6.md) carries the repairs to the writer and to the builder.
+
+## Stage 2: the first check of the storyboard, at `dbe1f78`
+
+The writer handed back the opening and the parts of Spikes 2 and 2b on 23 December 2026:
+`deck.md` and `deck-sources.md` on `claude/report-out` at `dbe1f78`, 22 slides. Two fresh agents
+checked them, as the storyboard's brief orders. A source checker reported against K1 to K4, K6
+and K7 with every source open, and opened the cited text of all 235 rows that name a file. A
+reader took K5 from an extract that a script of the parent session made: each slide's title,
+words and rulings and the description of its visual, and nothing else. The parent session wrote
+K5's key from `report.md` before it read the storyboard, and held it back.
+
+**The first part is not yet checked.** Four of the six marks of the source checker fail, and K5
+fails on its list of terms. No number is wrong and no registered word is misquoted.
+
+| Mark | Result | Why |
+|---|---|---|
+| K1, traced | Pass with findings | Every numeral in digits has a row and agrees with its source; the checker recomputed the spikes' scores from their committed files. Some counts in words have no number row (13), and one pair of values stands under the wrong range (4) |
+| K2, verdicts | Fail | 2b-10 leaves out what each repair fails at the measured errors, which rule 4 orders on the slide (1); 2b-11 gives the ruling without its object (2). The registered words, ruling 1's sentence, the rulings and their dates are exact |
+| K3, nothing new | Fail | Seven sentences or titles say more than their source or lose a scope (2 to 8) |
+| K4, shape | Fail on one count | D2b-07 has 42 words of labels against 40 (9). Every other count, the order, the kinds and the fields hold |
+| K5, the viewer's test | Fail | Nine of ten answers hold every element of the key. The list of unexplained terms is not empty |
+| K6, buildable | Fail | The data suffices for every figure. Five entries leave the builder to guess on points that matter (10 to 12, and the list below) |
+| K7, form | Pass, land not run by the checker | No prose line over 100 characters, no American spelling, no bare pipe |
+
+**What must be repaired**, in the source checker's numbering.
+
+1. **2b-10** says "At the measured error neither passes" and not why. Rule 4 orders both halves
+   on the slide. The verdict also takes four sentences where K2 says one; the writer declared
+   that departure.
+2. **2b-11** says the plan "sets no hard threshold". The report has "no hard threshold on a
+   conductance".
+3. **2-06** makes the factor of 2.55 follow from the missing conduction of the double layer. By
+   the report and Spike 2's check it follows from giving each ion a series of its own with bulk
+   electrolyte at the mouths; the missing conduction is a reading that the check does not prove.
+4. **2-04's notes** set the pooled values 0.996 and 0.997, which are of the whole set, after a
+   sentence on radii of 1 nm and above, where the values are 0.997 and 0.992.
+5. **2-03's** *What the viewer must grasp* says the 1D model passes if it orders the pores nearly
+   as the full model does in every group. A pass needs five marks, and the floor is 0.50.
+6. **0-02** says a fresh checker tried to break each result. Spike 4's is not yet checked, and
+   that stands in the notes alone.
+7. **0-02** calls a spike a study that answers one question. The cited lines do not say so, and
+   Spike 4's brief asks four things.
+8. **0-03's** title has each spike serve one part of the plan. Spikes 1 and 3 have two rows in
+   the report's front table.
+9. **D2b-07** has 42 words of labels with the label its second setting adds.
+10. **D0-01 and D2b-02** use the solid arrow, which the conventions give to an ion's current, for
+    the direction in which an ion moves. As drawn, the two ions' currents on 0-01 cancel, and the
+    point of 2b-02 is reversed.
+11. **A2-1** is built with the pore's axis upright and one mouth. The deck's convention is an
+    axis from left to right, and neither entry says which gives way.
+12. **2b-08** leaves out of I2b-1 more than it names: the fourth objective at 0.8 of the median,
+    which ruling 4 has the figure draw, and the block's rank agreement.
+
+**What should be repaired.** 13: counts in words without a number row. 14: 2b-10 and 2b-05 give
+the block as support and drop that Spike 2's model holds there too. 15: "failed on all 450 pores"
+reads as "wrong for every pore". 16: 2b-02's third sentence has lost "Spike 2's model" and
+"wide". 17: 2-03 gives rank agreement from 0 to 1, and two later figures print negative values.
+18: the one-line formula of 2-04's notes does not hold for the flow. 19: 2b-08's text alternative
+says W2's points lie about the line, and 88 % lie above it. 20: 2b-09's notes drop "at most" and
+"taken as". 21: 2-01 says the design tool solves the full model for every candidate, which its
+source does not. 22: 2-07 does not say its numbers are of the whole set. 23: D2b-03 lists a fact
+that it does not depict. 24: both files cite the brief at `641b6f3`; its valid text is `d27f25b`.
+
+**K6, what a builder would have to guess.**
+
+- 0-01 and 2b-02: what the arrows mean (10).
+- 0-03: the order and width of the bands; the lines cross, and one band holds two waves.
+- 2-03: what the gauge shows, and how many pores and crossings to draw.
+- 2-04: whether the one-line formula shows limits, whether a failed number is marked, and
+  whether the outline at 0.50 goes for the two observables that have no floor.
+- 2-05: whether the built note on ranks and values stays on the slide.
+- 2-06: whether the enlarged resistors are to scale, and the struck-through arrow's direction.
+- 2b-01 and 2b-04: the orientation (11); whether the curve along the axis and its legend stay;
+  whether the animation starts by itself; how each frame's status is worded.
+- 2b-07: where the mark at the limit sits on a row of 20 dots, and why the failing row has none.
+- 2b-08: see 12; whether the rings and the salt legend stay.
+- Nothing for 0-02, 2-01, 2-02, 2-07, 2-08, 2b-03, 2b-05, 2b-06, 2b-09, 2b-10 and 2b-11.
+
+No diagram breaks ruling 5's rule for a moving schematic. Putting V3, M1 and M4 in plain words
+contradicts no entry, caption or amended mark.
+
+**K5, the reader.** Against the key, the reader gave every element for Spike 2's problem,
+proposal, verdict and limit, and for all five questions of Spike 2b, the author's ruling
+included. For Spike 2's main result one element is missing: that the 1D model ranks the cation's
+share and the flow almost perfectly and misranks the conductance. It stands in the notes alone.
+The reader had to choose Spike 2's main limit, which no slide states as such.
+
+The reader's list of terms is long. Those it could not work out: "the plan", "the author",
+"registered words", "Wave 2 and 2b", a *scored* group, *recall*, *selective*, *the best*,
+"version 1, 2, 3", "one-line formula", *reference* and *reference error*, "the flow's salt",
+"set against", "enter no mark", "corrected for the reservoir", "errors in the rule" and "stated
+tolerance". The slides it found hardest are 2b-09, 2b-02 and 2-06; the clearest are 2-01, 2b-01
+and 2-03.
+
+Where the reader was lost: 2-03 does not say what is ranked, and the filter test first appears
+with its result; 2.7 on 2-05 and 2.55 on 2-06 look like one quantity with two values; 2b-03 does
+not say why W1, which keeps bulk mouths, helps; 2b-09 seems to contradict 2b-06, and does not say
+why a smaller error is the harder test; "v1" on 0-01 never returns. The reader would also doubt
+the choice of W2 over W1, which no slide explains, and the tolerant threshold, which is shown on
+the pores that revealed the fault.
+
+**Observations outside the marks.** Sixteen of 22 slides stand at exactly 40 words, the ceiling.
+2b-10 is a table of three models, two ranges and two error assumptions told in sentences, and it
+is followed by a second slide of text.
+
+**Not checked:** `just land`, which the writer ran; the timing of 0.46 ms and M5's interval
+beyond the source's text; 2.7 and 2.55 from raw solves; the built modules in a browser; the other
+spikes' own files behind the labels of 0-03.
+
+[ruling-7.md](ruling-7.md) carries the repairs to the writer, with three readings of the marks
+that the author has yet to confirm.
