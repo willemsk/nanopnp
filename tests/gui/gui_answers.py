@@ -4,6 +4,8 @@ A folder of ``web/tests/answers/``, ``<suite>/<state>/``, holds what the workben
 answers on one fixture state, and its ``index.json`` names each answer by its read. The recorder
 and the guard of ``tests/tier1/gui/test_gui_answers.py`` share these helpers, so that an answer
 is recorded by the same steps as the live one it is compared with.
+``python -m tests.gui.gui_answers <folder>`` lays a folder's JSON out as it is recorded, with no
+server: after a rebase, take one side's files and run it.
 """
 
 from __future__ import annotations
@@ -11,6 +13,7 @@ from __future__ import annotations
 import json
 import re
 import struct
+import sys
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from importlib import import_module
@@ -35,6 +38,8 @@ ROOT = "/project"
 """The open project's folder in every recorded answer."""
 VERSION = "0.0.0"
 """The package's version in every recorded answer."""
+WIDTH = 120
+"""The longest line, less its indent, that an object or an array holding others is kept on."""
 _RUN_ID = re.compile(r"\b[0-9a-f]{12}\b")
 """What names a run's folder, which differs from build to build."""
 
@@ -170,8 +175,7 @@ def live(served: Served, key: str, kind: Media, stands: Standing) -> Answer:
     if kind == "json":
         value = json.loads(body)
         value = stands.put(value if key.startswith("api/") else value["value"])
-        text = json.dumps(value, ensure_ascii=False, indent=1) + "\n"
-        return _answer(kind, media, text.encode("utf-8"))
+        return _answer(kind, media, laid_out(value).encode("utf-8"))
     lead, blocks = _parted(body)
     head = json.dumps(stands.put(lead), ensure_ascii=False).encode("utf-8")
     start = struct.pack("<I", len(head)) + head
@@ -204,12 +208,11 @@ def record(folder: str, served: Served) -> None:
     for path in at.iterdir():
         if path.name not in named:
             path.unlink()
-    text = json.dumps(_written(index), ensure_ascii=False, indent=2)
-    (at / INDEX).write_text(f"{text}\n", encoding="utf-8", newline="\n")
+    (at / INDEX).write_text(laid_out(_written(index)), encoding="utf-8", newline="\n")
 
 
 # An entry as it is written by hand: `model` always, any other key where it is set.
-def _written(index: Index) -> dict[str, object]:
+def _written(index: Index) -> dict[str, JsonValue]:
     return {
         "plugin": index.plugin,
         "answers": {
@@ -221,6 +224,60 @@ def _written(index: Index) -> dict[str, object]:
             for key, entry in index.answers.items()
         },
     }
+
+
+# -- How its JSON is laid out ----------------------------------------------------------------------
+
+
+def laid_out(value: JsonValue) -> str:
+    """Return ``value`` as the JSON text of an answer's file, a table's row to a line.
+
+    An array or object stands on one line where it holds plain values alone, where it is a row of
+    them or of cells, or where it fits in ``WIDTH``; any other, and the file's own, has a line for
+    each member, so that a changed value shows as a changed row.
+    """
+    return f"{_laid(value, 0, row=False)}\n"
+
+
+def _laid(value: JsonValue, depth: int, *, row: bool) -> str:
+    line = json.dumps(value, ensure_ascii=False)
+    if not isinstance(value, dict | list) or not value:
+        return line
+    if depth and (_plain(value) or len(line) <= WIDTH or (row and _cells(value))):
+        return line
+    if isinstance(value, dict):
+        members = [
+            f"{json.dumps(key, ensure_ascii=False)}: {_laid(each, depth + 1, row=False)}"
+            for key, each in value.items()
+        ]
+    else:
+        members = [_laid(each, depth + 1, row=True) for each in value]
+    start = "\n" + " " * (depth + 1)
+    body = f",{start}".join(members)
+    return f"{line[0]}{start}{body}\n{' ' * depth}{line[-1]}"
+
+
+def _plain(value: JsonValue) -> bool:
+    if not isinstance(value, dict | list):
+        return True
+    members = value.values() if isinstance(value, dict) else value
+    return not any(isinstance(each, dict | list) for each in members)
+
+
+# A row's cells are plain values, or objects of them. An array of points is no row.
+def _cells(value: JsonValue) -> bool:
+    return isinstance(value, list) and all(
+        not isinstance(each, list) and _plain(each) for each in value
+    )
+
+
+def lay_out(folder: str) -> None:
+    """Write ``folder``'s index and JSON answers again as ``laid_out`` gives them, values kept."""
+    at = ANSWERS / folder
+    answers = index_of(folder).answers.values()
+    for name in {INDEX, *(each.file for each in answers if each.file and each.type == "json")}:
+        value = json.loads((at / name).read_text(encoding="utf-8"))
+        (at / name).write_text(laid_out(value), encoding="utf-8", newline="\n")
 
 
 # -- By its model ----------------------------------------------------------------------------------
@@ -357,3 +414,8 @@ def _said(outlined: object) -> str:
     if isinstance(outlined, dict):
         return "an object"
     return "a list" if isinstance(outlined, list | Placed) else str(outlined)
+
+
+if __name__ == "__main__":
+    for named in sys.argv[1:] or folders():
+        lay_out(named)

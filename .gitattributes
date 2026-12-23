@@ -30,5 +30,7 @@ web/licences/*.txt -text
 web/vendor/molstar/** -text
 web/vendor/katex/** -text
 
-# The component tests' recorded arrays are binary, and stand under web/**'s `text=auto` above.
+# The component tests' recorded answers are generated (tests/gui/gui_answers.py), so GitHub folds
+# them away in a diff. Their arrays are binary, and stand under web/**'s `text=auto` above.
+web/tests/answers/** linguist-generated
 web/tests/answers/**/*.bin -text

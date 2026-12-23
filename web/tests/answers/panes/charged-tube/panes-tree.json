@@ -11,26 +11,11 @@
      "tool": "panes:node",
      "mark": "warning",
      "word": "two deviations",
-     "actions": [
-      {
-       "id": "drop",
-       "label": "Delete",
-       "confirm": "One is lost."
-      }
-     ],
-     "nodes": [
-      {
-       "id": "panes/things:inner",
-       "label": "Inner",
-       "tool": "panes:node"
-      }
-     ]
+     "actions": [{"id": "drop", "label": "Delete", "confirm": "One is lost."}],
+     "nodes": [{"id": "panes/things:inner", "label": "Inner", "tool": "panes:node"}]
     }
    ],
-   "add": {
-    "id": "add",
-    "label": "Add a thing"
-   }
+   "add": {"id": "add", "label": "Add a thing"}
   }
  ],
  "empty": null

@@ -2,47 +2,15 @@
  "topics": [],
  "follows": null,
  "table": {
-  "columns": [
-   "bias (mV)",
-   "Current"
-  ],
+  "columns": ["bias (mV)", "Current"],
   "rows": [
-   [
-    {
-     "value": -50.0,
-     "text": "−50"
-    },
-    {
-     "value": -1.7088658574792237,
-     "text": "−1.709"
-    }
-   ],
-   [
-    {
-     "value": 50.0,
-     "text": "50"
-    },
-    {
-     "value": 1.7115075510727664,
-     "text": "1.712"
-    }
-   ],
-   [
-    {
-     "value": 50.0,
-     "text": "50"
-    },
-    {
-     "value": 1.7115075510727664,
-     "text": "1.712"
-    }
-   ]
+   [{"value": -50.0, "text": "−50"}, {"value": -1.7088658574792237, "text": "−1.709"}],
+   [{"value": 50.0, "text": "50"}, {"value": 1.7115075510727664, "text": "1.712"}],
+   [{"value": 50.0, "text": "50"}, {"value": 1.7115075510727664, "text": "1.712"}]
   ]
  },
  "picks": null,
- "writes": {
-  "pick": null
- },
+ "writes": {"pick": null},
  "context": {},
  "choosers": [],
  "commands": [],
@@ -50,34 +18,16 @@
  "pace_ms": null,
  "panels": [
   {
-   "x": {
-    "label": "bias (mV)",
-    "scale": "linear",
-    "range": null,
-    "ticks": []
-   },
-   "y": {
-    "label": "current (nA)",
-    "scale": "linear",
-    "range": null,
-    "ticks": []
-   }
+   "x": {"label": "bias (mV)", "scale": "linear", "range": null, "ticks": []},
+   "y": {"label": "current (nA)", "scale": "linear", "range": null, "ticks": []}
   }
  ],
  "series": [
   {
    "id": "iv",
    "label": "Current",
-   "x": [
-    -50.0,
-    50.0,
-    50.0
-   ],
-   "y": [
-    -1.7088658574792237,
-    1.7115075510727664,
-    1.7115075510727664
-   ],
+   "x": [-50.0, 50.0, 50.0],
+   "y": [-1.7088658574792237, 1.7115075510727664, 1.7115075510727664],
    "colour": "#2a78d6",
    "dash": [],
    "marks": true,

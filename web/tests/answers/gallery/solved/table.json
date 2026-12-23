@@ -1,418 +1,77 @@
 {
  "title": "Symbols",
- "columns": [
-  "Symbol",
-  "Meaning",
-  "Unit",
-  "Order"
- ],
+ "columns": ["Symbol", "Meaning", "Unit", "Order"],
  "rows": [
-  [
-   "$\\phi$",
-   "electric potential",
-   "V",
-   "3"
-  ],
-  [
-   "$\\varepsilon_0$",
-   "vacuum permittivity",
-   "F m⁻¹",
-   "10"
-  ],
-  [
-   "$\\varepsilon_r$",
-   "relative permittivity",
-   "1",
-   "17"
-  ],
-  [
-   "$\\rho_{\\mathrm{pore}}$",
-   "fixed space charge of the protein",
-   "C m⁻³",
-   "4"
-  ],
-  [
-   "$F$",
-   "Faraday constant",
-   "C mol⁻¹",
-   "11"
-  ],
-  [
-   "$z_i$",
-   "valence of ion $i$",
-   "1",
-   "18"
-  ],
-  [
-   "$c_i$",
-   "concentration of ion $i$",
-   "mol m⁻³",
-   "5"
-  ],
-  [
-   "$\\mathbf{J}_i$",
-   "molar flux of ion $i$",
-   "mol m⁻² s⁻¹",
-   "12"
-  ],
-  [
-   "$D_i$",
-   "diffusivity of ion $i$",
-   "m² s⁻¹",
-   "19"
-  ],
-  [
-   "$\\mu_i$",
-   "mobility of ion $i$",
-   "m² V⁻¹ s⁻¹",
-   "6"
-  ],
-  [
-   "$\\beta_i$",
-   "steric flux vector of ion $i$",
-   "m⁻¹",
-   "13"
-  ],
-  [
-   "$\\mathbf{u}$",
-   "fluid velocity",
-   "m s⁻¹",
-   "0"
-  ],
-  [
-   "$\\boldsymbol{\\sigma}$",
-   "stress tensor",
-   "Pa",
-   "7"
-  ],
-  [
-   "$\\varrho$",
-   "mass density",
-   "kg m⁻³",
-   "14"
-  ],
-  [
-   "$\\mathbf{f}$",
-   "body force density",
-   "N m⁻³",
-   "1"
-  ],
-  [
-   "$f^c$",
-   "concentration correction factor",
-   "1",
-   "8"
-  ],
-  [
-   "$f^w$",
-   "wall correction factor",
-   "1",
-   "15"
-  ],
-  [
-   "$\\mathbf{x}$",
-   "position, $(r, z)$",
-   "nm",
-   "2"
-  ],
-  [
-   "$q$",
-   "a, \"b\" _^~\\{}",
-   "1",
-   "9"
-  ]
+  ["$\\phi$", "electric potential", "V", "3"],
+  ["$\\varepsilon_0$", "vacuum permittivity", "F m⁻¹", "10"],
+  ["$\\varepsilon_r$", "relative permittivity", "1", "17"],
+  ["$\\rho_{\\mathrm{pore}}$", "fixed space charge of the protein", "C m⁻³", "4"],
+  ["$F$", "Faraday constant", "C mol⁻¹", "11"],
+  ["$z_i$", "valence of ion $i$", "1", "18"],
+  ["$c_i$", "concentration of ion $i$", "mol m⁻³", "5"],
+  ["$\\mathbf{J}_i$", "molar flux of ion $i$", "mol m⁻² s⁻¹", "12"],
+  ["$D_i$", "diffusivity of ion $i$", "m² s⁻¹", "19"],
+  ["$\\mu_i$", "mobility of ion $i$", "m² V⁻¹ s⁻¹", "6"],
+  ["$\\beta_i$", "steric flux vector of ion $i$", "m⁻¹", "13"],
+  ["$\\mathbf{u}$", "fluid velocity", "m s⁻¹", "0"],
+  ["$\\boldsymbol{\\sigma}$", "stress tensor", "Pa", "7"],
+  ["$\\varrho$", "mass density", "kg m⁻³", "14"],
+  ["$\\mathbf{f}$", "body force density", "N m⁻³", "1"],
+  ["$f^c$", "concentration correction factor", "1", "8"],
+  ["$f^w$", "wall correction factor", "1", "15"],
+  ["$\\mathbf{x}$", "position, $(r, z)$", "nm", "2"],
+  ["$q$", "a, \"b\" _^~\\{}", "1", "9"]
  ],
- "notes": [
-  "Each symbol the equations use."
- ],
- "topics": [
-  "gallery:marks"
- ],
- "keys": [
-  "s0",
-  "s1",
-  "s2",
-  "s3",
-  "s4",
-  "s5",
-  "s6",
-  "s7",
-  "s8",
-  "s9",
-  "s10",
-  "s11",
-  "s12",
-  "s13",
-  "s14",
-  "s15",
-  "s16",
-  "s17",
-  "s18"
- ],
+ "notes": ["Each symbol the equations use."],
+ "topics": ["gallery:marks"],
+ "keys": ["s0", "s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9", "s10", "s11", "s12", "s13", "s14", "s15", "s16", "s17", "s18"],
  "picked": [],
  "filter": true,
- "writes": {
-  "pick": "gallery/pick-row",
-  "edit": "gallery/edit-cell",
-  "paste": null,
-  "fold": null
- },
- "context": {
-  "source": "gallery"
- },
- "groups": [
-  "First",
-  "First",
-  "First",
-  "First",
-  "First",
-  "First",
-  "First",
-  "First",
-  "First",
-  "Second",
-  "Second",
-  "Second",
-  "Second",
-  "Second",
-  "Second",
-  "Second",
-  "Second",
-  "Second",
-  "Second"
- ],
+ "writes": {"pick": "gallery/pick-row", "edit": "gallery/edit-cell", "paste": null, "fold": null},
+ "context": {"source": "gallery"},
+ "groups": ["First", "First", "First", "First", "First", "First", "First", "First", "First", "Second", "Second", "Second", "Second", "Second", "Second", "Second", "Second", "Second", "Second"],
  "tips": null,
  "values": [
-  [
-   null,
-   null,
-   null,
-   3.0
-  ],
-  [
-   null,
-   null,
-   null,
-   10.0
-  ],
-  [
-   null,
-   null,
-   null,
-   17.0
-  ],
-  [
-   null,
-   null,
-   null,
-   4.0
-  ],
-  [
-   null,
-   null,
-   null,
-   11.0
-  ],
-  [
-   null,
-   null,
-   null,
-   18.0
-  ],
-  [
-   null,
-   null,
-   null,
-   5.0
-  ],
-  [
-   null,
-   null,
-   null,
-   12.0
-  ],
-  [
-   null,
-   null,
-   null,
-   19.0
-  ],
-  [
-   null,
-   null,
-   null,
-   6.0
-  ],
-  [
-   null,
-   null,
-   null,
-   13.0
-  ],
-  [
-   null,
-   null,
-   null,
-   0.0
-  ],
-  [
-   null,
-   null,
-   null,
-   7.0
-  ],
-  [
-   null,
-   null,
-   null,
-   14.0
-  ],
-  [
-   null,
-   null,
-   null,
-   1.0
-  ],
-  [
-   null,
-   null,
-   null,
-   8.0
-  ],
-  [
-   null,
-   null,
-   null,
-   15.0
-  ],
-  [
-   null,
-   null,
-   null,
-   2.0
-  ],
-  [
-   null,
-   null,
-   null,
-   9.0
-  ]
+  [null, null, null, 3.0],
+  [null, null, null, 10.0],
+  [null, null, null, 17.0],
+  [null, null, null, 4.0],
+  [null, null, null, 11.0],
+  [null, null, null, 18.0],
+  [null, null, null, 5.0],
+  [null, null, null, 12.0],
+  [null, null, null, 19.0],
+  [null, null, null, 6.0],
+  [null, null, null, 13.0],
+  [null, null, null, 0.0],
+  [null, null, null, 7.0],
+  [null, null, null, 14.0],
+  [null, null, null, 1.0],
+  [null, null, null, 8.0],
+  [null, null, null, 15.0],
+  [null, null, null, 2.0],
+  [null, null, null, 9.0]
  ],
  "edits": [
-  [
-   null,
-   null,
-   null,
-   "order"
-  ],
-  [
-   null,
-   null,
-   null,
-   "order"
-  ],
-  [
-   null,
-   null,
-   null,
-   "order"
-  ],
-  [
-   null,
-   null,
-   null,
-   "order"
-  ],
-  [
-   null,
-   null,
-   null,
-   "order"
-  ],
-  [
-   null,
-   null,
-   null,
-   "order"
-  ],
-  [
-   null,
-   null,
-   null,
-   "order"
-  ],
-  [
-   null,
-   null,
-   null,
-   "order"
-  ],
-  [
-   null,
-   null,
-   null,
-   "order"
-  ],
-  [
-   null,
-   null,
-   null,
-   "order"
-  ],
-  [
-   null,
-   null,
-   null,
-   "order"
-  ],
-  [
-   null,
-   null,
-   null,
-   "order"
-  ],
-  [
-   null,
-   null,
-   null,
-   "order"
-  ],
-  [
-   null,
-   null,
-   null,
-   "order"
-  ],
-  [
-   null,
-   null,
-   null,
-   "order"
-  ],
-  [
-   null,
-   null,
-   null,
-   "order"
-  ],
-  [
-   null,
-   null,
-   null,
-   "order"
-  ],
-  [
-   null,
-   null,
-   null,
-   "order"
-  ],
-  [
-   null,
-   null,
-   null,
-   "order"
-  ]
+  [null, null, null, "order"],
+  [null, null, null, "order"],
+  [null, null, null, "order"],
+  [null, null, null, "order"],
+  [null, null, null, "order"],
+  [null, null, null, "order"],
+  [null, null, null, "order"],
+  [null, null, null, "order"],
+  [null, null, null, "order"],
+  [null, null, null, "order"],
+  [null, null, null, "order"],
+  [null, null, null, "order"],
+  [null, null, null, "order"],
+  [null, null, null, "order"],
+  [null, null, null, "order"],
+  [null, null, null, "order"],
+  [null, null, null, "order"],
+  [null, null, null, "order"],
+  [null, null, null, "order"]
  ],
  "outdated": null,
  "levels": null,

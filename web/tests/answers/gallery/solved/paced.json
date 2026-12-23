@@ -1,28 +1,13 @@
 {
  "title": "Beats",
- "columns": [
-  "Beats"
- ],
- "rows": [
-  [
-   "0"
-  ]
- ],
+ "columns": ["Beats"],
+ "rows": [["0"]],
  "notes": [],
- "topics": [
-  "gallery:beat"
- ],
- "keys": [
-  "beats"
- ],
+ "topics": ["gallery:beat"],
+ "keys": ["beats"],
  "picked": [],
  "filter": false,
- "writes": {
-  "pick": null,
-  "edit": null,
-  "paste": null,
-  "fold": null
- },
+ "writes": {"pick": null, "edit": null, "paste": null, "fold": null},
  "context": {},
  "groups": null,
  "tips": null,

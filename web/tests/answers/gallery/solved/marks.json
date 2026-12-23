@@ -1,34 +1,10 @@
 {
  "probes": [],
- "cuts": [
-  {
-   "id": "c1",
-   "axis": "r",
-   "at_nm": 0.0,
-   "text": "r = 0 nm",
-   "mirrored": false
-  }
- ],
+ "cuts": [{"id": "c1", "axis": "r", "at_nm": 0.0, "text": "r = 0 nm", "mirrored": false}],
  "vertices": null,
  "handles": [],
  "tools": [],
- "writes": {
-  "probe": "gallery/place",
-  "cut": "gallery/move-cut",
-  "vertex": "gallery/move-vertex",
-  "handle": null,
-  "pick": null,
-  "clear": "gallery/clear",
-  "choose": "gallery/choose-vertex",
-  "insert": "gallery/insert-vertex",
-  "remove": "gallery/remove-vertex",
-  "select": "gallery/select-vertices",
-  "shift": null,
-  "tool": "gallery/vertex-tool",
-  "paste": null
- },
- "topics": [
-  "gallery:marks"
- ],
+ "writes": {"probe": "gallery/place", "cut": "gallery/move-cut", "vertex": "gallery/move-vertex", "handle": null, "pick": null, "clear": "gallery/clear", "choose": "gallery/choose-vertex", "insert": "gallery/insert-vertex", "remove": "gallery/remove-vertex", "select": "gallery/select-vertices", "shift": null, "tool": "gallery/vertex-tool", "paste": null},
+ "topics": ["gallery:marks"],
  "context": {}
 }

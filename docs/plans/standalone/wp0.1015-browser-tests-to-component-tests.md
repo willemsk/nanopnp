@@ -91,6 +91,7 @@ VER-79 (d), item 4 §7.6, items 9 and 10 the matrix's paths.
 | D8. No fixed wait | The guard of RUL-P8.5-4 also reads `web/tests/`, and refuses a `setTimeout` or `setInterval` there off a line marked `fixed-wait:` with its reason | The rule holds for every GUI test; decided by the plan |
 | D9. Delivery | A stack of three parts, bottom to top: part 1 (items 1 to 5: the answers and their guard, the tool with the table's tests, the whole page with the form's, the gate and CI); part 2 (items 6 to 13: the other shared views, the frame and the project tree); part 3 (items 14 to 23: the suites, the browser legs cut to two, the records) | Each part passes the gate alone, since a moved test leaves `tests/gui/` in the commit that adds its replacement; ruled by the author (RUL-p986-1) |
 | D10. Lanes | In part 2, lane A (items 6 to 8, the shared views) and lane B (items 9 to 11, the frame and the project tree), joined A then B at item 12; in part 3, lane A (items 14 to 16: Meso, Molecular, Continuum) and lane B (items 17 to 20: Analysis, Study, Physics, Library), joined A then B at item 21 | About 970 minutes serial and 690 in lanes: 280 saved, 29 %. A moved test is taken at 2.5 minutes: some 5,000 tokens written, assumed, at the 130,000 to 210,000 an agent hour that WP8.31 and WP8.32 measured. Each lane has its own answers, component and Tier 1 files; ruled by the author (RUL-p722-1) and decided by the plan |
+| D11. The answers' layout | Each JSON answer has a table's row to a line, and keeps on one line any array or object that holds plain values alone or fits in 120 characters; `.gitattributes` marks `web/tests/answers` as generated, so that GitHub folds it in a diff. `uv run python -m tests.gui.gui_answers [<suite>/<state> ...]` lays folders out again with no server, every folder where none is named, so a rebase's conflict in an answer is resolved by taking the upper part's file and running it | At an indent of 1 the answers were most of the lines of each pull request; ruled by the author on 23 December 2026 during part 3 ("Yes shorten and fold."), to "Write each table row on one line" and "Mark the folder as generated" |
 
 ### What stays
 
@@ -210,8 +211,9 @@ build 1243.
   revolution 480 kB of it; the charged tube's density map 823 kB, the pore's 1.4 MB, its mesh 676 kB and its structure
   240 to 477 kB; every other read at most 207 kB. Indented, a state's other reads are 280 to 870 kB over all its suites,
   so the folders come to about 5 MB, and about 7 MB with the pore's density map and mesh.
-- As recorded by item 1, `gallery/solved` holds 27 answers in 1.7 MB, its charts 595 kB of it, and `panes/charged-tube`
-  34 in 0.1 MB. No test asserts what the potential's revolution draws, so it is not recorded.
+- As recorded by item 1 and laid out by D11, `gallery/solved` holds 27 answers in 1.4 MB, its charts 437 kB of it, and
+  `panes/charged-tube` 34 in 0.1 MB. D11 took the two folders' JSON from 55,946 lines to 7,027, and from 992 kB to
+  772 kB. No test asserts what the potential's revolution draws, so it is not recorded.
 - The states come up in 1 to 2 s, but `solved` in 15 s and the pore in 19 to 23 s. The guard's cases on `solved`,
   `shared` and the pore are marked `ci`, so the push gate leaves them to CI's Tier 1 leg.
 
@@ -288,7 +290,7 @@ recorder and the guard share: `live(served, key)`, by `fetched`; `standing(serve
 changes and what stands for it, applied to every string of a JSON body and of an arrays body's head, and backwards to a
 key before it is asked: the project's root and `/project`, the version and `0.0.0`, and the twelve hexadecimal digits of
 each run's folder that `analysis/tree` names and `000000000001` onwards, in that tree's order; `outline(value)`, as
-VER-122 (c) defines it; and `record(folder, served)`, which writes each JSON answer with an indent of 1.
+VER-122 (c) defines it; and `record(folder, served)`, which writes each JSON answer as `laid_out(value)` gives it (D11).
 
 The recorder is the guard's own fixture. `tests/conftest.py` declares `--record-answers FOLDER`, `all` for every folder,
 beside `--record-ci-tests`; `uv run just web-answers <folder>` passes it to `tests/tier1/gui/test_gui_answers.py` under

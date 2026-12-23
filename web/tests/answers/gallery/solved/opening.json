@@ -1,126 +1,30 @@
 {
  "title": "Runs and sweeps",
- "columns": [
-  "Run",
-  "Current"
- ],
+ "columns": ["Run", "Current"],
  "rows": [
-  [
-   "Run 1",
-   "4 nA"
-  ],
-  [
-   "Run 2",
-   "9 nA"
-  ],
-  [
-   "Sweep A",
-   "2 nA"
-  ],
-  [
-   "Sweep B",
-   "7 nA"
-  ],
-  [
-   "Point 0 in brine",
-   "10 nA"
-  ],
-  [
-   "Point 1 in brine",
-   "8 nA"
-  ],
-  [
-   "Point 2 in brine",
-   "9 nA"
-  ],
-  [
-   "Sweep C",
-   "5 nA"
-  ]
+  ["Run 1", "4 nA"],
+  ["Run 2", "9 nA"],
+  ["Sweep A", "2 nA"],
+  ["Sweep B", "7 nA"],
+  ["Point 0 in brine", "10 nA"],
+  ["Point 1 in brine", "8 nA"],
+  ["Point 2 in brine", "9 nA"],
+  ["Sweep C", "5 nA"]
  ],
  "notes": [],
- "topics": [
-  "gallery:marks"
- ],
- "keys": [
-  "r1",
-  "r2",
-  "a",
-  "b",
-  "b:0",
-  "b:1",
-  "b:2",
-  "c"
- ],
+ "topics": ["gallery:marks"],
+ "keys": ["r1", "r2", "a", "b", "b:0", "b:1", "b:2", "c"],
  "picked": [],
  "filter": true,
- "writes": {
-  "pick": "gallery/pick-row",
-  "edit": null,
-  "paste": null,
-  "fold": "gallery/open-row"
- },
- "context": {
-  "source": "gallery"
- },
+ "writes": {"pick": "gallery/pick-row", "edit": null, "paste": null, "fold": "gallery/open-row"},
+ "context": {"source": "gallery"},
  "groups": null,
  "tips": null,
- "values": [
-  [
-   null,
-   4.0
-  ],
-  [
-   null,
-   9.0
-  ],
-  [
-   null,
-   2.0
-  ],
-  [
-   null,
-   7.0
-  ],
-  [
-   null,
-   10.0
-  ],
-  [
-   null,
-   8.0
-  ],
-  [
-   null,
-   9.0
-  ],
-  [
-   null,
-   5.0
-  ]
- ],
+ "values": [[null, 4.0], [null, 9.0], [null, 2.0], [null, 7.0], [null, 10.0], [null, 8.0], [null, 9.0], [null, 5.0]],
  "edits": null,
  "outdated": null,
- "levels": [
-  0,
-  0,
-  0,
-  0,
-  1,
-  1,
-  1,
-  0
- ],
- "opens": [
-  null,
-  null,
-  false,
-  true,
-  null,
-  null,
-  null,
-  false
- ],
+ "levels": [0, 0, 0, 0, 1, 1, 1, 0],
+ "opens": [null, null, false, true, null, null, null, false],
  "pace_ms": null,
  "fit": false,
  "stale": null
