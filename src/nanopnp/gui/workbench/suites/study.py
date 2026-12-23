@@ -166,9 +166,20 @@ SCENE_TOPICS = (*ITEM_TOPICS.values(), "frame:queue")
 LIST_TOPICS = (*SCENE_TOPICS, STALE_TOPIC)
 """The topics on which *Runs* and Study's forms read again: a run that came out of date too."""
 
-MAP_TOPICS = (TOPIC, "frame:queue", "frame:project", "frame:settings", "frame:store", STALE_TOPIC)
+RESULTS_TOPIC = "analysis:results"
+"""The topic the server's follower names where another process wrote a run (Analysis's own)."""
+
+MAP_TOPICS = (
+    TOPIC,
+    "frame:queue",
+    "frame:project",
+    "frame:settings",
+    "frame:store",
+    STALE_TOPIC,
+    RESULTS_TOPIC,
+)
 """The topics on which the project map reads again: any item written, made, renamed or deleted, the
-store cleaned, and the figures its numbers are written in."""
+store cleaned, a run made outside the workbench, and the figures its numbers are written in."""
 
 PICK_TOPICS = (TOPIC, "frame:queue", "frame:settings")
 """The topics on which *Manifest* and *Differences* read again: another run picked, or one ended."""
@@ -197,7 +208,7 @@ DIFF_WITH = "diff-with"
 CONTINUATION = "numerics.continuation"
 OUTPUTS = "outputs"
 BEFORE = "Before the run"
-"""The title of the summary under a study's map."""
+"""The title of the summary beside a study's map."""
 
 MINUTE_S = 60
 COLUMN_ROWS = 5
@@ -468,10 +479,17 @@ class StudySide:
         return [(model, study_blocked(model, context.look.text)) for model in models]
 
     def _starts(self, unrun: Sequence[tuple[StudyModel, Blocked | None]]) -> list[StudyModel]:
-        """Return the studies of ``unrun`` *Run all not run* starts: none that waits or runs."""
+        """Return the studies of ``unrun`` *Run all not run* starts.
+
+        It starts none that waits or runs, nor one that a check of its case or a stage refuses.
+        """
         entries = self.opened.bench.queue.entries
         started = {entry.study for entry in entries if entry.counted and not entry.ended}
-        return [model for model, why in unrun if why is None and model.name not in started]
+        free = [model for model, why in unrun if why is None and model.name not in started]
+        return [model for model in free if not isinstance(self._preflight(model), str)]
+
+    def _preflight(self, model: StudyModel) -> Preflight | str:
+        return preflight(model, _ended(self.opened), self.opened.cleaned)
 
     def _before(self, context: Context, model: StudyModel) -> MapBefore:
         """Return what the study's run will do: its verdict, its stages, its values, its physics."""
@@ -486,7 +504,7 @@ class StudySide:
                     field=blocked.path,
                 )
             return MapBefore(title=BEFORE, verdict=blocked.reason, tone="error", link=link)
-        found = preflight(model, _ended(self.opened), self.opened.cleaned)
+        found = self._preflight(model)
         if isinstance(found, str):
             return MapBefore(title=BEFORE, verdict=plain(found), tone="error")
         values = {value.path: value.study for value in listed(model)}

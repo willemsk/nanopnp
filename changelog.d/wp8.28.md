@@ -23,8 +23,7 @@ to RUL-8.28-6; REV-8.10-5, REV-8.28-1). The [plan](../docs/plans/phase-8/wp8.28-
   table's texts whole* in the *View* menu does so for every column. A width lasts until the page is loaded again.
 - **Added**: to the plugin interface, still version 0, a table's `levels`, `opens` and `fold`, rows shown and hidden
   under a row; a scene's `pace_ms`, the least time between two reads; a form note's `quiet`, which a screen reader is
-  not told of; `columns` of a `multi`
-  field; and a table's `fit`, its columns sharing the view's width.
+  not told of; `columns` of a `multi` field; and a table's `fit`, its columns sharing the view's width.
 - **Changed**: a sweep's member that is cancelled leaves the record of its point's earlier solve in place, where it
   wrote *cancelled* over it.
 - **Changed**: in `nanopnp gui`, a table of more than 200 rows draws the rows near the visible ones alone, its copy,

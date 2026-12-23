@@ -741,13 +741,15 @@ def planned(model: StudyModel, ended: int = 0) -> Planned:
 def preflight(model: StudyModel, ended: int = 0, cleaned: int = 0) -> Preflight | str:
     """Return what the study's run would do, or why a stage refuses it, in words.
 
-    It is kept as :func:`planned` keeps a plan, and while no input file the case names is written
-    and the store is not cleaned, ``cleaned`` counting how often it was.
+    It is kept as :func:`planned` keeps a plan, and while no input file the case names and no
+    record of the study's runs is written, whoever runs it, and the store is not cleaned,
+    ``cleaned`` counting how often it was.
     """
     case = model.case()
     base = model.project.root if case is None or case.source.base is None else case.source.base
     inputs = tuple(stamp_of(base / file) for file in input_paths(case or {}).values())
-    return _PREFLIGHTS(model, (_texts(model), inputs, ended, cleaned), lambda: _preflight(model))
+    signature = (_texts(model), inputs, _written(model.project, model.name), ended, cleaned)
+    return _PREFLIGHTS(model, signature, lambda: _preflight(model))
 
 
 def forget(model: StudyModel) -> None:
@@ -1145,9 +1147,9 @@ class QueuePlaces:
         return places
 
 
-# What a study's places are counted from: each record folder's name and run.json time, and
-# each counted entry's number and state. A scan and a stat each, no record read.
-def _runs_seen(project: Project, study: str, queue: Queue) -> Hashable:
+# Each record folder of a study's runs by its name, with its run.json's time: a scan and a stat
+# each, no record read.
+def _written(project: Project, study: str) -> tuple[tuple[str, int | None], ...]:
     base = project.root / RUNS_FOLDER / study
     written: list[tuple[str, int | None]] = []
     for folder in sorted(base.iterdir()) if base.is_dir() else ():
@@ -1155,12 +1157,17 @@ def _runs_seen(project: Project, study: str, queue: Queue) -> Hashable:
             written.append((folder.name, (folder / RUN_RECORD_FILENAME).stat().st_mtime_ns))
         except OSError:
             written.append((folder.name, None))
+    return tuple(written)
+
+
+# What a study's places are counted from: its records, and each counted entry's number and state.
+def _runs_seen(project: Project, study: str, queue: Queue) -> Hashable:
     entries = tuple(
         (entry.number, entry.status)
         for entry in queue.entries
         if entry.counted and entry.study == study
     )
-    return tuple(written), entries
+    return _written(project, study), entries
 
 
 def replayed(model: StudyModel, directory: Path) -> ConvergenceModel | None:

@@ -49,6 +49,13 @@ class TabRenderer extends TabBar.Renderer {
 
 const tabRenderer = new TabRenderer();
 
+/** What Lumino 2.11.0 keeps of a tab dragged within its bar: where each tab stood, from the left of the bar's content. */
+interface TabDrag {
+  dragActive: boolean;
+  tabPos: number;
+  tabLayout: { pos: number }[];
+}
+
 /**
  * Lumino 2.11.0 makes a pressed tab current on `pointerdown`. This bar holds the change the press asks for and
  * makes it on a release over the pressed tab, wherever a drag within the bar moved it; a release elsewhere, Escape,
@@ -121,6 +128,21 @@ class PressedTabBar extends TabBar<Widget> {
       if (over && this.titles.includes(held.title)) {
         this.currentTitle = held.title;
         held.title.owner.activate();
+      }
+      return;
+    }
+    if (event.type === "pointermove") {
+      const drag = (): TabDrag | null => (this as unknown as { _dragData: TabDrag | null })._dragData;
+      const begins = drag()?.dragActive === false;
+      // Read before the move, so that the tabs are not drawn where Lumino first puts them.
+      const by = begins ? this.contentNode.scrollLeft : 0;
+      super.handleEvent(event);
+      const data = drag();
+      // Lumino measures the tabs as if the bar stood unscrolled, and the pointer from the bar's edge in sight.
+      if (by > 0 && data?.dragActive) {
+        data.tabPos -= by;
+        for (const tab of data.tabLayout) tab.pos -= by;
+        super.handleEvent(event);
       }
       return;
     }

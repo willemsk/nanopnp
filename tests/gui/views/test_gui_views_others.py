@@ -1468,6 +1468,18 @@ def _cut(page: Page, column: int) -> int:
     return count
 
 
+# The heads and the names of rows with rows of their own whose words an ellipsis cuts.
+def _cut_names(page: Page, view: str) -> list[str]:
+    found: list[str] = page.locator(
+        f"{_panel(view)} :is(thead th > button > span, .np-views-opens-name)"
+    ).evaluate_all(
+        """(names) => names.filter((name) =>
+          name.scrollWidth > name.clientWidth || name.scrollHeight > name.clientHeight + 1)
+          .map((name) => name.textContent)"""
+    )
+    return found
+
+
 def test_ver103_aa_a_columns_edge_dragged_sets_its_width_alone_until_the_page_is_loaded_again(
     page: Page,
 ) -> None:
@@ -1513,6 +1525,9 @@ def test_ver103_aa_the_arrows_and_enter_on_a_columns_edge_set_its_width(page: Pa
     page.keyboard.press("ArrowLeft")
     page.keyboard.press("ArrowRight")
     stepped = _widths(page, TABLE)
+    # A chord is the browser's or the workbench's, as Command and Left, and sets no width.
+    page.keyboard.press("Control+ArrowLeft")
+    chorded = _widths(page, TABLE)
     expect(grip).to_have_attribute("aria-valuenow", str(round(stepped[MEANING])))
     page.keyboard.press("Enter")
     back = _widths(page, TABLE)
@@ -1520,6 +1535,7 @@ def test_ver103_aa_the_arrows_and_enter_on_a_columns_edge_set_its_width(page: Pa
     whole = _cut(page, MEANING)
     page.keyboard.press("Enter")
     assert stepped[MEANING] == pytest.approx(before[MEANING] - STEP_PX, abs=1.0)
+    assert chorded == stepped
     assert back == pytest.approx(before, abs=1.0)
     assert whole == 0
     assert _widths(page, TABLE) == pytest.approx(before, abs=1.0)
@@ -1560,9 +1576,55 @@ def test_ver103_aa_a_command_shows_every_columns_text_whole_and_gives_the_widths
     item.click()
     until(lambda: _widths(page, TABLE) != before, "the widths set")
     cut = [_cut(page, column) for column in range(ORDER)]
+    heads = _cut_names(page, TABLE)
     execute(page, "views:whole-columns")
     assert cut == [0, 0, 0]
+    assert heads == []
     assert _widths(page, TABLE) == pytest.approx(before, abs=1.0)
+
+
+def test_ver103_aa_a_name_beside_its_chevron_and_a_head_longer_than_its_cells_stand_whole(
+    page: Page,
+) -> None:
+    # Measured by its words alone, a name loses the room of its chevron, and a head its arrow's.
+    _opening(page)
+    page.locator(f"{_panel(OPENING)} .np-views-table-body").click(position={"x": 2, "y": 2})
+    before = _widths(page, OPENING)
+    execute(page, "views:whole-columns")
+    until(lambda: page.locator(f"{_panel(OPENING)} table[data-sized]").count() == 1, "widths set")
+    cut = _cut_names(page, OPENING)
+    execute(page, "views:whole-columns")
+    assert cut == []
+    assert _widths(page, OPENING) == pytest.approx(before, abs=1.0)
+
+
+LONGEST = 900
+
+
+def _longest_far_down(route: Route) -> None:
+    # The long table's answer with one name longer than the others, out of the page at first.
+    answer = route.fetch()
+    body = answer.json()
+    body["value"]["rows"][LONGEST][0] = f"Row {LONGEST}, whose name is the longest of all"
+    route.fulfill(response=answer, json=body)
+
+
+def test_ver103_aa_a_long_tables_column_is_as_wide_as_the_longest_text_out_of_the_page(
+    page: Page,
+) -> None:
+    # Measured on the rows drawn, the column cuts the longest once it is scrolled to.
+    page.route("**/api/read/gallery/long*", _longest_far_down)
+    _long(page)
+    grip = _grip(page, LONG, 0)
+    grip.dblclick()
+    page.locator(f"{_panel(LONG)} .np-views-table-body").evaluate(
+        "(body, share) => { body.scrollTop = body.scrollHeight * share; }", LONGEST / LONG_ROWS
+    )
+    row = page.locator(f"{_panel(LONG)} tbody tr[data-key='n{LONGEST}'] th")
+    expect(row).to_be_visible()
+    cut = row.evaluate("(cell) => cell.scrollWidth > cell.clientWidth")
+    grip.dblclick()
+    assert not cut
 
 
 def test_ver103_aa_a_long_table_keeps_a_width_set_as_it_scrolls(page: Page) -> None:

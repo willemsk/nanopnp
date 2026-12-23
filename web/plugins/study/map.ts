@@ -2,8 +2,8 @@
 // the results, or one study's column alone. A cell opens what it stands for, each tool in it its own form; a model
 // that neighbouring studies share is one cell over their columns, one that studies apart share carries the link mark,
 // and the cells an edit of a model reaches light while the model's cell is hovered or focused. One button takes the
-// Tab key; the arrows, Home and End move between the buttons. Under one study's column stands what its run will do
-// (WB-142), each link in it a tab stop of its own.
+// Tab key; the arrows, Home and End move between the buttons. Beside one study's column stands what its run will
+// do (WB-142), each link in it a tab stop of its own.
 
 import type { ViewContext, ViewHandle, WorkbenchApi } from "../../src/workbench-api";
 import { follow, made, reasonOf } from "../library/reading";
