@@ -1,7 +1,7 @@
 // An (i) symbol after a control's name: its explanation in a box that opens on hover, on focus and on a press. The
 // box stays while the pointer is on it or the focus in it, so that the glossary's terms in it can be pressed, and
-// closes as both leave or on Escape (WCAG 2.2's 1.4.13). Shut, it stays in the page, where its control's
-// `aria-describedby` reads it.
+// closes as both leave or on Escape (WCAG 2.2's 1.4.13). A press on its own text gives it the focus, so that the text
+// can be selected. Shut, it stays in the page, where its control's `aria-describedby` reads it.
 
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "./icons";
@@ -87,7 +87,15 @@ export function Info({ name, id, children }: { name: string; id: string; childre
       >
         <Icon name="info" size={14} />
       </button>
-      <span className="np-InfoBox" id={id} ref={box} popover="manual">
+      <span
+        className="np-InfoBox"
+        id={id}
+        ref={box}
+        popover="manual"
+        tabIndex={-1}
+        // A term opens the glossary, which shuts this box: closed again, it gives the focus back to the symbol.
+        onClickCapture={(event) => (event.target as Element).closest("[data-term]") && symbol.current?.focus()}
+      >
         {children}
       </span>
     </span>

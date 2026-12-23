@@ -6,6 +6,7 @@ serves them: its models and values, its sweep's plan and points, and its runs.
 
 from __future__ import annotations
 
+import math
 import threading
 from collections.abc import Callable, Hashable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
@@ -68,6 +69,7 @@ __all__ = [
     "KIND_TITLES",
     "METHODS",
     "MODEL_PATHS",
+    "MOST_POINTS",
     "PHYSICS_SHOWN",
     "RECORD_KINDS",
     "RUNS_LISTED",
@@ -92,6 +94,7 @@ __all__ = [
     "axis_paths",
     "case_rows",
     "charge_record",
+    "check_points",
     "check_range",
     "check_unlinked",
     "default_of",
@@ -338,6 +341,9 @@ AXIS_FORMS: dict[AxisForm, str] = {
 METHODS: dict[str, str] = {"latin_hypercube": "Latin hypercube", "sobol": "Sobol"}
 """The methods a sample is drawn by, with the title each shows."""
 
+MOST_POINTS = 10_000
+"""The points of a sweep that the form writes at most: a plan of these takes about a minute."""
+
 STEPS = "steps"
 """The name of a stepped list's one axis."""
 
@@ -428,6 +434,16 @@ class SweepRows:
     rows: tuple[AxisRow, ...] = ()
     sample: Sample = field(default_factory=first_sample)
     linked: LinkedCsv | None = None
+
+    @property
+    def points(self) -> int:
+        """How many points the rows make."""
+        if self.linked is not None:
+            return self.linked.count
+        if self.mode == "sampled":
+            return self.sample.count
+        counts = [len(row.values) for row in self.rows]
+        return math.prod(counts) if self.mode == "every" else max(counts, default=0)
 
     def drawn(self) -> Sample:
         """Return the sample over the rows' ranges."""
@@ -576,6 +592,14 @@ def check_range(given: Range) -> None:
         raise InvalidValueError(
             f"The minimum is {given.min:g} and the maximum {given.max:g}. Set minimum < maximum.",
             rule=("FR-24",),
+        )
+
+
+def check_points(count: int) -> None:
+    """Refuse a sweep of more points than the workbench plans while its user waits."""
+    if count > MOST_POINTS:
+        raise InvalidValueError(
+            f"This makes {count:,} points. A sweep set up here holds {MOST_POINTS:,} at most."
         )
 
 
@@ -799,7 +823,15 @@ def linked_points(root: Path) -> tuple[Path, ...]:
 
 
 def _linked_stamps(source: Path) -> tuple[Hashable, ...]:
-    return tuple(stamp_of(each) for each in _linked_by(source))
+    return tuple(_changed(each) for each in _linked_by(source))
+
+
+# A file's stamp and the time its state changed: a permission given moves that time alone.
+def _changed(path: Path) -> Hashable:
+    try:
+        return stamp_of(path), path.stat().st_ctime_ns
+    except OSError:
+        return None
 
 
 # Kept while the sweep's file and each CSV it names stand: a form asks for it several times over.
@@ -817,6 +849,19 @@ def _unread_words(refused: Exception, found: Sequence[Axis]) -> str:
     return words
 
 
+# Name each CSV of the project from its root: the refusal has it beside the sweep's file, as
+# sweeps/../inputs/<name>, in the platform's own separators.
+def _in_project(model: StudyModel, source: Path, found: Sequence[Axis], words: str) -> str:
+    root = model.project.root.resolve()
+    for axis in found:
+        if axis.csv is not None:
+            named = source.parent / axis.csv
+            place = named.resolve()
+            if place.is_relative_to(root):
+                words = words.replace(str(named), place.relative_to(root).as_posix())
+    return words
+
+
 def read_sweep(model: StudyModel) -> SweepRead:
     """Return the study's sweep as its file and the CSVs it names give it."""
     source = sweep_file(model.project, model.name)
@@ -828,14 +873,11 @@ def read_sweep(model: StudyModel) -> SweepRead:
             return SweepRead(tuple(load_sweep(path).axes))
         except (*REFUSED, TypeError) as error:
             refused = error
-        inside = f"{model.project.root}/"
         try:
             found = tuple(load_sweep(path, read_linked=False).axes)
         except (*REFUSED, TypeError):
-            return SweepRead((), str(refused).replace(inside, ""))
-        # A CSV of the project is named beside the sweep's file: sweeps/../inputs/<name>.
-        words = _unread_words(refused, found).replace(inside, "")
-        return SweepRead(found, words.replace(f"{SWEEPS_FOLDER}/../", ""))
+            return SweepRead((), str(refused).replace(f"{model.project.root}/", ""))
+        return SweepRead(found, _in_project(model, path, found, _unread_words(refused, found)))
 
     return _READ(source, read)
 
@@ -1069,12 +1111,13 @@ def planned(model: StudyModel, ended: int = 0) -> Planned:
 
 
 def sweep_estimate(
-    model: StudyModel, found: Planned, *, workers: int, ended: int = 0
+    model: StudyModel, found: Planned, *, workers: int, ended: int = 0, cold: bool = False
 ) -> Estimate | None:
     """Return how long the study's planned sweep will take at ``workers`` solves at once.
 
     None where it does not plan. The times are those of the study's own runs and its sweeps'
-    points, read again only where one is written.
+    points, read again only where one is written. With ``cold``, every solve is counted at the
+    time of a full ladder where one is recorded, as a point runs whose neighbour failed.
     """
     if found.plan is None or found.forecast is None:
         return None
@@ -1086,6 +1129,8 @@ def sweep_estimate(
         ended,
     )
     times = _TIMES(model, signature, lambda: runs.stage_times(model.name, read=record_of))
+    if cold and times.cold:
+        times = replace(times, warm=())
     return estimate(found.plan, found.forecast, times, workers=workers)
 
 

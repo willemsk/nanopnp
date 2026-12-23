@@ -71,6 +71,7 @@ from nanopnp.gui.web.study import (
     axis_names,
     axis_paths,
     case_rows,
+    check_points,
     check_range,
     check_unlinked,
     default_of,
@@ -383,8 +384,8 @@ class _Held:
     boxes: dict[str, str] = field(default_factory=dict)
     more: str | None = None
     mode: SweepMode = "every"
-    # Whether a CSV of points chosen next stays linked, or is copied in.
-    linked: bool = False
+    # Whether a CSV of points chosen next stays linked, or is copied in; None until it is set.
+    linked: bool | None = None
     scheduler: Scheduler = "slurm"
     seen: Hashable = None
     # The folder names of the sweeps whose points *Runs* lists.
@@ -1282,7 +1283,7 @@ class StudySide:
         elif field in (SAMPLE_METHOD, SAMPLE_COUNT, SAMPLE_SEED):
             self._sample(context, model, field, value)
         elif field == POINTS_LINKED:
-            self.held(model).linked = bool(value)
+            self.held(model).linked = None if value is None else bool(value)
             context.changed(TOPIC)
         elif field == POINTS_FILE:
             if not isinstance(value, str) or not value:
@@ -1334,9 +1335,13 @@ class StudySide:
         project = model.project
         source = sweep_file(project, model.name)
         written: list[Axis] = []
+        # Counted before a value of it is made.
+        check_points(found.points)
         with _said(project):
             if found.rows or found.linked is not None:
                 kept = axes(model)
+                # A CSV is read from this folder, which a new project has not got yet.
+                source.parent.mkdir(parents=True, exist_ok=True)
                 written = written_axes(found, axis_paths(model), kept, beside=source.parent)
         self._write_axes(context, model, written)
         self.held(model).mode = found.mode
@@ -1447,6 +1452,8 @@ class StudySide:
             given: object = bool(value)
         else:
             given = _whole(value) if key == "count" else _number(row.path, value)
+            if key == "count":
+                check_points(_whole(value))
         self._write_row(
             context, model, found, at, row.made(row.generate.model_copy(update={key: given}))
         )
@@ -1500,18 +1507,33 @@ class StudySide:
             )
         with tempfile.TemporaryDirectory(prefix="nanopnp-upload-") as folder:
             sent = file.save(Path(folder) / file.name)
-            if self.held(model).linked:
-                # The user's computer may be another one, so what is linked is the project's copy.
-                points_from_csv(sent)
-                sent = model.project.inputs.add(sent)
-            self._import(context, model, sent.resolve())
+            if not self.keeps_linked(model):
+                self._import(context, model, sent.resolve())
+                return
+            # The user's computer may be another one, so what is linked is the project's copy.
+            points_from_csv(sent)
+            stood = (model.project.root / INPUTS_FOLDER / file.name).exists()
+            copy = model.project.inputs.add(sent)
+            try:
+                self._import(context, model, copy.resolve())
+            except REFUSED:
+                # Left there, it would refuse the corrected file its name.
+                if not stood:
+                    copy.unlink(missing_ok=True)
+                raise
+
+    def keeps_linked(self, model: StudyModel) -> bool:
+        """Return whether a CSV chosen next stays linked: as set, else as the sweep's CSV is now."""
+        held = self.held(model).linked
+        return any(axis.csv is not None for axis in axes(model)) if held is None else held
 
     def _import(self, context: Context, model: StudyModel, source: Path) -> None:
         project = model.project
         if self._formed(model).mode != "stepped":
             raise InvalidValueError("A CSV's points make a stepped list. Choose that first.")
         points, _ = points_from_csv(source)
-        if not self.held(model).linked:
+        check_points(len(points))
+        if not self.keeps_linked(model):
             copied = Axis(name=STEPS, assignments=cast("Any", [dict(point) for point in points]))
             self._write_axes(context, model, [copied])
             return
@@ -1542,10 +1564,15 @@ class StudySide:
         """Return how many solves the workbench runs at once, its setting *Solves at once*."""
         return int(str(self.opened.settings.value("solves_at_once")))
 
-    def estimated(self, model: StudyModel) -> Estimate | None:
-        """Return how long the study's sweep will take here; None where it does not plan."""
+    def estimated(self, model: StudyModel, *, cold: bool = False) -> Estimate | None:
+        """Return how long the study's sweep will take here; None where it does not plan.
+
+        With ``cold``, every solve is counted at the time of a full ladder.
+        """
         ended = _ended(self.opened)
-        return sweep_estimate(model, planned(model, ended), workers=self.at_once(), ended=ended)
+        return sweep_estimate(
+            model, planned(model, ended), workers=self.at_once(), ended=ended, cold=cold
+        )
 
     def script(self, model: StudyModel) -> tuple[tuple[Path, ...], str | None]:
         """Return the files of the sweep's cluster script, or none and why it cannot be written."""
@@ -1565,14 +1592,16 @@ class StudySide:
         _, reason = self.script(model)
         if reason is not None:
             raise InvalidValueError(reason)
-        found = self.estimated(model)
+        found = self.estimated(model, cold=True)
+        longest = None if found is None else found.longest_seconds
         with _said(model.project):
             first, *_ = write_script(
                 model.project,
                 model.name,
                 self.held(model).scheduler,
                 workers=self.at_once(),
-                longest_seconds=None if found is None else found.longest_seconds,
+                # A job has one thread, and no solve gains more from its threads than their count.
+                longest_seconds=None if longest is None else longest * self._threads(),
             )
         named = first.relative_to(model.project.root).as_posix()
         self.opened.bench.queue.say(f"wrote the cluster script {named}")
@@ -1582,11 +1611,11 @@ class StudySide:
     def _sweep_held(self, model: StudyModel) -> str | None:
         read = read_sweep(model)
         if read.refusal is not None:
-            return (
-                "The CSV of points is not read. Its axis says why."
-                if read.axes
-                else "The sweep's file does not load. Its note says why."
-            )
+            if not read.axes:
+                return "The sweep's file does not load. Its note says why."
+            # A CSV among several axes, a form the rows do not hold, has no row to say it.
+            row = "Its note" if sweep_rows(read.axes) is None else "Its axis"
+            return f"The CSV of points is not read. {row} says why."
         if not read.axes:
             return "Add an axis to sweep."
         # A point takes its axis's value for the study's: the plan says whether one is refused.
@@ -2624,7 +2653,7 @@ class _Form:
                     id=POINTS_LINKED,
                     label="Keep the file linked",
                     kind="toggle",
-                    value=self.held.linked,
+                    value=self.side.keeps_linked(self.model),
                     help="On, the sweep reads the file each time it is planned. Off, its rows are "
                     "copied into the sweep.",
                 ),
@@ -2667,7 +2696,7 @@ class _Form:
         taken = self.side.estimated(self.model)
         if taken is not None:
             lines.append(estimate_words(taken, at="solves at once", of="this study"))
-        return [*lines, *warned]
+        return [*lines, *(plain(line) for line in plan.warnings), *warned]
 
     # -- Runs ------------------------------------------------------------------------------
 

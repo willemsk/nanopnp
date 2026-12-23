@@ -9,6 +9,7 @@ import shutil
 import time
 from collections import Counter
 from collections.abc import Callable, Iterator
+from dataclasses import replace
 from datetime import datetime
 from io import BytesIO
 from pathlib import Path
@@ -36,6 +37,7 @@ from nanopnp.core.errors import (
 )
 from nanopnp.core.hashing import decode_floats
 from nanopnp.core.plugins import WORKBENCH_PLUGINS
+from nanopnp.core.stages import walk_order
 from nanopnp.gui.run_model import RunModel
 from nanopnp.gui.solver import Failed
 from nanopnp.gui.web import study as study_logic
@@ -77,10 +79,10 @@ from nanopnp.io.runs import RUN_RECORD_FILENAME, read_record, write_record
 from nanopnp.pipeline.checks import options_at
 from nanopnp.sweep import cluster
 from nanopnp.sweep.document import Axis, load_sweep
-from nanopnp.sweep.estimate import estimate, words
+from nanopnp.sweep.estimate import StageTimes, estimate, words
 from nanopnp.sweep.plan import PLAN_FILENAME, SweepPlan, build_plan, read_plan, write_plan
 from nanopnp.sweep.run import MEMBERS_DIRNAME, MemberResult
-from tests.gui.gui_server import fixture_project
+from tests.gui.gui_server import fixture_project, until
 
 BIAS = "boundary_conditions.bias_V"
 LATER = 10.0 * POLL_S
@@ -462,6 +464,8 @@ def test_ver123_j_a_recipe_its_row_cannot_give_is_refused_in_words_and_writes_no
     bench.set("sweep", field="axis-form:0", value="linear")
     _refused(bench, "Set count >= 2", field="axis-count:0", value=1)
     _refused(bench, "Type a whole number", field="axis-count:0", value=2.5)
+    # Made and planned, a mistyped count would keep the form from coming back to be corrected.
+    _refused(bench, "10,000 at most", field="axis-count:0", value=1_000_000)
     _refused(bench, "Type a number", field="axis-start:0", value=None)
     _crossed(bench, bench.project.items("physics")[0], "models.physics")
     for form in ("linear", "log", "symmetric"):
@@ -522,6 +526,7 @@ def test_ver123_j_a_sample_takes_no_row_or_range_it_cannot_draw(bench: Bench) ->
     _refused(bench, needs, field="range-min:0", value=0.0)
     _refused(bench, "Set minimum < maximum", field="range-min:0", value=0.2)
     _refused(bench, "whole number of 1 or more", field="sample-count", value=0)
+    _refused(bench, "10,000 at most", field="sample-count", value=1_000_000)
 
 
 def test_ver123_j_a_sweep_in_another_form_is_said_so_and_no_write_changes_it(bench: Bench) -> None:
@@ -596,6 +601,62 @@ def test_ver123_j_a_csv_is_linked_where_it_lies_or_its_rows_copied_in(
     _refused(bench, "chooses a model", field="points-file", value=str(chosen))
 
 
+def test_ver123_j_a_projects_first_sweep_links_a_csv_of_its_inputs(
+    bench: Bench, listed: Path
+) -> None:
+    # A new project has no sweeps folder, through which the system finds no ../inputs.
+    folder = bench.project.root / SWEEPS_FOLDER
+    aside = folder.rename(folder.with_name("aside"))
+    try:
+        _linked(bench, listed)
+        assert _axis_of(bench)["csv"] == "../inputs/points.csv"
+    finally:
+        shutil.rmtree(folder, ignore_errors=True)
+        aside.rename(folder)
+
+
+def test_ver123_j_a_refused_upload_leaves_no_copy_that_blocks_the_corrected_file(
+    bench: Bench, listed: Path
+) -> None:
+    def send(text: str) -> None:
+        data = text.encode()
+        bench.set("sweep", field="points-file", file=Upload("sent.csv", len(data), BytesIO(data)))
+
+    _linked(bench, listed)
+    with pytest.raises(InvalidValueError, match="chooses a model"):
+        send("models.physics\ncharged-tube\n")
+    copy = listed.parent / "sent.csv"
+    assert not copy.exists()
+    send(f"{BIAS}\n0.1\n")
+    assert _axis_of(bench)["csv"] == "../inputs/sent.csv"
+    # A file that stood there before is never the one removed.
+    bench.set("sweep", action="remove-axis:0")
+    bench.set("sweep", field="sweep-mode", value="every")
+    with pytest.raises(InvalidValueError, match="stepped list"):
+        send(f"{BIAS}\n0.1\n")
+    assert copy.exists()
+    copy.unlink()
+
+
+def test_ver123_j_a_linked_csv_is_replaced_by_a_link_after_the_workbench_starts_again(
+    bench: Bench, listed: Path, tmp_path: Path
+) -> None:
+    def keeps() -> object:
+        return _fields(bench.pane("sweep"))["points-linked"]["value"]
+
+    assert keeps() is False
+    _linked(bench, listed)
+    # What a new server holds of the study: nothing.
+    bench.side.kept.clear()
+    assert keeps() is True
+    other = _csv(tmp_path / "other.csv", ROWS)
+    bench.set("sweep", field="points-file", value=str(other))
+    assert _axis_of(bench)["csv"] == str(other.resolve())
+    bench.set("sweep", field="points-linked", value=False)
+    bench.set("sweep", field="points-file", value=str(listed))
+    assert _axis_of(bench)["assignments"] == ROWS
+
+
 def test_ver123_j_points_from_a_csv_stands_folded_until_a_csv_is_linked(
     bench: Bench, listed: Path
 ) -> None:
@@ -664,6 +725,33 @@ def test_ver123_k_a_linked_csv_written_again_plans_the_sweep_again(
     assert after is not None and len(after.points) == 3
 
 
+@pytest.mark.skipif(os.name == "nt", reason="Windows keeps no time of a change of permissions")
+def test_ver123_k_a_linked_csv_that_could_not_be_read_is_read_once_it_can_be(
+    bench: Bench, listed: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _linked(bench, listed)
+    listed.chmod(0o200)
+    with monkeypatch.context() as patched:
+        # The superuser, whom a container's tests may run as, reads it whatever its permissions.
+        real = Path.read_bytes
+
+        def denied(path: Path) -> bytes:
+            if path.name == listed.name:
+                raise PermissionError(13, "Permission denied")
+            return real(path)
+
+        patched.setattr(Path, "read_bytes", denied)
+        assert "Permission denied" in str(study_logic.planned(bench.model()).refusal)
+    before = listed.stat().st_ctime_ns
+
+    def permitted() -> bool:
+        listed.chmod(0o600)
+        return listed.stat().st_ctime_ns != before
+
+    until(permitted, "a later time of the change")
+    assert study_logic.planned(bench.model()).refusal is None
+
+
 def _plan_said(bench: Bench) -> list[str]:
     return list(_notes(bench.pane("sweep"))["plan"]["lines"])
 
@@ -700,6 +788,17 @@ def test_ver123_k_plan_says_there_is_no_estimate_before_the_studys_first_run(ben
         copy.unlink()
 
 
+def test_ver123_k_plan_holds_the_plans_own_warnings(bench: Bench) -> None:
+    _crossed(bench, "0.05, 0.2")
+    bench.set("sweep", field="sweep-mode", value="sampled")
+    bench.set("sweep", field="sample-method", value="sobol")
+    bench.set("sweep", field="sample-count", value=6)
+    plan = study_logic.planned(bench.model()).plan
+    assert plan is not None
+    assert [line for line in plan.warnings if "power of 2" in line]
+    assert set(plan.warnings) <= set(_plan_said(bench))
+
+
 def test_ver123_k_points_names_where_each_point_starts(bench: Bench) -> None:
     _crossed(bench, "0.05, 0.1, 0.15")
     bench.set("sweep", field="axis-origin:0", value="0.1")
@@ -729,10 +828,8 @@ def test_ver123_l_the_cluster_script_is_the_librarys_beside_the_plan(
     folder = bench.project.session().store.sweep_directory(plan.name, plan.hash)
     where = {"store": root / "store", "runs": root / "runs", "workdir": root}
     texts = (
-        # A point of this study takes seconds, so the limit is the least one.
-        cluster.slurm(
-            plan, folder / PLAN_FILENAME, out=folder / "submit.sh", time="00:10:00", **where
-        )
+        # A point of this study takes seconds, so the limit is the library's own.
+        cluster.slurm(plan, folder / PLAN_FILENAME, out=folder / "submit.sh", **where)
         if scheduler == "slurm"
         else cluster.shell(plan, folder / PLAN_FILENAME, out=folder / "run.sh", workers=1, **where)
     )
@@ -741,6 +838,27 @@ def test_ver123_l_the_cluster_script_is_the_librarys_beside_the_plan(
     said = _notes(bench.pane("sweep"))["script"]["lines"][0]
     assert all(path.name in said for path in texts)
     shutil.rmtree(folder)
+
+
+def test_ver123_l_a_slurm_jobs_limit_holds_a_full_ladder_on_one_thread(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Timed here at 8 threads or from a neighbour, a point would be ended at a limit it outruns.
+    bench.set("sweep", field="axis:0", value="0.17, 0.18")
+    settings = bench.opened.settings.with_user("threads_per_solve", 8)
+    monkeypatch.setattr(bench.opened, "settings", settings)
+    times = StageTimes(seconds={}, warm=(60.0,), cold=(1800.0,), runs=2)
+    timed = replace(times, seconds=dict.fromkeys(walk_order(), (0.0,)))
+    monkeypatch.setattr(ProjectRuns, "stage_times", lambda *_args, **_given: timed)
+    study_logic._TIMES.drop(bench.model())
+    bench.set("sweep", action="write-script")
+    study_logic._TIMES.drop(bench.model())
+    plan = study_logic.planned(bench.model()).plan
+    assert plan is not None
+    folder = bench.project.session().store.sweep_directory(plan.name, plan.hash)
+    text = (folder / "submit.member.sbatch").read_text(encoding="utf-8")
+    shutil.rmtree(folder)
+    assert "#SBATCH --time=08:00:00\n" in text
 
 
 def test_ver123_l_the_cluster_script_is_held_with_its_reason(
