@@ -1,0 +1,98 @@
+{
+ "topics": [
+  "molecular:model",
+  "molecular:layers",
+  "frame:queue",
+  "frame:settings"
+ ],
+ "follows": null,
+ "table": {
+  "columns": [
+   "frame",
+   "RMSD"
+  ],
+  "rows": [
+   [
+    {
+     "value": 1.0,
+     "text": "1"
+    },
+    {
+     "value": 2.231119721835323e-15,
+     "text": "2.231 × 10⁻¹⁵"
+    }
+   ]
+  ]
+ },
+ "picks": {
+  "rmsd": [
+   "1"
+  ]
+ },
+ "writes": {
+  "pick": "molecular/frame"
+ },
+ "context": {
+  "root": "/project",
+  "model": "pore-prepared"
+ },
+ "choosers": [],
+ "commands": [],
+ "stale": null,
+ "pace_ms": null,
+ "panels": [
+  {
+   "x": {
+    "label": "frame",
+    "scale": "linear",
+    "range": null,
+    "ticks": [
+     1.0
+    ]
+   },
+   "y": {
+    "label": "RMSD (nm)",
+    "scale": "linear",
+    "range": [
+     -2e-16,
+     2.6e-15
+    ],
+    "ticks": []
+   }
+  }
+ ],
+ "series": [
+  {
+   "id": "rmsd",
+   "label": "RMSD",
+   "x": [
+    1.0
+   ],
+   "y": [
+    2.231119721835323e-15
+   ],
+   "colour": "#2a78d6",
+   "dash": [],
+   "marks": true,
+   "panel": 0,
+   "steps": false,
+   "errors": null,
+   "joined": true,
+   "muted": false
+  }
+ ],
+ "bands": [],
+ "rules": [
+  {
+   "id": "shown",
+   "x": 1.0,
+   "title": "Frame shown, 1",
+   "panel": 0
+  }
+ ],
+ "notes": [],
+ "omitted": 0,
+ "label": "Each frame's RMSD from the first, after superposition",
+ "key": "beside",
+ "banded": ""
+}

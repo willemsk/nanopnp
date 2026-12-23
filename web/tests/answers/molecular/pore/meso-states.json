@@ -1,0 +1,16 @@
+{
+ "continuum/pore": {
+  "meso:density": {
+   "state": "built",
+   "word": "built"
+  },
+  "meso:outline": {
+   "state": "built",
+   "word": "built"
+  },
+  "meso:charge": {
+   "state": "built",
+   "word": "built"
+  }
+ }
+}

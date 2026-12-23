@@ -6,6 +6,8 @@ import copy
 import gzip
 import io
 import json
+import math
+import re
 import shutil
 from pathlib import Path
 from typing import Any
@@ -17,14 +19,16 @@ from nanopnp.api.project import Project
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.gui.web import molecular as molecular_logic
 from nanopnp.gui.web.builds import refusals
+from nanopnp.gui.web.fields import label_of
 from nanopnp.gui.web.layers import selector_of
 from nanopnp.gui.web.molecular import (
+    PQR_REASON,
     STRUCTURE_SUFFIXES,
     TRAJECTORY_SUFFIXES,
     MolecularModel,
     draft,
 )
-from nanopnp.gui.web.molview import NEUTRAL, residues
+from nanopnp.gui.web.molview import NEUTRAL, residues, titration_states
 from nanopnp.gui.web.screens import SUITES
 from nanopnp.gui.web.states import Workbench, boot
 from nanopnp.gui.workbench.frame import FrameSide
@@ -38,8 +42,9 @@ from nanopnp.gui.workbench.suites.molecular import (
     MolecularSide,
 )
 from nanopnp.io.project import INPUTS_FOLDER, Layer
+from nanopnp.structure.axis import SymmetryGateError
 from tests import TESTS
-from tests.gui.gui_server import PORE, fixture_project
+from tests.gui.gui_server import PORE, fixture_project, until
 
 STRUCTURES = TESTS / "data" / "structures"
 SOURCE = "structure.source.path"
@@ -833,7 +838,6 @@ def test_ver116_m_net_charge_against_ph_draws_averaged_net_charge_and_its_marker
     import numpy as np
 
     from nanopnp.charge.titration import averaged_net_charge, titrated_groups
-    from nanopnp.gui.web.molview import titration_states
 
     table, summary = _protonation(bench, FRAMES)
     ph = np.arange(141) / 10.0
@@ -959,3 +963,313 @@ def test_ver119_j_a_forks_last_edit_removed_reads_no_edit_of_its_edited_source(
     models.set_value("molecular", "forked", "charge.edits", other)
     bench.set("molecular/forked", "edit", action="remove-edit:0")
     assert bench.body("forked").keys() == {"schema", "name", "variant_of"}
+
+
+# -- VER-106: what each tool's form, scene and table hold, and what each write changes ------------
+
+BUILD_WAIT_S = 120.0
+"""How long a build of the pore's model, in a child process, may take."""
+NEAR_BLACK = "#0d0f13"
+
+
+def _states(bench: Bench, name: str) -> dict[str, str]:
+    found = bench.molecular.states(bench.context(), f"molecular/{name}")
+    assert isinstance(found, dict)
+    return {tool.removeprefix("molecular:"): each["state"] for tool, each in found.items()}
+
+
+def _sections(bench: Bench, name: str, tool: str) -> list[dict[str, Any]]:
+    found = bench.molecular.pane(bench.context(), f"molecular/{name}", f"molecular:{tool}")
+    assert isinstance(found, dict)
+    sections: list[dict[str, Any]] = found["sections"]
+    return sections
+
+
+def _form_field(sections: list[dict[str, Any]], identifier: str) -> dict[str, Any]:
+    (found,) = [f for section in sections for f in section["fields"] if f["id"] == identifier]
+    return dict(found)
+
+
+def _built(bench: Bench, name: str, tool: str, state: str) -> None:
+    # Start a tool's build and move the queue on, as the server's pump does, until the tool is
+    # in ``state`` and the queue's entry has ended.
+    queue = bench.opened.bench.queue
+    bench.set(f"molecular/{name}", tool, action="build")
+    entry = queue.entries[-1]
+
+    def pumped() -> bool:
+        if _states(bench, name)[tool] == state and entry.status not in {"waiting", "running"}:
+            return True
+        queue.tick()
+        bench.opened.run_due()
+        return False
+
+    until(pumped, f"{tool} of {name} {state}", BUILD_WAIT_S)
+    assert entry.status == ("done" if state == "built" else "failed")
+
+
+def test_ver106_b_the_deposited_build_is_blocked_by_the_orientation_check_with_its_numbers(
+    bench: Bench,
+) -> None:
+    _built(bench, PORE, "prepare", "blocked")
+    assert _states(bench, PORE)["ensemble"] == "blocked"
+    # The third route: the library's own walk of the deposited model.
+    session = bench.project.session()
+    session.write = False
+    with pytest.raises(SymmetryGateError) as raised:
+        session.run(bench.project.models.build_case("molecular", PORE), upto="structure")
+    error = raised.value
+    numbers = dict(error.numbers)
+    (note,) = [
+        note
+        for section in _sections(bench, PORE, "ensemble")
+        for note in section["notes"]
+        if note["id"] == "refusal"
+    ]
+    text = bench.context().look.text
+    said = " ".join(note["lines"])
+    assert error.criterion == "orientation"
+    assert note["title"] == "The structure is tilted from the z axis"
+    for name in ("tilt_deg", "limit_deg"):
+        assert text(float(numbers[name]), "\N{DEGREE SIGN}") in said, name
+    assert note["detail"] == [error.message.replace(f"{bench.root}/", "")]
+    assert SOURCE in [each["field"] for each in note["actions"]]
+
+
+def test_ver106_e_a_residue_found_and_one_clicked_are_each_the_scenes_one_pick(
+    bench: Bench,
+) -> None:
+    item, context, root = f"molecular/{PREPARED}", bench.context(), str(bench.root)
+    bench.molecular.shown(context, root, item, "molecular:protonation")
+    bench.set(item, "protonation", field="look.find", value="GLU 129")
+    assert _scene(bench, PREPARED)["picked"] == ["A:129"]
+    before = _scene(bench, PREPARED)
+    assert bench.molecular.pick(context, root, PREPARED, "C:114") == "C:114"
+    after = _scene(bench, PREPARED)
+    assert after["picked"] == ["C:114"]
+    # A pick changes no document and no file, so the page reads none again.
+    assert (after["document"], after["files"]) == (before["document"], before["files"])
+    assert bench.molecular.pick(context, root, PREPARED, "C:114") is None
+    assert _scene(bench, PREPARED)["picked"] == []
+
+
+def test_ver106_f_the_groups_table_says_each_group_and_the_form_the_net_charge(
+    bench: Bench,
+) -> None:
+    text = bench.context().look.text
+    model = MolecularModel(bench.project, PREPARED)
+    with model.keyed_once():
+        listed = titration_states(model)
+        summary = model.artefacts()["protonation"].summary
+
+    def said(value: object) -> str:
+        return "" if value is None else text(float(str(value)), "")
+
+    scene = bench.molecular.groups(bench.context(), PREPARED)
+    assert isinstance(scene, dict)
+    assert listed
+    assert scene["keys"] == [str(each["key"]) for each in listed]
+    assert scene["rows"] == [
+        [
+            str(each["group"]),
+            str(each["kind"]),
+            said(each["pka"]),
+            said(each["lowest"]),
+            said(each["highest"]),
+            text(float(each["applied_e"]), ""),
+            "none" if each["expected_e"] is None else text(float(each["expected_e"]), ""),
+            "left unapplied" if each["unapplied"] else "applied",
+        ]
+        for each in listed
+    ]
+    (net,) = [
+        row["lines"]
+        for section in _sections(bench, PREPARED, "protonation")
+        for table in section["tables"]
+        if table["id"] == "built"
+        for row in table["rows"]
+        if row["id"] == "Net charge per frame"
+    ]
+    found = re.findall(r"-?\d+(?:\.\d+)?", net[0].replace("\N{MINUS SIGN}", "-"))
+    assert [float(each) for each in found] == [float(each) for each in summary["q_net_e"]]
+
+
+def test_ver106_g_a_typed_ph_stands_in_the_file_unbuilds_protonation_and_a_build_builds_it(
+    bench: Bench,
+) -> None:
+    item = f"molecular/{PREPARED}"
+    assert _states(bench, PREPARED)["protonation"] == "built"
+    bench.set(item, "protonation", field="charge.ph", value="6.5")
+    assert _value(bench.body(PREPARED), "charge.ph") == 6.5
+    assert _states(bench, PREPARED)["protonation"] == "empty"
+    _built(bench, PREPARED, "protonation", "built")
+
+
+def test_ver106_h_an_edit_saved_as_a_linked_variant_moves_the_charge_by_twelve(
+    bench: Bench,
+) -> None:
+    item, variant = f"molecular/{PREPARED}", f"{PREPARED}-variant"
+    for field, value in (
+        ("edit.residue", "GLU 129"),
+        ("edit.kind", "charge_change_e"),
+        ("edit.number", "1"),
+    ):
+        bench.set(item, "edit", field=field, value=value)
+    bench.set(item, "edit", action="add-edit")
+    sections = _sections(bench, PREPARED, "edit")
+    (row,) = [
+        row
+        for section in sections
+        for table in section["tables"]
+        if table["id"] == "edits"
+        for row in table["rows"]
+    ]
+    assert row["label"] == "GLU 129: charge change 1"
+    assert "staged" in [note["id"] for section in sections for note in section["notes"]]
+    assert _value(bench.body(PREPARED), "charge.edits") is None
+    assert bench.set(item, "edit", action="save-variant") == {"select": f"molecular/{variant}"}
+    body = bench.body(variant)
+    assert Path(body["variant_of"]["model"]).stem == PREPARED
+    assert set(body) - {"schema", "name", "exposes", "variant_of"} == {"charge"}
+    assert body["charge"] == {"edits": [{"residue": "GLU 129", "charge_change_e": 1}]}
+    _built(bench, variant, "protonation", "built")
+    charge, parent = (
+        MolecularModel(bench.project, name).artefacts()["protonation"].summary["q_net_e"]
+        for name in (variant, PREPARED)
+    )
+    assert [c - p for c, p in zip(charge, parent, strict=True)] == [12] * len(parent)
+
+
+def test_ver106_i_a_file_from_this_computer_stands_in_the_inputs_with_its_bytes_and_is_named(
+    bench: Bench,
+) -> None:
+    # The page's text lines may end as Windows writes them: the bytes are kept as they are.
+    sent = b"HEADER    SENT\r\nEND\n"
+    bench.set(f"molecular/{PORE}", "prepare", field=SOURCE, file=_upload("sent.pdb", sent))
+    named = bench.named(_value(bench.body(PORE), SOURCE), PORE)
+    assert named == bench.root / INPUTS_FOLDER / "sent.pdb"
+    assert named.read_bytes() == sent
+
+
+def test_ver106_j_a_value_exposed_is_written_under_its_leaf_and_listed_under_its_label(
+    bench: Bench,
+) -> None:
+    offer = _form_field(_sections(bench, PREPARED, "exposed"), "expose")
+    path = str(offer["choices"][0]["value"])
+    leaf = path.rpartition(".")[2]
+    bench.set(f"molecular/{PREPARED}", "exposed", field="expose", value=path)
+    (entry,) = [each for each in bench.body(PREPARED)["exposes"] if each["path"] == path]
+    assert entry["name"] == leaf
+    rows = {
+        row["id"]: row["label"]
+        for section in _sections(bench, PREPARED, "exposed")
+        for table in section["tables"]
+        if table["id"] == "exposed"
+        for row in table["rows"]
+    }
+    assert rows[path] == label_of(path)
+    table = bench.molecular.exposed(bench.context(), PREPARED)
+    assert isinstance(table, dict)
+    assert [row[1] for row in table["rows"] if row[0] == label_of(path)] == [leaf]
+    assert label_of("charge.edits.0.charge_change_e") == "Charge change of edit 1"
+
+
+def test_ver106_k_a_pqr_models_building_tools_hold_no_state_and_every_value_held(
+    charged_tube: Opened,
+) -> None:
+    project = charged_tube.project
+    assert project is not None
+    side, context = MolecularSide(charged_tube), Context(project=project)
+    item = f"molecular/{project.items('molecular')[0]}"
+    states = side.states(context, item)
+    assert isinstance(states, dict)
+    for tool in ("prepare", "ensemble", "protonation", "edit"):
+        assert states[f"molecular:{tool}"] == {"state": "none", "word": PQR_REASON}
+        form = side.pane(context, item, f"molecular:{tool}")
+        assert isinstance(form, dict)
+        held = [
+            field["held"]
+            for section in form["sections"]
+            for field in section["fields"]
+            if not field["id"].startswith("look.")
+        ]
+        assert held and all(held), tool
+
+
+def test_ver106_l_views_background_is_the_models_own_and_as_in_the_settings_restores_it(
+    bench: Bench,
+) -> None:
+    item = f"molecular/{PREPARED}"
+    bench.set(item, "view", field="look.background", value="white")
+    assert _scene(bench, PREPARED)["background"] == "#ffffff"
+    assert _scene(bench, PORE)["background"] == NEAR_BLACK
+    bench.set(item, "view", field="look.background", value="settings")
+    assert _scene(bench, PREPARED)["background"] == NEAR_BLACK
+
+
+def test_ver106_m_the_cut_is_a_plane_through_the_axis_that_drops_the_cameras_half(
+    bench: Bench,
+) -> None:
+    # A plane of the other sense, or one away from the axis, would leave atoms before the cut.
+    import numpy as np
+
+    context, root = bench.context(), str(bench.root)
+    bench.molecular.switch(context, root, PREPARED, "cut", True)
+    scene = _scene(bench, PREPARED)
+    (component,) = _components(scene)
+    (cut,) = [each for each in component["children"][0]["children"] if each["kind"] == "clip"]
+    (camera,) = [
+        each["params"] for each in scene["document"]["root"]["children"] if each["kind"] == "camera"
+    ]
+    normal = np.asarray(cut["params"]["normal"], dtype=float)
+    dropped = -normal if cut["params"].get("invert") else normal
+    towards = np.subtract(camera["position"], camera["target"])
+    assert scene["switches"] == [{"id": "cut", "label": "Cut", "on": True}]
+    assert cut["params"]["type"] == "plane"
+    assert cut["params"]["point"] == [0.0, 0.0, 0.0]
+    np.testing.assert_allclose(dropped, towards / np.linalg.norm(towards), atol=1e-12)
+    bench.molecular.switch(context, root, PREPARED, "cut", False)
+    kinds = [
+        each["kind"] for each in _components(_scene(bench, PREPARED))[0]["children"][0]["children"]
+    ]
+    assert "clip" not in kinds
+
+
+def test_ver116_s_a_typed_tilt_brings_the_source_onto_the_axis_and_writes_nothing(
+    bench: Bench,
+) -> None:
+    # A typed draft drawn nowhere until it is saved left the user guessing (REV-243): the file
+    # the preparation reads is drawn moved as a save would move it, the ring's centre onto the
+    # axis, and nothing is written.
+    import numpy as np
+
+    from nanopnp.structure.orient import read_pore
+
+    before, inputs = bench.model_file(PREPARED).read_bytes(), bench.inputs()
+    bench.set(f"molecular/{PREPARED}", "prepare", field="prepare.tilt", value="30")
+    download = _orientation(bench)["document"]["root"]["children"][0]
+    (transform,) = [
+        each
+        for each in download["children"][0]["children"][0]["children"]
+        if each["kind"] == "transform"
+    ]
+    source = MolecularModel(bench.project, PREPARED).raw_source()
+    assert source is not None
+    raw = read_pore(source).positions_a.mean(axis=0)
+    rotation = np.asarray(transform["params"]["rotation"]).reshape(3, 3).T
+    centre = rotation @ raw + np.asarray(transform["params"]["translation"])
+    assert math.hypot(centre[0], centre[1]) < 2.0
+    assert math.hypot(raw[0], raw[1]) > 20.0
+    assert bench.model_file(PREPARED).read_bytes() == before
+    assert bench.inputs() == inputs
+
+
+def test_ver116_s_residue_offers_every_residue_and_holds_the_one_picked(bench: Bench) -> None:
+    named = list(MolecularModel(bench.project, PREPARED).residue_choices())
+    residue = _form_field(_sections(bench, PREPARED, "edit"), "edit.residue")
+    assert named
+    assert [each["value"] for each in residue["choices"]] == named
+    assert [each["label"] for each in residue["choices"]] == named
+    bench.set(f"molecular/{PREPARED}", "edit", field="edit.residue", value=named[-1])
+    held = _form_field(_sections(bench, PREPARED, "edit"), "edit.residue")
+    assert held["value"] == named[-1]

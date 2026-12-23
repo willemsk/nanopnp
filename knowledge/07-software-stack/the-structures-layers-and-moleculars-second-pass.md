@@ -64,10 +64,10 @@ A PDB of `MODEL` records read by MDAnalysis has frames 1 ps apart, a time no fie
   [tested: tests/tier1/gui/test_gui_molecular_side.py::test_ver116_j_a_typed_draft_draws_the_source_where_a_save_would_place_it]
   [tested: tests/tier1/structure/test_structure_axis.py::test_ver116_a_placement_moves_the_atoms_as_orient_pore_writes_them]
   A typed tilt turns the drawn atoms with no save.
-  [tested: tests/gui/suites/test_gui_molecular.py::test_ver116_s_a_typed_tilt_turns_orientation_with_no_save]
+  [tested: web/tests/suites/molecular.test.ts::test_ver116_s_a_typed_tilt_turns_orientation_with_no_save]
 - **A changed scene need not read its structure again.** The view keeps each file it read by its address while a
   scene names that address, so a layer added draws with the camera where it was and no request for the structure.
-  [tested: tests/gui/suites/test_gui_molecular.py::test_ver116_r_a_layer_added_draws_with_the_camera_kept_no_structure_read_and_ctrl_z_drops_it]
+  [tested: web/tests/suites/molecular.test.ts::test_ver116_r_a_layer_added_draws_with_the_camera_kept_no_structure_read_and_ctrl_z_drops_it]
 - **A plot beside the molecule shrinks Mol*'s pick target.** With *Net charge against pH* sharing the molecule's
   column, VER-106 (e)'s eight deep points missed every atom in about one run in three on a page 720 px tall; it opens
   a page 1,200 px tall.[^plan] [verified]

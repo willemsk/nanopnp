@@ -1,0 +1,46 @@
+{
+ "title": "Titratable groups, charged-tube",
+ "columns": [
+  "Group",
+  "Kind",
+  "pKa",
+  "Lowest pKa",
+  "Highest pKa",
+  "Residue's charge, e",
+  "Expected charge, e",
+  "State"
+ ],
+ "rows": [],
+ "notes": [
+  "No titratable groups."
+ ],
+ "topics": [
+  "molecular:model",
+  "molecular:layers",
+  "frame:queue",
+  "frame:settings"
+ ],
+ "keys": [],
+ "picked": [],
+ "filter": true,
+ "writes": {
+  "pick": "molecular/pick",
+  "edit": null,
+  "paste": null,
+  "fold": null
+ },
+ "context": {
+  "root": "/project",
+  "model": "charged-tube"
+ },
+ "groups": null,
+ "tips": null,
+ "values": [],
+ "edits": null,
+ "outdated": null,
+ "levels": null,
+ "opens": null,
+ "pace_ms": null,
+ "fit": false,
+ "stale": null
+}

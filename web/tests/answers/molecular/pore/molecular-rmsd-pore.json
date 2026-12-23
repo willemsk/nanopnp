@@ -1,0 +1,58 @@
+{
+ "topics": [
+  "molecular:model",
+  "molecular:layers",
+  "frame:queue",
+  "frame:settings"
+ ],
+ "follows": null,
+ "table": {
+  "columns": [
+   "Series",
+   "x",
+   "y"
+  ],
+  "rows": []
+ },
+ "picks": null,
+ "writes": {
+  "pick": null
+ },
+ "context": {},
+ "choosers": [],
+ "commands": [],
+ "stale": null,
+ "pace_ms": null,
+ "panels": [
+  {
+   "x": {
+    "label": "frame",
+    "scale": "linear",
+    "range": [
+     0.0,
+     1.0
+    ],
+    "ticks": []
+   },
+   "y": {
+    "label": "RMSD (nm)",
+    "scale": "linear",
+    "range": [
+     0.0,
+     1.0
+    ],
+    "ticks": []
+   }
+  }
+ ],
+ "series": [],
+ "bands": [],
+ "rules": [],
+ "notes": [
+  "Build the ensemble to see each frame's RMSD."
+ ],
+ "omitted": 0,
+ "label": "Each frame's RMSD from the first, after superposition: nothing drawn",
+ "key": "beside",
+ "banded": ""
+}

@@ -1,0 +1,225 @@
+{
+ "document": {
+  "metadata": {
+   "version": "1.4"
+  },
+  "root": {
+   "kind": "root",
+   "children": [
+    {
+     "kind": "download",
+     "params": {
+      "url": "api/read/molecular/file?model=pore-prepared&what=structure&v=d4f1fd5408e6&frame=0"
+     },
+     "children": [
+      {
+       "kind": "parse",
+       "params": {
+        "format": "pdb"
+       },
+       "children": [
+        {
+         "kind": "structure",
+         "params": {
+          "type": "model"
+         },
+         "children": [
+          {
+           "kind": "component",
+           "params": {
+            "selector": "all"
+           },
+           "children": [
+            {
+             "kind": "representation",
+             "params": {
+              "type": "cartoon"
+             },
+             "children": [
+              {
+               "kind": "color",
+               "params": {
+                "color": "#b9bcc2"
+               }
+              },
+              {
+               "kind": "color_from_uri",
+               "params": {
+                "uri": "api/read/molecular/file?model=pore-prepared&what=colours&by=charge&v=d4f1fd5408e6-155a95d9060f",
+                "format": "json",
+                "schema": "auth_residue"
+               }
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "primitives",
+     "params": {
+      "tooltip": "The pore's axis"
+     },
+     "children": [
+      {
+       "kind": "primitive",
+       "params": {
+        "kind": "tube",
+        "start": [
+         0.0,
+         0.0,
+         -37.658867835998535
+        ],
+        "end": [
+         0.0,
+         0.0,
+         34.633638858795166
+        ],
+        "radius": 0.6,
+        "color": "#f2c744"
+       }
+      }
+     ]
+    },
+    {
+     "kind": "primitives",
+     "params": {
+      "tooltip": "The membrane's cis leaflet",
+      "opacity": 0.35
+     },
+     "children": [
+      {
+       "kind": "primitive",
+       "params": {
+        "kind": "ellipse",
+        "center": [
+         0.0,
+         0.0,
+         14.0
+        ],
+        "major_axis": [
+         1.0,
+         0.0,
+         0.0
+        ],
+        "minor_axis": [
+         0.0,
+         1.0,
+         0.0
+        ],
+        "radius_major": 90.0,
+        "radius_minor": 90.0,
+        "color": "#f2c744"
+       }
+      }
+     ]
+    },
+    {
+     "kind": "primitives",
+     "params": {
+      "tooltip": "The membrane's trans leaflet",
+      "opacity": 0.35
+     },
+     "children": [
+      {
+       "kind": "primitive",
+       "params": {
+        "kind": "ellipse",
+        "center": [
+         0.0,
+         0.0,
+         -14.0
+        ],
+        "major_axis": [
+         1.0,
+         0.0,
+         0.0
+        ],
+        "minor_axis": [
+         0.0,
+         1.0,
+         0.0
+        ],
+        "radius_major": 90.0,
+        "radius_minor": 90.0,
+        "color": "#f2c744"
+       }
+      }
+     ]
+    },
+    {
+     "kind": "camera",
+     "params": {
+      "target": [
+       0.0,
+       0.0,
+       -1.5126144886016846
+      ],
+      "position": [
+       0.0,
+       -105.73126673698425,
+       -1.5126144886016846
+      ],
+      "up": [
+       0.0,
+       0.0,
+       1.0
+      ]
+     }
+    }
+   ]
+  }
+ },
+ "files": {
+  "api/read/molecular/file?model=pore-prepared&what=structure&v=d4f1fd5408e6&frame=0": "api/read/molecular/file?model=pore-prepared&what=structure&v=d4f1fd5408e6&frame=0",
+  "api/read/molecular/file?model=pore-prepared&what=colours&by=charge&v=d4f1fd5408e6-155a95d9060f": "api/read/molecular/file?model=pore-prepared&what=colours&by=charge&v=d4f1fd5408e6-155a95d9060f"
+ },
+ "background": "#0d0f13",
+ "topics": [
+  "molecular:model",
+  "molecular:layers",
+  "frame:queue",
+  "frame:settings"
+ ],
+ "picked": [],
+ "bar": {
+  "title": "Residue charge",
+  "low": "≤ −1 e",
+  "high": "≥ +1 e",
+  "stops": [
+   "#b40426",
+   "#c97182",
+   "#dddddd",
+   "#8d95cf",
+   "#3b4cc0"
+  ]
+ },
+ "switches": [
+  {
+   "id": "cut",
+   "label": "Cut",
+   "on": false
+  }
+ ],
+ "keys": null,
+ "writes": {
+  "pick": "molecular/pick",
+  "switch": "molecular/switch"
+ },
+ "context": {
+  "root": "/project",
+  "model": "pore-prepared"
+ },
+ "framing": "d4f1fd5408e6",
+ "axis": [
+  -22.658867835998535,
+  19.633638858795166
+ ],
+ "empty": null,
+ "drop": null
+}
