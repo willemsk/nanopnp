@@ -1,7 +1,8 @@
 # Spike 2b — two repaired mouth terms for the 1D model, on designs not yet seen: brief
 
 **Status:** draft of the parent session, 23 December 2026, asked for by the author the same day
-("Draft the brief now"). Not approved: no reference solve of this spike runs before the author
+("Draft the brief now"), revised after an independent review of the first draft (Opus 5.6 at high
+effort, the same day). Not approved: no reference solve of this spike runs before the author
 approves the marks and this line says so. Planning only, not normative requirements:
 `SPECIFICATION.md` always governs.
 
@@ -18,12 +19,21 @@ cylindrical pore designs as 2D ePNP-NS ranks them, on designs whose reference no
 closely enough that a Level 1 optimiser may discard candidates on the 1D model alone?
 
 **What a verdict covers** is what Spike 2's would have: uniformly charged straight cylinders at
-one bias. It says nothing about a shaped pore, a charge that varies along the axis, charged
-membrane faces, or rectification.
+one bias, within the ranges of the design set. It says nothing about a shaped pore, a charge that
+varies along the axis, charged membrane faces, or rectification.
 
 **Why the designs must be new.** Both terms were chosen with Spike 2's 450 reference values in
 view, and [development.md](development.md) records what was tried. On those designs their scores
 are a fit and not a test.
+
+**How far the new designs test.** Every level of the factorial below lies between levels that
+Spike 2 solved. The brief's reviewer interpolated Spike 2's reference onto the new designs, with
+an error of 1.3 to 1.7 % in the root mean square, and that forecast has W1 passing on both
+ranges, V3 failing on both, and W2 at the limit of M4. The factorial therefore tests mainly that
+the terms' scores are smooth between the seen levels and do not hang on the old grid. A block of
+designs outside Spike 2's ranges, scored apart, tests more. The reviewer also solved 14 designs
+of the new set in 2D, to probe the sweep, and compared them with no model; apart from those, no
+session has seen a reference value of the new set.
 
 ## What Spike 2 left
 
@@ -72,7 +82,10 @@ the lumen's field. The transport number is V3's, from V3's two series.
   `ψ_i(ρ) = ½ ln(c̄_i/c₀) · (R/ρ) · exp(−(ρ − R)/λ)`. The ion's concentration at a mouth is thus
   the geometric mean of its mean in the lumen and its bulk value, and it relaxes to the bulk as a
   screened potential does. The half is the linear result for the end of a long charged cylinder
-  in a uniform medium, taken here as an assumption: the membrane breaks that symmetry. `f_i` is 1
+  in a uniform medium, taken here as an assumption: the membrane breaks that symmetry, and at
+  0.02 M the screening length of 2.2 nm is not small against a membrane of 5 nm. The advection of
+  the spilled cloud outside the pore is left out; the reviewer puts it at 1.5 to 12 % of `I₊` at
+  −0.1 C/m². `f_i` is 1
   for an uncharged pore, below 1 for the counter-ion and above 1 for the co-ion. It is computed by
   the trapezium rule on 4,000 equal intervals of `t = R/ρ`.
 - *The currents*, per volt applied:
@@ -87,7 +100,7 @@ the lumen's field. The transport number is V3's, from V3's two series.
 scored:
 
 1. `rom.py` is the same blob as at `9e12d25`, and its own checks print what Spike 2's
-   `results/rom-checks.txt` holds.
+   `results/rom-checks.txt` holds, the lines of machine timings apart.
 2. At zero wall charge W1 and W2 return V3's `G`, and W2 V3's `t₊`, to 10⁻⁹ on every uncharged
    design of the new set.
 3. With `a₊ = a₋ = F c₀ q₁` and `f_i = 1`, for three arbitrary values of `q₁`, W2's currents are
@@ -96,8 +109,9 @@ scored:
 4. `f` is 1 at `c̄_i = c₀`; it is 0.506228 and 3.266831 for `c̄_i/c₀` of 100 and 0.01 at
    `R` = 1 nm and `λ` = 3 nm, to 10⁻⁵; and doubling the intervals moves no `f` of the new set by
    more than 10⁻⁴.
-5. On Spike 2's 450 designs, with its stored reference and its `score.py`, the session's W1 and W2
-   return every number of [development.md](development.md) to 0.002. If they do not, the brief
+5. On Spike 2's 450 designs, with its stored reference and its `score.py`, both unchanged in
+   `spike2/`, the session's W1 and W2 return every number of
+   [development.md](development.md) to 0.002. If they do not, the brief
    and the development script disagree, and the session stops and reports to the parent session.
 
 A variant beyond W1 and W2 is exploratory and cannot carry a verdict.
@@ -119,31 +133,50 @@ No concentration is one of Spike 2's, so every design is new. The ranges of each
 inside Spike 2's, and the strongest charge and the widest pore, which carried its failure, are
 kept.
 
+**The block outside** has 48 further designs at 0.06 and 0.2 M and radii of 1.5, 2.5 and 4 nm:
+a membrane of 20 nm at wall charges of −0.15, −0.1, −0.06, −0.02, 0 and +0.02 C/m², and
+membranes of 5 and 12 nm at −0.15 C/m². The thickness of 20 nm and the charge of −0.15 C/m² lie
+beyond every design of Spike 2. The block enters no cell and no mark of the two ranges.
+
 - **The mesh and the reservoir** are those Spike 2 settled after its refinement:
   `wall_h_nm: auto`; `R_res = 3 max(20 nm, 10 λ_D, 100/(π [L/(πR²) + 1/(2R)]))`; and
-  `maxh_nm = max(4, R_res/40)`. No mesh-error ladder is run again, because every design lies
-  inside the corners that Spike 2's refined pilot covered at these settings.
+  `maxh_nm = max(4, R_res/40)`. No mesh-error ladder is run again for the factorial, because
+  every design of it lies inside the corners that Spike 2's refined pilot covered at these
+  settings. The block outside has two ladders: `nanopnp mesh-error` at −0.15 C/m² and 20 nm, at
+  0.06 M with a radius of 1.5 nm and at 0.2 M with a radius of 4 nm, the charge swept from zero at
+  each mesh size. The block's reference is accepted where `mesh-error`'s bar is within the
+  reference error of each observable at both; otherwise the block is reported as *not resolved*
+  and scores nothing.
+- **The code.** The spike runs on this branch, whose `src/` and `data/` are those of `a89c64a`,
+  the commit of Spike 2's reference. The session shows that with `git diff` and stops if they
+  differ.
 - **The reservoir's correction.** A finite reservoir leaves out each ion's resistance beyond it.
   The reference is corrected to an unbounded reservoir, ion by ion:
   `1/G_i^∞ = 1/G_i + 1/(π κ_i R_res)`, with `G_i = I_i/V`, `G = G₊^∞ + G₋^∞` and
   `t₊ = G₊^∞/G`. `Q` is not corrected. Spike 2's session found this estimate within 0.028 % in
-  the root mean square over 59 doublings of the reservoir.
+  the root mean square over 59 doublings of the reservoir, and the reviewer found 0.12 % at
+  worst. It ignores the bulk salt the flow carries, which is worth at most 0.12 % of `G`.
 - **The pilot** is four designs at 0.02 M and −0.1 C/m², with `R` and `L` of 0.6 and 12 nm,
   2.5 and 12 nm, 5 and 5 nm, and 5 and 12 nm, each solved again at twice the reservoir with the
   element size kept. The reference is accepted where the doubling moves the corrected `G` by at
-  most 0.5 %, `t₊` by at most 0.005 and `Q` by at most 3 %. If a design misses, the factor of 3
-  becomes 6 for the whole set, once; if one still misses, the spike stops and reports.
+  most 0.3 %, `t₊` by at most 0.005 and `Q` by at most 3 %. If a design misses, the spike stops
+  and reports to the parent session: a larger reservoir for the whole set does not fit the
+  budget.
 - **The reference error** of each observable is Spike 2's: 1 % of `G`, 0.005 of `t₊` and 3 % of
   `Q`, the two relative ones taken on the median magnitude of the designs compared.
 - **The order.** Within each concentration, radius and thickness the wall charge is swept outwards
   from zero, so that each solve warm-starts the next (`FR-17`). At radii below 1 nm the sweep also
   solves −0.04, −0.05, −0.07, −0.08 and −0.09 C/m², as stepping stones that are not scored. A
-  wider pore whose sweep aborts at a step is swept again with them.
+  wider pore whose sweep aborts at a step is swept again with them. In the block outside, a sweep
+  to −0.15 C/m² also solves −0.125 C/m², and one that aborts is swept again in steps of
+  0.01 C/m².
 - **The mouths' seams.** `CylinderPore.name_edges` names a mouth's seam an electrode at some
   radii and thicknesses, and such a run ends cleanly with a wrong current. Before any solve the
   session checks every distinct geometry at its own reservoir radius, as Spike 2's
   `reference.py mouths` does. A faulty geometry is replaced by the same design with `L` raised in
-  steps of 0.01 nm, at most five, until the check passes; the report lists each.
+  steps of 0.01 nm, at most five, until the check passes; the models are evaluated at the raised
+  `L`, and the report lists each. The reviewer found none faulty among the factorial's 72
+  geometries.
 - **A design that aborts at a gate** is recorded as infeasible with the gate's name, counts as
   missing from its cell, and is never replaced by a number from a relaxed gate.
 
@@ -181,22 +214,31 @@ where none counts.
 | M1 | ρ of `G`/V0 | ≥ 0.90 pooled; median over scored cells ≥ 0.80; no scored cell below 0.50 |
 | M2 | ρ of `t₊` | ≥ 0.90 pooled; median over scored cells ≥ 0.80 |
 | M3 | ρ of `Q` | ≥ 0.85 pooled; median over scored cells ≥ 0.70 |
-| M4 | The four objectives | Mean recall over concentrations ≥ 0.90 and regret ≤ 0.05 at every concentration, for the first, second and fourth |
+| M4 | The four objectives | Mean recall over concentrations ≥ 0.90 and regret ≤ 0.05 at every concentration, for the first, second and fourth. With four concentrations and five best designs at each, a mean of 0.90 is 18 kept of 20 and can be met exactly, so each limit of this table is compared with a tolerance of 10⁻⁹ |
 | M5 | Advantage over the index on `G`/V0 | The model's pooled ρ exceeds the index's by at least 0.03, the 95 % interval of the difference excluding zero under a paired bootstrap over designs (2,000 resamples, seed 2) |
 | M6 | Median cost of one evaluation on one thread, NumPy and SciPy alone (`CON-07`) | ≤ 50 ms |
 
-Every mark is scored with Spike 2's `score.py`, changed only in the levels, the models' names and
-the reference's correction, and the report lists each changed line.
+Every mark is scored by Spike 2's `score.py`, copied and changed for five things alone: the new
+levels and designs, which `rom.py` holds for the old set and which a module of the session's own
+now gives; the models' names; the two references; the timing of W1 and W2 for M6, which
+`rom.evaluate` does not know; and the two measures this brief adds outside the verdict. The
+report lists each changed line, and check 5 runs the unchanged copy.
 
-**What the development showed, and what it means for M4.** On Spike 2's designs W1 meets every
-mark, and its `G` is too high for 98 % of designs, by a median of 12 %. W2 meets M1, M2 and M5
-with a median error in `G` of 4 %, and misses M4 on the fourth objective's recall, 0.84 and 0.80
-against 0.90, with a regret of at most 0.011. The designs it loses lie within 20 % of the
+M3 cannot tell the models apart, because W1, W2 and V3 share one `Q`.
+
+**What the development showed, and what it means for M4.** On Spike 2's designs W1 meets every mark,
+and its `G` is too high for 98 % of designs, by a median of 12 %. W2 meets M1, M2 and M5 with a
+median error in `G` of 4 %, which is V3's too; its gain is in the tail, a 95th percentile of 0.40 in
+`ln G` against V3's 0.56. One design in six is still more than 20 % off, the worst is 2.75 times too
+high, at 0.01 M, 0.5 nm and −0.01 C/m², where the fault is the lumen's and not the mouths', and the
+95th percentile of its error in `t₊` is 0.073. W2 misses M4 on the fourth objective's recall, 0.84
+and 0.80 against 0.90, with a regret of at most 0.011. The designs it loses lie within 20 % of the
 reference's median `G`, where a model 15 % low at the strongest charge does not admit them. The
 fourth objective therefore asks of a filter with a hard threshold an accuracy in `G` that W2 does
 not have. The verdict keeps M4 as Spike 2 had it. The report also gives, outside the verdict, the
-fourth objective with the model admitting every design whose `G` is at least 0.8 of its own
-median, which is how a filter with a tolerance would be used.
+fourth objective with the model admitting every design whose `G` is at least 0.8 of its own median
+and keeping the first three tenths of those, the reference admitting as before, which is how a
+filter with a tolerance would be used.
 
 **The verdict** is given for each of W1 and W2 on exactly two ranges, the whole set and the radii
 of 1 nm and above, against the corrected reference.
@@ -209,15 +251,33 @@ M3 decides only whether objectives on the flow may use the pre-filter.
 
 **What each outcome means for Wave 2**, on a range:
 
-- *W2 passes:* the pre-filter is planned with W2, which also states `G` and `t₊`.
+- *W2 passes:* the pre-filter is planned with W2 for ranking. No mark here tests a model's
+  values, so a constraint on a value is filtered with a tolerance drawn from the errors the
+  report gives, or not at all.
 - *W1 passes and W2 does not:* the pre-filter may rank with W1, and no constraint on a
   conductance's value is ever filtered on W1, whose `G` is not a prediction.
-- *Neither passes:* Level 1 is planned without the pre-filter, and no third brief follows.
+- *The better of the two passes without advantage:* ranking cylinders needs no 1D model on that
+  range, and Wave 2 plans none on this evidence, as Spike 2's brief had it.
+- *Both fail:* Level 1 is planned without the pre-filter, and no third brief follows.
+- *Inconclusive*, by coverage or by the reservoir: the fault is the reference's and decides
+  nothing about the models. The parent session and the author decide whether to repair the
+  reference.
 
-**Two qualifiers.** V3 is scored on the new set as a control: where V3 itself passes on a range,
-the set is easier than Spike 2's, and a pass there carries *on a set that V3 also passes*. The
-marks are also scored against the uncorrected reference: where a model's class differs between
-the two references, the verdict on that range is *inconclusive, by the reservoir*.
+**Three qualifiers.**
+
+- *On a set that V3 also passes.* V3 is scored on the new set as a control. Where V3 itself
+  passes on a range, the new set did not reproduce Spike 2's failure, and a pass there is no
+  evidence for the repair: the filter may be planned on that range with any model that passes,
+  and the report says so.
+- *Inconclusive, by the reservoir.* The marks are also scored against the uncorrected reference.
+  Where a model's class differs between the two references, that is the verdict on the range.
+- *Outside the ranges.* On the block outside, at each of its two concentrations, the report gives
+  ρ of `G`/V0 and of `t₊` over the 24 designs. A model *holds outside* where all four are at
+  least 0.80, and a pass then carries *and outside the ranges*; otherwise it carries *within the
+  ranges alone*, or *outside not resolved* where the block's reference was not accepted.
+
+Where a class turns on whether one cell is scored, its range lying between four and six
+reference errors, the report names the cell and gives the class both ways.
 
 The report also gives, outside the verdict: each model's error in `G`, `t₊` and `Q` as the median
 and the 95th percentile of the logarithm of its ratio to the reference, with the share of designs
@@ -235,17 +295,19 @@ unscored and infeasible cells.
   seen is the repair of a bug or nothing, and the report lists each.
 - Where the brief contradicts itself or cannot be followed, the session stops and reports to the
   parent session.
-- **Budget:** one session and 10 core-hours of reference solves, the pilot included. Spike 2's
-  factorial of 450 designs took about 6.
+- **Budget:** one session and 12 core-hours of reference solves, the pilot and the two ladders
+  included. Spike 2's factorial of 450 designs took about 6, and the reviewer estimates the same
+  for this one.
 
 ## What the session hands back
 
-`rom.py` unchanged, `terms.py` with W1 and W2, `reference.py` and `score.py`;
-`results/reference.csv` with each run's manifest hash and `results/rom.csv`; and `report.md`,
-which gives the nanopnp commit, the checks' output, the pilot's numbers, each mark's number and
-class for W1, W2 and V3 on both ranges and against both references, and what the result means for
-the Tier B row on Level 1. It commits on its own branch, opens no pull request, and messages the
-parent session with the verdicts and every departure from this brief. The parent session has the
-result checked independently before `00-overview.md` links it.
+Spike 2's files unchanged in `spike2/`; `terms.py` with W1 and W2, `reference.py` and `score.py`;
+`results/reference.csv` with each run's manifest hash and `results/rom.csv`, both of the new set;
+and `report.md`, which gives the nanopnp commit, the checks' output, the pilot's numbers, each
+mark's number and class for W1, W2 and V3 on both ranges and against both references, the block
+outside, and what the result means for the Tier B row on Level 1. It commits on its own branch,
+opens no pull request, and messages the parent session with the verdicts and every departure from
+this brief. The parent session has the result checked independently before `00-overview.md` links
+it.
 
 **Executor:** a separate cloud session on Opus 5.6 at `xhigh` effort.

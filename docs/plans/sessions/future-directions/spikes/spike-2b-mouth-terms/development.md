@@ -43,9 +43,9 @@ and the brief registers none of them. They are listed so that the choice can be 
 | Form | Why it was left out |
 |---|---|
 | Ion by ion with the spilled cloud alone, on V3's `g_i` | The lowest cell stays at 0.23: wide pores at 0.1 to 0.3 M rank badly, because each ion's advection is put in series with its own mouths |
-| The same with the cloud at the lumen's full potential, or decaying without the factor `R/ρ`, or both | Each overshoots `G` at narrow pores and low salt, by 1.4 to 3.3 times |
-| Bulk salt's advection taken out of each `g_i` and added to the transport number, with and without the cloud | It ranks `G` well and gets `t₊` wrong by up to 0.33, since a depleted co-ion cannot carry bulk salt through the lumen |
-| Bulk salt's advection credited in the mouths, on V3's `g_i`, with and without the cloud | Sound in the mouths and still wrong in the lumen: the lowest cell is 0.30 to 0.45 |
+| The same in three further forms: the cloud at the lumen's full potential, decaying without the factor `R/ρ`, and both | Each overshoots `G` at narrow pores and low salt, by 1.4 to 3.3 times |
+| Bulk salt's advection taken out of each `g_i` and added to the transport number: without the cloud, and with it at the half and at the full potential | It ranks `G` well and gets `t₊` wrong by up to 0.33, since a depleted co-ion cannot carry bulk salt through the lumen |
+| Bulk salt's advection credited in the mouths, on V3's `g_i`: without the cloud, and with it at the half and at the full potential | Sound in the mouths and still wrong in the lumen: the lowest cell is 0.30 to 0.45 |
 | W2 without the spilled cloud | It meets M1 and predicts `G` at 0.01 M and −0.1 C/m² at 0.40 to 0.63 of the reference |
 | W2 with the cloud at the lumen's full potential | It meets every mark on the whole set and is too high for 99 % of designs; the half is the choice with a reason |
 
