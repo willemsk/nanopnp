@@ -12,15 +12,16 @@
      "unit": null,
      "choices": [
       {"value": "every", "label": "Every combination", "held": null},
-      {"value": "stepped", "label": "Stepped list", "held": null}
+      {"value": "stepped", "label": "Stepped list", "held": null},
+      {"value": "sampled", "label": "Sample", "held": null}
      ],
      "default": null,
      "changed": null,
      "refusal": null,
      "tone": null,
-     "help": "The sweep runs the study once a point.",
+     "help": "Point k takes each row's k-th value; a row of one value keeps it. The sweep runs the study once a point.",
      "terms": ["sweep"],
-     "hint": "Point k takes each row's k-th value; a row of one value keeps it.",
+     "hint": null,
      "held": null,
      "aside": null,
      "step": null,
@@ -46,7 +47,7 @@
        "label": "bias, V",
        "lines": [],
        "fields": [
-        {"id": "axis:0", "label": "Values of bias, V", "kind": "text", "value": "-0.05, 0.05", "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "Values apart by commas.", "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+        {"id": "axis:0", "label": "Values of bias, V", "kind": "text", "value": "-0.05, 0.05", "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "Values apart by commas.", "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
        ],
        "pressed": null,
        "actions": [
@@ -63,6 +64,44 @@
    "actions": [],
    "folds": false,
    "folded": false
+  },
+  {
+   "title": "Points from a CSV",
+   "notes": [],
+   "fields": [
+    {"id": "points-linked", "label": "Keep the file linked", "kind": "toggle", "value": false, "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "On, the sweep reads the file each time it is planned. Off, its rows are copied into the sweep.", "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+    {
+     "id": "points-file",
+     "label": "Import points…",
+     "kind": "file",
+     "value": null,
+     "unit": null,
+     "choices": null,
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": "The first row names what each column sets, such as boundary_conditions.bias_V, and each later row is a point.",
+     "terms": null,
+     "hint": "Its points replace the axes above.",
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": [".csv"],
+     "folder": "/project/inputs",
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    }
+   ],
+   "tables": [],
+   "actions": [],
+   "folds": true,
+   "folded": true
   },
   {
    "title": "New axis",
@@ -115,7 +154,7 @@
      "id": "plan",
      "tone": "info",
      "title": null,
-     "lines": ["Waves: 2, over 2 points.", "It builds 2 case, 2 quantities, 2 report."],
+     "lines": ["Waves: 2, over 2 points.", "It builds 2 case, 2 quantities, 2 report.", "Solves at once: 1, as set in Settings.", "Under 1 min at 1 solve at once, from 2 earlier solves of this study."],
      "list": null,
      "terms": ["wave"],
      "actions": [],
@@ -131,6 +170,46 @@
    ],
    "folds": false,
    "folded": false
+  },
+  {
+   "title": "Cluster script",
+   "notes": [],
+   "fields": [
+    {
+     "id": "script-scheduler",
+     "label": "Written for",
+     "kind": "choice",
+     "value": "slurm",
+     "unit": null,
+     "choices": [{"value": "slurm", "label": "Slurm", "held": null}, {"value": "shell", "label": "Shell script", "held": null}],
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": "The script runs every point of the sweep outside the workbench, wave by wave, and Runs lists them.",
+     "terms": null,
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    }
+   ],
+   "tables": [],
+   "actions": [
+    {"id": "write-script", "label": "Write cluster script", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+   ],
+   "folds": false,
+   "folded": false
   }
- ]
+ ],
+ "tips": true
 }

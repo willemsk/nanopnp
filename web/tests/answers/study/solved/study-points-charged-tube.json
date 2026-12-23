@@ -1,9 +1,9 @@
 {
  "title": "Points",
- "columns": ["Point", "bias, V", "Wave", "Stages it builds", "State"],
+ "columns": ["Point", "bias, V", "Wave", "Start", "Stages it builds", "State"],
  "rows": [
-  ["1", "-0.05", "1", "case, quantities, report", "○ not queued"],
-  ["2", "0.05", "2", "case, quantities, report", "○ not queued"]
+  ["1", "-0.05", "1", "from scratch", "case, quantities, report", "○ not queued"],
+  ["2", "0.05", "2", "from point 1", "case, quantities, report", "○ not queued"]
  ],
  "notes": ["A point waits for the wave before it, whose solution it starts from."],
  "topics": ["molecular:model", "continuum:model", "physics:model", "study:study", "frame:queue"],
