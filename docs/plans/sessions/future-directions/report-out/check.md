@@ -144,3 +144,23 @@ alone, one account of Spike 2's failure, and a line on whose reasoning *What it 
 replan* carries. The author raised the ceiling to 17,000 words. [Ruling 3](ruling-3.md) records
 that and lists every finding of this check.
 
+## The fourth check, at `264b716`
+
+The writer revised the report under [ruling 3](ruling-3.md). The source checker went over the
+changes on 23 December 2026 and found the report fit to go to the author.
+
+| Mark | Result | Why |
+|---|---|---|
+| R1, traced numbers | Pass | Every number in the front part's added lines is right, and so are 28 drawn at random from the 182 in the other sections' added lines. Of 36 changed rows of `sources.md`, none cites wrong lines and every value is right |
+| R2, verdicts | Pass | The verdicts' words are unchanged. The column of rulings holds the three that bear on a result, and the sub-part holds every ruling |
+| R3, limits and caveats | Pass | What the third check missed is back, and what is still left out is listed with a reason that holds |
+| R4, nothing new | Pass | No invented result, mechanism or consequence. The account of Spike 2's failure is attributed rightly throughout and holds no inference |
+| The ceilings of ruling 3 | Pass | 15,000 words of 17,000, which leaves 2,000 for Spike 4; the front part has 1,997 of 2,000 |
+| R7, form | Pass | As before |
+
+Four one-line repairs went to the writer, none of which touches a verdict, a ruling or a measured
+number: the line that says whose statements Spike 3's part on the replan holds; O1's crossover at
++100 mV, which breaks what reads as a trend with bias; a rounded rim among decision 2's choices;
+and "at or between" the levels that Spike 2 solved. R6 was not run again on this version. Spike
+4's slot stays open, and its section and the whole front part are checked again when it is filled.
+
