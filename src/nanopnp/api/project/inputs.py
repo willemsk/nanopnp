@@ -8,20 +8,28 @@ import re
 import secrets
 import shutil
 import time
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from contextlib import contextmanager, suppress
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
-from nanopnp.api.project.folder import ProjectError, ProjectFolder
+from nanopnp.api.project.folder import ProjectError, ProjectFolder, _body, _text
 from nanopnp.core.hashing import file_hash
 from nanopnp.io.case_paths import input_paths, rewrite_inputs
 from nanopnp.io.project import INPUTS_FOLDER, ItemKind
-from nanopnp.io.store import STALE_STAGING_SECONDS, _flush
+from nanopnp.io.store import STALE_STAGING_SECONDS, _flush, atomic_write_bytes
 from nanopnp.structure.fetch import fetch_structure
+from nanopnp.sweep.document import linked_files
 
-__all__ = ["ProjectInputs", "StagedInputs", "is_staged", "staging"]
+__all__ = [
+    "ProjectInputs",
+    "StagedInputs",
+    "is_staged",
+    "staging",
+    "sweep_csvs",
+    "sweep_pointing",
+]
 
 logger = logging.getLogger(__name__)
 
@@ -160,6 +168,32 @@ def staging(folder: ProjectFolder, sources: Iterable[str | Path]) -> Iterator[St
         copies.discard()
 
 
+def sweep_csvs(folder: ProjectFolder) -> dict[str, tuple[Path, ...]]:
+    """Return the CSVs of points that each study's sweep names, there or not, by study."""
+    found = {study: linked_files(folder.sweep_file(study)) for study in folder.names("study")}
+    return {study: named for study, named in found.items() if named}
+
+
+def sweep_pointing(folder: ProjectFolder, study: str, copies: Mapping[Path, Path]) -> str | None:
+    """Return the text of a study's sweep file with its CSVs named at their copies.
+
+    ``copies`` gives each file its place in the project. None where the sweep's names stand.
+    """
+    source = folder.sweep_file(study)
+    body = _body(source)
+    changed = False
+    for axis in body["axes"]:
+        named = axis.get("csv")
+        copy = None if named is None else copies.get((source.parent / named).resolve())
+        if copy is None:
+            continue
+        place = copy.relative_to(source.parent, walk_up=True).as_posix()
+        if place != named:
+            axis["csv"] = place
+            changed = True
+    return _text(body) if changed else None
+
+
 class ProjectInputs:
     """The files a project's items read: those in its ``inputs/`` and those linked outside."""
 
@@ -194,7 +228,10 @@ class ProjectInputs:
         return fetch_structure(pdb_id, self._folder.root / INPUTS_FOLDER, form=form)
 
     def linked(self) -> tuple[Path, ...]:
-        """Return each input file an item names that lies outside the project's ``inputs/``."""
+        """Return each input file an item names that lies outside the project's ``inputs/``.
+
+        A CSV of points that a study's sweep names is one.
+        """
         kept = (self._folder.root / INPUTS_FOLDER).resolve()
         found: dict[Path, None] = {}
         for kind, _, body in self._folder.bodies():
@@ -202,10 +239,15 @@ class ProjectInputs:
                 resolved = self._folder.resolved(kind, value)
                 if kept not in resolved.parents:
                     found[resolved] = None
+        for named in sweep_csvs(self._folder).values():
+            found.update(dict.fromkeys(each for each in named if kept not in each.parents))
         return tuple(sorted(found))
 
     def embed(self, path: str | Path) -> Path:
-        """Copy a linked input into ``inputs/`` and make each item that names it name the copy."""
+        """Copy a linked input into ``inputs/`` and make each item that names it name the copy.
+
+        A study's sweep that names it as its CSV of points names the copy too.
+        """
         wanted = Path(path).expanduser().resolve()
         with staging(self._folder, [wanted]) as copies, self._folder.changing():
             copy = copies.place(wanted)
@@ -213,6 +255,10 @@ class ProjectInputs:
                 changed = rewrite_inputs(body, self._pointing(kind, wanted, copy))
                 if changed:
                     self._folder.write_item(kind, name, body)
+            for study in sweep_csvs(self._folder):
+                text = sweep_pointing(self._folder, study, {wanted: copy})
+                if text is not None:
+                    atomic_write_bytes(self._folder.sweep_file(study), text.encode("utf-8"))
         return copy
 
     def path_for(self, kind: ItemKind, target: Path) -> str:

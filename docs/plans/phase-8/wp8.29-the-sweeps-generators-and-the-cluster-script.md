@@ -390,7 +390,7 @@ kept by a `Stamped`, so read once while the file stands; `follow.py:_read` stamp
 - [x] 6. `sweep/cluster.py`, `cli/sweeping.py`, §5.3.4: the scripts, a large wave's arrays, the collecting job
   and `--runs` (D8); done when `tests/tier1/sweep/test_sweep_script.py` and
   `tests/tier1/sweep/test_sweep_cli.py` pass. **Executor:** main
-- [ ] 7. `api/project/inputs.py`, `api/project/transfer.py`,
+- [x] 7. `api/project/inputs.py`, `api/project/transfer.py`,
   `specification/05-software-design/03-5-project-folder.md`: a sweep's linked CSV listed, embedded and exported
   (D5); done when `tests/tier1/api/test_project_copies.py` passes. **Executor:** main
 - [ ] 8. `examples/05-clya-reference/README.md`, `examples/05-clya-reference/render_slurm.py` (removed),
