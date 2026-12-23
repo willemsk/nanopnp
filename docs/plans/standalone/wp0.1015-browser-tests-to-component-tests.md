@@ -34,9 +34,11 @@ checks went, and the names are compared before and after. A few tests may change
 > not 334. By D1's rule 66 stay and 294 move: of the new ones only `ver103_aa_a_columns_edge_dragged…` stays, because it
 > claims what a reload gives back. The counts and times below are those of the plan's base, except where an item says.
 
-> **Outcome — WP8.29's tests, still to sort in.** WP8.29 merged with 4 more browser tests, the `ver123_m` of
-> `suites/test_gui_study.py`, so the base holds 364 at `854cc02`. They drive the real workbench until part 3, which
-> moves Study's, sorts them by D1's rule. Served forms gained the key `tips`, so `panes/charged-tube` is recorded again.
+> **Outcome — WP8.29's tests sorted in.** WP8.29 merged with 4 more browser tests, the `ver123_m` of
+> `suites/test_gui_study.py`, so the base holds 364 at `854cc02`: 66 stay and 298 move. All four move, with item 18.
+> Two claim what the page alone lays out or opens. The other two edit the sweep's file, and Study's one edit followed to
+> its file is already `ver108_c_a_value_typed…`. Served forms gained the key `tips`, among other changes, so every folder
+> of answers is recorded again.
 
 ## Scope
 
@@ -75,7 +77,8 @@ rule once part 1 has merged.
 ## Execution brief
 
 **Dependencies.** WP8.28's merge. **Requirements.** VER-122, new; VER-102 to VER-108, VER-112, VER-115 to VER-118 and
-VER-120, whose claims about the page change their place and not their content; VER-78, VER-79 (d); CON-09; §7.1, §7.6;
+VER-120, and VER-123 (m), whose claims about the page change their place and not their content; VER-78, VER-79 (d);
+CON-09; §7.1, §7.6;
 RUL-0.1015-1 to RUL-0.1015-4, RUL-8.30-4, RUL-8.30-6, RUL-P8.5-3, RUL-P8.5-4, RUL-p1000-6. No open `OPN-` item lies in
 its area.
 
@@ -194,7 +197,8 @@ build 1243.
   tests' seconds times the ratio of the views' or the frame's moved tests), so the stage would take about 5 minutes,
   between 4 and 7.
 - Measured again once every wait asks anew and WP8.29 has merged, one run each on four cores, alone: all 180 took 162 s,
-  and the 146 without the tag 55 s.
+  and the 146 without the tag 55 s. WP8.29's four bring part 3's 310 to 314, one of them tagged
+  `ci`, so 214 run before a push.
 - Two more runs of all 180, before the tags, gave 32 and 29 tests over 3 s, and 34 took over 3 s in one or the other.
   Those 34 carry `ci`; the other 146 took 41 s, run alone.
 - Measured at the join of item 21, with all 310 component tests, run alone on four cores: twice 310 s, the files' times
@@ -474,7 +478,8 @@ form of the tool the page starts on. A test that changes one of these stands in 
 
 A test that proves to need both sides stays and joins *What stays*, and the body says why.
 
-**Criterion 1's command**, at each part's close, `B` being the base's commit; it prints nothing:
+**Criterion 1's command**, at each part's close, `B` being the base's commit, `854cc028a` with 364 browser test
+functions since WP8.29 merged; it prints nothing:
 
 ```bash
 comm -23 <(git grep -hoE '^def test_\w+' "$B" -- tests/gui | cut -c5- | sort -u) \
@@ -512,7 +517,7 @@ writes `web/tests/{answers,browser,mount,page}.ts`, `web/vitest.config.mjs` or `
 
 ### Work items
 
-The counts are those of `fe7c083`, with WP8.28's tests added in items 2 and 18.
+The counts are those of `fe7c083`, with WP8.28's tests added in items 2 and 18 and WP8.29's in item 18.
 
 - [x] 1. This plan's *What stays*, brought up to `main` by D1's rule; `tests/gui/gui_answers.py`,
   `tests/gui/gui_server.py`, `tests/conftest.py`, `justfile`, `.gitattributes`, `web/biome.json`,
@@ -571,7 +576,7 @@ The counts are those of `fe7c083`, with WP8.28's tests added in items 2 and 18.
   `web/tests/suites/analysis.charged-tube.test.ts`, `tests/tier1/gui/test_gui_answers.py`,
   `tests/tier1/gui/test_gui_analysis_side.py` and `tests/gui/suites/test_gui_analysis.py` pass. **Executor:**
   np-builder, lane B
-- [x] 18. Study's 31 (D6, D7); done when `web/tests/suites/study.test.ts`, `tests/tier1/gui/test_gui_answers.py`,
+- [x] 18. Study's 35 (D6, D7); done when `web/tests/suites/study.test.ts`, `tests/tier1/gui/test_gui_answers.py`,
   `tests/tier1/gui/test_gui_study_side.py` and `tests/gui/suites/test_gui_study.py` pass. **Executor:** np-builder, lane
   B
 - [x] 19. Physics' 10 (D6, D7); done when `web/tests/suites/physics.test.ts`, `tests/tier1/gui/test_gui_answers.py`,
@@ -600,7 +605,7 @@ A Tier 1 test uses its file's `Bench` or fixture, and a browser test that stays 
 | `tests/tier1/gui/test_gui_answers.py` | Tier 1 | VER-122 (a), files, entries and size; (b), each answer and its live read by its model; (c), each answer's outline and its live read's; (d), the glossary and the settings; (e), a key and a field's id renamed, a field dropped, and an answer of another model, one assertion each | The server's models; a live read of the folder's own state, through the file's own `gui_server.Servers`, never reset, with no browser; the changed copy failing |
 | `web/tests/views/*.test.ts` | component | VER-103 (b), (d) to (x), VER-112 (d), VER-117 (k) and VER-118 (p), on the page's side | The recorded scene's own values and texts, the write sent |
 | `web/tests/frame/*.test.ts` | component | VER-102 (d), (h), (j) to (y), VER-112 (k) and VER-120 (i), (j), (m), on the page's side | The recorded form, tree or map; the write sent; the box measured |
-| `web/tests/suites/*.test.ts` | component | VER-104 to VER-108, VER-112, VER-115 (m), VER-116 to VER-118 and VER-120 (k), (l), on the page's side | The suite's recorded form, table and scene; the write sent |
+| `web/tests/suites/*.test.ts` | component | VER-104 to VER-108, VER-112, VER-115 (m), VER-116 to VER-118, VER-120 (k), (l) and VER-123 (m), on the page's side | The suite's recorded form, table and scene; the write sent |
 | `tests/tier1/gui/test_gui_scenes.py`, `test_gui_*_side.py`, `test_gui_history.py`, `test_gui_settings.py` | Tier 1 | The same rows on the server's side, where no test there holds an assertion yet | The library's own read; the file written |
 | `tests/gui/` | browser | What stays: VER-78, VER-101 and the 66 functions' letters | As today |
 | `tests/tier1/architecture/test_written_architecture.py` | Tier 1 | VER-79 (d): a tag naming a component test's title or path passes, and one naming no title fails | A tag planted in the test |

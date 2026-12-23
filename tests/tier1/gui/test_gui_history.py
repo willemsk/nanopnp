@@ -124,6 +124,16 @@ def bench(booted: Path, tmp_path: Path) -> Bench:
     return Bench(tmp_path / "copy" / booted.name)
 
 
+def _crossed(bench: Bench) -> None:
+    # A sweep of the bias alone, its values typed and its rows crossed.
+    for values in (
+        {"field": "sweep-mode", "value": "every"},
+        {"field": "sweep-add", "value": BIAS},
+        {"field": "axis:0", "value": "-0.05, 0.05"},
+    ):
+        bench.set("study", "sweep", f"study/{NAME}", **values)(bench.context())
+
+
 def _physics(bench: Bench) -> str:
     return f"physics/{NAME}"
 
@@ -196,6 +206,10 @@ EDITS: dict[str, tuple[Prepare | None, Callable[[Bench], Call]]] = {
             and None
         ),
         lambda b: b.set("study", "sweep", f"study/{NAME}", action="remove-axis:0"),
+    ),
+    "sweep axis given steps": (
+        _crossed,
+        lambda b: b.set("study", "sweep", f"study/{NAME}", field="axis-form:0", value="symmetric"),
     ),
     "value exposed": (
         None,
