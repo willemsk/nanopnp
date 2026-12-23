@@ -170,7 +170,31 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
 # A worker can also end between xdist's look at it and the send of its next file, and the send's
 # error would stop the whole run. That file never reached it, so it goes back to the queue's front:
 # left with the worker, a test in it could be named as the one that ended it, and not run.
+#
+# The send can also go through to a worker that is ending, whose pipe is still open: on Windows
+# the venv's `python.exe` starts the interpreter as a child, which holds the pipe a moment after
+# that `python.exe` ends. So a send says nothing of a start; the worker's own word does. A worker
+# that started no test was ended by none, and its files go back whole. Where xdist replaces no more
+# workers they stay in the queue, so a run that ends with tests waiting has failed.
 class _EndedTestRunsOnce(LoadFileScheduling):
+    def __init__(self, config: pytest.Config, log: Producer) -> None:
+        super().__init__(config, log)
+        self._started: set[str] = set()
+        self._has_run: set[WorkerController] = set()
+
+    def pytest_runtest_logstart(self, nodeid: str) -> None:
+        self._started.add(nodeid)
+
+    def pytest_sessionfinish(self, session: pytest.Session) -> None:
+        if self.has_pending and session.exitstatus == pytest.ExitCode.OK:
+            session.exitstatus = pytest.ExitCode.TESTS_FAILED
+
+    def mark_test_complete(
+        self, node: WorkerController, item_index: int, duration: float = 0
+    ) -> None:
+        self._has_run.add(node)
+        super().mark_test_complete(node, item_index, duration)
+
     def _assign_work_unit(self, node: WorkerController) -> None:
         file = next(iter(self.workqueue))
         try:
@@ -182,6 +206,15 @@ class _EndedTestRunsOnce(LoadFileScheduling):
             self.workqueue.move_to_end(file, last=False)
 
     def remove_node(self, node: WorkerController) -> str | None:
+        waiting = {
+            test
+            for unit in self.assigned_work[node].values()
+            for test, done in unit.items()
+            if not done
+        }
+        if node not in self._has_run and waiting.isdisjoint(self._started):
+            super().remove_node(node)
+            return None
         for unit in self.assigned_work[node].values():
             for test, done in unit.items():
                 if not done:
@@ -206,7 +239,11 @@ def _has_ended(node: WorkerController) -> bool:
 
 @pytest.hookimpl(optionalhook=True)
 def pytest_xdist_make_scheduler(config: pytest.Config, log: Producer) -> Scheduling | None:
-    return _EndedTestRunsOnce(config, log) if config.getvalue("dist") == "loadfile" else None
+    if config.getvalue("dist") != "loadfile":
+        return None
+    scheduler = _EndedTestRunsOnce(config, log)
+    config.pluginmanager.register(scheduler)  # for the hook that says a test started
+    return scheduler
 
 
 def import_gmsh() -> ModuleType:

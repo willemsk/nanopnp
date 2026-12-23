@@ -172,3 +172,71 @@ def test_a_worker_that_ends_before_its_first_file_leaves_no_test_unrun_and_blame
     assert "node down" in ran.stdout, ran.stdout
     assert ran.returncode == 0, ran.stdout + ran.stderr
     assert "8 passed" in ran.stdout, ran.stdout
+
+
+# The first worker given a file takes it and ends before it starts a test: each worker waits before
+# its first test until that one's channel has closed.
+ENDS_WITH_ITS_FILE = """
+import time
+from contextlib import suppress
+
+import pytest
+from xdist.workermanage import WorkerController
+
+ENDED = Path(__file__).with_name("ended")
+send = WorkerController.send_runtest_some
+
+
+def send_then_end(node, indices):
+    send(node, indices)
+    if not ENDED.exists():
+        node.gateway._io.popen.kill()
+        with suppress(EOFError, node.channel.RemoteError):
+            node.channel.waitclose(60.0)
+        ENDED.touch()
+
+
+WorkerController.send_runtest_some = send_then_end
+
+
+@pytest.hookimpl(tryfirst=True)
+def pytest_runtestloop():
+    deadline = time.monotonic() + 60.0
+    while "PYTEST_XDIST_WORKER" in os.environ and not ENDED.exists():
+        assert time.monotonic() < deadline
+        time.sleep(0.05)  # noqa: TID251 - a poll that ends on its condition or its deadline
+"""
+
+
+def test_a_worker_that_ends_with_a_file_it_never_started_leaves_no_test_unrun_and_blames_none(
+    tmp_path: Path,
+) -> None:
+    # The send went through, so the file's first test was named as the one that ended the worker,
+    # and never ran. On Windows a killed worker's pipe outlives the venv's launcher that is killed.
+    files = {f"test_{name}.py": _passing(2) for name in "abcd"}
+    files |= {"conftest.py": CONFTEST + ENDS_WITH_ITS_FILE}
+    ran = _run(tmp_path, files)
+    assert "node down" in ran.stdout, ran.stdout
+    assert ran.returncode == 0, ran.stdout + ran.stderr
+    assert "8 passed" in ran.stdout, ran.stdout
+
+
+ENDS_EVERY_WORKER = """
+import pytest
+
+
+@pytest.hookimpl(tryfirst=True)
+def pytest_runtestloop():
+    if "PYTEST_XDIST_WORKER" in os.environ:
+        os._exit(1)
+"""
+
+
+def test_a_run_whose_workers_all_end_before_a_test_fails_though_no_test_did(tmp_path: Path) -> None:
+    # No test is named for a worker that started none, so the run ended with no failure to count.
+    files = {f"test_{name}.py": _passing(1) for name in "ab"}
+    files |= {"pytest.ini": "[pytest]\naddopts = --max-worker-restart=1\n"}
+    files |= {"conftest.py": CONFTEST + ENDS_EVERY_WORKER}
+    ran = _run(tmp_path, files)
+    assert "maximum crashed workers reached" in ran.stdout, ran.stdout
+    assert ran.returncode == 1, ran.stdout + ran.stderr
