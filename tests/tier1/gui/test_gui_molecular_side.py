@@ -44,6 +44,7 @@ from nanopnp.gui.workbench.suites.molecular import (
 from nanopnp.io.project import INPUTS_FOLDER, Layer
 from nanopnp.structure.axis import SymmetryGateError
 from tests import TESTS
+from tests.gui.gui_heard import Call, formed, redrawn
 from tests.gui.gui_server import PORE, fixture_project, until
 
 STRUCTURES = TESTS / "data" / "structures"
@@ -671,12 +672,15 @@ def test_ver116_k_frames_rmsd_draws_the_stages_numbers_and_a_points_pick_shows_i
     assert scene["picks"] == {"rmsd": ["1", "2", "3"]}
     assert scene["writes"]["pick"] == "molecular/frame"
 
-    picked = bench.molecular.frame(bench.context(), root, FRAMES, "3")
+    moving = bench.context()
+    picked = bench.molecular.frame(moving, root, FRAMES, "3")
     assert picked == {"said": "Frame shown: 3."}
     assert bench.molecular.look(model)["frame"] == 2
     again = bench.molecular.rmsd(bench.context(), FRAMES)
     assert isinstance(again, dict)
     assert [rule["x"] for rule in again["rules"]] == [3.0]
+    # The plot's mark, the molecule and the form follow the frame by this topic alone.
+    assert set(moving.topics) & set(scene["topics"])
     form = bench.molecular.pane(bench.context(), item, "molecular:ensemble")
     (frame,) = [
         field
@@ -1029,6 +1033,7 @@ def test_ver106_b_the_deposited_build_is_blocked_by_the_orientation_check_with_i
     text = bench.context().look.text
     said = " ".join(note["lines"])
     assert error.criterion == "orientation"
+    assert note["verdict"] is True
     assert note["title"] == "The structure is tilted from the z axis"
     for name in ("tilt_deg", "limit_deg"):
         assert text(float(numbers[name]), "\N{DEGREE SIGN}") in said, name
@@ -1273,3 +1278,68 @@ def test_ver116_s_residue_offers_every_residue_and_holds_the_one_picked(bench: B
     bench.set(f"molecular/{PREPARED}", "edit", field="edit.residue", value=named[-1])
     held = _form_field(_sections(bench, PREPARED, "edit"), "edit.residue")
     assert held["value"] == named[-1]
+
+
+def test_ver106_each_write_names_the_topics_of_every_view_it_changes(bench: Bench) -> None:
+    # A write that names too few leaves the molecule, a table or Meso, which draws the same
+    # layers, on what it showed before, until the page is loaded again.
+    side, meso, root, item = bench.molecular, bench.meso, str(bench.root), f"molecular/{PREPARED}"
+    views: dict[str, Call] = {
+        "structure": lambda c: side.scene(c, PREPARED),
+        "orientation": lambda c: side.scene(c, PREPARED, part="orientation"),
+        "groups": lambda c: side.groups(c, PREPARED),
+        "titration": lambda c: side.titration(c, PREPARED),
+        "exposed": lambda c: side.exposed(c, PREPARED),
+    }
+    in_meso: dict[str, Call] = {
+        "meso": lambda c: meso.scene(c, PORE),
+        "meso form": formed(meso, f"continuum/{PORE}", "meso:density"),
+    }
+
+    def setting(tool: str, **values: object) -> Call:
+        return lambda c: side.set(c, root, item, f"molecular:{tool}", **values)
+
+    path = str(_form_field(_sections(bench, PREPARED, "exposed"), "expose")["choices"][0]["value"])
+    picked = {"structure", "groups"}
+    layered = {"form", "structure", "meso", "meso form"}
+    writes: tuple[tuple[str, str, Call, set[str]], ...] = (
+        (
+            "found",
+            "protonation",
+            setting("protonation", field="look.find", value="GLU 129"),
+            picked,
+        ),
+        ("picked", "protonation", lambda c: side.pick(c, root, PREPARED, "C:114"), picked),
+        ("shown", "edit", lambda c: side.shown(c, root, item, "molecular:edit"), {"form"}),
+        ("cut", "view", lambda c: side.switch(c, root, PREPARED, "cut", True), {"structure"}),
+        # It draws the tool's residues, of which Meso's Density holds none yet.
+        ("layer added", "view", setting("view", action="add-layer"), layered - {"meso"}),
+        ("layer set", "view", setting("view", field="layers.1.draws", value="all"), layered),
+        (
+            "layer set in Meso",
+            "view",
+            lambda c: meso.set(
+                c, root, f"continuum/{PORE}", "meso:density", field="layers.1.style", value="putty"
+            ),
+            layered,
+        ),
+        (
+            "background",
+            "view",
+            setting("view", field="look.background", value="white"),
+            {"form", "structure"},
+        ),
+        (
+            "tilt",
+            "prepare",
+            setting("prepare", field="prepare.tilt", value="30"),
+            {"form", "orientation"},
+        ),
+        ("residue", "edit", setting("edit", field="edit.residue", value="GLU 129"), {"form"}),
+        ("exposed", "exposed", setting("exposed", field="expose", value=path), {"form", "exposed"}),
+        ("ph", "protonation", setting("protonation", field="charge.ph", value="6.5"), {"form"}),
+    )
+    for name, tool, write, changed in writes:
+        reads = {"form": formed(side, item, f"molecular:{tool}"), **views}
+        reads |= in_meso if changed & set(in_meso) else {}
+        assert redrawn(bench.context, reads, write) >= changed, name

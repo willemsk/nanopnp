@@ -27,9 +27,10 @@ from nanopnp.gui.web.continuum import held_edits
 from nanopnp.gui.web.meso import MesoLook, MesoModel
 from nanopnp.gui.web.plane import ROUND_NM
 from nanopnp.gui.workbench.interface import Arrays, Context
-from nanopnp.gui.workbench.suites.meso import ONE_RUN, MesoSide
+from nanopnp.gui.workbench.suites.meso import LOOK, ONE_RUN, TOPIC, MesoSide
 from nanopnp.io.project import STORE_FOLDER
 from nanopnp.plot.data import CLIP_PERCENTILE, reduced_map
+from tests.gui.gui_heard import Call, formed, redrawn
 from tests.gui.gui_server import until
 from tests.tier1.gui.test_gui_history import (
     NAME,
@@ -616,16 +617,19 @@ def _as_drawn(points: list[tuple[float, float]]) -> list[tuple[float, float]]:
     ]
 
 
-def _pumped(edited: Edited, done: Callable[[], bool], what: str) -> None:
-    # The queue moved on and the calls due run, as the server's pump does.
+def _pumped(edited: Edited, done: Callable[[], bool], what: str) -> set[str]:
+    # The queue moved on and the calls due run, as the server's pump does; the topics they named.
+    named: set[str] = set()
+
     def pumped() -> bool:
         if done():
             return True
         edited.bench.opened.bench.queue.tick()
-        edited.bench.opened.run_due()
+        named.update(edited.bench.opened.run_due())
         return False
 
     until(pumped, what, CHILD_WAIT_S)
+    return named
 
 
 @pytest.fixture
@@ -924,11 +928,16 @@ def test_ver107_h_the_deployed_layer_replaces_the_lattice_and_its_drawings_end_i
     charged: Edited,
 ) -> None:
     _set(charged, "charge", field="look.layer", value="deployed")
-    _pumped(
+    process = web_meso.render_of(_model(charged), "charge")
+    assert process is not None
+    named = _pumped(
         charged,
-        lambda: _drawing(charged) == ["The deployed charge is drawn."],
+        lambda: _drawing(charged) == ["The deployed charge is drawn."] and not process.running,
         "the deployed charge drawn",
     )
+    # Off the queue, the drawing's end is heard by these topics alone.
+    named.update(charged.bench.opened.run_due(now=math.inf))
+    assert {TOPIC, LOOK} <= named
     layers = [each["id"] for each in _map(charged)[0]["layers"]]
     assert "deployed" in layers
     assert "lattice" not in layers
@@ -1091,8 +1100,10 @@ def test_ver107_j_an_edit_on_the_axis_measured_lists_each_failed_check_marked_an
         ]
         return dict(found)
 
-    _set(edited, "outline", action="measure")
-    _pumped(edited, lambda: measured()["tone"] != "info", "the measure's answer")
+    assert "form" in _redrawn(edited, "outline", _setting(edited, "outline", action="measure"))
+    named = _pumped(edited, lambda: measured()["tone"] != "info", "the measure's answer")
+    # Off the queue, the measure's end is heard by these topics alone.
+    assert {TOPIC, LOOK} <= named
 
     # The third route: the library's own measure of the loop, in this process.
     case = _model(edited).case()
@@ -1108,7 +1119,7 @@ def test_ver107_j_an_edit_on_the_axis_measured_lists_each_failed_check_marked_an
     assert count >= 1
     assert all(each is not None for each in worded)
     note = measured()
-    assert note["tone"] == "error"
+    assert (note["tone"], note["verdict"]) == ("error", True)
     assert note["title"] == f"{count} failed check{'s' if count != 1 else ''}"
     assert note["lines"] == [
         *[
@@ -1150,7 +1161,7 @@ def _built_to_contour(edited: Edited) -> ContourGateError:
 def _refused(edited: Edited, level: float) -> dict[str, Any]:
     # The refusal's note of the outline built at the isolevel `level`.
     _set(edited, "outline", field=ISOLEVEL, value=str(level))
-    _set(edited, "outline", action="build")
+    assert "form" in _redrawn(edited, "outline", _setting(edited, "outline", action="build"))
 
     def state() -> str:
         found = edited.meso.states(edited.bench.context(), f"continuum/{PORE}")
@@ -1175,6 +1186,7 @@ def test_ver107_l_a_blocked_outline_is_said_with_its_numbers_linked_to_its_value
     above = _built_to_contour(dense)
     words, numbers = " ".join(note["lines"]), dict(above.numbers)
     assert above.criterion == "loop topology"
+    assert note["verdict"] is True
     assert note["title"] == "Nothing of the map reaches the isolevel"
     for name in ("isolevel", "largest"):
         assert _text(dense, float(numbers[name])) in words, name
@@ -1244,3 +1256,132 @@ def test_meso_the_value_under_the_pointer_is_the_density_maps_own_and_none_outsi
     assert inside["text"].startswith(bar["quantity"])
     outside = dense.meso.value(context, PORE, str(r[-1] + 10.0), str(centre[1]))
     assert outside == {"value": None, "text": "No value here."}
+
+
+# -- What each write changes and the topics it names ---------------------------------------------
+
+
+def _reads(edited: Edited, tool: str) -> dict[str, Call]:
+    # What the page keeps open of the pore in Meso: the form of ``tool`` and the views.
+    meso = edited.meso
+    return {
+        "form": formed(meso, f"continuum/{PORE}", f"meso:{tool}"),
+        "structure": lambda c: meso.scene(c, PORE),
+        "map": lambda c: meso.map(c, PORE),
+        "marks": lambda c: meso.marks(c, PORE),
+        "residues": lambda c: meso.residues(c, PORE),
+        "vertices": lambda c: meso.vertices(c, PORE),
+    }
+
+
+def _redrawn(edited: Edited, tool: str, write: Call) -> set[str]:
+    return redrawn(edited.bench.context, _reads(edited, tool), write)
+
+
+def _setting(edited: Edited, tool: str, **values: object) -> Call:
+    return lambda c: edited.meso.set(c, edited.root, f"continuum/{PORE}", f"meso:{tool}", **values)
+
+
+def test_ver107_each_write_of_what_is_shown_names_the_topics_of_every_view_it_changes(
+    dense: Edited,
+) -> None:
+    # A write that names too few leaves the map, the molecule or the table on the tool, the
+    # residue or the point before, until the page is loaded again.
+    meso, root = dense.meso, dense.root
+    near = _model(dense).density_atoms()
+    assert near is not None
+    picked = near.nearest(2.5, -0.15, 5)[1][0]
+    views = {"structure", "map", "residues"}
+    found = _redrawn(dense, "density", lambda c: meso.probe(c, root, PORE, 2.5, -0.15))
+    assert found >= {"form", "marks", *views}
+    assert _redrawn(dense, "density", lambda c: meso.pick(c, root, PORE, picked)) >= views
+    found = _redrawn(
+        dense, "charge", lambda c: meso.shown(c, root, f"continuum/{PORE}", "meso:charge")
+    )
+    assert found >= {"map", "marks", "residues"}
+    found = _redrawn(dense, "charge", lambda c: meso.switch(c, root, PORE, "subunit", True))
+    assert "structure" in found
+    r_nm, z_nm = _charged_point(dense)
+    found = _redrawn(dense, "charge", lambda c: meso.probe(c, root, PORE, r_nm, z_nm))
+    assert found >= {"marks", *views}
+    for values, changed in (
+        ({"action": "unlink"}, {"form", "structure"}),
+        ({"action": "overlay:full"}, {"form", "structure"}),
+        ({"field": "overlay.full", "value": "0.7"}, {"form", "structure"}),
+        ({"field": "map.range", "value": "5"}, {"form", "map"}),
+        ({"field": "look.layer", "value": "deployed"}, {"form"}),
+        ({"action": "cancel-drawing"}, {"form"}),
+    ):
+        found = _redrawn(dense, "charge", _setting(dense, "charge", **values))
+        assert found >= changed, values
+
+
+def _recorded(edited: Edited, write: Call) -> Call:
+    # The write kept as a step, as the server keeps each: the strip's Undo steps back over it.
+    def call(context: Context) -> object:
+        history = edited.bench.opened.history()
+        assert history is not None
+        with history.recording(context):
+            return write(context)
+
+    return call
+
+
+def test_ver107_each_write_of_the_outlines_edit_names_the_topics_of_every_view_it_changes(
+    dense: Edited,
+) -> None:
+    # The map's marks, *Vertices* and the form each draw the loop and the vertices selected.
+    meso, root = dense.meso, dense.root
+    _shown(dense, "outline")
+    found = _redrawn(dense, "outline", _setting(dense, "outline", action="edit"))
+    assert found >= {"form", "marks", "vertices"}
+    count = len(dense.loop())
+    selected = {"marks", "vertices"}
+    moved = {"form", "marks", "vertices"}
+    writes: tuple[tuple[str, Call, set[str]], ...] = (
+        ("choose", lambda c: meso.choose(c, root, PORE, 0), {"form", *selected}),
+        ("select", lambda c: meso.select(c, root, PORE, index=2, span=True), selected),
+        ("extend", lambda c: meso.select(c, root, PORE, extend=1), selected),
+        ("align-r", _press(dense, "align-r"), {"marks", "vertices"}),
+        ("shift", _press(dense, "shift"), moved),
+        ("vertex", lambda c: meso.vertex(c, root, PORE, 0, 3.5, -2.2), moved),
+        ("typed", _setting(dense, "outline", field="vertex.r", value="3.6"), moved),
+        ("cell", lambda c: meso.edit_vertex(c, root, PORE, "3", "r", "3.25"), moved),
+        ("insert", lambda c: meso.insert(c, root, PORE, 0), moved),
+        ("remove", lambda c: meso.remove(c, root, PORE, 1), moved),
+        ("row", lambda c: meso.pick_vertex(c, root, PORE, "4"), {"form", *selected}),
+        ("paste", _recorded(dense, _paste(dense, "4.0\t1.0\n4.5\t1.5\n")), moved),
+        ("undo", _press(dense, "undo"), moved),
+        ("redo", _press(dense, "redo"), moved),
+        ("all", _press(dense, "select-all"), selected),
+        ("isolevel", _setting(dense, "outline", field=ISOLEVEL, value="0.3"), {"form", "map"}),
+        ("discard", _setting(dense, "outline", action="discard"), moved),
+    )
+    for name, write, changed in writes:
+        assert _redrawn(dense, "outline", write) >= changed, name
+    assert count > 8
+
+
+def test_ver117_k_an_edit_held_names_the_write_of_each_tool_and_cell_of_the_map_and_the_table(
+    edited: Edited,
+) -> None:
+    # The page sends each press where the answer says: a write left out is a press that does
+    # nothing, and a paste with no clipboard asked for sends no text.
+    marks, table = edited.marks(), _vertices(edited)
+    writes = edited.meso.writes()
+    moves = {"vertex", "choose", "insert", "remove", "select", "shift", "tool", "paste"}
+    assert marks["writes"] == {**dict.fromkeys(marks["writes"]), **{m: f"meso/{m}" for m in moves}}
+    assert table["writes"] == {
+        **dict.fromkeys(table["writes"]),
+        "pick": "meso/pick-vertex",
+        "edit": "meso/edit-vertex",
+        "paste": "meso/paste",
+    }
+    named = [each for each in (*marks["writes"].values(), *table["writes"].values()) if each]
+    assert {each.removeprefix("meso/") for each in named} <= set(writes)
+    assert table["edits"] == [[None, "r", "z"]] * len(edited.loop())
+    assert [each["id"] for each in marks["tools"] if each["clipboard"]] == ["paste"]
+    strip = ["insert", "delete", "select-all", "smooth", "snap", "align-r", "align-z", "paste"]
+    assert [each["id"] for each in marks["tools"]] == [*strip, "undo", "redo"]
+    actions = {each["id"] for s in _pane(edited, "outline") for each in s["actions"]}
+    assert actions >= {"measure", "discard"}

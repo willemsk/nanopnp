@@ -18,13 +18,14 @@ from nanopnp.gui.web.states import SHARED, Workbench
 from nanopnp.gui.workbench.frame import FrameSide
 from nanopnp.gui.workbench.interface import Context, Look
 from nanopnp.gui.workbench.opened import Opened
-from nanopnp.gui.workbench.suites.library import LibrarySide
+from nanopnp.gui.workbench.suites.library import FORM_TOPICS, TOPICS, LibrarySide
 from nanopnp.gui.workbench.suites.molecular import NO_STRUCTURE, PQR_HELD, SOURCE, MolecularSide
 from nanopnp.gui.workbench.suites.study import StudySide
 from nanopnp.io.manifest import MANIFEST_FILENAME
 from nanopnp.io.runs import read_record
 from nanopnp.io.store import LOCKS
 from tests import TESTS
+from tests.gui.gui_heard import Call, redrawn
 from tests.gui.gui_server import fixture_project
 
 SALT = "electrolyte.concentration_M"
@@ -830,3 +831,49 @@ def test_ver120_g_a_pqr_model_and_one_with_no_structure_still_refuse_a_value(
                 )
 
             bench.refused(write, held)
+
+
+def test_ver120_f_each_write_names_the_topics_of_every_list_it_changes(bench: Bench) -> None:
+    # A write that names too few leaves a model or a study out of the rail, the table or the
+    # matrix until the page is loaded again.
+    library, frame, root = bench.library, bench.frame, bench.root
+    reads: dict[str, Call] = {
+        "table": lambda c: library.models(c, item="library/sources:project"),
+        "matrix": library.matrix,
+        # The page names these reads' topics itself.
+        "nodes": lambda c: {"topics": TOPICS, "tree": library.tree(c)},
+        "form": lambda c: {
+            "topics": FORM_TOPICS,
+            "form": library.form(c, "library/sources:project"),
+        },
+        "project": lambda c: {"topics": ["frame:project"], "project": frame.project(c)},
+        "rail": lambda c: {"topics": ["frame:project", "study:study"], "tree": frame.tree(c)},
+    }
+    named = {"matrix", "rail"}
+    renamed = {"table", "matrix", "project"}
+    made = {*renamed, "nodes"}
+    writes: tuple[tuple[str, Call, set[str]], ...] = (
+        ("show", lambda c: library.show(c, root, "library/use:unused"), {"nodes"}),
+        ("pick", lambda c: library.pick(c, root, f"project/physics/{TUBE}"), {"table", "form"}),
+        ("fork", lambda c: library.act(c, root, action="fork"), made),
+        ("assign", lambda c: library.assign(c, root, "second", "continuum/charged-tube"), named),
+        ("use", lambda c: library.use(c, root, "second", "physics", "presets", "pnp-nacl"), named),
+        ("study's own", lambda c: frame.fork_for_study(c, "third", "physics", root=root), named),
+        ("clone", lambda c: frame.clone_model(c, f"physics/{TUBE}", "second", root=root), made),
+        ("rename", lambda c: frame.rename_model(c, "physics/second", "other", root=root), renamed),
+        (
+            "used renamed",
+            lambda c: frame.rename_model(c, f"physics/{TUBE}", "own", root=root),
+            renamed,
+        ),
+        ("delete", lambda c: frame.delete_model(c, "physics/other", root=root), made),
+        ("new", lambda c: frame.new_model(c, "physics", "blank", root=root), made),
+        ("tidy", lambda c: library.tidy(c, root, ["physics/blank"]), made),
+        (
+            "clone study",
+            lambda c: frame.clone_study(c, "third", "fourth", root=root),
+            {"matrix", "project", "rail"},
+        ),
+    )
+    for name, write, changed in writes:
+        assert redrawn(bench.context, reads, write) >= changed, name

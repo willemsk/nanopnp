@@ -33,6 +33,7 @@ from nanopnp.gui.workbench.interface import Arrays, Context, Look, Upload
 from nanopnp.gui.workbench.opened import Opened
 from nanopnp.gui.workbench.suites.analysis import (
     ARROW_HEAD,
+    SCENE_TOPICS,
     SCRUB_TOPIC,
     AnalysisSide,
     _Run,
@@ -78,6 +79,7 @@ from nanopnp.post.fields import (
 from nanopnp.post.sections import section_values
 from nanopnp.post.streamlines import STREAMLINES_ACROSS
 from nanopnp.sweep.collect import read_members
+from tests.gui.gui_heard import formed, redrawn
 
 Call = Callable[[Context], object]
 
@@ -1298,6 +1300,56 @@ def test_ver112_h_each_write_of_the_tree_undone_and_redone_restores_the_file_byt
     assert bench.file.read_bytes() == before
     assert bench.redo() == step
     assert bench.file.read_bytes() == after
+
+
+def _drawn(bench: Bench) -> dict[str, Call]:
+    # What the page may keep open of the results: the tree and each kind of view, and one form.
+    side, group = bench.side, "analysis/groups:map/potential"
+    return {
+        # The page names the tree's topics itself, which are the scenes'.
+        "tree": lambda c: {"topics": SCENE_TOPICS, "tree": side.tree(c)},
+        "map": lambda c: side.map(c, "potential"),
+        "line": lambda c: side.line(c, "axial"),
+        "global": lambda c: side.global_(c, "current-bias"),
+        "marks": lambda c: side.marks(c, "potential"),
+        "quantities": side.quantities,
+        "probes": side.probes,
+        "cuts": side.cuts,
+        "form": formed(side, group, "analysis:group"),
+    }
+
+
+CHANGED: dict[str, set[str]] = {
+    "group set": {"map", "form"},
+    "group deleted": {"tree"},
+    "probe placed": {"tree", "marks", "probes"},
+    "cut moved": {"marks", "line", "cuts"},
+    "quantity reordered": {"tree", "quantities"},
+    "shown run set": {"tree", "map", "line", "quantities"},
+    "measured file added": {"global"},
+    "scrubbed": {"map", "form"},
+}
+"""The views that change with one write of each kind of node of :data:`WRITES`, and a scrub."""
+
+
+def test_ver112_h_each_write_names_the_topics_of_every_view_it_changes(bench: Bench) -> None:
+    # A write that names too few leaves a plot, a table or the tree on the run or the group before,
+    # until the page is loaded again.
+    text = bench.file.read_bytes()
+    drawn = "analysis/groups:map/potential"
+    writes = WRITES | {
+        "scrubbed": (
+            lambda b: _set(b, drawn, "group", field="data", value=b.sweep().id)(b.context()),
+            lambda b: lambda c: b.side.scrub(c, b.root, "potential", 1),
+        )
+    }
+    for kind, changed in CHANGED.items():
+        prepare, edit = writes[kind]
+        bench.file.write_bytes(text)
+        if prepare is not None:
+            prepare(bench)
+        reads = {name: read for name, read in _drawn(bench).items() if name in changed}
+        assert redrawn(bench.context, reads, edit(bench)) == changed, kind
 
 
 STEPS: dict[str, Callable[[Bench], str]] = {

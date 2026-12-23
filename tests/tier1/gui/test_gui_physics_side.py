@@ -36,6 +36,7 @@ from nanopnp.io.switches import SWITCHES
 from nanopnp.materials.corrections import load_corrections
 from nanopnp.physics.registry import MODELS, declaration
 from nanopnp.plot.data import mesh_of
+from tests.gui.gui_heard import Call, formed, redrawn
 from tests.tier1.pipeline.test_extensions import _added, _declared, isolated  # noqa: F401
 
 TOOLS = next(suite for suite in SUITES if suite.id == "physics").tools
@@ -994,3 +995,38 @@ def test_ver118_m_no_shipped_model_marks_a_block_unverified(bench: Bench, name: 
     assert isinstance(scene, dict)
     assert [block["id"] for block in scene["blocks"] if block["unverified"]] == []
     assert "Terms not verified" not in [each["title"] for each in scene["lists"]]
+
+
+def test_physics_side_each_write_names_the_topics_of_every_view_it_changes(bench: Bench) -> None:
+    # A write that names too few leaves the equations, the chart or the map on the model or the
+    # pick before, until the page is loaded again.
+    side, name = bench.side, bench.name
+    views: dict[str, Call] = {
+        "equations": lambda c: side.equations(c, name),
+        "electrolyte": lambda c: side.electrolyte(c, name),
+        "conditions": lambda c: side.conditions(c, name),
+        "names": lambda c: side.names(c, name),
+        "exposed": lambda c: side.exposed(c, name),
+    }
+
+    def setting(tool: str, **values: Any) -> Call:  # noqa: ANN401 - a form's value
+        return lambda c: side.set(c, bench.root, bench.item, f"physics:{tool}", **values)
+
+    path = "electrolyte.temperature_K"
+    writes: tuple[tuple[str, str, Call, set[str]], ...] = (
+        ("model", "equations", setting("equations", field=MODEL, value="epnp-ns"), {"equations"}),
+        (
+            "correction",
+            "electrolyte",
+            setting("electrolyte", field=_model_of("diffusivity"), value=SHIPPED),
+            {"equations", "electrolyte"},
+        ),
+        ("pick", "conditions", lambda c: side.pick(c, bench.root, name, "wall"), {"conditions"}),
+        ("mesh", "conditions", setting("conditions", field="mesh", value=True), {"conditions"}),
+        ("no mesh", "conditions", setting("conditions", field="mesh", value=False), {"conditions"}),
+        ("exposed", "exposed", setting("exposed", field="expose", value=path), {"exposed"}),
+        ("cloned", "electrolyte", setting("electrolyte", action="clone"), set()),
+    )
+    for write, tool, call, changed in writes:
+        reads = {"form": formed(side, bench.item, f"physics:{tool}"), **views}
+        assert redrawn(bench.context, reads, call) >= {"form", *changed}, write

@@ -80,6 +80,11 @@ existing test that breaks one is brought into line when a session changes that t
   answer that no folder of `web/tests/answers/` holds, or VER-122 fails on one, name its read in the
   folder's `index.json` and record the folder with `uv run just web-answers <suite>/<state>`; never
   write or edit an answer's file by hand.
+- **Check in Tier 1 what a component test writes by hand.** The topics that a write names, a flag of
+  a note and a run's folder are the component test's own there, so nothing says that the server
+  sends them. Add the write to its suite's `…_names_the_topics_…` test, which
+  `tests/gui/gui_heard.py`'s `redrawn` fails where a changed answer is read again on none of the
+  topics named, and assert the flag or the folder beside it.
 - **Tag a slow component test `ci`.** One that takes over 3 s in a run of them all takes
   `{ tags: ["ci"] }` after its title: the push gate leaves it out, and CI runs it (§7.6;
   RUL-0.1015-4). `uv run just web-test --reporter=json --outputFile=<file>` gives each test's

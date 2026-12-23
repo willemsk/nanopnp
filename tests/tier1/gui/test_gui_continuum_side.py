@@ -31,6 +31,7 @@ from nanopnp.mesh.locate import locate_points
 from nanopnp.mesh.quality import in_band, quality_histogram, worst_elements
 from nanopnp.plot.data import mesh_of, region_drawing, region_faces
 from tests import REPOSITORY
+from tests.gui.gui_heard import Call, formed, redrawn
 from tests.gui.gui_server import until
 
 WAIT_S = 90.0
@@ -868,9 +869,46 @@ def test_ver105_j_a_blocked_builds_note_links_its_field_and_goes_once_dismissed(
     for tool in ("region", "mesh"):
         note = _notes(bench, tool)["refusal"]
         assert note["title"] == "The pore reaches outside the reservoir"
+        assert note["verdict"] is True
         links = [each["field"] for each in note["actions"] if each["field"] is not None]
         assert links == [RESERVOIR]
         (full,) = note["detail"]
         assert full.startswith("Stage 5 junction gate, profile inside the reservoir")
     _set(bench, "region", action="dismiss")
     assert "refusal" not in _notes(bench, "region") and "refusal" not in _notes(bench, "mesh")
+
+
+def test_ver105_each_write_names_the_topics_of_every_view_it_changes(looked: Bench) -> None:
+    # A write that names too few leaves the map or the chart on the pick, the colour or the size
+    # before, until the page is loaded again.
+    bench, side = looked, looked.side
+    root, name, item = bench.root, bench.name, bench.item
+    views: dict[str, Call] = {
+        "region": lambda c: side.region(c, name),
+        "mesh": lambda c: side.mesh(c, name),
+        "marks": lambda c: side.marks(c, name, tool="mesh"),
+        "quality": lambda c: side.quality(c, name),
+        "exposed": lambda c: side.exposed(c, name),
+    }
+
+    def setting(tool: str, **values: Any) -> Call:  # noqa: ANN401 - a form's own values
+        return lambda c: side.set(c, root, item, f"continuum:{tool}", **values)
+
+    bar = "sicn:0.9,1.0"
+    writes: tuple[tuple[str, str, Call, set[str]], ...] = (
+        ("domain", "region", lambda c: side.pick(c, root, name, "region", "membrane"), {"region"}),
+        ("part", "mesh", setting("mesh", action="pick:arc"), {"mesh"}),
+        ("bar", "mesh", lambda c: side.band(c, root, name, bar), {"mesh"}),
+        ("edges", "mesh", lambda c: side.edges(c, root, name), {"mesh"}),
+        ("probe", "mesh", lambda c: side.probe(c, root, name, 15.46, 0.01), {"marks"}),
+        ("colour", "mesh", setting("mesh", field="colour", value="gamma"), {"mesh", "marks"}),
+        ("clear", "mesh", lambda c: side.clear(c, root, name), {"marks"}),
+        ("exposed", "exposed", setting("exposed", field="expose", value=THICKNESS), {"exposed"}),
+        ("size", "mesh", setting("mesh", field=ARC, value="20"), {"form", "mesh"}),
+        ("grip", "region", lambda c: side.handle(c, root, name, "reservoir", 27.5), {"region"}),
+    )
+    unmoved = {"clear", "probe", "edges"}
+    for write, tool, call, changed in writes:
+        reads = {"form": formed(side, item, f"continuum:{tool}"), **views}
+        found = redrawn(bench.context, reads, call)
+        assert found >= (changed if write in unmoved else {"form", *changed}), write

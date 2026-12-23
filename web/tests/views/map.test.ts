@@ -816,9 +816,12 @@ async function scaled(
   // The table spans the bar's coordinate, and the values drawn are the linear values on its scale.
   const { low, high } = shown;
   const w = linearWidth(low, high, width);
-  near(shown.span, [coordinate(low, kind, low, w), coordinate(high, kind, low, w)], 1e-9);
+  const spanned = [coordinate(low, kind, low, w), coordinate(high, kind, low, w)];
   const { range, values } = drawnValues(view)[layer];
-  near(range, shown.span, 1e-6 * Math.max(...shown.span.map(Math.abs)));
+  for (const [at, end] of shown.span.entries()) {
+    near([end], [spanned[at]], 1e-12 * Math.max(Math.abs(spanned[at]), 1));
+    near([range[at]], [end], 1e-6 * Math.abs(end));
+  }
   const expected = plain.map((value) => (value === null ? null : coordinate(value, kind, low, w)));
   const scale = Math.max(...expected.map((value) => Math.abs(value ?? 0)));
   expect(values.map((value) => value === null)).toEqual(expected.map((value) => value === null));
