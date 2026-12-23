@@ -5,6 +5,8 @@ import type { ArraysHead, Boot, Built, Changed, Listing, Streamed } from "../wir
 import type { Arrays, NamedArray, Parameters, Sending } from "../workbench-api";
 
 const ARRAYS_MEDIA_TYPE = "application/vnd.nanopnp.arrays";
+/** The header of a read that names the arrays the page holds, `app.py`'s `HELD_HEADER`. */
+const HELD_HEADER = "X-Nanopnp-Held";
 
 /** A read or a write the server refused, a 422 or a 404: the reason to show its user. */
 export class Refused extends Error {
@@ -76,17 +78,23 @@ const VIEWS = {
   uint8: Uint8Array,
 } as const;
 
-/** Decode an arrays answer: a uint32 length, the JSON head, padding to 8 bytes, then the arrays. */
-export function decodeArrays(body: ArrayBuffer): Arrays {
+/**
+ * Decode an arrays answer: a uint32 length, the JSON head, padding to 8 bytes, then the arrays. An array sent with no
+ * bytes takes the values of `held`'s array of its key, the same object.
+ */
+export function decodeArrays(body: ArrayBuffer, held?: Arrays): Arrays {
   const length = new DataView(body).getUint32(0, true);
   const head = JSON.parse(new TextDecoder().decode(new Uint8Array(body, 4, length))) as ArraysHead;
   const start = Math.ceil((4 + length) / 8) * 8;
+  const kept = new Map(Object.values(held?.arrays ?? {}).map((each) => [each.key, each.values]));
   const arrays: Record<string, NamedArray> = {};
-  for (const { name, dtype, shape, offset } of head.arrays) {
+  for (const { name, dtype, shape, key, offset } of head.arrays) {
     const View = VIEWS[dtype as NamedArray["dtype"]];
     if (!View) throw new Error(`the array ${name} has a dtype the page cannot read, ${dtype}`);
     const count = shape.reduce((a, b) => a * b, 1);
-    arrays[name] = { name, dtype: dtype as NamedArray["dtype"], shape, values: new View(body, start + offset, count) };
+    const values = offset === null ? kept.get(key) : new View(body, start + offset, count);
+    if (!values) throw new Error("The read left out an array the page does not hold.");
+    arrays[name] = { name, dtype: dtype as NamedArray["dtype"], shape, key, values };
   }
   return { head: head.head, arrays };
 }
@@ -226,12 +234,15 @@ export const server = {
     });
   },
 
-  arrays(owner: string, name: string, parameters?: Parameters): Promise<Arrays> {
+  /** `held` is the answer the caller holds: the server leaves out each array it has. */
+  arrays(owner: string, name: string, parameters?: Parameters, held?: Arrays): Promise<Arrays> {
     return counted(async () => {
-      const response = await answer(await sent(route("read", owner, name, parameters)));
+      const keys = Object.values(held?.arrays ?? {}).map((each) => each.key);
+      const headers: Record<string, string> = keys.length > 0 ? { [HELD_HEADER]: keys.join(",") } : {};
+      const response = await answer(await sent(route("read", owner, name, parameters), { headers }));
       const type = response.headers.get("content-type") ?? "";
       if (!type.startsWith(ARRAYS_MEDIA_TYPE)) throw new Error(`the read ${name} returned ${type}, not arrays`);
-      return decodeArrays(await response.arrayBuffer());
+      return decodeArrays(await response.arrayBuffer(), held);
     });
   },
 

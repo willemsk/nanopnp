@@ -81,11 +81,13 @@ export interface Failure {
 
 /**
  * The JSON head of an `application/vnd.nanopnp.arrays` answer: a little-endian uint32 length, this
- * head, zero padding to 8 bytes, then each array, little-endian, at `offset` bytes after the padding.
+ * head, zero padding to 8 bytes, then each array, little-endian, at `offset` bytes after the padding. `key` is a digest
+ * of the array's dtype, shape and bytes; an array whose key the read's `X-Nanopnp-Held` header names has a null
+ * `offset` and no bytes.
  */
 export interface ArraysHead {
   head: Record<string, unknown>;
-  arrays: { name: string; dtype: string; shape: number[]; offset: number }[];
+  arrays: { name: string; dtype: string; shape: number[]; key: string; offset: number | null }[];
 }
 
 /**

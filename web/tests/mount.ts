@@ -9,8 +9,9 @@ import "../plugins/views/map/map.css";
 import "../plugins/views/plot/plot.css";
 import views from "../plugins/views/index";
 import { typeset } from "../src/frame/Math";
+import { decodeArrays } from "../src/platform/server";
 import type { Arrays, Command, ViewContext, ViewHandle, ViewKind, WorkbenchApi } from "../src/workbench-api";
-import { type Answers, answered, keyOf, Unanswered, unadmitted, type Write } from "./answers";
+import { type Answers, answered, encoded, keyOf, Unanswered, unadmitted, type Write } from "./answers";
 import { frames, lettered } from "./browser";
 
 export interface Mounted {
@@ -25,6 +26,8 @@ export interface Mounted {
   writes: Write[];
   /** The reads sent, by key, in their order. */
   asked: string[];
+  /** The arrays each read of arrays left out, in the reads' order: those the view said it holds, by name. */
+  leftOut: string[][];
   /** Run the listeners of `topics`, as a write that names them does: the view reads again. */
   changed(...topics: string[]): void;
   /** Run a command the plugin registered, refused where it does not apply now. */
@@ -92,6 +95,7 @@ export async function mountView(
   const heardOnBus = new Map<string, Set<(value: unknown) => void>>();
   const writes: Write[] = [];
   const asked: string[] = [];
+  const leftOut: string[][] = [];
   const executed: Mounted["executed"] = [];
   const notices: string[] = [];
   const unanswered: string[] = [];
@@ -137,7 +141,12 @@ export async function mountView(
     plugins: () => [],
     server: {
       read: <T>(name: string, parameters?: Record<string, unknown>) => read(name, parameters) as Promise<T>,
-      arrays: (name, parameters) => read(name, parameters) as Promise<Arrays>,
+      arrays: async (name, parameters, held) => {
+        const keys = Object.values(held?.arrays ?? {}).map((each) => each.key);
+        const sent = encoded((await read(name, parameters)) as Arrays, new Set(keys));
+        leftOut.push(sent.leftOut);
+        return decodeArrays(sent.body.buffer, held);
+      },
       write: async <T>(name: string, values: Record<string, unknown> = {}) => {
         const sent = { name: full(name), values: structuredClone(values), files: {} };
         writes.push(sent);
@@ -248,6 +257,7 @@ export async function mountView(
     refusal: () => refusal,
     writes,
     asked,
+    leftOut,
     changed(...named) {
       heard += 1;
       for (const topic of named) run(topics, topic);

@@ -1,6 +1,6 @@
 {
  "entries": [
-  {"number": 1, "label": "charged-tube to charge", "status": "failed", "cause": "refused", "suite": "", "study": "", "progress": "", "time": 1798043368.4029937, "item": "study/charged-tube", "result": "", "tool": "", "steps": null, "again": false, "job": false}
+  {"number": 1, "label": "charged-tube to charge", "status": "failed", "cause": "refused", "suite": "", "study": "", "progress": "", "time": 1798066296.4997435, "item": "study/charged-tube", "result": "", "tool": "", "steps": null, "again": false, "job": false}
  ],
  "status": "Queue: 1 blocked"
 }

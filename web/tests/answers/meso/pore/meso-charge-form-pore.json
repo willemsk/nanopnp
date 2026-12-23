@@ -42,7 +42,7 @@
       {
        "id": "leg-2",
        "label": "quadrature agreement",
-       "lines": ["2.144 × 10⁻¹⁴ against 10⁻⁴: ✓ within"],
+       "lines": ["2.204 × 10⁻¹⁴ against 10⁻⁴: ✓ within"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -51,7 +51,7 @@
       {
        "id": "leg-3",
        "label": "worst plane (lattice)",
-       "lines": ["1.202 × 10⁻¹⁵ against 0.001: ✓ within", "z = 0.6863 nm"],
+       "lines": ["1.402 × 10⁻¹⁵ against 0.001: ✓ within", "z = 1.67 nm"],
        "fields": [],
        "pressed": null,
        "actions": [],

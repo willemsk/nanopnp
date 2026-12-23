@@ -17,9 +17,18 @@ FIXTURE_PACKAGE = "nanopnp-fixture-plugin"
 FIXTURE_SOURCE = """
 from pathlib import Path
 
+import numpy as np
+
+from nanopnp.gui.workbench.interface import Arrays
+
 
 def echo(context, text):
     return {"text": text, "project": None if context.project is None else context.project.name}
+
+
+def grid(context):
+    values = np.arange(100, dtype=np.float64)
+    return Arrays({"title": "grid"}, {"points": values, "marks": values[:3]})
 
 
 def touch(context, topic):
@@ -33,7 +42,7 @@ def register(registrar):
         "fixture",
         Path(__file__).parent / "fixture_front",
         api=0,
-        reads={"echo": echo},
+        reads={"echo": echo, "grid": grid},
         writes={"touch": touch},
     )
 """
@@ -61,10 +70,10 @@ def served(
 
 
 def _get(
-    host: str, port: int, path: str, cookie: str = ""
+    host: str, port: int, path: str, cookie: str = "", **sent: str
 ) -> tuple[int, http.client.HTTPMessage, bytes]:
     connection = http.client.HTTPConnection(host, port, timeout=30)
-    connection.request("GET", path, headers={"Cookie": cookie} if cookie else {})
+    connection.request("GET", path, headers={"Cookie": cookie, **sent} if cookie else sent)
     answer = connection.getresponse()
     body = answer.read()
     connection.close()
@@ -127,6 +136,32 @@ def test_gui_next_serves_the_host_and_a_plugins_read_write_and_event(
     assert json.loads(lines[1].removeprefix(b"data:")).keys() == {"boot", "builds"}
     assert lines[2] == b"event: changed"
     assert json.loads(lines[3].removeprefix(b"data:")) == {"topics": ["studies"]}
+
+
+def test_ver124_b_a_read_that_names_an_array_it_holds_is_answered_without_its_bytes(
+    served: tuple[str, int, str],
+) -> None:
+    host, port, query = served
+    cookie = _get(host, port, f"/?{query}")[1]["set-cookie"].split(";")[0]
+
+    def read(held: str) -> tuple[dict[str, dict[str, object]], int]:
+        status, _, body = _get(
+            host, port, "/api/read/fixture/grid", cookie, **{"X-Nanopnp-Held": held}
+        )
+        assert status == 200
+        length = int.from_bytes(body[:4], "little")
+        lead = json.loads(body[4 : 4 + length])
+        assert lead["head"] == {"title": "grid"}
+        after = len(body) - (4 + length + -(4 + length) % 8)
+        return {each["name"]: each for each in lead["arrays"]}, after
+
+    whole, size = read("")
+    assert size == 103 * 8
+    spared, left = read(f"{whole['points']['key']},0123456789abcdef")
+    assert (spared["points"]["offset"], left) == (None, 3 * 8)
+    assert spared["points"]["key"] == whole["points"]["key"]
+    assert spared["marks"]["offset"] == 0
+    assert read("0123456789abcdef") == (whole, size)
 
 
 def _post(

@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import json
 import math
+import struct
+from typing import Any
 
 import numpy as np
 import pytest
@@ -14,7 +17,7 @@ from nanopnp.gui.geometry import lookup_table
 from nanopnp.gui.web.chart import Axis, Chart, Panel, Series
 from nanopnp.gui.web.numbers import Style, science, shown
 from nanopnp.gui.web.plane import Plane
-from nanopnp.gui.workbench.interface import Look
+from nanopnp.gui.workbench.interface import Arrays, Look
 from nanopnp.gui.workbench.scenes import (
     BOUNDARY,
     CONTOUR_LEVELS,
@@ -115,6 +118,51 @@ def test_scenes_a_head_that_holds_no_finite_number_is_refused(fields: SolutionFi
         field(
             fields, "potential", look=Look(), colours={"field": BarColours(low=math.nan, high=1.0)}
         )
+
+
+def _sent(arrays: Arrays, held: frozenset[str] = frozenset()) -> dict[str, dict[str, Any]]:
+    # Each array's descriptor, with the bytes at its offset under `bytes`.
+    body = arrays.encode(held)
+    (length,) = struct.unpack_from("<I", body)
+    start = 4 + length + -(4 + length) % 8
+    found = {}
+    for each in json.loads(body[4 : 4 + length])["arrays"]:
+        size = np.dtype(each["dtype"]).itemsize * math.prod(each["shape"])
+        at = each["offset"]
+        found[each["name"]] = {
+            **each,
+            "bytes": None if at is None else body[start + at : start + at + size],
+        }
+    sent = sum(math.ceil(len(each["bytes"]) / 8) * 8 for each in found.values() if each["bytes"])
+    assert len(body) == start + sent
+    return found
+
+
+def test_ver124_a_an_arrays_key_is_its_own_and_a_held_array_is_sent_without_its_bytes() -> None:
+    values = np.array([[1, 2, 3], [4, 5, 6]], dtype=np.int32)
+    other = values.copy()
+    other[1, 2] = 7
+    given = {
+        "held": values,
+        "sent": np.array([0.5, 1.5, 2.5], dtype=np.float32),
+        "same": values.copy(),
+        "shape": values.reshape(3, 2),
+        "dtype": values.astype(np.uint32),
+        "byte": other,
+    }
+    whole = _sent(Arrays({}, given))
+    keys = {name: each["key"] for name, each in whole.items()}
+    assert _sent(Arrays({"title": "again"}, {"held": values}))["held"]["key"] == keys["held"]
+    assert keys["same"] == keys["held"]
+    assert len({keys[name] for name in ("held", "sent", "shape", "dtype", "byte")}) == 5
+
+    spared = _sent(Arrays({}, given), frozenset({keys["held"], "0123456789abcdef"}))
+    for name, each in spared.items():
+        left_out = name in ("held", "same")
+        assert (each["offset"] is None, each["bytes"] is None) == (left_out, left_out)
+        assert (each["dtype"], each["shape"]) == (whole[name]["dtype"], whole[name]["shape"])
+        if not left_out:
+            assert each["bytes"] == whole[name]["bytes"] == given[name].tobytes()
 
 
 def _plane() -> Plane:
