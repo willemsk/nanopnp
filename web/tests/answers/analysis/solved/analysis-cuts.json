@@ -1,5 +1,5 @@
 {
- "title": "Cut values, charged-tube, +50 mV, 07:02:49",
+ "title": "Cut values, charged-tube, +50 mV, 15:23:16",
  "columns": ["Quantity", "Lowest", "Lowest at (nm)", "Highest", "Highest at (nm)", "Section average", "Averaged over", "Unit"],
  "rows": [
   ["potential φ", "−5.738 × 10⁻¹⁷", "30", "50", "−30", "", "", "mV"],

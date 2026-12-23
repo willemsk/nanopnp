@@ -162,7 +162,8 @@ OUTLINE_TOOLS = (
 STALE = "The outline or the model changed during the measure. Measure it again."
 SHARPNESS = "geometry.density.sharpness"
 SHARPNESS_HELP = "Each atom's kernel width is its radius times the kernel sharpness."
-NEAREST_HELP = "The five nearest the point, by distance in kernel widths."
+POINT_HELP = "Probe a point of the map, or type one."
+NEAREST_HELP = "The residues listed are the five nearest, by distance in kernel widths."
 LAYER_HELP = (
     "The charge on the lattice, the deployed charge as the solve reads it, or the solid "
     "fraction by which the dielectric blends each element's permittivity."
@@ -1524,11 +1525,13 @@ class _MesoForm(_Form):
                 unit="nm",
                 step=0.1,
                 held=held,
-                hint="Probe a point of the map, or type one.",
+                help=POINT_HELP,
             )
             for k, axis in enumerate("rz")
         ]
-        places[0] = places[0].model_copy(update={"help": NEAREST_HELP, "terms": TERMS["density"]})
+        places[0] = places[0].model_copy(
+            update={"help": f"{POINT_HELP} {NEAREST_HELP}", "terms": TERMS["density"]}
+        )
         return [
             self.built_over(),
             FormSection(fields=[*self.own_fields(), *self.point_group()]),
@@ -1680,7 +1683,7 @@ class _MesoForm(_Form):
             label="Name",
             kind="text",
             value=held.name or f"{model.name}-edit",
-            hint="The new continuum model supplies the edited outline.",
+            help="The new continuum model supplies the edited outline.",
         )
         saving = (
             "The loop would not load: correct it first."

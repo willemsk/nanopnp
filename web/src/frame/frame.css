@@ -1587,7 +1587,6 @@ code {
 
 .np-Radio::before {
   content: "";
-  grid-row: 1 / span 2;
   width: 14px;
   height: 14px;
   margin-top: 2px;
@@ -1604,18 +1603,6 @@ code {
 .np-Radio[data-focus-visible]::before {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
-}
-
-.np-Radio > .np-Help {
-  grid-column: 2;
-}
-
-.np-Ask .np-Switch {
-  align-items: flex-start;
-}
-
-.np-Ask .np-Switch .np-Help {
-  display: block;
 }
 
 /* The settings and the help: sections on the left, their content on the right (WB-37). */
@@ -2581,39 +2568,6 @@ code {
   max-width: 100%;
 }
 
-/* In a narrow form, where a row of several fields stands one field a line, each column's head stands in the row
-   label's column and each field in the first field's, so that the row's boxes start at one edge; the two columns
-   share the room as a field's label and its control do. */
-@container (width < 400px) {
-  .np-FormTable[data-stacked] > .np-TableBox {
-    grid-template-columns: minmax(4em, 2fr) minmax(min-content, 3fr);
-  }
-
-  .np-FormTable[data-stacked] > .np-TableBox:has(.np-TableActions) {
-    grid-template-columns: minmax(4em, 2fr) minmax(min-content, 3fr) max-content;
-  }
-
-  .np-TableStack > .np-TableMore {
-    display: grid;
-    grid-template-columns: subgrid;
-    align-items: center;
-    /* The row's own column gap, so that a field's column starts where the first field's does. */
-    gap: 4px normal;
-  }
-
-  .np-TableStack .np-TablePart {
-    display: contents;
-  }
-
-  .np-TableStack .np-TablePart > .np-TableKey {
-    grid-column: 1;
-  }
-
-  .np-TableStack .np-TablePart > .np-Field {
-    grid-column: 2 / -1;
-  }
-}
-
 /* A cell's box holds a number of seven figures whole, as a form's field beside its label does (WB-120). */
 .np-TableCell .np-Number > .np-Input,
 .np-TableCell .np-Text > .np-Input {
@@ -2749,14 +2703,14 @@ code {
   grid-template-columns: minmax(min-content, 1fr);
 }
 
-/* In a narrow pane each row's label stands above its box, as a form's own does, so that the box, its mark, its unit
-   and its reset have the pane's width; the columns' heads, which no longer stand over them, go. */
-@container (width < 280px) {
-  .np-TableBox[data-boxes] {
+/* In a narrow form every name in a table stands above its box: the row's label and each part's key; the columns' heads,
+   which then stand over nothing, go. A row's parts stand side by side as far as the pane allows. */
+@container (width < 400px) {
+  :is(.np-FormTable[data-stacked] > .np-TableBox, .np-TableBox[data-boxes]) {
     grid-template-columns: minmax(min-content, 1fr);
   }
 
-  .np-TableBox[data-boxes]:has(.np-TableActions) {
+  :is(.np-FormTable[data-stacked] > .np-TableBox, .np-TableBox[data-boxes]):has(.np-TableActions) {
     grid-template-columns: minmax(min-content, 1fr) max-content;
   }
 
@@ -2764,12 +2718,23 @@ code {
     display: none;
   }
 
-  .np-TableBox[data-boxes] .np-TableFirst {
+  :is(.np-TableStack, .np-TableBox[data-boxes]) .np-TableFirst {
     grid-column: 1 / -1;
+  }
+
+  .np-TableStack > .np-TableMore {
+    align-items: end;
+  }
+
+  .np-TableStack .np-TablePart {
+    display: grid;
+    gap: 2px;
+    max-width: 100%;
   }
 }
 
-/* A field's label beside its control where the form is wide enough; the words under them take its width. */
+/* A field's name stands above its box while the form is narrow, as it is at the usual window, and beside it in a wider
+   one; the words under them take its width. */
 .np-Form {
   container-type: inline-size;
 }
@@ -2794,9 +2759,14 @@ code {
   gap: 4px;
 }
 
+/* A name's word wider than its column breaks rather than running under its box. */
+.np-FieldHead .np-Label {
+  overflow-wrap: anywhere;
+}
+
 /* Beside its label, the controls' column always holds a number of seven figures whole, with a short unit and the
-   reset's place; the label's column gives way in a narrow pane, so that no value is cut at its box's edge. */
-@container (min-width: 220px) {
+   reset's place, so that no value is cut at its box's edge. */
+@container (width >= 400px) {
   .np-FieldHead {
     grid-template-columns: minmax(0, 2fr) minmax(calc(7ch + 18px + var(--gap) + 1.5em + 6px + var(--icon-button)), 3fr);
     column-gap: 8px;
@@ -3004,29 +2974,14 @@ code {
   opacity: 0.7;
 }
 
-/* In a narrow pane a file's field stands under its label, and its buttons a line each under its name, so that
-   neither runs past the pane. */
+/* In a narrow pane a file's buttons stand a line each under its name, so that none runs past the pane. */
 @container (width < 280px) {
-  .np-FieldHead:has(.np-File) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .np-File > .np-Button {
     flex-basis: 100%;
   }
 }
 
-/* Where one label beside its box would run past its column, every label of the form stands above its box, as in a
-   narrow pane: one rule for the whole form (`useLabelsAbove`). */
-.np-Form[data-labels-above] .np-FieldHead {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.np-Form[data-labels-above] .np-FieldHead > .np-Label > .np-Mark {
-  margin-left: 0;
-}
-
-/* A name with its (i) symbol after it (`Form.tips`). */
+/* A name with its (i) symbol after it. */
 .np-LabelLine {
   display: flex;
   align-items: center;
@@ -3085,56 +3040,6 @@ code {
 /* It takes the focus from a press on its text alone, and is no stop of the Tab key. */
 .np-InfoBox:focus {
   outline: none;
-}
-
-/* In a form that explains itself so, every name stands above its box while the pane is narrow, as it is at the usual
-   window: a field's label, and in a table the row's label and each part's key; the columns' heads, which then stand
-   over nothing, go. Its parts stand side by side as far as the pane allows. */
-@container (width < 400px) {
-  .np-Form[data-tips] .np-FieldHead {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .np-Form[data-tips] .np-FieldHead > .np-Label > .np-Mark {
-    margin-left: 0;
-  }
-
-  .np-Form[data-tips] :is(.np-FormTable[data-stacked] > .np-TableBox, .np-TableBox[data-boxes]) {
-    grid-template-columns: minmax(min-content, 1fr);
-  }
-
-  .np-Form[data-tips] :is(.np-FormTable[data-stacked] > .np-TableBox, .np-TableBox[data-boxes]):has(.np-TableActions) {
-    grid-template-columns: minmax(min-content, 1fr) max-content;
-  }
-
-  .np-Form[data-tips] .np-TableBox[data-boxes] .np-TableHeads {
-    display: none;
-  }
-
-  .np-Form[data-tips] :is(.np-TableStack, .np-TableBox[data-boxes]) .np-TableFirst {
-    grid-column: 1 / -1;
-  }
-
-  .np-Form[data-tips] .np-TableStack > .np-TableMore {
-    display: flex;
-    align-items: end;
-    gap: 4px 12px;
-  }
-
-  .np-Form[data-tips] .np-TableStack .np-TablePart {
-    display: grid;
-    gap: 2px;
-    max-width: 100%;
-  }
-
-  .np-Form[data-tips] .np-TableStack .np-TablePart > :is(.np-TableKey, .np-Field) {
-    grid-column: 1;
-  }
-}
-
-/* The form's ruler: an empty line across it, whose size is the form's width alone. */
-.np-FormRuler {
-  height: 0;
 }
 
 .np-ActionSlot {

@@ -755,6 +755,7 @@ class _Form:
             changed=self.changes.get(path),
             terms=TERMS.get(path),
             hint=hint,
+            help=spec.help or None,
             held=held,
             aside=model.aside(path),
             resets=own is not None,

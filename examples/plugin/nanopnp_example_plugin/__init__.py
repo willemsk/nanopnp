@@ -109,7 +109,7 @@ NOTE_FIELDS: dict[str, tuple[str, str, dict[str, object]]] = {
         "multi",
         {"choices": [Choice(value=value, label=label) for value, label in TAGS.items()]},
     ),
-    "text": ("Text", "code", {"lines": 6, "hint": "Plain text, such as a few lines of YAML."}),
+    "text": ("Text", "code", {"lines": 6, "help": "Plain text, such as a few lines of YAML."}),
     "colour": ("Colour", "colour", {}),
 }
 

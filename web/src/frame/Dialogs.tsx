@@ -4,7 +4,7 @@
 // store; a file for a form's file field; and the quit's question. The server lists the folders: the page
 // reads no disk of its own.
 
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import {
   Button,
   Dialog,
@@ -28,6 +28,7 @@ import { server } from "../platform/server";
 import { reasonOf } from "../platform/words";
 import { workspace } from "../platform/workspace";
 import { oneOf, selectItem } from "./commands";
+import { Info } from "./Info";
 import { Icon } from "./icons";
 import { RecentProject } from "./Recent";
 import { plainEntry, store, useFrame, type Dialog as Which } from "./store";
@@ -463,18 +464,37 @@ function ModelDialog() {
   return <NameModel key={`${dialog}\n${opening}`} dialog={dialog} opening={opening} />;
 }
 
+/** A dialog's choice with its (i) symbol beside it, not in it: a press on the symbol would else make the choice. */
+function Explained({ name, help, children }: { name: string; help: string; children: (about: string) => ReactNode }) {
+  const id = useId();
+  return (
+    <div className="np-LabelLine">
+      {children(id)}
+      <Info name={name} id={id}>
+        {help}
+      </Info>
+    </div>
+  );
+}
+
 function Inputs({ link, setLink }: { link: boolean; setLink: (link: boolean) => void }) {
   return (
     <RadioGroup className="np-Radios" value={link ? "link" : "copy"} onChange={(value) => setLink(value === "link")}>
       <Label className="np-Label">The case's input files</Label>
-      <Radio value="copy" className="np-Radio">
-        <span>Copy them into the project</span>
-        <span className="np-Help">The project then stands alone.</span>
-      </Radio>
-      <Radio value="link" className="np-Radio">
-        <span>Link them where they lie</span>
-        <span className="np-Help">A file moved later breaks its link.</span>
-      </Radio>
+      <Explained name="Copy them into the project" help="The project then stands alone.">
+        {(about) => (
+          <Radio value="copy" className="np-Radio" aria-describedby={about}>
+            Copy them into the project
+          </Radio>
+        )}
+      </Explained>
+      <Explained name="Link them where they lie" help="A file moved later breaks its link.">
+        {(about) => (
+          <Radio value="link" className="np-Radio" aria-describedby={about}>
+            Link them where they lie
+          </Radio>
+        )}
+      </Explained>
     </RadioGroup>
   );
 }
@@ -527,13 +547,14 @@ function Export() {
         A copy of the <Term id="project" /> with its inputs, run records and results.
       </p>
       <Browse label="Export to the new folder" path={path} setPath={setPath} autoFocus />
-      <Switch className="np-Switch" isSelected={withStore} onChange={setWithStore}>
-        <span className="np-Switch-track" aria-hidden="true" />
-        <span>
-          Include the store
-          <span className="np-Help">Nothing is computed again.</span>
-        </span>
-      </Switch>
+      <Explained name="Include the store" help="Nothing is computed again.">
+        {(about) => (
+          <Switch className="np-Switch" isSelected={withStore} onChange={setWithStore} aria-describedby={about}>
+            <span className="np-Switch-track" aria-hidden="true" />
+            <span>Include the store</span>
+          </Switch>
+        )}
+      </Explained>
     </Ask>
   );
 }

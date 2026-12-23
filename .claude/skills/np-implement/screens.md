@@ -8,7 +8,7 @@ If an item changes a screen (`src/nanopnp/gui/`, the front end, or `docs/design/
 
 - Keep requirement, ruling, and finding identifiers as well as section numbers out of user-facing strings; place the identifier in the error's `rule`, a line comment, or the documentation instead (WB-80).
 - Use plain words rather than a Python `repr` of a list or mapping, and write any constraint as a short formula (WB-81).
-- Place each form row on one line with its unit and reset icon, and run its explanatory text across the panel's full width (WB-82).
+- Keep each form row's box, unit and reset icon on one line, put what explains a field in its `help`, which stands behind an (i) symbol by its name, and put a value that must stay in sight, such as what an empty box stands for, in its `hint` (WB-82, WB-119).
 - Indent a child row beneath its parent with a guide line (WB-83).
 - Keep a long name in a table on a single line and show the full name in its tooltip (WB-84).
 - Include a key on any plot with two or more series (WB-85).

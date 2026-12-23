@@ -2,8 +2,8 @@
  "title": "Runs",
  "columns": ["Run", "State", "Bias", "Current", "Conductance"],
  "rows": [
-  ["Run 1, 23 Dec 02:18", "solved", "50 mV", "1.712 nA", "34.23 nS"],
-  ["Sweep over bias, 23 Dec 02:18", "2 solved", "", "", ""]
+  ["Run 1, 23 Dec 15:29", "solved", "50 mV", "1.712 nA", "34.23 nS"],
+  ["Sweep over bias, 23 Dec 15:29", "2 solved", "", "", ""]
  ],
  "notes": [],
  "topics": ["molecular:model", "continuum:model", "physics:model", "study:study", "frame:queue", "study:stale"],

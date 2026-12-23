@@ -36,7 +36,7 @@
 // chooses that theme in its steps, which the browser's scheme does not move: it is shot and measured
 // in that theme alone (WP8.13). `cut` lists, in each state, theme and density as K2 has them, every
 // box whose value is wider than the box, or which an ancestor clipping sideways hides in part, so cut
-// at an edge (WB-120; REV-8.13-1); a state that did not run fails it. With --shots, index.json gives
+// at an edge (WB-120; REV-8.13-1), and every name cut short; a state that did not run fails it. With --shots, index.json gives
 // each shot the medium density's list.
 // `--state-ids` measures some states alone. A states file with `views` and `measures`, the shared
 // views' (gallery/views.states.json), names its key actions' checks itself, a function of the state
@@ -649,7 +649,9 @@ async function frameSetting(p, id, value) {
 // Run inside the page: every box shown with a value whose text is wider than the box, so that its value
 // is cut at the box's edge (WB-120). A box folded away, hidden or empty is not shown with a value. A box
 // is `numeric` where its value is a number or a list of numbers; a name or a path, whose text has no
-// bound, may scroll it as a desktop text field does, and is listed without failing the mark.
+// bound, may scroll it as a desktop text field does, and is listed without failing the mark. A field's
+// or a table row's name is cut, `name` true, where it runs past its column or a word of it breaks inside,
+// for want of width (REV-8.26-3); a break after a hyphen or a slash is no cut.
 function cutBoxes() {
   const NUMERIC = /^[\s\d.,;eE+\-\u2212\u00d7^()]+$/;
   const SKIP = new Set(["checkbox", "radio", "file", "range", "hidden", "color", "button", "submit", "reset", "image"]);
@@ -686,6 +688,35 @@ function cutBoxes() {
       clipped,
       width: box.clientWidth,
       needed: box.scrollWidth,
+    });
+  }
+  const NAMES = ".np-Form :is(.np-Label, .np-TableLabel, .np-TableKey), .np-Field-inline .np-Label";
+  for (const name of document.querySelectorAll(NAMES)) {
+    // A name for a reader alone is one pixel wide; one folded away has no width.
+    if (name.getBoundingClientRect().width <= 1 || getComputedStyle(name).visibility !== "visible") continue;
+    let broken = null;
+    const texts = document.createTreeWalker(name, NodeFilter.SHOW_TEXT);
+    while (texts.nextNode() && broken === null) {
+      for (const word of texts.currentNode.data.matchAll(/[^\s\-\u2010/]+/g)) {
+        const range = document.createRange();
+        range.setStart(texts.currentNode, word.index);
+        range.setEnd(texts.currentNode, word.index + word[0].length);
+        if (new Set([...range.getClientRects()].map((line) => Math.round(line.top))).size > 1) broken = word[0];
+      }
+    }
+    if (broken === null && name.scrollWidth <= name.clientWidth + 1) continue;
+    found.push({
+      region: name.closest("[data-region]")?.dataset.region ?? null,
+      field: name.closest("[data-field]")?.dataset.field ?? null,
+      table: name.closest("[data-table]")?.dataset.table ?? null,
+      row: name.closest("[data-row]")?.dataset.row ?? null,
+      label: name.textContent.trim(),
+      value: broken ?? name.textContent.trim(),
+      numeric: false,
+      name: true,
+      clipped: broken === null,
+      width: name.clientWidth,
+      needed: name.scrollWidth,
     });
   }
   return found;
@@ -821,7 +852,7 @@ async function frameLooks(browser, spec) {
   }
   if (wants("cut")) {
     const cut = runs.flatMap((r) => r.cut);
-    const numbers = (c) => c.failed !== undefined || c.boxes.some((b) => b.numeric);
+    const numbers = (c) => c.failed !== undefined || c.boxes.some((b) => b.numeric || b.name);
     judged.cut = { runs: cut.length, failing: cut.filter(numbers).length, met: cut.length > 0 && !cut.some(numbers), cut: cut.filter((c) => c.boxes.length || c.failed !== undefined) };
   }
   return judged;
@@ -1407,11 +1438,11 @@ async function frameMain() {
   if (result.k1) say("K1 axe-core", `${result.k1.failing} of ${result.k1.runs} runs with a violation: ${mark(result.k1.met)}`);
   if (result.k2) say("K2 checkPage", `${result.k2.failing} of ${result.k2.runs} runs with a finding: ${mark(result.k2.met)}`);
   if (result.cut) {
-    say("cut boxes", `${result.cut.failing} of ${result.cut.runs} runs with a number box cutting its value: ${mark(result.cut.met)}`);
+    say("cut boxes", `${result.cut.failing} of ${result.cut.runs} runs with a number box cutting its value or a name cut short: ${mark(result.cut.met)}`);
     const named = new Map();
     for (const c of result.cut.cut) {
       if (c.failed !== undefined) named.set(`${c.state} (${c.theme})`, `not measured: ${c.failed}`);
-      for (const b of c.boxes) named.set(`${c.state} ${b.region}/${b.table ?? b.field ?? b.label}`, `${b.numeric ? "number" : "text, scrolled"}${b.clipped ? ", past its pane's edge" : ""} ${JSON.stringify(b.value)} ${b.needed} > ${b.width} px (${c.density})`);
+      for (const b of c.boxes) named.set(`${c.state} ${b.region}/${b.table ?? b.field ?? b.label}`, `${b.name ? "name" : b.numeric ? "number" : "text, scrolled"}${b.clipped ? ", past its pane's edge" : ""} ${JSON.stringify(b.value)} ${b.needed} > ${b.width} px (${c.density})`);
     }
     for (const [where, what] of named) say(`  ${where}`, what);
   }

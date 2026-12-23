@@ -27,7 +27,7 @@
      "changed": null,
      "refusal": null,
      "tone": null,
-     "help": null,
+     "help": "A PDB or mmCIF file.",
      "terms": null,
      "hint": null,
      "held": null,
@@ -307,9 +307,9 @@
      "changed": null,
      "refusal": null,
      "tone": null,
-     "help": null,
+     "help": "First and last, as 164:186.",
      "terms": ["registration-residues"],
-     "hint": "First and last, as 164:186.",
+     "hint": null,
      "held": null,
      "aside": null,
      "step": null,
@@ -349,6 +349,5 @@
    "folds": false,
    "folded": false
   }
- ],
- "tips": false
+ ]
 }

@@ -34,6 +34,10 @@ class Field:
         ``list``, which the pane shows and a tool of its own edits, ``switch``, on or off,
         ``materials``, a number per material the pane's ``solids`` names, or ``several``, any
         of the values the schema accepts at the path.
+    hint
+        What the case value stands for where it is unset, in sight under its box.
+    help
+        What the field takes, behind its (i) symbol.
     """
 
     label: str
@@ -42,10 +46,11 @@ class Field:
     ] = "text"
     unit: str = ""
     hint: str = ""
+    help: str = ""
 
 
 FIELDS: dict[str, Field] = {
-    "structure.source.path": Field("Structure file", hint="A PDB or mmCIF file"),
+    "structure.source.path": Field("Structure file", help="A PDB or mmCIF file."),
     "structure.source.chains": Field("Chains", "chains", hint="all"),
     "structure.symmetry.point_group": Field("Point group", hint="C1, or Cn of the ring"),
     "structure.symmetry.axis": Field("Axis", "choice"),
@@ -115,7 +120,7 @@ FIELDS: dict[str, Field] = {
     "electrolyte.corrections.steric.a_water_nm": Field(
         "Water diameter", "number", unit="nm", hint="default"
     ),
-    "numerics.wall_distance.sources": Field("Wall boundaries", hint="wall, or names joined by |"),
+    "numerics.wall_distance.sources": Field("Wall boundaries", help="wall, or names joined by |."),
     "numerics.wall_distance.max_distance_nm": Field("Distance cap", "number", unit="nm"),
     "boundary_conditions.bias_V": Field("Bias", "number", unit="V"),
     "boundary_conditions.ground": Field("Grounded side", "choice"),

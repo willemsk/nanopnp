@@ -82,11 +82,14 @@ export interface Field {
   refusal?: string | null;
   /** `blocks` where the refusal stops a build, `preview` where it only warns; `blocks` where absent. */
   tone?: "blocks" | "preview";
-  /** One sentence the field's help shows. */
+  /** What the field does, in a sentence or two, which the host shows in a box behind an (i) symbol by its name. */
   help?: string;
   /** The ids of the glossary's terms the help uses: the first word of the help that starts with each is marked. */
   terms?: string[];
-  /** One sentence under the box, as what an empty value stands for; its mathematics between `$` signs. */
+  /**
+   * One sentence in sight under the box: a value, as what an empty box stands for or the largest it takes, its
+   * mathematics between `$` signs. What explains the field is its `help`.
+   */
   hint?: string;
   /** Why the field cannot be changed now: the host draws it disabled, with the reason under it. */
   held?: string;
@@ -206,14 +209,11 @@ export interface Section {
   folded?: boolean;
 }
 
-/** The host's one form: sections, each with its title. */
+/**
+ * The host's one form: sections, each with its title. While it is narrower than 400 px, every name stands above its box.
+ */
 export interface Form {
   sections: Section[];
-  /**
-   * Where true, each field's `help` stands in a box behind an (i) symbol by its name, and, while the form is narrower
-   * than 400 px, every name stands above its box.
-   */
-  tips?: boolean;
 }
 
 /** A view a tool opens: its kind and its subject. */

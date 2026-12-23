@@ -23,7 +23,7 @@ test("test_ver102_w_modified_only_lists_the_setting_set_away_from_its_default_al
   };
   await page.execute("app:settings");
   await button("Appearance and accessibility");
-  await pressed("[data-field='density'] button");
+  await pressed("[data-field='density'] .np-SelectButton");
   await pressed(() => named("[role='option']", "Compact"));
   await found("[data-field='density'] [data-changed]");
   expect(page.writes.map((each) => [each.name, each.values.id, each.values.value])).toEqual([
