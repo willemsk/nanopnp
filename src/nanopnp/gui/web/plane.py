@@ -1115,33 +1115,21 @@ def _mesh_layer(
     colour: str,
     band: tuple[str, float, float] | None,
     part: str = "",
-    mesh_held: str = "",
     element: int | None = None,
     edges: bool = True,
 ) -> dict[str, Any]:
     import numpy as np
 
-    # The vertices, triangles and materials go once per mesh: a canvas holding them names the
-    # mesh, and a restyle, a pick or a bar sends one value per element.
-    geometry = (
-        {}
-        if mesh_held == key
-        else {
-            "vertices_nm": np.round(elements.vertices_m * 1e9, ROUND_NM).ravel().tolist(),
-            "triangles": elements.triangles.ravel().tolist(),
-            "material": elements.material.tolist(),
-        }
-    )
     # A domain picked keeps its colour and greys the rest; a boundary is drawn over the mesh.
     focus = elements.materials.index(part) if part in elements.materials else None
     # A band outlines its own measure's elements, in any colouring; an element, itself alone.
-    outlined: list[int] = []
+    outlined: np.ndarray = np.empty(0, dtype=np.int64)
     if band is not None:
         measure, low, high = band
         banded = elements.sicn if measure == "sicn" else elements.gamma
-        outlined = np.flatnonzero(in_band(banded, low, high)).tolist()
+        outlined = np.flatnonzero(in_band(banded, low, high))
     elif element is not None and 0 <= element < len(elements.triangles):
-        outlined = [int(element)]
+        outlined = np.array([element])
     if colour == "material":
         # The key names the materials in the domains' order, as Region's does: each element's
         # value is its material's place in that order.
@@ -1156,14 +1144,14 @@ def _mesh_layer(
         )
         place = np.empty(len(order), dtype=np.int64)
         place[order] = np.arange(len(order))
-        values = place[elements.material].tolist()
+        values = place[elements.material]
         named = [elements.materials[k] for k in order]
         palette = [MATERIAL_COLOURS.get(name, "#cccccc") for name in named]
         scale: list[float] = [0.0, float(max(len(palette) - 1, 1))]
         legend = [DOMAINS.get(name, name.capitalize()) for name in named]
     else:
         quality = elements.sicn if colour == "sicn" else elements.gamma
-        values = np.round(quality, 4).tolist()
+        values = np.round(quality, 4)
         palette = _stops(lookup_table("viridis"))
         scale = [0.0, 1.0]
         legend = []
@@ -1172,7 +1160,9 @@ def _mesh_layer(
         "kind": "mesh",
         "title": "Mesh",
         "mesh": key,
-        **geometry,
+        "vertices_nm": np.round(elements.vertices_m * 1e9, ROUND_NM).ravel(),
+        "triangles": elements.triangles.ravel(),
+        "material": elements.material,
         "colour": colour,
         "values": values,
         "palette": palette,
@@ -1559,7 +1549,6 @@ def plane(  # noqa: PLR0913 - each a view's look, keyword alone
     element: int | None = None,
     edges: bool = True,
     pick: str = "",
-    mesh_held: str = "",
     marked: tuple[str, Sequence[tuple[float, float, float]]] | None = None,
     labels: bool = True,
     failed: Sequence[Failed] = (),
@@ -1585,9 +1574,6 @@ def plane(  # noqa: PLR0913 - each a view's look, keyword alone
     pick
         Region's domain picked, one of :data:`DOMAINS`, or the Mesh tool's part, one of
         :data:`PARTS`, drawn over the rest.
-    mesh_held
-        The content hash of the mesh whose vertices, triangles and materials the view holds,
-        which the drawing then leaves out.
     marked
         A residue's key and its atoms, each ``(r_nm, z_nm, q_e)`` in stage 1's frame, marked on
         Density's and Outline's drawings.
@@ -1670,7 +1656,7 @@ def plane(  # noqa: PLR0913 - each a view's look, keyword alone
     over = [] if drawing is None or not pick else _part_lines(drawing, pick)
     elements = _elements(held["mesh"])
     mesh = _mesh_layer(
-        elements, held["mesh"].hash, colour, band, pick, mesh_held, element=element, edges=edges
+        elements, held["mesh"].hash, colour, band, pick, element=element, edges=edges
     )
     names = [_names_layer(elements, held["mesh"].hash, extent)] if colour == "material" else []
     return Plane(
@@ -1999,7 +1985,6 @@ def _conditions_plane(
     resolved: ResolvedCase,
     stored: Stored | None,
     pick: str,
-    mesh_held: str,
     blank: tuple[float, float, float, float],
     *,
     mesh: bool,
@@ -2011,7 +1996,7 @@ def _conditions_plane(
         return Plane("model", axes, _extent([], blank), (), (f"The roles cannot be read: {error}",))
     if resolved.mesh is not None:
         # A supplied mesh has no region: its own boundaries are drawn.
-        return _supplied_conditions(resolved, roles, pick, mesh_held, blank)
+        return _supplied_conditions(resolved, roles, pick, blank)
     if stored is None:
         return Plane("model", axes, _extent([], blank), (), (REFUSED_SHOWN,))
     held, key = stored.artefacts, stored.mesh_key
@@ -2036,7 +2021,7 @@ def _conditions_plane(
     except REFUSED as error:
         unread = (f"The mesh does not read: {error}",)
         return Plane("model", axes, extent, (*domains, *lines), unread)
-    drawn = _mesh_layer(elements, mesh_hash, "material", None, mesh_held=mesh_held)
+    drawn = _mesh_layer(elements, mesh_hash, "material", None)
     names = _names_layer(elements, mesh_hash, extent)
     # The mesh takes the domains' place; the region's outlines and the roles stay as they were.
     outlines = [layer for layer in domains if layer["kind"] != "domain"]
@@ -2047,7 +2032,6 @@ def _supplied_conditions(
     resolved: ResolvedCase,
     roles: dict[str, dict[str, str]],
     pick: str,
-    mesh_held: str,
     blank: tuple[float, float, float, float],
 ) -> Plane:
     axes = ("r (nm)", "z (nm)")
@@ -2057,7 +2041,7 @@ def _supplied_conditions(
         return Plane("model", axes, _extent([], blank), (), (f"The mesh does not read: {error}",))
     r_window, z_window = elements.lumen_nm
     extent = _extent([], (0.0, r_window, -z_window, z_window))
-    drawn = _mesh_layer(elements, mesh_hash, "material", None, mesh_held=mesh_held)
+    drawn = _mesh_layer(elements, mesh_hash, "material", None)
     lines = _role_lines(roles, edges, ground=resolved.ground, pick=pick)
     return Plane("model", axes, extent, (drawn, *lines, _names_layer(elements, mesh_hash, extent)))
 
@@ -2121,7 +2105,6 @@ def physics_plane(
     tool: str = "conditions",
     *,
     pick: str | None = None,
-    mesh_held: str = "",
     mesh: bool = False,
     region: tuple[ResolvedCase, Stored | None] | None = None,
 ) -> Plane:
@@ -2138,9 +2121,6 @@ def physics_plane(
         ``conditions``, the boundaries; Electrolyte draws a chart (:func:`physics_chart`).
     pick
         The boundary role the Conditions tool draws picked, or ``solid:<name>``, a domain.
-    mesh_held
-        The content hash of the mesh whose vertices, triangles and materials the view holds,
-        which the drawing then leaves out.
     mesh
         Whether the Conditions view draws the stored mesh in place of the region's domains.
     region
@@ -2164,4 +2144,4 @@ def physics_plane(
         if region is not None:
             return _region_alone(*region, blank)
         return Plane("model", axes, empty, (), (REFUSED_SHOWN,))
-    return _conditions_plane(resolved, stored, pick or "", mesh_held, blank, mesh=mesh)
+    return _conditions_plane(resolved, stored, pick or "", blank, mesh=mesh)

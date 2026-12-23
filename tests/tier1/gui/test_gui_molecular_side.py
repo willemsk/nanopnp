@@ -3,12 +3,16 @@
 from __future__ import annotations
 
 import copy
+import dataclasses
 import gzip
+import hashlib
 import io
 import json
 import math
+import os
 import re
 import shutil
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
@@ -18,6 +22,7 @@ import yaml
 from nanopnp.api.project import Project
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.gui.web import molecular as molecular_logic
+from nanopnp.gui.web import molview
 from nanopnp.gui.web.builds import refusals
 from nanopnp.gui.web.fields import label_of
 from nanopnp.gui.web.layers import selector_of
@@ -41,6 +46,7 @@ from nanopnp.gui.workbench.suites.molecular import (
     TOPIC,
     MolecularSide,
 )
+from nanopnp.io.artefact import Artefact
 from nanopnp.io.project import INPUTS_FOLDER, Layer
 from nanopnp.structure.axis import SymmetryGateError
 from tests import TESTS
@@ -511,6 +517,79 @@ def test_ver116_j_a_typed_draft_draws_the_source_where_a_save_would_place_it(
     assert typed["framing"] != untyped["framing"]
     bench.set(item, "prepare", field="prepare.tilt", value=20)
     assert _orientation(bench)["framing"] == typed["framing"]
+
+
+def _stamp(scene: dict[str, Any], what: str) -> str:
+    (stamp,) = {
+        found.group(1)
+        for address in scene["files"].values()
+        if f"what={what}" in address and (found := re.search(r"[?&]v=([0-9a-f]+)", address))
+    }
+    return stamp
+
+
+def test_ver124_d_a_molecules_text_is_built_once_while_what_it_is_made_of_stands(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Built anew at each read, a pick on a large pore formats every atom twice; kept past a
+    # rebuild, the view draws the structure before it.
+    molview._TEXTS.clear()
+    built: list[int] = []
+    formats = molview._pdb_text
+
+    def counted(*args: Any) -> str:  # noqa: ANN401 - as the function counted takes them
+        built.append(1)
+        return formats(*args)
+
+    monkeypatch.setattr(molview, "_pdb_text", counted)
+    first = _scene(bench, FRAMES)
+    assert _scene(bench, FRAMES)["files"] == first["files"]
+    shown = bench.molecular.file(bench.context(), FRAMES, "structure")
+    assert isinstance(shown, Text)
+    assert len(built) == 1
+    assert _stamp(first, "structure") == hashlib.sha256(shown.text.encode()).hexdigest()[:12]
+    other = bench.molecular.file(bench.context(), FRAMES, "structure", frame="1")
+    assert isinstance(other, Text)
+    assert (len(built), other.text != shown.text) == (2, True)
+
+    stored = MolecularModel.artefacts
+
+    def rebuilt(model: MolecularModel) -> Mapping[str, Artefact]:
+        return {
+            name: dataclasses.replace(each, parameters={**each.parameters, "rebuilt": True})
+            for name, each in stored(model).items()
+        }
+
+    monkeypatch.setattr(MolecularModel, "artefacts", rebuilt)
+    assert _stamp(_scene(bench, FRAMES), "structure") == _stamp(first, "structure")
+    assert len(built) == 3
+
+
+def test_ver124_d_a_previewed_files_address_is_stamped_by_that_files_text(bench: Bench) -> None:
+    # Stamped by the built structure's text, a source file written anew keeps its address, and the
+    # viewer goes on drawing what it read from it before.
+    molview._TEXTS.clear()
+    built = _stamp(_scene(bench, PREPARED), "structure")
+    bench.set(f"molecular/{PREPARED}", "prepare", field="prepare.tilt", value=10)
+    source = MolecularModel(bench.project, PREPARED).raw_source()
+    assert source is not None
+
+    def stamped() -> str:
+        shown = bench.molecular.file(bench.context(), PREPARED, "source")
+        assert isinstance(shown, Text)
+        assert shown.text == source.read_text(encoding="utf-8")
+        stamp = _stamp(_orientation(bench), "source")
+        assert stamp == hashlib.sha256(shown.text.encode()).hexdigest()[:12]
+        return stamp
+
+    before = stamped()
+    assert before != built
+    text, moved = source.read_text(encoding="utf-8"), source.stat().st_mtime + 2.0
+    # As many bytes, so that the time alone tells the file is another.
+    assert "  1.00" in text
+    source.write_text(text.replace("  1.00", "  0.90", 1), encoding="utf-8")
+    os.utime(source, (moved, moved))
+    assert stamped() != before
 
 
 def test_ver116_j_another_structure_file_takes_no_turn_or_registration_of_the_one_before(

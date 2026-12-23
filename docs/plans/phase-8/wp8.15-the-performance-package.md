@@ -363,8 +363,9 @@ becomes `arrays: (name, parameters, held) => server.arrays(owner, name, paramete
 arrays answer and passes it. Record `web/tests/answers/` again (`uv run just web-answers all`; a `RUN` where it
 takes over 4 minutes).
 
-**Item 4.** `MARKS_TOPIC = "continuum:marks"`; `marks` gives `topics=[TOPIC, MARKS_TOPIC]`, since a file's change
-moves a grip. `_mesh_layer` returns `vertices_nm`, `triangles`, `material`, `values` and `outlined` as arrays, rounded
+**Item 4.** `MARKS_TOPIC = "continuum:marks"`; Mesh's `marks` gives
+`topics=[TOPIC, MARKS_TOPIC]`, since a file's change moves a probe's values; Region's, which hold no probe, stay on
+`TOPIC`. `_mesh_layer` returns `vertices_nm`, `triangles`, `material`, `values` and `outlined` as arrays, rounded
 as today, and `_plane_layer` reads them with `np.asarray`.
 
 **Item 5.** `molview.py` gains `_TEXTS` with `_kept`'s rule and `TEXTS_HELD = 16`; a key is the artefact's hash, or
@@ -457,11 +458,11 @@ Part 1, the measures and what the server sends.
   plugin of `tests/tier1/gui/test_gui_workbench.py` gains a read that answers arrays; done when
   `tests/tier1/gui/test_gui_scenes.py`, `tests/tier1/gui/test_gui_workbench.py`, `tests/tier1/gui/test_gui_answers.py`
   and `web/tests/views/map.test.ts` pass. **Executor:** main
-- [ ] 4. `suites/continuum.py`, `gui/web/plane.py`, `gui/web/physics.py`, `scenes.py` (D1, D2); done when
+- [x] 4. `suites/continuum.py`, `gui/web/plane.py`, `gui/web/physics.py`, `scenes.py` (D1, D2); done when
   `tests/tier1/gui/test_gui_continuum_side.py`, `tests/tier1/gui/test_gui_physics_side.py`,
   `tests/tier1/gui/test_gui_meso_side.py`, `web/tests/suites/continuum.test.ts` and
   `tests/gui/suites/test_gui_continuum.py` pass. **Executor:** main
-- [ ] 5. `gui/web/molview.py`, `suites/molecular.py` (D6); done when `tests/tier1/gui/test_gui_molecular_side.py`
+- [x] 5. `gui/web/molview.py`, `suites/molecular.py` (D6); done when `tests/tier1/gui/test_gui_molecular_side.py`
   passes. **Executor:** main
 - [ ] 6. `io/store.py`, `follow.py`, `gui/web/settings.py`, the six suites' topics, `gui/web/study.py` and
   `suites/study.py` (`planned`), §5.3.2's NOTE,
