@@ -1,9 +1,9 @@
 # Report-out, stage 2 — ruling 5: a presentable deck, and no page
 
-**Status:** draft of 23 December 2026, revised after an independent review (Opus 5.6 at high
-effort, the same day). Not yet approved. It records the author's remarks on the checkpoint slice
-and what they change in [brief-stage-2.md](brief-stage-2.md), which is not edited. Planning only,
-not normative requirements: `SPECIFICATION.md` always governs.
+**Status:** draft of 23 December 2026, revised after an independent review and that reviewer's
+second pass (Opus 5.6 at high effort, the same day). Not yet approved. It records the author's
+remarks on the checkpoint slice and what they change in [brief-stage-2.md](brief-stage-2.md), which
+is not edited. Planning only, not normative requirements: `SPECIFICATION.md` always governs.
 
 ## What the author said
 
@@ -64,7 +64,7 @@ The author then answered three questions of the parent session.
 | *The four showcases* | Stays, with B7 as amended below |
 | *The explorable page* | Void |
 | *The slides* | Replaced by the storyboard and by B9 below. Its proposal on the deck's words is void |
-| *The look* | Stays, and binds a diagram as it binds a figure. An interactive figure opens on the setting the storyboard gives, which is a registered one |
+| *The look* | Stays, and binds a diagram as it binds a figure. A diagram's status word is *Schematic*, or the status of the table it draws from. An interactive figure opens on the setting the storyboard gives, which is a registered one |
 | *The rules of the host* | Stays, for the deck alone |
 | *The marks* and the checks of the interactive figures | As amended below. A check binds only a figure that is built |
 | *The checkpoint* | Replaced by item 5 above |
@@ -85,7 +85,7 @@ follows.
 | B4, what must be read off | As the brief has it for the static figures. For each slide of the deck, a fresh reader who sees the slide, after the earlier slides of its part, says what it shows, and the answer holds what the storyboard's entry names under *What the viewer must grasp* |
 | B6, no new claim | Every word on a slide or in its notes is the storyboard's, word for word, or a label: an axis, a legend, a control, a figure's status, the navigation. A figure's text alternative is the entry's, of `figures.md` or of the storyboard. The builder adds no sentence. A diagram shows the elements its entry lists and no other. Each verdict and ruling is set as the storyboard gives it |
 | B7, the illustrations | As the brief has it, but for *What must be said*: the words *Illustration solved for the report* stand on the animation; the limits that the storyboard puts on the slide stand there in its words; and the rest of the entry's *What must be said* stands in the slide's notes |
-| B9, it works | In headless Chromium, with `pages/` served by a local static server: the deck loads with no request outside the folder and no error in the console; every slide draws at 1280 by 720 px and at 1920 by 1080 px; no text is under 16 px at the smaller size, none is cut off, and nothing scrolls but an opened panel; every option of every control changes its figure, or is disabled and reads *not run*; the keyboard reaches every control, pages the deck and opens a slide's notes; the static export of a figure shows the same marks as the live figure; the rules of *The look* and of *The rules of the host* hold |
+| B9, it works | In headless Chromium, with `pages/` served by a local static server: the deck loads with no request outside the folder and no error in the console; every slide draws at 1280 by 720 px and at 1920 by 1080 px; no text is under 16 px at the smaller size, none is cut off, and nothing scrolls but an opened panel; every option of every control changes its figure, or is disabled and reads *not run*; the keyboard reaches every control, pages the deck and opens a slide's notes; the static export of a figure shows the same marks as its module drawn in full, as `figures.md` gives it, and a simplified form on a slide leaves out only what the storyboard names; the rules of *The look* and of *The rules of the host* hold |
 
 **The notes of a slide** are part of the deck. Each slide that has them shows a control that
 opens them in a panel, by click and by key, as a figure's text alternative opens.

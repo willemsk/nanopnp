@@ -1,8 +1,8 @@
 # Report-out of the future-directions spikes — the storyboard of the deck: brief
 
-**Status:** draft of 23 December 2026, revised after an independent review (Opus 5.6 at high
-effort, the same day). Not yet approved, and no work starts from it. Planning only, not normative
-requirements: `SPECIFICATION.md` always governs.
+**Status:** draft of 23 December 2026, revised after an independent review and that reviewer's
+second pass (Opus 5.6 at high effort, the same day). Not yet approved, and no work starts from it.
+Planning only, not normative requirements: `SPECIFICATION.md` always governs.
 
 The author looked at the first slice of stage 2 and asked for a different deck
 ([ruling-5.md](ruling-5.md) quotes the remarks): a presentable one, with intuitive visuals,
@@ -26,8 +26,9 @@ Two files in this folder, on the writer's branch `claude/report-out`.
 
 1. **`deck.md`**, the storyboard: one entry for each slide, in the deck's order.
 2. **`deck-sources.md`**, which traces the storyboard to committed files: a row for every
-   number, for every fact a diagram depicts, and for every title, sentence, *What the viewer must
-   grasp* and note, naming the sentence of the report or of another source that it retells.
+   number, for every fact a diagram depicts, and for every title, sentence, text alternative,
+   *What the viewer must grasp* and note, naming the sentence of the report or of another source
+   that it retells.
 
 The writer builds no figure, runs no solve and judges nothing anew. `report.md`, `figures.md` and
 `sources.md` are not changed by this work.
@@ -117,10 +118,11 @@ Each slide has one entry with these fields.
    slide and on the closing map.
    - Spike 2 failed as registered, on both ranges.
    - One mark of Spike 5c's second part was not met, and the author ruled it sound for planning.
-   - Spike 2b's passes hold only at the reference error its brief assumed. At the smaller error
-     that was measured, neither term passes: W1 on its ranking and W2 on its recall of the best
-     designs. Ruling 1 orders a sentence beside these classes. The slide says the same in plain
-     words, in both halves, and the notes hold ruling 1's sentence word for word.
+   - Spike 2b: at the reference errors its brief assumed, W1 passes on both ranges, and W2 passes
+     on the whole set and fails on radii of 1 nm and above. With both errors as measured, neither
+     passes: W1 on its ranking and W2 on its recall of the best designs. Ruling 1 orders a
+     sentence beside these classes. The slide says the same in plain words, in both halves, and
+     the notes hold ruling 1's sentence word for word; that one quotation is exempt from rule 2.
 5. **A limit that matters stands on the slide.** The limit that matters most for a spike is on
    its conclusion slide, in the words that count towards the 40. A limit without which a title or
    a sentence would be false stands on that slide, not in the notes. A title may be shorter than
@@ -168,10 +170,10 @@ These are registered before the writer starts. The check reports against each.
 | Mark | What is required |
 |---|---|
 | K1, traced | Every number on a slide or in its notes, and every fact a diagram depicts, has a row in `deck-sources.md` that names the file, the commit and the place. The checker tests every number and every diagram. None is untraceable and none differs from its source beyond the rounding its row states |
-| K2, verdicts | Each conclusion slide and the closing map quote the verdict in its registered words, with each ruling beside it, dated. No sentence beside a verdict changes its strength. The three results of rule 4 are each on their slide and on the map, and Spike 2b's carries both halves |
-| K3, nothing new | Every title, sentence, *What the viewer must grasp* and note has its row, and the checker compares each with the sentence it names. None states more than its source: no scope lost, no hedge lost, no *exploratory* lost, no result, verdict or reading that `report.md` does not hold. Where a title is shorter than its source, the slide's words restore what it dropped |
+| K2, verdicts | Each spike's conclusion, for Spike 5c each part's, and the closing map quote the verdict in its registered words, with each ruling beside it, dated. Spike 4's reads *Result: not yet checked*. No sentence beside a verdict changes its strength. The three results of rule 4 are each on their slide and on the map, and Spike 2b's carries both halves |
+| K3, nothing new | Every title, sentence, text alternative, *What the viewer must grasp* and note has its row, and the checker compares each with the sentence it names. None states more than its source: no scope lost, no hedge lost, no *exploratory* lost, no result, verdict or reading that `report.md` does not hold. Where a title is shorter than its source, the slide's words restore what it dropped |
 | K4, the shape | The order and the kinds of slide are those of *The shape of the deck*; the limits on words, titles, labels and notes hold as *An entry of the storyboard* counts them; the deck has at most 70 slides; the four animations are placed |
-| K5, the viewer's test | The parent session makes, by script, an extract of `deck.md` that holds each slide's title, words, quoted verdict and the description of its visual, and nothing else. A fresh reader, told to read as a master's student who knows none of the spikes, has the extract alone. For each spike the reader says what the problem was, what was proposed, what the main result was, what the verdict is and what limits it most. Each answer holds every element of a key that the parent session writes from the report before the test and holds back. The reader also lists every symbol, label and technical term that is not explained on its slide or on an earlier slide of the part, and that list is empty; a term inside a quoted verdict is met if the plain sentence beside it explains it |
+| K5, the viewer's test | The parent session makes, by script, an extract of `deck.md` that holds each slide's title, words, quoted verdict and ruling, and the description of its visual, and nothing else. A fresh reader, told to read as a master's student who knows none of the spikes, has the extract alone. For each spike the reader says what the problem was, what was proposed, what the main result was, what the verdict is and what limits it most. Each answer holds every element of a key that the parent session writes from the report before the test and holds back. The reader also lists every symbol, label and technical term that is not explained on its slide or on an earlier slide of the part, and that list is empty; a term inside a quoted verdict is met if the plain sentence beside it explains it |
 | K6, buildable | Each entry gives the builder all it needs: a figure's setting, or a diagram's elements, labels, layout, meaning and behaviour. The checker lists every entry for which it would have to guess |
 | K7, form | The text meets rule 9, and `uv run --frozen just land` passes |
 
