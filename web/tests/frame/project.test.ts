@@ -4,13 +4,12 @@
 import { beforeAll, beforeEach, expect, test } from "vitest";
 import { commands, userEvent, page as window_ } from "vitest/browser";
 import { middle } from "../browser";
-import type { OpenPage } from "../page";
+import { type OpenPage, openPage } from "../page";
 import { all, button, eventually, found, items, pressed } from "./frame";
 import {
   back,
   CHARGE_MAP,
   marked,
-  openProject,
   placeOf,
   STUDIES,
   type Study,
@@ -28,7 +27,7 @@ const MAP = "[data-view-id='study:map']";
 
 let page: OpenPage;
 beforeAll(async () => {
-  page = await openProject("project/shared");
+  page = await openPage("project/shared");
 });
 beforeEach(() => page.fresh());
 
