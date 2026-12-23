@@ -269,7 +269,7 @@ test("test_ver102_o_a_note_a_write_adds_is_said_by_the_panes_status_and_the_firs
   expect(all(`${pane} [aria-live]:not([role='status'])`)).toEqual([]);
 });
 
-test("test_ver102_p_a_writes_tool_shows_its_suite_and_selects_its_row", async () => {
+test("test_ver102_p_a_writes_tool_shows_its_suite_and_selects_its_row", { tags: ["ci"] }, async () => {
   page.answers["write/panes/set"] = { select: "physics/charged-tube", tool: "physics:conditions" };
   await fileTool();
   await pressed(`${FILE_TOOL} [data-action='show']`);

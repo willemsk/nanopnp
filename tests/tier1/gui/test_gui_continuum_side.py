@@ -341,7 +341,15 @@ def test_a_word_where_a_number_belongs_is_shown_as_the_file_holds_it_and_a_numbe
     location = bench.project.path("continuum", bench.name)
     body = bench.body()
     body["geometry"]["reservoir"]["radius_nm"] = "wide"
+    bench.opened.follow.catch_up(bench.opened)
     location.write_text(yaml.safe_dump(body), encoding="utf-8")
+    # The topics by which a page already open reads the forms and the problems again.
+    assert bench.opened.follow.catch_up(bench.opened) == (
+        "continuum:model",
+        "frame:project",
+        "frame:changes",
+        "frame:problems",
+    )
 
     def shown() -> dict[str, dict[str, Any]]:
         return {

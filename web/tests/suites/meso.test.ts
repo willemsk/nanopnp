@@ -383,7 +383,9 @@ const PROBE_TEXT = within(MAP_VIEW, ".np-map-probe text");
 /** A number to hundredths, as the map rounds a place. */
 const hundredths = (value: number): number => Math.round(value * 100) / 100;
 
-test("test_ver107_e_a_point_probed_by_keys_lists_its_five_nearest_and_enter_picks_a_row", async () => {
+test("test_ver107_e_a_point_probed_by_keys_lists_its_five_nearest_and_enter_picks_a_row", {
+  tags: ["ci"],
+}, async () => {
   await show("density");
   const near: [string, string[]][] = ["114 ASP", "113 LYS", "117 ILE", "110 SER", "111 ALA"].map((each, at) => {
     const key = `A:${each.split(" ")[0]}`;
@@ -507,6 +509,8 @@ function probing(linked = (): boolean => true): void {
 
 test("test_ver107_f_charge_maps_residues_are_the_charges_and_picks_follow_until_unlinked", {
   tags: ["ci"],
+  // Seven draws of the twelve chains with no graphics card: 12 s alone, and up to 28 s beside two other files.
+  timeout: 60_000,
 }, async () => {
   await show("charge", true);
   expect(keysOf(RESIDUES_VIEW)).toEqual(CHARGED.map(([key]) => key));
@@ -530,9 +534,13 @@ test("test_ver107_f_charge_maps_residues_are_the_charges_and_picks_follow_until_
   const charged = (key: string | null): boolean => CHARGED.some(([each]) => each === key);
   let at: { x: number; y: number } | undefined;
   for (const point of await drawnPoints(64)) {
-    if (!charged(await clickMolecule(point))) continue;
-    at = point;
-    break;
+    if (charged(await clickMolecule(point))) {
+      at = point;
+      break;
+    }
+    // A click turns the camera to its residue, and one made while it turns finds none.
+    await page.quiet();
+    await rested();
   }
   if (at === undefined) throw new Error("no click on the molecule picked a charged residue");
   const { clicked } = molecule();
@@ -638,7 +646,9 @@ test("test_ver107_g_conservation_leads_the_form_with_each_leg_and_figure_as_its_
 
 const DRAWN = "The deployed charge is drawn.";
 
-test("test_ver107_h_the_scale_opens_on_the_percentile_a_typed_range_sets_it_and_deployed_draws", async () => {
+test("test_ver107_h_the_scale_opens_on_the_percentile_a_typed_range_sets_it_and_deployed_draws", {
+  tags: ["ci"],
+}, async () => {
   await show("charge");
   const [bar] = Object.values(head().bars);
   expect(map().range).toEqual([[bar.low, bar.high]]);
@@ -678,7 +688,7 @@ const drawing = (): Record<string, unknown>[] => layered().notes;
 const LEVEL = field("charge", "overlay.full");
 const resets = (box: string): HTMLElement[] => all(`${box} button`).filter((each) => nameOf(each).startsWith("Reset "));
 
-test("test_ver117_o_reset_shows_on_a_typed_overlay_level_and_resets_it", async () => {
+test("test_ver117_o_reset_shows_on_a_typed_overlay_level_and_resets_it", { tags: ["ci"] }, async () => {
   await show("charge");
   const opened = 0.357;
   answering("meso/set", ({ action: done, value, reset }) => {
@@ -719,7 +729,9 @@ const layeredRow = (id: string) =>
     .flatMap((each) => each.rows)
     .find((each) => each.id === id) as Section["tables"][number]["rows"][number];
 
-test("test_ver117_o_cancel_drawing_stops_the_deployed_drawing_and_returns_to_the_lattice", async () => {
+test("test_ver117_o_cancel_drawing_stops_the_deployed_drawing_and_returns_to_the_lattice", {
+  tags: ["ci"],
+}, async () => {
   await show("charge");
   const step = "Drawing the deployed charge: step 4 of 4, writing the drawing…";
   answering("meso/set", ({ action: done, value }) => {
@@ -749,7 +761,7 @@ test("test_ver117_o_cancel_drawing_stops_the_deployed_drawing_and_returns_to_the
 
 const ISOLEVEL = "geometry.contour.isolevel";
 
-test("test_ver117_o_a_typed_isolevel_draws_its_line_in_its_own_colour", async () => {
+test("test_ver117_o_a_typed_isolevel_draws_its_line_in_its_own_colour", { tags: ["ci"] }, async () => {
   await show("outline");
   answering(
     "meso/set",
@@ -1078,7 +1090,9 @@ test("test_ver117_k_shift_click_and_shift_drag_select_and_ctrl_z_on_the_map_undo
   expect(page.errors).toEqual([]);
 });
 
-test("test_ver117_k_move_puts_the_chosen_vertex_at_a_click_and_an_empty_click_lets_it_go", async () => {
+test("test_ver117_k_move_puts_the_chosen_vertex_at_a_click_and_an_empty_click_lets_it_go", {
+  tags: ["ci"],
+}, async () => {
   // Under *Move*, a click that panned or chose nothing would leave the vertex where it stood; with no mode pressed, a
   // click on empty canvas that moved the vertex would move it unasked.
   await editing();
@@ -1189,7 +1203,7 @@ const vertexRows = (): string[][] =>
     [...each.children].map((cell) => cell.querySelector("input")?.value ?? cell.textContent ?? ""),
   );
 
-test("test_ver117_l_vertices_lists_the_loop_takes_a_typed_r_and_its_copy_pastes_back", async () => {
+test("test_ver117_l_vertices_lists_the_loop_takes_a_typed_r_and_its_copy_pastes_back", { tags: ["ci"] }, async () => {
   // Cells copied as the workbench's text of a number, or a paste of other text than was copied, would bring the loop
   // back moved.
   const held = clipboard();
@@ -1243,7 +1257,9 @@ test("test_ver117_l_vertices_lists_the_loop_takes_a_typed_r_and_its_copy_pastes_
   expect(page.errors).toEqual([]);
 });
 
-test("test_ver117_m_zoom_to_constriction_fits_the_servers_window_and_squares_follow_the_edges", async () => {
+test("test_ver117_m_zoom_to_constriction_fits_the_servers_window_and_squares_follow_the_edges", {
+  tags: ["ci"],
+}, async () => {
   // A place fitted by the page's own window, or a square of fixed size, would frame another part of the pore or crowd
   // the vertices of a long loop.
   const [r0, r1, z0, z1] = [0, 4.81, -3.77, 0.23];
@@ -1343,7 +1359,9 @@ test("test_ver107_j_an_edit_on_the_axis_measured_lists_each_failed_check_marked_
   expect(page.errors).toEqual([]);
 });
 
-test("test_ver107_l_a_blocked_outline_is_said_in_the_workbenchs_words_linked_and_marked", async () => {
+test("test_ver107_l_a_blocked_outline_is_said_in_the_workbenchs_words_linked_and_marked", {
+  tags: ["ci"],
+}, async () => {
   // The words are the server's: what the page must not do is drop one, its detail or its mark.
   const REFUSALS = [
     {
@@ -1411,7 +1429,9 @@ test("test_ver107_l_a_blocked_outline_is_said_in_the_workbenchs_words_linked_and
 
 // -- The value under the pointer, and the layers Molecular sets -----------------------------------------------------
 
-test("test_meso_the_value_under_the_pointer_is_the_density_maps_own_and_none_outside_it", async () => {
+test("test_meso_the_value_under_the_pointer_is_the_density_maps_own_and_none_outside_it", {
+  tags: ["ci"],
+}, async () => {
   // A pointer whose place was sent with r and z swapped would say the value of another point. That the value is the
   // map's own is test_gui_meso_side.py's.
   await show("density");

@@ -237,7 +237,9 @@ async function rebuild(grips: { rebuilt: () => void }): Promise<void> {
 
 // -- The region -----------------------------------------------------------------------------------------------------
 
-test("test_ver105_d_a_grip_stepped_by_keys_and_one_dragged_write_their_values_and_rebuild_the_region", async () => {
+test("test_ver105_d_a_grip_stepped_by_keys_and_one_dragged_write_their_values_and_rebuild_the_region", {
+  tags: ["ci"],
+}, async () => {
   const grips = gripping();
   await show("region");
   await chooseGrip("thickness:cis");
@@ -308,7 +310,9 @@ const pathsShown = (): (string | undefined)[] =>
 /** How far from a grip a click lands, in pixels: twice the reach of one. */
 const CLEAR_PX = 12;
 
-test("test_ver105_e_a_domain_picked_by_keys_and_by_a_click_is_drawn_picked_its_values_first", async () => {
+test("test_ver105_e_a_domain_picked_by_keys_and_by_a_click_is_drawn_picked_its_values_first", {
+  tags: ["ci"],
+}, async () => {
   picking();
   await show("region");
   await focusMap(REGION);
@@ -360,7 +364,7 @@ test("test_ver118_n_the_membrane_centre_grip_stepped_twice_by_keys_writes_the_ce
   expect(page.errors).toEqual([]);
 });
 
-test("test_ver105_j_a_blocked_builds_link_shows_its_field_and_the_full_message_unfolds", async () => {
+test("test_ver105_j_a_blocked_builds_link_shows_its_field_and_the_full_message_unfolds", { tags: ["ci"] }, async () => {
   const title = "The pore reaches outside the reservoir";
   const detail =
     "Stage 5 junction gate, profile inside the reservoir: a vertex 6.7082 nm from the origin, at (r, z) = " +
@@ -442,7 +446,9 @@ function band(key: string): number {
   return values.length;
 }
 
-test("test_ver105_f_a_part_drawn_and_sized_in_its_row_a_band_outlined_and_the_histogram_tabled", async () => {
+test("test_ver105_f_a_part_drawn_and_sized_in_its_row_a_band_outlined_and_the_histogram_tabled", {
+  tags: ["ci"],
+}, async () => {
   let outlined = 0;
   answering("set", ({ action, field: id, value }: { action?: string; field?: string; value?: unknown }) => {
     if (action === "pick:arc") {
@@ -606,11 +612,7 @@ test("test_ver118_n_zoom_to_the_worst_element_and_the_whole_region_fit_the_serve
   expect(page.errors).toEqual([]);
 });
 
-// One name for both maps, as the browser test's parameters had.
-test.for([
-  ["region", REGION],
-  ["mesh", MESH],
-] as const)("test_a_zoomed_maps_names_stay_in_its_frame_on_the_domains_in_view[%s]", async ([tool, view]) => {
+async function namesStay(tool: Tool, view: string): Promise<void> {
   // A name kept at its own point runs out over the key as the map zooms in, its leader across the elements past the
   // map's edge.
   await show(tool);
@@ -642,7 +644,11 @@ test.for([
   expect(said.filter((each) => each.includes("Protein"))).toEqual([]);
   expect(said.filter((each) => each.includes("Membrane")).length).toBe(1);
   expect(page.errors).toEqual([]);
-});
+}
+test("test_a_zoomed_maps_names_stay_in_its_frame_on_the_domains_in_view", () => namesStay("region", REGION));
+test("test_a_zoomed_maps_names_stay_in_its_frame_on_the_domains_in_view_mesh", { tags: ["ci"] }, () =>
+  namesStay("mesh", MESH),
+);
 
 test("test_ver118_n_mesh_parts_is_one_table_whose_groups_fold_and_unfold_by_keys", async () => {
   // Three tables, or a group header that folds another group's rows.

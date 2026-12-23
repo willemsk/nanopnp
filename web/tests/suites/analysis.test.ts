@@ -268,7 +268,7 @@ const float32 = (values: ArrayLike<number | null>): Float32Array =>
 const colouredBy = (view: string): Float32Array =>
   float32((page.measure(view, "values") as { field: { values: ArrayLike<number | null> } }).field.values);
 
-test("test_ver112_j_a_map_draws_its_surface_and_with_arrows_on_their_segments", async () => {
+test("test_ver112_j_a_map_draws_its_surface_and_with_arrows_on_their_segments", { tags: ["ci"] }, async () => {
   // Arrows drawn as one polyline would join each arrow's head to the next arrow's tail.
   await select(POTENTIAL);
   const potential = await viewOf(POTENTIAL, "views:map");
@@ -409,7 +409,9 @@ test("test_ver112_j_the_comparison_draws_mirrored_side_by_side_and_as_a_differen
   ]);
 });
 
-test("test_a_map_of_a_run_out_of_date_says_so_over_it_and_the_line_leaves_with_the_change", async () => {
+test("test_a_map_of_a_run_out_of_date_says_so_over_it_and_the_line_leaves_with_the_change", {
+  tags: ["ci"],
+}, async () => {
   const first = branch("groups").find((each) => each.icon === "map")?.id ?? "";
   await select(first);
   await framed(await viewOf(first, "views:map"));
@@ -454,7 +456,7 @@ const barNumbers = async (height: number): Promise<void> => {
       .every((each, at) => boxes()[at].bottom <= each.top + 0.5),
   ).toBe(true);
 };
-test("test_a_maps_bar_numbers_zero_and_no_number_crosses_another", () => barNumbers(900));
+test("test_a_maps_bar_numbers_zero_and_no_number_crosses_another", { tags: ["ci"] }, () => barNumbers(900));
 test("test_a_maps_bar_numbers_zero_and_no_number_crosses_another_in_a_low_window", () => barNumbers(420));
 
 test("test_a_mirrored_maps_cut_stands_on_both_halves_and_no_label_covers_another", async () => {
@@ -528,7 +530,9 @@ async function turned(): Promise<string> {
 const same = (a: Point, b: Point): boolean =>
   a.every((each, at) => Math.abs(each - b[at]) <= 1e-8 + 1e-5 * Math.abs(b[at]));
 
-test("test_ver112_j_a_revolution_draws_its_parts_turns_by_the_keys_and_is_built_once_through_a_move", async () => {
+test("test_ver112_j_a_revolution_draws_its_parts_turns_by_the_keys_and_is_built_once_through_a_move", {
+  tags: ["ci"],
+}, async () => {
   // A second view in the area, so that the revolution can be split off from it and moved.
   await select(POTENTIAL);
   await viewOf(POTENTIAL, "views:map");
@@ -557,7 +561,9 @@ test("test_ver112_j_a_revolution_draws_its_parts_turns_by_the_keys_and_is_built_
   expect(page.errors).toEqual([]);
 });
 
-test("test_ver112_j_a_materials_opacity_is_the_forms_and_an_unmapped_one_grey_unless_coloured", async () => {
+test("test_ver112_j_a_materials_opacity_is_the_forms_and_an_unmapped_one_grey_unless_coloured", {
+  tags: ["ci"],
+}, async () => {
   // The sodium's concentration maps the fluid alone: the protein is drawn from its own elements.
   const view = await turned();
   const part = (id: string) => probe<TurnedProbe>(view).parts.find((each) => each.id === id);
@@ -794,7 +800,9 @@ test("test_ver115_m_copy_python_copies_the_reads_script_and_open_in_marimo_opens
   expect(page.errors).toEqual([]);
 });
 
-test("test_ver115_m_a_plots_strip_offers_its_python_as_icons_and_its_form_with_their_words", async () => {
+test("test_ver115_m_a_plots_strip_offers_its_python_as_icons_and_its_form_with_their_words", {
+  tags: ["ci"],
+}, async () => {
   // The author's answer on the digest's card copy-python (WB-122): icons alone in the plot's own strip, a map's and a
   // line's, and the form's buttons keep their words beside the icons.
   const copied = clipboard();
@@ -852,7 +860,9 @@ function picking(): void {
   });
 }
 
-test("test_ver112_l_a_point_clicked_against_the_bias_shows_its_run_and_follow_newest_sets_it_back", async () => {
+test("test_ver112_l_a_point_clicked_against_the_bias_shows_its_run_and_follow_newest_sets_it_back", {
+  tags: ["ci"],
+}, async () => {
   // The sweep's first point is the run at -50 mV, not the newest: only a click that reached the server shows it.
   await select(POTENTIAL);
   const potential = await viewOf(POTENTIAL, "views:map");
