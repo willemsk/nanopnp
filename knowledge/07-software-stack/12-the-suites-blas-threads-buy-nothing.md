@@ -119,6 +119,15 @@ On Windows pytest-timeout ends the process of a test that meets its bound, so th
   22 December 2026. The same scheduler puts that file back at the queue's front once the worker's channel has closed;
   an error from a worker that is still up stops the run as before.
   **[tested: tests/tier1/architecture/test_worker_ended.py::test_a_file_sent_to_a_worker_that_just_ended_goes_to_another_and_the_run_goes_on]**
+- The send can also succeed to a worker that is ending. xdist then names the file's first test as the one that ended the
+  worker, and never runs it. All Windows legs of 23 December 2026 failed so. The likely reason is that the venv's
+  `python.exe` starts the interpreter as a child, so a kill ends the first while the second still holds the pipe; this
+  is inferred from the logs, and the same output was reproduced on Linux by ending a worker after its send. The
+  scheduler therefore names no test for a worker that reported none as started, and puts its files back.
+  **[tested: tests/tier1/architecture/test_worker_ended.py::test_a_worker_that_ends_with_a_file_it_never_started_leaves_no_test_unrun_and_blames_none]**
+- With no test named, a run whose workers all end before a test would exit 0 at xdist's restart limit, having run
+  nothing. The scheduler fails a run that ends with tests still waiting.
+  **[tested: tests/tier1/architecture/test_worker_ended.py::test_a_run_whose_workers_all_end_before_a_test_fails_though_no_test_did]**
 - The stacks that pytest-timeout prints did not reach the CI log. The summary's line,
   `worker 'gw0' crashed while running '<test>'`, is what names the test.
 
