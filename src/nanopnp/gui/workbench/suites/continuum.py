@@ -97,7 +97,7 @@ TOPIC = ITEM_TOPICS["continuum"]
 MARKS_TOPIC = f"{NAME}:marks"
 """The topic of Mesh's probe, which its marks alone are read again on."""
 
-SCENE_TOPICS = (TOPIC, "frame:queue")
+SCENE_TOPICS = (TOPIC, "frame:queue", "frame:store")
 """The topics on which Continuum's views read their scenes again."""
 
 REBUILD_PAUSE_S = 0.5
@@ -196,7 +196,7 @@ class ContinuumSide:
                 id=f"{NAME}:{tool.id}",
                 title=tool.title,
                 paths=[*tool.fields, *tool.parts, *tool.conditional],
-                topics=[TOPIC, "frame:queue"],
+                topics=list(SCENE_TOPICS),
             ).model_dump(mode="json")
             for tool in _suite_tools()
         ]

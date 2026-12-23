@@ -1,5 +1,5 @@
 {
- "topics": ["molecular:model", "molecular:layers", "frame:queue", "frame:settings"],
+ "topics": ["molecular:model", "molecular:layers", "frame:queue", "frame:store", "frame:settings"],
  "follows": null,
  "table": {
   "columns": ["frame", "RMSD"],

@@ -187,8 +187,9 @@ TOPIC = ITEM_TOPICS["study"]
 RUN_TOPIC = "study:run"
 """The topic of a followed run that moved: its state, its bands or its Newton steps."""
 
-SCENE_TOPICS = (*ITEM_TOPICS.values(), "frame:queue")
-"""The topics on which Study's forms and views read again: a write of one of its models too."""
+SCENE_TOPICS = (*ITEM_TOPICS.values(), "frame:queue", "frame:store")
+"""The topics on which Study's forms and views read again: a write of one of its models and a store
+cleaned, too."""
 
 LIST_TOPICS = (*SCENE_TOPICS, STALE_TOPIC)
 """The topics on which *Runs* and Study's forms read again: a run that came out of date too."""
@@ -639,7 +640,7 @@ class StudySide:
         model = self.model(context, study)
         queue = self.opened.bench.queue
         with model.keyed_once():
-            found = planned(model, _ended(self.opened))
+            found = planned(model, _ended(self.opened), self.opened.cleaned)
             plan = found.plan
             if plan is None:
                 return scenes.table(
@@ -1572,13 +1573,17 @@ class StudySide:
         """
         ended = _ended(self.opened)
         return sweep_estimate(
-            model, planned(model, ended), workers=self.at_once(), ended=ended, cold=cold
+            model,
+            planned(model, ended, self.opened.cleaned),
+            workers=self.at_once(),
+            ended=ended,
+            cold=cold,
         )
 
     def script(self, model: StudyModel) -> tuple[tuple[Path, ...], str | None]:
         """Return the files of the sweep's cluster script, or none and why it cannot be written."""
         reason = self._sweep_held(model)
-        plan = planned(model, _ended(self.opened)).plan
+        plan = planned(model, _ended(self.opened), self.opened.cleaned).plan
         if reason is not None or plan is None:
             return (), reason or NO_SWEEP
         try:
@@ -1620,7 +1625,7 @@ class StudySide:
         if not read.axes:
             return "Add an axis to sweep."
         # A point takes its axis's value for the study's: the plan says whether one is refused.
-        if planned(model, _ended(self.opened)).refusal is None:
+        if planned(model, _ended(self.opened), self.opened.cleaned).refusal is None:
             return None
         blocked = study_blocked(model)
         if blocked is None or blocked.path in [
@@ -2402,7 +2407,7 @@ class _Form:
         linked = None if found is None else found.linked
         mode = self.held.mode if found is None else found.mode
         names = axis_paths(model)
-        plan = planned(model, _ended(self.side.opened))
+        plan = planned(model, _ended(self.side.opened), self.side.opened.cleaned)
         warned = plan.forecast.warnings() if plan.forecast is not None else ()
         notes = []
         rows: list[TableRow] = []

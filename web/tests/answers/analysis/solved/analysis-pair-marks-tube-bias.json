@@ -5,6 +5,6 @@
  "handles": [],
  "tools": [],
  "writes": {"probe": "analysis/probe", "cut": "analysis/cut", "vertex": null, "handle": null, "pick": null, "clear": null, "choose": null, "insert": null, "remove": null, "select": null, "shift": null, "tool": null, "paste": null},
- "topics": ["analysis:results", "frame:queue", "study:stale", "analysis:scrub"],
+ "topics": ["analysis:results", "frame:queue", "frame:store", "study:stale", "analysis:scrub"],
  "context": {"root": "/project", "group": "tube-bias", "halves": "both"}
 }

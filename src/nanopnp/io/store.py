@@ -39,6 +39,12 @@ META = "meta.json"
 READ_MARK = "last-read"
 """The empty file whose modification time is an entry's last read."""
 
+ARTEFACTS = "artefacts"
+"""The folder of a store's entries, each at ``<schema's slug>/<two characters>/<digest>``."""
+
+CLEANED = "cleaned"
+"""The file a clean-up that removed an entry writes anew, which another program can watch."""
+
 LOCKS = ".locks"
 """The store's lock folder, beside ``artefacts/``."""
 
@@ -144,7 +150,7 @@ class Store:
     def location(self, schema: str, digest: str) -> Path:
         """Return the directory one artefact occupies, whether or not it exists."""
         slug = schema.replace("/", "-")
-        return self._root / "artefacts" / slug / digest[:FANOUT] / digest
+        return self._root / ARTEFACTS / slug / digest[:FANOUT] / digest
 
     def run_directory(self, name: str, digest: str, *, upto: str | None = None) -> Path:
         """Return the directory a run's manifest, case and QoIs are written to.
@@ -302,7 +308,7 @@ class Store:
         """
         current = _current_schemas()
         found: list[StaleEntry] = []
-        for meta_path in sorted((self._root / "artefacts").glob("*/*/*/" + META)):
+        for meta_path in sorted((self._root / ARTEFACTS).glob("*/*/*/" + META)):
             try:
                 meta = json.loads(meta_path.read_text(encoding="utf-8"))
                 schema = str(meta["schema"])
@@ -356,28 +362,40 @@ class Store:
 
     def _remove(self, entries: Iterable[StaleEntry]) -> list[StaleEntry]:
         removed: list[StaleEntry] = []
-        artefacts = self._root / "artefacts"
+        artefacts = self._root / ARTEFACTS
         root = artefacts.resolve()
-        for entry in entries:
-            directory = entry.path.resolve()
-            if root not in directory.parents:
-                raise StoreError(f"{directory} is not an entry of the store at {self._root}.")
-            if not directory.is_dir():
-                continue
-            try:
-                _discard(directory)
-            except OSError as error:
-                # A file of the entry held open (Windows) keeps it whole; the next clean-up retries.
-                logger.warning("%s was not removed: %s", directory, error)
-                continue
-            removed.append(entry)
-        _sweep_evicted(artefacts)
+        try:
+            for entry in entries:
+                directory = entry.path.resolve()
+                if root not in directory.parents:
+                    raise StoreError(f"{directory} is not an entry of the store at {self._root}.")
+                if not directory.is_dir():
+                    continue
+                try:
+                    _discard(directory)
+                except OSError as error:
+                    # A file of the entry held open (Windows) keeps it whole; the next clean-up
+                    # retries.
+                    logger.warning("%s was not removed: %s", directory, error)
+                    continue
+                removed.append(entry)
+            _sweep_evicted(artefacts)
+        finally:
+            if removed:
+                self._mark_cleaned()
         return removed
+
+    def _mark_cleaned(self) -> None:
+        # The entries are gone whether or not the mark can be written, so it fails no clean-up.
+        try:
+            atomic_write_bytes(self._root / CLEANED, f"{time.time_ns()}\n".encode())
+        except OSError as error:
+            logger.warning("The store at %s was cleaned, and its mark not: %s", self._root, error)
 
     def _entries(self) -> list[_Held]:
         # A hidden directory is a put's staging or a removal under way, never an entry.
         held: list[_Held] = []
-        for meta_path in (self._root / "artefacts").glob("*/*/*/" + META):
+        for meta_path in (self._root / ARTEFACTS).glob("*/*/*/" + META):
             directory = meta_path.parent
             if directory.name.startswith("."):
                 continue
@@ -435,7 +453,7 @@ class Store:
         # Each entry's directory by its key, unsized: a hidden directory is none.
         where = {
             meta.parent.name: meta.parent
-            for meta in (self._root / "artefacts").glob("*/*/*/" + META)
+            for meta in (self._root / ARTEFACTS).glob("*/*/*/" + META)
             if not meta.parent.name.startswith(".")
         }
         closed: set[str] = set()

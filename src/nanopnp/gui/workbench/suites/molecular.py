@@ -128,7 +128,7 @@ LAYERS_TOPIC = "molecular:layers"
 """The topic a write of a molecular model's layers names; Molecular's and Meso's molecules read
 again on it."""
 
-SCENE_TOPICS = (TOPIC, LAYERS_TOPIC, "frame:queue", "frame:settings")
+SCENE_TOPICS = (TOPIC, LAYERS_TOPIC, "frame:queue", "frame:store", "frame:settings")
 """The topics on which Molecular's views read their scenes again."""
 
 SOURCE = "structure.source.path"

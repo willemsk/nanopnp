@@ -19,7 +19,7 @@
   ["numerics.mesh.size_scale", "5", "continuum charged-tube"]
  ],
  "notes": [],
- "topics": ["molecular:model", "continuum:model", "physics:model", "study:study", "frame:queue"],
+ "topics": ["molecular:model", "continuum:model", "physics:model", "study:study", "frame:queue", "frame:store"],
  "keys": null,
  "picked": [],
  "filter": true,

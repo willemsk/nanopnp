@@ -20,7 +20,7 @@
   ["numerics.mesh.maxh_nm", "4 nm", "continuum cylinder-2nm"]
  ],
  "notes": [],
- "topics": ["molecular:model", "continuum:model", "physics:model", "study:study", "frame:queue"],
+ "topics": ["molecular:model", "continuum:model", "physics:model", "study:study", "frame:queue", "frame:store"],
  "keys": null,
  "picked": [],
  "filter": true,

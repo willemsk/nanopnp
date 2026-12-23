@@ -192,6 +192,22 @@
   "held": null
  },
  {
+  "id": "watch_store_folders",
+  "section": "runs",
+  "section_title": "Runs and storage",
+  "title": "Notice files deleted from the store by hand",
+  "description": "Looks through the store's folders every 5 seconds. Slow on a network drive.",
+  "scope": "both",
+  "applies": "at once",
+  "default": false,
+  "value": false,
+  "source": "default",
+  "choices": null,
+  "terms": ["store"],
+  "keywords": ["store", "watch", "follow", "deleted", "removed", "clean", "disk"],
+  "held": null
+ },
+ {
   "id": "solves_at_once",
   "section": "compute",
   "section_title": "Compute",

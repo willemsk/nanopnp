@@ -60,7 +60,7 @@
  },
  "files": {"api/read/molecular/file?model=pore-prepared&what=structure&v=d4f1fd5408e6&frame=0": "api/read/molecular/file?model=pore-prepared&what=structure&v=d4f1fd5408e6&frame=0", "api/read/molecular/file?model=pore-prepared&what=colours&by=charge&v=d4f1fd5408e6-155a95d9060f": "api/read/molecular/file?model=pore-prepared&what=colours&by=charge&v=d4f1fd5408e6-155a95d9060f"},
  "background": "#0d0f13",
- "topics": ["molecular:model", "molecular:layers", "frame:queue", "frame:settings"],
+ "topics": ["molecular:model", "molecular:layers", "frame:queue", "frame:store", "frame:settings"],
  "picked": [],
  "bar": {
   "title": "Residue charge",

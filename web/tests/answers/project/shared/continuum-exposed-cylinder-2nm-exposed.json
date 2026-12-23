@@ -3,7 +3,7 @@
  "columns": ["Value", "Name", "Model's value", "Unit", "Range"],
  "rows": [["Size scale", "size_scale", "1", "", "from 0"]],
  "notes": [],
- "topics": ["continuum:model", "frame:queue"],
+ "topics": ["continuum:model", "frame:queue", "frame:store"],
  "keys": null,
  "picked": [],
  "filter": false,

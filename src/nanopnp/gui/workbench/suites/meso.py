@@ -118,7 +118,7 @@ CHOSEN = "meso:chosen"
 """The topic of the vertex chosen alone, which the marks and the form show and no scene draws:
 a press that chooses the vertex it drags reads no scene again."""
 
-SCENE_TOPICS = (TOPIC, LAYERS_TOPIC, "frame:queue", "frame:settings", LOOK)
+SCENE_TOPICS = (TOPIC, LAYERS_TOPIC, "frame:queue", "frame:store", "frame:settings", LOOK)
 """The topics on which Meso's views read their scenes again."""
 
 POLL_S = 0.25
@@ -298,7 +298,7 @@ class MesoSide:
                 id=f"{NAME}:{tool.id}",
                 title=tool.title,
                 paths=[*tool.fields, *tool.parts, *tool.conditional],
-                topics=[TOPIC, LAYERS_TOPIC, "frame:queue", LOOK, CHOSEN],
+                topics=[TOPIC, LAYERS_TOPIC, "frame:queue", "frame:store", LOOK, CHOSEN],
             ).model_dump(mode="json")
             for tool in _suite_tools()
         ]

@@ -3,7 +3,7 @@
  "columns": ["Value", "Name", "Model's value", "Unit", "Range"],
  "rows": [["Concentration", "concentration", "1", "M", "no limit set"], ["Bias", "bias", "0.05", "V", "no limit set"]],
  "notes": [],
- "topics": ["molecular:model", "continuum:model", "physics:model", "study:study", "frame:queue"],
+ "topics": ["molecular:model", "continuum:model", "physics:model", "study:study", "frame:queue", "frame:store"],
  "keys": null,
  "picked": [],
  "filter": false,

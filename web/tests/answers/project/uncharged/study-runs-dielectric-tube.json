@@ -3,7 +3,7 @@
  "columns": ["Run", "State", "Bias", "Current", "Conductance"],
  "rows": [],
  "notes": ["No run yet. Run study starts one."],
- "topics": ["molecular:model", "continuum:model", "physics:model", "study:study", "frame:queue", "study:stale"],
+ "topics": ["molecular:model", "continuum:model", "physics:model", "study:study", "frame:queue", "frame:store", "study:stale"],
  "keys": [],
  "picked": [],
  "filter": true,

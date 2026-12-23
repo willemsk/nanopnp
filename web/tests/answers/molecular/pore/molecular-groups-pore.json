@@ -3,7 +3,7 @@
  "columns": ["Group", "Kind", "pKa", "Lowest pKa", "Highest pKa", "Residue's charge, e", "Expected charge, e", "State"],
  "rows": [],
  "notes": ["Build the protonation to see the titratable groups."],
- "topics": ["molecular:model", "molecular:layers", "frame:queue", "frame:settings"],
+ "topics": ["molecular:model", "molecular:layers", "frame:queue", "frame:store", "frame:settings"],
  "keys": [],
  "picked": [],
  "filter": true,

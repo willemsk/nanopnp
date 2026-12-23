@@ -66,7 +66,7 @@
  },
  "files": {"api/read/meso/file?model=pore&what=structure&v=1c57b22ce0c7f598-7d23432535de&frame=0": "api/read/meso/file?model=pore&what=structure&v=1c57b22ce0c7f598-7d23432535de&frame=0", "api/read/meso/file?model=pore&what=annotation&colour=chain&positive=blue&v=1c57b22ce0c7f598-7d23432535de&edit=": "api/read/meso/file?model=pore&what=annotation&colour=chain&positive=blue&v=1c57b22ce0c7f598-7d23432535de&edit="},
  "background": "#0d0f13",
- "topics": ["continuum:model", "molecular:layers", "frame:queue", "frame:settings", "meso:look"],
+ "topics": ["continuum:model", "molecular:layers", "frame:queue", "frame:store", "frame:settings", "meso:look"],
  "picked": [],
  "bar": null,
  "switches": [{"id": "subunit", "label": "One subunit", "on": false}],

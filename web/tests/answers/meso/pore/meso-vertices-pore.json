@@ -3,7 +3,7 @@
  "columns": ["Vertex", "r (nm)", "z (nm)"],
  "rows": [],
  "notes": ["Show Outline and press Edit outline to list its vertices."],
- "topics": ["continuum:model", "molecular:layers", "frame:queue", "frame:settings", "meso:look", "meso:chosen"],
+ "topics": ["continuum:model", "molecular:layers", "frame:queue", "frame:store", "frame:settings", "meso:look", "meso:chosen"],
  "keys": null,
  "picked": [],
  "filter": false,
