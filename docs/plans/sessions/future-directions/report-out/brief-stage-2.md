@@ -1,8 +1,11 @@
 # Report-out of the future-directions spikes — stage 2, the figures, the page and the slides: brief
 
-**Status:** draft of 23 December 2026, revised after an independent review of the first draft and
-that reviewer's second pass (Opus 5.6 at high effort, the same day). Not yet approved, and no work
-starts from it. Planning only, not normative requirements: `SPECIFICATION.md` always governs.
+**Status:** approved by the author on 23 December 2026, as written, after an independent review of
+the first draft and that reviewer's second pass (Opus 5.6 at high effort, the same day). The author
+answered "Approve and launch" to the whole, "Report's words only" to the proposal under *The
+slides*, and "Checkpoint first" to the proposal under *The checkpoint*. This commit precedes the
+builder's first commit, and the file is not edited afterwards; later rulings go in `ruling-N.md`
+beside it. Planning only, not normative requirements: `SPECIFICATION.md` always governs.
 
 Stage 1 of the report-out produced the written report under [brief.md](brief.md) and its rulings 1
 to 3, and the author approved its text ([check.md](check.md), *The author's approval*). This brief
