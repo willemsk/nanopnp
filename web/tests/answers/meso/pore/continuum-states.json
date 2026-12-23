@@ -1,16 +1,7 @@
 {
  "continuum/pore": {
-  "continuum:region": {
-   "state": "built",
-   "word": "built"
-  },
-  "continuum:mesh": {
-   "state": "built",
-   "word": "built"
-  },
-  "continuum:exposed": {
-   "state": "none",
-   "word": ""
-  }
+  "continuum:region": {"state": "built", "word": "built"},
+  "continuum:mesh": {"state": "built", "word": "built"},
+  "continuum:exposed": {"state": "none", "word": ""}
  }
 }

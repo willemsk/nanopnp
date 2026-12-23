@@ -4,9 +4,10 @@
 import { beforeAll, beforeEach, expect, test } from "vitest";
 import { commands, userEvent } from "vitest/browser";
 import type { TableScene } from "../../src/scenes";
-import { middle } from "../browser";
-import { all, eventually, found, named, nameOf, pressed, settled } from "../frame/frame";
+import { press } from "../browser";
+import { all, eventually, first, focused, found, named, nameOf, pressed, settled } from "../frame/frame";
 import { type OpenPage, openPage } from "../page";
+import { still } from "../views/helpers";
 
 const TUBE = "charged-tube";
 const NODES = {
@@ -203,12 +204,12 @@ test("test_ver120_l_each_source_and_filter_keeps_exactly_the_rows_it_counts", as
     await show(node);
     const wanted = listed(node).keys ?? [];
     await eventually(keys).toEqual(wanted);
-    expect(texts(`${RAIL} [data-node='${node}'] .np-Count`)).toEqual([String(wanted.length)]);
+    await eventually(() => texts(`${RAIL} [data-node='${node}'] .np-Count`)).toEqual([String(wanted.length)]);
   }
   // Ctrl+Alt+1 still shows the first suite that builds a model.
   await userEvent.keyboard("{Control>}{Alt>}1{/Alt}{/Control}");
-  await eventually(() => all("[data-suite='molecular']")[0].getAttribute("aria-current")).toBe("page");
-  expect(all(".np-SuitesToolbar [data-suite]")[0].dataset.suite).toBe("library");
+  await eventually(() => first("[data-suite='molecular']").getAttribute("aria-current")).toBe("page");
+  await eventually(() => first(".np-SuitesToolbar [data-suite]").dataset.suite).toBe("library");
   await page.quiet();
   expect(page.errors).toEqual([]);
 });
@@ -260,7 +261,7 @@ test("test_ver120_l_tidy_asks_once_and_deletes_the_ticked_models_alone", { tags:
 
   const field = `${PANE} [data-field='tick|physics/kept']`;
   await pressed(`${field} .np-Switch`);
-  await eventually(() => all<HTMLInputElement>(`${field} input`)[0].checked).toBe(false);
+  await eventually(() => first<HTMLInputElement>(`${field} input`).checked).toBe(false);
   await page.quiet();
   await pressedIn(PANE, "Tidy unused");
   await eventually(dialog).toContain("Delete 1 model no study uses: spare?");
@@ -303,17 +304,20 @@ test("test_ver120_l_a_dot_of_the_matrix_asks_first", async () => {
   await eventually(dialog).toBe("");
   expect(changes()).toEqual([]);
   // The arrows reach the place, and Enter asks the same.
-  all(`${MATRIX} button`)
-    .filter((each) => nameOf(each) === `${TUBE} in second`)
-    .at(-1)
-    ?.focus();
+  await focused(() => {
+    const above = all(`${MATRIX} button`)
+      .filter((each) => nameOf(each) === `${TUBE} in second`)
+      .at(-1);
+    if (above === undefined) throw new Error(`the matrix holds no ${TUBE} in second`);
+    return above;
+  });
   await userEvent.keyboard("{ArrowDown}");
-  expect(document.activeElement).toBe(await place());
+  await eventually(async () => document.activeElement === (await place())).toBe(true);
   await userEvent.keyboard("{Enter}");
   await eventually(dialog).toContain(`Use nacl-fork in second instead of ${TUBE}?`);
   await answer("Change the model");
   await eventually(async () => (await place()).getAttribute("aria-pressed")).toBe("true");
-  expect(dots()).toHaveLength(9);
+  await eventually(dots).toHaveLength(9);
   expect(written("library/assign")).toEqual([{ root: "/project", study: "second", item: "physics/nacl-fork" }]);
   expect(page.errors).toEqual([]);
 });
@@ -331,19 +335,19 @@ test("test_ver120_k_the_choosers_sources_count_their_models_and_a_pick_lists_wha
     user: 0,
     presets: shipped,
   });
-  const drawn = all(`${CHOOSER} .np-library-source`);
-  expect(drawn.map((each) => [each.dataset.source, each.lastChild?.textContent])).toEqual(
+  const drawn = (): HTMLElement[] => all(`${CHOOSER} .np-library-source`);
+  await eventually(() => drawn().map((each) => [each.dataset.source, each.lastChild?.textContent])).toEqual(
     sources.map(({ id, count }) => [id, String(count)]),
   );
   // An icon stands beside each source's name and the title, and a lock on what is read alone.
-  const marked = drawn.filter((each) => each.querySelector("svg[aria-hidden='true']") !== null);
-  expect(marked.map((each) => each.dataset.source)).toEqual(["project", "user", "presets"]);
-  expect(all("#np-view-title [data-icon='physics'] svg")).toHaveLength(1);
-  expect(all(`${CHOOSER} .np-library-candidate svg`)).toHaveLength(shipped);
-  expect(all(`${CHOOSER} [data-key^='presets/'] svg`)).toHaveLength(shipped);
+  const marked = () => drawn().filter((each) => each.querySelector("svg[aria-hidden='true']") !== null);
+  await eventually(() => marked().map((each) => each.dataset.source)).toEqual(["project", "user", "presets"]);
+  await eventually(() => all("#np-view-title [data-icon='physics'] svg")).toHaveLength(1);
+  await eventually(() => all(`${CHOOSER} .np-library-candidate svg`)).toHaveLength(shipped);
+  await eventually(() => all(`${CHOOSER} [data-key^='presets/'] svg`)).toHaveLength(shipped);
   const candidates = (): HTMLElement[] => all(`${CHOOSER} .np-library-candidate`);
-  expect(candidates()).toHaveLength(own + shipped);
-  expect(all<HTMLInputElement>(`${row(`project/physics/${TUBE}`)} input`)[0].disabled).toBe(true);
+  await eventually(candidates).toHaveLength(own + shipped);
+  await eventually(() => first<HTMLInputElement>(`${row(`project/physics/${TUBE}`)} input`).disabled).toBe(true);
   await pressed(`${CHOOSER} [data-source='presets']`);
   await eventually(candidates).toHaveLength(shipped);
 
@@ -352,15 +356,16 @@ test("test_ver120_k_the_choosers_sources_count_their_models_and_a_pick_lists_wha
   await eventually(compared).toEqual(wanted.map(({ path, values }) => [path, values]));
   const salt = compared().find(([path]) => path === "electrolyte.concentration_M");
   expect(salt?.[1].map((value) => value?.replace("\u202f", " "))).toEqual(["1 M", "150 mM"]);
-  expect((await named<HTMLButtonElement>(`${CHOOSER} button`, "Copy in and use")).disabled).toBe(false);
+  const held = async (name: string) => (await named<HTMLButtonElement>(`${CHOOSER} button`, name)).disabled;
+  await eventually(() => held("Copy in and use")).toBe(false);
 
   await pressed(`${CHOOSER} [data-source='all']`);
   await userEvent.fill(await found(`${CHOOSER} input[aria-label='Find a model']`), "fork");
   await eventually(candidates).toHaveLength(1);
   await pressed(row("project/physics/nacl-fork"));
   await eventually(compared).toHaveLength(1);
-  expect((await named<HTMLButtonElement>(`${CHOOSER} button`, "Use")).disabled).toBe(false);
-  await eventually(() => all(".np-AskView")[0].getBoundingClientRect().width).toBeCloseTo(900, 0);
+  await eventually(() => held("Use")).toBe(false);
+  await eventually(() => first(".np-AskView").getBoundingClientRect().width).toBeCloseTo(900, 0);
   expect(page.errors).toEqual([]);
 });
 
@@ -430,12 +435,13 @@ test("test_ver120_k_change_opens_the_chooser_from_the_models_row_and_from_its_ce
   });
   const tree = `${RAIL} [data-project-tree]`;
   await pressed(`${tree} [data-item='study/second'] .np-Chevron`);
-  const model = await found(`${tree} [data-item='continuum/cylinder-2nm']`);
   await settled(page);
-  await commands.mouse([{ do: "click", ...middle(model), button: "right" }]);
+  await press(() => found(`${tree} [data-item='continuum/cylinder-2nm']`), "click", "right");
   await pressed(() => named("[role='menuitem']", "Change…"));
   await chooserStands();
-  expect(all<HTMLInputElement>(`${row("project/continuum/cylinder-2nm")} input`)[0].disabled).toBe(true);
+  await eventually(() => all<HTMLInputElement>(`${row("project/continuum/cylinder-2nm")} input`)[0]?.disabled).toBe(
+    true,
+  );
   await userEvent.keyboard("{Escape}");
   await chooserLeaves();
 
@@ -532,7 +538,7 @@ test("test_ver120_k_study_setup_says_continuation_is_off_and_turns_the_ladder_on
   const shown = (): string | undefined => all(`${PANE} [data-field='${CONTINUATION}']`)[0]?.textContent ?? undefined;
   await page.execute("app:show-tool", { item: "study/second", tool: "study:setup" });
   await found(`${PANE} [data-field='${CONTINUATION}']`);
-  const on = shown();
+  const on = await still(shown);
   expect(note()).toEqual([]);
 
   // A model that admits no ladder turns continuation off for the study, and the note is silent.
@@ -541,7 +547,8 @@ test("test_ver120_k_study_setup_says_continuation_is_off_and_turns_the_ladder_on
   await pressedIn(CHOOSER, "Copy in and use");
   await chooserLeaves();
   await eventually(line).toEqual(["pnp-nacl"]);
-  expect(shown()).not.toBe(on);
+  await eventually(shown).not.toBe(on);
+  await page.quiet();
   expect(note()).toEqual([]);
 
   // Given the first model again, the study keeps it off, and says so.
@@ -557,10 +564,10 @@ test("test_ver120_k_study_setup_says_continuation_is_off_and_turns_the_ladder_on
   expect(written("study/set").map(({ item, tool, action }) => [item, tool, action])).toEqual([
     ["study/second", "study:setup", "ladder-on"],
   ]);
-  expect(shown()).toBe(on);
+  await eventually(shown).toBe(on);
   await page.execute("app:undo");
   await eventually(note).toHaveLength(1);
-  expect(shown()).not.toBe(on);
+  await eventually(shown).not.toBe(on);
   expect(written("library/use").map(({ source, name }) => [source, name])).toEqual([
     ["presets", "pnp-nacl"],
     ["project", TUBE],

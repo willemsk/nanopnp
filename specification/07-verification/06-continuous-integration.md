@@ -75,12 +75,18 @@ rebuilt workbench's front end, the example plugin and Comment Mode (ADR-004's NO
 Node, 22.12 or later, from their locks; from WP8.04 it first runs Biome, pinned in `web/`, as `biome ci` over
 `web/`, `examples/plugin/` and `tools/comment-mode/`, which writes nothing
 and fails on a format, lint or import-order finding. `gate.sh run`, CI's Tier 1 leg and its browser legs run it before pytest;
-the component tests, `uv run just web-test`, need Node and a Chromium but no build, and CI's leg of theirs runs none;
+the component tests, `uv run just web-test`, need Node and a Chromium but no build, and CI's legs of theirs run none;
 the commit hook does not (RUL-p822-1). The built files and the
 tools' folders are ignored by git, so the build leaves the tree as it was. VER-101 to VER-108 skip where the
 front end is not built, and fail there under `NANOPNP_REQUIRE_BROWSER=1`, which CI's Tier 1 and browser legs set, and
 the push gate too, for the server tests it runs. A release's workflow builds the
 front end before the package and fails where the wheel lacks it.
+
+NOTE (the component tests' legs; WP0.1015): CI runs the component tests in two legs, `tests (web-1)` and
+`tests (web-2)`, cut by each file's time in a CI run (`web/tests/seconds.json`, which `uv run just gui-seconds <run>`
+records), so that together they run every file once. A leg fails unless the legs' numbers run from 1 to their count, and
+`CI result` needs both. The run records no trace, which made the suite about a third longer. A leg with a failure runs
+its failed files once more with a trace, as evidence, and stays failed whatever that second run gives.
 
 NOTE (a draft; RUL-p988-7): GitHub counts a required check that was skipped as passed, and marking a
 draft ready gives its head no new commit. A draft's run therefore never reports `CI result`, skipped or

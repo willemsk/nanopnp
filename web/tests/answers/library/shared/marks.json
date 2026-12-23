@@ -1,65 +1,16 @@
 {
  "models": {
-  "molecular/charged-tube": {
-   "studies": [
-    "charged-tube",
-    "third"
-   ],
-   "runs": 3
-  },
-  "molecular/blank": {
-   "studies": [
-    "second"
-   ],
-   "runs": 0
-  },
-  "continuum/charged-tube": {
-   "studies": [
-    "charged-tube",
-    "third"
-   ],
-   "runs": 3
-  },
-  "continuum/cylinder-2nm": {
-   "studies": [
-    "second"
-   ],
-   "runs": 0
-  },
-  "physics/charged-tube": {
-   "studies": [
-    "charged-tube",
-    "second",
-    "third"
-   ],
-   "runs": 3
-  },
-  "physics/nacl-fork": {
-   "studies": [
-    "third"
-   ],
-   "runs": 0
-  },
-  "physics/spare": {
-   "studies": [],
-   "runs": 0
-  }
+  "molecular/charged-tube": {"studies": ["charged-tube", "third"], "runs": 3},
+  "molecular/blank": {"studies": ["second"], "runs": 0},
+  "continuum/charged-tube": {"studies": ["charged-tube", "third"], "runs": 3},
+  "continuum/cylinder-2nm": {"studies": ["second"], "runs": 0},
+  "physics/charged-tube": {"studies": ["charged-tube", "second", "third"], "runs": 3},
+  "physics/nacl-fork": {"studies": ["third"], "runs": 0},
+  "physics/spare": {"studies": [], "runs": 0}
  },
  "studies": {
-  "charged-tube": {
-   "stale": 0,
-   "headline": "1.712 nA",
-   "tip": "The current at a bias of 50 mV, of the newest finished run."
-  },
-  "second": {
-   "stale": 0,
-   "headline": null,
-   "tip": "No finished run."
-  },
-  "third": {
-   "stale": 0,
-   "headline": null,
-   "tip": "No finished run."
-  }
+  "charged-tube": {"stale": 0, "headline": "1.712 nA", "tip": "The current at a bias of 50 mV, of the newest finished run."},
+  "second": {"stale": 0, "headline": null, "tip": "No finished run."},
+  "third": {"stale": 0, "headline": null, "tip": "No finished run."}
  }
 }

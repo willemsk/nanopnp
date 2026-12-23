@@ -14,6 +14,6 @@ RUL-0.1015-1 to RUL-0.1015-4). The
   that stay in `tests/gui/` need the page and the server together, and run in two CI legs, `tests (gui-1)` and `tests
   (gui-2)`, where eight ran. What the moved tests asserted of a file, a scene or the library stands in
   `tests/tier1/gui/`.
-- **Changed**: for contributors, a pull request that is ready runs the component tests in a leg of their own, `tests
-  (web)`. The push gate runs those of at most 3 s where a change reaches the workbench; a slower one carries the tag
+- **Changed**: for contributors, a pull request that is ready runs the component tests in two legs of their own,
+  `tests (web-1)` and `tests (web-2)`, cut by each file's recorded time. The push gate runs those of at most 3 s where a change reaches the workbench; a slower one carries the tag
   `ci`.

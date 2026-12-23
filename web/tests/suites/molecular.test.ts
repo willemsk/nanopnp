@@ -5,9 +5,9 @@
 import { beforeAll, beforeEach, expect, test } from "vitest";
 import { commands, userEvent, page as window_ } from "vitest/browser";
 import type { MoleculeScene, PlotScene, TableScene } from "../../src/scenes";
-import { all, eventually, type Field, focusedField, found, note, pressed } from "../frame/frame";
+import { all, eventually, type Field, first, focused, focusedField, found, note, pressed } from "../frame/frame";
 import { type OpenPage, openPage } from "../page";
-import { shot } from "../views/helpers";
+import { shot, still } from "../views/helpers";
 
 const PORE = "pore";
 const PREPARED = "pore-prepared";
@@ -135,15 +135,7 @@ const molecule = (view = STRUCTURE): Probe => page.probe(view) as unknown as Pro
 async function rested(view = STRUCTURE): Promise<void> {
   await eventually(() => molecule(view)?.loads ?? 0).toBeGreaterThan(0);
   await eventually(() => molecule(view).busy).toBe(false);
-  let last = "";
-  let held = 0;
-  await eventually(async () => {
-    await new Promise((done) => requestAnimationFrame(done));
-    const now = JSON.stringify([molecule(view).draws, molecule(view).camera]);
-    held = now === last ? held + 1 : 0;
-    last = now;
-    return held;
-  }).toBeGreaterThanOrEqual(20);
+  await still(() => [molecule(view).draws, molecule(view).camera], 20);
 }
 
 /** Draw no molecule, whose load most of these tests would wait for and none of them reads. */
@@ -206,12 +198,16 @@ test("test_ver106_b_the_deposited_build_is_blocked_by_the_orientation_check_in_p
   const refusal = form("ensemble", "[data-note='refusal']");
   await eventually(() => all(`${refusal} .np-FormNoteTitle`)[0]?.textContent).toBe(`Error: ${title}`);
   await pressed(`${refusal} details summary`);
-  expect(all(`${refusal} .np-FormNoteLine`).map((each) => each.textContent)).toEqual([...lines, ...detail]);
+  await eventually(() => all(`${refusal} .np-FormNoteLine`).map((each) => each.textContent)).toEqual([
+    ...lines,
+    ...detail,
+  ]);
   // The file is a field of *Prepare structure*, which its link shows.
   await pressed(`${refusal} [data-field-link='${SOURCE}']`);
   await eventually(focusedField).toBe(SOURCE);
-  const selected = all("[role='row'][aria-selected='true'] [data-tool-row]").map((each) => each.dataset.toolRow);
-  expect(selected).toEqual([`molecular/${PORE}#molecular:prepare`]);
+  await eventually(() =>
+    all("[role='row'][aria-selected='true'] [data-tool-row]").map((each) => each.dataset.toolRow),
+  ).toEqual([`molecular/${PORE}#molecular:prepare`]);
   expect(sent("set")).toEqual([set("prepare", { action: "build" }, PORE)]);
   expect(page.errors).toEqual([]);
 });
@@ -325,10 +321,10 @@ test("test_ver106_f_the_groups_table_holds_each_group_as_its_text_picks_by_enter
   const { rows, keys: given } = answer<TableScene>(GROUPS);
   expect(rows.length).toBeGreaterThan(0);
   await eventually(() => drawnRows().length).toBe(rows.length);
-  expect(drawnRows().map((each) => [...each.children].map((cell) => cell.textContent))).toEqual(rows);
+  await eventually(() => drawnRows().map((each) => [...each.children].map((cell) => cell.textContent))).toEqual(rows);
   expect(drawnRows().map((each) => each.dataset.key)).toEqual(given);
 
-  (await found(within(GROUPS_VIEW, ".np-views-table-body"))).focus();
+  await focused(within(GROUPS_VIEW, ".np-views-table-body"));
   await keys("{ArrowDown}{ArrowDown}{ArrowDown}{Enter}");
   const entered = given?.[2];
   await eventually(() => molecule().picked).toEqual([entered]);
@@ -337,8 +333,8 @@ test("test_ver106_f_the_groups_table_holds_each_group_as_its_text_picks_by_enter
     given?.filter((each) => each === entered),
   );
 
-  const filter = await found<HTMLInputElement>(within(GROUPS_VIEW, "[data-filter]"));
-  await userEvent.fill(filter, "GLU");
+  const filter = (): Promise<HTMLInputElement> => found(within(GROUPS_VIEW, "[data-filter]"));
+  await userEvent.fill(await filter(), "GLU");
   const kept = rows.flatMap((cells, at) => (cells.join("").toLowerCase().includes("glu") ? [given?.[at]] : []));
   expect(kept.length).toBeGreaterThan(0);
   expect(kept.length).toBeLessThan(rows.length);
@@ -347,12 +343,14 @@ test("test_ver106_f_the_groups_table_holds_each_group_as_its_text_picks_by_enter
       .filter((each) => !each.hidden)
       .map((each) => each.dataset.key),
   ).toEqual(kept);
-  expect(all(within(GROUPS_VIEW, "[data-count]"))[0].textContent).toBe(`${kept.length} of ${rows.length} rows`);
-  await userEvent.fill(filter, "");
+  await eventually(() => all(within(GROUPS_VIEW, "[data-count]"))[0]?.textContent).toBe(
+    `${kept.length} of ${rows.length} rows`,
+  );
+  await userEvent.fill(await filter(), "");
 
   const net = tableOf("protonation", "built").rows.find((each) => each.id === "Net charge per frame") as Row;
   const line = form("protonation", "[data-table='built'] [data-row='Net charge per frame'] .np-TableLine");
-  expect(all(line).map((each) => each.textContent)).toEqual(net.lines);
+  await eventually(() => all(line).map((each) => each.textContent)).toEqual(net.lines);
   expect(page.errors).toEqual([]);
 });
 
@@ -369,8 +367,7 @@ test("test_ver106_g_a_typed_ph_stands_in_the_file_unbuilds_protonation_and_a_bui
       done === undefined ? { state: "empty", word: "not built" } : { state: "building", word: "building" };
   });
   await typed(field("protonation", PH, "input"), "6.5");
-  const emptied = await found(`${row("protonation")}[data-state='empty']`);
-  expect(emptied.title).toBe("Protonation: not built");
+  await eventually(() => first(`${row("protonation")}[data-state='empty']`).title).toBe("Protonation: not built");
   await eventually(() => boxed(field("protonation", PH))).toBe("6.5");
   await pressed(build("protonation"));
   await found(`${row("protonation")}[data-state='building']`);
@@ -566,7 +563,7 @@ test("test_ver106_m_with_the_front_half_cut_away_no_atom_is_drawn_in_front_of_th
   const button = within(STRUCTURE, "[data-switches] button[data-tool='cut']");
   await pressed(button);
   await eventually(() => molecule().cut).toBe(true);
-  await eventually(() => all(button)[0].getAttribute("aria-pressed")).toBe("true");
+  await eventually(() => first(button).getAttribute("aria-pressed")).toBe("true");
   await rested();
   const front = page.measure(STRUCTURE, "front") as { ahead: number; picks: number };
   expect(front.ahead).toBe(0);
@@ -621,7 +618,7 @@ test("test_ver116_r_a_layer_added_draws_with_the_camera_kept_no_structure_read_a
   await keys("{Control>}z{/Control}");
   await eventually(() => [molecule().representations, molecule().busy]).toEqual([1, false]);
   await rested();
-  expect(all(form("view", "[data-table='layers'] li.np-TableRow"))).toHaveLength(1);
+  await eventually(() => all(form("view", "[data-table='layers'] li.np-TableRow"))).toHaveLength(1);
   expect(page.errors).toEqual([]);
 });
 
@@ -709,7 +706,7 @@ test("test_ver116_s_a_marker_of_the_curve_picks_its_residue_and_the_link_shows_c
   });
   // From the first series, up wraps to the last, the groups' markers; Home their first.
   expect(series.at(-1)?.id).toBe("groups");
-  (await found(within(TITRATION_VIEW, "[role='application']"))).focus();
+  await focused(within(TITRATION_VIEW, "[role='application']"));
   await keys("{ArrowUp}{Home}{Enter}");
   await eventually(() => sent("pick")).toEqual([{ model: PREPARED, key }]);
   await eventually(() => molecule().picked).toEqual([key]);

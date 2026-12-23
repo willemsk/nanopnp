@@ -1,50 +1,18 @@
 {
  "stages": [
-  {
-   "id": "molecular",
-   "title": "Molecular model"
-  },
-  {
-   "id": "continuum",
-   "title": "Continuum model"
-  },
-  {
-   "id": "charge",
-   "title": "Charge map"
-  },
-  {
-   "id": "physics",
-   "title": "Physics model"
-  },
-  {
-   "id": "setup",
-   "title": "Setup"
-  },
-  {
-   "id": "runs",
-   "title": "Runs"
-  },
-  {
-   "id": "results",
-   "title": "Results"
-  }
+  {"id": "molecular", "title": "Molecular model"},
+  {"id": "continuum", "title": "Continuum model"},
+  {"id": "charge", "title": "Charge map"},
+  {"id": "physics", "title": "Physics model"},
+  {"id": "setup", "title": "Setup"},
+  {"id": "runs", "title": "Runs"},
+  {"id": "results", "title": "Results"}
  ],
  "columns": [],
  "cells": [],
  "before": null,
  "unrun": 0,
  "unrun_held": "This project holds no study yet.",
- "topics": [
-  "study:study",
-  "frame:queue",
-  "frame:project",
-  "frame:settings",
-  "frame:store",
-  "study:stale",
-  "analysis:results"
- ],
- "context": {
-  "root": "/project",
-  "study": ""
- }
+ "topics": ["study:study", "frame:queue", "frame:project", "frame:settings", "frame:store", "study:stale", "analysis:results"],
+ "context": {"root": "/project", "study": ""}
 }

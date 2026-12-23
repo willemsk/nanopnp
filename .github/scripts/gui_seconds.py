@@ -1,12 +1,15 @@
-"""Record what each browser test took in a CI run, by which CI's browser legs are cut into shards.
+"""Record what each browser test and each component test file took in a CI run.
 
-Reads the logs of the ``tests (gui-*)`` jobs of one run through ``gh api`` and sums each test's
-set-up, call and teardown as pytest's ``--durations`` lists them, a parametrised test's cases
-averaged. Writes ``tests/gui/seconds.json`` whole and sorted, so a test the run did not hold leaves
-it. Refuses a run with no such job, or where a browser leg did not pass or lists no test's time.
+By these times CI's browser legs and its component tests' legs are cut into shards. Reads the logs
+of one run's ``tests (gui-*)`` and ``tests (web-*)`` jobs through ``gh api``. Of the first it sums
+each test's set-up, call and teardown as pytest's ``--durations`` lists them, a parametrised test's
+cases averaged, into ``tests/gui/seconds.json``; of the second it takes each file's time from
+Vitest's own line, into ``web/tests/seconds.json``. Each file is written whole and sorted, so a test
+the run did not hold leaves it. Refuses a run that lacks either kind of leg, or where one of them
+did not pass or lists no time.
 
-Run it as ``uv run just gui-seconds <run id>``, when one browser leg of a ready pull request takes
-about two minutes longer than another.
+Run it as ``uv run just gui-seconds <run id>``, when one leg of a ready pull request takes about two
+minutes longer than another of its kind.
 """
 
 from __future__ import annotations
@@ -18,10 +21,15 @@ import subprocess
 import sys
 from collections import defaultdict
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
 SECONDS = ROOT / "tests" / "gui" / "seconds.json"
+COMPONENT = ROOT / "web" / "tests" / "seconds.json"
 PHASE = re.compile(r"\s(\d+\.\d+)s (?:setup|call|teardown)\s+(tests/gui/\S+)")
+COLOUR = re.compile(r"\x1b\[[0-9;]*m")
+# Without colours, Vitest sets the browser's name between bars.
+FILE = re.compile(r"✓\s+\|?chromium\|?\s+(tests/\S+\.test\.tsx?) \(.*\) (\d+)ms")
 
 
 def _gh(path: str) -> str:
@@ -39,27 +47,49 @@ def cases(log: str) -> dict[str, float]:
     return found
 
 
+def files(log: str) -> dict[str, float]:
+    """Read each component test file's seconds, which a leg's log lists in milliseconds."""
+    return {name: int(ms) / 1000 for name, ms in FILE.findall(COLOUR.sub("", log))}
+
+
+def legs(run: int, jobs: list[dict[str, Any]], kind: str) -> list[dict[str, float]]:
+    """Return the times that each leg of one kind lists, or refuse the run."""
+    of = [job for job in jobs if job["name"].startswith(f"tests ({kind}")]
+    if not of or any(job["conclusion"] != "success" for job in of):
+        raise SystemExit(f"run {run} holds no {kind} legs that all passed")
+    found = []
+    for job in of:
+        log = _gh(f"repos/{{owner}}/{{repo}}/actions/jobs/{job['id']}/logs")
+        listed = cases(log) if kind == "gui" else files(log)
+        # A prose-only change's legs pass with no test run.
+        if not listed:
+            raise SystemExit(f"run {run}: {job['name']} lists no test's time")
+        found.append(listed)
+    return found
+
+
+def write(path: Path, seconds: dict[str, float]) -> None:
+    """Write the times, sorted by name."""
+    known = {name: round(of, 1) for name, of in sorted(seconds.items())}
+    path.write_text(json.dumps(known, indent=2) + "\n", encoding="utf-8")
+
+
 def main() -> int:
     """Write the times of the run the command names."""
     parser = argparse.ArgumentParser(description="Record the browser tests' times of one CI run.")
     parser.add_argument("run", type=int, help="the run's id, the number after /actions/runs/")
     run = parser.parse_args().run
     jobs = json.loads(_gh(f"repos/{{owner}}/{{repo}}/actions/runs/{run}/jobs?per_page=100"))["jobs"]
-    legs = [job for job in jobs if job["name"].startswith("tests (gui-")]
-    if not legs or any(job["conclusion"] != "success" for job in legs):
-        raise SystemExit(f"run {run} holds no browser legs that all passed")
+    browser, component = legs(run, jobs, "gui"), legs(run, jobs, "web")
     tests: dict[str, list[float]] = defaultdict(list)
-    for job in legs:
-        log = _gh(f"repos/{{owner}}/{{repo}}/actions/jobs/{job['id']}/logs")
-        listed = cases(log)
-        # A prose-only change's legs pass with no test run.
-        if not listed:
-            raise SystemExit(f"run {run}: {job['name']} lists no browser test's time")
+    for listed in browser:
         for node_id, seconds in listed.items():
             tests[node_id.split("[")[0]].append(seconds)
-    means = {name: round(sum(of) / len(of), 1) for name, of in sorted(tests.items())}
-    SECONDS.write_text(json.dumps(means, indent=1) + "\n", encoding="utf-8")
-    print(f"{len(means)} tests, {sum(sum(of) for of in tests.values()):.0f} s in {len(legs)} legs")
+    write(SECONDS, {name: sum(of) / len(of) for name, of in tests.items()})
+    whole = {name: seconds for listed in component for name, seconds in listed.items()}
+    write(COMPONENT, whole)
+    print(f"{len(tests)} tests, {sum(map(sum, tests.values())):.0f} s in {len(browser)} legs")
+    print(f"{len(whole)} component files, {sum(whole.values()):.0f} s in {len(component)} legs")
     return 0
 
 

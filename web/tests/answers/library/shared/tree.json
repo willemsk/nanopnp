@@ -5,24 +5,9 @@
    "name": "charged-tube",
    "refused": false,
    "models": {
-    "molecular": {
-     "name": "charged-tube",
-     "item": "molecular/charged-tube",
-     "fork": false,
-     "users": 2
-    },
-    "continuum": {
-     "name": "charged-tube",
-     "item": "continuum/charged-tube",
-     "fork": false,
-     "users": 2
-    },
-    "physics": {
-     "name": "charged-tube",
-     "item": "physics/charged-tube",
-     "fork": false,
-     "users": 3
-    }
+    "molecular": {"name": "charged-tube", "item": "molecular/charged-tube", "fork": false, "users": 2},
+    "continuum": {"name": "charged-tube", "item": "continuum/charged-tube", "fork": false, "users": 2},
+    "physics": {"name": "charged-tube", "item": "physics/charged-tube", "fork": false, "users": 3}
    },
    "paired": true,
    "runs": 1,
@@ -32,24 +17,9 @@
    "name": "second",
    "refused": false,
    "models": {
-    "molecular": {
-     "name": "blank",
-     "item": "molecular/blank",
-     "fork": false,
-     "users": 1
-    },
-    "continuum": {
-     "name": "cylinder-2nm",
-     "item": "continuum/cylinder-2nm",
-     "fork": false,
-     "users": 1
-    },
-    "physics": {
-     "name": "charged-tube",
-     "item": "physics/charged-tube",
-     "fork": false,
-     "users": 3
-    }
+    "molecular": {"name": "blank", "item": "molecular/blank", "fork": false, "users": 1},
+    "continuum": {"name": "cylinder-2nm", "item": "continuum/cylinder-2nm", "fork": false, "users": 1},
+    "physics": {"name": "charged-tube", "item": "physics/charged-tube", "fork": false, "users": 3}
    },
    "paired": true,
    "runs": 0,
@@ -59,24 +29,9 @@
    "name": "third",
    "refused": false,
    "models": {
-    "molecular": {
-     "name": "charged-tube",
-     "item": "molecular/charged-tube",
-     "fork": false,
-     "users": 2
-    },
-    "continuum": {
-     "name": "charged-tube",
-     "item": "continuum/charged-tube",
-     "fork": false,
-     "users": 2
-    },
-    "physics": {
-     "name": "nacl-fork",
-     "item": "physics/nacl-fork",
-     "fork": true,
-     "users": 1
-    }
+    "molecular": {"name": "charged-tube", "item": "molecular/charged-tube", "fork": false, "users": 2},
+    "continuum": {"name": "charged-tube", "item": "continuum/charged-tube", "fork": false, "users": 2},
+    "physics": {"name": "nacl-fork", "item": "physics/nacl-fork", "fork": true, "users": 1}
    },
    "paired": true,
    "runs": 0,

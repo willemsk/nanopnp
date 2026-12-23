@@ -1,53 +1,11 @@
 {
  "rows": [
-  {
-   "path": "electrolyte.concentration_M",
-   "label": "Concentration",
-   "values": [
-    "1 M",
-    "150 mM"
-   ]
-  },
-  {
-   "path": "boundary_conditions.bias_V",
-   "label": "Bias",
-   "values": [
-    "50 mV",
-    "0 V"
-   ]
-  },
-  {
-   "path": "physics.model",
-   "label": "Model",
-   "values": [
-    "PNP-NS",
-    "PNP"
-   ]
-  },
-  {
-   "path": "physics.flow",
-   "label": "Flow",
-   "values": [
-    "on",
-    "off"
-   ]
-  },
-  {
-   "path": "physics.variable_density",
-   "label": "Variable density",
-   "values": [
-    "on",
-    "off"
-   ]
-  },
-  {
-   "path": "physics.inertia",
-   "label": "Inertia",
-   "values": [
-    "on",
-    "off"
-   ]
-  }
+  {"path": "electrolyte.concentration_M", "label": "Concentration", "values": ["1 M", "150 mM"]},
+  {"path": "boundary_conditions.bias_V", "label": "Bias", "values": ["50 mV", "0 V"]},
+  {"path": "physics.model", "label": "Model", "values": ["PNP-NS", "PNP"]},
+  {"path": "physics.flow", "label": "Flow", "values": ["on", "off"]},
+  {"path": "physics.variable_density", "label": "Variable density", "values": ["on", "off"]},
+  {"path": "physics.inertia", "label": "Inertia", "values": ["on", "off"]}
  ],
  "note": null,
  "ladder_off": null

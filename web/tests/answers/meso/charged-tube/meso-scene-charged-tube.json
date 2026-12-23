@@ -1,54 +1,33 @@
 {
  "document": {
-  "metadata": {
-   "version": "1.4"
-  },
+  "metadata": {"version": "1.4"},
   "root": {
    "kind": "root",
    "children": [
     {
      "kind": "download",
-     "params": {
-      "url": "api/read/meso/file?model=charged-tube&what=structure&v=53e01e2a6b1df7f1-7d5ddd648fd9&frame=0"
-     },
+     "params": {"url": "api/read/meso/file?model=charged-tube&what=structure&v=53e01e2a6b1df7f1-7d5ddd648fd9&frame=0"},
      "children": [
       {
        "kind": "parse",
-       "params": {
-        "format": "pdb"
-       },
+       "params": {"format": "pdb"},
        "children": [
         {
          "kind": "structure",
-         "params": {
-          "type": "model"
-         },
+         "params": {"type": "model"},
          "children": [
           {
            "kind": "component",
-           "params": {
-            "selector": "all"
-           },
+           "params": {"selector": "all"},
            "children": [
             {
              "kind": "representation",
-             "params": {
-              "type": "spacefill"
-             },
+             "params": {"type": "spacefill"},
              "children": [
-              {
-               "kind": "color",
-               "params": {
-                "color": "#b9bcc2"
-               }
-              },
+              {"kind": "color", "params": {"color": "#b9bcc2"}},
               {
                "kind": "color_from_uri",
-               "params": {
-                "uri": "api/read/meso/file?model=charged-tube&what=annotation&colour=chain&positive=blue&v=53e01e2a6b1df7f1-7d5ddd648fd9&edit=",
-                "format": "json",
-                "schema": "auth_residue"
-               }
+               "params": {"uri": "api/read/meso/file?model=charged-tube&what=annotation&colour=chain&positive=blue&v=53e01e2a6b1df7f1-7d5ddd648fd9&edit=", "format": "json", "schema": "auth_residue"}
               }
              ]
             }
@@ -62,82 +41,36 @@
     },
     {
      "kind": "primitives",
-     "params": {
-      "tooltip": "The pore's axis"
-     },
+     "params": {"tooltip": "The pore's axis"},
      "children": [
       {
        "kind": "primitive",
-       "params": {
-        "kind": "tube",
-        "start": [
-         0.0,
-         0.0,
-         -30.0
-        ],
-        "end": [
-         0.0,
-         0.0,
-         30.0
-        ],
-        "radius": 0.6,
-        "color": "#f2c744"
-       }
+       "params": {"kind": "tube", "start": [0.0, 0.0, -30.0], "end": [0.0, 0.0, 30.0], "radius": 0.6, "color": "#f2c744"}
       }
      ]
     },
     {
      "kind": "camera",
      "params": {
-      "target": [
-       13.411242995309767,
-       19.601047454683506,
-       0.0
-      ],
-      "position": [
-       209.42171754214482,
-       -114.51138249841415,
-       0.0
-      ],
-      "up": [
-       0.0,
-       0.0,
-       1.0
-      ]
+      "target": [13.411242995309767, 19.601047454683506, 0.0],
+      "position": [209.42171754214482, -114.51138249841415, 0.0],
+      "up": [0.0, 0.0, 1.0]
      }
     }
    ]
   }
  },
- "files": {
-  "api/read/meso/file?model=charged-tube&what=structure&v=53e01e2a6b1df7f1-7d5ddd648fd9&frame=0": "api/read/meso/file?model=charged-tube&what=structure&v=53e01e2a6b1df7f1-7d5ddd648fd9&frame=0",
-  "api/read/meso/file?model=charged-tube&what=annotation&colour=chain&positive=blue&v=53e01e2a6b1df7f1-7d5ddd648fd9&edit=": "api/read/meso/file?model=charged-tube&what=annotation&colour=chain&positive=blue&v=53e01e2a6b1df7f1-7d5ddd648fd9&edit="
- },
+ "files": {"api/read/meso/file?model=charged-tube&what=structure&v=53e01e2a6b1df7f1-7d5ddd648fd9&frame=0": "api/read/meso/file?model=charged-tube&what=structure&v=53e01e2a6b1df7f1-7d5ddd648fd9&frame=0", "api/read/meso/file?model=charged-tube&what=annotation&colour=chain&positive=blue&v=53e01e2a6b1df7f1-7d5ddd648fd9&edit=": "api/read/meso/file?model=charged-tube&what=annotation&colour=chain&positive=blue&v=53e01e2a6b1df7f1-7d5ddd648fd9&edit="},
  "background": "#0d0f13",
- "topics": [
-  "continuum:model",
-  "molecular:layers",
-  "frame:queue",
-  "frame:settings",
-  "meso:look"
- ],
+ "topics": ["continuum:model", "molecular:layers", "frame:queue", "frame:settings", "meso:look"],
  "picked": [],
  "bar": null,
  "switches": null,
  "keys": null,
- "writes": {
-  "pick": "meso/pick",
-  "switch": "meso/switch"
- },
- "context": {
-  "root": "/project",
-  "model": "charged-tube"
- },
+ "writes": {"pick": "meso/pick", "switch": "meso/switch"},
+ "context": {"root": "/project", "model": "charged-tube"},
  "framing": "53e01e2a6b1df7f1",
- "axis": [
-  -15.0,
-  15.0
- ],
+ "axis": [-15.0, 15.0],
  "empty": null,
  "drop": null
 }

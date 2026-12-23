@@ -1,30 +1,13 @@
 {
  "title": "Case",
- "columns": [
-  "Value",
-  "Set to",
-  "Set by"
- ],
+ "columns": ["Value", "Set to", "Set by"],
  "rows": [],
- "notes": [
-  "The study is blocked, so no case is shown."
- ],
- "topics": [
-  "molecular:model",
-  "continuum:model",
-  "physics:model",
-  "study:study",
-  "frame:queue"
- ],
+ "notes": ["The study is blocked, so no case is shown."],
+ "topics": ["molecular:model", "continuum:model", "physics:model", "study:study", "frame:queue"],
  "keys": null,
  "picked": [],
  "filter": false,
- "writes": {
-  "pick": null,
-  "edit": null,
-  "paste": null,
-  "fold": null
- },
+ "writes": {"pick": null, "edit": null, "paste": null, "fold": null},
  "context": {},
  "groups": null,
  "tips": null,

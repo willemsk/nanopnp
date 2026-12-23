@@ -7,9 +7,20 @@ import { commands, userEvent } from "vitest/browser";
 import type { MapHead, Marks, MoleculeScene, TableScene } from "../../src/scenes";
 import type { Arrays } from "../../src/workbench-api";
 import { clipboard, type Step } from "../browser";
-import { all, eventually, type Field, focusedField, found, nameOf, note, pressed } from "../frame/frame";
+import {
+  all,
+  eventually,
+  type Field,
+  first,
+  focused,
+  focusedField,
+  found,
+  nameOf,
+  note,
+  pressed,
+} from "../frame/frame";
 import { type OpenPage, openPage } from "../page";
-import { csvRows, shot } from "../views/helpers";
+import { csvRows, shot, still } from "../views/helpers";
 
 const MODEL = "pore";
 const ITEM = `continuum/${MODEL}`;
@@ -249,17 +260,6 @@ const map = (): MapProbe => page.probe(MAP_VIEW) as unknown as MapProbe;
 const molecule = (): MoleculeProbe => page.probe(STRUCTURE_VIEW) as unknown as MoleculeProbe;
 const layers = (): string[] => map()?.layers ?? [];
 
-async function still(measure: () => unknown, count: number): Promise<void> {
-  let last = "";
-  let held = 0;
-  await eventually(async () => {
-    await new Promise((done) => requestAnimationFrame(done));
-    const now = JSON.stringify(measure());
-    held = now === last ? held + 1 : 0;
-    last = now;
-    return held;
-  }).toBeGreaterThanOrEqual(count);
-}
 /** Wait until the molecule is loaded and its camera has stopped. */
 async function rested(): Promise<void> {
   await eventually(() => molecule()?.loads ?? 0).toBeGreaterThan(0);
@@ -268,7 +268,8 @@ async function rested(): Promise<void> {
 }
 /** The map once its camera, its plot and its vertices stand still: a pointer aims by it. */
 async function settledMap(): Promise<MapProbe> {
-  await still(() => [map().camera, map().plot, map().vertices], 5);
+  await eventually(() => map()?.camera ?? null).not.toBeNull();
+  await still(() => [map().camera, map().plot, map().vertices]);
   return map();
 }
 
@@ -280,7 +281,7 @@ const picked = (view: string) =>
     .filter((each) => each.dataset.picked !== undefined)
     .map((each) => each.dataset.key);
 
-const focusMap = async (): Promise<void> => (await found(within(MAP_VIEW, ".np-map"))).focus();
+const focusMap = (): Promise<void> => focused(within(MAP_VIEW, ".np-map"));
 const keys = (text: string): Promise<void> => userEvent.keyboard(text);
 async function typed(box: string, text: string): Promise<void> {
   await userEvent.fill(await found<HTMLInputElement>(box), text);
@@ -288,7 +289,7 @@ async function typed(box: string, text: string): Promise<void> {
 }
 /** Focus a button and press it by Enter. */
 async function entered(selector: string): Promise<void> {
-  (await found(selector)).focus();
+  await focused(selector);
   await keys("{Enter}");
 }
 async function chosen(box: string, key: string): Promise<void> {
@@ -411,7 +412,7 @@ test("test_ver107_e_a_point_probed_by_keys_lists_its_five_nearest_and_enter_pick
   expect(at.r_nm).toBeCloseTo(hundredths(r) + 2.5, 9);
   expect(at.z_nm).toBeCloseTo(hundredths(z), 9);
   await eventually(() => keysOf(RESIDUES_VIEW)).toEqual(near.map(([key]) => key));
-  expect(cells(RESIDUES_VIEW)).toEqual(near.map(([, each]) => each));
+  await eventually(() => cells(RESIDUES_VIEW)).toEqual(near.map(([, each]) => each));
   // The probe's words stand whole inside the map's frame.
   await eventually(() => {
     const words = all(PROBE_TEXT)[0]?.getBoundingClientRect();
@@ -420,7 +421,7 @@ test("test_ver107_e_a_point_probed_by_keys_lists_its_five_nearest_and_enter_pick
     return [words.left >= frame.left, words.right <= frame.right, words.top >= frame.top, words.bottom <= frame.bottom];
   }).toEqual([true, true, true, true]);
 
-  (await found(within(RESIDUES_VIEW, ".np-views-table-body"))).focus();
+  await focused(within(RESIDUES_VIEW, ".np-views-table-body"));
   await keys("{ArrowDown}{ArrowDown}{Enter}");
   await eventually(() => sent("pick")).toEqual([{ key: "A:113" }]);
   await eventually(() => picked(RESIDUES_VIEW)).toEqual(["A:113"]);
@@ -509,12 +510,12 @@ function probing(linked = (): boolean => true): void {
 
 test("test_ver107_f_charge_maps_residues_are_the_charges_and_picks_follow_until_unlinked", {
   tags: ["ci"],
-  // Seven draws of the twelve chains with no graphics card: 12 s alone, and up to 28 s beside two other files.
-  timeout: 60_000,
+  // Seven draws of the twelve chains with no graphics card: 12 s alone, and 47 s in CI beside other files.
+  timeout: 120_000,
 }, async () => {
   await show("charge", true);
-  expect(keysOf(RESIDUES_VIEW)).toEqual(CHARGED.map(([key]) => key));
-  expect(cells(RESIDUES_VIEW)).toEqual(residues().rows);
+  await eventually(() => keysOf(RESIDUES_VIEW)).toEqual(CHARGED.map(([key]) => key));
+  await eventually(() => cells(RESIDUES_VIEW)).toEqual(residues().rows);
   let linked = true;
   answering("meso/pick", ({ key }) => {
     const group = `A:${String(key).split(":")[1]}`;
@@ -576,8 +577,8 @@ test("test_ver117_n_a_charge_probe_shows_its_density_and_residues_at_the_probe",
   await probeSent(1, await probeByKeys([-2, 1]));
   await eventually(() => keysOf(RESIDUES_VIEW)).toEqual(AT_PROBE.map(([key]) => key));
   await eventually(() => all(PROBE_TEXT)[0]?.textContent).toBe(DENSITY);
-  expect(all(within(RESIDUES_VIEW, "caption"))[0]?.textContent).toBe(`Residues at the probe, ${MODEL}`);
-  expect(cells(RESIDUES_VIEW)).toEqual(AT_PROBE.map(([, each]) => each));
+  await eventually(() => all(within(RESIDUES_VIEW, "caption"))[0]?.textContent).toBe(`Residues at the probe, ${MODEL}`);
+  await eventually(() => cells(RESIDUES_VIEW)).toEqual(AT_PROBE.map(([, each]) => each));
   expect(page.errors).toEqual([]);
 });
 
@@ -619,10 +620,12 @@ test("test_ver117_n_focus_picked_moves_the_molecules_camera_onto_the_residue_the
 
 test("test_ver107_g_conservation_leads_the_form_with_each_leg_and_figure_as_its_text", async () => {
   await show("charge");
-  const drawnSections = all(form("charge", "section.np-FormSection")).map((each) => ({
-    title: each.querySelector("h3.np-SubHead")?.textContent ?? null,
-    build: each.querySelector("button[data-action='build']") !== null,
-  }));
+  const drawnSections = await still(() =>
+    all(form("charge", "section.np-FormSection")).map((each) => ({
+      title: each.querySelector("h3.np-SubHead")?.textContent ?? null,
+      build: each.querySelector("button[data-action='build']") !== null,
+    })),
+  );
   const tableOf = (id: string): [string | null | undefined, (string | null)[]][] =>
     all(form("charge", `[data-table='${id}'] li.np-TableRow`)).map((each) => [
       each.querySelector(".np-TableLabel")?.textContent,
@@ -639,8 +642,8 @@ test("test_ver107_g_conservation_leads_the_form_with_each_leg_and_figure_as_its_
   expect(drawnSections[0].title).toBe("Conservation");
   expect(given("legs").length).toBeGreaterThan(0);
   expect(given("figures").length).toBeGreaterThan(0);
-  expect(tableOf("legs")).toEqual(given("legs"));
-  expect(tableOf("figures")).toEqual(given("figures"));
+  await eventually(() => tableOf("legs")).toEqual(given("legs"));
+  await eventually(() => tableOf("figures")).toEqual(given("figures"));
   expect(page.errors).toEqual([]);
 });
 
@@ -651,7 +654,7 @@ test("test_ver107_h_the_scale_opens_on_the_percentile_a_typed_range_sets_it_and_
 }, async () => {
   await show("charge");
   const [bar] = Object.values(head().bars);
-  expect(map().range).toEqual([[bar.low, bar.high]]);
+  await eventually(() => map().range).toEqual([[bar.low, bar.high]]);
   answering("meso/set", ({ field: path, value }) => {
     if (path === "map.range") {
       const [shown] = Object.values(head().bars);
@@ -712,10 +715,14 @@ test("test_ver117_o_reset_shows_on_a_typed_overlay_level_and_resets_it", { tags:
   expect(resets(LEVEL)).toEqual([]);
   await typed(`${LEVEL} input`, String(2 * opened));
   await eventually(() => resets(LEVEL)).toHaveLength(1);
-  resets(LEVEL)[0].focus();
+  await focused(() => {
+    const [reset] = resets(LEVEL);
+    if (reset === undefined) throw new Error("the level offers no reset");
+    return reset;
+  });
   await keys("{Enter}");
   await eventually(() => resets(LEVEL)).toEqual([]);
-  await eventually(() => all<HTMLInputElement>(`${LEVEL} input`)[0].value).toBe(String(opened));
+  await eventually(() => all<HTMLInputElement>(`${LEVEL} input`)[0]?.value).toBe(String(opened));
   expect(sent("set")).toEqual([
     set("charge", { action: "overlay:full" }),
     set("charge", { field: "overlay.full", value: String(2 * opened) }),
@@ -751,8 +758,10 @@ test("test_ver117_o_cancel_drawing_stops_the_deployed_drawing_and_returns_to_the
   await entered(action("charge", "cancel-drawing"));
   await eventually(() => all(action("charge", "cancel-drawing"))).toEqual([]);
   await eventually(layers).toContain("lattice");
-  expect(all(form("charge", "[data-note='drawing']"))).toEqual([]);
-  expect(all(field("charge", "look.layer", "button.np-SelectButton"))[0].textContent).toContain("Lattice map");
+  await eventually(() => all(form("charge", "[data-note='drawing']"))).toEqual([]);
+  await eventually(() => first(field("charge", "look.layer", "button.np-SelectButton")).textContent).toContain(
+    "Lattice map",
+  );
   expect(sent("set").at(-1)).toEqual(set("charge", { action: "cancel-drawing" }));
   expect(page.errors).toEqual([]);
 });
@@ -782,7 +791,7 @@ test("test_ver117_o_a_typed_isolevel_draws_its_line_in_its_own_colour", { tags: 
   const token = getComputedStyle(swatch).color;
   swatch.remove();
   expect(getComputedStyle(key()?.querySelector(".np-map-key-line") as Element).borderTopColor).toBe(token);
-  expect(map().shown).toContain("isolevel");
+  await eventually(() => map().shown).toContain("isolevel");
   expect(sent("set")).toEqual([set("outline", { field: ISOLEVEL, value: "0.3" })]);
   expect(page.errors).toEqual([]);
 });
@@ -984,8 +993,9 @@ test("test_ver107_i_an_outlines_vertex_is_chosen_stepped_typed_inserted_and_dele
   await editing();
   await focusMap();
   await keys("]");
-  const label = await found(field("outline", "vertex.r", "label"));
-  expect(label.textContent).toBe(`Vertex 1 of ${LOOP.length}, r`);
+  await eventually(() => all(field("outline", "vertex.r", "label"))[0]?.textContent).toBe(
+    `Vertex 1 of ${LOOP.length}, r`,
+  );
   expect(sent("choose")).toEqual([{ index: 0 }]);
 
   await keys("{ArrowUp}");
@@ -1212,14 +1222,13 @@ test("test_ver117_l_vertices_lists_the_loop_takes_a_typed_r_and_its_copy_pastes_
   await eventually(vertexRows).toEqual(answer<TableScene>(VERTICES).rows);
   expect(keysOf(VERTICES_VIEW)).toEqual(LOOP.map((_, k) => String(k)));
   // *Vertices* opens as a tab behind *Residues*, which stays in front.
-  expect(all(within(VERTICES_VIEW, "tbody"))[0].checkVisibility()).toBe(false);
+  await eventually(() => first(within(VERTICES_VIEW, "tbody")).checkVisibility()).toBe(false);
   const tab = (title: string): HTMLElement | undefined =>
     all(".lm-TabBar-tab").find((each) => each.title === `${title}, ${MODEL}`);
-  const bar = tab("Residues")?.closest<HTMLElement>(".lm-DockPanel-tabBar");
-  expect(all(".lm-TabBar-tab", bar as HTMLElement).map((each) => each.title)).toEqual([
-    `Residues, ${MODEL}`,
-    `Vertices, ${MODEL}`,
-  ]);
+  await eventually(() => {
+    const bar = tab("Residues")?.closest<HTMLElement>(".lm-DockPanel-tabBar");
+    return bar ? all(".lm-TabBar-tab", bar).map((each) => each.title) : null;
+  }).toEqual([`Residues, ${MODEL}`, `Vertices, ${MODEL}`]);
   await pressed(async () => tab("Vertices") as HTMLElement);
 
   const typedLoop = replaced(LOOP, 3, [3.25, LOOP[3][1]]);
@@ -1246,11 +1255,11 @@ test("test_ver117_l_vertices_lists_the_loop_takes_a_typed_r_and_its_copy_pastes_
   await keys("{Escape}");
   await selected([]);
   // The browser's own paste reads a clipboard that every page of the run shares, so its event is made here.
-  const body = await found(within(VERTICES_VIEW, ".np-views-table-body"));
-  body.focus();
+  const table = within(VERTICES_VIEW, ".np-views-table-body");
+  await focused(table);
   const clipboardData = new DataTransfer();
   clipboardData.setData("text/plain", copied);
-  body.dispatchEvent(new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }));
+  first(table).dispatchEvent(new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }));
   await loopDrawn(typedLoop);
   await selected([...LOOP.keys()]);
   expect(sent("paste")).toEqual([{ text: copied }]);
@@ -1266,9 +1275,11 @@ test("test_ver117_m_zoom_to_constriction_fits_the_servers_window_and_squares_fol
   await editing();
   head().places = [{ id: "constriction", label: "Constriction", window_nm: [r0, r1, z0, z1] }];
   page.changed(LOOK);
-  const select = await found<HTMLSelectElement>(within(MAP_VIEW, "select[data-places]"));
-  await eventually(() => [...select.options].map((each) => each.label)).toContain("Constriction");
-  await userEvent.selectOptions(select, "Constriction");
+  const select = within(MAP_VIEW, "select[data-places]");
+  await eventually(() => [...first<HTMLSelectElement>(select).options].map((each) => each.label)).toContain(
+    "Constriction",
+  );
+  await userEvent.selectOptions(await found(select), "Constriction");
   await eventually(() => map().readout).toBe("Zoomed to Constriction.");
   const { plot, camera, vertexHalf, vertices } = await settledMap();
   // The plot's box is read to 1/64 px: the camera fits the window within half a pixel.
@@ -1284,8 +1295,10 @@ test("test_ver117_m_zoom_to_constriction_fits_the_servers_window_and_squares_fol
   const median = ((edges[edges.length / 2 - 1] + edges[edges.length / 2]) / 2) * camera.scale;
   const half = Math.min(5, Math.max(2, 0.35 * median));
   expect(Math.abs((vertexHalf as number) / half - 1)).toBeLessThanOrEqual(1e-12);
-  const square = await found(within(MAP_VIEW, "rect[data-vertex]"));
-  expect(Math.abs(Number(square.getAttribute("width")) / 2 / half - 1)).toBeLessThanOrEqual(1e-9);
+  const square = within(MAP_VIEW, "rect[data-vertex]");
+  await eventually(() => Math.abs(Number(first(square).getAttribute("width")) / 2 / half - 1)).toBeLessThanOrEqual(
+    1e-9,
+  );
   expect(page.errors).toEqual([]);
 });
 
@@ -1346,12 +1359,14 @@ test("test_ver107_j_an_edit_on_the_axis_measured_lists_each_failed_check_marked_
   ]);
   page.changed(FILE, LOOK);
   await eventually(() => all(measure)[0]?.dataset.tone).toBe("error");
-  expect(all(`${measure} .np-FormNoteTitle`)[0].textContent).toBe(`Error: ${FAILED.length} failed checks`);
+  await eventually(() => first(`${measure} .np-FormNoteTitle`).textContent).toBe(
+    `Error: ${FAILED.length} failed checks`,
+  );
   await eventually(said).toContain(`Error: ${FAILED.length} failed checks`);
-  expect(said()).toContain(sentences[0]);
+  await eventually(said).toContain(sentences[0]);
   // The foot shows a verdict's first two lines and folds the rest under *Details*.
   await pressed(`${measure} details > summary`);
-  expect(lines("outline", "measure")).toEqual(sentences);
+  await eventually(() => lines("outline", "measure")).toEqual(sentences);
   await eventually(layers).toContain("failed");
   for (const [title] of FAILED) await eventually(drawnNames).toContain(title);
   await eventually(() => keysOf(RESIDUES_VIEW)).toEqual(["A:114", "A:102"]);
@@ -1414,7 +1429,10 @@ test("test_ver107_l_a_blocked_outline_is_said_in_the_workbenchs_words_linked_and
     await eventually(() => all(`${refusal} .np-FormNoteTitle`)[0]?.textContent).toBe(`Error: ${title}`);
     await found(`${row("outline")}[data-state='blocked']`);
     await pressed(`${refusal} details summary`);
-    expect(all(`${refusal} .np-FormNoteLine`).map((one) => one.textContent)).toEqual([...each, ...detail]);
+    await eventually(() => all(`${refusal} .np-FormNoteLine`).map((one) => one.textContent)).toEqual([
+      ...each,
+      ...detail,
+    ]);
     await pressed(`${refusal} [data-field-link='${ISOLEVEL}']`);
     await eventually(focusedField).toBe(ISOLEVEL);
     expect(sent("set").slice(-2)).toEqual([
@@ -1448,9 +1466,10 @@ test("test_meso_the_value_under_the_pointer_is_the_density_maps_own_and_none_out
   ] as [Point, string][]) {
     await mouse({ do: "move", ...pixel(now, at) });
     await eventually(() => map().readout).toContain(text);
-    const last = asked.at(-1) ?? { r_nm: Number.NaN, z_nm: Number.NaN };
-    expect(Math.abs(last.r_nm - at[0])).toBeLessThanOrEqual(1 / now.camera.scale);
-    expect(Math.abs(last.z_nm - at[1])).toBeLessThanOrEqual(1 / now.camera.scale);
+    await eventually(() => {
+      const last = asked.at(-1) ?? { r_nm: Number.NaN, z_nm: Number.NaN };
+      return Math.max(Math.abs(last.r_nm - at[0]), Math.abs(last.z_nm - at[1])) * now.camera.scale;
+    }).toBeLessThanOrEqual(1);
   }
   expect(page.errors).toEqual([]);
 });

@@ -7,9 +7,7 @@
      "id": "updates",
      "tone": "info",
      "title": null,
-     "lines": [
-      "No model has an update to take."
-     ],
+     "lines": ["No model has an update to take."],
      "list": null,
      "terms": null,
      "actions": [],

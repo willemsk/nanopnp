@@ -6,18 +6,7 @@
    "fields": [],
    "tables": [],
    "actions": [
-    {
-     "id": "build",
-     "label": "Build molecular model",
-     "icon": null,
-     "symbol": null,
-     "primary": true,
-     "held": null,
-     "field": null,
-     "confirm": null,
-     "command": null,
-     "args": null
-    }
+    {"id": "build", "label": "Build molecular model", "icon": null, "symbol": null, "primary": true, "held": null, "field": null, "confirm": null, "command": null, "args": null}
    ],
    "folds": false,
    "folded": false
@@ -29,9 +18,7 @@
      "id": "every",
      "tone": "info",
      "title": null,
-     "lines": [
-      "An edit acts on the residue in every chain and frame."
-     ],
+     "lines": ["An edit acts on the residue in every chain and frame."],
      "list": null,
      "terms": null,
      "actions": [],
@@ -43,9 +30,7 @@
      "id": "net-change",
      "tone": "info",
      "title": null,
-     "lines": [
-      "Build the protonation to see how the edit changes the net charge."
-     ],
+     "lines": ["Build the protonation to see how the edit changes the net charge."],
      "list": null,
      "terms": null,
      "actions": [],
@@ -89,21 +74,9 @@
      "value": "state",
      "unit": null,
      "choices": [
-      {
-       "value": "state",
-       "label": "Protonation state",
-       "held": null
-      },
-      {
-       "value": "charge_change_e",
-       "label": "Charge change",
-       "held": null
-      },
-      {
-       "value": "radius_scale",
-       "label": "Radius scale",
-       "held": null
-      }
+      {"value": "state", "label": "Protonation state", "held": null},
+      {"value": "charge_change_e", "label": "Charge change", "held": null},
+      {"value": "radius_scale", "label": "Radius scale", "held": null}
      ],
      "default": null,
      "changed": null,
@@ -131,18 +104,7 @@
      "kind": "choice",
      "value": null,
      "unit": null,
-     "choices": [
-      {
-       "value": "charged",
-       "label": "charged",
-       "held": null
-      },
-      {
-       "value": "neutral",
-       "label": "neutral",
-       "held": null
-      }
-     ],
+     "choices": [{"value": "charged", "label": "charged", "held": null}, {"value": "neutral", "label": "neutral", "held": null}],
      "default": null,
      "changed": null,
      "refusal": null,
@@ -166,18 +128,7 @@
    ],
    "tables": [],
    "actions": [
-    {
-     "id": "add-edit",
-     "label": "Add edit",
-     "icon": null,
-     "symbol": null,
-     "primary": false,
-     "held": null,
-     "field": null,
-     "confirm": null,
-     "command": null,
-     "args": null
-    }
+    {"id": "add-edit", "label": "Add edit", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
    ],
    "folds": false,
    "folded": false
@@ -186,19 +137,7 @@
    "title": null,
    "notes": [],
    "fields": [],
-   "tables": [
-    {
-     "id": "edits",
-     "title": "Edits",
-     "columns": [
-      "Edit"
-     ],
-     "rows": [],
-     "empty": "None.",
-     "folds": false,
-     "folded": false
-    }
-   ],
+   "tables": [{"id": "edits", "title": "Edits", "columns": ["Edit"], "rows": [], "empty": "None.", "folds": false, "folded": false}],
    "actions": [],
    "folds": false,
    "folded": false
@@ -207,33 +146,7 @@
    "title": "Variant",
    "notes": [],
    "fields": [
-    {
-     "id": "variant.name",
-     "label": "Name",
-     "kind": "text",
-     "value": "pore-variant",
-     "unit": null,
-     "choices": null,
-     "default": null,
-     "changed": null,
-     "refusal": null,
-     "tone": null,
-     "help": null,
-     "terms": null,
-     "hint": null,
-     "held": null,
-     "aside": null,
-     "step": null,
-     "digits": null,
-     "resets": false,
-     "accepts": null,
-     "folder": null,
-     "min": null,
-     "max": null,
-     "lines": null,
-     "search": false,
-     "columns": null
-    },
+    {"id": "variant.name", "label": "Name", "kind": "text", "value": "pore-variant", "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
     {
      "id": "variant.kind",
      "label": "Kind",
@@ -241,25 +154,15 @@
      "value": "linked",
      "unit": null,
      "choices": [
-      {
-       "value": "linked",
-       "label": "Linked: follows its parent's values",
-       "held": null
-      },
-      {
-       "value": "copy",
-       "label": "Full copy: holds every value itself",
-       "held": null
-      }
+      {"value": "linked", "label": "Linked: follows its parent's values", "held": null},
+      {"value": "copy", "label": "Full copy: holds every value itself", "held": null}
      ],
      "default": null,
      "changed": null,
      "refusal": null,
      "tone": null,
      "help": null,
-     "terms": [
-      "variant"
-     ],
+     "terms": ["variant"],
      "hint": null,
      "held": null,
      "aside": null,
@@ -277,18 +180,7 @@
    ],
    "tables": [],
    "actions": [
-    {
-     "id": "save-variant",
-     "label": "Save as variant",
-     "icon": null,
-     "symbol": null,
-     "primary": false,
-     "held": "Add an edit first: a variant holds its edits.",
-     "field": null,
-     "confirm": null,
-     "command": null,
-     "args": null
-    }
+    {"id": "save-variant", "label": "Save as variant", "icon": null, "symbol": null, "primary": false, "held": "Add an edit first: a variant holds its edits.", "field": null, "confirm": null, "command": null, "args": null}
    ],
    "folds": false,
    "folded": false
@@ -304,21 +196,9 @@
      "value": "chain",
      "unit": null,
      "choices": [
-      {
-       "value": "chain",
-       "label": "Chain",
-       "held": null
-      },
-      {
-       "value": "charge",
-       "label": "Residue charge",
-       "held": null
-      },
-      {
-       "value": "changed",
-       "label": "Changed residues",
-       "held": null
-      }
+      {"value": "chain", "label": "Chain", "held": null},
+      {"value": "charge", "label": "Residue charge", "held": null},
+      {"value": "changed", "label": "Changed residues", "held": null}
      ],
      "default": null,
      "changed": null,
@@ -354,9 +234,7 @@
     {
      "id": "built",
      "title": "Built",
-     "columns": [
-      "Value"
-     ],
+     "columns": ["Value"],
      "rows": [],
      "empty": "Not built yet.",
      "folds": false,

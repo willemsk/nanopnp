@@ -1,81 +1,32 @@
 {
  "branches": [
-  {
-   "id": "data",
-   "title": "Data",
-   "nodes": []
-  },
+  {"id": "data", "title": "Data", "nodes": []},
   {
    "id": "definitions",
    "title": "Definitions",
    "nodes": [],
-   "add": {
-    "id": "add",
-    "label": "Add definition",
-    "icon": null,
-    "symbol": null,
-    "primary": false,
-    "held": null,
-    "field": null,
-    "confirm": null,
-    "command": null,
-    "args": null
-   }
+   "add": {"id": "add", "label": "Add definition", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
   },
   {
    "id": "marks",
    "title": "Probes and cuts",
    "nodes": [],
-   "add": {
-    "id": "add",
-    "label": "Add probe",
-    "icon": null,
-    "symbol": null,
-    "primary": false,
-    "held": null,
-    "field": null,
-    "confirm": null,
-    "command": null,
-    "args": null
-   }
+   "add": {"id": "add", "label": "Add probe", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
   },
-  {
-   "id": "quantities",
-   "title": "Quantities",
-   "nodes": []
-  },
+  {"id": "quantities", "title": "Quantities", "nodes": []},
   {
    "id": "groups",
    "title": "Plot groups",
    "nodes": [],
-   "add": {
-    "id": "add",
-    "label": "Add map",
-    "icon": null,
-    "symbol": null,
-    "primary": false,
-    "held": null,
-    "field": null,
-    "confirm": null,
-    "command": null,
-    "args": null
-   }
+   "add": {"id": "add", "label": "Add map", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
   }
  ],
  "empty": {
   "id": "no-run",
   "tone": "info",
   "title": "No results yet",
-  "lines": [
-   "Run a study to see its results here."
-  ],
-  "actions": [
-   {
-    "id": "runs",
-    "label": "Open Runs",
-    "primary": false
-   }
-  ],
+  "lines": ["Run a study to see its results here."],
+  "actions": [{"id": "runs", "label": "Open Runs", "primary": false}],
   "verdict": false,
   "quiet": false
  }

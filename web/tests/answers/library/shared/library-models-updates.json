@@ -1,34 +1,14 @@
 {
  "title": "Updates",
- "columns": [
-  "Model",
-  "What it is",
-  "Used by",
-  "State",
-  "Source"
- ],
+ "columns": ["Model", "What it is", "Used by", "State", "Source"],
  "rows": [],
- "notes": [
-  "No model has an update to take."
- ],
- "topics": [
-  "library:shown",
-  "frame:project",
-  "frame:settings",
-  "study:study"
- ],
+ "notes": ["No model has an update to take."],
+ "topics": ["library:shown", "frame:project", "frame:settings", "study:study"],
  "keys": [],
  "picked": [],
  "filter": true,
- "writes": {
-  "pick": "library/pick",
-  "edit": null,
-  "paste": null,
-  "fold": null
- },
- "context": {
-  "root": "/project"
- },
+ "writes": {"pick": "library/pick", "edit": null, "paste": null, "fold": null},
+ "context": {"root": "/project"},
  "groups": [],
  "tips": [],
  "values": null,

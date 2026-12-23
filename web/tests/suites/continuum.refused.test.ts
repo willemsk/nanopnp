@@ -5,7 +5,7 @@
 import { beforeAll, beforeEach, expect, test } from "vitest";
 import { commands, userEvent } from "vitest/browser";
 import { answersOf } from "../answers";
-import { all, eventually, type Field, focusedField, found, named, pressed } from "../frame/frame";
+import { all, eventually, type Field, first, focusedField, found, named, pressed } from "../frame/frame";
 import { type OpenPage, openPage } from "../page";
 
 const ITEM = "continuum/charged-tube";
@@ -102,21 +102,22 @@ test("test_a_word_in_the_file_shows_in_its_box_which_the_problems_link_reaches_a
   await linked();
   await eventually(focusedField).toBe(RESERVOIR);
   const field = `${FORM} [data-field='${RESERVOIR}']`;
-  const box = (): HTMLInputElement => all<HTMLInputElement>(`${field} input`)[0];
-  expect(problem().length).toBe(1);
+  const box = (): HTMLInputElement => first<HTMLInputElement>(`${field} input`);
+  await eventually(() => problem().length).toBe(1);
   expect(problem()[0]).toContain("“wide”");
   expect(problem()[0]).toContain("a length in nm");
-  expect(document.activeElement).toBe(box());
-  expect(box().value).toBe("wide");
-  expect(box().disabled).toBe(false);
+  await eventually(() => [document.activeElement === box(), box().value, box().disabled]).toEqual([
+    true,
+    "wide",
+    false,
+  ]);
   await eventually(
     () =>
-      all("[data-region='properties'] .np-Footer")[0].getBoundingClientRect().top -
-      box().getBoundingClientRect().bottom,
+      first("[data-region='properties'] .np-Footer").getBoundingClientRect().top - box().getBoundingClientRect().bottom,
   ).toBeGreaterThanOrEqual(0);
-  expect(all(field)[0].textContent).toContain(`${FILE} holds “wide”`);
+  await eventually(() => first(field).textContent).toContain(`${FILE} holds “wide”`);
 
-  await userEvent.fill(box(), "30 nm");
+  await userEvent.fill(await found(`${field} input`), "30 nm");
   await userEvent.keyboard("{Enter}");
   await eventually(problem).toEqual([]);
   await eventually(() => box().value).toBe("30");
@@ -157,11 +158,10 @@ test("test_physics_note_of_a_word_in_the_continuum_file_breaks_its_path_at_its_p
   await page.quiet();
   expect(all(note)).toEqual([]);
   writeTheWord();
-  const shown = await found(note);
-  expect(shown.textContent).toContain("Study blocked");
-  expect(shown.textContent).toContain(FILE);
+  await eventually(() => first(note).textContent).toContain("Study blocked");
+  await eventually(() => first(note).textContent).toContain(FILE);
   await page.quiet();
-  expect(cutWords(all(note)[0])).toEqual([]);
+  await eventually(() => cutWords(first(note))).toEqual([]);
   await pressed(() => named(`${note} button`, "Go to Reservoir radius"));
   await eventually(focusedField).toBe(RESERVOIR);
   expect(page.errors).toEqual([]);

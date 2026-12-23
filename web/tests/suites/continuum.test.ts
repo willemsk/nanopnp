@@ -7,7 +7,7 @@ import { commands, userEvent } from "vitest/browser";
 import type { MapHead, Marks, PlotScene, TableScene } from "../../src/scenes";
 import type { Arrays } from "../../src/workbench-api";
 import type { Step } from "../browser";
-import { all, eventually, type Field, focusedField, found, note, pressed } from "../frame/frame";
+import { all, eventually, type Field, first, focused, focusedField, found, note, pressed } from "../frame/frame";
 import { type OpenPage, openPage } from "../page";
 import { still } from "../views/helpers";
 
@@ -173,7 +173,7 @@ async function chosen(box: string, key: string): Promise<void> {
   await pressed(`${box} button.np-SelectButton`);
   await pressed(`[role='option'][data-key='${key}']`);
 }
-const focusMap = async (view: string): Promise<void> => (await found(within(view, ".np-map"))).focus();
+const focusMap = (view: string): Promise<void> => focused(within(view, ".np-map"));
 const numberIn = (tool: Tool, path: string): number =>
   Number((all<HTMLInputElement>(field(tool, path, "input"))[0]?.value ?? "").replace("−", "-"));
 const selectedRows = (): (string | undefined)[] =>
@@ -360,7 +360,7 @@ test("test_ver118_n_the_membrane_centre_grip_stepped_twice_by_keys_writes_the_ce
   await eventually(() => numberIn("region", CENTRE)).toBe(0.02);
   expect(sent("handle")).toEqual(Array(2).fill({ tool: "region", id: "centre", at_nm: 0.01 }));
   await rebuild(grips);
-  expect(numberIn("region", CENTRE)).toBe(0.02);
+  await eventually(() => numberIn("region", CENTRE)).toBe(0.02);
   expect(page.errors).toEqual([]);
 });
 
@@ -398,14 +398,14 @@ test("test_ver105_j_a_blocked_builds_link_shows_its_field_and_the_full_message_u
   await show("mesh");
   await pressed(form("mesh", `[data-note='refusal'] [data-field-link='${RESERVOIR}']`));
   await eventually(focusedField).toBe(RESERVOIR);
-  expect(selectedRows()).toEqual([`${ITEM}#continuum:region`]);
+  await eventually(selectedRows).toEqual([`${ITEM}#continuum:region`]);
   const shown = form("region", "[data-note='refusal']");
-  expect((await found(`${shown} .np-FormNoteTitle`)).textContent).toBe(`Error: ${title}`);
-  const message = await found(`${shown} details p`);
-  expect(message.checkVisibility()).toBe(false);
+  await eventually(() => first(`${shown} .np-FormNoteTitle`).textContent).toBe(`Error: ${title}`);
+  const message = (): HTMLElement => first(`${shown} details p`);
+  await eventually(() => message().checkVisibility()).toBe(false);
   await pressed(`${shown} details summary`);
-  await eventually(() => message.checkVisibility()).toBe(true);
-  expect(message.textContent).toBe(detail);
+  await eventually(() => message().checkVisibility()).toBe(true);
+  await eventually(() => message().textContent).toBe(detail);
   await pressed(`${shown} [data-action='dismiss']`);
   await eventually(() => all(shown).length).toBe(0);
   expect(sent("set").slice(1)).toEqual([set("region", { action: "build" }), set("region", { action: "dismiss" })]);
@@ -485,11 +485,12 @@ test("test_ver105_f_a_part_drawn_and_sized_in_its_row_a_band_outlined_and_the_hi
   const rows = (): HTMLElement[] => all(within(QUALITY, ".np-views-plot-table tbody tr"));
   await eventually(() => rows().length).toBe(plot.table?.rows.length);
   const bars = plot.series.find((each) => each.id === "bars-sicn")?.label;
-  const tabled = rows()
-    .map((each) => all<HTMLTableCellElement>("td", each))
-    .filter(([series]) => series.textContent === bars)
-    .map((each) => Number(each[2].dataset.value));
-  expect(tabled).toEqual(counts);
+  const tabled = (): number[] =>
+    rows()
+      .map((each) => all<HTMLTableCellElement>("td", each))
+      .filter(([series]) => series.textContent === bars)
+      .map((each) => Number(each[2].dataset.value));
+  await eventually(tabled).toEqual(counts);
   expect(page.errors).toEqual([]);
 });
 
@@ -514,6 +515,7 @@ test("test_ver105_g_a_probe_placed_by_keys_says_its_elements_sicn_and_gamma_as_t
   await keys("{ArrowUp}");
   await keys("{Enter}");
   await eventually(() => map(MESH).probes.length).toBe(1);
+  await page.quiet();
   const [placed] = map(MESH).probes;
   expect(placed.text).toBe(said);
   expect(placed.value).toBe(value.sicn);
@@ -524,7 +526,7 @@ test("test_ver105_g_a_probe_placed_by_keys_says_its_elements_sicn_and_gamma_as_t
   await eventually(() => map(MESH).readout).toContain(said);
   await chosen(field("mesh", "colour"), "gamma");
   await eventually(() => map(MESH).probes[0]?.value).toBe(value.gamma);
-  expect(map(MESH).probes[0].text).toBe(said);
+  await eventually(() => map(MESH).probes[0]?.text).toBe(said);
   expect(page.errors).toEqual([]);
 });
 
@@ -537,11 +539,11 @@ test("test_ver118_n_mesh_quality_opens_under_mesh_and_its_last_sicn_bar_entered_
     return true;
   });
   await show("mesh");
-  expect(boxOf(QUALITY).top).toBeGreaterThanOrEqual(boxOf(MESH).bottom - 1);
-  expect(boxOf(QUALITY).left).toBeLessThan(boxOf(MESH).right);
+  await eventually(() => boxOf(QUALITY).top - boxOf(MESH).bottom).toBeGreaterThanOrEqual(-1);
+  await eventually(() => boxOf(QUALITY).left - boxOf(MESH).right).toBeLessThan(0);
   const plot = answer<PlotScene>(sceneOf("quality", "mesh"));
   expect(plot.series[1].id).toBe("bars-sicn");
-  (await found(within(QUALITY, "[role='application']"))).focus();
+  await focused(within(QUALITY, "[role='application']"));
   // From no point, down reaches the second series, SICN's bars, and End its last bar.
   await keys("{ArrowDown}{End}{Enter}");
   const key = "sicn:0.9,1.0";
@@ -562,17 +564,17 @@ test("test_ver118_n_the_edges_check_pressed_by_keys_hides_and_shows_the_cells_ed
     return true;
   });
   await show("mesh");
-  const check = (): HTMLElement => all(within(MESH, "[data-chooser='edges:edges']"))[0];
+  const check = within(MESH, "[data-chooser='edges:edges']");
   const edged = (): string[] => map(MESH).edged;
   await eventually(edged).toEqual(["mesh"]);
   for (const [drawn, on] of [
     [[], "false"],
     [["mesh"], "true"],
   ] as const) {
-    check().focus();
+    await focused(check);
     await keys("{Enter}");
     await eventually(edged).toEqual(drawn);
-    await eventually(() => check().getAttribute("aria-pressed")).toBe(on);
+    await eventually(() => first(check).getAttribute("aria-pressed")).toBe(on);
   }
   expect(sent("edges")).toEqual(Array(2).fill({ key: "edges" }));
   expect(page.errors).toEqual([]);
@@ -580,6 +582,7 @@ test("test_ver118_n_the_edges_check_pressed_by_keys_hides_and_shows_the_cells_ed
 
 /** Zoom to the place `label` by the map's own list; return the map once it stands still, and the place's window. */
 async function zoomTo(view: string, label: string): Promise<[Probe, number[]]> {
+  await eventually(() => map(view).places.map((each) => each.label)).toContain(label);
   const place = map(view).places.find((each) => each.label === label);
   const list = await found<HTMLSelectElement>(within(view, "select[data-places]"));
   await userEvent.selectOptions(list, label);
@@ -627,22 +630,27 @@ async function namesStay(tool: Tool, view: string): Promise<void> {
   for (let atEdge = false; steps < 14 && !atEdge; steps += 1) {
     await keys("{ArrowRight}");
     const { camera, plot } = await settledMap(view);
-    const frame = all(within(view, ".np-map-frame"))[0].getBoundingClientRect();
-    expect(names().length).toBeGreaterThan(0);
-    for (const each of [...names(), ...document.querySelectorAll(within(view, ".np-map-leader"))]) {
-      const box = each.getBoundingClientRect();
-      expect(box.left).toBeGreaterThanOrEqual(frame.left - 1);
-      expect(box.right).toBeLessThanOrEqual(frame.right + 1);
-      expect(box.top).toBeGreaterThanOrEqual(frame.top - 1);
-      expect(box.bottom).toBeLessThanOrEqual(frame.bottom + 1);
-    }
+    // How far a name or a leader runs out over the frame: they are drawn a frame after the camera moves.
+    await eventually(() => {
+      const frame = first(within(view, ".np-map-frame")).getBoundingClientRect();
+      if (names().length === 0) throw new Error("the map draws no name");
+      return Math.max(
+        ...[...names(), ...document.querySelectorAll(within(view, ".np-map-leader"))]
+          .map((each) => each.getBoundingClientRect())
+          .flatMap((box) => [
+            frame.left - box.left,
+            box.right - frame.right,
+            frame.top - box.top,
+            box.bottom - frame.bottom,
+          ]),
+      );
+    }).toBeLessThanOrEqual(1);
     // A step pans a tenth of the map.
     atEdge = camera.centre[0] - (0.4 * plot.width) / camera.scale >= edge;
   }
   expect(steps).toBeGreaterThan(5);
-  const said = names().map((each) => each.textContent ?? "");
-  expect(said.filter((each) => each.includes("Protein"))).toEqual([]);
-  expect(said.filter((each) => each.includes("Membrane")).length).toBe(1);
+  const said = (domain: string) => names().filter((each) => each.textContent?.includes(domain));
+  await eventually(() => [said("Protein").length, said("Membrane").length]).toEqual([0, 1]);
   expect(page.errors).toEqual([]);
 }
 test("test_a_zoomed_maps_names_stay_in_its_frame_on_the_domains_in_view", () => namesStay("region", REGION));
@@ -653,21 +661,21 @@ test("test_a_zoomed_maps_names_stay_in_its_frame_on_the_domains_in_view_mesh", {
 test("test_ver118_n_mesh_parts_is_one_table_whose_groups_fold_and_unfold_by_keys", async () => {
   // Three tables, or a group header that folds another group's rows.
   await show("mesh");
-  const table = await found(form("mesh", "[data-table='parts']"));
+  const table = form("mesh", "[data-table='parts']");
   const groups = () =>
-    all("[data-group]", table).map((group) => ({
+    all(`${table} [data-group]`).map((group) => ({
       group: group.dataset.group,
       expanded: all("[data-fold]", group)[0].getAttribute("aria-expanded"),
       rows: all("[data-row]", group).filter((each) => each.offsetParent !== null).length,
     }));
-  const opened = groups();
+  const opened = await still(groups);
   expect(all(form("mesh", "[data-table^='parts']")).length).toBe(1);
   expect(opened.map((each) => each.group)).toEqual(["Domains", "Boundaries", "Global"]);
   for (const each of opened) {
     expect(each.expanded).toBe("true");
     expect(each.rows).toBeGreaterThan(0);
   }
-  (await found("[data-group='Boundaries'] [data-fold]", table)).focus();
+  await focused(`${table} [data-group='Boundaries'] [data-fold]`);
   await keys("{Enter}");
   await eventually(groups).toEqual(
     opened.map((each) => (each.group === "Boundaries" ? { ...each, expanded: "false", rows: 0 } : each)),
@@ -695,9 +703,9 @@ test("test_ver105_h_a_value_exposed_stands_under_its_leaf_and_is_listed_under_it
   await chosen(field("exposed", "expose"), THICKNESS);
   await eventually(() => sent("set")).toEqual([set("exposed", { field: "expose", value: THICKNESS })]);
   const exposed = form("exposed", `[data-table='exposed'] [data-row='${THICKNESS}']`);
-  expect((await found(`${exposed} .np-TableLabel`)).textContent).toMatch(new RegExp(`^${label}`));
-  const name = await found<HTMLInputElement>(`${exposed} [data-field='exposed:${THICKNESS}:name'] input`);
-  expect(name.value).toBe(leaf);
+  await eventually(() => first(`${exposed} .np-TableLabel`).textContent).toMatch(new RegExp(`^${label}`));
+  const name = `${exposed} [data-field='exposed:${THICKNESS}:name'] input`;
+  await eventually(() => first<HTMLInputElement>(name).value).toBe(leaf);
   const listed = (): (string | null)[][] =>
     all(within(EXPOSED, "tbody tr")).map((each) => [...each.children].map((cell) => cell.textContent));
   await eventually(() => listed().filter(([first]) => first === label)).toEqual([[label, leaf, "2.8", "nm", "from 0"]]);

@@ -1,38 +1,14 @@
 {
  "title": "Titratable groups, pore",
- "columns": [
-  "Group",
-  "Kind",
-  "pKa",
-  "Lowest pKa",
-  "Highest pKa",
-  "Residue's charge, e",
-  "Expected charge, e",
-  "State"
- ],
+ "columns": ["Group", "Kind", "pKa", "Lowest pKa", "Highest pKa", "Residue's charge, e", "Expected charge, e", "State"],
  "rows": [],
- "notes": [
-  "Build the protonation to see the titratable groups."
- ],
- "topics": [
-  "molecular:model",
-  "molecular:layers",
-  "frame:queue",
-  "frame:settings"
- ],
+ "notes": ["Build the protonation to see the titratable groups."],
+ "topics": ["molecular:model", "molecular:layers", "frame:queue", "frame:settings"],
  "keys": [],
  "picked": [],
  "filter": true,
- "writes": {
-  "pick": "molecular/pick",
-  "edit": null,
-  "paste": null,
-  "fold": null
- },
- "context": {
-  "root": "/project",
-  "model": "pore"
- },
+ "writes": {"pick": "molecular/pick", "edit": null, "paste": null, "fold": null},
+ "context": {"root": "/project", "model": "pore"},
  "groups": null,
  "tips": null,
  "values": [],

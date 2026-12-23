@@ -50,7 +50,7 @@ test("test_ver107_n_a_supplied_outlines_rows_show_no_state_held_and_edit_opens_i
     ["outline", "Outline"],
   ]) {
     await pressed(`${row(tool)}[data-state='none']`);
-    expect((await found(row(tool))).title).toBe(`${title}: outline supplied`);
+    await eventually(() => all(row(tool))[0]?.title).toBe(`${title}: outline supplied`);
     await found(form(tool, "[data-field='built-over']"));
     const fields = building(tool);
     expect(fields.length).toBeGreaterThan(0);

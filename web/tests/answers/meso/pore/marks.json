@@ -1,21 +1,9 @@
 {
  "models": {
-  "molecular/pore": {
-   "studies": [],
-   "runs": 0
-  },
-  "molecular/pore-prepared": {
-   "studies": [],
-   "runs": 0
-  },
-  "molecular/pore-frames": {
-   "studies": [],
-   "runs": 0
-  },
-  "continuum/pore": {
-   "studies": [],
-   "runs": 0
-  }
+  "molecular/pore": {"studies": [], "runs": 0},
+  "molecular/pore-prepared": {"studies": [], "runs": 0},
+  "molecular/pore-frames": {"studies": [], "runs": 0},
+  "continuum/pore": {"studies": [], "runs": 0}
  },
  "studies": {}
 }

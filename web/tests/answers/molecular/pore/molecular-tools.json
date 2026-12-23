@@ -2,82 +2,37 @@
  {
   "id": "molecular:prepare",
   "title": "Prepare structure",
-  "paths": [
-   "structure.source.path",
-   "structure.source.chains",
-   "structure.symmetry.point_group",
-   "structure.symmetry.axis"
-  ],
-  "topics": [
-   "molecular:model",
-   "molecular:layers",
-   "frame:queue",
-   "frame:settings"
-  ]
+  "paths": ["structure.source.path", "structure.source.chains", "structure.symmetry.point_group", "structure.symmetry.axis"],
+  "topics": ["molecular:model", "molecular:layers", "frame:queue", "frame:settings"]
  },
  {
   "id": "molecular:ensemble",
   "title": "Ensemble",
-  "paths": [
-   "structure.ensemble.trajectory",
-   "structure.ensemble.frames.count",
-   "structure.ensemble.frames.last_ns"
-  ],
-  "topics": [
-   "molecular:model",
-   "molecular:layers",
-   "frame:queue",
-   "frame:settings"
-  ]
+  "paths": ["structure.ensemble.trajectory", "structure.ensemble.frames.count", "structure.ensemble.frames.last_ns"],
+  "topics": ["molecular:model", "molecular:layers", "frame:queue", "frame:settings"]
  },
  {
   "id": "molecular:protonation",
   "title": "Protonation",
-  "paths": [
-   "charge.ph",
-   "charge.forcefield",
-   "charge.titration"
-  ],
-  "topics": [
-   "molecular:model",
-   "molecular:layers",
-   "frame:queue",
-   "frame:settings"
-  ]
+  "paths": ["charge.ph", "charge.forcefield", "charge.titration"],
+  "topics": ["molecular:model", "molecular:layers", "frame:queue", "frame:settings"]
  },
  {
   "id": "molecular:edit",
   "title": "Charge edit",
-  "paths": [
-   "charge.edits"
-  ],
-  "topics": [
-   "molecular:model",
-   "molecular:layers",
-   "frame:queue",
-   "frame:settings"
-  ]
+  "paths": ["charge.edits"],
+  "topics": ["molecular:model", "molecular:layers", "frame:queue", "frame:settings"]
  },
  {
   "id": "molecular:view",
   "title": "View",
   "paths": [],
-  "topics": [
-   "molecular:model",
-   "molecular:layers",
-   "frame:queue",
-   "frame:settings"
-  ]
+  "topics": ["molecular:model", "molecular:layers", "frame:queue", "frame:settings"]
  },
  {
   "id": "molecular:exposed",
   "title": "Exposed values",
   "paths": [],
-  "topics": [
-   "molecular:model",
-   "molecular:layers",
-   "frame:queue",
-   "frame:settings"
-  ]
+  "topics": ["molecular:model", "molecular:layers", "frame:queue", "frame:settings"]
  }
 ]

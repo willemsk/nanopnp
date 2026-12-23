@@ -1,80 +1,26 @@
 {
  "molecular/pore": {
-  "molecular:prepare": {
-   "state": "empty",
-   "word": "not built"
-  },
-  "molecular:ensemble": {
-   "state": "empty",
-   "word": "not built"
-  },
-  "molecular:protonation": {
-   "state": "empty",
-   "word": "not built"
-  },
-  "molecular:edit": {
-   "state": "empty",
-   "word": "not built"
-  },
-  "molecular:view": {
-   "state": "none",
-   "word": ""
-  },
-  "molecular:exposed": {
-   "state": "none",
-   "word": ""
-  }
+  "molecular:prepare": {"state": "empty", "word": "not built"},
+  "molecular:ensemble": {"state": "empty", "word": "not built"},
+  "molecular:protonation": {"state": "empty", "word": "not built"},
+  "molecular:edit": {"state": "empty", "word": "not built"},
+  "molecular:view": {"state": "none", "word": ""},
+  "molecular:exposed": {"state": "none", "word": ""}
  },
  "molecular/pore-prepared": {
-  "molecular:prepare": {
-   "state": "built",
-   "word": "built"
-  },
-  "molecular:ensemble": {
-   "state": "built",
-   "word": "built"
-  },
-  "molecular:protonation": {
-   "state": "built",
-   "word": "built"
-  },
-  "molecular:edit": {
-   "state": "built",
-   "word": "built"
-  },
-  "molecular:view": {
-   "state": "none",
-   "word": ""
-  },
-  "molecular:exposed": {
-   "state": "none",
-   "word": ""
-  }
+  "molecular:prepare": {"state": "built", "word": "built"},
+  "molecular:ensemble": {"state": "built", "word": "built"},
+  "molecular:protonation": {"state": "built", "word": "built"},
+  "molecular:edit": {"state": "built", "word": "built"},
+  "molecular:view": {"state": "none", "word": ""},
+  "molecular:exposed": {"state": "none", "word": ""}
  },
  "molecular/pore-frames": {
-  "molecular:prepare": {
-   "state": "built",
-   "word": "built"
-  },
-  "molecular:ensemble": {
-   "state": "built",
-   "word": "built"
-  },
-  "molecular:protonation": {
-   "state": "built",
-   "word": "built"
-  },
-  "molecular:edit": {
-   "state": "built",
-   "word": "built"
-  },
-  "molecular:view": {
-   "state": "none",
-   "word": ""
-  },
-  "molecular:exposed": {
-   "state": "none",
-   "word": ""
-  }
+  "molecular:prepare": {"state": "built", "word": "built"},
+  "molecular:ensemble": {"state": "built", "word": "built"},
+  "molecular:protonation": {"state": "built", "word": "built"},
+  "molecular:edit": {"state": "built", "word": "built"},
+  "molecular:view": {"state": "none", "word": ""},
+  "molecular:exposed": {"state": "none", "word": ""}
  }
 }

@@ -1,43 +1,25 @@
 {
  "document": {
-  "metadata": {
-   "version": "1.4"
-  },
+  "metadata": {"version": "1.4"},
   "root": {
    "kind": "root",
    "children": [
     {
      "kind": "download",
-     "params": {
-      "url": "api/read/molecular/file?model=pore&what=structure&v=5eeb4dc5e113&frame=0"
-     },
+     "params": {"url": "api/read/molecular/file?model=pore&what=structure&v=5eeb4dc5e113&frame=0"},
      "children": [
       {
        "kind": "parse",
-       "params": {
-        "format": "pdb"
-       },
+       "params": {"format": "pdb"},
        "children": [
         {
          "kind": "structure",
-         "params": {
-          "type": "model"
-         },
+         "params": {"type": "model"},
          "children": [
           {
            "kind": "component",
-           "params": {
-            "selector": "all"
-           },
-           "children": [
-            {
-             "kind": "representation",
-             "params": {
-              "type": "cartoon"
-             },
-             "children": []
-            }
-           ]
+           "params": {"selector": "all"},
+           "children": [{"kind": "representation", "params": {"type": "cartoon"}, "children": []}]
           }
          ]
         }
@@ -48,34 +30,15 @@
    ]
   }
  },
- "files": {
-  "api/read/molecular/file?model=pore&what=structure&v=5eeb4dc5e113&frame=0": "api/read/molecular/file?model=pore&what=structure&v=5eeb4dc5e113&frame=0"
- },
+ "files": {"api/read/molecular/file?model=pore&what=structure&v=5eeb4dc5e113&frame=0": "api/read/molecular/file?model=pore&what=structure&v=5eeb4dc5e113&frame=0"},
  "background": "#0d0f13",
- "topics": [
-  "molecular:model",
-  "molecular:layers",
-  "frame:queue",
-  "frame:settings"
- ],
+ "topics": ["molecular:model", "molecular:layers", "frame:queue", "frame:settings"],
  "picked": [],
  "bar": null,
- "switches": [
-  {
-   "id": "cut",
-   "label": "Cut",
-   "on": false
-  }
- ],
+ "switches": [{"id": "cut", "label": "Cut", "on": false}],
  "keys": null,
- "writes": {
-  "pick": "molecular/pick",
-  "switch": "molecular/switch"
- },
- "context": {
-  "root": "/project",
-  "model": "pore"
- },
+ "writes": {"pick": "molecular/pick", "switch": "molecular/switch"},
+ "context": {"root": "/project", "model": "pore"},
  "framing": "5eeb4dc5e113",
  "axis": null,
  "empty": null,
