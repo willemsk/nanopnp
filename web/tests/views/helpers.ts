@@ -3,8 +3,9 @@
 import { expect } from "vitest";
 import { commands, page } from "vitest/browser";
 import type { Answers } from "../answers";
-import { clipboard, press } from "../browser";
+import { clipboard, frames, press } from "../browser";
 import type { Mounted } from "../mount";
+import { PATIENCE_MS } from "../patience";
 
 export function one<T extends Element = HTMLElement>(view: Mounted, selector: string): T {
   const found = view.element.querySelector<T>(selector);
@@ -23,11 +24,8 @@ export const probeOf = <T = Record<string, unknown>>(view: Mounted): T => (view.
 export const tool = (view: Mounted, id: string): HTMLButtonElement =>
   one(view, `.np-views-strip button[data-tool='${id}']`);
 
-/** How long a view may take on a busy computer to come to what a test waits for: `expect.poll` gives it a second. */
-const WITHIN_MS = 10_000;
-
-/** `expect.poll` with a busy computer's patience. */
-export const eventually = <T>(read: () => T, interval = 20) => expect.poll(read, { interval, timeout: WITHIN_MS });
+/** `expect.poll`, read again every 20 ms. */
+export const eventually = <T>(read: () => T) => expect.poll(read, { interval: 20 });
 
 /** The topic the gallery's writes name, on which each of its scenes and its marks is read again. */
 export const TOPIC = "gallery:marks";
@@ -56,22 +54,44 @@ export function answering<V = Record<string, unknown>>(
 export const pointerAway = (): Promise<void> =>
   commands.mouse([{ do: "move", x: window.innerWidth - 1, y: window.innerHeight - 1 }]);
 
-/** Wait for `count` animation frames. */
-export async function frames(count: number): Promise<void> {
-  for (let each = 0; each < count; each += 1) await new Promise((done) => requestAnimationFrame(done));
-}
+/**
+ * The frames in which whatever comes to rest has done so: a molecule draws some six times. They are counted, not timed,
+ * as each draw of a molecule may take over 1 s where other pages keep the software renderer busy.
+ */
+const RESTLESS = 600;
 
-/** Wait until `measure` gives the same for `count` frames in a row: a pointer aims at nothing that still moves. */
-export async function still(measure: () => unknown, count = 5): Promise<void> {
-  let last = JSON.stringify(measure());
+/** Whether a measure found nothing to measure: no value, an empty list, or a list with a part missing. */
+const absent = (value: unknown): boolean =>
+  value === undefined ||
+  value === null ||
+  (Array.isArray(value) && (value.length === 0 || value.some((each) => each === undefined)));
+
+/**
+ * What `measure` gives, once it has given the same for `count` frames in a row: a pointer aims at nothing that still
+ * moves. A measure that throws or finds nothing, as while the page draws, is asked again; one that still does at the
+ * limit fails by its own error.
+ */
+export async function still<T>(measure: () => T, count = 5): Promise<T> {
+  const until = Date.now() + PATIENCE_MS;
+  let last: string | null = null;
   let held = 0;
-  await eventually(async () => {
-    await frames(1);
-    const now = JSON.stringify(measure());
-    held = now === last ? held + 1 : 0;
+  for (let each = 0; ; each += 1) {
+    let now: string | null = null;
+    try {
+      const value = measure();
+      now = JSON.stringify(value) ?? null;
+      if (absent(value)) throw new Error(`nothing stands to be measured: the measure gives ${now}`);
+      held = now === last ? held + 1 : 0;
+      if (held === count) return value;
+    } catch (error) {
+      if (Date.now() >= until) throw error;
+      now = null;
+    }
+    if (each === RESTLESS && now !== null)
+      throw new Error(`nothing stood still for ${count} of ${RESTLESS} frames: ${now}`);
     last = now;
-    return held;
-  }, 0).toBeGreaterThanOrEqual(count);
+    await frames(1);
+  }
 }
 
 /** The pixels of a picture's bytes. */
@@ -93,7 +113,7 @@ export async function shot(element: Element): Promise<ImageData> {
 /** Press a copy tool of the view's strip; return the clipboard's text once the view has written it. */
 export async function copied(view: Mounted, id: string): Promise<string> {
   const held = clipboard();
-  await press(tool(view, id));
+  await press(() => tool(view, id));
   await eventually(() => held.text).not.toBe("");
   return held.text;
 }

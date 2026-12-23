@@ -4,6 +4,7 @@
 import { beforeAll, beforeEach, expect, onTestFinished, test } from "vitest";
 import { userEvent } from "vitest/browser";
 import { type OpenPage, openPage } from "../page";
+import { still } from "../views/helpers";
 import { all, button, eventually, type Field, focusedField, found, named, pressed } from "./frame";
 
 const ITEM = "physics/charged-tube";
@@ -73,8 +74,13 @@ const written = (name: string): Record<string, unknown>[] =>
   page.writes.filter((each) => each.name === name).map((each) => each.values);
 const shown = (): string | undefined => all<HTMLInputElement>(`${BOX} input`)[0]?.value;
 const leave = (): void => (document.activeElement as HTMLElement | null)?.blur();
-const undo = (): Promise<void> => userEvent.keyboard("{Control>}z{/Control}");
-const redo = (): Promise<void> => userEvent.keyboard("{Control>}{Shift>}z{/Shift}{/Control}");
+/** Press a chord of the history once the page has read it: with no step read, the chord is left to the browser. */
+const chord = async (keys: string): Promise<void> => {
+  await page.quiet();
+  await userEvent.keyboard(keys);
+};
+const undo = (): Promise<void> => chord("{Control>}z{/Control}");
+const redo = (): Promise<void> => chord("{Control>}{Shift>}z{/Shift}{/Control}");
 
 /** Type a temperature and enter it, then leave its box, so that the next chord reaches the frame. */
 async function typed(value: string): Promise<void> {
@@ -103,12 +109,12 @@ async function editMenu(): Promise<Record<string, [string | null | undefined, bo
 test("test_ver102_t_the_edit_menu_after_file_names_the_step_and_holds_redo_where_none_is_undone", {
   tags: ["ci"],
 }, async () => {
-  expect(
+  await eventually(() =>
     all(".np-MenuButton")
       .map((each) => each.textContent)
       .slice(0, 2),
   ).toEqual(["File", "Edit"]);
-  const before = shown();
+  const before = await still(shown);
   await typed("302.25");
   const edited = await editMenu();
   expect(edited["app:undo"]).toEqual([`Undo: ${LABEL}`, false]);
@@ -123,10 +129,9 @@ test("test_ver102_t_the_edit_menu_after_file_names_the_step_and_holds_redo_where
 
 test("test_ver102_t_ctrl_z_in_a_text_box_is_left_to_the_box_and_undoes_no_step", async () => {
   await typed("303.25");
-  const box = await found<HTMLInputElement>(`${BOX} input`);
-  await pressed(async () => box);
+  await pressed(`${BOX} input`);
   await userEvent.keyboard("{End}5");
-  expect(box.value).toBe("303.255");
+  await eventually(shown).toBe("303.255");
   // Heard last, once every handler of the page may have taken the chord from the browser.
   const heard: boolean[] = [];
   const listen = (event: KeyboardEvent): void => {
@@ -154,7 +159,7 @@ test("test_ver102_t_a_notice_says_what_was_undone_moving_nothing_and_show_opens_
   expect(page.state().suite).toBe("continuum");
   await pressed(async () => named(".np-Notice button", "Show"));
   await eventually(focusedField).toBe(TEMPERATURE);
-  expect([page.state().suite, page.state().selection]).toEqual(["physics", ITEM]);
+  await eventually(() => [page.state().suite, page.state().selection]).toEqual(["physics", ITEM]);
   await page.quiet();
 });
 
@@ -164,7 +169,7 @@ test("test_ver102_t_one_notice_stands_for_the_last_undo_or_redo_and_says_both_va
   const said = (word: string, from: string, to: string): string[] => [
     `${word}: ${LABEL}, from ${from}\u202fK to ${to}\u202fK`,
   ];
-  const before = shown() ?? "";
+  const before = (await still(shown)) ?? "";
   await typed("303.5");
   await typed("304.5");
   await undo();
@@ -188,13 +193,14 @@ test("test_ver102_t_one_notice_stands_for_the_last_undo_or_redo_and_says_both_va
 test("test_ver102_t_the_palette_lists_undo_and_redo_under_edit", async () => {
   await page.execute("app:palette");
   await found("[role='option']");
-  const sections = Object.fromEntries(
-    all(".np-PaletteSection").map((section) => [
-      section.querySelector(".np-PaletteHead")?.textContent,
-      all("[role='option']", section).map((each) => each.dataset.key),
-    ]),
-  );
-  expect(sections.Edit).toEqual(["app:redo", "app:undo"]);
+  const sections = () =>
+    Object.fromEntries(
+      all(".np-PaletteSection").map((section) => [
+        section.querySelector(".np-PaletteHead")?.textContent,
+        all("[role='option']", section).map((each) => each.dataset.key),
+      ]),
+    );
+  await eventually(() => sections().Edit).toEqual(["app:redo", "app:undo"]);
 });
 
 test("test_ver102_u_a_forms_reset_writes_at_once_and_ctrl_z_puts_the_value_back", { tags: ["ci"] }, async () => {
@@ -202,6 +208,7 @@ test("test_ver102_u_a_forms_reset_writes_at_once_and_ctrl_z_puts_the_value_back"
   await pressed(async () => named(`${BOX} button`, "Reset Temperature"));
   await eventually(() => written("physics/set").length).toBe(2);
   expect(written("physics/set")[1]).toMatchObject({ item: ITEM, field: TEMPERATURE, reset: true });
+  await page.quiet();
   expect(all("[role='alertdialog']")).toEqual([]);
   // The reset's button hides itself and leaves the focus in the field's box, where Ctrl+Z still takes back the reset:
   // nothing was typed there.

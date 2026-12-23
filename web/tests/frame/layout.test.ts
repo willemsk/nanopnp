@@ -3,10 +3,15 @@
 import { beforeAll, beforeEach, expect, test } from "vitest";
 import { userEvent, page as window_ } from "vitest/browser";
 import { type OpenPage, openPage } from "../page";
+import { still } from "../views/helpers";
 import {
   all,
+  anyModel,
   areas,
+  drawn,
   eventually,
+  first,
+  focused,
   focusedField,
   found,
   type Item,
@@ -49,21 +54,20 @@ const suites = () =>
     keys: each.getAttribute("aria-keyshortcuts"),
   }));
 
-test("test_ver102_q_at_1280_the_suite_bar_is_52_px_and_the_views_keep_760_px", () => {
-  expect(width("suites")).toBe(52);
-  expect([width("rail"), width("properties")]).toEqual([188, 230]);
-  expect(width("views")).toBeGreaterThanOrEqual(760);
+test("test_ver102_q_at_1280_the_suite_bar_is_52_px_and_the_views_keep_760_px", async () => {
+  await eventually(() => [width("suites"), width("rail"), width("properties")]).toEqual([52, 188, 230]);
+  await eventually(() => width("views")).toBeGreaterThanOrEqual(760);
   expect(all("[data-drawer]")).toEqual([]);
   expect(suites().map((each) => each.keys)).toEqual([0, 1, 2, 3, 4, 5, 6].map((n) => `Control+Alt+${n}`));
 });
 
 test("test_ver102_q_focus_gives_the_views_1200_px_and_a_second_press_undoes_it", async () => {
-  const before = width("views");
+  const before = await still(() => width("views"));
   await userEvent.keyboard("{Control>}{Shift>}f{/Shift}{/Control}");
   await eventually(() => frame().focus).toBe(true);
   await eventually(() => width("views")).toBeGreaterThanOrEqual(1200);
-  expect([visible(region("rail")), visible(region("properties"))]).toEqual([false, false]);
-  expect(region("bottom")?.dataset.folded).toBe("true");
+  await eventually(() => [visible(region("rail")), visible(region("properties"))]).toEqual([false, false]);
+  await eventually(() => region("bottom")?.dataset.folded).toBe("true");
   await userEvent.keyboard("{Control>}{Shift>}f{/Shift}{/Control}");
   await eventually(() => frame().focus).toBe(false);
   await eventually(() => width("views")).toBe(before);
@@ -78,14 +82,14 @@ function counted(held: Item[], one: string, more: string): string {
 
 test("test_ver102_q_the_tree_folded_leaves_no_strip_and_four_suites_name_its_counts", async () => {
   const names = (): (string | null)[] => suites().map((each) => each.name);
-  expect(names()).toEqual(["Library", "Molecular", "Meso", "Continuum", "Physics", "Study", "Analysis"]);
-  const views = width("views");
+  await eventually(names).toEqual(["Library", "Molecular", "Meso", "Continuum", "Physics", "Study", "Analysis"]);
+  const views = await still(() => width("views"));
   await page.execute("app:toggle-rail");
   await eventually(() => frame().rail_folded).toBe(true);
   await eventually(() => width("rail")).toBe(0);
   await eventually(() => width("views")).toBe(views + 188 + 4);
   const { molecular, continuum, physics, study } = items(page);
-  expect(names()).toEqual([
+  await eventually(names).toEqual([
     "Library",
     `Molecular${counted(molecular, "model", "models")}`,
     "Meso",
@@ -99,10 +103,10 @@ test("test_ver102_q_the_tree_folded_leaves_no_strip_and_four_suites_name_its_cou
 test("test_ver102_q_the_properties_fold_and_unfold_and_hold_one_head", async () => {
   // The form's own sections and tables keep their titles; the pane's heads are its h2 and the item's and tool's heads
   // it held before.
-  const heads = all("[data-region='properties'] h2").map((each) => each.textContent);
-  expect(heads).toHaveLength(1);
-  expect(heads[0]).toContain("charged-tube");
-  expect(heads[0]).toContain("Served");
+  const heads = (): (string | null)[] => all("[data-region='properties'] h2").map((each) => each.textContent);
+  await eventually(() => heads()[0]).toContain("charged-tube");
+  await eventually(() => heads()[0]).toContain("Served");
+  expect(heads()).toHaveLength(1);
   expect(all("[data-region='properties'] :is(h1, .np-ItemHead, .np-ToolHead)")).toEqual([]);
   await page.execute("app:toggle-properties");
   await eventually(() => [frame().properties_folded, visible(region("properties"))]).toEqual([true, false]);
@@ -125,23 +129,23 @@ test("test_ver102_q_the_primary_action_and_a_passed_verdict_stand_in_the_footer_
   await verdict(note("checks", "Checks passed", lines, { tone: "ok", verdict: true }));
   const form = "[data-tool='panes:served'].np-Tool";
   expect(all(`${form} [data-action='build'], ${form} [data-note='checks']`)).toEqual([]);
-  const build = await found(`${FOOTER} [data-action='build']`);
-  expect(build.dataset.primary).toBe("true");
-  expect((await found(CHECKS)).dataset.tone).toBe("ok");
-  const shown = all(`${CHECKS} > .np-FormNoteBody > .np-FormNoteLine`).map((each) => each.textContent);
-  expect(shown).toEqual(["First line.", "Second line."]);
-  expect((await found(`${CHECKS} details`)).textContent).toContain("Third line.");
+  const build = `${FOOTER} [data-action='build']`;
+  await eventually(() => first(build).dataset.primary).toBe("true");
+  await eventually(() => first(CHECKS).dataset.tone).toBe("ok");
+  const shown = () => all(`${CHECKS} > .np-FormNoteBody > .np-FormNoteLine`).map((each) => each.textContent);
+  await eventually(shown).toEqual(["First line.", "Second line."]);
+  await eventually(() => first(`${CHECKS} details`).textContent).toContain("Third line.");
   const properties = await found("[data-region='properties']");
   expect(properties.lastElementChild?.classList).toContain("np-Footer");
-  expect(properties.scrollHeight).toBeGreaterThan(properties.clientHeight);
+  await eventually(() => properties.scrollHeight - properties.clientHeight).toBeGreaterThan(0);
   const inView = (): boolean => {
-    const [box, own] = [properties.getBoundingClientRect(), build.getBoundingClientRect()];
+    const [box, own] = [properties.getBoundingClientRect(), first(build).getBoundingClientRect()];
     return own.top >= box.top && own.bottom <= box.bottom + 0.5;
   };
-  expect(inView()).toBe(true);
+  await eventually(inView).toBe(true);
   properties.scrollTop = properties.scrollHeight;
   expect(properties.scrollTop).toBeGreaterThan(0);
-  expect(inView()).toBe(true);
+  await eventually(inView).toBe(true);
 });
 
 test("test_ver102_q_a_refused_verdict_in_the_footer_keeps_its_actions", async () => {
@@ -154,8 +158,11 @@ test("test_ver102_q_a_refused_verdict_in_the_footer_keeps_its_actions", async ()
   await verdict(
     note("checks", "Refused", ["A check refused the value."], { tone: "error", verdict: true, detail, actions }),
   );
-  expect((await found(CHECKS)).dataset.tone).toBe("error");
-  expect(all(`${CHECKS} [data-action]`).map((each) => each.dataset.action)).toEqual(["see", "dismiss-checks"]);
+  await eventually(() => first(CHECKS).dataset.tone).toBe("error");
+  await eventually(() => all(`${CHECKS} [data-action]`).map((each) => each.dataset.action)).toEqual([
+    "see",
+    "dismiss-checks",
+  ]);
   await pressed(`${CHECKS} [data-action='see']`);
   await eventually(focusedField).toBe("panes.count");
 });
@@ -165,14 +172,16 @@ const DRAWER = "[role='dialog'][aria-label='Project and properties']";
 test("test_ver102_q_at_900_the_drawer_holds_the_tree_and_properties_over_the_views", async () => {
   await window_.viewport(900, 800);
   await eventually(() => width("views")).toBe(900 - 52);
-  expect([visible(region("rail")), visible(region("properties"))]).toEqual([false, false]);
-  const views = (await found("[data-region='views']")).getBoundingClientRect();
+  await eventually(() => [visible(region("rail")), visible(region("properties"))]).toEqual([false, false]);
+  const views = await still(() => first("[data-region='views']").getBoundingClientRect());
   await pressed("[data-drawer]");
   // Measured once the drawer has slid in: a box read under its moving transform is off by a float's last bits.
   await found(".np-Drawer:not([data-entering])");
-  const drawer = (await found(DRAWER)).getBoundingClientRect();
-  const [[tree], [form]] = [all(`${DRAWER} [data-region='rail']`), all(`${DRAWER} [data-region='properties']`)];
-  const [left, right] = [tree.getBoundingClientRect(), form.getBoundingClientRect()];
+  const [drawer, left, right] = await still(() =>
+    [DRAWER, `${DRAWER} [data-region='rail']`, `${DRAWER} [data-region='properties']`].map((each) =>
+      first(each).getBoundingClientRect(),
+    ),
+  );
   expect(drawer.left).toBeLessThan(views.right);
   expect(drawer.right).toBeGreaterThan(views.left);
   // Compared in Chromium's layout unit, 1/64 px: a box's float edges differ below it.
@@ -180,10 +189,11 @@ test("test_ver102_q_at_900_the_drawer_holds_the_tree_and_properties_over_the_vie
   expect([left.width, right.width]).toEqual([188, 230]);
   for (let each = 0; each < 12; each += 1) {
     await userEvent.keyboard("{Tab}");
-    expect(document.activeElement?.closest(DRAWER), `after ${each + 1} tabs`).not.toBeNull();
+    await drawn();
+    await eventually(() => document.activeElement?.closest(DRAWER), `after ${each + 1} tabs`).not.toBeNull();
   }
   // The tree would keep Escape to clear its selection; from its selected row Escape still closes the drawer.
-  (await found(`${DRAWER} [role='row'][aria-selected='true']`)).focus();
+  await focused(`${DRAWER} [role='row'][aria-selected='true']`);
   await userEvent.keyboard("{Escape}");
   await eventually(() => all(DRAWER).length).toBe(0);
   await eventually(() => document.activeElement?.hasAttribute("data-drawer")).toBe(true);
@@ -192,7 +202,11 @@ test("test_ver102_q_at_900_the_drawer_holds_the_tree_and_properties_over_the_vie
 test("test_ver102_q_at_700_the_frame_stacks_with_no_drawer", async () => {
   await window_.viewport(700, 800);
   await eventually(() => width("suites")).toBe(700);
-  const box = (name: string): DOMRect => region(name)?.getBoundingClientRect() ?? new DOMRect();
+  await eventually(() => width("views")).toBe(700);
+  const boxes = await still(() =>
+    ["suites", "rail", "properties", "views"].map((name) => first(`[data-region='${name}']`).getBoundingClientRect()),
+  );
+  const box = (name: string): DOMRect => boxes[["suites", "rail", "properties", "views"].indexOf(name)];
   expect(box("rail").top).toBeGreaterThanOrEqual(box("suites").bottom);
   expect(box("properties").top).toBeGreaterThanOrEqual(box("rail").bottom);
   expect(box("views").top).toBeGreaterThanOrEqual(box("properties").bottom);
@@ -219,9 +233,9 @@ test("test_ver102_q_close_view_closes_the_active_view_and_its_area_shows_the_nex
   await opened("1", "2", "3");
   await userEvent.keyboard("{Control>}{Alt>}w{/Alt}{/Control}");
   await eventually(() => groups().filter((each) => each.views.includes(pane("3")))).toEqual([]);
-  expect(groups()).toHaveLength(1);
+  await eventually(() => groups().map((each) => each.active)).toEqual([active()]);
+  await eventually(() => [pane("1"), pane("2")].includes(active())).toBe(true);
   expect(active()).toBe(groups()[0].active);
-  expect([pane("1"), pane("2")]).toContain(active());
 });
 
 test("test_ver102_q_next_group_activates_the_next_areas_view_and_comes_round", async () => {
@@ -240,8 +254,10 @@ test("test_ver102_q_next_group_activates_the_next_areas_view_and_comes_round", a
 
 /** Press `entry` in the menu of the area that shows the tab titled `title`. */
 async function areaMenu(title: string, entry: string): Promise<void> {
-  const bar = (await found(`.lm-TabBar-tab[title='${title}']`)).closest(".lm-DockPanel-tabBar");
-  await pressed(async () => found(".np-TabMenu", bar ?? document));
+  await pressed(async () => {
+    const bar = (await found(`.lm-TabBar-tab[title='${title}']`)).closest(".lm-DockPanel-tabBar");
+    return found(".np-TabMenu", bar ?? document);
+  });
   await pressed(async () => {
     await found("[data-area-menu] [role='menuitem']");
     const each = all("[data-area-menu] [role='menuitem']").find((one) => one.textContent?.includes(entry));
@@ -257,7 +273,7 @@ test("test_ver102_q_a_tab_bars_menu_splits_maximises_restores_and_closes_the_oth
   await opened("1", "2");
   await areaMenu("Pane 2", "Split right");
   await eventually(() => groups().length).toBe(2);
-  expect(holding(two)?.views).toEqual([two]);
+  await eventually(() => holding(two)?.views).toEqual([two]);
   const before = await areas(page);
   await areaMenu("Pane 2", "Maximise area");
   await eventually(groups).toEqual([{ views: [two], active: two }]);
@@ -268,7 +284,7 @@ test("test_ver102_q_a_tab_bars_menu_splits_maximises_restores_and_closes_the_oth
   await areaMenu("Pane 2", "Restore areas");
   await eventually(() => groups().length).toBe(2);
   const sorted = (each: typeof before) => each.toSorted((a, b) => a.left - b.left);
-  expect(sorted(await areas(page))).toEqual(sorted(before));
+  await eventually(async () => sorted(await areas(page))).toEqual(sorted(before));
   await areaMenu("Pane 1", "Close other views");
   await eventually(() => holding(one)).toEqual({ views: [one], active: one });
 });
@@ -282,6 +298,7 @@ test("test_ver102_q_a_tab_names_no_item_while_one_items_views_are_open_and_each_
         each.querySelector(".lm-TabBar-tabLabel")?.textContent ?? "",
       ]),
     );
+  anyModel(page);
   items(page).physics.push({ name: "second", changed: false, refused: false });
   page.changed("frame:project");
   for (const n of ["a", "b"]) await page.execute("panes:open", { n, item: STUDY });

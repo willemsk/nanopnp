@@ -5,7 +5,7 @@ import { beforeEach, expect, test } from "vitest";
 import { commands, userEvent } from "vitest/browser";
 import type { PlotScene } from "../../src/scenes";
 import { type Answers, answersOf } from "../answers";
-import { drag, middle, press, saved, scheme } from "../browser";
+import { drag, press, saved, scheme } from "../browser";
 import { type Mounted, mountView } from "../mount";
 import { all, copied, csvRows, eventually, latex, one, pixels, pointerAway, probeOf, TOPIC, tool } from "./helpers";
 
@@ -67,7 +67,7 @@ async function drew(view: Mounted, act: () => unknown): Promise<void> {
   await act();
   await eventually(() => probe(view).draws).toBeGreaterThan(draws);
 }
-const pressed = (view: Mounted, id: string): Promise<void> => drew(view, () => press(tool(view, id)));
+const pressed = (view: Mounted, id: string): Promise<void> => drew(view, () => press(() => tool(view, id)));
 
 const near = (found: number, expected: number, within: number): void => {
   expect(Math.abs(found - expected), `${found} is not ${expected}`).toBeLessThanOrEqual(within);
@@ -85,7 +85,7 @@ test("test_ver103_f_the_plot_along_the_cut_holds_the_librarys_cutline", async ()
 
 /** Show the plot's table of values; return its rows' cells, each its value whole and its text. */
 async function tabled(view: Mounted): Promise<{ value: number | null; text: string | null }[][]> {
-  await press(tool(view, "table"));
+  await press(() => tool(view, "table"));
   await eventually(() => all(view, ".np-views-plot-table tbody tr").length).toBeGreaterThan(0);
   return all(view, ".np-views-plot-table tbody tr").map((row) =>
     [...row.querySelectorAll("td")].map((cell) => ({
@@ -211,13 +211,13 @@ test("test_ver103_u_a_drag_across_a_plot_zooms_its_panel_to_the_box_drawn", asyn
   const { width, height } = area(view);
   await drag(at(view, 0.3, 0.25), { x: 0.3 * width, y: 0.5 * height });
   await kept(view, "yaxis");
+  await eventually(() => probe(view).ranges).toEqual({ xaxis: laidOut(view), yaxis: laidOut(view, "yaxis") });
   const [x1, y1] = [laidOut(view), laidOut(view, "yaxis")];
   const [dx, dy] = [x0[1] - x0[0], y0[1] - y0[0]];
   near(x1[0], x0[0] + 0.3 * dx, dx / width);
   near(x1[1], x0[0] + 0.6 * dx, dx / width);
   near(y1[1], y0[1] - 0.25 * dy, dy / height);
   near(y1[0], y0[1] - 0.75 * dy, dy / height);
-  expect(probe(view).ranges).toEqual({ xaxis: x1, yaxis: y1 });
 });
 
 test("test_ver103_u_shift_and_a_drag_pans_the_plot", async () => {
@@ -249,28 +249,28 @@ test("test_ver103_u_the_wheel_zooms_the_plot", async () => {
 test("test_ver103_u_a_read_keeps_the_plots_zoom", async () => {
   const { view, x0 } = await fitted();
   await pressed(view, "zoom-in");
+  await eventually(() => laidOut(view)[1] - laidOut(view)[0]).toBeLessThan(x0[1] - x0[0]);
   const zoomed = laidOut(view);
   await drew(view, () => view.changed(TOPIC));
-  expect(zoomed[1] - zoomed[0]).toBeLessThan(x0[1] - x0[0]);
   expect(laidOut(view)).toEqual(zoomed);
 });
 
 test("test_ver103_u_fit_gives_back_the_scenes_range", async () => {
   const { view, x0, y0 } = await fitted();
   await pressed(view, "zoom-in");
-  expect(laidOut(view)).not.toEqual(x0);
+  await eventually(() => laidOut(view)).not.toEqual(x0);
   await pressed(view, "fit");
-  expect([laidOut(view), laidOut(view, "yaxis")]).toEqual([x0, y0]);
+  await eventually(() => [laidOut(view), laidOut(view, "yaxis")]).toEqual([x0, y0]);
   expect(probe(view).ranges).toEqual({});
 });
 
 test("test_ver103_u_a_double_click_gives_back_the_scenes_range", async () => {
   const { view, x0, y0 } = await fitted();
   await pressed(view, "zoom-in");
-  expect(laidOut(view)).not.toEqual(x0);
+  await eventually(() => laidOut(view)).not.toEqual(x0);
   await drew(view, () => commands.mouse([{ do: "double", ...at(view, 0.5, 0.5) }]));
   await eventually(() => probe(view).ranges).toEqual({});
-  expect([laidOut(view), laidOut(view, "yaxis")]).toEqual([x0, y0]);
+  await eventually(() => [laidOut(view), laidOut(view, "yaxis")]).toEqual([x0, y0]);
 });
 
 /** The I-V chart with a second series beside its first, so that a key stands over two entries. */
@@ -293,16 +293,16 @@ const visible = (view: Mounted): unknown[] => graph(view).data.map((trace) => tr
 
 test("test_ver103_u_a_legend_entry_clicked_hides_its_series_which_a_read_keeps_hidden", async () => {
   const view = await keyed();
-  await commands.mouse([{ do: "click", ...middle(all<Element>(view, ".legend .traces")[1]) }]);
+  await press(() => all<Element>(view, ".legend .traces")[1]);
   await eventually(() => probe(view).hidden).toEqual(["iv-twice"]);
   await drew(view, () => view.changed(TOPIC));
   expect(probe(view).hidden).toEqual(["iv-twice"]);
-  expect(visible(view)).toEqual([true, "legendonly"]);
+  await eventually(() => visible(view)).toEqual([true, "legendonly"]);
 });
 
 test("test_ver103_u_a_legend_entry_double_clicked_leaves_its_series_alone_shown", async () => {
   const view = await keyed();
-  await commands.mouse([{ do: "double", ...middle(all<Element>(view, ".legend .traces")[1]) }]);
+  await press(() => all<Element>(view, ".legend .traces")[1], "double");
   await eventually(() => probe(view).hidden).toEqual(["iv"]);
   await eventually(() => visible(view)).toEqual(["legendonly", true]);
 });
@@ -351,7 +351,7 @@ async function picture(id: string): Promise<{ blob: Blob; width: number; height:
   const view = await cut();
   const files = saved();
   const { width, height } = graph(view)._fullLayout;
-  await press(tool(view, id));
+  await press(() => tool(view, id));
   await eventually(() => files.length).toBe(1);
   expect(files[0].name).toMatch(new RegExp(`\\.${id.replace("save-", "")}$`));
   return { blob: files[0].blob, width, height };

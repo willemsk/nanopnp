@@ -2,7 +2,7 @@
 
 import { beforeAll, beforeEach, expect, test } from "vitest";
 import { type OpenPage, openPage } from "../page";
-import { all, eventually, found } from "./frame";
+import { all, eventually, first, found } from "./frame";
 
 let page: OpenPage;
 beforeAll(async () => {
@@ -16,5 +16,5 @@ test("test_ver102_d_the_refused_state_lists_its_refusal_among_the_problems", asy
   await page.execute("app:show-problems");
   await found("[data-problems]");
   await eventually(() => all("[data-problems] > li").length).toBe(listed.length);
-  expect((await found("[data-problems]")).textContent).toContain(listed[0].message);
+  await eventually(() => first("[data-problems]").textContent).toContain(listed[0].message);
 });

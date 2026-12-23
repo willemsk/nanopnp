@@ -4,7 +4,8 @@
 import { beforeAll, beforeEach, expect, test } from "vitest";
 import { userEvent } from "vitest/browser";
 import { type OpenPage, openPage } from "../page";
-import { all, button, eventually, found, named, settled } from "./frame";
+import { still } from "../views/helpers";
+import { all, button, eventually, first, named, settled } from "./frame";
 import { markersNamed, openedByItsMarker } from "./glossary";
 
 let page: OpenPage;
@@ -73,28 +74,32 @@ test("test_ver102_p_the_plus_and_the_command_open_new_study_by_the_command", asy
 
 test("test_ver102_p_new_studys_labels_stand_beside_their_boxes", async () => {
   await newStudy();
-  const labels = all(`${DIALOG} .np-Pairs .np-Label`);
-  expect(labels.map((each) => each.textContent)).toEqual([
+  const labels = (): HTMLElement[] => all(`${DIALOG} .np-Pairs .np-Label`);
+  await eventually(() => labels().map((each) => each.textContent)).toEqual([
     "Name",
     "Molecular model",
     "Continuum model",
     "Physics model",
   ]);
-  for (const label of labels) {
-    const own = label.getBoundingClientRect();
-    const box = (label.nextElementSibling as HTMLElement).getBoundingClientRect();
-    expect(own.right, label.textContent ?? "").toBeLessThanOrEqual(box.left);
-    expect(Math.abs(own.top + own.height / 2 - box.top - box.height / 2), label.textContent ?? "").toBeLessThanOrEqual(
-      2,
-    );
+  // The dialog is laid out again as its fonts and answers come: the labels and boxes are measured at rest.
+  const measured = await still(() =>
+    labels().map((label) => ({
+      name: label.textContent ?? "",
+      own: label.getBoundingClientRect(),
+      box: (label.nextElementSibling as HTMLElement).getBoundingClientRect(),
+    })),
+  );
+  for (const { name, own, box } of measured) {
+    expect(own.right, name).toBeLessThanOrEqual(box.left);
+    expect(Math.abs(own.top + own.height / 2 - box.top - box.height / 2), name).toBeLessThanOrEqual(2);
   }
 });
 
 test("test_ver102_p_create_study_is_held_until_a_name_is_typed", async () => {
   await newStudy();
   const create = (): Promise<HTMLButtonElement> => named(`${DIALOG} button`, "Create study");
-  expect((await create()).disabled).toBe(true);
-  expect((await found(`${DIALOG} #np-ask-why`)).textContent).toBe("Name the study.");
+  await eventually(async () => (await create()).disabled).toBe(true);
+  await eventually(() => first(`${DIALOG} #np-ask-why`).textContent).toBe("Name the study.");
   const box = (await named(`${DIALOG} .np-Label`, "Name")).nextElementSibling;
   await userEvent.fill(box as HTMLInputElement, "second");
   await eventually(async () => (await create()).disabled).toBe(false);

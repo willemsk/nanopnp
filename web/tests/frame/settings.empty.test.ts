@@ -32,10 +32,10 @@ test("test_ver102_w_modified_only_lists_the_setting_set_away_from_its_default_al
   expect(listed().length).toBeGreaterThan(1);
   const shortcuts = (): number =>
     all("h3, h4").filter((each) => each.textContent?.includes("Keyboard shortcuts")).length;
-  expect(shortcuts()).toBe(1);
+  await eventually(shortcuts).toBe(1);
   await button("Modified only");
   await eventually(listed).toEqual(["density"]);
-  expect(shortcuts()).toBe(0);
+  await eventually(shortcuts).toBe(0);
 });
 
 test("test_ver102_h_each_glossary_marker_names_a_listed_term_and_opens_its_entry_with_no_project", async () => {

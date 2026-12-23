@@ -2,29 +2,35 @@
 // `panes`'s recorded form as its writes would change it.
 
 import { expect, vi } from "vitest";
-import { press } from "../browser";
-import type { OpenPage } from "../page";
+import { type Find, focus, frames, press } from "../browser";
+import { type OpenPage, pending } from "../page";
+import { PATIENCE_MS } from "../patience";
+import { still } from "../views/helpers";
 
 export const STUDY = "study/charged-tube";
 export const FORM = `panes/form?item=${STUDY}&tool=panes:served`;
 export const FILE_FORM = `panes/form?item=${STUDY}&tool=panes:file`;
 
-const WITHIN = { timeout: 10_000, interval: 20 };
+const WITHIN = { timeout: PATIENCE_MS, interval: 20 };
 
-/** `expect.poll` with this suite's own patience, which a loaded machine needs. */
-export const eventually = <T>(read: () => T | Promise<T>) => expect.poll(read, WITHIN);
+/** `expect.poll`, read again every 20 ms. */
+export const eventually = <T>(read: () => T | Promise<T>, message?: string) =>
+  expect.poll(read, { ...WITHIN, message });
 
 export const all = <T extends HTMLElement = HTMLElement>(selector: string, within: ParentNode = document): T[] => [
   ...within.querySelectorAll<T>(selector),
 ];
 
+/** The first element of `selector` now, for a wait that asks again where there is none. */
+export function first<T extends HTMLElement = HTMLElement>(selector: string, within: ParentNode = document): T {
+  const [each] = all<T>(selector, within);
+  if (each === undefined) throw new Error(`nothing stands at ${selector}`);
+  return each;
+}
+
 /** The one element of `selector`, once it stands. */
 export const found = <T extends HTMLElement = HTMLElement>(selector: string, within: ParentNode = document) =>
-  vi.waitFor((): T => {
-    const [first] = all<T>(selector, within);
-    if (first === undefined) throw new Error(`nothing stands at ${selector}`);
-    return first;
-  }, WITHIN);
+  vi.waitFor(() => first<T>(selector, within), WITHIN);
 
 /** The name an element is given: its label's, or its own text. */
 export const nameOf = (element: Element): string =>
@@ -43,24 +49,27 @@ export const named = <T extends HTMLElement = HTMLElement>(
   }, WITHIN);
 
 /** Wait for two animation frames, in which what a handler set is drawn. */
-export const drawn = (): Promise<void> =>
-  new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())));
+export const drawn = (): Promise<void> => frames(2);
 
-/** Press the element `find` gives, once it stands still under the pointer: a menu slides in, a dialog may lie over. */
-export async function pressed(find: string | (() => Promise<Element>), how: "click" | "double" = "click") {
-  const element = await (typeof find === "string" ? found(find) : find());
-  await vi.waitFor(async () => {
-    element.scrollIntoView({ block: "nearest", inline: "nearest" });
-    const before = element.getBoundingClientRect();
-    await drawn();
-    const box = element.getBoundingClientRect();
-    if (box.x !== before.x || box.y !== before.y) throw new Error("the element to press moves");
-    const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
-    if (hit === null || !(element.contains(hit) || hit.contains(element)))
-      throw new Error("the element to press is covered");
-  }, WITHIN);
-  await press(element, how);
-}
+/**
+ * What gives the element of a selector, or the one `find` gives, once the page has no request in flight: an answer drawn
+ * between a press and its release, or between the focus and the key, puts another element there, and nothing is heard.
+ */
+const settledAt =
+  (find: string | Find): Find =>
+  async () => {
+    const element = await (typeof find === "string" ? found(find) : find());
+    const waiting = pending();
+    if (waiting !== 0) throw new Error(`the page still waits on ${waiting} requests`);
+    return element;
+  };
+
+/** Press the element of a selector, or the one `find` gives, once it stands and a pointer can aim at it. */
+export const pressed = (find: string | Find, how: "click" | "double" = "click"): Promise<void> =>
+  press(settledAt(find), how);
+
+/** Focus the element of a selector, or the one `find` gives, once it stands and keeps the focus. */
+export const focused = (find: string | Find): Promise<void> => focus(settledAt(find));
 
 /** Press the button named exactly `name`, within `within` where it is given. */
 export const button = (name: string, within = "") => pressed(() => named(`${within} button`, name));
@@ -87,15 +96,13 @@ interface Area {
   height: number;
 }
 
-/** The areas of the views, once their boxes stand the same over two frames, each view's id as it reads. */
+/** The areas of the views, once their boxes stand still, each view's id as it reads. */
 export async function areas(page: OpenPage): Promise<Area[]> {
-  const boxes = (): string => JSON.stringify(page.state().boxes);
-  await vi.waitFor(async () => {
-    const before = boxes();
-    await drawn();
-    if (boxes() !== before) throw new Error("the areas still move");
-  }, WITHIN);
-  return (page.state().boxes as Area[]).map((box) => ({ ...box, views: box.views.map(decodeURIComponent) }));
+  await page.quiet();
+  return (await still(() => page.state().boxes as Area[])).map((box) => ({
+    ...box,
+    views: box.views.map(decodeURIComponent),
+  }));
 }
 
 /** A field of a served form's answer. */
@@ -131,6 +138,15 @@ export async function servedForm(page: OpenPage): Promise<void> {
   // Study's own tools stand before the fixture's under the study: its row is chosen by its tool.
   await page.execute("app:show-tool", { item: STUDY, tool: "panes:served" });
   await found("[data-tool='panes:served'] [data-field='panes.count']");
+}
+
+/** Answer each read of a model that a test makes, renames or adds with the charged tube's own of its kind. */
+export function anyModel(page: OpenPage): void {
+  for (const key of Object.keys(page.answers)) {
+    const [read, query] = key.split("?");
+    if (query?.includes("charged-tube") && /^(physics|continuum)\//.test(read))
+      page.answers[read] ??= () => page.answers[key];
+  }
 }
 
 /** The items of a kind the project's recorded answer holds, to which a test adds. */

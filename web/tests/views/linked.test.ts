@@ -86,8 +86,11 @@ async function type(field: string, value: string): Promise<void> {
 async function pressed(find: () => HTMLElement | null): Promise<void> {
   await eventually(find).not.toBeNull();
   await page.quiet();
-  await still(() => find()?.getBoundingClientRect());
-  await press(find() as HTMLElement);
+  await press(() => {
+    const each = find();
+    if (each === null) throw new Error("the element to press left the page");
+    return each;
+  });
 }
 const focusedField = (): string | null =>
   document.activeElement?.closest<HTMLElement>("[data-region='properties'] [data-field]")?.dataset.field ?? null;
@@ -114,7 +117,7 @@ test("test_ver103_d_while_a_cut_is_dragged_the_plot_that_follows_it_draws_again_
   const map = await potential();
   // The map moved to an area of its own beside the plot: both are shown at once.
   await page.execute("workspace:split-right");
-  expect(new Set(groups().map((group) => group.active))).toEqual(new Set([map, plot]));
+  await eventually(() => new Set(groups().map((group) => group.active))).toEqual(new Set([map, plot]));
 
   const curve = (): unknown => {
     const drawn = part<HTMLElement & { data?: { y: ArrayLike<number | null> }[] }>(plot, ".js-plotly-plot");
@@ -124,24 +127,27 @@ test("test_ver103_d_while_a_cut_is_dragged_the_plot_that_follows_it_draws_again_
   await eventually(() => probe(map).cuts[0].at_nm).toBe(START);
   await eventually(curve).toEqual(along(START));
 
-  await still(() => [probe(map).camera, probe(map).plot]);
-  const { camera, plot: area } = probe(map);
+  const [camera, area] = await still(() => [probe(map).camera, probe(map).plot] as const);
   const x = (r: number): number => area.left + area.width / 2 + (r - camera.centre[0]) * camera.scale;
   const y = area.top + area.height / 2 - (Z - camera.centre[1]) * camera.scale;
   const written = page.writes.length;
   await commands.mouse([{ do: "move", x: x(START), y }, { do: "down" }, { do: "move", x: x(END), y, steps: 10 }]);
   // The pointer is still down: the line stands at the dragged place, and nothing is written.
-  const line = part<SVGLineElement>(map, "[data-cut='c1'] line.np-map-mark");
-  const now = probe(map);
-  const at = Number(line.getAttribute("x1"));
-  const dragged = Number((now.camera.centre[0] + (at - now.plot.width / 2) / now.camera.scale).toFixed(2));
-  expect(Math.abs(dragged - END)).toBeLessThanOrEqual(0.01);
+  const lineAt = (): number => {
+    const { camera: now, plot: box } = probe(map);
+    const at = Number(part(map, "[data-cut='c1'] line.np-map-mark").getAttribute("x1"));
+    return Number((now.centre[0] + (at - box.width / 2) / now.scale).toFixed(2));
+  };
+  await eventually(() => Math.abs(lineAt() - END)).toBeLessThanOrEqual(0.01);
+  const dragged = await still(lineAt);
   await eventually(curve).toEqual(along(dragged));
   expect(page.writes).toHaveLength(written);
   await commands.mouse([{ do: "up" }]);
 
-  await eventually(() => probe(map).cuts[0].at_nm).not.toBe(START);
-  const stored = probe(map).cuts[0].at_nm;
+  await eventually(() => page.writes.length).toBe(written + 1);
+  const stored = Number(page.writes[written].values.at_nm);
+  expect(stored).not.toBe(START);
+  await eventually(() => probe(map).cuts[0].at_nm).toBe(stored);
   expect(page.writes.slice(written)).toEqual([
     { name: "gallery/move-cut", values: { id: "c1", axis: "r", at_nm: stored }, files: {} },
   ]);
@@ -159,9 +165,9 @@ test("test_ver103_h_a_map_moved_hidden_and_shown_again_is_mounted_once_and_keeps
   await potential();
   const before = area().views;
   await page.execute("workspace:split-right");
-  expect(area().views).not.toEqual(before);
+  await eventually(() => area().views).not.toEqual(before);
   await open("views:map", "field", { quantity: "c_Na+_mol_m3" });
-  expect(area().active).not.toBe(map);
+  await eventually(() => area().active).not.toBe(map);
   const { frames } = probe(map);
   await potential();
   await eventually(() => probe(map).frames).toBeGreaterThan(frames);
@@ -181,8 +187,8 @@ test("test_ver103_h_a_molecule_moved_hidden_and_shown_keeps_its_one_mount_and_ca
   await page.execute("workspace:split-right");
   await page.execute("workspace:move-to-next");
   await open("views:equations", "equations");
-  const holding = groups().filter((group) => group.views.includes(molecule));
-  expect(holding.map((group) => group.active === molecule)).toEqual([false]);
+  const holding = () => groups().filter((group) => group.views.includes(molecule));
+  await eventually(() => holding().map((group) => group.active === molecule)).toEqual([false]);
   await open("views:molecule", "molecule");
   await eventually(() => page.state().activeView).toBe(molecule);
   await page.quiet();
@@ -209,7 +215,7 @@ test("test_ver118_p_a_pick_that_answers_a_field_shows_that_field_focused", async
   expect(probe(map).chosen).toEqual({ kind: "pick", id: "right" });
   await userEvent.keyboard("{Enter}");
   await eventually(focusedField).toBe("panes.count");
-  expect(document.activeElement?.tagName).toBe("INPUT");
+  await eventually(() => document.activeElement?.tagName).toBe("INPUT");
   expect(page.writes.filter(({ name }) => name.startsWith("gallery/"))).toEqual([
     { name: "gallery/pick-region", values: { source: "gallery", id: "right" }, files: {} },
   ]);
