@@ -46,7 +46,11 @@ the thread count. The reader checks the record's schema identifier before anythi
 an earlier version's among them, naming the schema found, the one it reads and the `CHANGELOG.md` entry, with
 the remedy to run the case again; it converts nothing, and none is converted before v1.0. The record is no
 stage's input and keys nothing, so a study run again lands in the folder of its earlier run and writes over its
-record. `nanopnp inspect` alone lists a record of another schema, key by key (IF-02's NOTE on reading).
+record. Such a run takes its stages from the store, and their recorded times are the look-ups'. Its record
+therefore holds, as `built_seconds` of each stage that came from the store, the time the record it writes over held
+for building the stage of the same name and key, and none where that record holds no such stage or does not stand
+(FR-25; WP8.29; VER-123), so that a sweep's time estimate (§5.3.4) and a study's *Before the run* keep their basis. A
+record without the key reads as one that holds no such time. `nanopnp inspect` alone lists a record of another schema, key by key (IF-02's NOTE on reading).
 
 NOTE (the solved-fields file; §8.2.50 AZ5; RUL-7.04-1; WP7.04): the library writes a run's solved fields,
 when asked, to `fields.npz` in the run directory, under `nanopnp/solved-fields/v0.8`: a header in the

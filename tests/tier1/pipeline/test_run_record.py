@@ -14,6 +14,7 @@ from nanopnp.io.runs import (
     RUN_RECORD_FILENAME,
     RUN_SCHEMA,
     RunRecordError,
+    carried,
     held_record,
     read_record,
     write_record,
@@ -69,6 +70,33 @@ def test_ver89_a_nan_quantity_survives_the_canonical_encoding(
     assert read.model_copy(update={"quantities": {}}) == record.model_copy(
         update={"quantities": {}}
     )
+
+
+# VER-123 (g)
+def test_ver123_a_cached_stage_keeps_its_build_time_and_takes_no_other_stages(
+    walked: RunResult,
+) -> None:
+    built = walked.record()
+    assert [stage.took for stage in built.stages] == [stage.seconds for stage in built.stages]
+    found = built.model_copy(
+        update={
+            "stages": tuple(
+                stage.model_copy(update={"cached": True, "seconds": 0.001})
+                for stage in built.stages
+            )
+        }
+    )
+    seconds = [stage.seconds for stage in built.stages]
+    again = carried(found, built)
+    assert [stage.took for stage in again.stages] == seconds
+    # A third run in the folder, over the second's record.
+    assert [stage.took for stage in carried(found, again).stages] == seconds
+    assert carried(built, again) == built
+
+    case, mesh = built.stages
+    other = built.model_copy(update={"stages": (case, mesh.model_copy(update={"hash": "0" * 64}))})
+    assert [stage.took for stage in carried(found, other).stages] == [case.seconds, None]
+    assert [stage.took for stage in carried(found, None).stages] == [None, None]
 
 
 # VER-89 (a)

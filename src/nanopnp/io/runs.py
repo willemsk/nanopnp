@@ -20,6 +20,7 @@ __all__ = [
     "RunRecord",
     "RunRecordError",
     "StageRecord",
+    "carried",
     "held_record",
     "read_record",
     "record_stamp",
@@ -46,6 +47,11 @@ class StageRecord(_Frozen):
     ----------
     cached
         Whether the store already held the artefact; a run with every stage cached did no physics.
+    seconds
+        The time the stage took in this run: of a cached one, the look-up's.
+    built_seconds
+        Of a cached stage, the time an earlier run of the same folder took to build it, where that
+        run's record held it.
     """
 
     name: str = Field(alias="stage")
@@ -54,6 +60,12 @@ class StageRecord(_Frozen):
     hash: str
     cached: bool
     seconds: float
+    built_seconds: float | None = None
+
+    @property
+    def took(self) -> float | None:
+        """The time it took to build the artefact; None where no run on record says."""
+        return self.built_seconds if self.cached else self.seconds
 
     def summary(self) -> dict[str, JsonValue]:
         """Return this record as plain data, for the run record and the CLI."""
@@ -185,6 +197,24 @@ def record_stamp(directory: str | Path) -> tuple[int, int, int] | None:
     except OSError:
         return None
     return stat.st_mtime_ns, stat.st_size, stat.st_ino
+
+
+def carried(record: RunRecord, standing: RunRecord | None) -> RunRecord:
+    """Return ``record`` with the time each cached stage took to build, from ``standing``.
+
+    A stage the store held is given the time that ``standing`` holds for the stage of the same
+    name and hash, and none where it holds no such stage or is None.
+    """
+    held = (
+        {} if standing is None else {(each.name, each.hash): each.took for each in standing.stages}
+    )
+    stages = tuple(
+        each.model_copy(update={"built_seconds": held.get((each.name, each.hash))})
+        if each.cached
+        else each
+        for each in record.stages
+    )
+    return record.model_copy(update={"stages": stages})
 
 
 def write_record(directory: str | Path, record: RunRecord) -> Path:

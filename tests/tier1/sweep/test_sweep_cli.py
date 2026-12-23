@@ -6,6 +6,7 @@ import json
 import multiprocessing
 import subprocess
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -13,10 +14,13 @@ import pytest
 from nanopnp.cli import build_parser, main
 from nanopnp.core.errors import EXIT_OK
 from nanopnp.core.hashing import decode_floats
+from nanopnp.io.runs import ArtefactRef, RunRecord, StageRecord, write_record
+from nanopnp.io.store import Store
 from nanopnp.sweep.collect import DATASET_CSV, DATASET_FILENAME, collect
 from nanopnp.sweep.document import load_sweep, loads_sweep
-from nanopnp.sweep.plan import plan_from_document, write_plan
-from nanopnp.sweep.run import THREAD_VARIABLES, MemberResult, pin_threads
+from nanopnp.sweep.forecast import forecast
+from nanopnp.sweep.plan import PLAN_FILENAME, plan_from_document, read_plan, write_plan
+from nanopnp.sweep.run import MEMBERS_DIRNAME, THREAD_VARIABLES, MemberResult, pin_threads
 
 BASE = """
 schema: nanopnp/case/v0.8
@@ -146,8 +150,6 @@ def _member(index: int, *, ok: bool) -> MemberResult:
 
 
 def test_ver38_the_dataset_round_trips_to_identical_values(planned: Path) -> None:
-    from nanopnp.sweep.plan import read_plan
-
     plan = read_plan(planned)
     members = (_member(0, ok=True), _member(1, ok=True))
     artefact = collect(plan, planned.parent, members=members)
@@ -162,8 +164,6 @@ def test_ver38_the_dataset_round_trips_to_identical_values(planned: Path) -> Non
 
 # QR-06
 def test_ver38_a_failed_member_keeps_its_quantities_absent(planned: Path) -> None:
-    from nanopnp.sweep.plan import read_plan
-
     plan = read_plan(planned)
     artefact = collect(plan, planned.parent, members=(_member(0, ok=True), _member(1, ok=False)))
     rows = list(artefact.summary["rows"])
@@ -175,8 +175,6 @@ def test_ver38_a_failed_member_keeps_its_quantities_absent(planned: Path) -> Non
 
 # QR-06
 def test_ver38_a_point_no_member_ran_is_a_row_and_not_a_gap(planned: Path) -> None:
-    from nanopnp.sweep.plan import read_plan
-
     plan = read_plan(planned)
     artefact = collect(plan, planned.parent, members=(_member(0, ok=True),))
     rows = list(artefact.summary["rows"])
@@ -265,3 +263,68 @@ def test_ver123_import_writes_the_csv_rows_and_keeps_what_the_sweep_declared(
     # The copy lies in another folder and still names its base case.
     plan = plan_from_document(out, check_meshes=False)
     assert [point.point_id for point in plan.points] == [point.point_id for point in linked.points]
+
+
+# -- what a plan says of itself -----------------------------------------------
+
+
+def test_ver123_plan_prints_each_axis_and_an_estimate_from_its_own_folders_members(
+    cylindrical_pore_case: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    sweep = tmp_path / "axes.yaml"
+    sweep.write_text(
+        SWEEP.replace("base.yaml", str(cylindrical_pore_case)).replace(
+            "values: [-0.05, 0.05]", "generate: {kind: symmetric, max: 0.05, count: 1}"
+        )
+        + "  - {name: salt, csv: salt.csv, origin: 1}\n"
+        "  - {name: slab, sample: {method: sobol, count: 2, seed: 7, "
+        "ranges: {physics.solid_permittivities.membrane: {min: 2, max: 4}}}}\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "salt.csv").write_text("electrolyte.concentration_M\n0.1\n0.3\n", encoding="utf-8")
+    folder = tmp_path / "phase1"
+    command = ["sweep", "plan", str(sweep), "--no-mesh-check", "--store", str(tmp_path / "s")]
+    command += ["--directory", str(folder)]
+    assert main(command) == EXIT_OK
+    said = capsys.readouterr().out
+    assert "axis     bias: 2 value(s), mirrored steps, origin 0.05\n" in said
+    assert "axis     salt: 2 value(s), rows of salt.csv, origin 0.3\n" in said
+    assert "axis     slab: 2 value(s), Sobol sample, seed 7, each from scratch\n" in said
+    assert "estimate No estimate yet: run the study once.\n" in said
+    assert "sweep run --wave 0" in said
+
+    plan = read_plan(folder / PLAN_FILENAME)
+    stages = {
+        name for point in forecast(plan, store=Store(tmp_path / "s")).points for name in point
+    }
+    run = tmp_path / "run-of-0"
+    run.mkdir()
+    recorded = [
+        StageRecord(stage=name, number=1, schema="s", hash=name, cached=False, seconds=60.0)
+        for name in sorted(stages)
+    ]
+    write_record(
+        run,
+        RunRecord(
+            case="c",
+            manifest="m",
+            directory=str(run),
+            store=None,
+            stages=tuple(recorded),
+            artefacts={"solve": ArtefactRef(schema="s", hash="h")},
+            quantities={},
+            field_norms={},
+            files=(),
+            threads=1,
+        ),
+    )
+    replace(_member(0, ok=True), directory=str(run)).write(folder / MEMBERS_DIRNAME)
+    assert main(command) == EXIT_OK
+    said = capsys.readouterr().out
+    assert " at 1 worker, from 1 earlier solve of this base case. Points that start" in said
+    assert "         the longest point takes about " in said
+    assert main([*command, "--json"]) == EXIT_OK
+    payload = json.loads(capsys.readouterr().out)
+    assert [axis["form"] for axis in payload["axes"]] == ["generate", "csv", "sample"]
+    assert payload["workers"] == 1
+    assert payload["estimate"]["solves"] == 1
