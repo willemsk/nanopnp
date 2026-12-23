@@ -122,3 +122,25 @@ statements that are not reconciled, and warned that the author's rulings stand i
 registered verdicts. The author then ruled that the limits go and that rulings get a column of
 their own. [Ruling 2](ruling-2.md) records both answers and lists every finding of this check.
 
+## The third check, at `e1de364`
+
+The writer revised the report under ruling 2. The same source checker and a third fresh reader
+checked it on 23 December 2026.
+
+| Mark | Result | Why |
+|---|---|---|
+| R1, traced numbers | Pass | The front part and Spikes 2b, 3 and 5c were read in full against the sources, 16 numbers were drawn from the other sections' added lines and 49 of the 136 changed rows of `sources.md`; all are right. Two numbers stand loosely attached to their range |
+| R2, verdicts | Pass | The verdicts' cells hold registered words alone, and every ruling's words, date and author match |
+| R3, limits and caveats | Fail, on Spike 5c | One estimate a planner would use is still out, and the scale of the reaction's length is neither in the report nor listed |
+| R4, nothing new | Fail, on two sentences | A stated absence is wrong: a source does give the comparison for when the reduction is safe. One inference on Spike 2's failure is unmarked and contradicts that spike's later brief |
+| R5, length | Pass | 13,975 words of 14,000 |
+| R6, the reader's test | Pass on the questions | All nineteen answered as their keys have them. The front part still leaves "outside the ranges" and the two reference errors undefined, and gives W1 and W2 no physics |
+| R7, form | Pass | As before |
+
+The new tables, of Spike 3's error against its mark and of Spike 5c's cost by kind of species, and
+the plain steps of Spike 2b's rules, match their sources entry by entry. The reader judged the
+report fit for its reader and named three changes that would help most: a front part that stands
+alone, one account of Spike 2's failure, and a line on whose reasoning *What it means for the
+replan* carries. The author raised the ceiling to 17,000 words. [Ruling 3](ruling-3.md) records
+that and lists every finding of this check.
+
