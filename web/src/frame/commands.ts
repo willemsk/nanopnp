@@ -177,7 +177,7 @@ async function focusField(path: string, tool?: string): Promise<boolean> {
     if (field) {
       const show = (shown: HTMLElement): void => {
         const control = shown.querySelector<HTMLElement>(
-          "input:not([disabled]), button:not([disabled]), [tabindex='0']",
+          "input:not([disabled]), button:not([disabled]):not([data-info] *), [tabindex='0']",
         );
         // A field held has no control to focus: the field itself takes the focus, for its words to be read.
         if (control === null) shown.tabIndex = -1;

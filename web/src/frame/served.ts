@@ -113,7 +113,8 @@ export function servedForm(raw: unknown, tool: Tool, item: string | null, writte
     tables: parts(each.tables).map(table),
     actions: parts(each.actions).map(action),
   });
-  return { sections: parts((raw as Raw | null)?.sections).map(section) };
+  const { sections, tips } = (raw as Raw | null) ?? {};
+  return { sections: parts(sections).map(section), ...(tips === true && { tips }) };
 }
 
 /** A tool's form for an item, as it was last read, or why its read was refused; null while the first read runs. */

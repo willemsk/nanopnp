@@ -17,6 +17,7 @@ export function setChangedOnly(on = !store.get().changedOnly): void {
 export function changedFields(form: Form | null): Form | null {
   if (!form) return null;
   return {
+    ...form,
     sections: form.sections
       .map((section) => ({
         ...section,

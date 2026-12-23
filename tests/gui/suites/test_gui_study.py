@@ -786,6 +786,69 @@ def test_ver123_m_symmetric_steps_set_by_their_boxes_list_their_values_and_ctrl_
     assert _points_drawn(shown) == 2
 
 
+def test_ver123_m_sweeps_names_stand_above_their_boxes_until_the_pane_is_dragged_wide(
+    shown: Shown,
+) -> None:
+    # Beside its box a long name broke inside a word at the usual window's pane (WB-82).
+    page = shown.page
+    select_tool(page, shown.item, "sweep")
+    _chosen(page, "sweep-mode", "every")
+    expect(page.locator(field("sweep", "axis-form:0"))).to_be_visible(timeout=WRITTEN_WAIT_MS)
+    pane = page.locator(form("sweep", ".np-Form"))
+    above = """(form) => {
+      const over = (name, box) =>
+        name.getBoundingClientRect().bottom <= box.getBoundingClientRect().top + 1;
+      const head = form.querySelector("[data-field='sweep-mode'] .np-FieldHead");
+      const row = form.querySelector("[data-row='axis-0']");
+      const part = row.querySelector(".np-TablePart");
+      return [
+        over(head.querySelector(".np-Label"), head.querySelector(".np-SelectButton")),
+        over(row.querySelector(".np-TableLabel"), row.querySelector(".np-SelectButton")),
+        over(part.querySelector(".np-TableKey"), part.querySelector(".np-FieldControl")),
+      ];
+    }"""
+    narrow = pane.evaluate(above)
+    fits = pane.evaluate("(form) => form.scrollWidth <= form.clientWidth")
+    pane.evaluate("(form) => { form.style.width = '480px'; }")
+    wide = pane.evaluate(above)
+    pane.evaluate("(form) => { form.style.width = ''; }")
+    assert narrow == [True, True, True]
+    assert fits
+    assert wide == [False, False, False]
+
+
+def test_ver123_m_an_explanation_opens_by_its_symbol_describes_its_control_and_shuts_on_escape(
+    shown: Shown,
+) -> None:
+    page = shown.page
+    select_tool(page, shown.item, "sweep")
+    mode = page.locator(field("sweep", "sweep-mode"))
+    symbol, box = mode.locator("[data-info] > button"), mode.locator(".np-InfoBox")
+    said = box.text_content() or ""
+    expect(box).to_be_hidden()
+    expect(symbol).to_have_accessible_name("About Combine rows as")
+    expect(mode.locator("button.np-SelectButton")).to_have_accessible_description(said)
+    symbol.focus()
+    expect(box).to_be_visible()
+    page.keyboard.press("Tab")
+    # The first of its glossary's terms is the next stop, and leaves the box open.
+    expect(box.locator("[data-term]").first).to_be_focused()
+    page.keyboard.press("Escape")
+    expect(box).to_be_hidden()
+    expect(symbol).to_be_focused()
+    page.evaluate("() => document.activeElement?.blur()")
+    symbol.hover()
+    expect(box).to_be_visible()
+    box.hover()
+    page.wait_for_timeout(400)
+    expect(box).to_be_visible()
+    page.mouse.move(2, 2)
+    expect(box).to_be_hidden()
+    assert said
+    assert page.locator(form("sweep", ".np-Help")).count() == 0
+    assert shown.errors == []
+
+
 # -- (h) ------------------------------------------------------------------------------------------
 
 

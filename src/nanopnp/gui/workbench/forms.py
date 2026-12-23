@@ -279,9 +279,14 @@ class FormSection(_Part):
 
 
 class ServedForm(_Part):
-    """A served tool's form for one item: its sections."""
+    """A served tool's form for one item: its sections.
+
+    Where ``tips``, each field's ``help`` stands in a box behind an (i) symbol by its name, and,
+    while the form is narrower than 400 px, every name stands above its box.
+    """
 
     sections: list[FormSection]
+    tips: bool = False
 
 
 class ViewRef(_Part):

@@ -3,7 +3,17 @@
 // a value set aside; a section's notes, tables of rows and actions. Beside a number, a text, a choice, a toggle and
 // a file, a field is a slider, a range, a multiple choice, a code box or a colour (D9).
 
-import { type ReactNode, type RefObject, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import {
+  createContext,
+  type ReactNode,
+  type RefObject,
+  useContext,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   Button,
   Checkbox,
@@ -34,10 +44,14 @@ import { reasonOf } from "../platform/words";
 import type { Action, Field as FieldSpec, Form as FormSpec, Section, Sending, Value } from "../workbench-api";
 import { FormNoteView } from "./FormNote";
 import { FormTableView } from "./FormTable";
+import { Info } from "./Info";
 import { Icon } from "./icons";
 import { Sentence } from "./Math";
 import { store } from "./store";
 import { Marked } from "./Term";
+
+/** Whether the form explains its controls behind (i) symbols (`Form.tips`). */
+const Tips = createContext(false);
 
 /** Why a write or an action failed, in words. */
 export const refusalOf = reasonOf;
@@ -769,6 +783,7 @@ export function FieldRow({
   const [refusal, setRefusal] = useState<string | null>(field.refusal ?? null);
   const [tone, setTone] = useState<FieldSpec["tone"]>(field.tone);
   const id = useId();
+  const tips = useContext(Tips);
   // Whether the refusal shown is of a commit of this row, whose text the box keeps.
   const [refusedHere, setRefusedHere] = useState(false);
   // The commits of this row not yet answered.
@@ -859,6 +874,11 @@ export function FieldRow({
       {!compact && <Mark field={field} />}
     </Label>
   );
+  const about = tips && field.help && (
+    <Info name={field.label} id={`${id}-help`}>
+      <Marked text={field.help} ids={field.terms ?? []} />
+    </Info>
+  );
   const control = (
     <div className="np-FieldControl">
       {compact && <Mark field={field} />}
@@ -911,6 +931,7 @@ export function FieldRow({
         !compact &&
         (field.kind === "number" || field.kind === "text") && <span className="np-ResetSlot" aria-hidden="true" />
       )}
+      {compact && about}
     </div>
   );
   const notes = (
@@ -935,7 +956,7 @@ export function FieldRow({
       )}
       {/* In a table's cell the row's line says the default, across the row. */}
       {shownDefault !== null && field.changed && !compact && <p className="np-Default">Default {shownDefault}</p>}
-      {field.help && (
+      {field.help && !tips && (
         <p className="np-Help" id={`${id}-help`}>
           <Marked text={field.help} ids={field.terms ?? []} />
         </p>
@@ -966,7 +987,14 @@ export function FieldRow({
       ) : (
         <>
           <div className="np-FieldHead">
-            {label}
+            {about ? (
+              <div className="np-LabelLine">
+                {label}
+                {about}
+              </div>
+            ) : (
+              label
+            )}
             {control}
           </div>
           {notes}
@@ -1144,7 +1172,7 @@ function useLabelsAbove(
     if (!shown || !host || !ruler.current) return;
     const measure = (): void => {
       host.removeAttribute("data-labels-above");
-      const labels = [...host.querySelectorAll(".np-FieldHead > .np-Label")].filter(
+      const labels = [...host.querySelectorAll(":is(.np-FieldHead, .np-LabelLine) > .np-Label")].filter(
         (label) => label.closest(".np-Form") === host,
       );
       if (labels.some(cut)) host.setAttribute("data-labels-above", "");
@@ -1187,11 +1215,13 @@ export function FormView({ form, empty }: { form: FormSpec | null; empty: string
     actions: new Set((section.actions ?? []).filter((action) => repeated(action.held)).map((action) => action.id)),
   }));
   return (
-    <div className="np-Form" ref={host}>
-      <div className="np-FormRuler" ref={ruler} aria-hidden="true" />
-      {sections.map((section, index) => (
-        <SectionView key={section.title ?? index} section={section} quiet={quiet[index]} />
-      ))}
-    </div>
+    <Tips value={form.tips === true}>
+      <div className="np-Form" ref={host} data-tips={form.tips || undefined}>
+        <div className="np-FormRuler" ref={ruler} aria-hidden="true" />
+        {sections.map((section, index) => (
+          <SectionView key={section.title ?? index} section={section} quiet={quiet[index]} />
+        ))}
+      </div>
+    </Tips>
   );
 }

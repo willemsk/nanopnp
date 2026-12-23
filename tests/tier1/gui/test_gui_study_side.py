@@ -596,6 +596,25 @@ def test_ver123_j_a_csv_is_linked_where_it_lies_or_its_rows_copied_in(
     _refused(bench, "chooses a model", field="points-file", value=str(chosen))
 
 
+def test_ver123_j_points_from_a_csv_stands_folded_until_a_csv_is_linked(
+    bench: Bench, listed: Path
+) -> None:
+    def folded() -> object:
+        (section,) = (
+            each
+            for each in bench.pane("sweep")["sections"]
+            if each.get("title") == "Points from a CSV"
+        )
+        assert section["folds"] is True
+        return section.get("folded", False)
+
+    assert folded() is True
+    _linked(bench, listed)
+    assert folded() is False
+    bench.set("sweep", action="copy-points")
+    assert folded() is True
+
+
 def test_ver123_j_a_linked_csv_gone_is_named_with_its_reason_and_can_be_replaced_or_removed(
     bench: Bench, listed: Path, tmp_path: Path
 ) -> None:

@@ -3026,6 +3026,107 @@ code {
   margin-left: 0;
 }
 
+/* A name with its (i) symbol after it (`Form.tips`). */
+.np-LabelLine {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.np-LabelLine > .np-Label {
+  min-width: 0;
+}
+
+.np-Info {
+  display: inline-flex;
+  flex: none;
+}
+
+.np-InfoSymbol {
+  display: inline-grid;
+  place-items: center;
+  width: var(--icon-button);
+  height: var(--icon-button);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--muted);
+  cursor: help;
+}
+
+.np-InfoSymbol:hover,
+.np-InfoSymbol[aria-expanded="true"] {
+  color: var(--accent);
+}
+
+.np-InfoSymbol:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -1px;
+}
+
+/* Its box, in the window's top layer, placed by the symbol. */
+.np-InfoBox {
+  position: fixed;
+  inset: auto;
+  max-width: min(280px, calc(100vw - 8px));
+  margin: 0;
+  padding: 6px 10px;
+  border: 1px solid var(--control-edge);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+  color: var(--ink);
+  font-size: var(--text-sm);
+  overflow-wrap: break-word;
+}
+
+/* In a form that explains itself so, every name stands above its box while the pane is narrow, as it is at the usual
+   window: a field's label, and in a table the row's label and each part's key; the columns' heads, which then stand
+   over nothing, go. Its parts stand side by side as far as the pane allows. */
+@container (width < 400px) {
+  .np-Form[data-tips] .np-FieldHead {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .np-Form[data-tips] .np-FieldHead > .np-Label > .np-Mark {
+    margin-left: 0;
+  }
+
+  .np-Form[data-tips] :is(.np-FormTable[data-stacked] > .np-TableBox, .np-TableBox[data-boxes]) {
+    grid-template-columns: minmax(min-content, 1fr);
+  }
+
+  .np-Form[data-tips] :is(.np-FormTable[data-stacked] > .np-TableBox, .np-TableBox[data-boxes]):has(.np-TableActions) {
+    grid-template-columns: minmax(min-content, 1fr) max-content;
+  }
+
+  .np-Form[data-tips] .np-TableBox[data-boxes] .np-TableHeads {
+    display: none;
+  }
+
+  .np-Form[data-tips] :is(.np-TableStack, .np-TableBox[data-boxes]) .np-TableFirst {
+    grid-column: 1 / -1;
+  }
+
+  .np-Form[data-tips] .np-TableStack > .np-TableMore {
+    display: flex;
+    align-items: end;
+    gap: 4px 12px;
+  }
+
+  .np-Form[data-tips] .np-TableStack .np-TablePart {
+    display: grid;
+    gap: 2px;
+    max-width: 100%;
+  }
+
+  .np-Form[data-tips] .np-TableStack .np-TablePart > :is(.np-TableKey, .np-Field) {
+    grid-column: 1;
+  }
+}
+
 /* The form's ruler: an empty line across it, whose size is the form's width alone. */
 .np-FormRuler {
   height: 0;

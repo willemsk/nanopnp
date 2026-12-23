@@ -72,7 +72,7 @@ function useFocusInView(): RefObject<HTMLElement | null> {
 // first, never to the page. One that selects another item, as *Save as variant*, gives it to the new tool's head.
 let lastFocus: { element: Element; field: string | null; section: Element | null; tool: Element | null } | null = null;
 
-const FOCUSABLE = "input:not([disabled]), button:not([disabled]), [tabindex='0']";
+const FOCUSABLE = "input:not([disabled]), button:not([disabled]):not([data-info] *), [tabindex='0']";
 
 const remember = (target: EventTarget | null): void => {
   if (!(target instanceof HTMLElement)) return;
@@ -173,6 +173,7 @@ export function footerOf(form: Form | null): { primary: Action | undefined; verd
   const primary = form.sections.flatMap((section) => section.actions ?? []).find((action) => action.primary);
   const verdicts = form.sections.flatMap((section) => section.notes ?? []).filter((note) => note.verdict);
   const rest = {
+    ...form,
     sections: form.sections.map((section) => ({
       ...section,
       notes: section.notes?.filter((note) => !note.verdict),
