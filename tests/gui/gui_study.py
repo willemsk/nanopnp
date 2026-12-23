@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING, Any
 from urllib.parse import quote
 
 from nanopnp.api.project import Project
-from tests.gui.gui_physics import FORM_WAIT_MS, WRITTEN_WAIT_MS, choose, drawn, root, served, state
+from tests.gui.gui_physics import FORM_WAIT_MS, WRITTEN_WAIT_MS, drawn, root, served, state
 from tests.gui.gui_server import post
 from tests.gui.gui_views import execute
 
@@ -20,7 +20,7 @@ if TYPE_CHECKING:
 
     from tests.gui.gui_server import Served
 
-__all__ = ["FORM_WAIT_MS", "WRITTEN_WAIT_MS", "choose", "drawn", "root", "served", "state"]
+__all__ = ["WRITTEN_WAIT_MS", "drawn", "root", "served", "state"]
 
 TOOLS = ("overview", "setup", "sweep", "runs")
 """Study's tools, by their nouns, in the tree's order."""
@@ -155,24 +155,3 @@ def run_rows(page: Page, view: str) -> list[dict[str, Any]]:
     return [
         row for row in table_rows(page, view) if str(row["key"]).startswith(("entry:", "record:"))
     ]
-
-
-def table_groups(page: Page, view: str) -> list[str]:
-    """Return the headers of a table view's groups, in their order."""
-    found: list[str] = page.evaluate(
-        """(id) => [...document.querySelectorAll(
-            `[data-view-id="${id}"] tbody tr.np-views-group`)].map((row) => row.textContent)""",
-        view,
-    )
-    return found
-
-
-def write(page: Page, name: str, body: dict[str, Any]) -> int:
-    """Call Study's write ``name`` from the page, as its front end does; return the status."""
-    status: int = page.evaluate(
-        """async ([name, body]) => (await fetch(`api/write/study/${name}`, {
-          method: 'POST', headers: {'content-type': 'application/json'},
-          body: JSON.stringify(body)})).status""",
-        [name, body],
-    )
-    return status

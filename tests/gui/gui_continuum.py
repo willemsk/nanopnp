@@ -113,12 +113,6 @@ def root(page: Page) -> Path:
     return Path(read(page, "frame/project")["root"])
 
 
-def choose(page: Page, selector: str, key: str) -> None:
-    """Open the choice at ``selector`` and pick its option ``key``."""
-    page.locator(f"{selector} button.np-SelectButton").click()
-    page.locator(f"[role='option'][data-key='{key}']").click()
-
-
 def write(page: Page, name: str, body: dict[str, Any]) -> int:
     """Call Continuum's write ``name`` from the page, as its front end does; return the status."""
     status: int = page.evaluate(
@@ -133,13 +127,3 @@ def write(page: Page, name: str, body: dict[str, Any]) -> int:
 def until(test: Callable[[], bool], what: str, timeout_ms: int = BUILD_WAIT_MS) -> None:
     """Wait until ``test`` holds; fail naming ``what`` after ``timeout_ms``."""
     gui_server.until(test, what, timeout_ms / 1000)
-
-
-def pixel(found: dict[str, Any], r: float, z: float) -> tuple[float, float]:
-    """Return the page's pixel of the point (r, z) of a map, from its probe."""
-    camera, plot = found["camera"], found["plot"]
-    (centre_r, centre_z), scale = camera["centre"], camera["scale"]
-    return (
-        plot["left"] + plot["width"] / 2 + (r - centre_r) * scale,
-        plot["top"] + plot["height"] / 2 - (z - centre_z) * scale,
-    )

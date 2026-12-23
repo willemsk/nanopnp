@@ -1,7 +1,7 @@
 # What CI runs, and when (SPECIFICATION.md section 7.6; section 8.2.13 N4):
 #
 # - a pull request that is ready: one ubuntu leg on Python 3.14. `lint`, `docs`, the
-#   per-push selection as two shards (Tier 1, Tier 2), the browser suite in eight legs,
+#   per-push selection as two shards (Tier 1, Tier 2), the browser suite in two legs,
 #   and `CI result`, the one required check;
 # - a draft: `lint`, `docs` and `draft result`. Marking it ready starts the run above, and
 #   until that run ends the pull request has no `CI result`, so it cannot be merged;
@@ -241,7 +241,7 @@ jobs:
   # A pull request's tests: the per-push selection (Tiers 1 and 2 without the
   # `nightly` walks; section 8.2.13 N4), in two shards: Tier 1 and Tier 2,
   # selected by marker, so they partition the selection; and the browser suite
-  # (section 7.1) in eight legs, which partition it by the tests' times. The
+  # (section 7.1) in two legs, which partition it by the tests' times. The
   # component tests of web/tests/ (section 7.1) run in a leg of their own, `web`.
   tests:
     name: tests (${{ matrix.shard }})
@@ -252,8 +252,8 @@ jobs:
     # no longer has, and a browser leg fails before a test runs. Move it back to
     # ubuntu-latest once Playwright's dependency list knows 26.04.
     runs-on: ubuntu-24.04
-    # The browser suite takes ~33 min of pytest in all (PR #989), so ~4 min in each
-    # of its eight legs, with ~65 s of set-up.
+    # The browser suite's tests take ~9 min in all (tests/gui/seconds.json), so ~3 min
+    # in each of its two legs of two workers, with ~65 s of set-up.
     timeout-minutes: 30
     strategy:
       fail-fast: false
@@ -272,24 +272,6 @@ jobs:
             marker: gui
             paths: tests/gui
           - shard: gui-2
-            marker: gui
-            paths: tests/gui
-          - shard: gui-3
-            marker: gui
-            paths: tests/gui
-          - shard: gui-4
-            marker: gui
-            paths: tests/gui
-          - shard: gui-5
-            marker: gui
-            paths: tests/gui
-          - shard: gui-6
-            marker: gui
-            paths: tests/gui
-          - shard: gui-7
-            marker: gui
-            paths: tests/gui
-          - shard: gui-8
             marker: gui
             paths: tests/gui
           - shard: web

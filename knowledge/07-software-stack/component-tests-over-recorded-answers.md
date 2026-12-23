@@ -1,0 +1,79 @@
+---
+type: Library Behaviour
+title: Component tests over recorded answers
+description: How Vitest 5.1.2's browser mode draws the workbench's views and its whole page with no server, where it differs from a real page, and what a test costs there.
+tags:
+- software
+- library-behaviour
+- testing
+- gui
+sources:
+- id: wp1015
+  resource: docs/plans/standalone/wp0.1015-browser-tests-to-component-tests.md
+  title: WP0.1015 plan, the Grounding of D2, D3 and D5 and the Implementation details
+generated:
+  by: claude-code
+  at: '2026-12-23T00:00:00Z'
+verified:
+- by: process:the 310 component tests, twice whole, at WP0.1015's item 21
+  at: '2026-12-23T00:00:00Z'
+---
+
+## Component tests over recorded answers
+
+A component test of `web/tests/` draws one view, or the whole page, in a headless Chromium over answers recorded from
+the workbench's server (§7.1). Vitest 5.1.2 runs it in its browser mode through Playwright 1.65.2, and
+`web/vitest.config.mjs` holds the configuration that the points below explain. VER-122 holds the answers to the
+server's.
+
+### What the configuration needs
+
+- **The packages the page imports are listed** in `optimizeDeps.include`. Vite otherwise finds one during the first run,
+  builds it, reloads the page and fails the file that needed it **[verified][^wp1015]**.
+- **`NODE_ENV` is defined as `development`.** Vitest sets `test`, under which React Aria's virtualiser draws every row
+  of a list whatever its box and reads a `process` that no browser has, which took the frame down
+  **[verified][^wp1015]**.
+- **Mol\*, KaTeX and the tokens are sent as they lie,** by a middleware: Vite rewrites a script that it serves itself
+  **[verified][^wp1015]**.
+- **`expect.poll` waits 10 s.** Its own limit, 1 s, is shorter than one draw on a busy computer
+  **[verified][^wp1015]**.
+- **A trace's folder is set in the configuration.** With `--browser.trace=retain-on-failure` alone, a trace goes to
+  `__traces__/` beside the test file **[verified][^wp1015]**.
+
+### What differs from a real page
+
+- **A click by role or name can wait 30 s and fail.** `userEvent.click` and `getByRole` misread the name of an element
+  whose style adds a glyph with a spoken text, `content: "▲" / ""`, as each table head here has. `web/tests/browser.ts`
+  therefore clicks with the real mouse at the middle of the element's box (`press`), and reads a spoken name by
+  Playwright's own reading, through a command **[verified][^wp1015]**.
+- **The mouse's place is the browser's page, not the test's.** The test runs in a frame, so a command that drives
+  `page.mouse` adds the frame's box to each point **[verified][^wp1015]**.
+- **A test cannot reload its page:** the reload ends the test's own frame. A claim about a reload stays in the browser
+  suite **[verified][^wp1015]**.
+- **Files that one worker runs share `sessionStorage`,** so the page would open on the place that an earlier file left;
+  `openPage` clears it first **[verified][^wp1015]**.
+- **The real clipboard asks for a permission and is one for every worker,** so the tests stand in for it
+  **[verified][^wp1015]**.
+- **Mol\* reads its files with `XMLHttpRequest`,** as the page sends its uploads. A stand-in for that class must leave
+  every address but the uploads' to the browser, or no molecule loads **[verified][^wp1015]**.
+- **A click made while Mol\* turns its camera can find no residue.** A test waits until the molecule rests before the
+  next one **[verified][^wp1015]**.
+
+### What a test costs
+
+- **A view alone,** after its file's first test: a table 0.05 s, a plot 0.02 s, a WebGL field map 0.07 s, a drag on a
+  plot 0.2 s, a Mol\* molecule 1.8 to 2.4 s in software rendering. The same views' browser tests took 3 to 21 s on CI
+  **[verified][^wp1015]**.
+- **The whole page** starts in 1.7 s, once in a file. Taking it back to its start before each test costs 0.3 to 1.1 s,
+  of which 0.3 s waits out the save of its layout **[verified][^wp1015]**.
+- **The processor is the limit,** not the number of workers: 180 tests took 178 s on three workers and 179 s on four, on
+  four cores. All 310 took 310 s twice, alone on those cores, and the 211 of at most 3 s took 78 s
+  **[verified][^wp1015]**.
+- **Neither `jsdom` nor `happy-dom` replaces the browser.** `jsdom` lacks the `ResizeObserver` that the table's view
+  constructs, and neither lays out a page or draws WebGL **[verified][^wp1015]**.
+
+What the change did to CI's browser legs is in *Where the per-push suite's time goes*
+([The browser tests on CI's runners](where-the-per-push-suites-time-goes.md#the-browser-tests-on-cis-runners)).
+
+[^wp1015]: [WP0.1015's plan](../../docs/plans/standalone/wp0.1015-browser-tests-to-component-tests.md), the Grounding of
+    D2, D3 and D5 and the Implementation details, measured on the 4-core cloud host with Chromium build 1243.

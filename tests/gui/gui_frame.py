@@ -9,12 +9,12 @@ from __future__ import annotations
 
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
-from urllib.parse import quote, urlsplit
+from urllib.parse import urlsplit
 
 import pytest
 
 from tests.conftest import write_extension_distribution
-from tests.gui.gui_server import Served, Servers, Site, post, reset, until
+from tests.gui.gui_server import Served, Servers, Site, post, reset
 
 if TYPE_CHECKING:
     from playwright.sync_api import Page
@@ -27,7 +27,6 @@ WRITTEN_WAIT_S = 10.0
 
 PANES_PACKAGE = "nanopnp-fixture-panes"
 PANES_SOURCE = r"""
-import base64
 from pathlib import Path
 
 from nanopnp.core.errors import InvalidValueError
@@ -37,8 +36,6 @@ from nanopnp.gui.workbench.forms import (
 from nanopnp.io.variables import typed_number
 
 VALUES = {}
-WRITES = []
-SHOWN = []
 
 
 def form(context, item, tool):
@@ -154,12 +151,6 @@ def set_verdict(context, value):
 def set_value(
     context, root, item, tool, field=None, value=None, reset=False, action=None, file=None
 ):
-    # A file sent is an upload, closed once the write returns: its bytes are kept as base64.
-    sent = None if file is None else {
-        "name": file.name, "data": base64.b64encode(file.open().read()).decode("ascii")
-    }
-    WRITES.append({"root": root, "item": item, "tool": tool, "field": field, "value": value,
-                   "reset": reset, "action": action, "file": sent})
     if action == "make":
         return {"select": f"molecular/{context.project.items('molecular')[0]}"}
     if action == "show":
@@ -202,7 +193,6 @@ def tree(context):
 
 
 def tree_act(context, root, node, action):
-    WRITES.append({"root": root, "node": node, "action": action})
     if action == "add":
         VALUES["added"] = True
         context.changed("panes:tree")
@@ -213,21 +203,12 @@ def tree_act(context, root, node, action):
     return None
 
 
-def writes(context):
-    return WRITES
-
-
 def shown(context, root, item, tool):
-    SHOWN.append({"root": root, "item": item, "tool": tool})
-
-
-def shown_list(context):
-    return SHOWN
+    return None
 
 
 def reset(context):
     VALUES.clear()
-    SHOWN.clear()
     context.changed("panes:form")
     context.changed("panes:tree")
 
@@ -236,9 +217,7 @@ def register(registrar):
     registrar.written_for(0)
     registrar.workbench_plugin(
         "panes", Path(__file__).parent / "panes_front", api=0,
-        reads={
-            "form": form, "writes": writes, "states": states, "shown": shown_list, "tree": tree,
-        },
+        reads={"form": form, "states": states, "tree": tree},
         writes={
             "set": set_value, "state": set_state, "shown": shown, "verdict": set_verdict,
             "act": tree_act, "reset": reset,
@@ -322,7 +301,7 @@ PANES_SITE = Site("panes", _write_panes)
 
 
 def reset_panes(served: Served) -> None:
-    """Empty the fixture plugin's values and the rows it heard shown; its log of writes grows."""
+    """Empty the fixture plugin's values."""
     post(served, "panes", "reset")
 
 
@@ -381,7 +360,6 @@ def api(url: str) -> str:
 
 SERVED = "[data-tool='panes:served']"
 STUDY = "study/charged-tube"
-FOCUSED = "() => document.activeElement?.closest('[data-field]')?.dataset.field ?? null"
 OPEN_DIALOG = "() => document.querySelectorAll('[role=dialog]').length"
 NOTICE_SAYS = (
     "(text) => [...document.querySelectorAll('.np-Notice')]"
@@ -401,45 +379,3 @@ def served_form(page: Page, url: str) -> None:
     # Study's own tools stand before the fixture's under the study: its row is chosen by its tool.
     execute(page, "app:show-tool", {"item": STUDY, "tool": "panes:served"})
     page.wait_for_selector(f"{SERVED} [data-field='panes.count']", timeout=WAIT_MS)
-
-
-def _log(page: Page, read: str, count: int) -> list[dict[str, Any]]:
-    found: list[dict[str, Any]] = []
-
-    def holds() -> bool:
-        found[:] = page.evaluate(
-            "async (read) => (await (await fetch(`api/read/panes/${read}`)).json()).value", read
-        )
-        return len(found) >= count
-
-    until(holds, f"the fixture's {read} holding {count}", WRITTEN_WAIT_S)
-    return found
-
-
-def writes(page: Page, count: int) -> list[dict[str, Any]]:
-    """Return the fixture's log of writes once it holds at least ``count``."""
-    return _log(page, "writes", count)
-
-
-def shown_rows(page: Page, count: int) -> list[dict[str, Any]]:
-    """Return the rows the fixture heard shown once it holds at least ``count``."""
-    return _log(page, "shown", count)
-
-
-def pane(n: str, item: str | None = None) -> str:
-    """Return the id of the fixture's pane ``n``, of ``item`` where it names one."""
-    subject = {"n": n, **({"item": item} if item else {})}
-    pairs = "&".join(f"{key}={quote(value, safe='')}" for key, value in sorted(subject.items()))
-    return f"panes:pane?{pairs}"
-
-
-def new_model(page: Page, kind: str, name: str) -> None:
-    """Make a model of ``kind`` named ``name`` in the page's project, as its dialog does."""
-    made = page.evaluate(
-        "async ([kind, name]) => { const project = await (await fetch('api/read/frame/project'))"
-        ".json(); return (await fetch('api/write/frame/new-model', {method: 'POST', headers: "
-        "{'content-type': 'application/json'}, body: JSON.stringify({kind, name, root: "
-        "project.value.root})})).ok; }",
-        [kind, name],
-    )
-    assert made, f"the {kind} model {name} was not made"

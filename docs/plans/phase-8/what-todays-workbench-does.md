@@ -13,6 +13,10 @@ One line per thing a user does in today's workbench (`nanopnp gui --classic`, `g
 (the package that owns it, by its own entry), **restored** (WP8.13 builds it, D1), **kept** (the author's ruling,
 WP8.13 building it, D2 and D3), or **leaves** (it goes with the shell and nothing replaces it, by a ruling named).
 
+> **Outcome — most tests named under *Held by* are component tests now.** WP0.1015 moved them to `web/tests/` under the
+> same names, and the table still gives the browser file that held each one. Find a test by its name, in `tests/gui/`
+> or `web/tests/`.
+
 ## The frame
 
 | # | Today's workbench | Rebuilt | Line | Held by |
