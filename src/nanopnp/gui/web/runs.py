@@ -297,8 +297,6 @@ Scheduler = Literal["slurm", "shell"]
 SCHEDULERS: dict[Scheduler, str] = {"slurm": "Slurm", "shell": "Shell script"}
 """What a cluster script is written for, with the title each shows."""
 
-_LEAST_LIMIT_MIN = 10
-
 
 def cluster_script(
     project: Project,
@@ -317,8 +315,8 @@ def cluster_script(
     workers
         The points a plain script runs at once.
     longest_seconds
-        What the longest point is estimated to take: a Slurm job's limit is twice that, and 10
-        minutes at least. None leaves the library's own limit.
+        What the longest point is estimated to take on the one thread a job has: a Slurm job's
+        limit is twice that where it passes the library's own, which None leaves.
 
     Raises
     ------
@@ -336,8 +334,10 @@ def cluster_script(
         )
     limit = cluster.TIME_LIMIT
     if longest_seconds is not None:
-        minutes = max(math.ceil(2.0 * longest_seconds / 60.0), _LEAST_LIMIT_MIN)
-        limit = f"{minutes // 60:02d}:{minutes % 60:02d}:00"
+        hours, minutes, _ = (int(part) for part in limit.split(":"))
+        needed = math.ceil(2.0 * longest_seconds / 60.0)
+        if needed > 60 * hours + minutes:
+            limit = f"{needed // 60:02d}:{needed % 60:02d}:00"
     out = folder / "submit.sh"
     return cluster.slurm(plan, plan_file, store=store, runs=runs, workdir=root, out=out, time=limit)
 

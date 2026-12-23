@@ -486,6 +486,8 @@ press it, or reach it with Tab.
   Sobol sampling. The same seed always draws the same points, and *New seed* draws others. Only values
   that are numbers can be sampled.
 
+A sweep set up in the form holds at most 10,000 points.
+
 To use a table of points you already have, choose *Stepped list*, open *Points from a CSV* and pick a CSV
 file under *Import points…*. Its first row names the case fields, as in
 [Points from a CSV file](sweeps.md#points-from-a-csv-file). By default the rows are copied into the
@@ -503,7 +505,8 @@ estimate counts.
 Press *Run sweep* to run the points here. To run them on a cluster, choose *Slurm* or *Shell script*
 under *Cluster script* and press *Write cluster script*. The files are written into the sweep's own folder
 under `sweeps/`, which the form names. They hold this computer's paths, so write them on the machine that
-will run them.
+will run them. A Slurm job's time limit is at least two hours, and longer where your earlier solves suggest
+that a point may need it.
 
 #### Sweeps, manifests, and differences in Runs {#sweeps-manifests-and-differences-in-runs}
 

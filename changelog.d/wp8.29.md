@@ -22,7 +22,7 @@ and [the audit's ledger](../docs/plans/phase-8/audit-ledger.md) the findings it 
   each axis's origin, draws a sample, and imports a CSV of points, linked or copied in. *Plan* says how many points run
   at once and about how long they take, *Points* where each point starts, and *Write cluster script* writes the script
   into the sweep's folder. Its explanations stand behind an (i) symbol by each name, and its names above their boxes
-  while the pane is narrow.
+  while the pane is narrow. A sweep set up in the form holds at most 10,000 points.
 - **Added**: to the plugin interface, still version 0, a form's table names a field that has no column by the field's own
   label.
 - **Changed**: in `nanopnp gui`, a sweep file that does not load says why in *Sweep*, where the form read as one with no

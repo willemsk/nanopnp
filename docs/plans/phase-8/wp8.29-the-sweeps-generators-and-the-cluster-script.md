@@ -24,6 +24,11 @@ until the chore of [REV-8.29-1](../../project/review/REV-8.29-1.md). Evidence:
 > screen follows in a chore right after the merge (RUL-8.29-5, RUL-8.29-6); a CSV's path stays in the window of
 > *Browse…* (RUL-8.29-7).
 
+> **Outcome — the cost.** The In brief estimated about 2 sessions, 10 to 13 agent hours and about 6 touches. The log of
+> the carrying session, up to its last land before the second part's review and so without that review, reads:
+> 1 session, 16 sub-agents, 5.2 agent hours, 8 touches; claude-fable-5-2 0.27 M out, 41 M cached, claude-opus-5-6
+> 0.55 M out, 79 M cached, claude-sonnet-5-6 0.02 M out, 1 M cached.
+
 This plan executes the [Phase 8 plan](phase-8-the-workbench-rebuilt.md)'s WP8.29 entry. `SPECIFICATION.md` governs;
 every identifier here is a pointer into it, and where they disagree the plan is wrong.
 
@@ -371,7 +376,7 @@ each written through `_write_rows`:
 | `sample-method`, `sample-count`, `sample-seed`, the action `new-seed` | The sample's keys, at first `latin_hypercube`, 8 and 1; *New seed* adds 1 |
 | `points-file`, `points-linked` | A CSV chosen on the workbench's computer, the browser opening in the project's `inputs/`. Linked, the axis is `csv:` with the path `ProjectInputs.add(path, link=True)` gives, or `../inputs/<name>` for a file inside `inputs/`, built by `written_axes` with `beside`; not linked, its rows as `assignments:` |
 | the action `copy-points` | `SweepDocument.imported()` |
-| `script-scheduler`, the action `write-script` | Plans as `queue_sweep` does and writes `cluster.slurm` or `cluster.shell` with the project's `store/` and `runs/`, the time twice the estimate's longest point, at least ten minutes, where it has one |
+| `script-scheduler`, the action `write-script` | Plans as `queue_sweep` does and writes `cluster.slurm` or `cluster.shell` with the project's `store/` and `runs/`, the time twice the longest point's, counted from the full ladder and times *Threads per solve*, since a job has one thread, and the library's limit at least |
 
 > **Outcome — a row's fields are named by their labels.** The forms of one table hold different fields, so no column
 > can head them: the host's `FormTable` names a field that has no column by the field's own label, and its box by that

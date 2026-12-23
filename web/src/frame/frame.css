@@ -3082,6 +3082,11 @@ code {
   overflow-wrap: break-word;
 }
 
+/* It takes the focus from a press on its text alone, and is no stop of the Tab key. */
+.np-InfoBox:focus {
+  outline: none;
+}
+
 /* In a form that explains itself so, every name stands above its box while the pane is narrow, as it is at the usual
    window: a field's label, and in a table the row's label and each part's key; the columns' heads, which then stand
    over nothing, go. Its parts stand side by side as far as the pane allows. */

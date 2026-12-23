@@ -846,8 +846,27 @@ def test_ver123_m_an_explanation_opens_by_its_symbol_describes_its_control_and_s
         box.hover()
         page.context.clock.run_for(2 * HOVER_MS)
         expect(box).to_be_visible()
+        # A press on its text takes the focus from the symbol, and the box stays to be read.
+        symbol.click()
+        box.click(position={"x": 4, "y": 4})
+        expect(symbol).not_to_be_focused()
+        page.context.clock.run_for(2 * HOVER_MS)
+        expect(box).to_be_visible()
+        page.keyboard.press("Escape")
+        page.evaluate("() => document.activeElement?.blur()")
         page.mouse.move(2, 2)
+        page.context.clock.run_for(2 * HOVER_MS)
         expect(box).to_be_hidden()
+        # The glossary opened from its term gives the focus back to the symbol, not to the page.
+        symbol.focus()
+        page.keyboard.press("Tab")
+        page.keyboard.press("Enter")
+        glossary = page.get_by_role("dialog")
+        expect(glossary).to_be_visible()
+        expect(box).to_be_hidden()
+        page.keyboard.press("Escape")
+        expect(glossary).to_be_hidden()
+        expect(symbol).to_be_focused()
         assert said
         assert page.locator(form("sweep", ".np-Help")).count() == 0
         assert shown.errors == []
