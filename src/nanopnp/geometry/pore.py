@@ -119,7 +119,7 @@ class CylinderPore:
             expected = name_by_faces(faces, midpoint)
             if expected is None or (name or MOUTH) != expected:
                 raise RegionGateError(
-                    criterion="cylinder edge naming",
+                    criterion="pore shape 'cylinder' edge naming",
                     measured=f"an edge of the faces {', '.join(sorted(faces)) or 'none'} "
                     f"named {name or MOUTH}",
                     threshold=f"the name {expected}"
