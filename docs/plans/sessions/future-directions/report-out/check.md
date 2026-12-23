@@ -164,3 +164,16 @@ number: the line that says whose statements Spike 3's part on the replan holds; 
 and "at or between" the levels that Spike 2 solved. R6 was not run again on this version. Spike
 4's slot stays open, and its section and the whole front part are checked again when it is filled.
 
+## The author's approval
+
+The writer made the fourth check's four repairs and its notes at `ed83736`, changing no verdict,
+ruling or measured number, and read each changed line against its source itself; no agent checked
+that last commit. The report, its figure specification and its table of sources were copied to this
+branch from that commit, at `b34c2ac`, and put to the author.
+
+On 23 December 2026 the author answered **"Approve report text"**. The text of `report.md` at
+`ed83736` is the approved text from which stage 2 starts, with Spike 4's slot open, as the author's
+answer "Start with a slot open" allows. The writer's session stays open for that slot. The second
+brief, for the figures, the four animations, the explorable page and the slides, is written next,
+reviewed independently and put to the author before any builder starts.
+
