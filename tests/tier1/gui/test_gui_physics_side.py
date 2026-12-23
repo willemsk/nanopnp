@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+import shutil
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
@@ -13,6 +15,7 @@ from nanopnp.api.project import Project
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.paths import correction_file
 from nanopnp.gui.web import physics
+from nanopnp.gui.web.fields import FIELDS, label_of
 from nanopnp.gui.web.physics import (
     MODEL,
     NAMES,
@@ -21,8 +24,10 @@ from nanopnp.gui.web.physics import (
     SPECIES,
     PhysicsModel,
 )
+from nanopnp.gui.web.plane import electrolyte_chart
 from nanopnp.gui.web.screens import SUITES
 from nanopnp.gui.web.states import boot
+from nanopnp.gui.workbench.frame import FrameSide
 from nanopnp.gui.workbench.history import Step
 from nanopnp.gui.workbench.interface import Arrays, Context, Look
 from nanopnp.gui.workbench.opened import Opened
@@ -30,6 +35,7 @@ from nanopnp.gui.workbench.suites.physics import TOPIC, PhysicsSide
 from nanopnp.io.switches import SWITCHES
 from nanopnp.materials.corrections import load_corrections
 from nanopnp.physics.registry import MODELS, declaration
+from nanopnp.plot.data import mesh_of
 from tests.tier1.pipeline.test_extensions import _added, _declared, isolated  # noqa: F401
 
 TOOLS = next(suite for suite in SUITES if suite.id == "physics").tools
@@ -225,6 +231,22 @@ def test_physics_side_a_change_of_model_then_undo_leaves_the_file_as_it_was(benc
     assert "chosen" not in _notes(bench.pane("equations"))
 
 
+def test_physics_side_another_model_is_written_as_the_library_chooses_it_and_undone_byte_for_byte(
+    bench: Bench, tmp_path: Path
+) -> None:
+    before = bench.project.path("physics", bench.name).read_bytes()
+    copy = tmp_path / "copy"
+    shutil.copytree(bench.root, copy, ignore=shutil.ignore_patterns("store", "runs"))
+    project = Project.open(copy)
+    earlier = project.models.choose_physics(bench.name, "pnp")
+    assert MODEL in earlier
+    bench.set("equations", field=MODEL, value="pnp")
+    expected = yaml.safe_load(project.path("physics", bench.name).read_text(encoding="utf-8"))
+    assert bench.body() == expected
+    bench.set("equations", action="undo")
+    assert bench.project.path("physics", bench.name).read_bytes() == before
+
+
 def test_physics_side_with_pnp_each_switch_the_model_holds_is_held(bench: Bench) -> None:
     bench.set("equations", field=MODEL, value="pnp")
     honoured = declaration("pnp").switches
@@ -307,6 +329,22 @@ def test_physics_side_a_refused_pair_of_switches_is_the_notes_problem_and_stays_
     layers = scene.head["layers"]
     assert any(layer["kind"] == "regions" for layer in layers)
     assert not any(layer["id"].startswith("role-") for layer in layers)
+
+
+def test_physics_side_the_problems_list_names_the_refused_pairs_field_and_the_model_it_is_in(
+    bench: Bench,
+) -> None:
+    for path, value in REFUSED_PAIR:
+        bench.set("equations", field=path, value=value)
+    listed = FrameSide(bench.opened, lambda: None).problems(bench.context())
+    first = {name: listed[0][name] for name in ("path", "label", "suite", "target")}
+    assert first["path"] in dict(REFUSED_PAIR)
+    assert first == {
+        "path": first["path"],
+        "label": FIELDS[first["path"]].label,
+        "suite": "physics",
+        "target": bench.item,
+    }
 
 
 def test_physics_side_each_read_resolves_the_shown_case_once(
@@ -668,6 +706,32 @@ def test_ver118_i_the_charts_curves_of_a_correction_not_applied_are_muted(bench:
         assert series["label"].endswith(", not applied") is not applied, key
 
 
+def test_physics_side_the_charts_table_holds_the_librarys_chart_a_row_a_point(bench: Bench) -> None:
+    bench.set("equations", field=MODEL, value="epnp-ns")
+    bench.set("electrolyte", field=_model_of("diffusivity"), value=SHIPPED)
+    scene = bench.side.electrolyte(bench.context(), bench.name)
+    assert isinstance(scene, dict)
+    resolved = bench.model().resolved()
+    assert resolved is not None
+    chart = electrolyte_chart(resolved.electrolyte, resolved.concentration_M)
+    if all(each.x == chart.series[0].x for each in chart.series):
+        expected = [
+            [x, *(each.y[k] for each in chart.series)] for k, x in enumerate(chart.series[0].x)
+        ]
+    else:
+        expected = [
+            [None, x, y] for each in chart.series for x, y in zip(each.x, each.y, strict=True)
+        ]
+    rows = [[cell["value"] for cell in row] for row in scene["table"]["rows"]]
+    assert len(rows) == len(expected)
+    for row, want in zip(rows, expected, strict=True):
+        for value, wanted in zip(row, want, strict=True):
+            if wanted is None or not math.isfinite(wanted):
+                assert value is None
+            else:
+                assert value == pytest.approx(wanted, rel=1e-12, abs=0.0)
+
+
 def test_ver118_i_the_wall_graph_draws_equal_curves_once_and_none_that_is_one(
     bench: Bench,
 ) -> None:
@@ -843,6 +907,56 @@ def test_ver118_l_each_exposed_unit_is_its_fields_symbol(
     assert isinstance(scene, dict)
     (row,) = [row for row in scene["rows"] if row[1] == path.rpartition(".")[2]]
     assert row[3] == unit
+
+
+def test_physics_side_a_value_exposed_takes_its_leafs_name_and_a_row_under_its_label(
+    bench: Bench,
+) -> None:
+    path = "electrolyte.temperature_K"
+    bench.set("exposed", field="expose", value=path)
+    (entry,) = [each for each in bench.body()["exposes"] if each["path"] == path]
+    assert entry["name"] == "temperature_K"
+    row = _exposed_row(bench, path)
+    assert row["label"] == label_of(path)
+    assert row["fields"][0]["value"] == "temperature_K"
+    scene = bench.side.exposed(bench.context(), bench.name)
+    assert isinstance(scene, dict)
+    (listed,) = [each for each in scene["rows"] if each[0] == label_of(path)]
+    assert listed[1] == "temperature_K"
+
+
+def test_physics_side_the_mesh_shown_is_the_shown_studys_own_whole(bench: Bench) -> None:
+    bench.set("conditions", field="mesh", value=True)
+    try:
+        scene = bench.side.conditions(bench.context(), bench.name)
+        stored = bench.model().stored()
+    finally:
+        bench.set("conditions", field="mesh", value=False)
+    assert isinstance(scene, Arrays)
+    assert stored is not None
+    elements = mesh_of(stored.artefacts["mesh"], None)
+    assert elements is not None
+    (mesh,) = [layer for layer in scene.head["layers"] if layer["id"] == "mesh"]
+    assert len(scene.arrays[mesh["triangles"]]) == len(elements.triangles)
+
+
+def test_physics_side_another_study_shown_in_is_a_preview_and_the_models_own_says_nothing(
+    tmp_path: Path,
+) -> None:
+    # A study is never deleted, so the second one stands in a project of the test's own.
+    bench = Bench(Opened(boot("charged-tube", tmp_path)))
+    project = bench.project
+    project.models.new("physics", "other")
+    # The other model holds the values with no default, so the other study forms a case.
+    for path in ("electrolyte.species", CONCENTRATION, BIAS):
+        project.models.set_value("physics", "other", path, bench.leaf(path))
+    molecular, continuum = project.items("molecular")[0], project.items("continuum")[0]
+    project.studies.new("other", molecular, continuum, "other")
+    assert "status" not in _notes(bench.pane("equations"))
+    bench.set("equations", field="shown-in", value="other")
+    for tool in TOOLS:
+        note = _notes(bench.pane(tool.id.rpartition(":")[2]))["status"]
+        assert note["lines"] == ["A preview; the study does not change."], tool.id
 
 
 def test_ver118_l_two_tabs_hold_two_picks_two_studies_and_two_meshes(bench: Bench) -> None:
