@@ -1,0 +1,29 @@
+{
+ "models": {
+  "molecular/charged-tube": {
+   "studies": [
+    "charged-tube"
+   ],
+   "runs": 0
+  },
+  "continuum/charged-tube": {
+   "studies": [
+    "charged-tube"
+   ],
+   "runs": 0
+  },
+  "physics/charged-tube": {
+   "studies": [
+    "charged-tube"
+   ],
+   "runs": 0
+  }
+ },
+ "studies": {
+  "charged-tube": {
+   "stale": 0,
+   "headline": null,
+   "tip": "No finished run."
+  }
+ }
+}

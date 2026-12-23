@@ -1,6 +1,6 @@
 # WP0.1015 — Move most browser tests down to fast component tests
 
-**Status: being built, part 2 of 3.** Written on 22 December 2026 by Opus 5.6 at `xhigh`, for `judged small`, the author's
+**Status: being built, part 3 of 3.** Written on 22 December 2026 by Opus 5.6 at `xhigh`, for `judged small`, the author's
 choice against the recommended Fable. One helper drafted it at `fe7c083` and finished it at `ef4b195`, resumed with the
 author's three answers; a fresh helper, Opus 5.6 at high, applied [the review's ten
 findings](../../code_reviews/wp0.1015.md) at `e7ab1bd`. Inherits

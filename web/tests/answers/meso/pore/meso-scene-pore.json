@@ -1,0 +1,165 @@
+{
+ "document": {
+  "metadata": {
+   "version": "1.4"
+  },
+  "root": {
+   "kind": "root",
+   "children": [
+    {
+     "kind": "download",
+     "params": {
+      "url": "api/read/meso/file?model=pore&what=structure&v=1c57b22ce0c7f598-7d23432535de&frame=0"
+     },
+     "children": [
+      {
+       "kind": "parse",
+       "params": {
+        "format": "pdb"
+       },
+       "children": [
+        {
+         "kind": "structure",
+         "params": {
+          "type": "model"
+         },
+         "children": [
+          {
+           "kind": "component",
+           "params": {
+            "selector": "all"
+           },
+           "children": [
+            {
+             "kind": "representation",
+             "params": {
+              "type": "cartoon"
+             },
+             "children": [
+              {
+               "kind": "color",
+               "params": {
+                "color": "#b9bcc2"
+               }
+              },
+              {
+               "kind": "color_from_uri",
+               "params": {
+                "uri": "api/read/meso/file?model=pore&what=annotation&colour=chain&positive=blue&v=1c57b22ce0c7f598-7d23432535de&edit=",
+                "format": "json",
+                "schema": "auth_residue"
+               }
+              },
+              {
+               "kind": "clip",
+               "params": {
+                "type": "plane",
+                "point": [
+                 0.0,
+                 0.0,
+                 0.0
+                ],
+                "normal": [
+                 -0.24821968494476923,
+                 -0.9687037668998296,
+                 -0.0
+                ]
+               }
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "kind": "primitives",
+     "params": {
+      "tooltip": "The pore's axis"
+     },
+     "children": [
+      {
+       "kind": "primitive",
+       "params": {
+        "kind": "tube",
+        "start": [
+         0.0,
+         0.0,
+         -37.659
+        ],
+        "end": [
+         0.0,
+         0.0,
+         34.984
+        ],
+        "radius": 0.6,
+        "color": "#f2c744"
+       }
+      }
+     ]
+    },
+    {
+     "kind": "camera",
+     "params": {
+      "target": [
+       0.0,
+       -0.0,
+       -1.3374999999999986
+      ],
+      "position": [
+       -26.462080062749486,
+       -103.2710868297736,
+       -1.3374999999999986
+      ],
+      "up": [
+       0.0,
+       0.0,
+       1.0
+      ]
+     }
+    }
+   ]
+  }
+ },
+ "files": {
+  "api/read/meso/file?model=pore&what=structure&v=1c57b22ce0c7f598-7d23432535de&frame=0": "api/read/meso/file?model=pore&what=structure&v=1c57b22ce0c7f598-7d23432535de&frame=0",
+  "api/read/meso/file?model=pore&what=annotation&colour=chain&positive=blue&v=1c57b22ce0c7f598-7d23432535de&edit=": "api/read/meso/file?model=pore&what=annotation&colour=chain&positive=blue&v=1c57b22ce0c7f598-7d23432535de&edit="
+ },
+ "background": "#0d0f13",
+ "topics": [
+  "continuum:model",
+  "molecular:layers",
+  "frame:queue",
+  "frame:settings",
+  "meso:look"
+ ],
+ "picked": [],
+ "bar": null,
+ "switches": [
+  {
+   "id": "subunit",
+   "label": "One subunit",
+   "on": false
+  }
+ ],
+ "keys": null,
+ "writes": {
+  "pick": "meso/pick",
+  "switch": "meso/switch"
+ },
+ "context": {
+  "root": "/project",
+  "model": "pore"
+ },
+ "framing": "1c57b22ce0c7f598",
+ "axis": [
+  -22.659,
+  19.984
+ ],
+ "empty": null,
+ "drop": null
+}
