@@ -363,13 +363,15 @@ def test_study_side_points_holds_a_row_a_planned_point_with_its_values_wave_and_
     plan = build_plan(load_sweep(source), source=source, check_meshes=False)
     table = bench.side.points(bench.context(), bench.item)
     assert isinstance(table, dict)
-    wave, state = (table["columns"].index(name) for name in ("Wave", "State"))
+    wave, start, state = (table["columns"].index(name) for name in ("Wave", "Start", "State"))
     assert len(table["rows"]) == len(plan.points) == 2
     for point, cells in zip(plan.points, table["rows"], strict=True):
         text = [cell["text"] if isinstance(cell, dict) else cell for cell in cells]
         values = [text_of(value) for value in point.assignments.values()]
         assert text[1 : 1 + len(values)] == values
         assert text[wave] == str(point.wave + 1)
+        parent = point.parent
+        assert text[start] == ("from scratch" if parent is None else f"from point {parent + 1}")
         assert text[state]
 
 
@@ -607,6 +609,100 @@ def test_ver123_j_a_recipe_stands_in_the_file_and_its_row_lists_the_librarys_val
     bench.set("sweep", field="axis-form:0", value="log")
     recipe = _axis_of(bench)["generate"]
     assert (recipe["start"], recipe["stop"], recipe["count"]) == (0.05, 0.15, 2)
+
+
+@pytest.mark.parametrize(
+    ("mode", "columns", "fields", "section"),
+    [
+        (
+            "every",
+            ["Axis", "Steps"],
+            {
+                "axis-form:0": ("Steps of bias, V", "choice", "typed"),
+                "axis:0": ("Values", "text", "-0.05, 0.05"),
+                "axis-origin:0": ("Origin", "choice", "-0.05"),
+            },
+            None,
+        ),
+        (
+            "stepped",
+            ["Axis", "Values"],
+            {"axis:0": ("Values of bias, V", "text", "-0.05, 0.05")},
+            "Points from a CSV",
+        ),
+        (
+            "sampled",
+            ["Axis", "Scale"],
+            {
+                "range-scale:0": ("Scale", "choice", "linear"),
+                "range-min:0": ("Minimum", "number", -0.05),
+                "range-max:0": ("Maximum", "number", 0.05),
+            },
+            "Sample",
+        ),
+    ],
+)
+def test_ver123_m_each_way_of_combining_rows_is_written_in_its_form_and_gives_its_fields(
+    bench: Bench,
+    mode: str,
+    columns: list[str],
+    fields: dict[str, tuple[str, str, object]],
+    section: str | None,
+) -> None:
+    # The project's own sweep is a stepped list of the bias.
+    if mode != "stepped":
+        bench.set("sweep", field="sweep-mode", value=mode)
+    form = bench.pane("sweep")
+    (table,) = (each for part in form["sections"] for each in part["tables"])
+    (row,) = table["rows"]
+    given = {each["id"]: (each["label"], each["kind"], each["value"]) for each in row["fields"]}
+    titles = [part["title"] for part in form["sections"]]
+    (axis,) = load_sweep(sweep_file(bench.project, bench.name)).axes
+    written = {"every": axis.values, "stepped": axis.assignments, "sampled": axis.sample}[mode]
+    points = bench.side.points(bench.context(), bench.item)
+    assert isinstance(points, dict)
+    assert written is not None
+    assert table["columns"] == columns
+    assert list(given) == list(fields)
+    assert given == fields
+    assert titles == [
+        "Sweep",
+        *([section] if section else []),
+        "New axis",
+        "Plan",
+        "Cluster script",
+    ]
+    if mode == "sampled":
+        assert _actions(form)["new-seed"]["held"] is None
+    assert len(points["rows"]) == len(axis.points()) == (8 if mode == "sampled" else 2)
+
+
+def test_ver123_m_symmetric_steps_start_from_the_values_held_and_list_their_own(
+    bench: Bench,
+) -> None:
+    bench.set("sweep", field="sweep-mode", value="every")
+    bench.set("sweep", field="axis-form:0", value="symmetric")
+    (row,) = _rows(bench.pane("sweep"), "axes").values()
+    first = {each["id"]: (each["label"], each["kind"], each["value"]) for each in row["fields"]}
+    said = [row["lines"]]
+    for field, value in (("axis-max:0", "0.15"), ("axis-count:0", "3")):
+        bench.set("sweep", field=field, value=value)
+        said.append(_axis_lines(bench))
+    points = bench.side.points(bench.context(), bench.item)
+    assert isinstance(points, dict)
+    assert first == {
+        "axis-form:0": ("Steps of bias, V", "choice", "symmetric"),
+        "axis-max:0": ("Largest", "number", 0.05),
+        "axis-count:0": ("Count each side", "number", 1),
+        "axis-zero:0": ("With 0", "toggle", False),
+        "axis-origin:0": ("Origin", "choice", "0.05"),
+    }
+    assert said == [
+        ["Values: -0.05, 0.05"],
+        ["Values: -0.15, 0.15"],
+        ["Values: -0.15, -0.1, -0.05, 0.05, 0.1, 0.15"],
+    ]
+    assert len(points["rows"]) == 6
 
 
 def test_ver123_j_an_origin_stands_only_where_it_was_chosen_and_follows_its_value(

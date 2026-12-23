@@ -1,7 +1,7 @@
-// VER-108, VER-112 (l) and VER-121 (i) to (m), on the page's side: Study over the recorded solved project, its four
+// VER-108, VER-112 (l), VER-121 (i) to (m) and VER-123 (m), on the page's side: Study over the recorded solved project, its four
 // tools' forms and views, what they write, and what they draw of a run, a sweep and a refused value.
 
-import { beforeAll, beforeEach, expect, onTestFinished, test } from "vitest";
+import { beforeAll, beforeEach, expect, onTestFinished, test, vi } from "vitest";
 import { commands, userEvent, page as window_ } from "vitest/browser";
 import type { PlotScene, TableScene } from "../../src/scenes";
 import { aim, drag, press } from "../browser";
@@ -166,7 +166,7 @@ interface Section {
   title: string | null;
   notes: Note[];
   fields: Field[];
-  tables: { id: string; rows: Line[] }[];
+  tables: { id: string; columns: string[]; rows: Line[] }[];
   actions: Action[];
 }
 const pane = (tool: Tool): { sections: Section[] } =>
@@ -427,8 +427,8 @@ test("test_ver108_c_an_output_ticked_while_an_earlier_ones_read_is_late_stays_ti
 });
 
 /** Open a list by its key: a long one's popover may cover the button, where a click's release would pick an option. */
-async function openChoice(path: string): Promise<void> {
-  await focused(`${field("setup", path)} button.np-SelectButton`);
+async function openChoice(path: string, tool: Tool = "setup"): Promise<void> {
+  await focused(`${field(tool, path)} button.np-SelectButton`);
   await userEvent.keyboard("{Enter}");
   await found("[role='option']");
 }
@@ -561,8 +561,10 @@ test("test_ver108_g_points_holds_a_row_a_planned_point_with_its_values_wave_and_
   await select("sweep");
   const [view] = viewsOf("sweep");
   await drawn(view);
-  const { rows } = scene("points");
+  const { columns, rows } = scene("points");
   expect(rows).toHaveLength(2);
+  // Each point names the one its solve starts from.
+  expect(rows.map((line) => line[columns.indexOf("Start")])).toEqual(["from scratch", "from point 1"]);
   await eventually(() => rowsOf(view).map((each) => each.cells)).toEqual(
     rows.map((line) => line.map((cell) => (typeof cell === "string" ? cell : (cell as { text: string }).text))),
   );
@@ -594,6 +596,276 @@ test("test_ver108_g_an_axis_removed_at_once_holds_run_sweep_and_ctrl_z_restores_
   await found(field("sweep", "axis:0"));
   await found(`${action("sweep", "sweep")}:not([disabled])`);
   expect(written("frame/undo")).toEqual([{ root: "/project" }]);
+});
+
+/** What a field of the sweep's form reads where no answer sets it. */
+const plainField = (id: string, label: string, kind: string, value: unknown, more: Partial<Field> = {}): Field => ({
+  ...fieldOf("sweep", "sweep-mode"),
+  ...{ help: null, terms: null },
+  ...{ id, label, kind, value, choices: null },
+  ...more,
+});
+const wordsOf = (words: Record<string, string>): Field["choices"] =>
+  Object.entries(words).map(([value, label]) => ({ value, label, held: null }));
+const STEPS_OF = { typed: "Typed", linear: "Linear", log: "Logarithmic", symmetric: "Symmetric" };
+/** The one axis's fields and its table's columns, by how the rows are combined. */
+const COMBINED: Record<string, { columns: string[]; fields: () => Field[] }> = {
+  every: {
+    columns: ["Axis", "Steps"],
+    fields: () => [
+      plainField("axis-form:0", "Steps of bias, V", "choice", "typed", { choices: wordsOf(STEPS_OF) }),
+      plainField("axis:0", "Values", "text", "-0.05, 0.05"),
+      plainField("axis-origin:0", "Origin", "choice", "-0.05", {
+        choices: wordsOf({ "-0.05": "-0.05", "0.05": "0.05" }),
+      }),
+    ],
+  },
+  sampled: {
+    columns: ["Axis", "Scale"],
+    fields: () => [
+      plainField("range-scale:0", "Scale", "choice", "linear", {
+        choices: wordsOf({ linear: "Linear", log: "Logarithmic" }),
+      }),
+      plainField("range-min:0", "Minimum", "number", -0.05),
+      plainField("range-max:0", "Maximum", "number", 0.05),
+    ],
+  },
+};
+/** Combine the rows as `mode` in the answers, as `study/set` does. */
+function combined(mode: string): void {
+  const { sections } = pane("sweep");
+  fieldOf("sweep", "sweep-mode").value = mode;
+  const [axes] = sections.flatMap((each) => each.tables).filter((each) => each.id === "axes");
+  axes.columns = COMBINED[mode].columns;
+  axes.rows[0].fields = COMBINED[mode].fields();
+  // Between the axes and the new axis stands the points' own section, or the sample's.
+  const at = sections.findIndex((each) => each.title === "Points from a CSV");
+  const seed = { ...actionOf("sweep", "sweep"), id: "new-seed", label: "New seed", primary: false };
+  const sample = {
+    ...sections[at],
+    title: "Sample",
+    fields: [plainField("sample-count", "Points", "number", 8), plainField("sample-seed", "Seed", "number", 1)],
+    actions: [seed],
+  };
+  sections.splice(at, 1, ...(mode === "sampled" ? [sample] : []));
+}
+/** Give *Points* a row a value of the one axis. */
+function planned(values: string[]): void {
+  const points = scene("points");
+  const [line] = points.rows;
+  points.rows = values.map((value, index) => line.with(0, String(index + 1)).with(1, value));
+  points.keys = values.map((_, index) => String(index));
+}
+const pointsDrawn = (count: number) => eventually(() => rowsOf(viewsOf("sweep")[0]).length).toBe(count);
+/** Choose `value` in a choice of Sweep's form. */
+async function choose(path: string, value: string): Promise<void> {
+  await openChoice(path, "sweep");
+  await pressed(`[role='option'][data-key='${value}']`);
+  await eventually(() => all("[role='option']").length).toBe(0);
+}
+
+test("test_ver123_m_each_way_of_combining_rows_shows_them_and_draws_points", async () => {
+  const drawnBy: Record<string, string[]> = {
+    every: ["-0.05", "0.05"],
+    sampled: ["-0.04", "-0.03", "-0.02", "-0.01", "0.01", "0.02", "0.03", "0.04"],
+  };
+  const start = structuredClone(pane("sweep"));
+  answering("study/set", ({ value }) => {
+    pane("sweep").sections = structuredClone(start.sections);
+    combined(value as string);
+    planned(drawnBy[value as string]);
+  });
+  await select("sweep");
+  // As the project's own sweep combines them: its values step together.
+  const fields = (): (string | undefined)[] =>
+    all(form("sweep", "[data-row='axis-0'] [data-field]")).map((each) => each.dataset.field);
+  await eventually(fields).toEqual(["axis:0"]);
+  await pointsDrawn(2);
+  for (const mode of ["every", "sampled"]) {
+    await choose("sweep-mode", mode);
+    await eventually(fields).toEqual(COMBINED[mode].fields().map((each) => each.id));
+    await pointsDrawn(drawnBy[mode].length);
+  }
+  await found(`${action("sweep", "new-seed")}:not([disabled])`);
+  expect(sent()).toEqual([
+    ["study:sweep", "sweep-mode", "every"],
+    ["study:sweep", "sweep-mode", "sampled"],
+  ]);
+  expect(all(".np-ViewRefusal:not([hidden])")).toHaveLength(0);
+  expect(page.errors).toEqual([]);
+});
+
+test("test_ver123_m_symmetric_steps_set_by_their_boxes_list_their_values_and_ctrl_z_undoes_them", {
+  tags: ["ci"],
+}, async () => {
+  combined("every");
+  const steps: Record<string, string[]> = {
+    "0.05, 1": ["-0.05", "0.05"],
+    "0.15, 1": ["-0.15", "0.15"],
+    "0.15, 3": ["-0.15", "-0.1", "-0.05", "0.05", "0.1", "0.15"],
+  };
+  const axis = (): Line => table("sweep", "axes")[0];
+  const recipe = (max: number, count: number): void => {
+    const [form_, , origin] = COMBINED.every.fields();
+    const values = steps[`${max}, ${count}`];
+    axis().fields = [
+      { ...form_, value: "symmetric" },
+      plainField("axis-max:0", "Largest", "number", max),
+      plainField("axis-count:0", "Count each side", "number", count),
+      plainField("axis-zero:0", "With 0", "toggle", false),
+      {
+        ...origin,
+        value: values[values.length / 2],
+        choices: wordsOf(Object.fromEntries(values.map((v) => [v, v]))),
+      },
+    ];
+    axis().lines = [`Values: ${values.join(", ")}`];
+    planned(values);
+  };
+  const label = `Change of study ${NAME}`;
+  const steppedBack: [Line, TableScene][] = [];
+  answering("study/set", ({ field: path, value }) => {
+    steppedBack.push(structuredClone([axis(), scene("points")]));
+    const held = (id: string): number => fieldOf("sweep", id).value as number;
+    if (path === "axis-form:0") recipe(0.05, 1);
+    else if (path === "axis-max:0") recipe(Number(value), held("axis-count:0"));
+    else recipe(held("axis-max:0"), Number(value));
+    history(label);
+  });
+  answering("frame/undo", () => {
+    const [line, points] = steppedBack.pop() as [Line, TableScene];
+    table("sweep", "axes")[0] = line;
+    Object.assign(scene("points"), points);
+    history(steppedBack.length > 0 ? label : null);
+    return { label, item: ITEM, path: null, tool: null, values: null };
+  });
+  await select("sweep");
+  await choose("axis-form:0", "symmetric");
+  for (const [name, text] of [
+    ["max", "0.15"],
+    ["count", "3"],
+  ]) {
+    await userEvent.fill(await input("sweep", `axis-${name}:0`), text);
+    await userEvent.keyboard("{Enter}");
+    await eventually(() => String(fieldOf("sweep", `axis-${name}:0`).value)).toBe(text);
+    await page.quiet();
+  }
+  const said = (): (string | null)[] =>
+    all(form("sweep", "[data-row='axis-0'] .np-TableLine")).map((each) => each.textContent);
+  await eventually(said).toEqual(["Values: -0.15, -0.1, -0.05, 0.05, 0.1, 0.15"]);
+  await pointsDrawn(6);
+  expect(sent()).toEqual([
+    ["study:sweep", "axis-form:0", "symmetric"],
+    ["study:sweep", "axis-max:0", "0.15"],
+    ["study:sweep", "axis-count:0", "3"],
+  ]);
+  (document.activeElement as HTMLElement | null)?.blur();
+  for (const [lines, points] of [
+    [["Values: -0.15, 0.15"], 2],
+    [["Values: -0.05, 0.05"], 2],
+    [[], 2],
+  ] as [string[], number][]) {
+    await eventually(() => (page.state().history as { undo: string | null }).undo).not.toBeNull();
+    await userEvent.keyboard("{Control>}z{/Control}");
+    await eventually(said).toEqual(lines);
+    await page.quiet();
+    await pointsDrawn(points);
+  }
+  await found(field("sweep", "axis:0"));
+  expect(written("frame/undo")).toHaveLength(3);
+});
+
+test("test_ver123_m_sweeps_names_stand_above_their_boxes_until_the_pane_is_dragged_wide", async () => {
+  // Beside its box a long name broke inside a word at the usual window's pane.
+  combined("every");
+  await select("sweep");
+  await found(field("sweep", "axis-form:0"));
+  const host = await found(form("sweep", ".np-Form"));
+  const above = (): boolean[] => {
+    const over = (name: string, box: string, within: string): boolean =>
+      first(name, first(within, host)).getBoundingClientRect().bottom <=
+      first(box, first(within, host)).getBoundingClientRect().top + 1;
+    return [
+      over(".np-Label", ".np-SelectButton", "[data-field='sweep-mode'] .np-FieldHead"),
+      over(".np-TableLabel", ".np-SelectButton", "[data-row='axis-0']"),
+      over(".np-TableKey", ".np-FieldControl", "[data-row='axis-0'] .np-TablePart"),
+    ];
+  };
+  await page.quiet();
+  await eventually(above).toEqual([true, true, true]);
+  await eventually(() => host.scrollWidth <= host.clientWidth).toBe(true);
+  onTestFinished(() => {
+    host.style.width = "";
+  });
+  host.style.width = "480px";
+  await eventually(above).toEqual([false, false, false]);
+});
+
+/** How long an explanation's box waits before it opens or shuts under a pointer, as `Info.tsx` sets it. */
+const HOVER_MS = 200;
+test("test_ver123_m_an_explanation_opens_by_its_symbol_describes_its_control_and_shuts_on_escape", async () => {
+  await select("sweep");
+  const mode = field("sweep", "sweep-mode");
+  const symbol = (): HTMLElement => first(`${mode} [data-info] > button`);
+  const box = (): HTMLElement => first(`${mode} .np-InfoBox`);
+  const stands = (shown: boolean) => eventually(() => box().matches(":popover-open")).toBe(shown);
+  const onSymbol = () => eventually(() => document.activeElement === symbol()).toBe(true);
+  const { help } = fieldOf("sweep", "sweep-mode") as Field & { help: string };
+  expect(box().textContent).toContain(help);
+  await stands(false);
+  await eventually(() => commands.named("button", "About Combine rows as")).toBe(1);
+  const described = first(`${mode} button.np-SelectButton`).getAttribute("aria-describedby")?.split(" ") ?? [];
+  expect(described).toContain(box().id);
+  await focused(symbol);
+  await stands(true);
+  // The first of its glossary's terms is the next stop, and leaves the box open.
+  await userEvent.keyboard("{Tab}");
+  await eventually(() => document.activeElement === first("[data-term]", box())).toBe(true);
+  await stands(true);
+  await userEvent.keyboard("{Escape}");
+  await stands(false);
+  await onSymbol();
+  symbol().blur();
+  // The box's delay is run past at once, the pointer's move once the page has heard it.
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  onTestFinished(() => void vi.useRealTimers());
+  const hover = async (over: () => HTMLElement): Promise<void> => {
+    await commands.mouse([{ do: "move", ...(await aim(over)) }]);
+    await eventually(() => over().matches(":hover")).toBe(true);
+    vi.advanceTimersByTime(2 * HOVER_MS);
+  };
+  await hover(symbol);
+  await stands(true);
+  await hover(box);
+  await stands(true);
+  // A press on its text takes the focus from the symbol, and the box stays to be read.
+  await press(symbol);
+  await onSymbol();
+  const { x, y } = box().getBoundingClientRect();
+  await commands.mouse([{ do: "click", x: x + 4, y: y + 4 }]);
+  await eventually(() => document.activeElement === symbol()).toBe(false);
+  vi.advanceTimersByTime(2 * HOVER_MS);
+  await stands(true);
+  await userEvent.keyboard("{Escape}");
+  await stands(false);
+  (document.activeElement as HTMLElement | null)?.blur();
+  await commands.mouse([{ do: "move", x: 2, y: 2 }]);
+  await eventually(() => symbol().matches(":hover")).toBe(false);
+  vi.advanceTimersByTime(2 * HOVER_MS);
+  await stands(false);
+  vi.useRealTimers();
+  // The glossary opened from its term gives the focus back to the symbol, not to the page.
+  await focused(symbol);
+  await userEvent.keyboard("{Tab}");
+  await eventually(() => document.activeElement === first("[data-term]", box())).toBe(true);
+  await userEvent.keyboard("{Enter}");
+  await found("[role='dialog']");
+  await stands(false);
+  await userEvent.keyboard("{Escape}");
+  await eventually(() => all("[role='dialog']").length).toBe(0);
+  await onSymbol();
+  expect(all(form("sweep", ".np-Help"))).toHaveLength(0);
+  expect(page.errors).toEqual([]);
 });
 
 // -- (h) Runs -----------------------------------------------------------------------------------------------------

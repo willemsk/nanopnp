@@ -23,7 +23,7 @@
   "tests/suites/molecular.charged-tube.test.ts": 14.6,
   "tests/suites/molecular.test.ts": 214.8,
   "tests/suites/physics.test.ts": 48.8,
-  "tests/suites/study.test.ts": 111.6,
+  "tests/suites/study.test.ts": 128.0,
   "tests/views/equations.test.ts": 2.8,
   "tests/views/linked.test.ts": 39.3,
   "tests/views/map.test.ts": 75.8,
