@@ -1,0 +1,895 @@
+// VER-103 (b), (d), (e), (i), (j), (n), (p) to (t) and (x), VER-117 (k), on the page's side: the shared map over the
+// gallery's recorded scenes. What a map does with the frame about it is linked.test.ts's.
+
+import { beforeEach, expect, onTestFinished, test } from "vitest";
+import { commands, userEvent } from "vitest/browser";
+import type { MapHead, Marks } from "../../src/scenes";
+import type { Arrays, Field } from "../../src/workbench-api";
+import { type Answers, answersOf } from "../answers";
+import { drag, press, type Step, saved, scheme } from "../browser";
+import { type Mounted, mountView } from "../mount";
+import { all, frames, one, pixels, probeOf, shot, still, tool } from "./helpers";
+
+const TOPIC = "gallery:marks";
+const HUNDREDTH = 0.01;
+/** A point inside the pore's lumen, in nm, where the potential is defined. */
+const LUMEN: Point = [1.0, 0.5];
+/** A pixel of the map is its table's colour within this of an entry: software WebGL interpolates between entries. */
+const NEAR = 12;
+
+type Point = [number, number];
+
+interface Camera {
+  centre: Point;
+  scale: number;
+}
+
+interface BarShown {
+  scale: string;
+  span: Point;
+  ticks: { at: number; text: string }[];
+  low: number;
+  high: number;
+  low_text: string;
+  high_text: string;
+  reversed: boolean;
+}
+
+/** What the map's probe gives of what these tests read. */
+interface Probe {
+  layers: string[];
+  triangles: number;
+  picked: string[];
+  bars: Record<string, BarShown>;
+  coloured: string[];
+  linked: boolean;
+  hovered: { r_nm: number; z_nm: number; value: number | null; text: string } | null;
+  ruler: { ends: Point[]; texts: Record<string, string> | null } | null;
+  readout: string;
+  cuts: { id: string; axis: string; at_nm: number }[];
+  scene: number;
+  vertices: Point[] | null;
+  selected: number[];
+  handles: { id: string; at_nm: number; span_nm: Point }[];
+  chosen: Record<string, unknown> | null;
+  pending: { at: Point } | null;
+  tool: string;
+  outline: boolean;
+  theme: string;
+  camera: Camera;
+  plot: { left: number; top: number; width: number; height: number };
+  frames: number;
+  contextLost: number;
+}
+
+let answers: Answers;
+beforeEach(async () => {
+  answers = await answersOf("gallery/solved");
+  // A pointer over the potential's map reads the value under it, wherever it is.
+  answers["gallery/value"] = () => answers["gallery/value?quantity=potential&r_nm=1&z_nm=0.5"];
+});
+
+const POTENTIAL = "gallery/marks?quantity=potential";
+const marksOf = (read: string): Marks => answers[read] as Marks;
+const outlined = (): NonNullable<Marks["vertices"]> => marksOf("gallery/marks").vertices as never;
+const headOf = (read: string): MapHead => (answers[read] as Arrays).head as unknown as MapHead;
+
+const probe = (view: Mounted): Probe => probeOf<Probe>(view);
+/** The map's probe once it is in the window and its camera, plot box and marks stand: a pointer aims by it. */
+const settled = async (view: Mounted): Promise<Probe> => {
+  one(view, ".np-map").scrollIntoView({ block: "nearest" });
+  await still(() => {
+    const { camera, plot, vertices, pending, outline } = probe(view);
+    return [camera, plot, vertices, pending, outline];
+  });
+  return probe(view);
+};
+
+async function map(source: string, subject: Record<string, string> = {}, size?: Point): Promise<Mounted> {
+  const view = await mountView("views:map", { source: `gallery/${source}`, ...subject }, answers, size);
+  // The strip holds the marks' tools once the marks are read.
+  if (headOf(source === "field" ? `gallery/field?quantity=${subject.quantity}` : `gallery/${source}`).marks)
+    await expect.poll(() => view.element.querySelector("[data-tool='move']")).not.toBeNull();
+  return view;
+}
+const potential = (size?: Point): Promise<Mounted> => map("field", { quantity: "potential" }, size);
+
+/**
+ * Answer the gallery's write `name` as its server does: the answers changed by `change`, and then the topic of the
+ * marks, on which the map reads its scene and its marks again.
+ */
+function answering<V = Record<string, unknown>>(view: Mounted, name: string, change: (values: V) => unknown): void {
+  answers[`write/gallery/${name}`] = (values: Record<string, unknown>) => {
+    const answer = change(values as V);
+    queueMicrotask(() => view.changed(TOPIC));
+    return answer ?? null;
+  };
+}
+const written = (view: Mounted): { name: string; values: Record<string, unknown> }[] =>
+  view.writes.map(({ name, values }) => ({ name: name.replace("gallery/", ""), values }));
+const round = (value: number, digits = 2): number => Number(value.toFixed(digits));
+const hundredths = (value: number): boolean => Math.abs(value / HUNDREDTH - Math.round(value / HUNDREDTH)) < 1e-9;
+
+function near(found: number[], expected: number[], within: number): void {
+  expect(found).toHaveLength(expected.length);
+  for (const [at, value] of expected.entries())
+    expect(Math.abs(found[at] - value), `${found} is not ${expected}`).toBeLessThanOrEqual(within);
+}
+
+/** The window's pixel of a point of the plane, from the map's camera and plot box, and the reverse. */
+function pixel({ camera, plot }: Probe, [r, z]: Point): { x: number; y: number } {
+  return {
+    x: plot.left + plot.width / 2 + (r - camera.centre[0]) * camera.scale,
+    y: plot.top + plot.height / 2 - (z - camera.centre[1]) * camera.scale,
+  };
+}
+function plane({ camera, plot }: Probe, { x, y }: { x: number; y: number }): Point {
+  return [
+    camera.centre[0] + (x - plot.left - plot.width / 2) / camera.scale,
+    camera.centre[1] - (y - plot.top - plot.height / 2) / camera.scale,
+  ];
+}
+const click = (at: { x: number; y: number }): Promise<void> => commands.mouse([{ do: "click", ...at }]);
+const focus = (view: Mounted): void => one(view, ".np-map").focus();
+const keys = (typed: string): Promise<void> => userEvent.keyboard(typed);
+
+/** Press the arrows that move a mark from `start` to `end`: 0.1 nm with Shift, else 0.01. */
+async function towards(start: number, end: number, more: string, less: string): Promise<void> {
+  const steps = Math.round((end - start) / HUNDREDTH);
+  const key = steps > 0 ? more : less;
+  const tenths = Math.floor(Math.abs(steps) / 10);
+  await keys(`{Shift>}${`{${key}}`.repeat(tenths)}{/Shift}${`{${key}}`.repeat(Math.abs(steps) % 10)}`);
+}
+
+// -- (b), (i): what is drawn ----------------------------------------------------------------------------------------
+
+test("test_ver103_b_a_field_map_draws_the_scenes_layers_on_one_webgl_canvas_with_every_triangle", async () => {
+  const view = await potential();
+  const { head, arrays } = answers["gallery/field?quantity=potential"] as Arrays;
+  const { layers } = head as unknown as MapHead;
+  const [surface] = layers.filter((each) => each.kind === "surface") as unknown as { triangles: string }[];
+  await expect.poll(() => probe(view).frames).toBeGreaterThanOrEqual(1);
+  const drawn = probe(view);
+  expect(drawn.layers).toEqual(layers.map((each) => each.id));
+  expect(drawn.triangles).toBe(arrays[surface.triangles].values.length / 3);
+  expect(drawn.contextLost).toBe(0);
+  const canvases = all<HTMLCanvasElement>(view, "canvas");
+  expect(canvases.map((each) => each.getContext("webgl2") !== null)).toEqual([true]);
+  const foreign = performance
+    .getEntriesByType("resource")
+    .map((each) => each.name)
+    .filter((name) => !name.startsWith(`${location.origin}/`) && !/^(blob|data):/.test(name));
+  expect(foreign).toEqual([]);
+});
+
+/** How many of the canvas's pixels are near the dark table alone, and near the light one alone. */
+async function shares(view: Mounted): Promise<{ dark: number; light: number }> {
+  const { arrays } = answers["gallery/field?quantity=potential"] as Arrays;
+  const { data, width, height } = await shot(one(view, "canvas"));
+  const close = (table: ArrayLike<number>, at: number): boolean => {
+    for (let row = 0; row < table.length; row += 4) {
+      const away =
+        Math.abs(data[at] - table[row]) +
+        Math.abs(data[at + 1] - table[row + 1]) +
+        Math.abs(data[at + 2] - table[row + 2]);
+      if (away <= NEAR) return true;
+    }
+    return false;
+  };
+  const found = { dark: 0, light: 0 };
+  for (let y = 0; y < height; y += 3) {
+    for (let x = 0; x < width; x += 3) {
+      const at = 4 * (y * width + x);
+      const dark = close(arrays["bar.field.dark"].values as ArrayLike<number>, at);
+      const light = close(arrays["bar.field.light"].values as ArrayLike<number>, at);
+      if (dark && !light) found.dark += 1;
+      if (light && !dark) found.light += 1;
+    }
+  }
+  return found;
+}
+
+test("test_ver103_i_in_the_dark_theme_the_map_colours_by_the_scenes_dark_table", async () => {
+  const { arrays } = answers["gallery/field?quantity=potential"] as Arrays;
+  expect(arrays["bar.field.light"].values).not.toEqual(arrays["bar.field.dark"].values);
+  await scheme("dark");
+  const dark = await potential();
+  expect(probe(dark).theme).toBe("dark");
+  const inDark = await shares(dark);
+  expect(inDark.dark).toBeGreaterThan(20 * Math.max(inDark.light, 1));
+  await scheme("light");
+  const light = await potential();
+  expect(probe(light).theme).toBe("light");
+  const inLight = await shares(light);
+  expect(inLight.light).toBeGreaterThan(20 * Math.max(inLight.dark, 1));
+});
+
+// -- (d), (e), (j): the marks moved ---------------------------------------------------------------------------------
+
+/** The field `id` of the view's properties. */
+function property(view: Mounted, id: string): Field {
+  const fields = view.handle.properties?.().sections.flatMap((each) => each.fields ?? []) ?? [];
+  const found = fields.find((each) => each.id === id);
+  if (found === undefined) throw new Error(`the properties hold no ${id}`);
+  return found;
+}
+
+test("test_ver103_d_a_cut_moved_by_a_typed_value_an_arrow_and_a_drag_stands_where_it_was_written", async () => {
+  const view = await potential();
+  answering<{ at_nm: number }>(view, "move-cut", ({ at_nm }) => {
+    marksOf(POTENTIAL).cuts[0].at_nm = at_nm;
+  });
+  const cut = (): number => probe(view).cuts[0].at_nm;
+  const sent = (): number[] => {
+    expect(view.writes.map(({ name, values: { at_nm: _at, ...rest } }) => ({ name, ...rest }))).toEqual(
+      view.writes.map(() => ({ name: "gallery/move-cut", id: "c1", axis: "r" })),
+    );
+    return view.writes.map(({ values }) => values.at_nm as number);
+  };
+  await property(view, "cut:c1").set?.("1.23");
+  await expect.poll(cut).toBe(1.23);
+  expect(sent()).toEqual([1.23]);
+
+  focus(view);
+  await keys("]");
+  expect(probe(view).chosen).toEqual({ kind: "cut", id: "c1" });
+  await keys("{ArrowRight}{Shift>}{ArrowRight}{/Shift}");
+  await expect.poll(cut).toBe(1.34);
+  expect(sent()).toEqual([1.23, 1.24, 1.34]);
+  await keys("{Escape}");
+
+  // While it is dragged the line follows the pointer, and nothing is written till the release.
+  let start = pixel(await settled(view), [1.34, LUMEN[1]]);
+  const to = { x: start.x + 20, y: start.y };
+  await commands.mouse([{ do: "move", ...start }, { do: "down" }, { do: "move", ...to, steps: 4 }]);
+  const line = one<SVGLineElement>(view, "[data-cut='c1'] line.np-map-mark");
+  const plot = one(view, ".np-map-plot").getBoundingClientRect();
+  near([Number(line.getAttribute("x1")) + plot.left], [to.x], 0.5);
+  expect(sent()).toHaveLength(3);
+  await commands.mouse([{ do: "up" }]);
+  await expect.poll(cut).not.toBe(1.34);
+  expect(sent()).toHaveLength(4);
+  expect(sent()[3]).toBe(cut());
+
+  const before = await settled(view);
+  start = pixel(before, [cut(), LUMEN[1]]);
+  await drag(start, { x: 57, y: 3 });
+  await expect.poll(cut).not.toBe(before.cuts[0].at_nm);
+  expect(sent()).toHaveLength(5);
+  expect(sent()[4]).toBe(cut());
+  expect(sent().every(hundredths)).toBe(true);
+  near([cut()], [plane(before, { x: start.x + 57, y: start.y })[0]], HUNDREDTH);
+});
+
+/** Open the outline's map, its writes that choose and move a vertex answered. */
+async function outline(): Promise<Mounted> {
+  const view = await map("outline");
+  await expect.poll(() => probe(view).vertices).not.toBeNull();
+  answering<{ index: number | null }>(view, "choose-vertex", ({ index }) => {
+    outlined().chosen = index;
+    outlined().selected = index === null ? [] : [index];
+  });
+  answering<{ index: number; r_nm: number; z_nm: number }>(view, "move-vertex", ({ index, r_nm, z_nm }) => {
+    outlined().points[index] = [r_nm, z_nm];
+  });
+  return view;
+}
+
+async function chooseFirst(view: Mounted): Promise<void> {
+  focus(view);
+  await keys("]]");
+  await expect.poll(() => probe(view).chosen).toEqual({ kind: "vertex", index: 0 });
+  await expect.poll(() => outlined().chosen).toBe(0);
+}
+
+test("test_ver103_e_an_outlines_vertex_moved_by_an_arrow_and_a_drag_is_written_and_drawn_there", async () => {
+  const view = await outline();
+  const before = structuredClone(outlined().points);
+  const moves = () => written(view).filter(({ name }) => name === "move-vertex");
+  const drawn = (index: number, point: Point): void => {
+    expect(probe(view).vertices?.[index]).toEqual(point);
+    const box = one<SVGElement>(view, `[data-vertex='${index}']`).getBoundingClientRect();
+    const at = pixel(probe(view), point);
+    near([box.x + box.width / 2, box.y + box.height / 2], [at.x, at.y], 0.5);
+  };
+  const scene = probe(view).scene;
+  await chooseFirst(view);
+  await keys("{ArrowRight}");
+  const moved: Point = [round(before[0][0] + HUNDREDTH), before[0][1]];
+  await expect.poll(() => probe(view).vertices?.[0]).toEqual(moved);
+  expect(moves()).toEqual([{ name: "move-vertex", values: { index: 0, r_nm: moved[0], z_nm: moved[1] } }]);
+  await settled(view);
+  drawn(0, moved);
+  await keys("{Escape}");
+  // The corner's write has the scene read again, and a map fitted to its window fits again to the one read back.
+  await expect.poll(() => probe(view).scene).toBeGreaterThan(scene);
+
+  const held = await settled(view);
+  const start = pixel(held, before[1]);
+  await drag(start, { x: -40, y: 25 });
+  await expect.poll(() => moves()).toHaveLength(2);
+  const { index, r_nm, z_nm } = moves()[1].values as { index: number; r_nm: number; z_nm: number };
+  expect(index).toBe(1);
+  expect([r_nm, z_nm].every(hundredths)).toBe(true);
+  near([r_nm, z_nm], plane(held, { x: start.x - 40, y: start.y + 25 }), HUNDREDTH);
+  // The marks' outline, drawn while the corner moved, gives way to the scene's once read.
+  await expect.poll(() => probe(view).outline).toBe(false);
+  await settled(view);
+  drawn(1, [r_nm, z_nm]);
+  expect(all(view, "[data-outline]")).toHaveLength(0);
+});
+
+const handled = (): NonNullable<Marks["handles"]> => marksOf("gallery/handle-marks").handles as never;
+
+/** Open the map of two regions and two handles, its writes answered. */
+async function regions(): Promise<Mounted> {
+  const view = await mountView("views:map", { source: "gallery/regions" }, answers);
+  await expect.poll(() => probe(view).handles).toHaveLength(2);
+  answering<{ id: string; at_nm: number }>(view, "move-handle", ({ id, at_nm }) => {
+    for (const each of handled()) if (each.id === id) each.at_nm = at_nm;
+  });
+  return view;
+}
+
+test("test_ver103_j_a_handle_moved_by_an_arrow_a_click_and_a_drag_is_written_along_its_axis", async () => {
+  const view = await regions();
+  const before = structuredClone(handled());
+  const at = (index: number): number => probe(view).handles[index].at_nm;
+  const grip = (id: string): { x: number; y: number } => {
+    const box = one<SVGElement>(view, `[data-handle='${id}'] rect`).getBoundingClientRect();
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  };
+  const last = () => written(view).at(-1);
+  focus(view);
+  await keys("]");
+  expect(probe(view).chosen).toEqual({ kind: "handle", id: "face" });
+  await keys("{ArrowUp}{Shift>}{ArrowUp}{/Shift}");
+  const moved = round(before[0].at_nm + 0.11);
+  await expect.poll(() => at(0)).toBe(moved);
+  expect(last()).toEqual({ name: "move-handle", values: { source: "gallery", id: "face", at_nm: moved } });
+  expect(probe(view).handles[0].span_nm).toEqual(before[0].span_nm);
+  const face = await settled(view);
+  near([grip("face").y], [pixel(face, [0, moved]).y], 0.5);
+
+  // Under *Move*, by its key, a click moves the chosen handle to it, along its axis alone.
+  await keys("m");
+  expect(probe(view).tool).toBe("move");
+  const aimed = await settled(view);
+  const to = pixel(aimed, [1.0, -1.0]);
+  await click(to);
+  await expect.poll(() => at(0)).not.toBe(moved);
+  expect(last()).toEqual({ name: "move-handle", values: { source: "gallery", id: "face", at_nm: at(0) } });
+  expect(hundredths(at(0))).toBe(true);
+  near([at(0)], [plane(aimed, to)[1]], HUNDREDTH);
+  await keys("{Escape}");
+
+  const held = await settled(view);
+  const start = grip("edge");
+  await drag(start, { x: -30, y: 20 });
+  await expect.poll(() => at(1)).not.toBe(before[1].at_nm);
+  expect(last()).toEqual({ name: "move-handle", values: { source: "gallery", id: "edge", at_nm: at(1) } });
+  expect(hundredths(at(1))).toBe(true);
+  near([at(1)], [plane(held, { x: start.x - 30, y: start.y })[0]], HUNDREDTH);
+  expect(probe(view).handles[1].span_nm).toEqual(before[1].span_nm);
+  near([grip("edge").x], [pixel(await settled(view), [at(1), 0]).x], 0.5);
+});
+
+test("test_ver103_j_a_region_chosen_by_keys_is_picked", async () => {
+  const view = await regions();
+  answering<{ id: string }>(view, "pick-region", ({ id }) => {
+    for (const each of headOf("gallery/regions").layers)
+      if (each.kind === "regions") each.role = each.pick === id ? "picked" : "domain";
+    return id;
+  });
+  const right = { kind: "pick", id: "right" };
+  focus(view);
+  for (let each = 0; each < 4 && JSON.stringify(probe(view).chosen) !== JSON.stringify(right); each += 1)
+    await keys("]");
+  expect(probe(view).chosen).toEqual(right);
+  await keys("{Enter}");
+  await expect.poll(() => probe(view).picked).toEqual(["region-right"]);
+  expect(written(view)).toEqual([{ name: "pick-region", values: { source: "gallery", id: "right" } }]);
+});
+
+// -- (n): an outline's vertices -------------------------------------------------------------------------------------
+
+test("test_ver103_n_a_vertex_chosen_by_keys_is_written", async () => {
+  const view = await outline();
+  await chooseFirst(view);
+  expect(written(view).at(-1)).toEqual({ name: "choose-vertex", values: { index: 0 } });
+});
+
+test("test_ver103_n_the_scenes_chosen_vertex_is_drawn_chosen", async () => {
+  const view = await outline();
+  outlined().chosen = 2;
+  view.changed(TOPIC);
+  await expect.poll(() => probe(view).chosen).toEqual({ kind: "vertex", index: 2 });
+  expect(view.writes).toEqual([]);
+});
+
+const between = (a: Point, b: Point): Point => [round((a[0] + b[0]) / 2), round((a[1] + b[1]) / 2)];
+
+/** Answer an insertion on an edge with a vertex at its middle, chosen, and a removal with none chosen. */
+function inserting(view: Mounted): void {
+  answering<{ edge: number }>(view, "insert-vertex", ({ edge }) => {
+    const { points } = outlined();
+    points.splice(edge + 1, 0, between(points[edge], points[(edge + 1) % points.length]));
+    outlined().chosen = edge + 1;
+  });
+  answering<{ index: number }>(view, "remove-vertex", ({ index }) => {
+    outlined().points.splice(index, 1);
+    outlined().chosen = null;
+  });
+}
+
+test("test_ver103_n_insert_writes_the_chosen_vertexs_edge_and_delete_the_vertex", async () => {
+  const view = await outline();
+  inserting(view);
+  const before = structuredClone(outlined().points);
+  await chooseFirst(view);
+  await keys("{Insert}");
+  await expect.poll(() => probe(view).vertices).toEqual([before[0], between(before[0], before[1]), ...before.slice(1)]);
+  expect(written(view).at(-1)).toEqual({ name: "insert-vertex", values: { edge: 0 } });
+  await expect.poll(() => probe(view).chosen).toEqual({ kind: "vertex", index: 1 });
+  await keys("{Delete}");
+  await expect.poll(() => probe(view).vertices).toEqual(before);
+  expect(written(view).at(-1)).toEqual({ name: "remove-vertex", values: { index: 1 } });
+});
+
+test("test_ver103_n_a_double_click_on_an_edge_writes_that_edge", async () => {
+  const view = await outline();
+  inserting(view);
+  const before = structuredClone(outlined().points);
+  const held = await settled(view);
+  const [a, b] = [pixel(held, before[2]), pixel(held, before[3])];
+  await commands.mouse([{ do: "double", x: a.x + (b.x - a.x) / 3, y: a.y + (b.y - a.y) / 3 }]);
+  const inserted = [...before.slice(0, 3), between(before[2], before[3]), ...before.slice(3)];
+  await expect.poll(() => probe(view).vertices).toEqual(inserted);
+  expect(written(view)).toEqual([{ name: "insert-vertex", values: { edge: 2 } }]);
+});
+
+test("test_ver103_n_a_scene_of_another_window_is_fitted_again_while_the_view_is_fitted", async () => {
+  const view = await outline();
+  focus(view);
+  await keys("0");
+  const { scale } = (await settled(view)).camera;
+  const head = headOf("gallery/outline");
+  const [r0, r1, z0, z1] = head.window_nm;
+  // Grown to twice its size about its middle.
+  const [r, z] = [(r1 - r0) / 2, (z1 - z0) / 2];
+  head.window_nm = [r0 - r, r1 + r, z0 - z, z1 + z];
+  view.changed(TOPIC);
+  await expect.poll(() => probe(view).camera.scale).toBeLessThan(0.9 * scale);
+  near([probe(view).camera.scale / (scale / 2)], [1], 1e-9);
+  head.window_nm = [r0, r1, z0, z1];
+  view.changed(TOPIC);
+  await expect.poll(() => probe(view).camera.scale).toBeGreaterThan(0.9 * scale);
+});
+
+// -- (p): a bar's ends ----------------------------------------------------------------------------------------------
+
+/** WCAG 2.2's 1.4.12: the text spacing a reader may set, which no text may lose under. */
+function spaced(): void {
+  const style = document.createElement("style");
+  style.textContent =
+    "* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; } " +
+    "p { margin-bottom: 2em !important; }";
+  document.head.append(style);
+  onTestFinished(() => style.remove());
+}
+
+/** Write the deployed charge's ends into the bar, the longest one holds, and check that each stands whole. */
+function endsWhole(view: Mounted): void {
+  const column = one(view, ".np-map-column");
+  const end = (which: "high" | "low"): HTMLElement => one(view, `.np-map-column .np-map-bar-${which}`);
+  for (const [which, sign, number] of [
+    ["high", "≥", "4.165\u2009×\u200910⁹"],
+    ["low", "≤", "−4.165\u2009×\u200910⁹"],
+  ] as const) {
+    const part = (name: string, text: string): HTMLElement => {
+      const made = document.createElement("span");
+      made.className = name;
+      made.textContent = text;
+      return made;
+    };
+    one(view, `.np-map-column .np-map-bar-${which} .np-map-bar-text`).replaceChildren(
+      part("np-map-bar-number", `${sign}\u202f${number}\u202f`),
+      document.createElement("wbr"),
+      part("np-map-bar-unit", "C m⁻³"),
+    );
+  }
+  const around = column.getBoundingClientRect();
+  for (const each of [end("high"), end("low")]) {
+    const box = each.getBoundingClientRect();
+    expect(each.scrollWidth - each.clientWidth).toBeLessThanOrEqual(0);
+    expect(box.left).toBeGreaterThanOrEqual(around.left - 0.5);
+    expect(box.right).toBeLessThanOrEqual(around.right + 0.5);
+    expect(box.top).toBeGreaterThanOrEqual(around.top - 0.5);
+    expect(box.bottom).toBeLessThanOrEqual(around.bottom + 0.5);
+  }
+  const [high, low] = [end("high").getBoundingClientRect(), end("low").getBoundingClientRect()];
+  const apart = high.right <= low.left || low.right <= high.left || high.bottom <= low.top || low.bottom <= high.top;
+  expect(apart).toBe(true);
+}
+
+/** Wait until the bar's column and its ends stand where the style and the box leave them. */
+const laidOut = (view: Mounted): Promise<void> =>
+  still(() =>
+    all(view, ".np-map-column, .np-map-column .np-map-bar-high, .np-map-column .np-map-bar-low").map((each) => [
+      each.className,
+      each.getBoundingClientRect(),
+    ]),
+  );
+const below = (view: Mounted): boolean => one(view, ".np-map-column").classList.contains("np-map-column-below");
+
+test("test_ver103_p_a_bars_long_ends_wrap_whole_within_its_column_under_the_text_spacing", async () => {
+  const view = await potential();
+  spaced();
+  await laidOut(view);
+  expect(below(view)).toBe(false);
+  endsWhole(view);
+});
+
+test("test_ver103_p_a_bars_long_ends_wrap_whole_within_its_row_under_a_narrow_map", async () => {
+  const view = await potential([300, 640]);
+  await expect.poll(() => below(view)).toBe(true);
+  spaced();
+  await laidOut(view);
+  expect(below(view)).toBe(true);
+  endsWhole(view);
+});
+
+// -- (q), (r): what is read under the pointer and between two ends --------------------------------------------------
+
+/** Two moves, so the page reads a pointer that moves onto the point and rests there. */
+const hover = (at: { x: number; y: number }): Promise<void> =>
+  commands.mouse([
+    { do: "move", x: at.x - 3, y: at.y },
+    { do: "move", ...at },
+  ]);
+
+test("test_ver103_q_the_value_under_the_pointer_is_field_at_the_point_sent_after_r_and_z", async () => {
+  // Each point is answered a value of its own, so that an older point's value cannot stand for the last one's.
+  const recorded = answers["gallery/value?quantity=potential&r_nm=1&z_nm=0.5"] as { value: number; text: string };
+  const valued = (r: number, z: number) => ({ value: recorded.value + r + 10 * z, text: `${r + 10 * z} of its own` });
+  answers["gallery/value"] = ({ r_nm, z_nm, quantity }: Record<string, unknown>) => {
+    expect(quantity).toBe("potential");
+    return valued(Number(r_nm), Number(z_nm));
+  };
+  const view = await potential();
+  const held = await settled(view);
+  const at = pixel(held, LUMEN);
+  await hover(at);
+  await expect
+    .poll(() => {
+      const { hovered, readout } = probe(view);
+      return hovered !== null && readout.startsWith("r = ") && readout.endsWith(`, ${hovered.text}`);
+    })
+    .toBe(true);
+  const { hovered, readout } = probe(view);
+  if (hovered === null) throw new Error("the map holds no value under the pointer");
+  // The point sent is the pointer's, within a pixel.
+  near([hovered.r_nm, hovered.z_nm], plane(held, at), 1 / held.camera.scale);
+  expect(view.asked).toContain(`gallery/value?quantity=potential&r_nm=${hovered.r_nm}&z_nm=${hovered.z_nm}`);
+  expect({ value: hovered.value, text: hovered.text }).toEqual(valued(hovered.r_nm, hovered.z_nm));
+  const said = `r = ${hovered.r_nm.toFixed(2)} nm, z = ${hovered.z_nm.toFixed(2)} nm, `.replaceAll("-", "−");
+  expect(readout).toBe(`${said}${hovered.text}`);
+});
+
+/** A point of the outline's map far from its vertices, its edges and the cut at r = 0. */
+function emptyPoint(held: Probe): { x: number; y: number } {
+  const points = outlined().points;
+  const { plot } = held;
+  const right = pixel(held, [Math.max(...points.map(([r]) => r)), 0]).x + 40;
+  const low = pixel(held, [0, Math.min(...points.map(([, z]) => z))]).y + 40;
+  return { x: Math.min(right, plot.left + plot.width - 10), y: Math.min(low, plot.top + plot.height - 10) };
+}
+
+test("test_ver103_q_a_map_that_names_no_values_read_says_r_and_z_alone", async () => {
+  const view = await outline();
+  const at = emptyPoint(await settled(view));
+  await hover(at);
+  await expect.poll(() => probe(view).readout).toMatch(/^r = \S+ nm, z = \S+ nm$/);
+  await frames(2);
+  expect(probe(view).hovered).toBeNull();
+  expect(probe(view).readout).toMatch(/^r = \S+ nm, z = \S+ nm$/);
+  expect(view.asked.filter((key) => key.startsWith("gallery/value"))).toEqual([]);
+});
+
+/** Answer a ruler's read with texts of the ends it was sent. */
+function ruling(): void {
+  const recorded = answers["views/ruler?r0_nm=0.5&r1_nm=2&z0_nm=-1&z1_nm=1.5"] as Record<string, string>;
+  answers["views/ruler"] = ({ r0_nm, z0_nm, r1_nm, z1_nm }: Record<string, unknown>) =>
+    Object.fromEntries(Object.keys(recorded).map((name) => [name, `${name} of ${[r0_nm, z0_nm, r1_nm, z1_nm]}`]));
+}
+
+async function ruled(view: Mounted): Promise<Point[]> {
+  await expect.poll(() => probe(view).ruler?.texts ?? null).not.toBeNull();
+  const { ruler, readout } = probe(view);
+  const ends = ruler?.ends ?? [];
+  const text = (name: string): string => `${name} of ${ends.flat()}`;
+  expect(ruler?.texts).toEqual({ dr: text("dr"), dz: text("dz"), distance: text("distance") });
+  expect(readout).toBe(`Ruler: Δr = ${text("dr")}, Δz = ${text("dz")}, distance ${text("distance")}.`);
+  expect(all(view, "[data-ruler] text").map((each) => each.textContent)).toEqual([text("distance")]);
+  return ends;
+}
+
+test("test_ver103_r_a_ruler_set_by_two_clicks_shows_the_servers_texts_for_the_ends_sent", async () => {
+  ruling();
+  const view = await potential();
+  await press(tool(view, "ruler"));
+  expect(probe(view).tool).toBe("ruler");
+  const held = await settled(view);
+  const [first, second] = [pixel(held, [0.5, -1.0]), pixel(held, [2.0, 1.5])];
+  await click(first);
+  await click(second);
+  const ends = await ruled(view);
+  near(ends[0], plane(held, first), 1 / held.camera.scale);
+  near(ends[1], plane(held, second), 1 / held.camera.scale);
+});
+
+test("test_ver103_r_a_ruler_set_by_keys_alone_shows_the_servers_texts_for_the_ends_sent", async () => {
+  ruling();
+  const view = await potential();
+  focus(view);
+  await keys("r");
+  const start = probe(view).pending?.at ?? [Number.NaN, Number.NaN];
+  await towards(start[0], 0.5, "ArrowRight", "ArrowLeft");
+  await keys("{Enter}");
+  await towards(start[1], start[1] + 1.23, "ArrowUp", "ArrowDown");
+  await keys("{Enter}");
+  const ends = await ruled(view);
+  near(ends[0], [0.5, start[1]], 1e-9);
+  near(ends[1], [0.5, start[1] + 1.23], 1e-9);
+});
+
+// -- (s), VER-117 (k): the modes and the strip ----------------------------------------------------------------------
+
+test("test_ver103_s_a_click_on_empty_canvas_lets_a_chosen_vertex_go_and_moves_nothing", async () => {
+  const view = await outline();
+  await chooseFirst(view);
+  const before = structuredClone(outlined().points);
+  const held = await settled(view);
+  view.writes.length = 0;
+  await click(emptyPoint(held));
+  await expect.poll(() => outlined().chosen).toBeNull();
+  expect(probe(view).chosen).toBeNull();
+  expect(probe(view).vertices).toEqual(before);
+  expect(written(view)).toEqual([{ name: "choose-vertex", values: { index: null } }]);
+});
+
+test("test_ver103_s_move_and_the_key_m_move_a_chosen_cut_and_vertex_to_the_next_click", async () => {
+  const cuts = await potential([700, 420]);
+  answering<{ at_nm: number }>(cuts, "move-cut", ({ at_nm }) => {
+    marksOf(POTENTIAL).cuts[0].at_nm = at_nm;
+  });
+  focus(cuts);
+  await keys("]");
+  expect(probe(cuts).chosen).toEqual({ kind: "cut", id: "c1" });
+  await keys("m");
+  expect(probe(cuts).tool).toBe("move");
+  let held = await settled(cuts);
+  let at = pixel(held, [1.57, LUMEN[1]]);
+  await click(at);
+  const clicked = round(plane(held, at)[0]);
+  await expect.poll(() => probe(cuts).cuts[0].at_nm).toBe(clicked);
+  expect(written(cuts)).toEqual([{ name: "move-cut", values: { id: "c1", axis: "r", at_nm: clicked } }]);
+
+  const view = await outline();
+  expect(tool(view, "move").disabled).toBe(true);
+  await chooseFirst(view);
+  expect(tool(view, "move").disabled).toBe(false);
+  await press(tool(view, "move"));
+  expect(probe(view).tool).toBe("move");
+  held = await settled(view);
+  at = emptyPoint(held);
+  await click(at);
+  const target = plane(held, at).map((value) => round(value)) as Point;
+  await expect.poll(() => probe(view).vertices?.[0]).toEqual(target);
+  expect(probe(view).tool).toBe("select");
+  expect(written(view).at(-1)).toEqual({
+    name: "move-vertex",
+    values: { index: 0, r_nm: target[0], z_nm: target[1] },
+  });
+});
+
+test("test_ver103_s_clear_marks_writes_the_marks_clear", async () => {
+  const view = await potential();
+  await press(tool(view, "clear"));
+  await expect.poll(() => written(view)).toEqual([{ name: "clear", values: {} }]);
+});
+
+test("test_ver117_k_the_marks_tools_are_named_held_with_their_reason_and_pressed_by_enter", async () => {
+  // A held tool that acted, or one drawn with no name or reason, would leave the strip's icons unreadable and their
+  // refusals unsaid.
+  const view = await outline();
+  const count = outlined().points.length;
+  const [selectAll, smooth] = [tool(view, "marks:select-all"), tool(view, "marks:smooth")];
+  answering(view, "vertex-tool", () => {
+    outlined().selected = [...outlined().points.keys()];
+    for (const each of marksOf("gallery/marks").tools ?? []) each.held = null;
+  });
+  expect([selectAll, smooth].map((each) => each.getAttribute("aria-label"))).toEqual(["Select all", "Smooth"]);
+  expect(smooth.getAttribute("aria-disabled")).toBe("true");
+  expect(smooth.getAttribute("aria-description")).toBe("Select more than one vertex.");
+  smooth.focus();
+  await keys("{Enter}");
+  await expect.poll(() => probe(view).readout).toBe("Smooth: Select more than one vertex.");
+  expect(view.writes).toEqual([]);
+  selectAll.focus();
+  await keys("{Enter}");
+  await expect.poll(() => probe(view).selected).toHaveLength(count);
+  expect(written(view)).toEqual([{ name: "vertex-tool", values: { id: "select-all" } }]);
+  await expect.poll(() => smooth.getAttribute("aria-disabled")).not.toBe("true");
+  expect(document.activeElement).toBe(selectAll);
+});
+
+test("test_ver103_s_a_middle_drag_pans_over_a_vertex_and_in_the_probes_mode_writing_nothing", async () => {
+  const middle = async (view: Mounted, from: Point, by: { x: number; y: number }): Promise<void> => {
+    const before = await settled(view);
+    const start = pixel(before, from);
+    const end = { x: start.x + by.x, y: start.y + by.y };
+    const steps: Step[] = [
+      { do: "move", ...start },
+      { do: "down", button: "middle" },
+      { do: "move", ...end, steps: 10 },
+      { do: "up", button: "middle" },
+    ];
+    await commands.mouse(steps);
+    // The point under the press stands under the release: the map moved with the pointer. The readout may grow as the
+    // press focuses the map, so the camera alone does not say it.
+    const after = probe(view);
+    expect(after.camera.scale).toBe(before.camera.scale);
+    const now = pixel(after, plane(before, start));
+    near([now.x, now.y], [end.x, end.y], 1.5);
+    await frames(2);
+    expect(view.writes).toEqual([]);
+  };
+  const vertices = await outline();
+  await middle(vertices, outlined().points[1], { x: -40, y: 25 });
+  const field = await potential();
+  await press(tool(field, "probe"));
+  expect(probe(field).tool).toBe("probe");
+  await middle(field, LUMEN, { x: 30, y: -20 });
+});
+
+// -- (t): a bar's scale ---------------------------------------------------------------------------------------------
+
+type Kind = "log" | "symlog";
+
+/** A value on a bar's scale, as WB-111 defines it, and a value of a coordinate there; `width` a thousandth where unset. */
+const linearWidth = (low: number, high: number, width?: number): number =>
+  width ?? 1e-3 * Math.max(Math.abs(low), Math.abs(high));
+const coordinate = (value: number, kind: Kind, low: number, w: number): number =>
+  kind === "log" ? Math.log10(Math.max(value, low)) : Math.sign(value) * Math.log10(1 + Math.abs(value) / w);
+const valueAt = (at: number, kind: Kind, w: number): number =>
+  kind === "log" ? 10 ** at : Math.sign(at) * w * (10 ** Math.abs(at) - 1);
+
+const drawnValues = (view: Mounted): Record<string, { range: Point; values: (number | null)[] }> =>
+  view.handle.measures?.values() as never;
+
+/** A layer's values as the map draws them now, on its bar's linear scale; null where it draws none. */
+function linear(view: Mounted, layer: string): (number | null)[] {
+  return drawnValues(view)[layer].values;
+}
+
+/** Check a bar read again on `kind`: its ends' and its ticks' texts, and the values it draws. */
+async function scaled(
+  view: Mounted,
+  bar: string,
+  layer: string,
+  kind: Kind,
+  plain: (number | null)[],
+  asked: string,
+  width?: number,
+): Promise<void> {
+  await expect.poll(() => view.asked.at(-1)).toBe(asked);
+  const recorded = headOf(asked).bars[bar];
+  await expect.poll(() => probe(view).bars[bar]?.span).toEqual(recorded.span);
+  await expect.poll(() => probe(view).coloured).toContain(layer);
+  const shown = probe(view).bars[bar];
+  expect(shown.scale).toBe(kind);
+  const panel = `[data-bar='${bar}']`;
+  const ticks = (): (string | null)[] => all(view, `${panel} .np-map-bar-tick-text`).map((each) => each.textContent);
+  await expect.poll(ticks).toEqual(recorded.ticks.map((tick) => tick.text));
+  expect(ticks().length).toBeGreaterThan(0);
+  for (const end of ["low", "high"] as const)
+    expect(
+      one(view, `${panel} .np-map-bar-${end} .np-map-bar-text`).textContent?.endsWith(recorded[`${end}_text`]),
+    ).toBe(true);
+  // The table spans the bar's coordinate, and the values drawn are the linear values on its scale.
+  const { low, high } = shown;
+  const w = linearWidth(low, high, width);
+  near(shown.span, [coordinate(low, kind, low, w), coordinate(high, kind, low, w)], 1e-9);
+  const { range, values } = drawnValues(view)[layer];
+  near(range, shown.span, 1e-6 * Math.max(...shown.span.map(Math.abs)));
+  const expected = plain.map((value) => (value === null ? null : coordinate(value, kind, low, w)));
+  const scale = Math.max(...expected.map((value) => Math.abs(value ?? 0)));
+  expect(values.map((value) => value === null)).toEqual(expected.map((value) => value === null));
+  const away = values.map((value, at) => Math.abs((value ?? 0) - (expected[at] ?? 0)));
+  expect(away.every((each, at) => each <= 1e-5 * Math.abs(expected[at] ?? 0) + 1e-6 * scale)).toBe(true);
+  const back = recorded.ticks.map((tick) => coordinate(valueAt(tick.at, kind, w), kind, low, w));
+  near(
+    back,
+    recorded.ticks.map((tick) => tick.at),
+    1e-9,
+  );
+}
+
+const SCALED = "test_ver103_t_a_bar_set_to_log_and_symlog_is_read_with_them_and_draws_the_servers_scale";
+
+for (const bar of ["cells", "grid"]) {
+  test(`${SCALED}_of_the_${bar}`, async () => {
+    const view = await map("scales");
+    await expect.poll(() => probe(view).coloured).toContain(bar);
+    const plain = linear(view, bar);
+    for (const kind of ["log", "symlog"] as const) {
+      await property(view, `bar:${bar}:scale`).set?.(kind);
+      await scaled(view, bar, bar, kind, plain, `gallery/scales?${bar}.scale=${kind}`);
+    }
+    if (bar !== "grid") return;
+    await property(view, "bar:grid:width").set?.("1");
+    await scaled(view, "grid", "grid", "symlog", plain, "gallery/scales?grid.scale=symlog&grid.width=1", 1);
+  });
+}
+
+test("test_ver103_t_a_bar_set_to_log_and_symlog_is_read_with_them_and_draws_the_servers_scale", async () => {
+  const view = await potential();
+  await expect.poll(() => probe(view).coloured).toHaveLength(1);
+  const [surface] = probe(view).coloured;
+  const plain = linear(view, surface);
+  for (const kind of ["symlog", "log"] as const) {
+    await property(view, "bar:field:scale").set?.(kind);
+    await scaled(view, "field", surface, kind, plain, `gallery/field?field.scale=${kind}&quantity=potential`);
+  }
+});
+
+// -- (x): two maps linked, and a picture ----------------------------------------------------------------------------
+
+test("test_ver103_x_two_maps_linked_share_the_camera_moved_in_either", async () => {
+  const sodium = await map("field", { quantity: "c_Na+_mol_m3" }, [700, 420]);
+  await press(tool(sodium, "link"));
+  const view = await potential([700, 420]);
+  await press(tool(view, "link"));
+  expect([probe(view).linked, probe(sodium).linked]).toEqual([true, true]);
+  await press(tool(view, "zoom-in"));
+  const moved = probe(view).camera;
+  expect(probe(sodium).camera).toEqual(moved);
+
+  focus(sodium);
+  await keys("{ArrowLeft}-");
+  const back = probe(sodium).camera;
+  expect(back).not.toEqual(moved);
+  expect(probe(view).camera).toEqual(back);
+  await press(tool(sodium, "link"));
+  expect(probe(sodium).linked).toBe(false);
+});
+
+test("test_ver103_x_a_maps_save_png_downloads_a_white_picture_at_twice_its_pixels", async () => {
+  await scheme("dark");
+  const files = saved();
+  const view = await potential([640, 640]);
+  const { plot } = await settled(view);
+  const box = one(view, ".np-map").getBoundingClientRect();
+  await press(tool(view, "save-png"));
+  await expect.poll(() => files).toHaveLength(1);
+  expect(files[0].name).toMatch(/\.png$/);
+  const { data, width, height } = await pixels(files[0].blob);
+  expect([width, height]).toEqual([Math.round(2 * box.width), Math.round(2 * box.height)]);
+  const at = (x: number, y: number): number[] => [...data.subarray(4 * (y * width + x), 4 * (y * width + x) + 3)];
+  expect(at(1, 1)).toEqual([255, 255, 255]);
+  const [left, top] = [Math.round(2 * (plot.left - box.x)), Math.round(2 * (plot.top - box.y))];
+  const [right, bottom] = [left + Math.round(2 * plot.width), top + Math.round(2 * plot.height)];
+  const within = (x0: number, x1: number, y0: number, y1: number): number[][] => {
+    const found = [];
+    for (let y = y0; y < y1; y += 1) for (let x = x0; x < x1; x += 1) found.push(at(x, y));
+    return found;
+  };
+  // The field is drawn at the plot's right, beyond the axis, where every point is in it.
+  const inside = within(right - 20, right - 4, top + 4, bottom - 4);
+  const inked = inside.filter((each) => each.reduce((sum, channel) => sum + (255 - channel), 0) > 30);
+  expect(inked.length / inside.length).toBeGreaterThan(0.5);
+  // The axes' texts are drawn in the light look's ink.
+  const margin = within(0, Math.max(left - 8, 1), top, bottom);
+  expect(margin.some((each) => each.reduce((sum, channel) => sum + channel, 0) < 200)).toBe(true);
+});

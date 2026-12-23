@@ -4,8 +4,9 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { commands, userEvent } from "vitest/browser";
 import type { TableScene } from "../../src/scenes";
 import { type Answers, answersOf } from "../answers";
-import { aim, clipboard, drag, press } from "../browser";
+import { aim, drag, press } from "../browser";
 import { type Mounted, mountView } from "../mount";
+import { all, copied, csvRows, one, probeOf as probe } from "./helpers";
 
 const MARKS = "gallery:marks";
 const MEANING = 1;
@@ -26,14 +27,6 @@ afterEach(() => {
 const sceneOf = (read: string): TableScene => answers[`gallery/${read}`] as TableScene;
 const table = (read: string): Promise<Mounted> => mountView("views:table", { source: `gallery/${read}` }, answers);
 
-function one<T extends HTMLElement = HTMLElement>(view: Mounted, selector: string): T {
-  const found = view.element.querySelector<T>(selector);
-  if (found === null) throw new Error(`the view holds no ${selector}`);
-  return found;
-}
-const all = (view: Mounted, selector: string): HTMLElement[] => [
-  ...view.element.querySelectorAll<HTMLElement>(selector),
-];
 const row = (view: Mounted, key: string): HTMLElement => one(view, `tbody tr[data-key='${key}']`);
 const body = (view: Mounted): HTMLElement => one(view, ".np-views-table-body");
 const head = (view: Mounted, column: number): Promise<void> =>
@@ -41,7 +34,6 @@ const head = (view: Mounted, column: number): Promise<void> =>
 const group = (view: Mounted, name: string): Promise<void> =>
   press(() => one(view, `tr[data-header='${name}'] button`));
 const filter = (view: Mounted, words: string): Promise<void> => userEvent.fill(one(view, "[data-filter]"), words);
-const probe = (view: Mounted): Record<string, unknown> => view.handle.probe?.() ?? {};
 const focused = (): string | null => (document.activeElement as HTMLElement | null)?.dataset.key ?? null;
 
 /** The keys of the rows shown, in the page's order. */
@@ -202,41 +194,6 @@ test("test_ver103_v_a_filter_neither_unfolds_a_folded_group_nor_hides_its_header
 });
 
 // -- (x) ----------------------------------------------------------------------------------------------------------
-
-/** The rows of a CSV text as RFC 4180 reads them. */
-function csvRows(text: string): string[][] {
-  const rows: string[][] = [[]];
-  let field = "";
-  let quoted = false;
-  for (let at = 0; at < text.length; at += 1) {
-    const each = text[at];
-    if (quoted) {
-      if (each !== '"') field += each;
-      else if (text[at + 1] === '"') {
-        field += '"';
-        at += 1;
-      } else quoted = false;
-    } else if (each === '"') quoted = true;
-    else if (each === "," || (each === "\r" && text[at + 1] === "\n")) {
-      rows.at(-1)?.push(field);
-      field = "";
-      if (each === "\r") {
-        rows.push([]);
-        at += 1;
-      }
-    } else field += each;
-  }
-  if (rows.at(-1)?.length === 0 && field === "") rows.pop();
-  else rows.at(-1)?.push(field);
-  return rows;
-}
-
-async function copied(view: Mounted, tool: string): Promise<string> {
-  const held = clipboard();
-  await press(() => one(view, `.np-views-strip button[data-tool='${tool}']`));
-  await expect.poll(() => held.text).not.toBe("");
-  return held.text;
-}
 
 const plain = (cells: string[]): string[] => cells.map((cell) => cell.replaceAll("$", ""));
 
