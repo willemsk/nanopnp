@@ -1,6 +1,6 @@
 # WP8.29 — The sweep's generators and the cluster script
 
-**Status: planned, not started.** Written on 23 December 2026 by Fable 5.2 at high, for the package's signals: its
+**Status: in progress.** Written on 23 December 2026 by Fable 5.2 at high, for the package's signals: its
 entry in the phase plan left three things open. One helper drafted and finished it, resumed with the author's answers,
 and a fresh helper on Fable 5.2 at high, the author's choice, wrote in the fixes of its review
 ([the report](../../code_reviews/wp8.29.md)). Inherits the Phase 8 plan's entry, its criteria 14 and 18 and its open
@@ -364,7 +364,7 @@ kept by a `Stamped`, so read once while the file stands; `follow.py:_read` stamp
 
 ### Work items
 
-- [ ] 1. `sweep/generate.py`, `sweep/document.py`, `specification/05-software-design/03-4-sweeps.md`: generated
+- [x] 1. `sweep/generate.py`, `sweep/document.py`, `specification/05-software-design/03-4-sweeps.md`: generated
   steps, their rounding, their origin and `Axis.written` (D2); done when
   `tests/tier1/sweep/test_sweep_generate.py` and `tests/tier1/sweep/test_sweep_plan.py` pass. **Executor:** main
 - [ ] 2. `sweep/generate.py`, `sweep/document.py`, `sweep/plan.py`, `sweep/collect.py`, §5.3.4: the seeded sample,
