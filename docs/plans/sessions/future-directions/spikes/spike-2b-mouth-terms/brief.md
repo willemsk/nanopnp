@@ -1,10 +1,12 @@
 # Spike 2b — two repaired mouth terms for the 1D model, on designs not yet seen: brief
 
-**Status:** draft of the parent session, 23 December 2026, asked for by the author the same day
-("Draft the brief now"), revised after an independent review of the first draft and that reviewer's
-second pass (Opus 5.6 at high effort, the same day). Not approved: no reference solve of this spike
-runs before the author approves the marks and this line says so. Planning only, not normative
-requirements: `SPECIFICATION.md` always governs.
+**Status:** approved by the author on 23 December 2026, as written, after an independent review of
+the first draft and that reviewer's second pass (Opus 5.6 at high effort, the same day). The author
+asked for the brief ("Draft the brief now"), answered "Approve and launch" to the whole, and
+answered "Keep Spike 2's mark" on M4's fourth objective. This commit precedes every reference solve
+of the spike, the reviewer's 28 probes apart, and the file is not edited afterwards; the spike's
+report records every departure from it. Planning only, not normative requirements:
+`SPECIFICATION.md` always governs.
 
 This spike follows Spike 2 of [00-overview.md](../../00-overview.md), whose
 [brief](../spike-2-1d-rom/brief.md) failed as registered on both ranges and whose
