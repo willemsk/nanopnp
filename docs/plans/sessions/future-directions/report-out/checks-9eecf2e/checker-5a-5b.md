@@ -1,9 +1,10 @@
 # The source checker of Spikes 5a and 5b: the report in full, storyboard at `9eecf2e`
 
 **Status:** the report of an independent agent of 23 December 2026, as it was handed back, with its
-lines rewrapped, its headings set one level lower and nothing else changed. [check.md](../check.md) records what the parent session
-took from it, and [ruling-12.md](../ruling-12.md) what follows. Where this report and the ruling
-differ, the ruling governs. Planning only, not normative requirements.
+lines rewrapped, its headings set one level lower and nothing else changed. [check.md](../check.md)
+records what the parent session took from it, and [ruling-12.md](../ruling-12.md) what follows.
+Where this report and the ruling differ, the ruling governs. Planning only, not normative
+requirements.
 
 ## Check of Spike 5a (6 slides) and Spike 5b (8 slides), `deck.md` and `deck-sources.md` at
 `9eecf2e`

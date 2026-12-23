@@ -1,9 +1,10 @@
 # The test reader of Spikes 5a to 5c and the closing: the report in full, storyboard at `9eecf2e`
 
 **Status:** the report of an independent agent of 23 December 2026, as it was handed back, with its
-lines rewrapped, its headings set one level lower and nothing else changed. [check.md](../check.md) records what the parent session
-took from it, and [ruling-12.md](../ruling-12.md) what follows. Where this report and the ruling
-differ, the ruling governs. Planning only, not normative requirements.
+lines rewrapped, its headings set one level lower and nothing else changed. [check.md](../check.md)
+records what the parent session took from it, and [ruling-12.md](../ruling-12.md) what follows.
+Where this report and the ruling differ, the ruling governs. Planning only, not normative
+requirements.
 
 The reader's first report read an extract from which the parent session's script had dropped the
 closing's lists. Its second report, after the rule, replaces what the first says on the closing.

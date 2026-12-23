@@ -1,9 +1,10 @@
 # The test reader of Spikes 1, 3 and 4: the report in full, storyboard at `9eecf2e`
 
 **Status:** the report of an independent agent of 23 December 2026, as it was handed back, with its
-lines rewrapped, its headings set one level lower and nothing else changed. [check.md](../check.md) records what the parent session
-took from it, and [ruling-12.md](../ruling-12.md) what follows. Where this report and the ruling
-differ, the ruling governs. Planning only, not normative requirements.
+lines rewrapped, its headings set one level lower and nothing else changed. [check.md](../check.md)
+records what the parent session took from it, and [ruling-12.md](../ruling-12.md) what follows.
+Where this report and the ruling differ, the ruling governs. Planning only, not normative
+requirements.
 
 Test reader report: Spikes 1, 3 and 4. I read the whole extract once, in order, and opened no file
 other than the brief and the extract. B is skipped because the closing is not mine.
