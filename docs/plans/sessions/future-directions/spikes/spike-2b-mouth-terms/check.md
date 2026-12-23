@@ -1,7 +1,8 @@
 # Spike 2b — the independent check of the result
 
 **Status:** record of the parent session, 23 December 2026. The spike's report, scripts and results
-are on the branch `claude/spike-2b-mouth-terms`, in this folder, at `9b848b7` as checked; this file
+are on the branch `claude/spike-2b-mouth-terms`, in this folder, at `9b848b7` as checked and at
+`64df70d` with the section its report gained afterwards; this file
 records the check that the [brief](brief.md) asks for before `00-overview.md` links the outcome.
 Planning only, not normative requirements: `SPECIFICATION.md` always governs.
 
@@ -129,8 +130,9 @@ cold, and solves and matches in a sweep of the charge.
    5 nm and 1 M on Spike 2's designs. The differences there are 3 to 4 % in all, and the reference
    resolves them. W2 does better, with ρ of 0.74 and 0.64 at 4 and 5 nm.
 2. **No hard threshold on a conductance is put on W2.** It drops strongly charged pores just above
-   the threshold, the best design at 0.02 and at 0.06 M among them. Admission at 0.8 of the median
-   kept every best design here; that is outside the verdict and untested on other designs.
+   the threshold, the best design at 0.02 and at 0.06 M among them. Admission at 0.8 of the median,
+   a level the brief fixed before any solve and outside the verdict, kept every best design on both
+   ranges.
 3. **W1's `G` is not a prediction.** It is too high for all 360 designs, by up to a factor of 2.1.
    W2's is within 20 % for 98 % of the designs at 1 nm and above, and up to 1.68 times too high in
    narrow, weakly charged pores at low salt.
@@ -149,17 +151,64 @@ The same holds for the tolerance on `t₊` that carries W2 over M4.
 Neither term has therefore earned an unqualified pass. Of the two, W2 is the better model on every
 measure but one: it ranks `G` better pooled, in the median cell and in the lowest scored cell, and
 it predicts `G` where W1 does not. Its one failure has a known mechanism, a hard threshold at the
-median, and a
-remedy that worked here after the fact. Which term Wave 2 plans with, and on what condition, is
-for the author to rule.
+median, and the brief registered the remedy outside the verdict: admission at 0.8 of the median,
+which kept every best design here. Which term Wave 2 plans with, and on what condition, is for the
+author to rule.
+
+## The spike's own answer
+
+The session added *After the independent check* to its report (`b0a40bc`, branch head `64df70d`).
+It accepts all eight findings put to it and changes no mark, class or result file. It repeated six
+from its stored files; the checker's finer mesh and its cold start need solves and stand on the
+checker's evidence.
+
+**It corrects this record on one point, and it is right.** This file first said that admission at
+0.8 of the median was found after the scores were seen. The approved brief fixed that level,
+outside the verdict, at `d45f122`, before the session's first solve. The 360 designs are therefore
+one test of it on designs not seen before. The level was chosen with Spike 2's scores in view. The
+text above now has it so.
+
+**The classes by the error in the rule,** from the session's stored files. The first row gives the
+verdict.
+
+| Errors in the rule, `G` and `t₊` | W1, whole set | W1, 1 nm and above | W2, whole set | W2, 1 nm and above |
+|---|---|---|---|---|
+| 1 %, 0.005, as registered | pass | pass | pass | fail, M4 at 0.75 |
+| 0.16 %, 0.005 | fail, M1 at 0.454 | fail, M1 at 0.454 | pass | fail, M4 at 0.75 |
+| 1 %, 0.0002 | pass | pass | fail, M4 at 0.85 | fail, M4 at 0.75 |
+| 0.16 %, 0.0002, both as measured | fail, M1 at 0.454 | fail, M1 at 0.454 | fail, M4 at 0.85 | fail, M4 at 0.75 |
+
+So W1 fails through the error on `G` alone, at 0.627 % or less, and W2 fails on the whole set
+through the tolerance on `t₊` alone, below 0.0031.
+
+**Two things it adds, which the check did not have and has not verified.**
+
+- On Spike 2's designs W2 too is under M1's floor at 1 M and 5 nm, with ρ of 0.314, and has 0.636
+  at 3.5 nm. V3 has 0.407 at 5 nm, so none of the three ranks `G`/V0 there. Both cells lie above
+  this spike's 0.6 M.
+- The level of 0.8 is not delicate here. In steps of 0.05, every level from 0.30 to 0.90 of W2's
+  own median keeps all 20 best designs on the whole set and all 12 at 1 nm and above; at 0.95 W2
+  keeps 19 and 9. The scan was made after the scores and is exploratory.
+
+It also places the clamp that the checker's own models needed: `PHY-01` clamps each ion's
+concentration before the mean that drives the corrections, at `spike2/rom.py` line 302, and the 2D
+reference applies the same clamp. The ladders' bars of 0.16 % are cautious ones, because
+`mesh-error` widens an estimate that is not asymptotic by a factor of 3.
 
 ## The author's ruling
 
-Asked on 23 December 2026 which 1D term Wave 2 should plan its pre-filter with, the choices being
-W2 with a tolerant threshold, W1 for ranking alone, no pre-filter yet, and one more registered
-test, the author answered **"W2, tolerant threshold"**. The registered classes are unchanged. Wave
-2 plans the pre-filter with W2, for ranking and for a value with a stated tolerance, and puts no
-hard threshold on a conductance. Admission at 0.8 of the median was found after the scores were
-seen, so Wave 2's plan carries a test of that tolerance on designs not yet seen before the filter
-is relied on.
+The author was asked twice on 23 December 2026 which 1D term Wave 2 should plan its pre-filter
+with, the choices being W2 with a tolerant threshold, W1 for ranking alone, no pre-filter yet, and
+one more registered test.
 
+- **The first answer was "W2, tolerant threshold".** The question said that admission at 0.8 of the
+  median had worked only after the fact, which was this record's error.
+- **Told of the error, the author answered "Reconsider the term",** and the four choices were put
+  again with the corrected facts, the classes by the error in the rule and W2's ρ at 1 M and 5 nm.
+- **The second answer was again "W2, tolerant threshold",** and it is the ruling.
+
+The registered classes are unchanged. Wave 2 plans the pre-filter with W2, for ranking and for a
+value with a stated tolerance, and puts no hard threshold on a conductance. Admission at 0.8 of the
+median counts as tested once on cylinders not seen before. The plan records the limits: uniformly
+charged cylinders, concentrations up to 0.6 M, and a new check when the filter first meets shaped
+pores.
