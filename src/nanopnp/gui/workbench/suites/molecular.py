@@ -50,7 +50,9 @@ from nanopnp.gui.web.molview import (
     protonation_view,
     residues,
     scene,
+    source_stamp,
     source_text,
+    structure_stamp,
     structure_text,
     titration_states,
     variation_most_nm,
@@ -367,7 +369,7 @@ class MolecularSide:
                     drop=self.drop(shown),
                 )
             # The viewer keeps what it read from an address, so a rebuilt structure takes a new one.
-            stamp = hashlib.sha256(text.encode()).hexdigest()[:12]
+            stamp = structure_stamp(shown) if placed is None else source_stamp(placed[0])
             structure_url = _file_url(
                 shown.name, "structure" if placed is None else "source", v=stamp
             )

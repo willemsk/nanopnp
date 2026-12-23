@@ -14,6 +14,8 @@ import { still } from "../views/helpers";
 const MODEL = "charged-tube";
 const ITEM = `continuum/${MODEL}`;
 const TOPIC = "continuum:model";
+/** The topic of Mesh's probe, which its marks alone are read again on. */
+const MARKS_TOPIC = "continuum:marks";
 const STATES = "continuum/states";
 const THICKNESS = "geometry.membrane.thickness_nm";
 const CENTRE = "geometry.membrane.centre_z_nm";
@@ -499,9 +501,13 @@ test("test_ver105_g_a_probe_placed_by_keys_says_its_elements_sicn_and_gamma_as_t
   // answer's words, and draws the value of the quality the elements are coloured by.
   const said = "Element 123: SICN 0.988, gamma 0.987";
   const value = { sicn: 0.988240572219931, gamma: 0.9870110223 };
-  answering("probe", ({ r_nm, z_nm }: { r_nm: number; z_nm: number }) => {
-    marksOf("mesh").probes = [{ r_nm, z_nm, value: value.sicn, text: said }];
-  });
+  answering(
+    "probe",
+    ({ r_nm, z_nm }: { r_nm: number; z_nm: number }) => {
+      marksOf("mesh").probes = [{ r_nm, z_nm, value: value.sicn, text: said }];
+    },
+    [MARKS_TOPIC],
+  );
   answering("set", ({ value: colour }: { value: "sicn" | "gamma" }) => {
     fieldOf("mesh", "colour").value = colour;
     for (const probe of marksOf("mesh").probes) probe.value = value[colour];
@@ -527,6 +533,37 @@ test("test_ver105_g_a_probe_placed_by_keys_says_its_elements_sicn_and_gamma_as_t
   await chosen(field("mesh", "colour"), "gamma");
   await eventually(() => map(MESH).probes[0]?.value).toBe(value.gamma);
   await eventually(() => map(MESH).probes[0]?.text).toBe(said);
+  expect(page.errors).toEqual([]);
+});
+
+test("test_ver124_c_a_probe_reads_the_marks_alone_again_and_a_change_of_the_scene_no_array_the_map_holds", async () => {
+  answering(
+    "probe",
+    ({ r_nm, z_nm }: { r_nm: number; z_nm: number }) => {
+      marksOf("mesh").probes = [{ r_nm, z_nm, value: 0.9, text: "Element 7" }];
+    },
+    [MARKS_TOPIC],
+  );
+  await show("mesh");
+  await focusMap(MESH);
+  await settledMap(MESH);
+  await page.quiet();
+  page.asked.length = 0;
+  await keys("p{Enter}");
+  await eventually(() => map(MESH).probes.length).toBe(1);
+  await page.quiet();
+  expect(page.asked.filter((each) => !each.startsWith("continuum/value?"))).toEqual([
+    `continuum/marks?model=${MODEL}&tool=mesh`,
+  ]);
+  // The element outlined is a new array, and the scene's one: the mesh's own stay with the map.
+  const scene = sceneOf("mesh", "mesh");
+  const held = Object.keys(drawing("mesh").arrays).sort();
+  const outlined = band("sicn:0.9,1.0");
+  expect(outlined).toBeGreaterThan(0);
+  page.changed(TOPIC);
+  await eventually(() => map(MESH).outlined).toBe(outlined);
+  expect(held).toContain("mesh.triangles");
+  expect(page.leftOut.get(scene)?.sort()).toEqual(held);
   expect(page.errors).toEqual([]);
 });
 

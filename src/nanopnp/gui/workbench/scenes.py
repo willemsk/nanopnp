@@ -1690,11 +1690,6 @@ def _plane_layer(
     if kind == "names":
         return LabelsLayer(**common, labels=_names(identifier, layer["names"], arrays))
     if kind == "mesh":
-        if "vertices_nm" not in layer:
-            raise InvalidValueError(
-                f"The plane's mesh layer {identifier!r} holds no vertices: draw it with "
-                "no mesh held."
-            )
         arrays[named] = _pairs(layer["vertices_nm"])
         arrays[f"{identifier}.triangles"] = np.asarray(layer["triangles"], dtype=np.uint32).reshape(
             -1, 3

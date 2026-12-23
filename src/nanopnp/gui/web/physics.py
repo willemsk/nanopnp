@@ -278,7 +278,7 @@ class PhysicsModel(BuiltModel):
         except REFUSED:
             return None
 
-    def plane(self, *, pick: str | None = None, mesh_held: str = "", mesh: bool = False) -> Plane:
+    def plane(self, *, pick: str | None = None, mesh: bool = False) -> Plane:
         """Return the Conditions view's drawing of the shown case, else of its region alone."""
         resolved = self.resolved()
         region = None
@@ -286,9 +286,7 @@ class PhysicsModel(BuiltModel):
             found = self.region_case()
             if found is not None:
                 region = (found, stored_stages(found, self.project.session().store))
-        return physics_plane(
-            resolved, self.stored(), pick=pick, mesh_held=mesh_held, mesh=mesh, region=region
-        )
+        return physics_plane(resolved, self.stored(), pick=pick, mesh=mesh, region=region)
 
     def chart(self) -> Chart:
         """Return Electrolyte's graphs of the model inside the study shown.

@@ -86,13 +86,16 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.gui.workbench.interface import Context, Look
     from nanopnp.gui.workbench.opened import Opened
 
-__all__ = ["NAME", "REBUILD_PAUSE_S", "SCENE_TOPICS", "TOPIC", "ContinuumSide"]
+__all__ = ["MARKS_TOPIC", "NAME", "REBUILD_PAUSE_S", "SCENE_TOPICS", "TOPIC", "ContinuumSide"]
 
 NAME = "continuum"
 """The plugin Continuum's front end reads and writes through."""
 
 TOPIC = ITEM_TOPICS["continuum"]
 """The topic a write of a continuum model names; Continuum's forms and views read again on it."""
+
+MARKS_TOPIC = f"{NAME}:marks"
+"""The topic of Mesh's probe, which its marks alone are read again on."""
 
 SCENE_TOPICS = (TOPIC, "frame:queue")
 """The topics on which Continuum's views read their scenes again."""
@@ -340,7 +343,7 @@ class ContinuumSide:
         return scenes.marks(
             probes=probes,
             writes={"probe": f"{NAME}/probe", "pick": f"{NAME}/pick", "clear": f"{NAME}/clear"},
-            topics=[TOPIC],
+            topics=[TOPIC, MARKS_TOPIC],
             context=where,
         )
 
@@ -463,7 +466,7 @@ class ContinuumSide:
                 raise InvalidValueError(f"A probe's place is a number, not {each!r}.")
         with self.lock:
             self.probes[self._key(shown)] = (float(r_nm), float(z_nm))
-        context.changed(TOPIC)
+        context.changed(MARKS_TOPIC)
         return True
 
     def band(self, context: Context, root: str, model: str, key: str, tool: str = "mesh") -> object:
@@ -495,7 +498,7 @@ class ContinuumSide:
         shown = self.model(context, model)
         with self.lock:
             self.probes.pop(self._key(shown), None)
-        context.changed(TOPIC)
+        context.changed(MARKS_TOPIC)
         return True
 
     def reads(self) -> dict[str, Handler]:

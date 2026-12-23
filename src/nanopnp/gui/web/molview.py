@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import gzip
+import hashlib
 import math
-from collections.abc import Collection, Mapping, Sequence
+import threading
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
@@ -32,6 +34,7 @@ __all__ = [
     "CHARGED_E",
     "COLOURINGS",
     "MOVED_COLOURS",
+    "TEXTS_HELD",
     "ChargeColours",
     "Colouring",
     "Isosurfaces",
@@ -54,7 +57,9 @@ __all__ = [
     "protonation_view",
     "scene",
     "side_view",
+    "source_stamp",
     "source_text",
+    "structure_stamp",
     "structure_text",
     "study_side_view",
     "variation_most_nm",
@@ -394,55 +399,136 @@ def _residue_key(table: ProtonationTable, residue: int, letters: dict[str, str])
     )
 
 
+TEXTS_HELD = 16
+"""How many structures' texts are kept, the last read: an overlay of ten frames, and more."""
+
+
+@dataclass(frozen=True)
+class _Drawn:
+    # A structure's text as the view draws it, its format, and the stamp of its address.
+    text: str
+    form: str
+    stamp: str
+
+
+# The texts by what each is a function of: a stage's artefact and a frame, or a file as it stands.
+_TEXTS: dict[tuple[object, ...], _Drawn] = {}
+_TEXTS_LOCK = threading.Lock()
+_NOTHING = _Drawn("", "pdb", hashlib.sha256(b"").hexdigest()[:12])
+
+
+def _kept_text(key: tuple[object, ...], read: Callable[[], tuple[str, str]]) -> _Drawn:
+    with _TEXTS_LOCK:
+        found = _TEXTS.pop(key, None)
+    if found is None:
+        text, form = read()
+        if not text:
+            # A file that could not be read now may be read later, unchanged.
+            return _NOTHING
+        found = _Drawn(text, form, hashlib.sha256(text.encode()).hexdigest()[:12])
+    with _TEXTS_LOCK:
+        _TEXTS[key] = found
+        while len(_TEXTS) > TEXTS_HELD:
+            del _TEXTS[next(iter(_TEXTS))]
+    return found
+
+
+# A file as it stands, None where there is none. Taken before the file is read, so that one written
+# meanwhile is read again.
+def _standing(kind: str, path: Path) -> tuple[object, ...] | None:
+    try:
+        stat = path.stat()
+    except OSError:
+        return None
+    return (kind, path, stat.st_mtime_ns, stat.st_size)
+
+
 def structure_text(model: MolecularModel, frame: int = 0) -> tuple[str, str]:
     """Return what the view draws of a model and its format: ``pdb`` or ``mmcif``.
 
     One protonated frame where the model is built, else one of stage 1's aligned frames, else
     the source file as it lies, a gzipped one unzipped, else nothing. A frame past the last gives
-    the last.
+    the last. The text is built once while what it is made of stands.
     """
-    table = _table(model)
-    if table is not None:
-        frame = max(0, min(frame, len(table.frame_offsets) - 2))
-        start, stop = int(table.frame_offsets[frame]), int(table.frame_offsets[frame + 1])
-        return (
-            _pdb_text(
-                table.positions_nm[start:stop],
-                table.name[start:stop].tolist(),
-                table.resname[start:stop].tolist(),
-                table.chain[start:stop].tolist(),
-                table.resid[start:stop].tolist(),
-                table.icode[start:stop].tolist(),
-            ),
-            "pdb",
-        )
-    ensemble = _ensemble(model)
-    if ensemble is not None:
-        frame = max(0, min(frame, len(ensemble.positions_nm) - 1))
-        return (
-            _pdb_text(
-                ensemble.positions_nm[frame],
-                ensemble.name.tolist(),
-                ensemble.resname.tolist(),
-                ensemble.chain.tolist(),
-                ensemble.resid.tolist(),
-                ensemble.icode.tolist(),
-            ),
-            "pdb",
-        )
-    pqr = _pqr(model)
-    if pqr is not None:
-        return pqr_pdb(pqr), "pdb"
-    case = model.case()
-    if case is None or case.structure is None:
-        return "", "pdb"
-    return source_text(Path(case.structure.source.path))
+    drawn = _structure(model, frame)
+    return drawn.text, drawn.form
+
+
+def structure_stamp(model: MolecularModel, frame: int = 0) -> str:
+    """Return the stamp of :func:`structure_text`'s text, 12 characters of its SHA-256."""
+    return _structure(model, frame).stamp
 
 
 def source_text(source: Path | None) -> tuple[str, str]:
-    """Return a structure file's text, a gzipped one unzipped, and its format; none where unread."""
+    """Return a structure file's text, a gzipped one unzipped, and its format; none where unread.
+
+    The text is read once while the file stands.
+    """
+    drawn = _source(source)
+    return drawn.text, drawn.form
+
+
+def source_stamp(source: Path | None) -> str:
+    """Return the stamp of :func:`source_text`'s text, 12 characters of its SHA-256."""
+    return _source(source).stamp
+
+
+def _structure(model: MolecularModel, frame: int) -> _Drawn:
+    held = model.artefacts()
+    frame = max(0, frame)
+    if "protonation" in held:
+        key = ("protonation", held["protonation"].hash, frame)
+        return _kept_text(key, lambda: (_table_text(model, frame), "pdb"))
+    if "structure" in held:
+        key = ("structure", held["structure"].hash, frame)
+        return _kept_text(key, lambda: (_ensemble_text(model, frame), "pdb"))
+    path = model.pqr()
+    standing = None if path is None else _standing("pqr", path)
+    pqr = pqr_frame(path)
+    if standing is not None and pqr is not None:
+        return _kept_text(standing, lambda: (pqr_pdb(pqr), "pdb"))
+    case = model.case()
+    if case is None or case.structure is None:
+        return _NOTHING
+    return _source(Path(case.structure.source.path))
+
+
+def _table_text(model: MolecularModel, frame: int) -> str:
+    table = _table(model)
+    assert table is not None
+    frame = min(frame, len(table.frame_offsets) - 2)
+    start, stop = int(table.frame_offsets[frame]), int(table.frame_offsets[frame + 1])
+    return _pdb_text(
+        table.positions_nm[start:stop],
+        table.name[start:stop].tolist(),
+        table.resname[start:stop].tolist(),
+        table.chain[start:stop].tolist(),
+        table.resid[start:stop].tolist(),
+        table.icode[start:stop].tolist(),
+    )
+
+
+def _ensemble_text(model: MolecularModel, frame: int) -> str:
+    ensemble = _ensemble(model)
+    assert ensemble is not None
+    return _pdb_text(
+        ensemble.positions_nm[min(frame, len(ensemble.positions_nm) - 1)],
+        ensemble.name.tolist(),
+        ensemble.resname.tolist(),
+        ensemble.chain.tolist(),
+        ensemble.resid.tolist(),
+        ensemble.icode.tolist(),
+    )
+
+
+def _source(source: Path | None) -> _Drawn:
     if source is None or not source.is_file():
-        return "", "pdb"
+        return _NOTHING
+    key = _standing("source", source)
+    return _NOTHING if key is None else _kept_text(key, lambda: _read_source(source))
+
+
+def _read_source(source: Path) -> tuple[str, str]:
     suffixes = [suffix.lower() for suffix in source.suffixes]
     form = "mmcif" if {".cif", ".mmcif"} & set(suffixes) else "pdb"
     if suffixes[-1:] != [".gz"]:

@@ -26,7 +26,14 @@ from nanopnp.gui.web.states import Workbench, boot, boot_project
 from nanopnp.gui.workbench.frame import FrameSide
 from nanopnp.gui.workbench.interface import Arrays, Context
 from nanopnp.gui.workbench.opened import Opened
-from nanopnp.gui.workbench.suites.continuum import GMSH_HELD, MESHER, ContinuumSide
+from nanopnp.gui.workbench.suites.continuum import (
+    GMSH_HELD,
+    MARKS_TOPIC,
+    MESHER,
+    SCENE_TOPICS,
+    TOPIC,
+    ContinuumSide,
+)
 from nanopnp.mesh.locate import locate_points
 from nanopnp.mesh.quality import in_band, quality_histogram, worst_elements
 from nanopnp.plot.data import mesh_of, region_drawing, region_faces
@@ -903,12 +910,32 @@ def test_ver105_each_write_names_the_topics_of_every_view_it_changes(looked: Ben
         ("probe", "mesh", lambda c: side.probe(c, root, name, 15.46, 0.01), {"marks"}),
         ("colour", "mesh", setting("mesh", field="colour", value="gamma"), {"mesh", "marks"}),
         ("clear", "mesh", lambda c: side.clear(c, root, name), {"marks"}),
+        ("element", "mesh", setting("mesh", action="element:3"), {"mesh"}),
         ("exposed", "exposed", setting("exposed", field="expose", value=THICKNESS), {"exposed"}),
         ("size", "mesh", setting("mesh", field=ARC, value="20"), {"form", "mesh"}),
         ("grip", "region", lambda c: side.handle(c, root, name, "reservoir", 27.5), {"region"}),
     )
-    unmoved = {"clear", "probe", "edges"}
+    unmoved = {"clear", "probe", "edges", "element"}
     for write, tool, call, changed in writes:
         reads = {"form": formed(side, item, f"continuum:{tool}"), **views}
         found = redrawn(bench.context, reads, call)
         assert found >= (changed if write in unmoved else {"form", *changed}), write
+
+    # A probe moved sends no scene again: its topic is the marks' alone, and no form's or view's.
+    listening = {each: _topics(read(bench.context())) for each, read in views.items()}
+    assert {each for each, topics in listening.items() if MARKS_TOPIC in topics} == {"marks"}
+    assert all(MARKS_TOPIC not in each["topics"] for each in side.tools(bench.context()))
+    named = {}
+    for write, _, call, _ in writes[:8]:
+        context = bench.context()
+        call(context)
+        named[write] = set(context.topics)
+    assert named.pop("probe") == named.pop("clear") == {MARKS_TOPIC}
+    assert MARKS_TOPIC not in SCENE_TOPICS
+    assert all(TOPIC in topics for topics in named.values()), named
+
+
+def _topics(value: object) -> set[str]:
+    held = value.head if isinstance(value, Arrays) else value
+    assert isinstance(held, dict)
+    return set(held["topics"])
