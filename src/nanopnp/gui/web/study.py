@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import threading
 from collections.abc import Callable, Hashable, Mapping, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar, Literal, cast
@@ -34,7 +34,18 @@ from nanopnp.io.runs import RUN_RECORD_FILENAME, held_record, record_stamp
 from nanopnp.pipeline.case import resolve
 from nanopnp.sweep.document import Axis, load_sweep
 from nanopnp.sweep.forecast import Forecast, forecast
-from nanopnp.sweep.generate import cell_value
+from nanopnp.sweep.generate import (
+    Linear,
+    Log,
+    Range,
+    Recipe,
+    Sample,
+    Symmetric,
+    cell_value,
+    rounded,
+    sampled,
+    steps,
+)
 from nanopnp.sweep.plan import PLAN_FILENAME, SweepPlan, SweepPlanError, build_plan, read_plan
 from nanopnp.sweep.run import MEMBERS_DIRNAME
 
@@ -48,8 +59,10 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.io.runs import RunRecord
 
 __all__ = [
+    "AXIS_FORMS",
     "KEPT_FILES",
     "KIND_TITLES",
+    "METHODS",
     "MODEL_PATHS",
     "PHYSICS_SHOWN",
     "RECORD_KINDS",
@@ -58,6 +71,8 @@ __all__ = [
     "STAGE_WORDS",
     "STEPS",
     "SWEEP_MODES",
+    "AxisForm",
+    "AxisRow",
     "Listed",
     "ListedSweep",
     "Planned",
@@ -65,14 +80,19 @@ __all__ = [
     "Stamped",
     "StudyModel",
     "SweepMode",
+    "SweepRows",
     "axes",
     "axis_names",
     "axis_paths",
     "case_rows",
     "charge_record",
+    "check_range",
     "default_of",
+    "first_sample",
     "first_tool",
     "forget",
+    "in_mode",
+    "is_number",
     "listed",
     "listed_runs",
     "listed_sweeps",
@@ -93,7 +113,9 @@ __all__ = [
     "point_states",
     "preflight",
     "queue_places",
+    "range_of",
     "reached",
+    "recipe_of",
     "record_of",
     "record_quantities",
     "replayed",
@@ -286,12 +308,99 @@ STAGE_WORDS = {
 }
 """Each stage's name in words, as a sweep's table of points lists what a point builds."""
 
-SweepMode = Literal["every", "stepped"]
-SWEEP_MODES: dict[SweepMode, str] = {"every": "Every combination", "stepped": "Stepped list"}
-"""The two ways a sweep's rows make its points, with the title each shows."""
+SweepMode = Literal["every", "stepped", "sampled"]
+SWEEP_MODES: dict[SweepMode, str] = {
+    "every": "Every combination",
+    "stepped": "Stepped list",
+    "sampled": "Sample",
+}
+"""The three ways a sweep's rows make its points, with the title each shows."""
+
+AxisForm = Literal["typed", "linear", "log", "symmetric"]
+AXIS_FORMS: dict[AxisForm, str] = {
+    "typed": "Typed",
+    "linear": "Linear",
+    "log": "Logarithmic",
+    "symmetric": "Symmetric",
+}
+"""How an axis's values are made, with the title each way shows."""
+
+METHODS: dict[str, str] = {"latin_hypercube": "Latin hypercube", "sobol": "Sobol"}
+"""The methods a sample is drawn by, with the title each shows."""
 
 STEPS = "steps"
 """The name of a stepped list's one axis."""
+
+SAMPLE = "sample"
+"""The name of a sample's one axis, where its file gives it none."""
+
+
+def first_sample() -> Sample:
+    """Return the sample a sweep starts with, before it holds a range."""
+    return Sample(method="latin_hypercube", count=8, seed=1, ranges={})
+
+
+@dataclass(frozen=True)
+class AxisRow:
+    """One row of a sweep's form: a path, and its values, the recipe of them or its range.
+
+    Parameters
+    ----------
+    values
+        The values the row gives, those the recipe makes where it holds one; none in a sample.
+    origin
+        The index of the value the axis declares as its origin, None where it declares none.
+    """
+
+    path: str
+    values: tuple[Any, ...] = ()
+    generate: Recipe | None = None
+    range: Range | None = None
+    origin: int | None = None
+
+    def given(self, values: Sequence[Any], generate: Recipe | None = None) -> AxisRow:
+        """Return the row with other values, its declared origin kept where they still hold it."""
+        held = None if self.origin is None else self.values[self.origin]
+        found = tuple(values)
+        origin = found.index(held) if held is not None and held in found else None
+        return AxisRow(self.path, found, generate, None, origin)
+
+    def made(self, recipe: Recipe) -> AxisRow:
+        """Return the row with the values ``recipe`` makes; refuse a recipe that makes no axis."""
+        return self.given(steps(recipe), recipe)
+
+    @property
+    def form(self) -> AxisForm:
+        """How the row's values are made."""
+        return "typed" if self.generate is None else self.generate.kind
+
+    def root(self) -> int:
+        """Return the index of the value the axis's warm starts begin at."""
+        return self.axis(self.path).origin
+
+    def axis(self, name: str) -> Axis:
+        """Return the row as an axis of its own, of the name ``name``."""
+        declared: dict[str, Any] = {} if self.origin is None else {"origin": self.origin}
+        if self.generate is not None:
+            return Axis(name=name, path=self.path, generate=self.generate, **declared)
+        return Axis(name=name, path=self.path, values=cast("Any", list(self.values)), **declared)
+
+
+@dataclass(frozen=True)
+class SweepRows:
+    """A sweep as its form shows it: how its rows make its points, the rows, and its sample.
+
+    ``sample`` gives a sample's method, count and seed; its ranges are the rows'.
+    """
+
+    mode: SweepMode
+    rows: tuple[AxisRow, ...] = ()
+    sample: Sample = field(default_factory=first_sample)
+
+    def drawn(self) -> Sample:
+        """Return the sample over the rows' ranges."""
+        ranges = {row.path: row.range for row in self.rows if row.range is not None}
+        return self.sample.model_copy(update={"ranges": ranges})
 
 
 def text_of(value: object) -> str:
@@ -340,81 +449,187 @@ def parsed(text: str) -> object:
     return cell_value(text)
 
 
-def sweep_rows(axes: Sequence[Axis]) -> tuple[SweepMode, list[tuple[str, list[Any]]]] | None:
-    """Return a sweep's axes as rows, a path and its values each, with their mode; None for none.
+def is_number(value: object) -> bool:
+    """Return whether a value is a number, and no switch."""
+    return isinstance(value, int | float) and not isinstance(value, bool)
 
-    One axis of assignments is a stepped list; axes of one path each are crossed. A file written
-    by hand in another form has no rows.
+
+def sweep_rows(axes: Sequence[Axis]) -> SweepRows | None:
+    """Return a sweep's axes as its form's rows with their mode; None where they form none.
+
+    One axis of assignments is a stepped list and one sample a sample; axes of one path each are
+    crossed. A file written by hand in another form has no rows.
     """
+    if len(axes) == 1 and axes[0].sample is not None:
+        sample = axes[0].sample
+        ranges = (AxisRow(path, range=each) for path, each in sample.ranges.items())
+        return SweepRows("sampled", tuple(ranges), sample)
     if len(axes) == 1 and axes[0].assignments is not None:
-        steps = axes[0].points()
-        paths = list(dict.fromkeys(path for step in steps for path in step))
-        if any(set(step) != set(paths) for step in steps):
+        points = axes[0].points()
+        paths = list(dict.fromkeys(path for point in points for path in point))
+        if any(set(point) != set(paths) for point in points):
             return None
-        rows: list[tuple[str, list[Any]]] = []
+        rows: list[AxisRow] = []
         for path in paths:
-            values = [step[path] for step in steps]
-            rows.append((path, values[:1] if all(v == values[0] for v in values) else values))
-        return "stepped", rows
-    if all(axis.path is not None and axis.values is not None for axis in axes):
-        return "every", [(str(axis.path), list(axis.values or ())) for axis in axes]
-    return None
+            values = tuple(point[path] for point in points)
+            rows.append(
+                AxisRow(path, values[:1] if all(v == values[0] for v in values) else values)
+            )
+        return SweepRows("stepped", tuple(rows))
+    if any(axis.path is None for axis in axes):
+        return None
+    return SweepRows(
+        "every",
+        tuple(
+            AxisRow(
+                str(axis.path),
+                tuple(point[str(axis.path)] for point in axis.points()),
+                axis.generate,
+                origin=axis.origin if "origin" in axis.model_fields_set else None,
+            )
+            for axis in axes
+        ),
+    )
 
 
-def axis_names(rows: Sequence[tuple[str, Sequence[Any]]], kept: Sequence[Axis]) -> list[str]:
+def _ends(values: Sequence[Any]) -> tuple[float, float]:
+    # The first and the last value; of one value v, 0.5 v and 1.5 v in order, or -1 and 1 for 0.
+    if any(value != values[0] for value in values):
+        return float(values[0]), float(values[-1])
+    one = float(values[0])
+    if one == 0.0:
+        return -1.0, 1.0
+    low, high = sorted(rounded(each * one, one) for each in (0.5, 1.5))
+    return low, high
+
+
+def recipe_of(form: AxisForm, values: Sequence[Any]) -> Recipe:
+    """Return the recipe a row of ``values`` starts from where its form is set to ``form``.
+
+    Raises
+    ------
+    InvalidValueError
+        If a value is no number.
+    """
+    if not all(is_number(value) for value in values):
+        raise InvalidValueError("Steps are made of numbers.", rule=("FR-24",))
+    if form == "symmetric":
+        largest = max(abs(float(value)) for value in values) or 1.0
+        zero = len(values) > 1 and 0.0 in values
+        return Symmetric(kind=form, max=largest, count=max(len(values) // 2, 1), zero=zero)
+    start, stop = _ends(values)
+    count = max(len(values), 2)
+    if form == "log":
+        return Log(kind=form, start=start, stop=stop, count=count)
+    return Linear(kind="linear", start=start, stop=stop, count=count)
+
+
+def range_of(values: Sequence[Any]) -> Range:
+    """Return the range a sample starts from over a row of numbers: its least to its greatest."""
+    low, high = _ends(sorted(float(value) for value in values))
+    return Range(min=low, max=high)
+
+
+def check_range(given: Range) -> None:
+    """Refuse a range no sample can be drawn from, in words for its field."""
+    if given.scale == "log" and given.min <= 0.0:
+        raise InvalidValueError("A logarithmic range needs a minimum above 0.", rule=("FR-24",))
+    if given.min >= given.max:
+        raise InvalidValueError(
+            f"The minimum is {given.min:g} and the maximum {given.max:g}. Set minimum < maximum.",
+            rule=("FR-24",),
+        )
+
+
+def in_mode(found: SweepRows, mode: SweepMode, labels: Mapping[str, str]) -> SweepRows:
+    """Return a sweep's rows turned to another way of making points from them.
+
+    A sample takes each row's range from its values. A sample left gives a stepped list its points
+    and every combination each range's two ends.
+
+    Raises
+    ------
+    InvalidValueError
+        If a row that a sample would draw holds a value that is no number.
+    """
+    if mode == found.mode:
+        return found
+    if mode == "sampled":
+        for row in found.rows:
+            if not all(is_number(value) for value in row.values):
+                raise InvalidValueError(
+                    "A sample draws numbers between two ends. "
+                    f"{labels.get(row.path, row.path)} takes other values, so remove its axis "
+                    "first.",
+                    case_paths=(row.path,),
+                )
+        return SweepRows(
+            mode, tuple(AxisRow(row.path, range=range_of(row.values)) for row in found.rows)
+        )
+    if found.mode != "sampled":
+        return SweepRows(mode, tuple(AxisRow(row.path, row.values) for row in found.rows))
+    if not found.rows:
+        return SweepRows(mode)
+    if mode == "stepped":
+        points = sampled(found.drawn())
+        return SweepRows(
+            mode,
+            tuple(
+                AxisRow(row.path, tuple(point[row.path] for point in points)) for row in found.rows
+            ),
+        )
+    return SweepRows(
+        mode,
+        tuple(
+            AxisRow(row.path, (row.range.min, row.range.max))
+            for row in found.rows
+            if row.range is not None
+        ),
+    )
+
+
+def axis_names(rows: Sequence[AxisRow], kept: Sequence[Axis]) -> list[str]:
     """Return each row's axis name: its file's, else its path's last part, else its whole path."""
     named = {axis.path: axis.name for axis in kept if axis.path is not None}
     names: list[str] = []
-    for path, _ in rows:
-        name = named.get(path) or path.rpartition(".")[2]
-        names.append(path if name in names else name)
+    for row in rows:
+        name = named.get(row.path) or row.path.rpartition(".")[2]
+        names.append(row.path if name in names else name)
     return names
 
 
 def written_axes(
-    mode: SweepMode,
-    rows: Sequence[tuple[str, Sequence[Any]]],
-    labels: Mapping[str, str],
-    kept: Sequence[Axis] = (),
+    found: SweepRows, labels: Mapping[str, str], kept: Sequence[Axis] = ()
 ) -> list[Axis]:
-    """Return the axes the rows write in ``mode``, each keeping its origin while it can.
+    """Return the axes a sweep's rows write; ``kept`` are its file's, whose names stand.
 
     Raises
     ------
     InvalidValueError
         If a row of a stepped list holds neither one value nor as many as the longest row.
     """
-    # The origin roots the sweep's warm starts, so an axis keeps its file's while its values
-    # still reach it.
-    origins = {axis.path: axis.origin for axis in kept if axis.path is not None}
-    if mode == "every":
-        crossed: list[Axis] = []
-        for name, (path, values) in zip(axis_names(rows, kept), rows, strict=True):
-            origin = origins.get(path, 0)
-            crossed.append(
-                Axis(
-                    name=name,
-                    path=path,
-                    values=cast("Any", list(values)),
-                    origin=origin if origin < len(values) else 0,
-                )
-            )
-        return crossed
-    longest = max(len(values) for _, values in rows)
-    for path, values in rows:
-        if len(values) not in (1, longest):
+    rows = found.rows
+    if found.mode == "every":
+        return [row.axis(name) for name, row in zip(axis_names(rows, kept), rows, strict=True)]
+    if found.mode == "sampled":
+        name = next((axis.name for axis in kept if axis.sample is not None), SAMPLE)
+        return [Axis(name=name, sample=found.drawn())]
+    longest = max(len(row.values) for row in rows)
+    for row in rows:
+        if len(row.values) not in (1, longest):
             raise InvalidValueError(
                 f"Give each row of a stepped list 1 value or {longest} values. "
-                f"{labels.get(path, path)} has {len(values)}.",
-                case_paths=(path,),
+                f"{labels.get(row.path, row.path)} has {len(row.values)}.",
+                case_paths=(row.path,),
             )
-    steps = [
-        {path: values[0] if len(values) == 1 else values[step] for path, values in rows}
+    points = [
+        {row.path: row.values[0] if len(row.values) == 1 else row.values[step] for row in rows}
         for step in range(longest)
     ]
+    # The origin roots the sweep's warm starts, so a list keeps its file's while it still holds it.
     stepped = next((axis.origin for axis in kept if axis.assignments is not None), 0)
     origin = stepped if stepped < longest else 0
-    return [Axis(name=STEPS, assignments=cast("Any", steps), origin=origin)]
+    return [Axis(name=STEPS, assignments=cast("Any", points), origin=origin)]
 
 
 def models(model: StudyModel) -> dict[str, str]:
