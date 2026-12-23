@@ -62,6 +62,7 @@ from nanopnp.pipeline.checks import (
     require_runnable,
     selected_values,
 )
+from nanopnp.pipeline.species import check_species_held
 
 _POINT_GROUP = re.compile(r"C([1-9][0-9]*)")
 
@@ -131,9 +132,10 @@ def block_electrolyte(
     Raises
     ------
     CaseValidationError
-        If the block names a correction file that is not there.
+        If the block names a correction file that is not there, or a species its files do not hold.
     """
     found = _correction_files(block, base) if files is None else files
+    check_species_held(block, found)
     return Electrolyte.from_parameter_file(
         str(found.get("electrolyte.parameters", block.parameters)),
         switches=_switches(block, found),
@@ -397,7 +399,7 @@ def resolve(
     Raises
     ------
     CaseValidationError
-        If the case names a correction file that is not there.
+        If the case names a correction file that is not there, or a species its files do not hold.
     """
     check_document(document)
     where = (base if base is not None else Path.cwd()).resolve()

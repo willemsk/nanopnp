@@ -11,7 +11,7 @@ from nanopnp.core.constants import thermal_voltage
 from nanopnp.core.errors import InvalidValueError, UnknownNameError
 from nanopnp.core.paths import correction_identity
 from nanopnp.materials import models
-from nanopnp.materials.corrections import load_corrections
+from nanopnp.materials.corrections import load_corrections, species_block
 from nanopnp.materials.forms import NUMPY_OPS, MathOps, Numeric
 
 logger = logging.getLogger(__name__)
@@ -224,15 +224,16 @@ class Electrolyte:
         active = CorrectionSwitches.for_model(model) if switches is None else switches
         temperature_K = document.temperature_K
         names = tuple(species) if species is not None else tuple(document.species)
+        blocks = [(name, species_block(document, name, model)) for name in names]
         ions = tuple(
             IonSpecies(
                 name=name,
-                valence=document.species[name].z,
-                diffusivity_0=document.species[name].diffusivity.D0,
-                steric_diameter=document.species[name].steric_diameter_nm * 1e-9,
+                valence=block.z,
+                diffusivity_0=block.diffusivity.D0,
+                steric_diameter=block.steric_diameter_nm * 1e-9,
                 temperature_K=temperature_K,
             )
-            for name in names
+            for name, block in blocks
         )
         solvent = document.solvent
         resolved = _resolve_corrections(active, ions)
