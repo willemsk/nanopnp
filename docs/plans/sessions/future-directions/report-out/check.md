@@ -870,3 +870,37 @@ the rings between about 0.5 and 0.65, which `build.md` says.
 
 The author accepted the static figures on 23 December 2026, subject to the repairs of rulings 6
 and 8. **Not checked:** narrow widths, a clean clone, and mark B4 again.
+
+## Stage 2: the one check of the whole storyboard, at `86b4528`
+
+Under [ruling-14.md](ruling-14.md) the writer's hand-back of the whole deck (70 slides, repaired
+under rulings 12 and 13) was checked once, on 23 December 2026, by the four source checkers of
+the earlier rounds. Each read the changed sentences of its part alone, on fact (K1 to K3) and on
+whether each entry can be built (K6). No reader read it, and nothing was raised on wording.
+
+**It holds, with 21 corrections of a phrase each.** Every must-repair finding of rulings 12 and
+13 is repaired. The registered words and the author's rulings are exact, slide 2b-11 carries the
+author's reason as ruling 13 asks, and no slide states a result of Spike 4. The labels that 3-05,
+5a-04 and 5b-07 quote exist in the builder's modules at `89e5d1b`.
+
+| Part | Corrections | The gravest |
+|---|---|---|
+| Opening, Spikes 2 and 2b | 1 | 2b-09's notes, and the report with them, put on the meshes an error of 0.00005 that came from doubling the reservoir |
+| Spikes 1, 3 and 4 | 10 | 1-06 says "no re-meshing" where the limit is meshing within a loop; D3-02 hatches a slice of the channel where the blocked volume is the sphere |
+| Spikes 5a and 5b | 4 | 5a-04's title puts the flow at the rims, where the source puts the force; 5a-05's status is "reported, outside the verdict" |
+| Spike 5c and closing | 6 | C-03's notes give 16 and 19 % in the wrong order |
+
+The parent session sent the writer the list in one message, each item with its source line, and
+orders one correction more: the caption of S1-2 in `figures.md` follows the report's corrected
+caption. The parent session reads the writer's change itself, and no agent reads it again.
+
+The storyboard is released to the builder whole at `86b4528`, with the entries above named as
+due a last change of words and D3-02 and D5c-05 as due a change of drawing.
+
+**The built first part** (23 slides at the builder's `9bb68f2`, from `deck.md` at `a1e964e`) was
+drawn by the parent session at 1280 by 720 px with no console error and no outside request, and
+put on the private artifact. It is not independently checked: the built deck is checked once, as
+a whole.
+
+**Not checked:** unchanged text; any slide in a browser by a checker; the K4 counts beyond the
+writer's own generator.
