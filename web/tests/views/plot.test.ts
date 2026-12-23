@@ -1,0 +1,374 @@
+// VER-103 (f), (k), (u) and (x) and VER-118 (p), on the page's side: the shared plot over the gallery's recorded
+// scenes.
+
+import { beforeEach, expect, test } from "vitest";
+import { commands, userEvent } from "vitest/browser";
+import type { PlotScene } from "../../src/scenes";
+import { type Answers, answersOf } from "../answers";
+import { drag, middle, press, saved, scheme } from "../browser";
+import { type Mounted, mountView } from "../mount";
+import { all, copied, csvRows, latex, one, pixels, probeOf, tool } from "./helpers";
+
+const TOPIC = "gallery:marks";
+const CUT = "gallery/cut?cut=c1&quantity=potential";
+const IV = "gallery/chart?which=iv";
+const WHEEL_DELTA_PX = -240;
+
+type Range = [number, number];
+type AxisName = "xaxis" | "yaxis";
+
+interface Trace {
+  name: string;
+  x: ArrayLike<number>;
+  y: ArrayLike<number | null>;
+  opacity?: number;
+  visible?: boolean | "legendonly";
+  line?: { shape?: string };
+}
+
+interface AxisLayout {
+  range: Range;
+  _offset: number;
+  _length: number;
+}
+
+/** Plotly's own element, what it was given and what it laid out. */
+interface Graph extends HTMLElement {
+  data: Trace[];
+  layout: Record<string, unknown> & { paper_bgcolor: string };
+  _fullLayout: { width: number; height: number; xaxis: AxisLayout; yaxis: AxisLayout };
+}
+
+interface Probe {
+  draws: number;
+  ranges: Partial<Record<AxisName, Range>>;
+  hidden: string[];
+}
+
+let answers: Answers;
+beforeEach(async () => {
+  answers = await answersOf("gallery/solved");
+});
+
+const sceneOf = (read: string): PlotScene => answers[read] as PlotScene;
+const plot = (source: string, subject: Record<string, string> = {}): Promise<Mounted> =>
+  mountView("views:plot", { source: `gallery/${source}`, ...subject }, answers);
+const cut = (): Promise<Mounted> => plot("cut", { quantity: "potential", cut: "c1" });
+const probe = (view: Mounted): Probe => probeOf<Probe>(view);
+const graph = (view: Mounted): Graph => one<Graph>(view, ".js-plotly-plot");
+const laidOut = (view: Mounted, axis: AxisName = "xaxis"): Range => [...graph(view)._fullLayout[axis].range];
+/** A trace's values, null where it has none, as the scene writes them. */
+const values = (trace: Trace): (number | null)[] =>
+  Array.from(trace.y, (y) => (y === null || Number.isNaN(y) ? null : y));
+
+/** Do `act`, and wait for the draw that follows. */
+async function drew(view: Mounted, act: () => unknown): Promise<void> {
+  const { draws } = probe(view);
+  await act();
+  await expect.poll(() => probe(view).draws).toBeGreaterThan(draws);
+}
+const pressed = (view: Mounted, id: string): Promise<void> => drew(view, () => press(tool(view, id)));
+
+const near = (found: number, expected: number, within: number): void => {
+  expect(Math.abs(found - expected), `${found} is not ${expected}`).toBeLessThanOrEqual(within);
+};
+
+// -- (f), (k): what is drawn ----------------------------------------------------------------------------------------
+
+test("test_ver103_f_the_plot_along_the_cut_holds_the_librarys_cutline", async () => {
+  const view = await cut();
+  const [series] = sceneOf(CUT).series;
+  const [trace] = graph(view).data;
+  expect(Array.from(trace.x)).toEqual(series.x);
+  expect(values(trace)).toEqual(series.y);
+});
+
+/** Show the plot's table of values; return its rows' cells, each its value whole and its text. */
+async function tabled(view: Mounted): Promise<{ value: number | null; text: string | null }[][]> {
+  await press(tool(view, "table"));
+  await expect.poll(() => all(view, ".np-views-plot-table tbody tr").length).toBeGreaterThan(0);
+  return all(view, ".np-views-plot-table tbody tr").map((row) =>
+    [...row.querySelectorAll("td")].map((cell) => ({
+      value: cell.dataset.value === undefined ? null : Number(cell.dataset.value),
+      text: cell.textContent,
+    })),
+  );
+}
+
+test("test_ver103_f_the_cuts_table_holds_the_same_values_in_the_servers_text", async () => {
+  const view = await cut();
+  const cells = await tabled(view);
+  expect(cells).toEqual(sceneOf(CUT).table.rows);
+  const [trace] = graph(view).data;
+  expect(cells.map((row) => row[0].value)).toEqual(Array.from(trace.x));
+  expect(cells.map((row) => row[1].value)).toEqual(values(trace));
+});
+
+/** The texts of the ticks drawn along each axis of each panel, by the axis's name in the layout. */
+function ticks(view: Mounted): Record<string, (string | null)[]> {
+  const found: Record<string, (string | null)[]> = {};
+  for (const panel of graph(view).querySelectorAll(".cartesianlayer .subplot")) {
+    const [x, y] = ([...panel.classList].find((name) => name !== "subplot") ?? "").split("y");
+    const texts = (axis: string): (string | null)[] =>
+      [...panel.querySelectorAll(`.${axis}axislayer-above .${axis}tick text`)].map((each) => each.textContent);
+    found[x.replace("x", "xaxis")] = texts("x");
+    found[`yaxis${y}`] = texts("y");
+  }
+  return found;
+}
+
+test("test_ver103_f_a_square_root_axis_is_ticked_in_its_own_units", async () => {
+  const view = await plot("chart", { which: "electrolyte" });
+  const { panels } = sceneOf("gallery/chart?which=electrolyte");
+  const found = panels.flatMap((panel, index) =>
+    (["x", "y"] as const)
+      .filter((axis) => panel[axis].scale === "sqrt")
+      .map((axis) => `${axis}axis${index === 0 ? "" : index + 1}`),
+  );
+  expect(found.length).toBeGreaterThan(0);
+  const drawn = ticks(view);
+  for (const name of found) {
+    const { tickvals, ticktext } = graph(view).layout[name] as { tickvals: number[]; ticktext: string[] };
+    const own = ticktext.map((text) => Number(text.replace("−", "-")));
+    expect(own.length).toBeGreaterThanOrEqual(2);
+    expect(tickvals).toHaveLength(own.length);
+    for (const [at, value] of own.entries()) {
+      const root = Math.sign(value) * Math.sqrt(Math.abs(value));
+      near(tickvals[at], root, Math.max(1e-12 * Math.abs(root), 1e-12));
+    }
+    expect(drawn[name].length).toBeGreaterThan(0);
+    expect(ticktext).toEqual(expect.arrayContaining(drawn[name]));
+  }
+});
+
+test("test_ver103_k_a_stepped_series_is_drawn_flat_over_each_interval", async () => {
+  const view = await plot("steps");
+  const [series] = sceneOf("gallery/steps").series;
+  expect(series.steps).toBe(true);
+  expect(series.y.at(-1)).toBeNull();
+  const [trace] = graph(view).data;
+  expect(trace.line?.shape).toBe("hv");
+  expect(Array.from(trace.x)).toEqual(series.x);
+  // Each value holds from its x to the next; the last interval's value stands at its closing x.
+  expect(values(trace)).toEqual([...series.y.slice(0, -1), series.y.at(-2)]);
+});
+
+test("test_ver103_k_a_stepped_series_table_has_a_row_per_interval", async () => {
+  const view = await plot("steps");
+  const [series] = sceneOf("gallery/steps").series;
+  const cells = await tabled(view);
+  expect(cells.map((row) => row[0].value)).toEqual(series.x.slice(0, -1));
+  expect(cells.map((row) => row[1].value)).toEqual(series.y.slice(0, -1));
+});
+
+test("test_ver118_p_a_muted_series_is_drawn_faded_and_its_key_says_not_applied", async () => {
+  const view = await plot("chart", { which: "muted" });
+  const { series } = sceneOf("gallery/chart?which=muted");
+  const labels = (muted: boolean): string[] =>
+    series.filter((each) => Boolean(each.muted) === muted).map((each) => each.label);
+  const faded = new Map(graph(view).data.map((trace) => [trace.name, trace.opacity ?? 1]));
+  const keyed = new Map(
+    [...graph(view).querySelectorAll(".legend .traces")].map((entry) => [
+      entry.querySelector(".legendtext")?.textContent,
+      Number(getComputedStyle(entry.querySelector(".layers") ?? entry).opacity),
+    ]),
+  );
+  expect(labels(true).length).toBeGreaterThan(0);
+  for (const label of labels(true)) {
+    expect(label).toMatch(/not applied$/);
+    expect(faded.get(label)).toBeCloseTo(0.35, 9);
+    expect(keyed.get(label)).toBeLessThan(1);
+  }
+  for (const label of labels(false)) expect(faded.get(label)).toBe(1);
+});
+
+// -- (u): the zoom, the pan and the key -----------------------------------------------------------------------------
+
+/** The box of the plot's panel, in the window's pixels. */
+function area(view: Mounted): { left: number; top: number; width: number; height: number } {
+  const { left, top } = graph(view).getBoundingClientRect();
+  const { xaxis, yaxis } = graph(view)._fullLayout;
+  return { left: left + xaxis._offset, top: top + yaxis._offset, width: xaxis._length, height: yaxis._length };
+}
+/** The point of the panel at these shares of its width and its height. */
+function at(view: Mounted, across: number, down: number): { x: number; y: number } {
+  const { left, top, width, height } = area(view);
+  return { x: left + across * width, y: top + down * height };
+}
+
+/** Open the plot along the cut, fitted and with its drag drawing a box. */
+async function fitted(): Promise<{ view: Mounted; x0: Range; y0: Range }> {
+  const view = await cut();
+  await pressed(view, "fit");
+  await pressed(view, "zoom-box");
+  return { view, x0: laidOut(view), y0: laidOut(view, "yaxis") };
+}
+const kept = (view: Mounted, axis: AxisName = "xaxis"): Promise<void> =>
+  expect.poll(() => probe(view).ranges[axis]).toBeDefined();
+
+test("test_ver103_u_a_drag_across_a_plot_zooms_its_panel_to_the_box_drawn", async () => {
+  const { view, x0, y0 } = await fitted();
+  const { width, height } = area(view);
+  await drag(at(view, 0.3, 0.25), { x: 0.3 * width, y: 0.5 * height });
+  await kept(view, "yaxis");
+  const [x1, y1] = [laidOut(view), laidOut(view, "yaxis")];
+  const [dx, dy] = [x0[1] - x0[0], y0[1] - y0[0]];
+  near(x1[0], x0[0] + 0.3 * dx, dx / width);
+  near(x1[1], x0[0] + 0.6 * dx, dx / width);
+  near(y1[1], y0[1] - 0.25 * dy, dy / height);
+  near(y1[0], y0[1] - 0.75 * dy, dy / height);
+  expect(probe(view).ranges).toEqual({ xaxis: x1, yaxis: y1 });
+});
+
+test("test_ver103_u_shift_and_a_drag_pans_the_plot", async () => {
+  const { view, x0 } = await fitted();
+  const { width } = area(view);
+  await userEvent.keyboard("{Shift>}");
+  await drag(at(view, 0.6, 0.5), { x: -0.2 * width, y: 0 });
+  await userEvent.keyboard("{/Shift}");
+  await kept(view);
+  const x1 = laidOut(view);
+  const dx = x0[1] - x0[0];
+  near(x1[1] - x1[0], dx, 1e-9 * dx);
+  near(x1[0], x0[0] + 0.2 * dx, dx / width);
+});
+
+test("test_ver103_u_the_wheel_zooms_the_plot", async () => {
+  const { view, x0 } = await fitted();
+  await commands.mouse([
+    { do: "move", ...at(view, 0.5, 0.5) },
+    { do: "wheel", dy: WHEEL_DELTA_PX },
+  ]);
+  await kept(view);
+  const x1 = laidOut(view);
+  expect(x0[0]).toBeLessThan(x1[0]);
+  expect(x1[0]).toBeLessThan(x1[1]);
+  expect(x1[1]).toBeLessThan(x0[1]);
+});
+
+test("test_ver103_u_a_read_keeps_the_plots_zoom", async () => {
+  const { view, x0 } = await fitted();
+  await pressed(view, "zoom-in");
+  const zoomed = laidOut(view);
+  await drew(view, () => view.changed(TOPIC));
+  expect(zoomed[1] - zoomed[0]).toBeLessThan(x0[1] - x0[0]);
+  expect(laidOut(view)).toEqual(zoomed);
+});
+
+test("test_ver103_u_fit_gives_back_the_scenes_range", async () => {
+  const { view, x0, y0 } = await fitted();
+  await pressed(view, "zoom-in");
+  expect(laidOut(view)).not.toEqual(x0);
+  await pressed(view, "fit");
+  expect([laidOut(view), laidOut(view, "yaxis")]).toEqual([x0, y0]);
+  expect(probe(view).ranges).toEqual({});
+});
+
+test("test_ver103_u_a_double_click_gives_back_the_scenes_range", async () => {
+  const { view, x0, y0 } = await fitted();
+  await pressed(view, "zoom-in");
+  expect(laidOut(view)).not.toEqual(x0);
+  await drew(view, () => commands.mouse([{ do: "double", ...at(view, 0.5, 0.5) }]));
+  await expect.poll(() => probe(view).ranges).toEqual({});
+  expect([laidOut(view), laidOut(view, "yaxis")]).toEqual([x0, y0]);
+});
+
+/** The I-V chart with a second series beside its first, so that a key stands over two entries. */
+async function keyed(): Promise<Mounted> {
+  const scene = sceneOf(IV);
+  const [first] = scene.series;
+  scene.series.push({
+    ...first,
+    id: "iv-twice",
+    label: "Twice the current",
+    colour: "#d62728",
+    y: first.y.map((y) => (y === null ? null : 2 * y)),
+  });
+  scene.topics = [TOPIC];
+  const view = await plot("chart", { which: "iv" });
+  await expect.poll(() => all(view, ".legend .traces").length).toBe(2);
+  return view;
+}
+const visible = (view: Mounted): unknown[] => graph(view).data.map((trace) => trace.visible ?? true);
+
+test("test_ver103_u_a_legend_entry_clicked_hides_its_series_which_a_read_keeps_hidden", async () => {
+  const view = await keyed();
+  await commands.mouse([{ do: "click", ...middle(all<Element>(view, ".legend .traces")[1]) }]);
+  await expect.poll(() => probe(view).hidden).toEqual(["iv-twice"]);
+  await drew(view, () => view.changed(TOPIC));
+  expect(probe(view).hidden).toEqual(["iv-twice"]);
+  expect(visible(view)).toEqual([true, "legendonly"]);
+});
+
+test("test_ver103_u_a_legend_entry_double_clicked_leaves_its_series_alone_shown", async () => {
+  const view = await keyed();
+  await commands.mouse([{ do: "double", ...middle(all<Element>(view, ".legend .traces")[1]) }]);
+  await expect.poll(() => probe(view).hidden).toEqual(["iv"]);
+  await expect.poll(() => visible(view)).toEqual(["legendonly", true]);
+});
+
+test("test_ver103_u_after_the_dark_theme_the_plot_draws_on_the_dark_canvas", async () => {
+  const canvas = (): string =>
+    getComputedStyle(document.documentElement).getPropertyValue("--canvas-plot").trim().toLowerCase();
+  const view = await cut();
+  const light = canvas();
+  await scheme("dark");
+  const dark = canvas();
+  expect(dark).not.toBe(light);
+  await expect.poll(() => graph(view).layout.paper_bgcolor.toLowerCase()).toBe(dark);
+});
+
+// -- (x): the copies and the pictures -------------------------------------------------------------------------------
+
+test("test_ver103_x_a_plots_copy_csv_holds_its_columns_and_each_value_whole", async () => {
+  const view = await cut();
+  const { columns, rows } = sceneOf(CUT).table;
+  const text = await copied(view, "copy-csv");
+  expect(text.endsWith("\r\n")).toBe(true);
+  const [head, ...lines] = csvRows(text);
+  expect(head).toEqual(columns);
+  const read = lines.map((line, row) =>
+    line.map((field, column) => (rows[row][column].value === null ? field : Number(field))),
+  );
+  expect(read).toEqual(rows.map((row) => row.map((cell) => cell.value ?? cell.text)));
+});
+
+test("test_ver103_x_a_plots_copy_latex_holds_a_table_of_the_servers_texts", async () => {
+  const view = await cut();
+  const { columns, rows } = sceneOf(CUT).table;
+  const lines = (await copied(view, "copy-latex")).trim().split("\n");
+  expect(lines).toEqual([
+    `\\begin{tabular}{${"l".repeat(columns.length)}}`,
+    `${columns.map(latex).join(" & ")} \\\\`,
+    "\\hline",
+    ...rows.map((row) => `${row.map((cell) => latex(cell.text)).join(" & ")} \\\\`),
+    "\\end{tabular}",
+  ]);
+});
+
+/** Press a save tool; return the file's bytes and the plot's size on the page. */
+async function picture(id: string): Promise<{ blob: Blob; width: number; height: number }> {
+  const view = await cut();
+  const files = saved();
+  const { width, height } = graph(view)._fullLayout;
+  await press(tool(view, id));
+  await expect.poll(() => files.length).toBe(1);
+  expect(files[0].name).toMatch(new RegExp(`\\.${id.replace("save-", "")}$`));
+  return { blob: files[0].blob, width, height };
+}
+
+test("test_ver103_x_a_plots_save_png_is_white_at_twice_its_pixels", async () => {
+  const { blob, width, height } = await picture("save-png");
+  const image = await pixels(blob);
+  expect([image.width, image.height]).toEqual([2 * width, 2 * height]);
+  expect([...image.data.subarray(0, 3)]).toEqual([255, 255, 255]);
+  expect([...image.data.subarray(-4, -1)]).toEqual([255, 255, 255]);
+});
+
+test("test_ver103_x_a_plots_save_svg_is_white_at_twice_its_pixels", async () => {
+  const { blob, width, height } = await picture("save-svg");
+  const root = new DOMParser().parseFromString(await blob.text(), "image/svg+xml").documentElement;
+  expect([root.namespaceURI, root.localName]).toEqual(["http://www.w3.org/2000/svg", "svg"]);
+  expect([Number(root.getAttribute("width")), Number(root.getAttribute("height"))]).toEqual([2 * width, 2 * height]);
+  expect(root.querySelector("rect")?.getAttribute("style")).toContain("rgb(255, 255, 255)");
+});
