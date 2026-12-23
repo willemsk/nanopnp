@@ -1,0 +1,182 @@
+{
+ "title": "Every form as Sweep",
+ "round": 1,
+ "label": "Round 1, every screen",
+ "lede": "The two rules you marked on Sweep now hold in every form: names stand above their boxes while the panel is narrow, and explanations stand behind (i) symbols. Settings and the dialogs follow too.",
+ "unjudged": {
+  "patterns": [
+   "frame-prepare-*",
+   "frame-protonation-*",
+   "frame-density-layered-*",
+   "frame-sweep-crossed-*",
+   "frame-measured-*",
+   "frame-export-*",
+   "frame-{equations,exposed,import-case,relative,settings-keys,variable,view-layered}-dark"
+  ],
+  "why": "They follow the same rules as the cards and bring no question of their own."
+ },
+ "picks": [
+  {
+   "id": "electrolyte",
+   "kind": "feel",
+   "shot": "frame-electrolyte-light",
+   "title": "Physics, Electrolyte",
+   "question": "Every name stands above its box, and explanations are behind (i) symbols. Does the form at the left read well as a whole?",
+   "record": "RUL-8.29-5, RUL-8.29-6; WB-79, WB-82, WB-119",
+   "stands_for": [
+    "frame-electrolyte-dark"
+   ],
+   "hint": "Judge the narrow form beside the tree, not the plots."
+  },
+  {
+   "id": "plot-group",
+   "kind": "feel",
+   "shot": "frame-map-light",
+   "title": "Analysis, a plot group",
+   "question": "This form has many switches and lists, each under its name. Is it easy to find a setting in it?",
+   "record": "RUL-8.29-6; WB-82",
+   "stands_for": [
+    "frame-map-dark"
+   ]
+  },
+  {
+   "id": "settings",
+   "kind": "feel",
+   "shot": "frame-settings-light",
+   "title": "Settings",
+   "question": "Each line under a setting is now behind the (i) symbol by its name. Does the window still tell you enough at first sight?",
+   "record": "RUL-p1044-1; WB-119",
+   "stands_for": [
+    "frame-settings-dark"
+   ]
+  },
+  {
+   "id": "switches",
+   "kind": "detail",
+   "shot": "frame-equations-light",
+   "title": "Switches",
+   "question": "A switch now stands under its name, as a box does, which makes the form longer. Do you want switches kept this way?",
+   "region": [
+    242,
+    240,
+    234,
+    420
+   ],
+   "record": "RUL-8.29-6; WB-82",
+   "hint": "Sweep's switches already stand so."
+  },
+  {
+   "id": "values-in-sight",
+   "kind": "detail",
+   "shot": "frame-electrolyte-light",
+   "title": "Grey lines that stay",
+   "question": "The grey lines left under a box tell a value, such as the fitted range or what an empty box uses. Is it right that these stay in sight?",
+   "region": [
+    242,
+    480,
+    234,
+    245
+   ],
+   "record": "RUL-8.29-5; WB-119; the sorting of hints"
+  },
+  {
+   "id": "example-hidden",
+   "kind": "detail",
+   "shot": "frame-view-layered-light",
+   "title": "Find a residue",
+   "question": "How to type a residue, such as GLU 57 or A:57, now shows only when you open the (i) symbol. Is that where you would look for it?",
+   "region": [
+    242,
+    130,
+    234,
+    185
+   ],
+   "record": "RUL-8.29-5; WB-119; the sorting of hints"
+  },
+  {
+   "id": "layers",
+   "kind": "detail",
+   "shot": "frame-view-layered-light",
+   "title": "Layers of the molecule",
+   "question": "In a list whose rows hold several boxes, the (i) symbol stands by the name of its own box. Is it clear what it explains?",
+   "region": [
+    242,
+    330,
+    234,
+    290
+   ],
+   "record": "RUL-8.29-5; WB-82, WB-119"
+  },
+  {
+   "id": "floor",
+   "kind": "detail",
+   "shot": "frame-relative-light",
+   "title": "A default and an explanation",
+   "question": "Floor keeps its default in sight, and what it does is behind the (i) symbol. Is that the right split?",
+   "region": [
+    242,
+    345,
+    234,
+    100
+   ],
+   "record": "WB-119; the sorting of hints"
+  },
+  {
+   "id": "variable",
+   "kind": "detail",
+   "shot": "frame-variable-light",
+   "title": "New variable",
+   "question": "Name and Value explain themselves behind (i) symbols, and Unit keeps its line because it says what an empty box means. Does the group read well?",
+   "region": [
+    242,
+    560,
+    234,
+    260
+   ],
+   "record": "WB-119; the sorting of hints"
+  },
+  {
+   "id": "exposed",
+   "kind": "detail",
+   "shot": "frame-exposed-light",
+   "title": "Exposed values",
+   "question": "Each value has a name and a range, one under another where they do not fit side by side. Does the list read well?",
+   "region": [
+    242,
+    130,
+    234,
+    540
+   ],
+   "record": "RUL-8.29-6; WB-82"
+  },
+  {
+   "id": "import",
+   "kind": "detail",
+   "shot": "frame-import-case-light",
+   "title": "Import a case",
+   "question": "The two ways to bring in the input files explain themselves behind (i) symbols, so the risk of a link shows only when you ask. Is that right for a choice you make once?",
+   "region": [
+    460,
+    72,
+    520,
+    395
+   ],
+   "record": "RUL-p1044-1; WB-119",
+   "hint": "The hidden lines are: The project then stands alone. A file moved later breaks its link."
+  },
+  {
+   "id": "shortcuts",
+   "kind": "detail",
+   "shot": "frame-settings-keys-light",
+   "title": "Keyboard shortcuts",
+   "question": "How to change a key is behind the (i) symbol by the heading. Would you find it?",
+   "region": [
+    510,
+    150,
+    690,
+    130
+   ],
+   "record": "RUL-p1044-1; WB-119"
+  }
+ ]
+}

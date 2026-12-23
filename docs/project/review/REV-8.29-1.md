@@ -28,6 +28,6 @@ merge (RUL-p801-5).
 
 **Fixed** on 23 December 2026, in its chore. Every form draws each field's `help` behind an (i) symbol by its name, and
 every name above its box under 400 px; `tips`, the rules at 280 px and `useLabelsAbove` are gone. The Settings window and
-the dialogs that import a case and export a project take the (i) symbols too, as the author ruled. What an empty box stands
+the dialogs that import a case and export a project take the (i) symbols too (RUL-p1044-1). What an empty box stands
 for counts as a value and stays in sight in `hint`, as do the largest value and *not set*. WB-79, WB-82, WB-119 and WB-120
 and the GUI reviewer's checklist hold the rules.

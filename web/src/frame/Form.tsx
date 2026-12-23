@@ -732,6 +732,15 @@ function TypedControl({
   );
 }
 
+/** The (i) symbol that holds a field's help, by the field's name. */
+export function Explanation({ field, id }: { field: FieldSpec; id: string }) {
+  return (
+    <Info name={field.label} id={id}>
+      <Marked text={field.help ?? ""} ids={field.terms ?? []} />
+    </Info>
+  );
+}
+
 /** A refusal at its field: one that stops a build as an alert, one that only warns in the warning colour with ●. */
 function Refusal({ text, tone, id }: { text: string; tone: FieldSpec["tone"]; id: string }) {
   if (tone === "preview") {
@@ -754,22 +763,26 @@ function Refusal({ text, tone, id }: { text: string; tone: FieldSpec["tone"]; id
  * its control where the form is wide enough, and the words under them take the form's width. `inline` puts
  * the label and the help on the left and the control on the right, as the settings show them; `compact`, as
  * a table's row holds it, keeps the label for a reader alone, the column's head naming it. `repeated` keeps
- * a held reason that the form said above for a reader alone.
+ * a held reason that the form said above for a reader alone. `explainedBy` is the id of the field's `Explanation` where
+ * the caller draws it, by a name of its own.
  */
 export function FieldRow({
   field,
   inline = false,
   compact = false,
   repeated = false,
+  explainedBy,
 }: {
   field: FieldSpec;
   inline?: boolean;
   compact?: boolean;
   repeated?: boolean;
+  explainedBy?: string;
 }) {
   const [refusal, setRefusal] = useState<string | null>(field.refusal ?? null);
   const [tone, setTone] = useState<FieldSpec["tone"]>(field.tone);
   const id = useId();
+  const helpId = explainedBy ?? `${id}-help`;
   // Whether the refusal shown is of a commit of this row, whose text the box keeps.
   const [refusedHere, setRefusedHere] = useState(false);
   // The commits of this row not yet answered.
@@ -840,7 +853,7 @@ export function FieldRow({
       field.hint && `${id}-hint`,
       field.held && `${id}-held`,
       field.aside && `${id}-aside`,
-      field.help && `${id}-help`,
+      field.help && helpId,
       refusal && `${id}-refusal`,
     ]
       .filter(Boolean)
@@ -860,11 +873,7 @@ export function FieldRow({
       {!compact && <Mark field={field} />}
     </Label>
   );
-  const about = field.help && (
-    <Info name={field.label} id={`${id}-help`}>
-      <Marked text={field.help} ids={field.terms ?? []} />
-    </Info>
-  );
+  const about = field.help && explainedBy === undefined && <Explanation field={field} id={helpId} />;
   const named = about ? (
     <div className="np-LabelLine">
       {label}
