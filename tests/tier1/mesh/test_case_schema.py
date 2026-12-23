@@ -252,7 +252,12 @@ def test_fr35_a_species_the_correction_file_lacks_is_refused_not_an_uncaught_key
         "electrolyte.corrections.diffusivity.model and electrolyte.corrections.mobility.model. "
         "Use a species that the file has, or name a correction file that has 'K+'."
     )
-    assert raised.value.case_paths[0] == "electrolyte.species.2.name"
+    assert raised.value.case_paths == (
+        "electrolyte.parameters",
+        "electrolyte.corrections.diffusivity.model",
+        "electrolyte.corrections.mobility.model",
+        "electrolyte.species.2.name",
+    )
     assert raised.value.exit_code == EXIT_CASE
 
 
@@ -270,8 +275,8 @@ def test_fr35_a_species_one_property_s_own_file_lacks_is_refused_naming_that_fil
     with pytest.raises(CaseValidationError, match="'willems2020_nacl' has no such species") as bad:
         resolve(loads_case(text), base=tmp_path)
     assert bad.value.case_paths == (
-        "electrolyte.species.2.name",
         "electrolyte.corrections.mobility.model",
+        "electrolyte.species.2.name",
     )
     held = text.replace("mobility:     {model: willems2020_nacl", "mobility:     {model: kcl.yaml")
     names = [ion.name for ion in resolve(loads_case(held), base=tmp_path).electrolyte.species]
