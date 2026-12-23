@@ -177,11 +177,13 @@ raises. Netgen crashes on a `.vol` cut short, whose last line is `endmesh` when 
   the coordinate it was drawn at [tested:
   tests/tier1/geometry/test_cylinder_edges.py::test_fr09_a_mouth_seam_is_never_named_an_electrode].** The seam a
   `Glue` leaves on `z = L/2` can have its centre 4.4 × 10⁻¹⁶ nm or 8.9 × 10⁻¹⁶ nm above it. `CylinderPore.name_edges`
-  read `z > L/2` as `cis`, so 120 of 550 cylinders on a grid of round radii, thicknesses and reservoirs, and 107 of
-  400 at random, had an electrode across the cis mouth. The run converged and every gate passed, NUM-26's included,
-  at 126.3 pA for R = 1.95 nm where the right labels give 105.3 pA, and 106.0 pA for R = 1.96 nm (`epnp-ns`,
-  L = 6 nm, reservoir 20 nm, −0.05 C/m², 0.1 M NaCl, 50 mV, wall size 0.2 nm, stabilisation `none`). Find an
-  electrode by its arc, and check each name against the faces its edge bounds.
+  read `z > L/2` as `cis` and `z < −L/2` as `trans`, so 120 of 550 cylinders on a grid of round radii, thicknesses and
+  reservoirs, and 107 of 400 at random, had an electrode across a mouth: mostly the cis one, sometimes both, rarely the
+  trans one alone. The pore's radius and `L` decide it, not the reservoir's radius. The run converged and every gate
+  passed, NUM-26's included, at 126.3 pA for R = 1.95 nm where the right labels give 105.3 pA, and 106.0 pA for
+  R = 1.96 nm (`epnp-ns` with every correction `none`, L = 6 nm, reservoir 20 nm, −0.05 C/m², 0.1 M NaCl, 50 mV, wall
+  size 0.2 nm, stabilisation `none`). With every correction on, the same three are 88.6 pA, 74.2 pA and 74.8 pA. Find
+  an electrode by its arc, and check each name against the faces its edge bounds.
 - **`edge.faces` is empty.** Traversal is downward only, so an edge cannot be named by which faces
   adjoin it; classify by geometry instead.
   **The other direction works** **[tested: tests/tier1/charge/test_library_behaviour.py::test_netgen_occ_orientation_glue_compound_and_edge_facts]** (WP21, netgen 6.2.2606): a shape hashes and compares
