@@ -1,0 +1,131 @@
+{
+ "topics": [],
+ "follows": null,
+ "table": {
+  "columns": [
+   "quality",
+   "Elements"
+  ],
+  "rows": [
+   [
+    {
+     "value": 0.0,
+     "text": "0"
+    },
+    {
+     "value": 1.0,
+     "text": "1"
+    }
+   ],
+   [
+    {
+     "value": 0.2,
+     "text": "0.2"
+    },
+    {
+     "value": 4.0,
+     "text": "4"
+    }
+   ],
+   [
+    {
+     "value": 0.4,
+     "text": "0.4"
+    },
+    {
+     "value": 9.0,
+     "text": "9"
+    }
+   ],
+   [
+    {
+     "value": 0.6,
+     "text": "0.6"
+    },
+    {
+     "value": 6.0,
+     "text": "6"
+    }
+   ],
+   [
+    {
+     "value": 0.8,
+     "text": "0.8"
+    },
+    {
+     "value": 2.0,
+     "text": "2"
+    }
+   ]
+  ]
+ },
+ "picks": null,
+ "writes": {
+  "pick": null
+ },
+ "context": {},
+ "choosers": [],
+ "commands": [],
+ "stale": null,
+ "pace_ms": null,
+ "panels": [
+  {
+   "x": {
+    "label": "quality",
+    "scale": "linear",
+    "range": null,
+    "ticks": []
+   },
+   "y": {
+    "label": "elements",
+    "scale": "linear",
+    "range": null,
+    "ticks": []
+   }
+  }
+ ],
+ "series": [
+  {
+   "id": "counts",
+   "label": "Elements",
+   "x": [
+    0.0,
+    0.2,
+    0.4,
+    0.6,
+    0.8,
+    1.0
+   ],
+   "y": [
+    1.0,
+    4.0,
+    9.0,
+    6.0,
+    2.0,
+    null
+   ],
+   "colour": "#2a78d6",
+   "dash": [],
+   "marks": false,
+   "panel": 0,
+   "steps": true,
+   "errors": null,
+   "joined": true,
+   "muted": false
+  }
+ ],
+ "bands": [],
+ "rules": [
+  {
+   "id": "floor",
+   "x": 0.3,
+   "title": "Floor",
+   "panel": 0
+  }
+ ],
+ "notes": [],
+ "omitted": 0,
+ "label": "Elements by quality",
+ "key": "beside",
+ "banded": ""
+}

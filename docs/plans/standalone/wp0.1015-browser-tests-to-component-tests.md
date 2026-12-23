@@ -1,11 +1,11 @@
 # WP0.1015 — Move most browser tests down to fast component tests
 
-**Status: planned, not started.** Written on 22 December 2026 by Opus 5.6 at `xhigh`, for `judged small`, the author's
+**Status: being built, part 1 of 3.** Written on 22 December 2026 by Opus 5.6 at `xhigh`, for `judged small`, the author's
 choice against the recommended Fable. One helper drafted it at `fe7c083` and finished it at `ef4b195`, resumed with the
 author's three answers; a fresh helper, Opus 5.6 at high, applied [the review's ten
 findings](../../code_reviews/wp0.1015.md) at `e7ab1bd`. Inherits
-[WP8.30](../phase-8/wp8.30-the-gui-tests-made-fast-and-steady.md)'s browser suite and its rules. Next step: the author's
-merge of this plan; then, once WP8.28 has merged too, `/np-carry wp 0.1015`.
+[WP8.30](../phase-8/wp8.30-the-gui-tests-made-fast-and-steady.md)'s browser suite and its rules. Next step: the first
+unticked item, by `/np-carry wp 0.1015`.
 
 This plan has no parent phase plan:
 [RUL-0.1015-1](../../../specification/history/wp0.1015-browser-tests-to-component-tests.md) sets its scope.
@@ -29,6 +29,10 @@ though not when a number does. A check could be lost in the move; every moved te
 checks went, and the names are compared before and after. A few tests may change sides once their code is read.
 
 **Your call.** Do you approve the plan? *Recommendation:* approve it after its review; your three answers are in it.
+
+> **Outcome — WP8.28's tests sorted in.** WP8.28 merged with 26 more browser tests, so the base holds 360 at `5be778d`,
+> not 334. By D1's rule 66 stay and 294 move: of the new ones only `ver103_aa_a_columns_edge_dragged…` stays, because it
+> claims what a reload gives back. The counts and times below are those of the plan's base, except where an item says.
 
 ## Scope
 
@@ -78,7 +82,7 @@ VER-79 (d), item 4 §7.6, items 9 and 10 the matrix's paths.
 
 | Decision | Choice | Why/source |
 |---|---|---|
-| D1. What stays on the real workbench | A browser test stays only where its claim needs the page and the server together: every tool of a state drawn from live answers; one edit and one build per suite, followed to the file or the store; what outlives a page (a reload, a second tab, a restart, a cut stream, a rebuild); an installed plugin, the console, Comment Mode and the QA agent; a file the server renders; and the window's picture against the browser's own. *What stays* lists the 65 | The page's half and the server's half of every other claim can each be checked alone, and faster; ruled by the author (RUL-0.1015-1) |
+| D1. What stays on the real workbench | A browser test stays only where its claim needs the page and the server together: every tool of a state drawn from live answers; one edit and one build per suite, followed to the file or the store; what outlives a page (a reload, a second tab, a restart, a cut stream, a rebuild); an installed plugin, the console, Comment Mode and the QA agent; a file the server renders; and the window's picture against the browser's own. *What stays* lists the 66 | The page's half and the server's half of every other claim can each be checked alone, and faster; ruled by the author (RUL-0.1015-1) |
 | D2. The tool | Vitest 5.1.2 in its browser mode, in headless Chromium through Playwright 1.65.2: `vitest`, `@vitest/browser-playwright` and `playwright`, development packages of `web/` alone | 147 of those that move need a layout, a canvas or a drag, which a simulated page lacks; measured, a real Chromium is as fast; ruled by the author (RUL-0.1015-2) |
 | D3. Where it runs | A leg of its own on every ready pull request, `tests (web)`; and in the push gate where the change reaches `web/`, `src/nanopnp/gui/` or `docs/design/tokens.css` | A draft runs no test, so a broken screen would first be seen once the pull request is ready. The author was told about a minute more a push; the estimate is now a minute and a half, and a stage that takes over two minutes on four cores at item 13 or 23 is put to the author; ruled by the author (RUL-0.1015-3) |
 | D4. The answers | Recorded from the real server and committed under `web/tests/answers/<suite>/<state>/`, one folder with its own index for each suite, or `gallery`, `panes` and `project`, and each state its tests need; 8 MB at most in all. Every answer of a folder comes from that one state. A Tier 1 test holds each to a live read of its state (VER-122): the same keys, the same ids, columns, titles and labels in the same order, and the same model of the server's; the glossary and the list of settings are equal | A hand-written answer drifts unseen; a live one brings back the server's cost. Answers of two states would describe two projects on one page. Numbers and running text are not compared, because a mesh and a run's time move; decided by the plan |
@@ -102,7 +106,7 @@ By file under `tests/gui/`; every function not listed moves.
 | `frame/test_gui_frame_undo.py` | 2 of `ver102_t`: Ctrl+Z outside a box, and the second page |
 | `frame/test_gui_tree.py` | 3: `ver120_i_back_returns…`, `ver120_j_a_new_tab…`, `ver120_m_an_edit_marks…` |
 | `views/test_gui_views_map.py` | 2: `ver103_a`, `ver103_c` |
-| `views/test_gui_views_others.py` | both of `ver103_y` |
+| `views/test_gui_views_others.py` | 3: both of `ver103_y`, and `ver103_aa_a_columns_edge_dragged…` |
 | `suites/test_gui_physics.py` | 2: `ver104_a`, `ver104_b` |
 | `suites/test_gui_continuum.py` | 3: `ver105_a`, `ver105_b`, `ver105_c` |
 | `suites/test_gui_molecular.py` | 3: `ver106_a`, `ver106_c`, `ver116_q` |
@@ -205,6 +209,8 @@ build 1243.
   revolution 480 kB of it; the charged tube's density map 823 kB, the pore's 1.4 MB, its mesh 676 kB and its structure
   240 to 477 kB; every other read at most 207 kB. Indented, a state's other reads are 280 to 870 kB over all its suites,
   so the folders come to about 5 MB, and about 7 MB with the pore's density map and mesh.
+- As recorded by item 1, `gallery/solved` holds 27 answers in 1.7 MB, its charts 595 kB of it, and `panes/charged-tube`
+  32 in 0.1 MB. No test asserts what the potential's revolution draws, so it is not recorded.
 - The states come up in 1 to 2 s, but `solved` in 15 s and the pore in 19 to 23 s. The guard's cases on `solved`,
   `shared` and the pore are marked `ci`, so the push gate leaves them to CI's Tier 1 leg.
 
@@ -266,7 +272,10 @@ pore's project, and its `index.json` both asks for the answers and names them:
 ```
 
 A key is a read, `<plugin>/<name>` and its query sorted by name; `api/plugins` and a file under `plugins/` are keys too.
-`type` is `json`, `arrays` or `file`, the last for a plugin's file and a read answered as text. `plugin` is `gallery`
+A key's values stand as they are, not percent-encoded, and `/project` in one is the live project's folder when it is
+asked. `type` is `json`, `arrays` or `file`, the last for a plugin's file and a read answered as text, whose entry the
+recorder gives the media type sent, `media`. A `json` file holds the read's value alone. The entries' order is the order
+they are asked in: the gallery's outline gives its marks their vertices, so `gallery/marks` stands after it. `plugin` is `gallery`
 (`gui_server.GALLERY_SITE`), `panes` (`gui_frame.PANES_SITE`) or null. `model` is a path under `nanopnp`, with `[]`
 after it for a list of it and `{}` for tool states by item and tool. An answer over 250 kB is recorded only where a test
 asserts something of what it draws; elsewhere its entry names with `like` another's entry of the same model, which
@@ -283,7 +292,7 @@ VER-122 (c) defines it; and `record(folder, served)`, which writes each JSON ans
 The recorder is the guard's own fixture. `tests/conftest.py` declares `--record-answers FOLDER`, `all` for every folder,
 beside `--record-ci-tests`; `uv run just web-answers <folder>` passes it to `tests/tier1/gui/test_gui_answers.py` under
 `NANOPNP_REQUIRE_BROWSER=1`. The file's module fixture has a `Servers` of its own, never reset and never written to, and
-records a folder the option names before the tests compare it. A new folder starts as an `index.json` written by hand.
+records a folder the option names, from a server apart, before the tests compare it. A new folder starts as an `index.json` written by hand.
 The guard has one test per letter of VER-122, (b) and (c) for each folder. `biome.json` leaves `tests/answers` out, and
 `.gitattributes` gives `web/tests/answers/**/*.bin` `-text`.
 
@@ -449,15 +458,15 @@ writes `web/tests/{answers,browser,mount,page}.ts`, `web/tests/browser.d.ts`, `w
 
 ### Work items
 
-The counts are those of `fe7c083`; item 1 adds WP8.28's tests.
+The counts are those of `fe7c083`, with WP8.28's tests added in items 2 and 18.
 
-- [ ] 1. This plan's *What stays*, brought up to `main` by D1's rule; `tests/gui/gui_answers.py`,
+- [x] 1. This plan's *What stays*, brought up to `main` by D1's rule; `tests/gui/gui_answers.py`,
   `tests/gui/gui_server.py`, `tests/conftest.py`, `justfile`, `.gitattributes`, `web/biome.json`,
   `web/tests/answers/gallery/solved/` and `panes/charged-tube/`, `tests/tier1/gui/test_gui_answers.py` (D1, D4); done
   when `tests/tier1/gui/test_gui_answers.py` passes. **Executor:** main
 - [ ] 2. `web/package.json`, its lock, `web/vitest.config.mjs`, `web/tsconfig.json`, `justfile`, `.gitignore`,
   `web/tests/{answers,browser,mount}.ts`, `web/tests/browser.d.ts`, `web/tests/views/table.test.ts`: the tool, every
-  command and stand-in of *Implementation details*, `mountView` and the table's 10 tests moved; `test_written_architecture.py` and `test_fixed_waits.py` reading `web/tests/`; §7.1's NOTE
+  command and stand-in of *Implementation details*, `mountView` and the table's 24 tests moved, those of its paced read among them; `test_written_architecture.py` and `test_fixed_waits.py` reading `web/tests/`; §7.1's NOTE
   and VER-79 (d) (D2, D5 to D8); done when `web/tests/views/table.test.ts`,
   `tests/tier1/architecture/test_written_architecture.py`, `tests/tier1/architecture/test_fixed_waits.py` and
   `tests/gui/views/test_gui_views_others.py` pass. **Executor:** main
@@ -508,7 +517,7 @@ The counts are those of `fe7c083`; item 1 adds WP8.28's tests.
   `web/tests/suites/analysis.charged-tube.test.ts`, `tests/tier1/gui/test_gui_answers.py`,
   `tests/tier1/gui/test_gui_analysis_side.py` and `tests/gui/suites/test_gui_analysis.py` pass. **Executor:**
   np-builder, lane B
-- [ ] 18. Study's 20 (D6, D7); done when `web/tests/suites/study.test.ts`, `tests/tier1/gui/test_gui_answers.py`,
+- [ ] 18. Study's 31 (D6, D7); done when `web/tests/suites/study.test.ts`, `tests/tier1/gui/test_gui_answers.py`,
   `tests/tier1/gui/test_gui_study_side.py` and `tests/gui/suites/test_gui_study.py` pass. **Executor:** np-builder, lane
   B
 - [ ] 19. Physics' 10 (D6, D7); done when `web/tests/suites/physics.test.ts`, `tests/tier1/gui/test_gui_answers.py`,
@@ -538,7 +547,7 @@ A Tier 1 test uses its file's `Bench` or fixture, and a browser test that stays 
 | `web/tests/frame/*.test.ts` | component | VER-102 (d), (h), (j) to (y), VER-112 (k) and VER-120 (i), (j), (m), on the page's side | The recorded form, tree or map; the write sent; the box measured |
 | `web/tests/suites/*.test.ts` | component | VER-104 to VER-108, VER-112, VER-115 (m), VER-116 to VER-118 and VER-120 (k), (l), on the page's side | The suite's recorded form, table and scene; the write sent |
 | `tests/tier1/gui/test_gui_scenes.py`, `test_gui_*_side.py`, `test_gui_history.py`, `test_gui_settings.py` | Tier 1 | The same rows on the server's side, where no test there holds an assertion yet | The library's own read; the file written |
-| `tests/gui/` | browser | What stays: VER-78, VER-101 and the 65 functions' letters | As today |
+| `tests/gui/` | browser | What stays: VER-78, VER-101 and the 66 functions' letters | As today |
 | `tests/tier1/architecture/test_written_architecture.py` | Tier 1 | VER-79 (d): a tag naming a component test's title or path passes, and one naming no title fails | A tag planted in the test |
 | `tests/tier1/architecture/test_fixed_waits.py` | Tier 1 | No `setTimeout` or `setInterval` in `web/tests/` off a marked line | The files' text; a planted line |
 

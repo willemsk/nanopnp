@@ -1,0 +1,359 @@
+"""The recorded answers of the workbench's component tests: read, recorded and compared.
+
+A folder of ``web/tests/answers/``, ``<suite>/<state>/``, holds what the workbench's server
+answers on one fixture state, and its ``index.json`` names each answer by its read. The recorder
+and the guard of ``tests/tier1/gui/test_gui_answers.py`` share these helpers, so that an answer
+is recorded by the same steps as the live one it is compared with.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import struct
+from collections.abc import Callable, Iterator
+from dataclasses import dataclass
+from importlib import import_module
+from typing import Any, Literal
+from urllib.parse import quote, urlencode
+
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, TypeAdapter
+
+from nanopnp.core.public import __version__
+from nanopnp.gui.web.states import SHARED, SOLVED, STATES
+from tests import REPOSITORY
+from tests.gui.gui_frame import PANES_SITE
+from tests.gui.gui_server import GALLERY_SITE, PORE, Served, Site, fetched
+
+ANSWERS = REPOSITORY / "web" / "tests" / "answers"
+INDEX = "index.json"
+SITES: dict[str, Site] = {site.name: site for site in (GALLERY_SITE, PANES_SITE)}
+FOLDER_STATES = (*STATES, SOLVED, SHARED, PORE)
+"""The states a folder may be named after."""
+
+ROOT = "/project"
+"""The open project's folder in every recorded answer."""
+VERSION = "0.0.0"
+"""The package's version in every recorded answer."""
+_RUN_ID = re.compile(r"\b[0-9a-f]{12}\b")
+"""What names a run's folder, which differs from build to build."""
+
+type Media = Literal["json", "arrays", "file"]
+
+
+class Entry(BaseModel):
+    """One answer of an index: its file, or the entry of another folder that answers for it."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    file: str | None = None
+    like: str | None = None
+    type: Media
+    model: str | None = None
+    media: str | None = None
+
+
+class Index(BaseModel):
+    """A folder's index: the fixture plugin its server holds, and its answers by their reads."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    plugin: str | None
+    answers: dict[str, Entry] = Field(min_length=1)
+
+
+@dataclass(frozen=True)
+class Answer:
+    """An answer: its JSON value or its arrays' head, its arrays' dtypes, its media type, its body.
+
+    ``value`` is None for a file, and ``dtypes`` empty for anything but arrays.
+    """
+
+    type: Media
+    value: JsonValue
+    dtypes: dict[str, str]
+    media: str
+    body: bytes
+
+
+def folders() -> list[str]:
+    """Return each folder of answers, ``<suite>/<state>``, by name."""
+    return sorted(path.parent.relative_to(ANSWERS).as_posix() for path in ANSWERS.rglob(INDEX))
+
+
+def index_of(folder: str) -> Index:
+    """Return the index of ``folder``."""
+    return Index.model_validate_json((ANSWERS / folder / INDEX).read_text(encoding="utf-8"))
+
+
+def recorded(folder: str, entry: Entry) -> Answer:
+    """Return the answer ``entry`` of ``folder`` names, read from its file."""
+    assert entry.file is not None, "an entry with no file of its own holds no answer"
+    return _answer(entry.type, entry.media or "", (ANSWERS / folder / entry.file).read_bytes())
+
+
+def _answer(kind: Media, media: str, body: bytes) -> Answer:
+    if kind == "file":
+        return Answer(kind, None, {}, media, body)
+    if kind == "json":
+        return Answer(kind, json.loads(body), {}, media, body)
+    lead, _ = _parted(body)
+    dtypes = {each["name"]: each["dtype"] for each in lead["arrays"]}
+    return Answer(kind, lead["head"], dtypes, media, body)
+
+
+# -- What stands for what each build changes -------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Standing:
+    """The pairs of what each build changes and what stands for it, in the order they apply."""
+
+    pairs: tuple[tuple[str, str], ...]
+
+    def put(self, value: JsonValue) -> JsonValue:
+        """Return ``value`` with each string, a key among them, as it is recorded."""
+        return _each_text(value, self._put)
+
+    def back(self, text: str) -> str:
+        """Return ``text``, a value of a recorded read's query, as the live server is asked it."""
+        for live, stands in self.pairs:
+            text = text.replace(stands, live)
+        return text
+
+    def _put(self, text: str) -> str:
+        for live, stands in self.pairs:
+            text = text.replace(live, stands)
+        return text
+
+
+def _each_text(value: JsonValue, change: Callable[[str], str]) -> JsonValue:
+    if isinstance(value, str):
+        return change(value)
+    if isinstance(value, list):
+        return [_each_text(each, change) for each in value]
+    if isinstance(value, dict):
+        return {change(key): _each_text(each, change) for key, each in value.items()}
+    return value
+
+
+def standing(served: Served) -> Standing:
+    """Return what stands, in ``served``'s recorded answers, for what its build made."""
+    pairs = [(str(served.root), ROOT)] if served.root is not None else []
+    status, _, body = fetched(served, "GET", "/api/read/analysis/tree")
+    runs = _RUN_ID.findall(body.decode("utf-8")) if status == 200 else []
+    pairs += [(run, f"{k:012d}") for k, run in enumerate(dict.fromkeys(runs), start=1)]
+    return Standing((*pairs, (__version__, VERSION)))
+
+
+# -- The live answer and its record ----------------------------------------------------------------
+
+
+def _address(key: str, stands: Standing) -> str:
+    # The listing and a plugin's file are asked for as they are; any other key is a read, and what
+    # stands for a build's own is put back in its values alone: `/project` ends a read's name too.
+    if key.startswith(("api/", "plugins/")):
+        return f"/{quote(key)}"
+    name, _, query = key.partition("?")
+    pairs = [each.partition("=")[::2] for each in query.split("&")] if query else []
+    assert pairs == sorted(pairs), f"the read {key} has its query out of order: sort it by name"
+    asked = [(name, stands.back(value)) for name, value in pairs]
+    return f"/api/read/{name}" + (f"?{urlencode(asked)}" if asked else "")
+
+
+def live(served: Served, key: str, kind: Media, stands: Standing) -> Answer:
+    """Return what ``served`` answers now to ``key``, a recorded read, as it would be recorded."""
+    status, media, body = fetched(served, "GET", _address(key, stands))
+    assert status == 200, f"the read {key} answered {status}: {body[:400]!r}"
+    if kind == "file":
+        return _answer(kind, media, body)
+    if kind == "json":
+        value = json.loads(body)
+        value = stands.put(value if key.startswith("api/") else value["value"])
+        text = json.dumps(value, ensure_ascii=False, indent=1) + "\n"
+        return _answer(kind, media, text.encode("utf-8"))
+    lead, blocks = _parted(body)
+    head = json.dumps(stands.put(lead), ensure_ascii=False).encode("utf-8")
+    start = struct.pack("<I", len(head)) + head
+    return _answer(kind, media, start + b"\0" * (-len(start) % 8) + blocks)
+
+
+# An arrays body's JSON lead and its arrays' bytes, as `interface.Arrays.encode` laid them out.
+def _parted(body: bytes) -> tuple[dict[str, Any], bytes]:
+    (length,) = struct.unpack_from("<I", body)
+    end = 4 + length
+    lead: dict[str, Any] = json.loads(body[4:end])
+    return lead, body[end + (-end % 8) :]
+
+
+def record(folder: str, served: Served) -> None:
+    """Write each answer ``folder``'s index names a file for, as ``served`` gives it now.
+
+    A file no entry names any more is deleted, and the index is written again, each file's media
+    type in its entry.
+    """
+    index, stands = index_of(folder), standing(served)
+    at = ANSWERS / folder
+    for key, entry in index.answers.items():
+        if entry.file is None:
+            continue
+        answer = live(served, key, entry.type, stands)
+        (at / entry.file).write_bytes(answer.body)
+        entry.media = answer.media if entry.type == "file" else None
+    named = {INDEX, *(entry.file for entry in index.answers.values())}
+    for path in at.iterdir():
+        if path.name not in named:
+            path.unlink()
+    text = json.dumps(_written(index), ensure_ascii=False, indent=2)
+    (at / INDEX).write_text(f"{text}\n", encoding="utf-8", newline="\n")
+
+
+# An entry as it is written by hand: `model` always, any other key where it is set.
+def _written(index: Index) -> dict[str, object]:
+    return {
+        "plugin": index.plugin,
+        "answers": {
+            key: {
+                name: value
+                for name, value in entry.model_dump().items()
+                if value is not None or name == "model"
+            }
+            for key, entry in index.answers.items()
+        },
+    }
+
+
+# -- By its model ----------------------------------------------------------------------------------
+
+
+def unread(name: str, value: JsonValue) -> str | None:
+    """Say how the server's model ``name`` differs from ``value`` it read, or None where equal.
+
+    ``name`` is a path under ``nanopnp``, with ``[]`` after it for a list of the model and ``{}``
+    for a tool's state by item and tool. A key left out counts as null.
+    """
+    path = name.removesuffix("[]").removesuffix("{}")
+    module, _, attribute = path.rpartition(".")
+    model: Any = getattr(import_module(f"nanopnp.{module}"), attribute)
+    shape = model
+    if name.endswith("[]"):
+        shape = list[model]
+    elif name.endswith("{}"):
+        shape = dict[str, dict[str, model]]
+    adapter = TypeAdapter(shape)
+    if value is None:
+        return None
+    try:
+        written = adapter.dump_python(adapter.validate_python(value), mode="json")
+    except ValueError as error:
+        return f"{name} does not read it: {error}"
+    return next(_unequal(_pruned(value), _pruned(written)), None)
+
+
+def _pruned(value: JsonValue) -> JsonValue:
+    if isinstance(value, dict):
+        return {key: _pruned(each) for key, each in value.items() if each is not None}
+    return [_pruned(each) for each in value] if isinstance(value, list) else value
+
+
+def _unequal(a: JsonValue, b: JsonValue, at: str = "") -> Iterator[str]:
+    if isinstance(a, dict) and isinstance(b, dict):
+        for key in dict.fromkeys((*a, *b)):
+            if key not in a or key not in b:
+                yield f"{at}/{key} stands on one side alone"
+            else:
+                yield from _unequal(a[key], b[key], f"{at}/{key}")
+    elif isinstance(a, list) and isinstance(b, list) and len(a) == len(b):
+        for k, (one, other) in enumerate(zip(a, b, strict=True)):
+            yield from _unequal(one, other, f"{at}/{k}")
+    elif a != b:
+        yield f"{at or '/'} is {a!r} and is written back {b!r}"
+
+
+# -- By its outline --------------------------------------------------------------------------------
+
+NAMING = frozenset(
+    {
+        *("id", "item", "path", "kind", "tool", "suite", "icon", "role", "command"),
+        *("title", "label", "columns", "topics", "accepts", "writes"),
+    }
+)
+"""The keys whose texts are compared, their digits left out."""
+PLACED = ("id", "item", "path")
+"""The keys whose carriers are compared one by one, in their order."""
+
+
+@dataclass(frozen=True)
+class Placed:
+    """The outlines of a list whose members each carry a key of ``PLACED``, in their order."""
+
+    members: tuple[object, ...]
+
+
+def outline(value: JsonValue, naming: bool = False) -> object:
+    """Return ``value`` with each number and running text by its kind alone.
+
+    A key and the text of a ``NAMING`` key stay, the text less its digits. A list whose members
+    each carry a ``PLACED`` key, or that a ``NAMING`` key holds, keeps its members in order; any
+    other holds each outline its members have, once.
+    """
+    if value is None:
+        return None
+    if isinstance(value, bool):
+        return "a switch"
+    if isinstance(value, int | float):
+        return "a number"
+    if isinstance(value, str):
+        return f"the text {re.sub(r'[0-9]', '', value)!r}" if naming else "a text"
+    if isinstance(value, dict):
+        return {key: outline(each, naming or key in NAMING) for key, each in value.items()}
+    members = [outline(each, naming) for each in value]
+    placed = all(isinstance(each, dict) and any(key in each for key in PLACED) for each in value)
+    if naming or (value and placed):
+        return Placed(tuple(members))
+    distinct: list[object] = []
+    for each in members:
+        if each not in distinct:
+            distinct.append(each)
+    return distinct
+
+
+def differing(a: object, b: object, at: str = "") -> str | None:
+    """Say where the outlines ``a`` and ``b`` first differ, or None; null stands for any kind."""
+    if a is None or b is None:
+        return None
+    if isinstance(a, dict) and isinstance(b, dict):
+        for key in dict.fromkeys((*a, *b)):
+            if key not in a or key not in b:
+                return f"{at}/{key} stands on one side alone"
+            found = differing(a[key], b[key], f"{at}/{key}")
+            if found is not None:
+                return found
+        return None
+    # An empty list is of any members' kind, and holds none to compare with.
+    if a == [] and isinstance(b, Placed):
+        a = Placed(())
+    if b == [] and isinstance(a, Placed):
+        b = Placed(())
+    if isinstance(a, Placed) and isinstance(b, Placed):
+        if len(a.members) != len(b.members):
+            return f"{at} holds {len(a.members)} members and {len(b.members)}"
+        pairs = enumerate(zip(a.members, b.members, strict=True))
+        return next(
+            (found for k, (x, y) in pairs if (found := differing(x, y, f"{at}/{k}")) is not None),
+            None,
+        )
+    if isinstance(a, list) and isinstance(b, list):
+        for one, others in ((a, b), (b, a)):
+            for each in one:
+                tried = [differing(each, other, f"{at}/*") for other in others]
+                if None not in tried:
+                    return tried[0] if tried else f"{at} holds members on one side alone"
+        return None
+    return None if a == b else f"{at or '/'} is {_said(a)} and {_said(b)}"
+
+
+def _said(outlined: object) -> str:
+    if isinstance(outlined, dict):
+        return "an object"
+    return "a list" if isinstance(outlined, list | Placed) else str(outlined)

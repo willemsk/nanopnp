@@ -1,0 +1,72 @@
+{
+ "probes": [],
+ "cuts": [
+  {
+   "id": "c1",
+   "axis": "r",
+   "at_nm": 0.0,
+   "text": "r = 0 nm",
+   "mirrored": false
+  }
+ ],
+ "vertices": {
+  "points": [
+   [
+    2.5,
+    -5.2
+   ],
+   [
+    7.5,
+    -5.2
+   ],
+   [
+    7.5,
+    5.2
+   ],
+   [
+    2.5,
+    5.2
+   ]
+  ],
+  "closed": true,
+  "layer": "edited",
+  "chosen": null,
+  "selected": []
+ },
+ "handles": [],
+ "tools": [
+  {
+   "id": "select-all",
+   "label": "Select all",
+   "icon": "select-all",
+   "held": null,
+   "clipboard": false
+  },
+  {
+   "id": "smooth",
+   "label": "Smooth",
+   "icon": "smooth",
+   "held": "Select more than one vertex.",
+   "clipboard": false
+  }
+ ],
+ "writes": {
+  "probe": "gallery/place",
+  "cut": "gallery/move-cut",
+  "vertex": "gallery/move-vertex",
+  "handle": null,
+  "pick": null,
+  "clear": "gallery/clear",
+  "choose": "gallery/choose-vertex",
+  "insert": "gallery/insert-vertex",
+  "remove": "gallery/remove-vertex",
+  "select": "gallery/select-vertices",
+  "shift": null,
+  "tool": "gallery/vertex-tool",
+  "paste": null
+ },
+ "topics": [
+  "gallery:marks"
+ ],
+ "context": {}
+}

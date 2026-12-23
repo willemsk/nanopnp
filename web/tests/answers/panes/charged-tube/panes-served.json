@@ -1,0 +1,462 @@
+{
+ "sections": [
+  {
+   "title": "Values",
+   "notes": [
+    {
+     "id": "status",
+     "tone": "warning",
+     "title": "Changed",
+     "lines": [
+      "The value warns."
+     ],
+     "list": null,
+     "terms": null,
+     "actions": [
+      {
+       "id": "undo",
+       "label": "Undo",
+       "icon": null,
+       "symbol": null,
+       "primary": false,
+       "held": null,
+       "field": null,
+       "confirm": null,
+       "command": null,
+       "args": null
+      },
+      {
+       "id": "dismiss",
+       "label": "Dismiss",
+       "icon": null,
+       "symbol": null,
+       "primary": false,
+       "held": null,
+       "field": null,
+       "confirm": null,
+       "command": null,
+       "args": null
+      }
+     ],
+     "detail": null,
+     "verdict": false,
+     "quiet": false
+    }
+   ],
+   "fields": [
+    {
+     "id": "panes.count",
+     "label": "Count",
+     "kind": "number",
+     "value": null,
+     "unit": "nm",
+     "choices": null,
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": "Empty: as $\\lambda_D$.",
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": true,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    },
+    {
+     "id": "panes.salt",
+     "label": "Salt",
+     "kind": "number",
+     "value": null,
+     "unit": "M",
+     "choices": null,
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    },
+    {
+     "id": "panes.held",
+     "label": "Held",
+     "kind": "toggle",
+     "value": true,
+     "unit": null,
+     "choices": null,
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": null,
+     "held": "The model holds it.",
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    },
+    {
+     "id": "panes.mode",
+     "label": "Mode",
+     "kind": "choice",
+     "value": "a",
+     "unit": null,
+     "choices": [
+      {
+       "value": "a",
+       "label": "A",
+       "held": null
+      },
+      {
+       "value": "b",
+       "label": "B",
+       "held": "B needs flow."
+      }
+     ],
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    },
+    {
+     "id": "panes.aside",
+     "label": "Aside",
+     "kind": "text",
+     "value": "x",
+     "unit": null,
+     "choices": null,
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": null,
+     "held": null,
+     "aside": "Not applied here.",
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    },
+    {
+     "id": "panes.blocks",
+     "label": "Blocks",
+     "kind": "number",
+     "value": 1,
+     "unit": null,
+     "choices": null,
+     "default": null,
+     "changed": null,
+     "refusal": "It blocks.",
+     "tone": "blocks",
+     "help": null,
+     "terms": null,
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    },
+    {
+     "id": "panes.preview",
+     "label": "Preview",
+     "kind": "number",
+     "value": 2,
+     "unit": null,
+     "choices": null,
+     "default": null,
+     "changed": null,
+     "refusal": "It warns.",
+     "tone": "preview",
+     "help": null,
+     "terms": null,
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    }
+   ],
+   "tables": [
+    {
+     "id": "rows",
+     "title": "Rows",
+     "columns": [
+      "Row"
+     ],
+     "rows": [
+      {
+       "id": "one",
+       "label": "One",
+       "lines": [
+        "first"
+       ],
+       "fields": [],
+       "pressed": true,
+       "actions": [
+        {
+         "id": "pick:one",
+         "label": "Pick",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": null,
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": null
+      },
+      {
+       "id": "two",
+       "label": "Two",
+       "lines": [],
+       "fields": [],
+       "pressed": false,
+       "actions": [
+        {
+         "id": "pick:two",
+         "label": "Pick",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": null,
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": null
+      }
+     ],
+     "empty": null,
+     "folds": false,
+     "folded": false
+    },
+    {
+     "id": "parts",
+     "title": "Parts",
+     "columns": [
+      "Part",
+      "Size"
+     ],
+     "rows": [
+      {
+       "id": "alpha",
+       "label": "Alpha",
+       "lines": [],
+       "fields": [
+        {
+         "id": "panes.parts.alpha",
+         "label": "Alpha size",
+         "kind": "number",
+         "value": 1,
+         "unit": "nm",
+         "choices": null,
+         "default": null,
+         "changed": null,
+         "refusal": null,
+         "tone": null,
+         "help": null,
+         "terms": null,
+         "hint": null,
+         "held": null,
+         "aside": null,
+         "step": null,
+         "digits": null,
+         "resets": false,
+         "accepts": null,
+         "folder": null,
+         "min": null,
+         "max": null,
+         "lines": null,
+         "search": false,
+         "columns": null
+        }
+       ],
+       "pressed": null,
+       "actions": [],
+       "group": "Domains"
+      },
+      {
+       "id": "beta",
+       "label": "Beta",
+       "lines": [],
+       "fields": [
+        {
+         "id": "panes.parts.beta",
+         "label": "Beta size",
+         "kind": "number",
+         "value": 1,
+         "unit": "nm",
+         "choices": null,
+         "default": null,
+         "changed": null,
+         "refusal": null,
+         "tone": null,
+         "help": null,
+         "terms": null,
+         "hint": null,
+         "held": null,
+         "aside": null,
+         "step": null,
+         "digits": null,
+         "resets": false,
+         "accepts": null,
+         "folder": null,
+         "min": null,
+         "max": null,
+         "lines": null,
+         "search": false,
+         "columns": null
+        }
+       ],
+       "pressed": null,
+       "actions": [],
+       "group": "Domains"
+      },
+      {
+       "id": "gamma",
+       "label": "Gamma",
+       "lines": [],
+       "fields": [
+        {
+         "id": "panes.parts.gamma",
+         "label": "Gamma size",
+         "kind": "number",
+         "value": 1,
+         "unit": "nm",
+         "choices": null,
+         "default": null,
+         "changed": null,
+         "refusal": null,
+         "tone": null,
+         "help": null,
+         "terms": null,
+         "hint": null,
+         "held": null,
+         "aside": null,
+         "step": null,
+         "digits": null,
+         "resets": false,
+         "accepts": null,
+         "folder": null,
+         "min": null,
+         "max": null,
+         "lines": null,
+         "search": false,
+         "columns": null
+        }
+       ],
+       "pressed": null,
+       "actions": [],
+       "group": "Boundaries"
+      }
+     ],
+     "empty": null,
+     "folds": false,
+     "folded": false
+    }
+   ],
+   "actions": [
+    {
+     "id": "build",
+     "label": "Build",
+     "icon": null,
+     "symbol": null,
+     "primary": true,
+     "held": null,
+     "field": null,
+     "confirm": null,
+     "command": null,
+     "args": null
+    },
+    {
+     "id": "cancel",
+     "label": "Cancel",
+     "icon": null,
+     "symbol": null,
+     "primary": false,
+     "held": "Nothing is building.",
+     "field": null,
+     "confirm": null,
+     "command": null,
+     "args": null
+    }
+   ],
+   "folds": false,
+   "folded": false
+  }
+ ]
+}
