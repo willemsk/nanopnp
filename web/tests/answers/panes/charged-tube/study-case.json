@@ -1,0 +1,129 @@
+{
+ "title": "Case",
+ "columns": [
+  "Value",
+  "Set to",
+  "Set by"
+ ],
+ "rows": [
+  [
+   "inputs.profile.path",
+   "inputs/profile.yaml",
+   "continuum charged-tube"
+  ],
+  [
+   "inputs.pqr.path",
+   "inputs/atoms.pqr",
+   "molecular charged-tube"
+  ],
+  [
+   "inputs.pqr.format",
+   "pqr",
+   "molecular charged-tube"
+  ],
+  [
+   "geometry.reservoir.radius_nm",
+   "30 nm",
+   "continuum charged-tube"
+  ],
+  [
+   "electrolyte.species.0.name",
+   "Na+",
+   "physics charged-tube"
+  ],
+  [
+   "electrolyte.species.0.z",
+   "1",
+   "physics charged-tube"
+  ],
+  [
+   "electrolyte.species.1.name",
+   "Cl-",
+   "physics charged-tube"
+  ],
+  [
+   "electrolyte.species.1.z",
+   "−1",
+   "physics charged-tube"
+  ],
+  [
+   "electrolyte.concentration_M",
+   "1 M",
+   "physics charged-tube"
+  ],
+  [
+   "boundary_conditions.bias_V",
+   "50 mV",
+   "physics charged-tube"
+  ],
+  [
+   "boundary_conditions.ground",
+   "cis",
+   "physics charged-tube"
+  ],
+  [
+   "physics.model",
+   "pnp-ns",
+   "physics charged-tube"
+  ],
+  [
+   "physics.solid_permittivities.protein",
+   "20",
+   "physics charged-tube"
+  ],
+  [
+   "physics.solid_permittivities.membrane",
+   "3.2",
+   "physics charged-tube"
+  ],
+  [
+   "numerics.mesh.size_scale",
+   "5",
+   "continuum charged-tube"
+  ]
+ ],
+ "notes": [],
+ "topics": [
+  "molecular:model",
+  "continuum:model",
+  "physics:model",
+  "study:study",
+  "frame:queue"
+ ],
+ "keys": null,
+ "picked": [],
+ "filter": true,
+ "writes": {
+  "pick": null,
+  "edit": null,
+  "paste": null,
+  "fold": null
+ },
+ "context": {},
+ "groups": [
+  "inputs",
+  "inputs",
+  "inputs",
+  "geometry",
+  "electrolyte",
+  "electrolyte",
+  "electrolyte",
+  "electrolyte",
+  "electrolyte",
+  "boundary_conditions",
+  "boundary_conditions",
+  "physics",
+  "physics",
+  "physics",
+  "numerics"
+ ],
+ "tips": null,
+ "values": null,
+ "edits": null,
+ "outdated": null,
+ "levels": null,
+ "opens": null,
+ "pace_ms": null,
+ "fit": false,
+ "stale": null
+}

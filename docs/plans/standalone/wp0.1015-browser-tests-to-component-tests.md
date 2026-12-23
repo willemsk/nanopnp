@@ -165,6 +165,8 @@ build 1243.
 - With `--browser.trace=retain-on-failure` alone, a trace goes to `__traces__/` beside the test file. With
   `browser.trace.tracesDir` set in the configuration, the same flag keeps that folder, and the trace, its copy and the
   failure's screenshot all lie under `web/.vitest/`.
+- Under `NODE_ENV=test`, which Vitest sets, React Aria's virtualiser draws every row whatever its box, and throws on a
+  `process` the browser lacks: the log's tab took the frame down. The configuration defines it as `development`.
 - Files that one worker runs share the page's `sessionStorage`: a second file read what the first had left.
 
 **D3, where it runs.**
@@ -210,7 +212,7 @@ build 1243.
   240 to 477 kB; every other read at most 207 kB. Indented, a state's other reads are 280 to 870 kB over all its suites,
   so the folders come to about 5 MB, and about 7 MB with the pore's density map and mesh.
 - As recorded by item 1, `gallery/solved` holds 27 answers in 1.7 MB, its charts 595 kB of it, and `panes/charged-tube`
-  32 in 0.1 MB. No test asserts what the potential's revolution draws, so it is not recorded.
+  34 in 0.1 MB. No test asserts what the potential's revolution draws, so it is not recorded.
 - The states come up in 1 to 2 s, but `solved` in 15 s and the pore in 19 to 23 s. The guard's cases on `solved`,
   `shared` and the pore are marked `ci`, so the push gate leaves them to CI's Tier 1 leg.
 
@@ -372,6 +374,11 @@ export interface OpenPage {
   answers: Answers;
   writes: Write[];
   asked: string[];
+  errors: string[];                              // what the page wrote to the console as an error
+  streamed(channel: string, data: unknown): void;
+  probe(view: string): Record<string, unknown> | undefined;
+  measure(view: string, name: string): unknown;
+  quiet(): Promise<void>;                        // no request in flight, no save waiting
   changed(...topics: string[]): void;
   execute(command: string, parameters?: Record<string, unknown>): Promise<unknown>;
   state(): Record<string, unknown>;
@@ -475,7 +482,7 @@ The counts are those of `fe7c083`, with WP8.28's tests added in items 2 and 18.
   and VER-79 (d) (D2, D5 to D8); done when `web/tests/views/table.test.ts`,
   `tests/tier1/architecture/test_written_architecture.py`, `tests/tier1/architecture/test_fixed_waits.py` and
   `tests/gui/views/test_gui_views_others.py` pass. **Executor:** main
-- [ ] 3. `web/tests/page.ts`, `web/tests/frame/form.test.ts`: `openPage`, `fresh()` and the 5 tests of `ver102_j` and
+- [x] 3. `web/tests/page.ts`, `web/tests/frame/form.test.ts`: `openPage`, `fresh()` and the 5 tests of `ver102_j` and
   `ver102_s` moved (D5, D6); done when `web/tests/frame/form.test.ts`, `tests/tier1/gui/test_gui_answers.py` and
   `tests/gui/frame/test_gui_frame.py` pass. **Executor:** main
 - [ ] 4. `.claude/hooks/gate.sh`, `.github/workflows/ci.yml`, §7.6 and the texts *Implementation details* names (D3);

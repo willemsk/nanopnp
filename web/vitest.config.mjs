@@ -89,6 +89,9 @@ async function named(context, role, name) {
 export default defineConfig({
   root: web,
   plugins: [asTheyAre],
+  // The packages run as they do in the built page. Under `test`, which Vitest sets, React Aria draws every row of a
+  // list whatever its box, and reads a `process` that no browser has.
+  define: { "process.env.NODE_ENV": JSON.stringify("development"), "process.env.VIRT_ON": "undefined" },
   // Found during a run, a package is built then and the page loaded again, which fails the file that needed it.
   optimizeDeps: {
     include: [
