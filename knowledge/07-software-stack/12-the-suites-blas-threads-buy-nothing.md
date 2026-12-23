@@ -128,6 +128,9 @@ On Windows pytest-timeout ends the process of a test that meets its bound, so th
 - With no test named, a run whose workers all end before a test would exit 0 at xdist's restart limit, having run
   nothing. The scheduler fails a run that ends with tests still waiting.
   **[tested: tests/tier1/architecture/test_worker_ended.py::test_a_run_whose_workers_all_end_before_a_test_fails_though_no_test_did]**
+- xdist gives out no test until every worker has collected. A run that reaches the restart limit before then has none
+  waiting, and also exited 0 once one worker had collected. The scheduler fails it too.
+  **[tested: tests/tier1/architecture/test_worker_ended.py::test_a_run_that_ends_before_every_worker_collected_fails_though_no_test_did]**
 - The stacks that pytest-timeout prints did not reach the CI log. The summary's line,
   `worker 'gw0' crashed while running '<test>'`, is what names the test.
 

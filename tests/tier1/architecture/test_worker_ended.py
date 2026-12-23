@@ -240,3 +240,36 @@ def test_a_run_whose_workers_all_end_before_a_test_fails_though_no_test_did(tmp_
     ran = _run(tmp_path, files)
     assert "maximum crashed workers reached" in ran.stdout, ran.stdout
     assert ran.returncode == 1, ran.stdout + ran.stderr
+
+
+# The second worker ends before it has collected, once the first one's tests have been counted.
+ENDS_BEFORE_IT_COLLECTS = """
+import time
+
+COUNTED = Path(__file__).with_name("counted")
+
+
+def pytest_xdist_node_collection_finished():
+    COUNTED.touch()
+
+
+def pytest_collection():
+    if os.environ.get("PYTEST_XDIST_WORKER") == "gw1":
+        deadline = time.monotonic() + 60.0
+        while not COUNTED.exists():
+            assert time.monotonic() < deadline
+            time.sleep(0.05)  # noqa: TID251 - a poll that ends on its condition or its deadline
+        os._exit(1)
+"""
+
+
+def test_a_run_that_ends_before_every_worker_collected_fails_though_no_test_did(
+    tmp_path: Path,
+) -> None:
+    # No test had been given out, so none waited: the run exited 0 with "no tests ran".
+    files = {f"test_{name}.py": _passing(1) for name in "ab"}
+    files |= {"pytest.ini": "[pytest]\naddopts = --max-worker-restart=0\n"}
+    files |= {"conftest.py": CONFTEST + ENDS_BEFORE_IT_COLLECTS}
+    ran = _run(tmp_path, files)
+    assert "no tests ran" in ran.stdout, ran.stdout
+    assert ran.returncode == 1, ran.stdout + ran.stderr

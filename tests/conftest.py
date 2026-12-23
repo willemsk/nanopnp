@@ -175,7 +175,8 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
 # the venv's `python.exe` starts the interpreter as a child, which holds the pipe a moment after
 # that `python.exe` ends. So a send says nothing of a start; the worker's own word does. A worker
 # that started no test was ended by none, and its files go back whole. Where xdist replaces no more
-# workers they stay in the queue, so a run that ends with tests waiting has failed.
+# workers they stay in the queue, so a run that ends with tests waiting has failed. So has one that
+# ends before every worker has collected, when no test was given out.
 class _EndedTestRunsOnce(LoadFileScheduling):
     def __init__(self, config: pytest.Config, log: Producer) -> None:
         super().__init__(config, log)
@@ -186,7 +187,8 @@ class _EndedTestRunsOnce(LoadFileScheduling):
         self._started.add(nodeid)
 
     def pytest_sessionfinish(self, session: pytest.Session) -> None:
-        if self.has_pending and session.exitstatus == pytest.ExitCode.OK:
+        unrun = self.collection is None or self.has_pending
+        if unrun and session.exitstatus == pytest.ExitCode.OK:
             session.exitstatus = pytest.ExitCode.TESTS_FAILED
 
     def mark_test_complete(
