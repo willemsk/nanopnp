@@ -18,6 +18,8 @@ The walk drove the workbench with Playwright and its Chromium 159.0.8154.112 on 
 dark one read from K1 to K3 and the shots, and under the criterion's text spacing, reading the focus, the fields' names
 and every `status`, `alert` and `aria-live` region after each action. It renamed a linked CSV while Sweep was open, and
 put it back. The kit's numbers are in [`wp8.29.json`](wp8.29.json). No person with a screen reader has tried the form.
+The explanations went behind (i) symbols and the names above their boxes after the walk, by the author's marks; the rows
+that this changes, 1.4.10, 1.4.13, 3.2.2 and 3.3.2, say what holds now.
 
 | Criterion | Level | Result | Evidence |
 |---|---|---|---|
@@ -37,10 +39,10 @@ put it back. The kit's numbers are in [`wp8.29.json`](wp8.29.json). No person wi
 | 1.4.3 Contrast (Minimum) | AA | pass | K2: no text under 4.5:1 in either theme and density. |
 | 1.4.4 Resize Text | AA | pass | Walk at 720 × 450: the page 720 px wide in each of the three modes and with a CSV that is gone. |
 | 1.4.5 Images of Text | AA | pass | All text is text. |
-| 1.4.10 Reflow | AA | pass | Walk at 320 × 256: the page 320 px wide in each mode and with a CSV that is gone, no part of the form past its edge; a linked file's long path wraps. *Points* scrolls sideways in its own box, as a data table may. |
+| 1.4.10 Reflow | AA | pass | Walk at 320 × 256: the page 320 px wide in each mode and with a CSV that is gone, no part of the form past its edge; the names, above their boxes since, were read again in the usual pane, 230 px wide, and not at 320 × 256 (VER-123 (m)); a linked file's long path wraps. *Points* scrolls sideways in its own box, as a data table may. |
 | 1.4.11 Non-text Contrast | AA | pass | K2: no control's edge, focus ring or selected marker under 3:1. |
 | 1.4.12 Text Spacing | AA | pass | Walk at 1440 × 900 with the criterion's spacing, over *Sample* with a refusal shown: the rows, hints and refusal grow. *Method*'s value ends in an ellipsis, whole in its opened list. |
-| 1.4.13 Content on Hover or Focus | AA | pass | Nothing new shows on hover or focus but a term's explanation, the glossary's own (WP8.21's row). |
+| 1.4.13 Content on Hover or Focus | AA | pass | An (i) symbol's box opens on hover and on focus, stays while the pointer is on it, and shuts on Escape without moving the pointer (VER-123 (m)); a term's explanation is the glossary's own (WP8.21's row). |
 | 2.1.1 Keyboard | A | pass | K3: 35 of 35 key actions in each theme, seven of them the package's: *Sample* chosen, *New seed*, *Every combination*, *Symmetric* steps, another origin, the five writes undone by Ctrl+Z, and *Write cluster script*. A CSV is chosen by *Browse…*, the dialog of every file field. |
 | 2.1.2 No Keyboard Trap | A | pass | K3: Tab and Shift+Tab reach the six regions both ways; Escape closes the dialog of *Import points…*. |
 | 2.1.4 Character Key Shortcuts | A | pass | No new shortcut. |
@@ -64,12 +66,12 @@ put it back. The kit's numbers are in [`wp8.29.json`](wp8.29.json). No person wi
 | 3.1.1 Language of Page | A | pass | The frame's `lang="en"` stands (WP8.04's row). |
 | 3.1.2 Language of Parts | AA | pass | All the new text is English; a case key in the CSV's hint is code. |
 | 3.2.1 On Focus | A | pass | A focused field, choice or button changes nothing. |
-| 3.2.2 On Input | A | pass | A choice of the mode or of an axis's steps changes the fields after it and moves no focus; the hint under the mode says what it does, and Ctrl+Z takes it back. |
+| 3.2.2 On Input | A | pass | A choice of the mode or of an axis's steps changes the fields after it and moves no focus; the (i) symbol by the mode says what it does, and Ctrl+Z takes it back. |
 | 3.2.3 Consistent Navigation | AA | not applicable | One page. |
 | 3.2.4 Consistent Identification | AA | not applicable | One page. Within it a point's state uses the queue's words, and a verdict the marks of the map. |
 | 3.2.6 Consistent Help | A | not applicable | One page. |
 | 3.3.1 Error Identification | A | pass | Walk: each refusal stands at its field: "Logarithmic steps need two ends of one sign, neither 0. The ends are -0.05 and 0.05.", "The count of steps on each side is 0. Set count >= 1.", "A logarithmic range needs a minimum above 0." A linked CSV that is gone is named in its axis's row. |
-| 3.3.2 Labels or Instructions | A | pass | *Values* says "Values apart by commas."; the CSV's hint says what its first row holds, with an example. *Run sweep*, held, is described by its reason, "The CSV of points is not read. Its axis says why." |
+| 3.3.2 Labels or Instructions | A | pass | The explanations stand behind (i) symbols by the names and are the controls' descriptions: *Values* says "Values apart by commas."; the CSV's says what its first row holds, with an example. *Run sweep*, held, is described by its reason, "The CSV of points is not read. Its axis says why." |
 | 3.3.3 Error Suggestion | AA | pass | Each refusal says what to do: "Copy them into the sweep first, or remove its axis.", "Put it back, or name another file." |
 | 3.3.4 Error Prevention (Legal, Financial, Data) | AA | pass | Each write is one step that Ctrl+Z undoes, an axis removed among them; K3 undoes six. A script is written and not run. |
 | 3.3.7 Redundant Entry | A | not applicable | No process of steps. |

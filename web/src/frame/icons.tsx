@@ -23,6 +23,7 @@ import {
   GitCompare,
   GitFork,
   Hash,
+  Info,
   Keyboard,
   Layers,
   Library,
@@ -102,6 +103,7 @@ export const CONTROL_ICONS: Record<string, string> = {
   notebook: NotebookPen,
   shared: Link2,
   fork: GitFork,
+  info: Info,
 };
 
 /** The icons a suite's tree may name for its nodes, by name (WB-54): a node names none of the others. */

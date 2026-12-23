@@ -270,23 +270,24 @@ ONE_ALONE = "A number that only one of the two runs records is not compared."
 NO_CASE = "The study is blocked"
 NO_SWEEP = "No sweep yet. Add an axis."
 OTHER_FORM = "The sweep's file writes its axes in another form. Edit them in the file."
-MODE_HINTS: dict[SweepMode, str] = {
-    "every": "Each combination of the rows' values is a point.",
-    "stepped": "Point k takes each row's k-th value; a row of one value keeps it.",
-    "sampled": "Each point takes a value of each row's range, drawn at random from the seed.",
-}
 MODE_HELP: dict[SweepMode, tuple[str, list[str]]] = {
     "every": (
-        "The sweep runs the study once a point, first at each axis's origin.",
+        "Each combination of the rows' values is a point. The sweep runs the study once a "
+        "point, first at each axis's origin.",
         ["sweep", "origin"],
     ),
-    "stepped": ("The sweep runs the study once a point.", ["sweep"]),
+    "stepped": (
+        "Point k takes each row's k-th value; a row of one value keeps it. The sweep runs the "
+        "study once a point.",
+        ["sweep"],
+    ),
     "sampled": (
-        "The sweep runs the study once a point, each point of the sample from scratch.",
+        "Each point takes a value of each row's range, drawn at random from the seed. The sweep "
+        "runs the study once a point, each point of the sample from scratch.",
         ["sweep", "sample"],
     ),
 }
-"""What each way of making points runs, with the glossary's terms it uses."""
+"""What each way of combining rows makes and runs, with the glossary's terms it uses."""
 AXES_COLUMNS: dict[SweepMode, list[str]] = {
     "every": ["Axis", "Steps"],
     "stepped": ["Axis", "Values"],
@@ -444,7 +445,7 @@ class StudySide:
         model = self.model(context, item)
         with model.keyed_once():
             sections = _Form(self, context, model, found).sections()
-        return ServedForm(sections=sections).model_dump(mode="json")
+        return ServedForm(sections=sections, tips=found.id == "sweep").model_dump(mode="json")
 
     def states(self, context: Context, item: str = "") -> object:
         """Return each tool's state for ``item``: Runs' the newest run's, the others none.
@@ -2410,7 +2411,6 @@ class _Form:
                         choices=[
                             Choice(value=key, label=title) for key, title in SWEEP_MODES.items()
                         ],
-                        hint=MODE_HINTS[mode],
                         help=said,
                         terms=terms,
                         held=closed,
@@ -2635,12 +2635,15 @@ class _Form:
                     value=None,
                     accepts=[".csv"],
                     folder=str(self.model.project.root / INPUTS_FOLDER),
-                    hint="The first row names what each column sets, such as "
-                    "boundary_conditions.bias_V, and each later row is a point."
-                    + (" Its points replace the axes above." if found.rows or linked else ""),
+                    help="The first row names what each column sets, such as "
+                    "boundary_conditions.bias_V, and each later row is a point.",
+                    hint="Its points replace the axes above." if found.rows or linked else None,
                 ),
             ],
             actions=[] if linked is None else [copy],
+            folds=True,
+            # Open where a CSV is linked, whose copying in stands here.
+            folded=linked is None,
         )
 
     def _plan_lines(self, found: Any, warned: Sequence[str]) -> list[str]:  # noqa: ANN401 - a Planned
@@ -2829,7 +2832,7 @@ def _values_field(index: int, row: AxisRow, label: str) -> FormField:
         label=label,
         kind="text",
         value=", ".join(_boxed(each) for each in row.values),
-        hint="Values apart by commas.",
+        help="Values apart by commas.",
     )
 
 

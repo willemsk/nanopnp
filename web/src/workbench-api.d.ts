@@ -209,6 +209,11 @@ export interface Section {
 /** The host's one form: sections, each with its title. */
 export interface Form {
   sections: Section[];
+  /**
+   * Where true, each field's `help` stands in a box behind an (i) symbol by its name, and, while the form is narrower
+   * than 400 px, every name stands above its box.
+   */
+  tips?: boolean;
 }
 
 /** A view a tool opens: its kind and its subject. */

@@ -473,7 +473,8 @@ that a check refuses.
 #### Setting up a sweep {#setting-up-a-sweep}
 
 Under *Add axis*, choose what the sweep varies: an exposed value, a variable, or a whole model. Then
-choose under *Combine rows as* how the rows make points:
+choose under *Combine rows as* how the rows make points. The ⓘ beside a name explains it: point at it,
+press it, or reach it with Tab.
 
 - **Every combination** runs each value of one row with each value of the others. Type a row's values,
   or have them made: *Linear* and *Logarithmic* steps between two ends, or *Symmetric* steps on both
@@ -485,8 +486,8 @@ choose under *Combine rows as* how the rows make points:
   Sobol sampling. The same seed always draws the same points, and *New seed* draws others. Only values
   that are numbers can be sampled.
 
-To use a table of points you already have, choose *Stepped list* and pick a CSV file under *Import
-points…*. Its first row names the case fields, as in
+To use a table of points you already have, choose *Stepped list*, open *Points from a CSV* and pick a CSV
+file under *Import points…*. Its first row names the case fields, as in
 [Points from a CSV file](sweeps.md#points-from-a-csv-file). By default the rows are copied into the
 sweep, where you can edit them. Turn on *Keep the file linked* first if the sweep should follow the file
 instead: it is then planned again whenever the file changes, and *Copy into the sweep* ends the link. If

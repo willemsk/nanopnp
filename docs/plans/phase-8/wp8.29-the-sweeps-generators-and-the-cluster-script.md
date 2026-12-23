@@ -428,7 +428,7 @@ kept by a `Stamped`, so read once while the file stands; `follow.py:_read` stamp
   `docs/guide/workbench.md`, `docs/guide/sweeps.md`, `changelog.d/wp8.29.md`: the marks K1 to K4 on Sweep by
   `render_workbench.py --kit`, the ledger's lines 4.5-7 to 4.5-10, the guide and the changelog, the run record's
   new key among its lines; done when the code and review say so. **Executor:** main
-- [ ] 16. The digest of Sweep, round 3 of `study` (`/np-gui publish`, then `collect`), its marks applied; done when
+- [x] 16. The digest of Sweep, round 3 of `study` (`/np-gui publish`, then `collect`), its marks applied; done when
   the code and review say so. **Executor:** main
 - [ ] 17. This plan's Outcome and status, `current.md` and the hand-off; done when the land's push gate passes.
   **Executor:** main

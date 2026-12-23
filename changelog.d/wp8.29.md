@@ -1,7 +1,7 @@
 WP8.29: the sweep's generators and the cluster script (FR-24, FR-25, FR-31, FR-39; CON-07; QR-13, QR-16; VER-123, new;
-VER-108 (g); WB-46, WB-144, WB-145; the Phase 8 plan's criteria 14 and 18; RUL-P8.4-12, RUL-8.29-1 to RUL-8.29-4). The
-[plan](../docs/plans/phase-8/wp8.29-the-sweeps-generators-and-the-cluster-script.md) records the work, and
-[the audit's ledger](../docs/plans/phase-8/audit-ledger.md) the findings it closes.
+VER-108 (g); WB-46, WB-82, WB-119, WB-144, WB-145; the Phase 8 plan's criteria 14 and 18; RUL-P8.4-12, RUL-8.29-1 to
+RUL-8.29-7). The [plan](../docs/plans/phase-8/wp8.29-the-sweeps-generators-and-the-cluster-script.md) records the work,
+and [the audit's ledger](../docs/plans/phase-8/audit-ledger.md) the findings it closes.
 
 - **Added**: to the sweep file, `generate:` in place of an axis's `values:`, a recipe of linear, logarithmic or
   symmetric steps. An axis with a recipe and no `origin:` starts at its value nearest zero.
@@ -21,7 +21,8 @@ VER-108 (g); WB-46, WB-144, WB-145; the Phase 8 plan's criteria 14 and 18; RUL-P
 - **Added**: in `nanopnp gui`, *Sweep* makes an axis's values by linear, logarithmic or symmetric steps, shows and sets
   each axis's origin, draws a sample, and imports a CSV of points, linked or copied in. *Plan* says how many points run
   at once and about how long they take, *Points* where each point starts, and *Write cluster script* writes the script
-  into the sweep's folder.
+  into the sweep's folder. Its explanations stand behind an (i) symbol by each name, and its names above their boxes
+  while the pane is narrow.
 - **Added**: to the plugin interface, still version 0, a form's table names a field that has no column by the field's own
   label.
 - **Changed**: in `nanopnp gui`, a sweep file that does not load says why in *Sweep*, where the form read as one with no

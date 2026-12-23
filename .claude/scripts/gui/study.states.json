@@ -360,6 +360,17 @@
       ]
     },
     {
+      "id": "sweep-about",
+      "server": "solved",
+      "steps": [
+        "@reset",
+        "@sweep",
+        {
+          "focus": "[data-region=\"properties\"] [data-field=\"sweep-mode\"] [data-info] > button"
+        }
+      ]
+    },
+    {
       "id": "sweep-sample",
       "server": "sampled",
       "steps": [
