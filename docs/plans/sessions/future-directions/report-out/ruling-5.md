@@ -1,9 +1,10 @@
 # Report-out, stage 2 — ruling 5: a presentable deck, and no page
 
-**Status:** draft of 23 December 2026, revised after an independent review and that reviewer's
-second pass (Opus 5.6 at high effort, the same day). Not yet approved. It records the author's
-remarks on the checkpoint slice and what they change in [brief-stage-2.md](brief-stage-2.md), which
-is not edited. Planning only, not normative requirements: `SPECIFICATION.md` always governs.
+**Status:** approved by the author on 23 December 2026, after an independent review and that
+reviewer's second pass (Opus 5.6 at high effort, the same day). The author answered "Approve and
+launch". It records the author's remarks on the checkpoint slice and what they change in
+[brief-stage-2.md](brief-stage-2.md), which is not edited. Planning only, not normative
+requirements: `SPECIFICATION.md` always governs.
 
 ## What the author said
 
@@ -20,13 +21,15 @@ The author looked at the slice (the builder's commit `d35c53d`) and wrote, on 23
 > Any prose should be in natural, readily understood sentences, using jargon only when needed.
 > Target audience is me (PhD in biochemistry/physics), but target master level audience.
 
-The author then answered three questions of the parent session.
+The author then answered five questions of the parent session, the last two at approval.
 
 | Question | The author's answer |
 |---|---|
 | Who writes the deck's storyboard, and when the author judges it | "Fable writes, I see slides": the writer session writes it, a check tests it against the sources, and the author judges words and visuals together on built slides |
 | Whether the remark on prose reaches the written report | "Deck only": the approved report stands and gets its static figures |
 | Which part of the deck is built first for the author's look | "Spikes 2 and 2b" |
+| Whether the page is dropped for good | "Drop the page" |
+| How a verdict appears on a conclusion slide | "Plain sentence on slide": the slide gives a plain sentence and the author's ruling, and the registered words stand in the slide's notes |
 
 ## What changes
 

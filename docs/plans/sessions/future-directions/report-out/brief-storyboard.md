@@ -1,8 +1,13 @@
 # Report-out of the future-directions spikes — the storyboard of the deck: brief
 
-**Status:** draft of 23 December 2026, revised after an independent review and that reviewer's
-second pass (Opus 5.6 at high effort, the same day). Not yet approved, and no work starts from it.
-Planning only, not normative requirements: `SPECIFICATION.md` always governs.
+**Status:** approved by the author on 23 December 2026, after an independent review and that
+reviewer's second pass (Opus 5.6 at high effort, the same day). The author answered "Approve and
+launch" to the whole, and "Plain sentence on slide" to the question of how a verdict appears on a
+conclusion slide. That answer changed rule 3, mark K2 and the lines that follow from them after
+the review; the changes are the author's and were not reviewed again. This commit precedes the
+writer's first commit on the storyboard, and the file is not edited afterwards; later rulings go
+in `ruling-N.md` beside it. Planning only, not normative requirements: `SPECIFICATION.md` always
+governs.
 
 The author looked at the first slice of stage 2 and asked for a different deck
 ([ruling-5.md](ruling-5.md) quotes the remarks): a presentable one, with intuitive visuals,
@@ -79,8 +84,8 @@ Each slide has one entry with these fields.
   the point ("The counter-ions spill out of the pore's mouth"), not the topic ("Mouth effects").
 - **The words on the slide,** at most 40 beside the title, as one to three sentences or a short
   list. Many slides need fewer, and a slide may have none. Three things do not count towards the
-  40: a verdict or a ruling quoted in its registered words with its date, the labels of the
-  visual, and the entries of the closing's lists.
+  40: a ruling quoted with its date, the labels of the visual, and the entries of the closing's
+  lists. In the notes, a verdict quoted in its registered words does not count towards the 80.
 - **The visual,** which is one of two things.
   - *A figure of `figures.md`*, by its identifier, with the setting it opens on and anything left
     out for the deck. A figure may be simplified by leaving parts out, and never by changing a
@@ -109,35 +114,13 @@ Each slide has one entry with these fields.
    where it first appears in that spike's part. The same holds for a term of numerical methods:
    a mesh, a Newton iteration, a Péclet number, stabilisation, an adjoint. Each gets a few plain
    words where it first appears in a part.
-3. **A verdict keeps its registered words.** The conclusion slide quotes the verdict as the table
-   *The verdicts, word for word* of [brief.md](brief.md) and [ruling-1.md](ruling-1.md) give it,
-   in quotation marks, and beside it one plain sentence that says what it means. The plain
-   sentence explains and does not strengthen or weaken. An author's ruling stands beside its
-   verdict with its date and never in its place.
-4. **A failure is told as plainly as a pass.** Three results must each stand on their conclusion
-   slide and on the closing map.
-   - Spike 2 failed as registered, on both ranges.
-   - One mark of Spike 5c's second part was not met, and the author ruled it sound for planning.
-   - Spike 2b: at the reference errors its brief assumed, W1 passes on both ranges, and W2 passes
-     on the whole set and fails on radii of 1 nm and above. With both errors as measured, neither
-     passes: W1 on its ranking and W2 on its recall of the best designs. Ruling 1 orders a
-     sentence beside these classes. The slide says the same in plain words, in both halves, and
-     the notes hold ruling 1's sentence word for word; that one quotation is exempt from rule 2.
-5. **A limit that matters stands on the slide.** The limit that matters most for a spike is on
-   its conclusion slide, in the words that count towards the 40. A limit without which a title or
-   a sentence would be false stands on that slide, not in the notes. A title may be shorter than
-   its source, and where it drops a scope ("in the case run", "on this pore") or a hedge, the
-   words on the slide give it back.
-6. **Every number is traced,** by the rules of [brief.md](brief.md), and has its row in
-   `deck-sources.md`. A number may be rounded for the slide to fewer figures than its source
-   shows, and the row gives both. The writer computes nothing beyond a sum, a difference or a
-   ratio of two traced numbers, marked *derived*.
-7. **Nothing new.** The deck states no result, verdict or reading that the report does not. A
-   plain rewording of a sentence of the report is not new, and its row names the sentence.
-8. **What was found after the scores were seen is called exploratory,** and an animation is
-   called an illustration, in those words, on the slide.
-9. **Form.** British English, prose lines of at most 100 characters, and no bare `|` inside a
-   table cell, as `.claude/rules/internal-docs.md` asks.
+3. **A verdict is told in a plain sentence, and its registered words are one step away.** The
+   conclusion slide gives one plain sentence that says what the verdict is and what it means. The
+   sentence says no more and no less than the registered verdict. The verdict in its registered
+   words, as the table *The verdicts, word for word* of [brief.md](brief.md) and
+   [ruling-1.md](ruling-1.md) give it, stands in quotation marks in that slide's notes, which a
+   viewer opens from the slide. An author's ruling stands on the slide beside the plain sentence,
+   with its date, told as a ruling and never as the verdict.
 
 ## Rules for the visuals
 
@@ -161,7 +144,9 @@ Each slide has one entry with these fields.
    *Schematic*. It invents no mechanism, no number and no shape that the sources do not give. A
    schematic that moves shows no number and no scale. A control on a diagram that changes a
    quantity shows values of a traced table and no other.
-7. **No colour ranks a verdict.** The closing map shows each verdict in its words.
+7. **No colour ranks a verdict.** The closing map gives each verdict in the plain sentence of
+   its conclusion slide, or in a shorter one that says no more, with the registered words in the
+   notes.
 
 ## The marks
 
@@ -170,10 +155,10 @@ These are registered before the writer starts. The check reports against each.
 | Mark | What is required |
 |---|---|
 | K1, traced | Every number on a slide or in its notes, and every fact a diagram depicts, has a row in `deck-sources.md` that names the file, the commit and the place. The checker tests every number and every diagram. None is untraceable and none differs from its source beyond the rounding its row states |
-| K2, verdicts | Each spike's conclusion, for Spike 5c each part's, and the closing map quote the verdict in its registered words, with each ruling beside it, dated. Spike 4's reads *Result: not yet checked*. No sentence beside a verdict changes its strength. The three results of rule 4 are each on their slide and on the map, and Spike 2b's carries both halves |
+| K2, verdicts | Each spike's conclusion, for Spike 5c each part's, gives the verdict in one plain sentence on the slide and in its registered words in the notes, with each ruling on the slide, dated. The closing map does the same. Spike 4's reads *Result: not yet checked*. The checker compares each plain sentence with the registered words beside it: it says no more and no less, and no other sentence changes the verdict's strength. The three results of rule 4 are each on their slide and on the map, and Spike 2b's carries both halves |
 | K3, nothing new | Every title, sentence, text alternative, *What the viewer must grasp* and note has its row, and the checker compares each with the sentence it names. None states more than its source: no scope lost, no hedge lost, no *exploratory* lost, no result, verdict or reading that `report.md` does not hold. Where a title is shorter than its source, the slide's words restore what it dropped |
 | K4, the shape | The order and the kinds of slide are those of *The shape of the deck*; the limits on words, titles, labels and notes hold as *An entry of the storyboard* counts them; the deck has at most 70 slides; the four animations are placed |
-| K5, the viewer's test | The parent session makes, by script, an extract of `deck.md` that holds each slide's title, words, quoted verdict and ruling, and the description of its visual, and nothing else. A fresh reader, told to read as a master's student who knows none of the spikes, has the extract alone. For each spike the reader says what the problem was, what was proposed, what the main result was, what the verdict is and what limits it most. Each answer holds every element of a key that the parent session writes from the report before the test and holds back. The reader also lists every symbol, label and technical term that is not explained on its slide or on an earlier slide of the part, and that list is empty; a term inside a quoted verdict is met if the plain sentence beside it explains it |
+| K5, the viewer's test | The parent session makes, by script, an extract of `deck.md` that holds each slide's title, words and rulings, and the description of its visual, and nothing else. A fresh reader, told to read as a master's student who knows none of the spikes, has the extract alone. For each spike the reader says what the problem was, what was proposed, what the main result was, what the verdict is and what limits it most. Each answer holds every element of a key that the parent session writes from the report before the test and holds back. The reader also lists every symbol, label and technical term that is not explained on its slide or on an earlier slide of the part, and that list is empty |
 | K6, buildable | Each entry gives the builder all it needs: a figure's setting, or a diagram's elements, labels, layout, meaning and behaviour. The checker lists every entry for which it would have to guess |
 | K7, form | The text meets rule 9, and `uv run --frozen just land` passes |
 
