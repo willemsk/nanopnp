@@ -80,5 +80,5 @@ def test_fr09_a_label_its_faces_do_not_admit_is_refused() -> None:
     # Catches a label that the position rules misplace: unglued faces leave a mouth open, which
     # those rules alone would pass as a seam.
     pore = CylinderPore(2.0, 6.0, 20.0)
-    with pytest.raises(RegionGateError, match="cylinder edge naming"):
+    with pytest.raises(RegionGateError, match="pore shape 'cylinder' edge naming"):
         pore.name_edges(occ.Compound(list(pore.faces())))
