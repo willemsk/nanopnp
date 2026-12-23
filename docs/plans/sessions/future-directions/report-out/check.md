@@ -550,6 +550,84 @@ built slides against the new text.
 [ruling-11.md](ruling-11.md) carries the repairs to the writer and names the entries that the
 builder may build.
 
+## Stage 2: the fourth check of the storyboard's first part, at `a1e964e`
+
+The writer repaired the first part under ruling 11 and corrected the report's one item. The
+source checker of the first three passes read every changed entry on 23 December 2026, and a new
+reader took K5 from a new extract of the first part.
+
+**The first part holds on every source mark but one phrase.** The parent session releases it to
+the builder.
+
+| Mark | Result | Why |
+|---|---|---|
+| K1, traced | Holds | Every new numeral agrees with its source. Of 883 citations of `report.md`, whose lines moved, all land on their sentences |
+| K2, verdicts | Holds | 2-09, 2b-10, 2b-11 and the two entries of C-01 change no verdict's strength |
+| K3, nothing new | Fail on one phrase | "By every score" on 2b-11 (1) |
+| K4, shape | Holds | All limits are met; one stated count is one too low (9) |
+| K5, the viewer's test | Met, by the author's answer below | All ten answers hold the key's elements. Seven terms are listed |
+| K6, buildable | Holds | Nothing is left to guess in the changed entries |
+| K7, form | Holds; land not run by the checker | |
+
+Every order of ruling 11 is carried out, the second in part. `report.md` differs from `ed83736`
+in its status line and the item "Why W2" alone, has 16,339 words, and the item holds clause by
+clause. On 2-04 the labels count 40: the script that counts 41 takes a quoted word of prose for
+a label.
+
+**Ruling 11 was wrong on one phrase.** It had W1 "keep every best design" at the hard
+threshold. By Spike 2b's report W1 loses one of the 20 on all pores, and a near-best design
+covers it. The writer wrote the recall instead, 1.00 on both ranges, and the checker confirms
+that wording.
+
+**What must be repaired.**
+
+1. **2b-11, "by every score".** In the block beyond the ranges at 0.06 M, W1 ranks the
+   conductance over its bulk value at 0.990 and W2 at 0.983; the recall for that conductance is
+   a tie; and W1 ranks better in 5 of the 22 scored groups. What holds is the three scores, on
+   both ranges. The sentence also does not say better than what.
+
+**What should be repaired.** 2: on 2b-11 the 0.90 and the 0.75 stand without their ranges. 3:
+2-09's "Spike 2b's repair does" gives to the spike what the author's ruling decided, and names
+no ruling. 4: the card "one free energy behind v1's corrections" presupposes that v1 has one.
+5: on 2b-10 the ruling is said to fix 0.8 of the model's median; its terms say that the level
+counts as tested once. 6: "Neither repair has earned an unqualified pass" has left the deck. 7:
+"1 best + 1 near-best over 2" on D2-04 can be read as one plus a half. 8: in the report's item,
+"W1 leads elsewhere" is a little wide; "on the other marks W1 leads or ties" would be exact, and
+the parent session has brought its own correction in Spike 2b's `check.md` to those words. 9:
+the notes of 2b-08 have 78 words, not 77, because the counter misses a "%" before a full stop.
+
+**K5, the reader.** Every element of the key is in the answers; as in each round, the reader
+names the new set and does not repeat why it had to be new. The parent session told this reader
+to class a card of the opening's map by whether it says roughly what its part is about. The
+reader lists seven terms to look up: "v1's corrections" and "one free energy behind" on Spike
+5a's card; how the mouth's concentration is chosen and "passes outside the chains" on 2b-04;
+the 72 pores of 2b-06; "reference corrected to an unbounded reservoir" in 2b-08's status line;
+and how the reference error of 2b-09 was measured. Five of the seven stand on slides that did
+not change and that two earlier readers passed. The hardest slides are 2b-07, 2b-10 and 2-07.
+
+Asked why the plan takes W2 and not W1, the reader could give half an answer. The argument it
+had to assemble stands on no slide: W2's failure is cured by moving a threshold, and W1's at
+the measured error is in the ranking, which no threshold cures.
+
+**The author's two answers, 23 December 2026.**
+
+- **"Close it on answers (Recommended)".** K5 is met when a fresh reader's answers hold every
+  element of the key. Terms that a reader lists are repaired once, as ordinary findings, with
+  no further reader for that round. This replaces the second reading of ruling 7.
+- **"Add it as my reason (Recommended)".** The argument above is the author's reason for the
+  ruling "W2, tolerant threshold", and 2b-11 gives it.
+
+**The builder's thirteen slides.** The builder landed the thirteen entries of ruling 11 at
+`bed2164`, from `deck.md` at `29eb1e0`, with 167 comparisons and a browser test of its own that
+find nothing. The parent session drew each at 1280 by 720, with no console error and no request
+to another host. No independent check has read them, and five of them have changed words since.
+
+**Not checked:** `just land`; any slide in a browser by a checker; the built slides against the
+new text.
+
+[ruling-13.md](ruling-13.md) carries the repairs to the writer and releases the first part to
+the builder.
+
 ## Stage 2: the first check of the storyboard's other parts, at `9eecf2e`
 
 The writer handed back the whole storyboard on 23 December 2026: 70 slides, which is the brief's
