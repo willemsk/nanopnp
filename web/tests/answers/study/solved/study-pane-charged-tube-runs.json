@@ -1,0 +1,125 @@
+{
+ "sections": [
+  {
+   "title": "Picked run",
+   "notes": [
+    {
+     "id": "picked",
+     "tone": "info",
+     "title": "Run 1, 23 Dec 07:24",
+     "lines": [
+      "State: solved.",
+      "Identifier: 000000000001."
+     ],
+     "list": null,
+     "terms": null,
+     "actions": [],
+     "detail": null,
+     "verdict": false,
+     "quiet": false
+    },
+    {
+     "id": "progress",
+     "tone": "info",
+     "title": null,
+     "lines": [
+      "Reached: report.",
+      "Threads: 1.",
+      "17 rungs, 83 Newton steps: complete"
+     ],
+     "list": null,
+     "terms": null,
+     "actions": [],
+     "detail": null,
+     "verdict": false,
+     "quiet": true
+    }
+   ],
+   "fields": [
+    {
+     "id": "diff-with",
+     "label": "Diff with",
+     "kind": "choice",
+     "value": null,
+     "unit": null,
+     "choices": [
+      {
+       "value": "point:charged-tube-000000000002:0",
+       "label": "Sweep over bias, 23 Dec 07:25, point 1 of 2",
+       "held": null
+      },
+      {
+       "value": "point:charged-tube-000000000002:1",
+       "label": "Sweep over bias, 23 Dec 07:25, point 2 of 2",
+       "held": null
+      }
+     ],
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": "A second run or sweep point to compare the picked one with.",
+     "terms": null,
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": true,
+     "columns": null
+    }
+   ],
+   "tables": [],
+   "actions": [
+    {
+     "id": "run",
+     "label": "Run study",
+     "icon": null,
+     "symbol": null,
+     "primary": true,
+     "held": null,
+     "field": null,
+     "confirm": null,
+     "command": null,
+     "args": null
+    },
+    {
+     "id": "show-result",
+     "label": "Show result",
+     "icon": null,
+     "symbol": null,
+     "primary": false,
+     "held": null,
+     "field": null,
+     "confirm": null,
+     "command": "analysis:show-run",
+     "args": {
+      "run": "runs/charged-tube/000000000001"
+     }
+    },
+    {
+     "id": "diff",
+     "label": "Diff two runs",
+     "icon": null,
+     "symbol": null,
+     "primary": false,
+     "held": "Choose a run under Diff with.",
+     "field": null,
+     "confirm": null,
+     "command": "study:show-differences",
+     "args": {
+      "study": "charged-tube"
+     }
+    }
+   ],
+   "folds": false,
+   "folded": false
+  }
+ ]
+}

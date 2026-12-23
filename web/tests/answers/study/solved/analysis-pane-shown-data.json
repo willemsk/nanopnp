@@ -1,0 +1,323 @@
+{
+ "sections": [
+  {
+   "title": null,
+   "notes": [],
+   "fields": [],
+   "tables": [],
+   "actions": [
+    {
+     "id": "runs",
+     "label": "Open in Runs",
+     "icon": null,
+     "symbol": null,
+     "primary": false,
+     "held": null,
+     "field": null,
+     "confirm": null,
+     "command": null,
+     "args": null
+    }
+   ],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": null,
+   "notes": [
+    {
+     "id": "deviations",
+     "tone": "warning",
+     "title": "7 changed settings",
+     "lines": [],
+     "list": null,
+     "terms": [
+      "switch"
+     ],
+     "actions": [
+      {
+       "id": "deviations",
+       "label": "Show list",
+       "icon": null,
+       "symbol": null,
+       "primary": false,
+       "held": null,
+       "field": null,
+       "confirm": null,
+       "command": null,
+       "args": null
+      }
+     ],
+     "detail": null,
+     "verdict": false,
+     "quiet": false
+    }
+   ],
+   "fields": [
+    {
+     "id": "label",
+     "label": "Label",
+     "kind": "text",
+     "value": "",
+     "unit": null,
+     "choices": null,
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": [
+      "data-node"
+     ],
+     "hint": "charged-tube, +50 mV, 07:24:56",
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    }
+   ],
+   "tables": [
+    {
+     "id": "quantities",
+     "title": "Quantities",
+     "columns": [],
+     "rows": [
+      {
+       "id": "bias",
+       "label": "bias",
+       "lines": [
+        "50 mV"
+       ],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "clamp activations",
+       "label": "clamp activations",
+       "lines": [
+        "0"
+       ],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "conductance",
+       "label": "conductance",
+       "lines": [
+        "34.23 nS"
+       ],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "current",
+       "label": "current",
+       "lines": [
+        "1.712 nA"
+       ],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "currents (Cl-)",
+       "label": "currents (Cl-)",
+       "lines": [
+        "1.044 nA"
+       ],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "currents (Na+)",
+       "label": "currents (Na+)",
+       "lines": [
+        "0.6677 nA"
+       ],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "indicator band",
+       "label": "indicator band",
+       "lines": [
+        "-1.12 to 1.12 nm"
+       ],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "route agreement (indicator)",
+       "label": "route agreement (indicator)",
+       "lines": [
+        "1.712 nA"
+       ],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "route agreement (reaction)",
+       "label": "route agreement (reaction)",
+       "lines": [
+        "1.712 nA"
+       ],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "route agreement (relative difference)",
+       "label": "route agreement (relative difference)",
+       "lines": [
+        "1.992e-10"
+       ],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "routes checked",
+       "label": "routes checked",
+       "lines": [
+        "yes"
+       ],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "stabilisation currents (Cl-)",
+       "label": "stabilisation currents (Cl-)",
+       "lines": [
+        "0 nA"
+       ],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "stabilisation currents (Na+)",
+       "label": "stabilisation currents (Na+)",
+       "lines": [
+        "0 nA"
+       ],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "two pi included",
+       "label": "two pi included",
+       "lines": [
+        "yes"
+       ],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      }
+     ],
+     "empty": "The run recorded no quantity.",
+     "folds": false,
+     "folded": false
+    },
+    {
+     "id": "about",
+     "title": "About",
+     "columns": [],
+     "rows": [
+      {
+       "id": "study",
+       "label": "Study",
+       "lines": [
+        "charged-tube"
+       ],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "follows",
+       "label": "Follows",
+       "lines": [
+        "the project's newest run, whichever study"
+       ],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "run",
+       "label": "Run",
+       "lines": [
+        "charged-tube, +50 mV, 07:24:56"
+       ],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "folder",
+       "label": "Folder",
+       "lines": [
+        "runs/charged-tube/000000000001"
+       ],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "written",
+       "label": "Written",
+       "lines": [
+        "2026-12-23 07:24:56 UTC"
+       ],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      }
+     ],
+     "empty": "Nothing is known yet.",
+     "folds": false,
+     "folded": false
+    }
+   ],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  }
+ ]
+}

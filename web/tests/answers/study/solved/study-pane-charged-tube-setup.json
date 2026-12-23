@@ -1,0 +1,1035 @@
+{
+ "sections": [
+  {
+   "title": "Models",
+   "notes": [],
+   "fields": [],
+   "tables": [
+    {
+     "id": "models",
+     "title": "Models",
+     "columns": [],
+     "rows": [
+      {
+       "id": "models.molecular",
+       "label": "Molecular model",
+       "lines": [
+        "charged-tube"
+       ],
+       "fields": [],
+       "pressed": null,
+       "actions": [
+        {
+         "id": "change:molecular",
+         "label": "Change…",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": null,
+         "field": null,
+         "confirm": null,
+         "command": "library:choose",
+         "args": {
+          "study": "charged-tube",
+          "kind": "molecular"
+         }
+        }
+       ],
+       "group": null
+      },
+      {
+       "id": "models.continuum",
+       "label": "Continuum model",
+       "lines": [
+        "charged-tube"
+       ],
+       "fields": [],
+       "pressed": null,
+       "actions": [
+        {
+         "id": "change:continuum",
+         "label": "Change…",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": null,
+         "field": null,
+         "confirm": null,
+         "command": "library:choose",
+         "args": {
+          "study": "charged-tube",
+          "kind": "continuum"
+         }
+        }
+       ],
+       "group": null
+      },
+      {
+       "id": "models.physics",
+       "label": "Physics model",
+       "lines": [
+        "charged-tube"
+       ],
+       "fields": [],
+       "pressed": null,
+       "actions": [
+        {
+         "id": "change:physics",
+         "label": "Change…",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": null,
+         "field": null,
+         "confirm": null,
+         "command": "library:choose",
+         "args": {
+          "study": "charged-tube",
+          "kind": "physics"
+         }
+        }
+       ],
+       "group": null
+      }
+     ],
+     "empty": null,
+     "folds": false,
+     "folded": false
+    }
+   ],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": "Outputs",
+   "notes": [],
+   "fields": [
+    {
+     "id": "outputs",
+     "label": "Outputs of a run",
+     "kind": "multi",
+     "value": [
+      "current"
+     ],
+     "unit": null,
+     "choices": [
+      {
+       "value": "analyte_force",
+       "label": "Analyte force",
+       "held": null
+      },
+      {
+       "value": "current",
+       "label": "Current",
+       "held": null
+      },
+      {
+       "value": "eof_rate",
+       "label": "Electro-osmotic flow rate",
+       "held": null
+      },
+      {
+       "value": "fields",
+       "label": "Fields",
+       "held": null
+      },
+      {
+       "value": "mesh_error",
+       "label": "Mesh error",
+       "held": null
+      },
+      {
+       "value": "rectification",
+       "label": "Rectification",
+       "held": null
+      },
+      {
+       "value": "reversal_crossing",
+       "label": "Reversal crossing",
+       "held": null
+      },
+      {
+       "value": "reversal_potential",
+       "label": "Reversal potential",
+       "held": null
+      },
+      {
+       "value": "slope_conductance",
+       "label": "Slope conductance",
+       "held": null
+      },
+      {
+       "value": "transport_numbers",
+       "label": "Transport numbers",
+       "held": null
+      }
+     ],
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": 2
+    }
+   ],
+   "tables": [],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": "Continuation",
+   "notes": [],
+   "fields": [
+    {
+     "id": "numerics.continuation",
+     "label": "Continuation",
+     "kind": "choice",
+     "value": "default_ladder",
+     "unit": null,
+     "choices": [
+      {
+       "value": "default_ladder",
+       "label": "default_ladder",
+       "held": null
+      },
+      {
+       "value": "none",
+       "label": "none",
+       "held": null
+      }
+     ],
+     "default": "default_ladder",
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": "Continuation reaches the bias rung by rung.",
+     "terms": [
+      "continuation"
+     ],
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    }
+   ],
+   "tables": [],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": "Values",
+   "notes": [],
+   "fields": [],
+   "tables": [
+    {
+     "id": "values",
+     "title": "Values",
+     "columns": [
+      "Value",
+      "Set to"
+     ],
+     "rows": [
+      {
+       "id": "charge.ph",
+       "label": "pH",
+       "lines": [
+        "pH, from the molecular model; range 0 to 14."
+       ],
+       "fields": [
+        {
+         "id": "charge.ph",
+         "label": "pH",
+         "kind": "number",
+         "value": 7.5,
+         "unit": null,
+         "choices": null,
+         "default": 7.5,
+         "changed": null,
+         "refusal": null,
+         "tone": null,
+         "help": null,
+         "terms": null,
+         "hint": null,
+         "held": null,
+         "aside": null,
+         "step": null,
+         "digits": null,
+         "resets": false,
+         "accepts": null,
+         "folder": null,
+         "min": null,
+         "max": null,
+         "lines": null,
+         "search": false,
+         "columns": null
+        }
+       ],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "numerics.mesh.size_scale",
+       "label": "Size scale",
+       "lines": [
+        "size_scale, set by the continuum model; default 1; range from 0."
+       ],
+       "fields": [
+        {
+         "id": "numerics.mesh.size_scale",
+         "label": "Size scale",
+         "kind": "number",
+         "value": 5.0,
+         "unit": null,
+         "choices": null,
+         "default": 5.0,
+         "changed": "value",
+         "refusal": null,
+         "tone": null,
+         "help": null,
+         "terms": null,
+         "hint": null,
+         "held": null,
+         "aside": null,
+         "step": null,
+         "digits": null,
+         "resets": false,
+         "accepts": null,
+         "folder": null,
+         "min": null,
+         "max": null,
+         "lines": null,
+         "search": false,
+         "columns": null
+        }
+       ],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "electrolyte.concentration_M",
+       "label": "Concentration",
+       "lines": [
+        "concentration, from the physics model; no limit set."
+       ],
+       "fields": [
+        {
+         "id": "electrolyte.concentration_M",
+         "label": "Concentration",
+         "kind": "number",
+         "value": 1.0,
+         "unit": "M",
+         "choices": null,
+         "default": 1.0,
+         "changed": null,
+         "refusal": null,
+         "tone": null,
+         "help": null,
+         "terms": null,
+         "hint": null,
+         "held": null,
+         "aside": null,
+         "step": null,
+         "digits": null,
+         "resets": false,
+         "accepts": null,
+         "folder": null,
+         "min": null,
+         "max": null,
+         "lines": null,
+         "search": false,
+         "columns": null
+        }
+       ],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "boundary_conditions.bias_V",
+       "label": "Bias",
+       "lines": [
+        "bias, from the physics model; no limit set."
+       ],
+       "fields": [
+        {
+         "id": "boundary_conditions.bias_V",
+         "label": "Bias",
+         "kind": "number",
+         "value": 0.05,
+         "unit": "V",
+         "choices": null,
+         "default": 0.05,
+         "changed": null,
+         "refusal": null,
+         "tone": null,
+         "help": null,
+         "terms": null,
+         "hint": null,
+         "held": null,
+         "aside": null,
+         "step": null,
+         "digits": null,
+         "resets": false,
+         "accepts": null,
+         "folder": null,
+         "min": null,
+         "max": null,
+         "lines": null,
+         "search": false,
+         "columns": null
+        }
+       ],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      }
+     ],
+     "empty": "No model exposes a value, and the study sets none.",
+     "folds": false,
+     "folded": false
+    }
+   ],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": "More values",
+   "notes": [],
+   "fields": [
+    {
+     "id": "more",
+     "label": "More values",
+     "kind": "choice",
+     "value": null,
+     "unit": null,
+     "choices": [
+      {
+       "value": "structure.source.path",
+       "label": "Structure file",
+       "held": null
+      },
+      {
+       "value": "structure.source.variant",
+       "label": "Variant",
+       "held": null
+      },
+      {
+       "value": "structure.source.chains",
+       "label": "Chains",
+       "held": null
+      },
+      {
+       "value": "structure.source.selection",
+       "label": "Selection",
+       "held": null
+      },
+      {
+       "value": "structure.ensemble.trajectory",
+       "label": "Trajectory",
+       "held": null
+      },
+      {
+       "value": "structure.ensemble.frames.last_ns",
+       "label": "Time window",
+       "held": null
+      },
+      {
+       "value": "structure.ensemble.frames.count",
+       "label": "Frames kept",
+       "held": null
+      },
+      {
+       "value": "structure.symmetry.point_group",
+       "label": "Point group",
+       "held": null
+      },
+      {
+       "value": "structure.symmetry.axis",
+       "label": "Symmetry axis",
+       "held": null
+      },
+      {
+       "value": "geometry.density.grid_spacing_nm",
+       "label": "Grid spacing",
+       "held": null
+      },
+      {
+       "value": "geometry.density.kernel",
+       "label": "Kernel",
+       "held": null
+      },
+      {
+       "value": "geometry.density.sharpness",
+       "label": "Kernel sharpness",
+       "held": null
+      },
+      {
+       "value": "geometry.density.atoms",
+       "label": "Atoms smeared",
+       "held": null
+      },
+      {
+       "value": "geometry.contour.isolevel",
+       "label": "Isolevel",
+       "held": null
+      },
+      {
+       "value": "geometry.contour.smoothing",
+       "label": "Smoothing",
+       "held": null
+      },
+      {
+       "value": "geometry.contour.simplify_tol_nm",
+       "label": "Tolerance",
+       "held": null
+      },
+      {
+       "value": "geometry.membrane.thickness_nm",
+       "label": "Membrane thickness",
+       "held": null
+      },
+      {
+       "value": "geometry.membrane.centre_z_nm",
+       "label": "Membrane centre, z",
+       "held": null
+      },
+      {
+       "value": "geometry.reservoir.radius_nm",
+       "label": "Reservoir radius",
+       "held": null
+      },
+      {
+       "value": "geometry.analyte.shape",
+       "label": "Analyte shape",
+       "held": null
+      },
+      {
+       "value": "geometry.analyte.a_nm",
+       "label": "Analyte semi-axis a",
+       "held": null
+      },
+      {
+       "value": "geometry.analyte.b_nm",
+       "label": "Analyte semi-axis b",
+       "held": null
+      },
+      {
+       "value": "geometry.analyte.z_nm",
+       "label": "Analyte centre, z",
+       "held": null
+      },
+      {
+       "value": "geometry.analyte.charge_e",
+       "label": "Analyte charge",
+       "held": null
+      },
+      {
+       "value": "geometry.pore.shape",
+       "label": "Pore shape",
+       "held": null
+      },
+      {
+       "value": "geometry.pore.radius_nm",
+       "label": "Pore radius",
+       "held": null
+      },
+      {
+       "value": "charge.forcefield",
+       "label": "Force field",
+       "held": null
+      },
+      {
+       "value": "charge.titration",
+       "label": "Titration",
+       "held": null
+      },
+      {
+       "value": "charge.smearing.sharpness",
+       "label": "Smearing sharpness",
+       "held": null
+      },
+      {
+       "value": "charge.smearing.grid_spacing_nm",
+       "label": "Smearing grid spacing",
+       "held": null
+      },
+      {
+       "value": "charge.smearing.axis_cutoff_nm",
+       "label": "Smearing axis cut-off",
+       "held": null
+      },
+      {
+       "value": "charge.exclusion_offset_nm",
+       "label": "Ion-exclusion offset",
+       "held": null
+      },
+      {
+       "value": "charge.dielectric_transition_nm",
+       "label": "Dielectric transition width",
+       "held": null
+      },
+      {
+       "value": "electrolyte.trans_concentration_M",
+       "label": "Trans concentration",
+       "held": null
+      },
+      {
+       "value": "electrolyte.temperature_K",
+       "label": "Temperature",
+       "held": null
+      },
+      {
+       "value": "electrolyte.parameters",
+       "label": "Parameter set",
+       "held": null
+      },
+      {
+       "value": "electrolyte.driver",
+       "label": "Driver",
+       "held": null
+      },
+      {
+       "value": "electrolyte.corrections.diffusivity.model",
+       "label": "Diffusivity",
+       "held": null
+      },
+      {
+       "value": "electrolyte.corrections.diffusivity.concentration",
+       "label": "Diffusivity, concentration",
+       "held": null
+      },
+      {
+       "value": "electrolyte.corrections.diffusivity.wall",
+       "label": "Diffusivity, wall",
+       "held": null
+      },
+      {
+       "value": "electrolyte.corrections.mobility.model",
+       "label": "Mobility",
+       "held": null
+      },
+      {
+       "value": "electrolyte.corrections.mobility.concentration",
+       "label": "Mobility, concentration",
+       "held": null
+      },
+      {
+       "value": "electrolyte.corrections.mobility.wall",
+       "label": "Mobility, wall",
+       "held": null
+      },
+      {
+       "value": "electrolyte.corrections.viscosity.model",
+       "label": "Viscosity",
+       "held": null
+      },
+      {
+       "value": "electrolyte.corrections.viscosity.concentration",
+       "label": "Viscosity, concentration",
+       "held": null
+      },
+      {
+       "value": "electrolyte.corrections.viscosity.wall",
+       "label": "Viscosity, wall",
+       "held": null
+      },
+      {
+       "value": "electrolyte.corrections.permittivity.model",
+       "label": "Permittivity",
+       "held": null
+      },
+      {
+       "value": "electrolyte.corrections.permittivity.concentration",
+       "label": "Permittivity, concentration",
+       "held": null
+      },
+      {
+       "value": "electrolyte.corrections.permittivity.wall",
+       "label": "Permittivity, wall",
+       "held": null
+      },
+      {
+       "value": "electrolyte.corrections.density.model",
+       "label": "Density",
+       "held": null
+      },
+      {
+       "value": "electrolyte.corrections.density.concentration",
+       "label": "Density, concentration",
+       "held": null
+      },
+      {
+       "value": "electrolyte.corrections.density.wall",
+       "label": "Density, wall",
+       "held": null
+      },
+      {
+       "value": "electrolyte.corrections.steric.model",
+       "label": "Steric flux",
+       "held": null
+      },
+      {
+       "value": "electrolyte.corrections.steric.a_ion_nm",
+       "label": "Ion diameter",
+       "held": null
+      },
+      {
+       "value": "electrolyte.corrections.steric.a_water_nm",
+       "label": "Water diameter",
+       "held": null
+      },
+      {
+       "value": "boundary_conditions.ground",
+       "label": "Grounded side",
+       "held": null
+      },
+      {
+       "value": "boundary_conditions.walls.ion_flux",
+       "label": "Ion flux at walls",
+       "held": null
+      },
+      {
+       "value": "boundary_conditions.walls.slip",
+       "label": "Flow at walls",
+       "held": null
+      },
+      {
+       "value": "boundary_conditions.wall_charge_C_m2",
+       "label": "Wall charge",
+       "held": null
+      },
+      {
+       "value": "physics.model",
+       "label": "Equations solved",
+       "held": null
+      },
+      {
+       "value": "physics.flow",
+       "label": "Flow",
+       "held": null
+      },
+      {
+       "value": "physics.variable_density",
+       "label": "Variable density",
+       "held": null
+      },
+      {
+       "value": "physics.inertia",
+       "label": "Inertia",
+       "held": null
+      },
+      {
+       "value": "physics.density_continuity",
+       "label": "Density continuity",
+       "held": null
+      },
+      {
+       "value": "physics.dielectric_gradient_forces",
+       "label": "Dielectric forces",
+       "held": null
+      },
+      {
+       "value": "physics.solid_permittivities",
+       "label": "Solid permittivities",
+       "held": null
+      },
+      {
+       "value": "physics.names",
+       "label": "Variable names",
+       "held": null
+      },
+      {
+       "value": "numerics.elements.phi",
+       "label": "Potential, φ",
+       "held": null
+      },
+      {
+       "value": "numerics.elements.c",
+       "label": "Concentrations, c",
+       "held": null
+      },
+      {
+       "value": "numerics.elements.u",
+       "label": "Velocity, u",
+       "held": null
+      },
+      {
+       "value": "numerics.elements.p",
+       "label": "Pressure, p",
+       "held": null
+      },
+      {
+       "value": "numerics.mesh.backend",
+       "label": "Mesher",
+       "held": null
+      },
+      {
+       "value": "numerics.mesh.wall_h_nm",
+       "label": "Mesh size at the wall",
+       "held": null
+      },
+      {
+       "value": "numerics.mesh.wall_for_concentration_M",
+       "label": "Wall size's concentration",
+       "held": null
+      },
+      {
+       "value": "numerics.mesh.maxh_nm",
+       "label": "Global mesh size",
+       "held": null
+      },
+      {
+       "value": "numerics.mesh.sizes.protein_nm",
+       "label": "Mesh size at the protein",
+       "held": null
+      },
+      {
+       "value": "numerics.mesh.sizes.electrolyte_nm",
+       "label": "Mesh size in the electrolyte",
+       "held": null
+      },
+      {
+       "value": "numerics.mesh.sizes.arc_nm",
+       "label": "Mesh size at the outer boundary",
+       "held": null
+      },
+      {
+       "value": "numerics.mesh.sizes.axis_in_pore_nm",
+       "label": "Mesh size on the axis in the pore",
+       "held": null
+      },
+      {
+       "value": "numerics.mesh.boundary_layer",
+       "label": "Mesh boundary layer",
+       "held": null
+      },
+      {
+       "value": "numerics.nonlinear.strategy",
+       "label": "Newton strategy",
+       "held": null
+      },
+      {
+       "value": "numerics.nonlinear.damping",
+       "label": "Newton damping",
+       "held": null
+      },
+      {
+       "value": "numerics.nonlinear.max_iter",
+       "label": "Newton steps at most",
+       "held": null
+      },
+      {
+       "value": "numerics.nonlinear.rtol",
+       "label": "Newton relative tolerance",
+       "held": null
+      },
+      {
+       "value": "numerics.stabilisation",
+       "label": "Stabilisation",
+       "held": null
+      },
+      {
+       "value": "numerics.wall_distance.sources",
+       "label": "Wall distance measured from",
+       "held": null
+      },
+      {
+       "value": "numerics.wall_distance.max_distance_nm",
+       "label": "Cap on the wall distance",
+       "held": null
+      },
+      {
+       "value": "numerics.linear.solver",
+       "label": "Linear solver",
+       "held": null
+      },
+      {
+       "value": "numerics.log_variables",
+       "label": "Log concentrations",
+       "held": null
+      }
+     ],
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": "It becomes a row of Values.",
+     "terms": null,
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    }
+   ],
+   "tables": [],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": "Variables",
+   "notes": [],
+   "fields": [],
+   "tables": [
+    {
+     "id": "variables",
+     "title": "Variables",
+     "columns": [
+      "Variable",
+      "Value"
+     ],
+     "rows": [],
+     "empty": "The study defines no variable.",
+     "folds": false,
+     "folded": false
+    }
+   ],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": "New variable",
+   "notes": [],
+   "fields": [
+    {
+     "id": "variable-name",
+     "label": "Name",
+     "kind": "text",
+     "value": null,
+     "unit": null,
+     "choices": null,
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": "A variable a value or a sweep can use.",
+     "terms": [
+      "variable"
+     ],
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    },
+    {
+     "id": "variable-value",
+     "label": "Value or expression",
+     "kind": "text",
+     "value": null,
+     "unit": null,
+     "choices": null,
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": "A number, or an expression of other variables.",
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    },
+    {
+     "id": "variable-unit",
+     "label": "Unit",
+     "kind": "text",
+     "value": null,
+     "unit": null,
+     "choices": null,
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": "Empty is a number without a unit.",
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    }
+   ],
+   "tables": [],
+   "actions": [
+    {
+     "id": "add-variable",
+     "label": "Add variable",
+     "icon": null,
+     "symbol": null,
+     "primary": false,
+     "held": "Type a name and a value first.",
+     "field": null,
+     "confirm": null,
+     "command": null,
+     "args": null
+    }
+   ],
+   "folds": false,
+   "folded": false
+  }
+ ]
+}
