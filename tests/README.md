@@ -22,6 +22,14 @@ repository and this folder.
 | `tier4/` | Experimental reproduction (§7.5, VAL-07 … VAL-14) | hours | before a release |
 | `gui/` | The browser suite, marked `gui` (§7.1; VER-78, VER-101 … VER-113): `frame/`, `states/`, `suites/`, `views/` and the helpers `gui_*.py` | minutes | every pull request that is ready, in CI's browser legs |
 
+The workbench's component tests stand outside this folder, in `web/tests/` (§7.1). Each draws one view,
+or the whole page, in a headless Chromium over answers recorded from the workbench's server, and
+`uv run just web-test` runs them. A claim about the page alone is tested there, and one about the server
+alone in `tier1/gui/`; the browser suite keeps what needs both together. CI runs them in `tests (web)`,
+and the push gate where the change reaches `web/`, `src/nanopnp/gui/` or `docs/design/tokens.css`.
+`tier1/gui/test_gui_answers.py` holds each recorded answer to the server's (VER-122), and
+`uv run just web-answers <suite>/<state>` records a folder of `web/tests/answers/` again.
+
 A test that walks the pipeline end to end, an executed example or the 2WCD entry through the
 stages, is marked `nightly` (`pytestmark = pytest.mark.nightly`). `uv run pytest` leaves `nightly`
 and `slow` tests out, and so does any `-m`: `tests/conftest.py` deselects them whatever `-m` says.

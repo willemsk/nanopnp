@@ -4,8 +4,7 @@
 choice against the recommended Fable. One helper drafted it at `fe7c083` and finished it at `ef4b195`, resumed with the
 author's three answers; a fresh helper, Opus 5.6 at high, applied [the review's ten
 findings](../../code_reviews/wp0.1015.md) at `e7ab1bd`. Inherits
-[WP8.30](../phase-8/wp8.30-the-gui-tests-made-fast-and-steady.md)'s browser suite and its rules. Next step: the first
-unticked item, by `/np-carry wp 0.1015`.
+[WP8.30](../phase-8/wp8.30-the-gui-tests-made-fast-and-steady.md)'s browser suite and its rules. Next step: item 6, by `/np-carry wp 0.1015`.
 
 This plan has no parent phase plan:
 [RUL-0.1015-1](../../../specification/history/wp0.1015-browser-tests-to-component-tests.md) sets its scope.
@@ -424,7 +423,8 @@ form of the tool the page starts on. A test that changes one of these stands in 
    it.
 2. Where a step went through the server, the component test asserts the write the page sends, then changes the recorded
    answer in the keys that write changes, calls `changed` and asserts what the page draws. The Tier 1 test asserts that
-   the write gives that answer.
+   the write gives that answer; a write that the fixture plugin `gallery` or `panes` answers has no such half, because
+   its answer is the tests' own.
 3. A reload that only had the page read what the test wrote behind it becomes a changed answer and `changed`. A test
    that claims something of a reload stays in the browser (D1), so no component test sets `sessionStorage`.
 4. Wait with `expect.element`, `expect.poll` or `vi.waitFor`, never a timer. A value shown is compared with the answer's
@@ -485,9 +485,9 @@ The counts are those of `fe7c083`, with WP8.28's tests added in items 2 and 18.
 - [x] 3. `web/tests/page.ts`, `web/tests/frame/form.test.ts`: `openPage`, `fresh()` and the 5 tests of `ver102_j` and
   `ver102_s` moved (D5, D6); done when `web/tests/frame/form.test.ts`, `tests/tier1/gui/test_gui_answers.py` and
   `tests/gui/frame/test_gui_frame.py` pass. **Executor:** main
-- [ ] 4. `.claude/hooks/gate.sh`, `.github/workflows/ci.yml`, §7.6 and the texts *Implementation details* names (D3);
+- [x] 4. `.claude/hooks/gate.sh`, `.github/workflows/ci.yml`, §7.6 and the texts *Implementation details* names (D3);
   done when the land's push gate passes, its log naming the component tests. **Executor:** main
-- [ ] 5. Close part 1 (D9); done when it lands and its pull request is open. **Executor:** main
+- [x] 5. Close part 1 (D9); done when it lands and its pull request is open. **Executor:** main
 - [ ] 6. `web/tests/views/{map,linked}.test.ts`: the map's 27 tests and the linked views' one moved, and
   `tests/gui/views/test_gui_views_linked.py` deleted (D6, D7); done when both component files,
   `tests/tier1/gui/test_gui_scenes.py` and `tests/gui/views/test_gui_views_map.py` pass. **Executor:** np-builder, lane

@@ -108,7 +108,8 @@ Before pushing a branch, you can run the full local push gate (`.claude/hooks/ga
 ```
 
 This checks the lockfile, formatting, linting, types, records, the front-end build, and the fast
-per-push test selection (`uv run pytest -m "(tier1 or tier2) and not ci"`). The slowest tests
+per-push test selection (`uv run pytest -m "(tier1 or tier2) and not ci"`). If your change touches
+the workbench, it also runs the component tests in `web/tests/`. The slowest tests
 (marked `ci`) and the browser tests in `tests/gui/` run automatically in GitHub Actions
 on every pull request that is ready for review, alongside linting, type checking, and the strict
 documentation build (`CI result` is the required status check). A draft pull request runs only
@@ -164,11 +165,18 @@ If you use Claude Code or Antigravity, `/np-qa` sends a read-only agent through 
 it as a scientist would and file what it finds the same way, and `/np-triage` turns the bundles into
 fixes and tests. See [`tools/qa-agent/README.md`](tools/qa-agent/README.md).
 
-The browser tests live in `tests/gui/` and use Playwright with Chromium through pytest-playwright.
-To run them locally, install Chromium once with `uv run playwright install chromium` (or set
-`NANOPNP_CHROMIUM` to an existing browser executable), then run
-`NANOPNP_REQUIRE_BROWSER=1 uv run pytest tests/gui`. A failing browser test in CI uploads its trace
-and screenshot as the `test-results-<leg>` artifact.
+Component tests cover what the workbench page does. They live in `web/tests/`, and each one draws a
+single view or the whole page in headless Chromium from answers recorded from the server, so no
+server needs to run. Run them with `uv run just web-test`, or name a file, as in
+`uv run just web-test tests/views/table.test.ts`. If you change what the server sends, record the
+answers again with `uv run just web-answers <suite>/<state>`; a unit test compares them with the
+server and tells you when they differ.
+
+The browser tests drive the page and a live server together. They live in `tests/gui/` and use Playwright with Chromium through pytest-playwright.
+To run either kind locally, install Chromium once with `uv run playwright install chromium` (or set
+`NANOPNP_CHROMIUM` to an existing browser executable). Run the browser tests with
+`NANOPNP_REQUIRE_BROWSER=1 uv run pytest tests/gui`. In CI, a failing test of either kind
+uploads its trace and screenshot as the `test-results-<leg>` artifact.
 
 ## Building the documentation
 
@@ -220,7 +228,7 @@ numerical methods, and verification. When contributing code:
   validated ePNP-NS model must be opt-in and recorded in the run's provenance manifest.
 
 Tests live in `tests/tier{1,2,3,4}/` (the directory sets the tier marker automatically), and the
-browser tests in `tests/gui/` (marked `gui`). Inside Tiers 1 and 2, put a test in the folder named
+browser tests in `tests/gui/` (marked `gui`). The workbench's component tests live in `web/tests/`. Inside Tiers 1 and 2, put a test in the folder named
 after the `nanopnp` subpackage it tests, such as `tests/tier1/mesh/`, with the guards in
 `architecture/` and the worked examples in `tests/tier2/examples/`; give it a name no other test
 file has. Tests import shared helpers absolutely, as in

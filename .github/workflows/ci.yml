@@ -241,7 +241,8 @@ jobs:
   # A pull request's tests: the per-push selection (Tiers 1 and 2 without the
   # `nightly` walks; section 8.2.13 N4), in two shards: Tier 1 and Tier 2,
   # selected by marker, so they partition the selection; and the browser suite
-  # (section 7.1) in eight legs, which partition it by the tests' times.
+  # (section 7.1) in eight legs, which partition it by the tests' times. The
+  # component tests of web/tests/ (section 7.1) run in a leg of their own, `web`.
   tests:
     name: tests (${{ matrix.shard }})
     needs: changes
@@ -291,9 +292,13 @@ jobs:
           - shard: gui-8
             marker: gui
             paths: tests/gui
+          - shard: web
+            marker: ""
+            paths: ""
     env:
       CODE: ${{ needs.changes.outputs.code }}
-      BROWSER: ${{ startsWith(matrix.shard, 'gui-') }}
+      BROWSER: ${{ startsWith(matrix.shard, 'gui-') || matrix.shard == 'web' }}
+      COMPONENT: ${{ matrix.shard == 'web' }}
       FRONT_END: ${{ matrix.shard != 'tier2' }}
     steps:
       - uses: actions/checkout@v7
@@ -311,7 +316,9 @@ jobs:
           version: "1"
       - if: env.CODE == 'true'
         run: uv sync --all-extras
-      # VER-78 drives the workbench in Chromium; a browser leg fails where none launches.
+      # VER-78 drives the workbench in Chromium, and the component tests draw in it; a
+      # browser leg fails where none launches. npm's Playwright in web/ is pinned at the
+      # same version, so one browser serves both.
       # The browser is cached by Playwright's locked version, its system packages
       # installed on every run; the cache stays only while it saves 5 s or more on
       # the step's median (RUL-8.30-2).
@@ -343,9 +350,9 @@ jobs:
             web/package-lock.json
             examples/plugin/package-lock.json
             tools/comment-mode/package-lock.json
-      - if: env.CODE == 'true' && env.FRONT_END == 'true'
+      - if: env.CODE == 'true' && env.FRONT_END == 'true' && env.COMPONENT != 'true'
         run: uv run just web
-      - if: env.CODE == 'true'
+      - if: env.CODE == 'true' && env.COMPONENT != 'true'
         shell: bash
         env:
           SHARD: ${{ matrix.shard }}
@@ -393,8 +400,27 @@ jobs:
           echo "### tests ($SHARD): $((SECONDS - start)) s, pytest exit $status" \
             | tee -a "$GITHUB_STEP_SUMMARY"
           exit $status
+      # The component tests draw from recorded answers: they need no build and no server.
+      - if: env.CODE == 'true' && env.COMPONENT == 'true'
+        shell: bash
+        run: |
+          start=$SECONDS
+          status=0
+          uv run just web-test --browser.trace=retain-on-failure || status=$?
+          echo "### tests (web): $((SECONDS - start)) s, vitest exit $status" \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+          exit $status
+      # A failed component test's trace and screenshot, under a hidden folder, kept for a week.
+      - if: failure() && env.COMPONENT == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-web
+          path: web/.vitest/
+          include-hidden-files: true
+          retention-days: 7
+          if-no-files-found: ignore
       # A failed browser test's trace and screenshot, kept for a week.
-      - if: failure() && env.BROWSER == 'true'
+      - if: failure() && env.BROWSER == 'true' && env.COMPONENT != 'true'
         uses: actions/upload-artifact@v7
         with:
           name: test-results-${{ matrix.shard }}

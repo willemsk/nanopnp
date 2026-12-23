@@ -1,6 +1,7 @@
 ---
 paths:
   - "tests/**"
+  - "web/tests/**"
 ---
 
 ## Testing
@@ -25,11 +26,19 @@ and reach the repository through `tests.REPOSITORY` or `tests.TESTS`, never thro
 | 3 | Cross-implementation comparison (VAL-01 … VAL-06, VAL-16, VAL-17) | hours | nightly, recorded not gated |
 | 4 | Experimental reproduction (VAL-07 … VAL-14) | hours | before a tagged release |
 | `gui` | The browser suite (VER-78, VER-101 … VER-113), in `frame/`, `states/`, `suites/` and `views/` | minutes | every pull request that is ready, in CI's browser legs; never in the push gate |
+| `web/tests/` | The component tests (§7.1), in `frame/`, `suites/` and `views/`, run by `uv run just web-test` | a minute or two | every pull request that is ready, in CI's leg `web`; the push gate where the change reaches the workbench |
 
 *When* names what the push gate, CI and the nightly run start; the push gate leaves the
 tests marked `ci`, most of them listed in `tests/ci_tests.txt`, to CI (§7.6; RUL-p1000-6). By hand,
 run only the tests your change can affect (§8.4.2; RUL-p975-1; `CLAUDE.md`, *Testing*).
 
+- **Where a GUI test goes (§7.1; RUL-0.1015-1):** Write a claim about the page as a component test in
+  `web/tests/`, over recorded answers, and a claim about the server as a Tier 1 test in
+  `tests/tier1/gui/`. Write a browser test in `tests/gui/` only where the claim needs the page and
+  the server together: every tool of a state drawn from live answers; one edit and one build per
+  suite, followed to the file or the store; what outlives a page (a reload, a second tab, a restart,
+  a cut stream, a rebuild); an installed plugin, the console, Comment Mode and the QA agent; a file
+  the server renders; and the window's picture.
 - **Test scope (§7.1; §8.2.13 N1):** Write tests only for physics and numerics, core mechanisms,
   and licence/architecture guards (CON-10, CON-12, VER-61, VER-65, VER-79, and no forbidden backend
   imports). Keep a thin smoke test for each public entry point, and test refusals only when they
@@ -61,6 +70,16 @@ existing test that breaks one is brought into line when a session changes that t
   `time.sleep` in those files, and `tests/tier1/architecture/test_fixed_waits.py` refuses `wait_for_timeout`,
   `networkidle`, and any `time.sleep` text off a line marked `# noqa: TID251 - <reason>`. Mark
   such a line only for a poll that ends on its condition, and give the reason.
+- **Write a component test over recorded answers.** `mountView` draws one shared view, and
+  `openPage`, called once in a file's `beforeAll` with `fresh()` in `beforeEach`, the whole page.
+  Assert the write the page sends, then change the recorded answer in the keys the write changes,
+  call `changed`, and assert what the page draws. Wait with `expect.poll`, `expect.element` or
+  `vi.waitFor`; `tests/tier1/architecture/test_fixed_waits.py` refuses a `setTimeout` or
+  `setInterval` off a line marked `fixed-wait: <reason>`. Click with `browser.ts`'s `press`, because
+  `userEvent.click` misreads the name of an element whose style adds a glyph. Where a test needs an
+  answer that no folder of `web/tests/answers/` holds, or VER-122 fails on one, name its read in the
+  folder's `index.json` and record the folder with `uv run just web-answers <suite>/<state>`; never
+  write or edit an answer's file by hand.
 - **Assert with auto-waiting checks.** After an action, a browser test asserts through `expect(...)`,
   which retries until the page settles, rather than reading an attribute once and comparing it. It
   never uses `networkidle`.

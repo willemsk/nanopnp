@@ -13,7 +13,8 @@
 #                  Text that only names a push, in a commit message or a pull request
 #                  body, is no push.
 #   gate.sh run    the push gate: the same checks, the front end's build (`uv run just web`, Node
-#                  22.12 or later), then `pytest` over the per-push selection (Tier 1, Tier 2 without
+#                  22.12 or later), the component tests (`uv run just web-test`) where the change
+#                  reaches the workbench, then `pytest` over the per-push selection (Tier 1, Tier 2 without
 #                  `nightly` or `slow`) less the `ci` tests, which CI's pull-request legs run, with
 #                  the Gmsh and APBS requirements set, and the server's self-test. One
 #                  run at a time: a second waits for the first. It stamps the tree
@@ -467,10 +468,14 @@ if [[ $mode == run ]]; then
     fi
 fi
 docs_only=false
+# Whether the change reaches what the component tests draw (web/tests/; section 7.1); with no base
+# found it may.
+workbench=true
 if [[ -n $base ]]; then
     # --no-renames: a rename names its source too, so a file moved out of src/ is not prose.
-    { git diff --name-only --no-renames "$base"; git ls-files --others --exclude-standard; } 2>/dev/null |
-        .github/scripts/prose-only.sh && docs_only=true
+    changed_paths=$({ git diff --name-only --no-renames "$base"; git ls-files --others --exclude-standard; } 2>/dev/null)
+    .github/scripts/prose-only.sh <<<"$changed_paths" && docs_only=true
+    grep -qE '^(web/|src/nanopnp/gui/|docs/design/tokens\.css$)' <<<"$changed_paths" || workbench=false
 fi
 
 if [[ $mode == run ]]; then
@@ -548,6 +553,12 @@ $(printf '%s' "$output" | tail -40)"
 
 ${gmsh_remedy}"
     fi
+    if [[ $name == "component tests" && $output == *"xecutable doesn't exist"* ]]; then
+        remedy="
+
+The component tests found no browser. Install it with \`uv run playwright install chromium\`, or name one
+in NANOPNP_CHROMIUM."
+    fi
     fail "${lead} failed at \`${name}\`.
 
 ${requirement} ${again}${bypass}
@@ -573,8 +584,14 @@ if $docs_only; then
 else
     check "mypy --strict"   uv run mypy src/
     if [[ $mode == run ]]; then
-        # The front end is built and linted (Biome) before pytest, as in CI's tier1 and gui legs.
+        # The front end is built and linted (Biome) before the tests, as in CI's tier1 and gui legs.
         check "front end" uv run just web
+        # Each draws one view, or the whole page, in a headless Chromium over recorded answers.
+        if $workbench; then
+            before=$SECONDS
+            check "component tests" uv run just web-test
+            say "gate: the component tests passed, $((SECONDS - before)) s."
+        fi
         # The per-push selection less the browser suite (tests/gui/) and the `ci` tests, the
         # slowest (tests/ci_tests.txt), which CI's pull-request legs run (SPECIFICATION.md 7.1, 7.6).
         before=$SECONDS

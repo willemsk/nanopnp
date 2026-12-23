@@ -13,6 +13,13 @@ fourteen walks before and after, and is taken under VER-62's rule for a dependen
 (`SPECIFICATION.md`; RUL-7.01-4): every walk holds its pin before; each recorded quantity lies within
 10⁻³ of its pin after; the analytic benchmarks pass unchanged.
 
+Two Playwrights move together: `uv.lock`'s, which the browser tests use, and the one
+`web/package.json` pins, which the component tests use. At one version both want the same Chromium,
+so one download serves both. Update them in one commit, `web/package-lock.json` by
+`npm install --save-dev --save-exact playwright@<version>` in `web/`, and run `uv run just web-test`.
+
+A numeric library or the mesher is updated in these steps:
+
 1. Build the update in a tree of its own, so that the checkout stays as it was:
 
    ```bash
