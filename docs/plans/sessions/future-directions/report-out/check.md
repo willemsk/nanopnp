@@ -177,3 +177,57 @@ answer "Start with a slot open" allows. The writer's session stays open for that
 brief, for the figures, the four animations, the explorable page and the slides, is written next,
 reviewed independently and put to the author before any builder starts.
 
+
+## Stage 2: the check of the static figures
+
+The author's remarks on the first slice changed stage 2 ([ruling-5.md](ruling-5.md)): the
+explorable page is dropped, and the deck is rebuilt from a storyboard. The 14 static figures and
+`report-illustrated.md` did not wait for that. The builder handed them back at `fb6fcd4` on
+`claude/report-out-figures`, and two fresh agents (Opus 5.6 at high effort) checked them on
+23 December 2026. One had every source open and was told to break the work. The other was B4's
+reader, who saw the 14 images, their captions and one question each, and nothing else.
+
+| Mark | The check's verdict | What it rests on |
+|---|---|---|
+| B1, traced data | Pass, with one lapse | Between 16 and 2,886 values for each figure equal the spikes' files; all 99 SHA-256 sums of the manifest match; a second extraction gave every table byte for byte; no module computes a ratio, a median, a fit or a rank. The lapse: a few printed numbers are typed in a module and stand in no table |
+| B2, the checks | Pass | Every check number of the 14 entries came back three ways: from the checker's own code on the spikes' files, from the builder's table and from the drawn figure |
+| B3, nothing misleading | Pass on every listed item | The checker inverted the axes from the SVG files and compared the marks with the tables; none is misplaced, and each bound stands at its value. Four findings concern what the entries do not list |
+| B4, what must be read off | Pass | The reader answered all 14 questions with every element of the keys, which the parent session wrote before the test |
+| B5, the text | Pass | `report.md` is the approved text byte for byte; the illustrated report differs by its first line and 16 image lines; all 18 captions equal their entries |
+| B8, in part | Pass | In the recorded Chromium the export gave every SVG and PNG byte for byte. A rebuild from a clean clone was not run |
+| B11, in part | Pass | Nothing outside the folder changed but the measures log |
+
+**What the check found wrong.** None of it touches `report.md`.
+
+1. **S5c-2's legend is false, and so is its entry.** The bracket's 0.152 is the gap of the
+   reacting species from the reduction. The curve with no reaction lies further away, by 0.165,
+   as Spike 5c's own report says. The entry's *What the reader must read off* and its text
+   alternative give 0.152 for both. The reader's test met the same thing from the other side: the
+   reader read 0.152 as printed and saw by eye that it is not the widest gap drawn.
+2. **S5a-2's status names a mark that it does not draw.** Every point is case K1, and mark S2 is
+   judged on K2 alone. The words are the entry's.
+3. **S5b-2's frame calls six bars "mark T2".** T2 judges the mode with the crosswind term alone.
+   The three bars of the streamline term are registered as what the brief orders to be reported
+   beside it. The words are the entry's.
+4. **A note under S3-1 gives a reason that its source does not.** It says the screening moves
+   because the charge is fixed; the report names the pore's radius, the salt and the charge.
+5. **Smaller points:** the typed numbers of B1's lapse; a legend that shows another marker than
+   the plot (S5b-1); labels crossed by a line (S5c-1, S5c-2, S1-2); points that hide each other
+   (S2-2, S1-1).
+
+**The builder's three questions.** The checker confirmed that S5a-2 is right to draw two levels
+as outside mark S1: the spike's brief registers S1 on the working mesh and the two finest levels.
+It confirmed the five numbers that the figures take from a spike's `check.md`, each named as the
+check's. It listed the eleven notes under the drawings word for word; all retell an entry or the
+report but the reason in finding 4, and one sentence under S5a-2 that is true by the spike's
+brief and stands in neither.
+
+**What the reader added.** Private terms stand unexplained on the figures (*registered*, *mark*,
+the names of models and routes), which the report explains and a figure seen alone does not. The
+same short code means different things in different spikes. Several legends show a variant for
+one series alone, and some series hide each other.
+
+**Not checked:** the interactive figures, the animations and the deck; the figures at narrow
+widths; a rebuild from a clean clone.
+
+[ruling-6.md](ruling-6.md) carries the repairs to the writer and to the builder.
