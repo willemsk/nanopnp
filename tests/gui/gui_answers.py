@@ -295,6 +295,8 @@ def takes(handler: Handler) -> Takes:
         each.name for each in parameters if each.kind not in (each.VAR_POSITIONAL, each.VAR_KEYWORD)
     ]
     assert not refused(*named), f"{handler} takes an argument that no write can name"
+    # The component tests refuse this name by itself, of a handler that takes others too.
+    assert refused(*named, "context"), f"{handler} takes a value named context"
     required = [name for name in named if refused(*(each for each in named if each != name))]
     return Takes(
         required=required,

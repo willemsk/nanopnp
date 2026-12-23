@@ -50,3 +50,22 @@ it.
   run them all (RUL-0.1015-3, RUL-0.1015-4).
 - **Licences and layers.** Vitest and its Playwright provider are development packages of `web/`, and enter no wheel
   (CON-09). No form, flux or specified number changed.
+
+## Second look: the fix of finding 9
+
+2026-12-23 · base `fbd286790`, head `5d9a9250e`, read on its own diff · reviewer: `np-reviewer`, Opus 5.6; no hunt. What
+the 112 handlers registered take was asked again and equals the file committed. Tests run after the fixes:
+`writes.test.ts` and the seven files of `web/tests/views/`, one at a time, and VER-122 (f)'s six, all as they should be.
+
+| # | Severity | Where | Finding | Disposition |
+|---|---|---|---|---|
+| 10 | Minor | `web/tests/answers.ts:36`; specification axis (VER-122 (g)) | Confirmed. The server hands every handler its `context`, so it refuses a value of that name even for the five writes that take others; the stand-ins let it pass | Fixed: `unadmitted` refuses it, a line of `writes.test.ts` says so, and the recorder asserts it of each handler |
+| 11 | Important | `web/tests/mount.ts:218`; specification axis (VER-122 (g)) | Confirmed. The view's stand-in looked for a refused write at once as the test ended. One sent only after an earlier write was answered, as the map queues its own, came later and passed: a test made to do so passed | Fixed: after the test it waits a frame, and for each write still being answered, before it looks. The same test then failed, by the write's name |
+| 12 | Important | `web/tests/writes.test.ts:29` and `:41`; physics and numerics axis (a test that passes for the wrong reason) | Confirmed. `test.fails` passes whatever the failure, so a table not drawn, or any other error, passed them | Fixed: the file holds each test's own failure to the text that names the write and the argument |
+| 13 | Minor | `specification/07-verification/01-strategy.md:35`; the plan's Outcome; standards axis | A line of the NOTE ran to 180 bytes, over the 120 characters of the file, and the plan still said that one finding "is left open" | Fixed: wrapped, and said as past |
+
+Checked and found true: a required, an optional and an unknown name, a value left undefined, a file part and a wrong
+plugin are judged as the server judges them; the page's stand-in keeps a refused write whatever its caller does with
+the answer, waits for the page to be quiet before it looks, and checks `frame/workspace` too; every file that opens the
+page calls `fresh`, which registers that check. The limit REV-0.1015-1 records, five writes that take any name, is the
+server's own.
