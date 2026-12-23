@@ -1,0 +1,245 @@
+{
+  "title": "WP8.29 The sweep's generators and the cluster script",
+  "lede": "Sweep can now make an axis's values by a rule, draw a random sample, or take its points from a CSV file. It also says about how long the sweep will take and writes a script for a cluster. The screens are of the small charged tube, solved once and swept over two biases, at 1440 by 900 pixels. Write a note first if you have one, then mark each card.",
+  "round": 3,
+  "label": "Round 3, the sweep's form",
+  "earlier": {
+    "render": "docs/design/study/round-1/shots",
+    "label": "Round 1 of Study"
+  },
+  "verdicts": [
+    "keep",
+    "drop",
+    "change"
+  ],
+  "unjudged": {
+    "patterns": [
+      "*-dark"
+    ],
+    "why": "The dark screens were measured for contrast, targets and cut text, and hold no choice of their own."
+  },
+  "picks": [
+    {
+      "id": "sweep",
+      "kind": "feel",
+      "shot": "frame-sweep-crossed-light",
+      "stands_for": [
+        "frame-sweep-crossed-light"
+      ],
+      "title": "Sweep with steps made for you",
+      "question": "The form at the left says how the values are made and the table at the right lists every point. Does the screen read well as a whole?",
+      "hint": "This sweeps six biases, mirrored about zero, at one concentration. The plan is further down the form.",
+      "record": "D9; ledger 4.5-7, 4.5-8; VER-123 (j), (m)."
+    },
+    {
+      "id": "sample",
+      "kind": "feel",
+      "shot": "frame-sweep-sample-light",
+      "stands_for": [
+        "frame-sweep-sample-light"
+      ],
+      "title": "Sweep as a random sample",
+      "question": "Each row is now a range, and eight points are drawn at random between the ends. Does this screen read well as a whole?",
+      "hint": "All the points stand in one wave, because each is solved from scratch, as you chose.",
+      "record": "D3, D9; ledger 4.5-7; VER-123 (j), (m)."
+    },
+    {
+      "id": "steps",
+      "kind": "detail",
+      "shot": "frame-sweep-crossed-light",
+      "region": [
+        244,
+        230,
+        232,
+        222
+      ],
+      "before": {
+        "shot": "frame-sweep-light",
+        "region": [
+          322,
+          290,
+          276,
+          130
+        ]
+      },
+      "title": "Steps made from a rule",
+      "question": "The bias is set to Symmetric, up to 0.15 V with 3 values on each side, and the row lists the values that makes. Is it plain which values will run?",
+      "hint": "The other choices are Typed, Linear and Logarithmic.",
+      "record": "D2, D9; ledger 4.5-7; VER-123 (j)."
+    },
+    {
+      "id": "origin",
+      "kind": "detail",
+      "shot": "frame-sweep-crossed-light",
+      "region": [
+        244,
+        80,
+        232,
+        372
+      ],
+      "title": "Where the sweep starts",
+      "question": "Origin is the value the sweep solves first, and the others start from their neighbours. Would you know that from its name and the line under Combine rows as?",
+      "hint": "The word origin is underlined because it opens its explanation.",
+      "record": "D2, D9; ledger 4.5-8; VER-108 (g), VER-123 (j)."
+    },
+    {
+      "id": "row-name",
+      "kind": "detail",
+      "shot": "frame-sweep-crossed-light",
+      "region": [
+        244,
+        448,
+        232,
+        150
+      ],
+      "title": "A long name in a narrow row",
+      "question": "The name of the concentration breaks inside the word, because its box stands beside it. Should a row's name stand above its box here too, as you chose for the values in Study setup?",
+      "hint": "Mark change for the name above the box, keep to leave it beside. It would hold for every list whose rows have several boxes, and each row would be one line taller.",
+      "record": "WB-82; the hand-off's point 1; the row of several fields in the shared form table."
+    },
+    {
+      "id": "mode-name",
+      "kind": "detail",
+      "shot": "frame-sweep-crossed-light",
+      "region": [
+        244,
+        80,
+        232,
+        145
+      ],
+      "title": "The name of a choice cut short",
+      "question": "At this width the choice reads Every combin… until you open it. Should it have a shorter name?",
+      "hint": "Mark change for All pairings, or write the name you would use. Keep leaves it as it is.",
+      "record": "WB-46; D9."
+    },
+    {
+      "id": "seed",
+      "kind": "detail",
+      "shot": "frame-sweep-sample-light",
+      "region": [
+        244,
+        495,
+        232,
+        215
+      ],
+      "title": "The settings of a sample",
+      "question": "The method, the number of points and the seed stand under the ranges, and New seed draws other points. Is it clear that the same seed gives the same points again?",
+      "record": "D3, D9; RUL-P8.4-12; VER-123 (b), (j)."
+    },
+    {
+      "id": "csv-place",
+      "kind": "detail",
+      "shot": "frame-sweep-light",
+      "region": [
+        244,
+        335,
+        232,
+        455
+      ],
+      "title": "Points from a CSV",
+      "question": "In a stepped list, this part takes about half of the form, so the plan is out of sight until you scroll. Should it fold away under its title until you want it?",
+      "hint": "Mark change to fold it, keep to leave it open.",
+      "record": "D5, D9; RUL-8.29-2; WB-144; the hand-off's point 2.",
+      "stands_for": [
+        "frame-sweep-light"
+      ]
+    },
+    {
+      "id": "csv-default",
+      "kind": "detail",
+      "shot": "frame-sweep-light",
+      "region": [
+        244,
+        335,
+        232,
+        120
+      ],
+      "title": "Copied in, or kept linked",
+      "question": "Keep the file linked starts off, so a CSV's points are copied into the sweep unless you turn it on. Is that the right way to start?",
+      "hint": "Copied points can be edited in the form. A linked file is read again whenever it changes.",
+      "record": "D5; RUL-8.29-2; WB-144; the hand-off's point 3."
+    },
+    {
+      "id": "csv-linked",
+      "kind": "detail",
+      "shot": "frame-sweep-linked-light",
+      "region": [
+        244,
+        230,
+        232,
+        532
+      ],
+      "stands_for": [
+        "frame-sweep-linked-light"
+      ],
+      "title": "A linked CSV",
+      "question": "The row names the file, where it lies and what it holds, and Copy into the sweep ends the link. Is it clear where these points come from?",
+      "hint": "The long path is this test's own folder.",
+      "record": "D5, D9; RUL-8.29-2, RUL-8.29-4; WB-144; VER-123 (j)."
+    },
+    {
+      "id": "points",
+      "kind": "detail",
+      "shot": "frame-sweep-crossed-light",
+      "region": [
+        478,
+        125,
+        800,
+        230
+      ],
+      "before": {
+        "shot": "frame-sweep-light",
+        "region": [
+          610,
+          95,
+          420,
+          140
+        ]
+      },
+      "title": "Where each point starts",
+      "question": "The table has a new column, Start: each point says which point's solution it starts from, or from scratch. Is it useful to you?",
+      "record": "D9; ledger 4.5-8; VER-108 (g), VER-123 (k)."
+    },
+    {
+      "id": "plan",
+      "kind": "detail",
+      "shot": "frame-sweep-script-light",
+      "region": [
+        244,
+        180,
+        232,
+        245
+      ],
+      "before": {
+        "shot": "frame-sweep-light",
+        "region": [
+          322,
+          525,
+          276,
+          85
+        ]
+      },
+      "title": "How long the sweep will take",
+      "question": "The plan now says how many solves run at once and about how long the sweep takes, and what that time rests on. Does it say enough, or too much?",
+      "record": "D6, D7; ledger 4.5-8, 4.5-9; RUL-8.29-3; WB-145; VER-123 (f), (k)."
+    },
+    {
+      "id": "script",
+      "kind": "detail",
+      "shot": "frame-sweep-script-light",
+      "region": [
+        244,
+        428,
+        232,
+        350
+      ],
+      "stands_for": [
+        "frame-sweep-script-light"
+      ],
+      "title": "A script for a cluster",
+      "question": "Write cluster script writes the files into the sweep's folder and names them here. Would you know what to do next?",
+      "hint": "It can also write one shell script, for a workstation or another scheduler.",
+      "record": "D8, D9; ledger 4.5-10; RUL-P8.4-12; VER-123 (l)."
+    }
+  ]
+}

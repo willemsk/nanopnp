@@ -129,10 +129,10 @@ the ruling, before its merge. RUL-P8.4-12's corrections bind each line they name
 | 4.5-4 | Repaints throttled, the live region quiet | Holds | WP8.28: a live run's views read at most every 500 ms, its progress and the queue's counts not said while it moves (D7; VER-102 (o), VER-103 (z), VER-121 (k)) | fixed |
 | 4.5-5 | *Cancel sweep*, *Retry failed*, a manifest's inspector, *Diff two runs* | Holds: absent | WP8.28: *Cancel sweep…*, *Retry failed* and *Run the rest* on a picked sweep, *Manifest* and *Differences* as tabs of Runs (RUL-8.28-1, RUL-8.28-2; WB-140, WB-141; VER-121 (f), (g), (j)) | fixed |
 | 4.5-6 | The graph's states, a model swapped, *Clone study*, its routing, *Outputs*, a pre-flight summary | Holds; partly for *Outputs* | WP8.32 for the states, as the map narrowed to one study, the swap, as *Change…*, and *Clone study*; WP8.28 for *Outputs*, a checkbox per output, and the pre-flight summary, *Before the run* (RUL-8.28-3; WB-142; VER-108 (c), VER-121 (h), (l)); the routing ruled away, the map drawing no line (WB-138; RUL-P8.6-4) | fixed |
-| 4.5-7 | Generators, Latin hypercube and Sobol samples, a CSV of points | Holds: absent | WP8.29 (seed, RUL-P8.4-12) | open |
-| 4.5-8 | The axis's origin, the workers, a point's warm start | Partly | WP8.29 | open |
-| 4.5-9 | A wall-time estimate | Holds: absent | WP8.29 | open |
-| 4.5-10 | A Slurm or shell array script | Holds: absent; `sweep run --index` exists | WP8.29, library first (RUL-P8.4-12) | open |
+| 4.5-7 | Generators, Latin hypercube and Sobol samples, a CSV of points | Holds: absent | WP8.29: steps by a recipe, a seeded sample and a CSV of points, in the sweep file, on the command line and in Sweep (RUL-P8.4-12, RUL-8.29-1, RUL-8.29-2; D2 to D5; WB-144; VER-123 (a) to (d), (j)) | fixed |
+| 4.5-8 | The axis's origin, the workers, a point's warm start | Partly | WP8.29: *Origin* on each axis, *Plan*'s *Solves at once* and *Points*' *Start*; `sweep plan` prints each axis's origin (D6, D9; VER-108 (g), VER-123 (j), (k)) | fixed |
+| 4.5-9 | A wall-time estimate | Holds: absent | WP8.29: one figure with its basis, from recorded stage times, in `sweep plan` and in *Plan* (RUL-8.29-3; D7; WB-145; VER-123 (f), (g)) | fixed |
+| 4.5-10 | A Slurm or shell array script | Holds: absent; `sweep run --index` exists | WP8.29: `nanopnp sweep script` for Slurm or the shell, and *Write cluster script* in Sweep (RUL-P8.4-12; D8; VER-123 (h), (l)) | fixed |
 
 ## §4.6 The shared views
 

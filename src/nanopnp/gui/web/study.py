@@ -27,6 +27,8 @@ from nanopnp.gui.web.builds import REFUSED, STAGE_TITLES, BuiltModel, relative
 from nanopnp.gui.web.fields import FIELDS, UNITS
 from nanopnp.gui.web.runs import recorded_convergence, sweep_file, sweep_label
 from nanopnp.gui.web.screens import SUITES
+from nanopnp.io.case import CaseValidationError
+from nanopnp.io.case import said as sentence
 from nanopnp.io.case_paths import UnknownCasePathError, input_paths, schema_default, value_at
 from nanopnp.io.models import METADATA_KEYS, MODEL_KINDS, ModelKind, leaves
 from nanopnp.io.models import owner_of as kind_of
@@ -804,6 +806,17 @@ def _linked_stamps(source: Path) -> tuple[Hashable, ...]:
 _READ: Stamped[SweepRead] = Stamped(lambda source: (stamp_of(source), _linked_stamps(source)))
 
 
+# Why a CSV is not read, in the words of its own refusal: the file and the axis that the loader's
+# message opens with are shown beside them.
+def _unread_words(refused: Exception, found: Sequence[Axis]) -> str:
+    if not isinstance(refused, CaseValidationError) or refused.errors is None:
+        return str(refused)
+    words = " ".join(sentence(problem) for problem in refused.errors.errors())
+    for axis in found:
+        words = words.replace(f"The axis {axis.name!r}: ", "")
+    return words
+
+
 def read_sweep(model: StudyModel) -> SweepRead:
     """Return the study's sweep as its file and the CSVs it names give it."""
     source = sweep_file(model.project, model.name)
@@ -814,11 +827,15 @@ def read_sweep(model: StudyModel) -> SweepRead:
         try:
             return SweepRead(tuple(load_sweep(path).axes))
         except (*REFUSED, TypeError) as error:
-            said = str(error).replace(f"{model.project.root}/", "")
+            refused = error
+        inside = f"{model.project.root}/"
         try:
-            return SweepRead(tuple(load_sweep(path, read_linked=False).axes), said)
+            found = tuple(load_sweep(path, read_linked=False).axes)
         except (*REFUSED, TypeError):
-            return SweepRead((), said)
+            return SweepRead((), str(refused).replace(inside, ""))
+        # A CSV of the project is named beside the sweep's file: sweeps/../inputs/<name>.
+        words = _unread_words(refused, found).replace(inside, "")
+        return SweepRead(found, words.replace(f"{SWEEPS_FOLDER}/../", ""))
 
     return _READ(source, read)
 
