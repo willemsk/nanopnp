@@ -6,7 +6,7 @@ import type { TableScene } from "../../src/scenes";
 import { type Answers, answersOf } from "../answers";
 import { aim, drag, press } from "../browser";
 import { type Mounted, mountView } from "../mount";
-import { all, copied, csvRows, latex, one, probeOf as probe } from "./helpers";
+import { all, copied, csvRows, eventually, latex, one, pointerAway, probeOf as probe } from "./helpers";
 
 const MARKS = "gallery:marks";
 const MEANING = 1;
@@ -18,6 +18,7 @@ const SCROLLED_PX = 40;
 
 let answers: Answers;
 beforeEach(async () => {
+  await pointerAway();
   answers = await answersOf("gallery/solved");
 });
 afterEach(() => {
@@ -47,7 +48,7 @@ async function reread(view: Mounted, change: () => void = () => undefined): Prom
   const before = view.drawn();
   change();
   view.changed(MARKS);
-  await expect.poll(() => view.drawn()).toBeGreaterThan(before);
+  await eventually(() => view.drawn()).toBeGreaterThan(before);
 }
 
 const near = (found: number[], expected: number[]): void => {
@@ -318,7 +319,7 @@ test("test_ver103_z_a_long_table_draws_the_rows_near_the_visible_ones_and_reache
   const first = rowsDrawn(view);
   body(view).focus();
   await userEvent.keyboard("{End}");
-  await expect.poll(focused).toBe(last);
+  await eventually(focused).toBe(last);
   await expect.element(row(view, last)).toBeInViewport({ ratio: 1 });
   await expect.poll(() => rowsDrawn(view)).toBeGreaterThan(0);
   expect(row(view, last).getAttribute("aria-rowindex")).toBe(String(LONG_ROWS + 1));
@@ -350,7 +351,7 @@ test("test_ver103_z_a_row_scrolled_out_of_a_long_table_keeps_the_arrows_place", 
   await userEvent.keyboard("{Home}{ArrowDown}{ArrowDown}");
   expect(focused()).toBe("n2");
   halfway(view);
-  await expect.poll(() => all(view, "tbody tr[data-key='n2']").length).toBe(0);
+  await eventually(() => all(view, "tbody tr[data-key='n2']").length).toBe(0);
   expect(document.activeElement).toBe(body(view));
   await expect
     .poll(() => {
@@ -373,7 +374,7 @@ test("test_ver103_z_a_groups_header_scrolled_out_of_a_long_table_leaves_the_tabl
   const view = await table("long");
   one(view, "tr[data-header='first'] button").focus();
   halfway(view);
-  await expect.poll(() => all(view, "tr[data-header='first']").length).toBe(0);
+  await eventually(() => all(view, "tr[data-header='first']").length).toBe(0);
   expect(document.activeElement).toBe(body(view));
 });
 
@@ -503,7 +504,7 @@ test("test_ver103_aa_a_command_shows_every_columns_text_whole_and_gives_the_widt
   expect(command?.menu).toBe("view");
   expect(command?.label).toContain("Show the table's texts whole");
   view.execute("views:whole-columns");
-  await expect.poll(() => widths(view)).not.toEqual(before);
+  await eventually(() => widths(view)).not.toEqual(before);
   await expect.poll(() => [0, 1, 2].map((column) => cut(view, column))).toEqual([0, 0, 0]);
   await expect.poll(() => cutNames(view)).toEqual([]);
   view.execute("views:whole-columns");
@@ -515,7 +516,7 @@ test("test_ver103_aa_a_name_beside_its_chevron_and_a_head_longer_than_its_cells_
   const view = await table("opening");
   const before = widths(view);
   view.execute("views:whole-columns");
-  await expect.poll(() => all(view, "table[data-sized]").length).toBe(1);
+  await eventually(() => all(view, "table[data-sized]").length).toBe(1);
   await expect.poll(() => cutNames(view)).toEqual([]);
   view.execute("views:whole-columns");
   await wide(view, before);
@@ -541,6 +542,6 @@ test("test_ver103_aa_a_long_table_keeps_a_width_set_as_it_scrolls", async () => 
   const dragged = widths(view);
   body(view).focus();
   await userEvent.keyboard("{End}");
-  await expect.poll(focused).toBe(`n${LONG_ROWS - 1}`);
+  await eventually(focused).toBe(`n${LONG_ROWS - 1}`);
   await wide(view, dragged);
 });

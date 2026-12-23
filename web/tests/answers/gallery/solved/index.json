@@ -22,6 +22,7 @@
   "gallery/chart?which=iv": {"file": "iv.json", "type": "json", "model": "gui.workbench.scenes.PlotScene"},
   "gallery/molecule": {"file": "molecule.json", "type": "json", "model": "gui.workbench.scenes.MoleculeScene"},
   "gallery/molecule?empty=1": {"file": "molecule-empty.json", "type": "json", "model": "gui.workbench.scenes.MoleculeScene"},
+  "gallery/molecule?representation=ball_and_stick": {"file": "molecule-sticks.json", "type": "json", "model": "gui.workbench.scenes.MoleculeScene"},
   "plugins/gallery/structure.pdb": {"file": "structure.pdb", "type": "file", "model": null, "media": "chemical/x-pdb"},
   "gallery/equations": {"file": "equations.json", "type": "json", "model": "gui.workbench.scenes.EquationsScene"},
   "gallery/table": {"file": "table.json", "type": "json", "model": "gui.workbench.scenes.TableScene"},
