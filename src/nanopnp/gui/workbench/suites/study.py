@@ -39,12 +39,16 @@ from nanopnp.gui.web.plane import ROLE_TITLES
 from nanopnp.gui.web.queue import LOCK
 from nanopnp.gui.web.runs import (
     RUNG_COLUMNS,
+    SCHEDULERS,
+    Scheduler,
+    cluster_script,
     convergence_chart,
     queue_points,
     queue_run,
     queue_sweep,
     rung_rows,
     sweep_file,
+    write_script,
     write_sweep,
 )
 from nanopnp.gui.web.screens import SUITES
@@ -99,6 +103,7 @@ from nanopnp.gui.web.study import (
     scalar_quantities,
     sets,
     study_entries,
+    sweep_estimate,
     sweep_rows,
     text_of,
     value_mark,
@@ -143,6 +148,7 @@ from nanopnp.physics.terms import CONDITIONS
 from nanopnp.pipeline.checks import options_at
 from nanopnp.sweep.collect import DATASET_FILENAME
 from nanopnp.sweep.document import Axis
+from nanopnp.sweep.estimate import words as estimate_words
 from nanopnp.sweep.generate import points_from_csv
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
@@ -156,6 +162,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.gui.workbench.interface import Context, Look
     from nanopnp.gui.workbench.opened import Opened
     from nanopnp.io.models import ModelKind
+    from nanopnp.sweep.estimate import Estimate
 
 __all__ = [
     "NAME",
@@ -241,6 +248,7 @@ SAMPLE_COUNT = "sample-count"
 SAMPLE_SEED = "sample-seed"
 POINTS_FILE = "points-file"
 POINTS_LINKED = "points-linked"
+SCHEDULER = "script-scheduler"
 DIFF_WITH = "diff-with"
 """The ids of the fields that hold no case path: the toggle, the adders' boxes and the sweep's."""
 
@@ -376,6 +384,7 @@ class _Held:
     mode: SweepMode = "every"
     # Whether a CSV of points chosen next stays linked, or is copied in.
     linked: bool = False
+    scheduler: Scheduler = "slurm"
     seen: Hashable = None
     # The folder names of the sweeps whose points *Runs* lists.
     opened: set[str] = field(default_factory=set)
@@ -423,7 +432,8 @@ class StudySide:
                 id=f"{NAME}:{tool.id}",
                 title=tool.title,
                 paths=[*tool.fields, *tool.parts, *tool.conditional],
-                topics=list(LIST_TOPICS),
+                # Sweep's form says how many points run at once, which is a setting.
+                topics=[*LIST_TOPICS, *(["frame:settings"] if tool.id == "sweep" else [])],
             ).model_dump(mode="json")
             for tool in _suite_tools()
         ]
@@ -638,7 +648,7 @@ class StudySide:
                 )
             states = point_states(model, queue, len(plan.points))
             head, rows = point_rows(found, states, axis_paths(model))
-        notes = [WAVE_NOTE]
+        notes = [WAVE_NOTE] if any(point.wave for point in plan.points) else []
         if plan.rectification:
             notes.append(f"Rectification pairs {len(plan.pairs)} points by their resolved bias.")
         return scenes.table("Points", head, rows, notes=notes, topics=SCENE_TOPICS)
@@ -1101,6 +1111,8 @@ class StudySide:
             self._sample(context, model, SAMPLE_SEED, found.sample.seed + 1)
         elif verb == "copy-points":
             self._copy_points(context, model)
+        elif verb == "write-script":
+            self._write_script(context, model)
         else:
             return False
         return True
@@ -1275,6 +1287,11 @@ class StudySide:
             if not isinstance(value, str) or not value:
                 raise InvalidValueError("Choose a CSV of points.")
             self._import(context, model, Path(value).expanduser().resolve())
+        elif field == SCHEDULER:
+            if value not in SCHEDULERS:
+                raise InvalidValueError("A cluster script is for Slurm or a shell script.")
+            self.held(model).scheduler = value
+            context.changed(TOPIC)
         else:
             return False
         return True
@@ -1517,6 +1534,49 @@ class StudySide:
         if found.linked.refusal is not None:
             raise InvalidValueError(found.linked.refusal)
         self._write_axes(context, model, [axis.imported() for axis in axes(model)])
+
+    # -- the plan's time and its script ------------------------------------------------------
+
+    def at_once(self) -> int:
+        """Return how many solves the workbench runs at once, its setting *Solves at once*."""
+        return int(str(self.opened.settings.value("solves_at_once")))
+
+    def estimated(self, model: StudyModel) -> Estimate | None:
+        """Return how long the study's sweep will take here; None where it does not plan."""
+        ended = _ended(self.opened)
+        return sweep_estimate(model, planned(model, ended), workers=self.at_once(), ended=ended)
+
+    def script(self, model: StudyModel) -> tuple[tuple[Path, ...], str | None]:
+        """Return the files of the sweep's cluster script, or none and why it cannot be written."""
+        reason = self._sweep_held(model)
+        plan = planned(model, _ended(self.opened)).plan
+        if reason is not None or plan is None:
+            return (), reason or NO_SWEEP
+        try:
+            texts = cluster_script(
+                model.project, plan, self.held(model).scheduler, workers=self.at_once()
+            )
+        except InvalidValueError as error:
+            return (), plain(str(error))
+        return tuple(texts), None
+
+    def _write_script(self, context: Context, model: StudyModel) -> None:
+        _, reason = self.script(model)
+        if reason is not None:
+            raise InvalidValueError(reason)
+        found = self.estimated(model)
+        with _said(model.project):
+            first, *_ = write_script(
+                model.project,
+                model.name,
+                self.held(model).scheduler,
+                workers=self.at_once(),
+                longest_seconds=None if found is None else found.longest_seconds,
+            )
+        named = first.relative_to(model.project.root).as_posix()
+        self.opened.bench.queue.say(f"wrote the cluster script {named}")
+        context.changed(TOPIC)
+        context.changed("frame:log")
 
     def _sweep_held(self, model: StudyModel) -> str | None:
         read = read_sweep(model)
@@ -2401,7 +2461,43 @@ class _Form:
                     )
                 ],
             ),
+            self._script(),
         ]
+
+    # The sweep's cluster script: what it is for, and the files that stand in the sweep's folder.
+    def _script(self) -> FormSection:
+        files, reason = self.side.script(self.model)
+        notes = []
+        if files and all(path.is_file() for path in files):
+            folder = files[0].parent.relative_to(self.model.project.root).as_posix()
+            notes.append(
+                FormNote(
+                    id="script",
+                    tone="ok",
+                    title="Script written",
+                    lines=[
+                        f"In {folder}: {listed_words(path.name for path in files)}.",
+                        f"Read it, then run bash {files[0].name} there. Its paths are this "
+                        "computer's, so write it where it runs.",
+                    ],
+                )
+            )
+        return FormSection(
+            title="Cluster script",
+            notes=notes,
+            fields=[
+                FormField(
+                    id=SCHEDULER,
+                    label="Written for",
+                    kind="choice",
+                    value=self.held.scheduler,
+                    choices=[Choice(value=key, label=title) for key, title in SCHEDULERS.items()],
+                    help="The script runs every point of the sweep outside the workbench, wave "
+                    "by wave, and Runs lists them.",
+                )
+            ],
+            actions=[Action(id="write-script", label="Write cluster script", held=reason)],
+        )
 
     # One axis of the table of axes: its box in a stepped list, its form with its boxes and its
     # origin where rows are crossed, its scale and its ends in a sample.
@@ -2563,6 +2659,10 @@ class _Form:
                 if count
             )
             lines.append(f"It builds {builds or 'nothing new'}.")
+        lines.append(f"Solves at once: {self.side.at_once()}, as set in Settings.")
+        taken = self.side.estimated(self.model)
+        if taken is not None:
+            lines.append(estimate_words(taken, at="solves at once", of="this study"))
         return [*lines, *warned]
 
     # -- Runs ------------------------------------------------------------------------------

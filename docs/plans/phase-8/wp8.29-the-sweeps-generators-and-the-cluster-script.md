@@ -411,7 +411,7 @@ kept by a `Stamped`, so read once while the file stands; `follow.py:_read` stamp
   CSV that does not read, the kept plan's signature and the followed CSV (D5, D9); done when
   `tests/tier1/gui/test_gui_study_side.py`, `tests/tier1/gui/test_gui_follow.py` and
   `tests/gui/suites/test_gui_study.py` pass. **Executor:** main
-- [ ] 12. `gui/web/study.py`, `gui/workbench/suites/study.py`, `specification/07-verification/02-tier-1.md`
+- [x] 12. `gui/web/study.py`, `gui/workbench/suites/study.py`, `specification/07-verification/02-tier-1.md`
   (VER-108 (g)), `docs/design/workbench.md`'s row of Sweep: *Plan*'s count and estimate, *Points*' starts and
   *Cluster script* (D6 to D9); done when `tests/tier1/gui/test_gui_study_side.py` and
   `tests/gui/suites/test_gui_study.py` pass. **Executor:** main
