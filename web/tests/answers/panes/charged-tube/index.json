@@ -126,15 +126,25 @@
       "type": "json",
       "model": "gui.workbench.forms.ToolState{}"
     },
-    "study/map": {
+    "study/map?study=": {
       "file": "study-map.json",
       "type": "json",
       "model": "gui.workbench.suites.study.MapScene"
+    },
+    "study/case?study=charged-tube": {
+      "file": "study-case.json",
+      "type": "json",
+      "model": "gui.workbench.scenes.TableScene"
     },
     "study/pane?item=study/charged-tube&tool=study:overview": {
       "file": "study-overview.json",
       "type": "json",
       "model": "gui.workbench.forms.ServedForm"
+    },
+    "analysis/tree": {
+      "file": "analysis-tree.json",
+      "type": "json",
+      "model": null
     },
     "panes/tree": {
       "file": "panes-tree.json",
