@@ -148,6 +148,18 @@ The same holds for the tolerance on `t₊` that carries W2 over M4.
 
 Neither term has therefore earned an unqualified pass. Of the two, W2 is the better model on every
 measure but one: it ranks `G` better pooled, in the median cell and in the lowest scored cell, and
-it predicts `G` where W1 does not. Its one failure has a known mechanism, a hard threshold at the median, and a
+it predicts `G` where W1 does not. Its one failure has a known mechanism, a hard threshold at the
+median, and a
 remedy that worked here after the fact. Which term Wave 2 plans with, and on what condition, is
 for the author to rule.
+
+## The author's ruling
+
+Asked on 23 December 2026 which 1D term Wave 2 should plan its pre-filter with, the choices being
+W2 with a tolerant threshold, W1 for ranking alone, no pre-filter yet, and one more registered
+test, the author answered **"W2, tolerant threshold"**. The registered classes are unchanged. Wave
+2 plans the pre-filter with W2, for ranking and for a value with a stated tolerance, and puts no
+hard threshold on a conductance. Admission at 0.8 of the median was found after the scores were
+seen, so Wave 2's plan carries a test of that tolerance on designs not yet seen before the filter
+is relied on.
+
