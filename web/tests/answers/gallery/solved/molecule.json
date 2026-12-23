@@ -1,43 +1,25 @@
 {
  "document": {
-  "metadata": {
-   "version": "1.4"
-  },
+  "metadata": {"version": "1.4"},
   "root": {
    "kind": "root",
    "children": [
     {
      "kind": "download",
-     "params": {
-      "url": "structure.pdb?frame=0"
-     },
+     "params": {"url": "structure.pdb?frame=0"},
      "children": [
       {
        "kind": "parse",
-       "params": {
-        "format": "pdb"
-       },
+       "params": {"format": "pdb"},
        "children": [
         {
          "kind": "structure",
-         "params": {
-          "type": "model"
-         },
+         "params": {"type": "model"},
          "children": [
           {
            "kind": "component",
-           "params": {
-            "selector": "all"
-           },
-           "children": [
-            {
-             "kind": "representation",
-             "params": {
-              "type": "cartoon"
-             },
-             "children": []
-            }
-           ]
+           "params": {"selector": "all"},
+           "children": [{"kind": "representation", "params": {"type": "cartoon"}, "children": []}]
           }
          ]
         }
@@ -48,53 +30,17 @@
    ]
   }
  },
- "files": {
-  "structure.pdb?frame=0": "plugins/gallery/structure.pdb"
- },
+ "files": {"structure.pdb?frame=0": "plugins/gallery/structure.pdb"},
  "background": "#ffffff",
- "topics": [
-  "gallery:marks"
- ],
+ "topics": ["gallery:marks"],
  "picked": [],
- "bar": {
-  "title": "Charge",
-  "low": "−1 e",
-  "high": "+1 e",
-  "stops": [
-   "#2166ac",
-   "#f7f7f7",
-   "#b2182b"
-  ]
- },
- "switches": [
-  {
-   "id": "one",
-   "label": "One subunit",
-   "on": false
-  }
- ],
- "keys": [
-  {
-   "text": "Positive",
-   "colour": "#2166ac"
-  },
-  {
-   "text": "Negative",
-   "colour": "#b2182b"
-  }
- ],
- "writes": {
-  "pick": "gallery/pick-residue",
-  "switch": "gallery/switch"
- },
- "context": {
-  "source": "gallery"
- },
+ "bar": {"title": "Charge", "low": "−1 e", "high": "+1 e", "stops": ["#2166ac", "#f7f7f7", "#b2182b"]},
+ "switches": [{"id": "one", "label": "One subunit", "on": false}],
+ "keys": [{"text": "Positive", "colour": "#2166ac"}, {"text": "Negative", "colour": "#b2182b"}],
+ "writes": {"pick": "gallery/pick-residue", "switch": "gallery/switch"},
+ "context": {"source": "gallery"},
  "framing": "tiny-0",
- "axis": [
-  -20.0,
-  20.0
- ],
+ "axis": [-20.0, 20.0],
  "empty": null,
  "drop": null
 }

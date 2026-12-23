@@ -1,26 +1,13 @@
 {
- "document": {
-  "metadata": {
-   "version": "1.4"
-  },
-  "root": {
-   "kind": "root",
-   "children": []
-  }
- },
+ "document": {"metadata": {"version": "1.4"}, "root": {"kind": "root", "children": []}},
  "files": {},
  "background": "#ffffff",
- "topics": [
-  "gallery:marks"
- ],
+ "topics": ["gallery:marks"],
  "picked": [],
  "bar": null,
  "switches": null,
  "keys": null,
- "writes": {
-  "pick": null,
-  "switch": null
- },
+ "writes": {"pick": null, "switch": null},
  "context": {},
  "framing": null,
  "axis": null,
