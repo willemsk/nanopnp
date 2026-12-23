@@ -1,0 +1,15 @@
+{
+ "sections": [
+  {
+   "title": null,
+   "notes": [],
+   "fields": [
+    {"id": "panes.node", "label": "Node", "kind": "text", "value": "panes/things:two", "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+   ],
+   "tables": [],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  }
+ ]
+}

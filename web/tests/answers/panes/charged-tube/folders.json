@@ -1,0 +1,7 @@
+{
+ "path": "/project",
+ "parent": "/tmp/nanopnp-gui-ovdum5c3/charged-tube",
+ "folders": ["inputs", "models", "store", "studies"],
+ "files": ["nanopnp-project.yaml"],
+ "project": true
+}
