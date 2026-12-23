@@ -26,10 +26,96 @@ axes:
   field, or `assignments` (a list of path-to-value mappings) to switch multiple fields together—for
   example, toggling several corrections at once in an ablation study (see
   [`docs/sweeps/phase1-reference.sweep.yaml`](https://github.com/willemsk/nanopnp/blob/main/docs/sweeps/phase1-reference.sweep.yaml)).
-- **`origin`** sets the starting index along each axis (default `0`).
+- **`origin`** sets the starting index along each axis. The default is the first value, or for
+  [generated steps](#generated-steps) the value nearest zero.
 - **Up-front validation:** Every point in the Cartesian product is expanded and validated when the
   sweep is planned. Misspelt field paths, type errors, or incompatible physics combinations fail
   immediately at planning time rather than hours into a cluster job.
+
+An axis can also describe its values instead of listing them: as generated steps, as a random sample,
+or as the rows of a CSV file.
+
+### Generated steps
+
+Replace `values` with `generate` to have evenly spaced, logarithmic, or mirrored steps worked out for
+you:
+
+```yaml
+axes:
+  - name: bias
+    path: boundary_conditions.bias_V
+    generate: {kind: symmetric, max: 0.15, count: 3}
+  - name: salt
+    path: electrolyte.concentration_M
+    generate: {kind: log, start: 0.01, stop: 1.0, count: 5}
+```
+
+| `kind` | Keys | Values |
+|---|---|---|
+| `linear` | `start`, `stop`, `count` | `count` evenly spaced values, both ends included |
+| `log` | `start`, `stop`, `count` | `count` values at a constant ratio; both ends must be non-zero and share one sign |
+| `symmetric` | `max`, `count`, `zero` | `count` values on each side of zero, up to `max`; add `zero: true` to include zero itself |
+
+The recipe stays in the file and is worked out each time the file is read. Values are rounded to 12
+significant figures, so opposite biases match exactly and pair up for
+[current rectification](#current-rectification). Unless you set `origin`, the axis starts from its
+value nearest zero.
+
+### Random samples
+
+To explore several parameters at once without a full grid, draw a random sample. Replace `path` and
+`values` with `sample`:
+
+```yaml
+axes:
+  - name: conditions
+    sample:
+      method: latin_hypercube    # or sobol
+      count: 32
+      seed: 7
+      ranges:
+        boundary_conditions.bias_V: {min: -0.15, max: 0.15}
+        electrolyte.concentration_M: {min: 0.05, max: 2.0, scale: log}
+```
+
+- The same method, count, seed, and ranges always give the same points. All four are recorded in the
+  plan and in the collected dataset.
+- `scale: log` spreads a range evenly by ratio, which suits concentrations that span decades. Its
+  `min` must be above zero.
+- A Sobol sample covers the ranges evenly only when `count` is a power of two; `nanopnp` warns you
+  about any other count.
+- Every sampled point is solved from scratch, because neighbours in a sample are not close in value.
+  All points of a sample can therefore run at once, and `origin` does not apply.
+
+### Points from a CSV file
+
+If you already have a table of points, name it with `csv`:
+
+```yaml
+axes:
+  - name: measured
+    csv: measured-conditions.csv
+```
+
+```text
+boundary_conditions.bias_V,electrolyte.concentration_M
+0.05,0.15
+0.10,0.15
+0.10,1.0
+```
+
+The first row names the case fields and each further row is one point. A relative path is resolved
+beside the sweep file. The CSV is read each time you plan the sweep, so an edited CSV gives a new plan;
+a plan you have already made no longer needs the file. To copy the rows into the sweep file instead,
+and drop the link to the CSV, run:
+
+```console
+$ nanopnp sweep import iv.sweep.yaml --out iv-imported.sweep.yaml
+```
+
+The original sweep file is left as it was, and its comments are not carried over. A linked CSV cannot
+choose model files (`models.` columns); list such points under `assignments` instead. In a project,
+`nanopnp project embed` copies a linked CSV into `inputs/`, and an exported project brings it along.
 
 ## Waves and warm starts
 
@@ -58,7 +144,8 @@ $ nanopnp sweep run <plan.json> --store store --workers 4 --csv
 ```
 
 `nanopnp sweep plan` validates all points, writes `plan.json` into `store/sweeps/<name>-<hash>/`
-(or `--directory`), and prints the index range for each wave. `nanopnp sweep run` then executes
+(or `--directory`), and prints how each axis is made, the index range for each wave, and a
+[time estimate](#how-long-a-sweep-will-take). `nanopnp sweep run` then executes
 wave by wave using independent worker processes (each pinned to one BLAS thread) and writes
 `dataset.json` (plus `dataset.csv` with `--csv`).
 
@@ -78,6 +165,27 @@ In the workbench, a sweep is one row of a study's *Runs*, from which you can can
 failed points, or run the ones left over
 ([Sweeps in Runs](workbench.md#sweeps-manifests-and-differences-in-runs)).
 
+### How long a sweep will take
+
+`nanopnp sweep plan` ends with an estimate of the sweep's wall time:
+
+```text
+estimate About 2 h 10 min at 4 workers, from 12 earlier solves of this base case.
+         the longest point takes about 9 min
+```
+
+The estimate takes the median time of each pipeline stage in your earlier runs, counts only the stages
+that are still to be built, and shares each wave's points among the `workers` of the sweep file. It
+reads earlier sweeps over the same base case and runs of the base case itself in the same store, plus
+the sweep in `--directory`. Three things are worth knowing:
+
+- Before any run is on record there is no estimate. Run the base case, or run the first wave with
+  `nanopnp sweep run <plan.json> --wave 0`, and plan the sweep again.
+- Until a warm-started solve is on record, every point is counted at the time of a full solve. The
+  estimate then says that the sweep is likely to take less.
+- The figure can be well off where solve times differ much across the sweep. Plan again after a wave
+  or two for a better one: solved points no longer count.
+
 ### Runs an earlier version left in a project's store
 
 Earlier versions saved the runs of a project's parallel sweep (`--workers` above 1) in `store/runs`
@@ -94,21 +202,59 @@ again to rebuild those. Nothing moves until you run the command.
 
 ## Running a sweep on an HPC cluster
 
-`nanopnp` keeps cluster integration simple and scheduler-agnostic: no scheduler libraries are
-required. Use the wave index ranges printed by `sweep plan` to submit one dependent job array per
-wave, where each task runs a single sweep point:
+`nanopnp` needs no scheduler library: one command writes a script that runs a planned sweep. Because
+the script holds absolute paths, plan the sweep and write the script on the cluster itself.
+
+### SLURM
+
+```console
+$ nanopnp sweep script <plan.json> --scheduler slurm --store <store> --time 04:00:00 \
+    --directive account=<account> --directive partition=<partition>
+```
+
+This writes three files beside the plan (or where `--out` says): `submit.sh`,
+`submit.member.sbatch`, and `submit.collect.sbatch`. Read them, then run `bash submit.sh` on the login
+node. It submits each wave as a job array that waits for the one before, and a last job that collects
+the dataset and its CSV.
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--time` | `02:00:00` | Time limit of each job; one job solves one point |
+| `--concurrency` | `64` | How many points run at once at most |
+| `--array-size` | `1000` | Largest job array; a larger wave is split. Keep it below your cluster's `MaxArraySize` (commonly 1001) |
+| `--directive NAME=VALUE` | none | A further `sbatch` option for every job; repeat it for more |
+| `--workdir` | current folder | Folder the jobs run in; their logs go to its `slurm-logs/` |
+
+A point that fails does not stop the sweep: later points that relied on it are solved from scratch.
+
+### Other schedulers and workstations
+
+```console
+$ nanopnp sweep script <plan.json> --scheduler shell --store <store> --workers 16
+```
+
+This writes a single `run.sh` that runs the waves in order, `--workers` points at a time, then
+collects the dataset. Run it as it is on a workstation or inside one large job, or use it as the
+starting point for PBS, LSF, or another scheduler. Set the variable `WORKERS` to change the number of
+workers without editing the script.
+
+### Keeping a project's runs together
+
+If the sweep belongs to a project, add `--runs <project-folder>/runs` to `sweep script` (or to
+`sweep run`), so that the run folders land where the project lists them.
+
+### Dispatching points yourself
+
+Each point can also be run on its own:
 
 ```console
 $ nanopnp sweep run <plan.json> --store <store> --index <point-index>
 ```
 
-On SLURM, index each wave's job array starting from `0` and add `$SLURM_ARRAY_TASK_ID` to the
-wave's starting offset so large sweeps do not exceed SLURM's `MaxArraySize` (commonly 1001).
-
 When invoked with `--index`, `sweep run` exits with that individual point's exit code so your
 scheduler can track per-task outcomes cleanly. The options `--workers` (above 1), `--fail-fast`, and
-`--csv` act on a whole sweep, so they are rejected beside `--index`. Once all waves finish, collect
-the results into a single dataset:
+`--csv` act on a whole sweep, so they are rejected beside `--index`. Run the waves in order, using the
+index ranges that `sweep plan` prints, and collect the results into a single dataset once they finish:
 
 ```console
 $ nanopnp sweep collect <plan.json> --csv
@@ -116,7 +262,7 @@ $ nanopnp sweep collect <plan.json> --csv
 
 Any missing points are reported as not dispatched. Because each point resolves relative input paths
 beside the base case file, cluster tasks can execute from any working directory. See
-[example 05](../_generated/examples/05-clya-reference.md) for a complete SLURM submission example.
+[example 05](../_generated/examples/05-clya-reference.md) for a complete SLURM submission.
 
 ## Current rectification
 

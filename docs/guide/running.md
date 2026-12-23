@@ -14,7 +14,7 @@
 | `nanopnp geometry cylinder` | Generate a standalone idealised cylindrical pore geometry ([Meshes](meshes.md)) |
 | `nanopnp mesh <geometry>\|reference` | Generate and gate a standalone mesh or the ClyA reference mesh ([Meshes](meshes.md)) |
 | `nanopnp prepare <structure>` | Align a protein structure's pore axis onto `z` and write a preparation record ([Structures](structures.md)) |
-| `nanopnp sweep plan\|run\|collect` | Plan, execute, and collect parameter sweeps ([Sweeps and HPC](sweeps.md)) |
+| `nanopnp sweep plan\|run\|collect\|script\|import` | Plan, execute, and collect parameter sweeps, write a cluster script, or import points from a CSV ([Sweeps and HPC](sweeps.md)) |
 | `nanopnp validate case case.yaml` | Validate a case file and parameter references without meshing or solving |
 | `nanopnp validate …` | Run cross-implementation COMSOL validation checks |
 | `nanopnp env` | Show version, Python path, correction data locations, licence notice, your library of models, and active store |

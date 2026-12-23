@@ -149,8 +149,12 @@ def _axis_line(axis: Mapping[str, Canonicalisable]) -> str:
         start = "each from scratch"
     elif len(at) == 1:
         start = f"origin {worded(*at.values())}"
-    else:
+    elif len(at) == 2:
         start = f"origin {worded(at)}"
+    else:  # as many fields as an ablation sets do not fit a line; --json lists them
+        start = (
+            f"origin value {axis['origin'] + 1} of {axis['length']}, which sets {len(at)} fields"
+        )
     return f"{axis['name']}: {axis['length']} value(s), {made}, {start}"
 
 

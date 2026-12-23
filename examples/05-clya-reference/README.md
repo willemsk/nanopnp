@@ -38,7 +38,7 @@ concentrations (3,675 total points). Plan the sweep and generate SLURM submissio
 <!-- example: plan -->
 ```console
 $ nanopnp sweep plan ../../docs/sweeps/phase1-reference.sweep.yaml --no-mesh-check --store store --directory phase1
-$ python render_slurm.py phase1/plan.json --workdir ../.. --store store --out phase1.sh
+$ nanopnp sweep script phase1/plan.json --scheduler slurm --workdir ../.. --store store --out phase1.sh
 ```
 
 - **`nanopnp sweep plan`** validates every sweep point up front, builds the warm-start dependency
@@ -46,26 +46,27 @@ $ python render_slurm.py phase1/plan.json --workdir ../.. --store store --out ph
   this planning command works anywhere; for a real cluster run, generate
   `docs/sweeps/clya-reference.msh` first and plan from the repository root without
   `--no-mesh-check` so any mesh-gate problem fails immediately before job submission.
-- **`render_slurm.py`** reads `plan.json` and writes `phase1.sh` (submitting one dependent SLURM
-  job array per wave) plus `phase1.member.sbatch` (running
-  `nanopnp sweep run phase1/plan.json --index <point>`). Each wave array counts from `0` and adds
-  the wave's base offset to `$SLURM_ARRAY_TASK_ID` so task indices stay below SLURM's default
-  `MaxArraySize` (1001). Arrays chain with `afterany` so non-converged corner points do not block
-  later waves (any child whose parent failed automatically falls back to the full continuation
-  ladder).
-- Edit your cluster account and partition in the generated scripts, submit with `bash phase1.sh`,
-  and once finished run `nanopnp sweep collect phase1/plan.json --csv` to assemble the complete
-  dataset.
+- **`nanopnp sweep script`** reads `plan.json` and writes three files: `phase1.sh`, which submits one
+  dependent SLURM job array per wave; `phase1.member.sbatch`, which runs one sweep point; and
+  `phase1.collect.sbatch`, which assembles the dataset once every point has ended. Each array counts
+  from `0` and adds the wave's base offset to `$SLURM_ARRAY_TASK_ID`, so task indices stay below
+  SLURM's default `MaxArraySize` (1001). Arrays chain with `afterany`, so corner points that do not
+  converge never block later waves: a child whose parent failed falls back to the full continuation
+  ladder.
+- Name your cluster account and partition with `--directive account=<account>` and
+  `--directive partition=<partition>`, and set each job's time limit with `--time`. Read the scripts,
+  then submit them with `bash phase1.sh`.
 
-Because `nanopnp` keeps cluster integration scheduler-agnostic, adapting `render_slurm.py` to PBS,
-LSF, or another scheduler requires changing only a few lines.
+The scripts hold the absolute paths of the computer that wrote them, so plan the sweep and write the
+scripts on the cluster. For PBS, LSF, or another scheduler, start from the plain script that
+`--scheduler shell` writes.
 
 ## Automated verification
 
 - `tests/tier2/examples/test_examples_05_clya_reference.py` (nightly/slow) executes the `run` block
   verbatim, verifying exit code `0` and dual-route ionic-current agreement.
-- The `plan` block and `render_slurm.py` are meant to be inspected and adapted to your local
-  cluster configuration rather than executed by automated tests.
+- The `plan` block is meant to be adapted to your own cluster rather than executed by automated
+  tests. The scripts that `nanopnp sweep script` writes have tests of their own.
 
 <!-- bibliography-refs:start -->
 [willems2020]: ../../docs/reference/bibliography.md#willems2020
