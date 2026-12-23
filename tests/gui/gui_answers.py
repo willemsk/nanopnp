@@ -4,33 +4,46 @@ A folder of ``web/tests/answers/``, ``<suite>/<state>/``, holds what the workben
 answers on one fixture state, and its ``index.json`` names each answer by its read. The recorder
 and the guard of ``tests/tier1/gui/test_gui_answers.py`` share these helpers, so that an answer
 is recorded by the same steps as the live one it is compared with.
+``web/tests/writes.json`` holds the arguments of each write, from the handlers registered.
 ``python -m tests.gui.gui_answers <folder>`` lays a folder's JSON out as it is recorded, with no
 server: after a rebase, take one side's files and run it.
 """
 
 from __future__ import annotations
 
+import inspect
 import json
 import re
 import struct
 import sys
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass
 from importlib import import_module
+from pathlib import Path
 from typing import Any, Literal
 from urllib.parse import quote, urlencode
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, TypeAdapter
 
+from nanopnp.core.plugins import WORKBENCH_PLUGINS, Handler, workbench_plugins
 from nanopnp.core.public import __version__
-from nanopnp.gui.web.states import SHARED, SOLVED, STATES
+from nanopnp.gui.web.states import SHARED, SOLVED, STATES, Workbench
+from nanopnp.gui.workbench import frame
+from nanopnp.gui.workbench.app import PACKAGE, _unbound, register_own
+from nanopnp.gui.workbench.interface import Context
+from nanopnp.gui.workbench.opened import Opened
+from nanopnp.gui.workbench.suites import SIDES
+from nanopnp.pipeline.registrar import Registrar
 from tests import REPOSITORY
 from tests.gui.gui_frame import PANES_SITE
-from tests.gui.gui_server import GALLERY_SITE, PORE, Served, Site, fetched
+from tests.gui.gui_server import GALLERY_SITE, PORE, Served, Site, fetched, script
 
 ANSWERS = REPOSITORY / "web" / "tests" / "answers"
 INDEX = "index.json"
+WRITES = REPOSITORY / "web" / "tests" / "writes.json"
+"""The arguments of each write, by which the component tests refuse one the server would."""
 SITES: dict[str, Site] = {site.name: site for site in (GALLERY_SITE, PANES_SITE)}
+"""The fixture plugins. A component test sends the writes of these and of the workbench alone."""
 FOLDER_STATES = (*STATES, SOLVED, SHARED, PORE)
 """The states a folder may be named after."""
 
@@ -224,6 +237,95 @@ def _written(index: Index) -> dict[str, JsonValue]:
             for key, entry in index.answers.items()
         },
     }
+
+
+# -- What each write takes -------------------------------------------------------------------------
+
+
+class Takes(BaseModel):
+    """The arguments of a write, by name: those it must be sent, and those it may be.
+
+    ``others`` says that its handler takes an argument of any other name too.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    required: list[str]
+    optional: list[str]
+    others: bool
+
+
+def registered_writes(folder: Path) -> dict[str, Handler]:
+    """Return the handler of each write by ``<plugin>/<name>``, registered as the server does.
+
+    They are the workbench's own and those of the fixture plugins, which are written into
+    ``folder``. No front end need be built, and the registry is left as it was.
+    """
+    # Loaded outside the block, which would forget what an installed extension registers.
+    workbench_plugins()
+    with WORKBENCH_PLUGINS.scoped():
+        opened = Opened(Workbench("writes"))
+        # What the front end's build writes of each own plugin, as far as its writes need it.
+        for name in SIDES:
+            (folder / "plugins" / name).mkdir(parents=True)
+            (folder / "plugins" / name / "plugin.json").write_text('{"api": 0}', encoding="utf-8")
+        register_own(folder, opened)
+        frame.register(opened, folder, stop=lambda: None)
+        for name, site in SITES.items():
+            site.write(folder / name)
+            (source,) = (folder / name).glob("*.py")
+            registrar = Registrar(name, "1.0", source.stem, record=lambda _: None)
+            script(source, f"{source.stem}_writes").register(registrar)
+        return {
+            f"{name}/{write}": handler
+            for name, plugin in WORKBENCH_PLUGINS.items()
+            if plugin.package == PACKAGE or name in SITES
+            for write, handler in plugin.writes.items()
+        }
+
+
+def takes(handler: Handler) -> Takes:
+    """Return what ``handler`` takes, each argument asked of the server's own check of a write."""
+
+    def refused(*names: str) -> bool:
+        return _unbound(handler, Context(), dict.fromkeys(names)) is not None
+
+    _, *parameters = inspect.signature(handler).parameters.values()
+    named = [
+        each.name for each in parameters if each.kind not in (each.VAR_POSITIONAL, each.VAR_KEYWORD)
+    ]
+    assert not refused(*named), f"{handler} takes an argument that no write can name"
+    required = [name for name in named if refused(*(each for each in named if each != name))]
+    return Takes(
+        required=required,
+        optional=[name for name in named if name not in required],
+        others=not refused(*named, "an argument of no handler"),
+    )
+
+
+def taken(handlers: Mapping[str, Handler]) -> dict[str, Takes]:
+    """Return what each write of ``handlers`` takes, by name, in the order ``WRITES`` has them."""
+    return {name: takes(handlers[name]) for name in sorted(handlers)}
+
+
+def record_writes(handlers: Mapping[str, Handler]) -> None:
+    """Write what each write of ``handlers`` takes to ``WRITES``."""
+    value: JsonValue = {name: each.model_dump() for name, each in taken(handlers).items()}
+    WRITES.write_text(laid_out(value), encoding="utf-8", newline="\n")
+
+
+def recorded_writes() -> dict[str, Takes]:
+    """Return what each write takes by ``WRITES``."""
+    return TypeAdapter(dict[str, Takes]).validate_json(WRITES.read_text(encoding="utf-8"))
+
+
+def unlike(kept: Mapping[str, Takes], now: Mapping[str, Takes]) -> list[str]:
+    """Say of each write that ``kept`` and ``now`` have differently what each says of it."""
+    return [
+        f"{name} is recorded as {kept.get(name)} and is {now.get(name)}"
+        for name in sorted({*kept, *now})
+        if kept.get(name) != now.get(name)
+    ]
 
 
 # -- How its JSON is laid out ----------------------------------------------------------------------

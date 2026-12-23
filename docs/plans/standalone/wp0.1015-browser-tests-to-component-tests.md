@@ -17,7 +17,8 @@ legs whose times drift apart are cut again by `uv run just gui-seconds`. Evidenc
 [where the suite's time goes](../../../knowledge/07-software-stack/where-the-per-push-suites-time-goes.md);
 [what a component test needs](../../../knowledge/07-software-stack/component-tests-over-recorded-answers.md).
 Merged, it takes the next alpha tag of the open series. [The review](../../code_reviews/wp0.1015-2.md) left one open
-item, [REV-0.1015-1](../../project/review/REV-0.1015-1.md).
+item, [REV-0.1015-1](../../project/review/REV-0.1015-1.md), fixed the same day on the author's word: a component test
+fails where the page sends a write that the server would refuse.
 
 This plan has no parent phase plan:
 [RUL-0.1015-1](../../../specification/history/wp0.1015-browser-tests-to-component-tests.md) sets its scope.
@@ -640,6 +641,11 @@ The counts are those of `fe7c083`, with WP8.28's tests added in items 2 and 18 a
   > record: 3 sessions and 30 sub-agents, 13.8 agent hours, 19 touches, 1.82 M tokens written and 286 M read from the
   > cache. Five windows of `np-implement` read 11,244 to 17,212 words before their first edit, over the 10,000-word
   > limit.
+  >
+  > The open item was fixed on 23 December 2026, on the author's word ("Resolve the open item as well."), in a commit of
+  > its own on part 3 (VER-122 (f), (g)). The component tests run with the check sent no write that the server would
+  > refuse, so none was corrected. It adds three component tests, to 317, of them 208 for the push, and six quick Tier 1
+  > tests.
 
 ### Verification
 
@@ -649,6 +655,8 @@ A Tier 1 test uses its file's `Bench` or fixture, and a browser test that stays 
 | Test file | Where | Claim | Oracle |
 |---|---|---|---|
 | `tests/tier1/gui/test_gui_answers.py` | Tier 1 | VER-122 (a), files, entries and size; (b), each answer and its live read by its model; (c), each answer's outline and its live read's; (d), the glossary and the settings; (e), a key and a field's id renamed, a field dropped, and an answer of another model, one assertion each | The server's models; a live read of the folder's own state, through the file's own `gui_server.Servers`, never reset, with no browser; the changed copy failing |
+| `tests/tier1/gui/test_gui_answers.py`, added after the review | Tier 1 | VER-122 (f): the arguments of each write in `web/tests/writes.json`; an argument renamed, removed, added or newly required, and a write added or removed | The handlers registered, asked by the server's own check of a write |
+| `web/tests/writes.test.ts`, added after the review | component | VER-122 (g): each stand-in fails the test that sends a write the server would refuse | A write misnamed, one with an argument too many and one without an argument it needs |
 | `web/tests/views/*.test.ts` | component | VER-103 (b), (d) to (x), VER-112 (d), VER-117 (k) and VER-118 (p), on the page's side | The recorded scene's own values and texts, the write sent |
 | `web/tests/frame/*.test.ts` | component | VER-102 (d), (h), (j) to (y), VER-112 (k) and VER-120 (i), (j), (m), on the page's side | The recorded form, tree or map; the write sent; the box measured |
 | `web/tests/suites/*.test.ts` | component | VER-104 to VER-108, VER-112, VER-115 (m), VER-116 to VER-118, VER-120 (k), (l), VER-121 (i) to (m) and VER-123 (m), on the page's side | The suite's recorded form, table and scene; the write sent |

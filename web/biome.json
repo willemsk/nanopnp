@@ -10,6 +10,7 @@
       "!**/node_modules",
       "!**/vendor",
       "!tests/answers",
+      "!tests/writes.json",
       "!**/package-lock.json",
       "!**/*.md"
     ]

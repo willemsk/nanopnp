@@ -3,6 +3,7 @@
 
 import { decodeArrays } from "../src/platform/server";
 import type { Arrays, Parameters } from "../src/workbench-api";
+import takes from "./writes.json";
 
 /**
  * A folder's answers by read: `<plugin>/<name>` with its query sorted by name, `api/plugins`, or a file under
@@ -17,6 +18,26 @@ export interface Write {
   name: string;
   values: Record<string, unknown>;
   files: Record<string, File>;
+}
+
+/**
+ * Why the server would refuse a write, or null: `writes.json` holds the arguments of each that the workbench or a
+ * fixture plugin registers, recorded from its handlers by `uv run just web-answers writes`. No test lets another
+ * through: a new fixture plugin is named in `SITES` of tests/gui/gui_answers.py, and recorded.
+ */
+export function unadmitted({ name, values, files }: Write): string | null {
+  const taken = (takes as Record<string, { required: string[]; optional: string[]; others: boolean }>)[name];
+  if (taken === undefined) return `${name}, a write that no plugin registers`;
+  // A value left undefined is left out of the body sent.
+  const sent = [...Object.keys(values).filter((each) => values[each] !== undefined), ...Object.keys(files)];
+  const known = [...taken.required, ...taken.optional];
+  const wrong = [
+    ...sent
+      .filter((each) => !taken.others && !known.includes(each))
+      .map((each) => `with ${each}, which it does not take`),
+    ...taken.required.filter((each) => !sent.includes(each)).map((each) => `without ${each}, which it needs`),
+  ];
+  return wrong.length === 0 ? null : `${name} ${wrong.join(", and ")}`;
 }
 
 interface Entry {

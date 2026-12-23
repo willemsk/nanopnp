@@ -26,6 +26,16 @@ the workbench's server (§7.1). Vitest 5.1.2 runs it in its browser mode through
 `web/vitest.config.mjs` holds the configuration that the points below explain. VER-122 holds the answers to the
 server's.
 
+### What the stand-ins for the server refuse
+
+`web/tests/page.ts` and `web/tests/mount.ts` take the server's place. Like it, they refuse a write whose name no plugin
+registers or whose arguments do not bind to its handler, and the test that sent it then fails by the write and the
+argument. They read `web/tests/writes.json`, which `uv run just web-answers writes` records by asking the server's own
+check of each argument of each handler registered **[tested:
+tests/tier1/gui/test_gui_answers.py::test_ver122_f_each_write_is_recorded_with_the_arguments_its_handler_takes]**. A
+handler that takes `**kwargs`, as `analysis/cut` does, admits any name there and on the server. The values themselves
+are not checked, nor is what the write then does: that is Tier 1's.
+
 ### What the configuration needs
 
 - **The packages the page imports are listed** in `optimizeDeps.include`. Vite otherwise finds one during the first run,

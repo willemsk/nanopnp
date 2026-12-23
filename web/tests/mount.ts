@@ -10,7 +10,7 @@ import "../plugins/views/plot/plot.css";
 import views from "../plugins/views/index";
 import { typeset } from "../src/frame/Math";
 import type { Arrays, Command, ViewContext, ViewHandle, ViewKind, WorkbenchApi } from "../src/workbench-api";
-import { type Answers, answered, keyOf, Unanswered, type Write } from "./answers";
+import { type Answers, answered, keyOf, Unanswered, unadmitted, type Write } from "./answers";
 import { lettered } from "./browser";
 
 export interface Mounted {
@@ -94,6 +94,7 @@ export async function mountView(
   const executed: Mounted["executed"] = [];
   const notices: string[] = [];
   const unanswered: string[] = [];
+  const refused: string[] = [];
   let heard = 0;
   let draws = 0;
   let refusal: string | null = null;
@@ -136,7 +137,13 @@ export async function mountView(
       read: <T>(name: string, parameters?: Record<string, unknown>) => read(name, parameters) as Promise<T>,
       arrays: (name, parameters) => read(name, parameters) as Promise<Arrays>,
       write: async <T>(name: string, values: Record<string, unknown> = {}) => {
-        writes.push({ name: full(name), values: structuredClone(values), files: {} });
+        const sent = { name: full(name), values: structuredClone(values), files: {} };
+        writes.push(sent);
+        const wrong = unadmitted(sent);
+        if (wrong !== null) {
+          refused.push(wrong);
+          throw new Error(`The server takes no such write: ${wrong}`);
+        }
         const key = `write/${full(name)}`;
         return (key in answers ? await answered(answers, key, key, values) : null) as T;
       },
@@ -213,6 +220,7 @@ export async function mountView(
     element.remove();
     dark.removeEventListener("change", themed);
     window.fetch = fetch;
+    if (refused.length > 0) throw new Error(`The view sent what its server would refuse: ${refused.join("; ")}`);
     if (unanswered.length > 0)
       throw new Error(`The view asked for what no answer stands for: ${unanswered.join(", ")}`);
   });

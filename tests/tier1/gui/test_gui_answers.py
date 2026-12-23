@@ -1,12 +1,13 @@
 """VER-122: the component tests' recorded answers are what the workbench's server gives today.
 
 ``just web-answers <folder>`` records a folder through this module's own fixture, before the
-tests below compare it.
+tests below compare it, and ``just web-answers writes`` the arguments of each write.
 """
 
 from __future__ import annotations
 
 import copy
+import inspect
 import sys
 from collections.abc import Callable, Iterator
 from dataclasses import replace
@@ -14,6 +15,7 @@ from dataclasses import replace
 import pytest
 from pydantic import JsonValue
 
+from nanopnp.core.plugins import Handler
 from nanopnp.gui.web.states import SHARED, SOLVED
 from tests.conftest import RECORD_ANSWERS
 from tests.gui.gui_answers import (
@@ -29,8 +31,13 @@ from tests.gui.gui_answers import (
     live,
     outline,
     record,
+    record_writes,
     recorded,
+    recorded_writes,
+    registered_writes,
     standing,
+    taken,
+    unlike,
     unread,
 )
 from tests.gui.gui_server import PORE, Served, Servers
@@ -43,6 +50,8 @@ FOLDERS = [
     pytest.param(folder, marks=[pytest.mark.ci] if folder.split("/")[1] in SLOW_STATES else [])
     for folder in folders()
 ]
+RECORDED_WRITES = "writes"
+"""What ``--record-answers`` is given to record the arguments of the writes, and no folder."""
 SERVED = "panes/charged-tube"
 """The folder that holds the frame's own reads, a form's among them."""
 
@@ -58,7 +67,8 @@ class Asked:
     def __init__(self, servers: Servers, recording: str | None) -> None:
         self._servers = servers
         self._held: dict[str, dict[str, Answer]] = {}
-        for folder in folders() if recording == "all" else [recording] if recording else []:
+        named = [] if recording in (None, RECORDED_WRITES) else [recording]
+        for folder in folders() if recording == "all" else named:
             record(folder, self._served(folder, own="recorder"))
 
     def _served(self, folder: str, own: str | None = None) -> Served:
@@ -264,3 +274,66 @@ def test_ver122_e_an_answer_of_another_model_fails_its_comparison() -> None:
     kept = recorded(SERVED, index_of(SERVED).answers[key])
     assert unread("gui.workbench.frame.ProjectView", kept.value) is None
     assert unread("gui.workbench.forms.ServedForm", kept.value) is not None
+
+
+# -- (f) ------------------------------------------------------------------------------------------
+
+
+@pytest.fixture(scope="module")
+def handlers(
+    tmp_path_factory: pytest.TempPathFactory, request: pytest.FixtureRequest
+) -> dict[str, Handler]:
+    found = registered_writes(tmp_path_factory.mktemp("writes"))
+    if request.config.getoption(RECORD_ANSWERS) in ("all", RECORDED_WRITES):
+        record_writes(found)
+    return found
+
+
+def test_ver122_f_each_write_is_recorded_with_the_arguments_its_handler_takes(
+    handlers: dict[str, Handler],
+) -> None:
+    # The component tests refuse a write by this file, where the server refuses it by the handler.
+    said = unlike(recorded_writes(), taken(handlers))
+    assert said == [], "record them again with `uv run just web-answers writes`"
+
+
+PICK = "meso/pick"
+
+
+def _renamed(parameters: list[inspect.Parameter]) -> None:
+    parameters[-1] = parameters[-1].replace(name="renamed")
+
+
+def _removed(parameters: list[inspect.Parameter]) -> None:
+    del parameters[-1]
+
+
+def _added(parameters: list[inspect.Parameter]) -> None:
+    parameters.append(inspect.Parameter("added", inspect.Parameter.KEYWORD_ONLY, default=None))
+
+
+def _newly_required(parameters: list[inspect.Parameter]) -> None:
+    parameters[-1] = parameters[-1].replace(default=inspect.Parameter.empty)
+
+
+@pytest.mark.parametrize("change", [_renamed, _removed, _added, _newly_required])
+def test_ver122_f_an_argument_renamed_removed_added_or_newly_required_is_found(
+    handlers: dict[str, Handler], change: Callable[[list[inspect.Parameter]], None]
+) -> None:
+    # The handler reads as one whose source was so edited.
+    def edited(*_: object, **__: object) -> None: ...
+
+    signature = inspect.signature(handlers[PICK])
+    parameters = list(signature.parameters.values())
+    change(parameters)
+    edited.__signature__ = signature.replace(parameters=parameters)  # type: ignore[attr-defined]
+    (said,) = unlike(taken(handlers), taken({**handlers, PICK: edited}))
+    assert said.startswith(PICK)
+
+
+def test_ver122_f_a_write_added_or_removed_is_found(handlers: dict[str, Handler]) -> None:
+    now = taken(handlers)
+    less = {name: each for name, each in now.items() if name != PICK}
+    (removed,), (added,) = unlike(now, less), unlike(less, now)
+    assert removed.startswith(PICK) and removed.endswith("is None")
+    assert added.startswith(f"{PICK} is recorded as None")

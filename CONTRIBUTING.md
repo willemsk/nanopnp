@@ -170,7 +170,9 @@ single view or the whole page in headless Chromium from answers recorded from th
 server needs to run. Run them with `uv run just web-test`, or name a file, as in
 `uv run just web-test tests/views/table.test.ts`. If you change what the server sends, record the
 answers again with `uv run just web-answers <suite>/<state>`; a unit test compares them with the
-server and tells you when they differ. If a new component test takes more than 3 seconds, give it the
+server and tells you when they differ. If you change the arguments of a write, record them with
+`uv run just web-answers writes`: a component test fails when the page sends a write that the server
+would refuse. If a new component test takes more than 3 seconds, give it the
 tag `ci`, as in `test("name", { tags: ["ci"] }, async () => { ... })`; it then runs in GitHub Actions
 but not before a push.
 

@@ -89,7 +89,8 @@ web-test *args:
     cd web && { cmp -s package-lock.json node_modules/.lock || { npm ci --no-audit --no-fund && cp package-lock.json node_modules/.lock; }; } && npx vitest run "$@"
 
 # <folder> is <suite>/<state> under web/tests/answers/, whose index.json, written by hand, names the reads,
-# or `all`; the test that compares each answer with the server's then runs on what was recorded
+# or `all`, or `writes` for web/tests/writes.json, the arguments each write takes, which `all` records too;
+# the test that compares each answer with the server's then runs on what was recorded
 # Record the answers the component tests draw from, on Linux, as the workbench's server gives them now
 web-answers folder:
     NANOPNP_REQUIRE_BROWSER=1 uv run pytest -q tests/tier1/gui/test_gui_answers.py --record-answers "$1"

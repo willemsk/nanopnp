@@ -9,7 +9,8 @@ VER-115 to VER-118, VER-120, VER-121 (i) to (m) and VER-123 (m), whose claims ab
   dependencies of `web/`; no build and no wheel holds them.
 - **Added**: for contributors, `uv run just web-answers <suite>/<state>` records the server's answers again, and a
   Tier 1 test fails where a recorded answer's keys, fields, tools, columns, titles or labels, or its model, differ from
-  what the server gives now.
+  what the server gives now. A component test also fails where the page sends a write that the server would refuse, by
+  its name or an argument; `uv run just web-answers writes` records what each write takes.
 - **Changed**: for contributors, 298 of the 364 browser test functions are component tests under the same names. The 66
   that stay in `tests/gui/` need the page and the server together, and run in two CI legs, `tests (gui-1)` and `tests
   (gui-2)`, where eight ran. What the moved tests asserted of a file, a scene or the library stands in

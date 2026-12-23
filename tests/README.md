@@ -30,7 +30,9 @@ and `tests (web-2)`, cut by each file's time in `web/tests/seconds.json`, and th
 change reaches `web/`, `src/nanopnp/gui/` or `docs/design/tokens.css`, less those tagged `ci`, which take
 over 3 s each.
 `tier1/gui/test_gui_answers.py` holds each recorded answer to the server's (VER-122), and
-`uv run just web-answers <suite>/<state>` records a folder of `web/tests/answers/` again.
+`uv run just web-answers <suite>/<state>` records a folder of `web/tests/answers/` again. It also holds
+`web/tests/writes.json`, the arguments of each write, to the server's handlers, and
+`uv run just web-answers writes` records that file.
 
 A test that walks the pipeline end to end, an executed example or the 2WCD entry through the
 stages, is marked `nightly` (`pytestmark = pytest.mark.nightly`). `uv run pytest` leaves `nightly`

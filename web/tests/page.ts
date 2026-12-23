@@ -6,7 +6,7 @@ import { expect, onTestFinished, vi } from "vitest";
 import { page as window_ } from "vitest/browser";
 import type { FrameState } from "../src/frame/store";
 import type { Arrays } from "../src/workbench-api";
-import { type Answers, answered, answersOf, indexOf, keyOf, Unanswered, type Write } from "./answers";
+import { type Answers, answered, answersOf, indexOf, keyOf, Unanswered, unadmitted, type Write } from "./answers";
 import { frames, lettered } from "./browser";
 import { PATIENCE_MS } from "./patience";
 
@@ -187,6 +187,7 @@ export async function openPage(folder: string, change?: (answers: Answers) => vo
   const asked: string[] = [];
   const errors: string[] = [];
   const unanswered: string[] = [];
+  const refused: string[] = [];
   const { plugin } = await indexOf(folder);
   const given = async (): Promise<void> => {
     const found = await answersOf(folder);
@@ -240,6 +241,11 @@ export async function openPage(folder: string, change?: (answers: Answers) => vo
   };
   const written = (name: string, values: Record<string, unknown>, files: Record<string, File>): Promise<Response> => {
     if (name !== "frame/workspace") writes.push({ name, values, files });
+    const wrong = unadmitted({ name, values, files });
+    if (wrong !== null) {
+      refused.push(wrong);
+      return Promise.resolve(Response.json({ refusal: `The server takes no such write: ${wrong}` }, { status: 422 }));
+    }
     const key = `write/${name}`;
     return responded(key, async () => (key in answers ? answered(answers, key, key, values) : null), true);
   };
@@ -325,6 +331,8 @@ export async function openPage(folder: string, change?: (answers: Answers) => vo
   };
 
   const fail = (): void => {
+    const wrong = new Set(refused.splice(0));
+    if (wrong.size > 0) throw new Error(`The page sent what its server would refuse: ${[...wrong].join("; ")}`);
     if (unanswered.length > 0)
       throw new Error(`The page asked for what no answer stands for: ${[...new Set(unanswered)].join(", ")}`);
   };
@@ -380,6 +388,8 @@ export async function openPage(folder: string, change?: (answers: Answers) => vo
       asked.length = 0;
       errors.length = 0;
       unanswered.length = 0;
+      // A write the way back to the start sent is checked too.
+      fail();
     },
   };
 }

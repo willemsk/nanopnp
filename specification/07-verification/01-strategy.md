@@ -32,7 +32,7 @@ page, as a reload, a second tab, a restart, a cut stream or a rebuild; an instal
 Mode and the QA agent; a file the server renders; and the window's picture against the browser's own. Any other claim
 about the page is a component test's, and any other about the server a Tier 1 test's. So a `VER-` row's claim about
 the page may be checked over the recorded answers of the state the row names, its server half in Tier 1, and VER-122
-holds those answers to the server's. A component test that takes over 3 s in a run of them all on four cores carries
+holds those answers to the server's, and each write a component test sends to what the server takes. A component test that takes over 3 s in a run of them all on four cores carries
 the tag `ci`, which leaves it out of the push gate and to CI (§7.6; RUL-0.1015-4).
 
 NOTE (the test scope; §8.2.13 N1, N3; in force: §8.4.3): a test is written only for code that could silently give a
