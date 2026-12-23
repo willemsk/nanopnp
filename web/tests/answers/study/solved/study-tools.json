@@ -1,0 +1,60 @@
+[
+ {
+  "id": "study:overview",
+  "title": "Overview",
+  "paths": [],
+  "topics": [
+   "molecular:model",
+   "continuum:model",
+   "physics:model",
+   "study:study",
+   "frame:queue",
+   "study:stale"
+  ]
+ },
+ {
+  "id": "study:setup",
+  "title": "Study setup",
+  "paths": [
+   "models.molecular",
+   "models.continuum",
+   "models.physics",
+   "outputs",
+   "numerics.continuation"
+  ],
+  "topics": [
+   "molecular:model",
+   "continuum:model",
+   "physics:model",
+   "study:study",
+   "frame:queue",
+   "study:stale"
+  ]
+ },
+ {
+  "id": "study:sweep",
+  "title": "Sweep",
+  "paths": [],
+  "topics": [
+   "molecular:model",
+   "continuum:model",
+   "physics:model",
+   "study:study",
+   "frame:queue",
+   "study:stale"
+  ]
+ },
+ {
+  "id": "study:runs",
+  "title": "Runs",
+  "paths": [],
+  "topics": [
+   "molecular:model",
+   "continuum:model",
+   "physics:model",
+   "study:study",
+   "frame:queue",
+   "study:stale"
+  ]
+ }
+]

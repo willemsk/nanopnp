@@ -37,14 +37,22 @@ from nanopnp.core.errors import (
 )
 from nanopnp.core.hashing import decode_floats
 from nanopnp.core.plugins import WORKBENCH_PLUGINS
+from nanopnp.core.quantities import unit_of
 from nanopnp.core.stages import walk_order
 from nanopnp.gui.run_model import RunModel
 from nanopnp.gui.solver import Failed
 from nanopnp.gui.web import study as study_logic
-from nanopnp.gui.web.fields import label_of, plain
+from nanopnp.gui.web.fields import label_of, output_label, plain
 from nanopnp.gui.web.library import what_it_is
 from nanopnp.gui.web.queue import Entry, Queue
-from nanopnp.gui.web.runs import sweep_file, sweep_label, write_sweep
+from nanopnp.gui.web.runs import (
+    RUNG_COLUMNS,
+    convergence_chart,
+    rung_rows,
+    sweep_file,
+    sweep_label,
+    write_sweep,
+)
 from nanopnp.gui.web.states import SHARED, Workbench, boot
 from nanopnp.gui.web.study import (
     AxisRow,
@@ -52,8 +60,11 @@ from nanopnp.gui.web.study import (
     QueuePlaces,
     StudyModel,
     SweepRows,
+    case_rows,
     listed_runs,
     queue_places,
+    record_quantities,
+    text_of,
     written_axes,
 )
 from nanopnp.gui.workbench import outdated
@@ -72,6 +83,7 @@ from nanopnp.gui.workbench.suites.study import (
     POLL_S,
     RUN_TOPIC,
     StudySide,
+    study_label,
 )
 from nanopnp.io.manifest import MANIFEST_FILENAME
 from nanopnp.io.project import SWEEPS_FOLDER
@@ -198,6 +210,11 @@ def _fields(form: dict[str, Any]) -> dict[str, dict[str, Any]]:
     return found
 
 
+def _rows(form: dict[str, Any], table: str) -> dict[str, dict[str, Any]]:
+    [found] = [each for s in form["sections"] for each in s["tables"] if each["id"] == table]
+    return {row["id"]: row for row in found["rows"]}
+
+
 def test_study_side_a_value_typed_is_the_studys_override_and_its_reset_removes_it(
     bench: Bench,
 ) -> None:
@@ -239,6 +256,171 @@ def test_study_side_a_variable_keeps_its_unit_in_the_studys_file(bench: Bench) -
     bench.set("setup", field=NEW_UNIT, value="angstrom")
     bench.set("setup", action="add-variable")
     assert bench.body()["variables"] == {"gap": {"value": 12.0, "unit": "angstrom"}}
+    assert _rows(bench.pane("setup"), "variables")["variables.gap"]["lines"] == ["12 \u00c5"]
+
+
+def test_study_side_a_variables_unknown_unit_is_refused_and_held_nowhere(bench: Bench) -> None:
+    # Held in its box, the unit would refuse the variable only once it is added.
+    unknown = "furlongs_per_fortnight_squared"
+    before = bench.project.path("study", bench.name).read_bytes()
+    with pytest.raises(InvalidValueError, match=unknown):
+        bench.set("setup", field=NEW_UNIT, value=unknown)
+    assert _fields(bench.pane("setup"))[NEW_UNIT]["value"] is None
+    assert bench.project.path("study", bench.name).read_bytes() == before
+
+
+def test_study_side_overview_names_the_models_and_each_physics_value_with_who_sets_it(
+    bench: Bench,
+) -> None:
+    form = bench.pane("overview")
+    models = _rows(form, "models")
+    study_models = bench.body()["models"]
+    assert {kind: row["lines"] for kind, row in models.items()} == {
+        kind: [Path(str(path)).stem] for kind, path in study_models.items()
+    }
+    rows = study_logic.physics_rows(bench.model())
+    assert rows
+    shown = _rows(form, "physics")
+    assert list(shown) == [path for path, *_ in rows]
+    look = bench.context().look
+    for path, label, value, owner in rows:
+        if isinstance(value, int | float) and not isinstance(value, bool):
+            unit = unit_of(path.rpartition(".")[2])
+            text = look.text(float(value), "" if unit is None else unit.pint)
+        else:
+            text = text_of(value)
+        assert shown[path]["label"] == label.partition(",")[0]
+        assert shown[path]["lines"] == [f"{text}, set by {owner}"]
+    assert shown[BIAS]["lines"][0].startswith("50\N{NARROW NO-BREAK SPACE}mV")
+
+
+def test_study_side_a_models_row_leads_to_that_model_and_its_first_tool(bench: Bench) -> None:
+    stems = {kind: Path(str(path)).stem for kind, path in bench.body()["models"].items()}
+    assert stems
+    for kind, name in stems.items():
+        answer = bench.set("overview", action=f"open:{kind}")
+        assert answer == {"select": f"{kind}/{name}", "tool": study_logic.first_tool(kind)}, kind
+    assert study_logic.first_tool("physics") == "physics:equations"
+
+
+def test_study_side_case_lists_the_values_set_and_with_the_whole_case_every_value(
+    bench: Bench,
+) -> None:
+    # A default listed among the values set reads as a value a file holds.
+    model = bench.model()
+    case = model.case()
+    assert case is not None
+
+    def listed() -> list[tuple[str, str | None]]:
+        table = bench.side.case(bench.context(), bench.item)
+        assert isinstance(table, dict)
+        return [(cells[0], top) for cells, top in zip(table["rows"], table["groups"], strict=True)]
+
+    heads = {}
+    for whole in (False, True):
+        bench.set("overview", field="whole", value=whole)
+        paths = [path for path, _, _ in case_rows(model, case, whole=whole)]
+        assert listed() == [
+            (path, path.partition(".")[0] if "." in path else None) for path in paths
+        ]
+        heads[whole] = paths
+    assert set(heads[False]) < set(heads[True])
+
+
+def test_study_side_setup_lists_each_value_once_under_its_label_and_says_where_no_limit_is_set(
+    bench: Bench,
+) -> None:
+    rows = _rows(bench.pane("setup"), "values")
+    values = bench.project.studies.values(bench.name)
+    assert list(rows) == [value.path for value in values]
+    unbounded = [value.path for value in values if value.low is None and value.high is None]
+    assert unbounded
+    for value in values:
+        row = rows[value.path]
+        assert row["label"] == study_label(value.path)
+        assert row["lines"][0].startswith(value.name)
+        assert [field["id"] for field in row["fields"]] == [value.path]
+        assert ("no limit set" in row["lines"][0]) == (value.path in unbounded)
+
+
+def test_study_side_the_map_of_one_study_is_its_column_with_a_part_a_solve_and_an_output(
+    bench: Bench,
+) -> None:
+    bench.set("setup", field="outputs", value=["current", "mesh_error"])
+    found = bench.side.map(bench.context(), bench.name)
+    assert isinstance(found, dict)
+    stages = ("molecular", "continuum", "charge", "physics", "setup", "runs", "results")
+    assert [cell["id"] for cell in found["cells"]] == [f"{stage}@{bench.name}" for stage in stages]
+    [setup] = [cell for cell in found["cells"] if cell["stage"] == "setup"]
+    outputs = [output_label(word) for word in ("current", "mesh_error")]
+    assert [tool["title"] for tool in setup["tools"]] == ["Study setup", "Sweep", "Solve", *outputs]
+
+
+def test_study_side_points_holds_a_row_a_planned_point_with_its_values_wave_and_state(
+    bench: Bench,
+) -> None:
+    source = sweep_file(bench.project, bench.name)
+    plan = build_plan(load_sweep(source), source=source, check_meshes=False)
+    table = bench.side.points(bench.context(), bench.item)
+    assert isinstance(table, dict)
+    wave, state = (table["columns"].index(name) for name in ("Wave", "State"))
+    assert len(table["rows"]) == len(plan.points) == 2
+    for point, cells in zip(plan.points, table["rows"], strict=True):
+        text = [cell["text"] if isinstance(cell, dict) else cell for cell in cells]
+        values = [text_of(value) for value in point.assignments.values()]
+        assert text[1 : 1 + len(values)] == values
+        assert text[wave] == str(point.wave + 1)
+        assert text[state]
+
+
+def test_study_side_an_axis_removed_holds_run_sweep_with_its_reason(bench: Bench) -> None:
+    # The last axis takes the sweep's file with it, and a sweep of none would run nothing.
+    source = sweep_file(bench.project, bench.name)
+    assert len(load_sweep(source).axes) == 1
+    assert _actions(bench.pane("sweep"))["sweep"]["held"] is None
+    bench.set("sweep", action="remove-axis:0")
+    assert not source.is_file()
+    assert _actions(bench.pane("sweep"))["sweep"]["held"] == "Add an axis to sweep."
+
+
+def test_study_side_a_runs_numbers_rungs_and_samples_are_its_records_and_a_picked_points_its_own(
+    bench: Bench,
+) -> None:
+    # Rungs or samples left on the newest run show another solve as the picked one's.
+    model = bench.model()
+    (record,) = model.records()
+    look = bench.context().look
+    columns = {"bias_V": 2, "current_A": 3, "conductance_S": 4}
+    written = {
+        columns[name]: look.text(value, pint)
+        for name, value, pint in record_quantities(record)
+        if name in columns
+    }
+    cells = bench.runs()[f"record:{record.name}"]["rows"]
+    assert {column: cells[column] for column in columns.values()} == written
+
+    def shown() -> tuple[list[list[str]], int]:
+        rungs = bench.side.rungs(bench.context(), bench.item)
+        plot = bench.side.convergence(bench.context(), bench.item)
+        assert isinstance(rungs, dict) and isinstance(plot, dict)
+        return rungs["rows"], len(plot["table"]["rows"])
+
+    def recorded(run: Path) -> tuple[list[list[str]], int]:
+        found = study_logic.replayed(model, run)
+        assert found is not None
+        fields = [column["field"] for column in RUNG_COLUMNS if column["field"] != "note"]
+        chart = convergence_chart(found)
+        shared = all(each.x == chart.series[0].x for each in chart.series)
+        samples = [len(each.x) for each in chart.series]
+        lines = [[line[name] for name in fields] for line in rung_rows(found)]
+        return lines, samples[0] if shared else sum(samples)
+
+    assert shown() == recorded(record)
+    sweep = _on_disk(bench)
+    point = bench.project.runs.sweep_points(bench.project.root / SWEEPS_FOLDER / sweep)[0]
+    assert point.run is not None
+    bench.side.pick(bench.context(), bench.root, bench.name, f"point:{sweep}:{point.index}")
+    assert shown() == recorded(point.run) != recorded(record)
 
 
 def test_study_side_lists_each_run_once_an_ended_entry_as_its_record(bench: Bench) -> None:
