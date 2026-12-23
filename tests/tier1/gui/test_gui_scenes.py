@@ -31,7 +31,13 @@ from nanopnp.gui.workbench.scenes import (
 from nanopnp.io.results import MaterialLook
 from nanopnp.mesh.adapter import from_ngsolve
 from nanopnp.mesh.primitives import mesh_cylinder_pore
-from nanopnp.plot.data import MeshElements, fluid_outline_nm, map_scale, mesh_elements
+from nanopnp.plot.data import (
+    MeshElements,
+    axial_cutline,
+    fluid_outline_nm,
+    map_scale,
+    mesh_elements,
+)
 from nanopnp.post.export import SolutionFields, fields_of
 from nanopnp.post.fields import field_values, subdivided
 from tests.tier1.physics.test_analysis import FIRST, FIRST_FIELDS, _populated
@@ -440,6 +446,26 @@ def test_scenes_a_plots_picks_keep_a_key_per_point_and_refuse_a_series_it_lacks(
         plot(chart, look=Look(), picks={"lost": ["a"]}, pick="analysis/show")
     with pytest.raises(InvalidValueError, match="3 points and 2 keys"):
         plot(chart, look=Look(), picks={"sweep": ["a", "b"]}, pick="analysis/show")
+
+
+def test_ver103_f_a_plot_of_the_cutline_holds_each_value_whole_and_its_table_the_same(
+    fields: SolutionFields,
+) -> None:
+    # A value rounded for its text, or a gap closed up, draws another curve than the library's.
+    _, factor = SHOWN[0]
+    z_nm, values = axial_cutline(fields, "potential", r_nm=0.0)
+    samples = [float(value) * factor if math.isfinite(value) else None for value in values]
+    line = Series("cut", "r = 0 nm", tuple(float(z) for z in z_nm), tuple(samples), "#000000")
+    chart = Chart((Panel(Axis("z (nm)"), Axis("potential (mV)")),), (line,))
+    scene = plot(chart, look=Look())
+    (series,) = scene["series"]
+    assert series["x"] == list(z_nm)
+    assert series["y"] == samples
+    assert any(value is not None for value in samples)
+    cells = scene["table"]["rows"]
+    assert [[cell["value"] for cell in row] for row in cells] == [
+        [z, value] for z, value in zip(series["x"], samples, strict=True)
+    ]
 
 
 def test_ver103_z_a_tables_rows_under_rows_are_refused_where_no_page_could_draw_them() -> None:

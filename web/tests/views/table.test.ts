@@ -6,7 +6,7 @@ import type { TableScene } from "../../src/scenes";
 import { type Answers, answersOf } from "../answers";
 import { aim, drag, press } from "../browser";
 import { type Mounted, mountView } from "../mount";
-import { all, copied, csvRows, one, probeOf as probe } from "./helpers";
+import { all, copied, csvRows, latex, one, probeOf as probe } from "./helpers";
 
 const MARKS = "gallery:marks";
 const MEANING = 1;
@@ -205,18 +205,6 @@ test("test_ver103_x_a_tables_copy_csv_holds_its_columns_and_quotes_a_field_as_rf
   expect(text).toContain('"a, ""b"" _^~\\{}"');
   expect(text.endsWith("\r\n")).toBe(true);
 });
-
-const LATEX: Record<string, string> = {
-  "\\": "\\textbackslash{}",
-  "^": "\\textasciicircum{}",
-  "~": "\\textasciitilde{}",
-  ...Object.fromEntries([..."{}_&%#"].map((each) => [each, `\\${each}`])),
-};
-const latex = (sentence: string): string =>
-  sentence
-    .split("$")
-    .map((part, at) => (at % 2 ? `$${part}$` : [...part].map((each) => LATEX[each] ?? each).join("")))
-    .join("");
 
 test("test_ver103_x_a_tables_copy_latex_escapes_latexs_special_characters_outside_dollars", async () => {
   const view = await table("table");

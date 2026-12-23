@@ -96,3 +96,17 @@ export function csvRows(text: string): string[][] {
   else rows.at(-1)?.push(field);
   return rows;
 }
+
+// LaTeX's special characters outside mathematics, as a text writes each.
+const LATEX: Record<string, string> = {
+  "\\": "\\textbackslash{}",
+  "^": "\\textasciicircum{}",
+  "~": "\\textasciitilde{}",
+  ...Object.fromEntries([..."{}_&%#"].map((each) => [each, `\\${each}`])),
+};
+/** A sentence as a LaTeX text writes it, its mathematics between `$` signs as it is. */
+export const latex = (sentence: string): string =>
+  sentence
+    .split("$")
+    .map((part, at) => (at % 2 ? `$${part}$` : [...part].map((each) => LATEX[each] ?? each).join("")))
+    .join("");
