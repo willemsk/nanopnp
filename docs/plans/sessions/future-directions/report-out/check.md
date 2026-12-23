@@ -342,3 +342,47 @@ spikes' own files behind the labels of 0-03.
 
 [ruling-7.md](ruling-7.md) carries the repairs to the writer, with three readings of the marks
 that the author has yet to confirm.
+
+## Stage 2: the second check of the static figures, at `60317e6`
+
+The builder repaired twelve of the 14 static figures under ruling 6 (`b3c4f89` and `d7b49b0` on
+`claude/report-out-figures`), after the writer corrected three entries of `figures.md` at
+`4a1822f`. The checker of the first pass read the repairs on 23 December 2026, told to try to
+break them.
+
+**The repairs hold.** No figure states anything false, and every printed number is right.
+
+- **Each earlier finding is repaired,** but two in part: S2-2's points still crowd, and in S5c-1
+  the check's diamond still hides one bar, which ruling 6 did not order repaired.
+- **Ruling 6's five items for the builder are followed.** `figures.md` on the builder's branch is
+  the writer's at `4a1822f` byte for byte. No note under a drawing adds a reason or a claim.
+- **S5b-2.** The builder had found that the figure printed the last charge solved under the word
+  "stalled". All 18 bars match the spike's files and its report's table. v1 stalls on the step to
+  −0.12 C/m² and last solved −0.10; S stalls on −0.10 and last solved −0.08. The figure prints
+  both, and the spike's report says "Stalls at −0.12" and "Stalls at −0.10".
+- **S5c-2.** By the checker's own reading of the spike's files the widest gaps from the reduction
+  are 0.15246 for the reacting species and 0.16533 for no reaction at +100 mV, and 0.15202 and
+  0.16494 at −100 mV, each just inside a face of the membrane. The figure prints 0.152 and 0.165.
+- **Nothing else moved.** `report.md` is untouched, the 18 captions equal the corrected entries,
+  and the 14 text alternatives fit the drawings. S2-1 and S2b-2 are byte for byte those of
+  `fb6fcd4`. Extraction, build and export reproduced every table and every exported file byte for
+  byte; the builder's 141 checks pass and all 104 hashes of the manifest match.
+
+**Six new findings, all minor.**
+
+1. S2-2: the outlined markers merge into a band between about 0.45 and 0.85, at 0.3 M as well as
+   at 1 M. What must be read off, the ringed points at low salt, is clearer than before.
+2. S5b-1, and less so S3-2: a broad pale line beside plotted uncertainties can be taken for an
+   uncertainty band. Its width means nothing.
+3. S1-2: a heading that gives a unit per nm stands over rows that are percentages.
+4. S2b-1: the numbers of V3's panel are set slightly smaller than those of W1's and W2's.
+5. S5c-2: the mask behind the two gap labels shows grey on the white ground, and the two brackets
+   merge into one thick line.
+6. Three registered values are still constants of the extraction scripts with no source in the
+   manifest: the factor 1.5 of S5b-1, the band of 0.1 kT of S3-1, and the floor of 0.50 of S2-1
+   and S2b-1. They are in the tables and are correct.
+
+**Not checked:** the interactive figures, the animations and the deck's frame; the figures at
+narrow widths; a clean clone; mark B4 again.
+
+[ruling-8.md](ruling-8.md) carries the six points to the builder.
