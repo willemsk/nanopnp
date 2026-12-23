@@ -473,3 +473,26 @@ files behind the cards of 0-03.
 
 [ruling-9.md](ruling-9.md) carries the repairs to the writer and names the entries that the
 builder may start on.
+
+## Stage 2: the third check of the static figures, at `ee4b99b`
+
+The builder made the six repairs of ruling 8, and the same checker read them on 23 December 2026.
+**All six hold, and none broke anything.** The static figures are checked.
+
+- Seven figures changed: S1-2, S2-2, S2b-1, S3-2, S5b-1, S5c-1 and S5c-2. The other seven are
+  byte for byte those of `60317e6`. No data table, caption or entry changed.
+- The new numbers and units are right: 1.015 and 2.83 on S5c-1 are the values of Spike 5c's
+  `check.md`; the slopes of S1-2 are in pA/nm, as Spike 1's report prints them; each cap of
+  S5c-2's brackets lies on the point measured.
+- The factor 1.5, the band of 0.1 kT and the floor of 0.50 are now read from the briefs' own
+  sentences, and the manifest names the briefs.
+- Extraction, build and export reproduced every file byte for byte, and the builder's 141 checks
+  pass.
+
+One statement is wrong, in `build.md` and in no figure: it gives 104 of the 261 small points of
+S2-2 as lying within one pixel of another, and the checker counts 129 by two routes. The builder
+corrects the count or states the rule that gives 104. On S2-2 the points at 1 M still merge under
+the rings between about 0.5 and 0.65, which `build.md` says.
+
+The author accepted the static figures on 23 December 2026, subject to the repairs of rulings 6
+and 8. **Not checked:** narrow widths, a clean clone, and mark B4 again.
