@@ -12,7 +12,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from nanopnp.core.documents import UnreadDocumentError, load_yaml
-from nanopnp.core.errors import InvalidValueError
+from nanopnp.core.errors import InvalidValueError, UnknownNameError, listed
 from nanopnp.core.paths import correction_file
 from nanopnp.materials.forms import CORRECTION_FORMS
 
@@ -237,6 +237,24 @@ def parse_corrections(text: str, source: str) -> CorrectionDocument:
     if schema != SCHEMA:
         raise InvalidValueError(f"The schema is {schema!r}. It must be {SCHEMA!r}.", file=source)
     return CorrectionDocument.model_validate(raw)
+
+
+def species_block(document: CorrectionDocument, name: str | None, source: str) -> SpeciesBlock:
+    """Return a parameter file's block for one species; ``source`` names the file in a refusal.
+
+    Raises
+    ------
+    UnknownNameError
+        If the file holds no such species.
+    """
+    block = None if name is None else document.species.get(name)
+    if block is None:
+        raise UnknownNameError(
+            f"The correction file has no species {name!r}. It has "
+            f"{listed(sorted(document.species))}.",
+            file=source,
+        )
+    return block
 
 
 def own_sets(folder: Path) -> list[Path]:

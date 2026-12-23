@@ -4,7 +4,10 @@ import re
 from pathlib import Path
 
 import pytest
+import yaml
 
+from nanopnp.core.errors import EXIT_CASE
+from nanopnp.core.paths import correction_file
 from nanopnp.io.artefact import CaseArtefact
 from nanopnp.io.case import (
     CaseValidationError,
@@ -233,6 +236,46 @@ def test_fr16_a_case_temperature_the_parameter_file_is_not_fitted_at_is_refused(
     text = REFERENCE_CASE.replace("temperature_K: 298.15", "temperature_K: 310.0")
     with pytest.raises(CaseValidationError, match=r"temperature_K is 310\.0 K.*298\.15 K"):
         resolve(loads_case(text))
+
+
+WITH_POTASSIUM = REFERENCE_CASE.replace(
+    "{name: Cl-, z: -1}]", "{name: Cl-, z: -1}, {name: K+, z: 1}]"
+)
+
+
+def test_fr35_a_species_the_correction_file_lacks_is_refused_not_an_uncaught_key_error() -> None:
+    with pytest.raises(CaseValidationError) as raised:
+        resolve(loads_case(WITH_POTASSIUM))
+    assert str(raised.value) == (
+        "electrolyte.species[2].name is 'K+', but the correction file 'willems2020_nacl' has no "
+        "such species. It has Cl- and Na+. The case names this file in electrolyte.parameters, "
+        "electrolyte.corrections.diffusivity.model and electrolyte.corrections.mobility.model. "
+        "Use a species that the file has, or name a correction file that has 'K+'."
+    )
+    assert raised.value.case_paths[0] == "electrolyte.species.2.name"
+    assert raised.value.exit_code == EXIT_CASE
+
+
+def test_fr35_a_species_one_property_s_own_file_lacks_is_refused_naming_that_file(
+    tmp_path: Path,
+) -> None:
+    """The reference file holds K+, so only the mobility's file is at fault."""
+    shipped = correction_file("willems2020_nacl").read_text(encoding="utf-8")
+    with_potassium = yaml.safe_load(shipped)
+    with_potassium["species"]["K+"] = with_potassium["species"]["Na+"]
+    (tmp_path / "kcl.yaml").write_text(yaml.safe_dump(with_potassium), encoding="utf-8")
+    text = WITH_POTASSIUM.replace("parameters: willems2020_nacl", "parameters: kcl.yaml").replace(
+        "diffusivity:  {model: willems2020_nacl", "diffusivity:  {model: kcl.yaml"
+    )
+    with pytest.raises(CaseValidationError, match="'willems2020_nacl' has no such species") as bad:
+        resolve(loads_case(text), base=tmp_path)
+    assert bad.value.case_paths == (
+        "electrolyte.species.2.name",
+        "electrolyte.corrections.mobility.model",
+    )
+    held = text.replace("mobility:     {model: willems2020_nacl", "mobility:     {model: kcl.yaml")
+    names = [ion.name for ion in resolve(loads_case(held), base=tmp_path).electrolyte.species]
+    assert names == ["Na+", "Cl-", "K+"]
 
 
 def test_phy21_resolution_builds_the_named_model_s_configuration() -> None:

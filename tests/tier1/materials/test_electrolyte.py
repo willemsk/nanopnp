@@ -5,7 +5,7 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from nanopnp.core.errors import InvalidValueError
+from nanopnp.core.errors import InvalidValueError, UnknownNameError
 from nanopnp.materials.electrolyte import CorrectionSwitches, Electrolyte, IonSpecies
 from nanopnp.materials.forms import NGSolveOps, NumpyOps
 
@@ -39,6 +39,11 @@ def test_ionic_strength_is_available_as_a_named_option(epnpns: Electrolyte) -> N
     ) == pytest.approx(1.5)
     with pytest.raises(InvalidValueError, match="correction driver 'ionic-strength' is unknown"):
         Electrolyte.from_parameter_file("willems2020_nacl", driver="ionic-strength")
+
+
+def test_a_species_the_parameter_file_lacks_is_refused_naming_the_file() -> None:
+    with pytest.raises(UnknownNameError, match=r"willems2020_nacl: .*no species 'K\+'.*Cl- and Na"):
+        Electrolyte.from_parameter_file("willems2020_nacl", species=["Na+", "K+"])
 
 
 def test_driver_accepts_arrays(epnpns: Electrolyte) -> None:

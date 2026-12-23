@@ -16,6 +16,7 @@ from nanopnp.materials.corrections import (
     FitBlock,
     PropertyBlock,
     load_corrections,
+    species_block,
 )
 from nanopnp.materials.forms import NUMPY_OPS, MathOps, Numeric, get_form
 
@@ -267,7 +268,7 @@ def applies_part(model_name: str, property_kind: PropertyKind, part: str) -> boo
 
 
 def _property_node(
-    document: CorrectionDocument, kind: PropertyKind, species: str | None
+    document: CorrectionDocument, kind: PropertyKind, species: str | None, source: str
 ) -> PropertyBlock:
     if kind not in SPECIES_PROPERTIES:
         solvent: dict[str, PropertyBlock] = {
@@ -276,11 +277,7 @@ def _property_node(
             "permittivity": document.solvent.permittivity,
         }
         return solvent[kind]
-    table = document.species
-    if species not in table:
-        known = ", ".join(sorted(table))
-        raise UnknownNameError(f"The parameter file has no species {species!r}. It has {known}.")
-    ion = table[species]
+    ion = species_block(document, species, source)
     return ion.diffusivity if kind == "diffusivity" else ion.mobility
 
 
@@ -290,7 +287,7 @@ def _file_backed_builder(model_name: str) -> ModelBuilder:
         property_kind: PropertyKind, species: str | None, concentration: bool, wall: bool
     ) -> CorrectionModel:
         document = _document(model_name)
-        node = _property_node(document, property_kind, species)
+        node = _property_node(document, property_kind, species, model_name)
         fc = node.fc
         # diffusivity and mobility share one ion wall function (PHY-11)
         if property_kind in SPECIES_PROPERTIES:
