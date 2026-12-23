@@ -35,6 +35,9 @@ _OPTION = re.compile(r"(?:--)?([a-z][a-z0-9-]*)(?:=(.+))?", re.DOTALL)
 
 _PINNED = f"export {' '.join(f'{name}=1' for name in THREAD_VARIABLES)}"
 
+# sbatch --parsable prints "<job>;<cluster>" where a cluster is named, which no dependency takes.
+_NUMBER = "previous=${previous%%;*}"
+
 _HERE = (
     "# The paths below are those of the computer this file was written on: write it where it runs."
 )
@@ -131,10 +134,12 @@ def slurm(  # noqa: PLR0913
             f"previous=$(sbatch --parsable --array=0-{size - 1}%{concurrency} "
             f"--export=ALL,WAVE_FIRST={first} "
             f"${{previous:+--dependency=afterany:$previous}} {shlex.quote(str(member))})",
+            _NUMBER,
         ]
     submission += [
         f"previous=$(sbatch --parsable --dependency=afterany:$previous "
         f"{shlex.quote(str(collector))})",
+        _NUMBER,
         'echo "Submitted. The last job, $previous, collects the dataset."',
     ]
     return {

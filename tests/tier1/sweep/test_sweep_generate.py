@@ -26,6 +26,7 @@ from tests.tier1.sweep.test_sweep_plan import BASE
 
 BIAS = "boundary_conditions.bias_V"
 SALT = "electrolyte.concentration_M"
+TRANS = "electrolyte.trans_concentration_M"
 
 
 @pytest.fixture
@@ -289,6 +290,17 @@ def test_ver123_a_crossed_axis_chains_inside_each_sampled_point(base: Path) -> N
         assert parent.coordinates == (point.coordinates[0], point.coordinates[1] - 1)
 
 
+def test_ver123_a_sample_crossed_with_another_barrier_counts_every_member_that_climbs(
+    base: Path,
+) -> None:
+    grounded = "  - {name: ground, path: boundary_conditions.ground, values: [cis, trans]}\n"
+    plan = _plan(base, _sample("sobol") + grounded)
+    assert [point.parent for point in plan.points] == [None] * 16
+    lines = [line for line in plan.warnings if "climb" in line]
+    assert len(lines) == 2
+    assert all("16 members" in line for line in lines)
+
+
 def test_ver123_a_sampled_axis_that_declares_an_origin_is_refused() -> None:
     with pytest.raises(CaseValidationError, match="The axis 'draw'"):
         loads_sweep(_text(_sample("sobol") + "    origin: 0\n"))
@@ -337,6 +349,8 @@ def test_ver123_a_planned_member_is_built_with_its_csv_gone(base: Path, tmp_path
     [
         (None, "points.csv is not there"),
         (f"{BIAS},{SALT}\n0.05,0.1\n0.1,\n", f"row 3, column {SALT}"),
+        # An optional field would take a spreadsheet's error as unset.
+        (f"{BIAS},{TRANS}\n0.05,null\n0.1,#N/A\n", f"#N/A in row 3, column {TRANS}"),
         (f"{BIAS},{SALT}\n0.05,0.1,7\n", "row 2"),
         (f"{BIAS},{BIAS}\n0.05,0.1\n", BIAS),
         (f"{BIAS},models.continuum\n0.05,a.yaml\n", "models.continuum"),

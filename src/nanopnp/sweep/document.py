@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from pathlib import Path
-from typing import cast
+from typing import Any, cast
 
 import yaml
 from pydantic import (
@@ -28,6 +28,7 @@ __all__ = [
     "SCHEMA",
     "Axis",
     "SweepDocument",
+    "linked_axes",
     "linked_files",
     "load_sweep",
     "loads_sweep",
@@ -371,14 +372,27 @@ def load_sweep(path: str | Path, *, read_linked: bool = True) -> SweepDocument:
 
 
 def linked_files(path: str | Path) -> tuple[Path, ...]:
-    """Return the CSVs a sweep file names, there or not; none where the file does not load."""
+    """Return the CSVs a sweep file names, there or not.
+
+    They are read from the file as written, so a mistake elsewhere in it hides none.
+    """
     source = Path(path)
     try:
-        document = load_sweep(source, read_linked=False)
-    except (CaseValidationError, OSError):
+        body = load_yaml(read_case_file(source))
+    except (CaseValidationError, OSError, yaml.YAMLError):
         return ()
-    named = (source.parent / axis.csv for axis in document.axes if axis.csv is not None)
+    named = (source.parent / axis["csv"] for axis in linked_axes(body))
     return tuple(dict.fromkeys(each.resolve() for each in named))
+
+
+def linked_axes(body: object) -> tuple[dict[str, Any], ...]:
+    """Return the axes that name a CSV in a sweep file's body as written, valid or not."""
+    axes = body.get("axes") if isinstance(body, dict) else None
+    return tuple(
+        axis
+        for axis in (axes if isinstance(axes, list) else ())
+        if isinstance(axis, dict) and isinstance(axis.get("csv"), str) and axis["csv"]
+    )
 
 
 def merged(assignments: Sequence[Assignment], axes: Sequence[Axis]) -> dict[str, FieldValue]:

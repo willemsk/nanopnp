@@ -260,7 +260,7 @@ where it is absolute, and with `read_linked` false reads none, holds no points a
 written as `assignments`, its name and origin kept. `nanopnp sweep import DOCUMENT [--out FILE]` prints that
 document as YAML, each axis by `Axis.written()`, or writes it to `FILE`, its `base:` renamed where `FILE` lies in
 another folder; it never writes over `DOCUMENT`, and its help says that comments are not carried. `sweep/document.py:linked_files(path)` returns the CSVs a sweep file
-names, each resolved beside it, from a read with `read_linked=False`, and none where the file does not load.
+names, each resolved beside it, from the file as written, so a mistake elsewhere in the file hides none.
 
 **Item 5.** `sweep/estimate.py`:
 
