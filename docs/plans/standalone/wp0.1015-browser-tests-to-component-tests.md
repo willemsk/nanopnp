@@ -33,6 +33,10 @@ checks went, and the names are compared before and after. A few tests may change
 > not 334. By D1's rule 66 stay and 294 move: of the new ones only `ver103_aa_a_columns_edge_dragged…` stays, because it
 > claims what a reload gives back. The counts and times below are those of the plan's base, except where an item says.
 
+> **Outcome — WP8.29's tests, still to sort in.** WP8.29 merged with 4 more browser tests, the `ver123_m` of
+> `suites/test_gui_study.py`, so the base holds 364 at `854cc02`. They drive the real workbench until part 3, which
+> moves Study's, sorts them by D1's rule. Served forms gained the key `tips`, so `panes/charged-tube` is recorded again.
+
 ## Scope
 
 The author's request: "Move most browser tests down to fast component tests". Ruled by the author (RUL-0.1015-1).
@@ -320,7 +324,8 @@ A page draws one folder, so the tests of a file's second state stand in `<name>.
 
 **Item 2, the tool.** `web/vitest.config.mjs`, not type-checked, as `build.mjs` is not:
 
-- `include` is `tests/**/*.test.{ts,tsx}`, `testTimeout` 30 s, `hookTimeout` 60 s; the browser is headless Chromium at
+- `include` is `tests/**/*.test.{ts,tsx}`, `expect.poll`'s timeout `PATIENCE_MS` of `web/tests/patience.ts`, 30 s, which
+  every other wait takes too, and `testTimeout` and `hookTimeout` twice that; the browser is headless Chromium at
   1440 × 900 with `gui_server.BROWSER_ARGS`' four flags; `optimizeDeps.include` names each package of `dependencies` the
   page imports, and `react/jsx-dev-runtime`.
 - `executablePath` is `NANOPNP_CHROMIUM`; else Playwright's own where it is installed; else
@@ -336,7 +341,7 @@ types them and holds the stand-ins, each undone after its test:
 | Need | How | First tests |
 |---|---|---|
 | A real mouse | command `mouse(steps)`, through `page.mouse`, each point offset by the test frame's box: a move, a press and a release of a named button, a double click, the wheel; `userEvent.keyboard("{Shift>}")` holds a key through it | `ver103_d`, `ver103_s_a_middle_drag…`, `ver117_k` |
-| An element clicked | `press(element, "double"?)`, the real mouse at the middle of its box; `drag(from, by)` drags. `userEvent.click` and `getByRole` misread the name of an element whose style adds a glyph with a spoken text, `content: "▲" / ""`, as every table head and row button here has, and wait 30 s for it | all |
+| An element clicked | `press(() => element, "double"?)`, the real mouse at the middle of its box, once `aim` finds it still for two frames and with nothing over it, asked for anew at each try; `drag(from, by)` drags. `userEvent.click` and `getByRole` misread the name of an element whose style adds a glyph with a spoken text, `content: "▲" / ""`, as every table head and row button here has, and wait 30 s for it | all |
 | An element's role and spoken name | command `named(role, name)`, how many have exactly both, by Playwright's own reading | `ver103_z_a_rows_button…` |
 | The dark scheme | command `scheme("dark" \| null)`, through `page.emulateMedia`; `mountView`'s `state.theme()` follows the media query, as the page's does | `ver103_i`, `ver103_x_a_maps_save_png…` |
 | The clipboard | `clipboard()` stands for `navigator.clipboard`: `writeText`, `write` and `readText` over one text the test reads and sets | the copies of `ver103_x`, `ver102_r_the_log…`, `ver117_k`, `ver117_l`, `ver115_m` |
