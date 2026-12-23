@@ -136,9 +136,9 @@ NAME = "analysis"
 TOPIC = "analysis:results"
 """The topic a write of the results file names: the tree, forms and views read again on it."""
 
-SCENE_TOPICS = (TOPIC, "frame:queue", STALE_TOPIC)
-"""The topics on which Analysis's tree, forms and views read again: a run ended, or a run came to be
-out of date, too."""
+SCENE_TOPICS = (TOPIC, "frame:queue", "frame:store", STALE_TOPIC)
+"""The topics on which Analysis's tree, forms and views read again: a run ended, the store was
+cleaned, or a run came to be out of date, too."""
 
 SCRUB_TOPIC = "analysis:scrub"
 """The topic the scrubber's write names: the point of a sweep a map draws moved."""

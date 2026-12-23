@@ -200,6 +200,12 @@ Both buttons always ask first, even if you turned off *Ask before resetting or q
 undo does not bring the results back. The *Store size cap (GB)* setting in the same section removes
 the least recently used results that no run uses once the store grows past it.
 
+If another program or a second window cleans the store, such as a script that calls
+`project.storage.clean()`, the open workbench notices within a second, and every screen that says what
+is built updates. Files you delete from the store by hand are not noticed unless you turn on *Notice
+files deleted from the store by hand* in the same section. The workbench then looks through the
+store's folders every 5 seconds, which can be slow on a network drive.
+
 ### Undo and redo
 
 Press `Ctrl+Z` to undo your last edit to the project and `Ctrl+Shift+Z` to redo it, or use the

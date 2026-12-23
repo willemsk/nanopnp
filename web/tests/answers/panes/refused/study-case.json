@@ -3,7 +3,7 @@
  "columns": ["Value", "Set to", "Set by"],
  "rows": [],
  "notes": ["The study is blocked, so no case is shown."],
- "topics": ["molecular:model", "continuum:model", "physics:model", "study:study", "frame:queue"],
+ "topics": ["molecular:model", "continuum:model", "physics:model", "study:study", "frame:queue", "frame:store"],
  "keys": null,
  "picked": [],
  "filter": false,

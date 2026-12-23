@@ -98,7 +98,7 @@ NAME = "physics"
 TOPIC = ITEM_TOPICS["physics"]
 """The topic a write of a physics model names; Physics' forms and views read again on it."""
 
-SCENE_TOPICS = (*ITEM_TOPICS.values(), "frame:queue")
+SCENE_TOPICS = (*ITEM_TOPICS.values(), "frame:queue", "frame:store")
 """The topics on which Physics' forms and views read again: the shown study's case holds the values
 of its other models."""
 
@@ -185,7 +185,7 @@ class PhysicsSide:
                 id=f"{NAME}:{tool.id}",
                 title=tool.title,
                 paths=[*tool.fields, *tool.parts, *tool.conditional],
-                topics=list(ITEM_TOPICS.values()),
+                topics=[*ITEM_TOPICS.values(), "frame:store"],
             ).model_dump(mode="json")
             for tool in _suite_tools()
         ]

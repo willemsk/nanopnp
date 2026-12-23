@@ -2,7 +2,7 @@
  "document": {"metadata": {"version": "1.4"}, "root": {"kind": "root", "children": []}},
  "files": {},
  "background": "#0d0f13",
- "topics": ["continuum:model", "molecular:layers", "frame:queue", "frame:settings", "meso:look"],
+ "topics": ["continuum:model", "molecular:layers", "frame:queue", "frame:store", "frame:settings", "meso:look"],
  "picked": [],
  "bar": null,
  "switches": null,

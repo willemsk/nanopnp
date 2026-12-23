@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import shutil
 import subprocess
@@ -15,14 +16,19 @@ import yaml
 from nanopnp.api.project import ProjectError
 from nanopnp.core.errors import Refusal
 from nanopnp.gui.web import builds
+from nanopnp.gui.web import study as study_logic
 from nanopnp.gui.web.continuum import ContinuumModel
 from nanopnp.gui.web.states import SOLVED
-from nanopnp.gui.workbench.follow import TOPICS_OF
+from nanopnp.gui.web.study import StudyModel
+from nanopnp.gui.workbench.follow import STORE_FOLLOW_S, TOPICS_OF, Follow
 from nanopnp.gui.workbench.interface import Context
+from nanopnp.gui.workbench.suites import analysis, continuum, meso, molecular, physics, study
 from nanopnp.gui.workbench.suites.analysis import AnalysisSide
+from nanopnp.gui.workbench.suites.meso import MesoSide
 from nanopnp.io.artefact import SWEEP_SCHEMA
 from nanopnp.io.project import COMPARISON_SCHEMA, PROJECT_FILENAME, read_project
 from nanopnp.io.results import RESULTS_FILENAME, Cut, ResultsFile, write_results
+from nanopnp.io.store import Store
 from nanopnp.post.fields import FIELDS_FILENAME
 from tests.gui.gui_server import fixture_project
 from tests.tier1.gui.test_gui_history import (
@@ -345,3 +351,184 @@ def test_ver115_d_results_another_process_changes_while_a_read_runs_are_named_af
     assert (len(held.cuts) > 1) == then_written
     assert follow.poll(bench.opened) == tuple(TOPICS_OF["results"])
     assert follow.poll(bench.opened) == ()
+
+
+# -- the store ------------------------------------------------------------------------------------
+
+STORE = ("frame:store",)
+
+
+class Ticks:
+    """A clock a test moves itself."""
+
+    def __init__(self) -> None:
+        self.now = 0.0
+
+    def __call__(self) -> float:
+        return self.now
+
+
+@pytest.fixture
+def stored(solved: Path, tmp_path: Path) -> Bench:
+    # A copy of the solved project, whose store holds every stage of its study, followed.
+    shutil.copytree(solved, tmp_path / "solved")
+    bench = Bench(tmp_path / "solved", SOLVED)
+    assert bench.opened.follow.catch_up(bench.opened) == ()
+    return bench
+
+
+def _emptied(bench: Bench) -> None:
+    # Another object over the project's store, as another program's.
+    assert Store(bench.root / "store").evict(keep=frozenset())
+
+
+def _watched(bench: Bench, on: bool) -> Ticks:
+    clock = Ticks()
+    opened = bench.opened
+    opened.follow = Follow(clock)
+    opened.settings = opened.settings.with_user("watch_store_folders", on)
+    assert opened.follow.catch_up(opened) == ()
+    assert opened.follow.catch_up(opened) == ()
+    return clock
+
+
+def _entries(bench: Bench) -> list[Path]:
+    return sorted(
+        path for path in (bench.root / "store" / "artefacts").glob("*/*/*") if path.is_dir()
+    )
+
+
+def _aged(folder: Path) -> None:
+    # A folder's time moved as a change of it moves it, whatever the file system's step.
+    moved = folder.stat().st_mtime + 2.0
+    os.utime(folder, (moved, moved))
+
+
+def test_ver124_f_a_store_another_object_cleaned_is_named_once_and_what_was_kept_of_it_dropped(
+    stored: Bench,
+) -> None:
+    # A forecast kept past the clean-up says that a stage is reused which the run will build.
+    opened, side = stored.opened, stored.study
+    (name,) = stored.project.items("study")[:1]
+    model = StudyModel(stored.project, name)
+
+    def told() -> tuple[tuple[str, ...], dict[str, int]]:
+        before = side._preflight(model)
+        planned = study_logic.planned(model, 0, opened.cleaned)
+        assert not isinstance(before, str) and planned.forecast is not None
+        return before.builds, dict(planned.forecast.builds)
+
+    builds, counted = told()
+    assert "mesh" not in builds and not counted.get("mesh")
+    cleaned = opened.cleaned
+    _emptied(stored)
+    assert opened.follow.catch_up(opened) == STORE
+    assert opened.cleaned == cleaned + 1
+    builds, counted = told()
+    assert "mesh" in builds and counted["mesh"] > 0
+    assert opened.follow.catch_up(opened) == ()
+
+
+def test_ver124_f_analysis_says_a_solve_removed_after_another_object_cleaned_the_store(
+    stored: Bench,
+) -> None:
+    # A copied run's record names the store it was solved in, which still holds the solve.
+    for record in stored.root.glob("runs/*/*/run.json"):
+        text = json.loads(record.read_text(encoding="utf-8"))
+        assert text["store"]
+        text["store"] = str(stored.root / "store")
+        record.write_text(json.dumps(text), encoding="utf-8")
+    side = AnalysisSide(stored.opened)
+    side.tree(stored.context())
+
+    def said() -> list[str]:
+        form = side.pane(stored.context(), "analysis/data:shown", "analysis:data")
+        return [
+            note["title"]
+            for section in form["sections"]  # type: ignore[index]
+            for note in section["notes"]
+        ]
+
+    assert "Solve removed" not in said()
+    stored.opened.follow.catch_up(stored.opened)
+    _emptied(stored)
+    assert stored.opened.follow.catch_up(stored.opened) == STORE
+    assert "Solve removed" in said()
+
+
+def test_ver124_f_each_suites_tools_and_scenes_are_read_again_on_the_stores_topic(
+    stored: Bench,
+) -> None:
+    opened = stored.opened
+    sides = (
+        (stored.molecular, molecular),
+        (MesoSide(opened), meso),
+        (stored.continuum, continuum),
+        (stored.physics, physics),
+        (stored.study, study),
+        (AnalysisSide(opened), analysis),
+    )
+    for side, module in sides:
+        tools = side.tools(stored.context())
+        assert isinstance(tools, list) and tools
+        assert all("frame:store" in each["topics"] for each in tools), module.NAME
+        assert "frame:store" in module.SCENE_TOPICS, module.NAME
+    assert "frame:store" in study.MAP_TOPICS
+
+
+@pytest.mark.parametrize("watched", [False, True])
+def test_ver124_f_the_windows_own_clean_up_is_named_by_no_later_catch_up(
+    stored: Bench, watched: bool
+) -> None:
+    clock = _watched(stored, watched)
+    root = str(stored.root)
+    held = len(_entries(stored))
+    assert _served(stored, lambda c: stored.frame.clean_store(c, everything=True, root=root)) == ()
+    assert len(_entries(stored)) < held
+    for _ in range(2):
+        clock.now += STORE_FOLLOW_S
+        assert stored.opened.follow.catch_up(stored.opened) == ()
+
+
+def test_ver124_f_an_entry_deleted_by_hand_is_named_within_a_pass_and_one_added_is_not(
+    stored: Bench,
+) -> None:
+    clock = _watched(stored, True)
+    opened, follow = stored.opened, stored.opened.follow
+    entries = _entries(stored)
+    entry = entries[0]
+
+    def passed() -> tuple[str, ...]:
+        clock.now += STORE_FOLLOW_S
+        return follow.catch_up(opened)
+
+    cleaned = opened.cleaned
+    added = entry.with_name("f" * 64)
+    shutil.copytree(entry, added)
+    _aged(entry.parent)
+    assert passed() == ()
+    shutil.rmtree(added)
+    _aged(entry.parent)
+    # Before the pass is due, nothing is looked at.
+    assert follow.catch_up(opened) == ()
+    assert passed() == STORE
+    assert opened.cleaned == cleaned + 1
+    assert passed() == ()
+    shutil.rmtree(entries[-1].parent)
+    assert passed() == STORE
+    # The mark's clean-up is named by the mark alone.
+    assert Store(stored.root / "store").evict(keep=frozenset(each.name for each in entries[1:]))
+    assert follow.catch_up(opened) == STORE
+    assert passed() == ()
+    shutil.rmtree(stored.root / "store" / "artefacts")
+    assert passed() == STORE
+    assert passed() == ()
+
+
+def test_ver124_f_an_entry_deleted_by_hand_is_not_named_where_the_setting_is_off(
+    stored: Bench,
+) -> None:
+    clock = _watched(stored, False)
+    shutil.rmtree(_entries(stored)[0].parent)
+    clock.now += STORE_FOLLOW_S
+    assert stored.opened.follow.catch_up(stored.opened) == ()

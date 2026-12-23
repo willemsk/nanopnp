@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import logging
+import os
 import threading
-from collections.abc import Iterator, Mapping, Sequence
+import time
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -26,24 +28,30 @@ from nanopnp.io.project import (
     PLUGINS_FOLDER,
     PROJECT_FILENAME,
     RUNS_FOLDER,
+    STORE_FOLDER,
     SWEEPS_FOLDER,
 )
 from nanopnp.io.results import RESULTS_FILENAME
 from nanopnp.io.runs import RUN_RECORD_FILENAME
+from nanopnp.io.store import ARTEFACTS, CLEANED
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.api.project import Project
     from nanopnp.gui.workbench.opened import Opened
 
-__all__ = ["FOLLOW_S", "TOPICS_OF", "Follow"]
+__all__ = ["FOLLOW_S", "STORE_FOLLOW_S", "TOPICS_OF", "Follow", "StoreFolders"]
 
 logger = logging.getLogger(__name__)
 
 FOLLOW_S = 1.0
 """How often the server reads the open project's files for a change no call of its own made."""
 
+STORE_FOLLOW_S = 5.0
+"""How often the store's folders are looked through, where the setting asks for it."""
+
 _PROJECT = "project"
 _RESULTS = "results"
+_STORE = "store"
 
 TOPICS_OF: Mapping[str, tuple[str, ...]] = {
     _PROJECT: ("frame:project", "frame:changes", "frame:problems", "frame:settings"),
@@ -59,6 +67,7 @@ TOPICS_OF: Mapping[str, tuple[str, ...]] = {
     "points": (STUDY, *FILE_TOPICS),
     "run": (RUN_TOPIC, RESULTS),
     "sweep": (RUN_TOPIC, RESULTS),
+    _STORE: ("frame:store",),
 }
 """The topics a change of each kind of file the server follows names."""
 
@@ -88,6 +97,7 @@ def _read(root: Path) -> Stamps:
 
     add(_PROJECT, root / PROJECT_FILENAME)
     add(_RESULTS, root / RESULTS_FILENAME)
+    add(_STORE, root / STORE_FOLDER / CLEANED)
     for kind in ITEM_KINDS:
         for path in sorted((root / FOLDERS[kind]).glob("*.yaml")):
             add(kind, path)
@@ -128,6 +138,63 @@ def _take(held: Stamps, now: Stamps, path: Path) -> None:
         held[path] = stamp
 
 
+_SETTLED_NS = 2_000_000_000
+# How old a folder's time must be before an unmoved one says that nothing in it moved: a change made
+# within the clock's step of the last look leaves the time as it was.
+
+
+class StoreFolders:
+    """The entries of a store by folder, as they last were, which tell one deleted by hand.
+
+    Parameters
+    ----------
+    root
+        The store's folder.
+    """
+
+    def __init__(self, root: Path) -> None:
+        self.root = root
+        self._held: dict[Path, tuple[int | None, frozenset[str]]] = {}
+
+    def take(self) -> None:
+        """Take the entries as they are."""
+        self._held = self._listed()
+
+    def removed(self) -> bool:
+        """Take the entries as they are; return whether one held before is gone."""
+        before, self._held = self._held, self._listed()
+        gone = frozenset[str]()
+        return any(
+            names - self._held.get(folder, (0, gone))[1] for folder, (_, names) in before.items()
+        )
+
+    def _listed(self) -> dict[Path, tuple[int | None, frozenset[str]]]:
+        found: dict[Path, tuple[int | None, frozenset[str]]] = {}
+        for schema in _folders(self.root / ARTEFACTS):
+            for folder in _folders(schema):
+                try:
+                    moved = folder.stat().st_mtime_ns
+                except OSError:
+                    continue
+                held = self._held.get(folder)
+                if held is not None and held[0] == moved:
+                    found[folder] = held
+                    continue
+                names = frozenset(each.name for each in _folders(folder))
+                old = time.time_ns() - moved > _SETTLED_NS
+                found[folder] = (moved if old else None, names)
+        return found
+
+
+# The folders in a folder, a hidden one, a copy or a removal under way, left out.
+def _folders(folder: Path) -> list[Path]:
+    try:
+        with os.scandir(folder) as entries:
+            return [Path(each.path) for each in entries if each.name[0] != "." and each.is_dir()]
+    except OSError:
+        return []
+
+
 class Follow:
     """The stamps of the open project's files, by project folder, and what moved them.
 
@@ -135,9 +202,17 @@ class Follow:
     :attr:`lock` between; a served read runs inside :meth:`reading`; the pump calls :meth:`poll`.
     What the server's own call wrote is taken silently, so no page reads it twice; what another
     process wrote is named by the next catch-up.
+
+    Parameters
+    ----------
+    clock
+        The time in seconds that the look through the store's folders is paced by.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, clock: Callable[[], float] = time.monotonic) -> None:
+        self._clock = clock
+        self._folders: StoreFolders | None = None
+        self._looked = 0.0
         self.lock = threading.RLock()
         """Held by a write from its catch-up to its settle; the poll passes while it is held."""
         self._guard = threading.Lock()
@@ -151,7 +226,8 @@ class Follow:
         Where the project file changed the project is read again, with the settings; what the
         server holds of an item whose file went or changed is forgotten. A project first seen, or
         open again after another, is taken as it is. While a read is in flight the results file
-        is left to it. No file is written.
+        is left to it. A clean-up of the store is read by the mark it writes, and with the setting
+        ``watch_store_folders`` by a look through the store's folders. No file is written.
         """
         project = opened.project
         if project is None:
@@ -171,7 +247,30 @@ class Follow:
                 was = {path: held.get(path) for path in moved}
                 for path in moved:
                     _take(held, now, path)
-            return self._named(opened, project, moved, was, now)
+            topics = self._named(opened, project, moved, was, now)
+            marked = root / STORE_FOLDER / CLEANED in moved
+            if self._deleted(opened, root / STORE_FOLDER, marked=marked):
+                opened.cleaned += 1
+                topics += tuple(each for each in TOPICS_OF[_STORE] if each not in topics)
+            return topics
+
+    def _deleted(self, opened: Opened, store: Path, *, marked: bool) -> bool:
+        # Whether an entry of the store went since the last look, where the setting asks for one.
+        # What a clean-up's mark names is taken as it is, so that it is not named again.
+        if opened.settings.value("watch_store_folders") is not True:
+            self._folders = None
+            return False
+        now = self._clock()
+        if marked or self._folders is None or self._folders.root != store:
+            if self._folders is None or self._folders.root != store:
+                self._folders = StoreFolders(store)
+            self._folders.take()
+            self._looked = now
+            return False
+        if now - self._looked < STORE_FOLLOW_S:
+            return False
+        self._looked = now
+        return self._folders.removed()
 
     def seen(self, opened: Opened) -> None:
         """Take the open project's files as they are, where no stamp of them is held yet.
@@ -210,6 +309,8 @@ class Follow:
             except ProjectError as error:
                 logger.warning("The project file changed and does not read: %s", error)
             opened.reload_settings()
+        if any(kind == _STORE for _, kind in kinds):
+            opened.cleaned += 1
         history = History(project.root)
         removed: list[str] = []
         changed: list[str] = []
@@ -235,6 +336,7 @@ class Follow:
         root = project.root
         now = _read(root)
         named = set(topics)
+        cleaned = False
         with self._guard:
             held = self._stamps.get(root)
             if held is None or self._root != root:
@@ -247,6 +349,9 @@ class Follow:
                     taken = set(TOPICS_OF.get(kind, ())) <= named
                 if taken:
                     _take(held, now, path)
+                    cleaned = cleaned or kind == _STORE
+        if cleaned and self._folders is not None:
+            self._folders.take()
 
     @contextmanager
     def reading(self, opened: Opened) -> Iterator[None]:

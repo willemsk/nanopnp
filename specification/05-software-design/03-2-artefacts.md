@@ -175,7 +175,7 @@ entry of a newer version, which a newer release wrote into a shared store, and e
 entry of a stage of one's own, are never stale. Listing reports each entry's schema, key, path and
 size; the command prints the count and the total size, and removes nothing without `--remove`.
 
-NOTE (the store's clean-up, FR-27; WP5.15; §8.2.38 AN5, AN6; RUL-7.03-1): every read of an entry (`Store.get`,
+NOTE (the store's clean-up, FR-27; WP5.15; §8.2.38 AN5, AN6; RUL-7.03-1; RUL-8.15-3): every read of an entry (`Store.get`,
 `Store.contains`) touches its `last-read` file, whose time orders the entries; a forecast's keying
 (`keyed_walk`) reads nothing and touches none. `Store.evict` removes the entries outside a kept set, the
 least recently read first, until the store holds at most a given size, or all of them. An entry is renamed to
@@ -197,4 +197,9 @@ and a clean-up raises `StoreError` and removes nothing. An entry that cannot be 
 held open) is left whole and reported, and a renamed directory that could not be deleted is deleted by the
 next clean-up. A clean-up also removes the run scratch a killed walk left in `<store>/tmp/`, which the store's
 reported size counts: no walk holds the store then, so none uses it. The scratch of a walk that took no lock has
-a name of its own, and no clean-up removes it.
+a name of its own, and no clean-up removes it. **A clean-up says that it cleaned**: one that removes an entry, through
+`Store.evict` or `Store.remove`, writes the file `<store>/cleaned` anew, the time in nanoseconds, also where it then
+fails, and one that removes none leaves the file as it was. A mark that cannot be written is logged and fails no
+clean-up. The workbench reads the file each second, so that a clean-up by another program reaches every screen that
+says what is built; with the setting `watch_store_folders`, off by default, it also looks through the store's folders
+every 5 s and takes an entry gone, or a folder of entries gone, as a clean-up (WB-147; VER-124).

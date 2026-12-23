@@ -44,7 +44,7 @@
  },
  "files": {"api/read/molecular/file?model=charged-tube&what=structure&v=613a2f083d5d&frame=0": "api/read/molecular/file?model=charged-tube&what=structure&v=613a2f083d5d&frame=0", "api/read/molecular/file?model=charged-tube&what=colours&by=charge&v=613a2f083d5d-c6c5077bdeb3": "api/read/molecular/file?model=charged-tube&what=colours&by=charge&v=613a2f083d5d-c6c5077bdeb3"},
  "background": "#0d0f13",
- "topics": ["molecular:model", "molecular:layers", "frame:queue", "frame:settings"],
+ "topics": ["molecular:model", "molecular:layers", "frame:queue", "frame:store", "frame:settings"],
  "picked": [],
  "bar": {
   "title": "Residue charge",

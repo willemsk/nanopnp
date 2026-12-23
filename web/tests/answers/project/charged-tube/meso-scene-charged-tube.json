@@ -62,7 +62,7 @@
  },
  "files": {"api/read/meso/file?model=charged-tube&what=structure&v=53e01e2a6b1df7f1-7d5ddd648fd9&frame=0": "api/read/meso/file?model=charged-tube&what=structure&v=53e01e2a6b1df7f1-7d5ddd648fd9&frame=0", "api/read/meso/file?model=charged-tube&what=annotation&colour=chain&positive=blue&v=53e01e2a6b1df7f1-7d5ddd648fd9&edit=": "api/read/meso/file?model=charged-tube&what=annotation&colour=chain&positive=blue&v=53e01e2a6b1df7f1-7d5ddd648fd9&edit="},
  "background": "#0d0f13",
- "topics": ["continuum:model", "molecular:layers", "frame:queue", "frame:settings", "meso:look"],
+ "topics": ["continuum:model", "molecular:layers", "frame:queue", "frame:store", "frame:settings", "meso:look"],
  "picked": [],
  "bar": null,
  "switches": null,

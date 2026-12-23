@@ -1100,15 +1100,16 @@ def _texts(model: StudyModel) -> tuple[str, ...]:
     return tuple(texts)
 
 
-def planned(model: StudyModel, ended: int = 0) -> Planned:
+def planned(model: StudyModel, ended: int = 0, cleaned: int = 0) -> Planned:
     """Return the study's sweep planned, with its forecast, built once while nothing it reads moves.
 
     The plan is kept by project and study while the texts of the sweep's file, the study's and
     its three models' and the stamps of the CSVs the sweep names stand, and ``ended``, the count
-    of the queue's ended entries, which may have filled the store the forecast reads.
+    of the queue's ended entries, which may have filled the store the forecast reads, and
+    ``cleaned``, how often that store was cleaned.
     """
     linked = _linked_stamps(sweep_file(model.project, model.name))
-    return _PLANS(model, (_texts(model), linked, ended), lambda: _plan(model))
+    return _PLANS(model, (_texts(model), linked, ended, cleaned), lambda: _plan(model))
 
 
 def sweep_estimate(

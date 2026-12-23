@@ -366,6 +366,19 @@ register(
         terms=("store",),
     )
 )
+register(
+    Setting(
+        "watch_store_folders",
+        "runs",
+        "Notice files deleted from the store by hand",
+        "Looks through the store's folders every 5 seconds. Slow on a network drive.",
+        ("store", "watch", "follow", "deleted", "removed", "clean", "disk"),
+        "both",
+        False,
+        _BOOL,
+        terms=("store",),
+    )
+)
 _COUNT: TypeAdapter[Any] = TypeAdapter(Annotated[int, Field(ge=1, le=64)])
 
 register(

@@ -11,7 +11,7 @@
   ["j_Cl_r, j_Cl_z", "j_Cl_r, j_Cl_z", "Current density of Cl-", "A/m²"]
  ],
  "notes": ["The shown study is blocked with this model. geometry.reservoir.radius_nm: you entered 'wide', but an expression belongs to the study, not to a continuum model. A model file holds numbers. Write a number here. Or give the expression as an override in the study."],
- "topics": ["molecular:model", "continuum:model", "physics:model", "study:study", "frame:queue"],
+ "topics": ["molecular:model", "continuum:model", "physics:model", "study:study", "frame:queue", "frame:store"],
  "keys": null,
  "picked": [],
  "filter": false,

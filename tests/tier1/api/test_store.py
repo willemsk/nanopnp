@@ -16,7 +16,7 @@ from nanopnp.api.project import Project
 from nanopnp.api.session import Session
 from nanopnp.io import store as store_module
 from nanopnp.io.artefact import Artefact
-from nanopnp.io.store import META, READ_MARK, Store, StoreBusy, StoreError
+from nanopnp.io.store import CLEANED, META, READ_MARK, StaleEntry, Store, StoreBusy, StoreError
 from nanopnp.pipeline.case import resolve
 from nanopnp.pipeline.run import keyed_walk
 from tests import REPOSITORY
@@ -148,6 +148,43 @@ def test_fr27_a_cleaned_store_rebuilds_what_it_removed_and_never_reads_half_an_e
     assert store.usage().entries == len(_hashes(store) - {staging.name, left[0].name})
     assert all(not e.path.name.startswith(".") for e in store.evict(keep=frozenset()))
     assert staging.is_dir()
+
+
+def test_ver124_e_a_clean_up_that_removes_an_entry_writes_the_stores_mark_even_where_it_fails(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A clean-up that leaves the mark as it was leaves another program saying a stage is stored.
+    store = Store(tmp_path / "store")
+    scratch = tmp_path / "scratch"
+    scratch.mkdir()
+    a, b, c, d = (_put(store, "nanopnp/stage/x/v0.8", scratch, tag) for tag in "abcd")
+    mark = store.root / CLEANED
+
+    def entry(artefact: Artefact) -> StaleEntry:
+        place = store.location(artefact.schema, artefact.hash)
+        return StaleEntry(artefact.schema, artefact.hash, place, 0)
+
+    store.evict(keep=frozenset(each.hash for each in (a, b, c, d)))
+    assert not mark.exists()
+    store.evict(keep=frozenset(each.hash for each in (b, c, d)))
+    evicted = mark.read_bytes()
+    assert store.remove([entry(a)]) == 0
+    assert mark.read_bytes() == evicted
+    assert store.remove([entry(b)]) == 1
+    removed = mark.read_bytes()
+    assert removed != evicted
+    outside = StaleEntry("nanopnp/stage/x/v0.8", "0" * 64, scratch, 0)
+    with pytest.raises(StoreError, match="is not an entry"):
+        store.remove([entry(c), outside])
+    failed = mark.read_bytes()
+    assert failed != removed
+
+    def refused(_target: Path, _data: bytes) -> None:
+        raise OSError("no space left on the device")
+
+    monkeypatch.setattr(store_module, "atomic_write_bytes", refused)
+    assert [each.hash for each in store.evict(keep=frozenset())] == [d.hash]
+    assert mark.read_bytes() == failed
 
 
 @pytest.mark.parametrize("left", [b"", b"\0" * 512], ids=["empty", "zero-bytes"])

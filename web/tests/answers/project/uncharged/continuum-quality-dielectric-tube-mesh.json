@@ -1,5 +1,5 @@
 {
- "topics": ["continuum:model", "frame:queue"],
+ "topics": ["continuum:model", "frame:queue", "frame:store"],
  "follows": null,
  "table": {
   "columns": ["Series", "x", "y"],
