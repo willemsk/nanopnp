@@ -192,7 +192,7 @@ test("test_ver102_m_a_file_field_lists_its_suffixes_files_alone_and_writes_the_p
   });
   expect(page.asked).toContain(FOLDER);
   expect(all("[role='dialog'] .np-Folders button").filter((one) => one.textContent?.includes("b.txt"))).toEqual([]);
-  await press(file);
+  await press(() => file);
   await button("Choose", "[role='dialog']");
   await eventually(() => all(`${FILE_FIELD} [data-file-name]`)[0]?.textContent).toBe("a.pdb");
   expect(wrote()).toEqual([
