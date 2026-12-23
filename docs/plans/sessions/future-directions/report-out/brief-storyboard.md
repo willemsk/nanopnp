@@ -4,8 +4,10 @@
 reviewer's second pass (Opus 5.6 at high effort, the same day). The author answered "Approve and
 launch" to the whole, and "Plain sentence on slide" to the question of how a verdict appears on a
 conclusion slide. That answer changed rule 3, mark K2 and the lines that follow from them after
-the review; the changes are the author's and were not reviewed again. This commit precedes the
-writer's first commit on the storyboard, and the file is not edited afterwards; later rulings go
+the review; the changes are the author's and were not reviewed again. The approval's commit
+`641b6f3` lost rules 4 to 9 of *Rules for the words* through a fault in the parent session's
+script, which the writer reported before its first commit. The next commit restored them word for
+word from the reviewed draft at `d76ace3`, and the file is not edited afterwards; later rulings go
 in `ruling-N.md` beside it. Planning only, not normative requirements: `SPECIFICATION.md` always
 governs.
 
@@ -121,6 +123,30 @@ Each slide has one entry with these fields.
    [ruling-1.md](ruling-1.md) give it, stands in quotation marks in that slide's notes, which a
    viewer opens from the slide. An author's ruling stands on the slide beside the plain sentence,
    with its date, told as a ruling and never as the verdict.
+4. **A failure is told as plainly as a pass.** Three results must each stand on their conclusion
+   slide and on the closing map.
+   - Spike 2 failed as registered, on both ranges.
+   - One mark of Spike 5c's second part was not met, and the author ruled it sound for planning.
+   - Spike 2b: at the reference errors its brief assumed, W1 passes on both ranges, and W2 passes
+     on the whole set and fails on radii of 1 nm and above. With both errors as measured, neither
+     passes: W1 on its ranking and W2 on its recall of the best designs. Ruling 1 orders a
+     sentence beside these classes. The slide says the same in plain words, in both halves, and
+     the notes hold ruling 1's sentence word for word; that one quotation is exempt from rule 2.
+5. **A limit that matters stands on the slide.** The limit that matters most for a spike is on
+   its conclusion slide, in the words that count towards the 40. A limit without which a title or
+   a sentence would be false stands on that slide, not in the notes. A title may be shorter than
+   its source, and where it drops a scope ("in the case run", "on this pore") or a hedge, the
+   words on the slide give it back.
+6. **Every number is traced,** by the rules of [brief.md](brief.md), and has its row in
+   `deck-sources.md`. A number may be rounded for the slide to fewer figures than its source
+   shows, and the row gives both. The writer computes nothing beyond a sum, a difference or a
+   ratio of two traced numbers, marked *derived*.
+7. **Nothing new.** The deck states no result, verdict or reading that the report does not. A
+   plain rewording of a sentence of the report is not new, and its row names the sentence.
+8. **What was found after the scores were seen is called exploratory,** and an animation is
+   called an illustration, in those words, on the slide.
+9. **Form.** British English, prose lines of at most 100 characters, and no bare `|` inside a
+   table cell, as `.claude/rules/internal-docs.md` asks.
 
 ## Rules for the visuals
 
