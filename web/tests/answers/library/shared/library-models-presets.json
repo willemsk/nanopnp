@@ -1,0 +1,94 @@
+{
+ "title": "Shipped",
+ "columns": [
+  "Model",
+  "What it is",
+  "Used by",
+  "State",
+  "Source"
+ ],
+ "rows": [
+  [
+   "no-structure",
+   "no structure",
+   "",
+   "",
+   "nanopnp, version 1"
+  ],
+  [
+   "cylinder-2nm",
+   "own pore, cylinder, 2 nm, mesh 4 nm",
+   "",
+   "taken",
+   "nanopnp, version 1"
+  ],
+  [
+   "epnp-ns-nacl",
+   "ePNP-NS, NaCl, 0.15 M",
+   "",
+   "",
+   "nanopnp, version 1"
+  ],
+  [
+   "pnp-ns-nacl",
+   "PNP-NS, NaCl, 0.15 M",
+   "",
+   "",
+   "nanopnp, version 1"
+  ],
+  [
+   "pnp-nacl",
+   "PNP, NaCl, 0.15 M",
+   "",
+   "",
+   "nanopnp, version 1"
+  ]
+ ],
+ "notes": [],
+ "topics": [
+  "library:shown",
+  "frame:project",
+  "frame:settings",
+  "study:study"
+ ],
+ "keys": [
+  "presets/molecular/no-structure",
+  "presets/continuum/cylinder-2nm",
+  "presets/physics/epnp-ns-nacl",
+  "presets/physics/pnp-ns-nacl",
+  "presets/physics/pnp-nacl"
+ ],
+ "picked": [],
+ "filter": true,
+ "writes": {
+  "pick": "library/pick",
+  "edit": null,
+  "paste": null,
+  "fold": null
+ },
+ "context": {
+  "root": "/project"
+ },
+ "groups": [
+  "Molecular models",
+  "Continuum models",
+  "Physics models",
+  "Physics models",
+  "Physics models"
+ ],
+ "tips": [
+  null,
+  null,
+  null,
+  null,
+  null
+ ],
+ "values": null,
+ "edits": null,
+ "outdated": null,
+ "levels": null,
+ "opens": null,
+ "pace_ms": null,
+ "fit": false,
+ "stale": null
+}

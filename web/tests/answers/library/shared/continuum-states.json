@@ -1,0 +1,30 @@
+{
+ "continuum/charged-tube": {
+  "continuum:region": {
+   "state": "built",
+   "word": "built"
+  },
+  "continuum:mesh": {
+   "state": "built",
+   "word": "built"
+  },
+  "continuum:exposed": {
+   "state": "none",
+   "word": ""
+  }
+ },
+ "continuum/cylinder-2nm": {
+  "continuum:region": {
+   "state": "empty",
+   "word": "not built"
+  },
+  "continuum:mesh": {
+   "state": "empty",
+   "word": "not built"
+  },
+  "continuum:exposed": {
+   "state": "none",
+   "word": ""
+  }
+ }
+}

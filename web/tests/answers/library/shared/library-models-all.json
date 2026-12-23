@@ -1,0 +1,164 @@
+{
+ "title": "All models",
+ "columns": [
+  "Model",
+  "What it is",
+  "Used by",
+  "State",
+  "Source"
+ ],
+ "rows": [
+  [
+   "charged-tube",
+   "atoms.pqr, a PQR file",
+   "charged-tube, third",
+   "in use",
+   "this project"
+  ],
+  [
+   "blank",
+   "no structure",
+   "second",
+   "in use",
+   "this project"
+  ],
+  [
+   "no-structure",
+   "no structure",
+   "",
+   "",
+   "nanopnp, version 1"
+  ],
+  [
+   "charged-tube",
+   "own profile, profile.yaml, mesh size × 5",
+   "charged-tube, third",
+   "in use",
+   "this project"
+  ],
+  [
+   "cylinder-2nm",
+   "own pore, cylinder, 2 nm, mesh 4 nm",
+   "second",
+   "in use",
+   "this project, from nanopnp, version 1"
+  ],
+  [
+   "cylinder-2nm",
+   "own pore, cylinder, 2 nm, mesh 4 nm",
+   "",
+   "taken",
+   "nanopnp, version 1"
+  ],
+  [
+   "charged-tube",
+   "PNP-NS, NaCl, 1 M",
+   "3 studies",
+   "in use",
+   "this project"
+  ],
+  [
+   "nacl-fork",
+   "fork of charged-tube, 1 value changed",
+   "third",
+   "in use",
+   "this project"
+  ],
+  [
+   "spare",
+   "ePNP-NS, salt not set",
+   "",
+   "unused",
+   "this project"
+  ],
+  [
+   "epnp-ns-nacl",
+   "ePNP-NS, NaCl, 0.15 M",
+   "",
+   "",
+   "nanopnp, version 1"
+  ],
+  [
+   "pnp-ns-nacl",
+   "PNP-NS, NaCl, 0.15 M",
+   "",
+   "",
+   "nanopnp, version 1"
+  ],
+  [
+   "pnp-nacl",
+   "PNP, NaCl, 0.15 M",
+   "",
+   "",
+   "nanopnp, version 1"
+  ]
+ ],
+ "notes": [],
+ "topics": [
+  "library:shown",
+  "frame:project",
+  "frame:settings",
+  "study:study"
+ ],
+ "keys": [
+  "project/molecular/charged-tube",
+  "project/molecular/blank",
+  "presets/molecular/no-structure",
+  "project/continuum/charged-tube",
+  "project/continuum/cylinder-2nm",
+  "presets/continuum/cylinder-2nm",
+  "project/physics/charged-tube",
+  "project/physics/nacl-fork",
+  "project/physics/spare",
+  "presets/physics/epnp-ns-nacl",
+  "presets/physics/pnp-ns-nacl",
+  "presets/physics/pnp-nacl"
+ ],
+ "picked": [],
+ "filter": true,
+ "writes": {
+  "pick": "library/pick",
+  "edit": null,
+  "paste": null,
+  "fold": null
+ },
+ "context": {
+  "root": "/project"
+ },
+ "groups": [
+  "Molecular models",
+  "Molecular models",
+  "Molecular models",
+  "Continuum models",
+  "Continuum models",
+  "Continuum models",
+  "Physics models",
+  "Physics models",
+  "Physics models",
+  "Physics models",
+  "Physics models",
+  "Physics models"
+ ],
+ "tips": [
+  "charged-tube, used by charged-tube, third",
+  "blank, used by second",
+  null,
+  "charged-tube, used by charged-tube, third",
+  "cylinder-2nm, used by second",
+  null,
+  "charged-tube, used by charged-tube, second, third",
+  "nacl-fork, used by third",
+  null,
+  null,
+  null,
+  null
+ ],
+ "values": null,
+ "edits": null,
+ "outdated": null,
+ "levels": null,
+ "opens": null,
+ "pace_ms": null,
+ "fit": false,
+ "stale": null
+}

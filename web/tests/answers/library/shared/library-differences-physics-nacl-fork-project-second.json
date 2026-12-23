@@ -1,0 +1,14 @@
+{
+ "rows": [
+  {
+   "path": "electrolyte.concentration_M",
+   "label": "Concentration",
+   "values": [
+    "1 M",
+    "500 mM"
+   ]
+  }
+ ],
+ "note": null,
+ "ladder_off": null
+}

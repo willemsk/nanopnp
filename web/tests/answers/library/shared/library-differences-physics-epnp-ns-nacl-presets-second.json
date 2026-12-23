@@ -1,0 +1,78 @@
+{
+ "rows": [
+  {
+   "path": "electrolyte.concentration_M",
+   "label": "Concentration",
+   "values": [
+    "1 M",
+    "150 mM"
+   ]
+  },
+  {
+   "path": "boundary_conditions.bias_V",
+   "label": "Bias",
+   "values": [
+    "50 mV",
+    "0 V"
+   ]
+  },
+  {
+   "path": "physics.model",
+   "label": "Model",
+   "values": [
+    "PNP-NS",
+    "ePNP-NS"
+   ]
+  },
+  {
+   "path": "electrolyte.corrections.diffusivity.model",
+   "label": "Diffusivity",
+   "values": [
+    "none",
+    "willems2020_nacl"
+   ]
+  },
+  {
+   "path": "electrolyte.corrections.mobility.model",
+   "label": "Mobility",
+   "values": [
+    "none",
+    "willems2020_nacl"
+   ]
+  },
+  {
+   "path": "electrolyte.corrections.viscosity.model",
+   "label": "Viscosity",
+   "values": [
+    "none",
+    "willems2020_nacl"
+   ]
+  },
+  {
+   "path": "electrolyte.corrections.permittivity.model",
+   "label": "Permittivity",
+   "values": [
+    "none",
+    "willems2020_nacl"
+   ]
+  },
+  {
+   "path": "electrolyte.corrections.density.model",
+   "label": "Density",
+   "values": [
+    "none",
+    "willems2020_nacl"
+   ]
+  },
+  {
+   "path": "electrolyte.corrections.steric.model",
+   "label": "Steric flux",
+   "values": [
+    "none",
+    "borukhov"
+   ]
+  }
+ ],
+ "note": null,
+ "ladder_off": null
+}

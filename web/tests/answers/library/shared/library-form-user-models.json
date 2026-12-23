@@ -1,0 +1,41 @@
+{
+ "sections": [
+  {
+   "title": "My library",
+   "notes": [
+    {
+     "id": "folder",
+     "tone": "info",
+     "title": null,
+     "lines": [
+      "The folder is /tmp/pytest-of-root/pytest-127/config-shared0/library."
+     ],
+     "list": null,
+     "terms": null,
+     "actions": [],
+     "detail": null,
+     "verdict": false,
+     "quiet": false
+    }
+   ],
+   "fields": [],
+   "tables": [],
+   "actions": [
+    {
+     "id": "open-library",
+     "label": "Open my library",
+     "icon": null,
+     "symbol": null,
+     "primary": false,
+     "held": null,
+     "field": null,
+     "confirm": null,
+     "command": "app:open-library",
+     "args": null
+    }
+   ],
+   "folds": false,
+   "folded": false
+  }
+ ]
+}
