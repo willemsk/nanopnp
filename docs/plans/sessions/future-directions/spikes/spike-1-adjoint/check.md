@@ -1,8 +1,9 @@
 # Spike 1 — the independent check of the result
 
 **Status:** record of the parent session, 23 December 2026. The spike's report, scripts and results
-are on the branch `claude/spike-1-adjoint`, in this folder, at `74b2141` as checked; this file
-records the check that the [brief](brief.md) asks for before `00-overview.md` links the outcome.
+are on the branch `claude/spike-1-adjoint`, in this folder, at `74b2141` as checked and at
+`3dbeea8` with the section its report gained afterwards; this file records the check that the
+[brief](brief.md) asks for before `00-overview.md` links the outcome.
 Planning only, not normative requirements: `SPECIFICATION.md` always governs.
 
 **The check's verdict: *feasible* stands, with no qualifier and with caveats of scope.** The
@@ -117,3 +118,18 @@ counts, the memory and the second extension.
 `CylinderPore.name_edges` still names a mouth's seam an electrode for some radii and thicknesses,
 and the run then exits cleanly with a wrong current. Three sessions have now confirmed it
 independently. It deserves a fix of its own whatever becomes of this spike.
+
+## The spike's own answer
+
+The spike's session agreed with every point and appended a dated section to its report, at
+`3dbeea8`, changing no mark, no reported number and no existing file of results.
+
+- **The edit after the marks.** The 99 gradients stored after it equal the marks' own bit for bit.
+  The residual check run after it returned production's bits; its record had not been kept, so the
+  session ran it once more and kept the result.
+- **M1.** The checker's fits reproduce: along `s5` a cubic gives 0.57 % and 0.96 %, and without the
+  outer pair 0.41 % and 0.62 %; along `s1` every fit is within 0.036 %.
+- **The cost.** 0.67 against the undamped solve, good to about a tenth: an earlier timing gave
+  0.59. The section tells an optimiser to budget 0.67.
+- **The report's opening** now says that Level 2 may be planned and no more, and its section on
+  `FR-47` says that the identity was run along the wall's charge and the radius alone.
