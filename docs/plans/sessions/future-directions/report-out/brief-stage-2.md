@@ -1,7 +1,7 @@
 # Report-out of the future-directions spikes — stage 2, the figures, the page and the slides: brief
 
 **Status:** draft of 23 December 2026, revised after an independent review of the first draft
-(Opus 5.6 at high effort, the same day). Not yet approved, and no work starts from it. Planning
+and that reviewer's second pass (Opus 5.6 at high effort, the same day). Not yet approved, and no work starts from it. Planning
 only, not normative requirements: `SPECIFICATION.md` always governs.
 
 Stage 1 of the report-out produced the written report under [brief.md](brief.md) and its rulings 1
@@ -40,9 +40,9 @@ Everything goes in this folder, on the builder's own branch.
 | `scripts/` | The scripts: extraction, the four showcases, the checks, the export, the pages |
 | `build.md` | How to rebuild, the tables of checks, the labels, and *Departures from the brief* |
 
-The repository's `.gitignore` drops folders named `site`, `build`, `lib` and `dist` at any depth.
-The builder uses none of those names, and confirms with `git check-ignore` that no file it writes
-is ignored.
+The repository's `.gitignore` drops folders named `site`, `build`, `lib` and `dist` at any depth,
+and files that end in `.log`. The builder uses none of those names, writes a solver's log as a
+`.txt` file, and confirms with `git check-ignore` that no file it writes is ignored.
 
 **One set of figure components** means this: a figure is drawn by one module, and the static
 export, the page and the slides all call that module. No figure is drawn twice in two tools. The
@@ -61,9 +61,10 @@ with its controls hidden.
 - **Every number a figure shows is in a table.** Where `figures.md` asks stage 2 to compute a
   value (Spearman's ρ in each cell for S2-1 and S2b-1, the landscape of I3-1, a median or a ratio
   of I5b-1, a mark of I2-1 or I2b-1), the extraction computes it in Python by the rule the entry
-  and the spike's brief give, for every setting of the figure's controls. The browser's code
-  places marks on axes and chooses rows by the controls. It computes no statistic, ratio, fit or
-  integral.
+  and the spike's brief give, for every setting of the figure's controls. For the marks of I2-1
+  and I2b-1 it runs the spike's own `score.py`, read at the named commit, so that the bootstrap
+  of M5 is the spike's. The browser's code places marks on axes and chooses rows by the controls.
+  It computes no statistic, ratio, fit or integral.
 - **Where a file supersedes another,** the entry says which, and the superseded one is not read.
 
 ## What this brief adds to the entries
@@ -139,7 +140,7 @@ comparison and can rerun it on the committed frames.
 |---|---|
 | A5c-1, pH through the pore | At −100 and +100 mV the new axis profiles of the three models differ from those of `results/buffer/limit-acetate-like-*.json` by at most 0.002 in pH, which is Q6's bound. The largest gap between the reacting species and the reduction is 0.152 |
 | A1-1, sensitivity along the wall | At 0.1 M and ±100 mV, and at 1 M and +100 mV, each new value differs from the one in `results/reported-wall-<state>.json` by at most 10⁻⁶ of the median absolute value of its curve |
-| A5b-1, stabilisation rescue | Without stabilisation the coupled law S stops at the positivity gate on the step to −0.08 C/m², and the gate's Cl⁻ value is within 10⁻³ of the −7.25171 that `results/rescue.csv` records. With the streamline term S reaches +50 mV, and its current there is within 10⁻³ of the file's 1.19254 × 10⁻¹⁰ A; the diagonal law's is 1.12164 × 10⁻¹⁰ A, so the test tells the two laws apart. The Newton iterations of each step are reported beside those of `results/runs.csv`, and a difference is stated |
+| A5b-1, stabilisation rescue | Without stabilisation the coupled law S stops at the positivity gate on the step to −0.08 C/m², and the gate's Cl⁻ value is within a relative 10⁻³ of the −7.25171 that `results/rescue.csv` records. With the streamline term S reaches +50 mV, and its current there is within a relative 10⁻³ of the file's 1.19254 × 10⁻¹⁰ A; the diagonal law's is 1.12164 × 10⁻¹⁰ A, so the test tells the two laws apart. The Newton iterations of each step are reported beside those of `results/runs.csv`, and a difference is stated |
 | A2-1, ion cloud at the mouth | At all nine wall charges the new conductance differs from `conductance_S` of `results/reference.csv` by at most 0.5 %. At the four scored designs V3's conductance differs from `V3_G_S` of `results/rom.csv` by at most 10⁻⁶ of its value. In the exported field Na⁺ over its bulk value is within 1 % of 1 at the reservoir's far edge. Na⁺ on the axis at the mouths in the last frame is reported beside the check's 20 to 29 times bulk, as a guide and not a test. W2 has no committed value on this design, and `build.md` says so |
 
 Where a test fails, that animation is not built. The builder reports the two values and corrects
@@ -182,12 +183,13 @@ The deck is therefore one HTML file that pages sideways.
   6. *What no spike tested*, *What the spikes found beside their questions* and the costs of *How
      the spikes were run*.
 - **A slide can be read.** At 1280 by 720 px no text is smaller than 16 px, none is cut off and
-  none scrolls. A table or a list that does not fit continues on the next slide. The deck has at
+  none scrolls. A table or a list that does not fit continues on the next slide. The one thing
+  that may scroll is the panel a reader opens for a figure's text alternative. The deck has at
   most 80 slides.
 - **A proposal of the parent session, for the author to accept or refuse at approval: the deck's
   words are the report's.** Every sentence on a slide is a sentence, a list entry or a table cell
-  of `report.md`, or a caption or a *What must be said* of `figures.md`, word for word. The builder
-  selects and does not rephrase. The only other words are labels: a slide's heading that names a
+  of `report.md`, or a caption, a text alternative or a *What must be said* of `figures.md`, word
+  for word, or a table that a text alternative names. The builder selects and does not rephrase. The only other words are labels: a slide's heading that names a
   spike, a wave or a part of the report, a figure's axis, legend, control and status, the
   navigation, and a line that names the section of the report that holds a spike's limits. If the
   author refuses, the builder may condense in its own words, and the author approves the deck's
@@ -205,12 +207,13 @@ The deck is therefore one HTML file that pages sideways.
   is labelled at the line where there is room. A status has a word.
 - **A verdict is not coloured by how good it is.** I0-1, its cards and every verdict take no
   semantic colour, and a failure is set in the same size and weight as a pass. The colours for
-  *pass* and *fail* are allowed only inside a figure whose every cell is literally one of those two
-  words: S2b-2 and the marks of I2-1 and I2b-1.
+  *pass* and *fail* are allowed in three places alone, where a mark and not a spike is judged:
+  S2b-2 and the marks of I2-1 and I2b-1.
 - **Every figure shows its status,** *registered*, *exploratory* or *illustration*, as a word on
   the figure. A figure that mixes two marks which part is which, as its entry says.
 - **An interactive figure opens on a registered setting,** never on an exploratory variant or a
-  withdrawn run, and `build.md` records each opening state.
+  withdrawn run, and `build.md` records each opening state. I5b-1 is the one exception: it opens
+  on both runs, each marked as its entry says.
 - **A heat map prints its numbers,** and its scale is one on which 0.6 and 0.9 differ plainly.
 - **Text meets a contrast of 4.5 to 1.** Every control is reached and worked by keyboard. With
   *reduce motion* set, no animation plays by itself.
@@ -276,8 +279,8 @@ for the others. Each is computed from the table the figure draws.
 | I5a-1 | 1.79 and 2.63, as for S5a-1, and for K2 the rest norms of `results/runs.csv` on its two levels |
 | I5b-1 | Every median and ratio of the table *The cost of a step is a range* in the spike's report that the step times give; the check's 3.7 and 6.4 equal `check.md`'s |
 | I5c-1 | The largest flux difference of the acetate-like buffer at −100 mV is 19 % at the published rate and 3 × 10⁻⁵ at a factor of 10⁶; the profiles are those of S5c-2 |
-| I2-1 | Every registered mark of the index, V1, V2 and V3 in the two tables of marks of the spike's report, on both ranges; the exploratory variant's marks equal `results/after-check.txt` |
-| I2b-1 | Every value that `results/scores.md` prints, for each model, range and reference |
+| I2-1 | The marks M1 to M5 of the index, V1, V2 and V3 in the two tables of marks of the spike's report, on both ranges, and the cells of S2-1; the exploratory variant's marks equal `results/after-check.txt` |
+| I2b-1 | The marks M1 to M5, the cells' ρ and the block's ρ that `results/scores.md` prints, for each model, range and reference. The file's other values are not drawn; M6, a timing, is quoted as the spike's if it is shown at all |
 | I1-1 | The shares within 0.5 nm of a rim equal those of the spike's report, *The sensitivity along the wall*, for each state, quantity and parameter |
 
 ## The checkpoint
@@ -285,8 +288,8 @@ for the others. Each is computed from the table the figure draws.
 **A proposal of the parent session, for the author to accept or refuse at approval.** The builder
 first builds one slice on every surface: I0-1, the three figures of Spike 2b (S2b-1, S2b-2 and
 I2b-1), the animation A5c-1 and the last frame of A2-1 as a still, which is the one field picture.
-The slice stands in the illustrated report, on the page and on the slides of items 1 to 3 of the
-deck's order and of Spike 2b. The builder hands the slice back, and the parent session publishes
+The slice stands in the illustrated report, on the page, and on these slides: items 1 to 3 of the
+deck's order, Spike 2b's, and the figure slides of A5c-1 and A2-1. The builder hands the slice back, and the parent session publishes
 it privately for the author's look.
 
 While the author looks, the builder carries on with what the look cannot change: the extraction
