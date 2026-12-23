@@ -1,7 +1,7 @@
 """VER-102: the rebuilt workbench's frame loads, and keeps a state per tab and the workspace.
 
-The frame's layout at each width is ``test_gui_frame_layout.py``'s, its robustness
-``test_gui_frame_robust.py``'s and its undo ``test_gui_frame_undo.py``'s.
+The frame's robustness is ``test_gui_frame_robust.py``'s and its undo ``test_gui_frame_undo.py``'s;
+its forms, tools, dialogs and layout are ``web/tests/frame/``'s.
 """
 
 from __future__ import annotations

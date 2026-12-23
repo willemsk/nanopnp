@@ -11,11 +11,13 @@ import {
   button,
   eventually,
   FILE_FORM,
-  FORM,
   focusedField as focused,
   found,
+  note,
   pressed,
   STUDY,
+  section,
+  servedForm,
   settled,
 } from "./frame";
 
@@ -27,8 +29,7 @@ beforeAll(async () => {
 });
 beforeEach(async () => {
   await page.fresh();
-  await page.execute("app:show-tool", { item: STUDY, tool: "panes:served" });
-  await vi.waitFor(() => one("panes.count"), PATIENCE_MS);
+  await servedForm(page);
   await page.quiet();
 });
 
@@ -68,19 +69,12 @@ test("test_ver102_j_a_served_form_draws_each_of_its_parts", async () => {
   await userEvent.keyboard("{Escape}");
 });
 
-interface Field {
-  id: string;
-  value: unknown;
-  changed: string | null;
-}
-
 test("test_ver102_j_a_served_forms_value_reset_and_action_reach_its_write_naming_the_project", async () => {
   const common = { root: "/project", item: STUDY, tool: "panes:served" };
   const values = (): Record<string, unknown>[] => page.writes.map((each) => each.values);
   // The form as the server answers it with the count set, whose reset the page then offers.
   const count = (value: number | null): void => {
-    const form = page.answers[FORM] as { sections: { fields: Field[] }[] };
-    const field = form.sections[0].fields.find((each) => each.id === "panes.count");
+    const field = section(page).fields.find((each) => each.id === "panes.count");
     Object.assign(field ?? {}, { value, changed: value === null ? null : "value" });
     page.changed("panes:form");
   };
@@ -186,7 +180,7 @@ test("test_ver102_m_a_file_field_lists_its_suffixes_files_alone_and_writes_the_p
   const listed = page.answers[FOLDER] as { files: string[] };
   listed.files = ["a.pdb", "b.txt", ...listed.files];
   page.answers["write/panes/set"] = ({ value }: Record<string, unknown>) => {
-    (page.answers[FILE_FORM] as { sections: { fields: Field[] }[] }).sections[0].fields[0].value = value;
+    section(page, FILE_FORM).fields[0].value = value;
     return null;
   };
   await fileTool();
@@ -249,21 +243,13 @@ test("test_ver102_o_a_note_a_write_adds_is_said_by_the_panes_status_and_the_firs
   const pane = "[data-region='properties']";
   const said = (): string | null | undefined => all(`${pane} [data-said='notes']`)[0]?.textContent;
   // A count written adds two notes, as the fixture's form does: one that says it, and a quiet one.
-  const note = { tone: "info", list: null, terms: null, actions: [], detail: null, verdict: false };
   page.answers["write/panes/set"] = ({ value }: Record<string, unknown>) => {
-    const [section] = (page.answers[FORM] as { sections: { notes: Record<string, unknown>[]; fields: Field[] }[] })
-      .sections;
-    Object.assign(section.fields[0], { value: Number(value), changed: "value" });
-    section.notes = [
-      ...section.notes.filter((each) => each.id === "status"),
-      { ...note, id: "progress", title: "Progress", lines: [`Step ${value} of 100.`], quiet: true },
-      {
-        ...note,
-        id: "counted",
-        title: "Counted",
-        lines: [`The count is ${value} nm.`, "A second line."],
-        quiet: false,
-      },
+    const form = section(page);
+    Object.assign(form.fields[0], { value: Number(value), changed: "value" });
+    form.notes = [
+      ...form.notes.filter((each) => each.id === "status"),
+      note("progress", "Progress", [`Step ${value} of 100.`], { quiet: true }),
+      note("counted", "Counted", [`The count is ${value} nm.`, "A second line."]),
     ];
     return null;
   };

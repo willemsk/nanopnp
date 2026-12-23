@@ -12,7 +12,7 @@ from typing import Any, cast
 import pytest
 import yaml
 
-from nanopnp.api.project import Project
+from nanopnp.api.project import Project, ProjectError
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.paths import config_root
 from nanopnp.gui.run_model import RunModel
@@ -349,6 +349,31 @@ def test_ver102_m_a_folder_lists_its_files_and_its_folders_apart(
     listed = cast("dict[str, Any]", found)
     assert (listed["path"], listed["parent"]) == (str(folder.resolve()), str(tmp_path.resolve()))
     assert (listed["files"], listed["folders"]) == (["a.pdb", "b.txt"], ["inner"])
+
+
+def test_ver102_r_a_models_writes_answer_the_item_the_tree_selects_and_one_in_use_is_kept(
+    configured: FrameSide,
+) -> None:
+    context, project = _context(configured.opened), configured.opened.project
+    assert project is not None
+    root, kept = str(project.root), "physics/charged-tube"
+    assert configured.new_model(context, "continuum", "entered", root) == {
+        "select": "continuum/entered"
+    }
+    assert configured.clone_model(context, kept, "spare", root) == {"select": "physics/spare"}
+    renamed = configured.rename_model(context, "continuum/charged-tube", "renamed", root)
+    assert renamed == {"select": "continuum/renamed"}
+    assert set(project.items("continuum")) == {"entered", "renamed"}
+    study = yaml.safe_load(project.path("study", "charged-tube").read_text(encoding="utf-8"))
+    assert Path(study["models"]["continuum"]).stem == "renamed"
+    with pytest.raises(ProjectError, match="is used by the study charged-tube"):
+        configured.delete_model(context, kept, root, check=True)
+    assert project.path("physics", "charged-tube").is_file()
+    spare = project.path("physics", "spare")
+    configured.delete_model(context, "physics/spare", root, check=True)
+    assert spare.is_file(), "asked alone, the deletion deletes nothing"
+    configured.delete_model(context, "physics/spare", root)
+    assert not spare.exists()
 
 
 def _store(side: FrameSide) -> dict[str, Any]:
