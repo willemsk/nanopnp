@@ -21,6 +21,7 @@ from nanopnp.api.project.studies import Preflight, StudyValue, described
 from nanopnp.core.documents import load_yaml
 from nanopnp.core.errors import InvalidValueError, NanopnpError, Refusal, refusal_of
 from nanopnp.core.errors import listed as listed_words
+from nanopnp.core.paths import without_root
 from nanopnp.core.quantities import unit_of
 from nanopnp.core.stages import walk_order
 from nanopnp.gui.solver import RunRequest
@@ -876,7 +877,7 @@ def read_sweep(model: StudyModel) -> SweepRead:
         try:
             found = tuple(load_sweep(path, read_linked=False).axes)
         except (*REFUSED, TypeError):
-            return SweepRead((), str(refused).replace(f"{model.project.root}/", ""))
+            return SweepRead((), without_root(str(refused), model.project.root))
         return SweepRead(found, _in_project(model, path, found, _unread_words(refused, found)))
 
     return _READ(source, read)
@@ -1158,7 +1159,7 @@ def _preflight(model: StudyModel) -> Preflight | str:
     try:
         return model.project.studies.preflight(model.name, read=record_of)
     except (*REFUSED, TypeError) as error:
-        return str(error).replace(f"{model.project.root}/", "")
+        return without_root(str(error), model.project.root)
 
 
 def _plan(model: StudyModel) -> Planned:
@@ -1170,7 +1171,7 @@ def _plan(model: StudyModel) -> Planned:
         plan = build_plan(load_sweep(source), source=source, check_meshes=False)
         return Planned(plan, forecast(plan, store=model.project.session().store), None)
     except (*REFUSED, TypeError) as error:
-        return Planned(None, None, str(error).replace(f"{model.project.root}/", ""))
+        return Planned(None, None, without_root(str(error), model.project.root))
 
 
 def point_states(model: StudyModel, queue: Queue, total: int) -> list[str]:
@@ -1441,7 +1442,7 @@ def _read_sweep(project: Project, folder: Path) -> _Swept:
         points = project.runs.sweep_points(folder, read=record_of)
         drawn = cast("list[dict[str, Any]]", read_plan(folder / PLAN_FILENAME).document["axes"])
     except SweepPlanError as error:
-        return _Swept(written, refusal=str(error).replace(f"{project.root}/", ""))
+        return _Swept(written, refusal=without_root(str(error), project.root))
     axes = tuple((str(axis["name"]), tuple(map(str, axis["paths"]))) for axis in drawn)
     return _Swept(written, axes, points)
 

@@ -24,7 +24,7 @@ from nanopnp.core.errors import (
     UnknownNameError,
     refusal_of,
 )
-from nanopnp.core.paths import correction_source, names_a_path
+from nanopnp.core.paths import correction_source, names_a_path, without_root
 from nanopnp.gui.web.builds import REFUSED, BuiltModel, StageState, relative
 from nanopnp.gui.web.fields import FIELDS, label_of
 from nanopnp.gui.web.plane import (
@@ -776,7 +776,7 @@ class PhysicsModel(BuiltModel):
             try:
                 self.project.models.set_value("physics", self.name, path, value)
             except (NanopnpError, ValueError) as error:
-                refused.append(str(error).replace(f"{self.project.root}/", ""))
+                refused.append(without_root(str(error), self.project.root))
         self.dismiss()
         return tuple(refused)
 

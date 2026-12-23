@@ -21,6 +21,7 @@ from nanopnp.api.project.models import ProjectModels
 from nanopnp.api.project.plugins import refusal_of
 from nanopnp.api.project.studies import ProjectStudies
 from nanopnp.core.errors import NanopnpError
+from nanopnp.core.paths import without_root
 from nanopnp.core.plugins import PluginKind, plugin_kinds
 from nanopnp.io.case_paths import input_paths
 from nanopnp.io.defaults import Change, mapping_changes
@@ -170,7 +171,7 @@ def problems(folder: ProjectFolder, studies: ProjectStudies, strays: int) -> tup
                 found.extend(_plugin_problems(folder, added, name))
     shown: list[Problem] = []
     for problem in found:
-        message = problem.message.replace(f"{folder.root}/", "")
+        message = without_root(problem.message, folder.root)
         # A study refused for a model's file repeats that model's problem: list the cause once.
         if (
             problem.item is not None

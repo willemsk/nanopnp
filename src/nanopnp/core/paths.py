@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import os
 import sys
-from pathlib import Path
+from pathlib import Path, PurePath, PureWindowsPath
 
 import yaml
 
@@ -142,6 +142,20 @@ def structure_file(name: str) -> Path:
 STORE_ROOT_VARIABLE = "NANOPNP_STORE"
 
 DEFAULT_STORE_DIRNAME = "nanopnp-store"
+
+
+def without_root(text: str, root: PurePath) -> str:
+    """Return ``text`` with each path inside the folder ``root`` written from that folder.
+
+    A Windows path is found with either separator, and as an ``OSError`` writes it, with each
+    backslash doubled. The rest of the path keeps the separators it has.
+    """
+    if not isinstance(root, PureWindowsPath):
+        return text.replace(f"{root}/", "")
+    native = f"{root}\\"
+    for prefix in (native.replace("\\", "\\\\"), native, f"{root}/", f"{root.as_posix()}/"):
+        text = text.replace(prefix, "")
+    return text
 
 
 def store_root() -> Path:

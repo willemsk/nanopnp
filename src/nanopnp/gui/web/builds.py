@@ -19,6 +19,7 @@ from nanopnp.core.errors import (
     Refusal,
     refusal_of,
 )
+from nanopnp.core.paths import without_root
 from nanopnp.core.stages import describe, walk_order
 from nanopnp.gui.solver import Cancelled, Failed, Finished, RunRequest, SolverProcess, Stage
 from nanopnp.gui.web.misread import Misread, misread_at, written_body
@@ -229,9 +230,8 @@ def tool_states(
 
 def relative(refusal: Refusal, root: Path) -> Refusal:
     """Return a refusal with a project's root left out of its words and its file."""
-    prefix = f"{root}/"
-    file = None if refusal.file is None else refusal.file.replace(prefix, "")
-    return replace(refusal, message=refusal.message.replace(prefix, ""), file=file)
+    file = None if refusal.file is None else without_root(refusal.file, root)
+    return replace(refusal, message=without_root(refusal.message, root), file=file)
 
 
 def refusals(project: Project) -> tuple[Problem, ...]:

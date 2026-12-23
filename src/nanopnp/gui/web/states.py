@@ -20,6 +20,7 @@ from nanopnp.core.errors import (
     UnknownNameError,
     classify,
 )
+from nanopnp.core.paths import without_root
 from nanopnp.gui.web import settings
 from nanopnp.gui.web.queue import Queue
 from nanopnp.gui.web.runs import write_sweep
@@ -157,7 +158,7 @@ def boot_project(project: Project, queue: Queue | None = None) -> Workbench:
             raise
         queue.set(entry, "failed", "refused")
         # The project's own folder is not shown: the problems list names the item relative to it.
-        said = str(error).replace(f"{project.root}/", "")
+        said = without_root(str(error), project.root)
         # One the problems list reads from the files is left to it: kept here, it would stand
         # after the value is corrected.
         kept = None if any(each.message == said for each in project.problems()) else said
