@@ -550,6 +550,226 @@ built slides against the new text.
 [ruling-11.md](ruling-11.md) carries the repairs to the writer and names the entries that the
 builder may build.
 
+## Stage 2: the first check of the storyboard's other parts, at `9eecf2e`
+
+The writer handed back the whole storyboard on 23 December 2026: 70 slides, which is the brief's
+limit, with the first part word for word as at `29eb1e0`. The parts of Spikes 1, 3, 4, 5a, 5b
+and 5c and the closing, 47 slides, had been read by no one else. Three new source checkers took
+them the same day, one for Spikes 1, 3 and 4, one for Spikes 5a and 5b, and one for Spike 5c and
+the closing. Each opened the source of every row of its part, 187, 145 and 177 rows, and
+recounted with its own script. Two new readers took K5 on the whole deck in its order, with a key
+that the parent session wrote from `report.md` before it read those parts.
+
+**These parts are not yet checked.** K4 and K7 hold but for one word, the registered words and
+every quoted ruling are exact, and no slide states a result of Spike 4. Twenty-four findings
+must be repaired, most of them under K3 and four under K6. The readers' answers hold every
+element of the key, and about 25 terms must be looked up.
+
+| Mark | Spikes 1, 3 and 4 | Spikes 5a and 5b | Spike 5c and the closing |
+|---|---|---|---|
+| K1, traced | Fail on two statements (B1, B2); every other numeral agrees | Fail on rows, not on values (1, 2, 3, 9); both derived numbers hold | Fail on one statement (1) and one number without a row (13) |
+| K2, verdicts | Holds, with one verdict told in two sentences (m1) | Fail: 5a-06 misstates the verdict and its caveat (4, 5) | Fail: the closing misstates Spike 5a (3) and upgrades Spike 2b (4) |
+| K3, nothing new | Fail (B1 to B7) | Fail (1 to 11) | Fail (1 to 4) |
+| K4, shape | Holds | Fail by one word: the notes of 5a-05 have 81 | Holds; 70 slides |
+| K6, buildable | Fail on two diagrams (B4, B5) | Fail on one setting (12) and six entries with guesses | Fail on one diagram (5) |
+| K7, form | Holds; land not run | Holds; land not run | Holds; land not run |
+
+The writer's counter misses a "%" that punctuation follows, so four counts of Spikes 1 and 3 are
+one or two too low, all under their limits. One checker counts 41 label words on 2-04, where the
+first part's checker counts 40. Seven of the 14 slides of Spikes 5a and 5b stand at exactly 40
+words. The checkers accept the writer's departures from the brief's letter: the closing's
+verdicts as list entries beside the map, the three interactive figures left out, each with its
+reason, and S5b-1 left out for room.
+
+### Spikes 1, 3 and 4
+
+**What must be repaired.**
+
+- **B1. 1-04** says "Nine pores were meshed anew, each with a slightly different radius or
+  thickness". The spike meshed seventeen: nine for the radius and nine for the thickness, which
+  share the unchanged base. The report's caption of S1-2 is loose in the same way.
+- **B2. 4-03's notes** give the set-up mark on the salt to each force field. The brief gives it
+  to one model, at 1 mol/kg.
+- **B3. 1-05's title and grasp** say the current is most sensitive near the rims. That holds for
+  the wall's position. For the wall's charge the second rim lies below the wall's average, and
+  the sides swap with the bias. At 0 mV both curves are zero. The fault comes from the text
+  alternative of A1-1 in `figures.md`.
+- **B4. D1-02** runs all eleven parameters through the mesh and the wall distance. The six of
+  charge pass through neither. Its backward arrow reads "one adjoint solve: every slope", and the
+  brief has one adjoint solve for each quantity.
+- **B5. D3-02** leaves the two force arrows' directions "only drawn". They follow from what is
+  drawn: with a negative wall and a positive bias the flow's part points with the flow, and the
+  charge's part on a negative analyte against it, and the two nearly cancel.
+- **B6. 3-06.** "Outside the mouths both give nothing" reads as both spheres, and the report
+  means both routes. The grasp credits the blocked volume, which alone gives 0.60 to 0.68 of the
+  reference; the version times 3/2 is the one that holds, inside the pore.
+- **B7. Two scopes.** 3-04's title has lost "on this pore". 3-08 tells what the plan may do as
+  what it does; no ruling was given, and the route's range is an open decision.
+
+**What should be repaired.** m1: 3-07 tells one verdict in two sentences. m2: the current's test
+is never introduced before 3-06 and 3-07 judge by it. m3: D3-02 lists the current's routes as
+depicted and draws none. m4: "Solve the empty pore once" on 3-02 hides the small linear flow
+solve that each position still needs. m5: 3-06 does not say that its panels are at +50 mV. m6:
+"its step across the pore" on 3-05 is not explained. m7: 1-03's "wrong by 2.1 × 10⁻²" has lost
+"at 0.1 M". m8: 1-06's "about 0.67 of a solve" has lost what it is set against, and its grasp
+says "about the cost of one solve" where the check says less than one. m9: "least trustworthy" in
+1-05's grasp is a superlative that no source gives. m10: on 4-03 "conductivity 10 to 15 %" reads
+as a range, and "by more than 0.15" does not say of what. m11: four notes use terms that no
+slide explains. m12: four rows of `deck-sources.md` place numbers where they do not stand or
+leave a number without a row. m13: S1-1 on 1-03 keeps "a bump at the upper mouth" for a pore
+that lies on its side. m14: S3-2's text alternative still says "the slice formula". m15: 3-05
+opens on the whole force, and its title is about the two parts. m16: 1-01 says the current's
+slope, and the brief says a quantity's.
+
+**K6, what is still to guess.** 1-01: how the wall's own signs and the signs of the question
+share a line. 1-02: the look, sign and place of the ring of charge. 1-05: the axes' titles and
+units for two curves of different units, the clip at the rims, and the status of each frame.
+3-01: whether wall signs and ions are drawn. 3-03: the fifteen positions, which are uneven, and
+how the circles say that 0.1 to 0.7 is a ratio. 3-05: what the charge's part shows at 0 e, and a
+status word that would print "mark L1". 4-01: the kind of arrow from the box to the pore. 4-02:
+the sign of the slab's charge.
+
+### Spikes 5a and 5b
+
+**What must be repaired.**
+
+1. **5b-04's title** says the coupled law "rests and conducts as v1 does". It rests as the
+   diagonal law does, and v1's spread is 38 to 64 times larger. It conducts as v1 in a neutral
+   bulk alone.
+2. **5a-06's grasp** says "at v1's cost". The source is about the count of iterations. A step
+   costs about three times v1's, as 5b-07 and 5c-10 say.
+3. **5b-01 calls v1's law the diagonal law.** The report gives the diagonal law to the
+   consistent model, and 5b-04 draws the two as separate bars. "As if the other were absent"
+   also says more than its source: in v1 the ions share the field and the steric term.
+4. **5a-06 names the wrong quantity:** "its rest would probably fail". What would fail is the
+   bound on the flow at rest, a ratio to v1's. The rest itself improves at every refinement.
+5. **5a-06 and C-02 say "v1's laws fit one free energy and rest at zero voltage".** The
+   prototype does, which is v1 with three changes. 5a-01 says that v1's laws do not.
+6. **5a-04's grasp** says "as the mesh is refined at a sharp rim". The levels refine the wall
+   alone, and a mesh refined at the rims is untested and one of the open remedies.
+7. **5a-04's 2.63** has lost "at 0.1 M". At 1 M the fifth level gives 1.34, below the fourth.
+8. **5a-02 lists three "tests at rest".** The third, on solver steps, runs a path of biases.
+   5b-04 makes the same slip.
+9. **5a-02 says "all" of v1's laws** come from one energy. The spike's question names the
+   fitted laws, the sterics and the permittivity fit. The mobility and viscosity fits are kept
+   as v1 gives them.
+10. **5a-05 keeps v1's current "within 0.8 %" without a scope.** It holds on the charged
+    cylinder; in the uncharged pore the current falls by 4.4 %, and on ClyA the shift is
+    unmeasured.
+11. **5b-03 states as a rule** that too coarse a mesh makes the solve abort. Coarse cases at a
+    weaker wall charge converged. "Can make" would be true.
+12. **5a-04's setting** says two levels of the blended case were not run. Three were not, and
+    the setting is silent on two gaps of the sharp case.
+
+**What should be repaired.** 13: "nothing should move" on 5a-01 suggests that v1's ions move at
+rest; v1 lacks the Boltzmann distribution, and one sentence of notes would settle it. 14:
+5b-08's first ruling stands with no word on what it decided. 15: the coupled law "adds one term"
+on 5b-02, and its ion–water coefficients are reset too, which is why the current can rise. 16:
+"restores the salt transport" on 5b-04 reads as a physical finding; it is an identity of the law
+in a neutral bulk, with the friction taken from v1's fits. 17: 5b-07's grasp has lost "without
+stabilisation", and no slide of Spike 5b says that the streamline term alone was left out of the
+cost test. 18: four numerals have no row. 19: in 5b-06's notes the 67 against 41 belongs to both
+terms, and the sentence gives it to the streamline term. 20: "between 0.005 and 0.007" on 5a-03
+holds on the meshes the test reads. 21: 5a-04 gives the cause as the sharp rims; the source's
+cause is the permittivity's decrement there. 22: 5b-08 has lost "when they are fed its own
+diffusivity and wind". 23: three diagrams list facts that they do not draw. 24: the notes of
+5a-05 have 81 words.
+
+**K6, what is still to guess.** D5a-01: whether v1's line lies above or below the flat one; the
+sources put it below for Na⁺ at a negative wall. D5a-02: the kinds of its arrows. D5a-05: a bar
+that floats among bars that start at zero. D5a-05 and D5b-04: no table is named for what is
+drawn to scale. D5b-01 and D5b-02: which ion goes right, and how a motion arrow and a force
+arrow on one ion are told apart. D5b-03: which way the ions' path runs; the abort comes while
+the charge is raised at zero voltage, when the drift is normal to the wall. I5a-1: the label of
+the spread's limit. A5b-1: orientation, scale, units and how a negative concentration is shown.
+I5b-1: where 3.7 and 6.4 appear.
+
+### Spike 5c and the closing
+
+**What must be repaired.**
+
+1. **5c-03 calls two further ions "the closest"** to their limit. One tracer on the finest mesh
+   is closer, at 1.26 against 1.4. The fault comes from the text alternative of S5c-1 in
+   `figures.md`.
+2. **5c-03's grasp** says each further species adds a quarter to half a step. The second further
+   ion adds 0.7 to 0.8, and the report gives a step 2.2 to 2.3 times as long for a cation and an
+   anion together, which 5c-04 leaves out where the plan is told what to budget.
+3. **C-02 repeats finding 5 of Spikes 5a and 5b.**
+4. **C-01's grasp** says of Spike 2b that "its repair passed with conditions". There are two
+   repairs; the one the plan takes is registered "fail" on one range, and neither passes at the
+   errors as measured.
+5. **D5c-06 contradicts itself.** The total buffer is a horizontal axis with zero at its right
+   end, and the gate is a line "just under the zero line" that the path "dips under".
+
+**What should be repaired.** 6: C-01 drops "where Spike 2's model holds too" from the block
+beyond the ranges. 7: C-01's text alternative gives the result at the measured errors without
+"exploratory". 8: C-01 says "all pores" without naming the new set of 360. 9: "with any ruling
+of the author beside it" on C-01 is not so. 10: C-04 counts three kinds of thing not run, and
+its third entry is a dependency. 11: 5c-11's grasp gives the limit to assembly; it judges the
+whole step. 12: on 5c-03 and 5c-10 whiskers cross the limits, 3.04 stands beside a limit of 3,
+and no slide says that the test reads medians. 13: the built S5c-1 draws a second diamond, at
+1.015, which the setting does not mention. 14: on C-03, "the trend with the mesh" names no
+quantity, "converges without the gate" has lost "exploratory", and "Wave 1" and "Wave 2b" are
+unexplained. 15: 5c-08's notes tell the check's estimate of times and lengths as fact. 16:
+5c-07's notes drop "at ±100 mV", and "6 nm pore" will be read as a diameter. 17: 5c-04 and 5c-06
+do not say what the check did not test. 18: 5c-01's notes put every part on the cylinder, and
+Part III also ran on ClyA. 19: five rows cite a line that does not carry the item. 20:
+"affordable" on 5c-04 is the report's word for the reacting species. 21: C-02 drops "plan a cost
+item" and quotes a ruling without what it decided. 22: "one idea at a time" on C-04 has no
+source, and "left out the streamline term alone" reads two ways.
+
+**K6, what is still to guess.** 5c-01: how the further ions differ from the salt's. 5c-02: how
+many dots and ions are drawn. 5c-05: which species the reaction arrows join; a ring of four
+would be wrong chemistry. 5c-10: whether the second diamond stays. C-01 and C-02: entries said
+to open with the spike's number open with the word "Spike". C-03's list has about 270 words, and
+its fit is untested.
+
+### K5, the readers
+
+Every element of the key is in the answers, for all six spikes; the reader of Spike 3 does not
+mention the linear flow solve at each position. The parent session's extract first dropped the
+closing's lists, by a fault of its script; the same reader then read the closing again with its
+lists, and with them could say what the plan may do, what is open and what no spike tested.
+
+**Terms that must be looked up.**
+
+- *Spike 1:* the three quantities and three states of 1-03, and its 13 rows against 11
+  parameters; "at one state" on 1-04.
+- *Spike 3:* the factor of 3/2; the first and the second force route, which no slide tells
+  apart.
+- *Spike 4:* the 0.15 of 4-03.
+- *Spike 5a:* "force on the water, from the composition"; "v1 with its own dielectric forces";
+  "prototype without the cancelling force".
+- *Spike 5b:* "diagonal law", by finding 3.
+- *Spike 5c:* "v1's fitted corrections"; "the gate replaced by a record".
+- *The closing:* "Wave 1" and "Wave 2b"; "the sources"; "smoothing metric"; "the step between
+  meshes"; "hold on coarser walls".
+- *Rulings that set a spike up:* "Confirm both", "one diagnostic" and "the parent session" on
+  1-06 and C-01; "units", "unit rate" and "under the author's delegation" on 4-04; "Exact wall
+  distance (Recommended)" on 5b-08 and C-02.
+
+The hardest slides are 4-04, 3-06 and 3-05, and 5b-04, 5a-04 and C-03. Where the readers were
+still lost: 5a-03's title has the ions in balance and 5a-04's has the flow at rest larger than
+v1's, with no absolute size for that flow; "barely move" on 5a-05 stands beside a bar of −24 %;
+5c-08 says not sound, usable and "Sound for planning" at once; 5c-04 gives limits to an
+iterative solver that 5c-03 says has none; 3-07's "at any ratio" clashes with the uncharged
+case that matches on 3-06; C-03 brings two numbers that the spikes' own slides never showed;
+and the deck ends on a list of caveats.
+
+### What the check corrected outside the storyboard
+
+Five statements of documents already approved or accepted are loose or wrong. In `report.md`:
+the caption of S1-2, "nine freshly meshed pores"; Spike 5c's "Every part ran on Spike 5a's
+charged cylinder"; and "two salts" in Spike 5a's limits, which is one salt at two
+concentrations. In `figures.md`: the text alternatives of S5c-1 and of A1-1, by findings 1 and
+B3. The author answered "Correct all five (Recommended)" on 23 December 2026.
+
+**Not checked:** `just land`; any slide or module in a browser; the modules of I3-1, I5a-1,
+I5b-1, A1-1 and A5b-1, which are not built; the eight ratios of the iterative solver that S5c-1
+prints, beyond the spike's own table.
+
+[ruling-12.md](ruling-12.md) carries the repairs to the writer, with the author's three answers.
+
 ## Stage 2: the third check of the static figures, at `ee4b99b`
 
 The builder made the six repairs of ruling 8, and the same checker read them on 23 December 2026.
