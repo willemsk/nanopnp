@@ -1,11 +1,28 @@
 # WP8.29 — The sweep's generators and the cluster script
 
-**Status: in progress.** Written on 23 December 2026 by Fable 5.2 at high, for the package's signals: its
+**Status: delivered, 23 December 2026.** Written on 23 December 2026 by Fable 5.2 at high, for the package's signals: its
 entry in the phase plan left three things open. One helper drafted and finished it, resumed with the author's answers,
 and a fresh helper on Fable 5.2 at high, the author's choice, wrote in the fixes of its review
 ([the report](../../code_reviews/wp8.29.md)). Inherits the Phase 8 plan's entry, its criteria 14 and 18 and its open
 decision 11, the audit ledger's lines 4.5-7 to 4.5-10, and [WP8.28](wp8.28-studys-runs-and-setup.md)'s reads of a
 sweep and of a run to come.
+
+**Built.** An axis of a sweep file makes its values by `generate:`, draws them by `sample:` or reads them from a `csv:`
+(FR-24), each point of a sample solved alone (RUL-8.29-1); a plan says each axis's origin and one time with its basis
+(FR-25, WB-145); `nanopnp sweep script` writes a Slurm or a shell script (CON-07) and `nanopnp sweep import` copies a CSV
+in. Sweep's form writes and shows all of it (FR-31, FR-39; WB-46, WB-144). VER-123 (a) to (m) hold in the files under
+*Verification*; VER-108 (g) is amended; the ledger's lines 4.5-7 to 4.5-10 are fixed. Live: `SweepDocument.imported`,
+`sweep.estimate.estimate` and `words`, `ProjectRuns.stage_times` and `sweep.cluster`'s texts are the one source of
+the command line's and the screen's answers (QR-13); a run record's `built_seconds`; a form's `tips`, Sweep's alone
+until the chore of [REV-8.29-1](../../project/review/REV-8.29-1.md). Evidence:
+[the measures](../../design/audit/wp8.29.json), [the walk](../../design/audit/wp8.29-criteria.md) and
+[the author's marks](../../design/reviews/2026-12-23-sweep.md).
+
+> **Outcome — the author's marks changed how a form explains itself, which the plan did not foresee.** At the digest,
+> eleven of thirteen cards were kept. The two marked asked for rules across the whole workbench: explanations behind (i)
+> symbols, and names above their boxes in a narrow pane. Sweep has both, *Points from a CSV* folds, and every other
+> screen follows in a chore right after the merge (RUL-8.29-5, RUL-8.29-6); a CSV's path stays in the window of
+> *Browse…* (RUL-8.29-7).
 
 This plan executes the [Phase 8 plan](phase-8-the-workbench-rebuilt.md)'s WP8.29 entry. `SPECIFICATION.md` governs;
 every identifier here is a pointer into it, and where they disagree the plan is wrong.
@@ -430,7 +447,7 @@ kept by a `Stamped`, so read once while the file stands; `follow.py:_read` stamp
   new key among its lines; done when the code and review say so. **Executor:** main
 - [x] 16. The digest of Sweep, round 3 of `study` (`/np-gui publish`, then `collect`), its marks applied; done when
   the code and review say so. **Executor:** main
-- [ ] 17. This plan's Outcome and status, `current.md` and the hand-off; done when the land's push gate passes.
+- [x] 17. This plan's Outcome and status, `current.md` and the hand-off; done when the land's push gate passes.
   **Executor:** main
 
 ### Verification
