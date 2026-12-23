@@ -161,8 +161,9 @@ points again one at a time, then goes on in parallel. A point whose worker is ki
 recorded as failed, with a message that names memory as the likely cause, and the other points still
 run. To avoid it, use fewer `--workers`: each one holds a whole solve in memory.
 
-In the workbench, a sweep is one row of a study's *Runs*, from which you can cancel it, retry its
-failed points, or run the ones left over
+In the workbench, a study's *Sweep* tool sets up a sweep, shows its points, and estimates its time
+([Setting up a sweep](workbench.md#setting-up-a-sweep)). Once started, a sweep is one row of the study's
+*Runs*, from which you can cancel it, retry its failed points, or run the ones left over
 ([Sweeps in Runs](workbench.md#sweeps-manifests-and-differences-in-runs)).
 
 ### How long a sweep will take
@@ -241,7 +242,8 @@ workers without editing the script.
 ### Keeping a project's runs together
 
 If the sweep belongs to a project, add `--runs <project-folder>/runs` to `sweep script` (or to
-`sweep run`), so that the run folders land where the project lists them.
+`sweep run`), so that the run folders land where the project lists them. In the workbench, *Write
+cluster script* in a study's *Sweep* does this for you and keeps the script in the project.
 
 ### Dispatching points yourself
 

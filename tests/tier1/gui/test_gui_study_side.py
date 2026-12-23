@@ -604,8 +604,13 @@ def test_ver123_j_a_linked_csv_gone_is_named_with_its_reason_and_can_be_replaced
     listed.unlink()
     study_logic.forget(bench.model())
     linked, reason = _axis_lines(bench)
-    assert linked == "Linked: ../inputs/points.csv" and "points.csv is not there" in reason
-    actions = _actions(bench.pane("sweep"))
+    assert linked == "Linked: ../inputs/points.csv"
+    assert reason == (
+        "The CSV of points inputs/points.csv is not there. Put it back, or name another file."
+    )
+    form = bench.pane("sweep")
+    assert _notes(form)["plan"]["lines"] == ["The CSV of points is not read. Its axis says why."]
+    actions = _actions(form)
     assert "not read" in str(actions["sweep"]["held"])
     assert "not read" in str(actions["copy-points"]["held"])
     _refused(bench, "is not there", action="copy-points")

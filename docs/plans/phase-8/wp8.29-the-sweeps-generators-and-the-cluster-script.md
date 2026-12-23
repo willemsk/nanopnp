@@ -373,6 +373,11 @@ read, the form's note gives the loader's words in place of `No axis yet.`, and i
 kept by a `Stamped`, so read once while the file stands; `follow.py:_read` stamps each under `points`, and
 `_texts`' signature takes the stamps of the study's own.
 
+> **Outcome — a CSV's refusal in its own words, and *Plan* never empty.** The marks' walk
+> ([K1 to K4](../../design/audit/wp8.29-criteria.md)) found the loader's document head before the reason, and *Plan* an
+> empty box where a sweep does not plan. `LinkedCsv.refusal` now holds the CSV's own refusal, and *Plan* says where the
+> reason stands.
+
 ### Work items
 
 - [x] 1. `sweep/generate.py`, `sweep/document.py`, `specification/05-software-design/03-4-sweeps.md`: generated
@@ -419,7 +424,7 @@ kept by a `Stamped`, so read once while the file stands; `follow.py:_read` stamp
   the form's browser tests and a kit state with the form in *Sample* (D9, D10); done when
   `tests/gui/suites/test_gui_study.py` passes. **Executor:** main
 - [x] 14. Compaction checkpoint. **Executor:** main
-- [ ] 15. `docs/design/audit/wp8.29.json`, `docs/design/audit/wp8.29-criteria.md`, `audit-ledger.md`,
+- [x] 15. `docs/design/audit/wp8.29.json`, `docs/design/audit/wp8.29-criteria.md`, `audit-ledger.md`,
   `docs/guide/workbench.md`, `docs/guide/sweeps.md`, `changelog.d/wp8.29.md`: the marks K1 to K4 on Sweep by
   `render_workbench.py --kit`, the ledger's lines 4.5-7 to 4.5-10, the guide and the changelog, the run record's
   new key among its lines; done when the code and review say so. **Executor:** main

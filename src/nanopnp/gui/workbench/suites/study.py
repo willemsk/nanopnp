@@ -2646,8 +2646,9 @@ class _Form:
     def _plan_lines(self, found: Any, warned: Sequence[str]) -> list[str]:  # noqa: ANN401 - a Planned
         plan = found.plan
         if plan is None:
-            # A sweep that does not plan says why in its note; NO_SWEEP is for one with no axis.
-            return [] if found.refusal is not None else [NO_SWEEP]
+            # A sweep that does not plan says where its reason stands, one with no axis NO_SWEEP.
+            reason = None if found.refusal is None else self.side._sweep_held(self.model)
+            return [reason or NO_SWEEP]
         waves = len({point.wave for point in plan.points})
         lines = [
             f"Waves: {waves}, over {len(plan.points)} point{'' if len(plan.points) == 1 else 's'}."

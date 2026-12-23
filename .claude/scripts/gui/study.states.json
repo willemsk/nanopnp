@@ -1,5 +1,5 @@
 {
-  "about": "Study's states, keys and measures (WP8.10's items 5 and 7), over the solved fixture (states.boot(\"solved\"): the charged tube's study, solved once with its record and swept over two biases): kit.cjs --phase frame measures K1, K2, K3 and K11 (render_workbench.py --kit <out> --states <this file> --only k1,k2,k3,k11). A step is shoot.cjs's, as physics.states.json says; \"@<macro>\" stands for the macro's steps. What Study holds of a study (the whole case shown, the run picked, the adders' boxes) and what a run writes are the server's, so the states that write stand on servers of their own: `written` takes the whole case shown, then a variable added with its unit, then the solver chosen in More values with its list open; `picked` the older record picked in Runs; `swept` its sweep opened and picked, then the run's manifest and its differences from the sweep's first point; `stopped` the sweep run again on a mesh of size scale 0.5, the question of Cancel sweep over it, then the sweep cancelled and opened, once React Aria's announcer has dropped the pressed button it named, 7 s after the press (its label left with the button, which K1 finds); `running` the study's sweep run again, its two points recorded, then a run at 0.13 V on a mesh of size scale 0.5, about 100 s, the queue's fifth entry after the boot's two and the sweep's two, its Runs while it runs and the log filtered by it. The states over `shared` are WP8.32's: the project map, what a model's change reaches lit, at 1280 and 600 px, and beside a run out of date; Runs with one; and Study setup's note of a ladder left off. The states: each tool; Sweep's form as a sample of the bias and the concentration (`sampled`) and as every combination of symmetric steps of the bias with the concentration (`crossed`), each on a server of its own; the whole case; a variable; the solver; a record picked; a sweep opened and picked; a run's manifest; two runs' differences; a sweep's cancelling asked, and the sweep stopped; Runs' tabs beside those of the other tools; New study's dialog; a run running; the log filtered by it; Runs at 2560 x 1440 and in a page 600 px wide, its three views tabs of one area. K3's 28 key actions: Study shown; Overview's row, the whole case on and off, a model opened and Study again; Study setup's row, the bias typed, its link under Before the run, and reset, an output on and off, the solver chosen under More values and its word, the map's physics cell and Study again; Sweep's row, an axis's removal asked and kept; Runs' row, the older record picked by the arrows and Enter, the sweep opened, its first point picked and the sweep shut, then Run 1 chosen under Diff with and Diff two runs; New study's dialog opened and closed. The keys' server is put back as it booted (`as-booted`) and runs the study once at 0.1 V (`second-record`) before each theme's run, so that Runs lists two records to pick between.",
+  "about": "Study's states, keys and measures (WP8.10's items 5 and 7), over the solved fixture (states.boot(\"solved\"): the charged tube's study, solved once with its record and swept over two biases): kit.cjs --phase frame measures K1, K2, K3 and K11 (render_workbench.py --kit <out> --states <this file> --only k1,k2,k3,k11). A step is shoot.cjs's, as physics.states.json says; \"@<macro>\" stands for the macro's steps. What Study holds of a study (the whole case shown, the run picked, the adders' boxes) and what a run writes are the server's, so the states that write stand on servers of their own: `written` takes the whole case shown, then a variable added with its unit, then the solver chosen in More values with its list open; `picked` the older record picked in Runs; `swept` its sweep opened and picked, then the run's manifest and its differences from the sweep's first point; `stopped` the sweep run again on a mesh of size scale 0.5, the question of Cancel sweep over it, then the sweep cancelled and opened, once React Aria's announcer has dropped the pressed button it named, 7 s after the press (its label left with the button, which K1 finds); `running` the study's sweep run again, its two points recorded, then a run at 0.13 V on a mesh of size scale 0.5, about 100 s, the queue's fifth entry after the boot's two and the sweep's two, its Runs while it runs and the log filtered by it. The states over `shared` are WP8.32's: the project map, what a model's change reaches lit, at 1280 and 600 px, and beside a run out of date; Runs with one; and Study setup's note of a ladder left off. The states: each tool; Sweep's form as a sample of the bias and the concentration (`sampled`) and as every combination of symmetric steps of the bias with the concentration (`crossed`, whose second state writes its cluster script and shows the form's end), and with its points in a linked CSV (`linked`, the CSV `points.csv` of the servers' home, which a value \"@home/<name>\" names), each on a server of its own; the whole case; a variable; the solver; a record picked; a sweep opened and picked; a run's manifest; two runs' differences; a sweep's cancelling asked, and the sweep stopped; Runs' tabs beside those of the other tools; New study's dialog; a run running; the log filtered by it; Runs at 2560 x 1440 and in a page 600 px wide, its three views tabs of one area. K3's 35 key actions: Study shown; Overview's row, the whole case on and off, a model opened and Study again; Study setup's row, the bias typed, its link under Before the run, and reset, an output on and off, the solver chosen under More values and its word, the map's physics cell and Study again; Sweep's row, an axis removed and brought back, then its sweep drawn as a sample, a new seed, every combination, the bias in symmetric steps with another origin, the five undone, and its cluster script written; Runs' row, the older record picked by the arrows and Enter, the sweep opened, its first point picked and the sweep shut, then Run 1 chosen under Diff with and Diff two runs; New study's dialog opened and closed. The keys' server is put back as it booted (`as-booted`) and runs the study once at 0.1 V (`second-record`) before each theme's run, so that Runs lists two records to pick between.",
   "servers": {
     "solved": {
       "state": "solved",
@@ -46,6 +46,10 @@
       "recent": true
     },
     "crossed": {
+      "state": "solved",
+      "recent": true
+    },
+    "linked": {
       "state": "solved",
       "recent": true
     }
@@ -243,6 +247,59 @@
       {
         "wait": 500
       }
+    ],
+    "crossed-axes": [
+      {
+        "write": "study/set",
+        "values": {
+          "root": "@root",
+          "item": "study/charged-tube",
+          "tool": "study:sweep",
+          "field": "sweep-mode",
+          "value": "every"
+        }
+      },
+      {
+        "write": "study/set",
+        "values": {
+          "root": "@root",
+          "item": "study/charged-tube",
+          "tool": "study:sweep",
+          "field": "axis-form:0",
+          "value": "symmetric"
+        }
+      },
+      {
+        "write": "study/set",
+        "values": {
+          "root": "@root",
+          "item": "study/charged-tube",
+          "tool": "study:sweep",
+          "field": "axis-max:0",
+          "value": 0.15
+        }
+      },
+      {
+        "write": "study/set",
+        "values": {
+          "root": "@root",
+          "item": "study/charged-tube",
+          "tool": "study:sweep",
+          "field": "axis-count:0",
+          "value": 3
+        }
+      },
+      {
+        "write": "study/set",
+        "values": {
+          "root": "@root",
+          "item": "study/charged-tube",
+          "tool": "study:sweep",
+          "field": "sweep-add",
+          "value": "electrolyte.concentration_M"
+        },
+        "unless": "[data-region=\"properties\"] [data-row=\"axis-1\"]"
+      }
     ]
   },
   "states": [
@@ -339,14 +396,54 @@
       "steps": [
         "@reset",
         "@sweep",
+        "@crossed-axes",
+        {
+          "wait": 2000
+        }
+      ]
+    },
+    {
+      "id": "sweep-script",
+      "server": "crossed",
+      "steps": [
+        "@reset",
+        "@sweep",
+        "@crossed-axes",
         {
           "write": "study/set",
           "values": {
             "root": "@root",
             "item": "study/charged-tube",
             "tool": "study:sweep",
-            "field": "sweep-mode",
-            "value": "every"
+            "action": "write-script"
+          }
+        },
+        "[data-region=\"properties\"] [data-field=\"script-scheduler\"] button.np-SelectButton",
+        {
+          "press": "Escape"
+        },
+        {
+          "focus": "[data-region=\"properties\"] button[data-action=\"write-script\"]"
+        },
+        {
+          "wait": 2000
+        }
+      ]
+    },
+    {
+      "id": "sweep-linked",
+      "server": "linked",
+      "steps": [
+        "@reset",
+        "@sweep",
+        {
+          "write": "study/set",
+          "values": {
+            "root": "@root",
+            "item": "study/charged-tube",
+            "tool": "study:sweep",
+            "field": "points-linked",
+            "value": true
           }
         },
         {
@@ -355,38 +452,8 @@
             "root": "@root",
             "item": "study/charged-tube",
             "tool": "study:sweep",
-            "field": "axis-form:0",
-            "value": "symmetric"
-          }
-        },
-        {
-          "write": "study/set",
-          "values": {
-            "root": "@root",
-            "item": "study/charged-tube",
-            "tool": "study:sweep",
-            "field": "axis-max:0",
-            "value": 0.15
-          }
-        },
-        {
-          "write": "study/set",
-          "values": {
-            "root": "@root",
-            "item": "study/charged-tube",
-            "tool": "study:sweep",
-            "field": "axis-count:0",
-            "value": 3
-          }
-        },
-        {
-          "write": "study/set",
-          "values": {
-            "root": "@root",
-            "item": "study/charged-tube",
-            "tool": "study:sweep",
-            "field": "sweep-add",
-            "value": "electrolyte.concentration_M"
+            "field": "points-file",
+            "value": "@home/points.csv"
           }
         },
         {
@@ -977,6 +1044,13 @@
       "sweep-row",
       "remove-axis",
       "remove-axis-undone",
+      "sample",
+      "new-seed",
+      "every",
+      "axis-steps",
+      "axis-origin",
+      "steps-undone",
+      "write-script",
       "runs-row",
       "pick-record",
       "open-sweep",
@@ -1312,6 +1386,88 @@
         {
           "press": "Enter"
         }
+      ],
+      "sample": [
+        {
+          "focus": "[data-region=\"properties\"] [data-field=\"sweep-mode\"] button.np-SelectButton",
+          "back": true
+        },
+        {
+          "choose": "Sample"
+        }
+      ],
+      "new-seed": [
+        {
+          "focus": "[data-region=\"properties\"] button[data-action=\"new-seed\"]"
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "every": [
+        {
+          "focus": "[data-region=\"properties\"] [data-field=\"sweep-mode\"] button.np-SelectButton",
+          "back": true
+        },
+        {
+          "choose": "Every"
+        }
+      ],
+      "axis-steps": [
+        {
+          "focus": "[data-region=\"properties\"] [data-field=\"axis-form:0\"] button.np-SelectButton"
+        },
+        {
+          "choose": "Symmetric"
+        }
+      ],
+      "axis-origin": [
+        {
+          "focus": "[data-region=\"properties\"] [data-field=\"axis-origin:0\"] button.np-SelectButton"
+        },
+        {
+          "choose": "-0.05"
+        }
+      ],
+      "steps-undone": [
+        {
+          "press": "Control+z"
+        },
+        {
+          "wait": 800
+        },
+        {
+          "press": "Control+z"
+        },
+        {
+          "wait": 800
+        },
+        {
+          "press": "Control+z"
+        },
+        {
+          "wait": 800
+        },
+        {
+          "press": "Control+z"
+        },
+        {
+          "wait": 800
+        },
+        {
+          "press": "Control+z"
+        },
+        {
+          "wait": 800
+        }
+      ],
+      "write-script": [
+        {
+          "focus": "[data-region=\"properties\"] button[data-action=\"write-script\"]"
+        },
+        {
+          "press": "Enter"
+        }
       ]
     },
     "checks": {
@@ -1342,7 +1498,14 @@
       "pick-point": "(s) => (s.probes[V.runs]?.picked || []).some((key) => key.startsWith('point:'))",
       "shut-sweep": "(s, b) => s.probes[V.runs].rows < b.probes[V.runs].rows && s.probes[V.runs].picked.some((key) => key.startsWith('sweep:'))",
       "diff-with": "(s) => (s.fields['diff-with'] || '').startsWith('Run 1')",
-      "diff": "(s) => (s.probes[V.differences]?.rows || 0) > 0"
+      "diff": "(s) => (s.probes[V.differences]?.rows || 0) > 0",
+      "sample": "(s) => 'sample-seed' in s.fields && 'range-min:0' in s.fields",
+      "new-seed": "(s, b) => Number(s.fields['sample-seed']) === Number(b.fields['sample-seed']) + 1",
+      "every": "(s) => 'axis-form:0' in s.fields && !('sample-seed' in s.fields)",
+      "axis-steps": "(s) => 'axis-max:0' in s.fields && 'axis-zero:0' in s.fields",
+      "axis-origin": "(s, b) => s.fields['axis-origin:0'] !== b.fields['axis-origin:0']",
+      "steps-undone": "(s) => 'axis:0' in s.fields && 'points-linked' in s.fields",
+      "write-script": "(s) => s.notes.includes('script')"
     }
   }
 }

@@ -1,0 +1,71 @@
+{
+  "about": "WP8.29's Sweep measured against the Phase 8 plan's criterion 4 (item 15), on 23 December 2026, at 1440 x 900 in Playwright's Chromium 159.0.8154.112 on SwiftShader, four cores, on f52b0e2b with this item's changes to the kit. study.states.json holds 32 states, four of them the package's: sweep-sample (the bias and the concentration as a Latin hypercube of 8 points), sweep-crossed (the bias in symmetric steps with the concentration typed) and, added here, sweep-linked (three points of a linked CSV, points.csv of the servers' home, which render_workbench.py now writes and a state names as @home/points.csv) and, added for the digest (item 16), sweep-script (the crossed sweep's form at its end, its cluster script written). They and sweep, whose form changed, were measured; the other 27 states draw no control the package changes. K3's order gains seven actions after an axis's removal: sample, new-seed, every, axis-steps, axis-origin, steps-undone and write-script. Three runs: render_workbench.py --kit <r> --states .claude/scripts/gui/study.states.json --state-ids sweep,sweep-sample,sweep-crossed --only k1,k2,cut --shots <r>/shots --json, and --only k1,k2,cut,k3,k11 over a copy that holds sweep-linked alone with the dock on the keys' server, which starts two servers in place of thirteen; then --only k1,k2,cut --shots over a copy that holds the five states, whose counts stand below. K4 is the walk (wp8.29-criteria.md).",
+  "marks": {
+    "K1": {
+      "met": true,
+      "runs": 10,
+      "failing": 0,
+      "states": "sweep, sweep-sample, sweep-crossed, sweep-script and sweep-linked in both themes",
+      "also": "The walk ran axe's WCAG 2.2 A and AA rules over the form with its CSV gone and with a script written, 0 violations in each. Within 7 s of Copy into the sweep, role-img-alt is found: React Aria's announcer names the pressed button, which left, as wp8.28.json says of sweep-stopped."
+    },
+    "K2": {
+      "met": true,
+      "runs": 20,
+      "failing": 0
+    },
+    "cut": {
+      "met": true,
+      "runs": 20,
+      "failing": 0,
+      "listed": 0
+    },
+    "K3": {
+      "met": true,
+      "good": {
+        "light": 35,
+        "dark": 35,
+        "of": 35
+      },
+      "regions": "the six reached both ways in each theme, none unringed: 65 presses forward and 70 back in each"
+    },
+    "K4": {
+      "met": true,
+      "pass": 39,
+      "fail": 0,
+      "not_applicable": 16,
+      "walk": "wp8.29-criteria.md"
+    },
+    "K11": {
+      "met": true,
+      "dock": {
+        "tabs": 6,
+        "tabsWired": 6,
+        "separators": 14,
+        "separatorsGood": 14
+      },
+      "keys": {
+        "found": true,
+        "orientation": "vertical",
+        "moved": true,
+        "valueBefore": "47",
+        "valueAfter": "54"
+      }
+    }
+  },
+  "view_area": {
+    "the five states": 962
+  },
+  "faults_fixed": [
+    "Where a sweep did not plan, Plan was an empty box, heard as \"Note:\": it now says where the reason stands (suites/study.py; VER-123 (j)).",
+    "A linked CSV that does not read was refused with the loader's document head and the axis's internal name before the reason: the row and Points now give the reason alone (gui/web/study.py; VER-123 (j))."
+  ],
+  "looks": [
+    "At 1440 x 900 the properties pane is 230 px wide, so the axis label concentration, M breaks inside the word. For the digest.",
+    "The mode Every combination is cut to \"Every combin...\" in its choice at 1440 x 900, whole in the opened list. For the digest.",
+    "In Stepped list, Points from a CSV takes about 300 of the form's 700 px, so Plan and Cluster script are reached by scrolling. For the digest.",
+    "Keep the file linked starts off. For the digest.",
+    "A linked CSV that is gone shows its whole path twice in its row, once as the link and once in the reason. For the digest."
+  ],
+  "page_errors": 0,
+  "shared_table": "FormTable.tsx names a field that has no column by the field's label. No other suite's table holds such a field (read in the code: the rows of every other table hold one field, or no more than its columns name), so the other states files were not run."
+}

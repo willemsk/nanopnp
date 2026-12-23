@@ -445,7 +445,8 @@ continuum, and physics model into a new study.
     run builds and which it reuses from the store, how long those stages took the last time a run
     built them all, the outputs, the threads, and the study's physics. The time is a record of an
     earlier run, not a prediction. Each value the study sets itself is a link to its field.
-- **Sweep** configures sweep axes with live point/wave counts and a *Points* status table.
+- **Sweep** sets which values the study runs over, says how many points that makes and about how long
+  they take, and lists every point in the *Points* table. See [Setting up a sweep](#setting-up-a-sweep).
 - **Runs** launches studies through the queue and displays three coordinated panels (stacked into
   tabs below 640 px): live *Convergence* plots per continuation rung, a *Rungs* summary table, and
   a *Runs* list with bias, current, and conductance columns. Two more tabs behind *Convergence*,
@@ -468,6 +469,40 @@ To run every study that has not run yet, open the project map (click the project
 that a check refuses.
 
 ![The Runs tool of the Study suite: the picked run's state beside a convergence plot of residual and update against Newton step, the table of continuation rungs, and the list of runs with bias, current and conductance, a sweep as one row under them](img/workbench-study.png)
+
+#### Setting up a sweep {#setting-up-a-sweep}
+
+Under *Add axis*, choose what the sweep varies: an exposed value, a variable, or a whole model. Then
+choose under *Combine rows as* how the rows make points:
+
+- **Every combination** runs each value of one row with each value of the others. Type a row's values,
+  or have them made: *Linear* and *Logarithmic* steps between two ends, or *Symmetric* steps on both
+  sides of zero. The row lists the values it makes. *Origin* is the value the sweep starts from; choose
+  the easiest one to solve, usually the smallest bias.
+- **Stepped list** takes the first value of every row for the first point, the second for the second,
+  and so on. A row with one value keeps it.
+- **Sample** draws points at random between each row's *Minimum* and *Maximum*, by Latin hypercube or
+  Sobol sampling. The same seed always draws the same points, and *New seed* draws others. Only values
+  that are numbers can be sampled.
+
+To use a table of points you already have, choose *Stepped list* and pick a CSV file under *Import
+points…*. Its first row names the case fields, as in
+[Points from a CSV file](sweeps.md#points-from-a-csv-file). By default the rows are copied into the
+sweep, where you can edit them. Turn on *Keep the file linked* first if the sweep should follow the file
+instead: it is then planned again whenever the file changes, and *Copy into the sweep* ends the link. If
+a linked file is missing or cannot be read, the form says why and *Run sweep* waits until you put the
+file back, import another, or remove the axis.
+
+*Points* lists each point's values, its wave, the point it starts from (or *from scratch*), the stages
+it builds, and its state. *Plan* counts the points and the waves and estimates the running time from the
+study's earlier solves, at the number of *Solves at once* in the settings; run the study once to get a
+first estimate. [How long a sweep will take](sweeps.md#how-long-a-sweep-will-take) explains what the
+estimate counts.
+
+Press *Run sweep* to run the points here. To run them on a cluster, choose *Slurm* or *Shell script*
+under *Cluster script* and press *Write cluster script*. The files are written into the sweep's own folder
+under `sweeps/`, which the form names. They hold this computer's paths, so write them on the machine that
+will run them.
 
 #### Sweeps, manifests, and differences in Runs {#sweeps-manifests-and-differences-in-runs}
 

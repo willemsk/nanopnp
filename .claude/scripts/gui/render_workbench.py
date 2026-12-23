@@ -171,6 +171,9 @@ TRIAL_CASE = HERE / "trial.case.yaml"
 MEASURED = "bias,current,err\n-50,-1650,80\n-25,-830,50\n0,4,30\n25,870,50\n50,1760,90\n"
 """A measured current against the bias in the servers' home, near the charged tube's solved one."""
 
+POINTS = "boundary_conditions.bias_V,electrolyte.concentration_M\n0.05,0.15\n0.1,0.15\n0.1,1.0\n"
+"""Points of a sweep in the servers' home, a row each, which Sweep imports."""
+
 
 def install_boards(site: Path, boards: bool = True) -> None:
     """Write the boards' distribution into ``site``, or only the gallery's if not ``boards``."""
@@ -211,7 +214,7 @@ def install_gallery(site: Path) -> None:
 
 
 def make_home(out: Path) -> Path:
-    """Write the servers' home: two project folders, a case file and a measured file."""
+    """Write the servers' home: two project folders, a case file, a measured file and points."""
     home = out / "home"
     if home.exists():
         shutil.rmtree(home)
@@ -219,6 +222,7 @@ def make_home(out: Path) -> Path:
         (home / "Projects" / name).mkdir(parents=True)
     shutil.copy(TRIAL_CASE, home / "charged-tube.case.yaml")
     (home / "measured.csv").write_text(MEASURED, encoding="utf-8")
+    (home / "points.csv").write_text(POINTS, encoding="utf-8")
     return home
 
 
@@ -579,8 +583,13 @@ def write_try_states(spec: dict[str, Any], address: str, folder: Path, site: Pat
     )
 
 
-def resolve(addresses: dict[str, str], spec: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Return the states file with each state's address and its macros expanded, for ``kit.cjs``."""
+def resolve(
+    addresses: dict[str, str], spec: dict[str, Any] | None = None, home: Path | None = None
+) -> dict[str, Any]:
+    """Return the states file with each state's address and its macros expanded, for ``kit.cjs``.
+
+    With ``home``, a write's value ``@home/<name>`` is that file of the servers' home, by its path.
+    """
     spec = SPEC if spec is None else spec
 
     def expanded(steps: list[Any]) -> list[Any]:
@@ -588,9 +597,16 @@ def resolve(addresses: dict[str, str], spec: dict[str, Any] | None = None) -> di
         for step in steps:
             if isinstance(step, str) and step.startswith("@"):
                 out += expanded(spec["macros"][step[1:]])
+            elif isinstance(step, dict) and "values" in step:
+                out.append({**step, "values": {k: at_home(v) for k, v in step["values"].items()}})
             else:
                 out.append(step)
         return out
+
+    def at_home(value: object) -> object:
+        if home is None or not isinstance(value, str) or not value.startswith("@home/"):
+            return value
+        return str((home / value.removeprefix("@home/")).resolve())
 
     def placed(entry: dict[str, Any]) -> dict[str, Any]:
         return {
@@ -621,7 +637,7 @@ def measure(out: Path, script_args: list[str], frames: bool = False) -> int:
     out.mkdir(parents=True, exist_ok=True)
     site = out / "site"
     install_boards(site, spec.get("boards", True))
-    make_home(out)
+    home = make_home(out)
     used = {state["server"] for state in spec["states"]} | {
         spec[part]["server"] for part in ("dock", "keys", "measures") if part in spec
     }
@@ -643,7 +659,9 @@ def measure(out: Path, script_args: list[str], frames: bool = False) -> int:
                 "keys": {**spec["keys"], "server": names[0]},
             }
         resolved = out / "states.json"
-        resolved.write_text(json.dumps(resolve(addresses, spec), indent=2) + "\n", encoding="utf-8")
+        resolved.write_text(
+            json.dumps(resolve(addresses, spec, home), indent=2) + "\n", encoding="utf-8"
+        )
         command = (
             ["node", str(HERE / "frames.cjs"), "--states", str(resolved)]
             if frames
