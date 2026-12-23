@@ -25,7 +25,7 @@ from nanopnp.io.results import Column
 from nanopnp.io.runs import read_record
 from nanopnp.io.store import Store
 from nanopnp.pipeline.run import read_run
-from nanopnp.sweep.plan import ID_LENGTH
+from nanopnp.sweep.plan import ID_LENGTH, plan_from_document
 
 SET = "electrolyte.parameters"
 SALT = "salt.yaml"
@@ -330,3 +330,67 @@ def test_fr32_a_measured_file_whose_entry_is_not_written_leaves_only_a_copy_that
     assert copy.is_file() is held
     assert not list(copy.parent.glob(".*"))
     assert action() == "iv" and copy.is_file()
+
+
+# -- a sweep's linked CSV of points -------------------------------------------
+
+
+def _identities(project: Project, study: str) -> list[str]:
+    source = project.root / "sweeps" / f"{study}.sweep.yaml"
+    return [point.point_id for point in plan_from_document(source, check_meshes=False).points]
+
+
+def _swept(project: Project, csv: str) -> None:
+    folder = project.root / "sweeps"
+    folder.mkdir(exist_ok=True)
+    (folder / "salty.sweep.yaml").write_text(
+        "schema: nanopnp/sweep/v0.5\nname: salty\nbase: ../studies/salty.yaml\n"
+        f"axes:\n  - {{name: points, csv: {csv}}}\n",
+        encoding="utf-8",
+    )
+
+
+def _points(path: Path) -> Path:
+    path.write_text("boundary_conditions.bias_V\n0.05\n0.1\n", encoding="utf-8")
+    return path
+
+
+def test_ver123_a_sweeps_linked_csv_is_listed_exported_and_embedded_with_its_sweep(
+    tmp_path: Path,
+) -> None:
+    project = _author(tmp_path)
+    csv = _points(tmp_path / "bias.csv")
+    _swept(project, csv.as_posix())
+    before = _identities(project, "salty")
+    assert len(before) == 2
+    assert csv.resolve() in project.inputs.linked()
+
+    exported = Project.open(project.export(tmp_path / "copy"))
+    assert (exported.root / "inputs" / "bias.csv").read_bytes() == csv.read_bytes()
+    assert exported.inputs.linked() == ()
+
+    copy = project.inputs.embed(csv)
+    assert copy == project.root / "inputs" / "bias.csv"
+    assert project.inputs.linked() == ()
+    csv.unlink()
+    for held in (project, exported):
+        text = (held.root / "sweeps" / "salty.sweep.yaml").read_text(encoding="utf-8")
+        assert "csv: ../inputs/bias.csv" in text
+        assert _identities(held, "salty") == before
+
+
+def test_ver123_an_export_leaves_a_csv_beside_its_sweep_and_refuses_one_that_is_gone(
+    tmp_path: Path,
+) -> None:
+    project = _author(tmp_path)
+    _swept(project, "bias.csv")
+    beside = _points(project.root / "sweeps" / "bias.csv")
+    exported = Project.open(project.export(tmp_path / "copy"))
+    assert _identities(exported, "salty") == _identities(project, "salty")
+    assert not (exported.root / "inputs" / "bias.csv").exists()
+    beside.unlink()
+    # The listing says what the sweep names, and the copy is refused rather than left without it.
+    assert beside.resolve() in project.inputs.linked()
+    with pytest.raises(ProjectError, match=r"bias\.csv"):
+        project.export(tmp_path / "second")
+    assert not (tmp_path / "second").exists()

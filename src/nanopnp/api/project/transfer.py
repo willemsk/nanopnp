@@ -18,7 +18,14 @@ import yaml
 
 from nanopnp.api.case import Case
 from nanopnp.api.project.folder import ProjectError, ProjectFolder, _body, _text
-from nanopnp.api.project.inputs import ProjectInputs, StagedInputs, is_staged, staging
+from nanopnp.api.project.inputs import (
+    ProjectInputs,
+    StagedInputs,
+    is_staged,
+    staging,
+    sweep_csvs,
+    sweep_pointing,
+)
 from nanopnp.api.project.runs import ProjectRuns, rename_members
 from nanopnp.core.documents import load_yaml
 from nanopnp.core.errors import NanopnpError
@@ -165,13 +172,12 @@ def export(
 ) -> Path:
     """Copy the project, as readable files, to a missing or empty folder.
 
-    Every input an item names is copied into the copy's ``inputs/`` at its path there, with
-    the items that name a linked one rewritten. Each run's record, resolved case and manifest
-    come with its results, each at its path in the report it belongs to, and the copied
-    record names the copy's files, its case the copy's inputs; the store comes only with
-    ``store``. The copy is written
-    beside the destination and moved into place whole, so a refused or failed export leaves
-    nothing.
+    Every input an item names, and every CSV of points a sweep names, is copied into the copy's
+    ``inputs/`` at its path there, with the items and sweeps that name a linked one rewritten.
+    Each run's record, resolved case and manifest come with its results, each at its path in the
+    report it belongs to, and the copied record names the copy's files, its case the copy's
+    inputs; the store comes only with ``store``. The copy is written beside the destination and
+    moved into place whole, so a refused or failed export leaves nothing.
 
     Raises
     ------
@@ -339,6 +345,8 @@ def _comparable(case: Case) -> dict[str, Any]:
 class _Plan:
     items: dict[str, dict[str, Any] | None]
     inputs: dict[Path, str]
+    # The text of each sweep file whose CSV the copy holds elsewhere, by its path in the project.
+    sweeps: dict[str, str]
 
 
 def _write_export(
@@ -378,6 +386,8 @@ def _write_export(
     if sweeps.is_dir():
         shutil.copytree(sweeps, partial / SWEEPS_FOLDER)
         _moved_sweeps(root, partial, target)
+        for relative, text in plan.sweeps.items():
+            (partial / relative).write_text(text, encoding="utf-8")
     if held:
         shutil.copytree(
             root / STORE_FOLDER,
@@ -427,6 +437,7 @@ def _export_plan(folder: ProjectFolder) -> _Plan:
             body = _body(location)
             changed = rewrite_inputs(body, _gathering(folder, kind, name, places, inputs))
             items[relative] = body if changed else None
+    sweeps = _sweeps_plan(folder, places, inputs)
     # A plugin's item is copied as it is, whether or not its plugin is installed: its inputs are
     # its plugin's to read, so none is gathered.
     for plugin_kind, names in folder.file.library.plugins.items():
@@ -442,7 +453,36 @@ def _export_plan(folder: ProjectFolder) -> _Plan:
             place = f"{INPUTS_FOLDER}/{source.relative_to(kept).as_posix()}"
             _take(places, place, source.resolve())
             inputs.setdefault(source.resolve(), place)
-    return _Plan(items=items, inputs=inputs)
+    return _Plan(items=items, inputs=inputs, sweeps=sweeps)
+
+
+def _sweeps_plan(
+    folder: ProjectFolder, places: dict[str, Path], inputs: dict[Path, str]
+) -> dict[str, str]:
+    # Each sweep's CSV of points gathered into the copy's inputs, as an item's input is. One beside
+    # the sweep files goes with them, at its own place.
+    kept = (folder.root / INPUTS_FOLDER).resolve()
+    beside = (folder.root / SWEEPS_FOLDER).resolve()
+    texts: dict[str, str] = {}
+    for study, named in sweep_csvs(folder).items():
+        copies: dict[Path, Path] = {}
+        for csv in named:
+            if not csv.is_file():
+                raise ProjectError(
+                    f"{csv} is named by the sweep of the study {study!r}, and the file is missing."
+                )
+            if beside in csv.parents:
+                copies[csv] = folder.root / SWEEPS_FOLDER / csv.relative_to(beside)
+                continue
+            inside = csv.relative_to(kept).as_posix() if kept in csv.parents else csv.name
+            place = f"{INPUTS_FOLDER}/{inside}"
+            _take(places, place, csv)
+            inputs[csv] = place
+            copies[csv] = folder.root / place
+        text = sweep_pointing(folder, study, copies)
+        if text is not None:
+            texts[folder.sweep_file(study).relative_to(folder.root).as_posix()] = text
+    return texts
 
 
 def _export_runs(

@@ -82,7 +82,9 @@ A case whose `models:` names files imports those files too, each under its `name
 is reused, a different file of a taken name is stored as `<name>-2`, and the study names the copies. An
 input file is **copied** into `inputs/` and written relative to the item, or **linked** where it lies
 (`link=True`) and written absolute; `Project.inputs.embed` copies a linked input in and rewrites each item that
-names it. An input is copied whole before it takes its name, as above, so a copy that fails leaves no file. The copy, and each model and
+names it. A CSV of points that a study's sweep names (§5.3.4) is an input too (RUL-8.29-2; WP8.29; VER-123):
+`Project.inputs.linked` SHALL list one outside `inputs/`, whether or not the file is there, and `embed` SHALL copy it in and
+write the sweep's `csv:` as `../inputs/<name>`. An input is copied whole before it takes its name, as above, so a copy that fails leaves no file. The copy, and each model and
 study written, is flushed to the disk before it takes its name, as a store entry is (§5.3.2). A different file of a
 taken input name is refused, naming both. A key hashes an input's
 contents and not its path (§5.3.2), so neither choice moves a key. `Project.inputs.fetch` (`nanopnp
@@ -146,7 +148,8 @@ action a call of the library that takes `--json`; `send-back`, `tidy` and `updat
 with `--yes` (QR-13).
 A project **exports** (`Project.export`, `nanopnp project export`) into a missing or empty folder as
 readable files: the project file, the items, each `notebooks/*.py` as it is, `inputs/` with each input at its path there and each linked
-input copied in and its items rewritten, each listed run's record, resolved case, manifest and own correction files
+input copied in and its items rewritten, a sweep's CSV of points copied in as one and its sweep file rewritten,
+where one beside the sweep files stays with them and one that is gone refuses the export, each listed run's record, resolved case, manifest and own correction files
 (§5.3.2) with its `results/`, each result at its path in the stored report it belongs to, and each sweep's records, each member's run
 folder named at its place in the copy, in its member record and its sweep's dataset alike (RUL-8.12-12). The
 copied run record names the copy's directory and files, and the copy's store, which goes only with
