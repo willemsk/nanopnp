@@ -8,7 +8,7 @@ description: "Maps each CI trigger, a pull request, a push to main, or the night
 
 | Trigger | Tiers run |
 |---|---|
-| A pull request that is ready: marked ready, or pushed to while it is | The per-push selection (Tier 1; Tier 2 without `nightly` or `slow`) and the browser suite (§7.1) in legs of their own, on ubuntu, Python 3.14; its `CI result` is the one check a merge requires (RUL-p988-7) |
+| A pull request that is ready: marked ready, or pushed to while it is | The per-push selection (Tier 1; Tier 2 without `nightly` or `slow`) the browser suite and the component tests (§7.1) in legs of their own, on ubuntu, Python 3.14; its `CI result` is the one check a merge requires (RUL-p988-7) |
 | A push to a draft pull request | No test: the last row's checks, ruff and mypy, reported as `draft result` (RUL-p988-7) |
 | A dispatch with `early: true` | A ready pull request's legs on a branch, reported as `early result`, for a session whose pull request is still a draft (§8.4.4; RUL-p988-7) |
 | A push to `main` | The per-push selection on ubuntu, Python 3.14; macOS and Windows run nightly (RUL-8.30-7). A dispatch without `full`, a phase close's check, runs it on ubuntu, macOS and Windows (§8.4.4; §8.2.50 AZ8) |
@@ -56,10 +56,11 @@ out unless `--slow` is passed, whatever `-m` says. A test that carries both mark
 `--slow` selects it, and `--nightly` alone does not. That selection, with
 the browser suite (§7.1), is what `uv run pytest` runs, and what CI's pull-request legs run. The
 commit hook runs no test (RUL-p822-1). The push gate (`gate.sh run`) runs the per-push selection
-less the browser suite (RUL-8.30-4) and the tests marked `ci` (RUL-p822-2, RUL-p1000-6): each test of
+and, where the change reaches `web/`, `src/nanopnp/gui/` or `docs/design/tokens.css`, the component tests
+(§7.1; RUL-0.1015-3), less the browser suite (RUL-8.30-4) and the tests marked `ci` (RUL-p822-2, RUL-p1000-6): each test of
 either tier that `tests/ci_tests.txt` lists, because it costs 1.5 s or more on four cores with its share
 of the fixtures it shares, and the few marked in their files. `uv run just ci-tests` records the list
-again; a test that the list does not name runs in the gate. CI runs the suite and the
+again; a test that the list does not name runs in the gate. CI runs the suite, the component tests and the
 `ci` tests on every pull request that is ready, so every change still passes them before its merge. The `nightly` marker never goes on an analytic benchmark, which is the test
 that localises a failure (§7.1).
 
@@ -74,6 +75,7 @@ rebuilt workbench's front end, the example plugin and Comment Mode (ADR-004's NO
 Node, 22.12 or later, from their locks; from WP8.04 it first runs Biome, pinned in `web/`, as `biome ci` over
 `web/`, `examples/plugin/` and `tools/comment-mode/`, which writes nothing
 and fails on a format, lint or import-order finding. `gate.sh run`, CI's Tier 1 leg and its browser legs run it before pytest;
+the component tests, `uv run just web-test`, need Node and a Chromium but no build, and CI's leg of theirs runs none;
 the commit hook does not (RUL-p822-1). The built files and the
 tools' folders are ignored by git, so the build leaves the tree as it was. VER-101 to VER-108 skip where the
 front end is not built, and fail there under `NANOPNP_REQUIRE_BROWSER=1`, which CI's Tier 1 and browser legs set, and
