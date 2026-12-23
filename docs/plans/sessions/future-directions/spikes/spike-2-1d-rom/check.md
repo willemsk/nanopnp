@@ -1,8 +1,9 @@
 # Spike 2 — the independent check of the result
 
 **Status:** record of the parent session, 23 December 2026. The spike's report, scripts and results
-are on the branch `claude/spike-2-1d-rom`, in this folder, at `8fcb129` as checked; this file
-records the check that the [brief](brief.md) asks for before `00-overview.md` links the outcome.
+are on the branch `claude/spike-2-1d-rom`, in this folder, at `8fcb129` as checked and at
+`9e12d25` with the section its report gained afterwards; this file records the check that the
+[brief](brief.md) asks for before `00-overview.md` links the outcome.
 Planning only, not normative requirements: `SPECIFICATION.md` always governs.
 
 **The check's verdict: the fail stands on both ranges, with a caveat about what it means.** The
@@ -73,7 +74,7 @@ changed.
    followed, because it judges pilot designs alone, but "a reference error of 1 %" is not a bound
    over the set. No class changes.
 4. **The two ranges fail with different strength.** On the whole set V3 passes M1's pooled and
-   median limits and fails on the floor of one cell, and it fails M4. Above 1 nm it fails all three
+   median limits and fails on the floor, which five cells miss, and it fails M4. Above 1 nm it fails all three
    parts of M1, and M4.
 
 ## What carries the failure
@@ -109,3 +110,32 @@ infinite reservoir covers them. The session's stored meshes, manifests and core-
 in the repository. The total-current variant was not tried on designs outside this set, nor any
 published access correction. Lee *et al.* (2012), which the session could not open, was read in
 its abstract alone.
+
+## The spike's own answer
+
+The spike's session appended a dated section to its report, at `9e12d25`, changing no mark, no
+reported number and no existing file of results, and confirmed the check's numbers with its own
+code and no further 2D solve. It agrees that it misnamed the cause, and it disagrees with one
+word of this record.
+
+- **The mouth term is a choice of the brief's and, in the session's reading, not a fault.** The
+  reference's reservoirs do conduct ion by ion: over the 59 reservoir doublings of the refined
+  pilot, an ion-by-ion estimate misses the change of `G` by 0.028 % in the root mean square, and a
+  total-current estimate by 0.125 %. The agreement of the reference's mouths with `1/(2Rκ)` is
+  particular to −0.1 C/m² and 0.01 M: at a radius of 0.5 nm and −0.1 C/m² they rise to 1.26, 1.81
+  and 2.55 times it at 0.03, 0.1 and 0.3 M, and at 0.3 M that is 0.96 of Na⁺'s own term. The
+  session reads ion by ion as right far from the pore, and the double layer's conduction close to
+  the mouths as what is missing. The checker's enrichment of Na⁺ at the mouths supports that
+  reading, and neither proves it. The parent session takes the point: caveat 1's "fault" is better
+  read as "a term that lacks the double layer's conduction near the mouths".
+- **The total-current variant.** Its marks are confirmed as the table gives them. It is too high
+  in `G` for 98 % of designs, by 35 to 38 % at the checker's corner and by a factor of 3.3 at
+  worst, and its median error in `ln G` is 0.112 against V3's 0.044. It ranks better and predicts
+  worse. The report suggests that a second brief register it beside an ion-by-ion variant with the
+  double layer's conduction at the mouths.
+- **The reservoir.** From the estimate, 2 designs move beyond 1 % on doubling and 35 against an
+  infinite reservoir, the worst by −2.75 %. The estimate runs up to a quarter low for the pilot's
+  narrowest, thickest pores, so the counts may be slightly low.
+- **The record.** The core-hours log is now committed, 162 entries and 22.1 core-hours. Only one
+  refined set of the pilot was ever judged against the limits. The store of solutions, meshes and
+  manifests, 869 MB, exists in the session's container alone.
