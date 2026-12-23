@@ -1,10 +1,11 @@
 # Report-out of the future-directions spikes — stage 1, the written report: brief
 
-**Status:** draft of 23 December 2026, revised after an independent review and again after that
-reviewer's second pass (Opus 5.6 at high effort, the same day), awaiting the author's approval. Once
-approved, the approval is recorded here in a commit that precedes the writer's first commit, and
-the file is not edited afterwards; later rulings go in `ruling-N.md` beside it. Planning only, not
-normative requirements: `SPECIFICATION.md` always governs.
+**Status:** approved by the author on 23 December 2026, as written, after an independent review of
+the first draft and that reviewer's second pass (Opus 5.6 at high effort, the same day). The author
+answered "Approve and launch" to the whole, and "Start with a slot open" to the parent session's
+proposal under *The two slots*. This commit precedes the writer's first commit, and the file is not
+edited afterwards; later rulings go in `ruling-N.md` beside it. Planning only, not normative
+requirements: `SPECIFICATION.md` always governs.
 
 The spikes of [00-overview.md](../00-overview.md) each ran from a brief under
 [spikes/](../spikes/), with marks registered before any solve and an independent check of the
