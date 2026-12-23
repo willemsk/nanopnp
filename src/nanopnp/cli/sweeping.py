@@ -1,10 +1,12 @@
-"""The sweep command, plan, run and collect, and the mesh-error command over a sweep."""
+"""The sweep command, plan, run, collect and import, and the mesh-error command over a sweep."""
 
 from __future__ import annotations
 
 import argparse
 from pathlib import Path
 from typing import TYPE_CHECKING
+
+import yaml
 
 from nanopnp.cli.common import _common, _emit, _positive_int
 from nanopnp.core.errors import EXIT_OK, listed
@@ -78,6 +80,40 @@ def _sweep(args: argparse.Namespace) -> int:
     if args.action == "collect":
         return _sweep_collect(args, plan, directory)
     return _sweep_run(args, plan, directory, store=store)
+
+
+def _sweep_import(args: argparse.Namespace) -> int:
+    from nanopnp.core.errors import InvalidValueError
+    from nanopnp.io.store import atomic_write_bytes
+    from nanopnp.sweep.document import load_sweep
+
+    source: Path = args.document
+    document = load_sweep(source).imported()
+    written = document.written()
+    if args.out is None:
+        text = yaml.safe_dump(written, sort_keys=False)
+        _emit({"document": written}, [text.rstrip("\n")], as_json=args.json)
+        return EXIT_OK
+    out: Path = args.out
+    if out.resolve() == source.resolve():
+        raise InvalidValueError(
+            f"--out names the sweep file that is read, {source}. Writing over it loses its "
+            "comments and its link to the CSV. Give another file."
+        )
+    if out.resolve().parent != source.resolve().parent and not document.base.is_absolute():
+        # A base case is named beside the sweep file, and the copy lies in another folder.
+        written["base"] = _named_from(document.base_path(source), out.resolve().parent)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    atomic_write_bytes(out, yaml.safe_dump(written, sort_keys=False).encode("utf-8"))
+    _emit({"sweep": str(out)}, [f"sweep    {out}"], as_json=args.json)
+    return EXIT_OK
+
+
+def _named_from(path: Path, folder: Path) -> str:
+    try:
+        return path.relative_to(folder, walk_up=True).as_posix()
+    except ValueError:  # another drive
+        return path.as_posix()
 
 
 def _mesh_error(args: argparse.Namespace) -> int:
@@ -195,7 +231,7 @@ def _sweep_dataset(args: argparse.Namespace, plan: SweepPlan, directory: Path) -
 
 
 def register(subparsers: Subparsers) -> None:
-    """Add the sweep subcommand with its plan, run and collect actions."""
+    """Add the sweep subcommand with its plan, run, collect and import actions."""
     # FR-24
     sweep = subparsers.add_parser("sweep", help="Plan, run or collect a parameter sweep.")
     actions = sweep.add_subparsers(dest="action", required=True)
@@ -259,6 +295,27 @@ def register(subparsers: Subparsers) -> None:
     )
     collector.add_argument("--csv", action="store_true", help="Also write the flat CSV export.")
     collector.set_defaults(handler=_sweep)
+
+    importer = _common(
+        actions.add_parser(
+            "import",
+            help="Copy the points of a sweep's CSV files into the sweep.",
+            description="Write the sweep with the rows of each CSV that it names listed under "
+            "assignments:, after which the CSV is not read again. The sweep file that is read "
+            "stays as it was. Its comments are not carried over.",
+        )
+    )
+    importer.add_argument(
+        "document", type=Path, help="The sweep file (schema: nanopnp/sweep/v0.5)."
+    )
+    importer.add_argument(
+        "--out",
+        type=Path,
+        default=None,
+        metavar="FILE",
+        help="The sweep file to write. Without it, the sweep is printed.",
+    )
+    importer.set_defaults(handler=_sweep_import)
 
     estimator = _common(
         subparsers.add_parser(

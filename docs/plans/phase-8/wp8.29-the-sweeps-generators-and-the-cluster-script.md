@@ -258,8 +258,8 @@ where it is absolute, and with `read_linked` false reads none, holds no points a
 `build_plan` refuses, naming the axis and its file.
 `summary()` adds `csv: {file, sha256}`. `SweepDocument.imported()` returns the document with each `csv` axis
 written as `assignments`, its name and origin kept. `nanopnp sweep import DOCUMENT [--out FILE]` prints that
-document as YAML, each axis by `Axis.written()`, or writes it to `FILE`; it never writes over `DOCUMENT`, and its
-help says that comments are not carried. `sweep/document.py:linked_files(path)` returns the CSVs a sweep file
+document as YAML, each axis by `Axis.written()`, or writes it to `FILE`, its `base:` renamed where `FILE` lies in
+another folder; it never writes over `DOCUMENT`, and its help says that comments are not carried. `sweep/document.py:linked_files(path)` returns the CSVs a sweep file
 names, each resolved beside it, from a read with `read_linked=False`, and none where the file does not load.
 
 **Item 5.** `sweep/estimate.py`:
@@ -372,11 +372,11 @@ kept by a `Stamped`, so read once while the file stands; `follow.py:_read` stamp
 - [x] 2. `sweep/generate.py`, `sweep/document.py`, `sweep/plan.py`, `sweep/collect.py`, §5.3.4: the seeded sample,
   its one wave, its warnings and its record (D3, D4); done when `tests/tier1/sweep/test_sweep_generate.py`,
   `tests/tier1/sweep/test_sweep_plan.py` and `tests/tier1/sweep/test_sweep_cli.py` pass. **Executor:** main
-- [ ] 3. `sweep/generate.py`, `sweep/document.py`, `sweep/plan.py`, `gui/web/study.py` (`parsed`),
+- [x] 3. `sweep/generate.py`, `sweep/document.py`, `sweep/plan.py`, `gui/web/study.py` (`parsed`),
   `gui/web/runs.py` (the read-back's `beside`), `cli/sweeping.py`, §5.3.4: a CSV linked, read or left unread,
   imported, and `nanopnp sweep import` (D5); done when `tests/tier1/sweep/test_sweep_generate.py`,
   `tests/tier1/sweep/test_sweep_cli.py` and `tests/tier1/gui/test_gui_study_side.py` pass. **Executor:** main
-- [ ] 4. Compaction checkpoint. **Executor:** main
+- [x] 4. Compaction checkpoint. **Executor:** main
 - [ ] 5. `sweep/estimate.py`, `io/runs.py`, `pipeline/run.py`, `api/project/runs.py`, `api/project/studies.py`,
   `cli/sweeping.py`, §5.3.4, `specification/05-software-design/03-3-provenance-manifest.md` (the NOTE on the run
   record): the estimate, a study's stage times, the time a run made again keeps, and the plan's lines (D6, D7);

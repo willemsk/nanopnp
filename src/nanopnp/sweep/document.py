@@ -4,21 +4,31 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from pathlib import Path
+from typing import cast
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, ValidationError, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    PrivateAttr,
+    ValidationError,
+    ValidationInfo,
+    model_validator,
+)
 
 from nanopnp.core.documents import load_yaml
 from nanopnp.core.errors import InvalidValueError, RuledValueError, listed
 from nanopnp.io.artefact import SWEEP_SCHEMA
 from nanopnp.io.case import CaseValidationError, FieldValue, render_problems
 from nanopnp.io.models import read_case_file
-from nanopnp.sweep.generate import Recipe, Sample, sampled, steps
+from nanopnp.sweep.generate import Recipe, Sample, points_from_csv, sampled, steps
 
 __all__ = [
     "SCHEMA",
     "Axis",
     "SweepDocument",
+    "linked_files",
     "load_sweep",
     "loads_sweep",
 ]
@@ -36,7 +46,8 @@ class Axis(_Strict):
     """One axis of the sweep grid: an ordered list of assignments.
 
     Its values are written in one form: ``assignments``, ``sample``, a seeded sample of points,
-    or ``path`` with ``values`` or with ``generate``, the recipe that makes them.
+    ``csv``, a file of points beside the sweep file, or ``path`` with ``values`` or with
+    ``generate``, the recipe that makes them.
 
     Parameters
     ----------
@@ -53,13 +64,21 @@ class Axis(_Strict):
     values: list[FieldValue] | None = None
     generate: Recipe | None = None
     sample: Sample | None = None
+    csv: str | None = None
     origin: int = 0
     _points: tuple[Assignment, ...] = PrivateAttr(default=())
+    _csv_digest: str | None = PrivateAttr(default=None)
 
     @model_validator(mode="after")
-    def _one_form_and_a_real_origin(self) -> Axis:
+    def _one_form_and_a_real_origin(self, info: ValidationInfo) -> Axis:
         self._check_form()
-        self._points = self._expanded()
+        given: Mapping[str, object] = info.context or {}
+        if self.csv is not None:
+            if not given.get("read_linked", True):
+                return self
+            self._read_csv(self.csv, cast("Path | None", given.get("beside")))
+        else:
+            self._points = self._expanded()
         if not self._points:
             raise ValueError(f"The axis {self.name!r} declares no values, so it varies nothing.")
         if self.generate is not None and "origin" not in self.model_fields_set:
@@ -78,25 +97,31 @@ class Axis(_Strict):
             "values:": self.values,
             "generate:": self.generate,
             "sample:": self.sample,
+            "csv:": self.csv,
         }
         written = [key for key, form in forms.items() if form is not None]
         if len(written) != 1:
-            raise ValueError(
+            raise RuledValueError(
                 f"The axis {self.name!r} is written in one form: assignments: (a list of "
                 "path-to-value mappings), or path: with values: (one path, several values) or "
                 "with generate: (one path, a recipe of its values), or sample: (a seeded random "
-                "sample). This one gives " + (listed(written) if written else "none of them") + "."
+                "sample), or csv: (a file of points). This one gives "
+                + (listed(written) if written else "none of them")
+                + ".",
+                rule=("FR-24",),
             )
         single = self.values is not None or self.generate is not None
         if single and self.path is None:
-            raise ValueError(
+            raise RuledValueError(
                 f"The axis {self.name!r} gives {written[0]} without path:. The single-path form "
-                "needs both."
+                "needs both.",
+                rule=("FR-24",),
             )
         if not single and self.path is not None:
-            raise ValueError(
+            raise RuledValueError(
                 f"The axis {self.name!r} gives path: beside {written[0]}, which names its own "
-                "paths. Leave path: out."
+                "paths. Leave path: out.",
+                rule=("FR-24",),
             )
         if self.sample is not None and "origin" in self.model_fields_set:
             raise RuledValueError(
@@ -115,9 +140,61 @@ class Axis(_Strict):
                     return sampled(self.sample)
                 if self.generate is not None:
                     return tuple({path: value} for value in steps(self.generate))
-            except ValueError as error:
-                raise RuledValueError(f"The axis {self.name!r} {error}", rule=("FR-24",)) from None
+            except RuledValueError as error:
+                raise RuledValueError(
+                    f"The axis {self.name!r} gives no points. {error}", rule=error.rule
+                ) from None
         return tuple({path: value} for value in self.values or ())
+
+    def _read_csv(self, name: str, beside: Path | None) -> None:
+        if beside is None and not Path(name).is_absolute():
+            raise RuledValueError(
+                f"The axis {self.name!r} names the CSV {name} beside its sweep file, and this "
+                "sweep was read from text that has no folder. Give the CSV's absolute path.",
+                rule=("FR-24",),
+            )
+        try:
+            points, digest = points_from_csv((beside or Path()) / name)
+        except RuledValueError as error:
+            raise RuledValueError(f"The axis {self.name!r}: {error}", rule=error.rule) from None
+        # The project finds a sweep's models in the file as written, so it would miss these.
+        models = [path for path in points[0] if path.startswith("models.")]
+        if models:
+            raise RuledValueError(
+                f"The axis {self.name!r} names the CSV {name}, whose column {models[0]} chooses a "
+                "model. A linked CSV holds no models. List its rows under assignments: instead.",
+                rule=("FR-39",),
+            )
+        self._points, self._csv_digest = points, digest
+
+    @property
+    def unread(self) -> bool:
+        """Whether this axis names a CSV that was not read, so it holds no points."""
+        return self.csv is not None and self._csv_digest is None
+
+    def check_read(self) -> None:
+        """Refuse an axis whose CSV was not read."""
+        if self.unread:
+            raise InvalidValueError(
+                f"The points of the axis {self.name!r} are in the CSV {self.csv}, which was not "
+                "read. Read the sweep file with its CSV first.",
+                rule=("FR-24",),
+            )
+
+    def imported(self) -> Axis:
+        """Return this axis with the rows of its CSV written out, or itself where it names none.
+
+        Raises
+        ------
+        InvalidValueError
+            If the CSV was not read.
+        """
+        if self.csv is None:
+            return self
+        self.check_read()
+        declared = {"origin": self.origin} if "origin" in self.model_fields_set else {}
+        rows = [dict(each) for each in self._points]
+        return Axis.model_validate({"name": self.name, "assignments": rows, **declared})
 
     def points(self) -> tuple[Assignment, ...]:
         """Return this axis's assignments, whatever form it is written in."""
@@ -132,7 +209,7 @@ class Axis(_Strict):
         drawn: dict[str, FieldValue] = {
             "name": self.name,
             **self.model_dump(
-                include={"assignments", "path", "values", "generate", "sample"},
+                include={"assignments", "path", "values", "generate", "sample", "csv"},
                 exclude_defaults=True,
             ),
         }
@@ -156,11 +233,13 @@ class Axis(_Strict):
             "length": len(self.points()),
             "origin": self.origin,
         }
-        # Only where written, so a plan of a file without either keeps its hash.
+        # Only where written, so a plan of a file without one keeps its hash.
         if self.generate is not None:
             record["generate"] = self.generate.model_dump()
         if self.sample is not None:
             record["sample"] = self.sample.summary()
+        if self.csv is not None:
+            record["csv"] = {"file": self.csv, "sha256": self._csv_digest}
         return record
 
 
@@ -206,6 +285,28 @@ class SweepDocument(_Strict):
         """Return each axis's declared origin index, in declaration order."""
         return tuple(axis.origin for axis in self.axes)
 
+    def imported(self) -> SweepDocument:
+        """Return this document with the rows of every CSV written out as assignments.
+
+        Raises
+        ------
+        InvalidValueError
+            If a CSV was not read.
+        """
+        return self.model_copy(update={"axes": [axis.imported() for axis in self.axes]})
+
+    def written(self) -> dict[str, FieldValue]:
+        """Return this document as a sweep file writes it."""
+        drawn: dict[str, FieldValue] = {
+            "schema": self.schema_id,
+            "name": self.name,
+            "base": self.base.as_posix(),
+            "axes": [axis.written() for axis in self.axes],
+        }
+        if self.workers is not None:
+            drawn["workers"] = self.workers
+        return drawn
+
     def summary(self) -> dict[str, object]:
         """Return the record the plan file carries of what was asked for."""
         return {
@@ -216,13 +317,24 @@ class SweepDocument(_Strict):
         }
 
 
-def loads_sweep(text: str, *, source: str = "<string>") -> SweepDocument:
+def loads_sweep(
+    text: str,
+    *,
+    source: str = "<string>",
+    beside: Path | None = None,
+    read_linked: bool = True,
+) -> SweepDocument:
     """Validate a sweep document from YAML text.
 
     Parameters
     ----------
     source
         Name used in diagnostics.
+    beside
+        The folder that a CSV named by an axis is read beside.
+    read_linked
+        Whether to read each CSV. An axis whose CSV is not read holds no points
+        (:attr:`Axis.unread`), and the document is refused a plan.
     """
     try:
         parsed = load_yaml(text)
@@ -235,7 +347,9 @@ def loads_sweep(text: str, *, source: str = "<string>") -> SweepDocument:
         )
     _check_schema(parsed, source)
     try:
-        return SweepDocument.model_validate(parsed)
+        return SweepDocument.model_validate(
+            parsed, context={"beside": beside, "read_linked": read_linked}
+        )
     except ValidationError as error:
         raise CaseValidationError(render_problems(source, error), error) from None
 
@@ -248,10 +362,23 @@ def _check_schema(parsed: Mapping[str, object], source: str) -> None:
         )
 
 
-def load_sweep(path: str | Path) -> SweepDocument:
-    """Read and validate a sweep document from path."""
+def load_sweep(path: str | Path, *, read_linked: bool = True) -> SweepDocument:
+    """Read and validate a sweep document from path; ``read_linked`` as :func:`loads_sweep` says."""
     source = Path(path)
-    return loads_sweep(read_case_file(source), source=str(source))
+    return loads_sweep(
+        read_case_file(source), source=str(source), beside=source.parent, read_linked=read_linked
+    )
+
+
+def linked_files(path: str | Path) -> tuple[Path, ...]:
+    """Return the CSVs a sweep file names, there or not; none where the file does not load."""
+    source = Path(path)
+    try:
+        document = load_sweep(source, read_linked=False)
+    except (CaseValidationError, OSError):
+        return ()
+    named = (source.parent / axis.csv for axis in document.axes if axis.csv is not None)
+    return tuple(dict.fromkeys(each.resolve() for each in named))
 
 
 def merged(assignments: Sequence[Assignment], axes: Sequence[Axis]) -> dict[str, FieldValue]:

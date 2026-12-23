@@ -264,7 +264,7 @@ def _write_sweep(project: Project, study: str, axes: Sequence[Axis]) -> Path:
     }
     text = yaml.safe_dump(document, sort_keys=False)
     # Read back before it is written: a file its loader refuses would hide every axis.
-    loads_sweep(text, source=str(target))
+    loads_sweep(text, source=str(target), beside=target.parent)
     # A new project has no sweeps folder until its first sweep.
     target.parent.mkdir(parents=True, exist_ok=True)
     atomic_write_bytes(target, text.encode("utf-8"))

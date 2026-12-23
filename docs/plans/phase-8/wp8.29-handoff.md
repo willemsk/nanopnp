@@ -1,21 +1,27 @@
-# WP8.29 hand-off, plan review
+# WP8.29 hand-off, checkpoint of item 4
 
-- **Step:** Plan, its review's fixes written: the ten findings are fixed in the plan and the pull request's body is
-  up to date. The main session ticks the review's box and makes the pull request ready.
-- **Done:** `33d0e70` docs: WP8.29 implementation plan, review fixes.
-- **Measured:** The plan, 7,716 words against a target of 3,500 (5,725 before the review): 1,842 in `### Grounding`,
-  1,967 in `### Implementation details`, 3,907 in the rest. The In brief, 261 words. The build, about 685 minutes
-  serial (565 before). The records tests, 14 passed.
-- **Decided:** A fresh helper on Fable 5.2 at high wrote the fixes, the author's choice. The author's confirmation
-  that both ways of bringing in a CSV are offered everywhere is RUL-8.29-4; its question is quoted whole from the
-  carrying session's record of it, since the fixer's prompt gave it cut short, so the main session checks the quote
-  against what it asked. Two fixes differ from the review's proposals, as the report says: a wave's Slurm arrays are
-  chained one after another, not side by side, and a linked CSV is followed under a kind of its own, `points`. The
-  pull request's *Fresh-context review* box is left unticked and its documentation-build box is ticked for the land
-  of `7965f62`.
-- **Open:** Nothing handed back, and nothing for the author but the merge.
-- **Next:** The main session lands `33d0e70` and this note's commit (`uv run just land <log>`), ticks the
-  *Fresh-context review* box of pull request #1030 with the landed head, and makes it ready
-  (`.claude/workflow/pr.md`, *Making it ready*). Once the author has merged it, `/np-implement wp 8.29` starts at
-  item 1 of `docs/plans/phase-8/wp8.29-the-sweeps-generators-and-the-cluster-script.md`. WP0.1015's build is open as
-  pull requests #1027 and #1028: where it merges before part 2, item 13 records Study's answers again (VER-122).
+- **Step:** Implement, part 1 of the stack (items 1 to 9). Items 1 to 4 are done.
+- **Done:** `53b40f1` feat: a sweep's axis makes its values by a recipe (item 1); `7843ca1` feat: a seeded random
+  sample as an axis of a sweep (item 2); `086c2c8` feat: a sweep's points from a CSV, linked or imported (item 3).
+- **Measured:** `tests/tier1/sweep`, `tests/tier1/gui/test_gui_study_side.py`, `test_killed_workers.py`,
+  `test_project_sweep_points.py` and the static checks: 239 passed and 2 failed in 80 s on many workers. The 2 were
+  VER-88's, over the new refusals, and were fixed by rewording; after that `test_sweep_generate.py`,
+  `test_sweep_cli.py` and the static checks gave 87 passed, and `test_gui_study_side.py` 62.
+- **Decided:**
+  - The recorded `ranges` of a sample are a list of `{path, min, max, scale}` in the file's order, because the
+    canonical JSON sorts a mapping's keys (the plan's grounding and §5.3.4 say so).
+  - The refusals of `sweep/generate.py` are whole sentences raised as `RuledValueError`, and the axis puts its name
+    before them. VER-88 refuses a bare `ValueError`, a message that starts with a lower-case word and the word
+    *would*; its test is `tests/tier1/validation/test_error_base.py`, which takes about 80 s alone.
+  - The warning of a sampled axis counts every member that climbs the ladder: the product of the lengths of all the
+    axes no warm start crosses, and not the sample's own count alone.
+  - `SweepDocument.written()` gives a whole sweep file as a mapping, and `Axis.check_read()` is the refusal that
+    `build_plan` and `imported` share. Neither is in the plan's *Implementation details*.
+  - `nanopnp sweep import --out` in another folder names the base case again from there.
+  - `gui/web/runs.py:_write_sweep` still dumps each axis itself. Items 10 and 11 move it to `Axis.written()` and to
+    `read_linked=False`. Until then no write of the form meets a new form, since `sweep_rows` returns None for one.
+- **Open:** Nothing.
+- **Next:** Item 5, the time estimate, in a new `src/nanopnp/sweep/estimate.py`. Start with
+  `uv run .claude/scripts/clause.py VER-123` (rows (f) and (g)) and with `StageRecord`, `held_record` and
+  `write_record` in `src/nanopnp/io/runs.py`. The commit hook checks the tree before the command runs, so make an
+  edit and its commit in two calls.

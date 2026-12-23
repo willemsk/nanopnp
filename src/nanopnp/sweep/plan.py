@@ -803,6 +803,11 @@ def build_plan(
     check_meshes
         Whether to run the mesh gate once per distinct mesh with a wall correction.
     """
+    for axis in document.axes:
+        try:
+            axis.check_read()
+        except InvalidValueError as error:
+            raise SweepPlanError(str(error)) from None
     _check_axes(document)
     base_path = document.base_path(source)
     if base is None:

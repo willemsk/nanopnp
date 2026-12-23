@@ -14,6 +14,7 @@ from nanopnp.cli import build_parser, main
 from nanopnp.core.errors import EXIT_OK
 from nanopnp.core.hashing import decode_floats
 from nanopnp.sweep.collect import DATASET_CSV, DATASET_FILENAME, collect
+from nanopnp.sweep.document import load_sweep, loads_sweep
 from nanopnp.sweep.plan import plan_from_document, write_plan
 from nanopnp.sweep.run import THREAD_VARIABLES, MemberResult, pin_threads
 
@@ -230,3 +231,37 @@ def test_ver23_a_trans_grounded_pair_is_oriented_by_the_biases_its_members_recor
             "rectification": pytest.approx(3.0),
         }
     ]
+
+
+# -- importing a CSV of points ------------------------------------------------
+
+
+def test_ver123_import_writes_the_csv_rows_and_keeps_what_the_sweep_declared(
+    planned: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = tmp_path / "linked.yaml"
+    text = SWEEP.replace("    values: [-0.05, 0.05]\n", "") + (
+        "    generate: {kind: linear, start: -0.05, stop: 0.05, count: 3}\n"
+        "    origin: 0\n"
+        "  - {name: salt, csv: salt.csv}\n"
+    )
+    source.write_text(text, encoding="utf-8")
+    (tmp_path / "salt.csv").write_text("electrolyte.concentration_M\n0.1\n0.3\n", encoding="utf-8")
+    linked = plan_from_document(source, check_meshes=False)
+
+    out = tmp_path / "copies" / "imported.yaml"
+    assert main(["sweep", "import", str(source), "--out", str(out)]) == EXIT_OK
+    capsys.readouterr()
+    assert main(["sweep", "import", str(source)]) == EXIT_OK
+    printed = loads_sweep(capsys.readouterr().out)
+    assert main(["sweep", "import", str(source), "--out", str(source)]) != EXIT_OK
+    assert source.read_text(encoding="utf-8") == text
+
+    (tmp_path / "salt.csv").unlink()
+    written = load_sweep(out)
+    for document in (written, printed):
+        assert [axis.csv for axis in document.axes] == [None, None]
+        assert document.axes[0].written()["origin"] == 0
+    # The copy lies in another folder and still names its base case.
+    plan = plan_from_document(out, check_meshes=False)
+    assert [point.point_id for point in plan.points] == [point.point_id for point in linked.points]
