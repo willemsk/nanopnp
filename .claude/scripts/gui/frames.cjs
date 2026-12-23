@@ -3,7 +3,8 @@
 //
 //   node .claude/scripts/gui/frames.cjs <url> [--marks c1,c2,k7,p2] [--routes heatmap,contour,mesh3d,canvas,vtk]
 //        [--route <route>] [--pages 5] [--json]
-//   node .claude/scripts/gui/frames.cjs --states <resolved states.json> [--marks c1,c2,k7,p2] [--pages 5] [--json]
+//   node .claude/scripts/gui/frames.cjs --states <resolved states.json>
+//        [--marks c1,c2,k7,p2,bytes,redraw,cold,control,big] [--pages 5] [--json]
 //
 // C1: per route, five fresh pages; from `fields:open-map` with the route to the first frame after the
 // map's first `drawn` whose probe lists four layers.
@@ -36,6 +37,26 @@
 // served map, `measures.map` and `measures.vertex`, opens by its tool's row: C1 from the row's press. No
 // route is chosen.
 //
+// Five marks more are measured with `--states` alone (WP8.15). `bytes` gates everywhere and `redraw` on a graphics
+// card; the others are reported beside their lines.
+// bytes: the map open, then each of the measures' `bytes` steps, `{id, steps, no_scene}`: every read's
+//   arrays, each told by a digest taken here of its type, shape and bytes. A step misses where a read
+//   sends an array again that the same read's last answer left on the page, or where `no_scene` is set and
+//   the map's scene is read.
+// redraw: the measures' `redraw`, `{view, beside, steps, points}`: 23 clicks at the points, in nm, each
+//   from the click to the frame after the map's next draw, which gates; beside it `whole`, to its last draw,
+//   its marks and its scene both read, and to the next of the view `beside`.
+// cold: the page's start on the fresh server, then each of the measures' `cold` entries, `{id, views,
+//   prepare, steps}`, on a fresh page: from the first of `steps` to the frame after each view's first draw, and
+//   how long each read took. Measured before any other mark, and only the first entry meets a server that has drawn
+//   nothing.
+// control: an empty page whose one text each pointer move and wheel step rewrites, given C2's steps.
+// big: each of the measures' `screens`, `{id, view, prepare, open, change, restore}`: five opens on fresh
+//   pages, then 20 changes, each to the frame after the view's next draw. `change`, where the screen has one,
+//   is `{prepare, step}`, its `{n}` the change's number plus `from`. A screen makes fewer where its opens, or its
+//   changes, have gone on for 5 minutes, and stops at a draw that takes longer. `restore` puts back what the
+//   changes wrote.
+//
 // CommonJS: Playwright is installed globally and found through NODE_PATH.
 
 "use strict";
@@ -54,7 +75,7 @@ const OUTLINE = `outline:${RUN}:contour`;
 const READY_MS = 90000;
 const STEP_MS = 5000;
 const WARMUP = 3;
-const LINES = { c1_ms: 5000, c2_ms: 100, c2_gpu_ms: 33, k7_ms: 200, p2_ms: 100 };
+const LINES = { c1_ms: 5000, c2_ms: 100, c2_gpu_ms: 33, k7_ms: 200, p2_ms: 100, redraw_ms: 200 };
 
 // Nearest rank: the smallest value with at least p of the sample at or below it.
 function percentile(values, p) {
@@ -310,15 +331,44 @@ async function p2(browser, url, route, errors) {
 
 // --- The shared views (WP8.05) -------------------------------------------------------------------
 
+const crypto = require("crypto");
 const fs = require("fs");
 
-// A measures step: a selector clicked, {execute}, {drawn: <view id>} or {wait}.
+// A measures step: a selector clicked, {execute}, {drawn: <view id>}, {wait}, {until: <expression>}, {fill,
+// value}, {focus}, {press} or {write, values}, a write sent as the page's own are, "@root" the open project.
 async function servedStep(page, step) {
   if (typeof step === "string") await page.click(step, { timeout: 30000 });
   else if (step.execute !== undefined) await run(page, step.execute, step.args);
   else if (step.drawn !== undefined) await until(page, (s) => (s.revs[step.drawn] || 0) >= 1, 60000);
   else if (step.wait !== undefined) await page.waitForTimeout(step.wait);
-  else throw new Error(`frames: a measures step is a selector, {execute}, {drawn} or {wait}: ${JSON.stringify(step)}`);
+  else if (step.until !== undefined) await page.waitForFunction(step.until, null, { timeout: 60000 });
+  else if (step.fill !== undefined) await page.fill(step.fill, String(step.value), { timeout: 30000 });
+  else if (step.focus !== undefined) await page.focus(step.focus, { timeout: 30000 });
+  else if (step.press !== undefined) await page.keyboard.press(step.press);
+  else if (step.write !== undefined) await page.evaluate(servedWrite, [step.write, step.values || {}]);
+  else throw new Error(`frames: no such measures step: ${JSON.stringify(step)}`);
+}
+
+// Run in the page: send a write as the page's own are sent, naming its browser tab.
+async function servedWrite([name, values]) {
+  const at = (tail) => new URL(tail, document.baseURI);
+  const root = Object.values(values).includes("@root") ? (await (await fetch(at("api/read/frame/project"))).json()).value.root : null;
+  const body = Object.fromEntries(Object.entries(values).map(([key, value]) => [key, value === "@root" ? root : value]));
+  const tab = sessionStorage.getItem("nanopnp/workbench/tab");
+  const headers = { "Content-Type": "application/json", ...(tab === null ? {} : { "X-Nanopnp-Tab": tab }) };
+  const answer = await fetch(at(`api/write/${name}`), { method: "POST", headers, body: JSON.stringify(body) });
+  if (!answer.ok) throw new Error(`the write ${name} was refused: ${await answer.text()}`);
+}
+
+// Wait until no request has been in flight for half a second; false after `ms`.
+async function settled(page, ms = 60000) {
+  const deadline = Date.now() + ms;
+  for (let quiet = 0; quiet < 5; ) {
+    if (Date.now() > deadline) return false;
+    await page.waitForTimeout(100);
+    quiet = (await state(page)).pending === 0 ? quiet + 1 : 0;
+  }
+  return true;
 }
 
 async function viewsPage(browser, spec, errors) {
@@ -537,6 +587,329 @@ async function viewsGripP2(browser, spec, errors) {
   return { handle: grip.handle, steps: 30, missed, at_after: handle?.at_nm ?? null, ...result, met: result.met && missed === 0, times_ms: times.map(tenth) };
 }
 
+const ARRAYS_MEDIA_TYPE = "application/vnd.nanopnp.arrays";
+const ITEM_BYTES = { float64: 8, int64: 8, float32: 4, int32: 4, uint32: 4, uint8: 1 };
+
+// The arrays of a binary read's answer: each one's name, length in bytes and digest, taken here of its type,
+// shape and bytes. One the answer leaves out has 0 bytes and the server's key alone.
+function arraysOf(body) {
+  const length = body.readUInt32LE(0);
+  const start = Math.ceil((4 + length) / 8) * 8;
+  return JSON.parse(body.subarray(4, 4 + length).toString("utf8")).arrays.map((array) => {
+    const key = array.key ?? null;
+    if (array.offset === null) return { name: array.name, bytes: 0, digest: null, key };
+    const each = ITEM_BYTES[array.dtype];
+    if (each === undefined) throw new Error(`frames: an array of ${array.dtype}`);
+    const bytes = array.shape.reduce((product, n) => product * n, each);
+    const from = start + array.offset;
+    if (from + bytes > body.length) throw new Error(`frames: the array ${array.name} ends past its answer`);
+    const hash = crypto.createHash("sha256").update(`${array.dtype} ${array.shape.join(",")} `);
+    return { name: array.name, bytes, digest: hash.update(body.subarray(from, from + bytes)).digest("hex"), key };
+  });
+}
+
+// Every read the page makes from here on. `take()` waits for their bodies and returns those since the last
+// take, each `{address, name, bytes, arrays}`, in the order they were asked.
+function readsOf(page) {
+  let reads = [];
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    const at = url.pathname.indexOf("/api/read/");
+    if (at < 0) return;
+    url.searchParams.delete("token");
+    const name = url.pathname.slice(at + "/api/read/".length);
+    reads.push(
+      (async () => {
+        const response = await request.response();
+        if (response === null) return null;
+        const body = await response.body();
+        const binary = (response.headers()["content-type"] || "").includes(ARRAYS_MEDIA_TYPE);
+        return { address: `${name}?${url.searchParams}`, name, bytes: body.length, arrays: binary ? arraysOf(body) : null };
+      })().catch(() => null),
+    );
+  });
+  return {
+    async take() {
+      const taken = reads;
+      reads = [];
+      return (await Promise.all(taken)).filter((read) => read !== null);
+    },
+  };
+}
+
+async function viewsBytes(browser, spec, errors) {
+  const scene = new URLSearchParams(mapOf(spec).split("?")[1]).get("source");
+  const context = await browser.newContext({ viewport: VIEWPORT });
+  const page = await open(context, spec.measures.url, errors);
+  const reads = readsOf(page);
+  for (const step of spec.measures.steps) await servedStep(page, step);
+  if (!(await viewsOpenMap(page, spec)) || !(await settled(page))) {
+    await context.close();
+    return { drew: false, met: false };
+  }
+  // By a read's address, the arrays its last answer left on the page: by digest, and by the server's key.
+  const held = new Map();
+  const noted = (taken) =>
+    taken.map((read) => {
+      if (read.arrays === null) return { name: read.name, bytes: read.bytes };
+      const before = held.get(read.address) ?? [];
+      const again = read.arrays.filter((array) => array.bytes > 0 && before.some((each) => each.digest === array.digest));
+      const known = (array) => before.find((each) => each.key !== null && each.key === array.key)?.digest ?? null;
+      held.set(read.address, read.arrays.map((array) => ({ key: array.key, digest: array.digest ?? known(array) })));
+      const sum = (arrays) => arrays.reduce((total, array) => total + array.bytes, 0);
+      return { name: read.name, bytes: read.bytes, array_bytes: sum(read.arrays), again_bytes: sum(again), again: again.map((array) => array.name) };
+    });
+  const opened = noted(await reads.take());
+  const steps = [];
+  for (const { id, steps: taken, no_scene } of spec.measures.bytes) {
+    for (const step of taken) await servedStep(page, step);
+    // A write's topics come back over the event stream, after the write itself has been answered.
+    await page.waitForTimeout(300);
+    const quiet = await settled(page);
+    const found = noted(await reads.take());
+    const again = found.reduce((total, read) => total + (read.again_bytes ?? 0), 0);
+    const scenes = found.filter((read) => read.name === scene).length;
+    steps.push({
+      id, bytes: found.reduce((total, read) => total + read.bytes, 0), again_bytes: again, scene_reads: scenes, reads: found,
+      met: quiet && found.some((read) => read.array_bytes !== undefined) && again === 0 && !(no_scene && scenes > 0),
+    });
+  }
+  const triangles = (await state(page)).probes[mapOf(spec)]?.triangles ?? null;
+  await context.close();
+  const first = opened.filter((read) => read.name === scene).at(-1);
+  return { triangles, scene, scene_bytes: first?.bytes ?? null, steps, met: steps.length > 0 && steps.every((step) => step.met) };
+}
+
+// Run in the page: from now, note for each view the time at which it has drawn once more, taken at the next
+// frame, and that of its last draw since. `window.__watch` holds both, null until then, and watches until the
+// next watch begins.
+function watchDraws(ids) {
+  const t0 = performance.now();
+  // A view is named whole, or by a part of its address that holds an `=`.
+  const draws = (revs, id) =>
+    Object.entries(revs).reduce((sum, [view, count]) => sum + (view === id || (id.includes("=") && view.includes(id)) ? count : 0), 0);
+  const before = { ...window.__nanopnp.state().revs };
+  const none = () => Object.fromEntries(ids.map((id) => [id, null]));
+  const mine = { t0, times: none(), last: none(), done: false };
+  window.__watch = mine;
+  const seen = Object.fromEntries(ids.map((id) => [id, draws(before, id)]));
+  const tick = () => {
+    if (window.__watch !== mine) return;
+    const { revs } = window.__nanopnp.state();
+    for (const id of ids) {
+      if (draws(revs, id) <= seen[id]) continue;
+      seen[id] = draws(revs, id);
+      requestAnimationFrame(() => {
+        mine.last[id] = performance.now() - t0;
+        mine.times[id] ??= mine.last[id];
+        mine.done = ids.every((each) => mine.times[each] !== null);
+      });
+    }
+    requestAnimationFrame(tick);
+  };
+  tick();
+}
+
+// The times `watchDraws` noted of each view's first draw once every view has drawn, or after `ms`; `clocked`
+// counts from the last click or key press that `noteClicks` heard since `forgetClicks`.
+async function drawsWatched(page, ms, clocked = false) {
+  await page.waitForFunction(() => window.__watch.done, null, { timeout: ms }).catch(() => null);
+  return drawTimes(page, "times", clocked);
+}
+
+const drawTimes = (page, which, clocked) =>
+  page.evaluate(
+    ([which, clocked]) => {
+      const late = clocked && window.__clicked !== null ? window.__clicked - window.__watch.t0 : 0;
+      return Object.fromEntries(Object.entries(window.__watch[which]).map(([id, time]) => [id, time === null ? null : time - late]));
+    },
+    [which, clocked],
+  );
+
+// Run in the page: note the time of each click and key press, which starts a change.
+function noteClicks() {
+  window.__clicked = null;
+  for (const type of ["click", "keydown"]) window.addEventListener(type, (event) => (window.__clicked = event.timeStamp), true);
+}
+
+const forgetClicks = (page) => page.evaluate(() => (window.__clicked = null));
+
+async function viewsRedraw(browser, spec, errors) {
+  const m = spec.measures.redraw;
+  const { context, page } = await viewsPage(browser, spec, errors);
+  await page.evaluate(noteClicks);
+  for (const step of m.steps) await servedStep(page, step);
+  await settled(page);
+  const map = [], whole = [], beside = [];
+  let lost = 0;
+  for (let i = 0; i < 23; i++) {
+    const [r, z] = m.points[i % m.points.length];
+    const { plot, camera } = (await state(page)).probes[m.view];
+    const x = plot.left + plot.width / 2 + (r - camera.centre[0]) * camera.scale;
+    const y = plot.top + plot.height / 2 - (z - camera.centre[1]) * camera.scale;
+    await page.mouse.move(x, y);
+    await settled(page);
+    await forgetClicks(page);
+    await page.evaluate(watchDraws, [m.view, m.beside]);
+    await page.mouse.click(x, y);
+    const times = await drawsWatched(page, STEP_MS, true);
+    if (times[m.view] === null) lost++;
+    else map.push(times[m.view]);
+    if (times[m.beside] !== null) beside.push(times[m.beside]);
+    await settled(page);
+    const last = (await drawTimes(page, "last", true))[m.view];
+    if (last !== null) whole.push(last);
+  }
+  await context.close();
+  const line = LINES.redraw_ms, result = lined(counted(map), line);
+  return {
+    clicks: 23, lost, line_ms: line, ...result, met: result.met && lost === 0,
+    whole: lined(counted(whole), line), beside: { view: m.beside, ...lined(counted(beside), line) }, times_ms: map.map(tenth), whole_ms: whole.map(tenth), beside_ms: beside.map(tenth),
+  };
+}
+
+const readTimes = (page) =>
+  page.evaluate(() =>
+    performance
+      .getEntriesByType("resource")
+      .filter((entry) => entry.name.includes("/api/read/"))
+      .map((entry) => ({ name: new URL(entry.name).pathname.split("/api/read/")[1], at_ms: Math.round(entry.startTime), ms: Math.round(entry.duration) })),
+  );
+
+// A fresh page whose reads have ended, with how long both took from its address given.
+async function startedPage(browser, spec, errors, ms, quiet_ms = ms) {
+  const context = await browser.newContext({ viewport: VIEWPORT });
+  const page = await context.newPage();
+  page.on("pageerror", (error) => errors.push(String(error).slice(0, 300)));
+  const t0 = Date.now();
+  await page.goto(spec.measures.url);
+  await page.waitForFunction(() => window.__nanopnp && window.__nanopnp.ready === true, null, { timeout: ms });
+  const ready_ms = Date.now() - t0;
+  const quiet = await settled(page, quiet_ms);
+  return { context, page, start: { ready_ms, settled_ms: quiet ? Date.now() - t0 - 500 : null } };
+}
+
+async function viewsCold(browser, spec, errors) {
+  const views = {};
+  let start = null;
+  for (const entry of spec.measures.cold) {
+    const { context, page, start: began } = await startedPage(browser, spec, errors, READY_MS);
+    start ??= { ...began, reads: await readTimes(page) };
+    for (const step of entry.prepare ?? []) await servedStep(page, step);
+    if (entry.prepare !== undefined) await settled(page, READY_MS);
+    await page.evaluate(() => performance.clearResourceTimings());
+    const ids = entry.views.map((name) => spec.views[name] ?? name);
+    await page.evaluate(watchDraws, ids);
+    for (const step of entry.steps) await servedStep(page, step);
+    const times = await drawsWatched(page, READY_MS);
+    await settled(page);
+    const drawn = Object.fromEntries(entry.views.map((name, k) => [name, tenth(times[ids[k]])]));
+    views[entry.id] = { drawn_ms: drawn, reads: await readTimes(page) };
+    await context.close();
+  }
+  return { start, views };
+}
+
+async function control(browser) {
+  const context = await browser.newContext({ viewport: VIEWPORT });
+  const page = await context.newPage();
+  await page.setContent('<body style="margin:0;height:100vh"><div id="text">0</div></body>');
+  await page.evaluate(noteInputs);
+  await page.evaluate(() => {
+    let count = 0;
+    const text = document.getElementById("text");
+    for (const type of ["pointermove", "wheel"]) window.addEventListener(type, () => (text.textContent = String(++count)));
+  });
+  const textOf = () => page.evaluate(() => document.getElementById("text").textContent);
+  const changed = `(before) => document.getElementById("text").textContent !== before`;
+  const cx = VIEWPORT.width / 2, cy = VIEWPORT.height / 2;
+  const drag = [], zoom = [];
+  await page.mouse.move(cx - 120, cy);
+  await page.mouse.down();
+  for (let i = 1; i <= 60; i++) drag.push(await step(page, () => page.mouse.move(cx - 120 + 4 * i, cy), changed, await textOf()));
+  await page.mouse.up();
+  for (let i = 0; i < 40; i++) zoom.push(await step(page, () => page.mouse.wheel(0, i % 2 ? 120 : -120), changed, await textOf()));
+  await context.close();
+  const line = LINES.c2_gpu_ms;
+  return { line_ms: line, drag: lined(counted(drag), line), zoom: lined(counted(zoom), line), drag_ms: drag.map(tenth), zoom_ms: zoom.map(tenth) };
+}
+
+// The longest any one wait of `big` lasts, and the longest a screen's opens, and then its changes, go on for.
+const BIG_WAIT_MS = 300000;
+// The longest a page of the big project may take to start: a page that never starts measures nothing.
+const BIG_START_MS = 1200000;
+const CHANGES = 20;
+const BIG_LINES = { open_ms: 5000, change_ms: 200 };
+
+// A step with `{n}` in its texts replaced by `n`.
+const numbered = (step, n) => JSON.parse(JSON.stringify(step).replaceAll("{n}", String(n)));
+
+async function viewsBig(browser, spec, pages, errors) {
+  const found = {};
+  for (const screen of spec.measures.screens) {
+    const measured = await bigScreen(browser, spec, screen, pages, errors);
+    found[screen.id] = measured;
+    // Said as it is measured: the whole mark may take over an hour.
+    console.error(`frames: big: ${screen.id}: opens ${measured.opens_ms.join(", ")} ms, ${measured.changes_ms?.length ?? 0} changes${measured.stopped === null ? "" : `, stopped: ${measured.stopped}`}`);
+  }
+  return { wait_ms: BIG_WAIT_MS, lines_ms: BIG_LINES, screens: found };
+}
+
+async function bigScreen(browser, spec, screen, pages, errors) {
+  const opens = [], starts = [], changes = [];
+  let stopped = null, page = null, context = null;
+  const steps = async (list) => {
+    for (const step of list ?? []) await servedStep(page, step);
+  };
+  // The time from the steps, or from the input they make, to the view's next draw; null past the wait.
+  const drawn = async (list, clocked) => {
+    await settled(page, BIG_WAIT_MS);
+    if (clocked) await forgetClicks(page);
+    await page.evaluate(watchDraws, [screen.view]);
+    await steps(list);
+    return (await drawsWatched(page, BIG_WAIT_MS, clocked))[screen.view];
+  };
+  const late = (what) => `${what} took over ${BIG_WAIT_MS / 1000} s`;
+  try {
+    let began = Date.now();
+    for (let k = 0; k < pages && stopped === null; k++) {
+      if (context !== null) await context.close();
+      const started = await startedPage(browser, spec, errors, BIG_START_MS, BIG_WAIT_MS);
+      ({ context, page } = started);
+      starts.push(started.start);
+      await steps(spec.measures.steps);
+      await steps(screen.prepare);
+      const ms = await drawn(screen.open, false);
+      if (ms === null) stopped = late(`open ${k + 1}`);
+      else opens.push(tenth(ms));
+      if (Date.now() - began > BIG_WAIT_MS) break;
+    }
+    if (screen.change !== undefined && stopped === null) {
+      await page.evaluate(noteClicks);
+      began = Date.now();
+      for (let n = 0; n < CHANGES && stopped === null; n++) {
+        await settled(page, BIG_WAIT_MS);
+        await steps(screen.change.prepare);
+        const ms = await drawn([].concat(screen.change.step).map((step) => numbered(step, n + (screen.change.from ?? 0))), true);
+        if (ms === null) stopped = late(`change ${n + 1}`);
+        else changes.push(tenth(ms));
+        if (Date.now() - began > BIG_WAIT_MS) break;
+      }
+      await steps(screen.restore);
+      await settled(page, BIG_WAIT_MS);
+    }
+  } catch (error) {
+    stopped = String(error.message || error).slice(0, 300);
+  } finally {
+    if (context !== null) await context.close();
+  }
+  return {
+    opens_ms: opens, first_open_ms: opens[0] ?? null, open: lined(opens, BIG_LINES.open_ms),
+    ...(screen.change === undefined ? {} : { change: lined(changes, BIG_LINES.change_ms), changes_ms: changes }),
+    starts, stopped,
+  };
+}
+
 async function viewsMain(argv) {
   const flag = (name, fallback) => (argv.includes(name) ? argv[argv.lastIndexOf(name) + 1] : fallback);
   const spec = JSON.parse(fs.readFileSync(flag("--states"), "utf8"));
@@ -547,7 +920,8 @@ async function viewsMain(argv) {
   const result = { script: "frames.cjs", states: flag("--states"), when: new Date().toISOString(), lines_ms: LINES };
   try {
     const context = await browser.newContext({ viewport: VIEWPORT });
-    Object.assign(result, await machine(browser, await open(context, spec.measures.url, errors)));
+    // The first page `cold` opens is the first the server answers, so the machine is read on an empty one.
+    Object.assign(result, await machine(browser, await context.newPage()));
     await context.close();
     // A mark that fails says why in its place, and the marks measured before it are kept.
     const measured = async (name, take) => {
@@ -558,10 +932,15 @@ async function viewsMain(argv) {
         result[name] = { error: String(error.message || error).slice(0, 300), met: false };
       }
     };
+    if (marks.includes("cold")) await measured("cold", () => viewsCold(browser, spec, errors));
+    if (marks.includes("control")) await measured("control", () => control(browser));
     if (marks.includes("c1")) await measured("c1", () => viewsC1(browser, spec, pages, errors));
     if (marks.includes("c2")) await measured("c2", () => viewsC2(browser, spec, errors));
     if (marks.includes("k7")) await measured("k7", () => viewsK7(browser, spec, errors));
     if (marks.includes("p2")) await measured("p2", () => (spec.measures.grip ? viewsGripP2 : viewsP2)(browser, spec, errors));
+    if (marks.includes("bytes")) await measured("bytes", () => viewsBytes(browser, spec, errors));
+    if (marks.includes("redraw")) await measured("redraw", () => viewsRedraw(browser, spec, errors));
+    if (marks.includes("big")) await measured("big", () => viewsBig(browser, spec, pages, errors));
   } catch (error) {
     console.error(`frames: ${error.stack || error.message}`);
     await browser.close();
@@ -577,6 +956,14 @@ async function viewsMain(argv) {
     const r = result[mark];
     if (r) say(mark.toUpperCase(), `median ${r.median_ms} ms, p95 ${r.p95_ms} ms, ${JSON.stringify({ unchanged: r.unchanged, lost: r.lost, missed: r.missed })}${r.met ? "" : "  MISS"}`);
   }
+  const said = (r) => (r?.error ? r.error : `median ${r?.median_ms} ms, p95 ${r?.p95_ms} ms`);
+  if (result.control) say("control", result.control.error ?? `drag ${said(result.control.drag)}; zoom ${said(result.control.zoom)}`);
+  if (result.redraw) say("redraw", `${said(result.redraw)}; whole ${said(result.redraw.whole)}; beside ${said(result.redraw.beside)}${result.redraw.met ? "" : "  MISS"}`);
+  if (result.bytes?.error) say("bytes", result.bytes.error);
+  for (const s of result.bytes?.steps ?? []) say(`bytes: ${s.id}`, `${s.bytes} bytes, ${s.again_bytes} sent again, ${s.scene_reads} scene read(s)${s.met ? "" : "  MISS"}`);
+  if (result.cold) say("cold", result.cold.error ?? `ready in ${result.cold.start.ready_ms} ms; ${Object.entries(result.cold.views).map(([id, v]) => `${id} ${JSON.stringify(v.drawn_ms)}`).join("; ")}`);
+  for (const [id, r] of Object.entries(result.big?.screens ?? {})) say(`big: ${id}`, `opens ${r.opens_ms.join(", ")} ms${r.change === undefined ? "" : `; ${r.change.count} changes ${said(r.change)}`}${r.stopped === null ? "" : `; ${r.stopped}`}`);
+  if (result.big?.error) say("big", result.big.error);
   if (errors.length) say("page errors", `${errors.length}: ${errors[0]}`);
 }
 

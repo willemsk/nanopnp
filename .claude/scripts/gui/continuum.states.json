@@ -1,5 +1,5 @@
 {
-  "about": "Continuum's states, keys and measures (WP8.07's items 6 and 9), over the charged tube: kit.cjs --phase frame measures K1, K2, K3 and K11 (render_workbench.py --kit <out> --states <this file> --only k1,k2,k3,k11), and frames.cjs --states C1 and C2 on the fixture's plane with its mesh and P2 on the measures' grip, the membrane's cis grip on Region's map of the fixture's project (render_workbench.py --frames <out> --states <this file> --marks c1,c2,p2). The steps, servers, checks and as-booted macro are physics.states.json's; a step may also be {focus: <selector>}, and a check reads each tool row's state by its row (`states`). What Continuum shows (a domain, a part, a colouring, a band) is the server's, so each state that writes has a server of its own. The keys' server is put back before each theme's run to what the walk writes, the thickness, and to what it shows; the store keeps the region it built, so the second theme's *Build region* finds it built.",
+  "about": "Continuum's states, keys and measures (WP8.07's items 6 and 9), over the charged tube: kit.cjs --phase frame measures K1, K2, K3 and K11 (render_workbench.py --kit <out> --states <this file> --only k1,k2,k3,k11), and frames.cjs --states C1 and C2 on the fixture's plane with its mesh and P2 on the measures' grip, the membrane's cis grip on Region's map of the fixture's project (render_workbench.py --frames <out> --states <this file> --marks c1,c2,p2). The steps, servers, checks and as-booted macro are physics.states.json's; a step may also be {focus: <selector>}, and a check reads each tool row's state by its row (`states`). What Continuum shows (a domain, a part, a colouring, a band) is the server's, so each state that writes has a server of its own. The keys' server is put back before each theme's run to what the walk writes, the thickness, and to what it shows; the store keeps the region it built, so the second theme's *Build region* finds it built. WP8.15 adds the state mesh-100k, Mesh on the project fine (fine.py: the tube meshed to over 100,000 triangles), and named_measures.fine, which frames.cjs measures on it (render_workbench.py --frames <out> --states <this file> --measures fine --marks cold,control,c1,c2,bytes): Mesh's own map opened by its row, what each step of `bytes` sends, and each view's first draw.",
   "servers": {
     "charged-tube": {
       "state": "charged-tube",
@@ -45,6 +45,10 @@
       "state": "solved",
       "recent": true,
       "fixture": true
+    },
+    "fine": {
+      "project": "fine",
+      "recent": true
     }
   },
   "views": {
@@ -447,6 +451,14 @@
         "@reset",
         "@mesh"
       ]
+    },
+    {
+      "id": "mesh-100k",
+      "server": "fine",
+      "steps": [
+        "@reset",
+        "@mesh"
+      ]
     }
   ],
   "dock": {
@@ -786,6 +798,156 @@
         },
         {
           "wait": 1000
+        }
+      ]
+    }
+  },
+  "named_measures": {
+    "fine": {
+      "server": "fine",
+      "steps": [
+        {
+          "execute": "app:suite-study"
+        },
+        {
+          "execute": "workspace:reset-layout",
+          "args": {
+            "asked": true
+          }
+        },
+        {
+          "wait": 500
+        }
+      ],
+      "map": {
+        "view": "views:map?item=continuum%2Fcharged-tube&model=charged-tube&source=continuum%2Fmesh&title=Mesh%2C%20charged-tube&tool=mesh",
+        "row": "[data-tool-row=\"continuum/charged-tube#continuum:mesh\"]",
+        "layers": [
+          "mesh"
+        ]
+      },
+      "bytes": [
+        {
+          "id": "probe",
+          "no_scene": true,
+          "steps": [
+            {
+              "write": "continuum/probe",
+              "values": {
+                "root": "@root",
+                "model": "charged-tube",
+                "tool": "mesh",
+                "r_nm": 1.0,
+                "z_nm": 0.0
+              }
+            }
+          ]
+        },
+        {
+          "id": "probe-moved",
+          "no_scene": true,
+          "steps": [
+            {
+              "write": "continuum/probe",
+              "values": {
+                "root": "@root",
+                "model": "charged-tube",
+                "tool": "mesh",
+                "r_nm": 10.0,
+                "z_nm": 10.0
+              }
+            }
+          ]
+        },
+        {
+          "id": "part",
+          "steps": [
+            {
+              "write": "continuum/pick",
+              "values": {
+                "root": "@root",
+                "model": "charged-tube",
+                "tool": "mesh",
+                "id": "wall"
+              }
+            }
+          ]
+        },
+        {
+          "id": "band",
+          "steps": [
+            {
+              "write": "continuum/set",
+              "values": {
+                "root": "@root",
+                "item": "continuum/charged-tube",
+                "tool": "continuum:mesh",
+                "action": "band:sicn:0.7,0.8"
+              }
+            }
+          ]
+        },
+        {
+          "id": "clear",
+          "no_scene": true,
+          "steps": [
+            {
+              "write": "continuum/clear",
+              "values": {
+                "root": "@root",
+                "model": "charged-tube",
+                "tool": "mesh"
+              }
+            }
+          ]
+        }
+      ],
+      "cold": [
+        {
+          "id": "mesh",
+          "views": [
+            "mesh",
+            "quality"
+          ],
+          "steps": [
+            {
+              "execute": "app:show-tool",
+              "args": {
+                "item": "continuum/charged-tube",
+                "tool": "continuum:mesh"
+              }
+            }
+          ]
+        },
+        {
+          "id": "region",
+          "views": [
+            "region"
+          ],
+          "steps": [
+            {
+              "execute": "app:show-tool",
+              "args": {
+                "item": "continuum/charged-tube",
+                "tool": "continuum:region"
+              }
+            }
+          ]
+        },
+        {
+          "id": "exposed",
+          "views": [
+            "exposed"
+          ],
+          "steps": [
+            {
+              "execute": "app:show-tool",
+              "args": {
+                "item": "continuum/charged-tube",
+                "tool": "continuum:exposed"
+              }
+            }
+          ]
         }
       ]
     }

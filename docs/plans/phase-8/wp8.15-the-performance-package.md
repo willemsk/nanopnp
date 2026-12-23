@@ -1,7 +1,6 @@
 # WP8.15 — The performance package
 
-**Status: planned and reviewed, not started; 23 December 2026. The next step is the author's merge of the plan's pull
-request, then `/np-implement wp 8.15`.** Written by Fable 5.2 at high, for the package's signals: its entry in the
+**Status: in progress since 23 December 2026; the author merged the plan's pull request, #1047, that day.** Written by Fable 5.2 at high, for the package's signals: its entry in the
 phase plan left more than three decisions open. One helper drafted it and, resumed with the author's answers,
 finished it; a fresh helper, Fable 5.2 at high by the author's choice, applied the 17 findings of
 [the plan's review](../../code_reviews/wp8.15.md). Inherits the Phase 8 plan's entry, its criteria 6, 7, 14 and 16, the audit ledger's lines 3-8,
@@ -273,7 +272,7 @@ on a charged tube meshed at `numerics.mesh.size_scale` 0.16, 97,374 triangles, b
   (`fixture.sh`), which is fetched with `gh` or solved in about 36 minutes.
 - `continuum.states.json`'s `measures` open the gallery's map of the fixture, not Continuum's own Mesh. The charged
   tube writes `numerics.mesh.size_scale: 5.0`. At 0.2 it meshes to 68,355 triangles in 19 s and at 0.16 to 97,374, so
-  0.15 gives about 110,000; the script asserts at least 100,000.
+  0.15 gives 108,052; the script asserts at least 100,000.
 - `render_workbench.py:PROJECTS` names the projects a states file's server may open, each built by a kept script of
   the folder (`pore.py`, `solved.py`, `empty.py`) and cached under `<git common dir>/wp8.08/` by the script's digest.
 - `meso.states.json`'s `measures.map` is the charge map of `pore`, which `pore.py` walks to its charge.
@@ -325,7 +324,9 @@ on a charged tube meshed at `numerics.mesh.size_scale` 0.16, 97,374 triangles, b
 - `--measures <name>` is `render_workbench.py`'s: `measure` takes it out of the arguments and puts
   `spec["named_measures"][name]` in place of `spec["measures"]` before it chooses the server and resolves, so that
   entry's server starts, `placed` gives it its `url` and `steps`, and `frames.cjs` reads `spec.measures` as before.
-  Each entry of `named_measures` is whole: it has its own `server` and `steps`.
+  Each entry of `named_measures` is whole: it has its own `server` and `steps`. `resolve` expands the lists of steps
+  at any depth of the measures, and `--kit` starts only the servers that its `--state-ids` and `--only` ask for, so
+  `mesh-100k` is drawn without the trial's fixture.
 - `continuum.states.json` gains the server `fine` (`"project": "fine"`), the state `mesh-100k` (Mesh's tool shown) and
   `named_measures.fine`: `{server: "fine", steps: [<reset the layout, show Continuum>], map: {view, row, layers:
   ["mesh"]}, bytes: [<steps>]}`. `meso.states.json`'s `measures` gain `redraw: {view, points}`, and
@@ -337,10 +338,10 @@ on a charged tube meshed at `numerics.mesh.size_scale` 0.16, 97,374 triangles, b
 | Mark | Protocol | Met when |
 |---|---|---|
 | `bytes` | Open the map; keep every `/api/read/` answer's name, length and, for arrays, its descriptors. After each step of the measures' `bytes` (a probe placed, a part picked, a band picked, the probe cleared), once the page's state hook counts no request in flight, list the reads made. On `analysis.states.json`, the same after a cut typed | No read after a step carries bytes of an array the page held, and the probe's steps read no scene |
-| `redraw` | On Meso's Charge map of `pore`, 23 clicks at `measures.redraw.points`, each from the click to the frame after the map's next draw; the molecule's next frame beside it; the first three dropped | Median and 95th percentile within 200 ms; in software it is reported |
-| `cold` | Per states file, on a freshly started server, each view of `views` opened on a fresh page: the time to the frame after its first draw, and each read's duration | Reported (D8) |
+| `redraw` | On Meso's Charge map of `pore`, 23 clicks at `measures.redraw.points`, each from the click to the frame after the map's next draw; beside it `whole`, to the map's last draw, its marks and its scene both read, and the molecule's next frame; the first three dropped | Median and 95th percentile within 200 ms; in software it is reported |
+| `cold` | Per states file, on a freshly started server: the page's start, then each entry of `measures.cold` on a fresh page, a tool or a node opened and the time to the frame after each of its views' first draw, and each read's duration | Reported (D8) |
 | `control` | On `about:blank` with a `div` whose text each `pointermove` and `wheel` rewrites: C2's 60 moves and 40 wheel steps, each from the event to the next frame | Reported; it sets whether the zoom gates (D10) |
-| `big` | For each screen of the measures' `screens`: five opens on fresh pages, then 20 changes (a run's row picked, a cell of the map selected, the sample's seed typed), each to the frame after the view's next draw | Reported (D8) |
+| `big` | For each screen of the measures' `screens` (*Runs*, its long sweep unfolded, the project map, *Points*): five opens on fresh pages, then 20 changes (a point's row picked, a study of the map selected, the sample's seed typed), each to the frame after the view's next draw. A screen makes fewer once its opens, or its changes, have gone on for 5 minutes, and stops at a draw that takes longer, which it reports | Reported (D8) |
 
 `docs/design/audit/wp8.15.json` holds `about`, `before` (item 2), `after` (item 12), each a map from the states
 file's name to its marks, `big`, `cold` and `faults_fixed`. `wp8.15-t4.json` holds the card's `renderer`, `control`,
@@ -436,12 +437,12 @@ or a `git` call that the pack lacks fails here and not on the card.
 
 Part 1, the measures and what the server sends.
 
-- [ ] 1. `.claude/scripts/gui/fine.py`, `big.py`, `render_workbench.py` (the two projects, `SERVED_IN_PLACE`,
+- [x] 1. `.claude/scripts/gui/fine.py`, `big.py`, `render_workbench.py` (the two projects, `SERVED_IN_PLACE`,
   `--measures` and `NANOPNP_GUI_CACHE`), `continuum.states.json`, `meso.states.json`, `study.states.json` (D8, D9);
   hand back `RUN` for `big`'s build; done when the code and review say so, and
   `render_workbench.py --kit <out> --states continuum.states.json --state-ids mesh-100k --only k1` draws the state.
   **Executor:** main
-- [ ] 2. `.claude/scripts/gui/frames.cjs`: the marks `bytes`, `redraw`, `cold`, `control` and `big`;
+- [x] 2. `.claude/scripts/gui/frames.cjs`: the marks `bytes`, `redraw`, `cold`, `control` and `big`;
   `docs/design/audit/wp8.15.json` with `before` (D8, D9); `.claude/skills/np-gui/render.md` names the
   marks; done when the code and review say so and `before` holds each mark on `continuum`, `meso`, `analysis` and
   `big`. **Executor:** main

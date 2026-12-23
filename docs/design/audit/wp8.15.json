@@ -1,0 +1,687 @@
+{
+  "about": "WP8.15's speeds, at 1440 x 900 in Playwright's Chromium 159.0.8154.112 on SwiftShader, four cores. `before` was measured on 23 December 2026 at item 2, before any change to the server or the page, by render_workbench.py --frames <out> --states <file> --json: continuum with --measures fine --marks cold,control,c1,c2,bytes (Mesh of the project fine, 108,052 triangles), meso with --marks cold,c1,c2,p2,redraw,bytes (the project pore) and analysis with --marks cold,c1,c2,bytes (the project solved), and study with --measures big --marks big (the project big, built in about 17 minutes and measured in about 43; Points drew nothing within its 5 minutes, so it has no open). The head of frames.cjs gives each mark's protocol and its lines. bytes: what each step reads, and again_bytes, the bytes of the arrays the page already held (criterion 16; a step meets it at 0, a probe's also with no read of the scene). redraw: Charge map's probe clicked, to the map's next draw, whole to its last, beside to the molecule's next (reported in software). cold: the first draw on a freshly started server, with the three slowest reads; big: the big project's screens. Both are reported and gate nothing (RUL-8.15-1). continuum/region, among a step's reads, is Region's own map, open in the tab beside Mesh.",
+  "before": {
+    "continuum": {
+      "c1": {
+        "pages_ms": [
+          1040.5,
+          1058,
+          1052.4,
+          1052.3,
+          1032.2
+        ],
+        "triangles": 108052,
+        "met": true
+      },
+      "c2": {
+        "drew": true,
+        "line_ms": 100,
+        "unchanged": 0,
+        "count": 94,
+        "median_ms": 29.7,
+        "p95_ms": 47.2,
+        "met": true,
+        "drag": {
+          "count": 57,
+          "median_ms": 29.5,
+          "p95_ms": 29.9,
+          "met": true
+        },
+        "zoom": {
+          "count": 37,
+          "median_ms": 47,
+          "p95_ms": 47.3,
+          "met": true
+        }
+      },
+      "control": {
+        "line_ms": 33,
+        "drag": {
+          "count": 57,
+          "median_ms": 29.9,
+          "p95_ms": 30.3,
+          "met": true
+        },
+        "zoom": {
+          "count": 37,
+          "median_ms": 31.7,
+          "p95_ms": 32.1,
+          "met": true
+        }
+      },
+      "bytes": {
+        "triangles": 108052,
+        "scene": "continuum/mesh",
+        "scene_bytes": 2243192,
+        "steps": [
+          {
+            "id": "probe",
+            "bytes": 2281491,
+            "again_bytes": 2247668,
+            "scene_reads": 1,
+            "met": false,
+            "binary_reads": {
+              "continuum/region": 12400,
+              "continuum/mesh": 2243192
+            }
+          },
+          {
+            "id": "probe-moved",
+            "bytes": 2281492,
+            "again_bytes": 2247668,
+            "scene_reads": 1,
+            "met": false,
+            "binary_reads": {
+              "continuum/region": 12400,
+              "continuum/mesh": 2243192
+            }
+          },
+          {
+            "id": "part",
+            "bytes": 2281811,
+            "again_bytes": 2247708,
+            "scene_reads": 1,
+            "met": false,
+            "binary_reads": {
+              "continuum/region": 12400,
+              "continuum/mesh": 2243512
+            }
+          },
+          {
+            "id": "band",
+            "bytes": 2282002,
+            "again_bytes": 2247708,
+            "scene_reads": 1,
+            "met": false,
+            "binary_reads": {
+              "continuum/region": 12400,
+              "continuum/mesh": 2243704
+            }
+          },
+          {
+            "id": "clear",
+            "bytes": 2281903,
+            "again_bytes": 2247808,
+            "scene_reads": 1,
+            "met": false,
+            "binary_reads": {
+              "continuum/region": 12400,
+              "continuum/mesh": 2243704
+            }
+          }
+        ],
+        "met": false
+      },
+      "cold": {
+        "start": {
+          "ready_ms": 642,
+          "settled_ms": 1195,
+          "slowest_reads_ms": [
+            [
+              "study/map",
+              629
+            ],
+            [
+              "frame/changes",
+              235
+            ],
+            [
+              "frame/tree",
+              226
+            ]
+          ]
+        },
+        "views": {
+          "mesh": {
+            "drawn_ms": {
+              "mesh": 2481.6,
+              "quality": 1565.5
+            },
+            "slowest_reads_ms": [
+              [
+                "continuum/mesh",
+                1910
+              ],
+              [
+                "continuum/pane",
+                1065
+              ],
+              [
+                "continuum/quality",
+                927
+              ]
+            ]
+          },
+          "region": {
+            "drawn_ms": {
+              "region": 306
+            },
+            "slowest_reads_ms": [
+              [
+                "continuum/mesh",
+                197
+              ],
+              [
+                "continuum/region",
+                49
+              ],
+              [
+                "continuum/marks",
+                46
+              ]
+            ]
+          },
+          "exposed": {
+            "drawn_ms": {
+              "exposed": 115
+            },
+            "slowest_reads_ms": [
+              [
+                "continuum/mesh",
+                85
+              ],
+              [
+                "continuum/region",
+                41
+              ],
+              [
+                "continuum/quality",
+                38
+              ]
+            ]
+          }
+        }
+      },
+      "page_errors": 0
+    },
+    "meso": {
+      "c1": {
+        "pages_ms": [
+          1218.4,
+          1177.6,
+          1181,
+          1232.6,
+          1165.8
+        ],
+        "triangles": 0,
+        "met": true
+      },
+      "c2": {
+        "drew": true,
+        "line_ms": 100,
+        "unchanged": 0,
+        "count": 94,
+        "median_ms": 30.1,
+        "p95_ms": 65.5,
+        "met": true,
+        "drag": {
+          "count": 57,
+          "median_ms": 29.8,
+          "p95_ms": 30.3,
+          "met": true
+        },
+        "zoom": {
+          "count": 37,
+          "median_ms": 62.9,
+          "p95_ms": 65.9,
+          "met": true
+        }
+      },
+      "p2": {
+        "steps": 30,
+        "vertex": 62,
+        "missed": 0,
+        "at_after": [
+          8.36,
+          4.82
+        ],
+        "count": 27,
+        "median_ms": 30.8,
+        "p95_ms": 31.3,
+        "met": true
+      },
+      "redraw": {
+        "clicks": 23,
+        "lost": 0,
+        "line_ms": 200,
+        "count": 20,
+        "median_ms": 548.2,
+        "p95_ms": 1528.7,
+        "met": false,
+        "whole": {
+          "count": 20,
+          "median_ms": 978.1,
+          "p95_ms": 1636.5,
+          "met": false
+        },
+        "beside": {
+          "view": "views:molecule?item=continuum%2Fpore&model=pore&source=meso%2Fscene&title=Structure%2C%20pore",
+          "count": 20,
+          "median_ms": 787.9,
+          "p95_ms": 842,
+          "met": false
+        }
+      },
+      "bytes": {
+        "triangles": 0,
+        "scene": "meso/map",
+        "scene_bytes": 1038448,
+        "steps": [
+          {
+            "id": "pick",
+            "bytes": 1061832,
+            "again_bytes": 1036140,
+            "scene_reads": 1,
+            "met": false,
+            "binary_reads": {
+              "meso/map": 1042104
+            }
+          },
+          {
+            "id": "probe",
+            "bytes": 1058275,
+            "again_bytes": 1036140,
+            "scene_reads": 1,
+            "met": false,
+            "binary_reads": {
+              "meso/map": 1042104
+            }
+          }
+        ],
+        "met": false
+      },
+      "cold": {
+        "start": {
+          "ready_ms": 472,
+          "settled_ms": 1015,
+          "slowest_reads_ms": [
+            [
+              "continuum/states",
+              664
+            ],
+            [
+              "continuum/states",
+              631
+            ],
+            [
+              "continuum/states",
+              623
+            ]
+          ]
+        },
+        "views": {
+          "density": {
+            "drawn_ms": {
+              "structure": 2947.3,
+              "map": 1849.9,
+              "residues": 170.5
+            },
+            "slowest_reads_ms": [
+              [
+                "meso/map",
+                771
+              ],
+              [
+                "meso/file",
+                390
+              ],
+              [
+                "meso/file",
+                329
+              ]
+            ]
+          },
+          "outline": {
+            "drawn_ms": {
+              "map": 864.5,
+              "residues": 333.8
+            },
+            "slowest_reads_ms": [
+              [
+                "meso/file",
+                329
+              ],
+              [
+                "meso/file",
+                317
+              ],
+              [
+                "meso/map",
+                311
+              ]
+            ]
+          },
+          "charge": {
+            "drawn_ms": {
+              "map": 1096.2,
+              "residues": 996.5
+            },
+            "slowest_reads_ms": [
+              [
+                "meso/pane",
+                453
+              ],
+              [
+                "meso/pane",
+                379
+              ],
+              [
+                "meso/file",
+                330
+              ]
+            ]
+          }
+        }
+      },
+      "page_errors": 0
+    },
+    "analysis": {
+      "c1": {
+        "pages_ms": [
+          526.6,
+          418,
+          422.1,
+          438.3,
+          428.9
+        ],
+        "triangles": 4188,
+        "met": true
+      },
+      "c2": {
+        "drew": true,
+        "line_ms": 100,
+        "unchanged": 0,
+        "count": 94,
+        "median_ms": 46.2,
+        "p95_ms": 50.7,
+        "met": true,
+        "drag": {
+          "count": 57,
+          "median_ms": 45.9,
+          "p95_ms": 46.7,
+          "met": true
+        },
+        "zoom": {
+          "count": 37,
+          "median_ms": 47.1,
+          "p95_ms": 51,
+          "met": true
+        }
+      },
+      "bytes": {
+        "triangles": 4188,
+        "scene": "analysis/map",
+        "scene_bytes": 109448,
+        "steps": [
+          {
+            "id": "cut",
+            "bytes": 140716,
+            "again_bytes": 105368,
+            "scene_reads": 1,
+            "met": false,
+            "binary_reads": {
+              "analysis/map": 109448
+            }
+          },
+          {
+            "id": "cut-typed",
+            "bytes": 140715,
+            "again_bytes": 105368,
+            "scene_reads": 1,
+            "met": false,
+            "binary_reads": {
+              "analysis/map": 109448
+            }
+          }
+        ],
+        "met": false
+      },
+      "cold": {
+        "start": {
+          "ready_ms": 922,
+          "settled_ms": 1913,
+          "slowest_reads_ms": [
+            [
+              "analysis/tree",
+              1005
+            ],
+            [
+              "study/map",
+              333
+            ],
+            [
+              "frame/marks",
+              302
+            ]
+          ]
+        },
+        "views": {
+          "map": {
+            "drawn_ms": {
+              "map": 604.9
+            },
+            "slowest_reads_ms": [
+              [
+                "analysis/map",
+                189
+              ],
+              [
+                "analysis/pane",
+                126
+              ],
+              [
+                "analysis/marks",
+                20
+              ]
+            ]
+          },
+          "line": {
+            "drawn_ms": {
+              "line": 925.3
+            },
+            "slowest_reads_ms": [
+              [
+                "analysis/line",
+                236
+              ],
+              [
+                "analysis/pane",
+                76
+              ]
+            ]
+          },
+          "global": {
+            "drawn_ms": {
+              "global": 345.4
+            },
+            "slowest_reads_ms": [
+              [
+                "analysis/pane",
+                196
+              ],
+              [
+                "analysis/global",
+                159
+              ]
+            ]
+          },
+          "comparison": {
+            "drawn_ms": {
+              "group=tube-bias": 2921.2
+            },
+            "slowest_reads_ms": [
+              [
+                "analysis/difference",
+                1702
+              ],
+              [
+                "analysis/pane",
+                185
+              ],
+              [
+                "analysis/difference_marks",
+                19
+              ]
+            ]
+          },
+          "revolved": {
+            "drawn_ms": {
+              "group=shown-3d-1-map-1": 1688
+            },
+            "slowest_reads_ms": [
+              [
+                "analysis/difference",
+                2691
+              ],
+              [
+                "study/map",
+                1137
+              ],
+              [
+                "analysis/tree",
+                1117
+              ]
+            ]
+          }
+        }
+      },
+      "page_errors": 0
+    },
+    "study": {
+      "big": {
+        "wait_ms": 300000,
+        "lines_ms": {
+          "open_ms": 5000,
+          "change_ms": 200
+        },
+        "screens": {
+          "runs": {
+            "opens_ms": [
+              5669,
+              5392.6
+            ],
+            "first_open_ms": 5669,
+            "open": {
+              "count": 2,
+              "median_ms": 5392.6,
+              "p95_ms": 5669,
+              "met": false
+            },
+            "starts": [
+              {
+                "ready_ms": 109675,
+                "settled_ms": 125713
+              },
+              {
+                "ready_ms": 165071,
+                "settled_ms": 182303
+              }
+            ],
+            "stopped": null
+          },
+          "sweep": {
+            "opens_ms": [
+              7177.3,
+              9885.1
+            ],
+            "first_open_ms": 7177.3,
+            "open": {
+              "count": 2,
+              "median_ms": 7177.3,
+              "p95_ms": 9885.1,
+              "met": false
+            },
+            "change": {
+              "count": 7,
+              "median_ms": 10890,
+              "p95_ms": 11556.6,
+              "met": false
+            },
+            "changes_ms": [
+              10757.6,
+              10588,
+              10890,
+              10967.4,
+              10685.1,
+              11556.6,
+              10992.8
+            ],
+            "starts": [
+              {
+                "ready_ms": 172975,
+                "settled_ms": 189078
+              },
+              {
+                "ready_ms": 209085,
+                "settled_ms": 226758
+              }
+            ],
+            "stopped": null
+          },
+          "map": {
+            "opens_ms": [
+              5368.2,
+              4753.8
+            ],
+            "first_open_ms": 5368.2,
+            "open": {
+              "count": 2,
+              "median_ms": 4753.8,
+              "p95_ms": 5368.2,
+              "met": false
+            },
+            "change": {
+              "count": 5,
+              "median_ms": 25078.7,
+              "p95_ms": 25644.9,
+              "met": false
+            },
+            "changes_ms": [
+              25078.7,
+              23061.5,
+              25644.9,
+              25260.7,
+              23262
+            ],
+            "starts": [
+              {
+                "ready_ms": 183785,
+                "settled_ms": 201848
+              },
+              {
+                "ready_ms": 167209,
+                "settled_ms": 179462
+              }
+            ],
+            "stopped": null
+          },
+          "points": {
+            "opens_ms": [],
+            "first_open_ms": null,
+            "open": {
+              "count": 0,
+              "median_ms": null,
+              "p95_ms": null,
+              "met": false
+            },
+            "change": {
+              "count": 0,
+              "median_ms": null,
+              "p95_ms": null,
+              "met": false
+            },
+            "changes_ms": [],
+            "starts": [
+              {
+                "ready_ms": 183414,
+                "settled_ms": 200887
+              }
+            ],
+            "stopped": "open 1 took over 300 s"
+          }
+        }
+      },
+      "page_errors": 0
+    }
+  }
+}

@@ -1,5 +1,5 @@
 {
-  "about": "Meso's states, keys and measures (WP8.09's item 10), over the pore's whole project (pore.py: chains A to L of 2WCD, the continuum model pore walked to its charge over pore-prepared) and the charged tube: kit.cjs --phase frame measures K1, K2, K3, K11 and P1 (render_workbench.py --kit <out> --states <this file> --only k1,k2,k3,k11,p1), and frames.cjs --states C1 and C2 on Charge map's Map and P2 on a vertex of an edit held on Outline's (render_workbench.py --frames <out> --states <this file> --marks c1,c2,p2). The steps, servers, checks and as-booted macro are molecular.states.json's; a write may be `unless` a selector finds an element, as a toggle the state's run in the other theme turned on. What Meso shows (a point, an edit, a range, a layer, the overlay, the subunit, a pick) is the server's, so each state that writes has a server of its own and writes alike in each theme. The states: each tool; a point probed; an edit held with its first vertex chosen; an edit measured with its last vertex on the axis; a build blocked at an isolevel of 0.02; the charge map at its default range (the 99th percentile when the digest's round 1 was shot, the 90th since) and typed at 30.7 C/m^2, the 90th; the deployed charge; the overlay whole and as one subunit's wedge; a residue picked; the charged tube's supplied outline; Charge map at 2560 x 1440; Density with a second layer of the molecular model's list (WP8.14); Charge map's dielectric on the mesh, its transition width set to 0.2 nm and the charge built again (WP8.14). The keys type a map range of 25, not the default's 30.7, since a value typed as shown is no change and is not written. P1 is `measures.molecule`: Density's Structure opened, made the active view, split off, joined again, hidden behind Residues and shown again by Outline's row, built once on one canvas; the Residues table's first draw timed from the row's click. C1 runs from the press of Charge map's row to the frame after its map first draws the lattice. WP8.26's states: outline-selected, an edit held with the run of vertices 0 to 12 selected, so the map's strip offers its vertex tools; outline-vertices, an edit held with vertex 3 chosen and the Vertices tab brought in front of Residues; charge-probed, Charge map's probe at r = 3.75 nm, z = -1.88 nm, where two positive and two negative residues add most of 1.31 e/nm^3, so Residues lists them at the probe. Its keys: ] chooses a vertex, as Delete left none chosen, and Shift+] extends its run, the strip's Smooth acts on it, P places Charge map's probe and Clear probe returns every charged residue; as-booted clears the probe.",
+  "about": "Meso's states, keys and measures (WP8.09's item 10), over the pore's whole project (pore.py: chains A to L of 2WCD, the continuum model pore walked to its charge over pore-prepared) and the charged tube: kit.cjs --phase frame measures K1, K2, K3, K11 and P1 (render_workbench.py --kit <out> --states <this file> --only k1,k2,k3,k11,p1), and frames.cjs --states C1 and C2 on Charge map's Map and P2 on a vertex of an edit held on Outline's (render_workbench.py --frames <out> --states <this file> --marks c1,c2,p2). The steps, servers, checks and as-booted macro are molecular.states.json's; a write may be `unless` a selector finds an element, as a toggle the state's run in the other theme turned on. What Meso shows (a point, an edit, a range, a layer, the overlay, the subunit, a pick) is the server's, so each state that writes has a server of its own and writes alike in each theme. The states: each tool; a point probed; an edit held with its first vertex chosen; an edit measured with its last vertex on the axis; a build blocked at an isolevel of 0.02; the charge map at its default range (the 99th percentile when the digest's round 1 was shot, the 90th since) and typed at 30.7 C/m^2, the 90th; the deployed charge; the overlay whole and as one subunit's wedge; a residue picked; the charged tube's supplied outline; Charge map at 2560 x 1440; Density with a second layer of the molecular model's list (WP8.14); Charge map's dielectric on the mesh, its transition width set to 0.2 nm and the charge built again (WP8.14). The keys type a map range of 25, not the default's 30.7, since a value typed as shown is no change and is not written. P1 is `measures.molecule`: Density's Structure opened, made the active view, split off, joined again, hidden behind Residues and shown again by Outline's row, built once on one canvas; the Residues table's first draw timed from the row's click. C1 runs from the press of Charge map's row to the frame after its map first draws the lattice. WP8.26's states: outline-selected, an edit held with the run of vertices 0 to 12 selected, so the map's strip offers its vertex tools; outline-vertices, an edit held with vertex 3 chosen and the Vertices tab brought in front of Residues; charge-probed, Charge map's probe at r = 3.75 nm, z = -1.88 nm, where two positive and two negative residues add most of 1.31 e/nm^3, so Residues lists them at the probe. Its keys: ] chooses a vertex, as Delete left none chosen, and Shift+] extends its run, the strip's Smooth acts on it, P places Charge map's probe and Clear probe returns every charged residue; as-booted clears the probe. WP8.15 adds to the measures `redraw`, Charge map's probe clicked at points of the wall, each picking the residue that charges it most, `bytes`, a residue picked and a probe placed, and `cold`, each tool's views opened on a fresh page (frames.cjs).",
   "servers": {
     "pore": {
       "project": "pore",
@@ -1259,6 +1259,124 @@
           "wait": 1000
         }
       ]
-    }
+    },
+    "bytes": [
+      {
+        "id": "pick",
+        "steps": [
+          {
+            "write": "meso/pick",
+            "values": {
+              "root": "@root",
+              "model": "pore",
+              "key": "A:11"
+            }
+          }
+        ]
+      },
+      {
+        "id": "probe",
+        "steps": [
+          {
+            "write": "meso/probe",
+            "values": {
+              "root": "@root",
+              "model": "pore",
+              "r_nm": 3.75,
+              "z_nm": -1.88
+            }
+          }
+        ]
+      }
+    ],
+    "redraw": {
+      "view": "views:map?item=continuum%2Fpore&model=pore&source=meso%2Fmap&title=Map%2C%20pore",
+      "beside": "views:molecule?item=continuum%2Fpore&model=pore&source=meso%2Fscene&title=Structure%2C%20pore",
+      "steps": [
+        "@charge",
+        "[data-view-id=\"views:map?item=continuum%2Fpore&model=pore&source=meso%2Fmap&title=Map%2C%20pore\"] button[data-tool=\"probe\"]"
+      ],
+      "points": [
+        [
+          3.75,
+          -1.88
+        ],
+        [
+          3.0,
+          -1.0
+        ],
+        [
+          3.25,
+          0.5
+        ],
+        [
+          3.25,
+          2.0
+        ],
+        [
+          3.5,
+          3.0
+        ],
+        [
+          3.5,
+          4.0
+        ],
+        [
+          3.5,
+          5.0
+        ]
+      ]
+    },
+    "cold": [
+      {
+        "id": "density",
+        "views": [
+          "structure",
+          "map",
+          "residues"
+        ],
+        "steps": [
+          {
+            "execute": "app:show-tool",
+            "args": {
+              "item": "continuum/pore",
+              "tool": "meso:density"
+            }
+          }
+        ]
+      },
+      {
+        "id": "outline",
+        "views": [
+          "map",
+          "residues"
+        ],
+        "steps": [
+          {
+            "execute": "app:show-tool",
+            "args": {
+              "item": "continuum/pore",
+              "tool": "meso:outline"
+            }
+          }
+        ]
+      },
+      {
+        "id": "charge",
+        "views": [
+          "map",
+          "residues"
+        ],
+        "steps": [
+          {
+            "execute": "app:show-tool",
+            "args": {
+              "item": "continuum/pore",
+              "tool": "meso:charge"
+            }
+          }
+        ]
+      }
+    ]
   }
 }
