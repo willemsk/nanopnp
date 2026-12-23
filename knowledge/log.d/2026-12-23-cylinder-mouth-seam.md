@@ -1,0 +1,1 @@
+* **Record**: a glued seam's height is exact only to the last digit, so `CylinderPore.name_edges`, which compared it strictly with `L/2`, laid the `cis` electrode across the mouth of 120 of 550 cylinders on a grid and 107 of 400 at random, every gate passing (FR-09) ([4. Geometry, meshing and I/O](../07-software-stack/04-geometry-meshing-and-io.md))

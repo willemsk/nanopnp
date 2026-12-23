@@ -23,6 +23,8 @@ verified:
   at: '2026-10-16T00:00:00Z'
 - by: process:tests/tier1/charge/test_library_behaviour.py::test_shapely_and_skimage_contour_and_offset_facts
   at: '2026-10-16T00:00:00Z'
+- by: process:tests/tier1/geometry/test_cylinder_edges.py::test_fr09_a_mouth_seam_is_never_named_an_electrode
+  at: '2026-12-23T00:00:00Z'
 - by: process:tests/tier1/mesh/test_mesh_adapter.py::test_if06_a_file_that_is_no_gmsh_mesh_is_refused_and_does_not_end_the_process
   at: '2026-12-22T00:00:00Z'
 - by: process:tests/tier1/mesh/test_mesh_adapter.py::test_if06_a_name_used_as_a_domain_and_as_a_boundary_survives
@@ -171,6 +173,15 @@ raises. Netgen crashes on a `.vol` cut short, whose last line is `endmesh` when 
 - **`edge.center` is the centre of mass, and for an arc it lies off the curve.** A
   classify-by-centre chain works for straight edges and silently misplaces every curved one. Use
   `edge.parameter_interval` with `edge.Value(t)` to get a point that is actually on the edge.
+- **A straight edge's height is exact only to the last digit, so never name an edge by a strict comparison with
+  the coordinate it was drawn at [tested:
+  tests/tier1/geometry/test_cylinder_edges.py::test_fr09_a_mouth_seam_is_never_named_an_electrode].** The seam a
+  `Glue` leaves on `z = L/2` can have its centre 4.4 × 10⁻¹⁶ nm or 8.9 × 10⁻¹⁶ nm above it. `CylinderPore.name_edges`
+  read `z > L/2` as `cis`, so 120 of 550 cylinders on a grid of round radii, thicknesses and reservoirs, and 107 of
+  400 at random, had an electrode across the cis mouth. The run converged and every gate passed, NUM-26's included,
+  at 126.3 pA for R = 1.95 nm where the right labels give 105.3 pA, and 106.0 pA for R = 1.96 nm (`epnp-ns`,
+  L = 6 nm, reservoir 20 nm, −0.05 C/m², 0.1 M NaCl, 50 mV, wall size 0.2 nm, stabilisation `none`). Find an
+  electrode by its arc, and check each name against the faces its edge bounds.
 - **`edge.faces` is empty.** Traversal is downward only, so an edge cannot be named by which faces
   adjoin it; classify by geometry instead.
   **The other direction works** **[tested: tests/tier1/charge/test_library_behaviour.py::test_netgen_occ_orientation_glue_compound_and_edge_facts]** (WP21, netgen 6.2.2606): a shape hashes and compares

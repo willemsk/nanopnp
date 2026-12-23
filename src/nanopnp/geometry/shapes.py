@@ -30,10 +30,12 @@ __all__ = [
     "PoreShape",
     "admitted_names",
     "drawn_region",
+    "edge_faces",
     "edge_lines",
     "edge_points",
     "face_loop",
     "faces_of_edges",
+    "name_by_faces",
     "name_outline_region",
     "numbers_of",
     "outline_region",
@@ -302,6 +304,11 @@ def faces_of_edges(shape: Shape) -> list[tuple[Shape, frozenset[str], tuple[floa
             threshold=f"one each of {', '.join(REGION_FACES)}",
             where="in the whole region",
         )
+    return edge_faces(shape)
+
+
+def edge_faces(shape: Shape) -> list[tuple[Shape, frozenset[str], tuple[float, float]]]:
+    """Return each edge of a glued shape with the names of the faces it bounds and its midpoint."""
     bounding: dict[Shape, set[str]] = {}
     for face in shape.faces:
         for edge in face.edges:
@@ -313,6 +320,24 @@ def faces_of_edges(shape: Shape) -> list[tuple[Shape, frozenset[str], tuple[floa
         midpoint = (float(point[0]), float(point[1]))
         found.append((edge, frozenset(bounding.get(edge, set())), midpoint))
     return found
+
+
+def name_by_faces(faces: frozenset[str], midpoint: tuple[float, float]) -> str | None:
+    """Return an edge's name by the faces it bounds, every lumen-membrane seam being ``wall``.
+
+    None where the faces fit no name.
+
+    Parameters
+    ----------
+    faces
+        The names of the faces the edge bounds.
+    midpoint
+        The edge's midpoint ``(r, z)`` in nm.
+    """
+    admitted = admitted_names(faces, midpoint)
+    if admitted == {"wall", "membrane"}:
+        return "wall" if "electrolyte" in faces else "membrane"
+    return next(iter(admitted), None)
 
 
 def name_outline_region(shape: Shape, *, name_mouths: bool = True) -> None:
@@ -328,21 +353,16 @@ def name_outline_region(shape: Shape, *, name_mouths: bool = True) -> None:
         itself.
     """
     for edge, faces, midpoint in faces_of_edges(shape):
-        admitted = admitted_names(faces, midpoint)
-        if not admitted:
+        name = name_by_faces(faces, midpoint)
+        if name is None:
             raise RegionGateError(
                 criterion="pore shape edge naming",
                 measured=f"an edge of the faces {', '.join(sorted(faces)) or 'none'}",
                 threshold="a fitting boundary name, which a simple wall gives",
                 where=at_point(*midpoint),
             )
-        if admitted == {"wall", "membrane"}:
-            edge.name = "wall" if "electrolyte" in faces else "membrane"
-        elif admitted == {MOUTH}:
-            if name_mouths:
-                edge.name = MOUTH
-        else:
-            (edge.name,) = admitted
+        if name != MOUTH or name_mouths:
+            edge.name = name
 
 
 def outline_region(

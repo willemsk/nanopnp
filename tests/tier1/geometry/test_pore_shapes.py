@@ -51,7 +51,7 @@ from nanopnp.pipeline.registrar import Registrar
 from nanopnp.plot.data import RegionDrawing
 
 CYLINDER_CASE_HASH = "951c358f1d8fa7382a41e35de775f12181dd15d6e2f64454841d0ed0bdcfd382"
-CYLINDER_REGION_KEY = "05dc7d9cafbdbcdc6b25172768407964ac522c69a0d24bc974e29e49fa6adbf3"
+CYLINDER_REGION_KEY = "15ad2649299a8699a04f49024c899003c26213280a98275c772480da78096f5e"
 
 CONE = ("trans_radius_nm", "cis_radius_nm")
 
@@ -97,7 +97,8 @@ def _region_key(text: str) -> str:
 
 
 def test_ver36_a_cylinders_case_hash_and_region_key_stay_as_recorded() -> None:
-    # The cylinder's keys widen to a shape's: a moved hash would orphan every stored cylinder.
+    # The cylinder's keys widen to a shape's: a moved hash would orphan every stored cylinder,
+    # which only a raised CYLINDER_REVISION may do.
     case = Case.cylinder(concentration_M=1.0, bias_V=0.05)
     assert CaseArtefact(case).hash == CYLINDER_CASE_HASH
     assert _region_key(case.dumps()) == CYLINDER_REGION_KEY

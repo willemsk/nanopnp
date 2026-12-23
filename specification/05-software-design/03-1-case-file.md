@@ -561,7 +561,11 @@ surface `r = R`, `|z| < h/2` with `h` the membrane's thickness, is named `wall`,
 `σ_s` is set on, and the membrane's cis and trans faces are excluded from it, as the bilayer's are in
 the reference model. Each reservoir is the quarter disc of radius `geometry.reservoir.radius_nm`
 centred on its mouth, the lumen is the domain `electrolyte` and the reservoirs are `cis` and
-`trans`, and the two mouths are `interface`.
+`trans`, and the two mouths are `interface`. A cylinder's electrode edges `cis` and `trans` SHALL be those on
+the reservoirs' arcs, each found to 10⁻⁹ of the reservoir's radius, and never by their height: a mouth's height
+rounds to either side of `±h/2`, and a mouth named as an electrode puts the bias across the lumen with every
+gate passing. Stage 5 SHALL refuse a cylinder with an edge whose name is not the one the faces it bounds call
+for, naming the faces, the name and the (r, z) (QR-12).
 `shape` names an entry of the registry of pore shapes, `cylinder` the library's own and any other an installed
 package's (§5.5's NOTE on an installed package), and is refused naming the registered ones otherwise. A shape's
 numbers are keys of `geometry.pore` beside `shape`, each a finite number, its unit read from its suffix and a pure
