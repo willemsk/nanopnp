@@ -40,24 +40,28 @@ its first state, each node of the shown suite's tree selected in turn after the 
 whose ``query`` names a ``grouping`` other than the first state's is left out, since the page's
 reads cannot tell two groupings apart.
 
-With ``--kit <out>``, every server of ``frame.states.json`` starts, the states file is written
-to ``<out>/states.json`` with each state's address, and ``kit.cjs --phase frame`` measures K1, K2,
-K3 and K11 over it, given the options that follow (``--json``, ``--only``, ``--state-ids``,
-``--shots``). ``--states <file>`` after ``<out>`` names another states file, as the shared views'
-``gallery/views.states.json``, whose ``measures`` add C3, P1 and P3 to kit.cjs's marks. A state's
-``query`` sets parameters of its page's address, its ``layout`` among them, as Analysis's
-``analysis.states.json`` picks the design round's layouts and groupings by them; a states file
-with ``"boards": false`` leaves out the boards' stand-in tools, which a suite's own tools would
-meet. A server
-marked ``fixture`` has the gallery read the trial's fixture run (``fixture.sh``); one that names
-``{"project": "pore"}`` in place of a state opens a fresh copy of its own of the pore's whole
-project (``pore.py``), built once into ``<git dir>/wp8.08/pore-<digest>``, the digest of its script,
-so that a changed script builds afresh; ``{"project": "empty"}`` a new project with no item
-(``empty.py``); ``{"project": "solved"}`` a
-project of its own solved as the state ``solved`` is (``solved.py``), which outlives the server
-under ``<out>/projects/<server>/solved`` for ``exact.py analysis``. With ``--frames
-<out>`` in place of ``--kit``, ``frames.cjs --states`` measures C1, C2, K7 and P2 over the states
-file's ``measures``. Exits with the script's status, or 1 if a server did not start.
+With ``--kit <out>``, each server of ``frame.states.json`` that the options' states and marks ask
+for starts, the states file is written to ``<out>/states.json`` with each state's address, and
+``kit.cjs --phase frame`` measures K1, K2, K3 and K11 over it, given the options that follow
+(``--json``, ``--only``, ``--state-ids``, ``--shots``). ``--states <file>`` after ``<out>`` names
+another states file, as the shared views' ``gallery/views.states.json``, whose ``measures`` add C3,
+P1 and P3 to kit.cjs's marks. A state's ``query`` sets parameters of its page's address, its
+``layout`` among them, as Analysis's ``analysis.states.json`` picks the design round's layouts and
+groupings by them; a states file with ``"boards": false`` leaves out the boards' stand-in tools,
+which a suite's own tools would meet. A server marked ``fixture`` has the gallery read the trial's
+fixture run (``fixture.sh``); one that names ``{"project": "pore"}`` in place of a state opens a
+fresh copy of its own of the pore's whole project (``pore.py``), built once into ``<git
+dir>/wp8.08/pore-<digest>``, the digest of its script, so that a changed script builds afresh;
+``{"project": "empty"}`` a new project with no item (``empty.py``); ``{"project": "fine"}`` a copy
+of the finely meshed tube (``fine.py``); ``{"project": "big"}`` the one build of the big project
+(``big.py``), served where it lies, about 17 minutes to build; ``{"project": "solved"}`` a project
+of its own solved as the state ``solved`` is (``solved.py``), which outlives the server under
+``<out>/projects/<server>/solved`` for ``exact.py analysis``. With ``--frames <out>`` in place of
+``--kit``, ``frames.cjs --states`` measures C1, C2, K7 and P2 over the states file's ``measures``,
+or, with ``--measures <name>`` after the states file, over the entry of that name in its
+``named_measures``, which has a server and steps of its own. ``NANOPNP_GUI_CACHE`` names the folder
+that holds ``wp8.01/fixture`` and the built projects' ``wp8.08/`` in place of the repository's
+common git folder. Exits with the script's status, or 1 if a server did not start.
 """
 
 from __future__ import annotations
@@ -227,10 +231,15 @@ def make_home(out: Path) -> Path:
 
 
 FIXTURE_VARIABLE = "NANOPNP_GALLERY_FIXTURE"
+CACHE_VARIABLE = "NANOPNP_GUI_CACHE"
+"""The variable that names the cache's folder, on a machine with no repository."""
 
 
 def fixture_folder() -> Path:
     """Return the trial's fixture folder, which ``fixture.sh`` fills."""
+    cache = os.environ.get(CACHE_VARIABLE)
+    if cache:
+        return Path(cache).resolve() / "wp8.01" / "fixture"
     common = subprocess.run(
         ["git", "-C", str(HERE), "rev-parse", "--path-format=absolute", "--git-common-dir"],
         capture_output=True,
@@ -240,12 +249,16 @@ def fixture_folder() -> Path:
     return Path(common) / "wp8.01" / "fixture"
 
 
-PROJECTS = ("pore", "solved", "empty")
+PROJECTS = ("pore", "solved", "empty", "fine", "big")
 """The projects a states file's server may open, each a kept script's of this folder."""
 
 BUILT_IN_PLACE = ("solved", "empty")
 """The projects built afresh for each server where it serves them, not copied from one built once:
 their records name their folders whole (``solved.py``)."""
+
+SERVED_IN_PLACE = ("big",)
+"""The projects built once, where every server serves them: too long a build to make afresh, and
+their records name their folders whole. A measure puts back what it changes."""
 
 
 BUILDING = threading.Lock()
@@ -253,7 +266,10 @@ BUILDING = threading.Lock()
 
 
 def project_folder(name: str, out: Path, server: str) -> Path:
-    """Return a fresh copy for ``server`` under ``out`` of the project ``name``, built once."""
+    """Return the project ``name`` for ``server``, built once and then copied afresh under ``out``.
+
+    One of ``BUILT_IN_PLACE`` is built afresh there, and one of ``SERVED_IN_PLACE`` is the build.
+    """
     if name not in PROJECTS:
         raise SystemExit(f"no project {name}: the projects are {', '.join(PROJECTS)}")
     copy = out / "projects" / server / name
@@ -263,6 +279,13 @@ def project_folder(name: str, out: Path, server: str) -> Path:
         return copy
     digest = hashlib.sha256((HERE / f"{name}.py").read_bytes()).hexdigest()[:12]
     cache = fixture_folder().parent.parent / "wp8.08" / f"{name}-{digest}"
+    if name in SERVED_IN_PLACE:
+        with BUILDING:
+            if not (cache / "built").is_file():
+                shutil.rmtree(cache, ignore_errors=True)
+                cache.parent.mkdir(parents=True, exist_ok=True)
+                kept_script(name).build(cache)
+        return cache
     with BUILDING:
         if not (cache / "nanopnp-project.yaml").is_file():
             build_project(name, cache)
@@ -603,6 +626,17 @@ def resolve(
                 out.append(step)
         return out
 
+    def nested(value: Any) -> Any:  # noqa: ANN401
+        # The measures hold lists of steps at any depth: `cold`, `redraw`, `screens`.
+        if isinstance(value, dict):
+            return {key: nested(each) for key, each in value.items()}
+        if not isinstance(value, list):
+            return value
+        macros = any(isinstance(each, str) and each.startswith("@") for each in value)
+        if macros or any(isinstance(each, dict) and "values" in each for each in value):
+            return expanded(value)
+        return [nested(each) for each in value]
+
     def at_home(value: object) -> object:
         if home is None or not isinstance(value, str) or not value.startswith("@home/"):
             return value
@@ -623,7 +657,7 @@ def resolve(
     if "views" in spec:
         resolved["views"] = spec["views"]
     if "measures" in spec:
-        resolved["measures"] = placed(spec["measures"])
+        resolved["measures"] = nested(placed(spec["measures"]))
         resolved["fixture"] = str(fixture_folder())
     return resolved
 
@@ -634,6 +668,15 @@ def measure(out: Path, script_args: list[str], frames: bool = False) -> int:
     if script_args[:1] == ["--states"] and len(script_args) > 1:
         spec = json.loads(Path(script_args[1]).read_text(encoding="utf-8"))
         script_args = script_args[2:]
+    if script_args[:1] == ["--measures"] and len(script_args) > 1:
+        named = spec.get("named_measures", {})
+        if script_args[1] not in named:
+            held = ", ".join(named) or "none"
+            raise SystemExit(f"no measures {script_args[1]}: the states file names {held}")
+        spec = {**spec, "measures": named[script_args[1]]}
+        script_args = script_args[2:]
+    if not frames:
+        spec = _asked(spec, script_args)
     out.mkdir(parents=True, exist_ok=True)
     site = out / "site"
     install_boards(site, spec.get("boards", True))
@@ -670,6 +713,20 @@ def measure(out: Path, script_args: list[str], frames: bool = False) -> int:
         return subprocess.run([*command, *script_args]).returncode
     finally:
         stop(servers)
+
+
+def _asked(spec: dict[str, Any], script_args: list[str]) -> dict[str, Any]:
+    # The part of a states file that kit.cjs's options ask for, so that no other server starts.
+    def listed(option: str) -> set[str]:
+        at = script_args.index(option) + 1 if option in script_args else len(script_args)
+        return set(script_args[at].split(",")) if at < len(script_args) else set()
+
+    states, marks = listed("--state-ids"), listed("--only")
+    if states:
+        spec = {**spec, "states": [state for state in spec["states"] if state["id"] in states]}
+    if marks and not marks & {"c3", "p1", "p3"}:
+        spec = {key: part for key, part in spec.items() if key != "measures"}
+    return spec
 
 
 def stop(servers: list[subprocess.Popen[str]]) -> None:

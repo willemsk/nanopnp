@@ -1,28 +1,27 @@
-# WP8.15 hand-off, plan
+# WP8.15 hand-off, implement: item 2, its last measure
 
-- **Step:** Plan, its review's fixes applied. [The plan](wp8.15-the-performance-package.md) waits for this commit's
-  land, the main session's tick of the pull request's *Fresh-context review* box, and the author's merge.
-- **Done:** `docs: WP8.15 implementation plan, review fixes`, this commit: the plan, VER-124 (d) to (i), the position
-  page and [the report](../../code_reviews/wp8.15.md). Before it, `docs: WP8.15 plan draft` (95fafc3) and `docs:
-  WP8.15 implementation plan` (a95e7e7).
-- **Measured:** The review on `0a6d391` gave 17 findings: 17 confirmed against the code, 17 fixed in the plan, none
-  dropped and none left open. The plan is 8,354 words: 275 in the In brief, 2,723 in `### Grounding`, 1,937 in
-  `### Implementation details` and 3,694 elsewhere, against targets of 3,500, 1,000 and 1,500; before the review
-  6,424. The serial estimate is about 825 min, 145 of them the fixes, and the one split saves at most 130 min. The
-  position page is 497 words of 500. `uv run pytest -m records`: 14 passed.
-- **Decided:** No ruling changed and no question was put. Technical choices that the fixes made, all in the plan: a
-  view is woken in `ViewWidget.resize()` and the budget's pass runs in `layoutChanged`; a resting drawing keeps the
-  newest scene, look and camera and touches no graphics object; a kept layer's signature holds its height;
-  `StoreFolders.take()` reads the listing whenever the mark is named or settled; `big` is served where it was built
-  (`SERVED_IN_PLACE`), its sample on `study-50`; `--measures <name>` belongs to `render_workbench.py` and reads
-  `named_measures`; `fixture_folder` reads `NANOPNP_GUI_CACHE`; the card's pack carries the boards' two pictures,
-  and its environment the `gui` and `structure` extras and the Python `playwright`. Fixed on Fable 5.2 at high, the
-  author's choice, by a fresh helper.
-- **Open:** None handed back. The author has not yet confirmed the reading of "A, with a toggle for B in options."
-  (RUL-8.15-3): the plan's In brief, the pull request and the summary each put it, and the merge confirms it. Not
-  checked by this helper: the trial's fixture, how many WebGL contexts the test browser allows (item 10 measures
-  it), whether the stored Colab login is still valid, and whether a bottom tab's embedded view is disposed when its
-  tab is hidden (such a view is outside the graphics budget either way).
-- **Next:** The main session lands this commit, ticks the *Fresh-context review* box of pull request #1047 with the
-  landed head, and makes the pull request ready (`.claude/workflow/pr.md`, *Making it ready*). After the author
-  merges the plan, `/np-implement wp 8.15` starts at item 1, whose first hand-back is a `RUN` for the project `big`.
+- **Step:** Implement, part 1 of 3. Item 1 is ticked. Item 2's marks are built and its `before` holds `continuum`,
+  `meso` and `analysis`; it lacks `big` alone, which the `RUN` handed back with this note builds and measures.
+- **Done:** 07d2157e4 `feat: a finely meshed project and a big one for the speed measures (WP8.15 item 1)`, and this
+  commit, `feat: five speed marks and the measures before (WP8.15 item 2)`.
+- **Measured:** In [the audit](../../design/audit/wp8.15.json), `before`. A trial of `big` with 20 solved points and a
+  sample of 100, not recorded there: a page starts in 13 to 31 s; *Runs* opens in 0.6 to 2.0 s, its sweep unfolds
+  in 0.5 to 1.2 s, the project map opens in 4.1 to 4.9 s and answers in 19 s, and *Points* answers a seed in 14 s and
+  up. `forecast` keys a point in 16 ms, because `QoIStage.key` reads the mesh file for each point; three reads plan
+  the same sweep at once, and `study/states` plans every study's at each start.
+- **Decided:**
+  - `big` stops a screen's opens, and its changes, after 5 minutes and at a draw over 5 minutes; a page may take 20
+    minutes to start. Without these limits the mark would not end.
+  - `redraw` reports `whole`, to the map's last draw, beside the first draw that gates.
+  - `bytes` tells arrays apart by a digest of its own, so it reads answers with keys and without; an array left out
+    has `offset: null` and its `key`.
+  - `named_measures.fine` starts in Study, because Continuum's own layout draws Mesh before its row is pressed.
+  - Analysis's measured map had a stale name in `analysis.states.json`, so its C1 and C2 found no view; it is corrected.
+- **Open:** None.
+- **Next:** Copy the `RUN`'s output into the audit: `python3 "$(git rev-parse --git-common-dir)/wp8.15/assemble.py"
+  docs/design/audit/wp8.15.json before study=<git common dir>/wp8.15/big-before.json`, check that `sample-seed` is 7
+  again in `<git common dir>/wp8.08/big-*/sweeps/study-50.sweep.yaml`, correct "about 20 minutes" for the build in
+  `render_workbench.py` and `render.md` if the log says otherwise, tick item 2 and commit. Then start item 3 at
+  `src/nanopnp/gui/workbench/interface.py:Arrays.encode`. Each `frames.cjs` run needs an otherwise idle machine,
+  `OMP_NUM_THREADS=1` and `NODE_PATH=/usr/local/lib/node_modules_global`; `npm ci` in `.claude/scripts/gui/` gives
+  `kit.cjs` its axe-core.
