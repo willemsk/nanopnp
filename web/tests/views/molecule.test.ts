@@ -322,7 +322,7 @@ test("test_ver103_w_top_stands_the_camera_on_the_axis_on_the_cis_side", { tags: 
   expect(Math.abs(distance(camera.position, camera.target) / away - 1)).toBeLessThanOrEqual(1e-9);
 });
 
-test("test_ver103_w_the_scenes_switches_stand_in_the_tools_one_strip", async () => {
+test("test_ver103_w_the_scenes_switches_stand_in_the_tools_one_strip", { tags: ["ci"] }, async () => {
   const view = await molecule();
   const strips = all(view, ".np-views-strip").map((strip) =>
     [...strip.children].map((each) => (each.matches("[role=separator]") ? "|" : (each as HTMLElement).dataset.tool)),

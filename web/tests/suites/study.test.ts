@@ -736,7 +736,7 @@ test("test_run_study_is_held_while_the_study_is_refused_and_its_link_shows_the_v
   await eventually(() => document.activeElement).toBe(box);
 });
 
-test("test_a_studys_own_refused_value_is_reached_by_its_link_changed_undone_and_reset", async () => {
+test("test_a_studys_own_refused_value_is_reached_by_its_link_changed_undone_and_reset", { tags: ["ci"] }, async () => {
   // The link led to a table that stayed empty while the study formed no case.
   const said = "Bias: 'wide': 'wide' is not a variable of the case. The case defines none.";
   const label = `Bias of study ${NAME}`;
@@ -1209,7 +1209,9 @@ function heard(line: HTMLElement): string[] {
   return said;
 }
 
-test("test_ver121_k_a_pick_is_said_by_name_and_state_and_a_solve_leaves_the_status_lines_quiet", async () => {
+test("test_ver121_k_a_pick_is_said_by_name_and_state_and_a_solve_leaves_the_status_lines_quiet", {
+  tags: ["ci"],
+}, async () => {
   // A screen reader that hears each Newton step, or each point's start and end, hears no more.
   const of = secondRun();
   const sweep = sweepKey();

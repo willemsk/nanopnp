@@ -4,7 +4,7 @@
 choice against the recommended Fable. One helper drafted it at `fe7c083` and finished it at `ef4b195`, resumed with the
 author's three answers; a fresh helper, Opus 5.6 at high, applied [the review's ten
 findings](../../code_reviews/wp0.1015.md) at `e7ab1bd`. Inherits
-[WP8.30](../phase-8/wp8.30-the-gui-tests-made-fast-and-steady.md)'s browser suite and its rules. Next step: item 14, by `/np-carry wp 0.1015`.
+[WP8.30](../phase-8/wp8.30-the-gui-tests-made-fast-and-steady.md)'s browser suite and its rules. Next step: item 22, by `/np-carry wp 0.1015`.
 
 This plan has no parent phase plan:
 [RUL-0.1015-1](../../../specification/history/wp0.1015-browser-tests-to-component-tests.md) sets its scope.
@@ -16,7 +16,7 @@ This plan has no parent phase plan:
 tests that draw one part of the page, in the same kind of browser, from answers recorded from the workbench's server.
 The 65 that stay open every screen on live data, edit or build in each suite, and check reloads, restarts, two tabs and
 plugins. The tests that stay take about 9 minutes of machine time on a pull request instead of 50, and the new ones
-about two. Those that take at most 3 seconds also run before a push that changes the workbench, so most broken screens
+about five. Those that take at most 3 seconds also run before a push that changes the workbench, so most broken screens
 stop that push.
 
 **Cost.** About 3 to 4 sessions, 10 to 16 agent hours and 8 times you act, among them the merges of this plan and of
@@ -197,6 +197,9 @@ build 1243.
   and the 146 without the tag 55 s.
 - Two more runs of all 180, before the tags, gave 32 and 29 tests over 3 s, and 34 took over 3 s in one or the other.
   Those 34 carry `ci`; the other 146 took 41 s, run alone.
+- Measured at the join of item 21, with all 310 component tests, run alone on four cores: twice 310 s, the files' times
+  summing to 862 s and 871 s; 91 took over 3 s in one or the other. The 99 tagged `ci` leave 211 for the push gate,
+  which took 78 s.
 - `actions/upload-artifact` leaves out a hidden folder unless `include-hidden-files` is set.
 
 **D4, the answers.**
@@ -538,32 +541,32 @@ The counts are those of `fe7c083`, with WP8.28's tests added in items 2 and 18.
 - [x] 12. Join lanes A and B (D10); done when both lanes' commits are on the branch and it lands. **Executor:** main
 - [x] 13. Close part 2, with the component stage's time read from the land's log and the author's answer to it built
   (D3, D9; RUL-0.1015-4); done when it lands and its pull request is open. **Executor:** main
-- [ ] 14. Meso's 24 tests moved: `web/tests/suites/meso.test.ts` and `meso.charged-tube.test.ts`,
+- [x] 14. Meso's 24 tests moved: `web/tests/suites/meso.test.ts` and `meso.charged-tube.test.ts`,
   `web/tests/answers/meso/` (D4, D6, D7); done when both,
   `tests/tier1/gui/test_gui_answers.py`, `tests/tier1/gui/test_gui_meso_side.py` and
   `tests/gui/suites/test_gui_meso.py` pass. **Executor:** np-builder, lane A
-- [ ] 15. Molecular's 15, the same files by its name (D6, D7); done when `web/tests/suites/molecular.test.ts`,
+- [x] 15. Molecular's 15, the same files by its name (D6, D7); done when `web/tests/suites/molecular.test.ts`,
   `web/tests/suites/molecular.charged-tube.test.ts`,
   `tests/tier1/gui/test_gui_answers.py`, `tests/tier1/gui/test_gui_molecular_side.py` and
   `tests/gui/suites/test_gui_molecular.py` pass. **Executor:** np-builder, lane A
-- [ ] 16. Continuum's 15 (D6, D7); done when `web/tests/suites/continuum.test.ts`,
+- [x] 16. Continuum's 15 (D6, D7); done when `web/tests/suites/continuum.test.ts`,
   `web/tests/suites/continuum.refused.test.ts`, `tests/tier1/gui/test_gui_answers.py`,
   `tests/tier1/gui/test_gui_continuum_side.py` and `tests/gui/suites/test_gui_continuum.py` pass. **Executor:**
   np-builder, lane A
-- [ ] 17. Analysis's 24 (D6, D7); done when `web/tests/suites/analysis.test.ts`,
+- [x] 17. Analysis's 24 (D6, D7); done when `web/tests/suites/analysis.test.ts`,
   `web/tests/suites/analysis.charged-tube.test.ts`, `tests/tier1/gui/test_gui_answers.py`,
   `tests/tier1/gui/test_gui_analysis_side.py` and `tests/gui/suites/test_gui_analysis.py` pass. **Executor:**
   np-builder, lane B
-- [ ] 18. Study's 31 (D6, D7); done when `web/tests/suites/study.test.ts`, `tests/tier1/gui/test_gui_answers.py`,
+- [x] 18. Study's 31 (D6, D7); done when `web/tests/suites/study.test.ts`, `tests/tier1/gui/test_gui_answers.py`,
   `tests/tier1/gui/test_gui_study_side.py` and `tests/gui/suites/test_gui_study.py` pass. **Executor:** np-builder, lane
   B
-- [ ] 19. Physics' 10 (D6, D7); done when `web/tests/suites/physics.test.ts`, `tests/tier1/gui/test_gui_answers.py`,
+- [x] 19. Physics' 10 (D6, D7); done when `web/tests/suites/physics.test.ts`, `tests/tier1/gui/test_gui_answers.py`,
   `tests/tier1/gui/test_gui_physics_side.py` and `tests/gui/suites/test_gui_physics.py` pass. **Executor:** np-builder,
   lane B
-- [ ] 20. The Library's 8 (D6, D7); done when `web/tests/suites/library.test.ts`, `tests/tier1/gui/test_gui_answers.py`,
+- [x] 20. The Library's 8 (D6, D7); done when `web/tests/suites/library.test.ts`, `tests/tier1/gui/test_gui_answers.py`,
   `tests/tier1/gui/test_gui_library_side.py` and `tests/gui/suites/test_gui_library.py` pass. **Executor:** np-builder,
   lane B
-- [ ] 21. Join lanes A and B (D10), the tag `ci` checked by a run of every component test; done when both lanes' commits
+- [x] 21. Join lanes A and B (D10), the tag `ci` checked by a run of every component test; done when both lanes' commits
   are on the branch and it lands. **Executor:** main
 - [ ] 22. `.github/workflows/ci.yml`: legs `gui-1` and `gui-2` alone; the helpers of `tests/gui/gui_*.py` that no test
   uses deleted; `tests/ci_tests.txt` recorded again by `uv run just ci-tests`; `tests/README.md`'s leg names (D3); done

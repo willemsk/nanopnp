@@ -301,6 +301,9 @@ test("test_ver106_e_a_residue_found_by_keys_and_one_clicked_are_drawn_selected_w
     await commands.mouse([{ do: "click", ...point }]);
     await eventually(() => molecule().clicks).toBeGreaterThan(clicks);
     if (![null, "A:129"].includes(molecule().clicked)) break;
+    // A click turns the camera to its residue, and one made while it turns finds none.
+    await page.quiet();
+    await rested();
   }
   const { clicked } = molecule();
   expect(clicked).toMatch(/^[A-L]:1[0-3]\d$/);
@@ -458,7 +461,9 @@ test("test_ver106_h_an_edit_saved_as_a_linked_variant_is_selected_and_moves_the_
   expect(page.errors).toEqual([]);
 });
 
-test("test_ver106_i_a_file_from_this_computer_stands_in_the_inputs_with_its_bytes_and_is_named", async () => {
+test("test_ver106_i_a_file_from_this_computer_stands_in_the_inputs_with_its_bytes_and_is_named", {
+  tags: ["ci"],
+}, async () => {
   await show("prepare", PORE);
   answering("set", () => {
     fieldOf("prepare", SOURCE, PORE).value = "../../inputs/sent.pdb";
@@ -647,7 +652,9 @@ test("test_ver116_s_a_typed_tilt_turns_orientation_with_no_save", { tags: ["ci"]
   expect(page.errors).toEqual([]);
 });
 
-test("test_ver116_s_residue_typed_into_lists_the_residues_that_match_and_takes_the_one_picked", async () => {
+test("test_ver116_s_residue_typed_into_lists_the_residues_that_match_and_takes_the_one_picked", {
+  tags: ["ci"],
+}, async () => {
   // A box that filtered nothing, or matched by the start of the name alone, would list another set than the residues
   // whose name holds the text typed.
   await show("edit");

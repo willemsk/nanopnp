@@ -310,7 +310,9 @@ interface Drawn {
   points: string;
 }
 
-test("test_ver104_f_a_boundary_picked_by_keys_and_by_a_click_is_drawn_picked_and_the_mesh_whole", async () => {
+test("test_ver104_f_a_boundary_picked_by_keys_and_by_a_click_is_drawn_picked_and_the_mesh_whole", {
+  tags: ["ci"],
+}, async () => {
   const view = await opened("conditions");
   const probe = (): ConditionsProbe => probeOf(view);
   const map = (): Arrays => scene<Arrays>("conditions");
@@ -472,7 +474,9 @@ test("test_ver104_i_a_value_exposed_stands_under_its_leaf_and_is_listed_under_it
   expect(listed().find(([label]) => label === LABEL)?.[1]).toBe(LEAF);
 });
 
-test("test_ver104_h_another_study_shown_in_changes_the_note_and_each_open_view_reads_again", async () => {
+test("test_ver104_h_another_study_shown_in_changes_the_note_and_each_open_view_reads_again", {
+  tags: ["ci"],
+}, async () => {
   const other = { ...fieldOf("equations", "shown-in").choices?.[0], value: "other", label: "other" };
   for (const tool of NAMES) fieldOf(tool, "shown-in").choices?.push(other);
   for (const tool of NAMES) await opened(tool);
@@ -583,7 +587,9 @@ function inside(ring: Point[]): { at: Point; depth: number } {
 /** How far inside the protein a click lands, in pixels: twice the reach of a line's pick. */
 const CLEAR_OF_LINES_PX = 12;
 
-test("test_ver118_o_a_click_inside_the_protein_shows_its_permittivity_focused_and_its_row_pressed", async () => {
+test("test_ver118_o_a_click_inside_the_protein_shows_its_permittivity_focused_and_its_row_pressed", {
+  tags: ["ci"],
+}, async () => {
   // A click inside a solid read as the boundary of its name, or one that picks with no field shown, would draw a
   // plausible pick.
   const PROTEIN = "physics.solid_permittivities.protein";

@@ -213,7 +213,7 @@ test("test_ver120_l_each_source_and_filter_keeps_exactly_the_rows_it_counts", as
   expect(page.errors).toEqual([]);
 });
 
-test("test_ver120_l_tidy_asks_once_and_deletes_the_ticked_models_alone", async () => {
+test("test_ver120_l_tidy_asks_once_and_deletes_the_ticked_models_alone", { tags: ["ci"] }, async () => {
   // The project holds a second unused model, `kept`.
   const { rows, keys: held, groups, tips } = listed("library/use:unused");
   rows.push(["kept", ...rows[0].slice(1)]);
@@ -364,10 +364,7 @@ test("test_ver120_k_the_choosers_sources_count_their_models_and_a_pick_lists_wha
   expect(page.errors).toEqual([]);
 });
 
-test.for([
-  ["escape", () => userEvent.keyboard("{Escape}")],
-  ["cancel", () => pressedIn(CHOOSER, "Cancel")],
-] as const)("test_ver120_k_leaving_the_chooser_writes_nothing[%s]", async ([, leave]) => {
+async function leftUnwritten(leave: () => Promise<unknown>): Promise<void> {
   await choose();
   await pressed(row("presets/physics/pnp-nacl"));
   await found(`${CHOOSER} .np-library-values`);
@@ -376,7 +373,10 @@ test.for([
   await settled(page);
   expect(changes()).toEqual([]);
   expect(page.errors).toEqual([]);
-});
+}
+test("test_ver120_k_leaving_the_chooser_writes_nothing", () => leftUnwritten(() => userEvent.keyboard("{Escape}")));
+test("test_ver120_k_leaving_the_chooser_writes_nothing_by_cancel", () =>
+  leftUnwritten(() => pressedIn(CHOOSER, "Cancel")));
 
 const LADDER_OFF = "Continuation stays off for this study.";
 
