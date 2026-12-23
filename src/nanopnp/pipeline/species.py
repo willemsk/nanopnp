@@ -37,7 +37,8 @@ def check_species_held(electrolyte: Electrolyte, files: Mapping[str, Path]) -> N
         for index, species in enumerate(electrolyte.species):
             if species.name in held:
                 continue
-            paths += [f"electrolyte.species.{index}.name", *keys]
+            # The file's keys first: the workbench sets the file, and shows the ions it gives.
+            paths += [*keys, f"electrolyte.species.{index}.name"]
             problems.append(
                 f"electrolyte.species[{index}].name is {species.name!r}, but the correction file "
                 f"{name!r} has no such species. It has {listed(sorted(held))}. "
