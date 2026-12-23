@@ -236,8 +236,12 @@ Forms consist of sections containing:
   line, so that a screen reader does not announce each change;
 - **Fields** (numeric with unit, text, choice, toggle, file, slider, range, multiple choice, code,
   or colour—a choice with `search` set is drawn as a box that lists the choices matching what the
-  user types, for long lists such as a protein's residues—supporting defaults, changed indicators, reset icons, `hint` text, `aside` badges, and
-  `held` disabled states with reasons; file fields provide both server-side *Browse…* and a browser
+  user types, for long lists such as a protein's residues—supporting defaults, changed indicators,
+  reset icons, `help` and `hint` text, `aside` badges, and `held` disabled states with reasons. Put
+  what explains the field in its `help`, which the workbench shows in a box behind an (i) symbol by
+  the field's name, and a value the user needs in sight, such as what an empty box stands for, in
+  its `hint`, which stands under the box. Below 400 px wide, a form stands every name above its box;
+  file fields provide both server-side *Browse…* and a browser
   upload, *From this computer…*, of any size, described in
   [Files from the user's computer](#files-from-the-users-computer));
 - **Tables** (optionally foldable, with labelled rows, inline fields, toggle rows via `pressed`,

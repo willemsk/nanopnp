@@ -75,6 +75,8 @@ export function Info({ name, id, children }: { name: string; id: string; childre
       }
       onFocus={() => now(true)}
       onBlur={(event) => !host.current?.contains(event.relatedTarget) && now(false)}
+      // A group of radio buttons that holds the symbol would take an arrow key on it as its own, and move the choice.
+      onKeyDown={(event) => event.key.startsWith("Arrow") && event.stopPropagation()}
     >
       <button
         type="button"

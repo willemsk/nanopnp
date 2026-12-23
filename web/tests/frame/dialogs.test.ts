@@ -5,7 +5,7 @@ import { beforeAll, beforeEach, expect, test } from "vitest";
 import { userEvent } from "vitest/browser";
 import { type OpenPage, openPage } from "../page";
 import { still } from "../views/helpers";
-import { all, button, eventually, first, named, settled } from "./frame";
+import { all, button, eventually, first, focused, found, named, pressed, settled } from "./frame";
 import { markersNamed, openedByItsMarker } from "./glossary";
 
 let page: OpenPage;
@@ -103,4 +103,23 @@ test("test_ver102_p_create_study_is_held_until_a_name_is_typed", async () => {
   const box = (await named(`${DIALOG} .np-Label`, "Name")).nextElementSibling;
   await userEvent.fill(box as HTMLInputElement, "second");
   await eventually(async () => (await create()).disabled).toBe(false);
+});
+
+test("test_ver102_z_a_choices_symbol_explains_it_and_leaves_the_choice_as_it_was", async () => {
+  // Inside its label, or inside the group's keys, the symbol would link the inputs where the user only asked.
+  page.answers["frame/folders"] = () => page.answers["frame/folders?path=/project"];
+  await page.execute("app:import-case");
+  const radio = (value: string): HTMLInputElement => first(`${DIALOG} input[type='radio'][value='${value}']`);
+  await eventually(() => radio("copy").checked).toBe(true);
+  await page.quiet();
+  const symbol = (): Promise<HTMLElement> => named(`${DIALOG} button`, "About Link them where they lie");
+  await pressed(symbol);
+  const box = await found(`${DIALOG} .np-InfoBox:popover-open`);
+  expect(box.textContent).toBe("A file moved later breaks its link.");
+  expect(radio("link").getAttribute("aria-describedby")?.split(" ")).toContain(box.id);
+  await focused(symbol);
+  await userEvent.keyboard("{ArrowDown}{ArrowUp}");
+  await settled(page);
+  expect(document.activeElement).toBe(await symbol());
+  expect([radio("copy").checked, radio("link").checked]).toEqual([true, false]);
 });

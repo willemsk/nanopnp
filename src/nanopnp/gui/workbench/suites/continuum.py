@@ -844,6 +844,7 @@ class _Form:
             default=shown_default(path),
             changed=self.changes.get(path),
             hint=hint,
+            help=spec.help or None,
             held=held,
             resets=own is not None,
             **self.refused_at(path),

@@ -62,8 +62,12 @@ class FormField(_Part):
     refusal, tone
         Why the value is refused, shown at the field; ``blocks`` where the refusal stops a
         build, ``preview`` where it only warns.
+    help
+        What the field does, in a sentence or two: the host shows it in a box behind an (i)
+        symbol by the field's name.
     hint
-        One sentence under the box, as what an empty value stands for.
+        One sentence in sight under the box: a value, as what an empty box stands for or the
+        largest it takes. What explains the field is its ``help``.
     held
         Why the field cannot be changed now: the host draws it disabled with the reason.
     aside
@@ -281,12 +285,10 @@ class FormSection(_Part):
 class ServedForm(_Part):
     """A served tool's form for one item: its sections.
 
-    Where ``tips``, each field's ``help`` stands in a box behind an (i) symbol by its name, and,
-    while the form is narrower than 400 px, every name stands above its box.
+    While the form is narrower than 400 px, every name stands above its box.
     """
 
     sections: list[FormSection]
-    tips: bool = False
 
 
 class ViewRef(_Part):

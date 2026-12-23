@@ -155,7 +155,7 @@ SAMPLE_FIELDS: dict[str, tuple[str, str, dict[str, object]]] = {
     "level": ("Level", "slider", {"min": 0, "max": LEVEL_MOST, "step": 1}),
     "window": ("Window", "range", {"min": 0, "max": LEVEL_MOST, "step": 1}),
     "tags": ("Tags", "multi", {}),
-    "text": ("Text", "code", {"lines": 4, "hint": "Plain text, such as a few lines of YAML."}),
+    "text": ("Text", "code", {"lines": 4, "help": "Plain text, such as a few lines of YAML."}),
     "colour": ("Colour", "colour", {}),
 }
 

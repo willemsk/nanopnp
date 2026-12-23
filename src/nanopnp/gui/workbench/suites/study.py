@@ -447,7 +447,7 @@ class StudySide:
         model = self.model(context, item)
         with model.keyed_once():
             sections = _Form(self, context, model, found).sections()
-        return ServedForm(sections=sections, tips=found.id == "sweep").model_dump(mode="json")
+        return ServedForm(sections=sections).model_dump(mode="json")
 
     def states(self, context: Context, item: str = "") -> object:
         """Return each tool's state for ``item``: Runs' the newest run's, the others none.
@@ -2380,7 +2380,7 @@ class _Form:
                 label="Value or expression",
                 kind="text",
                 value=boxes.get(NEW_VALUE) or None,
-                hint="A number, or an expression of other variables.",
+                help="A number, or an expression of other variables.",
             ),
             FormField(
                 id=NEW_UNIT,

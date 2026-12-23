@@ -17,7 +17,7 @@
    "label": "Data",
    "value": "",
    "choices": [
-    {"value": "data:shown", "label": "charged-tube, +50 mV, 07:02:49"},
+    {"value": "data:shown", "label": "charged-tube, +50 mV, 15:23:16"},
     {"value": "data:charged-tube-000000000002", "label": "charged-tube, bias −50 to +50 mV"}
    ],
    "write": "analysis/set",

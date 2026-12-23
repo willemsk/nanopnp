@@ -3,17 +3,7 @@
 // a value set aside; a section's notes, tables of rows and actions. Beside a number, a text, a choice, a toggle and
 // a file, a field is a slider, a range, a multiple choice, a code box or a colour (D9).
 
-import {
-  createContext,
-  type ReactNode,
-  type RefObject,
-  useContext,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import {
   Button,
   Checkbox,
@@ -49,9 +39,6 @@ import { Icon } from "./icons";
 import { Sentence } from "./Math";
 import { store } from "./store";
 import { Marked } from "./Term";
-
-/** Whether the form explains its controls behind (i) symbols (`Form.tips`). */
-const Tips = createContext(false);
 
 /** Why a write or an action failed, in words. */
 export const refusalOf = reasonOf;
@@ -783,7 +770,6 @@ export function FieldRow({
   const [refusal, setRefusal] = useState<string | null>(field.refusal ?? null);
   const [tone, setTone] = useState<FieldSpec["tone"]>(field.tone);
   const id = useId();
-  const tips = useContext(Tips);
   // Whether the refusal shown is of a commit of this row, whose text the box keeps.
   const [refusedHere, setRefusedHere] = useState(false);
   // The commits of this row not yet answered.
@@ -874,10 +860,18 @@ export function FieldRow({
       {!compact && <Mark field={field} />}
     </Label>
   );
-  const about = tips && field.help && (
+  const about = field.help && (
     <Info name={field.label} id={`${id}-help`}>
       <Marked text={field.help} ids={field.terms ?? []} />
     </Info>
+  );
+  const named = about ? (
+    <div className="np-LabelLine">
+      {label}
+      {about}
+    </div>
+  ) : (
+    label
   );
   const control = (
     <div className="np-FieldControl">
@@ -956,11 +950,6 @@ export function FieldRow({
       )}
       {/* In a table's cell the row's line says the default, across the row. */}
       {shownDefault !== null && field.changed && !compact && <p className="np-Default">Default {shownDefault}</p>}
-      {field.help && !tips && (
-        <p className="np-Help" id={`${id}-help`}>
-          <Marked text={field.help} ids={field.terms ?? []} />
-        </p>
-      )}
     </>
   );
   return (
@@ -973,7 +962,7 @@ export function FieldRow({
       {inline ? (
         <>
           <div className="np-FieldText">
-            {label}
+            {named}
             {notes}
           </div>
           {control}
@@ -987,14 +976,7 @@ export function FieldRow({
       ) : (
         <>
           <div className="np-FieldHead">
-            {about ? (
-              <div className="np-LabelLine">
-                {label}
-                {about}
-              </div>
-            ) : (
-              label
-            )}
+            {named}
             {control}
           </div>
           {notes}
@@ -1152,55 +1134,11 @@ function SectionView({
   );
 }
 
-/** Whether a label beside its box runs past its column: a word of it wider than the column, which no wrap mends. */
-function cut(label: Element): boolean {
-  return label.scrollWidth > label.clientWidth + 0.5;
-}
-
-/** Stands every label of the form above its box wherever one label beside its box would run past its column, so
- * that a form keeps one rule for all its fields, as a narrow pane does. Measured with the labels beside their boxes
- * each time the form's width or its content changes, before the change is drawn. The ruler, an empty line across
- * the form, tells the width alone: the labels' moves change the form's height and never the ruler's size. */
-function useLabelsAbove(
-  form: RefObject<HTMLDivElement | null>,
-  ruler: RefObject<HTMLDivElement | null>,
-  shown: boolean,
-): void {
-  useLayoutEffect(() => {
-    const host = form.current;
-    // An empty form draws no fields, and holds neither the form's box nor its ruler.
-    if (!shown || !host || !ruler.current) return;
-    const measure = (): void => {
-      host.removeAttribute("data-labels-above");
-      const labels = [...host.querySelectorAll(":is(.np-FieldHead, .np-LabelLine) > .np-Label")].filter(
-        (label) => label.closest(".np-Form") === host,
-      );
-      if (labels.some(cut)) host.setAttribute("data-labels-above", "");
-    };
-    measure();
-    const resized = new ResizeObserver(measure);
-    resized.observe(ruler.current);
-    const changed = new MutationObserver(measure);
-    // A section's body unfolds by its hidden attribute; the form's own attribute is not watched.
-    changed.observe(host, { childList: true, subtree: true, characterData: true, attributeFilter: ["hidden"] });
-    return () => {
-      resized.disconnect();
-      changed.disconnect();
-    };
-  }, [form, ruler, shown]);
-}
-
 /** A form's sections, each with its title, then its notes, its fields, its tables and its actions. A held
  * reason is said once a form, at its first field or action: a later one that repeats it is for a reader alone. */
 export function FormView({ form, empty }: { form: FormSpec | null; empty: string }) {
-  const host = useRef<HTMLDivElement>(null);
-  const ruler = useRef<HTMLDivElement>(null);
-  const shown = form?.sections.some(filled) ?? false;
-  useLabelsAbove(host, ruler, shown);
-  if (!form || !shown) {
-    return <p className="np-Empty">{empty}</p>;
-  }
-  const sections = form.sections.filter(filled);
+  const sections = form?.sections.filter(filled) ?? [];
+  if (sections.length === 0) return <p className="np-Empty">{empty}</p>;
   // Read in the order the form draws them: a section's fields, then its actions. A folding section's note says its
   // reasons, which then count as said.
   const said = new Set<string>();
@@ -1215,13 +1153,10 @@ export function FormView({ form, empty }: { form: FormSpec | null; empty: string
     actions: new Set((section.actions ?? []).filter((action) => repeated(action.held)).map((action) => action.id)),
   }));
   return (
-    <Tips value={form.tips === true}>
-      <div className="np-Form" ref={host} data-tips={form.tips || undefined}>
-        <div className="np-FormRuler" ref={ruler} aria-hidden="true" />
-        {sections.map((section, index) => (
-          <SectionView key={section.title ?? index} section={section} quiet={quiet[index]} />
-        ))}
-      </div>
-    </Tips>
+    <div className="np-Form">
+      {sections.map((section, index) => (
+        <SectionView key={section.title ?? index} section={section} quiet={quiet[index]} />
+      ))}
+    </div>
   );
 }

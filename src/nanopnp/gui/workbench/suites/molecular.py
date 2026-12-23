@@ -1467,7 +1467,7 @@ class _Form:
             hint=spec.hint if value is None and spec.hint else None,
             held=self.held(path=path),
             resets=own is not None and path != SOURCE,
-            help=HELPS.get(path),
+            help=HELPS.get(path) or spec.help or None,
             terms=TERMS.get(path),
             **extra,
             **self.refused_at(path),
@@ -1534,7 +1534,7 @@ class _Form:
             "Find a residue",
             "text",
             self.look["find"] or None,
-            hint="As GLU 57, 57 or A:57.",
+            help="As GLU 57, 57 or A:57.",
             held=None
             if self.structure or self.pqr
             else NO_STRUCTURE
@@ -1629,7 +1629,7 @@ class _Form:
                 "Registration residues",
                 "text",
                 None if held_draft is None else held_draft.registration or None,
-                hint="First and last, as 164:186.",
+                help="First and last, as 164:186.",
                 held=held,
             ),
             self.own(
@@ -1678,7 +1678,7 @@ class _Form:
             "PDB ID",
             "text",
             typed or None,
-            hint="Four characters, as 2WCD: the entry as deposited becomes the structure file.",
+            help="Four characters, as 2WCD: the entry as deposited becomes the structure file.",
             held=held,
         )
         action = Action(

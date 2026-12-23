@@ -209,7 +209,7 @@
          "search": false,
          "columns": null
         },
-        {"id": "layers.0.of", "label": "Residues or chain", "kind": "text", "value": null, "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "A chain, as A; residues, as GLU 57, 60-64.", "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+        {"id": "layers.0.of", "label": "Residues or chain", "kind": "text", "value": null, "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "A chain, as A; residues, as GLU 57, 60-64.", "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
         {
          "id": "layers.0.style",
          "label": "Style",
@@ -315,9 +315,9 @@
      "changed": null,
      "refusal": null,
      "tone": null,
-     "help": "The five nearest the point, by distance in kernel widths.",
+     "help": "Probe a point of the map, or type one. The residues listed are the five nearest, by distance in kernel widths.",
      "terms": ["kernel-width", "kernel-sharpness"],
-     "hint": "Probe a point of the map, or type one.",
+     "hint": null,
      "held": "Build the density to name the residues near a point.",
      "aside": null,
      "step": 0.1,
@@ -331,13 +331,12 @@
      "search": false,
      "columns": null
     },
-    {"id": "point.z", "label": "Point, z", "kind": "number", "value": null, "unit": "nm", "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "Probe a point of the map, or type one.", "held": "Build the density to name the residues near a point.", "aside": null, "step": 0.1, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+    {"id": "point.z", "label": "Point, z", "kind": "number", "value": null, "unit": "nm", "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "Probe a point of the map, or type one.", "terms": null, "hint": null, "held": "Build the density to name the residues near a point.", "aside": null, "step": 0.1, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
    ],
    "tables": [],
    "actions": [],
    "folds": false,
    "folded": false
   }
- ],
- "tips": false
+ ]
 }

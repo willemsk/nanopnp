@@ -3,7 +3,7 @@ id: REV-8.26-3
 title: A one-word label longer than its column is cut short by its box
 area: interface
 severity: low
-status: open
+status: fixed
 ruling: 'none; the author''s pin and verdict on WP8.26''s round 2, the cards outline-form and label-cut, and the author''s answer on WP8.27''s round 1, the card label-cut: labels above their boxes, built in WP8.27, its chore after the merge'
 ---
 
@@ -29,3 +29,7 @@ length. After WP8.27's merge, a chore folds the rule into `docs/design/workbench
 "labels sit inline beside their controls" wherever the form is at least 220 px wide, and into the GUI reviewer's
 checklist, and extends `kit.cjs`'s `cut` mark to a label wider than its column, run over every states
 file (RUL-p801-5).
+
+**Fixed** on 23 December 2026, in REV-8.29-1's chore, by the rule that replaced this one (RUL-8.29-6): a name stands above
+its box under 400 px and beside it in a wider form, where a word wider than its column breaks. `kit.cjs`'s `cut` mark lists
+a field's or a row's name that runs past its column or breaks inside a word, and fails on it.

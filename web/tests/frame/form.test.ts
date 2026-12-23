@@ -1,7 +1,7 @@
 // VER-102 (j), (l) to (p) and (s), on the page's side: a served form's parts, what it writes, its actions, its file
 // field and its notes said, and its table's groups, over the fixture plugin `panes`'s recorded forms.
 
-import { beforeAll, beforeEach, expect, test, vi } from "vitest";
+import { beforeAll, beforeEach, expect, onTestFinished, test, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { press } from "../browser";
 import { type OpenPage, openPage } from "../page";
@@ -40,6 +40,27 @@ function part<T extends HTMLElement = HTMLElement>(selector: string): T {
 }
 const one = <T extends HTMLElement = HTMLElement>(path: string, selector = ""): T =>
   part<T>(`[data-field='${path}'] ${selector}`);
+
+test("test_ver102_z_a_served_forms_names_stand_above_until_it_is_wide_and_its_explanation_behind_the_symbol", async () => {
+  // Drawn under its box, or its hint behind the symbol, a plugin's field would read unlike the workbench's own.
+  Object.assign(section(page).fields[0], { help: "How many are kept." });
+  page.changed("panes:form");
+  const box = await found(`${SERVED} [data-field='panes.count'] .np-InfoBox`);
+  expect(box.textContent).toBe("How many are kept.");
+  expect(box.checkVisibility()).toBe(false);
+  expect(one("panes.count").innerText).not.toContain("How many are kept.");
+  expect(one("panes.count", "[data-hint]").checkVisibility()).toBe(true);
+  const host = part(".np-Form");
+  const above = (): boolean =>
+    one("panes.count", ".np-Label").getBoundingClientRect().bottom <=
+    one("panes.count", ".np-FieldControl").getBoundingClientRect().top + 1;
+  await eventually(above).toBe(true);
+  onTestFinished(() => {
+    host.style.width = "";
+  });
+  host.style.width = "480px";
+  await eventually(above).toBe(false);
+});
 
 test("test_ver102_j_a_served_form_draws_each_of_its_parts", async () => {
   await expect.poll(() => one<HTMLInputElement>("panes.count", "input").value).toBe("");

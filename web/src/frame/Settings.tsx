@@ -27,6 +27,7 @@ import { server } from "../platform/server";
 import type { Field } from "../workbench-api";
 import { chordOf } from "./commands";
 import { FieldRow, IconButton } from "./Form";
+import { Info } from "./Info";
 import { type SettingView, store, type ThemeView, useFrame } from "./store";
 
 type Scope = "user" | "project";
@@ -48,7 +49,8 @@ function asField(setting: SettingView, scope: Scope): Field {
     default: setting.default as Field["default"],
     choices: setting.choices ? Object.entries(setting.choices).map(([value, label]) => ({ value, label })) : undefined,
     changed: setting.source === "default" ? undefined : "value",
-    help: `${setting.description}${setting.source === "project" ? " Set by the project." : ""}`,
+    help: setting.description,
+    hint: setting.source === "project" ? "Set by the project." : undefined,
     terms: setting.terms,
     held: setting.held ?? undefined,
     async set(value) {
@@ -571,11 +573,13 @@ export function Settings() {
                   {section === "runs" && <StoreBlock />}
                   {showKeys && section === keysSection && (
                     <>
-                      <h4 className="np-SubHead np-Flush">Keyboard shortcuts</h4>
-                      <p className="np-Help">
-                        {keysSetting?.description} To change them, press the keyboard button, then Ctrl or Alt with a
-                        key, or a function key. Ctrl is ⌘ on a Mac.
-                      </p>
+                      <div className="np-LabelLine">
+                        <h4 className="np-SubHead np-Flush">Keyboard shortcuts</h4>
+                        <Info name="Keyboard shortcuts" id="np-about-keys">
+                          {keysSetting?.description} To change them, press the keyboard button, then Ctrl or Alt with a
+                          key, or a function key. Ctrl is ⌘ on a Mac.
+                        </Info>
+                      </div>
                       <KeyList words={words} />
                     </>
                   )}

@@ -2928,7 +2928,7 @@ class AnalysisSide:
                     label="Current",
                     kind="toggle",
                     value=group.current,
-                    hint="Through sections between the membrane's faces alone, where a section "
+                    help="Through sections between the membrane's faces alone, where a section "
                     "parts the two electrodes.",
                 ),
             ]
@@ -2952,7 +2952,7 @@ class AnalysisSide:
                     label="Residuals",
                     kind="toggle",
                     value=group.residuals,
-                    hint="Under the plot: each measured file against each line of a sweep.",
+                    help="Under the plot: each measured file against each line of a sweep.",
                 )
             )
             return [
@@ -3107,7 +3107,8 @@ def _look_fields(
                 label=f"{title}, colour",
                 kind="text",
                 value=look.colour or "",
-                hint="Grey. Type a colour as # and six hexadecimal digits, as #a0a0a0.",
+                hint="Empty: grey.",
+                help="Type a colour as # and six hexadecimal digits, as #a0a0a0.",
                 resets=look.colour is not None,
                 changed="value" if look.colour is not None else None,
             )
@@ -3193,8 +3194,8 @@ def _floor_field(group: MapGroup) -> list[FormField]:
             kind="number",
             value=None if held is None else held * factor,
             unit=unit or None,
-            hint="Where |first| is under it, the difference is divided by it. "
-            "A thousandth of the largest |first| where empty.",
+            hint="Empty: a thousandth of the largest |first|.",
+            help="Where |first| is under it, the difference is divided by it.",
             resets=held is not None,
             changed="value" if held is not None else None,
         )
@@ -3246,7 +3247,7 @@ def _export_section(group: PlotGroup) -> FormSection:
                 id="export.width_mm",
                 label="Width",
                 kind="choice",
-                hint="85 mm is a journal's column, 175 mm its page.",
+                help="85 mm is a journal's column, 175 mm its page.",
                 value=str(look.width_mm),
                 choices=[Choice(value=v, label=w) for v, w in EXPORTS["width_mm"].items()],
             ),
@@ -3298,12 +3299,13 @@ def _export_section(group: PlotGroup) -> FormSection:
 
 def _measured_fields(held: dict[str, str]) -> list[FormField]:
     # A measured file's columns, named by their headers, and the file itself, read by them.
-    def text(ident: str, label: str, hint: str | None = None) -> FormField:
+    def text(ident: str, label: str, help: str | None = None, hint: str | None = None) -> FormField:
         return FormField(
             id=f"measured.{ident}",
             label=label,
             kind="text",
             value=held[ident],
+            help=help,
             hint=hint,
             resets=held[ident] != MEASURED[ident],
             changed="value" if held[ident] != MEASURED[ident] else None,
@@ -3321,7 +3323,7 @@ def _measured_fields(held: dict[str, str]) -> list[FormField]:
             choices=[Choice(value=key, label=recorded_name(key)) for key in DATASET_KEYS[1:]],
         ),
         text("y_unit", "Measured unit"),
-        text("error_column", "Error column", "Its header; no error bars where empty."),
+        text("error_column", "Error column", "Its header.", "Empty: no error bars."),
         text("error_unit", "Error unit"),
         FormField(
             id="measured.file",
@@ -3329,7 +3331,7 @@ def _measured_fields(held: dict[str, str]) -> list[FormField]:
             kind="file",
             value=None,
             accepts=list(MEASURED_SUFFIXES),
-            hint="A table with a header row, read by the columns above and copied into the "
+            help="A table with a header row, read by the columns above and copied into the "
             "project's inputs.",
         ),
     ]
@@ -4228,7 +4230,7 @@ def _definition_form(
                     label="Value or expression",
                     kind="text",
                     value=written,
-                    hint="A number, or an expression of the fields and the other definitions.",
+                    help="A number, or an expression of the fields and the other definitions.",
                 ),
                 FormField(id="unit", label="Unit", kind="text", value=held.unit),
             ]
