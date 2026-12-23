@@ -1,0 +1,612 @@
+{
+ "sections": [
+  {
+   "title": null,
+   "notes": [],
+   "fields": [
+    {
+     "id": "shown-in",
+     "label": "Shown in",
+     "kind": "choice",
+     "value": "dielectric-tube",
+     "unit": null,
+     "choices": [
+      {
+       "value": "dielectric-tube",
+       "label": "dielectric-tube",
+       "held": null
+      }
+     ],
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": "Its values are read inside the study it is shown in.",
+     "terms": [
+      "study"
+     ],
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    }
+   ],
+   "tables": [],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": null,
+   "notes": [],
+   "fields": [],
+   "tables": [],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": null,
+   "notes": [],
+   "fields": [
+    {
+     "id": "boundary_conditions.bias_V",
+     "label": "Bias",
+     "kind": "number",
+     "value": 0.05,
+     "unit": "V",
+     "choices": null,
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": true,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    },
+    {
+     "id": "boundary_conditions.ground",
+     "label": "Grounded side",
+     "kind": "choice",
+     "value": "cis",
+     "unit": null,
+     "choices": [
+      {
+       "value": "cis",
+       "label": "cis",
+       "held": null
+      },
+      {
+       "value": "trans",
+       "label": "trans",
+       "held": null
+      }
+     ],
+     "default": "cis",
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": true,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    },
+    {
+     "id": "boundary_conditions.walls.ion_flux",
+     "label": "Ion flux at walls",
+     "kind": "choice",
+     "value": "no_flux",
+     "unit": null,
+     "choices": [
+      {
+       "value": "no_flux",
+       "label": "no flux",
+       "held": null
+      },
+      {
+       "value": "prescribed",
+       "label": "prescribed",
+       "held": "Not applied in this release."
+      }
+     ],
+     "default": "no_flux",
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    },
+    {
+     "id": "boundary_conditions.walls.slip",
+     "label": "Flow at walls",
+     "kind": "choice",
+     "value": "no_slip",
+     "unit": null,
+     "choices": [
+      {
+       "value": "no_slip",
+       "label": "no slip",
+       "held": null
+      },
+      {
+       "value": "navier",
+       "label": "navier",
+       "held": "Not applied in this release."
+      },
+      {
+       "value": "free",
+       "label": "free",
+       "held": "Not applied in this release."
+      }
+     ],
+     "default": "no_slip",
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    }
+   ],
+   "tables": [],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": "Solid permittivities",
+   "notes": [],
+   "fields": [],
+   "tables": [
+    {
+     "id": "solids",
+     "title": "Solid permittivities",
+     "columns": [
+      "Solid",
+      "Relative permittivity"
+     ],
+     "rows": [
+      {
+       "id": "protein",
+       "label": "protein",
+       "lines": [],
+       "fields": [
+        {
+         "id": "physics.solid_permittivities.protein",
+         "label": "Solid permittivities, protein",
+         "kind": "number",
+         "value": 20.0,
+         "unit": null,
+         "choices": null,
+         "default": null,
+         "changed": "value",
+         "refusal": null,
+         "tone": null,
+         "help": null,
+         "terms": null,
+         "hint": null,
+         "held": null,
+         "aside": null,
+         "step": null,
+         "digits": null,
+         "resets": true,
+         "accepts": null,
+         "folder": null,
+         "min": null,
+         "max": null,
+         "lines": null,
+         "search": false,
+         "columns": null
+        }
+       ],
+       "pressed": false,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "membrane",
+       "label": "membrane",
+       "lines": [],
+       "fields": [
+        {
+         "id": "physics.solid_permittivities.membrane",
+         "label": "Solid permittivities, membrane",
+         "kind": "number",
+         "value": 3.2,
+         "unit": null,
+         "choices": null,
+         "default": null,
+         "changed": "value",
+         "refusal": null,
+         "tone": null,
+         "help": null,
+         "terms": null,
+         "hint": null,
+         "held": null,
+         "aside": null,
+         "step": null,
+         "digits": null,
+         "resets": true,
+         "accepts": null,
+         "folder": null,
+         "min": null,
+         "max": null,
+         "lines": null,
+         "search": false,
+         "columns": null
+        }
+       ],
+       "pressed": false,
+       "actions": [],
+       "group": null
+      }
+     ],
+     "empty": "The pore has no solid.",
+     "folds": false,
+     "folded": false
+    }
+   ],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": "Boundaries",
+   "notes": [],
+   "fields": [
+    {
+     "id": "mesh",
+     "label": "Show mesh",
+     "kind": "toggle",
+     "value": false,
+     "unit": null,
+     "choices": null,
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    }
+   ],
+   "tables": [
+    {
+     "id": "roles",
+     "title": "Boundaries",
+     "columns": [
+      "Boundary conditions"
+     ],
+     "rows": [
+      {
+       "id": "cis",
+       "label": "Cis boundary, grounded",
+       "lines": [
+        "$\\phi = 0$ ground",
+        "$c_i = c_{i,\\mathrm{cis}}$ the cis reservoir's bulk concentration",
+        "$\\boldsymbol{\\sigma} \\cdot \\mathbf{n} = \\mathbf{0}$ no stress, natural"
+       ],
+       "fields": [],
+       "pressed": false,
+       "actions": [
+        {
+         "id": "pick:cis",
+         "label": "Pick cis boundary, grounded",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": null,
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": null
+      },
+      {
+       "id": "trans",
+       "label": "Trans boundary",
+       "lines": [
+        "$\\phi = V_{\\mathrm{bias}}$ the bias",
+        "$c_i = c_{i,\\mathrm{trans}}$ the trans reservoir's bulk concentration, cis's unless it is set",
+        "$\\boldsymbol{\\sigma} \\cdot \\mathbf{n} = \\mathbf{0}$ no stress, natural"
+       ],
+       "fields": [],
+       "pressed": false,
+       "actions": [
+        {
+         "id": "pick:trans",
+         "label": "Pick trans boundary",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": null,
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": null
+      },
+      {
+       "id": "membrane",
+       "label": "Membrane faces",
+       "lines": [
+        "$\\mathbf{n} \\cdot \\mathbf{D} = 0$ zero charge",
+        "$\\mathbf{n} \\cdot \\mathbf{J}_i = 0$ no flux, natural",
+        "$\\mathbf{u} = \\mathbf{0}$ no slip"
+       ],
+       "fields": [],
+       "pressed": false,
+       "actions": [
+        {
+         "id": "pick:membrane",
+         "label": "Pick membrane faces",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": null,
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": null
+      },
+      {
+       "id": "wall",
+       "label": "Pore wall",
+       "lines": [
+        "$\\mathbf{n} \\cdot (\\mathbf{D}_f - \\mathbf{D}_s) = \\sigma_s$ continuity; $\\sigma_s$ only where a wall charge is set; $\\mathbf{n}$ points from the solid into the electrolyte",
+        "$\\mathbf{n} \\cdot \\mathbf{J}_i = 0$ no flux, natural",
+        "$\\mathbf{u} = \\mathbf{0}$ no slip"
+       ],
+       "fields": [],
+       "pressed": false,
+       "actions": [
+        {
+         "id": "pick:wall",
+         "label": "Pick pore wall",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": null,
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": null
+      },
+      {
+       "id": "axis",
+       "label": "Axis",
+       "lines": [
+        "$\\phi$ natural",
+        "$c_{\\mathrm{Na}^{+}}$ natural",
+        "$c_{\\mathrm{Cl}^{-}}$ natural",
+        "$u_r = 0$ $u_z$ natural"
+       ],
+       "fields": [],
+       "pressed": false,
+       "actions": [
+        {
+         "id": "pick:axis",
+         "label": "Pick axis",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": null,
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": null
+      }
+     ],
+     "empty": "The shown study is blocked with this model, so no role is shown.",
+     "folds": false,
+     "folded": false
+    },
+    {
+     "id": "symbols",
+     "title": "Symbols",
+     "columns": [
+      "Symbol"
+     ],
+     "rows": [
+      {
+       "id": "\\phi",
+       "label": "$\\phi$ electric potential, V",
+       "lines": [],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "c_i",
+       "label": "$c_i$ concentration of ion $i$, mol m⁻³",
+       "lines": [],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "\\mathbf{J}_i",
+       "label": "$\\mathbf{J}_i$ molar flux of ion $i$, mol m⁻² s⁻¹",
+       "lines": [],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "\\mathbf{u}",
+       "label": "$\\mathbf{u}$ fluid velocity, m s⁻¹",
+       "lines": [],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "\\boldsymbol{\\sigma}",
+       "label": "$\\boldsymbol{\\sigma}$ stress tensor, Pa",
+       "lines": [],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "\\mathbf{n}",
+       "label": "$\\mathbf{n}$ unit normal of a boundary",
+       "lines": [],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "\\mathbf{D}",
+       "label": "$\\mathbf{D}$ electric displacement, $-\\varepsilon_0 \\varepsilon_r \\nabla \\phi$, C m⁻²",
+       "lines": [],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "\\mathbf{D}_s",
+       "label": "$\\mathbf{D}_s$ $\\mathbf{D}$ on the side of the solid, C m⁻²",
+       "lines": [],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "\\mathbf{D}_f",
+       "label": "$\\mathbf{D}_f$ $\\mathbf{D}$ on the side of the electrolyte, C m⁻²",
+       "lines": [],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "u_r",
+       "label": "$u_r$ radial velocity, m s⁻¹",
+       "lines": [],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "\\sigma_s",
+       "label": "$\\sigma_s$ surface charge density on a wall, C m⁻²",
+       "lines": [],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "V_{\\mathrm{bias}}",
+       "label": "$V_{\\mathrm{bias}}$ bias on the electrode that is not grounded, V",
+       "lines": [],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      }
+     ],
+     "empty": "No condition is shown.",
+     "folds": false,
+     "folded": false
+    }
+   ],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  }
+ ]
+}

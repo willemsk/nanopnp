@@ -1,0 +1,58 @@
+{
+ "topics": [
+  "molecular:model",
+  "molecular:layers",
+  "frame:queue",
+  "frame:settings"
+ ],
+ "follows": null,
+ "table": {
+  "columns": [
+   "Series",
+   "x",
+   "y"
+  ],
+  "rows": []
+ },
+ "picks": null,
+ "writes": {
+  "pick": null
+ },
+ "context": {},
+ "choosers": [],
+ "commands": [],
+ "stale": null,
+ "pace_ms": null,
+ "panels": [
+  {
+   "x": {
+    "label": "pH",
+    "scale": "linear",
+    "range": [
+     0.0,
+     14.0
+    ],
+    "ticks": []
+   },
+   "y": {
+    "label": "Net charge (e)",
+    "scale": "linear",
+    "range": [
+     -1.0,
+     1.0
+    ],
+    "ticks": []
+   }
+  }
+ ],
+ "series": [],
+ "bands": [],
+ "rules": [],
+ "notes": [
+  "The net charge does not vary with pH: the PQR file sets every charge."
+ ],
+ "omitted": 0,
+ "label": "The averaged net charge against pH: nothing drawn",
+ "key": "beside",
+ "banded": ""
+}

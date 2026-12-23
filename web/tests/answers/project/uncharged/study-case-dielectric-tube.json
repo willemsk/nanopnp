@@ -1,0 +1,123 @@
+{
+ "title": "Case",
+ "columns": [
+  "Value",
+  "Set to",
+  "Set by"
+ ],
+ "rows": [
+  [
+   "inputs.profile.path",
+   "inputs/profile.yaml",
+   "continuum dielectric-tube"
+  ],
+  [
+   "geometry.reservoir.radius_nm",
+   "30 nm",
+   "continuum dielectric-tube"
+  ],
+  [
+   "charge.dielectric_transition_nm",
+   "150 pm",
+   "continuum dielectric-tube"
+  ],
+  [
+   "electrolyte.species.0.name",
+   "Na+",
+   "physics dielectric-tube"
+  ],
+  [
+   "electrolyte.species.0.z",
+   "1",
+   "physics dielectric-tube"
+  ],
+  [
+   "electrolyte.species.1.name",
+   "Cl-",
+   "physics dielectric-tube"
+  ],
+  [
+   "electrolyte.species.1.z",
+   "−1",
+   "physics dielectric-tube"
+  ],
+  [
+   "electrolyte.concentration_M",
+   "1 M",
+   "physics dielectric-tube"
+  ],
+  [
+   "boundary_conditions.bias_V",
+   "50 mV",
+   "physics dielectric-tube"
+  ],
+  [
+   "boundary_conditions.ground",
+   "cis",
+   "physics dielectric-tube"
+  ],
+  [
+   "physics.model",
+   "pnp-ns",
+   "physics dielectric-tube"
+  ],
+  [
+   "physics.solid_permittivities.protein",
+   "20",
+   "physics dielectric-tube"
+  ],
+  [
+   "physics.solid_permittivities.membrane",
+   "3.2",
+   "physics dielectric-tube"
+  ],
+  [
+   "numerics.mesh.size_scale",
+   "5",
+   "continuum dielectric-tube"
+  ]
+ ],
+ "notes": [],
+ "topics": [
+  "molecular:model",
+  "continuum:model",
+  "physics:model",
+  "study:study",
+  "frame:queue"
+ ],
+ "keys": null,
+ "picked": [],
+ "filter": true,
+ "writes": {
+  "pick": null,
+  "edit": null,
+  "paste": null,
+  "fold": null
+ },
+ "context": {},
+ "groups": [
+  "inputs",
+  "geometry",
+  "charge",
+  "electrolyte",
+  "electrolyte",
+  "electrolyte",
+  "electrolyte",
+  "electrolyte",
+  "boundary_conditions",
+  "boundary_conditions",
+  "physics",
+  "physics",
+  "physics",
+  "numerics"
+ ],
+ "tips": null,
+ "values": null,
+ "edits": null,
+ "outdated": null,
+ "levels": null,
+ "opens": null,
+ "pace_ms": null,
+ "fit": false,
+ "stale": null
+}

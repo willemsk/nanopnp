@@ -1,0 +1,33 @@
+{
+ "lines": [
+  {
+   "number": 0,
+   "time": 1797992485.5196235,
+   "entry": 1,
+   "text": "queued dielectric-tube to charge",
+   "job": false
+  },
+  {
+   "number": 1,
+   "time": 1797992486.1611574,
+   "entry": 1,
+   "text": "done dielectric-tube to charge",
+   "job": false
+  },
+  {
+   "number": 2,
+   "time": 1797992486.1670995,
+   "entry": 2,
+   "text": "queued dielectric-tube to charge",
+   "job": false
+  },
+  {
+   "number": 3,
+   "time": 1797992486.2112281,
+   "entry": 2,
+   "text": "done dielectric-tube to charge",
+   "job": false
+  }
+ ],
+ "next": 4
+}

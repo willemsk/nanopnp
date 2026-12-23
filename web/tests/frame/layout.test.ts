@@ -17,6 +17,7 @@ import {
   STUDY,
   section,
   servedForm,
+  settled,
 } from "./frame";
 
 let page: OpenPage;
@@ -209,6 +210,8 @@ const active = (): string => page.state().activeView as string;
 async function opened(...names: string[]): Promise<void> {
   for (const n of names) await page.execute("panes:open", { n });
   await eventually(active).toBe(pane(names[names.length - 1]));
+  // A view opened takes the focus a frame later, and a chord before that would act on the view before it.
+  await settled(page);
 }
 
 test("test_ver102_q_close_view_closes_the_active_view_and_its_area_shows_the_next", async () => {
@@ -224,6 +227,8 @@ test("test_ver102_q_next_group_activates_the_next_areas_view_and_comes_round", a
   await opened("1", "2");
   await page.execute("workspace:split-right");
   await eventually(() => groups().length).toBe(2);
+  // The view split off takes the focus a frame later: a chord before that is answered, then undone by it.
+  await settled(page);
   const start = active();
   const other = groups().find((each) => !each.views.includes(start));
   await userEvent.keyboard("{Control>}{Alt>}g{/Alt}{/Control}");

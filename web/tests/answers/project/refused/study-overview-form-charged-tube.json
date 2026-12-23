@@ -1,0 +1,278 @@
+{
+ "sections": [
+  {
+   "title": null,
+   "notes": [
+    {
+     "id": "problem",
+     "tone": "error",
+     "title": "Study blocked",
+     "lines": [
+      "The file models/continuum/charged-tube.yaml holds “wide”. Type a length in nm: it replaces “wide”."
+     ],
+     "list": null,
+     "terms": null,
+     "actions": [
+      {
+       "id": "to-field",
+       "label": "Go to Reservoir radius",
+       "icon": null,
+       "symbol": null,
+       "primary": false,
+       "held": null,
+       "field": null,
+       "confirm": null,
+       "command": "app:show-field",
+       "args": {
+        "item": "continuum/charged-tube",
+        "path": "geometry.reservoir.radius_nm"
+       }
+      }
+     ],
+     "detail": null,
+     "verdict": true,
+     "quiet": false
+    }
+   ],
+   "fields": [],
+   "tables": [],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": "Models",
+   "notes": [],
+   "fields": [],
+   "tables": [
+    {
+     "id": "models",
+     "title": "Models",
+     "columns": [],
+     "rows": [
+      {
+       "id": "molecular",
+       "label": "Molecular model",
+       "lines": [
+        "charged-tube"
+       ],
+       "fields": [],
+       "pressed": null,
+       "actions": [
+        {
+         "id": "open:molecular",
+         "label": "Open",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": null,
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": null
+      },
+      {
+       "id": "continuum",
+       "label": "Continuum model",
+       "lines": [
+        "charged-tube"
+       ],
+       "fields": [],
+       "pressed": null,
+       "actions": [
+        {
+         "id": "open:continuum",
+         "label": "Open",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": null,
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": null
+      },
+      {
+       "id": "physics",
+       "label": "Physics model",
+       "lines": [
+        "charged-tube"
+       ],
+       "fields": [],
+       "pressed": null,
+       "actions": [
+        {
+         "id": "open:physics",
+         "label": "Open",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": null,
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": null
+      }
+     ],
+     "empty": null,
+     "folds": false,
+     "folded": false
+    }
+   ],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": "Physics",
+   "notes": [],
+   "fields": [],
+   "tables": [
+    {
+     "id": "physics",
+     "title": "Physics",
+     "columns": [
+      "Value",
+      "Set to"
+     ],
+     "rows": [],
+     "empty": "The study is blocked, so its physics is not shown.",
+     "folds": false,
+     "folded": false
+    }
+   ],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": "Sweep",
+   "notes": [
+    {
+     "id": "sweep",
+     "tone": "info",
+     "title": null,
+     "lines": [
+      "No sweep yet. Add an axis."
+     ],
+     "list": null,
+     "terms": null,
+     "actions": [],
+     "detail": null,
+     "verdict": false,
+     "quiet": false
+    }
+   ],
+   "fields": [],
+   "tables": [],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": "Runs",
+   "notes": [
+    {
+     "id": "runs",
+     "tone": "info",
+     "title": null,
+     "lines": [
+      "0 runs recorded, none solved. The newest: no run."
+     ],
+     "list": null,
+     "terms": null,
+     "actions": [],
+     "detail": null,
+     "verdict": false,
+     "quiet": false
+    }
+   ],
+   "fields": [],
+   "tables": [],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": "Boundary conditions",
+   "notes": [],
+   "fields": [],
+   "tables": [
+    {
+     "id": "roles",
+     "title": "Boundary conditions",
+     "columns": [
+      "Boundary",
+      "Conditions"
+     ],
+     "rows": [],
+     "empty": "The study is blocked, so no condition is shown.",
+     "folds": false,
+     "folded": false
+    }
+   ],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": "Case",
+   "notes": [],
+   "fields": [
+    {
+     "id": "whole",
+     "label": "Show the whole case",
+     "kind": "toggle",
+     "value": false,
+     "unit": null,
+     "choices": null,
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": "Adds each default to the values the files set.",
+     "terms": null,
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    }
+   ],
+   "tables": [],
+   "actions": [
+    {
+     "id": "run",
+     "label": "Run study",
+     "icon": null,
+     "symbol": null,
+     "primary": true,
+     "held": "Correct Reservoir radius first.",
+     "field": null,
+     "confirm": null,
+     "command": null,
+     "args": null
+    }
+   ],
+   "folds": false,
+   "folded": false
+  }
+ ]
+}

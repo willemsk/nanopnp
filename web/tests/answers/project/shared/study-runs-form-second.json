@@ -1,0 +1,83 @@
+{
+ "sections": [
+  {
+   "title": "Picked run",
+   "notes": [
+    {
+     "id": "picked",
+     "tone": "info",
+     "title": "No run",
+     "lines": [
+      "No run yet. Run study starts one."
+     ],
+     "list": null,
+     "terms": null,
+     "actions": [],
+     "detail": null,
+     "verdict": false,
+     "quiet": false
+    }
+   ],
+   "fields": [
+    {
+     "id": "diff-with",
+     "label": "Diff with",
+     "kind": "choice",
+     "value": null,
+     "unit": null,
+     "choices": [],
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": "A second run or sweep point to compare the picked one with.",
+     "terms": null,
+     "hint": null,
+     "held": "The picked run has no record.",
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": true,
+     "columns": null
+    }
+   ],
+   "tables": [],
+   "actions": [
+    {
+     "id": "run",
+     "label": "Run study",
+     "icon": null,
+     "symbol": null,
+     "primary": true,
+     "held": null,
+     "field": null,
+     "confirm": null,
+     "command": null,
+     "args": null
+    },
+    {
+     "id": "diff",
+     "label": "Diff two runs",
+     "icon": null,
+     "symbol": null,
+     "primary": false,
+     "held": "The picked run has no record.",
+     "field": null,
+     "confirm": null,
+     "command": "study:show-differences",
+     "args": {
+      "study": "second"
+     }
+    }
+   ],
+   "folds": false,
+   "folded": false
+  }
+ ]
+}

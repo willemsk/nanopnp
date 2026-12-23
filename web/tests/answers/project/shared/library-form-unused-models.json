@@ -1,0 +1,79 @@
+{
+ "sections": [
+  {
+   "title": "Tidy unused",
+   "notes": [],
+   "fields": [],
+   "tables": [
+    {
+     "id": "unused",
+     "title": null,
+     "columns": [
+      "Model",
+      "Delete"
+     ],
+     "rows": [
+      {
+       "id": "physics/spare",
+       "label": "spare",
+       "lines": [
+        "physics model"
+       ],
+       "fields": [
+        {
+         "id": "tick|physics/spare",
+         "label": "Delete",
+         "kind": "toggle",
+         "value": true,
+         "unit": null,
+         "choices": null,
+         "default": null,
+         "changed": null,
+         "refusal": null,
+         "tone": null,
+         "help": null,
+         "terms": null,
+         "hint": null,
+         "held": null,
+         "aside": null,
+         "step": null,
+         "digits": null,
+         "resets": false,
+         "accepts": null,
+         "folder": null,
+         "min": null,
+         "max": null,
+         "lines": null,
+         "search": false,
+         "columns": null
+        }
+       ],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      }
+     ],
+     "empty": "Every model of this project is in use.",
+     "folds": false,
+     "folded": false
+    }
+   ],
+   "actions": [
+    {
+     "id": "tidy|physics/spare",
+     "label": "Tidy unused",
+     "icon": null,
+     "symbol": null,
+     "primary": false,
+     "held": null,
+     "field": null,
+     "confirm": "Delete 1 model no study uses: spare? Past runs keep their own values.",
+     "command": null,
+     "args": null
+    }
+   ],
+   "folds": false,
+   "folded": false
+  }
+ ]
+}

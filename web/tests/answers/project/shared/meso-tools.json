@@ -1,0 +1,49 @@
+[
+ {
+  "id": "meso:density",
+  "title": "Density",
+  "paths": [
+   "geometry.density.grid_spacing_nm",
+   "geometry.density.sharpness",
+   "geometry.density.atoms"
+  ],
+  "topics": [
+   "continuum:model",
+   "molecular:layers",
+   "frame:queue",
+   "meso:look",
+   "meso:chosen"
+  ]
+ },
+ {
+  "id": "meso:outline",
+  "title": "Outline",
+  "paths": [
+   "geometry.contour.isolevel",
+   "geometry.contour.smoothing",
+   "geometry.contour.simplify_tol_nm",
+   "inputs.profile"
+  ],
+  "topics": [
+   "continuum:model",
+   "molecular:layers",
+   "frame:queue",
+   "meso:look",
+   "meso:chosen"
+  ]
+ },
+ {
+  "id": "meso:charge",
+  "title": "Charge map",
+  "paths": [
+   "charge.dielectric_transition_nm"
+  ],
+  "topics": [
+   "continuum:model",
+   "molecular:layers",
+   "frame:queue",
+   "meso:look",
+   "meso:chosen"
+  ]
+ }
+]

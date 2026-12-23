@@ -1,0 +1,68 @@
+{
+ "branches": [
+  {
+   "id": "sources",
+   "title": "Models",
+   "nodes": [
+    {
+     "id": "library/sources:all",
+     "label": "All models",
+     "icon": "library",
+     "tool": "library:models",
+     "count": 12
+    },
+    {
+     "id": "library/sources:project",
+     "label": "This project",
+     "icon": "library",
+     "tool": "library:models",
+     "count": 7
+    },
+    {
+     "id": "library/sources:user",
+     "label": "My library",
+     "icon": "library",
+     "tool": "library:models",
+     "count": 0
+    },
+    {
+     "id": "library/sources:presets",
+     "label": "Shipped",
+     "icon": "library",
+     "tool": "library:models",
+     "count": 5
+    }
+   ]
+  },
+  {
+   "id": "use",
+   "title": "This project's",
+   "nodes": [
+    {
+     "id": "library/use:in-use",
+     "label": "In use",
+     "icon": "library",
+     "tool": "library:models",
+     "count": 6
+    },
+    {
+     "id": "library/use:unused",
+     "label": "Unused",
+     "icon": "library",
+     "tool": "library:models",
+     "count": 1
+    },
+    {
+     "id": "library/use:updates",
+     "label": "Updates",
+     "icon": "library",
+     "tool": "library:models",
+     "count": 0
+    }
+   ]
+  }
+ ],
+ "empty": null,
+ "shown": "library/sources:project",
+ "picked": false
+}

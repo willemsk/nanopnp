@@ -1,0 +1,597 @@
+{
+ "sections": [
+  {
+   "title": null,
+   "notes": [
+    {
+     "id": "problem",
+     "tone": "error",
+     "title": "No case",
+     "lines": [
+      "The file models/continuum/charged-tube.yaml holds “wide”, and this value takes a length in nm."
+     ],
+     "list": null,
+     "terms": null,
+     "actions": [],
+     "detail": null,
+     "verdict": false,
+     "quiet": false
+    }
+   ],
+   "fields": [],
+   "tables": [],
+   "actions": [
+    {
+     "id": "build",
+     "label": "Build charge map",
+     "icon": null,
+     "symbol": null,
+     "primary": true,
+     "held": "The model is blocked. Change Reservoir radius first.",
+     "field": null,
+     "confirm": null,
+     "command": null,
+     "args": null
+    }
+   ],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": "Conservation",
+   "notes": [
+    {
+     "id": "conservation",
+     "tone": "info",
+     "title": null,
+     "lines": [
+      "No charge is built, so nothing is checked yet."
+     ],
+     "list": null,
+     "terms": null,
+     "actions": [],
+     "detail": null,
+     "verdict": false,
+     "quiet": false
+    }
+   ],
+   "fields": [],
+   "tables": [],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": null,
+   "notes": [],
+   "fields": [
+    {
+     "id": "built-over",
+     "label": "Molecular model",
+     "kind": "choice",
+     "value": null,
+     "unit": null,
+     "choices": [
+      {
+       "value": "charged-tube",
+       "label": "charged-tube",
+       "held": null
+      }
+     ],
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": "The molecular model this model is built over outside a study. A study names its own.",
+     "terms": [
+      "molecular-model"
+     ],
+     "hint": null,
+     "held": "The model is blocked. Change Reservoir radius first.",
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    }
+   ],
+   "tables": [],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": "View",
+   "notes": [],
+   "fields": [
+    {
+     "id": "charge.dielectric_transition_nm",
+     "label": "Dielectric transition width",
+     "kind": "number",
+     "value": 0.0,
+     "unit": "nm",
+     "choices": null,
+     "default": 0.0,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": "How far the solid fraction falls from 1 to 0 across the protein's surface. At 0, each material takes its constant permittivity.",
+     "terms": null,
+     "hint": null,
+     "held": "The model is blocked. Change Reservoir radius first.",
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    },
+    {
+     "id": "look.layer",
+     "label": "Layer",
+     "kind": "choice",
+     "value": "lattice",
+     "unit": null,
+     "choices": [
+      {
+       "value": "lattice",
+       "label": "Lattice map",
+       "held": null
+      },
+      {
+       "value": "deployed",
+       "label": "Deployed on the mesh",
+       "held": null
+      },
+      {
+       "value": "dielectric",
+       "label": "Dielectric on the mesh",
+       "held": null
+      }
+     ],
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": "The charge on the lattice, the deployed charge as the solve reads it, or the solid fraction by which the dielectric blends each element's permittivity.",
+     "terms": [
+      "deployed-charge"
+     ],
+     "hint": null,
+     "held": "Build the charge map first.",
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    }
+   ],
+   "tables": [],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": "Layers",
+   "notes": [],
+   "fields": [],
+   "tables": [
+    {
+     "id": "layers",
+     "title": null,
+     "columns": [
+      "Layer",
+      "Draws",
+      "Residues or chain",
+      "Style",
+      "Colour",
+      "One colour",
+      "Opacity"
+     ],
+     "rows": [
+      {
+       "id": "0",
+       "label": "Layer 1",
+       "lines": [],
+       "fields": [
+        {
+         "id": "layers.0.draws",
+         "label": "Draws",
+         "kind": "choice",
+         "value": "all",
+         "unit": null,
+         "choices": [
+          {
+           "value": "all",
+           "label": "Everything",
+           "held": null
+          },
+          {
+           "value": "chain",
+           "label": "One chain",
+           "held": null
+          },
+          {
+           "value": "charged",
+           "label": "Charged residues",
+           "held": null
+          },
+          {
+           "value": "tool",
+           "label": "The tool's residues",
+           "held": null
+          },
+          {
+           "value": "named",
+           "label": "Residues named",
+           "held": null
+          }
+         ],
+         "default": null,
+         "changed": null,
+         "refusal": null,
+         "tone": null,
+         "help": null,
+         "terms": null,
+         "hint": null,
+         "held": "No atoms are built to draw yet.",
+         "aside": null,
+         "step": null,
+         "digits": null,
+         "resets": false,
+         "accepts": null,
+         "folder": null,
+         "min": null,
+         "max": null,
+         "lines": null,
+         "search": false,
+         "columns": null
+        },
+        {
+         "id": "layers.0.of",
+         "label": "Residues or chain",
+         "kind": "text",
+         "value": null,
+         "unit": null,
+         "choices": null,
+         "default": null,
+         "changed": null,
+         "refusal": null,
+         "tone": null,
+         "help": null,
+         "terms": null,
+         "hint": "A chain, as A; residues, as GLU 57, 60-64.",
+         "held": "No atoms are built to draw yet.",
+         "aside": null,
+         "step": null,
+         "digits": null,
+         "resets": false,
+         "accepts": null,
+         "folder": null,
+         "min": null,
+         "max": null,
+         "lines": null,
+         "search": false,
+         "columns": null
+        },
+        {
+         "id": "layers.0.style",
+         "label": "Style",
+         "kind": "choice",
+         "value": "cartoon",
+         "unit": null,
+         "choices": [
+          {
+           "value": "cartoon",
+           "label": "Cartoon",
+           "held": null
+          },
+          {
+           "value": "backbone",
+           "label": "Backbone",
+           "held": null
+          },
+          {
+           "value": "putty",
+           "label": "Putty",
+           "held": null
+          },
+          {
+           "value": "ball_and_stick",
+           "label": "Ball and stick",
+           "held": null
+          },
+          {
+           "value": "spacefill",
+           "label": "Spheres",
+           "held": null
+          },
+          {
+           "value": "surface",
+           "label": "Surface",
+           "held": null
+          }
+         ],
+         "default": null,
+         "changed": null,
+         "refusal": null,
+         "tone": null,
+         "help": null,
+         "terms": null,
+         "hint": null,
+         "held": "No atoms are built to draw yet.",
+         "aside": null,
+         "step": null,
+         "digits": null,
+         "resets": false,
+         "accepts": null,
+         "folder": null,
+         "min": null,
+         "max": null,
+         "lines": null,
+         "search": false,
+         "columns": null
+        },
+        {
+         "id": "layers.0.colour",
+         "label": "Colour",
+         "kind": "choice",
+         "value": "tool",
+         "unit": null,
+         "choices": [
+          {
+           "value": "tool",
+           "label": "As the tool colours",
+           "held": null
+          },
+          {
+           "value": "chain",
+           "label": "Chain",
+           "held": null
+          },
+          {
+           "value": "charge",
+           "label": "Residue charge",
+           "held": null
+          },
+          {
+           "value": "changed",
+           "label": "Changed residues",
+           "held": null
+          },
+          {
+           "value": "variation",
+           "label": "Variation over the frames",
+           "held": null
+          },
+          {
+           "value": "one",
+           "label": "One colour",
+           "held": null
+          }
+         ],
+         "default": null,
+         "changed": null,
+         "refusal": null,
+         "tone": null,
+         "help": null,
+         "terms": null,
+         "hint": null,
+         "held": "No atoms are built to draw yet.",
+         "aside": null,
+         "step": null,
+         "digits": null,
+         "resets": false,
+         "accepts": null,
+         "folder": null,
+         "min": null,
+         "max": null,
+         "lines": null,
+         "search": false,
+         "columns": null
+        },
+        {
+         "id": "layers.0.tint",
+         "label": "One colour",
+         "kind": "colour",
+         "value": "#b9bcc2",
+         "unit": null,
+         "choices": null,
+         "default": null,
+         "changed": null,
+         "refusal": null,
+         "tone": null,
+         "help": null,
+         "terms": null,
+         "hint": null,
+         "held": "No atoms are built to draw yet.",
+         "aside": null,
+         "step": null,
+         "digits": null,
+         "resets": false,
+         "accepts": null,
+         "folder": null,
+         "min": null,
+         "max": null,
+         "lines": null,
+         "search": false,
+         "columns": null
+        },
+        {
+         "id": "layers.0.opacity",
+         "label": "Opacity",
+         "kind": "slider",
+         "value": 1.0,
+         "unit": null,
+         "choices": null,
+         "default": null,
+         "changed": null,
+         "refusal": null,
+         "tone": null,
+         "help": null,
+         "terms": null,
+         "hint": null,
+         "held": "No atoms are built to draw yet.",
+         "aside": null,
+         "step": 0.05,
+         "digits": null,
+         "resets": false,
+         "accepts": null,
+         "folder": null,
+         "min": 0.1,
+         "max": 1.0,
+         "lines": null,
+         "search": false,
+         "columns": null
+        }
+       ],
+       "pressed": null,
+       "actions": [
+        {
+         "id": "remove-layer:0",
+         "label": "Remove layer 1",
+         "icon": "remove",
+         "symbol": null,
+         "primary": false,
+         "held": "No atoms are built to draw yet.",
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": null
+      }
+     ],
+     "empty": null,
+     "folds": false,
+     "folded": false
+    }
+   ],
+   "actions": [
+    {
+     "id": "add-layer",
+     "label": "Add layer",
+     "icon": null,
+     "symbol": null,
+     "primary": false,
+     "held": "No atoms are built to draw yet.",
+     "field": null,
+     "confirm": null,
+     "command": null,
+     "args": null
+    },
+    {
+     "id": "reset-layers",
+     "label": "Reset layers",
+     "icon": null,
+     "symbol": null,
+     "primary": false,
+     "held": "No atoms are built to draw yet.",
+     "field": null,
+     "confirm": null,
+     "command": null,
+     "args": null
+    }
+   ],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": "Overlay",
+   "notes": [],
+   "fields": [],
+   "tables": [
+    {
+     "id": "volumes",
+     "title": null,
+     "columns": [
+      "Volume"
+     ],
+     "rows": [
+      {
+       "id": "full",
+       "label": "Charge in 3D",
+       "lines": [
+        "Not drawn."
+       ],
+       "fields": [],
+       "pressed": false,
+       "actions": [
+        {
+         "id": "overlay:full",
+         "label": "Show charge in 3D",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": "Build the charge map first.",
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": null
+      },
+      {
+       "id": "revolved",
+       "label": "Azimuthal mean",
+       "lines": [
+        "Not drawn."
+       ],
+       "fields": [],
+       "pressed": false,
+       "actions": [
+        {
+         "id": "overlay:revolved",
+         "label": "Show azimuthal mean",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": "Build the charge map first.",
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": null
+      }
+     ],
+     "empty": null,
+     "folds": false,
+     "folded": false
+    }
+   ],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": "Residue",
+   "notes": [],
+   "fields": [],
+   "tables": [],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  }
+ ]
+}

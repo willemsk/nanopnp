@@ -1,0 +1,79 @@
+{
+ "probes": [],
+ "cuts": [],
+ "vertices": null,
+ "handles": [
+  {
+   "id": "thickness:cis",
+   "label": "Cis face",
+   "axis": "z",
+   "at_nm": 3.0,
+   "span_nm": [
+    2.0,
+    10.0
+   ],
+   "text": "Cis face at z = 3 nm: thickness 6 nm",
+   "relative": false
+  },
+  {
+   "id": "thickness:trans",
+   "label": "Trans face",
+   "axis": "z",
+   "at_nm": -3.0,
+   "span_nm": [
+    2.0,
+    10.0
+   ],
+   "text": "Trans face at z = −3 nm: thickness 6 nm",
+   "relative": false
+  },
+  {
+   "id": "reservoir",
+   "label": "Reservoir edge",
+   "axis": "r",
+   "at_nm": 10.0,
+   "span_nm": [
+    -3.0,
+    3.0
+   ],
+   "text": "Reservoir edge at r = 10 nm: radius 10 nm",
+   "relative": false
+  },
+  {
+   "id": "pore",
+   "label": "Pore wall",
+   "axis": "r",
+   "at_nm": 2.0,
+   "span_nm": [
+    -3.0,
+    3.0
+   ],
+   "text": "Pore wall at r = 2 nm: radius 2 nm",
+   "relative": false
+  }
+ ],
+ "tools": [],
+ "writes": {
+  "probe": null,
+  "cut": null,
+  "vertex": null,
+  "handle": "continuum/handle",
+  "pick": "continuum/pick",
+  "clear": null,
+  "choose": null,
+  "insert": null,
+  "remove": null,
+  "select": null,
+  "shift": null,
+  "tool": null,
+  "paste": null
+ },
+ "topics": [
+  "continuum:model"
+ ],
+ "context": {
+  "root": "/project",
+  "model": "cylinder-2nm",
+  "tool": "region"
+ }
+}

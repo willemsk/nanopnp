@@ -1,0 +1,40 @@
+{
+ "title": "Vertices, cylinder-2nm",
+ "columns": [
+  "Vertex",
+  "r (nm)",
+  "z (nm)"
+ ],
+ "rows": [],
+ "notes": [
+  "Show Outline and press Edit outline to list its vertices."
+ ],
+ "topics": [
+  "continuum:model",
+  "molecular:layers",
+  "frame:queue",
+  "frame:settings",
+  "meso:look",
+  "meso:chosen"
+ ],
+ "keys": null,
+ "picked": [],
+ "filter": false,
+ "writes": {
+  "pick": null,
+  "edit": null,
+  "paste": null,
+  "fold": null
+ },
+ "context": {},
+ "groups": null,
+ "tips": null,
+ "values": null,
+ "edits": null,
+ "outdated": null,
+ "levels": null,
+ "opens": null,
+ "pace_ms": null,
+ "fit": false,
+ "stale": null
+}

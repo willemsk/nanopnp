@@ -1,0 +1,1178 @@
+{
+ "sections": [
+  {
+   "title": null,
+   "notes": [],
+   "fields": [
+    {
+     "id": "built-over",
+     "label": "Molecular model",
+     "kind": "choice",
+     "value": null,
+     "unit": null,
+     "choices": [
+      {
+       "value": "charged-tube",
+       "label": "charged-tube",
+       "held": null
+      },
+      {
+       "value": "blank",
+       "label": "blank",
+       "held": null
+      }
+     ],
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": "The molecular model this model is built over outside a study. A study names its own.",
+     "terms": [
+      "molecular-model"
+     ],
+     "hint": null,
+     "held": "Not used: the model draws its own pore.",
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    }
+   ],
+   "tables": [],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": null,
+   "notes": [
+    {
+     "id": "gate",
+     "tone": "ok",
+     "title": "Quality gate passed",
+     "lines": [
+      "Least SICN 0.7246, least gamma 0.6342. Each is above 0.3."
+     ],
+     "list": null,
+     "terms": null,
+     "actions": [],
+     "detail": null,
+     "verdict": true,
+     "quiet": false
+    }
+   ],
+   "fields": [],
+   "tables": [],
+   "actions": [
+    {
+     "id": "build",
+     "label": "Build mesh",
+     "icon": null,
+     "symbol": null,
+     "primary": true,
+     "held": null,
+     "field": null,
+     "confirm": null,
+     "command": null,
+     "args": null
+    }
+   ],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": null,
+   "notes": [],
+   "fields": [
+    {
+     "id": "numerics.mesh.backend",
+     "label": "Mesher",
+     "kind": "choice",
+     "value": "netgen",
+     "unit": null,
+     "choices": [
+      {
+       "value": "gmsh",
+       "label": "gmsh",
+       "held": null
+      },
+      {
+       "value": "netgen",
+       "label": "netgen",
+       "held": null
+      }
+     ],
+     "default": "netgen",
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    },
+    {
+     "id": "numerics.mesh.size_scale",
+     "label": "Size scale",
+     "kind": "number",
+     "value": 5.0,
+     "unit": null,
+     "choices": null,
+     "default": 1.0,
+     "changed": "value",
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": true,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    }
+   ],
+   "tables": [],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": "Mesh parts",
+   "notes": [
+    {
+     "id": "salt",
+     "tone": "info",
+     "title": null,
+     "lines": [
+      "Built alone at 0.15 M. A study at another salt builds its own mesh."
+     ],
+     "list": null,
+     "terms": null,
+     "actions": [],
+     "detail": null,
+     "verdict": false,
+     "quiet": false
+    },
+    {
+     "id": "later",
+     "tone": "info",
+     "title": null,
+     "lines": [
+      "Refinement regions and boundary layers come in a later phase."
+     ],
+     "list": null,
+     "terms": null,
+     "actions": [],
+     "detail": null,
+     "verdict": false,
+     "quiet": false
+    }
+   ],
+   "fields": [],
+   "tables": [
+    {
+     "id": "parts",
+     "title": null,
+     "columns": [
+      "Part",
+      "Size used, × 5"
+     ],
+     "rows": [
+      {
+       "id": "protein",
+       "label": "Protein",
+       "lines": [
+        "0.5 nm, default"
+       ],
+       "fields": [
+        {
+         "id": "numerics.mesh.sizes.protein_nm",
+         "label": "Size, protein",
+         "kind": "number",
+         "value": null,
+         "unit": "nm",
+         "choices": null,
+         "default": null,
+         "changed": null,
+         "refusal": null,
+         "tone": null,
+         "help": null,
+         "terms": null,
+         "hint": "Blank uses the default, 0.1 nm.",
+         "held": null,
+         "aside": null,
+         "step": null,
+         "digits": null,
+         "resets": false,
+         "accepts": null,
+         "folder": null,
+         "min": null,
+         "max": null,
+         "lines": null,
+         "search": false,
+         "columns": null
+        }
+       ],
+       "pressed": false,
+       "actions": [
+        {
+         "id": "pick:protein",
+         "label": "Pick protein",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": null,
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": "Domains"
+      },
+      {
+       "id": "electrolyte",
+       "label": "Electrolyte",
+       "lines": [
+        "14 nm, default"
+       ],
+       "fields": [
+        {
+         "id": "numerics.mesh.sizes.electrolyte_nm",
+         "label": "Size, electrolyte",
+         "kind": "number",
+         "value": null,
+         "unit": "nm",
+         "choices": null,
+         "default": null,
+         "changed": null,
+         "refusal": null,
+         "tone": null,
+         "help": null,
+         "terms": null,
+         "hint": "Blank uses the default, 2.8 nm.",
+         "held": null,
+         "aside": null,
+         "step": null,
+         "digits": null,
+         "resets": false,
+         "accepts": null,
+         "folder": null,
+         "min": null,
+         "max": null,
+         "lines": null,
+         "search": false,
+         "columns": null
+        }
+       ],
+       "pressed": false,
+       "actions": [
+        {
+         "id": "pick:electrolyte",
+         "label": "Pick electrolyte",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": null,
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": "Domains"
+      },
+      {
+       "id": "membrane",
+       "label": "Membrane",
+       "lines": [
+        "50 nm, the global size",
+        "The membrane takes the global size."
+       ],
+       "fields": [],
+       "pressed": false,
+       "actions": [
+        {
+         "id": "pick:membrane",
+         "label": "Pick membrane",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": null,
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": "Domains"
+      },
+      {
+       "id": "wall",
+       "label": "Wall, the protein's surface",
+       "lines": [
+        "0.25 nm, auto"
+       ],
+       "fields": [
+        {
+         "id": "numerics.mesh.wall_h_nm",
+         "label": "Size, wall",
+         "kind": "number",
+         "value": null,
+         "unit": "nm",
+         "choices": null,
+         "default": "auto",
+         "changed": null,
+         "refusal": null,
+         "tone": null,
+         "help": null,
+         "terms": null,
+         "hint": "Blank: a fifth of the Debye length, at most 0.05 nm, × the size scale.",
+         "held": null,
+         "aside": null,
+         "step": null,
+         "digits": null,
+         "resets": false,
+         "accepts": null,
+         "folder": null,
+         "min": null,
+         "max": null,
+         "lines": null,
+         "search": false,
+         "columns": null
+        }
+       ],
+       "pressed": false,
+       "actions": [
+        {
+         "id": "pick:wall",
+         "label": "Pick wall, the protein's surface",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": null,
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": "Boundaries"
+      },
+      {
+       "id": "arc",
+       "label": "Outer boundary",
+       "lines": [
+        "25 nm, default"
+       ],
+       "fields": [
+        {
+         "id": "numerics.mesh.sizes.arc_nm",
+         "label": "Size, outer boundary",
+         "kind": "number",
+         "value": null,
+         "unit": "nm",
+         "choices": null,
+         "default": null,
+         "changed": null,
+         "refusal": null,
+         "tone": null,
+         "help": null,
+         "terms": null,
+         "hint": "Blank uses the default, 5 nm.",
+         "held": null,
+         "aside": null,
+         "step": null,
+         "digits": null,
+         "resets": false,
+         "accepts": null,
+         "folder": null,
+         "min": null,
+         "max": null,
+         "lines": null,
+         "search": false,
+         "columns": null
+        }
+       ],
+       "pressed": false,
+       "actions": [
+        {
+         "id": "pick:arc",
+         "label": "Pick outer boundary",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": null,
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": "Boundaries"
+      },
+      {
+       "id": "axis",
+       "label": "Axis in the pore",
+       "lines": [
+        "0.375 nm, default"
+       ],
+       "fields": [
+        {
+         "id": "numerics.mesh.sizes.axis_in_pore_nm",
+         "label": "Size, axis in the pore",
+         "kind": "number",
+         "value": null,
+         "unit": "nm",
+         "choices": null,
+         "default": null,
+         "changed": null,
+         "refusal": null,
+         "tone": null,
+         "help": null,
+         "terms": null,
+         "hint": "Blank uses the default, 0.075 nm.",
+         "held": null,
+         "aside": null,
+         "step": null,
+         "digits": null,
+         "resets": false,
+         "accepts": null,
+         "folder": null,
+         "min": null,
+         "max": null,
+         "lines": null,
+         "search": false,
+         "columns": null
+        }
+       ],
+       "pressed": false,
+       "actions": [
+        {
+         "id": "pick:axis",
+         "label": "Pick axis in the pore",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": null,
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": "Boundaries"
+      },
+      {
+       "id": "global",
+       "label": "Global",
+       "lines": [
+        "50 nm, default"
+       ],
+       "fields": [
+        {
+         "id": "numerics.mesh.maxh_nm",
+         "label": "Global size",
+         "kind": "number",
+         "value": null,
+         "unit": "nm",
+         "choices": null,
+         "default": null,
+         "changed": null,
+         "refusal": null,
+         "tone": null,
+         "help": null,
+         "terms": null,
+         "hint": "Blank uses the default, 10 nm.",
+         "held": null,
+         "aside": null,
+         "step": null,
+         "digits": null,
+         "resets": false,
+         "accepts": null,
+         "folder": null,
+         "min": null,
+         "max": null,
+         "lines": null,
+         "search": false,
+         "columns": null
+        }
+       ],
+       "pressed": false,
+       "actions": [
+        {
+         "id": "pick:global",
+         "label": "Pick global",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": null,
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": "Global"
+      }
+     ],
+     "empty": null,
+     "folds": true,
+     "folded": false
+    }
+   ],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": "Elements",
+   "notes": [],
+   "fields": [
+    {
+     "id": "colour",
+     "label": "Coloured by",
+     "kind": "choice",
+     "value": "material",
+     "unit": null,
+     "choices": [
+      {
+       "value": "material",
+       "label": "Material",
+       "held": null
+      },
+      {
+       "value": "sicn",
+       "label": "SICN",
+       "held": null
+      },
+      {
+       "value": "gamma",
+       "label": "Gamma",
+       "held": null
+      }
+     ],
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": "SICN and gamma measure each element's quality.",
+     "terms": null,
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    }
+   ],
+   "tables": [
+    {
+     "id": "bands",
+     "title": "SICN",
+     "columns": [
+      "Quality"
+     ],
+     "rows": [
+      {
+       "id": "sicn:0.0,0.1",
+       "label": "0.0 to 0.1",
+       "lines": [
+        "0 elements"
+       ],
+       "fields": [],
+       "pressed": false,
+       "actions": [
+        {
+         "id": "band:sicn:0.0,0.1",
+         "label": "Outline 0.0 to 0.1",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": null,
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": null
+      },
+      {
+       "id": "sicn:0.1,0.2",
+       "label": "0.1 to 0.2",
+       "lines": [
+        "0 elements"
+       ],
+       "fields": [],
+       "pressed": false,
+       "actions": [
+        {
+         "id": "band:sicn:0.1,0.2",
+         "label": "Outline 0.1 to 0.2",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": null,
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": null
+      },
+      {
+       "id": "sicn:0.2,0.3",
+       "label": "0.2 to 0.3",
+       "lines": [
+        "0 elements"
+       ],
+       "fields": [],
+       "pressed": false,
+       "actions": [
+        {
+         "id": "band:sicn:0.2,0.3",
+         "label": "Outline 0.2 to 0.3",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": null,
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": null
+      },
+      {
+       "id": "sicn:0.3,0.4",
+       "label": "0.3 to 0.4",
+       "lines": [
+        "0 elements"
+       ],
+       "fields": [],
+       "pressed": false,
+       "actions": [
+        {
+         "id": "band:sicn:0.3,0.4",
+         "label": "Outline 0.3 to 0.4",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": null,
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": null
+      },
+      {
+       "id": "sicn:0.4,0.5",
+       "label": "0.4 to 0.5",
+       "lines": [
+        "0 elements"
+       ],
+       "fields": [],
+       "pressed": false,
+       "actions": [
+        {
+         "id": "band:sicn:0.4,0.5",
+         "label": "Outline 0.4 to 0.5",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": null,
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": null
+      },
+      {
+       "id": "sicn:0.5,0.6",
+       "label": "0.5 to 0.6",
+       "lines": [
+        "0 elements"
+       ],
+       "fields": [],
+       "pressed": false,
+       "actions": [
+        {
+         "id": "band:sicn:0.5,0.6",
+         "label": "Outline 0.5 to 0.6",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": null,
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": null
+      },
+      {
+       "id": "sicn:0.6,0.7",
+       "label": "0.6 to 0.7",
+       "lines": [
+        "0 elements"
+       ],
+       "fields": [],
+       "pressed": false,
+       "actions": [
+        {
+         "id": "band:sicn:0.6,0.7",
+         "label": "Outline 0.6 to 0.7",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": null,
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": null
+      },
+      {
+       "id": "sicn:0.7,0.8",
+       "label": "0.7 to 0.8",
+       "lines": [
+        "6 elements"
+       ],
+       "fields": [],
+       "pressed": false,
+       "actions": [
+        {
+         "id": "band:sicn:0.7,0.8",
+         "label": "Outline 0.7 to 0.8",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": null,
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": null
+      },
+      {
+       "id": "sicn:0.8,0.9",
+       "label": "0.8 to 0.9",
+       "lines": [
+        "67 elements"
+       ],
+       "fields": [],
+       "pressed": false,
+       "actions": [
+        {
+         "id": "band:sicn:0.8,0.9",
+         "label": "Outline 0.8 to 0.9",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": null,
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": null
+      },
+      {
+       "id": "sicn:0.9,1.0",
+       "label": "0.9 to 1.0",
+       "lines": [
+        "974 elements"
+       ],
+       "fields": [],
+       "pressed": false,
+       "actions": [
+        {
+         "id": "band:sicn:0.9,1.0",
+         "label": "Outline 0.9 to 1.0",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": null,
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": null
+      }
+     ],
+     "empty": "The mesh is not built yet: build it to see its quality.",
+     "folds": true,
+     "folded": false
+    },
+    {
+     "id": "worst",
+     "title": "Worst elements",
+     "columns": [
+      "Element"
+     ],
+     "rows": [
+      {
+       "id": "element-1020",
+       "label": "Element 1020",
+       "lines": [
+        "SICN 0.7246, gamma 0.6342",
+        "At r = 11.3 nm, z = −0.009483 nm"
+       ],
+       "fields": [],
+       "pressed": false,
+       "actions": [
+        {
+         "id": "element:1020",
+         "label": "Outline element 1020",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": null,
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": null
+      },
+      {
+       "id": "element-635",
+       "label": "Element 635",
+       "lines": [
+        "SICN 0.7636, gamma 0.6958",
+        "At r = 11.81 nm, z = −9.857 nm"
+       ],
+       "fields": [],
+       "pressed": false,
+       "actions": [
+        {
+         "id": "element:635",
+         "label": "Outline element 635",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": null,
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": null
+      },
+      {
+       "id": "element-812",
+       "label": "Element 812",
+       "lines": [
+        "SICN 0.7834, gamma 0.7153",
+        "At r = 1.144 nm, z = −9.056 nm"
+       ],
+       "fields": [],
+       "pressed": false,
+       "actions": [
+        {
+         "id": "element:812",
+         "label": "Outline element 812",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": null,
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": null
+      },
+      {
+       "id": "element-412",
+       "label": "Element 412",
+       "lines": [
+        "SICN 0.7864, gamma 0.7209",
+        "At r = 3.632 nm, z = 9.451 nm"
+       ],
+       "fields": [],
+       "pressed": false,
+       "actions": [
+        {
+         "id": "element:412",
+         "label": "Outline element 412",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": null,
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": null
+      },
+      {
+       "id": "element-181",
+       "label": "Element 181",
+       "lines": [
+        "SICN 0.7929, gamma 0.7442",
+        "At r = 9.161 nm, z = −1.725 nm"
+       ],
+       "fields": [],
+       "pressed": false,
+       "actions": [
+        {
+         "id": "element:181",
+         "label": "Outline element 181",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": null,
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": null
+      },
+      {
+       "id": "element-1037",
+       "label": "Element 1037",
+       "lines": [
+        "SICN 0.8025, gamma 0.7628",
+        "At r = 6.415 nm, z = 1.011 nm"
+       ],
+       "fields": [],
+       "pressed": false,
+       "actions": [
+        {
+         "id": "element:1037",
+         "label": "Outline element 1037",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": null,
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": null
+      },
+      {
+       "id": "element-972",
+       "label": "Element 972",
+       "lines": [
+        "SICN 0.8271, gamma 0.7769",
+        "At r = 7.842 nm, z = 0.7038 nm"
+       ],
+       "fields": [],
+       "pressed": false,
+       "actions": [
+        {
+         "id": "element:972",
+         "label": "Outline element 972",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": null,
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": null
+      },
+      {
+       "id": "element-962",
+       "label": "Element 962",
+       "lines": [
+        "SICN 0.8094, gamma 0.7844",
+        "At r = 27.78 nm, z = 0.4667 nm"
+       ],
+       "fields": [],
+       "pressed": false,
+       "actions": [
+        {
+         "id": "element:962",
+         "label": "Outline element 962",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": null,
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": null
+      },
+      {
+       "id": "element-60",
+       "label": "Element 60",
+       "lines": [
+        "SICN 0.7947, gamma 0.7848",
+        "At r = 13.93 nm, z = 20.24 nm"
+       ],
+       "fields": [],
+       "pressed": false,
+       "actions": [
+        {
+         "id": "element:60",
+         "label": "Outline element 60",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": null,
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": null
+      },
+      {
+       "id": "element-283",
+       "label": "Element 283",
+       "lines": [
+        "SICN 0.8236, gamma 0.7856",
+        "At r = 0.4516 nm, z = 4.386 nm"
+       ],
+       "fields": [],
+       "pressed": false,
+       "actions": [
+        {
+         "id": "element:283",
+         "label": "Outline element 283",
+         "icon": null,
+         "symbol": null,
+         "primary": false,
+         "held": null,
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": null
+      }
+     ],
+     "empty": "The mesh is not built yet: build it to see its worst elements.",
+     "folds": true,
+     "folded": false
+    }
+   ],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": "Built",
+   "notes": [],
+   "fields": [],
+   "tables": [
+    {
+     "id": "built",
+     "title": "Built",
+     "columns": [
+      "Figure"
+     ],
+     "rows": [
+      {
+       "id": "Elements",
+       "label": "Elements",
+       "lines": [
+        "1047"
+       ],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "Least SICN",
+       "label": "Least SICN",
+       "lines": [
+        "0.7246"
+       ],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "Least gamma",
+       "label": "Least gamma",
+       "lines": [
+        "0.6342"
+       ],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      }
+     ],
+     "empty": "Not built yet.",
+     "folds": false,
+     "folded": false
+    }
+   ],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  }
+ ]
+}

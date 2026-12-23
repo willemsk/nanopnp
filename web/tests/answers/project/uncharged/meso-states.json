@@ -1,0 +1,16 @@
+{
+ "continuum/dielectric-tube": {
+  "meso:density": {
+   "state": "none",
+   "word": "outline supplied"
+  },
+  "meso:outline": {
+   "state": "none",
+   "word": "outline supplied"
+  },
+  "meso:charge": {
+   "state": "built",
+   "word": "built"
+  }
+ }
+}

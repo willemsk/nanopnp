@@ -63,8 +63,7 @@ export async function pressed(find: string | (() => Promise<Element>), how: "cli
 }
 
 /** Press the button named exactly `name`, within `within` where it is given. */
-export const button = (name: string, within?: string) =>
-  pressed(async () => named("button", name, within === undefined ? document : await found(within)));
+export const button = (name: string, within = "") => pressed(() => named(`${within} button`, name));
 
 /** Wait until what a key or a command set is drawn, with the reads it started. */
 export async function settled(page: OpenPage): Promise<void> {

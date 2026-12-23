@@ -1,0 +1,29 @@
+{
+ "models": {
+  "molecular/dielectric-tube": {
+   "studies": [
+    "dielectric-tube"
+   ],
+   "runs": 0
+  },
+  "continuum/dielectric-tube": {
+   "studies": [
+    "dielectric-tube"
+   ],
+   "runs": 0
+  },
+  "physics/dielectric-tube": {
+   "studies": [
+    "dielectric-tube"
+   ],
+   "runs": 0
+  }
+ },
+ "studies": {
+  "dielectric-tube": {
+   "stale": 0,
+   "headline": null,
+   "tip": "No finished run."
+  }
+ }
+}

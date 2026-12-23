@@ -1,0 +1,37 @@
+{
+ "title": "Differences",
+ "columns": [
+  "Value",
+  "One run",
+  "The other"
+ ],
+ "rows": [],
+ "notes": [
+  "Choose a second run under Diff with."
+ ],
+ "topics": [
+  "study:study",
+  "frame:queue",
+  "frame:settings"
+ ],
+ "keys": null,
+ "picked": [],
+ "filter": true,
+ "writes": {
+  "pick": null,
+  "edit": null,
+  "paste": null,
+  "fold": null
+ },
+ "context": {},
+ "groups": [],
+ "tips": null,
+ "values": null,
+ "edits": null,
+ "outdated": null,
+ "levels": null,
+ "opens": null,
+ "pace_ms": 500,
+ "fit": true,
+ "stale": null
+}

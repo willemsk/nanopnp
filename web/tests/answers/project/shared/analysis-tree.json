@@ -1,0 +1,525 @@
+{
+ "branches": [
+  {
+   "id": "data",
+   "title": "Data",
+   "nodes": [
+    {
+     "id": "analysis/data:shown",
+     "label": "Shown: charged-tube, +50 mV, 02:18:39",
+     "icon": "run",
+     "tool": "analysis:data",
+     "mark": "warning",
+     "word": "7 deviations from the validated model",
+     "count": 7,
+     "actions": [
+      {
+       "id": "map",
+       "label": "Plot map",
+       "primary": false
+      },
+      {
+       "id": "line",
+       "label": "Plot along axis",
+       "primary": false
+      },
+      {
+       "id": "section",
+       "label": "Plot over sections",
+       "primary": false
+      },
+      {
+       "id": "revolve",
+       "label": "Turn in 3D",
+       "primary": false
+      }
+     ]
+    },
+    {
+     "id": "analysis/data:study/charged-tube",
+     "label": "Study charged-tube",
+     "icon": "data",
+     "nodes": [
+      {
+       "id": "analysis/data:run/runs/charged-tube/000000000001",
+       "label": "charged-tube, +50 mV, 02:18:39",
+       "icon": "run",
+       "tool": "analysis:data",
+       "mark": "warning",
+       "word": "7 deviations from the validated model",
+       "count": 7,
+       "actions": [
+        {
+         "id": "show",
+         "label": "Show",
+         "primary": false
+        },
+        {
+         "id": "compare",
+         "label": "Compare with shown",
+         "primary": false
+        },
+        {
+         "id": "overlay",
+         "label": "Overlay on shown",
+         "primary": false
+        },
+        {
+         "id": "map",
+         "label": "Plot map",
+         "primary": false
+        },
+        {
+         "id": "line",
+         "label": "Plot along axis",
+         "primary": false
+        },
+        {
+         "id": "section",
+         "label": "Plot over sections",
+         "primary": false
+        },
+        {
+         "id": "revolve",
+         "label": "Turn in 3D",
+         "primary": false
+        }
+       ]
+      },
+      {
+       "id": "analysis/data:charged-tube-000000000002",
+       "label": "charged-tube, bias −50 to +50 mV",
+       "icon": "sweep",
+       "tool": "analysis:data",
+       "actions": [
+        {
+         "id": "global",
+         "label": "Plot current against bias",
+         "primary": false
+        },
+        {
+         "id": "map",
+         "label": "Plot map",
+         "primary": false
+        },
+        {
+         "id": "delete",
+         "label": "Delete",
+         "primary": false,
+         "confirm": "charged-tube, bias −50 to +50 mV is removed from the results."
+        }
+       ],
+       "nodes": [
+        {
+         "id": "analysis/data:run/runs/charged-tube-000000000003/000000000004",
+         "label": "charged-tube, −50 mV",
+         "icon": "run",
+         "tool": "analysis:data",
+         "mark": "warning",
+         "word": "7 deviations from the validated model",
+         "count": 7,
+         "actions": [
+          {
+           "id": "show",
+           "label": "Show",
+           "primary": false
+          },
+          {
+           "id": "compare",
+           "label": "Compare with shown",
+           "primary": false
+          },
+          {
+           "id": "overlay",
+           "label": "Overlay on shown",
+           "primary": false
+          },
+          {
+           "id": "map",
+           "label": "Plot map",
+           "primary": false
+          },
+          {
+           "id": "line",
+           "label": "Plot along axis",
+           "primary": false
+          },
+          {
+           "id": "section",
+           "label": "Plot over sections",
+           "primary": false
+          },
+          {
+           "id": "revolve",
+           "label": "Turn in 3D",
+           "primary": false
+          }
+         ]
+        },
+        {
+         "id": "analysis/data:run/runs/charged-tube-000000000005/000000000006",
+         "label": "charged-tube, +50 mV, 02:18:47",
+         "icon": "run",
+         "tool": "analysis:data",
+         "mark": "warning",
+         "word": "7 deviations from the validated model",
+         "count": 7,
+         "actions": [
+          {
+           "id": "show",
+           "label": "Show",
+           "primary": false
+          },
+          {
+           "id": "compare",
+           "label": "Compare with shown",
+           "primary": false
+          },
+          {
+           "id": "overlay",
+           "label": "Overlay on shown",
+           "primary": false
+          },
+          {
+           "id": "map",
+           "label": "Plot map",
+           "primary": false
+          },
+          {
+           "id": "line",
+           "label": "Plot along axis",
+           "primary": false
+          },
+          {
+           "id": "section",
+           "label": "Plot over sections",
+           "primary": false
+          },
+          {
+           "id": "revolve",
+           "label": "Turn in 3D",
+           "primary": false
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "analysis/data:tube-bias",
+     "label": "bias +50 or −50 mV, and 1 more difference",
+     "icon": "comparison",
+     "tool": "analysis:data",
+     "actions": [
+      {
+       "id": "map",
+       "label": "Plot map",
+       "primary": false
+      },
+      {
+       "id": "section",
+       "label": "Plot over sections",
+       "primary": false
+      },
+      {
+       "id": "delete",
+       "label": "Delete",
+       "primary": false,
+       "confirm": "bias +50 or −50 mV, and 1 more difference is removed from the results."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "definitions",
+   "title": "Definitions",
+   "nodes": [],
+   "add": {
+    "id": "add",
+    "label": "Add definition",
+    "icon": null,
+    "symbol": null,
+    "primary": false,
+    "held": null,
+    "field": null,
+    "confirm": null,
+    "command": null,
+    "args": null
+   }
+  },
+  {
+   "id": "marks",
+   "title": "Probes and cuts",
+   "nodes": [
+    {
+     "id": "analysis/marks:cut/axis",
+     "label": "Cut axis, r = 0 nm",
+     "icon": "cut",
+     "tool": "analysis:marks",
+     "actions": [
+      {
+       "id": "delete",
+       "label": "Delete",
+       "primary": false,
+       "confirm": "axis is removed from the results."
+      }
+     ]
+    }
+   ],
+   "add": {
+    "id": "add",
+    "label": "Add probe",
+    "icon": null,
+    "symbol": null,
+    "primary": false,
+    "held": null,
+    "field": null,
+    "confirm": null,
+    "command": null,
+    "args": null
+   }
+  },
+  {
+   "id": "quantities",
+   "title": "Quantities",
+   "nodes": [
+    {
+     "id": "analysis/quantities:current_A",
+     "label": "current",
+     "icon": "quantity",
+     "tool": "analysis:quantities",
+     "actions": [
+      {
+       "id": "up",
+       "label": "Move up",
+       "primary": false,
+       "held": "It is first."
+      },
+      {
+       "id": "down",
+       "label": "Move down",
+       "primary": false
+      },
+      {
+       "id": "remove",
+       "label": "Remove",
+       "primary": false
+      }
+     ]
+    },
+    {
+     "id": "analysis/quantities:conductance_S",
+     "label": "conductance",
+     "icon": "quantity",
+     "tool": "analysis:quantities",
+     "actions": [
+      {
+       "id": "up",
+       "label": "Move up",
+       "primary": false
+      },
+      {
+       "id": "down",
+       "label": "Move down",
+       "primary": false
+      },
+      {
+       "id": "remove",
+       "label": "Remove",
+       "primary": false
+      }
+     ]
+    },
+    {
+     "id": "analysis/quantities:currents_A",
+     "label": "currents",
+     "icon": "quantity",
+     "tool": "analysis:quantities",
+     "actions": [
+      {
+       "id": "up",
+       "label": "Move up",
+       "primary": false
+      },
+      {
+       "id": "down",
+       "label": "Move down",
+       "primary": false
+      },
+      {
+       "id": "remove",
+       "label": "Remove",
+       "primary": false
+      }
+     ]
+    },
+    {
+     "id": "analysis/quantities:bias_V",
+     "label": "bias",
+     "icon": "quantity",
+     "tool": "analysis:quantities",
+     "actions": [
+      {
+       "id": "up",
+       "label": "Move up",
+       "primary": false
+      },
+      {
+       "id": "down",
+       "label": "Move down",
+       "primary": false,
+       "held": "It is last."
+      },
+      {
+       "id": "remove",
+       "label": "Remove",
+       "primary": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "groups",
+   "title": "Plot groups",
+   "nodes": [
+    {
+     "id": "analysis/groups:map/tube-bias",
+     "label": "Potential φ map, bias +50 or −50 mV, and 1 more difference",
+     "icon": "map",
+     "tool": "analysis:group",
+     "actions": [
+      {
+       "id": "delete",
+       "label": "Delete",
+       "primary": false,
+       "confirm": "Potential φ map, bias +50 or −50 mV, and 1 more difference is removed from the results."
+      }
+     ],
+     "draws": "difference"
+    },
+    {
+     "id": "analysis/groups:map/potential",
+     "label": "Potential φ map, shown run",
+     "icon": "map",
+     "tool": "analysis:group",
+     "actions": [
+      {
+       "id": "delete",
+       "label": "Delete",
+       "primary": false,
+       "confirm": "Potential φ map, shown run is removed from the results."
+      }
+     ],
+     "draws": "map"
+    },
+    {
+     "id": "analysis/groups:map/c_Cl-_mol_m3",
+     "label": "Cl⁻ concentration map, shown run",
+     "icon": "map",
+     "tool": "analysis:group",
+     "actions": [
+      {
+       "id": "delete",
+       "label": "Delete",
+       "primary": false,
+       "confirm": "Cl⁻ concentration map, shown run is removed from the results."
+      }
+     ],
+     "draws": "map"
+    },
+    {
+     "id": "analysis/groups:map/c_Na-_mol_m3",
+     "label": "Na⁺ concentration map, shown run",
+     "icon": "map",
+     "tool": "analysis:group",
+     "actions": [
+      {
+       "id": "delete",
+       "label": "Delete",
+       "primary": false,
+       "confirm": "Na⁺ concentration map, shown run is removed from the results."
+      }
+     ],
+     "draws": "map"
+    },
+    {
+     "id": "analysis/groups:map/u_z",
+     "label": "Axial velocity u_z map, shown run",
+     "icon": "map",
+     "tool": "analysis:group",
+     "actions": [
+      {
+       "id": "delete",
+       "label": "Delete",
+       "primary": false,
+       "confirm": "Axial velocity u_z map, shown run is removed from the results."
+      }
+     ],
+     "draws": "map"
+    },
+    {
+     "id": "analysis/groups:line/axial",
+     "label": "Potential φ along axis, shown run",
+     "icon": "line",
+     "tool": "analysis:group",
+     "actions": [
+      {
+       "id": "delete",
+       "label": "Delete",
+       "primary": false,
+       "confirm": "Potential φ along axis, shown run is removed from the results."
+      }
+     ],
+     "draws": "line"
+    },
+    {
+     "id": "analysis/groups:global/current-bias",
+     "label": "Current against bias",
+     "icon": "global",
+     "tool": "analysis:group",
+     "actions": [
+      {
+       "id": "delete",
+       "label": "Delete",
+       "primary": false,
+       "confirm": "Current against bias is removed from the results."
+      }
+     ],
+     "draws": "global"
+    }
+   ],
+   "add": {
+    "id": "add",
+    "label": "Add map",
+    "icon": null,
+    "symbol": null,
+    "primary": false,
+    "held": null,
+    "field": null,
+    "confirm": null,
+    "command": null,
+    "args": null
+   }
+  }
+ ],
+ "empty": {
+  "id": "no-run",
+  "tone": "info",
+  "title": "No results yet",
+  "lines": [
+   "Run a study to see its results here."
+  ],
+  "actions": [
+   {
+    "id": "runs",
+    "label": "Open Runs",
+    "primary": false
+   }
+  ],
+  "verdict": false,
+  "quiet": false
+ }
+}

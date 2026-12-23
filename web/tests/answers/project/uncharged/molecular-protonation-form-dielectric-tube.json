@@ -1,0 +1,283 @@
+{
+ "sections": [
+  {
+   "title": null,
+   "notes": [],
+   "fields": [],
+   "tables": [],
+   "actions": [
+    {
+     "id": "build",
+     "label": "Build molecular model",
+     "icon": null,
+     "symbol": null,
+     "primary": true,
+     "held": "Name a structure file first.",
+     "field": null,
+     "confirm": null,
+     "command": null,
+     "args": null
+    }
+   ],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": null,
+   "notes": [],
+   "fields": [
+    {
+     "id": "charge.ph",
+     "label": "pH",
+     "kind": "number",
+     "value": 7.5,
+     "unit": null,
+     "choices": null,
+     "default": 7.5,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": "PROPKA compares each group's pKa with it.",
+     "terms": [
+      "pka"
+     ],
+     "hint": null,
+     "held": "Name a structure file first.",
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    },
+    {
+     "id": "charge.forcefield",
+     "label": "Force field",
+     "kind": "choice",
+     "value": "CHARMM",
+     "unit": null,
+     "choices": [
+      {
+       "value": "CHARMM",
+       "label": "CHARMM",
+       "held": null
+      },
+      {
+       "value": "PEOEPB",
+       "label": "PEOEPB",
+       "held": null
+      },
+      {
+       "value": "SWANSON",
+       "label": "SWANSON",
+       "held": null
+      }
+     ],
+     "default": "CHARMM",
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": null,
+     "held": "Name a structure file first.",
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    },
+    {
+     "id": "charge.titration",
+     "label": "Titration",
+     "kind": "choice",
+     "value": "propka",
+     "unit": null,
+     "choices": [
+      {
+       "value": "propka",
+       "label": "propka",
+       "held": null
+      },
+      {
+       "value": "none",
+       "label": "none",
+       "held": null
+      }
+     ],
+     "default": "propka",
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": "Without a titration, each group keeps the force field's standard state.",
+     "terms": [
+      "titration"
+     ],
+     "hint": null,
+     "held": "Name a structure file first.",
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    }
+   ],
+   "tables": [],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": "Molecule",
+   "notes": [],
+   "fields": [
+    {
+     "id": "look.colour",
+     "label": "Colour by",
+     "kind": "choice",
+     "value": "chain",
+     "unit": null,
+     "choices": [
+      {
+       "value": "chain",
+       "label": "Chain",
+       "held": null
+      },
+      {
+       "value": "charge",
+       "label": "Residue charge",
+       "held": null
+      },
+      {
+       "value": "changed",
+       "label": "Changed residues",
+       "held": null
+      }
+     ],
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    },
+    {
+     "id": "look.find",
+     "label": "Find a residue",
+     "kind": "text",
+     "value": null,
+     "unit": null,
+     "choices": null,
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": "As GLU 57, 57 or A:57.",
+     "held": "Name a structure file first.",
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    }
+   ],
+   "tables": [
+    {
+     "id": "unapplied",
+     "title": "Unapplied states",
+     "columns": [
+      "State"
+     ],
+     "rows": [],
+     "empty": "None.",
+     "folds": true,
+     "folded": false
+    },
+    {
+     "id": "warnings",
+     "title": "Warnings",
+     "columns": [
+      "Warning"
+     ],
+     "rows": [],
+     "empty": "None.",
+     "folds": true,
+     "folded": false
+    },
+    {
+     "id": "differences",
+     "title": "Differences",
+     "columns": [
+      "Residue"
+     ],
+     "rows": [],
+     "empty": "None.",
+     "folds": true,
+     "folded": false
+    }
+   ],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": "Built",
+   "notes": [],
+   "fields": [],
+   "tables": [
+    {
+     "id": "built",
+     "title": "Built",
+     "columns": [
+      "Value"
+     ],
+     "rows": [],
+     "empty": "Not built yet.",
+     "folds": false,
+     "folded": false
+    }
+   ],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  }
+ ]
+}

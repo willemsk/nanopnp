@@ -1,0 +1,110 @@
+{
+ "document": {
+  "metadata": {
+   "version": "1.4"
+  },
+  "root": {
+   "kind": "root",
+   "children": [
+    {
+     "kind": "download",
+     "params": {
+      "url": "api/read/molecular/file?model=charged-tube&what=structure&v=613a2f083d5d&frame=0"
+     },
+     "children": [
+      {
+       "kind": "parse",
+       "params": {
+        "format": "pdb"
+       },
+       "children": [
+        {
+         "kind": "structure",
+         "params": {
+          "type": "model"
+         },
+         "children": [
+          {
+           "kind": "component",
+           "params": {
+            "selector": "all"
+           },
+           "children": [
+            {
+             "kind": "representation",
+             "params": {
+              "type": "spacefill"
+             },
+             "children": [
+              {
+               "kind": "color",
+               "params": {
+                "color": "#b9bcc2"
+               }
+              },
+              {
+               "kind": "color_from_uri",
+               "params": {
+                "uri": "api/read/molecular/file?model=charged-tube&what=colours&by=charge&v=613a2f083d5d-c6c5077bdeb3",
+                "format": "json",
+                "schema": "auth_residue"
+               }
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "files": {
+  "api/read/molecular/file?model=charged-tube&what=structure&v=613a2f083d5d&frame=0": "api/read/molecular/file?model=charged-tube&what=structure&v=613a2f083d5d&frame=0",
+  "api/read/molecular/file?model=charged-tube&what=colours&by=charge&v=613a2f083d5d-c6c5077bdeb3": "api/read/molecular/file?model=charged-tube&what=colours&by=charge&v=613a2f083d5d-c6c5077bdeb3"
+ },
+ "background": "#0d0f13",
+ "topics": [
+  "molecular:model",
+  "molecular:layers",
+  "frame:queue",
+  "frame:settings"
+ ],
+ "picked": [],
+ "bar": {
+  "title": "Residue charge",
+  "low": "≤ −1 e",
+  "high": "≥ +1 e",
+  "stops": [
+   "#b40426",
+   "#c97182",
+   "#dddddd",
+   "#8d95cf",
+   "#3b4cc0"
+  ]
+ },
+ "switches": [
+  {
+   "id": "cut",
+   "label": "Cut",
+   "on": false
+  }
+ ],
+ "keys": null,
+ "writes": {
+  "pick": "molecular/pick",
+  "switch": "molecular/switch"
+ },
+ "context": {
+  "root": "/project",
+  "model": "charged-tube"
+ },
+ "framing": "613a2f083d5d",
+ "axis": null,
+ "empty": null,
+ "drop": null
+}
