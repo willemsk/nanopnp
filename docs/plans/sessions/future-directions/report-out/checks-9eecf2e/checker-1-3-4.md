@@ -1,7 +1,7 @@
 # The source checker of Spikes 1, 3 and 4: the report in full, storyboard at `9eecf2e`
 
 **Status:** the report of an independent agent of 23 December 2026, as it was handed back, with its
-lines rewrapped and nothing else changed. [check.md](../check.md) records what the parent session
+lines rewrapped, its headings set one level lower and nothing else changed. [check.md](../check.md) records what the parent session
 took from it, and [ruling-12.md](../ruling-12.md) what follows. Where this report and the ruling
 differ, the ruling governs. Planning only, not normative requirements.
 
