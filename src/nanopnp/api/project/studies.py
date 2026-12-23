@@ -349,7 +349,7 @@ class ProjectStudies:
         for run in ProjectRuns(self._folder).newest_first(name, read=read):
             record = read(run)
             stages = () if record is None else record.stages
-            took = {stage.name: stage.seconds for stage in stages if not stage.cached}
+            took = {each.name: each.took for each in stages if each.took is not None}
             if took.keys() >= set(builds):
                 return sum(took[stage] for stage in builds), run
         return None

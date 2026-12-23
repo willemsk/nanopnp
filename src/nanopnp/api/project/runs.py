@@ -86,6 +86,7 @@ from nanopnp.sweep.collect import (
     read_member,
     read_members,
 )
+from nanopnp.sweep.estimate import StageTimes, times_of
 from nanopnp.sweep.plan import ID_LENGTH, PLAN_FILENAME, SweepPlanError, read_plan
 from nanopnp.sweep.run import MEMBERS_DIRNAME, member_from_row
 
@@ -291,6 +292,16 @@ class ProjectRuns:
                 file=str(path),
             ) from error
         return tuple(self._point(folder, point, read) for point in plan.points)
+
+    def stage_times(self, study: str, *, read: _ReadRecord = held_record) -> StageTimes:
+        """Return what each stage took in the study's finished runs and its sweeps' points.
+
+        ``read`` reads a run folder's record.
+        """
+        finished = self._finished(study, read=read).items()
+        return times_of(
+            (record, member) for run, member in finished if (record := read(run)) is not None
+        )
 
     def _point(self, sweep: Path, point: Point, read: _ReadRecord) -> SweepPoint:
         status: PointStatus = "not_run"
@@ -559,13 +570,15 @@ class ProjectRuns:
                     found.setdefault(own.resolve(), member)
         return found
 
-    def _finished(self, study: str) -> dict[Path, MemberResult | None]:
+    def _finished(
+        self, study: str, *, read: _ReadRecord = held_record
+    ) -> dict[Path, MemberResult | None]:
         # A study's own runs and its sweeps' points whose record names a solve.
         listed: dict[Path, MemberResult | None] = {
-            **dict.fromkeys(self.of(study)),
-            **self._points(study),
+            **dict.fromkeys(self.of(study, read=read)),
+            **self._points(study, read=read),
         }
-        records = {run: held_record(run) for run in listed}
+        records = {run: read(run) for run in listed}
         return {
             run: member
             for run, member in listed.items()

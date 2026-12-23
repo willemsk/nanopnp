@@ -9,9 +9,11 @@ from typing import TYPE_CHECKING
 import yaml
 
 from nanopnp.cli.common import _common, _emit, _positive_int
-from nanopnp.core.errors import EXIT_OK, listed
+from nanopnp.core.errors import EXIT_OK, listed, worded
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
+    from collections.abc import Mapping
+
     from nanopnp.cli.common import Subparsers
     from nanopnp.core.hashing import Canonicalisable
     from nanopnp.io.artefact import SweepArtefact
@@ -22,6 +24,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
 
 def _sweep(args: argparse.Namespace) -> int:
     from nanopnp.io.store import Store
+    from nanopnp.sweep.estimate import duration, estimate, store_times, words
     from nanopnp.sweep.forecast import forecast
     from nanopnp.sweep.plan import plan_from_document, read_plan, write_plan
 
@@ -41,29 +44,57 @@ def _sweep(args: argparse.Namespace) -> int:
         # The forecast is advisory: a failure to key the points must not fail the plan.
         rebuilds: Forecast | None
         unavailable: str | None = None
+        workers = plan.workers or 1
+        timed: dict[str, Canonicalisable] | None = None
         try:
             rebuilds = forecast(plan, store=store)
+            sweeps = store.sweep_directory(plan.name, plan.hash).parent
+            times = store_times(
+                [*sorted(sweeps.glob("*")), directory], plan, runs=store.root / "runs"
+            )
+            found = estimate(plan, rebuilds, times, workers=workers)
         except Exception as error:
             rebuilds = None
             unavailable = str(error)
             rebuild_lines = [f"forecast  unavailable: {error}"]
         else:
             rebuild_lines = [f"forecast  {line}" for line in rebuilds.warnings()]
+            sentence = words(found, at="workers", of="this base case")
+            rebuild_lines.append(f"estimate {sentence}")
+            if found.seconds is None and not found.runs:
+                # A base case that asks for a sweep's own output is refused a run by itself.
+                rebuild_lines.append("         'nanopnp sweep run --wave 0' on this plan gives one")
+            elif found.longest_seconds:
+                longest = duration(found.longest_seconds)
+                about = longest if longest.startswith("under") else f"about {longest}"
+                rebuild_lines.append(f"         the longest point takes {about}")
+            timed = {
+                "sentence": sentence,
+                "seconds": found.seconds,
+                "longest_seconds": found.longest_seconds,
+                "solves": found.solves,
+                "untimed": list(found.untimed),
+            }
+        axes = _axes(plan)
         payload: dict[str, Canonicalisable] = {
             "plan": str(path),
             "directory": str(directory),
             "hash": plan.hash,
             "points": len(plan.points),
             "waves": [list(span) for span in plan.waves()],
+            "axes": axes,
+            "workers": workers,
             "warnings": list(plan.warnings),
             "forecast": None if rebuilds is None else rebuilds.summary(),
             "forecast_unavailable": unavailable,
+            "estimate": timed,
         }
         lines = [
             f"plan     {path}",
             f"hash     {plan.hash}",
             f"points   {len(plan.points)} in {len(plan.waves())} wave(s)",
         ]
+        lines += [f"axis     {_axis_line(axis)}" for axis in axes]
         # Contiguous index range per wave: a job array is two shell lines over these
         # (CON-07 forbids a scheduler library).
         lines += [
@@ -80,6 +111,46 @@ def _sweep(args: argparse.Namespace) -> int:
     if args.action == "collect":
         return _sweep_collect(args, plan, directory)
     return _sweep_run(args, plan, directory, store=store)
+
+
+_RECIPES = {"linear": "even steps", "log": "logarithmic steps", "symmetric": "mirrored steps"}
+_SAMPLES = {"latin_hypercube": "Latin hypercube", "sobol": "Sobol"}
+
+
+def _axes(plan: SweepPlan) -> list[dict[str, Canonicalisable]]:
+    # Each axis as the plan's record holds it, with its form and the assignments at its origin; a
+    # sample has none, since each of its points starts from scratch.
+    found: list[dict[str, Canonicalisable]] = []
+    for position, axis in enumerate(plan.document["axes"]):
+        form = next((key for key in ("generate", "sample", "csv") if key in axis), "listed")
+        origin, at = None, None
+        if form != "sample":
+            origin = axis["origin"]
+            root = next(each for each in plan.points if each.coordinates[position] == origin)
+            held = root.assignments
+            at = {path: held[path] for path in axis["paths"] if path in held}
+        found.append({**axis, "form": form, "origin": origin, "origin_value": at})
+    return found
+
+
+def _axis_line(axis: Mapping[str, Canonicalisable]) -> str:
+    if axis["form"] == "generate":
+        made = _RECIPES[axis["generate"]["kind"]]
+    elif axis["form"] == "sample":
+        drawn = axis["sample"]
+        made = f"{_SAMPLES[drawn['method']]} sample, seed {drawn['seed']}"
+    elif axis["form"] == "csv":
+        made = f"rows of {axis['csv']['file']}"
+    else:
+        made = "listed"
+    at: Mapping[str, Canonicalisable] | None = axis["origin_value"]
+    if at is None:
+        start = "each from scratch"
+    elif len(at) == 1:
+        start = f"origin {worded(*at.values())}"
+    else:
+        start = f"origin {worded(at)}"
+    return f"{axis['name']}: {axis['length']} value(s), {made}, {start}"
 
 
 def _sweep_import(args: argparse.Namespace) -> int:

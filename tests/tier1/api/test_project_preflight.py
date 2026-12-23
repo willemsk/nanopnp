@@ -98,6 +98,42 @@ def test_ver121_c_preflight_names_what_the_next_run_builds_reuses_and_took(tube:
     assert newest.timed[1] == second
 
 
+def test_ver123_g_a_run_made_again_keeps_the_times_an_estimate_rests_on(tube: Tube) -> None:
+    project = tube.project
+    empty = project.runs.stage_times(TUBE)
+    assert (empty.seconds, empty.warm, empty.cold, empty.runs) == ({}, (), (), 0)
+
+    run, first = tube.run()
+    tube.dated(run, 0)
+    took = {stage.name: stage.seconds for stage in first.stages}
+    once = project.runs.stage_times(TUBE)
+    assert once.cold == (took.pop("solve"),)
+    assert once.warm == ()
+    assert once.seconds == {name: (seconds,) for name, seconds in took.items()}
+
+    project.studies.set_value(TUBE, BIAS, 0.02)
+    second, _ = tube.run()
+    tube.dated(second, 10)
+    twice = project.runs.stage_times(TUBE)
+    assert len(twice.cold) == 2
+    assert (twice.warm, twice.runs) == ((), 2)
+    project.studies.set_value(TUBE, BIAS, 0.03)
+    before = project.studies.preflight(TUBE).timed
+
+    # The first bias again: nothing is built, and the record stands in the first one's folder.
+    project.studies.set_value(TUBE, BIAS, None)
+    third, again = tube.run()
+    assert third == run
+    assert _built(again) == ()
+    assert [stage.built_seconds for stage in again.stages] == [
+        stage.seconds for stage in first.stages
+    ]
+    assert project.runs.stage_times(TUBE) == twice
+    tube.dated(third, 0)
+    project.studies.set_value(TUBE, BIAS, 0.03)
+    assert project.studies.preflight(TUBE).timed == before
+
+
 def test_ver121_c_preflight_of_a_refused_study_raises_its_refusal_and_writes_nothing(
     tube: Tube,
 ) -> None:

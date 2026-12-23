@@ -85,6 +85,8 @@ from nanopnp.io.runs import (
     ArtefactRef,
     RunRecord,
     StageRecord,
+    carried,
+    held_record,
     read_record,
     write_record,
 )
@@ -533,6 +535,7 @@ class RunResult:
     def write(self) -> Path:
         """Write the manifest, the case, its own correction files and the run record.
 
+        A stage taken from the store keeps the build time that the record written over held.
         Returns the run record's path.
         """
         copies = self._corrections()
@@ -541,7 +544,9 @@ class RunResult:
         for name, held in copies.items():
             atomic_write_bytes(self.directory / CORRECTIONS_DIRNAME / name, held)
         self.manifest.write(self.directory)
-        return write_record(self.directory, self.record())
+        # Before the write below takes the standing record's place.
+        record = carried(self.record(), held_record(self.directory))
+        return write_record(self.directory, record)
 
     def _corrections(self) -> dict[str, bytes]:
         # As the run read them, by file name. Two files of one name are refused at stage 8, so
