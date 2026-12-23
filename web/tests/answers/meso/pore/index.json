@@ -1,182 +1,40 @@
 {
-  "plugin": null,
-  "answers": {
-    "api/plugins": {
-      "file": "plugins.json",
-      "type": "json",
-      "model": "gui.workbench.app.Listing"
-    },
-    "frame/project": {
-      "file": "project.json",
-      "type": "json",
-      "model": "gui.workbench.frame.ProjectView"
-    },
-    "frame/tree": {
-      "file": "tree.json",
-      "type": "json",
-      "model": "gui.web.tree.TreeView"
-    },
-    "frame/marks": {
-      "file": "marks.json",
-      "type": "json",
-      "model": "gui.web.tree.MarksView"
-    },
-    "frame/problems": {
-      "file": "problems.json",
-      "type": "json",
-      "model": "gui.workbench.frame.ProblemView[]"
-    },
-    "frame/changes": {
-      "file": "changes.json",
-      "type": "json",
-      "model": "gui.workbench.frame.ChangedItem[]"
-    },
-    "frame/queue": {
-      "file": "queue.json",
-      "type": "json",
-      "model": "gui.workbench.frame.QueueView"
-    },
-    "frame/log?after=0": {
-      "file": "log.json",
-      "type": "json",
-      "model": "gui.workbench.frame.LogLines"
-    },
-    "frame/settings": {
-      "file": "settings.json",
-      "type": "json",
-      "model": "gui.workbench.frame.SettingView[]"
-    },
-    "frame/theme": {
-      "file": "theme.json",
-      "type": "json",
-      "model": "gui.workbench.frame.ThemeView"
-    },
-    "frame/glossary": {
-      "file": "glossary.json",
-      "type": "json",
-      "model": "gui.workbench.frame.Term[]"
-    },
-    "frame/history": {
-      "file": "history.json",
-      "type": "json",
-      "model": null
-    },
-    "frame/workspace": {
-      "file": "workspace.json",
-      "type": "json",
-      "model": "io.project.Workspace"
-    },
-    "analysis/tools": {
-      "file": "analysis-tools.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ToolEntry[]"
-    },
-    "analysis/tree": {
-      "file": "analysis-tree.json",
-      "type": "json",
-      "model": null
-    },
-    "continuum/states": {
-      "file": "continuum-states.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ToolState{}"
-    },
-    "continuum/tools": {
-      "file": "continuum-tools.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ToolEntry[]"
-    },
-    "meso/states": {
-      "file": "meso-states.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ToolState{}"
-    },
-    "meso/tools": {
-      "file": "meso-tools.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ToolEntry[]"
-    },
-    "molecular/states": {
-      "file": "molecular-states.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ToolState{}"
-    },
-    "molecular/tools": {
-      "file": "molecular-tools.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ToolEntry[]"
-    },
-    "physics/tools": {
-      "file": "physics-tools.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ToolEntry[]"
-    },
-    "study/states": {
-      "file": "study-states.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ToolState{}"
-    },
-    "study/tools": {
-      "file": "study-tools.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ToolEntry[]"
-    },
-    "study/map?study=": {
-      "file": "study-map.json",
-      "type": "json",
-      "model": "gui.workbench.suites.study.MapScene"
-    },
-    "meso/file?colour=chain&edit=&model=pore&positive=blue&v=1c57b22ce0c7f598-7d23432535de&what=annotation": {
-      "file": "meso-file-chain-pore-annotation.txt",
-      "type": "file",
-      "model": null,
-      "media": "application/json"
-    },
-    "meso/file?frame=0&model=pore&v=1c57b22ce0c7f598-7d23432535de&what=structure": {
-      "file": "meso-file-pore-structure.pdb",
-      "type": "file",
-      "model": null,
-      "media": "chemical/x-pdb"
-    },
-    "meso/map?model=pore": {
-      "file": "meso-map-pore.bin",
-      "type": "arrays",
-      "model": "gui.workbench.scenes.MapHead"
-    },
-    "meso/marks?model=pore": {
-      "file": "meso-marks-pore.json",
-      "type": "json",
-      "model": "gui.workbench.scenes.Marks"
-    },
-    "meso/pane?item=continuum/pore&tool=meso:charge": {
-      "file": "meso-charge-form-pore.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ServedForm"
-    },
-    "meso/pane?item=continuum/pore&tool=meso:density": {
-      "file": "meso-density-form-pore.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ServedForm"
-    },
-    "meso/pane?item=continuum/pore&tool=meso:outline": {
-      "file": "meso-outline-form-pore.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ServedForm"
-    },
-    "meso/residues?model=pore": {
-      "file": "meso-residues-pore.json",
-      "type": "json",
-      "model": "gui.workbench.scenes.TableScene"
-    },
-    "meso/scene?model=pore": {
-      "file": "meso-scene-pore.json",
-      "type": "json",
-      "model": "gui.workbench.scenes.MoleculeScene"
-    },
-    "meso/vertices?model=pore": {
-      "file": "meso-vertices-pore.json",
-      "type": "json",
-      "model": "gui.workbench.scenes.TableScene"
-    }
-  }
+ "plugin": null,
+ "answers": {
+  "api/plugins": {"file": "plugins.json", "type": "json", "model": "gui.workbench.app.Listing"},
+  "frame/project": {"file": "project.json", "type": "json", "model": "gui.workbench.frame.ProjectView"},
+  "frame/tree": {"file": "tree.json", "type": "json", "model": "gui.web.tree.TreeView"},
+  "frame/marks": {"file": "marks.json", "type": "json", "model": "gui.web.tree.MarksView"},
+  "frame/problems": {"file": "problems.json", "type": "json", "model": "gui.workbench.frame.ProblemView[]"},
+  "frame/changes": {"file": "changes.json", "type": "json", "model": "gui.workbench.frame.ChangedItem[]"},
+  "frame/queue": {"file": "queue.json", "type": "json", "model": "gui.workbench.frame.QueueView"},
+  "frame/log?after=0": {"file": "log.json", "type": "json", "model": "gui.workbench.frame.LogLines"},
+  "frame/settings": {"file": "settings.json", "type": "json", "model": "gui.workbench.frame.SettingView[]"},
+  "frame/theme": {"file": "theme.json", "type": "json", "model": "gui.workbench.frame.ThemeView"},
+  "frame/glossary": {"file": "glossary.json", "type": "json", "model": "gui.workbench.frame.Term[]"},
+  "frame/history": {"file": "history.json", "type": "json", "model": null},
+  "frame/workspace": {"file": "workspace.json", "type": "json", "model": "io.project.Workspace"},
+  "analysis/tools": {"file": "analysis-tools.json", "type": "json", "model": "gui.workbench.forms.ToolEntry[]"},
+  "analysis/tree": {"file": "analysis-tree.json", "type": "json", "model": null},
+  "continuum/states": {"file": "continuum-states.json", "type": "json", "model": "gui.workbench.forms.ToolState{}"},
+  "continuum/tools": {"file": "continuum-tools.json", "type": "json", "model": "gui.workbench.forms.ToolEntry[]"},
+  "meso/states": {"file": "meso-states.json", "type": "json", "model": "gui.workbench.forms.ToolState{}"},
+  "meso/tools": {"file": "meso-tools.json", "type": "json", "model": "gui.workbench.forms.ToolEntry[]"},
+  "molecular/states": {"file": "molecular-states.json", "type": "json", "model": "gui.workbench.forms.ToolState{}"},
+  "molecular/tools": {"file": "molecular-tools.json", "type": "json", "model": "gui.workbench.forms.ToolEntry[]"},
+  "physics/tools": {"file": "physics-tools.json", "type": "json", "model": "gui.workbench.forms.ToolEntry[]"},
+  "study/states": {"file": "study-states.json", "type": "json", "model": "gui.workbench.forms.ToolState{}"},
+  "study/tools": {"file": "study-tools.json", "type": "json", "model": "gui.workbench.forms.ToolEntry[]"},
+  "study/map?study=": {"file": "study-map.json", "type": "json", "model": "gui.workbench.suites.study.MapScene"},
+  "meso/file?colour=chain&edit=&model=pore&positive=blue&v=1c57b22ce0c7f598-7d23432535de&what=annotation": {"file": "meso-file-chain-pore-annotation.txt", "type": "file", "model": null, "media": "application/json"},
+  "meso/file?frame=0&model=pore&v=1c57b22ce0c7f598-7d23432535de&what=structure": {"file": "meso-file-pore-structure.pdb", "type": "file", "model": null, "media": "chemical/x-pdb"},
+  "meso/map?model=pore": {"file": "meso-map-pore.bin", "type": "arrays", "model": "gui.workbench.scenes.MapHead"},
+  "meso/marks?model=pore": {"file": "meso-marks-pore.json", "type": "json", "model": "gui.workbench.scenes.Marks"},
+  "meso/pane?item=continuum/pore&tool=meso:charge": {"file": "meso-charge-form-pore.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "meso/pane?item=continuum/pore&tool=meso:density": {"file": "meso-density-form-pore.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "meso/pane?item=continuum/pore&tool=meso:outline": {"file": "meso-outline-form-pore.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "meso/residues?model=pore": {"file": "meso-residues-pore.json", "type": "json", "model": "gui.workbench.scenes.TableScene"},
+  "meso/scene?model=pore": {"file": "meso-scene-pore.json", "type": "json", "model": "gui.workbench.scenes.MoleculeScene"},
+  "meso/vertices?model=pore": {"file": "meso-vertices-pore.json", "type": "json", "model": "gui.workbench.scenes.TableScene"}
+ }
 }

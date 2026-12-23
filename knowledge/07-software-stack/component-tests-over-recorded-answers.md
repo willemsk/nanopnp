@@ -15,7 +15,7 @@ generated:
   by: claude-code
   at: '2026-12-23T00:00:00Z'
 verified:
-- by: process:the 310 component tests, twice whole, at WP0.1015's item 21
+- by: process:the 310 component tests, twice whole at WP0.1015's item 21 and three times at item 23
   at: '2026-12-23T00:00:00Z'
 ---
 
@@ -69,6 +69,12 @@ server's.
 - **The processor is the limit,** not the number of workers: 180 tests took 178 s on three workers and 179 s on four, on
   four cores. All 310 took 310 s twice, alone on those cores, and the 211 of at most 3 s took 78 s
   **[verified][^wp1015]**.
+- **A trace of every test makes the suite about a third longer,** though `retain-on-failure` keeps only the failed
+  ones': alone on the four cores it took 336 s and 347 s with it and 258 s without, one to two runs each. CI therefore
+  runs only the failed files again with a trace **[verified][^wp1015]**.
+- **A CI runner takes 1.8 to 1.9 times as long as those cores:** with the trace, 629 s in one job
+  **[verified][^wp1015]**. Vitest's `--shard` cuts the files by their number, so `web/vitest.config.mjs` cuts them by
+  their recorded times **[verified][^wp1015]**.
 - **Neither `jsdom` nor `happy-dom` replaces the browser.** `jsdom` lacks the `ResizeObserver` that the table's view
   constructs, and neither lays out a page or draws WebGL **[verified][^wp1015]**.
 

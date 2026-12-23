@@ -2,11 +2,12 @@
 // headless Chromium over the answers recorded in tests/answers/, with no workbench's server. `uv run just web-test`
 // runs them. As build.mjs, this file is not type-checked.
 import { existsSync, readFileSync, statSync } from "node:fs";
-import { dirname, extname, join, normalize, resolve, sep } from "node:path";
+import { dirname, extname, join, normalize, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { playwright } from "@vitest/browser-playwright";
 import { chromium } from "playwright";
 import { defineConfig } from "vitest/config";
+import { BaseSequencer } from "vitest/node";
 import { PATIENCE_MS } from "./tests/patience.ts";
 
 const web = dirname(fileURLToPath(import.meta.url));
@@ -87,6 +88,40 @@ async function named(context, role, name) {
   return context.iframe.getByRole(role, { name, exact: true }).count();
 }
 
+/** Each file's seconds in a CI run (`just gui-seconds`); one with no time yet counts as the median one. */
+function seconds() {
+  const known = JSON.parse(readFileSync(join(web, "tests", "seconds.json"), "utf-8"));
+  const usual = Object.values(known).sort((a, b) => a - b)[Math.floor(Object.keys(known).length / 2)];
+  return (spec) => known[relative(web, spec.moduleId).replaceAll(sep, "/")] ?? usual;
+}
+
+/** CI's legs, `--shard=K/N`: Vitest cuts the files by number, this by their times, and starts the longest first. */
+class ByTime extends BaseSequencer {
+  async shard(specs) {
+    const { index, count } = this.ctx.config.shard;
+    const loads = Array(count).fill(0);
+    const own = [];
+    for (const [cost, spec] of this.longestFirst(specs)) {
+      const least = loads.indexOf(Math.min(...loads));
+      loads[least] += cost;
+      if (least === index - 1) own.push(spec);
+    }
+    return own;
+  }
+
+  async sort(specs) {
+    return this.ctx.config.shard ? this.longestFirst(specs).map(([, spec]) => spec) : super.sort(specs);
+  }
+
+  // Of two equal times the name decides, so that every leg cuts alike.
+  longestFirst(specs) {
+    const of = seconds();
+    return Array.from(specs, (spec) => [of(spec), spec]).sort(
+      ([a, one], [b, other]) => b - a || (one.moduleId < other.moduleId ? -1 : 1),
+    );
+  }
+}
+
 export default defineConfig({
   root: web,
   plugins: [asTheyAre],
@@ -126,6 +161,7 @@ export default defineConfig({
     tags: [
       { name: "ci", description: "Over 3 s in a run of every component test: CI runs it, the push gate does not." },
     ],
+    sequence: { sequencer: ByTime },
     testTimeout: 2 * PATIENCE_MS,
     hookTimeout: 2 * PATIENCE_MS,
     // `expect.poll` gives up after 1 s of its own, which a busy computer takes over one draw.

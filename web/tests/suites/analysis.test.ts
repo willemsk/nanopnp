@@ -7,8 +7,9 @@ import type { MapHead, Marks, PlotScene, RevolvedHead, TableScene } from "../../
 import type { Arrays } from "../../src/workbench-api";
 import { answersOf } from "../answers";
 import { clipboard, drag, middle, tabs } from "../browser";
-import { all, eventually, type Field, found, named, pressed } from "../frame/frame";
+import { all, areas, eventually, type Field, first, focused, found, named, pressed } from "../frame/frame";
 import { type OpenPage, openPage } from "../page";
+import { still } from "../views/helpers";
 
 const SHOWN = "analysis/data:shown";
 const CUT = "analysis/marks:cut/axis";
@@ -162,18 +163,19 @@ const rows = (): (string | null)[] => all(TREE_ROWS).map(nameOfRow);
 
 test("test_ver112_i_analysis_shows_the_tree_of_results_in_place_of_the_items_each_row_reached_by_keys", async () => {
   const expected = tree().branches.flatMap((each) => [`analysis/${each.id}`, ...walk(each.nodes)]);
-  expect(rows()).toEqual(expected);
+  await eventually(rows).toEqual(expected);
   expect(all("[data-region='rail'] [data-item]")).toHaveLength(0);
   const at = (): string | null =>
     nameOfRow(document.activeElement?.querySelector<HTMLElement>("[data-node], [data-branch]"));
-  (await found("[data-region='rail'] [role='row']")).focus();
-  const reached = [at()];
-  while (reached.length <= expected.length) {
-    await userEvent.keyboard("{ArrowDown}");
-    if (at() === reached.at(-1)) break;
-    reached.push(at());
+  await focused("[data-region='rail'] [role='row']");
+  for (const [k, each] of expected.entries()) {
+    if (k > 0) await userEvent.keyboard("{ArrowDown}");
+    await eventually(at).toBe(each);
   }
-  expect(reached).toEqual(expected);
+  // The last row is the last one reached.
+  await userEvent.keyboard("{ArrowDown}");
+  await page.quiet();
+  expect(at()).toBe(expected.at(-1));
 });
 
 const REVOLUTION = "shown-3d-1";
@@ -210,11 +212,11 @@ test("test_ver112_i_data_lists_the_shown_run_then_each_study_then_comparisons_an
   const data = branch("data");
   expect(data.map((each) => each.icon)).toEqual(["run", "data", "comparison", "revolution"]);
   expect(data[0].id).toBe(SHOWN);
-  expect(all(row(SHOWN))[0].textContent).toContain("Shown: ");
+  await eventually(() => first(row(SHOWN)).textContent).toContain("Shown: ");
   const study = data[1].nodes ?? [];
   expect(study.map((each) => each.icon)).toEqual(["run", "sweep"]);
   expect(study[1].nodes?.map((each) => each.icon)).toEqual(["run", "run"]);
-  expect(rows().filter((each) => each?.startsWith("analysis/data:"))).toEqual(walk(data));
+  await eventually(() => rows().filter((each) => each?.startsWith("analysis/data:"))).toEqual(walk(data));
   await viewOf(TURNED, "views:revolved");
 });
 
@@ -231,11 +233,10 @@ test("test_ver112_i_analysis_opens_in_layout_b_tiles_lays_out_four_and_reset_giv
   await page.execute("analysis:lay-out-tiles", { asked: true });
   await eventually(() => (page.state().boxes as unknown[]).length).toBe(4);
   for (const view of opened()) await eventually(() => revision(view)).toBeGreaterThan(0);
-  const boxes = page.state().boxes as { views: string[]; left: number; top: number }[];
+  const boxes = await areas(page);
   const at = (kind: string, source: string): [number, number] => {
     const [box, ...more] = boxes.filter(
-      ({ views: [first] }) =>
-        first.startsWith(`${kind}?`) && first.split("source=")[1].split("&")[0] === encodeURIComponent(source),
+      ({ views: [first] }) => first.startsWith(`${kind}?`) && first.split("source=")[1].split("&")[0] === source,
     );
     expect(more).toEqual([]);
     return [box.left, box.top];
@@ -246,11 +247,11 @@ test("test_ver112_i_analysis_opens_in_layout_b_tiles_lays_out_four_and_reset_giv
   expect(drawing[1]).toBeLessThan(table[1]);
   expect([table[0], bias[0]]).toEqual([drawing[0], line[0]]);
   expect(drawing[0]).toBeLessThan(line[0]);
-  expect(frame().properties_folded).toBe(true);
-  expect(frame().rail_px).toBeLessThan(start.rail_px);
+  await eventually(() => frame().properties_folded).toBe(true);
+  await eventually(() => frame().rail_px).toBeLessThan(start.rail_px);
   await page.execute("workspace:reset-layout", { asked: true });
   await eventually(() => groups().length).toBe(0);
-  expect(frame()).toEqual(start);
+  await eventually(frame).toEqual(start);
 });
 
 test("test_ver112_i_with_the_tree_folded_no_strip_stands_and_analysis_carries_no_count", async () => {
@@ -279,7 +280,7 @@ test("test_ver112_j_a_map_draws_its_surface_and_with_arrows_on_their_segments", 
   expect(colouredBy(potential)).toEqual(float32(arrays["field.values"].values as Float32Array));
   await select(FLOW);
   const flow = await viewOf(FLOW, "views:map");
-  expect((await framed(flow)).shown).toContain("arrows");
+  await eventually(() => probe(flow)?.shown).toContain("arrows");
   const arrows = headOf("u_z").layers.filter((each) => each.id === "arrows");
   expect(arrows).toMatchObject([{ kind: "lines", segments: true }]);
   expect(map("u_z").arrays["arrows.points"].values.length).toBeGreaterThan(0);
@@ -322,13 +323,13 @@ test("test_a_maps_streamlines_and_a_cut_between_two_points_show_and_its_dragged_
   await select(POTENTIAL);
   const view = await viewOf(POTENTIAL, "views:map");
   await eventually(() => probe(view)?.vertices ?? []).toHaveLength(2);
-  expect(probe(view).shown).toContain("cut/axis");
+  await eventually(() => probe(view).shown).toContain("cut/axis");
   answering<{ index: number; r_nm: number; z_nm: number }>("ends", ({ index, r_nm, z_nm }) => {
     ends[index] = [r_nm, z_nm];
     Object.assign(marks("potential").vertices ?? {}, { points: ends });
   });
-  const grip = await found("[data-vertex='1']", panel(view));
-  await drag(middle(grip), { x: 40, y: 60 });
+  // The canvas under the marks takes the pointer: the end need only stand still. A draw may have it gone for a moment.
+  await drag(await still(() => middle(first("[data-vertex='1']", panel(view)))), { x: 40, y: 60 });
   await eventually(() => written("ends").length).toBe(1);
   const [sent] = written("ends");
   expect(sent).toMatchObject({ root: "/project", group: "potential", cut: "axis", index: 1 });
@@ -369,9 +370,8 @@ test("test_ver112_j_the_comparison_draws_mirrored_side_by_side_and_as_a_differen
   await viewOf(COMPARED, "views:map");
   const compared = (): string[] => viewsOf(COMPARED, "views:map");
   const drawnAs = async (how: string, source: string, sides: number): Promise<MapProbe[]> => {
-    const strip = panel(compared().at(-1) ?? "").querySelector<HTMLSelectElement>("select[data-chooser='view']");
-    if (strip === null) throw new Error("the map's strip chooses no view");
-    await userEvent.selectOptions(strip, how);
+    const view = compared().at(-1) ?? "";
+    await userEvent.selectOptions(await found("select[data-chooser='view']", panel(view)), how);
     // The open views are the new drawing's alone, with no reset: its views opened, the last drawing's closed (WB-117).
     await eventually(
       () =>
@@ -391,8 +391,10 @@ test("test_ver112_j_the_comparison_draws_mirrored_side_by_side_and_as_a_differen
   expect(Object.keys(headOf("tube-bias", "pair").bars)).toHaveLength(1);
   // Each run's value stands on that run's half: opened over the axis, the two labels cross.
   await eventually(() => all(".np-map-probe text").length).toBe(2);
-  const [left, right] = all(".np-map-probe text").map((each) => each.getBoundingClientRect());
-  expect(left.right).toBeLessThan(right.left);
+  await eventually(() => {
+    const [left, right] = all(".np-map-probe text").map((each) => each.getBoundingClientRect());
+    return right.left - left.right;
+  }).toBeGreaterThan(0);
 
   const sides = await drawnAs("side_by_side", "analysis/pair", 2);
   expect(sides.map((each) => [each.linked, each.coloured])).toEqual([
@@ -480,10 +482,8 @@ test("test_a_mirrored_maps_cut_stands_on_both_halves_and_no_label_covers_another
   const at = (cut: string): number[] =>
     all(`[data-cut='${cut}'] line.np-map-mark`, panel(view)).map((each) => Number(each.getAttribute("x1")));
   await eventually(() => [at("c2").length, at("axis").length]).toEqual([2, 1]);
-  const [centre] = at("axis");
-  const [low, high] = at("c2")
-    .map((each) => each - centre)
-    .toSorted((a, b) => a - b);
+  const [[centre], pair] = await still(() => [at("axis"), at("c2")]);
+  const [low, high] = pair.map((each) => each - centre).toSorted((a, b) => a - b);
   expect(low).toBeLessThan(0);
   expect(high).toBeGreaterThan(0);
   expect(Math.abs(low + high)).toBeLessThanOrEqual(0.01);
@@ -492,8 +492,8 @@ test("test_a_mirrored_maps_cut_stands_on_both_halves_and_no_label_covers_another
       words: each.textContent ?? "",
       box: each.getBoundingClientRect(),
     }));
-  expect(labels().filter((each) => each.words.startsWith("Probe p1"))).toHaveLength(2);
-  expect(labels().filter((each) => each.words.startsWith("Cut c2"))).toHaveLength(2);
+  for (const words of ["Probe p1", "Cut c2"])
+    await eventually(() => labels().filter((each) => each.words.startsWith(words))).toHaveLength(2);
   const crossing = (): string[] =>
     labels().flatMap(({ words, box }, k) =>
       labels()
@@ -545,7 +545,7 @@ test("test_ver112_j_a_revolution_draws_its_parts_turns_by_the_keys_and_is_built_
   const start = structuredClone(probe<TurnedProbe>(view));
   const { parts } = (page.answers[REVOLVED] as Arrays).head as unknown as RevolvedHead;
   expect(start.parts.map((each) => each.id)).toEqual(parts.map((each) => each.id));
-  (await found(".np-revolved", panel(view))).focus();
+  await focused(() => found(".np-revolved", panel(view)));
   await userEvent.keyboard("{ArrowRight}");
   await eventually(() => probe<TurnedProbe>(view).frames).toBeGreaterThan(start.frames);
   const after = probe<TurnedProbe>(view).camera;
@@ -692,15 +692,18 @@ test("test_ver112_k_a_probes_text_refused_is_said_by_its_box_and_escape_gives_ba
   const read = box.value;
   await userEvent.fill(box, "abc");
   await userEvent.keyboard("{Enter}");
-  const refused = await found(`${probeBox("r_nm")}[aria-invalid='true']`);
-  const described = (refused.getAttribute("aria-describedby") ?? "")
-    .split(" ")
-    .map((id) => document.getElementById(id)?.textContent ?? "");
-  expect(described.join(" ")).toContain(refusal);
-  expect(all(`${BOTTOM} .np-PanelView .np-views-readout`)[0]?.textContent).toContain(refusal);
+  const described = (): string =>
+    (first(`${probeBox("r_nm")}[aria-invalid='true']`).getAttribute("aria-describedby") ?? "")
+      .split(" ")
+      .map((id) => document.getElementById(id)?.textContent ?? "")
+      .join(" ");
+  await eventually(described).toContain(refusal);
+  await eventually(() => all(`${BOTTOM} .np-PanelView .np-views-readout`)[0]?.textContent).toContain(refusal);
   await userEvent.keyboard("{Escape}");
-  const after = await found<HTMLInputElement>(probeBox("r_nm"));
-  expect([after.value, after.getAttribute("aria-invalid")]).toEqual([read, null]);
+  await eventually(() => {
+    const after = first<HTMLInputElement>(probeBox("r_nm"));
+    return [after.value, after.getAttribute("aria-invalid")];
+  }).toEqual([read, null]);
   expect(written("edit")).toHaveLength(1);
 });
 
@@ -815,19 +818,23 @@ test("test_ver115_m_a_plots_strip_offers_its_python_as_icons_and_its_form_with_t
       ["copy-python", "python", "Copy Python"],
       ["open-notebook", "notebook", "Open in Marimo"],
     ]) {
-      const each = await found(form("group", `button[data-action='${action}']`));
-      expect(each.textContent).toContain(word);
-      expect(all(`[data-icon='${symbol}'] svg`, each)).toHaveLength(1);
+      const each = form("group", `button[data-action='${action}']`);
+      await eventually(() => first(each).textContent).toContain(word);
+      await eventually(() => all(`${each} [data-icon='${symbol}'] svg`)).toHaveLength(1);
     }
-    const strip = await found("[role='toolbar']", panel(await viewOf(node, kind)));
-    const copy = await named("button", "Copy Python", strip);
-    expect(copy.dataset.tool).toBe("copy-python");
-    expect(all("svg", copy)).toHaveLength(1);
-    expect(copy.textContent).toBe("");
-    await named("button", "Open in Marimo", strip);
-    expect(all("button", strip).filter((each) => each.ariaLabel === "Open in Marimo")).toHaveLength(1);
+    const view = await viewOf(node, kind);
+    // The strip is drawn again by a later read, as its commands: each of its buttons is found anew.
+    const strip = (): Promise<HTMLElement> => found("[role='toolbar']", panel(view));
+    const copy = async (): Promise<HTMLElement> => named("button", "Copy Python", await strip());
+    await eventually(async () => {
+      const each = await copy();
+      return [each.dataset.tool, all("svg", each).length, each.textContent];
+    }).toEqual(["copy-python", 1, ""]);
+    await eventually(async () =>
+      all("button", await strip()).filter((each) => each.ariaLabel === "Open in Marimo"),
+    ).toHaveLength(1);
     copied.text = "";
-    await pressed(async () => copy);
+    await pressed(copy);
     await eventually(() => copied.text).toBe(script(group));
   }
   await page.quiet();
@@ -881,17 +888,8 @@ test("test_ver112_l_a_point_clicked_against_the_bias_shows_its_run_and_follow_ne
     const box = each.getBoundingClientRect();
     return { x: box.left + xa._offset + xa.d2p(trace.x[0]), y: box.top + ya._offset + ya.d2p(trace.y[0]) };
   };
-  let last = "";
-  await eventually(() => {
-    const now = JSON.stringify(at());
-    const stands = now === last && now !== "null";
-    last = now;
-    return stands;
-  }).toBe(true);
   const drawn = revision(potential);
-  const point = at();
-  if (point === null) throw new Error("the plot is not laid out");
-  await commands.mouse([{ do: "click", ...point }]);
+  await commands.mouse([{ do: "click", ...((await still(at)) as { x: number; y: number }) }]);
   await eventually(() => written("picked")).toEqual([{ root: "/project", key: run }]);
   await eventually(() => revision(potential)).toBeGreaterThan(drawn);
   expect(page.state().suite).toBe("analysis");
@@ -909,25 +907,29 @@ test("test_ver112_l_a_point_entered_says_the_run_it_shows_and_the_chart_says_ent
   const plot = await viewOf(AGAINST_BIAS, "views:plot");
   const { joined, run } = firstPicked();
   picking();
-  const chart = await found(".np-views-chart", panel(plot));
-  chart.focus();
+  await focused(() => found(".np-views-chart", panel(plot)));
   await userEvent.keyboard("{ArrowRight}");
   for (let each = 0; each < joined; each += 1) await userEvent.keyboard("{ArrowDown}");
   await userEvent.keyboard("{Enter}");
   await eventually(() => written("picked")).toEqual([{ root: "/project", key: run }]);
   await eventually(() => all(".np-views-readout", panel(plot))[0]?.textContent).toBe(PICKED);
   const says = "Enter picks the point chosen, as a click does.";
-  expect(document.getElementById(chart.getAttribute("aria-describedby") ?? "")?.textContent).toBe(says);
-  expect(chart.title.endsWith(says)).toBe(true);
+  await eventually(() => {
+    const chart = first(".np-views-chart", panel(plot));
+    const described = document.getElementById(chart.getAttribute("aria-describedby") ?? "")?.textContent;
+    return [described, chart.title.endsWith(says)];
+  }).toEqual([says, true]);
 });
 
 test("test_ver112_l_a_run_chosen_in_a_maps_strip_draws_that_run_and_the_form_names_it", async () => {
   await select(POTENTIAL);
   const view = await viewOf(POTENTIAL, "views:map");
   const chooser = await found<HTMLSelectElement>("select[data-chooser='data']", panel(view));
-  expect((await found("select[data-places]", panel(view))).checkVisibility()).toBe(true);
+  await eventually(() => first("select[data-places]", panel(view)).checkVisibility()).toBe(true);
   // *Data* and, on its own row, *Zoom to*.
-  const lefts = all(".np-views-chooser", panel(view)).map((each) => Math.round(each.getBoundingClientRect().left));
+  const lefts = await still(() =>
+    all(".np-views-chooser", panel(view)).map((each) => Math.round(each.getBoundingClientRect().left)),
+  );
   expect(lefts).toHaveLength(2);
   expect(lefts[0]).toBe(lefts[1]);
   const run = [...chooser.options].map((each) => each.value).find((each) => /^run\/.*-/.test(each)) ?? "";
@@ -965,11 +967,11 @@ test("test_ver112_l_a_run_chosen_in_a_maps_strip_draws_that_run_and_the_form_nam
 
 test("test_ver112_m_the_runs_node_carries_its_deviations_and_its_form_heads_with_one_line_of_them", async () => {
   const shown = nodeOf("data", SHOWN);
-  const mark = await found(`${row(SHOWN)} [data-mark='warning']`);
+  const mark = (): HTMLElement => first(`${row(SHOWN)} [data-mark='warning']`);
   const { count = 0 } = shown;
   expect(count).toBeGreaterThan(1);
-  expect(mark.title).toBe(shown.word);
-  expect(mark.textContent).toContain(String(count));
+  await eventually(() => mark().title).toBe(shown.word);
+  await eventually(() => mark().textContent).toContain(String(count));
   const listed = Array.from({ length: count }, (_, at) => `electrolyte.corrections.${at}: none`);
   const notes = paneOf(SHOWN, "data").sections.flatMap((section) => section.notes);
   const held = notes.find((each) => each.id === "deviations") as (typeof notes)[0] & { actions: { label: string }[] };
@@ -980,15 +982,16 @@ test("test_ver112_m_the_runs_node_carries_its_deviations_and_its_form_heads_with
   };
   await select(SHOWN, "data");
   const DEVIATIONS = form("data", "[data-note='deviations']");
-  const first = await found(form("data", "[data-note]"));
-  expect(first.dataset.note).toBe("deviations");
-  expect(first.querySelector(".np-FormNoteTitle")?.textContent).toMatch(new RegExp(`${count} changed settings$`));
-  expect(all("li", first)).toHaveLength(0);
+  await eventually(() => first(form("data", "[data-note]")).dataset.note).toBe("deviations");
+  await eventually(() => first(`${DEVIATIONS} .np-FormNoteTitle`).textContent).toMatch(
+    new RegExp(`${count} changed settings$`),
+  );
+  expect(all(`${DEVIATIONS} li`)).toHaveLength(0);
   // The button's spoken name adds the note's title after its label.
   const toggle = async (label: string): Promise<void> => {
-    const each = await found("button[data-action='deviations']", first);
-    await eventually(() => each.textContent).toMatch(new RegExp(`^${label}`));
-    await pressed(async () => each);
+    const button = `${DEVIATIONS} button[data-action='deviations']`;
+    await eventually(() => first(button).textContent).toMatch(new RegExp(`^${label}`));
+    await pressed(button);
   };
   await toggle("Show list");
   await eventually(() => all(`${DEVIATIONS} li`).map((each) => each.textContent)).toEqual(listed);

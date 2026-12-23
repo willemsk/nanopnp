@@ -1,295 +1,63 @@
 {
-  "plugin": null,
-  "answers": {
-    "api/plugins": {
-      "file": "plugins.json",
-      "type": "json",
-      "model": "gui.workbench.app.Listing"
-    },
-    "frame/project": {
-      "file": "project.json",
-      "type": "json",
-      "model": "gui.workbench.frame.ProjectView"
-    },
-    "frame/tree": {
-      "file": "tree.json",
-      "type": "json",
-      "model": "gui.web.tree.TreeView"
-    },
-    "frame/marks": {
-      "file": "marks.json",
-      "type": "json",
-      "model": "gui.web.tree.MarksView"
-    },
-    "frame/problems": {
-      "file": "problems.json",
-      "type": "json",
-      "model": "gui.workbench.frame.ProblemView[]"
-    },
-    "frame/changes": {
-      "file": "changes.json",
-      "type": "json",
-      "model": "gui.workbench.frame.ChangedItem[]"
-    },
-    "frame/queue": {
-      "file": "queue.json",
-      "type": "json",
-      "model": "gui.workbench.frame.QueueView"
-    },
-    "frame/log?after=0": {
-      "file": "log.json",
-      "type": "json",
-      "model": "gui.workbench.frame.LogLines"
-    },
-    "frame/settings": {
-      "file": "settings.json",
-      "type": "json",
-      "model": "gui.workbench.frame.SettingView[]"
-    },
-    "frame/theme": {
-      "file": "theme.json",
-      "type": "json",
-      "model": "gui.workbench.frame.ThemeView"
-    },
-    "frame/glossary": {
-      "file": "glossary.json",
-      "type": "json",
-      "model": "gui.workbench.frame.Term[]"
-    },
-    "frame/history": {
-      "file": "history.json",
-      "type": "json",
-      "model": null
-    },
-    "frame/workspace": {
-      "file": "workspace.json",
-      "type": "json",
-      "model": "io.project.Workspace"
-    },
-    "analysis/tools": {
-      "file": "analysis-tools.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ToolEntry[]"
-    },
-    "analysis/tree": {
-      "file": "analysis-tree.json",
-      "type": "json",
-      "model": null
-    },
-    "continuum/states": {
-      "file": "continuum-states.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ToolState{}"
-    },
-    "continuum/tools": {
-      "file": "continuum-tools.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ToolEntry[]"
-    },
-    "meso/states": {
-      "file": "meso-states.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ToolState{}"
-    },
-    "meso/tools": {
-      "file": "meso-tools.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ToolEntry[]"
-    },
-    "molecular/states": {
-      "file": "molecular-states.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ToolState{}"
-    },
-    "molecular/tools": {
-      "file": "molecular-tools.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ToolEntry[]"
-    },
-    "physics/tools": {
-      "file": "physics-tools.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ToolEntry[]"
-    },
-    "study/states": {
-      "file": "study-states.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ToolState{}"
-    },
-    "study/tools": {
-      "file": "study-tools.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ToolEntry[]"
-    },
-    "library/form?item=library/sources:all&tool=library:models": {
-      "file": "library-form-all-models.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ServedForm"
-    },
-    "library/form?item=library/sources:presets&tool=library:models": {
-      "file": "library-form-presets-models.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ServedForm"
-    },
-    "library/form?item=library/sources:project&tool=library:models": {
-      "file": "library-form-project-models.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ServedForm"
-    },
-    "library/form?item=library/sources:user&tool=library:models": {
-      "file": "library-form-user-models.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ServedForm"
-    },
-    "library/form?item=library/use:in-use&tool=library:models": {
-      "file": "library-form-in-use-models.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ServedForm"
-    },
-    "library/form?item=library/use:unused&tool=library:models": {
-      "file": "library-form-unused-models.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ServedForm"
-    },
-    "library/form?item=library/use:updates&tool=library:models": {
-      "file": "library-form-updates-models.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ServedForm"
-    },
-    "library/models?item=library/sources:all": {
-      "file": "library-models-all.json",
-      "type": "json",
-      "model": "gui.workbench.scenes.TableScene"
-    },
-    "library/models?item=library/sources:presets": {
-      "file": "library-models-presets.json",
-      "type": "json",
-      "model": "gui.workbench.scenes.TableScene"
-    },
-    "library/models?item=library/sources:project": {
-      "file": "library-models-project.json",
-      "type": "json",
-      "model": "gui.workbench.scenes.TableScene"
-    },
-    "library/models?item=library/sources:user": {
-      "file": "library-models-user.json",
-      "type": "json",
-      "model": "gui.workbench.scenes.TableScene"
-    },
-    "library/models?item=library/use:in-use": {
-      "file": "library-models-in-use.json",
-      "type": "json",
-      "model": "gui.workbench.scenes.TableScene"
-    },
-    "library/models?item=library/use:unused": {
-      "file": "library-models-unused.json",
-      "type": "json",
-      "model": "gui.workbench.scenes.TableScene"
-    },
-    "library/models?item=library/use:updates": {
-      "file": "library-models-updates.json",
-      "type": "json",
-      "model": "gui.workbench.scenes.TableScene"
-    },
-    "library/matrix": {
-      "file": "library-matrix.json",
-      "type": "json",
-      "model": null
-    },
-    "library/models": {
-      "file": "library-models.json",
-      "type": "json",
-      "model": "gui.workbench.scenes.TableScene"
-    },
-    "library/tree": {
-      "file": "library-tree.json",
-      "type": "json",
-      "model": null
-    },
-    "library/choices?kind=physics&study=second": {
-      "file": "library-choices-physics-second.json",
-      "type": "json",
-      "model": null
-    },
-    "library/choices?kind=continuum&study=second": {
-      "file": "library-choices-continuum-second.json",
-      "type": "json",
-      "model": null
-    },
-    "library/choices?kind=physics&study=third": {
-      "file": "library-choices-physics-third.json",
-      "type": "json",
-      "model": null
-    },
-    "library/differences?kind=physics&name=epnp-ns-nacl&source=presets&study=second": {
-      "file": "library-differences-physics-epnp-ns-nacl-presets-second.json",
-      "type": "json",
-      "model": null
-    },
-    "library/differences?kind=physics&name=pnp-nacl&source=presets&study=second": {
-      "file": "library-differences-physics-pnp-nacl-presets-second.json",
-      "type": "json",
-      "model": null
-    },
-    "library/differences?kind=physics&name=nacl-fork&source=project&study=second": {
-      "file": "library-differences-physics-nacl-fork-project-second.json",
-      "type": "json",
-      "model": null
-    },
-    "library/differences?kind=physics&name=charged-tube&source=project&study=second": {
-      "file": "library-differences-physics-charged-tube-project-second.json",
-      "type": "json",
-      "model": null
-    },
-    "study/map?study=": {
-      "file": "study-map.json",
-      "type": "json",
-      "model": "gui.workbench.suites.study.MapScene"
-    },
-    "study/map?study=second": {
-      "file": "study-map-second.json",
-      "type": "json",
-      "model": "gui.workbench.suites.study.MapScene"
-    },
-    "study/case?study=charged-tube": {
-      "file": "study-case-charged-tube.json",
-      "type": "json",
-      "model": "gui.workbench.scenes.TableScene"
-    },
-    "study/case?study=second": {
-      "file": "study-case-second.json",
-      "type": "json",
-      "model": "gui.workbench.scenes.TableScene"
-    },
-    "study/pane?item=study/charged-tube&tool=study:overview": {
-      "file": "study-pane-charged-tube-overview.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ServedForm"
-    },
-    "study/pane?item=study/second&tool=study:overview": {
-      "file": "study-pane-second-overview.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ServedForm"
-    },
-    "study/pane?item=study/second&tool=study:setup": {
-      "file": "study-pane-second-setup.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ServedForm"
-    },
-    "molecular/pane?item=molecular/charged-tube&tool=molecular:prepare": {
-      "file": "molecular-pane-charged-tube-prepare.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ServedForm"
-    },
-    "molecular/scene?model=charged-tube&part=structure": {
-      "like": "gallery/solved:gallery/molecule?empty=1",
-      "type": "json",
-      "model": "gui.workbench.scenes.MoleculeScene"
-    },
-    "molecular/scene?model=charged-tube&part=orientation": {
-      "like": "gallery/solved:gallery/molecule?empty=1",
-      "type": "json",
-      "model": "gui.workbench.scenes.MoleculeScene"
-    }
-  }
+ "plugin": null,
+ "answers": {
+  "api/plugins": {"file": "plugins.json", "type": "json", "model": "gui.workbench.app.Listing"},
+  "frame/project": {"file": "project.json", "type": "json", "model": "gui.workbench.frame.ProjectView"},
+  "frame/tree": {"file": "tree.json", "type": "json", "model": "gui.web.tree.TreeView"},
+  "frame/marks": {"file": "marks.json", "type": "json", "model": "gui.web.tree.MarksView"},
+  "frame/problems": {"file": "problems.json", "type": "json", "model": "gui.workbench.frame.ProblemView[]"},
+  "frame/changes": {"file": "changes.json", "type": "json", "model": "gui.workbench.frame.ChangedItem[]"},
+  "frame/queue": {"file": "queue.json", "type": "json", "model": "gui.workbench.frame.QueueView"},
+  "frame/log?after=0": {"file": "log.json", "type": "json", "model": "gui.workbench.frame.LogLines"},
+  "frame/settings": {"file": "settings.json", "type": "json", "model": "gui.workbench.frame.SettingView[]"},
+  "frame/theme": {"file": "theme.json", "type": "json", "model": "gui.workbench.frame.ThemeView"},
+  "frame/glossary": {"file": "glossary.json", "type": "json", "model": "gui.workbench.frame.Term[]"},
+  "frame/history": {"file": "history.json", "type": "json", "model": null},
+  "frame/workspace": {"file": "workspace.json", "type": "json", "model": "io.project.Workspace"},
+  "analysis/tools": {"file": "analysis-tools.json", "type": "json", "model": "gui.workbench.forms.ToolEntry[]"},
+  "analysis/tree": {"file": "analysis-tree.json", "type": "json", "model": null},
+  "continuum/states": {"file": "continuum-states.json", "type": "json", "model": "gui.workbench.forms.ToolState{}"},
+  "continuum/tools": {"file": "continuum-tools.json", "type": "json", "model": "gui.workbench.forms.ToolEntry[]"},
+  "meso/states": {"file": "meso-states.json", "type": "json", "model": "gui.workbench.forms.ToolState{}"},
+  "meso/tools": {"file": "meso-tools.json", "type": "json", "model": "gui.workbench.forms.ToolEntry[]"},
+  "molecular/states": {"file": "molecular-states.json", "type": "json", "model": "gui.workbench.forms.ToolState{}"},
+  "molecular/tools": {"file": "molecular-tools.json", "type": "json", "model": "gui.workbench.forms.ToolEntry[]"},
+  "physics/tools": {"file": "physics-tools.json", "type": "json", "model": "gui.workbench.forms.ToolEntry[]"},
+  "study/states": {"file": "study-states.json", "type": "json", "model": "gui.workbench.forms.ToolState{}"},
+  "study/tools": {"file": "study-tools.json", "type": "json", "model": "gui.workbench.forms.ToolEntry[]"},
+  "library/form?item=library/sources:all&tool=library:models": {"file": "library-form-all-models.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "library/form?item=library/sources:presets&tool=library:models": {"file": "library-form-presets-models.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "library/form?item=library/sources:project&tool=library:models": {"file": "library-form-project-models.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "library/form?item=library/sources:user&tool=library:models": {"file": "library-form-user-models.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "library/form?item=library/use:in-use&tool=library:models": {"file": "library-form-in-use-models.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "library/form?item=library/use:unused&tool=library:models": {"file": "library-form-unused-models.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "library/form?item=library/use:updates&tool=library:models": {"file": "library-form-updates-models.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "library/models?item=library/sources:all": {"file": "library-models-all.json", "type": "json", "model": "gui.workbench.scenes.TableScene"},
+  "library/models?item=library/sources:presets": {"file": "library-models-presets.json", "type": "json", "model": "gui.workbench.scenes.TableScene"},
+  "library/models?item=library/sources:project": {"file": "library-models-project.json", "type": "json", "model": "gui.workbench.scenes.TableScene"},
+  "library/models?item=library/sources:user": {"file": "library-models-user.json", "type": "json", "model": "gui.workbench.scenes.TableScene"},
+  "library/models?item=library/use:in-use": {"file": "library-models-in-use.json", "type": "json", "model": "gui.workbench.scenes.TableScene"},
+  "library/models?item=library/use:unused": {"file": "library-models-unused.json", "type": "json", "model": "gui.workbench.scenes.TableScene"},
+  "library/models?item=library/use:updates": {"file": "library-models-updates.json", "type": "json", "model": "gui.workbench.scenes.TableScene"},
+  "library/matrix": {"file": "library-matrix.json", "type": "json", "model": null},
+  "library/models": {"file": "library-models.json", "type": "json", "model": "gui.workbench.scenes.TableScene"},
+  "library/tree": {"file": "library-tree.json", "type": "json", "model": null},
+  "library/choices?kind=physics&study=second": {"file": "library-choices-physics-second.json", "type": "json", "model": null},
+  "library/choices?kind=continuum&study=second": {"file": "library-choices-continuum-second.json", "type": "json", "model": null},
+  "library/choices?kind=physics&study=third": {"file": "library-choices-physics-third.json", "type": "json", "model": null},
+  "library/differences?kind=physics&name=epnp-ns-nacl&source=presets&study=second": {"file": "library-differences-physics-epnp-ns-nacl-presets-second.json", "type": "json", "model": null},
+  "library/differences?kind=physics&name=pnp-nacl&source=presets&study=second": {"file": "library-differences-physics-pnp-nacl-presets-second.json", "type": "json", "model": null},
+  "library/differences?kind=physics&name=nacl-fork&source=project&study=second": {"file": "library-differences-physics-nacl-fork-project-second.json", "type": "json", "model": null},
+  "library/differences?kind=physics&name=charged-tube&source=project&study=second": {"file": "library-differences-physics-charged-tube-project-second.json", "type": "json", "model": null},
+  "study/map?study=": {"file": "study-map.json", "type": "json", "model": "gui.workbench.suites.study.MapScene"},
+  "study/map?study=second": {"file": "study-map-second.json", "type": "json", "model": "gui.workbench.suites.study.MapScene"},
+  "study/case?study=charged-tube": {"file": "study-case-charged-tube.json", "type": "json", "model": "gui.workbench.scenes.TableScene"},
+  "study/case?study=second": {"file": "study-case-second.json", "type": "json", "model": "gui.workbench.scenes.TableScene"},
+  "study/pane?item=study/charged-tube&tool=study:overview": {"file": "study-pane-charged-tube-overview.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "study/pane?item=study/second&tool=study:overview": {"file": "study-pane-second-overview.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "study/pane?item=study/second&tool=study:setup": {"file": "study-pane-second-setup.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "molecular/pane?item=molecular/charged-tube&tool=molecular:prepare": {"file": "molecular-pane-charged-tube-prepare.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "molecular/scene?model=charged-tube&part=structure": {"like": "gallery/solved:gallery/molecule?empty=1", "type": "json", "model": "gui.workbench.scenes.MoleculeScene"},
+  "molecular/scene?model=charged-tube&part=orientation": {"like": "gallery/solved:gallery/molecule?empty=1", "type": "json", "model": "gui.workbench.scenes.MoleculeScene"}
+ }
 }

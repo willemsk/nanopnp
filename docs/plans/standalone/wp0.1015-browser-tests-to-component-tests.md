@@ -16,7 +16,7 @@ This plan has no parent phase plan:
 tests that draw one part of the page, in the same kind of browser, from answers recorded from the workbench's server.
 The 65 that stay open every screen on live data, edit or build in each suite, and check reloads, restarts, two tabs and
 plugins. The tests that stay take about 9 minutes of machine time on a pull request instead of 50, and the new ones
-about five. Those that take at most 3 seconds also run before a push that changes the workbench, so most broken screens
+an estimated 11, in two parts side by side of about five and a half each. Those that take at most 3 seconds also run before a push that changes the workbench, so most broken screens
 stop that push.
 
 **Cost.** About 3 to 4 sessions, 10 to 16 agent hours and 8 times you act, among them the merges of this plan and of
@@ -58,7 +58,7 @@ browser test covers today, and the front end's speed.
    test, by the lists in the items' commit bodies, at review.
 3. A recorded answer that differs from what the server gives on the same state, in its keys, its fields, tools,
    columns, titles or labels, or its model, fails a Tier 1 test (VER-122). Numbers and running text are not compared.
-4. The component suite passes in its own CI leg, and its tests of at most 3 s in the push gate for a change that
+4. The component suite passes in its own CI legs, and its tests of at most 3 s in the push gate for a change that
    reaches the workbench.
 5. The browser legs fall from eight to two, and five runs of one head pass with no test rerun. The times before and
    after are recorded and gate nothing, as RUL-P8.5-3 has it.
@@ -89,7 +89,7 @@ VER-79 (d), item 4 §7.6, items 9 and 10 the matrix's paths.
 |---|---|---|
 | D1. What stays on the real workbench | A browser test stays only where its claim needs the page and the server together: every tool of a state drawn from live answers; one edit and one build per suite, followed to the file or the store; what outlives a page (a reload, a second tab, a restart, a cut stream, a rebuild); an installed plugin, the console, Comment Mode and the QA agent; a file the server renders; and the window's picture against the browser's own. *What stays* lists the 66 | The page's half and the server's half of every other claim can each be checked alone, and faster; ruled by the author (RUL-0.1015-1) |
 | D2. The tool | Vitest 5.1.2 in its browser mode, in headless Chromium through Playwright 1.65.2: `vitest`, `@vitest/browser-playwright` and `playwright`, development packages of `web/` alone | 147 of those that move need a layout, a canvas or a drag, which a simulated page lacks; measured, a real Chromium is as fast; ruled by the author (RUL-0.1015-2) |
-| D3. Where it runs | A leg of its own on every ready pull request, `tests (web)`; and in the push gate where the change reaches `web/`, `src/nanopnp/gui/` or `docs/design/tokens.css`, less the tests tagged `ci`, each over 3 s | A draft runs no test, so a broken screen would first be seen once the pull request is ready. The author was told about a minute more a push. At item 13 the stage took over two minutes on four cores, and the author chose the quick tests alone; `gate.sh` says where it passes two minutes again; ruled by the author (RUL-0.1015-3, RUL-0.1015-4) |
+| D3. Where it runs | Two legs of its own on every ready pull request, `tests (web-1)` and `tests (web-2)`, cut by the files' times on CI; and in the push gate where the change reaches `web/`, `src/nanopnp/gui/` or `docs/design/tokens.css`, less the tests tagged `ci`, each over 3 s | A draft runs no test, so a broken screen would first be seen once the pull request is ready. The author was told about a minute more a push. At item 13 the stage took over two minutes on four cores, and the author chose the quick tests alone; `gate.sh` says where it passes two minutes again. One leg, as first built, took 688 s, longer than the slowest browser leg before (416 s); ruled by the author (RUL-0.1015-3, RUL-0.1015-4), the number of legs decided at item 23 |
 | D4. The answers | Recorded from the real server and committed under `web/tests/answers/<suite>/<state>/`, one folder with its own index for each suite, or `gallery`, `panes` and `project`, and each state its tests need; 8 MB at most in all. Every answer of a folder comes from that one state. A Tier 1 test holds each to a live read of its state (VER-122): the same keys, the same ids, columns, titles and labels in the same order, and the same model of the server's; the glossary and the list of settings are equal | A hand-written answer drifts unseen; a live one brings back the server's cost. Answers of two states would describe two projects on one page. Numbers and running text are not compared, because a mesh and a run's time move; decided by the plan |
 | D5. Two ways to mount | `mountView` draws one view over a stand-in for the plugin interface; `openPage` starts the whole page over one folder's recorded answers, once per test file, and `fresh()` takes it back to where it started before each test | The shared views need nothing of the frame. The frame's modules are singletons of the page, and a start for each test would cost 1.7 s where `fresh()` costs 0.2 s; decided by the plan |
 | D6. A moved test is split, not dropped | What it asserts of the page goes to the component test; what it asserts of a file, a scene or the library goes to the suite's `_side` test in Tier 1, unless one there already asserts it. The item's commit body lists each moved test with both places | *Regression discipline*: no kept test is weakened; decided by the plan |
@@ -200,6 +200,14 @@ build 1243.
 - Measured at the join of item 21, with all 310 component tests, run alone on four cores: twice 310 s, the files' times
   summing to 862 s and 871 s; 91 took over 3 s in one or the other. The 99 tagged `ci` leave 211 for the push gate,
   which took 78 s.
+- Measured at item 23 on CI, in the early run 51294177243 of `4be77fa21`: the one leg `web` took 688 s as a job and 629 s
+  of tests, its files' times summing to 1,839 s, beside 429 s for `tier1`, 373 s for `tier2`, and 271 s and 307 s for
+  the browser legs. On the 4-core host, alone, the suite took 336 s and 347 s with the trace of every test that this leg
+  recorded, and 258 s without: a trace costs about a third more. Item 21's two runs, also without, took 310 s, so the
+  host's own spread is up to a fifth. Without it the one leg would still take about 530 s.
+- Estimated from those: each of two legs takes about 4.5 minutes of tests and 50 s of set-up, so about five and a half
+  minutes as a job, until the five runs of criterion 5 measure it. The longest file, Meso's, took 281 s of the leg's and
+  bounds a leg from below, so a third leg would save nothing. On the 4-core host the two took 132 s and 137 s.
 - `actions/upload-artifact` leaves out a hidden folder unless `include-hidden-files` is set.
 
 **D4, the answers.**
@@ -452,8 +460,12 @@ form of the tool the page starts on. A test that changes one of these stands in 
    its answer is the tests' own.
 3. A reload that only had the page read what the test wrote behind it becomes a changed answer and `changed`. A test
    that claims something of a reload stays in the browser (D1), so no component test sets `sessionStorage`.
-4. Wait with `expect.element`, `expect.poll` or `vi.waitFor`, never a timer. A value shown is compared with the answer's
-   own text.
+4. Wait with `expect.element`, `expect.poll` or `vi.waitFor`, never a timer, and for what comes to rest with `still` of
+   `web/tests/views/helpers.ts`, which counts frames: a frame may take over 1 s on CI. A reading taken once, right after
+   an action, is right only where the action itself draws it; what a read, a frame or a layout draws is asked for until
+   it stands, and a wait's function finds its element anew at each try. `pressed` and `focused` of
+   `web/tests/frame/frame.ts` and `page.execute` wait until the page has no request in flight, because an answer may draw
+   the button again under a press. A value shown is compared with the answer's own text.
 5. Run the file twice more with `--sequence.shuffle.tests`, so that no test leans on the one before it.
 6. Give each test that takes over 3 s in a run of every component test the tag `ci`, `{ tags: ["ci"] }` after its title
    (RUL-0.1015-4), by the `duration` that `uv run just web-test --reporter=json --outputFile=<file>` writes. A lane
@@ -472,9 +484,11 @@ comm -23 <(git grep -hoE '^def test_\w+' "$B" -- tests/gui | cut -c5- | sort -u)
 **Item 4, the gate and CI.** In `gate.sh run`, after `just web`: where the changed paths its prose check reads match
 `^(web/|src/nanopnp/gui/|docs/design/tokens\.css$)`, `check "component tests" uv run just web-test`, from item 13 with
 `--tags-filter=!ci` (RUL-0.1015-4), whose failure over a missing browser adds "Install it with `uv run playwright install chromium`, or name one in NANOPNP_CHROMIUM." In
-`ci.yml`, the matrix gains `- shard: web`, for which the browser is installed as for a `gui-` leg, `just web` and pytest
-are skipped, and `uv run just web-test --browser.trace=retain-on-failure` runs; a failure uploads `web/.vitest/`, which
-holds the traces and the screenshots, with `include-hidden-files: true`. The texts that say where a GUI test goes and
+`ci.yml`, the matrix gains `- shard: web` (since item 23 `web-1` and `web-2`), for which the browser is installed as for a
+`gui-` leg, `just web` and pytest are skipped, and `uv run just web-test --shard=K/2` runs, which `web/vitest.config.mjs` cuts by `web/tests/seconds.json`.
+It records no trace; where it fails, its failed files run once more with `--browser.trace=retain-on-failure`, and the leg
+stays failed. A failure uploads `web/.vitest/`, which holds the traces, the screenshots and the first run's report, with
+`include-hidden-files: true`. The texts that say where a GUI test goes and
 which command runs it are brought into line: `.claude/rules/tests.md` (D1's rule, and `web/tests/**` in its `paths`),
 `tests/README.md`, `CLAUDE.md`'s command table, `CONTRIBUTING.md` (by `.claude/rules/user-docs.md`),
 `.claude/workflow/helper.md`, `np-implement/SKILL.md`, `np-chore/SKILL.md`, `np-plan/wp.md` and `steward/failures.md`.

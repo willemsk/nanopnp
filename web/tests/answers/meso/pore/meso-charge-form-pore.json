@@ -6,18 +6,7 @@
    "fields": [],
    "tables": [],
    "actions": [
-    {
-     "id": "build",
-     "label": "Build charge map",
-     "icon": null,
-     "symbol": null,
-     "primary": true,
-     "held": null,
-     "field": null,
-     "confirm": null,
-     "command": null,
-     "args": null
-    }
+    {"id": "build", "label": "Build charge map", "icon": null, "symbol": null, "primary": true, "held": null, "field": null, "confirm": null, "command": null, "args": null}
    ],
    "folds": false,
    "folded": false
@@ -35,9 +24,7 @@
       {
        "id": "leg-0",
        "label": "producer",
-       "lines": [
-        "−1.002 × 10⁻¹⁵ against 0.001: ✓ within"
-       ],
+       "lines": ["−1.002 × 10⁻¹⁵ against 0.001: ✓ within"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -46,9 +33,7 @@
       {
        "id": "leg-1",
        "label": "consumer",
-       "lines": [
-        "2.184 × 10⁻¹⁴ against 0.001: ✓ within"
-       ],
+       "lines": ["2.184 × 10⁻¹⁴ against 0.001: ✓ within"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -57,9 +42,7 @@
       {
        "id": "leg-2",
        "label": "quadrature agreement",
-       "lines": [
-        "2.204 × 10⁻¹⁴ against 10⁻⁴: ✓ within"
-       ],
+       "lines": ["2.204 × 10⁻¹⁴ against 10⁻⁴: ✓ within"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -68,10 +51,7 @@
       {
        "id": "leg-3",
        "label": "worst plane (lattice)",
-       "lines": [
-        "1.402 × 10⁻¹⁵ against 0.001: ✓ within",
-        "z = 1.67 nm"
-       ],
+       "lines": ["1.402 × 10⁻¹⁵ against 0.001: ✓ within", "z = 1.67 nm"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -80,10 +60,7 @@
       {
        "id": "leg-4",
        "label": "worst plane (mesh)",
-       "lines": [
-        "7.036 × 10⁻⁶ against 0.001: ✓ within",
-        "z = 0.6863 nm"
-       ],
+       "lines": ["7.036 × 10⁻⁶ against 0.001: ✓ within", "z = 0.6863 nm"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -97,16 +74,12 @@
     {
      "id": "figures",
      "title": "Charges",
-     "columns": [
-      "Figure"
-     ],
+     "columns": ["Figure"],
      "rows": [
       {
        "id": "figure-0",
        "label": "Net charge",
-       "lines": [
-        "−24 e"
-       ],
+       "lines": ["−24 e"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -115,9 +88,7 @@
       {
        "id": "figure-1",
        "label": "On the lattice",
-       "lines": [
-        "−24 e"
-       ],
+       "lines": ["−24 e"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -126,9 +97,7 @@
       {
        "id": "figure-2",
        "label": "On the mesh",
-       "lines": [
-        "−24 e"
-       ],
+       "lines": ["−24 e"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -137,9 +106,7 @@
       {
        "id": "figure-3",
        "label": "Lost at the axis guard",
-       "lines": [
-        "0 e"
-       ],
+       "lines": ["0 e"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -148,9 +115,7 @@
       {
        "id": "figure-4",
        "label": "Boundary ring, of the interior's largest",
-       "lines": [
-        "0"
-       ],
+       "lines": ["0"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -159,9 +124,7 @@
       {
        "id": "figure-5",
        "label": "In electrolyte",
-       "lines": [
-        "−27.23 e"
-       ],
+       "lines": ["−27.23 e"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -170,9 +133,7 @@
       {
        "id": "figure-6",
        "label": "In membrane",
-       "lines": [
-        "−10.12 e"
-       ],
+       "lines": ["−10.12 e"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -181,9 +142,7 @@
       {
        "id": "figure-7",
        "label": "In protein",
-       "lines": [
-        "13.36 e"
-       ],
+       "lines": ["13.36 e"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -192,9 +151,7 @@
       {
        "id": "figure-8",
        "label": "Charge whose atoms lie in the solid",
-       "lines": [
-        "96.9 %"
-       ],
+       "lines": ["96.9 %"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -221,30 +178,16 @@
      "value": "pore-prepared",
      "unit": null,
      "choices": [
-      {
-       "value": "pore",
-       "label": "pore",
-       "held": null
-      },
-      {
-       "value": "pore-prepared",
-       "label": "pore-prepared",
-       "held": null
-      },
-      {
-       "value": "pore-frames",
-       "label": "pore-frames",
-       "held": null
-      }
+      {"value": "pore", "label": "pore", "held": null},
+      {"value": "pore-prepared", "label": "pore-prepared", "held": null},
+      {"value": "pore-frames", "label": "pore-frames", "held": null}
      ],
      "default": null,
      "changed": null,
      "refusal": null,
      "tone": null,
      "help": "The molecular model this model is built over outside a study. A study names its own.",
-     "terms": [
-      "molecular-model"
-     ],
+     "terms": ["molecular-model"],
      "hint": null,
      "held": null,
      "aside": null,
@@ -269,33 +212,7 @@
    "title": "View",
    "notes": [],
    "fields": [
-    {
-     "id": "charge.dielectric_transition_nm",
-     "label": "Dielectric transition width",
-     "kind": "number",
-     "value": 0.0,
-     "unit": "nm",
-     "choices": null,
-     "default": 0.0,
-     "changed": null,
-     "refusal": null,
-     "tone": null,
-     "help": "How far the solid fraction falls from 1 to 0 across the protein's surface. At 0, each material takes its constant permittivity.",
-     "terms": null,
-     "hint": null,
-     "held": null,
-     "aside": null,
-     "step": null,
-     "digits": null,
-     "resets": false,
-     "accepts": null,
-     "folder": null,
-     "min": null,
-     "max": null,
-     "lines": null,
-     "search": false,
-     "columns": null
-    },
+    {"id": "charge.dielectric_transition_nm", "label": "Dielectric transition width", "kind": "number", "value": 0.0, "unit": "nm", "choices": null, "default": 0.0, "changed": null, "refusal": null, "tone": null, "help": "How far the solid fraction falls from 1 to 0 across the protein's surface. At 0, each material takes its constant permittivity.", "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
     {
      "id": "look.layer",
      "label": "Layer",
@@ -303,30 +220,16 @@
      "value": "lattice",
      "unit": null,
      "choices": [
-      {
-       "value": "lattice",
-       "label": "Lattice map",
-       "held": null
-      },
-      {
-       "value": "deployed",
-       "label": "Deployed on the mesh",
-       "held": null
-      },
-      {
-       "value": "dielectric",
-       "label": "Dielectric on the mesh",
-       "held": "The dielectric transition width is 0, so each material takes its constant permittivity and there is no solid fraction to draw."
-      }
+      {"value": "lattice", "label": "Lattice map", "held": null},
+      {"value": "deployed", "label": "Deployed on the mesh", "held": null},
+      {"value": "dielectric", "label": "Dielectric on the mesh", "held": "The dielectric transition width is 0, so each material takes its constant permittivity and there is no solid fraction to draw."}
      ],
      "default": null,
      "changed": null,
      "refusal": null,
      "tone": null,
      "help": "The charge on the lattice, the deployed charge as the solve reads it, or the solid fraction by which the dielectric blends each element's permittivity.",
-     "terms": [
-      "deployed-charge"
-     ],
+     "terms": ["deployed-charge"],
      "hint": null,
      "held": null,
      "aside": null,
@@ -341,33 +244,7 @@
      "search": false,
      "columns": null
     },
-    {
-     "id": "map.range",
-     "label": "Map range",
-     "kind": "number",
-     "value": 16.7,
-     "unit": "C m⁻²",
-     "choices": null,
-     "default": null,
-     "changed": null,
-     "refusal": null,
-     "tone": null,
-     "help": "How far the colour scale runs each side of zero.",
-     "terms": null,
-     "hint": "The scale opens on 16.7 C m⁻², the 90th percentile of the charge's size; its largest is 951 C m⁻².",
-     "held": null,
-     "aside": null,
-     "step": null,
-     "digits": null,
-     "resets": false,
-     "accepts": null,
-     "folder": null,
-     "min": null,
-     "max": null,
-     "lines": null,
-     "search": false,
-     "columns": null
-    }
+    {"id": "map.range", "label": "Map range", "kind": "number", "value": 16.7, "unit": "C m⁻²", "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "How far the colour scale runs each side of zero.", "terms": null, "hint": "The scale opens on 16.7 C m⁻², the 90th percentile of the charge's size; its largest is 951 C m⁻².", "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
    ],
    "tables": [],
    "actions": [],
@@ -382,15 +259,7 @@
     {
      "id": "layers",
      "title": null,
-     "columns": [
-      "Layer",
-      "Draws",
-      "Residues or chain",
-      "Style",
-      "Colour",
-      "One colour",
-      "Opacity"
-     ],
+     "columns": ["Layer", "Draws", "Residues or chain", "Style", "Colour", "One colour", "Opacity"],
      "rows": [
       {
        "id": "0",
@@ -404,31 +273,11 @@
          "value": "all",
          "unit": null,
          "choices": [
-          {
-           "value": "all",
-           "label": "Everything",
-           "held": null
-          },
-          {
-           "value": "chain",
-           "label": "One chain",
-           "held": null
-          },
-          {
-           "value": "charged",
-           "label": "Charged residues",
-           "held": null
-          },
-          {
-           "value": "tool",
-           "label": "The tool's residues",
-           "held": null
-          },
-          {
-           "value": "named",
-           "label": "Residues named",
-           "held": null
-          }
+          {"value": "all", "label": "Everything", "held": null},
+          {"value": "chain", "label": "One chain", "held": null},
+          {"value": "charged", "label": "Charged residues", "held": null},
+          {"value": "tool", "label": "The tool's residues", "held": null},
+          {"value": "named", "label": "Residues named", "held": null}
          ],
          "default": null,
          "changed": null,
@@ -450,33 +299,7 @@
          "search": false,
          "columns": null
         },
-        {
-         "id": "layers.0.of",
-         "label": "Residues or chain",
-         "kind": "text",
-         "value": null,
-         "unit": null,
-         "choices": null,
-         "default": null,
-         "changed": null,
-         "refusal": null,
-         "tone": null,
-         "help": null,
-         "terms": null,
-         "hint": "A chain, as A; residues, as GLU 57, 60-64.",
-         "held": null,
-         "aside": null,
-         "step": null,
-         "digits": null,
-         "resets": false,
-         "accepts": null,
-         "folder": null,
-         "min": null,
-         "max": null,
-         "lines": null,
-         "search": false,
-         "columns": null
-        },
+        {"id": "layers.0.of", "label": "Residues or chain", "kind": "text", "value": null, "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "A chain, as A; residues, as GLU 57, 60-64.", "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
         {
          "id": "layers.0.style",
          "label": "Style",
@@ -484,36 +307,12 @@
          "value": "cartoon",
          "unit": null,
          "choices": [
-          {
-           "value": "cartoon",
-           "label": "Cartoon",
-           "held": null
-          },
-          {
-           "value": "backbone",
-           "label": "Backbone",
-           "held": null
-          },
-          {
-           "value": "putty",
-           "label": "Putty",
-           "held": null
-          },
-          {
-           "value": "ball_and_stick",
-           "label": "Ball and stick",
-           "held": null
-          },
-          {
-           "value": "spacefill",
-           "label": "Spheres",
-           "held": null
-          },
-          {
-           "value": "surface",
-           "label": "Surface",
-           "held": null
-          }
+          {"value": "cartoon", "label": "Cartoon", "held": null},
+          {"value": "backbone", "label": "Backbone", "held": null},
+          {"value": "putty", "label": "Putty", "held": null},
+          {"value": "ball_and_stick", "label": "Ball and stick", "held": null},
+          {"value": "spacefill", "label": "Spheres", "held": null},
+          {"value": "surface", "label": "Surface", "held": null}
          ],
          "default": null,
          "changed": null,
@@ -542,36 +341,12 @@
          "value": "tool",
          "unit": null,
          "choices": [
-          {
-           "value": "tool",
-           "label": "As the tool colours",
-           "held": null
-          },
-          {
-           "value": "chain",
-           "label": "Chain",
-           "held": null
-          },
-          {
-           "value": "charge",
-           "label": "Residue charge",
-           "held": null
-          },
-          {
-           "value": "changed",
-           "label": "Changed residues",
-           "held": null
-          },
-          {
-           "value": "variation",
-           "label": "Variation over the frames",
-           "held": null
-          },
-          {
-           "value": "one",
-           "label": "One colour",
-           "held": null
-          }
+          {"value": "tool", "label": "As the tool colours", "held": null},
+          {"value": "chain", "label": "Chain", "held": null},
+          {"value": "charge", "label": "Residue charge", "held": null},
+          {"value": "changed", "label": "Changed residues", "held": null},
+          {"value": "variation", "label": "Variation over the frames", "held": null},
+          {"value": "one", "label": "One colour", "held": null}
          ],
          "default": null,
          "changed": null,
@@ -593,75 +368,12 @@
          "search": false,
          "columns": null
         },
-        {
-         "id": "layers.0.tint",
-         "label": "One colour",
-         "kind": "colour",
-         "value": "#b9bcc2",
-         "unit": null,
-         "choices": null,
-         "default": null,
-         "changed": null,
-         "refusal": null,
-         "tone": null,
-         "help": null,
-         "terms": null,
-         "hint": null,
-         "held": null,
-         "aside": null,
-         "step": null,
-         "digits": null,
-         "resets": false,
-         "accepts": null,
-         "folder": null,
-         "min": null,
-         "max": null,
-         "lines": null,
-         "search": false,
-         "columns": null
-        },
-        {
-         "id": "layers.0.opacity",
-         "label": "Opacity",
-         "kind": "slider",
-         "value": 1.0,
-         "unit": null,
-         "choices": null,
-         "default": null,
-         "changed": null,
-         "refusal": null,
-         "tone": null,
-         "help": null,
-         "terms": null,
-         "hint": null,
-         "held": null,
-         "aside": null,
-         "step": 0.05,
-         "digits": null,
-         "resets": false,
-         "accepts": null,
-         "folder": null,
-         "min": 0.1,
-         "max": 1.0,
-         "lines": null,
-         "search": false,
-         "columns": null
-        }
+        {"id": "layers.0.tint", "label": "One colour", "kind": "colour", "value": "#b9bcc2", "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+        {"id": "layers.0.opacity", "label": "Opacity", "kind": "slider", "value": 1.0, "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": 0.05, "digits": null, "resets": false, "accepts": null, "folder": null, "min": 0.1, "max": 1.0, "lines": null, "search": false, "columns": null}
        ],
        "pressed": null,
        "actions": [
-        {
-         "id": "remove-layer:0",
-         "label": "Remove layer 1",
-         "icon": "remove",
-         "symbol": null,
-         "primary": false,
-         "held": "A structure is drawn in one layer at least.",
-         "field": null,
-         "confirm": null,
-         "command": null,
-         "args": null
-        }
+        {"id": "remove-layer:0", "label": "Remove layer 1", "icon": "remove", "symbol": null, "primary": false, "held": "A structure is drawn in one layer at least.", "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": null
       }
@@ -672,30 +384,8 @@
     }
    ],
    "actions": [
-    {
-     "id": "add-layer",
-     "label": "Add layer",
-     "icon": null,
-     "symbol": null,
-     "primary": false,
-     "held": null,
-     "field": null,
-     "confirm": null,
-     "command": null,
-     "args": null
-    },
-    {
-     "id": "reset-layers",
-     "label": "Reset layers",
-     "icon": null,
-     "symbol": null,
-     "primary": false,
-     "held": null,
-     "field": null,
-     "confirm": null,
-     "command": null,
-     "args": null
-    }
+    {"id": "add-layer", "label": "Add layer", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null},
+    {"id": "reset-layers", "label": "Reset layers", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
    ],
    "folds": false,
    "folded": false
@@ -707,9 +397,7 @@
      "id": "overlay",
      "tone": "info",
      "title": null,
-     "lines": [
-      "Each charged atom smoothed to at least 0.4 nm, drawn at plus and minus a level."
-     ],
+     "lines": ["Each charged atom smoothed to at least 0.4 nm, drawn at plus and minus a level."],
      "list": null,
      "terms": null,
      "actions": [],
@@ -723,55 +411,27 @@
     {
      "id": "volumes",
      "title": null,
-     "columns": [
-      "Volume"
-     ],
+     "columns": ["Volume"],
      "rows": [
       {
        "id": "full",
        "label": "Charge in 3D",
-       "lines": [
-        "Not drawn."
-       ],
+       "lines": ["Not drawn."],
        "fields": [],
        "pressed": false,
        "actions": [
-        {
-         "id": "overlay:full",
-         "label": "Show charge in 3D",
-         "icon": null,
-         "symbol": null,
-         "primary": false,
-         "held": null,
-         "field": null,
-         "confirm": null,
-         "command": null,
-         "args": null
-        }
+        {"id": "overlay:full", "label": "Show charge in 3D", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": null
       },
       {
        "id": "revolved",
        "label": "Azimuthal mean",
-       "lines": [
-        "Not drawn."
-       ],
+       "lines": ["Not drawn."],
        "fields": [],
        "pressed": false,
        "actions": [
-        {
-         "id": "overlay:revolved",
-         "label": "Show azimuthal mean",
-         "icon": null,
-         "symbol": null,
-         "primary": false,
-         "held": null,
-         "field": null,
-         "confirm": null,
-         "command": null,
-         "args": null
-        }
+        {"id": "overlay:revolved", "label": "Show azimuthal mean", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": null
       }
@@ -792,10 +452,7 @@
      "id": "residue",
      "tone": "info",
      "title": null,
-     "lines": [
-      "Pick a residue on the map, the molecule or Residues.",
-      "The map, the molecule and Residues are linked."
-     ],
+     "lines": ["Pick a residue on the map, the molecule or Residues.", "The map, the molecule and Residues are linked."],
      "list": null,
      "terms": null,
      "actions": [],
@@ -807,18 +464,7 @@
    "fields": [],
    "tables": [],
    "actions": [
-    {
-     "id": "unlink",
-     "label": "Unlink",
-     "icon": null,
-     "symbol": null,
-     "primary": false,
-     "held": null,
-     "field": null,
-     "confirm": null,
-     "command": null,
-     "args": null
-    }
+    {"id": "unlink", "label": "Unlink", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
    ],
    "folds": false,
    "folded": false

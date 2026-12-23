@@ -7,9 +7,7 @@
      "id": "pick",
      "tone": "info",
      "title": null,
-     "lines": [
-      "Pick a model in the table to see what it is and what uses it."
-     ],
+     "lines": ["Pick a model in the table to see what it is and what uses it."],
      "list": null,
      "terms": null,
      "actions": [],

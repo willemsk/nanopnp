@@ -26,7 +26,7 @@ and reach the repository through `tests.REPOSITORY` or `tests.TESTS`, never thro
 | 3 | Cross-implementation comparison (VAL-01 … VAL-06, VAL-16, VAL-17) | hours | nightly, recorded not gated |
 | 4 | Experimental reproduction (VAL-07 … VAL-14) | hours | before a tagged release |
 | `gui` | The browser suite (VER-78, VER-101 … VER-113), in `frame/`, `states/`, `suites/` and `views/` | minutes | every pull request that is ready, in CI's browser legs; never in the push gate |
-| `web/tests/` | The component tests (§7.1), in `frame/`, `suites/` and `views/`, run by `uv run just web-test` | a minute or two | every pull request that is ready, in CI's leg `web`; the push gate where the change reaches the workbench, less those tagged `ci` |
+| `web/tests/` | The component tests (§7.1), in `frame/`, `suites/` and `views/`, run by `uv run just web-test` | a minute or two | every pull request that is ready, in CI's `web-` legs; the push gate where the change reaches the workbench, less those tagged `ci` |
 
 *When* names what the push gate, CI and the nightly run start; the push gate leaves the
 tests marked `ci`, most of them listed in `tests/ci_tests.txt`, to CI (§7.6; RUL-p1000-6). By hand,

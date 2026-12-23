@@ -2,146 +2,38 @@
  {
   "item": "molecular/charged-tube",
   "changes": [
-   {
-    "path": "inputs.pqr.format",
-    "kind": "value",
-    "owner": "molecular",
-    "value": "pqr",
-    "default": "not set",
-    "label": "Format",
-    "target": "molecular/charged-tube",
-    "tool": null
-   },
-   {
-    "path": "inputs.pqr.path",
-    "kind": "value",
-    "owner": "molecular",
-    "value": "../../inputs/atoms.pqr",
-    "default": "not set",
-    "label": "Path",
-    "target": "molecular/charged-tube",
-    "tool": null
-   }
+   {"path": "inputs.pqr.format", "kind": "value", "owner": "molecular", "value": "pqr", "default": "not set", "label": "Format", "target": "molecular/charged-tube", "tool": null},
+   {"path": "inputs.pqr.path", "kind": "value", "owner": "molecular", "value": "../../inputs/atoms.pqr", "default": "not set", "label": "Path", "target": "molecular/charged-tube", "tool": null}
   ]
  },
  {
   "item": "continuum/charged-tube",
   "changes": [
-   {
-    "path": "geometry.reservoir.radius_nm",
-    "kind": "value",
-    "owner": "continuum",
-    "value": "30 nm",
-    "default": "250 nm",
-    "label": "Reservoir radius",
-    "target": "continuum/charged-tube",
-    "tool": null
-   },
-   {
-    "path": "inputs.profile.path",
-    "kind": "value",
-    "owner": "continuum",
-    "value": "../../inputs/profile.yaml",
-    "default": "not set",
-    "label": "Path",
-    "target": "continuum/charged-tube",
-    "tool": null
-   },
-   {
-    "path": "numerics.mesh.size_scale",
-    "kind": "value",
-    "owner": "continuum",
-    "value": "5",
-    "default": "1",
-    "label": "Size scale",
-    "target": "continuum/charged-tube",
-    "tool": null
-   }
+   {"path": "geometry.reservoir.radius_nm", "kind": "value", "owner": "continuum", "value": "30 nm", "default": "250 nm", "label": "Reservoir radius", "target": "continuum/charged-tube", "tool": null},
+   {"path": "inputs.profile.path", "kind": "value", "owner": "continuum", "value": "../../inputs/profile.yaml", "default": "not set", "label": "Path", "target": "continuum/charged-tube", "tool": null},
+   {"path": "numerics.mesh.size_scale", "kind": "value", "owner": "continuum", "value": "5", "default": "1", "label": "Size scale", "target": "continuum/charged-tube", "tool": null}
   ]
  },
  {
   "item": "continuum/cylinder-2nm",
   "changes": [
-   {
-    "path": "geometry.membrane.thickness_nm",
-    "kind": "value",
-    "owner": "continuum",
-    "value": "6 nm",
-    "default": "2.8 nm",
-    "label": "Membrane thickness",
-    "target": "continuum/cylinder-2nm",
-    "tool": null
-   },
-   {
-    "path": "geometry.reservoir.radius_nm",
-    "kind": "value",
-    "owner": "continuum",
-    "value": "10 nm",
-    "default": "250 nm",
-    "label": "Reservoir radius",
-    "target": "continuum/cylinder-2nm",
-    "tool": null
-   },
-   {
-    "path": "numerics.mesh.maxh_nm",
-    "kind": "value",
-    "owner": "continuum",
-    "value": "4 nm",
-    "default": "not set",
-    "label": "Global size",
-    "target": "continuum/cylinder-2nm",
-    "tool": null
-   },
-   {
-    "path": "numerics.mesh.wall_h_nm",
-    "kind": "value",
-    "owner": "continuum",
-    "value": "350 pm",
-    "default": "auto",
-    "label": "Wall",
-    "target": "continuum/cylinder-2nm",
-    "tool": null
-   }
+   {"path": "geometry.membrane.thickness_nm", "kind": "value", "owner": "continuum", "value": "6 nm", "default": "2.8 nm", "label": "Membrane thickness", "target": "continuum/cylinder-2nm", "tool": null},
+   {"path": "geometry.reservoir.radius_nm", "kind": "value", "owner": "continuum", "value": "10 nm", "default": "250 nm", "label": "Reservoir radius", "target": "continuum/cylinder-2nm", "tool": null},
+   {"path": "numerics.mesh.maxh_nm", "kind": "value", "owner": "continuum", "value": "4 nm", "default": "not set", "label": "Global size", "target": "continuum/cylinder-2nm", "tool": null},
+   {"path": "numerics.mesh.wall_h_nm", "kind": "value", "owner": "continuum", "value": "350 pm", "default": "auto", "label": "Wall", "target": "continuum/cylinder-2nm", "tool": null}
   ]
  },
  {
   "item": "physics/charged-tube",
   "changes": [
-   {
-    "path": "physics.model",
-    "kind": "value",
-    "owner": "physics",
-    "value": "pnp-ns",
-    "default": "epnp-ns",
-    "label": "Model",
-    "target": "physics/charged-tube",
-    "tool": null
-   },
-   {
-    "path": "physics.solid_permittivities",
-    "kind": "value",
-    "owner": "physics",
-    "value": "protein 20, membrane 3.2",
-    "default": "none",
-    "label": "Solid permittivities",
-    "target": "physics/charged-tube",
-    "tool": null
-   }
+   {"path": "physics.model", "kind": "value", "owner": "physics", "value": "pnp-ns", "default": "epnp-ns", "label": "Model", "target": "physics/charged-tube", "tool": null},
+   {"path": "physics.solid_permittivities", "kind": "value", "owner": "physics", "value": "protein 20, membrane 3.2", "default": "none", "label": "Solid permittivities", "target": "physics/charged-tube", "tool": null}
   ]
  },
  {
   "item": "physics/nacl-fork",
   "changes": [
-   {
-    "path": "electrolyte.concentration_M",
-    "kind": "value",
-    "owner": "physics",
-    "value": "500 mM",
-    "default": "1 M",
-    "label": "Concentration",
-    "target": "physics/nacl-fork",
-    "tool": null
-   }
+   {"path": "electrolyte.concentration_M", "kind": "value", "owner": "physics", "value": "500 mM", "default": "1 M", "label": "Concentration", "target": "physics/nacl-fork", "tool": null}
   ]
  }
 ]

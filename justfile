@@ -24,9 +24,9 @@ test-parallel:
     OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
         uv run pytest -n auto --dist loadfile
 
-# By these times CI's browser legs are cut (tests/gui/seconds.json). The run's id is the number after
-# /actions/runs/ in its address.
-# Record each browser test's time in a passed CI run
+# By these times CI's browser legs and its component tests' legs are cut (tests/gui/seconds.json and
+# web/tests/seconds.json). The run's id is the number after /actions/runs/ in its address.
+# Record each browser test's and component test file's time in a passed CI run
 gui-seconds run:
     uv run .github/scripts/gui_seconds.py "$1"
 

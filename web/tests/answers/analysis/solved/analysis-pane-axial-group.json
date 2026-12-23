@@ -16,9 +16,7 @@
      "refusal": null,
      "tone": null,
      "help": null,
-     "terms": [
-      "plot-group"
-     ],
+     "terms": ["plot-group"],
      "hint": "Potential φ along axis, shown run",
      "held": null,
      "aside": null,
@@ -40,30 +38,16 @@
      "value": "shown",
      "unit": null,
      "choices": [
-      {
-       "value": "tube-bias",
-       "label": "bias +50 or −50 mV, and 1 more difference",
-       "held": null
-      },
-      {
-       "value": "shown",
-       "label": "charged-tube, +50 mV, 07:02:49",
-       "held": null
-      },
-      {
-       "value": "charged-tube-000000000002",
-       "label": "charged-tube, bias −50 to +50 mV",
-       "held": null
-      }
+      {"value": "tube-bias", "label": "bias +50 or −50 mV, and 1 more difference", "held": null},
+      {"value": "shown", "label": "charged-tube, +50 mV, 07:02:49", "held": null},
+      {"value": "charged-tube-000000000002", "label": "charged-tube, bias −50 to +50 mV", "held": null}
      ],
      "default": null,
      "changed": null,
      "refusal": null,
      "tone": null,
      "help": null,
-     "terms": [
-      "data-node"
-     ],
+     "terms": ["data-node"],
      "hint": null,
      "held": null,
      "aside": null,
@@ -84,13 +68,7 @@
      "kind": "choice",
      "value": "axis",
      "unit": null,
-     "choices": [
-      {
-       "value": "axis",
-       "label": "Cut axis, r = 0 nm",
-       "held": null
-      }
-     ],
+     "choices": [{"value": "axis", "label": "Cut axis, r = 0 nm", "held": null}],
      "default": null,
      "changed": null,
      "refusal": null,
@@ -125,18 +103,7 @@
        "fields": [],
        "pressed": true,
        "actions": [
-        {
-         "id": "quantities:potential",
-         "label": "Show or hide",
-         "icon": null,
-         "symbol": null,
-         "primary": false,
-         "held": null,
-         "field": null,
-         "confirm": null,
-         "command": null,
-         "args": null
-        }
+        {"id": "quantities:potential", "label": "Show or hide", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": null
       },
@@ -147,18 +114,7 @@
        "fields": [],
        "pressed": false,
        "actions": [
-        {
-         "id": "quantities:c_Cl-_mol_m3",
-         "label": "Show or hide",
-         "icon": null,
-         "symbol": null,
-         "primary": false,
-         "held": null,
-         "field": null,
-         "confirm": null,
-         "command": null,
-         "args": null
-        }
+        {"id": "quantities:c_Cl-_mol_m3", "label": "Show or hide", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": null
       },
@@ -169,18 +125,7 @@
        "fields": [],
        "pressed": false,
        "actions": [
-        {
-         "id": "quantities:c_Na+_mol_m3",
-         "label": "Show or hide",
-         "icon": null,
-         "symbol": null,
-         "primary": false,
-         "held": null,
-         "field": null,
-         "confirm": null,
-         "command": null,
-         "args": null
-        }
+        {"id": "quantities:c_Na+_mol_m3", "label": "Show or hide", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": null
       },
@@ -191,18 +136,7 @@
        "fields": [],
        "pressed": false,
        "actions": [
-        {
-         "id": "quantities:p_Pa",
-         "label": "Show or hide",
-         "icon": null,
-         "symbol": null,
-         "primary": false,
-         "held": null,
-         "field": null,
-         "confirm": null,
-         "command": null,
-         "args": null
-        }
+        {"id": "quantities:p_Pa", "label": "Show or hide", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": null
       },
@@ -213,18 +147,7 @@
        "fields": [],
        "pressed": false,
        "actions": [
-        {
-         "id": "quantities:u_r",
-         "label": "Show or hide",
-         "icon": null,
-         "symbol": null,
-         "primary": false,
-         "held": null,
-         "field": null,
-         "confirm": null,
-         "command": null,
-         "args": null
-        }
+        {"id": "quantities:u_r", "label": "Show or hide", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": null
       },
@@ -235,18 +158,7 @@
        "fields": [],
        "pressed": false,
        "actions": [
-        {
-         "id": "quantities:u_z",
-         "label": "Show or hide",
-         "icon": null,
-         "symbol": null,
-         "primary": false,
-         "held": null,
-         "field": null,
-         "confirm": null,
-         "command": null,
-         "args": null
-        }
+        {"id": "quantities:u_z", "label": "Show or hide", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": null
       }
@@ -271,21 +183,9 @@
      "value": "pdf",
      "unit": null,
      "choices": [
-      {
-       "value": "pdf",
-       "label": "PDF",
-       "held": null
-      },
-      {
-       "value": "svg",
-       "label": "SVG",
-       "held": null
-      },
-      {
-       "value": "png",
-       "label": "PNG",
-       "held": null
-      }
+      {"value": "pdf", "label": "PDF", "held": null},
+      {"value": "svg", "label": "SVG", "held": null},
+      {"value": "png", "label": "PNG", "held": null}
      ],
      "default": null,
      "changed": null,
@@ -313,18 +213,7 @@
      "kind": "choice",
      "value": "85",
      "unit": null,
-     "choices": [
-      {
-       "value": "85",
-       "label": "85 mm",
-       "held": null
-      },
-      {
-       "value": "175",
-       "label": "175 mm",
-       "held": null
-      }
-     ],
+     "choices": [{"value": "85", "label": "85 mm", "held": null}, {"value": "175", "label": "175 mm", "held": null}],
      "default": null,
      "changed": null,
      "refusal": null,
@@ -351,18 +240,7 @@
      "kind": "choice",
      "value": "300",
      "unit": null,
-     "choices": [
-      {
-       "value": "300",
-       "label": "300 dpi",
-       "held": null
-      },
-      {
-       "value": "600",
-       "label": "600 dpi",
-       "held": null
-      }
-     ],
+     "choices": [{"value": "300", "label": "300 dpi", "held": null}, {"value": "600", "label": "600 dpi", "held": null}],
      "default": null,
      "changed": null,
      "refusal": null,
@@ -389,18 +267,7 @@
      "kind": "choice",
      "value": "csv",
      "unit": null,
-     "choices": [
-      {
-       "value": "csv",
-       "label": "CSV",
-       "held": null
-      },
-      {
-       "value": "npz",
-       "label": "NPZ",
-       "held": null
-      }
-     ],
+     "choices": [{"value": "csv", "label": "CSV", "held": null}, {"value": "npz", "label": "NPZ", "held": null}],
      "default": null,
      "changed": null,
      "refusal": null,
@@ -434,10 +301,7 @@
      "field": null,
      "confirm": null,
      "command": "analysis:save",
-     "args": {
-      "group": "axial",
-      "kind": "figure"
-     }
+     "args": {"group": "axial", "kind": "figure"}
     },
     {
      "id": "save-data",
@@ -449,10 +313,7 @@
      "field": null,
      "confirm": null,
      "command": "analysis:save",
-     "args": {
-      "group": "axial",
-      "kind": "data"
-     }
+     "args": {"group": "axial", "kind": "data"}
     },
     {
      "id": "copy-python",
@@ -464,9 +325,7 @@
      "field": null,
      "confirm": null,
      "command": "analysis:copy-python",
-     "args": {
-      "group": "axial"
-     }
+     "args": {"group": "axial"}
     },
     {
      "id": "open-notebook",
@@ -478,9 +337,7 @@
      "field": null,
      "confirm": null,
      "command": "analysis:open-notebook",
-     "args": {
-      "group": "axial"
-     }
+     "args": {"group": "axial"}
     }
    ],
    "folds": false,

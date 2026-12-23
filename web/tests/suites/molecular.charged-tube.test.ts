@@ -47,7 +47,7 @@ test("test_ver106_k_a_pqr_models_building_rows_show_no_state_their_values_held_a
     expect(state).toBe("none");
     expect(word).not.toBe("");
     await pressed(`${row(tool)}[data-state='none']`);
-    expect((await found(row(tool))).title).toBe(`${titles[`molecular:${tool}`]}: ${word}`);
+    await eventually(() => all(row(tool))[0]?.title).toBe(`${titles[`molecular:${tool}`]}: ${word}`);
     await found(form(tool, "[data-table='built']"));
     expect(fields(tool).length).toBeGreaterThan(0);
     for (const { id, held } of fields(tool)) {

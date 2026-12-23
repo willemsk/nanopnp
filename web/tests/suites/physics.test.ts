@@ -5,8 +5,9 @@ import { beforeAll, beforeEach, expect, test } from "vitest";
 import { commands, userEvent } from "vitest/browser";
 import type { EquationsScene, MapHead, PlotScene, TableScene } from "../../src/scenes";
 import type { Arrays } from "../../src/workbench-api";
-import { all, eventually, focusedField, found, pressed, settled } from "../frame/frame";
+import { all, eventually, first, focused, focusedField, found, pressed, settled } from "../frame/frame";
 import { type OpenPage, openPage } from "../page";
+import { still } from "../views/helpers";
 
 const NAME = "charged-tube";
 const ITEM = `physics/${NAME}`;
@@ -183,21 +184,20 @@ test("test_ver104_c_another_model_changes_the_file_as_choose_physics_and_undo_re
   });
   const chosen = (): string | undefined =>
     all(`${field("equations", MODEL)} button.np-SelectButton`)[0]?.textContent?.trim();
-  const flow = async (): Promise<boolean> =>
-    (await found<HTMLInputElement>(`${field("equations", "physics.flow")} input`)).checked;
-  const recorded = chosen();
+  const flow = (): boolean => first<HTMLInputElement>(`${field("equations", "physics.flow")} input`).checked;
+  const recorded = await still(chosen);
   await choose("equations", MODEL, "pnp");
-  const said = await found(form("equations", "[data-note='chosen']"));
+  const said = (): string | null => first(form("equations", "[data-note='chosen']")).textContent;
+  await eventually(said).toContain("Model set to pnp");
   expect(sent()).toEqual([["physics:equations", MODEL, "pnp"]]);
-  expect(said.textContent).toContain("Model set to pnp");
-  expect(said.textContent).toContain("Flow: unset → off");
-  expect(chosen()).not.toBe(recorded);
-  expect(await flow()).toBe(false);
+  await eventually(said).toContain("Flow: unset → off");
+  await eventually(chosen).not.toBe(recorded);
+  await eventually(flow).toBe(false);
   await pressed(form("equations", "[data-note='chosen'] [data-action='undo']"));
   await eventually(() => all(form("equations", "[data-note='chosen']"))).toHaveLength(0);
   expect(sent().slice(1)).toEqual([["physics:equations", "undo"]]);
   await eventually(chosen).toBe(recorded);
-  expect(await flow()).toBe(true);
+  await eventually(flow).toBe(true);
   expect(page.errors).toEqual([]);
 });
 
@@ -225,10 +225,11 @@ test("test_ver104_d_a_refused_pair_of_switches_is_a_problem_whose_link_focuses_i
   ]);
   await pressed(".np-Problems li .np-Link");
   await eventually(() => [page.state().suite, focusedField()]).toEqual(["physics", PAIR[0]]);
-  const selected = all("[role=row][aria-selected=true] [data-tool-row]").map((each) => each.dataset.toolRow);
-  expect(selected).toEqual([`${ITEM}#physics:equations`]);
-  const on = PAIR.map((path) => all<HTMLInputElement>(`${field("equations", path)} input`)[0].checked);
-  expect(on).toEqual([true, true]);
+  await eventually(() =>
+    all("[role=row][aria-selected=true] [data-tool-row]").map((each) => each.dataset.toolRow),
+  ).toEqual([`${ITEM}#physics:equations`]);
+  const on = () => PAIR.map((path) => first<HTMLInputElement>(`${field("equations", path)} input`).checked);
+  await eventually(on).toEqual([true, true]);
 });
 
 // -- (e) Electrolyte ----------------------------------------------------------------------------------------------
@@ -271,16 +272,16 @@ test("test_ver104_e_the_electrolyte_plots_table_holds_the_librarys_chart_in_the_
   const expected = (): ReturnType<typeof cells> =>
     scene<PlotScene>("electrolyte").table.rows.map((row) => row.map(({ value, text }) => ({ value, text })));
   // The table opens on the plot drawn, and follows the correction once the view has read again.
-  const first = expected();
-  await eventually(cells).toEqual(first);
+  const recorded = expected();
+  await eventually(cells).toEqual(recorded);
   await choose("electrolyte", DIFFUSIVITY, SHIPPED);
   await eventually(cells).toHaveLength(40);
   expect(sent()).toEqual([
     ["physics:equations", MODEL, "epnp-ns"],
     ["physics:electrolyte", DIFFUSIVITY, SHIPPED],
   ]);
-  expect(cells()).toEqual(expected());
-  expect(first).toHaveLength(120);
+  await eventually(cells).toEqual(expected());
+  expect(recorded).toHaveLength(120);
 });
 
 // -- (f), (g) Conditions ------------------------------------------------------------------------------------------
@@ -303,6 +304,8 @@ function pixel(view: string, [r, z]: Point): { x: number; y: number } {
     y: plot.top + plot.height / 2 - (z - camera.centre[1]) * camera.scale,
   };
 }
+/** Wait until the map's camera and its plot stand still: a pointer aims by them. */
+const settledMap = (view: string): Promise<unknown> => still(() => [probeOf(view).camera, probeOf(view).plot]);
 interface Drawn {
   id: string;
   role?: string;
@@ -336,10 +339,10 @@ test("test_ver104_f_a_boundary_picked_by_keys_and_by_a_click_is_drawn_picked_and
   const standsPicked = async (role: string): Promise<void> => {
     await eventually(() => probe().picked).toEqual([`role-${role}`]);
     await found(form("conditions", `[data-table='roles'] [data-row='${role}'] [aria-pressed='true']`));
-    expect(all(form("conditions", "[aria-pressed='true']"))).toHaveLength(1);
+    await eventually(() => all(form("conditions", "[aria-pressed='true']"))).toHaveLength(1);
   };
 
-  (await found(".np-map", panel(view))).focus();
+  await focused(() => found(".np-map", panel(view)));
   // The keys reach the solids' domains too: the first boundary is chosen.
   let byKeys: string | undefined;
   for (let presses = 0; presses < 12 && byKeys === undefined; presses += 1) {
@@ -361,6 +364,7 @@ test("test_ver104_f_a_boundary_picked_by_keys_and_by_a_click_is_drawn_picked_and
     const length = Math.hypot(r1 - r0, z1 - z0);
     if (length > longest) [longest, middle] = [length, [(r0 + r1) / 2, (z0 + z1) / 2]];
   }
+  await settledMap(view);
   await commands.mouse([{ do: "click", ...pixel(view, middle) }]);
   await standsPicked(other);
   expect(written("pick").map((each) => each.id)).toEqual([byKeys, other]);
@@ -468,10 +472,11 @@ test("test_ver104_i_a_value_exposed_stands_under_its_leaf_and_is_listed_under_it
   const row = form("exposed", `[data-table='exposed'] [data-row='${TEMPERATURE}']`);
   await found(row);
   expect(sent()).toEqual([["physics:exposed", "expose", TEMPERATURE]]);
-  expect(all(`${row} .np-TableLabel`)[0].textContent).toMatch(new RegExp(`^${LABEL}`));
-  expect(all<HTMLInputElement>(`${row} [data-field='exposed:${TEMPERATURE}:name'] input`)[0].value).toBe(LEAF);
+  await eventually(() => first(`${row} .np-TableLabel`).textContent).toMatch(new RegExp(`^${LABEL}`));
+  const name = `${row} [data-field='exposed:${TEMPERATURE}:name'] input`;
+  await eventually(() => first<HTMLInputElement>(name).value).toBe(LEAF);
   await eventually(listed).toHaveLength(recorded + 1);
-  expect(listed().find(([label]) => label === LABEL)?.[1]).toBe(LEAF);
+  await eventually(() => listed().find(([label]) => label === LABEL)?.[1]).toBe(LEAF);
 });
 
 test("test_ver104_h_another_study_shown_in_changes_the_note_and_each_open_view_reads_again", {
@@ -497,7 +502,7 @@ test("test_ver104_h_another_study_shown_in_changes_the_note_and_each_open_view_r
   );
   const revs = NAMES.map((tool) => revision(viewOf(tool)));
   await choose("equations", "shown-in", "other");
-  expect((await found(status)).textContent).toContain("preview");
+  await eventually(() => first(status).textContent).toContain("preview");
   expect(sent()).toEqual([["physics:equations", "shown-in", "other"]]);
   for (const [index, tool] of NAMES.entries())
     await eventually(() => revision(viewOf(tool))).toBeGreaterThan(revs[index]);
@@ -523,38 +528,38 @@ test("test_ver118_o_a_clone_then_its_text_edited_and_left_stand_in_the_copys_own
     }
     fieldOf("electrolyte", path ?? "").value = value;
   });
-  (await found(form("electrolyte", "[data-action='clone']"))).focus();
+  await focused(form("electrolyte", "[data-action='clone']"));
   await userEvent.keyboard("{Enter}");
-  const box = await found<HTMLTextAreaElement>(`${field("electrolyte", "parameters-text")} textarea`);
-  expect(box.value).toBe(TEXT);
-  const chosen = all(`${field("electrolyte", "electrolyte.parameters")} button.np-SelectButton`)[0];
-  expect(chosen.textContent).toContain(`${SHIPPED}-copy`);
+  const box = `${field("electrolyte", "parameters-text")} textarea`;
+  await eventually(() => first<HTMLTextAreaElement>(box).value).toBe(TEXT);
+  const chosen = `${field("electrolyte", "electrolyte.parameters")} button.np-SelectButton`;
+  await eventually(() => first(chosen).textContent).toContain(`${SHIPPED}-copy`);
   const edited = `${TEXT}# Edited in the workbench.\n`;
-  await userEvent.fill(box, edited);
+  await userEvent.fill(await found(box), edited);
   await userEvent.tab();
   await eventually(sent).toEqual([
     ["physics:electrolyte", "clone"],
     ["physics:electrolyte", "parameters-text", edited],
   ]);
   await settled(page);
-  expect(all<HTMLTextAreaElement>(`${field("electrolyte", "parameters-text")} textarea`)[0].value).toBe(edited);
+  await eventually(() => first<HTMLTextAreaElement>(box).value).toBe(edited);
   expect(page.errors).toEqual([]);
 });
 
 test("test_ver118_o_a_section_pnp_ns_reads_none_of_shows_its_sentence_folded_and_unfolds_by_a_click", async () => {
   // A section open with its controls on, or folded with no word of why, is the audit's finding.
   await select("electrolyte");
-  const section = await found(form("electrolyte", "section[data-folds][aria-label='Corrections']"));
+  const section = form("electrolyte", "section[data-folds][aria-label='Corrections']");
   const [said] = sections("electrolyte").find((each) => each.title === "Corrections")?.notes ?? [];
   const sentence = said.lines.join(" ");
-  const [body] = all(".np-SectionBody", section);
-  expect(section.dataset.folded).toBe("true");
-  expect(body.checkVisibility()).toBe(false);
-  expect(section.textContent).toContain(sentence);
-  await pressed(() => found("[data-fold]", section));
-  await eventually(() => all("[data-fold]", section)[0].getAttribute("aria-expanded")).toBe("true");
-  await eventually(() => body.checkVisibility()).toBe(true);
-  expect(all(`[data-field='${DIFFUSIVITY}'][data-held]`, section)[0].checkVisibility()).toBe(true);
+  const shown = (): boolean => first(`${section} .np-SectionBody`).checkVisibility();
+  await eventually(() => first(section).dataset.folded).toBe("true");
+  await eventually(shown).toBe(false);
+  await eventually(() => first(section).textContent).toContain(sentence);
+  await pressed(`${section} [data-fold]`);
+  await eventually(() => first(`${section} [data-fold]`).getAttribute("aria-expanded")).toBe("true");
+  await eventually(shown).toBe(true);
+  await eventually(() => first(`${section} [data-field='${DIFFUSIVITY}'][data-held]`).checkVisibility()).toBe(true);
   expect(sentence).toBe("pnp-ns reads none of these values. Choose another model in Equations.");
   expect(page.errors).toEqual([]);
 });
@@ -609,6 +614,7 @@ test("test_ver118_o_a_click_inside_the_protein_shows_its_permittivity_focused_an
   );
   const { at, depth } = inside(ring);
   // The protein is a thin strip beside the pore: the wheel zooms in on it until a click there is clear of its lines.
+  await settledMap(view);
   for (let turns = 0; turns < 20 && depth * probeOf(view).camera.scale < CLEAR_OF_LINES_PX; turns += 1) {
     const { scale } = probeOf(view).camera;
     await commands.mouse([
@@ -616,12 +622,13 @@ test("test_ver118_o_a_click_inside_the_protein_shows_its_permittivity_focused_an
       { do: "wheel", dy: -200 },
     ]);
     await eventually(() => probeOf(view).camera.scale).toBeGreaterThan(scale);
+    await settledMap(view);
   }
   expect(depth * probeOf(view).camera.scale).toBeGreaterThanOrEqual(CLEAR_OF_LINES_PX);
   await commands.mouse([{ do: "click", ...pixel(view, at) }]);
   await found(form("conditions", "[data-table='solids'] [data-row='protein'][data-pressed]"));
   await eventually(focusedField).toBe(PROTEIN);
-  expect(all(form("conditions", "[data-pressed]"))).toHaveLength(1);
+  await eventually(() => all(form("conditions", "[data-pressed]"))).toHaveLength(1);
   expect(written("pick").map((each) => each.id)).toEqual(["solid:protein"]);
   expect(page.errors).toEqual([]);
 });

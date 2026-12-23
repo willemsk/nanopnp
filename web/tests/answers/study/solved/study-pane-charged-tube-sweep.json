@@ -11,25 +11,15 @@
      "value": "stepped",
      "unit": null,
      "choices": [
-      {
-       "value": "every",
-       "label": "Every combination",
-       "held": null
-      },
-      {
-       "value": "stepped",
-       "label": "Stepped list",
-       "held": null
-      }
+      {"value": "every", "label": "Every combination", "held": null},
+      {"value": "stepped", "label": "Stepped list", "held": null}
      ],
      "default": null,
      "changed": null,
      "refusal": null,
      "tone": null,
      "help": "The sweep runs the study once a point.",
-     "terms": [
-      "sweep"
-     ],
+     "terms": ["sweep"],
      "hint": "Point k takes each row's k-th value; a row of one value keeps it.",
      "held": null,
      "aside": null,
@@ -49,58 +39,18 @@
     {
      "id": "axes",
      "title": "Axes",
-     "columns": [
-      "Axis",
-      "Values"
-     ],
+     "columns": ["Axis", "Values"],
      "rows": [
       {
        "id": "axis-0",
        "label": "bias, V",
        "lines": [],
        "fields": [
-        {
-         "id": "axis:0",
-         "label": "Values of bias, V",
-         "kind": "text",
-         "value": "-0.05, 0.05",
-         "unit": null,
-         "choices": null,
-         "default": null,
-         "changed": null,
-         "refusal": null,
-         "tone": null,
-         "help": null,
-         "terms": null,
-         "hint": "Values apart by commas.",
-         "held": null,
-         "aside": null,
-         "step": null,
-         "digits": null,
-         "resets": false,
-         "accepts": null,
-         "folder": null,
-         "min": null,
-         "max": null,
-         "lines": null,
-         "search": false,
-         "columns": null
-        }
+        {"id": "axis:0", "label": "Values of bias, V", "kind": "text", "value": "-0.05, 0.05", "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "Values apart by commas.", "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
        ],
        "pressed": null,
        "actions": [
-        {
-         "id": "remove-axis:0",
-         "label": "Remove axis",
-         "icon": "remove",
-         "symbol": null,
-         "primary": false,
-         "held": null,
-         "field": null,
-         "confirm": null,
-         "command": null,
-         "args": null
-        }
+        {"id": "remove-axis:0", "label": "Remove axis", "icon": "remove", "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": null
       }
@@ -125,36 +75,12 @@
      "value": null,
      "unit": null,
      "choices": [
-      {
-       "value": "models.molecular",
-       "label": "Molecular model",
-       "held": null
-      },
-      {
-       "value": "models.continuum",
-       "label": "Continuum model",
-       "held": null
-      },
-      {
-       "value": "models.physics",
-       "label": "Physics model",
-       "held": null
-      },
-      {
-       "value": "charge.ph",
-       "label": "pH",
-       "held": null
-      },
-      {
-       "value": "numerics.mesh.size_scale",
-       "label": "size_scale",
-       "held": null
-      },
-      {
-       "value": "electrolyte.concentration_M",
-       "label": "concentration, M",
-       "held": null
-      }
+      {"value": "models.molecular", "label": "Molecular model", "held": null},
+      {"value": "models.continuum", "label": "Continuum model", "held": null},
+      {"value": "models.physics", "label": "Physics model", "held": null},
+      {"value": "charge.ph", "label": "pH", "held": null},
+      {"value": "numerics.mesh.size_scale", "label": "size_scale", "held": null},
+      {"value": "electrolyte.concentration_M", "label": "concentration, M", "held": null}
      ],
      "default": null,
      "changed": null,
@@ -189,14 +115,9 @@
      "id": "plan",
      "tone": "info",
      "title": null,
-     "lines": [
-      "Waves: 2, over 2 points.",
-      "It builds 2 case, 2 quantities, 2 report."
-     ],
+     "lines": ["Waves: 2, over 2 points.", "It builds 2 case, 2 quantities, 2 report."],
      "list": null,
-     "terms": [
-      "wave"
-     ],
+     "terms": ["wave"],
      "actions": [],
      "detail": null,
      "verdict": false,
@@ -206,18 +127,7 @@
    "fields": [],
    "tables": [],
    "actions": [
-    {
-     "id": "sweep",
-     "label": "Run sweep",
-     "icon": null,
-     "symbol": null,
-     "primary": true,
-     "held": null,
-     "field": null,
-     "confirm": null,
-     "command": null,
-     "args": null
-    }
+    {"id": "sweep", "label": "Run sweep", "icon": null, "symbol": null, "primary": true, "held": null, "field": null, "confirm": null, "command": null, "args": null}
    ],
    "folds": false,
    "folded": false

@@ -1,20 +1,8 @@
 {
  "study/charged-tube": {
-  "study:overview": {
-   "state": "none",
-   "word": ""
-  },
-  "study:setup": {
-   "state": "none",
-   "word": ""
-  },
-  "study:sweep": {
-   "state": "none",
-   "word": ""
-  },
-  "study:runs": {
-   "state": "empty",
-   "word": "no run"
-  }
+  "study:overview": {"state": "none", "word": ""},
+  "study:setup": {"state": "none", "word": ""},
+  "study:sweep": {"state": "none", "word": ""},
+  "study:runs": {"state": "empty", "word": "no run"}
  }
 }

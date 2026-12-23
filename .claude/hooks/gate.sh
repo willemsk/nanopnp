@@ -589,7 +589,7 @@ else
         # The front end is built and linted (Biome) before the tests, as in CI's tier1 and gui legs.
         check "front end" uv run just web
         # Each draws one view, or the whole page, in a headless Chromium over recorded answers. Those
-        # tagged `ci`, over 3 s each, are left to CI's leg `web` (RUL-0.1015-4).
+        # tagged `ci`, over 3 s each, are left to CI's `web-` legs (RUL-0.1015-4).
         if $workbench; then
             before=$SECONDS
             check "component tests" uv run just web-test '--tags-filter=!ci'

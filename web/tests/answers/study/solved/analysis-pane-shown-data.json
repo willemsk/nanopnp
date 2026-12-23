@@ -6,18 +6,7 @@
    "fields": [],
    "tables": [],
    "actions": [
-    {
-     "id": "runs",
-     "label": "Open in Runs",
-     "icon": null,
-     "symbol": null,
-     "primary": false,
-     "held": null,
-     "field": null,
-     "confirm": null,
-     "command": null,
-     "args": null
-    }
+    {"id": "runs", "label": "Open in Runs", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
    ],
    "folds": false,
    "folded": false
@@ -31,22 +20,9 @@
      "title": "7 changed settings",
      "lines": [],
      "list": null,
-     "terms": [
-      "switch"
-     ],
+     "terms": ["switch"],
      "actions": [
-      {
-       "id": "deviations",
-       "label": "Show list",
-       "icon": null,
-       "symbol": null,
-       "primary": false,
-       "held": null,
-       "field": null,
-       "confirm": null,
-       "command": null,
-       "args": null
-      }
+      {"id": "deviations", "label": "Show list", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
      ],
      "detail": null,
      "verdict": false,
@@ -66,9 +42,7 @@
      "refusal": null,
      "tone": null,
      "help": null,
-     "terms": [
-      "data-node"
-     ],
+     "terms": ["data-node"],
      "hint": "charged-tube, +50 mV, 07:24:56",
      "held": null,
      "aside": null,
@@ -90,23 +64,11 @@
      "title": "Quantities",
      "columns": [],
      "rows": [
-      {
-       "id": "bias",
-       "label": "bias",
-       "lines": [
-        "50 mV"
-       ],
-       "fields": [],
-       "pressed": null,
-       "actions": [],
-       "group": null
-      },
+      {"id": "bias", "label": "bias", "lines": ["50 mV"], "fields": [], "pressed": null, "actions": [], "group": null},
       {
        "id": "clamp activations",
        "label": "clamp activations",
-       "lines": [
-        "0"
-       ],
+       "lines": ["0"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -115,9 +77,7 @@
       {
        "id": "conductance",
        "label": "conductance",
-       "lines": [
-        "34.23 nS"
-       ],
+       "lines": ["34.23 nS"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -126,9 +86,7 @@
       {
        "id": "current",
        "label": "current",
-       "lines": [
-        "1.712 nA"
-       ],
+       "lines": ["1.712 nA"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -137,9 +95,7 @@
       {
        "id": "currents (Cl-)",
        "label": "currents (Cl-)",
-       "lines": [
-        "1.044 nA"
-       ],
+       "lines": ["1.044 nA"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -148,9 +104,7 @@
       {
        "id": "currents (Na+)",
        "label": "currents (Na+)",
-       "lines": [
-        "0.6677 nA"
-       ],
+       "lines": ["0.6677 nA"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -159,9 +113,7 @@
       {
        "id": "indicator band",
        "label": "indicator band",
-       "lines": [
-        "-1.12 to 1.12 nm"
-       ],
+       "lines": ["-1.12 to 1.12 nm"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -170,9 +122,7 @@
       {
        "id": "route agreement (indicator)",
        "label": "route agreement (indicator)",
-       "lines": [
-        "1.712 nA"
-       ],
+       "lines": ["1.712 nA"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -181,9 +131,7 @@
       {
        "id": "route agreement (reaction)",
        "label": "route agreement (reaction)",
-       "lines": [
-        "1.712 nA"
-       ],
+       "lines": ["1.712 nA"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -192,9 +140,7 @@
       {
        "id": "route agreement (relative difference)",
        "label": "route agreement (relative difference)",
-       "lines": [
-        "1.992e-10"
-       ],
+       "lines": ["1.992e-10"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -203,9 +149,7 @@
       {
        "id": "routes checked",
        "label": "routes checked",
-       "lines": [
-        "yes"
-       ],
+       "lines": ["yes"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -214,9 +158,7 @@
       {
        "id": "stabilisation currents (Cl-)",
        "label": "stabilisation currents (Cl-)",
-       "lines": [
-        "0 nA"
-       ],
+       "lines": ["0 nA"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -225,9 +167,7 @@
       {
        "id": "stabilisation currents (Na+)",
        "label": "stabilisation currents (Na+)",
-       "lines": [
-        "0 nA"
-       ],
+       "lines": ["0 nA"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -236,9 +176,7 @@
       {
        "id": "two pi included",
        "label": "two pi included",
-       "lines": [
-        "yes"
-       ],
+       "lines": ["yes"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -257,9 +195,7 @@
       {
        "id": "study",
        "label": "Study",
-       "lines": [
-        "charged-tube"
-       ],
+       "lines": ["charged-tube"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -268,9 +204,7 @@
       {
        "id": "follows",
        "label": "Follows",
-       "lines": [
-        "the project's newest run, whichever study"
-       ],
+       "lines": ["the project's newest run, whichever study"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -279,9 +213,7 @@
       {
        "id": "run",
        "label": "Run",
-       "lines": [
-        "charged-tube, +50 mV, 07:24:56"
-       ],
+       "lines": ["charged-tube, +50 mV, 07:24:56"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -290,9 +222,7 @@
       {
        "id": "folder",
        "label": "Folder",
-       "lines": [
-        "runs/charged-tube/000000000001"
-       ],
+       "lines": ["runs/charged-tube/000000000001"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -301,9 +231,7 @@
       {
        "id": "written",
        "label": "Written",
-       "lines": [
-        "2026-12-23 07:24:56 UTC"
-       ],
+       "lines": ["2026-12-23 07:24:56 UTC"],
        "fields": [],
        "pressed": null,
        "actions": [],

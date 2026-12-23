@@ -5,24 +5,9 @@
    "name": "charged-tube",
    "refused": false,
    "models": {
-    "molecular": {
-     "name": "charged-tube",
-     "item": "molecular/charged-tube",
-     "fork": false,
-     "users": 1
-    },
-    "continuum": {
-     "name": "charged-tube",
-     "item": "continuum/charged-tube",
-     "fork": false,
-     "users": 1
-    },
-    "physics": {
-     "name": "charged-tube",
-     "item": "physics/charged-tube",
-     "fork": false,
-     "users": 1
-    }
+    "molecular": {"name": "charged-tube", "item": "molecular/charged-tube", "fork": false, "users": 1},
+    "continuum": {"name": "charged-tube", "item": "continuum/charged-tube", "fork": false, "users": 1},
+    "physics": {"name": "charged-tube", "item": "physics/charged-tube", "fork": false, "users": 1}
    },
    "paired": true,
    "runs": 0,

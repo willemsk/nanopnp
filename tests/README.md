@@ -25,9 +25,10 @@ repository and this folder.
 The workbench's component tests stand outside this folder, in `web/tests/` (§7.1). Each draws one view,
 or the whole page, in a headless Chromium over answers recorded from the workbench's server, and
 `uv run just web-test` runs them. A claim about the page alone is tested there, and one about the server
-alone in `tier1/gui/`; the browser suite keeps what needs both together. CI runs them in `tests (web)`,
-and the push gate where the change reaches `web/`, `src/nanopnp/gui/` or `docs/design/tokens.css`, less
-those tagged `ci`, which take over 3 s each.
+alone in `tier1/gui/`; the browser suite keeps what needs both together. CI runs them in `tests (web-1)`
+and `tests (web-2)`, cut by each file's time in `web/tests/seconds.json`, and the push gate where the
+change reaches `web/`, `src/nanopnp/gui/` or `docs/design/tokens.css`, less those tagged `ci`, which take
+over 3 s each.
 `tier1/gui/test_gui_answers.py` holds each recorded answer to the server's (VER-122), and
 `uv run just web-answers <suite>/<state>` records a folder of `web/tests/answers/` again.
 
@@ -45,7 +46,7 @@ example 01, while it solves in under 60 s, and example 02's charged ePNP-NS walk
 `(tier1 or tier2) and not ci`, so none of the suite (RUL-8.30-4), which CI runs on every pull
 request that is ready in `tests (gui-1)` and `tests (gui-2)`: `--gui-shard K/N` (`gui/gui_shards.py`)
 cuts it by each test's time in `gui/seconds.json`, which `uv run just gui-seconds <run>` records from
-a CI run, and a test with no time yet counts as the median one. Tier 1 refuses a test that takes a browser
+a CI run, as it does the component files' times, and a test with no time yet counts as the median one. Tier 1 refuses a test that takes a browser
 (`tier1/conftest.py`). `ci` keeps a per-push test out of the push gate and in CI's pull-request
 legs (§7.6; RUL-p822-2, RUL-p1000-6). `tests/ci_tests.txt` lists the tests that get it: those that cost
 1.5 s or more on four cores, each shared fixture's time split among the tests that use it

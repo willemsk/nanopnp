@@ -2,7 +2,7 @@
 #
 # - a pull request that is ready: one ubuntu leg on Python 3.14. `lint`, `docs`, the
 #   per-push selection as two shards (Tier 1, Tier 2), the browser suite in two legs,
-#   and `CI result`, the one required check;
+#   the component tests in two, and `CI result`, the one required check;
 # - a draft: `lint`, `docs` and `draft result`. Marking it ready starts the run above, and
 #   until that run ends the pull request has no `CI result`, so it cannot be merged;
 # - a dispatch with `early: true`: a ready pull request's legs on a branch, with `early
@@ -242,7 +242,8 @@ jobs:
   # `nightly` walks; section 8.2.13 N4), in two shards: Tier 1 and Tier 2,
   # selected by marker, so they partition the selection; and the browser suite
   # (section 7.1) in two legs, which partition it by the tests' times. The
-  # component tests of web/tests/ (section 7.1) run in a leg of their own, `web`.
+  # component tests of web/tests/ (section 7.1) run in two legs of their own, `web-1` and
+  # `web-2`, cut by the files' times.
   tests:
     name: tests (${{ matrix.shard }})
     needs: changes
@@ -253,14 +254,16 @@ jobs:
     # ubuntu-latest once Playwright's dependency list knows 26.04.
     runs-on: ubuntu-24.04
     # The browser suite's tests take ~9 min in all (tests/gui/seconds.json), so ~3 min
-    # in each of its two legs of two workers, with ~65 s of set-up.
+    # in each of its two legs of two workers, with ~65 s of set-up. The component tests
+    # are estimated at ~4.5 min in each of their two legs, with ~50 s of set-up.
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         # Tiers 1 and 2, and the browser suite's legs (SPECIFICATION.md section
-        # 7.1), which `--gui-shard` cuts by the tests' recorded times. To change
-        # their number, add or drop the last `gui-` line: the step below counts them.
+        # 7.1), which `--gui-shard` cuts by the tests' recorded times, as `--shard` cuts
+        # the component tests' files. To change a number of legs, add or drop the last
+        # `gui-` or `web-` line: the step `cut` counts them.
         include:
           - shard: tier1
             marker: tier1
@@ -274,13 +277,16 @@ jobs:
           - shard: gui-2
             marker: gui
             paths: tests/gui
-          - shard: web
+          - shard: web-1
+            marker: ""
+            paths: ""
+          - shard: web-2
             marker: ""
             paths: ""
     env:
       CODE: ${{ needs.changes.outputs.code }}
-      BROWSER: ${{ startsWith(matrix.shard, 'gui-') || matrix.shard == 'web' }}
-      COMPONENT: ${{ matrix.shard == 'web' }}
+      BROWSER: ${{ startsWith(matrix.shard, 'gui-') || startsWith(matrix.shard, 'web-') }}
+      COMPONENT: ${{ startsWith(matrix.shard, 'web-') }}
       FRONT_END: ${{ matrix.shard != 'tier2' }}
     steps:
       - uses: actions/checkout@v7
@@ -298,6 +304,23 @@ jobs:
           version: "1"
       - if: env.CODE == 'true'
         run: uv sync --all-extras
+      # Leg gui-K, or web-K, runs the K-th of as many shards as the matrix above has legs of
+      # that name. Each fails unless their numbers run from 1 to that count, each once, so
+      # that no shard goes unrun.
+      - id: cut
+        if: env.CODE == 'true' && env.BROWSER == 'true'
+        shell: bash
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          suite=${SHARD%-*}
+          legs=$(sed -n "s/^ *- shard: $suite-//p" .github/workflows/ci.yml | sort -n)
+          count=$(wc -l <<<"$legs")
+          if [[ $legs != "$(seq 1 "$count")" ]]; then
+            echo "::error::the $suite legs must be numbered 1 to $count, each once, not: $(paste -sd ' ' <<<"$legs")"
+            exit 1
+          fi
+          echo "shard=${SHARD##*-}/$count" | tee -a "$GITHUB_OUTPUT"
       # VER-78 drives the workbench in Chromium, and the component tests draw in it; a
       # browser leg fails where none launches. npm's Playwright in web/ is pinned at the
       # same version, so one browser serves both.
@@ -340,6 +363,7 @@ jobs:
           SHARD: ${{ matrix.shard }}
           MARKER: ${{ matrix.marker }}
           PATHS: ${{ matrix.paths }}
+          CUT: ${{ steps.cut.outputs.shard }}
           NANOPNP_REQUIRE_BROWSER: ${{ env.FRONT_END == 'true' && '1' || '0' }}
           DIST: ${{ env.BROWSER == 'true' && 'worksteal' || 'loadfile' }}
           # Every test's time in a browser leg, which `just gui-seconds` reads.
@@ -353,19 +377,7 @@ jobs:
         run: |
           start=$SECONDS
           status=0
-          # Leg gui-K runs the K-th of as many shards as the matrix above has legs.
-          # Every browser leg fails unless their numbers run from 1 to that count, each
-          # once, so that no shard goes unrun.
-          if [[ $SHARD == gui-* ]]; then
-            legs=$(sed -n 's/^ *- shard: gui-//p' .github/workflows/ci.yml | sort -n)
-            count=$(wc -l <<<"$legs")
-            if [[ $legs != "$(seq 1 "$count")" ]]; then
-              echo "::error::the browser legs must be numbered 1 to $count, each once, not: $(paste -sd ' ' <<<"$legs")"
-              exit 1
-            fi
-            PATHS+=" --gui-shard ${SHARD#gui-}/$count"
-            echo "pytest's paths: $PATHS"
-          fi
+          if [[ -n $CUT ]]; then PATHS+=" --gui-shard $CUT"; fi
           # The browser legs are spread by worksteal: their slow files would each
           # hold one worker under loadfile. The tiers keep loadfile, since each
           # worker that stole a test would set its module's fixtures up again.
@@ -383,20 +395,37 @@ jobs:
             | tee -a "$GITHUB_STEP_SUMMARY"
           exit $status
       # The component tests draw from recorded answers: they need no build and no server.
+      # A trace of every test makes the suite about a third longer, so the run records
+      # none, and the files it found failed run once more with one. That second run is
+      # evidence alone: the leg ends as the first one did, even where the second passes.
       - if: env.CODE == 'true' && env.COMPONENT == 'true'
         shell: bash
+        env:
+          SHARD: ${{ matrix.shard }}
+          CUT: ${{ steps.cut.outputs.shard }}
         run: |
           start=$SECONDS
           status=0
-          uv run just web-test --browser.trace=retain-on-failure || status=$?
-          echo "### tests (web): $((SECONDS - start)) s, vitest exit $status" \
+          report=web/.vitest/report.json
+          # The first two reporters are Vitest's own choice on GitHub.
+          uv run just web-test --shard="$CUT" --reporter=default --reporter=github-actions \
+            --reporter=json --outputFile.json="$PWD/$report" || status=$?
+          echo "### tests ($SHARD): $((SECONDS - start)) s, vitest exit $status" \
             | tee -a "$GITHUB_STEP_SUMMARY"
+          if [[ $status != 0 && -s $report ]]; then
+            mapfile -t failed < <(jq -r '.testResults[] | select(.status == "failed") | .name' "$report")
+            if [[ ${#failed[@]} != 0 ]]; then
+              echo "The failed files once more, for their traces; the leg stays failed:"
+              uv run just web-test --browser.trace=retain-on-failure "${failed[@]}" || true
+            fi
+          fi
           exit $status
-      # A failed component test's trace and screenshot, under a hidden folder, kept for a week.
+      # A failed component test's trace and screenshot, and the first run's report, under a
+      # hidden folder, kept for a week.
       - if: failure() && env.COMPONENT == 'true'
         uses: actions/upload-artifact@v7
         with:
-          name: test-results-web
+          name: test-results-${{ matrix.shard }}
           path: web/.vitest/
           include-hidden-files: true
           retention-days: 7

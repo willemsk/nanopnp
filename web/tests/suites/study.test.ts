@@ -4,9 +4,10 @@
 import { beforeAll, beforeEach, expect, onTestFinished, test } from "vitest";
 import { commands, userEvent, page as window_ } from "vitest/browser";
 import type { PlotScene, TableScene } from "../../src/scenes";
-import { drag } from "../browser";
-import { all, button, eventually, found, pressed } from "../frame/frame";
+import { aim, drag, press } from "../browser";
+import { all, button, eventually, first, focused, found, pressed } from "../frame/frame";
 import { type OpenPage, openPage } from "../page";
+import { still } from "../views/helpers";
 
 const NAME = "charged-tube";
 const ITEM = `study/${NAME}`;
@@ -272,6 +273,7 @@ const unblocked = (tool: Tool): void => {
 
 test("test_ver108_b_overview_names_the_models_and_each_physics_value_as_look_text_with_its_owner", async () => {
   await select("overview");
+  await page.quiet();
   const line = (of: string, id: string, part: string): string | null | undefined =>
     all(form("overview", `[data-table='${of}'] [data-row='${id}'] ${part}`))[0]?.textContent;
   for (const kind of ["molecular", "continuum", "physics"]) expect(line("models", kind, ".np-TableLine")).toBe(NAME);
@@ -308,12 +310,15 @@ test("test_ver108_b_case_lists_the_values_set_and_with_the_whole_case_every_valu
   await eventually(heads).toEqual(every);
   expect(every.length).toBeGreaterThan(set.length);
   const tops = every.filter((each) => each.includes(".")).map((each) => each.split(".")[0]);
-  expect(all("tbody tr.np-views-group", panel(view)).map((each) => each.textContent)).toEqual([...new Set(tops)]);
-  for (const [at, path] of every.entries()) {
-    const [top, ...rest] = path.split(".");
-    const { group, cells } = rowsOf(view)[at];
-    expect([group, cells[0]]).toEqual(rest.length > 0 ? [top, rest.join(".")] : [null, path]);
-  }
+  await eventually(() => all("tbody tr.np-views-group", panel(view)).map((each) => each.textContent)).toEqual([
+    ...new Set(tops),
+  ]);
+  await eventually(() => rowsOf(view).map(({ group, cells }) => [group, cells[0]])).toEqual(
+    every.map((path) => {
+      const [top, ...rest] = path.split(".");
+      return rest.length > 0 ? [top, rest.join(".")] : [null, path];
+    }),
+  );
 });
 
 test("test_ver108_b_a_models_row_pressed_shows_that_models_suite_with_it_selected", async () => {
@@ -329,6 +334,7 @@ test("test_ver108_b_a_models_row_pressed_shows_that_models_suite_with_it_selecte
 
 test("test_ver108_c_each_value_is_a_row_under_its_label_and_name_and_one_with_no_range_says_so", async () => {
   await select("setup");
+  await page.quiet();
   expect(all(form("setup", "[data-table='values']"))).toHaveLength(1);
   const values = table("setup", "values");
   const each = (id: string, part: string): HTMLElement[] =>
@@ -341,10 +347,10 @@ test("test_ver108_c_each_value_is_a_row_under_its_label_and_name_and_one_with_no
   expect(each(BIAS, ".np-TableLine")[0].textContent).toContain("no limit set");
 });
 
-/** The box of an output, and the label drawn over it, which a click reaches. */
+/** The box of an output, and the label drawn over it, which a click reaches: also while a read is held back. */
 const output = (word: string): HTMLInputElement =>
   all<HTMLInputElement>(form("setup", `[data-field='outputs'] input[value='${word}']`))[0];
-const tick = (word: string): Promise<void> => pressed(async () => output(word).closest(".np-Checkbox") as HTMLElement);
+const tick = (word: string): Promise<void> => press(() => output(word).closest(".np-Checkbox") as HTMLElement);
 const unticked = (): string[] =>
   (fieldOf("setup", "outputs").choices ?? [])
     .map((each) => each.value)
@@ -422,7 +428,7 @@ test("test_ver108_c_an_output_ticked_while_an_earlier_ones_read_is_late_stays_ti
 
 /** Open a list by its key: a long one's popover may cover the button, where a click's release would pick an option. */
 async function openChoice(path: string): Promise<void> {
-  (await found(`${field("setup", path)} button.np-SelectButton`)).focus();
+  await focused(`${field("setup", path)} button.np-SelectButton`);
   await userEvent.keyboard("{Enter}");
   await found("[role='option']");
 }
@@ -444,7 +450,7 @@ test("test_ver108_d_more_values_offers_the_solvers_words_and_the_one_chosen_stan
   await found(field("setup", "more-value"));
   await eventually(() => all("[role='option']").length).toBe(0);
   await openChoice("more-value");
-  expect(all("[role='option']").map((each) => each.dataset.key)).toEqual(words);
+  await eventually(() => all("[role='option']").map((each) => each.dataset.key)).toEqual(words);
   await pressed(`[role='option'][data-key='${words[0]}']`);
   await eventually(sent).toEqual([
     ["study:setup", "more", SOLVER],
@@ -476,7 +482,7 @@ test("test_ver108_e_a_variable_stands_with_its_unit_and_an_unknown_unit_is_refus
     await userEvent.keyboard("{Enter}");
   };
   await typed("variable-unit", UNKNOWN);
-  expect((await found(`${field("setup", "variable-unit")} .np-Refusal`)).textContent).toContain(UNKNOWN);
+  await eventually(() => first(`${field("setup", "variable-unit")} .np-Refusal`).textContent).toContain(UNKNOWN);
   for (const [path, text] of [
     ["variable-name", "gap"],
     ["variable-value", "12"],
@@ -488,8 +494,8 @@ test("test_ver108_e_a_variable_stands_with_its_unit_and_an_unknown_unit_is_refus
   }
   await found(`${action("setup", "add-variable")}:not([disabled])`);
   await pressed(action("setup", "add-variable"));
-  const line = await found(form("setup", "[data-table='variables'] [data-row='variables.gap'] .np-TableLine"));
-  expect(line.textContent).toBe("12 Å");
+  const line = form("setup", "[data-table='variables'] [data-row='variables.gap'] .np-TableLine");
+  await eventually(() => first(line).textContent).toBe("12 Å");
   expect(sent()).toEqual([
     ["study:setup", "variable-unit", UNKNOWN],
     ["study:setup", "variable-name", "gap"],
@@ -517,20 +523,22 @@ test("test_ver108_f_the_studys_map_is_its_column_with_a_part_for_the_solve_and_e
   const { cells } = scene<MapScene>("map");
   const stages = ["molecular", "continuum", "charge", "physics", "setup", "runs", "results"];
   expect(cells.map((each) => each.id)).toEqual(stages.map((each) => `${each}@${NAME}`));
-  expect(all("[data-cell]", panel(SETUP)).map((each) => each.dataset.cell)).toEqual(cells.map((each) => each.id));
-  const parts = all(`${cellOf("setup")} button:not([data-main])`, panel(SETUP)).map((each) => each.textContent);
-  expect(parts).toEqual(["Sweep", "Solve", "Current"]);
-  expect(all("button[data-main]", panel(SETUP))).toHaveLength(stages.length + 1);
+  await eventually(() => all("[data-cell]", panel(SETUP)).map((each) => each.dataset.cell)).toEqual(
+    cells.map((each) => each.id),
+  );
+  const parts = () => all(`${cellOf("setup")} button:not([data-main])`, panel(SETUP)).map((each) => each.textContent);
+  await eventually(parts).toEqual(["Sweep", "Solve", "Current"]);
+  await eventually(() => all("button[data-main]", panel(SETUP))).toHaveLength(stages.length + 1);
 });
 
 /** Walk the map by the arrows to a stage's cell, and press `key` on it. */
 async function pressCell(stage: string, key: string): Promise<void> {
   await select("setup");
   await drawn(SETUP);
-  (await found(".np-study-grid button[tabindex='0']", panel(SETUP))).focus();
+  await focused(() => found(".np-study-grid button[tabindex='0']", panel(SETUP)));
   const here = (): string | undefined => document.activeElement?.closest<HTMLElement>("[data-cell]")?.dataset.cell;
   for (let each = 0; each < 8 && here() !== `${stage}@${NAME}`; each += 1) await userEvent.keyboard("{ArrowDown}");
-  expect(here()).toBe(`${stage}@${NAME}`);
+  await eventually(here).toBe(`${stage}@${NAME}`);
   await userEvent.keyboard(key);
 }
 
@@ -577,7 +585,7 @@ test("test_ver108_g_an_axis_removed_at_once_holds_run_sweep_and_ctrl_z_restores_
   await found(`${action("sweep", "sweep")}[disabled]`);
   expect(sent()).toEqual([["study:sweep", "remove-axis:0"]]);
   expect(all("[role='alertdialog']")).toHaveLength(0);
-  expect(all(form("sweep", "[data-actions] [data-held]")).map((each) => each.textContent)).toContain(
+  await eventually(() => all(form("sweep", "[data-actions] [data-held]")).map((each) => each.textContent)).toContain(
     "Add an axis to sweep.",
   );
   await eventually(() => (page.state().history as { undo: string | null }).undo).not.toBeNull();
@@ -603,7 +611,7 @@ test("test_ver108_h_runs_stands_right_of_convergence_and_rungs_under_it_each_val
   await eventually(() => rowsOf(RUNGS).map((each) => each.cells)).toEqual(scene("rungs").rows);
   const samples = scene<PlotScene>("convergence").table.rows;
   await eventually(async () => (await plotRows()).length).toBe(samples.length);
-  const [plot, runs, rungs] = [PLOT, RUNS, RUNGS].map((view) => panel(view).getBoundingClientRect());
+  const [plot, runs, rungs] = await still(() => [PLOT, RUNS, RUNGS].map((view) => panel(view).getBoundingClientRect()));
   expect(runs.left).toBeGreaterThanOrEqual(plot.right - 1);
   expect(rungs.top).toBeGreaterThanOrEqual(plot.bottom - 1);
   expect(Math.abs(rungs.left - plot.left)).toBeLessThanOrEqual(1);
@@ -637,7 +645,7 @@ function widest(sweep: boolean): void {
     if (runs.outdated) runs.outdated[k] = column;
   }
 }
-const body = (view: string): HTMLElement => all(".np-views-table-body", panel(view))[0];
+const body = (view: string): HTMLElement => first(".np-views-table-body", panel(view));
 const more = (view: string): HTMLElement[] =>
   all(".np-views-table-more", panel(view)).filter((each) => each.checkVisibility());
 
@@ -647,9 +655,11 @@ test("test_a_shut_sweep_leaves_every_column_of_runs_in_its_area_at_1440_by_900",
   wideFont();
   await select("runs");
   await drawn(RUNS);
-  const sweep = await found("tbody tr[data-key^='sweep:']", panel(RUNS));
-  expect(all("td", sweep).map((each) => each.textContent)).toEqual(["13 solved, 1 failed, 1 waiting"]);
-  expect(all("th", sweep)[0].title).toBe(SWEEP_NAME);
+  const sweep = "tbody tr[data-key^='sweep:']";
+  await eventually(() => all(`${sweep} td`, panel(RUNS)).map((each) => each.textContent)).toEqual([
+    "13 solved, 1 failed, 1 waiting",
+  ]);
+  await eventually(() => first(`${sweep} th`, panel(RUNS)).title).toBe(SWEEP_NAME);
   await eventually(() => {
     const cells = all('tbody tr[data-key^="record:"] > *', body(RUNS));
     const edge = body(RUNS).getBoundingClientRect().right + 1;
@@ -659,7 +669,7 @@ test("test_a_shut_sweep_leaves_every_column_of_runs_in_its_area_at_1440_by_900",
       cells.every((cell) => cell.scrollWidth <= cell.clientWidth && cell.getBoundingClientRect().right <= edge)
     );
   }).toBe(true);
-  expect(more(RUNS)).toEqual([]);
+  await eventually(() => more(RUNS)).toEqual([]);
 });
 
 test("test_a_run_reads_whole_at_1440_by_900_its_rungs_numbered_over_the_plot_and_columns_reached", async () => {
@@ -669,7 +679,7 @@ test("test_a_run_reads_whole_at_1440_by_900_its_rungs_numbered_over_the_plot_and
   await select("runs");
   for (const view of [PLOT, RUNS, RUNGS]) await drawn(view);
   await eventually(
-    () => all("table", body(RUNS))[0].getBoundingClientRect().width + SLACK_PX <= body(RUNS).clientWidth,
+    () => first("table", body(RUNS)).getBoundingClientRect().width + SLACK_PX <= body(RUNS).clientWidth,
   ).toBe(true);
   // The rungs' last update stands whole; the columns past it are named, one press away.
   const whole = (name: string): boolean => {
@@ -678,19 +688,29 @@ test("test_a_run_reads_whole_at_1440_by_900_its_rungs_numbered_over_the_plot_and
   };
   await eventually(() => whole("Last update")).toBe(true);
   await eventually(() => more(RUNGS).map((each) => each.textContent)).toEqual(["More columns: Least damping, Forced"]);
-  expect(more(RUNS)).toEqual([]);
-  more(RUNGS)[0].focus();
+  await eventually(() => more(RUNS)).toEqual([]);
+  await focused(() => {
+    const [button] = more(RUNGS);
+    if (button === undefined) throw new Error("the rungs name no more columns");
+    return button;
+  });
   await userEvent.keyboard("{Enter}");
   await eventually(() => whole("Forced")).toBe(true);
   await eventually(() => more(RUNGS)).toEqual([]);
-  expect(document.activeElement).toBe(body(RUNGS));
+  await eventually(() => document.activeElement === body(RUNGS)).toBe(true);
 
-  const plot = (): DOMRect => all(".nsewdrag", panel(PLOT))[0].getBoundingClientRect();
-  const { left, top, right, bottom } = plot();
-  const labels = all(".annotation-text", panel(PLOT)).map((each) => ({
-    text: each.textContent ?? "",
-    box: each.getBoundingClientRect(),
-  }));
+  const plot = (): DOMRect => first(".nsewdrag", panel(PLOT)).getBoundingClientRect();
+  // The plot draws again as its area takes its size: the panel and the numbers over it are read of one draw at rest.
+  const [{ left, top, right, bottom }, labels] = await still(
+    () =>
+      [
+        plot(),
+        all(".annotation-text", panel(PLOT)).map((each) => ({
+          text: each.textContent ?? "",
+          box: each.getBoundingClientRect(),
+        })),
+      ] as const,
+  );
   expect(bottom - top).toBeGreaterThanOrEqual(200);
   // The numbers' row says what they number, at its left end.
   const [head, ...others] = labels.filter((each) => each.text === "Rung");
@@ -730,10 +750,10 @@ test("test_run_study_is_held_while_the_study_is_refused_and_its_link_shows_the_v
   actionOf("runs", "run").held = "Correct Membrane thickness first.";
   await select("runs");
   await eventually(() => all(FOOT)[0]?.textContent).toContain("Membrane thickness is");
-  expect((await found<HTMLButtonElement>(action("runs", "run"))).disabled).toBe(true);
+  await eventually(() => first<HTMLButtonElement>(action("runs", "run")).disabled).toBe(true);
   await button("Go to Membrane thickness", FOOT);
-  const box = await found(`${PROPERTIES} [data-field='${THICKNESS}'] input`);
-  await eventually(() => document.activeElement).toBe(box);
+  const box = `${PROPERTIES} [data-field='${THICKNESS}'] input`;
+  await eventually(() => document.activeElement === first(box)).toBe(true);
 });
 
 test("test_a_studys_own_refused_value_is_reached_by_its_link_changed_undone_and_reset", { tags: ["ci"] }, async () => {
@@ -760,9 +780,9 @@ test("test_a_studys_own_refused_value_is_reached_by_its_link_changed_undone_and_
   await select("runs");
   await button("Go to Bias", FOOT);
   await eventually(() => document.activeElement?.closest<HTMLElement>("[data-field]")?.dataset.field).toBe(BIAS);
-  expect((await input("setup", BIAS)).value).toBe("wide");
+  await eventually(async () => (await input("setup", BIAS)).value).toBe("wide");
   await eventually(() => all(action("setup", "to-field")).length).toBe(1);
-  expect((await found(`${field("setup", BIAS)} .np-Refusal`)).textContent).toContain("wide");
+  await eventually(() => first(`${field("setup", BIAS)} .np-Refusal`).textContent).toContain("wide");
   await userEvent.fill(await input("setup", BIAS), String(TYPED_BIAS_V));
   await userEvent.keyboard("{Enter}");
   await eventually(sent).toEqual([["study:setup", BIAS, String(TYPED_BIAS_V)]]);
@@ -796,12 +816,12 @@ test("test_a_run_goes_out_of_date_as_its_model_changes_and_clears_as_it_is_set_b
     page.changed("study:stale", "continuum:model");
   };
   stale(true);
-  await eventually(() => all(row("runs"))[0].textContent).toContain("out of date");
-  expect(all(`${row("runs")}[data-state='stale']`)).toHaveLength(1);
+  await eventually(() => first(row("runs")).textContent).toContain("out of date");
+  await eventually(() => all(`${row("runs")}[data-state='stale']`)).toHaveLength(1);
   await eventually(solved).toBe("solved, out of date");
   stale(false);
   await eventually(solved).toBe("solved");
-  await eventually(() => all(row("runs"))[0].textContent).not.toContain("out of date");
+  await eventually(() => first(row("runs")).textContent).not.toContain("out of date");
 });
 
 test("test_overviews_case_and_form_follow_a_model_changed_while_they_are_open", async () => {
@@ -938,9 +958,9 @@ test("test_ver108_j_a_runs_line_in_the_queue_shows_study_selects_runs_and_marks_
   await page.execute("app:suite-physics");
   await eventually(() => place().suite).toBe("physics");
   await page.execute("app:show-queue");
-  const link = await found(`[data-entry='${ENTRY}'] .np-Link`);
-  const line = link.textContent;
-  await pressed(async () => link);
+  const link = `[data-entry='${ENTRY}'] .np-Link`;
+  const line = await still(() => first(link).textContent);
+  await pressed(link);
   await eventually(place).toEqual({ suite: "study", item: ITEM, tool: "study:runs" });
   await eventually(selectedRows).toEqual([`${ITEM}#study:runs`]);
   await drawn(RUNS);
@@ -963,7 +983,7 @@ test("test_ver112_l_result_on_a_queue_line_and_show_result_in_runs_show_that_run
   await page.execute("app:show-queue");
   await pressed(`[data-entry='${ENTRY}'] button[data-result='${ENTRY}']`);
   await eventually(() => place().item).toBe("analysis/data:shown");
-  expect(place().suite).toBe("analysis");
+  await eventually(() => place().suite).toBe("analysis");
   const [newer, first] = [NEWER, older].map((key) => `runs/${NAME}/${key.split(":")[1]}`);
   expect(shows()).toEqual([{ root: "/project", run: newer }]);
   await page.execute("app:suite-study");
@@ -988,7 +1008,7 @@ test("test_ver108_k_the_older_record_picked_by_enter_draws_its_convergence_and_r
   await eventually(() => rowsOf(RUNGS).length).toBe(of[NEWER].rungs.rows.length);
   await eventually(picked).toEqual([NEWER]);
   await page.quiet();
-  (await runsRow(older)).focus();
+  await focused(() => runsRow(older));
   await userEvent.keyboard("{Enter}");
   await eventually(picked).toEqual([older]);
   expect(written("study/pick")).toEqual([{ root: "/project", study: NAME, key: older }]);
@@ -1032,11 +1052,11 @@ test("test_ver121_i_a_sweeps_row_opens_by_keys_a_point_draws_its_convergence_and
   for (const view of [PLOT, RUNS, RUNGS]) await drawn(view);
   await page.quiet();
   const folded = (): Promise<HTMLElement> => runsRow(sweep);
-  expect(all("td", await folded()).map((each) => each.textContent)).toEqual(["2 solved"]);
-  const focused = (): string | undefined => (document.activeElement as HTMLElement | null)?.dataset.key;
-  (await runsRow(newest)).focus();
+  await eventually(async () => all("td", await folded()).map((each) => each.textContent)).toEqual(["2 solved"]);
+  const focusedKey = (): string | undefined => (document.activeElement as HTMLElement | null)?.dataset.key;
+  await focused(() => runsRow(newest));
   await userEvent.keyboard("{ArrowDown}");
-  await eventually(focused).toBe(sweep);
+  await eventually(focusedKey).toBe(sweep);
   await userEvent.keyboard("{ArrowRight}");
   await eventually(async () => all("button", await folded())[0]?.ariaExpanded).toBe("true");
   expect(written("study/fold")).toEqual([{ root: "/project", study: NAME, key: sweep, open: true }]);
@@ -1048,9 +1068,9 @@ test("test_ver121_i_a_sweeps_row_opens_by_keys_a_point_draws_its_convergence_and
     [points[0], "solved", "\u221250\u202fmV"],
     [points[1], "solved", "50\u202fmV"],
   ]);
-  await eventually(focused).toBe(sweep);
+  await eventually(focusedKey).toBe(sweep);
   await userEvent.keyboard("{ArrowDown}");
-  await eventually(focused).toBe(points[0]);
+  await eventually(focusedKey).toBe(points[0]);
   await userEvent.keyboard("{Enter}");
   await eventually(picked).toEqual([points[0]]);
   await eventually(() => rowsOf(RUNGS).map((each) => each.cells)).toEqual(of[points[0]].rungs.rows);
@@ -1059,7 +1079,7 @@ test("test_ver121_i_a_sweeps_row_opens_by_keys_a_point_draws_its_convergence_and
   await userEvent.fill(await found("[data-filter]", panel(RUNS)), "\u221250");
   const visible = async (key: string): Promise<boolean> => (await runsRow(key)).checkVisibility();
   await eventually(() => visible(points[1])).toBe(false);
-  expect([await visible(newest), await visible(points[0]), await visible(sweep)]).toEqual([false, true, true]);
+  await eventually(() => Promise.all([newest, points[0], sweep].map(visible))).toEqual([false, true, true]);
   await page.quiet();
   expect(page.errors).toEqual([]);
 });
@@ -1080,11 +1100,16 @@ test("test_ver121_j_manifest_and_differences_stand_behind_convergence_and_diff_t
   await select("runs");
   await drawn(PLOT);
   await drawn(RUNS);
-  const { titles, front } = tabsBeside("Convergence");
+  await page.quiet();
+  const { titles, front } = await still(() => tabsBeside("Convergence"));
   const start = titles.indexOf("Convergence");
   expect(titles.slice(start, start + 3)).toEqual(["Convergence", "Manifest", "Differences"]);
   expect(front).toEqual(["Convergence"]);
-  await pressed(async () => all(".lm-TabBar-tab").find((each) => label(each) === "Manifest") as HTMLElement);
+  await pressed(() => {
+    const tab = all(".lm-TabBar-tab").find((each) => label(each) === "Manifest");
+    if (tab === undefined) throw new Error("no tab is titled Manifest");
+    return tab;
+  });
   await drawn(MANIFEST);
   await userEvent.fill(await found("[data-filter]", panel(MANIFEST)), "Solver linear.solver");
   const manifest = scene("manifest");
@@ -1116,7 +1141,7 @@ test("test_ver121_j_manifest_and_differences_stand_behind_convergence_and_diff_t
     ["study:study"],
   );
   const diff = action("runs", "diff");
-  expect((await found<HTMLButtonElement>(diff)).disabled).toBe(true);
+  await eventually(() => first<HTMLButtonElement>(diff).disabled).toBe(true);
   await userEvent.fill(await input("runs", "diff-with"), "point 1 of 2");
   await pressed(`[role='option'][data-key='${point}']`);
   await found(`${diff}:not([disabled])`);
@@ -1134,7 +1159,7 @@ test("test_ver121_j_manifest_and_differences_stand_behind_convergence_and_diff_t
     return all("thead th", body(DIFFERENCES)).map((head) => head.getBoundingClientRect().right <= edge);
   }).toEqual([true, true, true]);
   // The tab was there, so none was added.
-  expect(tabsBeside("Convergence").titles).toEqual(titles);
+  await eventually(() => tabsBeside("Convergence").titles).toEqual(titles);
   await page.quiet();
   expect(page.errors).toEqual([]);
 });
@@ -1174,7 +1199,7 @@ test("test_ver121_j_a_tab_dragged_in_a_bar_scrolled_sideways_lands_where_it_is_l
   await narrow(2400);
   // The first press in the views adds the active view's part to the form over the bar.
   await pressed(".lm-DockPanel-tabBar .lm-TabBar-tab.lm-mod-current");
-  await eventually(() => all(PROPERTIES)[0].textContent).toContain("Active view");
+  await eventually(() => first(PROPERTIES).textContent).toContain("Active view");
   await page.quiet();
   const [bar] = all(".lm-DockPanel-tabBar > .lm-TabBar-content");
   const titles = (): string[] => [...bar.children].map((tab) => label(tab as HTMLElement));
@@ -1184,10 +1209,9 @@ test("test_ver121_j_a_tab_dragged_in_a_bar_scrolled_sideways_lands_where_it_is_l
     await page.quiet();
     bar.scrollLeft = bar.scrollWidth;
     expect(bar.scrollLeft).toBeGreaterThan(0);
-    const boxes = [...bar.children].map((tab) => tab.getBoundingClientRect());
-    const [neighbour, last] = boxes.slice(-2);
-    const at = { x: last.left + last.width / 2, y: last.top + last.height / 2 };
-    await drag(at, { x: -share * neighbour.width, y: 0 });
+    const at = await aim(() => bar.children[bar.children.length - 1]);
+    const { width } = bar.children[bar.children.length - 2].getBoundingClientRect();
+    await drag(at, { x: -share * width, y: 0 });
     // Lumino sets the tabs down once its transition ends.
     await eventually(() => all(".lm-TabBar.lm-mod-dragging").length).toBe(0);
   };
@@ -1227,7 +1251,7 @@ test("test_ver121_k_a_pick_is_said_by_name_and_state_and_a_solve_leaves_the_stat
     [older, "Run 1, "],
     [NEWER, "Run 2, "],
   ]) {
-    (await runsRow(key)).focus();
+    await focused(() => runsRow(key));
     await userEvent.keyboard("{Enter}");
     await eventually(() => status.textContent).toContain(title);
     await eventually(picked).toEqual([key]);
@@ -1236,7 +1260,7 @@ test("test_ver121_k_a_pick_is_said_by_name_and_state_and_a_solve_leaves_the_stat
   const saidPane = heard(status);
   const saidQueue = heard(await found("[data-region='bottom'] > [role='status']"));
   const progress = (): string | undefined => all(form("runs", "[data-note='progress']"))[0]?.textContent ?? undefined;
-  (await runsRow(older)).focus();
+  await focused(() => runsRow(older));
   await userEvent.keyboard("{Enter}");
   await eventually(() => saidPane.some((each) => each.includes("State: solved."))).toBe(true);
   expect(saidPane.some((each) => each.startsWith("Note: Run 1, "))).toBe(true);
@@ -1248,7 +1272,7 @@ test("test_ver121_k_a_pick_is_said_by_name_and_state_and_a_solve_leaves_the_stat
     noteOf("runs", "progress").lines = ["2 points: 2 solved.", "Dataset: collected."];
     return answer;
   };
-  (await runsRow(sweep)).focus();
+  await focused(() => runsRow(sweep));
   await userEvent.keyboard("{Enter}");
   await eventually(() => saidPane.some((each) => each.includes("Sweep over bias"))).toBe(true);
   await eventually(progress).toContain("2 solved");
@@ -1303,19 +1327,20 @@ test("test_ver121_l_outputs_stand_in_two_columns_and_before_the_run_links_each_o
   });
   await select("setup");
   await drawn(SETUP);
-  const boxes = all(form("setup", "[data-field='outputs'] .np-Checkbox"));
+  const boxes = (): HTMLElement[] => all(form("setup", "[data-field='outputs'] .np-Checkbox"));
   const choices = fieldOf("setup", "outputs").choices ?? [];
-  expect(boxes.map((each) => each.textContent)).toEqual(choices.map((each) => each.label));
-  const lefts = (): number[] => boxes.map((each) => each.getBoundingClientRect().left);
+  await eventually(() => boxes().map((each) => each.textContent)).toEqual(choices.map((each) => each.label));
+  const lefts = (): number[] => boxes().map((each) => each.getBoundingClientRect().left);
   await eventually(() => lefts()[0] < lefts()[1]).toBe(true);
-  expect(lefts()).toEqual(choices.map((_, at) => lefts()[at % 2]));
+  const columns = await still(lefts);
+  expect(columns).toEqual(choices.map((_, at) => columns[at % 2]));
   await eventually(() => all(`${BEFORE} .np-study-verdict`)[0]?.textContent).toContain("Ready to run");
   /** The summary's names, each with the words beside it. */
   const lines = (): Record<string, string> =>
     Object.fromEntries(
       all(`${BEFORE} dt`).map((name) => [name.textContent ?? "", name.nextElementSibling?.textContent ?? ""]),
     );
-  const start = lines();
+  const start = await still(lines);
   await userEvent.fill(await input("setup", BIAS), String(TYPED_BIAS_V));
   await userEvent.keyboard("{Enter}");
   await eventually(() => [lines().Builds, lines().Reuses]).toEqual([
@@ -1326,14 +1351,13 @@ test("test_ver121_l_outputs_stand_in_two_columns_and_before_the_run_links_each_o
   const links = (): (string | undefined)[] => all(`${BEFORE} dd button`).map((each) => each.dataset.field);
   await eventually(links).toEqual([SALT, BIAS]);
   // From the map's one stop, Tab walks the links in their order.
-  (await found(".np-study-grid [tabindex='0']", panel(SETUP))).focus();
+  await focused(() => found(".np-study-grid [tabindex='0']", panel(SETUP)));
   for (const path of [SALT, BIAS]) {
     await userEvent.keyboard("{Tab}");
-    expect((document.activeElement as HTMLElement).dataset.field).toBe(path);
+    await eventually(() => (document.activeElement as HTMLElement | null)?.dataset.field).toBe(path);
   }
   await userEvent.keyboard("{Enter}");
-  const box = await input("setup", BIAS);
-  await eventually(() => document.activeElement).toBe(box);
+  await eventually(async () => document.activeElement === (await input("setup", BIAS))).toBe(true);
   await page.quiet();
   expect(page.errors).toEqual([]);
 });
@@ -1342,31 +1366,33 @@ test("test_ver121_l_before_the_run_stands_right_of_the_column_where_there_is_roo
   // Under a column taller than the view, its verdict is out of sight until the map is scrolled.
   await select("setup");
   await drawn(SETUP);
-  const said = await found(`${BEFORE}:not([hidden])`);
   const sides = (): { right: boolean; under: boolean; top: number } => {
+    const said = first(`${BEFORE}:not([hidden])`);
     const [grid] = all(".np-study-grid", said.parentElement as HTMLElement).map((each) => each.getBoundingClientRect());
     const at = said.getBoundingClientRect();
     return { right: at.left >= grid.right, under: at.top >= grid.bottom, top: at.top - grid.top };
   };
   await eventually(() => sides().right).toBe(true);
-  expect(sides().under).toBe(false);
-  expect(Math.abs(sides().top)).toBeLessThan(1);
+  const wide = await still(sides);
+  expect(wide.under).toBe(false);
+  expect(Math.abs(wide.top)).toBeLessThan(1);
   await window_.viewport(600, 900);
   await eventually(() => sides().under).toBe(true);
-  expect(sides().right).toBe(false);
+  await eventually(() => sides().right).toBe(false);
 });
 
 test("test_ver121_l_a_value_the_study_sets_stands_whole_under_its_label_in_a_narrow_pane", async () => {
   // Beside its label, its mark, box, unit and reset ran past the pane and every row's box with it.
   biasSet(TYPED_BIAS_V);
   await select("setup");
-  const line = await found(form("setup", `.np-TableRow:has([data-field='${BIAS}'])`));
-  expect((await found("button.np-Quiet", line)).checkVisibility()).toBe(true);
+  const own = form("setup", `.np-TableRow:has([data-field='${BIAS}'])`);
+  await eventually(() => first(`${own} button.np-Quiet`).checkVisibility()).toBe(true);
   await eventually(() => {
+    const line = first(own);
     const box = line.closest(".np-TableBox");
-    const [first] = all(".np-TableFirst", line).map((each) => each.getBoundingClientRect());
+    const [name] = all(".np-TableFirst", line).map((each) => each.getBoundingClientRect());
     const [typed] = all("input", line).map((each) => each.getBoundingClientRect());
-    return box !== null && box.scrollWidth <= box.clientWidth && first.bottom <= typed.top;
+    return box !== null && box.scrollWidth <= box.clientWidth && name.bottom <= typed.top;
   }).toBe(true);
 });
 
@@ -1374,17 +1400,16 @@ test("test_ver121_m_run_all_not_run_is_held_with_its_reason_where_every_study_ha
   const MAP = "[data-view-id='study:map']";
   await page.execute("study:project-map");
   await drawn("study:map");
-  expect(all(`${MAP} .np-study-actions button`).map((each) => each.textContent)).toEqual([
+  await eventually(() => all(`${MAP} .np-study-actions button`).map((each) => each.textContent)).toEqual([
     "New study",
     "Run all not run",
   ]);
-  const each = await found(`${MAP} button[data-action='run-unrun']`);
-  expect([each.ariaDisabled, each.getAttribute("aria-description"), each.title]).toEqual([
-    "true",
-    "Every study has a run.",
-    "Every study has a run.",
-  ]);
-  each.focus();
+  const run = `${MAP} button[data-action='run-unrun']`;
+  await eventually(() => {
+    const each = first(run);
+    return [each.ariaDisabled, each.getAttribute("aria-description"), each.title];
+  }).toEqual(["true", "Every study has a run.", "Every study has a run."]);
+  await focused(run);
   await userEvent.keyboard("{Enter}");
   await page.quiet();
   expect(written("study/run-unrun")).toEqual([]);

@@ -1,41 +1,10 @@
 {
  "probes": [],
- "cuts": [
-  {
-   "id": "axis",
-   "axis": "r",
-   "at_nm": 0.0,
-   "text": "Cut axis, r = 0 nm",
-   "mirrored": true
-  }
- ],
+ "cuts": [{"id": "axis", "axis": "r", "at_nm": 0.0, "text": "Cut axis, r = 0 nm", "mirrored": true}],
  "vertices": null,
  "handles": [],
  "tools": [],
- "writes": {
-  "probe": "analysis/probe",
-  "cut": "analysis/cut",
-  "vertex": null,
-  "handle": null,
-  "pick": null,
-  "clear": null,
-  "choose": null,
-  "insert": null,
-  "remove": null,
-  "select": null,
-  "shift": null,
-  "tool": null,
-  "paste": null
- },
- "topics": [
-  "analysis:results",
-  "frame:queue",
-  "study:stale",
-  "analysis:scrub"
- ],
- "context": {
-  "root": "/project",
-  "group": "tube-bias",
-  "halves": "both"
- }
+ "writes": {"probe": "analysis/probe", "cut": "analysis/cut", "vertex": null, "handle": null, "pick": null, "clear": null, "choose": null, "insert": null, "remove": null, "select": null, "shift": null, "tool": null, "paste": null},
+ "topics": ["analysis:results", "frame:queue", "study:stale", "analysis:scrub"],
+ "context": {"root": "/project", "group": "tube-bias", "halves": "both"}
 }

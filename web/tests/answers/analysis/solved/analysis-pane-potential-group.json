@@ -16,9 +16,7 @@
      "refusal": null,
      "tone": null,
      "help": null,
-     "terms": [
-      "plot-group"
-     ],
+     "terms": ["plot-group"],
      "hint": "Potential φ map, shown run",
      "held": null,
      "aside": null,
@@ -40,30 +38,16 @@
      "value": "shown",
      "unit": null,
      "choices": [
-      {
-       "value": "tube-bias",
-       "label": "bias +50 or −50 mV, and 1 more difference",
-       "held": null
-      },
-      {
-       "value": "shown",
-       "label": "charged-tube, +50 mV, 07:02:49",
-       "held": null
-      },
-      {
-       "value": "charged-tube-000000000002",
-       "label": "charged-tube, bias −50 to +50 mV",
-       "held": null
-      }
+      {"value": "tube-bias", "label": "bias +50 or −50 mV, and 1 more difference", "held": null},
+      {"value": "shown", "label": "charged-tube, +50 mV, 07:02:49", "held": null},
+      {"value": "charged-tube-000000000002", "label": "charged-tube, bias −50 to +50 mV", "held": null}
      ],
      "default": null,
      "changed": null,
      "refusal": null,
      "tone": null,
      "help": null,
-     "terms": [
-      "data-node"
-     ],
+     "terms": ["data-node"],
      "hint": null,
      "held": null,
      "aside": null,
@@ -85,36 +69,12 @@
      "value": "potential",
      "unit": null,
      "choices": [
-      {
-       "value": "potential",
-       "label": "potential φ",
-       "held": null
-      },
-      {
-       "value": "c_Cl-_mol_m3",
-       "label": "Cl⁻ concentration",
-       "held": null
-      },
-      {
-       "value": "c_Na+_mol_m3",
-       "label": "Na⁺ concentration",
-       "held": null
-      },
-      {
-       "value": "p_Pa",
-       "label": "pressure p",
-       "held": null
-      },
-      {
-       "value": "u_r",
-       "label": "radial velocity u_r",
-       "held": null
-      },
-      {
-       "value": "u_z",
-       "label": "axial velocity u_z",
-       "held": null
-      }
+      {"value": "potential", "label": "potential φ", "held": null},
+      {"value": "c_Cl-_mol_m3", "label": "Cl⁻ concentration", "held": null},
+      {"value": "c_Na+_mol_m3", "label": "Na⁺ concentration", "held": null},
+      {"value": "p_Pa", "label": "pressure p", "held": null},
+      {"value": "u_r", "label": "radial velocity u_r", "held": null},
+      {"value": "u_z", "label": "axial velocity u_z", "held": null}
      ],
      "default": null,
      "changed": null,
@@ -143,21 +103,9 @@
      "value": "linear",
      "unit": null,
      "choices": [
-      {
-       "value": "linear",
-       "label": "Linear",
-       "held": null
-      },
-      {
-       "value": "log",
-       "label": "Log",
-       "held": null
-      },
-      {
-       "value": "symlog",
-       "label": "Symlog",
-       "held": null
-      }
+      {"value": "linear", "label": "Linear", "held": null},
+      {"value": "log", "label": "Log", "held": null},
+      {"value": "symlog", "label": "Symlog", "held": null}
      ],
      "default": null,
      "changed": null,
@@ -179,114 +127,10 @@
      "search": false,
      "columns": null
     },
-    {
-     "id": "layers.surface",
-     "label": "Surface",
-     "kind": "toggle",
-     "value": true,
-     "unit": null,
-     "choices": null,
-     "default": null,
-     "changed": null,
-     "refusal": null,
-     "tone": null,
-     "help": null,
-     "terms": null,
-     "hint": null,
-     "held": null,
-     "aside": null,
-     "step": null,
-     "digits": null,
-     "resets": false,
-     "accepts": null,
-     "folder": null,
-     "min": null,
-     "max": null,
-     "lines": null,
-     "search": false,
-     "columns": null
-    },
-    {
-     "id": "layers.contours",
-     "label": "Contours",
-     "kind": "toggle",
-     "value": true,
-     "unit": null,
-     "choices": null,
-     "default": null,
-     "changed": null,
-     "refusal": null,
-     "tone": null,
-     "help": null,
-     "terms": null,
-     "hint": null,
-     "held": null,
-     "aside": null,
-     "step": null,
-     "digits": null,
-     "resets": false,
-     "accepts": null,
-     "folder": null,
-     "min": null,
-     "max": null,
-     "lines": null,
-     "search": false,
-     "columns": null
-    },
-    {
-     "id": "layers.outline",
-     "label": "Outline",
-     "kind": "toggle",
-     "value": true,
-     "unit": null,
-     "choices": null,
-     "default": null,
-     "changed": null,
-     "refusal": null,
-     "tone": null,
-     "help": null,
-     "terms": null,
-     "hint": null,
-     "held": null,
-     "aside": null,
-     "step": null,
-     "digits": null,
-     "resets": false,
-     "accepts": null,
-     "folder": null,
-     "min": null,
-     "max": null,
-     "lines": null,
-     "search": false,
-     "columns": null
-    },
-    {
-     "id": "mesh",
-     "label": "Mesh",
-     "kind": "toggle",
-     "value": false,
-     "unit": null,
-     "choices": null,
-     "default": null,
-     "changed": null,
-     "refusal": null,
-     "tone": null,
-     "help": null,
-     "terms": null,
-     "hint": null,
-     "held": null,
-     "aside": null,
-     "step": null,
-     "digits": null,
-     "resets": false,
-     "accepts": null,
-     "folder": null,
-     "min": null,
-     "max": null,
-     "lines": null,
-     "search": false,
-     "columns": null
-    },
+    {"id": "layers.surface", "label": "Surface", "kind": "toggle", "value": true, "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+    {"id": "layers.contours", "label": "Contours", "kind": "toggle", "value": true, "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+    {"id": "layers.outline", "label": "Outline", "kind": "toggle", "value": true, "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+    {"id": "mesh", "label": "Mesh", "kind": "toggle", "value": false, "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
     {
      "id": "layers.arrows",
      "label": "Arrows",
@@ -294,26 +138,10 @@
      "value": "",
      "unit": null,
      "choices": [
-      {
-       "value": "",
-       "label": "None",
-       "held": null
-      },
-      {
-       "value": "j_Cl-_A_m2",
-       "label": "Cl- current density j",
-       "held": null
-      },
-      {
-       "value": "j_Na+_A_m2",
-       "label": "Na+ current density j",
-       "held": null
-      },
-      {
-       "value": "u_m_s",
-       "label": "velocity u",
-       "held": null
-      }
+      {"value": "", "label": "None", "held": null},
+      {"value": "j_Cl-_A_m2", "label": "Cl- current density j", "held": null},
+      {"value": "j_Na+_A_m2", "label": "Na+ current density j", "held": null},
+      {"value": "u_m_s", "label": "velocity u", "held": null}
      ],
      "default": null,
      "changed": null,
@@ -342,26 +170,10 @@
      "value": "",
      "unit": null,
      "choices": [
-      {
-       "value": "",
-       "label": "None",
-       "held": null
-      },
-      {
-       "value": "j_Cl-_A_m2",
-       "label": "Cl- current density j",
-       "held": null
-      },
-      {
-       "value": "j_Na+_A_m2",
-       "label": "Na+ current density j",
-       "held": null
-      },
-      {
-       "value": "u_m_s",
-       "label": "velocity u",
-       "held": null
-      }
+      {"value": "", "label": "None", "held": null},
+      {"value": "j_Cl-_A_m2", "label": "Cl- current density j", "held": null},
+      {"value": "j_Na+_A_m2", "label": "Na+ current density j", "held": null},
+      {"value": "u_m_s", "label": "velocity u", "held": null}
      ],
      "default": null,
      "changed": null,
@@ -400,21 +212,9 @@
      "value": "pdf",
      "unit": null,
      "choices": [
-      {
-       "value": "pdf",
-       "label": "PDF",
-       "held": null
-      },
-      {
-       "value": "svg",
-       "label": "SVG",
-       "held": null
-      },
-      {
-       "value": "png",
-       "label": "PNG",
-       "held": null
-      }
+      {"value": "pdf", "label": "PDF", "held": null},
+      {"value": "svg", "label": "SVG", "held": null},
+      {"value": "png", "label": "PNG", "held": null}
      ],
      "default": null,
      "changed": null,
@@ -442,18 +242,7 @@
      "kind": "choice",
      "value": "85",
      "unit": null,
-     "choices": [
-      {
-       "value": "85",
-       "label": "85 mm",
-       "held": null
-      },
-      {
-       "value": "175",
-       "label": "175 mm",
-       "held": null
-      }
-     ],
+     "choices": [{"value": "85", "label": "85 mm", "held": null}, {"value": "175", "label": "175 mm", "held": null}],
      "default": null,
      "changed": null,
      "refusal": null,
@@ -480,18 +269,7 @@
      "kind": "choice",
      "value": "300",
      "unit": null,
-     "choices": [
-      {
-       "value": "300",
-       "label": "300 dpi",
-       "held": null
-      },
-      {
-       "value": "600",
-       "label": "600 dpi",
-       "held": null
-      }
-     ],
+     "choices": [{"value": "300", "label": "300 dpi", "held": null}, {"value": "600", "label": "600 dpi", "held": null}],
      "default": null,
      "changed": null,
      "refusal": null,
@@ -518,18 +296,7 @@
      "kind": "choice",
      "value": "npz",
      "unit": null,
-     "choices": [
-      {
-       "value": "npz",
-       "label": "NPZ",
-       "held": null
-      },
-      {
-       "value": "vtu",
-       "label": "VTU",
-       "held": null
-      }
-     ],
+     "choices": [{"value": "npz", "label": "NPZ", "held": null}, {"value": "vtu", "label": "VTU", "held": null}],
      "default": null,
      "changed": null,
      "refusal": null,
@@ -563,10 +330,7 @@
      "field": null,
      "confirm": null,
      "command": "analysis:save",
-     "args": {
-      "group": "potential",
-      "kind": "figure"
-     }
+     "args": {"group": "potential", "kind": "figure"}
     },
     {
      "id": "save-data",
@@ -578,10 +342,7 @@
      "field": null,
      "confirm": null,
      "command": "analysis:save",
-     "args": {
-      "group": "potential",
-      "kind": "data"
-     }
+     "args": {"group": "potential", "kind": "data"}
     },
     {
      "id": "copy-python",
@@ -593,9 +354,7 @@
      "field": null,
      "confirm": null,
      "command": "analysis:copy-python",
-     "args": {
-      "group": "potential"
-     }
+     "args": {"group": "potential"}
     },
     {
      "id": "open-notebook",
@@ -607,9 +366,7 @@
      "field": null,
      "confirm": null,
      "command": "analysis:open-notebook",
-     "args": {
-      "group": "potential"
-     }
+     "args": {"group": "potential"}
     }
    ],
    "folds": false,

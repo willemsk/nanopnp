@@ -1,29 +1,10 @@
 {
  "models": {
-  "molecular/charged-tube": {
-   "studies": [
-    "charged-tube"
-   ],
-   "runs": 3
-  },
-  "continuum/charged-tube": {
-   "studies": [
-    "charged-tube"
-   ],
-   "runs": 3
-  },
-  "physics/charged-tube": {
-   "studies": [
-    "charged-tube"
-   ],
-   "runs": 3
-  }
+  "molecular/charged-tube": {"studies": ["charged-tube"], "runs": 3},
+  "continuum/charged-tube": {"studies": ["charged-tube"], "runs": 3},
+  "physics/charged-tube": {"studies": ["charged-tube"], "runs": 3}
  },
  "studies": {
-  "charged-tube": {
-   "stale": 0,
-   "headline": "1.712 nA",
-   "tip": "The current at a bias of 50 mV, of the newest finished run."
-  }
+  "charged-tube": {"stale": 0, "headline": "1.712 nA", "tip": "The current at a bias of 50 mV, of the newest finished run."}
  }
 }

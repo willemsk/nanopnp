@@ -16,9 +16,7 @@
      "field": null,
      "confirm": null,
      "command": "library:new",
-     "args": {
-      "kind": "molecular"
-     }
+     "args": {"kind": "molecular"}
     },
     {
      "id": "new-continuum",
@@ -30,9 +28,7 @@
      "field": null,
      "confirm": null,
      "command": "library:new",
-     "args": {
-      "kind": "continuum"
-     }
+     "args": {"kind": "continuum"}
     },
     {
      "id": "new-physics",
@@ -44,9 +40,7 @@
      "field": null,
      "confirm": null,
      "command": "library:new",
-     "args": {
-      "kind": "physics"
-     }
+     "args": {"kind": "physics"}
     }
    ],
    "folds": false,

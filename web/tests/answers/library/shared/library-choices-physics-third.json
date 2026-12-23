@@ -1,105 +1,22 @@
 {
- "topics": [
-  "library:shown",
-  "frame:project",
-  "frame:settings",
-  "study:study"
- ],
+ "topics": ["library:shown", "frame:project", "frame:settings", "study:study"],
  "root": "/project",
  "study": "third",
  "kind": "physics",
  "one": "physics model",
- "current": {
-  "name": "nacl-fork",
-  "key": "project/physics/nacl-fork",
-  "outside": false
- },
+ "current": {"name": "nacl-fork", "key": "project/physics/nacl-fork", "outside": false},
  "sources": [
-  {
-   "id": "all",
-   "title": "All models",
-   "count": 6,
-   "refusal": null
-  },
-  {
-   "id": "project",
-   "title": "This project",
-   "count": 3,
-   "refusal": null
-  },
-  {
-   "id": "user",
-   "title": "My library",
-   "count": 0,
-   "refusal": null
-  },
-  {
-   "id": "presets",
-   "title": "Shipped",
-   "count": 3,
-   "refusal": null
-  }
+  {"id": "all", "title": "All models", "count": 6, "refusal": null},
+  {"id": "project", "title": "This project", "count": 3, "refusal": null},
+  {"id": "user", "title": "My library", "count": 0, "refusal": null},
+  {"id": "presets", "title": "Shipped", "count": 3, "refusal": null}
  ],
  "models": [
-  {
-   "key": "project/physics/charged-tube",
-   "source": "project",
-   "name": "charged-tube",
-   "what": "PNP-NS, NaCl, 1 M",
-   "users": "3 studies",
-   "state": "in use",
-   "from": "this project",
-   "current": false
-  },
-  {
-   "key": "project/physics/nacl-fork",
-   "source": "project",
-   "name": "nacl-fork",
-   "what": "fork of charged-tube, 1 value changed",
-   "users": "third",
-   "state": "in use",
-   "from": "this project",
-   "current": true
-  },
-  {
-   "key": "project/physics/spare",
-   "source": "project",
-   "name": "spare",
-   "what": "ePNP-NS, salt not set",
-   "users": "",
-   "state": "unused",
-   "from": "this project",
-   "current": false
-  },
-  {
-   "key": "presets/physics/epnp-ns-nacl",
-   "source": "presets",
-   "name": "epnp-ns-nacl",
-   "what": "ePNP-NS, NaCl, 0.15 M",
-   "users": "",
-   "state": "",
-   "from": "nanopnp, version 1",
-   "current": false
-  },
-  {
-   "key": "presets/physics/pnp-ns-nacl",
-   "source": "presets",
-   "name": "pnp-ns-nacl",
-   "what": "PNP-NS, NaCl, 0.15 M",
-   "users": "",
-   "state": "",
-   "from": "nanopnp, version 1",
-   "current": false
-  },
-  {
-   "key": "presets/physics/pnp-nacl",
-   "source": "presets",
-   "name": "pnp-nacl",
-   "what": "PNP, NaCl, 0.15 M",
-   "users": "",
-   "state": "",
-   "from": "nanopnp, version 1",
-   "current": false
-  }
+  {"key": "project/physics/charged-tube", "source": "project", "name": "charged-tube", "what": "PNP-NS, NaCl, 1 M", "users": "3 studies", "state": "in use", "from": "this project", "current": false},
+  {"key": "project/physics/nacl-fork", "source": "project", "name": "nacl-fork", "what": "fork of charged-tube, 1 value changed", "users": "third", "state": "in use", "from": "this project", "current": true},
+  {"key": "project/physics/spare", "source": "project", "name": "spare", "what": "ePNP-NS, salt not set", "users": "", "state": "unused", "from": "this project", "current": false},
+  {"key": "presets/physics/epnp-ns-nacl", "source": "presets", "name": "epnp-ns-nacl", "what": "ePNP-NS, NaCl, 0.15 M", "users": "", "state": "", "from": "nanopnp, version 1", "current": false},
+  {"key": "presets/physics/pnp-ns-nacl", "source": "presets", "name": "pnp-ns-nacl", "what": "PNP-NS, NaCl, 0.15 M", "users": "", "state": "", "from": "nanopnp, version 1", "current": false},
+  {"key": "presets/physics/pnp-nacl", "source": "presets", "name": "pnp-nacl", "what": "PNP, NaCl, 0.15 M", "users": "", "state": "", "from": "nanopnp, version 1", "current": false}
  ]
 }

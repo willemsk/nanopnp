@@ -1,75 +1,29 @@
 {
- "topics": [
-  "analysis:results",
-  "frame:queue",
-  "study:stale"
- ],
+ "topics": ["analysis:results", "frame:queue", "study:stale"],
  "follows": null,
  "table": {
-  "columns": [
-   "bias (mV)",
-   "charged-tube, bias −50 to +50 mV"
-  ],
+  "columns": ["bias (mV)", "charged-tube, bias −50 to +50 mV"],
   "rows": [
-   [
-    {
-     "value": -50.0,
-     "text": "−50"
-    },
-    {
-     "value": -1.7088658574792228,
-     "text": "−1.709"
-    }
-   ],
-   [
-    {
-     "value": 50.0,
-     "text": "50"
-    },
-    {
-     "value": 1.711507551072766,
-     "text": "1.712"
-    }
-   ]
+   [{"value": -50.0, "text": "−50"}, {"value": -1.7088658574792228, "text": "−1.709"}],
+   [{"value": 50.0, "text": "50"}, {"value": 1.711507551072766, "text": "1.712"}]
   ]
  },
- "picks": {
-  "sweep-0-0": [
-   "runs/charged-tube-000000000003/000000000004",
-   "runs/charged-tube-000000000005/000000000006"
-  ]
- },
- "writes": {
-  "pick": "analysis/picked"
- },
- "context": {
-  "root": "/project"
- },
+ "picks": {"sweep-0-0": ["runs/charged-tube-000000000003/000000000004", "runs/charged-tube-000000000005/000000000006"]},
+ "writes": {"pick": "analysis/picked"},
+ "context": {"root": "/project"},
  "choosers": [
   {
    "id": "data",
    "label": "Data",
    "value": "",
    "choices": [
-    {
-     "value": "data:shown",
-     "label": "charged-tube, +50 mV, 07:02:49"
-    },
-    {
-     "value": "data:charged-tube-000000000002",
-     "label": "charged-tube, bias −50 to +50 mV"
-    }
+    {"value": "data:shown", "label": "charged-tube, +50 mV, 07:02:49"},
+    {"value": "data:charged-tube-000000000002", "label": "charged-tube, bias −50 to +50 mV"}
    ],
    "write": "analysis/set",
-   "context": {
-    "root": "/project",
-    "item": "analysis/groups:global/current-bias",
-    "tool": "analysis:group"
-   },
+   "context": {"root": "/project", "item": "analysis/groups:global/current-bias", "tool": "analysis:group"},
    "key": "action",
-   "checked": [
-    "data:charged-tube-000000000002"
-   ]
+   "checked": ["data:charged-tube-000000000002"]
   }
  ],
  "commands": [
@@ -78,9 +32,7 @@
    "label": "Copy Python",
    "icon": "python",
    "command": "analysis:copy-python",
-   "args": {
-    "group": "current-bias"
-   },
+   "args": {"group": "current-bias"},
    "hint": "a script that draws this plot"
   },
   {
@@ -88,9 +40,7 @@
    "label": "Open in Marimo",
    "icon": "notebook",
    "command": "analysis:open-notebook",
-   "args": {
-    "group": "current-bias"
-   },
+   "args": {"group": "current-bias"},
    "hint": "a notebook of this plot, in a new tab"
   }
  ],
@@ -98,32 +48,16 @@
  "pace_ms": null,
  "panels": [
   {
-   "x": {
-    "label": "bias (mV)",
-    "scale": "linear",
-    "range": null,
-    "ticks": []
-   },
-   "y": {
-    "label": "current (nA)",
-    "scale": "linear",
-    "range": null,
-    "ticks": []
-   }
+   "x": {"label": "bias (mV)", "scale": "linear", "range": null, "ticks": []},
+   "y": {"label": "current (nA)", "scale": "linear", "range": null, "ticks": []}
   }
  ],
  "series": [
   {
    "id": "sweep-0-0",
    "label": "charged-tube, bias −50 to +50 mV",
-   "x": [
-    -50.0,
-    50.0
-   ],
-   "y": [
-    -1.7088658574792228,
-    1.711507551072766
-   ],
+   "x": [-50.0, 50.0],
+   "y": [-1.7088658574792228, 1.711507551072766],
    "colour": "#2a78d6",
    "dash": [],
    "marks": true,
