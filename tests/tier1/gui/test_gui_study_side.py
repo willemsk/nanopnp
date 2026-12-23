@@ -10,6 +10,7 @@ import time
 from collections import Counter
 from collections.abc import Callable, Iterator
 from datetime import datetime
+from io import BytesIO
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -57,7 +58,7 @@ from nanopnp.gui.workbench import outdated
 from nanopnp.gui.workbench.app import register_own
 from nanopnp.gui.workbench.follow import TOPICS_OF
 from nanopnp.gui.workbench.frame import FrameSide
-from nanopnp.gui.workbench.interface import Context, Look
+from nanopnp.gui.workbench.interface import Context, Look, Upload
 from nanopnp.gui.workbench.opened import Opened
 from nanopnp.gui.workbench.outdated import STALE_TOPIC
 from nanopnp.gui.workbench.suites.analysis import AnalysisSide
@@ -536,6 +537,104 @@ def test_ver123_j_a_sweep_in_another_form_is_said_so_and_no_write_changes_it(ben
         {"action": "remove-axis:0"},
     ):
         _refused(bench, "another form", **write)
+
+
+CONCENTRATION = "electrolyte.concentration_M"
+ROWS = [{BIAS: 0.05, CONCENTRATION: 0.5}, {BIAS: 0.1, CONCENTRATION: 0.5}]
+
+
+def _csv(path: Path, rows: list[dict[str, float]]) -> Path:
+    lines = [",".join(rows[0]), *(",".join(str(value) for value in row.values()) for row in rows)]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return path
+
+
+@pytest.fixture
+def listed(bench: Bench) -> Iterator[Path]:
+    # A sweep left with no axis, to be a stepped list, and a CSV in the project's inputs.
+    sweep_file(bench.project, bench.name).unlink(missing_ok=True)
+    bench.set("sweep", field="sweep-mode", value="stepped")
+    path = _csv(bench.project.root / "inputs" / "points.csv", ROWS)
+    yield path
+    path.unlink(missing_ok=True)
+
+
+def _linked(bench: Bench, path: Path) -> None:
+    bench.set("sweep", field="points-linked", value=True)
+    bench.set("sweep", field="points-file", value=str(path))
+
+
+def test_ver123_j_a_csv_is_linked_where_it_lies_or_its_rows_copied_in(
+    bench: Bench, listed: Path, tmp_path: Path
+) -> None:
+    bench.set("sweep", field="points-file", value=str(listed))
+    assert _axis_of(bench) == {"name": "steps", "assignments": ROWS}
+    _linked(bench, listed)
+    assert _axis_of(bench) == {"name": "steps", "csv": "../inputs/points.csv"}
+    said = _axis_lines(bench)
+    assert said[0] == "Linked: ../inputs/points.csv" and said[1].startswith("2 points, ")
+    # Its points are the CSV's to change.
+    _refused(bench, "Copy them into the sweep first", field="sweep-mode", value="every")
+    _refused(bench, "Copy them into the sweep first", field="sweep-add", value="models.physics")
+    outside = _csv(tmp_path / "far" / "away.csv", ROWS)
+    bench.set("sweep", field="points-file", value=str(outside))
+    assert _axis_of(bench) == {"name": "steps", "csv": str(outside.resolve())}
+    # Sent from the user's computer, a linked file is the project's copy.
+    data = outside.read_bytes()
+    bench.set("sweep", field="points-file", file=Upload("sent.csv", len(data), BytesIO(data)))
+    assert _axis_of(bench)["csv"] == "../inputs/sent.csv"
+    (listed.parent / "sent.csv").unlink()
+    _linked(bench, listed)
+    bench.set("sweep", action="copy-points")
+    assert _axis_of(bench) == {"name": "steps", "assignments": ROWS}
+    chosen = _csv(tmp_path / "models.csv", ROWS)
+    chosen.write_text("models.physics\ncharged-tube\n", encoding="utf-8")
+    _refused(bench, "chooses a model", field="points-file", value=str(chosen))
+
+
+def test_ver123_j_a_linked_csv_gone_is_named_with_its_reason_and_can_be_replaced_or_removed(
+    bench: Bench, listed: Path, tmp_path: Path
+) -> None:
+    # A sweep whose CSV is gone read as one with no axis, and no write of the form could mend it.
+    _linked(bench, listed)
+    listed.unlink()
+    study_logic.forget(bench.model())
+    linked, reason = _axis_lines(bench)
+    assert linked == "Linked: ../inputs/points.csv" and "points.csv is not there" in reason
+    actions = _actions(bench.pane("sweep"))
+    assert "not read" in str(actions["sweep"]["held"])
+    assert "not read" in str(actions["copy-points"]["held"])
+    _refused(bench, "is not there", action="copy-points")
+    bench.set("sweep", field="points-file", value=str(_csv(tmp_path / "other.csv", ROWS)))
+    assert _axis_of(bench)["csv"] == str((tmp_path / "other.csv").resolve())
+    assert study_logic.planned(bench.model()).refusal is None
+    (tmp_path / "other.csv").unlink()
+    bench.set("sweep", action="remove-axis:0")
+    assert not sweep_file(bench.project, bench.name).exists()
+
+
+def test_ver123_j_a_sweep_that_does_not_load_shows_the_loaders_words(bench: Bench) -> None:
+    location = sweep_file(bench.project, bench.name)
+    held = yaml.safe_load(location.read_text(encoding="utf-8"))
+    axes = [{"name": "bias", "path": BIAS, "values": [0.1], "assignments": [{BIAS: 0.1}]}]
+    location.write_text(yaml.safe_dump({**held, "axes": axes}), encoding="utf-8")
+    form = bench.pane("sweep")
+    assert "is written in one form" in _notes(form)["refused"]["lines"][0]
+    assert "does not load" in _fields(form)["sweep-add"]["held"]
+    assert "does not load" in _actions(form)["sweep"]["held"]
+    _refused(bench, "is written in one form", field="sweep-add", value="models.physics")
+
+
+def test_ver123_k_a_linked_csv_written_again_plans_the_sweep_again(
+    bench: Bench, listed: Path
+) -> None:
+    _linked(bench, listed)
+    before = study_logic.planned(bench.model()).plan
+    assert before is not None and len(before.points) == 2
+    _csv(listed, [*ROWS, {BIAS: 0.15, CONCENTRATION: 0.5}])
+    after = study_logic.planned(bench.model()).plan
+    assert after is not None and len(after.points) == 3
 
 
 def test_study_side_names_a_run_by_one_place_in_its_queue_line_and_in_runs(bench: Bench) -> None:
