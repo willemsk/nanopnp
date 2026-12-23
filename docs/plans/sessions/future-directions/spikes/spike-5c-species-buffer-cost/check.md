@@ -1,8 +1,8 @@
 # Spike 5c — the independent check of the result
 
 **Status:** record of the parent session, 23 December 2026. The spike's report, scripts and results
-are on the branch `claude/spike-5c-species-buffer-cost`, in this folder, at `d5a368e` as checked;
-this file records the check that the [brief](brief.md) asks for before `00-overview.md` links the
+are on the branch `claude/spike-5c-species-buffer-cost`, in this folder, at `d5a368e` as checked
+and at `faf7ccc` with the section its report gained afterwards; this file records the check that the [brief](brief.md) asks for before `00-overview.md` links the
 outcome. Planning only, not normative requirements: `SPECIFICATION.md` always governs.
 
 **The check's verdict.** Part I's *scales* stands. Part III's *bounded* stands, with a thin margin
@@ -85,7 +85,7 @@ on a trace species at or near zero.
   4.49 × 10¹⁰ per molar second, and the Tris-like buffer's 340 per second is its `K_a` times
   4 × 10¹⁰.
 - **The timing marks.** Every ratio that has committed repeats recomputes exactly. The checker's
-  own runs, 41 repeats, alone on the machine, give A₄ᵐ over A₂ 2.36 (bound 2.6), C⁺ over A 2.83
+  own runs, 41 repeats on K1's working mesh, alone on the machine, give A₄ᵐ over A₂ 2.36 (bound 2.6), C⁺ over A 2.83
   (bound 3) and C⁺ over B 1.015 (bound 1.25), with null ratios of 1.020, 0.984 and 0.963.
 - **The order of work.** The extension has one commit, `383891e`, whose hash matches the records
   sampled, and each part's marks follow its checks. After Q3 the script gained the abort's record
@@ -125,3 +125,32 @@ on a trace species at or near zero.
 
 **Not checked:** Q4, the solver part of Q5, X2, X3, ClyA, the sources in the literature, and Q2's
 acetate points at positive bias.
+
+## The spike's own answer
+
+The spike's session appended a dated section to its report, at `faf7ccc`, changing no mark,
+verdict or result file and solving nothing for it. It accepts the check's findings and disagrees
+with one reading.
+
+- **Q3.** Its explanation was incomplete. Newton linearises a concentration times every field
+  that the concentration itself moves: the potential for any charged species, and in Bf the pH as
+  well. No run separates the two shares. It agrees that no further run is needed.
+- **Y2.** Its own bootstrap on K1's finest mesh spans 2.27 to 2.99, with 2 % of draws above 3. It
+  withdraws the bound of three times v1 that it had suggested for Rung 5.
+- **The thickness scan.** It withdraws "a longer membrane helps slowly" as a statement about the
+  reaction: from 6 to 30 nm the pH gap falls by 0.067 at the published rate and by 0.066 with no
+  reaction. "Equilibrium is not reached" is limited to the case run.
+- **The record.** The repeats were raised three times, each after a void set had been read. The
+  development run of 136 s used 30 mM of the Tris-like buffer at pH 7.8 and +25 mV, and the
+  extension's hash is the same before and after it. F4's sources had no check before the marks,
+  and Q6 could not have caught a wrong constant factor in them. The session also found, unasked,
+  that the ladder of `s` was written about four minutes after that run had reached `s` = 10⁴, not
+  "before any solve"; that a 22 s development run of Part I solved half of Part II's second
+  check; and that a short probe is missing from `core-hours.csv`.
+- **Where it disagrees: caveat 7.** The plateau is Q6's pH gap and not Q1's error. K1's third
+  level could not have shown it falling, because inside the membrane it keeps the working mesh's
+  nodes on the axis, 0.52 to 0.66 nm apart. The largest gap stays at z = +2.47 nm at `s` = 10⁵
+  and 10⁶ for both signs of bias, which points to the mesh without proving it. The parent session
+  takes the point: the cause stays open, and a later brief that wants a refinement test should
+  not use K1's third level for it. Q1's error does fall by little there, 4 % in pH and 10 % in the
+  total, for the same reason.
