@@ -1,0 +1,664 @@
+{
+ "sections": [
+  {
+   "title": null,
+   "notes": [],
+   "fields": [],
+   "tables": [],
+   "actions": [
+    {
+     "id": "build",
+     "label": "Build density",
+     "icon": null,
+     "symbol": null,
+     "primary": true,
+     "held": null,
+     "field": null,
+     "confirm": null,
+     "command": null,
+     "args": null
+    }
+   ],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": null,
+   "notes": [],
+   "fields": [
+    {
+     "id": "built-over",
+     "label": "Molecular model",
+     "kind": "choice",
+     "value": "pore-prepared",
+     "unit": null,
+     "choices": [
+      {
+       "value": "pore",
+       "label": "pore",
+       "held": null
+      },
+      {
+       "value": "pore-prepared",
+       "label": "pore-prepared",
+       "held": null
+      },
+      {
+       "value": "pore-frames",
+       "label": "pore-frames",
+       "held": null
+      }
+     ],
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": "The molecular model this model is built over outside a study. A study names its own.",
+     "terms": [
+      "molecular-model"
+     ],
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    }
+   ],
+   "tables": [],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": null,
+   "notes": [],
+   "fields": [
+    {
+     "id": "geometry.density.grid_spacing_nm",
+     "label": "Grid spacing",
+     "kind": "number",
+     "value": 0.05,
+     "unit": "nm",
+     "choices": null,
+     "default": 0.05,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    },
+    {
+     "id": "geometry.density.sharpness",
+     "label": "Kernel sharpness",
+     "kind": "number",
+     "value": 0.93,
+     "unit": null,
+     "choices": null,
+     "default": 0.93,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": "Each atom's kernel width is its radius times the kernel sharpness.",
+     "terms": [
+      "kernel-width",
+      "kernel-sharpness"
+     ],
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    },
+    {
+     "id": "geometry.density.atoms",
+     "label": "Atoms smeared",
+     "kind": "choice",
+     "value": "protonated",
+     "unit": null,
+     "choices": [
+      {
+       "value": "protonated",
+       "label": "protonated",
+       "held": null
+      },
+      {
+       "value": "as_loaded",
+       "label": "as_loaded",
+       "held": null
+      }
+     ],
+     "default": "protonated",
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    },
+    {
+     "id": "structure.symmetry.point_group",
+     "label": "Point group",
+     "kind": "text",
+     "value": "C12",
+     "unit": null,
+     "choices": null,
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": null,
+     "held": "Set in Molecular, Prepare, of pore-prepared.",
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    }
+   ],
+   "tables": [],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": "View",
+   "notes": [],
+   "fields": [
+    {
+     "id": "look.image",
+     "label": "Map",
+     "kind": "choice",
+     "value": "density",
+     "unit": null,
+     "choices": [
+      {
+       "value": "density",
+       "label": "Density section, stage 2",
+       "held": null
+      },
+      {
+       "value": "mean",
+       "label": "Mean, stage 3",
+       "held": null
+      },
+      {
+       "value": "cn_variance",
+       "label": "Cn variance, stage 3",
+       "held": null
+      },
+      {
+       "value": "raw_variance",
+       "label": "Raw variance, stage 3",
+       "held": null
+      }
+     ],
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    }
+   ],
+   "tables": [],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": "Layers",
+   "notes": [],
+   "fields": [],
+   "tables": [
+    {
+     "id": "layers",
+     "title": null,
+     "columns": [
+      "Layer",
+      "Draws",
+      "Residues or chain",
+      "Style",
+      "Colour",
+      "One colour",
+      "Opacity"
+     ],
+     "rows": [
+      {
+       "id": "0",
+       "label": "Layer 1",
+       "lines": [],
+       "fields": [
+        {
+         "id": "layers.0.draws",
+         "label": "Draws",
+         "kind": "choice",
+         "value": "all",
+         "unit": null,
+         "choices": [
+          {
+           "value": "all",
+           "label": "Everything",
+           "held": null
+          },
+          {
+           "value": "chain",
+           "label": "One chain",
+           "held": null
+          },
+          {
+           "value": "charged",
+           "label": "Charged residues",
+           "held": null
+          },
+          {
+           "value": "tool",
+           "label": "The tool's residues",
+           "held": null
+          },
+          {
+           "value": "named",
+           "label": "Residues named",
+           "held": null
+          }
+         ],
+         "default": null,
+         "changed": null,
+         "refusal": null,
+         "tone": null,
+         "help": null,
+         "terms": null,
+         "hint": null,
+         "held": null,
+         "aside": null,
+         "step": null,
+         "digits": null,
+         "resets": false,
+         "accepts": null,
+         "folder": null,
+         "min": null,
+         "max": null,
+         "lines": null,
+         "search": false,
+         "columns": null
+        },
+        {
+         "id": "layers.0.of",
+         "label": "Residues or chain",
+         "kind": "text",
+         "value": null,
+         "unit": null,
+         "choices": null,
+         "default": null,
+         "changed": null,
+         "refusal": null,
+         "tone": null,
+         "help": null,
+         "terms": null,
+         "hint": "A chain, as A; residues, as GLU 57, 60-64.",
+         "held": null,
+         "aside": null,
+         "step": null,
+         "digits": null,
+         "resets": false,
+         "accepts": null,
+         "folder": null,
+         "min": null,
+         "max": null,
+         "lines": null,
+         "search": false,
+         "columns": null
+        },
+        {
+         "id": "layers.0.style",
+         "label": "Style",
+         "kind": "choice",
+         "value": "cartoon",
+         "unit": null,
+         "choices": [
+          {
+           "value": "cartoon",
+           "label": "Cartoon",
+           "held": null
+          },
+          {
+           "value": "backbone",
+           "label": "Backbone",
+           "held": null
+          },
+          {
+           "value": "putty",
+           "label": "Putty",
+           "held": null
+          },
+          {
+           "value": "ball_and_stick",
+           "label": "Ball and stick",
+           "held": null
+          },
+          {
+           "value": "spacefill",
+           "label": "Spheres",
+           "held": null
+          },
+          {
+           "value": "surface",
+           "label": "Surface",
+           "held": null
+          }
+         ],
+         "default": null,
+         "changed": null,
+         "refusal": null,
+         "tone": null,
+         "help": null,
+         "terms": null,
+         "hint": null,
+         "held": null,
+         "aside": null,
+         "step": null,
+         "digits": null,
+         "resets": false,
+         "accepts": null,
+         "folder": null,
+         "min": null,
+         "max": null,
+         "lines": null,
+         "search": false,
+         "columns": null
+        },
+        {
+         "id": "layers.0.colour",
+         "label": "Colour",
+         "kind": "choice",
+         "value": "tool",
+         "unit": null,
+         "choices": [
+          {
+           "value": "tool",
+           "label": "As the tool colours",
+           "held": null
+          },
+          {
+           "value": "chain",
+           "label": "Chain",
+           "held": null
+          },
+          {
+           "value": "charge",
+           "label": "Residue charge",
+           "held": null
+          },
+          {
+           "value": "changed",
+           "label": "Changed residues",
+           "held": null
+          },
+          {
+           "value": "variation",
+           "label": "Variation over the frames",
+           "held": null
+          },
+          {
+           "value": "one",
+           "label": "One colour",
+           "held": null
+          }
+         ],
+         "default": null,
+         "changed": null,
+         "refusal": null,
+         "tone": null,
+         "help": null,
+         "terms": null,
+         "hint": null,
+         "held": null,
+         "aside": null,
+         "step": null,
+         "digits": null,
+         "resets": false,
+         "accepts": null,
+         "folder": null,
+         "min": null,
+         "max": null,
+         "lines": null,
+         "search": false,
+         "columns": null
+        },
+        {
+         "id": "layers.0.tint",
+         "label": "One colour",
+         "kind": "colour",
+         "value": "#b9bcc2",
+         "unit": null,
+         "choices": null,
+         "default": null,
+         "changed": null,
+         "refusal": null,
+         "tone": null,
+         "help": null,
+         "terms": null,
+         "hint": null,
+         "held": null,
+         "aside": null,
+         "step": null,
+         "digits": null,
+         "resets": false,
+         "accepts": null,
+         "folder": null,
+         "min": null,
+         "max": null,
+         "lines": null,
+         "search": false,
+         "columns": null
+        },
+        {
+         "id": "layers.0.opacity",
+         "label": "Opacity",
+         "kind": "slider",
+         "value": 1.0,
+         "unit": null,
+         "choices": null,
+         "default": null,
+         "changed": null,
+         "refusal": null,
+         "tone": null,
+         "help": null,
+         "terms": null,
+         "hint": null,
+         "held": null,
+         "aside": null,
+         "step": 0.05,
+         "digits": null,
+         "resets": false,
+         "accepts": null,
+         "folder": null,
+         "min": 0.1,
+         "max": 1.0,
+         "lines": null,
+         "search": false,
+         "columns": null
+        }
+       ],
+       "pressed": null,
+       "actions": [
+        {
+         "id": "remove-layer:0",
+         "label": "Remove layer 1",
+         "icon": "remove",
+         "symbol": null,
+         "primary": false,
+         "held": "A structure is drawn in one layer at least.",
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": null
+      }
+     ],
+     "empty": null,
+     "folds": false,
+     "folded": false
+    }
+   ],
+   "actions": [
+    {
+     "id": "add-layer",
+     "label": "Add layer",
+     "icon": null,
+     "symbol": null,
+     "primary": false,
+     "held": null,
+     "field": null,
+     "confirm": null,
+     "command": null,
+     "args": null
+    },
+    {
+     "id": "reset-layers",
+     "label": "Reset layers",
+     "icon": null,
+     "symbol": null,
+     "primary": false,
+     "held": null,
+     "field": null,
+     "confirm": null,
+     "command": null,
+     "args": null
+    }
+   ],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": "Point",
+   "notes": [],
+   "fields": [
+    {
+     "id": "point.r",
+     "label": "Point, r",
+     "kind": "number",
+     "value": null,
+     "unit": "nm",
+     "choices": null,
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": "The five nearest the point, by distance in kernel widths.",
+     "terms": [
+      "kernel-width",
+      "kernel-sharpness"
+     ],
+     "hint": "Probe a point of the map, or type one.",
+     "held": null,
+     "aside": null,
+     "step": 0.1,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    },
+    {
+     "id": "point.z",
+     "label": "Point, z",
+     "kind": "number",
+     "value": null,
+     "unit": "nm",
+     "choices": null,
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": "Probe a point of the map, or type one.",
+     "held": null,
+     "aside": null,
+     "step": 0.1,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    }
+   ],
+   "tables": [],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  }
+ ]
+}

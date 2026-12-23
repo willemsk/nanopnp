@@ -1,0 +1,641 @@
+{
+ "sections": [
+  {
+   "title": null,
+   "notes": [],
+   "fields": [],
+   "tables": [],
+   "actions": [
+    {
+     "id": "build",
+     "label": "Build outline",
+     "icon": null,
+     "symbol": null,
+     "primary": true,
+     "held": null,
+     "field": null,
+     "confirm": null,
+     "command": null,
+     "args": null
+    }
+   ],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": null,
+   "notes": [],
+   "fields": [
+    {
+     "id": "built-over",
+     "label": "Molecular model",
+     "kind": "choice",
+     "value": "pore-prepared",
+     "unit": null,
+     "choices": [
+      {
+       "value": "pore",
+       "label": "pore",
+       "held": null
+      },
+      {
+       "value": "pore-prepared",
+       "label": "pore-prepared",
+       "held": null
+      },
+      {
+       "value": "pore-frames",
+       "label": "pore-frames",
+       "held": null
+      }
+     ],
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": "The molecular model this model is built over outside a study. A study names its own.",
+     "terms": [
+      "molecular-model"
+     ],
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    }
+   ],
+   "tables": [],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": null,
+   "notes": [
+    {
+     "id": "verdict",
+     "tone": "ok",
+     "title": "Outline checks passed",
+     "lines": [
+      "Narrowest radius 2.814 nm at z = −1.775 nm; 54 vertices; smallest feature 0.1669 nm."
+     ],
+     "list": null,
+     "terms": null,
+     "actions": [],
+     "detail": null,
+     "verdict": true,
+     "quiet": false
+    }
+   ],
+   "fields": [
+    {
+     "id": "geometry.contour.isolevel",
+     "label": "Isolevel",
+     "kind": "number",
+     "value": 0.25,
+     "unit": null,
+     "choices": null,
+     "default": 0.25,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    },
+    {
+     "id": "geometry.contour.smoothing",
+     "label": "Smoothing",
+     "kind": "choice",
+     "value": "taubin",
+     "unit": null,
+     "choices": [
+      {
+       "value": "taubin",
+       "label": "taubin",
+       "held": null
+      },
+      {
+       "value": "none",
+       "label": "none",
+       "held": null
+      }
+     ],
+     "default": "taubin",
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    },
+    {
+     "id": "geometry.contour.simplify_tol_nm",
+     "label": "Tolerance",
+     "kind": "number",
+     "value": 0.02,
+     "unit": "nm",
+     "choices": null,
+     "default": 0.02,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    }
+   ],
+   "tables": [],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": "View",
+   "notes": [],
+   "fields": [
+    {
+     "id": "look.image",
+     "label": "Map",
+     "kind": "choice",
+     "value": "mean",
+     "unit": null,
+     "choices": [
+      {
+       "value": "mean",
+       "label": "Mean, stage 3",
+       "held": null
+      },
+      {
+       "value": "cn_variance",
+       "label": "Cn variance, stage 3",
+       "held": null
+      },
+      {
+       "value": "raw_variance",
+       "label": "Raw variance, stage 3",
+       "held": null
+      }
+     ],
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": null,
+     "terms": null,
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    }
+   ],
+   "tables": [],
+   "actions": [],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": "Layers",
+   "notes": [],
+   "fields": [],
+   "tables": [
+    {
+     "id": "layers",
+     "title": null,
+     "columns": [
+      "Layer",
+      "Draws",
+      "Residues or chain",
+      "Style",
+      "Colour",
+      "One colour",
+      "Opacity"
+     ],
+     "rows": [
+      {
+       "id": "0",
+       "label": "Layer 1",
+       "lines": [],
+       "fields": [
+        {
+         "id": "layers.0.draws",
+         "label": "Draws",
+         "kind": "choice",
+         "value": "all",
+         "unit": null,
+         "choices": [
+          {
+           "value": "all",
+           "label": "Everything",
+           "held": null
+          },
+          {
+           "value": "chain",
+           "label": "One chain",
+           "held": null
+          },
+          {
+           "value": "charged",
+           "label": "Charged residues",
+           "held": null
+          },
+          {
+           "value": "tool",
+           "label": "The tool's residues",
+           "held": null
+          },
+          {
+           "value": "named",
+           "label": "Residues named",
+           "held": null
+          }
+         ],
+         "default": null,
+         "changed": null,
+         "refusal": null,
+         "tone": null,
+         "help": null,
+         "terms": null,
+         "hint": null,
+         "held": null,
+         "aside": null,
+         "step": null,
+         "digits": null,
+         "resets": false,
+         "accepts": null,
+         "folder": null,
+         "min": null,
+         "max": null,
+         "lines": null,
+         "search": false,
+         "columns": null
+        },
+        {
+         "id": "layers.0.of",
+         "label": "Residues or chain",
+         "kind": "text",
+         "value": null,
+         "unit": null,
+         "choices": null,
+         "default": null,
+         "changed": null,
+         "refusal": null,
+         "tone": null,
+         "help": null,
+         "terms": null,
+         "hint": "A chain, as A; residues, as GLU 57, 60-64.",
+         "held": null,
+         "aside": null,
+         "step": null,
+         "digits": null,
+         "resets": false,
+         "accepts": null,
+         "folder": null,
+         "min": null,
+         "max": null,
+         "lines": null,
+         "search": false,
+         "columns": null
+        },
+        {
+         "id": "layers.0.style",
+         "label": "Style",
+         "kind": "choice",
+         "value": "cartoon",
+         "unit": null,
+         "choices": [
+          {
+           "value": "cartoon",
+           "label": "Cartoon",
+           "held": null
+          },
+          {
+           "value": "backbone",
+           "label": "Backbone",
+           "held": null
+          },
+          {
+           "value": "putty",
+           "label": "Putty",
+           "held": null
+          },
+          {
+           "value": "ball_and_stick",
+           "label": "Ball and stick",
+           "held": null
+          },
+          {
+           "value": "spacefill",
+           "label": "Spheres",
+           "held": null
+          },
+          {
+           "value": "surface",
+           "label": "Surface",
+           "held": null
+          }
+         ],
+         "default": null,
+         "changed": null,
+         "refusal": null,
+         "tone": null,
+         "help": null,
+         "terms": null,
+         "hint": null,
+         "held": null,
+         "aside": null,
+         "step": null,
+         "digits": null,
+         "resets": false,
+         "accepts": null,
+         "folder": null,
+         "min": null,
+         "max": null,
+         "lines": null,
+         "search": false,
+         "columns": null
+        },
+        {
+         "id": "layers.0.colour",
+         "label": "Colour",
+         "kind": "choice",
+         "value": "tool",
+         "unit": null,
+         "choices": [
+          {
+           "value": "tool",
+           "label": "As the tool colours",
+           "held": null
+          },
+          {
+           "value": "chain",
+           "label": "Chain",
+           "held": null
+          },
+          {
+           "value": "charge",
+           "label": "Residue charge",
+           "held": null
+          },
+          {
+           "value": "changed",
+           "label": "Changed residues",
+           "held": null
+          },
+          {
+           "value": "variation",
+           "label": "Variation over the frames",
+           "held": null
+          },
+          {
+           "value": "one",
+           "label": "One colour",
+           "held": null
+          }
+         ],
+         "default": null,
+         "changed": null,
+         "refusal": null,
+         "tone": null,
+         "help": null,
+         "terms": null,
+         "hint": null,
+         "held": null,
+         "aside": null,
+         "step": null,
+         "digits": null,
+         "resets": false,
+         "accepts": null,
+         "folder": null,
+         "min": null,
+         "max": null,
+         "lines": null,
+         "search": false,
+         "columns": null
+        },
+        {
+         "id": "layers.0.tint",
+         "label": "One colour",
+         "kind": "colour",
+         "value": "#b9bcc2",
+         "unit": null,
+         "choices": null,
+         "default": null,
+         "changed": null,
+         "refusal": null,
+         "tone": null,
+         "help": null,
+         "terms": null,
+         "hint": null,
+         "held": null,
+         "aside": null,
+         "step": null,
+         "digits": null,
+         "resets": false,
+         "accepts": null,
+         "folder": null,
+         "min": null,
+         "max": null,
+         "lines": null,
+         "search": false,
+         "columns": null
+        },
+        {
+         "id": "layers.0.opacity",
+         "label": "Opacity",
+         "kind": "slider",
+         "value": 1.0,
+         "unit": null,
+         "choices": null,
+         "default": null,
+         "changed": null,
+         "refusal": null,
+         "tone": null,
+         "help": null,
+         "terms": null,
+         "hint": null,
+         "held": null,
+         "aside": null,
+         "step": 0.05,
+         "digits": null,
+         "resets": false,
+         "accepts": null,
+         "folder": null,
+         "min": 0.1,
+         "max": 1.0,
+         "lines": null,
+         "search": false,
+         "columns": null
+        }
+       ],
+       "pressed": null,
+       "actions": [
+        {
+         "id": "remove-layer:0",
+         "label": "Remove layer 1",
+         "icon": "remove",
+         "symbol": null,
+         "primary": false,
+         "held": "A structure is drawn in one layer at least.",
+         "field": null,
+         "confirm": null,
+         "command": null,
+         "args": null
+        }
+       ],
+       "group": null
+      }
+     ],
+     "empty": null,
+     "folds": false,
+     "folded": false
+    }
+   ],
+   "actions": [
+    {
+     "id": "add-layer",
+     "label": "Add layer",
+     "icon": null,
+     "symbol": null,
+     "primary": false,
+     "held": null,
+     "field": null,
+     "confirm": null,
+     "command": null,
+     "args": null
+    },
+    {
+     "id": "reset-layers",
+     "label": "Reset layers",
+     "icon": null,
+     "symbol": null,
+     "primary": false,
+     "held": null,
+     "field": null,
+     "confirm": null,
+     "command": null,
+     "args": null
+    }
+   ],
+   "folds": false,
+   "folded": false
+  },
+  {
+   "title": "Edit outline",
+   "notes": [
+    {
+     "id": "edit",
+     "tone": "info",
+     "title": null,
+     "lines": [
+      "Edit the built outline, or the one the model supplies.",
+      "Where the outline does not build, Seed from map traces one to edit."
+     ],
+     "list": null,
+     "terms": null,
+     "actions": [],
+     "detail": null,
+     "verdict": false,
+     "quiet": false
+    },
+    {
+     "id": "later",
+     "tone": "info",
+     "title": null,
+     "lines": [
+      "Drawing the pore's outline by hand comes in a later phase."
+     ],
+     "list": null,
+     "terms": null,
+     "actions": [],
+     "detail": null,
+     "verdict": false,
+     "quiet": false
+    }
+   ],
+   "fields": [],
+   "tables": [],
+   "actions": [
+    {
+     "id": "edit",
+     "label": "Edit outline",
+     "icon": null,
+     "symbol": null,
+     "primary": false,
+     "held": null,
+     "field": null,
+     "confirm": null,
+     "command": null,
+     "args": null
+    },
+    {
+     "id": "seed",
+     "label": "Seed from map",
+     "icon": null,
+     "symbol": null,
+     "primary": false,
+     "held": null,
+     "field": null,
+     "confirm": null,
+     "command": null,
+     "args": null
+    }
+   ],
+   "folds": false,
+   "folded": false
+  }
+ ]
+}
