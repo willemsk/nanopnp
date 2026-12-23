@@ -1,0 +1,37 @@
+{
+ "branches": [
+  {
+   "id": "things",
+   "title": "Things",
+   "nodes": [
+    {
+     "id": "panes/things:one",
+     "label": "One",
+     "icon": "run",
+     "tool": "panes:node",
+     "mark": "warning",
+     "word": "two deviations",
+     "actions": [
+      {
+       "id": "drop",
+       "label": "Delete",
+       "confirm": "One is lost."
+      }
+     ],
+     "nodes": [
+      {
+       "id": "panes/things:inner",
+       "label": "Inner",
+       "tool": "panes:node"
+      }
+     ]
+    }
+   ],
+   "add": {
+    "id": "add",
+    "label": "Add a thing"
+   }
+  }
+ ],
+ "empty": null
+}

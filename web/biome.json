@@ -9,6 +9,7 @@
       "../tools/comment-mode/**",
       "!**/node_modules",
       "!**/vendor",
+      "!tests/answers",
       "!**/package-lock.json",
       "!**/*.md"
     ]

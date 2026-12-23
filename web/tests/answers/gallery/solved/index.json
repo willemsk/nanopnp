@@ -1,0 +1,141 @@
+{
+  "plugin": "gallery",
+  "answers": {
+    "gallery/field?quantity=potential": {
+      "file": "field.bin",
+      "type": "arrays",
+      "model": "gui.workbench.scenes.MapHead"
+    },
+    "gallery/field?quantity=c_Na+_mol_m3": {
+      "file": "field-sodium.bin",
+      "type": "arrays",
+      "model": "gui.workbench.scenes.MapHead"
+    },
+    "gallery/marks?quantity=potential": {
+      "file": "marks.json",
+      "type": "json",
+      "model": "gui.workbench.scenes.Marks"
+    },
+    "gallery/marks?quantity=c_Na+_mol_m3": {
+      "file": "marks-sodium.json",
+      "type": "json",
+      "model": "gui.workbench.scenes.Marks"
+    },
+    "gallery/revolved?quantity=c_Na+_mol_m3": {
+      "file": "revolved-sodium.bin",
+      "type": "arrays",
+      "model": "gui.workbench.scenes.RevolvedHead"
+    },
+    "gallery/cut?cut=c1&quantity=potential": {
+      "file": "cut.json",
+      "type": "json",
+      "model": "gui.workbench.scenes.PlotScene"
+    },
+    "gallery/plane": {
+      "file": "plane.bin",
+      "type": "arrays",
+      "model": "gui.workbench.scenes.MapHead"
+    },
+    "gallery/plane?mesh=true": {
+      "file": "plane-mesh.bin",
+      "type": "arrays",
+      "model": "gui.workbench.scenes.MapHead"
+    },
+    "gallery/plane-marks": {
+      "file": "plane-marks.json",
+      "type": "json",
+      "model": "gui.workbench.scenes.Marks"
+    },
+    "gallery/plane-marks?mesh=true": {
+      "file": "plane-marks-mesh.json",
+      "type": "json",
+      "model": "gui.workbench.scenes.Marks"
+    },
+    "gallery/outline": {
+      "file": "outline.bin",
+      "type": "arrays",
+      "model": "gui.workbench.scenes.MapHead"
+    },
+    "gallery/marks": {
+      "file": "outline-marks.json",
+      "type": "json",
+      "model": "gui.workbench.scenes.Marks"
+    },
+    "gallery/regions": {
+      "file": "regions.bin",
+      "type": "arrays",
+      "model": "gui.workbench.scenes.MapHead"
+    },
+    "gallery/handle-marks": {
+      "file": "handle-marks.json",
+      "type": "json",
+      "model": "gui.workbench.scenes.Marks"
+    },
+    "gallery/scales": {
+      "file": "scales.bin",
+      "type": "arrays",
+      "model": "gui.workbench.scenes.MapHead"
+    },
+    "gallery/steps": {
+      "file": "steps.json",
+      "type": "json",
+      "model": "gui.workbench.scenes.PlotScene"
+    },
+    "gallery/chart?which=electrolyte": {
+      "file": "electrolyte.json",
+      "type": "json",
+      "model": "gui.workbench.scenes.PlotScene"
+    },
+    "gallery/chart?which=muted": {
+      "file": "muted.json",
+      "type": "json",
+      "model": "gui.workbench.scenes.PlotScene"
+    },
+    "gallery/chart?which=iv": {
+      "file": "iv.json",
+      "type": "json",
+      "model": "gui.workbench.scenes.PlotScene"
+    },
+    "gallery/molecule": {
+      "file": "molecule.json",
+      "type": "json",
+      "model": "gui.workbench.scenes.MoleculeScene"
+    },
+    "gallery/molecule?empty=1": {
+      "file": "molecule-empty.json",
+      "type": "json",
+      "model": "gui.workbench.scenes.MoleculeScene"
+    },
+    "plugins/gallery/structure.pdb": {
+      "file": "structure.pdb",
+      "type": "file",
+      "model": null,
+      "media": "chemical/x-pdb"
+    },
+    "gallery/equations": {
+      "file": "equations.json",
+      "type": "json",
+      "model": "gui.workbench.scenes.EquationsScene"
+    },
+    "gallery/table": {
+      "file": "table.json",
+      "type": "json",
+      "model": "gui.workbench.scenes.TableScene"
+    },
+    "gallery/opening": {
+      "file": "opening.json",
+      "type": "json",
+      "model": "gui.workbench.scenes.TableScene"
+    },
+    "gallery/long": {
+      "file": "long.json",
+      "type": "json",
+      "model": "gui.workbench.scenes.TableScene"
+    },
+    "gallery/paced": {
+      "file": "paced.json",
+      "type": "json",
+      "model": "gui.workbench.scenes.TableScene"
+    }
+  }
+}

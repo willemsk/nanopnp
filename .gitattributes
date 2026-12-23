@@ -29,3 +29,6 @@ web/licences/*.txt -text
 # which a Windows checkout with core.autocrlf would.
 web/vendor/molstar/** -text
 web/vendor/katex/** -text
+
+# The component tests' recorded arrays are binary, and stand under web/**'s `text=auto` above.
+web/tests/answers/**/*.bin -text

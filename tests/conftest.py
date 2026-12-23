@@ -63,6 +63,7 @@ NIGHTLY = "--nightly"
 SLOW = "--slow"
 GUI_SHARD = "--gui-shard"
 RECORD_CI_TESTS = "--record-ci-tests"
+RECORD_ANSWERS = "--record-answers"
 
 # A `nightly`, `slow`, Tier 3 or Tier 4 test is bounded here; every other test by
 # pyproject.toml's `timeout`, PER_TEST_TIMEOUT_S = 600, measured on the per-push selection,
@@ -107,6 +108,12 @@ def pytest_addoption(parser: pytest.Parser) -> None:
         action="store_true",
         help="time the tests run and write those too slow for the push gate to tests/ci_tests.txt "
         "(tests/ci_selection.py); `just ci-tests` runs it on the right selection",
+    )
+    parser.addoption(
+        RECORD_ANSWERS,
+        metavar="FOLDER",
+        help="record a folder of the component tests' answers, <suite>/<state>, or `all`, before "
+        "tests/tier1/gui/test_gui_answers.py compares it; `just web-answers` runs it",
     )
 
 

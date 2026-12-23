@@ -82,6 +82,12 @@ web:
     cd tools/comment-mode && { cmp -s package-lock.json node_modules/.lock || { npm ci --no-audit --no-fund && cp package-lock.json node_modules/.lock; }; } && npm run build
     uv build --wheel tools/comment-mode --out-dir tools/comment-mode/dist --quiet
 
+# <folder> is <suite>/<state> under web/tests/answers/, whose index.json, written by hand, names the reads,
+# or `all`; the test that compares each answer with the server's then runs on what was recorded
+# Record the answers the component tests draw from, on Linux, as the workbench's server gives them now
+web-answers folder:
+    NANOPNP_REQUIRE_BROWSER=1 uv run pytest -q tests/tier1/gui/test_gui_answers.py --record-answers "$1"
+
 # The workbench under --dev with Comment Mode, which `just web` builds: Accel Shift K freezes the window. Run
 # beside the environment, never installed into it: an installed extension makes every process load the
 # library's registrar (ADR-004's NOTE on the front end rebuilt). The arguments go to `nanopnp gui`

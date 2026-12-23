@@ -1,0 +1,53 @@
+{
+ "probes": [],
+ "cuts": [],
+ "vertices": null,
+ "handles": [
+  {
+   "id": "face",
+   "label": "Face",
+   "axis": "z",
+   "at_nm": 2.0,
+   "span_nm": [
+    0.0,
+    6.0
+   ],
+   "text": "Face, z = 2 nm",
+   "relative": false
+  },
+  {
+   "id": "edge",
+   "label": "Edge",
+   "axis": "r",
+   "at_nm": 6.0,
+   "span_nm": [
+    -2.0,
+    2.0
+   ],
+   "text": "Edge, r = 6 nm",
+   "relative": false
+  }
+ ],
+ "tools": [],
+ "writes": {
+  "probe": null,
+  "cut": null,
+  "vertex": null,
+  "handle": "gallery/move-handle",
+  "pick": "gallery/pick-region",
+  "clear": null,
+  "choose": null,
+  "insert": null,
+  "remove": null,
+  "select": null,
+  "shift": null,
+  "tool": null,
+  "paste": null
+ },
+ "topics": [
+  "gallery:marks"
+ ],
+ "context": {
+  "source": "gallery"
+ }
+}

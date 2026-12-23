@@ -1,0 +1,166 @@
+{
+  "plugin": "panes",
+  "answers": {
+    "api/plugins": {
+      "file": "plugins.json",
+      "type": "json",
+      "model": "gui.workbench.app.Listing"
+    },
+    "frame/project": {
+      "file": "project.json",
+      "type": "json",
+      "model": "gui.workbench.frame.ProjectView"
+    },
+    "frame/tree": {
+      "file": "tree.json",
+      "type": "json",
+      "model": "gui.web.tree.TreeView"
+    },
+    "frame/marks": {
+      "file": "marks.json",
+      "type": "json",
+      "model": "gui.web.tree.MarksView"
+    },
+    "frame/problems": {
+      "file": "problems.json",
+      "type": "json",
+      "model": "gui.workbench.frame.ProblemView[]"
+    },
+    "frame/changes": {
+      "file": "changes.json",
+      "type": "json",
+      "model": "gui.workbench.frame.ChangedItem[]"
+    },
+    "frame/queue": {
+      "file": "queue.json",
+      "type": "json",
+      "model": "gui.workbench.frame.QueueView"
+    },
+    "frame/log?after=0": {
+      "file": "log.json",
+      "type": "json",
+      "model": "gui.workbench.frame.LogLines"
+    },
+    "frame/settings": {
+      "file": "settings.json",
+      "type": "json",
+      "model": "gui.workbench.frame.SettingView[]"
+    },
+    "frame/theme": {
+      "file": "theme.json",
+      "type": "json",
+      "model": "gui.workbench.frame.ThemeView"
+    },
+    "frame/store": {
+      "file": "store.json",
+      "type": "json",
+      "model": "gui.workbench.frame.StoreView"
+    },
+    "frame/glossary": {
+      "file": "glossary.json",
+      "type": "json",
+      "model": "gui.workbench.frame.Term[]"
+    },
+    "frame/history": {
+      "file": "history.json",
+      "type": "json",
+      "model": null
+    },
+    "frame/workspace": {
+      "file": "workspace.json",
+      "type": "json",
+      "model": "io.project.Workspace"
+    },
+    "molecular/tools": {
+      "file": "molecular-tools.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ToolEntry[]"
+    },
+    "meso/tools": {
+      "file": "meso-tools.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ToolEntry[]"
+    },
+    "continuum/tools": {
+      "file": "continuum-tools.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ToolEntry[]"
+    },
+    "physics/tools": {
+      "file": "physics-tools.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ToolEntry[]"
+    },
+    "analysis/tools": {
+      "file": "analysis-tools.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ToolEntry[]"
+    },
+    "study/tools": {
+      "file": "study-tools.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ToolEntry[]"
+    },
+    "molecular/states": {
+      "file": "molecular-states.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ToolState{}"
+    },
+    "meso/states": {
+      "file": "meso-states.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ToolState{}"
+    },
+    "continuum/states": {
+      "file": "continuum-states.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ToolState{}"
+    },
+    "study/states": {
+      "file": "study-states.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ToolState{}"
+    },
+    "panes/states": {
+      "file": "panes-states.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ToolState{}"
+    },
+    "study/map": {
+      "file": "study-map.json",
+      "type": "json",
+      "model": "gui.workbench.suites.study.MapScene"
+    },
+    "study/pane?item=study/charged-tube&tool=study:overview": {
+      "file": "study-overview.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ServedForm"
+    },
+    "panes/tree": {
+      "file": "panes-tree.json",
+      "type": "json",
+      "model": null
+    },
+    "plugins/panes/index.js": {
+      "file": "panes.js",
+      "type": "file",
+      "model": null,
+      "media": "text/javascript; charset=utf-8"
+    },
+    "panes/form?item=study/charged-tube&tool=panes:served": {
+      "file": "panes-served.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ServedForm"
+    },
+    "panes/form?item=study/charged-tube&tool=panes:other": {
+      "file": "panes-other.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ServedForm"
+    },
+    "panes/form?item=study/charged-tube&tool=panes:file": {
+      "file": "panes-file.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ServedForm"
+    }
+  }
+}

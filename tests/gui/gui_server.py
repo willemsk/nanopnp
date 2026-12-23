@@ -418,9 +418,10 @@ def _theme(config: Path) -> object:
     return held.get("theme") if isinstance(held, dict) else None
 
 
-def _ask(
+def fetched(
     served: Served, method: str, path: str, body: dict[str, Any] | None = None
-) -> tuple[int, Any]:
+) -> tuple[int, str, bytes]:
+    """Return the status, the media type and the body, as they are, of ``path`` on ``served``."""
     parts = urlsplit(served.url)
     assert parts.hostname is not None and parts.port is not None
     connection = http.client.HTTPConnection(parts.hostname, parts.port, timeout=60)
@@ -432,9 +433,16 @@ def _ask(
     try:
         connection.request(method, path, body=payload, headers=headers)
         answer = connection.getresponse()
-        return answer.status, json.loads(answer.read() or b"null")
+        return answer.status, answer.getheader("Content-Type") or "", answer.read()
     finally:
         connection.close()
+
+
+def _ask(
+    served: Served, method: str, path: str, body: dict[str, Any] | None = None
+) -> tuple[int, Any]:
+    status, _, answered = fetched(served, method, path, body)
+    return status, json.loads(answered or b"null")
 
 
 def post(served: Served, owner: str, name: str, values: dict[str, Any] | None = None) -> Any:  # noqa: ANN401
