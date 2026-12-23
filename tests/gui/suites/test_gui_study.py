@@ -81,6 +81,8 @@ QUANTITIES = {"bias_V": 2, "current_A": 3, "conductance_S": 4}
 """The column of *Runs* each recorded quantity stands in."""
 RUN_WAIT_MS = 180_000
 VIEW_REFUSAL = ".np-ViewRefusal:not([hidden])"
+HOVER_MS = 200
+"""How long an explanation's box waits before it shuts behind a pointer, as `Info.tsx` sets it."""
 
 
 @pytest.fixture
@@ -818,35 +820,37 @@ def test_ver123_m_sweeps_names_stand_above_their_boxes_until_the_pane_is_dragged
 
 
 def test_ver123_m_an_explanation_opens_by_its_symbol_describes_its_control_and_shuts_on_escape(
-    shown: Shown,
+    solved: Served, page: Page
 ) -> None:
-    page = shown.page
-    select_tool(page, shown.item, "sweep")
-    mode = page.locator(field("sweep", "sweep-mode"))
-    symbol, box = mode.locator("[data-info] > button"), mode.locator(".np-InfoBox")
-    said = box.text_content() or ""
-    expect(box).to_be_hidden()
-    expect(symbol).to_have_accessible_name("About Combine rows as")
-    expect(mode.locator("button.np-SelectButton")).to_have_accessible_description(said)
-    symbol.focus()
-    expect(box).to_be_visible()
-    page.keyboard.press("Tab")
-    # The first of its glossary's terms is the next stop, and leaves the box open.
-    expect(box.locator("[data-term]").first).to_be_focused()
-    page.keyboard.press("Escape")
-    expect(box).to_be_hidden()
-    expect(symbol).to_be_focused()
-    page.evaluate("() => document.activeElement?.blur()")
-    symbol.hover()
-    expect(box).to_be_visible()
-    box.hover()
-    page.wait_for_timeout(400)
-    expect(box).to_be_visible()
-    page.mouse.move(2, 2)
-    expect(box).to_be_hidden()
-    assert said
-    assert page.locator(form("sweep", ".np-Help")).count() == 0
-    assert shown.errors == []
+    # The page's clock runs as the wall's until the box's delay, which it runs past at once.
+    page.context.clock.install()
+    with _shown(page, solved.url) as shown:
+        select_tool(page, shown.item, "sweep")
+        mode = page.locator(field("sweep", "sweep-mode"))
+        symbol, box = mode.locator("[data-info] > button"), mode.locator(".np-InfoBox")
+        said = box.text_content() or ""
+        expect(box).to_be_hidden()
+        expect(symbol).to_have_accessible_name("About Combine rows as")
+        expect(mode.locator("button.np-SelectButton")).to_have_accessible_description(said)
+        symbol.focus()
+        expect(box).to_be_visible()
+        page.keyboard.press("Tab")
+        # The first of its glossary's terms is the next stop, and leaves the box open.
+        expect(box.locator("[data-term]").first).to_be_focused()
+        page.keyboard.press("Escape")
+        expect(box).to_be_hidden()
+        expect(symbol).to_be_focused()
+        page.evaluate("() => document.activeElement?.blur()")
+        symbol.hover()
+        expect(box).to_be_visible()
+        box.hover()
+        page.context.clock.run_for(2 * HOVER_MS)
+        expect(box).to_be_visible()
+        page.mouse.move(2, 2)
+        expect(box).to_be_hidden()
+        assert said
+        assert page.locator(form("sweep", ".np-Help")).count() == 0
+        assert shown.errors == []
 
 
 # -- (h) ------------------------------------------------------------------------------------------
