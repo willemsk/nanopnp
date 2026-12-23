@@ -19,7 +19,8 @@ import yaml
 from nanopnp.api.case import Case
 from nanopnp.api.project import Project
 from nanopnp.gui.web.checks import CHECKS
-from nanopnp.gui.web.continuum import ContinuumModel
+from nanopnp.gui.web.continuum import DOMAIN_FIELDS, ContinuumModel
+from nanopnp.gui.web.fields import label_of
 from nanopnp.gui.web.plane import mesh_quality
 from nanopnp.gui.web.states import Workbench, boot, boot_project
 from nanopnp.gui.workbench.frame import FrameSide
@@ -28,7 +29,7 @@ from nanopnp.gui.workbench.opened import Opened
 from nanopnp.gui.workbench.suites.continuum import GMSH_HELD, MESHER, ContinuumSide
 from nanopnp.mesh.locate import locate_points
 from nanopnp.mesh.quality import in_band, quality_histogram, worst_elements
-from nanopnp.plot.data import mesh_of, region_drawing
+from nanopnp.plot.data import mesh_of, region_drawing, region_faces
 from tests import REPOSITORY
 from tests.gui.gui_server import until
 
@@ -630,3 +631,238 @@ def test_ver118_each_stage_five_and_six_criterion_is_worded_and_each_entry_names
             kind,
             pattern,
         )
+
+
+THICKNESS = "geometry.membrane.thickness_nm"
+RESERVOIR = "geometry.reservoir.radius_nm"
+ARC = "numerics.mesh.sizes.arc_nm"
+QUALITY_RTOL = 1e-12
+"""VER-105 (g): a probe's qualities against the stored mesh's, relative."""
+
+
+def _set(bench: Bench, tool: str, **values: Any) -> object:  # noqa: ANN401 - a form's own values
+    return bench.side.set(bench.context(), bench.root, bench.item, f"continuum:{tool}", **values)
+
+
+def _value(bench: Bench, path: str) -> object:
+    held: object = bench.body()
+    for part in path.split("."):
+        assert isinstance(held, dict)
+        held = held.get(part)
+    return held
+
+
+def _fields(bench: Bench, tool: str) -> dict[str, dict[str, Any]]:
+    pane = _pane(bench, tool)
+    return {each["id"]: each for section in pane["sections"] for each in section["fields"]}
+
+
+def _notes(bench: Bench, tool: str) -> dict[str, dict[str, Any]]:
+    pane = _pane(bench, tool)
+    return {each["id"]: each for section in pane["sections"] for each in section["notes"]}
+
+
+def _region_layers(bench: Bench) -> list[dict[str, Any]]:
+    drawn = bench.side.region(bench.context(), bench.name)
+    assert isinstance(drawn, Arrays)
+    layers: list[dict[str, Any]] = drawn.head["layers"]
+    return layers
+
+
+def _domains(bench: Bench) -> set[str]:
+    return {
+        each["id"].removeprefix("domain-")
+        for each in _region_layers(bench)
+        if each["id"].startswith("domain-")
+    }
+
+
+def test_ver105_d_a_grips_place_is_its_value_in_the_file_and_the_region_rebuilt_draws_every_face(
+    bench: Bench,
+) -> None:
+    # A face's place is half the thickness, the reservoir's edge the radius itself, each to 0.01 nm.
+    moves = (("thickness:cis", 1.51, THICKNESS, 3.02), ("reservoir", 27.504, RESERVOIR, 27.5))
+    for grip, at_nm, path, want in moves:
+        assert bench.handle(grip, at_nm) == want
+        assert _value(bench, path) == want
+        assert _fields(bench, "region")[path]["value"] == want
+        assert bench.states()["region"] == bench.states()["mesh"] == "empty"
+        assert _domains(bench) == set()
+        bench.settle()
+        assert bench.states()["region"] == "built"
+        drawing = region_drawing(bench.model().artefacts()["region"])
+        assert drawing is not None
+        assert _domains(bench) == set(region_faces(drawing.record))
+
+
+def test_ver105_e_each_domain_picked_is_drawn_picked_and_its_values_are_the_forms_first(
+    looked: Bench,
+) -> None:
+    bench = looked
+    whole = _fields(bench, "region")
+    for domain in ("protein", "membrane", "electrolyte"):
+        bench.side.pick(bench.context(), bench.root, bench.name, "region", domain)
+        picked = [each["id"] for each in _region_layers(bench) if each.get("role") == "picked"]
+        assert picked == [f"domain-{domain}"]
+        fields = _fields(bench, "region")
+        paths = [path for path in fields if path not in ("built-over", "domain")]
+        first = [path for path in DOMAIN_FIELDS[domain] if path in whole]
+        assert first and paths[: len(first)] == first
+        # The rest stand after them, none lost.
+        assert set(fields) == set(whole)
+        assert fields["domain"]["value"] == domain
+    # The domain picked again is let go.
+    bench.side.pick(bench.context(), bench.root, bench.name, "region", "electrolyte")
+    assert [each["id"] for each in _region_layers(bench) if each.get("role") == "picked"] == []
+    assert _fields(bench, "region")["domain"]["value"] == "all"
+
+
+def test_ver105_f_a_part_is_drawn_and_its_size_written_and_a_bands_row_counts_what_it_outlines(
+    looked: Bench,
+) -> None:
+    bench = looked
+    elements = mesh_of(bench.model().artefacts()["mesh"], None)
+    assert elements is not None
+    _set(bench, "mesh", action="pick:arc")
+    try:
+        drawn = bench.side.mesh(bench.context(), bench.name)
+        assert isinstance(drawn, Arrays)
+        picked = [each["id"] for each in drawn.head["layers"] if each.get("role") == "picked"]
+        assert picked and all(each.startswith("part") for each in picked)
+        pressed = [r["id"] for r in _table(_pane(bench, "mesh"), "parts")["rows"] if r["pressed"]]
+        assert pressed == ["arc"]
+    finally:
+        _set(bench, "mesh", action="pick:arc")
+    _set(bench, "mesh", field="colour", value="sicn")
+    rows = _table(_pane(bench, "mesh"), "bands")["rows"]
+    counted = [int(row["lines"][0].split()[0]) for row in rows]
+    assert counted == quality_histogram(elements.sicn).counts.tolist()
+    band = rows[int(np.argmax(counted))]["id"]
+    _set(bench, "mesh", action=f"band:{band}")
+    assert len(_outlined(bench)) == max(counted)
+    # SICN's bars hold the counts in the chart's own table, a row for each point.
+    scene = bench.side.quality(bench.context(), bench.name)
+    assert isinstance(scene, dict)
+    (bars,) = [each["label"] for each in scene["series"] if each["id"] == "bars-sicn"]
+    tabled = [y["value"] for series, _, y in scene["table"]["rows"] if series["text"] == bars]
+    assert tabled == counted
+    # The size unbuilds the mesh alone; reset, the mesh stored for the values before is built again.
+    _set(bench, "mesh", field=ARC, value="20")
+    assert _value(bench, ARC) == 20
+    assert bench.states() == {**bench.states(), "region": "built", "mesh": "empty"}
+    _set(bench, "mesh", field=ARC, reset=True)
+    assert bench.states()["mesh"] == "built"
+
+
+def _third_route(elements: Any, k: int) -> tuple[float, float]:  # noqa: ANN401 - MeshElements
+    # SICN = 4√3·A / Σ ℓ², gamma = 2·r_in / R_circ, from the element's corners alone.
+    a, b, c = (np.asarray(elements.vertices_m[i], dtype=float) for i in elements.triangles[k])
+    ab, bc, ca = b - a, c - b, a - c
+    area = 0.5 * float(ab[0] * (c - a)[1] - ab[1] * (c - a)[0])
+    lengths = [float(np.hypot(*edge)) for edge in (ab, bc, ca)]
+    sicn = 4 * math.sqrt(3) * area / sum(each**2 for each in lengths)
+    inradius = abs(area) / (sum(lengths) / 2)
+    circumradius = math.prod(lengths) / (4 * abs(area))
+    return sicn, 2 * inradius / circumradius
+
+
+def _holding(elements: Any, r_nm: float, z_nm: float) -> set[int]:  # noqa: ANN401 - MeshElements
+    corners = np.asarray(elements.vertices_m)[np.asarray(elements.triangles)] * 1e9
+    a, b, c = corners[:, 0], corners[:, 1], corners[:, 2]
+
+    def side(p: np.ndarray, q: np.ndarray) -> np.ndarray:
+        return (q[:, 0] - p[:, 0]) * (z_nm - p[:, 1]) - (q[:, 1] - p[:, 1]) * (r_nm - p[:, 0])
+
+    signs = np.stack([side(a, b), side(b, c), side(c, a)])
+    inside = np.all(signs >= -1e-12, axis=0) | np.all(signs <= 1e-12, axis=0)
+    return {int(k) for k in np.flatnonzero(inside)}
+
+
+def test_ver105_g_a_probe_placed_by_keys_says_its_elements_sicn_and_gamma_as_the_stored_mesh(
+    looked: Bench,
+) -> None:
+    bench = looked
+    elements = mesh_of(bench.model().artefacts()["mesh"], None)
+    assert elements is not None
+
+    def placed() -> dict[str, Any]:
+        marks = bench.side.marks(bench.context(), bench.name, tool="mesh")
+        assert isinstance(marks, dict)
+        (probe,) = marks["probes"]
+        found: dict[str, Any] = probe
+        return found
+
+    try:
+        for at in ((15.46, 0.01), (3.54, 0.01), (6.2, -1.3)):
+            _set(bench, "mesh", field="colour", value="sicn")
+            bench.side.probe(bench.context(), bench.root, bench.name, *at)
+            by_sicn = placed()
+            words = by_sicn["text"].replace(",", "").replace(":", "").split()
+            assert words[0] == "Element", by_sicn["text"]
+            k = int(words[1])
+            sicn, gamma = _third_route(elements, k)
+            assert k in _holding(elements, *at)
+            assert (by_sicn["r_nm"], by_sicn["z_nm"]) == at
+            assert by_sicn["text"] == f"Element {k}: SICN {sicn:.3f}, gamma {gamma:.3f}"
+            assert by_sicn["value"] == pytest.approx(sicn, rel=QUALITY_RTOL, abs=0.0)
+            _set(bench, "mesh", field="colour", value="gamma")
+            by_gamma = placed()
+            assert by_gamma["text"] == by_sicn["text"]
+            assert by_gamma["value"] == pytest.approx(gamma, rel=QUALITY_RTOL, abs=0.0)
+    finally:
+        bench.side.clear(bench.context(), bench.root, bench.name)
+
+
+def test_ver105_h_a_value_exposed_is_written_under_its_leaf_and_listed_under_its_label(
+    bench: Bench,
+) -> None:
+    _set(bench, "exposed", field="expose", value=THICKNESS)
+    (entry,) = [each for each in bench.body()["exposes"] if each["path"] == THICKNESS]
+    assert entry["name"] == "thickness_nm"
+    (row,) = [
+        each
+        for each in _table(_pane(bench, "exposed"), "exposed")["rows"]
+        if each["id"] == THICKNESS
+    ]
+    assert row["label"] == label_of(THICKNESS)
+    named = {each["id"]: each["value"] for each in row["fields"]}
+    assert named[f"exposed:{THICKNESS}:name"] == "thickness_nm"
+    table = bench.side.exposed(bench.context(), bench.name)
+    assert isinstance(table, dict)
+    (listed,) = [each for each in table["rows"] if each[0] == label_of(THICKNESS)]
+    assert listed[1] == "thickness_nm"
+
+
+def test_ver105_i_a_refused_models_rows_are_blocked_and_its_one_problem_names_its_field(
+    tmp_path: Path,
+) -> None:
+    bench = Bench(Opened(boot("refused", tmp_path)))
+    states = bench.states()
+    assert states["region"] == states["mesh"] == "blocked"
+    problems = FrameSide(bench.opened, stop=lambda: None).problems(bench.context())
+    assert isinstance(problems, list)
+    assert [(each["item"], each["path"]) for each in problems] == [(bench.item, RESERVOIR)]
+    # The page finds the tool that holds the path in the list of them.
+    tools = bench.side.tools(bench.context())
+    assert isinstance(tools, list)
+    (holding,) = [each["id"] for each in tools if RESERVOIR in each["paths"]]
+    assert holding == "continuum:region"
+
+
+def test_ver105_j_a_blocked_builds_note_links_its_field_and_goes_once_dismissed(
+    bench: Bench,
+) -> None:
+    # The pore's corner lies past a reservoir of 6 nm: the region's gate refuses it.
+    _set(bench, "region", field=RESERVOIR, value="6")
+    _set(bench, "region", action="build")
+    bench.settle()
+    assert bench.states()["region"] == "blocked"
+    for tool in ("region", "mesh"):
+        note = _notes(bench, tool)["refusal"]
+        assert note["title"] == "The pore reaches outside the reservoir"
+        links = [each["field"] for each in note["actions"] if each["field"] is not None]
+        assert links == [RESERVOIR]
+        (full,) = note["detail"]
+        assert full.startswith("Stage 5 junction gate, profile inside the reservoir")
+    _set(bench, "region", action="dismiss")
+    assert "refusal" not in _notes(bench, "region") and "refusal" not in _notes(bench, "mesh")

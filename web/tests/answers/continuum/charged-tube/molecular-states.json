@@ -1,0 +1,28 @@
+{
+ "molecular/charged-tube": {
+  "molecular:prepare": {
+   "state": "none",
+   "word": "reads its atoms and charges from a PQR file"
+  },
+  "molecular:ensemble": {
+   "state": "none",
+   "word": "reads its atoms and charges from a PQR file"
+  },
+  "molecular:protonation": {
+   "state": "none",
+   "word": "reads its atoms and charges from a PQR file"
+  },
+  "molecular:edit": {
+   "state": "none",
+   "word": "reads its atoms and charges from a PQR file"
+  },
+  "molecular:view": {
+   "state": "none",
+   "word": ""
+  },
+  "molecular:exposed": {
+   "state": "none",
+   "word": ""
+  }
+ }
+}

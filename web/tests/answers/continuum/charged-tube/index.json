@@ -1,0 +1,185 @@
+{
+  "plugin": null,
+  "answers": {
+    "api/plugins": {
+      "file": "plugins.json",
+      "type": "json",
+      "model": "gui.workbench.app.Listing"
+    },
+    "frame/project": {
+      "file": "project.json",
+      "type": "json",
+      "model": "gui.workbench.frame.ProjectView"
+    },
+    "frame/tree": {
+      "file": "tree.json",
+      "type": "json",
+      "model": "gui.web.tree.TreeView"
+    },
+    "frame/marks": {
+      "file": "marks.json",
+      "type": "json",
+      "model": "gui.web.tree.MarksView"
+    },
+    "frame/problems": {
+      "file": "problems.json",
+      "type": "json",
+      "model": "gui.workbench.frame.ProblemView[]"
+    },
+    "frame/changes": {
+      "file": "changes.json",
+      "type": "json",
+      "model": "gui.workbench.frame.ChangedItem[]"
+    },
+    "frame/queue": {
+      "file": "queue.json",
+      "type": "json",
+      "model": "gui.workbench.frame.QueueView"
+    },
+    "frame/log?after=0": {
+      "file": "log.json",
+      "type": "json",
+      "model": "gui.workbench.frame.LogLines"
+    },
+    "frame/settings": {
+      "file": "settings.json",
+      "type": "json",
+      "model": "gui.workbench.frame.SettingView[]"
+    },
+    "frame/theme": {
+      "file": "theme.json",
+      "type": "json",
+      "model": "gui.workbench.frame.ThemeView"
+    },
+    "frame/glossary": {
+      "file": "glossary.json",
+      "type": "json",
+      "model": "gui.workbench.frame.Term[]"
+    },
+    "frame/history": {
+      "file": "history.json",
+      "type": "json",
+      "model": null
+    },
+    "frame/workspace": {
+      "file": "workspace.json",
+      "type": "json",
+      "model": "io.project.Workspace"
+    },
+    "analysis/tools": {
+      "file": "analysis-tools.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ToolEntry[]"
+    },
+    "analysis/tree": {
+      "file": "analysis-tree.json",
+      "type": "json",
+      "model": null
+    },
+    "continuum/states": {
+      "file": "continuum-states.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ToolState{}"
+    },
+    "continuum/tools": {
+      "file": "continuum-tools.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ToolEntry[]"
+    },
+    "meso/states": {
+      "file": "meso-states.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ToolState{}"
+    },
+    "meso/tools": {
+      "file": "meso-tools.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ToolEntry[]"
+    },
+    "molecular/states": {
+      "file": "molecular-states.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ToolState{}"
+    },
+    "molecular/tools": {
+      "file": "molecular-tools.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ToolEntry[]"
+    },
+    "physics/tools": {
+      "file": "physics-tools.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ToolEntry[]"
+    },
+    "study/states": {
+      "file": "study-states.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ToolState{}"
+    },
+    "study/tools": {
+      "file": "study-tools.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ToolEntry[]"
+    },
+    "continuum/exposed?model=charged-tube&tool=exposed": {
+      "file": "continuum-exposed-charged-tube-exposed.json",
+      "type": "json",
+      "model": "gui.workbench.scenes.TableScene"
+    },
+    "continuum/marks?model=charged-tube&tool=mesh": {
+      "file": "continuum-marks-charged-tube-mesh.json",
+      "type": "json",
+      "model": "gui.workbench.scenes.Marks"
+    },
+    "continuum/marks?model=charged-tube&tool=region": {
+      "file": "continuum-marks-charged-tube-region.json",
+      "type": "json",
+      "model": "gui.workbench.scenes.Marks"
+    },
+    "continuum/mesh?model=charged-tube&tool=mesh": {
+      "file": "continuum-mesh-charged-tube-mesh.bin",
+      "type": "arrays",
+      "model": "gui.workbench.scenes.MapHead"
+    },
+    "continuum/pane?item=continuum/charged-tube&tool=continuum:exposed": {
+      "file": "continuum-exposed-form-charged-tube.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ServedForm"
+    },
+    "continuum/pane?item=continuum/charged-tube&tool=continuum:mesh": {
+      "file": "continuum-mesh-form-charged-tube.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ServedForm"
+    },
+    "continuum/pane?item=continuum/charged-tube&tool=continuum:region": {
+      "file": "continuum-region-form-charged-tube.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ServedForm"
+    },
+    "continuum/quality?model=charged-tube&tool=mesh": {
+      "file": "continuum-quality-charged-tube-mesh.json",
+      "type": "json",
+      "model": "gui.workbench.scenes.PlotScene"
+    },
+    "continuum/region?model=charged-tube&tool=region": {
+      "file": "continuum-region-charged-tube-region.bin",
+      "type": "arrays",
+      "model": "gui.workbench.scenes.MapHead"
+    },
+    "study/case?study=charged-tube": {
+      "file": "study-case-charged-tube.json",
+      "type": "json",
+      "model": "gui.workbench.scenes.TableScene"
+    },
+    "study/map?study=": {
+      "file": "study-map.json",
+      "type": "json",
+      "model": "gui.workbench.suites.study.MapScene"
+    },
+    "study/pane?item=study/charged-tube&tool=study:overview": {
+      "file": "study-overview-form-charged-tube.json",
+      "type": "json",
+      "model": "gui.workbench.forms.ServedForm"
+    }
+  }
+}

@@ -1,0 +1,60 @@
+{
+ "topics": [
+  "continuum:model",
+  "frame:queue"
+ ],
+ "follows": null,
+ "table": {
+  "columns": [
+   "Series",
+   "x",
+   "y"
+  ],
+  "rows": []
+ },
+ "picks": null,
+ "writes": {
+  "pick": "continuum/band"
+ },
+ "context": {
+  "root": "/project",
+  "model": "charged-tube",
+  "tool": "mesh"
+ },
+ "choosers": [],
+ "commands": [],
+ "stale": null,
+ "pace_ms": null,
+ "panels": [
+  {
+   "x": {
+    "label": "Quality",
+    "scale": "linear",
+    "range": [
+     0.0,
+     1.0
+    ],
+    "ticks": []
+   },
+   "y": {
+    "label": "Elements",
+    "scale": "linear",
+    "range": [
+     0.0,
+     1.0
+    ],
+    "ticks": []
+   }
+  }
+ ],
+ "series": [],
+ "bands": [],
+ "rules": [],
+ "notes": [
+  "The mesh is not built yet: build it to see its quality."
+ ],
+ "omitted": 0,
+ "label": "The elements' quality: nothing drawn",
+ "key": "beside",
+ "banded": ""
+}

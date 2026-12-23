@@ -1,0 +1,16 @@
+{
+ "continuum/charged-tube": {
+  "meso:density": {
+   "state": "blocked",
+   "word": "blocked"
+  },
+  "meso:outline": {
+   "state": "blocked",
+   "word": "blocked"
+  },
+  "meso:charge": {
+   "state": "blocked",
+   "word": "blocked"
+  }
+ }
+}

@@ -1,0 +1,196 @@
+{
+ "blocks": [
+  {
+   "id": "Poisson",
+   "title": "Poisson",
+   "latex": "-\\nabla \\cdot \\left( \\varepsilon_0\\, \\varepsilon_r(\\mathbf{x})\\, \\nabla \\phi \\right) = \\rho_{\\mathrm{pore}}(\\mathbf{x}) + F \\sum_i z_i c_i",
+   "defines": [],
+   "notes": [
+    "In the electrolyte, $\\varepsilon_{r,f} = \\varepsilon_{r,f}^0$."
+   ],
+   "unverified": []
+  },
+  {
+   "id": "Nernst–Planck",
+   "title": "Nernst–Planck",
+   "latex": "\\begin{aligned} \\nabla \\cdot \\mathbf{J}_i &= 0, \\\\ \\mathbf{J}_i &= -\\bigl[D_i^0\\, \\nabla c_i + z_i\\, \\mu_i^0\\, c_i \\nabla \\phi - \\mathbf{u}\\, c_i\\bigr] \\end{aligned}",
+   "defines": [],
+   "notes": [],
+   "unverified": []
+  },
+  {
+   "id": "Momentum",
+   "title": "Momentum",
+   "latex": "\\varrho^0\\, (\\mathbf{u} \\cdot \\nabla) \\mathbf{u} - \\nabla \\cdot \\boldsymbol{\\sigma} = \\mathbf{f}",
+   "defines": [
+    "\\boldsymbol{\\sigma} = -p\\, \\mathbf{I} + \\eta^0 \\left[ \\nabla \\mathbf{u} + (\\nabla \\mathbf{u})^{\\top} \\right]"
+   ],
+   "notes": [],
+   "unverified": []
+  },
+  {
+   "id": "Velocity continuity",
+   "title": "Velocity continuity",
+   "latex": "\\varrho^0\\, \\nabla \\cdot \\mathbf{u} = 0",
+   "defines": [],
+   "notes": [],
+   "unverified": []
+  },
+  {
+   "id": "Body force",
+   "title": "Body force",
+   "latex": "\\mathbf{f} = -\\left( F \\sum_i z_i c_i \\right) \\nabla \\phi",
+   "defines": [],
+   "notes": [],
+   "unverified": []
+  },
+  {
+   "id": "No corrections",
+   "title": "No corrections",
+   "latex": "\\beta_i = 0, \\qquad f^c = f^w = 1",
+   "defines": [],
+   "notes": [
+    "The model reads no correction and no steric flux."
+   ],
+   "unverified": []
+  }
+ ],
+ "topics": [
+  "molecular:model",
+  "continuum:model",
+  "physics:model",
+  "study:study",
+  "frame:queue"
+ ],
+ "lists": [
+  {
+   "title": "Fields",
+   "items": [
+    "The shown study is blocked with this model. The fields are not shown. The equations use the switches of the model."
+   ]
+  }
+ ],
+ "tables": [
+  {
+   "id": "symbols",
+   "title": "Symbols",
+   "columns": [
+    "Symbol",
+    "Meaning",
+    "Unit"
+   ],
+   "rows": [
+    [
+     "$\\phi$",
+     "electric potential",
+     "V"
+    ],
+    [
+     "$\\varepsilon_0$",
+     "vacuum permittivity",
+     "F m⁻¹"
+    ],
+    [
+     "$\\varepsilon_r$",
+     "relative permittivity",
+     "1"
+    ],
+    [
+     "$\\varepsilon_{r,f}$",
+     "relative permittivity of the electrolyte",
+     "1"
+    ],
+    [
+     "$\\rho_{\\mathrm{pore}}$",
+     "fixed space charge of the protein",
+     "C m⁻³"
+    ],
+    [
+     "$F$",
+     "Faraday constant",
+     "C mol⁻¹"
+    ],
+    [
+     "$z_i$",
+     "valence of ion $i$",
+     "1"
+    ],
+    [
+     "$c_i$",
+     "concentration of ion $i$",
+     "mol m⁻³"
+    ],
+    [
+     "$\\mathbf{J}_i$",
+     "molar flux of ion $i$",
+     "mol m⁻² s⁻¹"
+    ],
+    [
+     "$D_i$",
+     "diffusivity of ion $i$",
+     "m² s⁻¹"
+    ],
+    [
+     "$\\mu_i$",
+     "mobility of ion $i$",
+     "m² V⁻¹ s⁻¹"
+    ],
+    [
+     "$\\beta_i$",
+     "steric flux vector of ion $i$",
+     "m⁻¹"
+    ],
+    [
+     "$\\mathbf{u}$",
+     "fluid velocity",
+     "m s⁻¹"
+    ],
+    [
+     "$p$",
+     "pressure",
+     "Pa"
+    ],
+    [
+     "$\\boldsymbol{\\sigma}$",
+     "stress tensor",
+     "Pa"
+    ],
+    [
+     "$\\eta$",
+     "viscosity",
+     "Pa s"
+    ],
+    [
+     "$\\varrho$",
+     "mass density",
+     "kg m⁻³"
+    ],
+    [
+     "$\\mathbf{f}$",
+     "body force density",
+     "N m⁻³"
+    ],
+    [
+     "$f^c$",
+     "concentration correction factor",
+     "1"
+    ],
+    [
+     "$f^w$",
+     "wall correction factor",
+     "1"
+    ],
+    [
+     "$\\mathbf{I}$",
+     "identity tensor",
+     "1"
+    ],
+    [
+     "$\\mathbf{x}$",
+     "position, $(r, z)$",
+     "nm"
+    ]
+   ]
+  }
+ ]
+}
