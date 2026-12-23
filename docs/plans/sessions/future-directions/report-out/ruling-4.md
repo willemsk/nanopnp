@@ -2,8 +2,9 @@
 
 **Status:** rulings of the parent session of 23 December 2026, on doubts the builder raised with
 its checkpoint slice (the builder's commit `1e88662` on `claude/report-out-figures`). The author
-has not yet confirmed them. [brief-stage-2.md](brief-stage-2.md) is not edited; this file stands
-beside it. Planning only, not normative requirements: `SPECIFICATION.md` always governs.
+confirmed them the same day, answering "Confirm all three". The author's answer on the look of the
+slice is still open. [brief-stage-2.md](brief-stage-2.md) is not edited; this file stands beside
+it. Planning only, not normative requirements: `SPECIFICATION.md` always governs.
 
 ## 1. I2b-1 draws the fourth objective at 0.8 of the median
 
