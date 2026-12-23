@@ -111,3 +111,10 @@ confirming the check's numbers with its own.
   One column of `timing.csv` counts 24 steps where the median is over 25; no mark reads it.
 - **The hashes.** A manifest's hash also covers the program's version string, which moves with
   each commit.
+
+## The author's ruling on the cost
+
+Asked on 23 December 2026 whether the cost of the coupled flux's Newton step is acceptable (2 to 4
+times v1's without stabilisation, about 6 times with the crosswind term, about two thirds of the
+excess being the diagonal law's), the author answered **"Acceptable, plan a cost item"**. Wave 1
+plans the coupled flux and carries a work item to cut the cost of assembly.

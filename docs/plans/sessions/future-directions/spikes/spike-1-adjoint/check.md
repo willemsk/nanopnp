@@ -133,3 +133,9 @@ The spike's session agreed with every point and appended a dated section to its 
   0.59. The section tells an optimiser to budget 0.67.
 - **The report's opening** now says that Level 2 may be planned and no more, and its section on
   `FR-47` says that the identity was run along the wall's charge and the radius alone.
+
+## The author's confirmation
+
+The parent session approved the brief's marks and read D2 as holding, both under the author's
+delegation. Asked on 23 December 2026 whether they confirm those two decisions, the author
+answered **"Confirm both"**. Wave 2b may be planned on the result.

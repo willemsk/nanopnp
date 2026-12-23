@@ -237,6 +237,22 @@ which is the acidic experiments' case.[^ninham1971]
     never exponentiated under `NUM-02`'s log-concentration variables; weak-buffer rows scale their
     Jacobian with the local buffer capacity $\beta_{\text{buf}}$; and pure unbuffered water
     ($c_{\text{buf}} = 0$) drops to a 1-PDE labile-proton-excess solve.
+  - *Correction of 23 December 2026, from Spike 5c:* the reduction is the limit of a reaction
+    that is fast against transit, and a pore of a few nanometres is not in that limit. The
+    interconversion above is fast on the microsecond scale, whereas an ion crosses a 6 nm pore at
+    100 mV in about 1 ns (H⁺) to 8 ns (a buffer species). With 10 mM of an acetate-like buffer at
+    pH 4 and ±100 mV, a four-species model at acetic acid's published rate carries conserved
+    fluxes 16 to 19 % away from the reduction's and within 1.4 % of the uncoupled species', and
+    its pH on the axis differs from the reduction's by up to 0.15. The independent check found
+    reaction times of 15 to 1,280 ns and a reaction length of 7 to 9 nm there, and that a 30 nm
+    membrane still leaves a gap of 0.085 in pH, most of the gain with length coming without any
+    reaction. "Uncoupled HB and B break under bias" therefore holds in the reservoirs and over
+    lengths well beyond the reaction length, and inside a short pore the uncoupled species are
+    the nearer limit. The reduction and the uncoupled species bracket the truth, and a
+    finite-rate model lies between them. The reduction's formulation itself is sound: it holds
+    the equilibrium at rest and agrees with the four-species model as the rate grows. The case
+    run is one buffer, one pH and one pore; see the spike's
+    [check](spikes/spike-5c-species-buffer-cost/check.md).
 - **The fixed charge becomes a function of the local pH:**
   $\rho_{\text{f}}(\mathbf{x}) = \rho_{\text{fix}}(\mathbf{x}) + \sum_k n_k(\mathbf{x})\,q_k(\text{pH}_{\text{loc}}(\mathbf{x}))$,
   with $n_k$ the deposited site density of group class $k$ and $q_k$ the average of step 0. Poisson

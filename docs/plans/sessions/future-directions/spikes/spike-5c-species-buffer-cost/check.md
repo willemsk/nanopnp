@@ -63,6 +63,14 @@ Whether Part II counts as sound for the planning of Wave 1 is the author's rulin
 is needed for it: the checker's runs without the gate already are the measurement a repeated Q3
 would make.
 
+### The author's ruling
+
+Asked on 23 December 2026 how Part II should count for the planning of Wave 1, with the choices of
+sound for planning, not sound, and a registered repeat of Q3, the author answered **"Sound for
+planning"**. The registered verdict is unchanged and stays *not sound, as registered, on Q3
+alone*. Wave 1's plan may take up the buffer's two equations, and it carries a rule for the gate
+on a trace species at or near zero.
+
 ## What else was checked
 
 - **Q1, Q2 and Q6** recompute from fresh solves. Q1: the Tris-like buffer's pH error is
