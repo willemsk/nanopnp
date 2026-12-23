@@ -1,122 +1,31 @@
 {
  "title": "Case",
- "columns": [
-  "Value",
-  "Set to",
-  "Set by"
- ],
+ "columns": ["Value", "Set to", "Set by"],
  "rows": [
-  [
-   "inputs.profile.path",
-   "inputs/profile.yaml",
-   "continuum charged-tube"
-  ],
-  [
-   "inputs.pqr.path",
-   "inputs/atoms.pqr",
-   "molecular charged-tube"
-  ],
-  [
-   "inputs.pqr.format",
-   "pqr",
-   "molecular charged-tube"
-  ],
-  [
-   "geometry.reservoir.radius_nm",
-   "30 nm",
-   "continuum charged-tube"
-  ],
-  [
-   "electrolyte.species.0.name",
-   "Na+",
-   "physics nacl-fork"
-  ],
-  [
-   "electrolyte.species.0.z",
-   "1",
-   "physics nacl-fork"
-  ],
-  [
-   "electrolyte.species.1.name",
-   "Cl-",
-   "physics nacl-fork"
-  ],
-  [
-   "electrolyte.species.1.z",
-   "−1",
-   "physics nacl-fork"
-  ],
-  [
-   "electrolyte.concentration_M",
-   "500 mM",
-   "physics nacl-fork"
-  ],
-  [
-   "boundary_conditions.bias_V",
-   "50 mV",
-   "physics nacl-fork"
-  ],
-  [
-   "boundary_conditions.ground",
-   "cis",
-   "physics nacl-fork"
-  ],
-  [
-   "physics.model",
-   "pnp-ns",
-   "physics nacl-fork"
-  ],
-  [
-   "physics.solid_permittivities.protein",
-   "20",
-   "physics nacl-fork"
-  ],
-  [
-   "physics.solid_permittivities.membrane",
-   "3.2",
-   "physics nacl-fork"
-  ],
-  [
-   "numerics.mesh.size_scale",
-   "5",
-   "continuum charged-tube"
-  ]
+  ["inputs.profile.path", "inputs/profile.yaml", "continuum charged-tube"],
+  ["inputs.pqr.path", "inputs/atoms.pqr", "molecular charged-tube"],
+  ["inputs.pqr.format", "pqr", "molecular charged-tube"],
+  ["geometry.reservoir.radius_nm", "30 nm", "continuum charged-tube"],
+  ["electrolyte.species.0.name", "Na+", "physics nacl-fork"],
+  ["electrolyte.species.0.z", "1", "physics nacl-fork"],
+  ["electrolyte.species.1.name", "Cl-", "physics nacl-fork"],
+  ["electrolyte.species.1.z", "−1", "physics nacl-fork"],
+  ["electrolyte.concentration_M", "500 mM", "physics nacl-fork"],
+  ["boundary_conditions.bias_V", "50 mV", "physics nacl-fork"],
+  ["boundary_conditions.ground", "cis", "physics nacl-fork"],
+  ["physics.model", "pnp-ns", "physics nacl-fork"],
+  ["physics.solid_permittivities.protein", "20", "physics nacl-fork"],
+  ["physics.solid_permittivities.membrane", "3.2", "physics nacl-fork"],
+  ["numerics.mesh.size_scale", "5", "continuum charged-tube"]
  ],
  "notes": [],
- "topics": [
-  "molecular:model",
-  "continuum:model",
-  "physics:model",
-  "study:study",
-  "frame:queue"
- ],
+ "topics": ["molecular:model", "continuum:model", "physics:model", "study:study", "frame:queue"],
  "keys": null,
  "picked": [],
  "filter": true,
- "writes": {
-  "pick": null,
-  "edit": null,
-  "paste": null,
-  "fold": null
- },
+ "writes": {"pick": null, "edit": null, "paste": null, "fold": null},
  "context": {},
- "groups": [
-  "inputs",
-  "inputs",
-  "inputs",
-  "geometry",
-  "electrolyte",
-  "electrolyte",
-  "electrolyte",
-  "electrolyte",
-  "electrolyte",
-  "boundary_conditions",
-  "boundary_conditions",
-  "physics",
-  "physics",
-  "physics",
-  "numerics"
- ],
+ "groups": ["inputs", "inputs", "inputs", "geometry", "electrolyte", "electrolyte", "electrolyte", "electrolyte", "electrolyte", "boundary_conditions", "boundary_conditions", "physics", "physics", "physics", "numerics"],
  "tips": null,
  "values": null,
  "edits": null,

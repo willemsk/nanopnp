@@ -10,19 +10,9 @@
   "default": "system",
   "value": "system",
   "source": "default",
-  "choices": {
-   "system": "Follow the system",
-   "light": "Light",
-   "dark": "Dark"
-  },
+  "choices": {"system": "Follow the system", "light": "Light", "dark": "Dark"},
   "terms": [],
-  "keywords": [
-   "colour",
-   "color",
-   "dark",
-   "light",
-   "palette"
-  ],
+  "keywords": ["colour", "color", "dark", "light", "palette"],
   "held": null
  },
  {
@@ -36,16 +26,9 @@
   "default": "medium",
   "value": "medium",
   "source": "default",
-  "choices": {
-   "medium": "Medium",
-   "compact": "Compact"
-  },
+  "choices": {"medium": "Medium", "compact": "Compact"},
   "terms": [],
-  "keywords": [
-   "compact",
-   "rows",
-   "size"
-  ],
+  "keywords": ["compact", "rows", "size"],
   "held": null
  },
  {
@@ -59,16 +42,9 @@
   "default": "default",
   "value": "default",
   "source": "default",
-  "choices": {
-   "default": "Default",
-   "tight": "Tight"
-  },
+  "choices": {"default": "Default", "tight": "Tight"},
   "terms": [],
-  "keywords": [
-   "tight",
-   "padding",
-   "gaps"
-  ],
+  "keywords": ["tight", "padding", "gaps"],
   "held": null
  },
  {
@@ -82,19 +58,9 @@
   "default": "blue-positive",
   "value": "blue-positive",
   "source": "default",
-  "choices": {
-   "blue-positive": "Positive blue, negative red",
-   "red-positive": "Positive red, negative blue"
-  },
+  "choices": {"blue-positive": "Positive blue, negative red", "red-positive": "Positive red, negative blue"},
   "terms": [],
-  "keywords": [
-   "colour map",
-   "red",
-   "blue",
-   "positive",
-   "negative",
-   "electrostatics"
-  ],
+  "keywords": ["colour map", "red", "blue", "positive", "negative", "electrostatics"],
   "held": null
  },
  {
@@ -108,18 +74,9 @@
   "default": "near-black",
   "value": "near-black",
   "source": "default",
-  "choices": {
-   "near-black": "Near-black",
-   "theme": "The theme's",
-   "white": "White"
-  },
+  "choices": {"near-black": "Near-black", "theme": "The theme's", "white": "White"},
   "terms": [],
-  "keywords": [
-   "viewer",
-   "canvas",
-   "black",
-   "white"
-  ],
+  "keywords": ["viewer", "canvas", "black", "white"],
   "held": null
  },
  {
@@ -133,17 +90,9 @@
   "default": "system",
   "value": "system",
   "source": "default",
-  "choices": {
-   "system": "Follow the system",
-   "on": "Reduce motion",
-   "off": "Full motion"
-  },
+  "choices": {"system": "Follow the system", "on": "Reduce motion", "off": "Full motion"},
   "terms": [],
-  "keywords": [
-   "animation",
-   "motion",
-   "accessibility"
-  ],
+  "keywords": ["animation", "motion", "accessibility"],
   "held": null
  },
  {
@@ -159,12 +108,7 @@
   "source": "default",
   "choices": null,
   "terms": [],
-  "keywords": [
-   "shortcuts",
-   "keybindings",
-   "chords",
-   "hotkeys"
-  ],
+  "keywords": ["shortcuts", "keybindings", "chords", "hotkeys"],
   "held": null
  },
  {
@@ -180,12 +124,7 @@
   "source": "default",
   "choices": null,
   "terms": [],
-  "keywords": [
-   "guard",
-   "confirm",
-   "reset",
-   "quit"
-  ],
+  "keywords": ["guard", "confirm", "reset", "quit"],
   "held": null
  },
  {
@@ -200,14 +139,8 @@
   "value": 8,
   "source": "default",
   "choices": null,
-  "terms": [
-   "project"
-  ],
-  "keywords": [
-   "recent",
-   "history",
-   "projects"
-  ],
+  "terms": ["project"],
+  "keywords": ["recent", "history", "projects"],
   "held": null
  },
  {
@@ -223,12 +156,7 @@
   "source": "default",
   "choices": null,
   "terms": [],
-  "keywords": [
-   "startup",
-   "start",
-   "reopen",
-   "projects"
-  ],
+  "keywords": ["startup", "start", "reopen", "projects"],
   "held": null
  },
  {
@@ -244,13 +172,7 @@
   "source": "default",
   "choices": null,
   "terms": [],
-  "keywords": [
-   "library",
-   "models",
-   "folder",
-   "share",
-   "path"
-  ],
+  "keywords": ["library", "models", "folder", "share", "path"],
   "held": "The environment variable NANOPNP_LIBRARY names the folder in use."
  },
  {
@@ -265,17 +187,8 @@
   "value": null,
   "source": "default",
   "choices": null,
-  "terms": [
-   "store"
-  ],
-  "keywords": [
-   "store",
-   "disk",
-   "cache",
-   "storage",
-   "limit",
-   "clean"
-  ],
+  "terms": ["store"],
+  "keywords": ["store", "disk", "cache", "storage", "limit", "clean"],
   "held": null
  },
  {
@@ -290,17 +203,8 @@
   "value": 1,
   "source": "default",
   "choices": null,
-  "terms": [
-   "queue"
-  ],
-  "keywords": [
-   "parallel",
-   "concurrent",
-   "queue",
-   "processes",
-   "workers",
-   "builds"
-  ],
+  "terms": ["queue"],
+  "keywords": ["parallel", "concurrent", "queue", "processes", "workers", "builds"],
   "held": null
  },
  {
@@ -316,14 +220,7 @@
   "source": "default",
   "choices": null,
   "terms": [],
-  "keywords": [
-   "threads",
-   "cores",
-   "cpu",
-   "blas",
-   "parallel",
-   "performance"
-  ],
+  "keywords": ["threads", "cores", "cpu", "blas", "parallel", "performance"],
   "held": null
  },
  {
@@ -339,12 +236,7 @@
   "source": "default",
   "choices": null,
   "terms": [],
-  "keywords": [
-   "digits",
-   "precision",
-   "figures",
-   "numbers"
-  ],
+  "keywords": ["digits", "precision", "figures", "numbers"],
   "held": null
  },
  {
@@ -358,18 +250,9 @@
   "default": "prefixes",
   "value": "prefixes",
   "source": "default",
-  "choices": {
-   "prefixes": "Unit prefixes (12.5 nm)",
-   "powers": "Powers of ten (1.25e-8 m)"
-  },
+  "choices": {"prefixes": "Unit prefixes (12.5 nm)", "powers": "Powers of ten (1.25e-8 m)"},
   "terms": [],
-  "keywords": [
-   "prefixes",
-   "powers",
-   "scientific",
-   "units",
-   "numbers"
-  ],
+  "keywords": ["prefixes", "powers", "scientific", "units", "numbers"],
   "held": null
  },
  {
@@ -385,16 +268,7 @@
   "source": "default",
   "choices": null,
   "terms": [],
-  "keywords": [
-   "network",
-   "internet",
-   "download",
-   "fetch",
-   "pdb",
-   "rcsb",
-   "databank",
-   "structure"
-  ],
+  "keywords": ["network", "internet", "download", "fetch", "pdb", "rcsb", "databank", "structure"],
   "held": null
  }
 ]

@@ -10,21 +10,13 @@
      "kind": "choice",
      "value": null,
      "unit": null,
-     "choices": [
-      {
-       "value": "charged-tube",
-       "label": "charged-tube",
-       "held": null
-      }
-     ],
+     "choices": [{"value": "charged-tube", "label": "charged-tube", "held": null}],
      "default": null,
      "changed": null,
      "refusal": null,
      "tone": null,
      "help": "The molecular model this model is built over outside a study. A study names its own.",
-     "terms": [
-      "molecular-model"
-     ],
+     "terms": ["molecular-model"],
      "hint": null,
      "held": "The model is blocked. Change Reservoir radius first.",
      "aside": null,
@@ -52,9 +44,7 @@
      "id": "problem",
      "tone": "error",
      "title": "No case",
-     "lines": [
-      "The file models/continuum/charged-tube.yaml holds “wide”, and this value takes a length in nm."
-     ],
+     "lines": ["The file models/continuum/charged-tube.yaml holds “wide”, and this value takes a length in nm."],
      "list": null,
      "terms": null,
      "actions": [],
@@ -80,125 +70,35 @@
      "value": null,
      "unit": null,
      "choices": [
-      {
-       "value": "charge.dielectric_transition_nm",
-       "label": "Dielectric transition width",
-       "held": null
-      },
-      {
-       "value": "charge.exclusion_offset_nm",
-       "label": "Ion-exclusion offset",
-       "held": null
-      },
-      {
-       "value": "geometry.analyte.a_nm",
-       "label": "Analyte semi-axis a",
-       "held": null
-      },
-      {
-       "value": "geometry.analyte.b_nm",
-       "label": "Analyte semi-axis b",
-       "held": null
-      },
-      {
-       "value": "geometry.analyte.charge_e",
-       "label": "Analyte charge",
-       "held": null
-      },
-      {
-       "value": "geometry.analyte.z_nm",
-       "label": "Analyte centre, z",
-       "held": null
-      },
-      {
-       "value": "geometry.contour.isolevel",
-       "label": "Isolevel",
-       "held": null
-      },
-      {
-       "value": "geometry.contour.simplify_tol_nm",
-       "label": "Tolerance",
-       "held": null
-      },
-      {
-       "value": "geometry.density.grid_spacing_nm",
-       "label": "Grid spacing",
-       "held": null
-      },
-      {
-       "value": "geometry.density.sharpness",
-       "label": "Kernel sharpness",
-       "held": null
-      },
-      {
-       "value": "geometry.membrane.centre_z_nm",
-       "label": "Membrane centre, z",
-       "held": null
-      },
-      {
-       "value": "geometry.membrane.thickness_nm",
-       "label": "Membrane thickness",
-       "held": null
-      },
-      {
-       "value": "geometry.pore.radius_nm",
-       "label": "Pore radius",
-       "held": null
-      },
-      {
-       "value": "geometry.reservoir.radius_nm",
-       "label": "Reservoir radius",
-       "held": null
-      },
-      {
-       "value": "numerics.mesh.maxh_nm",
-       "label": "Global size",
-       "held": null
-      },
-      {
-       "value": "numerics.mesh.size_scale",
-       "label": "Size scale",
-       "held": null
-      },
-      {
-       "value": "numerics.mesh.sizes.arc_nm",
-       "label": "Outer boundary",
-       "held": null
-      },
-      {
-       "value": "numerics.mesh.sizes.axis_in_pore_nm",
-       "label": "Axis in the pore",
-       "held": null
-      },
-      {
-       "value": "numerics.mesh.sizes.electrolyte_nm",
-       "label": "Electrolyte",
-       "held": null
-      },
-      {
-       "value": "numerics.mesh.sizes.protein_nm",
-       "label": "Protein",
-       "held": null
-      },
-      {
-       "value": "numerics.mesh.wall_for_concentration_M",
-       "label": "Wall size's concentration",
-       "held": null
-      },
-      {
-       "value": "numerics.mesh.wall_h_nm",
-       "label": "Wall",
-       "held": null
-      }
+      {"value": "charge.dielectric_transition_nm", "label": "Dielectric transition width", "held": null},
+      {"value": "charge.exclusion_offset_nm", "label": "Ion-exclusion offset", "held": null},
+      {"value": "geometry.analyte.a_nm", "label": "Analyte semi-axis a", "held": null},
+      {"value": "geometry.analyte.b_nm", "label": "Analyte semi-axis b", "held": null},
+      {"value": "geometry.analyte.charge_e", "label": "Analyte charge", "held": null},
+      {"value": "geometry.analyte.z_nm", "label": "Analyte centre, z", "held": null},
+      {"value": "geometry.contour.isolevel", "label": "Isolevel", "held": null},
+      {"value": "geometry.contour.simplify_tol_nm", "label": "Tolerance", "held": null},
+      {"value": "geometry.density.grid_spacing_nm", "label": "Grid spacing", "held": null},
+      {"value": "geometry.density.sharpness", "label": "Kernel sharpness", "held": null},
+      {"value": "geometry.membrane.centre_z_nm", "label": "Membrane centre, z", "held": null},
+      {"value": "geometry.membrane.thickness_nm", "label": "Membrane thickness", "held": null},
+      {"value": "geometry.pore.radius_nm", "label": "Pore radius", "held": null},
+      {"value": "geometry.reservoir.radius_nm", "label": "Reservoir radius", "held": null},
+      {"value": "numerics.mesh.maxh_nm", "label": "Global size", "held": null},
+      {"value": "numerics.mesh.size_scale", "label": "Size scale", "held": null},
+      {"value": "numerics.mesh.sizes.arc_nm", "label": "Outer boundary", "held": null},
+      {"value": "numerics.mesh.sizes.axis_in_pore_nm", "label": "Axis in the pore", "held": null},
+      {"value": "numerics.mesh.sizes.electrolyte_nm", "label": "Electrolyte", "held": null},
+      {"value": "numerics.mesh.sizes.protein_nm", "label": "Protein", "held": null},
+      {"value": "numerics.mesh.wall_for_concentration_M", "label": "Wall size's concentration", "held": null},
+      {"value": "numerics.mesh.wall_h_nm", "label": "Wall", "held": null}
      ],
      "default": null,
      "changed": null,
      "refusal": null,
      "tone": null,
      "help": "Exposed values are listed first in studies that use the model.",
-     "terms": [
-      "exposed-value"
-     ],
+     "terms": ["exposed-value"],
      "hint": null,
      "held": "The model is blocked. Change Reservoir radius first.",
      "aside": null,
@@ -218,12 +118,7 @@
     {
      "id": "exposed",
      "title": "Exposed values",
-     "columns": [
-      "Value",
-      "Name",
-      "From",
-      "To"
-     ],
+     "columns": ["Value", "Name", "From", "To"],
      "rows": [],
      "empty": "The model is blocked, so its list is not read.",
      "folds": false,

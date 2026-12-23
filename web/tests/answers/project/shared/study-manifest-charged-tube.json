@@ -1,3139 +1,638 @@
 {
  "title": "Manifest",
- "columns": [
-  "Entry",
-  "Value"
- ],
+ "columns": ["Entry", "Value"],
  "rows": [
-  [
-   "electrolyte.corrections.density.model",
-   "none; validated default willems2020_nacl"
-  ],
-  [
-   "electrolyte.corrections.diffusivity.model",
-   "none; validated default willems2020_nacl"
-  ],
-  [
-   "electrolyte.corrections.mobility.model",
-   "none; validated default willems2020_nacl"
-  ],
-  [
-   "electrolyte.corrections.permittivity.model",
-   "none; validated default willems2020_nacl"
-  ],
-  [
-   "electrolyte.corrections.steric.model",
-   "none; validated default borukhov"
-  ],
-  [
-   "electrolyte.corrections.viscosity.model",
-   "none; validated default willems2020_nacl"
-  ],
-  [
-   "physics.model",
-   "pnp-ns; validated default epnp-ns"
-  ],
-  [
-   "artefacts.case.hand_substituted",
-   "off"
-  ],
-  [
-   "artefacts.case.hash",
-   "024107b0898a2c19166f980326cccc84700a32a8059397e951ca9c9f1ee379bb"
-  ],
-  [
-   "artefacts.case.schema",
-   "nanopnp/case/v0.8"
-  ],
-  [
-   "artefacts.charge.hand_substituted",
-   "off"
-  ],
-  [
-   "artefacts.charge.hash",
-   "7d5ddd648fd9163ee2bb3fd029c72451a519ea30907c5ed8c293d5f0fbc9294e"
-  ],
-  [
-   "artefacts.charge.schema",
-   "nanopnp/fields/v0.5"
-  ],
-  [
-   "artefacts.materials.hand_substituted",
-   "off"
-  ],
-  [
-   "artefacts.materials.hash",
-   "cce7a81ba6e8d9240093c9474fb208a0fab510152269fbe6426220e85f7ade1d"
-  ],
-  [
-   "artefacts.materials.schema",
-   "nanopnp/materials/v0.5"
-  ],
-  [
-   "artefacts.mesh.hand_substituted",
-   "off"
-  ],
-  [
-   "artefacts.mesh.hash",
-   "8c6c0f3b805dc5467fb7cca85469c07866e9de88ab425950b801c23316aefb61"
-  ],
-  [
-   "artefacts.mesh.schema",
-   "nanopnp/mesh/v0.5"
-  ],
-  [
-   "artefacts.protonation.hand_substituted",
-   "off"
-  ],
-  [
-   "artefacts.protonation.hash",
-   "53e01e2a6b1df7f14fd89208ac28696c0fe63951357a7e1d64878f69ccf1757d"
-  ],
-  [
-   "artefacts.protonation.schema",
-   "nanopnp/protonation/v0.5"
-  ],
-  [
-   "artefacts.qoi.hand_substituted",
-   "off"
-  ],
-  [
-   "artefacts.qoi.hash",
-   "a19cfdaa7967f78fa17e78b5f84dd27f6fb219f42291ddea3fd96bd8f19f2ad9"
-  ],
-  [
-   "artefacts.qoi.schema",
-   "nanopnp/qoi/v0.5"
-  ],
-  [
-   "artefacts.region.hand_substituted",
-   "off"
-  ],
-  [
-   "artefacts.region.hash",
-   "410dc8346b96f8316785bc2aedc2f064bda89a0b505a7b0e1bfd7bcca2118946"
-  ],
-  [
-   "artefacts.region.schema",
-   "nanopnp/region/v0.5"
-  ],
-  [
-   "artefacts.report.hand_substituted",
-   "off"
-  ],
-  [
-   "artefacts.report.hash",
-   "be50235367446ec78cf40b0da14def3b2ca25bc850ed9be1d0b659a729be7aca"
-  ],
-  [
-   "artefacts.report.schema",
-   "nanopnp/report/v0.5"
-  ],
-  [
-   "artefacts.solve.hand_substituted",
-   "off"
-  ],
-  [
-   "artefacts.solve.hash",
-   "b94df89234d1f42c75b0bde3082416f5c5ac16567fad379a4799bcdfaa54fb83"
-  ],
-  [
-   "artefacts.solve.schema",
-   "nanopnp/solution/v0.5"
-  ],
-  [
-   "case",
-   "024107b0898a2c19166f980326cccc84700a32a8059397e951ca9c9f1ee379bb"
-  ],
-  [
-   "files.case.path",
-   "/tmp/pytest-of-root/pytest-64/gui-solved/solved/project/studies/charged-tube.yaml"
-  ],
-  [
-   "files.case.sha256",
-   "26ed89a4b4c0ab5397c9774940cb324f95d88cdafa4174067de035ca92656911"
-  ],
-  [
-   "files.models.continuum.path",
-   "/tmp/pytest-of-root/pytest-64/gui-solved/solved/project/models/continuum/charged-tube.yaml"
-  ],
-  [
-   "files.models.continuum.sha256",
-   "df6c1e90e3a2d8b36e322fe73420173c3eb071595a91e81292013a83224e4394"
-  ],
-  [
-   "files.models.molecular.path",
-   "/tmp/pytest-of-root/pytest-64/gui-solved/solved/project/models/molecular/charged-tube.yaml"
-  ],
-  [
-   "files.models.molecular.sha256",
-   "de3dc1b88a5f8ae45d6cfb044c9741972df1cb8ec562ee3c0061011dcad81cb0"
-  ],
-  [
-   "files.models.physics.path",
-   "/tmp/pytest-of-root/pytest-64/gui-solved/solved/project/models/physics/charged-tube.yaml"
-  ],
-  [
-   "files.models.physics.sha256",
-   "e8bc5ad217dd1339d7915251b8b418ce35b7bed0340834bec6195219c4f94418"
-  ],
-  [
-   "files.pqr.path",
-   "/tmp/pytest-of-root/pytest-64/gui-solved/solved/project/inputs/atoms.pqr"
-  ],
-  [
-   "files.pqr.sha256",
-   "44bb1041648a09a8e879d8c173c08c6feab55972084d09509b4da7d78a99c3dc"
-  ],
-  [
-   "files.profile.path",
-   "/tmp/pytest-of-root/pytest-64/gui-solved/solved/project/inputs/profile.yaml"
-  ],
-  [
-   "files.profile.sha256",
-   "3fcebf2ec316a10d0f15a9c14f4e8253fd7088279b2c7d3720587cf7132fde08"
-  ],
-  [
-   "overrides",
-   "none"
-  ],
-  [
-   "continuation",
-   "default_ladder"
-  ],
-  [
-   "elements.c",
-   "P2"
-  ],
-  [
-   "elements.p",
-   "P1"
-  ],
-  [
-   "elements.phi",
-   "P2"
-  ],
-  [
-   "elements.u",
-   "P2"
-  ],
-  [
-   "linear.solver",
-   "umfpack"
-  ],
-  [
-   "model",
-   "pnp-ns"
-  ],
-  [
-   "nonlinear.damping",
-   "residual"
-  ],
-  [
-   "nonlinear.max_iter",
-   "100"
-  ],
-  [
-   "nonlinear.rtol",
-   "1e-06"
-  ],
-  [
-   "nonlinear.strategy",
-   "newton"
-  ],
-  [
-   "physics_switches.density_continuity",
-   "off"
-  ],
-  [
-   "physics_switches.dielectric_gradient_forces",
-   "off"
-  ],
-  [
-   "physics_switches.flow",
-   "on"
-  ],
-  [
-   "physics_switches.inertia",
-   "on"
-  ],
-  [
-   "physics_switches.model",
-   "pnp-ns"
-  ],
-  [
-   "physics_switches.names",
-   "none"
-  ],
-  [
-   "physics_switches.solid_permittivities.membrane",
-   "3.2"
-  ],
-  [
-   "physics_switches.solid_permittivities.protein",
-   "20"
-  ],
-  [
-   "physics_switches.variable_density",
-   "on"
-  ],
-  [
-   "run.field_norms.c_Cl-.gradient",
-   "0.563237"
-  ],
-  [
-   "run.field_norms.c_Cl-.integral",
-   "16586.3"
-  ],
-  [
-   "run.field_norms.c_Cl-.l2",
-   "128.787"
-  ],
-  [
-   "run.field_norms.c_Na+.gradient",
-   "0.554279"
-  ],
-  [
-   "run.field_norms.c_Na+.integral",
-   "16586.6"
-  ],
-  [
-   "run.field_norms.c_Na+.l2",
-   "128.789"
-  ],
-  [
-   "run.field_norms.potential.gradient",
-   "24.3017"
-  ],
-  [
-   "run.field_norms.potential.integral",
-   "17326"
-  ],
-  [
-   "run.field_norms.potential.l2",
-   "180.13"
-  ],
-  [
-   "run.field_norms.pressure.gradient",
-   "0.339086"
-  ],
-  [
-   "run.field_norms.pressure.integral",
-   "0.107104"
-  ],
-  [
-   "run.field_norms.pressure.l2",
-   "0.0920563"
-  ],
-  [
-   "run.field_norms.velocity.gradient",
-   "0.0521808"
-  ],
-  [
-   "run.field_norms.velocity.integral_r",
-   "-0.125654"
-  ],
-  [
-   "run.field_norms.velocity.integral_z",
-   "-1.04959"
-  ],
-  [
-   "run.field_norms.velocity.l2",
-   "0.0379704"
-  ],
-  [
-   "run.fields.charge.basis",
-   "6"
-  ],
-  [
-   "run.fields.charge.elements",
-   "1047"
-  ],
-  [
-   "run.fields.charge.geometry_digest",
-   "39fa604c5c2498803d658051b38a2c361ef940f8a1f800a67ea1cd0f6858c429"
-  ],
-  [
-   "run.fields.charge.lattice_nodes",
-   "65522"
-  ],
-  [
-   "run.fields.charge.order",
-   "2"
-  ],
-  [
-   "run.fields.charge.source",
-   "deposited"
-  ],
-  [
-   "run.fields.charge.uncovered_largest_at_nm",
-   "unset"
-  ],
-  [
-   "run.fields.charge.uncovered_largest_ratio",
-   "0"
-  ],
-  [
-   "run.fields.charge.uncovered_nodes",
-   "0"
-  ],
-  [
-   "run.iterations",
-   "83"
-  ],
-  [
-   "run.max_cell_peclet",
-   "0.101253"
-  ],
-  [
-   "run.mesh.boundaries",
-   "axis, cis, interface, membrane, membrane_outer, trans, wall"
-  ],
-  [
-   "run.mesh.elements",
-   "1047"
-  ],
-  [
-   "run.mesh.materials",
-   "electrolyte, protein, membrane"
-  ],
-  [
-   "run.mesh.vertices",
-   "555"
-  ],
-  [
-   "run.minimum_damping_used",
-   "0.2"
-  ],
-  [
-   "run.peclet.exceeding",
-   "0"
-  ],
-  [
-   "run.peclet.exceeding_fraction",
-   "0"
-  ],
-  [
-   "run.peclet.expression",
-   "||b_i|| h_K / (2 D_i), b_i = z_i mu_i grad(phi~) - Pe u~"
-  ],
-  [
-   "run.peclet.location_nm",
-   "1.99999, -3.00002"
-  ],
-  [
-   "run.peclet.maximum",
-   "0.101253"
-  ],
-  [
-   "run.peclet.per_species.Cl-",
-   "0.101253"
-  ],
-  [
-   "run.peclet.per_species.Na+",
-   "0.101253"
-  ],
-  [
-   "run.peclet.samples",
-   "11410"
-  ],
-  [
-   "run.peclet.species",
-   "Cl-"
-  ],
-  [
-   "run.rungs.0.cold_fields",
-   "potential"
-  ],
-  [
-   "run.rungs.0.deviations_from_validated_default",
-   "none"
-  ],
-  [
-   "run.rungs.0.model",
-   "pb-linear"
-  ],
-  [
-   "run.rungs.0.newton",
-   "unset"
-  ],
-  [
-   "run.rungs.0.rung",
-   "1-pb-linear"
-  ],
-  [
-   "run.rungs.0.seconds",
-   "0.0328626"
-  ],
-  [
-   "run.rungs.0.stabilisation",
-   "none"
-  ],
-  [
-   "run.rungs.0.stage",
-   "1"
-  ],
-  [
-   "run.rungs.0.transferred_fields",
-   "none"
-  ],
-  [
-   "run.rungs.1.cold_fields",
-   "none"
-  ],
-  [
-   "run.rungs.1.deviations_from_validated_default",
-   "none"
-  ],
-  [
-   "run.rungs.1.model",
-   "pb"
-  ],
-  [
-   "run.rungs.1.newton.converged",
-   "on"
-  ],
-  [
-   "run.rungs.1.newton.forced_steps",
-   "0"
-  ],
-  [
-   "run.rungs.1.newton.initial_residual",
-   "0"
-  ],
-  [
-   "run.rungs.1.newton.iterations",
-   "0"
-  ],
-  [
-   "run.rungs.1.newton.minimum_damping_used",
-   "1"
-  ],
-  [
-   "run.rungs.1.newton.relative_residual",
-   "0"
-  ],
-  [
-   "run.rungs.1.newton.residual",
-   "0"
-  ],
-  [
-   "run.rungs.1.rung",
-   "2-pb"
-  ],
-  [
-   "run.rungs.1.seconds",
-   "0.00200131"
-  ],
-  [
-   "run.rungs.1.stabilisation",
-   "none"
-  ],
-  [
-   "run.rungs.1.stage",
-   "2"
-  ],
-  [
-   "run.rungs.1.transferred_fields",
-   "potential"
-  ],
-  [
-   "run.rungs.2.cold_fields",
-   "c_Na+, c_Cl-"
-  ],
-  [
-   "run.rungs.2.deviations_from_validated_default",
-   "electrolyte.corrections.steric.model, physics.flow"
-  ],
-  [
-   "run.rungs.2.model",
-   "pnp"
-  ],
-  [
-   "run.rungs.2.newton.converged",
-   "on"
-  ],
-  [
-   "run.rungs.2.newton.forced_steps",
-   "0"
-  ],
-  [
-   "run.rungs.2.newton.initial_residual",
-   "5.88333e-13"
-  ],
-  [
-   "run.rungs.2.newton.iterations",
-   "0"
-  ],
-  [
-   "run.rungs.2.newton.minimum_damping_used",
-   "1"
-  ],
-  [
-   "run.rungs.2.newton.relative_residual",
-   "1"
-  ],
-  [
-   "run.rungs.2.newton.residual",
-   "5.88333e-13"
-  ],
-  [
-   "run.rungs.2.rung",
-   "3-equilibrium-pnp"
-  ],
-  [
-   "run.rungs.2.seconds",
-   "0.0211148"
-  ],
-  [
-   "run.rungs.2.stabilisation",
-   "none"
-  ],
-  [
-   "run.rungs.2.stage",
-   "3"
-  ],
-  [
-   "run.rungs.2.transferred_fields",
-   "potential"
-  ],
-  [
-   "run.rungs.3.cold_fields",
-   "none"
-  ],
-  [
-   "run.rungs.3.deviations_from_validated_default",
-   "electrolyte.corrections.steric.model, physics.flow"
-  ],
-  [
-   "run.rungs.3.model",
-   "pnp"
-  ],
-  [
-   "run.rungs.3.newton.converged",
-   "on"
-  ],
-  [
-   "run.rungs.3.newton.forced_steps",
-   "0"
-  ],
-  [
-   "run.rungs.3.newton.initial_residual",
-   "0.493535"
-  ],
-  [
-   "run.rungs.3.newton.iterations",
-   "6"
-  ],
-  [
-   "run.rungs.3.newton.minimum_damping_used",
-   "0.2"
-  ],
-  [
-   "run.rungs.3.newton.relative_residual",
-   "1.21467e-13"
-  ],
-  [
-   "run.rungs.3.newton.residual",
-   "5.99482e-14"
-  ],
-  [
-   "run.rungs.3.rung",
-   "4-ramp-charge-0.25"
-  ],
-  [
-   "run.rungs.3.seconds",
-   "0.360857"
-  ],
-  [
-   "run.rungs.3.stabilisation",
-   "none"
-  ],
-  [
-   "run.rungs.3.stage",
-   "4"
-  ],
-  [
-   "run.rungs.3.transferred_fields",
-   "potential, c_Na+, c_Cl-"
-  ],
-  [
-   "run.rungs.4.cold_fields",
-   "none"
-  ],
-  [
-   "run.rungs.4.deviations_from_validated_default",
-   "electrolyte.corrections.steric.model, physics.flow"
-  ],
-  [
-   "run.rungs.4.model",
-   "pnp"
-  ],
-  [
-   "run.rungs.4.newton.converged",
-   "on"
-  ],
-  [
-   "run.rungs.4.newton.forced_steps",
-   "0"
-  ],
-  [
-   "run.rungs.4.newton.initial_residual",
-   "0.493535"
-  ],
-  [
-   "run.rungs.4.newton.iterations",
-   "6"
-  ],
-  [
-   "run.rungs.4.newton.minimum_damping_used",
-   "0.2"
-  ],
-  [
-   "run.rungs.4.newton.relative_residual",
-   "1.41644e-13"
-  ],
-  [
-   "run.rungs.4.newton.residual",
-   "6.99063e-14"
-  ],
-  [
-   "run.rungs.4.rung",
-   "4-ramp-charge-0.50"
-  ],
-  [
-   "run.rungs.4.seconds",
-   "0.287212"
-  ],
-  [
-   "run.rungs.4.stabilisation",
-   "none"
-  ],
-  [
-   "run.rungs.4.stage",
-   "4"
-  ],
-  [
-   "run.rungs.4.transferred_fields",
-   "potential, c_Na+, c_Cl-"
-  ],
-  [
-   "run.rungs.5.cold_fields",
-   "none"
-  ],
-  [
-   "run.rungs.5.deviations_from_validated_default",
-   "electrolyte.corrections.steric.model, physics.flow"
-  ],
-  [
-   "run.rungs.5.model",
-   "pnp"
-  ],
-  [
-   "run.rungs.5.newton.converged",
-   "on"
-  ],
-  [
-   "run.rungs.5.newton.forced_steps",
-   "0"
-  ],
-  [
-   "run.rungs.5.newton.initial_residual",
-   "0.493535"
-  ],
-  [
-   "run.rungs.5.newton.iterations",
-   "6"
-  ],
-  [
-   "run.rungs.5.newton.minimum_damping_used",
-   "0.2"
-  ],
-  [
-   "run.rungs.5.newton.relative_residual",
-   "1.12992e-13"
-  ],
-  [
-   "run.rungs.5.newton.residual",
-   "5.57657e-14"
-  ],
-  [
-   "run.rungs.5.rung",
-   "4-ramp-charge-0.75"
-  ],
-  [
-   "run.rungs.5.seconds",
-   "0.298383"
-  ],
-  [
-   "run.rungs.5.stabilisation",
-   "none"
-  ],
-  [
-   "run.rungs.5.stage",
-   "4"
-  ],
-  [
-   "run.rungs.5.transferred_fields",
-   "potential, c_Na+, c_Cl-"
-  ],
-  [
-   "run.rungs.6.cold_fields",
-   "none"
-  ],
-  [
-   "run.rungs.6.deviations_from_validated_default",
-   "electrolyte.corrections.steric.model, physics.flow"
-  ],
-  [
-   "run.rungs.6.model",
-   "pnp"
-  ],
-  [
-   "run.rungs.6.newton.converged",
-   "on"
-  ],
-  [
-   "run.rungs.6.newton.forced_steps",
-   "0"
-  ],
-  [
-   "run.rungs.6.newton.initial_residual",
-   "0.493535"
-  ],
-  [
-   "run.rungs.6.newton.iterations",
-   "6"
-  ],
-  [
-   "run.rungs.6.newton.minimum_damping_used",
-   "0.2"
-  ],
-  [
-   "run.rungs.6.newton.relative_residual",
-   "1.34216e-13"
-  ],
-  [
-   "run.rungs.6.newton.residual",
-   "6.62405e-14"
-  ],
-  [
-   "run.rungs.6.rung",
-   "4-ramp-charge-1.00"
-  ],
-  [
-   "run.rungs.6.seconds",
-   "0.319029"
-  ],
-  [
-   "run.rungs.6.stabilisation",
-   "none"
-  ],
-  [
-   "run.rungs.6.stage",
-   "4"
-  ],
-  [
-   "run.rungs.6.transferred_fields",
-   "potential, c_Na+, c_Cl-"
-  ],
-  [
-   "run.rungs.7.cold_fields",
-   "none"
-  ],
-  [
-   "run.rungs.7.deviations_from_validated_default",
-   "electrolyte.corrections.steric.model, physics.flow"
-  ],
-  [
-   "run.rungs.7.model",
-   "pnp"
-  ],
-  [
-   "run.rungs.7.newton.converged",
-   "on"
-  ],
-  [
-   "run.rungs.7.newton.forced_steps",
-   "0"
-  ],
-  [
-   "run.rungs.7.newton.initial_residual",
-   "61.4087"
-  ],
-  [
-   "run.rungs.7.newton.iterations",
-   "6"
-  ],
-  [
-   "run.rungs.7.newton.minimum_damping_used",
-   "0.2"
-  ],
-  [
-   "run.rungs.7.newton.relative_residual",
-   "1.08513e-15"
-  ],
-  [
-   "run.rungs.7.newton.residual",
-   "6.66367e-14"
-  ],
-  [
-   "run.rungs.7.rung",
-   "5-ramp-bias-+10mV"
-  ],
-  [
-   "run.rungs.7.seconds",
-   "0.335389"
-  ],
-  [
-   "run.rungs.7.stabilisation",
-   "none"
-  ],
-  [
-   "run.rungs.7.stage",
-   "5"
-  ],
-  [
-   "run.rungs.7.transferred_fields",
-   "potential, c_Na+, c_Cl-"
-  ],
-  [
-   "run.rungs.8.cold_fields",
-   "none"
-  ],
-  [
-   "run.rungs.8.deviations_from_validated_default",
-   "electrolyte.corrections.steric.model, physics.flow"
-  ],
-  [
-   "run.rungs.8.model",
-   "pnp"
-  ],
-  [
-   "run.rungs.8.newton.converged",
-   "on"
-  ],
-  [
-   "run.rungs.8.newton.forced_steps",
-   "0"
-  ],
-  [
-   "run.rungs.8.newton.initial_residual",
-   "61.402"
-  ],
-  [
-   "run.rungs.8.newton.iterations",
-   "6"
-  ],
-  [
-   "run.rungs.8.newton.minimum_damping_used",
-   "0.2"
-  ],
-  [
-   "run.rungs.8.newton.relative_residual",
-   "1.27711e-15"
-  ],
-  [
-   "run.rungs.8.newton.residual",
-   "7.84174e-14"
-  ],
-  [
-   "run.rungs.8.rung",
-   "5-ramp-bias-+20mV"
-  ],
-  [
-   "run.rungs.8.seconds",
-   "0.423103"
-  ],
-  [
-   "run.rungs.8.stabilisation",
-   "none"
-  ],
-  [
-   "run.rungs.8.stage",
-   "5"
-  ],
-  [
-   "run.rungs.8.transferred_fields",
-   "potential, c_Na+, c_Cl-"
-  ],
-  [
-   "run.rungs.9.cold_fields",
-   "none"
-  ],
-  [
-   "run.rungs.9.deviations_from_validated_default",
-   "electrolyte.corrections.steric.model, physics.flow"
-  ],
-  [
-   "run.rungs.9.model",
-   "pnp"
-  ],
-  [
-   "run.rungs.9.newton.converged",
-   "on"
-  ],
-  [
-   "run.rungs.9.newton.forced_steps",
-   "0"
-  ],
-  [
-   "run.rungs.9.newton.initial_residual",
-   "61.3958"
-  ],
-  [
-   "run.rungs.9.newton.iterations",
-   "6"
-  ],
-  [
-   "run.rungs.9.newton.minimum_damping_used",
-   "0.2"
-  ],
-  [
-   "run.rungs.9.newton.relative_residual",
-   "1.44001e-15"
-  ],
-  [
-   "run.rungs.9.newton.residual",
-   "8.84106e-14"
-  ],
-  [
-   "run.rungs.9.rung",
-   "5-ramp-bias-+30mV"
-  ],
-  [
-   "run.rungs.9.seconds",
-   "0.322139"
-  ],
-  [
-   "run.rungs.9.stabilisation",
-   "none"
-  ],
-  [
-   "run.rungs.9.stage",
-   "5"
-  ],
-  [
-   "run.rungs.9.transferred_fields",
-   "potential, c_Na+, c_Cl-"
-  ],
-  [
-   "run.rungs.10.cold_fields",
-   "none"
-  ],
-  [
-   "run.rungs.10.deviations_from_validated_default",
-   "electrolyte.corrections.steric.model, physics.flow"
-  ],
-  [
-   "run.rungs.10.model",
-   "pnp"
-  ],
-  [
-   "run.rungs.10.newton.converged",
-   "on"
-  ],
-  [
-   "run.rungs.10.newton.forced_steps",
-   "0"
-  ],
-  [
-   "run.rungs.10.newton.initial_residual",
-   "61.3898"
-  ],
-  [
-   "run.rungs.10.newton.iterations",
-   "6"
-  ],
-  [
-   "run.rungs.10.newton.minimum_damping_used",
-   "0.2"
-  ],
-  [
-   "run.rungs.10.newton.relative_residual",
-   "1.5652e-15"
-  ],
-  [
-   "run.rungs.10.newton.residual",
-   "9.60875e-14"
-  ],
-  [
-   "run.rungs.10.rung",
-   "5-ramp-bias-+40mV"
-  ],
-  [
-   "run.rungs.10.seconds",
-   "0.303532"
-  ],
-  [
-   "run.rungs.10.stabilisation",
-   "none"
-  ],
-  [
-   "run.rungs.10.stage",
-   "5"
-  ],
-  [
-   "run.rungs.10.transferred_fields",
-   "potential, c_Na+, c_Cl-"
-  ],
-  [
-   "run.rungs.11.cold_fields",
-   "none"
-  ],
-  [
-   "run.rungs.11.deviations_from_validated_default",
-   "electrolyte.corrections.steric.model, physics.flow"
-  ],
-  [
-   "run.rungs.11.model",
-   "pnp"
-  ],
-  [
-   "run.rungs.11.newton.converged",
-   "on"
-  ],
-  [
-   "run.rungs.11.newton.forced_steps",
-   "0"
-  ],
-  [
-   "run.rungs.11.newton.initial_residual",
-   "61.3842"
-  ],
-  [
-   "run.rungs.11.newton.iterations",
-   "6"
-  ],
-  [
-   "run.rungs.11.newton.minimum_damping_used",
-   "0.2"
-  ],
-  [
-   "run.rungs.11.newton.relative_residual",
-   "1.58984e-15"
-  ],
-  [
-   "run.rungs.11.newton.residual",
-   "9.75911e-14"
-  ],
-  [
-   "run.rungs.11.rung",
-   "5-ramp-bias-+50mV"
-  ],
-  [
-   "run.rungs.11.seconds",
-   "0.370151"
-  ],
-  [
-   "run.rungs.11.stabilisation",
-   "none"
-  ],
-  [
-   "run.rungs.11.stage",
-   "5"
-  ],
-  [
-   "run.rungs.11.transferred_fields",
-   "potential, c_Na+, c_Cl-"
-  ],
-  [
-   "run.rungs.12.cold_fields",
-   "velocity, pressure"
-  ],
-  [
-   "run.rungs.12.deviations_from_validated_default",
-   "electrolyte.corrections.steric.model"
-  ],
-  [
-   "run.rungs.12.model",
-   "pnp-ns"
-  ],
-  [
-   "run.rungs.12.newton.converged",
-   "on"
-  ],
-  [
-   "run.rungs.12.newton.forced_steps",
-   "0"
-  ],
-  [
-   "run.rungs.12.newton.initial_residual",
-   "0.0477648"
-  ],
-  [
-   "run.rungs.12.newton.iterations",
-   "5"
-  ],
-  [
-   "run.rungs.12.newton.minimum_damping_used",
-   "0.2"
-  ],
-  [
-   "run.rungs.12.newton.relative_residual",
-   "1.79719e-12"
-  ],
-  [
-   "run.rungs.12.newton.residual",
-   "8.58423e-14"
-  ],
-  [
-   "run.rungs.12.rung",
-   "6-flow"
-  ],
-  [
-   "run.rungs.12.seconds",
-   "0.777967"
-  ],
-  [
-   "run.rungs.12.stabilisation",
-   "none"
-  ],
-  [
-   "run.rungs.12.stage",
-   "6"
-  ],
-  [
-   "run.rungs.12.transferred_fields",
-   "potential, c_Na+, c_Cl-"
-  ],
-  [
-   "run.rungs.13.cold_fields",
-   "none"
-  ],
-  [
-   "run.rungs.13.deviations_from_validated_default",
-   "electrolyte.corrections.steric.model"
-  ],
-  [
-   "run.rungs.13.model",
-   "pnp-ns"
-  ],
-  [
-   "run.rungs.13.newton.converged",
-   "on"
-  ],
-  [
-   "run.rungs.13.newton.forced_steps",
-   "0"
-  ],
-  [
-   "run.rungs.13.newton.initial_residual",
-   "3.91997"
-  ],
-  [
-   "run.rungs.13.newton.iterations",
-   "6"
-  ],
-  [
-   "run.rungs.13.newton.minimum_damping_used",
-   "0.2"
-  ],
-  [
-   "run.rungs.13.newton.relative_residual",
-   "2.88989e-14"
-  ],
-  [
-   "run.rungs.13.newton.residual",
-   "1.13283e-13"
-  ],
-  [
-   "run.rungs.13.rung",
-   "9-salt-0.1057M"
-  ],
-  [
-   "run.rungs.13.seconds",
-   "0.87197"
-  ],
-  [
-   "run.rungs.13.stabilisation",
-   "none"
-  ],
-  [
-   "run.rungs.13.stage",
-   "9"
-  ],
-  [
-   "run.rungs.13.transferred_fields",
-   "potential, c_Na+, c_Cl-, velocity, pressure"
-  ],
-  [
-   "run.rungs.14.cold_fields",
-   "none"
-  ],
-  [
-   "run.rungs.14.deviations_from_validated_default",
-   "electrolyte.corrections.steric.model"
-  ],
-  [
-   "run.rungs.14.model",
-   "pnp-ns"
-  ],
-  [
-   "run.rungs.14.newton.converged",
-   "on"
-  ],
-  [
-   "run.rungs.14.newton.forced_steps",
-   "0"
-  ],
-  [
-   "run.rungs.14.newton.initial_residual",
-   "4.41128"
-  ],
-  [
-   "run.rungs.14.newton.iterations",
-   "6"
-  ],
-  [
-   "run.rungs.14.newton.minimum_damping_used",
-   "0.2"
-  ],
-  [
-   "run.rungs.14.newton.relative_residual",
-   "4.63286e-14"
-  ],
-  [
-   "run.rungs.14.newton.residual",
-   "2.04368e-13"
-  ],
-  [
-   "run.rungs.14.rung",
-   "9-salt-0.2236M"
-  ],
-  [
-   "run.rungs.14.seconds",
-   "0.850668"
-  ],
-  [
-   "run.rungs.14.stabilisation",
-   "none"
-  ],
-  [
-   "run.rungs.14.stage",
-   "9"
-  ],
-  [
-   "run.rungs.14.transferred_fields",
-   "potential, c_Na+, c_Cl-, velocity, pressure"
-  ],
-  [
-   "run.rungs.15.cold_fields",
-   "none"
-  ],
-  [
-   "run.rungs.15.deviations_from_validated_default",
-   "electrolyte.corrections.steric.model"
-  ],
-  [
-   "run.rungs.15.model",
-   "pnp-ns"
-  ],
-  [
-   "run.rungs.15.newton.converged",
-   "on"
-  ],
-  [
-   "run.rungs.15.newton.forced_steps",
-   "0"
-  ],
-  [
-   "run.rungs.15.newton.initial_residual",
-   "4.90841"
-  ],
-  [
-   "run.rungs.15.newton.iterations",
-   "6"
-  ],
-  [
-   "run.rungs.15.newton.minimum_damping_used",
-   "0.2"
-  ],
-  [
-   "run.rungs.15.newton.relative_residual",
-   "6.6186e-14"
-  ],
-  [
-   "run.rungs.15.newton.residual",
-   "3.24868e-13"
-  ],
-  [
-   "run.rungs.15.rung",
-   "9-salt-0.4729M"
-  ],
-  [
-   "run.rungs.15.seconds",
-   "0.850831"
-  ],
-  [
-   "run.rungs.15.stabilisation",
-   "none"
-  ],
-  [
-   "run.rungs.15.stage",
-   "9"
-  ],
-  [
-   "run.rungs.15.transferred_fields",
-   "potential, c_Na+, c_Cl-, velocity, pressure"
-  ],
-  [
-   "run.rungs.16.cold_fields",
-   "none"
-  ],
-  [
-   "run.rungs.16.deviations_from_validated_default",
-   "electrolyte.corrections.steric.model"
-  ],
-  [
-   "run.rungs.16.model",
-   "pnp-ns"
-  ],
-  [
-   "run.rungs.16.newton.converged",
-   "on"
-  ],
-  [
-   "run.rungs.16.newton.forced_steps",
-   "0"
-  ],
-  [
-   "run.rungs.16.newton.initial_residual",
-   "5.38352"
-  ],
-  [
-   "run.rungs.16.newton.iterations",
-   "6"
-  ],
-  [
-   "run.rungs.16.newton.minimum_damping_used",
-   "0.2"
-  ],
-  [
-   "run.rungs.16.newton.relative_residual",
-   "8.64095e-14"
-  ],
-  [
-   "run.rungs.16.newton.residual",
-   "4.65187e-13"
-  ],
-  [
-   "run.rungs.16.rung",
-   "9-salt-1M"
-  ],
-  [
-   "run.rungs.16.seconds",
-   "0.853826"
-  ],
-  [
-   "run.rungs.16.stabilisation",
-   "none"
-  ],
-  [
-   "run.rungs.16.stage",
-   "9"
-  ],
-  [
-   "run.rungs.16.transferred_fields",
-   "potential, c_Na+, c_Cl-, velocity, pressure"
-  ],
-  [
-   "run.seconds",
-   "7.28104"
-  ],
-  [
-   "run.stabilisation",
-   "none"
-  ],
-  [
-   "run.stabilisation_parameters",
-   "none"
-  ],
-  [
-   "run.stabilisation_provenance.mode",
-   "none"
-  ],
-  [
-   "run.stabilisation_provenance.note",
-   "unstabilised Galerkin; no term is assembled"
-  ],
-  [
-   "run.stabilisation_provenance.terms",
-   ""
-  ],
-  [
-   "run.stages",
-   "1, 2, 3, 4, 5, 6, 9"
-  ],
-  [
-   "run.threads",
-   "unset"
-  ],
-  [
-   "run.warm_start.differing_operator_keys",
-   "none"
-  ],
-  [
-   "run.warm_start.reason",
-   "no warm start was offered to this solve"
-  ],
-  [
-   "run.warm_start.source",
-   "unset"
-  ],
-  [
-   "run.warm_start.status",
-   "cold"
-  ],
-  [
-   "terms.0.clause",
-   "PHY-03"
-  ],
-  [
-   "terms.0.name",
-   "Poisson"
-  ],
-  [
-   "terms.0.verified_by",
-   "VER-18"
-  ],
-  [
-   "terms.1.clause",
-   "PHY-04"
-  ],
-  [
-   "terms.1.name",
-   "Nernst–Planck"
-  ],
-  [
-   "terms.1.verified_by",
-   "VER-16"
-  ],
-  [
-   "terms.2.clause",
-   "PHY-04"
-  ],
-  [
-   "terms.2.name",
-   "Advection"
-  ],
-  [
-   "terms.2.verified_by",
-   "VER-18"
-  ],
-  [
-   "terms.3.clause",
-   "PHY-07"
-  ],
-  [
-   "terms.3.name",
-   "Momentum"
-  ],
-  [
-   "terms.3.verified_by",
-   "VER-18"
-  ],
-  [
-   "terms.4.clause",
-   "NUM-04"
-  ],
-  [
-   "terms.4.name",
-   "Inertia"
-  ],
-  [
-   "terms.4.verified_by",
-   "VER-18"
-  ],
-  [
-   "terms.5.clause",
-   "NUM-04"
-  ],
-  [
-   "terms.5.name",
-   "Velocity continuity"
-  ],
-  [
-   "terms.5.verified_by",
-   "VER-18"
-  ],
-  [
-   "terms.6.clause",
-   "PHY-08"
-  ],
-  [
-   "terms.6.name",
-   "Body force"
-  ],
-  [
-   "terms.6.verified_by",
-   "VER-18"
-  ],
-  [
-   "terms.7.clause",
-   "PHY-21"
-  ],
-  [
-   "terms.7.name",
-   "No corrections"
-  ],
-  [
-   "terms.7.verified_by",
-   "VER-17"
-  ],
-  [
-   "terms.8.clause",
-   "VER-18"
-  ],
-  [
-   "terms.8.name",
-   "Sources"
-  ],
-  [
-   "terms.8.verified_by",
-   "VER-18"
-  ],
-  [
-   "wall_distance.max_distance_nm",
-   "3"
-  ],
-  [
-   "wall_distance.sources",
-   "wall"
-  ],
-  [
-   "warm_start.differing_operator_keys",
-   "none"
-  ],
-  [
-   "warm_start.reason",
-   "no warm start was offered to this solve"
-  ],
-  [
-   "warm_start.source",
-   "unset"
-  ],
-  [
-   "warm_start.status",
-   "cold"
-  ],
-  [
-   "matches_requested",
-   "on"
-  ],
-  [
-   "max_cell_peclet",
-   "0.101253"
-  ],
-  [
-   "mode",
-   "none"
-  ],
-  [
-   "parameter_provenance.mode",
-   "none"
-  ],
-  [
-   "parameter_provenance.note",
-   "unstabilised Galerkin; no term is assembled"
-  ],
-  [
-   "parameter_provenance.terms",
-   ""
-  ],
-  [
-   "parameters",
-   "none"
-  ],
-  [
-   "peclet.exceeding",
-   "0"
-  ],
-  [
-   "peclet.exceeding_fraction",
-   "0"
-  ],
-  [
-   "peclet.expression",
-   "||b_i|| h_K / (2 D_i), b_i = z_i mu_i grad(phi~) - Pe u~"
-  ],
-  [
-   "peclet.location_nm",
-   "1.99999, -3.00002"
-  ],
-  [
-   "peclet.maximum",
-   "0.101253"
-  ],
-  [
-   "peclet.per_species.Cl-",
-   "0.101253"
-  ],
-  [
-   "peclet.per_species.Na+",
-   "0.101253"
-  ],
-  [
-   "peclet.samples",
-   "11410"
-  ],
-  [
-   "peclet.species",
-   "Cl-"
-  ],
-  [
-   "requested",
-   "none"
-  ],
-  [
-   "stabilisation_current_A.Cl-",
-   "0"
-  ],
-  [
-   "stabilisation_current_A.Na+",
-   "0"
-  ],
-  [
-   "clamp_activations",
-   "0"
-  ],
-  [
-   "corrections.density.model",
-   "none"
-  ],
-  [
-   "corrections.density.note",
-   "correction disabled; factor is identically 1"
-  ],
-  [
-   "corrections.diffusivity:Cl-.model",
-   "none"
-  ],
-  [
-   "corrections.diffusivity:Cl-.note",
-   "correction disabled; factor is identically 1"
-  ],
-  [
-   "corrections.diffusivity:Na+.model",
-   "none"
-  ],
-  [
-   "corrections.diffusivity:Na+.note",
-   "correction disabled; factor is identically 1"
-  ],
-  [
-   "corrections.mobility:Cl-.model",
-   "none"
-  ],
-  [
-   "corrections.mobility:Cl-.note",
-   "correction disabled; factor is identically 1"
-  ],
-  [
-   "corrections.mobility:Na+.model",
-   "none"
-  ],
-  [
-   "corrections.mobility:Na+.note",
-   "correction disabled; factor is identically 1"
-  ],
-  [
-   "corrections.permittivity.model",
-   "none"
-  ],
-  [
-   "corrections.permittivity.note",
-   "correction disabled; factor is identically 1"
-  ],
-  [
-   "corrections.viscosity.model",
-   "none"
-  ],
-  [
-   "corrections.viscosity.note",
-   "correction disabled; factor is identically 1"
-  ],
-  [
-   "driver",
-   "average"
-  ],
-  [
-   "parameter_file",
-   "willems2020_nacl"
-  ],
-  [
-   "parameter_file_hashes.willems2020_nacl",
-   "b1de3ef484ac27f17cb2c39ae9dc14a5c2c302775c23a95823e39442652464fc"
-  ],
-  [
-   "species",
-   "Na+, Cl-"
-  ],
-  [
-   "steric",
-   "off"
-  ],
-  [
-   "temperature_K",
-   "298.15"
-  ],
-  [
-   "validity_M",
-   "0, 5.3"
-  ],
-  [
-   "charge.conservation.axis_guard_deficit_e",
-   "0"
-  ],
-  [
-   "charge.conservation.boundary_ring.r_nm",
-   "5.2"
-  ],
-  [
-   "charge.conservation.boundary_ring.ratio",
-   "2.42691e-16"
-  ],
-  [
-   "charge.conservation.boundary_ring.value",
-   "4.40076e-15"
-  ],
-  [
-   "charge.conservation.boundary_ring.z_nm",
-   "1.5"
-  ],
-  [
-   "charge.conservation.consumer.relative_error",
-   "3.45595e-15"
-  ],
-  [
-   "charge.conservation.consumer.tolerance",
-   "0.001"
-  ],
-  [
-   "charge.conservation.interpolation",
-   "deposited"
-  ],
-  [
-   "charge.conservation.per_plane.count",
-   "12"
-  ],
-  [
-   "charge.conservation.per_plane.grid_worst_plane_z_nm",
-   "-0.807692"
-  ],
-  [
-   "charge.conservation.per_plane.grid_worst_relative_error",
-   "3.00518e-16"
-  ],
-  [
-   "charge.conservation.per_plane.mesh_worst_plane_z_nm",
-   "0.807692"
-  ],
-  [
-   "charge.conservation.per_plane.mesh_worst_relative_error",
-   "0.000122088"
-  ],
-  [
-   "charge.conservation.per_plane.planes_nm",
-   "-1.26923, -1.03846, -0.807692, -0.576923, -0.346154, -0.115385, 0.115385, 0.346154, 0.576923, 0.807692, 1.03846, 1.26923"
-  ],
-  [
-   "charge.conservation.per_plane.reference",
-   "source atoms, in closed form"
-  ],
-  [
-   "charge.conservation.per_plane.smoothing_nm",
-   "0.5"
-  ],
-  [
-   "charge.conservation.per_plane.tolerance",
-   "0.001"
-  ],
-  [
-   "charge.conservation.per_plane.weight",
-   "1/2 erfc((z - p)/s)"
-  ],
-  [
-   "charge.conservation.producer.relative_error",
-   "-3.00518e-16"
-  ],
-  [
-   "charge.conservation.producer.tolerance",
-   "0.001"
-  ],
-  [
-   "charge.conservation.q_grid_e",
-   "-1"
-  ],
-  [
-   "charge.conservation.q_mesh_e",
-   "-1"
-  ],
-  [
-   "charge.conservation.q_net_e",
-   "-1"
-  ],
-  [
-   "charge.conservation.quadrature_agreement.relative_error",
-   "7.51294e-16"
-  ],
-  [
-   "charge.conservation.quadrature_agreement.tolerance",
-   "0.0001"
-  ],
-  [
-   "charge.deposit.basis",
-   "6"
-  ],
-  [
-   "charge.deposit.elements",
-   "1047"
-  ],
-  [
-   "charge.deposit.geometry_digest",
-   "39fa604c5c2498803d658051b38a2c361ef940f8a1f800a67ea1cd0f6858c429"
-  ],
-  [
-   "charge.deposit.lattice_nodes",
-   "65522"
-  ],
-  [
-   "charge.deposit.order",
-   "2"
-  ],
-  [
-   "charge.deposit.uncovered_largest_at_nm",
-   "unset"
-  ],
-  [
-   "charge.deposit.uncovered_largest_ratio",
-   "0"
-  ],
-  [
-   "charge.deposit.uncovered_nodes",
-   "0"
-  ],
-  [
-   "charge.document",
-   "charge.yaml"
-  ],
-  [
-   "charge.lattice.absolute_charge_e",
-   "3"
-  ],
-  [
-   "charge.lattice.atoms",
-   "2"
-  ],
-  [
-   "charge.lattice.cached",
-   "off"
-  ],
-  [
-   "charge.lattice.frame_shift_nm",
-   "0"
-  ],
-  [
-   "charge.lattice.frames",
-   "1"
-  ],
-  [
-   "charge.lattice.grid.extent_nm.r",
-   "0, 5.2"
-  ],
-  [
-   "charge.lattice.grid.extent_nm.z",
-   "-1.95, 1.95"
-  ],
-  [
-   "charge.lattice.grid.origin_nm",
-   "0, -1.95"
-  ],
-  [
-   "charge.lattice.grid.shape",
-   "1041, 781"
-  ],
-  [
-   "charge.lattice.grid.spacing_nm",
-   "0.005, 0.005"
-  ],
-  [
-   "charge.lattice.grid_digest",
-   "5fafa4d4ad512f697417fbf994707c4bee21ea265f45fd97783c45e472836cee"
-  ],
-  [
-   "charge.lattice.kernel",
-   "azimuthal-mean-3d-gaussian/v1"
-  ],
-  [
-   "charge.lattice.patch_half_widths",
-   "6"
-  ],
-  [
-   "charge.lattice.q_net_e",
-   "-1"
-  ],
-  [
-   "charge.lattice.renormalisation.atom",
-   "atom NZ of GLU 18 in chain 'A', frame 0"
-  ],
-  [
-   "charge.lattice.renormalisation.largest_correction",
-   "2.22045e-16"
-  ],
-  [
-   "charge.material_charge_e.electrolyte",
-   "1.56762e-18"
-  ],
-  [
-   "charge.material_charge_e.membrane",
-   "-2.81016e-17"
-  ],
-  [
-   "charge.material_charge_e.protein",
-   "-1"
-  ],
-  [
-   "charge.order",
-   "2"
-  ],
-  [
-   "charge.q_net_e",
-   "-1"
-  ],
-  [
-   "charge.solid_share.absolute_charge_by_material_e.electrolyte",
-   "0"
-  ],
-  [
-   "charge.solid_share.absolute_charge_by_material_e.membrane",
-   "0"
-  ],
-  [
-   "charge.solid_share.absolute_charge_by_material_e.outside",
-   "0"
-  ],
-  [
-   "charge.solid_share.absolute_charge_by_material_e.protein",
-   "3"
-  ],
-  [
-   "charge.solid_share.minimum",
-   "0.5"
-  ],
-  [
-   "charge.solid_share.solid_share",
-   "1"
-  ],
-  [
-   "charge.source",
-   "deposited"
-  ],
-  [
-   "protonation.chain_differences",
-   "none"
-  ],
-  [
-   "protonation.forcefield",
-   "unset"
-  ],
-  [
-   "protonation.frames.count",
-   "1"
-  ],
-  [
-   "protonation.frames.indices",
-   "unset"
-  ],
-  [
-   "protonation.payload_digest",
-   "97e690fd65402c2c42a971d9d56a8907423dac28f8f71a5a8b0b3914fdde4205"
-  ],
-  [
-   "protonation.ph",
-   "unset"
-  ],
-  [
-   "protonation.pqr_sha256",
-   "44bb1041648a09a8e879d8c173c08c6feab55972084d09509b4da7d78a99c3dc"
-  ],
-  [
-   "protonation.q_net_e",
-   "-1"
-  ],
-  [
-   "protonation.radii.compared",
-   "1"
-  ],
-  [
-   "protonation.radii.differing",
-   "1"
-  ],
-  [
-   "protonation.radii.heavy_differing",
-   "1"
-  ],
-  [
-   "protonation.radii.heavy_unresolved",
-   "1"
-  ],
-  [
-   "protonation.radii.set",
-   "pdb2pqr_charmm"
-  ],
-  [
-   "protonation.radii.sha256",
-   "e5b4fc53f3bb9f808462b6b991401da6ae8b4a778dc2b84c2057754e23a77f1d"
-  ],
-  [
-   "protonation.radii.unresolved",
-   "1"
-  ],
-  [
-   "protonation.radii.unresolved_examples",
-   "GLU NZ"
-  ],
-  [
-   "protonation.radii.worst.atom",
-   "OE1"
-  ],
-  [
-   "protonation.radii.worst.difference_A",
-   "0.2"
-  ],
-  [
-   "protonation.radii.worst.pqr_A",
-   "1.5"
-  ],
-  [
-   "protonation.radii.worst.residue",
-   "GLU"
-  ],
-  [
-   "protonation.radii.worst.table_A",
-   "1.7"
-  ],
-  [
-   "protonation.registration.status",
-   "not run: no structure: section to register to"
-  ],
-  [
-   "protonation.source",
-   "inputs.pqr"
-  ],
-  [
-   "protonation.titration",
-   "unset"
-  ],
-  [
-   "protonation.unapplied",
-   "none"
-  ],
-  [
-   "protonation.variant",
-   "unset"
-  ],
-  [
-   "protonation.versions.pdb2pqr",
-   "3.8.0"
-  ],
-  [
-   "protonation.versions.propka",
-   "3.5.1"
-  ],
-  [
-   "protonation.warnings",
-   "none"
-  ],
-  [
-   "boundaries",
-   "axis, cis, membrane, wall, trans, membrane_outer, interface"
-  ],
-  [
-   "content_hash",
-   "15af513f0697fc33206e001fa94f9ae50cd499cec6e21f55d56681b8bf9d0b7e"
-  ],
-  [
-   "edges",
-   "149"
-  ],
-  [
-   "elements",
-   "1047"
-  ],
-  [
-   "generated",
-   "on"
-  ],
-  [
-   "groups",
-   "none"
-  ],
-  [
-   "materials",
-   "electrolyte, protein, membrane"
-  ],
-  [
-   "quality.elements",
-   "1047"
-  ],
-  [
-   "quality.floor",
-   "0.3"
-  ],
-  [
-   "quality.inverted",
-   "0"
-  ],
-  [
-   "quality.mean_gamma",
-   "0.956198"
-  ],
-  [
-   "quality.mean_sicn",
-   "0.96203"
-  ],
-  [
-   "quality.min_gamma",
-   "0.634176"
-  ],
-  [
-   "quality.min_sicn",
-   "0.724574"
-  ],
-  [
-   "region.axis_split_nm",
-   "-3, 3"
-  ],
-  [
-   "region.chord.cis_nm",
-   "4.7"
-  ],
-  [
-   "region.chord.clearance_nm",
-   "0.447214"
-  ],
-  [
-   "region.chord.trans_nm",
-   "3.3"
-  ],
-  [
-   "region.edge_counts.axis",
-   "3"
-  ],
-  [
-   "region.edge_counts.cis",
-   "1"
-  ],
-  [
-   "region.edge_counts.interface",
-   "1"
-  ],
-  [
-   "region.edge_counts.membrane",
-   "2"
-  ],
-  [
-   "region.edge_counts.membrane_outer",
-   "2"
-  ],
-  [
-   "region.edge_counts.trans",
-   "1"
-  ],
-  [
-   "region.edge_counts.wall",
-   "5"
-  ],
-  [
-   "region.face_areas_nm2.electrolyte",
-   "1336.35"
-  ],
-  [
-   "region.face_areas_nm2.membrane",
-   "71.3695"
-  ],
-  [
-   "region.face_areas_nm2.protein",
-   "6"
-  ],
-  [
-   "region.frame_shift_nm",
-   "0"
-  ],
-  [
-   "region.junction_nm.cis",
-   "5.2"
-  ],
-  [
-   "region.junction_nm.trans",
-   "3.8"
-  ],
-  [
-   "region.profile_vertices",
-   "4"
-  ],
-  [
-   "region.reservoir_radius_nm",
-   "30"
-  ],
-  [
-   "region.thickness_nm",
-   "2.8"
-  ],
-  [
-   "sizing.backend",
-   "netgen"
-  ],
-  [
-   "sizing.backend_version",
-   "6.2.2608"
-  ],
-  [
-   "sizing.debye_target_nm",
-   "0.0607054"
-  ],
-  [
-   "sizing.gate.wall_max_bound",
-   "2"
-  ],
-  [
-   "sizing.gate.wall_mean_bound",
-   "1.15"
-  ],
-  [
-   "sizing.grading",
-   "0.2"
-  ],
-  [
-   "sizing.num30_ratio",
-   "4.11825"
-  ],
-  [
-   "sizing.num30_ratio_corrected",
-   "4.11825"
-  ],
-  [
-   "sizing.optsteps2d",
-   "5"
-  ],
-  [
-   "sizing.table.arc_nm",
-   "25"
-  ],
-  [
-   "sizing.table.axis_in_pore_nm",
-   "0.375"
-  ],
-  [
-   "sizing.table.electrolyte_nm",
-   "14"
-  ],
-  [
-   "sizing.table.global_nm",
-   "50"
-  ],
-  [
-   "sizing.table.protein_nm",
-   "0.5"
-  ],
-  [
-   "sizing.wall.debye_length_nm",
-   "0.303527"
-  ],
-  [
-   "sizing.wall.size_scale",
-   "5"
-  ],
-  [
-   "sizing.wall.source",
-   "auto"
-  ],
-  [
-   "sizing.wall.wall_h_nm",
-   "0.25"
-  ],
-  [
-   "sizing.wall_statistics.longest_midpoint_nm",
-   "2.30621, -2.38757"
-  ],
-  [
-   "sizing.wall_statistics.max_ratio",
-   "1.14739"
-  ],
-  [
-   "sizing.wall_statistics.mean_ratio",
-   "1.04561"
-  ],
-  [
-   "sizing.wall_statistics.p95_ratio",
-   "1.1459"
-  ],
-  [
-   "sizing.wall_statistics.segments",
-   "47"
-  ],
-  [
-   "sizing.wall_statistics.target_nm",
-   "0.25"
-  ],
-  [
-   "source",
-   "mesh.msh"
-  ],
-  [
-   "source_sha256",
-   "8bb012e0d94d78ea70aecb446b317ec17a49ffd1641de09d923946bc292eb26a"
-  ],
-  [
-   "vertices",
-   "555"
-  ],
-  [
-   "packages.GridDataFormats",
-   "1.2.0"
-  ],
-  [
-   "packages.MDAnalysis",
-   "2.11.0"
-  ],
-  [
-   "packages.PyYAML",
-   "6.0.4"
-  ],
-  [
-   "packages.fastapi",
-   "0.165.0"
-  ],
-  [
-   "packages.gmsh",
-   "4.15.2"
-  ],
-  [
-   "packages.h5py",
-   "3.16.0"
-  ],
-  [
-   "packages.meshio",
-   "5.3.5"
-  ],
-  [
-   "packages.nanopnp",
-   "0.0.0"
-  ],
-  [
-   "packages.ngsolve",
-   "6.2.2608"
-  ],
-  [
-   "packages.numpy",
-   "2.5.5"
-  ],
-  [
-   "packages.pdb2pqr",
-   "3.8.0"
-  ],
-  [
-   "packages.propka",
-   "3.5.1"
-  ],
-  [
-   "packages.pydantic",
-   "2.14.4"
-  ],
-  [
-   "packages.scikit-image",
-   "0.26.0"
-  ],
-  [
-   "packages.scipy",
-   "1.18.1"
-  ],
-  [
-   "packages.shapely",
-   "2.2.0"
-  ],
-  [
-   "packages.sympy",
-   "1.14.0"
-  ],
-  [
-   "platform.machine",
-   "x86_64"
-  ],
-  [
-   "platform.release",
-   "6.18.44-fc-v5705"
-  ],
-  [
-   "platform.system",
-   "Linux"
-  ],
-  [
-   "python.implementation",
-   "CPython"
-  ],
-  [
-   "python.version",
-   "3.14.6"
-  ],
-  [
-   "schema",
-   "nanopnp/manifest/v0.5"
-  ],
-  [
-   "created_at",
-   "2026-12-23T02:18:39+00:00"
-  ],
-  [
-   "hash",
-   "dc0650398e6a1fa7fa576ce173037ea89b17cfe981ca68d74351732e4d856ea4"
-  ],
-  [
-   "case.hash",
-   "024107b0898a2c19166f980326cccc84700a32a8059397e951ca9c9f1ee379bb"
-  ]
+  ["electrolyte.corrections.density.model", "none; validated default willems2020_nacl"],
+  ["electrolyte.corrections.diffusivity.model", "none; validated default willems2020_nacl"],
+  ["electrolyte.corrections.mobility.model", "none; validated default willems2020_nacl"],
+  ["electrolyte.corrections.permittivity.model", "none; validated default willems2020_nacl"],
+  ["electrolyte.corrections.steric.model", "none; validated default borukhov"],
+  ["electrolyte.corrections.viscosity.model", "none; validated default willems2020_nacl"],
+  ["physics.model", "pnp-ns; validated default epnp-ns"],
+  ["artefacts.case.hand_substituted", "off"],
+  ["artefacts.case.hash", "024107b0898a2c19166f980326cccc84700a32a8059397e951ca9c9f1ee379bb"],
+  ["artefacts.case.schema", "nanopnp/case/v0.8"],
+  ["artefacts.charge.hand_substituted", "off"],
+  ["artefacts.charge.hash", "7d5ddd648fd9163ee2bb3fd029c72451a519ea30907c5ed8c293d5f0fbc9294e"],
+  ["artefacts.charge.schema", "nanopnp/fields/v0.5"],
+  ["artefacts.materials.hand_substituted", "off"],
+  ["artefacts.materials.hash", "cce7a81ba6e8d9240093c9474fb208a0fab510152269fbe6426220e85f7ade1d"],
+  ["artefacts.materials.schema", "nanopnp/materials/v0.5"],
+  ["artefacts.mesh.hand_substituted", "off"],
+  ["artefacts.mesh.hash", "8c6c0f3b805dc5467fb7cca85469c07866e9de88ab425950b801c23316aefb61"],
+  ["artefacts.mesh.schema", "nanopnp/mesh/v0.5"],
+  ["artefacts.protonation.hand_substituted", "off"],
+  ["artefacts.protonation.hash", "53e01e2a6b1df7f14fd89208ac28696c0fe63951357a7e1d64878f69ccf1757d"],
+  ["artefacts.protonation.schema", "nanopnp/protonation/v0.5"],
+  ["artefacts.qoi.hand_substituted", "off"],
+  ["artefacts.qoi.hash", "a19cfdaa7967f78fa17e78b5f84dd27f6fb219f42291ddea3fd96bd8f19f2ad9"],
+  ["artefacts.qoi.schema", "nanopnp/qoi/v0.5"],
+  ["artefacts.region.hand_substituted", "off"],
+  ["artefacts.region.hash", "410dc8346b96f8316785bc2aedc2f064bda89a0b505a7b0e1bfd7bcca2118946"],
+  ["artefacts.region.schema", "nanopnp/region/v0.5"],
+  ["artefacts.report.hand_substituted", "off"],
+  ["artefacts.report.hash", "be50235367446ec78cf40b0da14def3b2ca25bc850ed9be1d0b659a729be7aca"],
+  ["artefacts.report.schema", "nanopnp/report/v0.5"],
+  ["artefacts.solve.hand_substituted", "off"],
+  ["artefacts.solve.hash", "b94df89234d1f42c75b0bde3082416f5c5ac16567fad379a4799bcdfaa54fb83"],
+  ["artefacts.solve.schema", "nanopnp/solution/v0.5"],
+  ["case", "024107b0898a2c19166f980326cccc84700a32a8059397e951ca9c9f1ee379bb"],
+  ["files.case.path", "/tmp/pytest-of-root/pytest-64/gui-solved/solved/project/studies/charged-tube.yaml"],
+  ["files.case.sha256", "26ed89a4b4c0ab5397c9774940cb324f95d88cdafa4174067de035ca92656911"],
+  ["files.models.continuum.path", "/tmp/pytest-of-root/pytest-64/gui-solved/solved/project/models/continuum/charged-tube.yaml"],
+  ["files.models.continuum.sha256", "df6c1e90e3a2d8b36e322fe73420173c3eb071595a91e81292013a83224e4394"],
+  ["files.models.molecular.path", "/tmp/pytest-of-root/pytest-64/gui-solved/solved/project/models/molecular/charged-tube.yaml"],
+  ["files.models.molecular.sha256", "de3dc1b88a5f8ae45d6cfb044c9741972df1cb8ec562ee3c0061011dcad81cb0"],
+  ["files.models.physics.path", "/tmp/pytest-of-root/pytest-64/gui-solved/solved/project/models/physics/charged-tube.yaml"],
+  ["files.models.physics.sha256", "e8bc5ad217dd1339d7915251b8b418ce35b7bed0340834bec6195219c4f94418"],
+  ["files.pqr.path", "/tmp/pytest-of-root/pytest-64/gui-solved/solved/project/inputs/atoms.pqr"],
+  ["files.pqr.sha256", "44bb1041648a09a8e879d8c173c08c6feab55972084d09509b4da7d78a99c3dc"],
+  ["files.profile.path", "/tmp/pytest-of-root/pytest-64/gui-solved/solved/project/inputs/profile.yaml"],
+  ["files.profile.sha256", "3fcebf2ec316a10d0f15a9c14f4e8253fd7088279b2c7d3720587cf7132fde08"],
+  ["overrides", "none"],
+  ["continuation", "default_ladder"],
+  ["elements.c", "P2"],
+  ["elements.p", "P1"],
+  ["elements.phi", "P2"],
+  ["elements.u", "P2"],
+  ["linear.solver", "umfpack"],
+  ["model", "pnp-ns"],
+  ["nonlinear.damping", "residual"],
+  ["nonlinear.max_iter", "100"],
+  ["nonlinear.rtol", "1e-06"],
+  ["nonlinear.strategy", "newton"],
+  ["physics_switches.density_continuity", "off"],
+  ["physics_switches.dielectric_gradient_forces", "off"],
+  ["physics_switches.flow", "on"],
+  ["physics_switches.inertia", "on"],
+  ["physics_switches.model", "pnp-ns"],
+  ["physics_switches.names", "none"],
+  ["physics_switches.solid_permittivities.membrane", "3.2"],
+  ["physics_switches.solid_permittivities.protein", "20"],
+  ["physics_switches.variable_density", "on"],
+  ["run.field_norms.c_Cl-.gradient", "0.563237"],
+  ["run.field_norms.c_Cl-.integral", "16586.3"],
+  ["run.field_norms.c_Cl-.l2", "128.787"],
+  ["run.field_norms.c_Na+.gradient", "0.554279"],
+  ["run.field_norms.c_Na+.integral", "16586.6"],
+  ["run.field_norms.c_Na+.l2", "128.789"],
+  ["run.field_norms.potential.gradient", "24.3017"],
+  ["run.field_norms.potential.integral", "17326"],
+  ["run.field_norms.potential.l2", "180.13"],
+  ["run.field_norms.pressure.gradient", "0.339086"],
+  ["run.field_norms.pressure.integral", "0.107104"],
+  ["run.field_norms.pressure.l2", "0.0920563"],
+  ["run.field_norms.velocity.gradient", "0.0521808"],
+  ["run.field_norms.velocity.integral_r", "-0.125654"],
+  ["run.field_norms.velocity.integral_z", "-1.04959"],
+  ["run.field_norms.velocity.l2", "0.0379704"],
+  ["run.fields.charge.basis", "6"],
+  ["run.fields.charge.elements", "1047"],
+  ["run.fields.charge.geometry_digest", "39fa604c5c2498803d658051b38a2c361ef940f8a1f800a67ea1cd0f6858c429"],
+  ["run.fields.charge.lattice_nodes", "65522"],
+  ["run.fields.charge.order", "2"],
+  ["run.fields.charge.source", "deposited"],
+  ["run.fields.charge.uncovered_largest_at_nm", "unset"],
+  ["run.fields.charge.uncovered_largest_ratio", "0"],
+  ["run.fields.charge.uncovered_nodes", "0"],
+  ["run.iterations", "83"],
+  ["run.max_cell_peclet", "0.101253"],
+  ["run.mesh.boundaries", "axis, cis, interface, membrane, membrane_outer, trans, wall"],
+  ["run.mesh.elements", "1047"],
+  ["run.mesh.materials", "electrolyte, protein, membrane"],
+  ["run.mesh.vertices", "555"],
+  ["run.minimum_damping_used", "0.2"],
+  ["run.peclet.exceeding", "0"],
+  ["run.peclet.exceeding_fraction", "0"],
+  ["run.peclet.expression", "||b_i|| h_K / (2 D_i), b_i = z_i mu_i grad(phi~) - Pe u~"],
+  ["run.peclet.location_nm", "1.99999, -3.00002"],
+  ["run.peclet.maximum", "0.101253"],
+  ["run.peclet.per_species.Cl-", "0.101253"],
+  ["run.peclet.per_species.Na+", "0.101253"],
+  ["run.peclet.samples", "11410"],
+  ["run.peclet.species", "Cl-"],
+  ["run.rungs.0.cold_fields", "potential"],
+  ["run.rungs.0.deviations_from_validated_default", "none"],
+  ["run.rungs.0.model", "pb-linear"],
+  ["run.rungs.0.newton", "unset"],
+  ["run.rungs.0.rung", "1-pb-linear"],
+  ["run.rungs.0.seconds", "0.0328626"],
+  ["run.rungs.0.stabilisation", "none"],
+  ["run.rungs.0.stage", "1"],
+  ["run.rungs.0.transferred_fields", "none"],
+  ["run.rungs.1.cold_fields", "none"],
+  ["run.rungs.1.deviations_from_validated_default", "none"],
+  ["run.rungs.1.model", "pb"],
+  ["run.rungs.1.newton.converged", "on"],
+  ["run.rungs.1.newton.forced_steps", "0"],
+  ["run.rungs.1.newton.initial_residual", "0"],
+  ["run.rungs.1.newton.iterations", "0"],
+  ["run.rungs.1.newton.minimum_damping_used", "1"],
+  ["run.rungs.1.newton.relative_residual", "0"],
+  ["run.rungs.1.newton.residual", "0"],
+  ["run.rungs.1.rung", "2-pb"],
+  ["run.rungs.1.seconds", "0.00200131"],
+  ["run.rungs.1.stabilisation", "none"],
+  ["run.rungs.1.stage", "2"],
+  ["run.rungs.1.transferred_fields", "potential"],
+  ["run.rungs.2.cold_fields", "c_Na+, c_Cl-"],
+  ["run.rungs.2.deviations_from_validated_default", "electrolyte.corrections.steric.model, physics.flow"],
+  ["run.rungs.2.model", "pnp"],
+  ["run.rungs.2.newton.converged", "on"],
+  ["run.rungs.2.newton.forced_steps", "0"],
+  ["run.rungs.2.newton.initial_residual", "5.88333e-13"],
+  ["run.rungs.2.newton.iterations", "0"],
+  ["run.rungs.2.newton.minimum_damping_used", "1"],
+  ["run.rungs.2.newton.relative_residual", "1"],
+  ["run.rungs.2.newton.residual", "5.88333e-13"],
+  ["run.rungs.2.rung", "3-equilibrium-pnp"],
+  ["run.rungs.2.seconds", "0.0211148"],
+  ["run.rungs.2.stabilisation", "none"],
+  ["run.rungs.2.stage", "3"],
+  ["run.rungs.2.transferred_fields", "potential"],
+  ["run.rungs.3.cold_fields", "none"],
+  ["run.rungs.3.deviations_from_validated_default", "electrolyte.corrections.steric.model, physics.flow"],
+  ["run.rungs.3.model", "pnp"],
+  ["run.rungs.3.newton.converged", "on"],
+  ["run.rungs.3.newton.forced_steps", "0"],
+  ["run.rungs.3.newton.initial_residual", "0.493535"],
+  ["run.rungs.3.newton.iterations", "6"],
+  ["run.rungs.3.newton.minimum_damping_used", "0.2"],
+  ["run.rungs.3.newton.relative_residual", "1.21467e-13"],
+  ["run.rungs.3.newton.residual", "5.99482e-14"],
+  ["run.rungs.3.rung", "4-ramp-charge-0.25"],
+  ["run.rungs.3.seconds", "0.360857"],
+  ["run.rungs.3.stabilisation", "none"],
+  ["run.rungs.3.stage", "4"],
+  ["run.rungs.3.transferred_fields", "potential, c_Na+, c_Cl-"],
+  ["run.rungs.4.cold_fields", "none"],
+  ["run.rungs.4.deviations_from_validated_default", "electrolyte.corrections.steric.model, physics.flow"],
+  ["run.rungs.4.model", "pnp"],
+  ["run.rungs.4.newton.converged", "on"],
+  ["run.rungs.4.newton.forced_steps", "0"],
+  ["run.rungs.4.newton.initial_residual", "0.493535"],
+  ["run.rungs.4.newton.iterations", "6"],
+  ["run.rungs.4.newton.minimum_damping_used", "0.2"],
+  ["run.rungs.4.newton.relative_residual", "1.41644e-13"],
+  ["run.rungs.4.newton.residual", "6.99063e-14"],
+  ["run.rungs.4.rung", "4-ramp-charge-0.50"],
+  ["run.rungs.4.seconds", "0.287212"],
+  ["run.rungs.4.stabilisation", "none"],
+  ["run.rungs.4.stage", "4"],
+  ["run.rungs.4.transferred_fields", "potential, c_Na+, c_Cl-"],
+  ["run.rungs.5.cold_fields", "none"],
+  ["run.rungs.5.deviations_from_validated_default", "electrolyte.corrections.steric.model, physics.flow"],
+  ["run.rungs.5.model", "pnp"],
+  ["run.rungs.5.newton.converged", "on"],
+  ["run.rungs.5.newton.forced_steps", "0"],
+  ["run.rungs.5.newton.initial_residual", "0.493535"],
+  ["run.rungs.5.newton.iterations", "6"],
+  ["run.rungs.5.newton.minimum_damping_used", "0.2"],
+  ["run.rungs.5.newton.relative_residual", "1.12992e-13"],
+  ["run.rungs.5.newton.residual", "5.57657e-14"],
+  ["run.rungs.5.rung", "4-ramp-charge-0.75"],
+  ["run.rungs.5.seconds", "0.298383"],
+  ["run.rungs.5.stabilisation", "none"],
+  ["run.rungs.5.stage", "4"],
+  ["run.rungs.5.transferred_fields", "potential, c_Na+, c_Cl-"],
+  ["run.rungs.6.cold_fields", "none"],
+  ["run.rungs.6.deviations_from_validated_default", "electrolyte.corrections.steric.model, physics.flow"],
+  ["run.rungs.6.model", "pnp"],
+  ["run.rungs.6.newton.converged", "on"],
+  ["run.rungs.6.newton.forced_steps", "0"],
+  ["run.rungs.6.newton.initial_residual", "0.493535"],
+  ["run.rungs.6.newton.iterations", "6"],
+  ["run.rungs.6.newton.minimum_damping_used", "0.2"],
+  ["run.rungs.6.newton.relative_residual", "1.34216e-13"],
+  ["run.rungs.6.newton.residual", "6.62405e-14"],
+  ["run.rungs.6.rung", "4-ramp-charge-1.00"],
+  ["run.rungs.6.seconds", "0.319029"],
+  ["run.rungs.6.stabilisation", "none"],
+  ["run.rungs.6.stage", "4"],
+  ["run.rungs.6.transferred_fields", "potential, c_Na+, c_Cl-"],
+  ["run.rungs.7.cold_fields", "none"],
+  ["run.rungs.7.deviations_from_validated_default", "electrolyte.corrections.steric.model, physics.flow"],
+  ["run.rungs.7.model", "pnp"],
+  ["run.rungs.7.newton.converged", "on"],
+  ["run.rungs.7.newton.forced_steps", "0"],
+  ["run.rungs.7.newton.initial_residual", "61.4087"],
+  ["run.rungs.7.newton.iterations", "6"],
+  ["run.rungs.7.newton.minimum_damping_used", "0.2"],
+  ["run.rungs.7.newton.relative_residual", "1.08513e-15"],
+  ["run.rungs.7.newton.residual", "6.66367e-14"],
+  ["run.rungs.7.rung", "5-ramp-bias-+10mV"],
+  ["run.rungs.7.seconds", "0.335389"],
+  ["run.rungs.7.stabilisation", "none"],
+  ["run.rungs.7.stage", "5"],
+  ["run.rungs.7.transferred_fields", "potential, c_Na+, c_Cl-"],
+  ["run.rungs.8.cold_fields", "none"],
+  ["run.rungs.8.deviations_from_validated_default", "electrolyte.corrections.steric.model, physics.flow"],
+  ["run.rungs.8.model", "pnp"],
+  ["run.rungs.8.newton.converged", "on"],
+  ["run.rungs.8.newton.forced_steps", "0"],
+  ["run.rungs.8.newton.initial_residual", "61.402"],
+  ["run.rungs.8.newton.iterations", "6"],
+  ["run.rungs.8.newton.minimum_damping_used", "0.2"],
+  ["run.rungs.8.newton.relative_residual", "1.27711e-15"],
+  ["run.rungs.8.newton.residual", "7.84174e-14"],
+  ["run.rungs.8.rung", "5-ramp-bias-+20mV"],
+  ["run.rungs.8.seconds", "0.423103"],
+  ["run.rungs.8.stabilisation", "none"],
+  ["run.rungs.8.stage", "5"],
+  ["run.rungs.8.transferred_fields", "potential, c_Na+, c_Cl-"],
+  ["run.rungs.9.cold_fields", "none"],
+  ["run.rungs.9.deviations_from_validated_default", "electrolyte.corrections.steric.model, physics.flow"],
+  ["run.rungs.9.model", "pnp"],
+  ["run.rungs.9.newton.converged", "on"],
+  ["run.rungs.9.newton.forced_steps", "0"],
+  ["run.rungs.9.newton.initial_residual", "61.3958"],
+  ["run.rungs.9.newton.iterations", "6"],
+  ["run.rungs.9.newton.minimum_damping_used", "0.2"],
+  ["run.rungs.9.newton.relative_residual", "1.44001e-15"],
+  ["run.rungs.9.newton.residual", "8.84106e-14"],
+  ["run.rungs.9.rung", "5-ramp-bias-+30mV"],
+  ["run.rungs.9.seconds", "0.322139"],
+  ["run.rungs.9.stabilisation", "none"],
+  ["run.rungs.9.stage", "5"],
+  ["run.rungs.9.transferred_fields", "potential, c_Na+, c_Cl-"],
+  ["run.rungs.10.cold_fields", "none"],
+  ["run.rungs.10.deviations_from_validated_default", "electrolyte.corrections.steric.model, physics.flow"],
+  ["run.rungs.10.model", "pnp"],
+  ["run.rungs.10.newton.converged", "on"],
+  ["run.rungs.10.newton.forced_steps", "0"],
+  ["run.rungs.10.newton.initial_residual", "61.3898"],
+  ["run.rungs.10.newton.iterations", "6"],
+  ["run.rungs.10.newton.minimum_damping_used", "0.2"],
+  ["run.rungs.10.newton.relative_residual", "1.5652e-15"],
+  ["run.rungs.10.newton.residual", "9.60875e-14"],
+  ["run.rungs.10.rung", "5-ramp-bias-+40mV"],
+  ["run.rungs.10.seconds", "0.303532"],
+  ["run.rungs.10.stabilisation", "none"],
+  ["run.rungs.10.stage", "5"],
+  ["run.rungs.10.transferred_fields", "potential, c_Na+, c_Cl-"],
+  ["run.rungs.11.cold_fields", "none"],
+  ["run.rungs.11.deviations_from_validated_default", "electrolyte.corrections.steric.model, physics.flow"],
+  ["run.rungs.11.model", "pnp"],
+  ["run.rungs.11.newton.converged", "on"],
+  ["run.rungs.11.newton.forced_steps", "0"],
+  ["run.rungs.11.newton.initial_residual", "61.3842"],
+  ["run.rungs.11.newton.iterations", "6"],
+  ["run.rungs.11.newton.minimum_damping_used", "0.2"],
+  ["run.rungs.11.newton.relative_residual", "1.58984e-15"],
+  ["run.rungs.11.newton.residual", "9.75911e-14"],
+  ["run.rungs.11.rung", "5-ramp-bias-+50mV"],
+  ["run.rungs.11.seconds", "0.370151"],
+  ["run.rungs.11.stabilisation", "none"],
+  ["run.rungs.11.stage", "5"],
+  ["run.rungs.11.transferred_fields", "potential, c_Na+, c_Cl-"],
+  ["run.rungs.12.cold_fields", "velocity, pressure"],
+  ["run.rungs.12.deviations_from_validated_default", "electrolyte.corrections.steric.model"],
+  ["run.rungs.12.model", "pnp-ns"],
+  ["run.rungs.12.newton.converged", "on"],
+  ["run.rungs.12.newton.forced_steps", "0"],
+  ["run.rungs.12.newton.initial_residual", "0.0477648"],
+  ["run.rungs.12.newton.iterations", "5"],
+  ["run.rungs.12.newton.minimum_damping_used", "0.2"],
+  ["run.rungs.12.newton.relative_residual", "1.79719e-12"],
+  ["run.rungs.12.newton.residual", "8.58423e-14"],
+  ["run.rungs.12.rung", "6-flow"],
+  ["run.rungs.12.seconds", "0.777967"],
+  ["run.rungs.12.stabilisation", "none"],
+  ["run.rungs.12.stage", "6"],
+  ["run.rungs.12.transferred_fields", "potential, c_Na+, c_Cl-"],
+  ["run.rungs.13.cold_fields", "none"],
+  ["run.rungs.13.deviations_from_validated_default", "electrolyte.corrections.steric.model"],
+  ["run.rungs.13.model", "pnp-ns"],
+  ["run.rungs.13.newton.converged", "on"],
+  ["run.rungs.13.newton.forced_steps", "0"],
+  ["run.rungs.13.newton.initial_residual", "3.91997"],
+  ["run.rungs.13.newton.iterations", "6"],
+  ["run.rungs.13.newton.minimum_damping_used", "0.2"],
+  ["run.rungs.13.newton.relative_residual", "2.88989e-14"],
+  ["run.rungs.13.newton.residual", "1.13283e-13"],
+  ["run.rungs.13.rung", "9-salt-0.1057M"],
+  ["run.rungs.13.seconds", "0.87197"],
+  ["run.rungs.13.stabilisation", "none"],
+  ["run.rungs.13.stage", "9"],
+  ["run.rungs.13.transferred_fields", "potential, c_Na+, c_Cl-, velocity, pressure"],
+  ["run.rungs.14.cold_fields", "none"],
+  ["run.rungs.14.deviations_from_validated_default", "electrolyte.corrections.steric.model"],
+  ["run.rungs.14.model", "pnp-ns"],
+  ["run.rungs.14.newton.converged", "on"],
+  ["run.rungs.14.newton.forced_steps", "0"],
+  ["run.rungs.14.newton.initial_residual", "4.41128"],
+  ["run.rungs.14.newton.iterations", "6"],
+  ["run.rungs.14.newton.minimum_damping_used", "0.2"],
+  ["run.rungs.14.newton.relative_residual", "4.63286e-14"],
+  ["run.rungs.14.newton.residual", "2.04368e-13"],
+  ["run.rungs.14.rung", "9-salt-0.2236M"],
+  ["run.rungs.14.seconds", "0.850668"],
+  ["run.rungs.14.stabilisation", "none"],
+  ["run.rungs.14.stage", "9"],
+  ["run.rungs.14.transferred_fields", "potential, c_Na+, c_Cl-, velocity, pressure"],
+  ["run.rungs.15.cold_fields", "none"],
+  ["run.rungs.15.deviations_from_validated_default", "electrolyte.corrections.steric.model"],
+  ["run.rungs.15.model", "pnp-ns"],
+  ["run.rungs.15.newton.converged", "on"],
+  ["run.rungs.15.newton.forced_steps", "0"],
+  ["run.rungs.15.newton.initial_residual", "4.90841"],
+  ["run.rungs.15.newton.iterations", "6"],
+  ["run.rungs.15.newton.minimum_damping_used", "0.2"],
+  ["run.rungs.15.newton.relative_residual", "6.6186e-14"],
+  ["run.rungs.15.newton.residual", "3.24868e-13"],
+  ["run.rungs.15.rung", "9-salt-0.4729M"],
+  ["run.rungs.15.seconds", "0.850831"],
+  ["run.rungs.15.stabilisation", "none"],
+  ["run.rungs.15.stage", "9"],
+  ["run.rungs.15.transferred_fields", "potential, c_Na+, c_Cl-, velocity, pressure"],
+  ["run.rungs.16.cold_fields", "none"],
+  ["run.rungs.16.deviations_from_validated_default", "electrolyte.corrections.steric.model"],
+  ["run.rungs.16.model", "pnp-ns"],
+  ["run.rungs.16.newton.converged", "on"],
+  ["run.rungs.16.newton.forced_steps", "0"],
+  ["run.rungs.16.newton.initial_residual", "5.38352"],
+  ["run.rungs.16.newton.iterations", "6"],
+  ["run.rungs.16.newton.minimum_damping_used", "0.2"],
+  ["run.rungs.16.newton.relative_residual", "8.64095e-14"],
+  ["run.rungs.16.newton.residual", "4.65187e-13"],
+  ["run.rungs.16.rung", "9-salt-1M"],
+  ["run.rungs.16.seconds", "0.853826"],
+  ["run.rungs.16.stabilisation", "none"],
+  ["run.rungs.16.stage", "9"],
+  ["run.rungs.16.transferred_fields", "potential, c_Na+, c_Cl-, velocity, pressure"],
+  ["run.seconds", "7.28104"],
+  ["run.stabilisation", "none"],
+  ["run.stabilisation_parameters", "none"],
+  ["run.stabilisation_provenance.mode", "none"],
+  ["run.stabilisation_provenance.note", "unstabilised Galerkin; no term is assembled"],
+  ["run.stabilisation_provenance.terms", ""],
+  ["run.stages", "1, 2, 3, 4, 5, 6, 9"],
+  ["run.threads", "unset"],
+  ["run.warm_start.differing_operator_keys", "none"],
+  ["run.warm_start.reason", "no warm start was offered to this solve"],
+  ["run.warm_start.source", "unset"],
+  ["run.warm_start.status", "cold"],
+  ["terms.0.clause", "PHY-03"],
+  ["terms.0.name", "Poisson"],
+  ["terms.0.verified_by", "VER-18"],
+  ["terms.1.clause", "PHY-04"],
+  ["terms.1.name", "Nernst–Planck"],
+  ["terms.1.verified_by", "VER-16"],
+  ["terms.2.clause", "PHY-04"],
+  ["terms.2.name", "Advection"],
+  ["terms.2.verified_by", "VER-18"],
+  ["terms.3.clause", "PHY-07"],
+  ["terms.3.name", "Momentum"],
+  ["terms.3.verified_by", "VER-18"],
+  ["terms.4.clause", "NUM-04"],
+  ["terms.4.name", "Inertia"],
+  ["terms.4.verified_by", "VER-18"],
+  ["terms.5.clause", "NUM-04"],
+  ["terms.5.name", "Velocity continuity"],
+  ["terms.5.verified_by", "VER-18"],
+  ["terms.6.clause", "PHY-08"],
+  ["terms.6.name", "Body force"],
+  ["terms.6.verified_by", "VER-18"],
+  ["terms.7.clause", "PHY-21"],
+  ["terms.7.name", "No corrections"],
+  ["terms.7.verified_by", "VER-17"],
+  ["terms.8.clause", "VER-18"],
+  ["terms.8.name", "Sources"],
+  ["terms.8.verified_by", "VER-18"],
+  ["wall_distance.max_distance_nm", "3"],
+  ["wall_distance.sources", "wall"],
+  ["warm_start.differing_operator_keys", "none"],
+  ["warm_start.reason", "no warm start was offered to this solve"],
+  ["warm_start.source", "unset"],
+  ["warm_start.status", "cold"],
+  ["matches_requested", "on"],
+  ["max_cell_peclet", "0.101253"],
+  ["mode", "none"],
+  ["parameter_provenance.mode", "none"],
+  ["parameter_provenance.note", "unstabilised Galerkin; no term is assembled"],
+  ["parameter_provenance.terms", ""],
+  ["parameters", "none"],
+  ["peclet.exceeding", "0"],
+  ["peclet.exceeding_fraction", "0"],
+  ["peclet.expression", "||b_i|| h_K / (2 D_i), b_i = z_i mu_i grad(phi~) - Pe u~"],
+  ["peclet.location_nm", "1.99999, -3.00002"],
+  ["peclet.maximum", "0.101253"],
+  ["peclet.per_species.Cl-", "0.101253"],
+  ["peclet.per_species.Na+", "0.101253"],
+  ["peclet.samples", "11410"],
+  ["peclet.species", "Cl-"],
+  ["requested", "none"],
+  ["stabilisation_current_A.Cl-", "0"],
+  ["stabilisation_current_A.Na+", "0"],
+  ["clamp_activations", "0"],
+  ["corrections.density.model", "none"],
+  ["corrections.density.note", "correction disabled; factor is identically 1"],
+  ["corrections.diffusivity:Cl-.model", "none"],
+  ["corrections.diffusivity:Cl-.note", "correction disabled; factor is identically 1"],
+  ["corrections.diffusivity:Na+.model", "none"],
+  ["corrections.diffusivity:Na+.note", "correction disabled; factor is identically 1"],
+  ["corrections.mobility:Cl-.model", "none"],
+  ["corrections.mobility:Cl-.note", "correction disabled; factor is identically 1"],
+  ["corrections.mobility:Na+.model", "none"],
+  ["corrections.mobility:Na+.note", "correction disabled; factor is identically 1"],
+  ["corrections.permittivity.model", "none"],
+  ["corrections.permittivity.note", "correction disabled; factor is identically 1"],
+  ["corrections.viscosity.model", "none"],
+  ["corrections.viscosity.note", "correction disabled; factor is identically 1"],
+  ["driver", "average"],
+  ["parameter_file", "willems2020_nacl"],
+  ["parameter_file_hashes.willems2020_nacl", "b1de3ef484ac27f17cb2c39ae9dc14a5c2c302775c23a95823e39442652464fc"],
+  ["species", "Na+, Cl-"],
+  ["steric", "off"],
+  ["temperature_K", "298.15"],
+  ["validity_M", "0, 5.3"],
+  ["charge.conservation.axis_guard_deficit_e", "0"],
+  ["charge.conservation.boundary_ring.r_nm", "5.2"],
+  ["charge.conservation.boundary_ring.ratio", "2.42691e-16"],
+  ["charge.conservation.boundary_ring.value", "4.40076e-15"],
+  ["charge.conservation.boundary_ring.z_nm", "1.5"],
+  ["charge.conservation.consumer.relative_error", "3.45595e-15"],
+  ["charge.conservation.consumer.tolerance", "0.001"],
+  ["charge.conservation.interpolation", "deposited"],
+  ["charge.conservation.per_plane.count", "12"],
+  ["charge.conservation.per_plane.grid_worst_plane_z_nm", "-0.807692"],
+  ["charge.conservation.per_plane.grid_worst_relative_error", "3.00518e-16"],
+  ["charge.conservation.per_plane.mesh_worst_plane_z_nm", "0.807692"],
+  ["charge.conservation.per_plane.mesh_worst_relative_error", "0.000122088"],
+  ["charge.conservation.per_plane.planes_nm", "-1.26923, -1.03846, -0.807692, -0.576923, -0.346154, -0.115385, 0.115385, 0.346154, 0.576923, 0.807692, 1.03846, 1.26923"],
+  ["charge.conservation.per_plane.reference", "source atoms, in closed form"],
+  ["charge.conservation.per_plane.smoothing_nm", "0.5"],
+  ["charge.conservation.per_plane.tolerance", "0.001"],
+  ["charge.conservation.per_plane.weight", "1/2 erfc((z - p)/s)"],
+  ["charge.conservation.producer.relative_error", "-3.00518e-16"],
+  ["charge.conservation.producer.tolerance", "0.001"],
+  ["charge.conservation.q_grid_e", "-1"],
+  ["charge.conservation.q_mesh_e", "-1"],
+  ["charge.conservation.q_net_e", "-1"],
+  ["charge.conservation.quadrature_agreement.relative_error", "7.51294e-16"],
+  ["charge.conservation.quadrature_agreement.tolerance", "0.0001"],
+  ["charge.deposit.basis", "6"],
+  ["charge.deposit.elements", "1047"],
+  ["charge.deposit.geometry_digest", "39fa604c5c2498803d658051b38a2c361ef940f8a1f800a67ea1cd0f6858c429"],
+  ["charge.deposit.lattice_nodes", "65522"],
+  ["charge.deposit.order", "2"],
+  ["charge.deposit.uncovered_largest_at_nm", "unset"],
+  ["charge.deposit.uncovered_largest_ratio", "0"],
+  ["charge.deposit.uncovered_nodes", "0"],
+  ["charge.document", "charge.yaml"],
+  ["charge.lattice.absolute_charge_e", "3"],
+  ["charge.lattice.atoms", "2"],
+  ["charge.lattice.cached", "off"],
+  ["charge.lattice.frame_shift_nm", "0"],
+  ["charge.lattice.frames", "1"],
+  ["charge.lattice.grid.extent_nm.r", "0, 5.2"],
+  ["charge.lattice.grid.extent_nm.z", "-1.95, 1.95"],
+  ["charge.lattice.grid.origin_nm", "0, -1.95"],
+  ["charge.lattice.grid.shape", "1041, 781"],
+  ["charge.lattice.grid.spacing_nm", "0.005, 0.005"],
+  ["charge.lattice.grid_digest", "5fafa4d4ad512f697417fbf994707c4bee21ea265f45fd97783c45e472836cee"],
+  ["charge.lattice.kernel", "azimuthal-mean-3d-gaussian/v1"],
+  ["charge.lattice.patch_half_widths", "6"],
+  ["charge.lattice.q_net_e", "-1"],
+  ["charge.lattice.renormalisation.atom", "atom NZ of GLU 18 in chain 'A', frame 0"],
+  ["charge.lattice.renormalisation.largest_correction", "2.22045e-16"],
+  ["charge.material_charge_e.electrolyte", "1.56762e-18"],
+  ["charge.material_charge_e.membrane", "-2.81016e-17"],
+  ["charge.material_charge_e.protein", "-1"],
+  ["charge.order", "2"],
+  ["charge.q_net_e", "-1"],
+  ["charge.solid_share.absolute_charge_by_material_e.electrolyte", "0"],
+  ["charge.solid_share.absolute_charge_by_material_e.membrane", "0"],
+  ["charge.solid_share.absolute_charge_by_material_e.outside", "0"],
+  ["charge.solid_share.absolute_charge_by_material_e.protein", "3"],
+  ["charge.solid_share.minimum", "0.5"],
+  ["charge.solid_share.solid_share", "1"],
+  ["charge.source", "deposited"],
+  ["protonation.chain_differences", "none"],
+  ["protonation.forcefield", "unset"],
+  ["protonation.frames.count", "1"],
+  ["protonation.frames.indices", "unset"],
+  ["protonation.payload_digest", "97e690fd65402c2c42a971d9d56a8907423dac28f8f71a5a8b0b3914fdde4205"],
+  ["protonation.ph", "unset"],
+  ["protonation.pqr_sha256", "44bb1041648a09a8e879d8c173c08c6feab55972084d09509b4da7d78a99c3dc"],
+  ["protonation.q_net_e", "-1"],
+  ["protonation.radii.compared", "1"],
+  ["protonation.radii.differing", "1"],
+  ["protonation.radii.heavy_differing", "1"],
+  ["protonation.radii.heavy_unresolved", "1"],
+  ["protonation.radii.set", "pdb2pqr_charmm"],
+  ["protonation.radii.sha256", "e5b4fc53f3bb9f808462b6b991401da6ae8b4a778dc2b84c2057754e23a77f1d"],
+  ["protonation.radii.unresolved", "1"],
+  ["protonation.radii.unresolved_examples", "GLU NZ"],
+  ["protonation.radii.worst.atom", "OE1"],
+  ["protonation.radii.worst.difference_A", "0.2"],
+  ["protonation.radii.worst.pqr_A", "1.5"],
+  ["protonation.radii.worst.residue", "GLU"],
+  ["protonation.radii.worst.table_A", "1.7"],
+  ["protonation.registration.status", "not run: no structure: section to register to"],
+  ["protonation.source", "inputs.pqr"],
+  ["protonation.titration", "unset"],
+  ["protonation.unapplied", "none"],
+  ["protonation.variant", "unset"],
+  ["protonation.versions.pdb2pqr", "3.8.0"],
+  ["protonation.versions.propka", "3.5.1"],
+  ["protonation.warnings", "none"],
+  ["boundaries", "axis, cis, membrane, wall, trans, membrane_outer, interface"],
+  ["content_hash", "15af513f0697fc33206e001fa94f9ae50cd499cec6e21f55d56681b8bf9d0b7e"],
+  ["edges", "149"],
+  ["elements", "1047"],
+  ["generated", "on"],
+  ["groups", "none"],
+  ["materials", "electrolyte, protein, membrane"],
+  ["quality.elements", "1047"],
+  ["quality.floor", "0.3"],
+  ["quality.inverted", "0"],
+  ["quality.mean_gamma", "0.956198"],
+  ["quality.mean_sicn", "0.96203"],
+  ["quality.min_gamma", "0.634176"],
+  ["quality.min_sicn", "0.724574"],
+  ["region.axis_split_nm", "-3, 3"],
+  ["region.chord.cis_nm", "4.7"],
+  ["region.chord.clearance_nm", "0.447214"],
+  ["region.chord.trans_nm", "3.3"],
+  ["region.edge_counts.axis", "3"],
+  ["region.edge_counts.cis", "1"],
+  ["region.edge_counts.interface", "1"],
+  ["region.edge_counts.membrane", "2"],
+  ["region.edge_counts.membrane_outer", "2"],
+  ["region.edge_counts.trans", "1"],
+  ["region.edge_counts.wall", "5"],
+  ["region.face_areas_nm2.electrolyte", "1336.35"],
+  ["region.face_areas_nm2.membrane", "71.3695"],
+  ["region.face_areas_nm2.protein", "6"],
+  ["region.frame_shift_nm", "0"],
+  ["region.junction_nm.cis", "5.2"],
+  ["region.junction_nm.trans", "3.8"],
+  ["region.profile_vertices", "4"],
+  ["region.reservoir_radius_nm", "30"],
+  ["region.thickness_nm", "2.8"],
+  ["sizing.backend", "netgen"],
+  ["sizing.backend_version", "6.2.2608"],
+  ["sizing.debye_target_nm", "0.0607054"],
+  ["sizing.gate.wall_max_bound", "2"],
+  ["sizing.gate.wall_mean_bound", "1.15"],
+  ["sizing.grading", "0.2"],
+  ["sizing.num30_ratio", "4.11825"],
+  ["sizing.num30_ratio_corrected", "4.11825"],
+  ["sizing.optsteps2d", "5"],
+  ["sizing.table.arc_nm", "25"],
+  ["sizing.table.axis_in_pore_nm", "0.375"],
+  ["sizing.table.electrolyte_nm", "14"],
+  ["sizing.table.global_nm", "50"],
+  ["sizing.table.protein_nm", "0.5"],
+  ["sizing.wall.debye_length_nm", "0.303527"],
+  ["sizing.wall.size_scale", "5"],
+  ["sizing.wall.source", "auto"],
+  ["sizing.wall.wall_h_nm", "0.25"],
+  ["sizing.wall_statistics.longest_midpoint_nm", "2.30621, -2.38757"],
+  ["sizing.wall_statistics.max_ratio", "1.14739"],
+  ["sizing.wall_statistics.mean_ratio", "1.04561"],
+  ["sizing.wall_statistics.p95_ratio", "1.1459"],
+  ["sizing.wall_statistics.segments", "47"],
+  ["sizing.wall_statistics.target_nm", "0.25"],
+  ["source", "mesh.msh"],
+  ["source_sha256", "8bb012e0d94d78ea70aecb446b317ec17a49ffd1641de09d923946bc292eb26a"],
+  ["vertices", "555"],
+  ["packages.GridDataFormats", "1.2.0"],
+  ["packages.MDAnalysis", "2.11.0"],
+  ["packages.PyYAML", "6.0.4"],
+  ["packages.fastapi", "0.165.0"],
+  ["packages.gmsh", "4.15.2"],
+  ["packages.h5py", "3.16.0"],
+  ["packages.meshio", "5.3.5"],
+  ["packages.nanopnp", "0.0.0"],
+  ["packages.ngsolve", "6.2.2608"],
+  ["packages.numpy", "2.5.5"],
+  ["packages.pdb2pqr", "3.8.0"],
+  ["packages.propka", "3.5.1"],
+  ["packages.pydantic", "2.14.4"],
+  ["packages.scikit-image", "0.26.0"],
+  ["packages.scipy", "1.18.1"],
+  ["packages.shapely", "2.2.0"],
+  ["packages.sympy", "1.14.0"],
+  ["platform.machine", "x86_64"],
+  ["platform.release", "6.18.44-fc-v5705"],
+  ["platform.system", "Linux"],
+  ["python.implementation", "CPython"],
+  ["python.version", "3.14.6"],
+  ["schema", "nanopnp/manifest/v0.5"],
+  ["created_at", "2026-12-23T02:18:39+00:00"],
+  ["hash", "dc0650398e6a1fa7fa576ce173037ea89b17cfe981ca68d74351732e4d856ea4"],
+  ["case.hash", "024107b0898a2c19166f980326cccc84700a32a8059397e951ca9c9f1ee379bb"]
  ],
  "notes": [],
- "topics": [
-  "study:study",
-  "frame:queue",
-  "frame:settings"
- ],
+ "topics": ["study:study", "frame:queue", "frame:settings"],
  "keys": null,
  "picked": [],
  "filter": true,
- "writes": {
-  "pick": null,
-  "edit": null,
-  "paste": null,
-  "fold": null
- },
+ "writes": {"pick": null, "edit": null, "paste": null, "fold": null},
  "context": {},
- "groups": [
-  "Away from the validated default",
-  "Away from the validated default",
-  "Away from the validated default",
-  "Away from the validated default",
-  "Away from the validated default",
-  "Away from the validated default",
-  "Away from the validated default",
-  "Inputs",
-  "Inputs",
-  "Inputs",
-  "Inputs",
-  "Inputs",
-  "Inputs",
-  "Inputs",
-  "Inputs",
-  "Inputs",
-  "Inputs",
-  "Inputs",
-  "Inputs",
-  "Inputs",
-  "Inputs",
-  "Inputs",
-  "Inputs",
-  "Inputs",
-  "Inputs",
-  "Inputs",
-  "Inputs",
-  "Inputs",
-  "Inputs",
-  "Inputs",
-  "Inputs",
-  "Inputs",
-  "Inputs",
-  "Inputs",
-  "Inputs",
-  "Inputs",
-  "Inputs",
-  "Inputs",
-  "Inputs",
-  "Inputs",
-  "Inputs",
-  "Inputs",
-  "Inputs",
-  "Inputs",
-  "Inputs",
-  "Inputs",
-  "Inputs",
-  "Inputs",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Solver",
-  "Stabilisation",
-  "Stabilisation",
-  "Stabilisation",
-  "Stabilisation",
-  "Stabilisation",
-  "Stabilisation",
-  "Stabilisation",
-  "Stabilisation",
-  "Stabilisation",
-  "Stabilisation",
-  "Stabilisation",
-  "Stabilisation",
-  "Stabilisation",
-  "Stabilisation",
-  "Stabilisation",
-  "Stabilisation",
-  "Stabilisation",
-  "Stabilisation",
-  "Stabilisation",
-  "Materials",
-  "Materials",
-  "Materials",
-  "Materials",
-  "Materials",
-  "Materials",
-  "Materials",
-  "Materials",
-  "Materials",
-  "Materials",
-  "Materials",
-  "Materials",
-  "Materials",
-  "Materials",
-  "Materials",
-  "Materials",
-  "Materials",
-  "Materials",
-  "Materials",
-  "Materials",
-  "Materials",
-  "Materials",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Charge",
-  "Geometry and mesh",
-  "Geometry and mesh",
-  "Geometry and mesh",
-  "Geometry and mesh",
-  "Geometry and mesh",
-  "Geometry and mesh",
-  "Geometry and mesh",
-  "Geometry and mesh",
-  "Geometry and mesh",
-  "Geometry and mesh",
-  "Geometry and mesh",
-  "Geometry and mesh",
-  "Geometry and mesh",
-  "Geometry and mesh",
-  "Geometry and mesh",
-  "Geometry and mesh",
-  "Geometry and mesh",
-  "Geometry and mesh",
-  "Geometry and mesh",
-  "Geometry and mesh",
-  "Geometry and mesh",
-  "Geometry and mesh",
-  "Geometry and mesh",
-  "Geometry and mesh",
-  "Geometry and mesh",
-  "Geometry and mesh",
-  "Geometry and mesh",
-  "Geometry and mesh",
-  "Geometry and mesh",
-  "Geometry and mesh",
-  "Geometry and mesh",
-  "Geometry and mesh",
-  "Geometry and mesh",
-  "Geometry and mesh",
-  "Geometry and mesh",
-  "Geometry and mesh",
-  "Geometry and mesh",
-  "Geometry and mesh",
-  "Geometry and mesh",
-  "Geometry and mesh",
-  "Geometry and mesh",
-  "Geometry and mesh",
-  "Geometry and mesh",
-  "Geometry and mesh",
-  "Geometry and mesh",
-  "Geometry and mesh",
-  "Geometry and mesh",
-  "Geometry and mesh",
-  "Geometry and mesh",
-  "Geometry and mesh",
-  "Geometry and mesh",
-  "Geometry and mesh",
-  "Geometry and mesh",
-  "Geometry and mesh",
-  "Geometry and mesh",
-  "Geometry and mesh",
-  "Geometry and mesh",
-  "Geometry and mesh",
-  "Geometry and mesh",
-  "Geometry and mesh",
-  "Geometry and mesh",
-  "Versions and machine",
-  "Versions and machine",
-  "Versions and machine",
-  "Versions and machine",
-  "Versions and machine",
-  "Versions and machine",
-  "Versions and machine",
-  "Versions and machine",
-  "Versions and machine",
-  "Versions and machine",
-  "Versions and machine",
-  "Versions and machine",
-  "Versions and machine",
-  "Versions and machine",
-  "Versions and machine",
-  "Versions and machine",
-  "Versions and machine",
-  "Versions and machine",
-  "Versions and machine",
-  "Versions and machine",
-  "Versions and machine",
-  "Versions and machine",
-  "The record itself",
-  "The record itself",
-  "The record itself",
-  "The record itself"
- ],
+ "groups": ["Away from the validated default", "Away from the validated default", "Away from the validated default", "Away from the validated default", "Away from the validated default", "Away from the validated default", "Away from the validated default", "Inputs", "Inputs", "Inputs", "Inputs", "Inputs", "Inputs", "Inputs", "Inputs", "Inputs", "Inputs", "Inputs", "Inputs", "Inputs", "Inputs", "Inputs", "Inputs", "Inputs", "Inputs", "Inputs", "Inputs", "Inputs", "Inputs", "Inputs", "Inputs", "Inputs", "Inputs", "Inputs", "Inputs", "Inputs", "Inputs", "Inputs", "Inputs", "Inputs", "Inputs", "Inputs", "Inputs", "Inputs", "Inputs", "Inputs", "Inputs", "Inputs", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Solver", "Stabilisation", "Stabilisation", "Stabilisation", "Stabilisation", "Stabilisation", "Stabilisation", "Stabilisation", "Stabilisation", "Stabilisation", "Stabilisation", "Stabilisation", "Stabilisation", "Stabilisation", "Stabilisation", "Stabilisation", "Stabilisation", "Stabilisation", "Stabilisation", "Stabilisation", "Materials", "Materials", "Materials", "Materials", "Materials", "Materials", "Materials", "Materials", "Materials", "Materials", "Materials", "Materials", "Materials", "Materials", "Materials", "Materials", "Materials", "Materials", "Materials", "Materials", "Materials", "Materials", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Charge", "Geometry and mesh", "Geometry and mesh", "Geometry and mesh", "Geometry and mesh", "Geometry and mesh", "Geometry and mesh", "Geometry and mesh", "Geometry and mesh", "Geometry and mesh", "Geometry and mesh", "Geometry and mesh", "Geometry and mesh", "Geometry and mesh", "Geometry and mesh", "Geometry and mesh", "Geometry and mesh", "Geometry and mesh", "Geometry and mesh", "Geometry and mesh", "Geometry and mesh", "Geometry and mesh", "Geometry and mesh", "Geometry and mesh", "Geometry and mesh", "Geometry and mesh", "Geometry and mesh", "Geometry and mesh", "Geometry and mesh", "Geometry and mesh", "Geometry and mesh", "Geometry and mesh", "Geometry and mesh", "Geometry and mesh", "Geometry and mesh", "Geometry and mesh", "Geometry and mesh", "Geometry and mesh", "Geometry and mesh", "Geometry and mesh", "Geometry and mesh", "Geometry and mesh", "Geometry and mesh", "Geometry and mesh", "Geometry and mesh", "Geometry and mesh", "Geometry and mesh", "Geometry and mesh", "Geometry and mesh", "Geometry and mesh", "Geometry and mesh", "Geometry and mesh", "Geometry and mesh", "Geometry and mesh", "Geometry and mesh", "Geometry and mesh", "Geometry and mesh", "Geometry and mesh", "Geometry and mesh", "Geometry and mesh", "Geometry and mesh", "Geometry and mesh", "Versions and machine", "Versions and machine", "Versions and machine", "Versions and machine", "Versions and machine", "Versions and machine", "Versions and machine", "Versions and machine", "Versions and machine", "Versions and machine", "Versions and machine", "Versions and machine", "Versions and machine", "Versions and machine", "Versions and machine", "Versions and machine", "Versions and machine", "Versions and machine", "Versions and machine", "Versions and machine", "Versions and machine", "Versions and machine", "The record itself", "The record itself", "The record itself", "The record itself"],
  "tips": null,
  "values": null,
  "edits": null,

@@ -1,28 +1,10 @@
 {
  "molecular/dielectric-tube": {
-  "molecular:prepare": {
-   "state": "empty",
-   "word": "not built"
-  },
-  "molecular:ensemble": {
-   "state": "empty",
-   "word": "not built"
-  },
-  "molecular:protonation": {
-   "state": "empty",
-   "word": "not built"
-  },
-  "molecular:edit": {
-   "state": "empty",
-   "word": "not built"
-  },
-  "molecular:view": {
-   "state": "none",
-   "word": ""
-  },
-  "molecular:exposed": {
-   "state": "none",
-   "word": ""
-  }
+  "molecular:prepare": {"state": "empty", "word": "not built"},
+  "molecular:ensemble": {"state": "empty", "word": "not built"},
+  "molecular:protonation": {"state": "empty", "word": "not built"},
+  "molecular:edit": {"state": "empty", "word": "not built"},
+  "molecular:view": {"state": "none", "word": ""},
+  "molecular:exposed": {"state": "none", "word": ""}
  }
 }

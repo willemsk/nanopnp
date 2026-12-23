@@ -1,23 +1,9 @@
 {
- "topics": [
-  "molecular:model",
-  "molecular:layers",
-  "frame:queue",
-  "frame:settings"
- ],
+ "topics": ["molecular:model", "molecular:layers", "frame:queue", "frame:settings"],
  "follows": null,
- "table": {
-  "columns": [
-   "Series",
-   "x",
-   "y"
-  ],
-  "rows": []
- },
+ "table": {"columns": ["Series", "x", "y"], "rows": []},
  "picks": null,
- "writes": {
-  "pick": null
- },
+ "writes": {"pick": null},
  "context": {},
  "choosers": [],
  "commands": [],
@@ -25,32 +11,14 @@
  "pace_ms": null,
  "panels": [
   {
-   "x": {
-    "label": "pH",
-    "scale": "linear",
-    "range": [
-     0.0,
-     14.0
-    ],
-    "ticks": []
-   },
-   "y": {
-    "label": "Net charge (e)",
-    "scale": "linear",
-    "range": [
-     -1.0,
-     1.0
-    ],
-    "ticks": []
-   }
+   "x": {"label": "pH", "scale": "linear", "range": [0.0, 14.0], "ticks": []},
+   "y": {"label": "Net charge (e)", "scale": "linear", "range": [-1.0, 1.0], "ticks": []}
   }
  ],
  "series": [],
  "bands": [],
  "rules": [],
- "notes": [
-  "Build the protonation to see the net charge against pH."
- ],
+ "notes": ["Build the protonation to see the net charge against pH."],
  "omitted": 0,
  "label": "The averaged net charge against pH: nothing drawn",
  "key": "beside",

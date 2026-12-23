@@ -191,7 +191,7 @@ async function shares(view: Mounted): Promise<{ dark: number; light: number }> {
   return found;
 }
 
-test("test_ver103_i_in_the_dark_theme_the_map_colours_by_the_scenes_dark_table", async () => {
+test("test_ver103_i_in_the_dark_theme_the_map_colours_by_the_scenes_dark_table", { tags: ["ci"] }, async () => {
   const { arrays } = answers["gallery/field?quantity=potential"] as Arrays;
   expect(arrays["bar.field.light"].values).not.toEqual(arrays["bar.field.dark"].values);
   await scheme("dark");
@@ -284,7 +284,9 @@ async function chooseFirst(view: Mounted): Promise<void> {
   await eventually(() => outlined().chosen).toBe(0);
 }
 
-test("test_ver103_e_an_outlines_vertex_moved_by_an_arrow_and_a_drag_is_written_and_drawn_there", async () => {
+test("test_ver103_e_an_outlines_vertex_moved_by_an_arrow_and_a_drag_is_written_and_drawn_there", {
+  tags: ["ci"],
+}, async () => {
   const view = await outline();
   const before = structuredClone(outlined().points);
   const moves = () => written(view).filter(({ name }) => name === "move-vertex");
@@ -724,7 +726,9 @@ test("test_ver117_k_the_marks_tools_are_named_held_with_their_reason_and_pressed
   expect(document.activeElement).toBe(selectAll);
 });
 
-test("test_ver103_s_a_middle_drag_pans_over_a_vertex_and_in_the_probes_mode_writing_nothing", async () => {
+test("test_ver103_s_a_middle_drag_pans_over_a_vertex_and_in_the_probes_mode_writing_nothing", {
+  tags: ["ci"],
+}, async () => {
   const middle = async (view: Mounted, from: Point, by: { x: number; y: number }): Promise<void> => {
     const before = await settled(view);
     const start = pixel(before, from);
@@ -833,7 +837,9 @@ for (const bar of ["cells", "grid"]) {
   });
 }
 
-test("test_ver103_t_a_bar_set_to_log_and_symlog_is_read_with_them_and_draws_the_servers_scale", async () => {
+test("test_ver103_t_a_bar_set_to_log_and_symlog_is_read_with_them_and_draws_the_servers_scale", {
+  tags: ["ci"],
+}, async () => {
   const view = await potential();
   await eventually(() => probe(view).coloured).toHaveLength(1);
   const [surface] = probe(view).coloured;
@@ -865,7 +871,7 @@ test("test_ver103_x_two_maps_linked_share_the_camera_moved_in_either", async () 
   expect(probe(sodium).linked).toBe(false);
 });
 
-test("test_ver103_x_a_maps_save_png_downloads_a_white_picture_at_twice_its_pixels", async () => {
+test("test_ver103_x_a_maps_save_png_downloads_a_white_picture_at_twice_its_pixels", { tags: ["ci"] }, async () => {
   await scheme("dark");
   const files = saved();
   const view = await potential([640, 640]);

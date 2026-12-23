@@ -26,7 +26,7 @@ and reach the repository through `tests.REPOSITORY` or `tests.TESTS`, never thro
 | 3 | Cross-implementation comparison (VAL-01 … VAL-06, VAL-16, VAL-17) | hours | nightly, recorded not gated |
 | 4 | Experimental reproduction (VAL-07 … VAL-14) | hours | before a tagged release |
 | `gui` | The browser suite (VER-78, VER-101 … VER-113), in `frame/`, `states/`, `suites/` and `views/` | minutes | every pull request that is ready, in CI's browser legs; never in the push gate |
-| `web/tests/` | The component tests (§7.1), in `frame/`, `suites/` and `views/`, run by `uv run just web-test` | a minute or two | every pull request that is ready, in CI's leg `web`; the push gate where the change reaches the workbench |
+| `web/tests/` | The component tests (§7.1), in `frame/`, `suites/` and `views/`, run by `uv run just web-test` | a minute or two | every pull request that is ready, in CI's leg `web`; the push gate where the change reaches the workbench, less those tagged `ci` |
 
 *When* names what the push gate, CI and the nightly run start; the push gate leaves the
 tests marked `ci`, most of them listed in `tests/ci_tests.txt`, to CI (§7.6; RUL-p1000-6). By hand,
@@ -80,6 +80,10 @@ existing test that breaks one is brought into line when a session changes that t
   answer that no folder of `web/tests/answers/` holds, or VER-122 fails on one, name its read in the
   folder's `index.json` and record the folder with `uv run just web-answers <suite>/<state>`; never
   write or edit an answer's file by hand.
+- **Tag a slow component test `ci`.** One that takes over 3 s in a run of them all takes
+  `{ tags: ["ci"] }` after its title: the push gate leaves it out, and CI runs it (§7.6;
+  RUL-0.1015-4). `uv run just web-test --reporter=json --outputFile=<file>` gives each test's
+  `duration` in ms, and `uv run just web-test '--tags-filter=!ci'` runs what the push gate runs.
 - **Assert with auto-waiting checks.** After an action, a browser test asserts through `expect(...)`,
   which retries until the page settles, rather than reading an attribute once and comparing it. It
   never uses `networkidle`.

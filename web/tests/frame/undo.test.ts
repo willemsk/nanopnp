@@ -100,7 +100,9 @@ async function editMenu(): Promise<Record<string, [string | null | undefined, bo
   return Object.fromEntries(entries);
 }
 
-test("test_ver102_t_the_edit_menu_after_file_names_the_step_and_holds_redo_where_none_is_undone", async () => {
+test("test_ver102_t_the_edit_menu_after_file_names_the_step_and_holds_redo_where_none_is_undone", {
+  tags: ["ci"],
+}, async () => {
   expect(
     all(".np-MenuButton")
       .map((each) => each.textContent)
@@ -140,7 +142,9 @@ test("test_ver102_t_ctrl_z_in_a_text_box_is_left_to_the_box_and_undoes_no_step",
   expect(temperature().value).toBe(303.25);
 });
 
-test("test_ver102_t_a_notice_says_what_was_undone_moving_nothing_and_show_opens_its_field", async () => {
+test("test_ver102_t_a_notice_says_what_was_undone_moving_nothing_and_show_opens_its_field", {
+  tags: ["ci"],
+}, async () => {
   await typed("304.25");
   await page.execute("app:suite-continuum");
   await eventually(() => page.state().suite).toBe("continuum");
@@ -154,7 +158,7 @@ test("test_ver102_t_a_notice_says_what_was_undone_moving_nothing_and_show_opens_
   await page.quiet();
 });
 
-test("test_ver102_t_one_notice_stands_for_the_last_undo_or_redo_and_says_both_values", async () => {
+test("test_ver102_t_one_notice_stands_for_the_last_undo_or_redo_and_says_both_values", { tags: ["ci"] }, async () => {
   // A notice for each step stacks over the plot, and none says what the value went back to.
   const notices = (): (string | null)[] => all(".np-NoticeText").map((each) => each.textContent);
   const said = (word: string, from: string, to: string): string[] => [
@@ -193,7 +197,7 @@ test("test_ver102_t_the_palette_lists_undo_and_redo_under_edit", async () => {
   expect(sections.Edit).toEqual(["app:redo", "app:undo"]);
 });
 
-test("test_ver102_u_a_forms_reset_writes_at_once_and_ctrl_z_puts_the_value_back", async () => {
+test("test_ver102_u_a_forms_reset_writes_at_once_and_ctrl_z_puts_the_value_back", { tags: ["ci"] }, async () => {
   await typed("306.25");
   await pressed(async () => named(`${BOX} button`, "Reset Temperature"));
   await eventually(() => written("physics/set").length).toBe(2);

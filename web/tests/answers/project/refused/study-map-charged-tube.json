@@ -1,41 +1,14 @@
 {
  "stages": [
-  {
-   "id": "molecular",
-   "title": "Molecular model"
-  },
-  {
-   "id": "continuum",
-   "title": "Continuum model"
-  },
-  {
-   "id": "charge",
-   "title": "Charge map"
-  },
-  {
-   "id": "physics",
-   "title": "Physics model"
-  },
-  {
-   "id": "setup",
-   "title": "Setup"
-  },
-  {
-   "id": "runs",
-   "title": "Runs"
-  },
-  {
-   "id": "results",
-   "title": "Results"
-  }
+  {"id": "molecular", "title": "Molecular model"},
+  {"id": "continuum", "title": "Continuum model"},
+  {"id": "charge", "title": "Charge map"},
+  {"id": "physics", "title": "Physics model"},
+  {"id": "setup", "title": "Setup"},
+  {"id": "runs", "title": "Runs"},
+  {"id": "results", "title": "Results"}
  ],
- "columns": [
-  {
-   "study": "charged-tube",
-   "headline": null,
-   "tip": "No finished run."
-  }
- ],
+ "columns": [{"study": "charged-tube", "headline": null, "tip": "No finished run."}],
  "cells": [
   {
    "id": "molecular@charged-tube",
@@ -51,70 +24,17 @@
    "link": null,
    "fork": false,
    "tools": [
-    {
-     "title": "Prepare structure",
-     "item": "molecular/charged-tube",
-     "tool": "molecular:prepare",
-     "field": "",
-     "state": "none",
-     "word": "reads its atoms and charges from a PQR file",
-     "tip": ""
-    },
-    {
-     "title": "Ensemble",
-     "item": "molecular/charged-tube",
-     "tool": "molecular:ensemble",
-     "field": "",
-     "state": "none",
-     "word": "reads its atoms and charges from a PQR file",
-     "tip": ""
-    },
-    {
-     "title": "Protonation",
-     "item": "molecular/charged-tube",
-     "tool": "molecular:protonation",
-     "field": "",
-     "state": "none",
-     "word": "reads its atoms and charges from a PQR file",
-     "tip": ""
-    },
-    {
-     "title": "Charge edit",
-     "item": "molecular/charged-tube",
-     "tool": "molecular:edit",
-     "field": "",
-     "state": "none",
-     "word": "reads its atoms and charges from a PQR file",
-     "tip": ""
-    },
-    {
-     "title": "View",
-     "item": "molecular/charged-tube",
-     "tool": "molecular:view",
-     "field": "",
-     "state": "none",
-     "word": "",
-     "tip": ""
-    },
-    {
-     "title": "Exposed values",
-     "item": "molecular/charged-tube",
-     "tool": "molecular:exposed",
-     "field": "",
-     "state": "none",
-     "word": "",
-     "tip": ""
-    }
+    {"title": "Prepare structure", "item": "molecular/charged-tube", "tool": "molecular:prepare", "field": "", "state": "none", "word": "reads its atoms and charges from a PQR file", "tip": ""},
+    {"title": "Ensemble", "item": "molecular/charged-tube", "tool": "molecular:ensemble", "field": "", "state": "none", "word": "reads its atoms and charges from a PQR file", "tip": ""},
+    {"title": "Protonation", "item": "molecular/charged-tube", "tool": "molecular:protonation", "field": "", "state": "none", "word": "reads its atoms and charges from a PQR file", "tip": ""},
+    {"title": "Charge edit", "item": "molecular/charged-tube", "tool": "molecular:edit", "field": "", "state": "none", "word": "reads its atoms and charges from a PQR file", "tip": ""},
+    {"title": "View", "item": "molecular/charged-tube", "tool": "molecular:view", "field": "", "state": "none", "word": "", "tip": ""},
+    {"title": "Exposed values", "item": "molecular/charged-tube", "tool": "molecular:exposed", "field": "", "state": "none", "word": "", "tip": ""}
    ],
    "question": "",
    "held": "",
    "change": "molecular",
-   "downstream": [
-    "charge@charged-tube",
-    "setup@charged-tube",
-    "runs@charged-tube",
-    "results@charged-tube"
-   ]
+   "downstream": ["charge@charged-tube", "setup@charged-tube", "runs@charged-tube", "results@charged-tube"]
   },
   {
    "id": "continuum@charged-tube",
@@ -130,61 +50,16 @@
    "link": null,
    "fork": false,
    "tools": [
-    {
-     "title": "Density",
-     "item": "continuum/charged-tube",
-     "tool": "meso:density",
-     "field": "",
-     "state": "blocked",
-     "word": "blocked",
-     "tip": ""
-    },
-    {
-     "title": "Outline",
-     "item": "continuum/charged-tube",
-     "tool": "meso:outline",
-     "field": "",
-     "state": "blocked",
-     "word": "blocked",
-     "tip": ""
-    },
-    {
-     "title": "Region",
-     "item": "continuum/charged-tube",
-     "tool": "continuum:region",
-     "field": "",
-     "state": "blocked",
-     "word": "blocked",
-     "tip": ""
-    },
-    {
-     "title": "Mesh",
-     "item": "continuum/charged-tube",
-     "tool": "continuum:mesh",
-     "field": "",
-     "state": "blocked",
-     "word": "blocked",
-     "tip": ""
-    },
-    {
-     "title": "Exposed values",
-     "item": "continuum/charged-tube",
-     "tool": "continuum:exposed",
-     "field": "",
-     "state": "none",
-     "word": "",
-     "tip": ""
-    }
+    {"title": "Density", "item": "continuum/charged-tube", "tool": "meso:density", "field": "", "state": "blocked", "word": "blocked", "tip": ""},
+    {"title": "Outline", "item": "continuum/charged-tube", "tool": "meso:outline", "field": "", "state": "blocked", "word": "blocked", "tip": ""},
+    {"title": "Region", "item": "continuum/charged-tube", "tool": "continuum:region", "field": "", "state": "blocked", "word": "blocked", "tip": ""},
+    {"title": "Mesh", "item": "continuum/charged-tube", "tool": "continuum:mesh", "field": "", "state": "blocked", "word": "blocked", "tip": ""},
+    {"title": "Exposed values", "item": "continuum/charged-tube", "tool": "continuum:exposed", "field": "", "state": "none", "word": "", "tip": ""}
    ],
    "question": "",
    "held": "",
    "change": "continuum",
-   "downstream": [
-    "charge@charged-tube",
-    "setup@charged-tube",
-    "runs@charged-tube",
-    "results@charged-tube"
-   ]
+   "downstream": ["charge@charged-tube", "setup@charged-tube", "runs@charged-tube", "results@charged-tube"]
   },
   {
    "id": "charge@charged-tube",
@@ -200,15 +75,7 @@
    "link": null,
    "fork": false,
    "tools": [
-    {
-     "title": "Charge map",
-     "item": "continuum/charged-tube",
-     "tool": "meso:charge",
-     "field": "",
-     "state": "blocked",
-     "word": "blocked",
-     "tip": ""
-    }
+    {"title": "Charge map", "item": "continuum/charged-tube", "tool": "meso:charge", "field": "", "state": "blocked", "word": "blocked", "tip": ""}
    ],
    "question": "",
    "held": "",
@@ -229,60 +96,16 @@
    "link": null,
    "fork": false,
    "tools": [
-    {
-     "title": "Equations",
-     "item": "physics/charged-tube",
-     "tool": "physics:equations",
-     "field": "",
-     "state": "none",
-     "word": "",
-     "tip": ""
-    },
-    {
-     "title": "Electrolyte",
-     "item": "physics/charged-tube",
-     "tool": "physics:electrolyte",
-     "field": "",
-     "state": "none",
-     "word": "",
-     "tip": ""
-    },
-    {
-     "title": "Conditions",
-     "item": "physics/charged-tube",
-     "tool": "physics:conditions",
-     "field": "",
-     "state": "none",
-     "word": "",
-     "tip": ""
-    },
-    {
-     "title": "Variable names",
-     "item": "physics/charged-tube",
-     "tool": "physics:names",
-     "field": "",
-     "state": "none",
-     "word": "",
-     "tip": ""
-    },
-    {
-     "title": "Exposed values",
-     "item": "physics/charged-tube",
-     "tool": "physics:exposed",
-     "field": "",
-     "state": "none",
-     "word": "",
-     "tip": ""
-    }
+    {"title": "Equations", "item": "physics/charged-tube", "tool": "physics:equations", "field": "", "state": "none", "word": "", "tip": ""},
+    {"title": "Electrolyte", "item": "physics/charged-tube", "tool": "physics:electrolyte", "field": "", "state": "none", "word": "", "tip": ""},
+    {"title": "Conditions", "item": "physics/charged-tube", "tool": "physics:conditions", "field": "", "state": "none", "word": "", "tip": ""},
+    {"title": "Variable names", "item": "physics/charged-tube", "tool": "physics:names", "field": "", "state": "none", "word": "", "tip": ""},
+    {"title": "Exposed values", "item": "physics/charged-tube", "tool": "physics:exposed", "field": "", "state": "none", "word": "", "tip": ""}
    ],
    "question": "",
    "held": "",
    "change": "physics",
-   "downstream": [
-    "setup@charged-tube",
-    "runs@charged-tube",
-    "results@charged-tube"
-   ]
+   "downstream": ["setup@charged-tube", "runs@charged-tube", "results@charged-tube"]
   },
   {
    "id": "setup@charged-tube",
@@ -298,33 +121,9 @@
    "link": null,
    "fork": false,
    "tools": [
-    {
-     "title": "Study setup",
-     "item": "study/charged-tube",
-     "tool": "study:setup",
-     "field": "",
-     "state": "none",
-     "word": "",
-     "tip": ""
-    },
-    {
-     "title": "Sweep",
-     "item": "study/charged-tube",
-     "tool": "study:sweep",
-     "field": "",
-     "state": "none",
-     "word": "",
-     "tip": ""
-    },
-    {
-     "title": "Solve",
-     "item": "study/charged-tube",
-     "tool": "",
-     "field": "numerics.continuation",
-     "state": "none",
-     "word": "",
-     "tip": ""
-    }
+    {"title": "Study setup", "item": "study/charged-tube", "tool": "study:setup", "field": "", "state": "none", "word": "", "tip": ""},
+    {"title": "Sweep", "item": "study/charged-tube", "tool": "study:sweep", "field": "", "state": "none", "word": "", "tip": ""},
+    {"title": "Solve", "item": "study/charged-tube", "tool": "", "field": "numerics.continuation", "state": "none", "word": "", "tip": ""}
    ],
    "question": "",
    "held": "",
@@ -345,15 +144,7 @@
    "link": null,
    "fork": false,
    "tools": [
-    {
-     "title": "Runs",
-     "item": "study/charged-tube",
-     "tool": "study:runs",
-     "field": "",
-     "state": "empty",
-     "word": "no run",
-     "tip": ""
-    }
+    {"title": "Runs", "item": "study/charged-tube", "tool": "study:runs", "field": "", "state": "empty", "word": "no run", "tip": ""}
    ],
    "question": "",
    "held": "The study is blocked. The file models/continuum/charged-tube.yaml holds “wide”. Type a length in nm: it replaces “wide”.",
@@ -384,32 +175,13 @@
   "title": "Before the run",
   "verdict": "The file models/continuum/charged-tube.yaml holds “wide”. Type a length in nm: it replaces “wide”.",
   "tone": "error",
-  "link": {
-   "title": "Go to Reservoir radius",
-   "item": "continuum/charged-tube",
-   "tool": "",
-   "field": "geometry.reservoir.radius_nm",
-   "state": "none",
-   "word": "",
-   "tip": ""
-  },
+  "link": {"title": "Go to Reservoir radius", "item": "continuum/charged-tube", "tool": "", "field": "geometry.reservoir.radius_nm", "state": "none", "word": "", "tip": ""},
   "lines": [],
   "own": [],
   "physics": []
  },
  "unrun": 0,
  "unrun_held": "Each study with no run yet is blocked, waiting or running.",
- "topics": [
-  "study:study",
-  "frame:queue",
-  "frame:project",
-  "frame:settings",
-  "frame:store",
-  "study:stale",
-  "analysis:results"
- ],
- "context": {
-  "root": "/project",
-  "study": "charged-tube"
- }
+ "topics": ["study:study", "frame:queue", "frame:project", "frame:settings", "frame:store", "study:stale", "analysis:results"],
+ "context": {"root": "/project", "study": "charged-tube"}
 }

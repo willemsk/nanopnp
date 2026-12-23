@@ -76,8 +76,9 @@ run tools through `uv run <command>`.
 - Before pushing, `gate.sh run` must pass on the exact commit tree. It runs the per-push test
   selection excluding the browser suite and the `ci`-marked tests (the slowest of both
   tiers), which run in CI once the pull request is ready rather than a draft (RUL-p822-2,
-  RUL-p1000-6, RUL-8.30-4, RUL-p988-7). It also runs the component tests where the change reaches
-  the workbench (RUL-0.1015-3).
+  RUL-p1000-6, RUL-8.30-4, RUL-p988-7). Where the change reaches the workbench, it also runs
+  the component tests except those tagged `ci`, which take over 3 s each (RUL-0.1015-3,
+  RUL-0.1015-4).
 - A main session runs the push gate via `just land`; a `/np-carry` helper only commits (§8.2.56 BF11;
   `.claude/workflow/core.md`, *Gate and push*).
 - Changes confined to Markdown, `bibliography/references.{yaml,bib}`, and `.claude/` (except

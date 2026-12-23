@@ -7,9 +7,7 @@
      "id": "pqr",
      "tone": "info",
      "title": null,
-     "lines": [
-      "A PQR file supplies the atoms and charges: nothing to prepare, align or protonate."
-     ],
+     "lines": ["A PQR file supplies the atoms and charges: nothing to prepare, align or protonate."],
      "list": null,
      "terms": null,
      "actions": [],
@@ -35,21 +33,9 @@
      "value": "charge",
      "unit": null,
      "choices": [
-      {
-       "value": "chain",
-       "label": "Chain",
-       "held": null
-      },
-      {
-       "value": "charge",
-       "label": "Residue charge",
-       "held": null
-      },
-      {
-       "value": "changed",
-       "label": "Changed residues",
-       "held": null
-      }
+      {"value": "chain", "label": "Chain", "held": null},
+      {"value": "charge", "label": "Residue charge", "held": null},
+      {"value": "changed", "label": "Changed residues", "held": null}
      ],
      "default": null,
      "changed": null,
@@ -78,26 +64,10 @@
      "value": "settings",
      "unit": null,
      "choices": [
-      {
-       "value": "settings",
-       "label": "As in the settings (Near-black)",
-       "held": null
-      },
-      {
-       "value": "near-black",
-       "label": "Near-black",
-       "held": null
-      },
-      {
-       "value": "theme",
-       "label": "The theme's",
-       "held": null
-      },
-      {
-       "value": "white",
-       "label": "White",
-       "held": null
-      }
+      {"value": "settings", "label": "As in the settings (Near-black)", "held": null},
+      {"value": "near-black", "label": "Near-black", "held": null},
+      {"value": "theme", "label": "The theme's", "held": null},
+      {"value": "white", "label": "White", "held": null}
      ],
      "default": null,
      "changed": null,
@@ -126,21 +96,9 @@
      "value": "settings",
      "unit": null,
      "choices": [
-      {
-       "value": "settings",
-       "label": "As in the settings (Positive blue, negative red)",
-       "held": null
-      },
-      {
-       "value": "blue-positive",
-       "label": "Positive blue, negative red",
-       "held": null
-      },
-      {
-       "value": "red-positive",
-       "label": "Positive red, negative blue",
-       "held": null
-      }
+      {"value": "settings", "label": "As in the settings (Positive blue, negative red)", "held": null},
+      {"value": "blue-positive", "label": "Positive blue, negative red", "held": null},
+      {"value": "red-positive", "label": "Positive red, negative blue", "held": null}
      ],
      "default": null,
      "changed": null,
@@ -162,33 +120,7 @@
      "search": false,
      "columns": null
     },
-    {
-     "id": "look.find",
-     "label": "Find a residue",
-     "kind": "text",
-     "value": null,
-     "unit": null,
-     "choices": null,
-     "default": null,
-     "changed": null,
-     "refusal": null,
-     "tone": null,
-     "help": null,
-     "terms": null,
-     "hint": "As GLU 57, 57 or A:57.",
-     "held": null,
-     "aside": null,
-     "step": null,
-     "digits": null,
-     "resets": false,
-     "accepts": null,
-     "folder": null,
-     "min": null,
-     "max": null,
-     "lines": null,
-     "search": false,
-     "columns": null
-    }
+    {"id": "look.find", "label": "Find a residue", "kind": "text", "value": null, "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "As GLU 57, 57 or A:57.", "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
    ],
    "tables": [],
    "actions": [],
@@ -203,15 +135,7 @@
     {
      "id": "layers",
      "title": null,
-     "columns": [
-      "Layer",
-      "Draws",
-      "Residues or chain",
-      "Style",
-      "Colour",
-      "One colour",
-      "Opacity"
-     ],
+     "columns": ["Layer", "Draws", "Residues or chain", "Style", "Colour", "One colour", "Opacity"],
      "rows": [
       {
        "id": "0",
@@ -225,31 +149,11 @@
          "value": "all",
          "unit": null,
          "choices": [
-          {
-           "value": "all",
-           "label": "Everything",
-           "held": null
-          },
-          {
-           "value": "chain",
-           "label": "One chain",
-           "held": null
-          },
-          {
-           "value": "charged",
-           "label": "Charged residues",
-           "held": null
-          },
-          {
-           "value": "tool",
-           "label": "The tool's residues",
-           "held": null
-          },
-          {
-           "value": "named",
-           "label": "Residues named",
-           "held": null
-          }
+          {"value": "all", "label": "Everything", "held": null},
+          {"value": "chain", "label": "One chain", "held": null},
+          {"value": "charged", "label": "Charged residues", "held": null},
+          {"value": "tool", "label": "The tool's residues", "held": null},
+          {"value": "named", "label": "Residues named", "held": null}
          ],
          "default": null,
          "changed": null,
@@ -271,33 +175,7 @@
          "search": false,
          "columns": null
         },
-        {
-         "id": "layers.0.of",
-         "label": "Residues or chain",
-         "kind": "text",
-         "value": null,
-         "unit": null,
-         "choices": null,
-         "default": null,
-         "changed": null,
-         "refusal": null,
-         "tone": null,
-         "help": null,
-         "terms": null,
-         "hint": "A chain, as A; residues, as GLU 57, 60-64.",
-         "held": null,
-         "aside": null,
-         "step": null,
-         "digits": null,
-         "resets": false,
-         "accepts": null,
-         "folder": null,
-         "min": null,
-         "max": null,
-         "lines": null,
-         "search": false,
-         "columns": null
-        },
+        {"id": "layers.0.of", "label": "Residues or chain", "kind": "text", "value": null, "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "A chain, as A; residues, as GLU 57, 60-64.", "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
         {
          "id": "layers.0.style",
          "label": "Style",
@@ -305,36 +183,12 @@
          "value": "cartoon",
          "unit": null,
          "choices": [
-          {
-           "value": "cartoon",
-           "label": "Cartoon",
-           "held": null
-          },
-          {
-           "value": "backbone",
-           "label": "Backbone",
-           "held": null
-          },
-          {
-           "value": "putty",
-           "label": "Putty",
-           "held": null
-          },
-          {
-           "value": "ball_and_stick",
-           "label": "Ball and stick",
-           "held": null
-          },
-          {
-           "value": "spacefill",
-           "label": "Spheres",
-           "held": null
-          },
-          {
-           "value": "surface",
-           "label": "Surface",
-           "held": null
-          }
+          {"value": "cartoon", "label": "Cartoon", "held": null},
+          {"value": "backbone", "label": "Backbone", "held": null},
+          {"value": "putty", "label": "Putty", "held": null},
+          {"value": "ball_and_stick", "label": "Ball and stick", "held": null},
+          {"value": "spacefill", "label": "Spheres", "held": null},
+          {"value": "surface", "label": "Surface", "held": null}
          ],
          "default": null,
          "changed": null,
@@ -363,36 +217,12 @@
          "value": "tool",
          "unit": null,
          "choices": [
-          {
-           "value": "tool",
-           "label": "As the tool colours",
-           "held": null
-          },
-          {
-           "value": "chain",
-           "label": "Chain",
-           "held": null
-          },
-          {
-           "value": "charge",
-           "label": "Residue charge",
-           "held": null
-          },
-          {
-           "value": "changed",
-           "label": "Changed residues",
-           "held": null
-          },
-          {
-           "value": "variation",
-           "label": "Variation over the frames",
-           "held": null
-          },
-          {
-           "value": "one",
-           "label": "One colour",
-           "held": null
-          }
+          {"value": "tool", "label": "As the tool colours", "held": null},
+          {"value": "chain", "label": "Chain", "held": null},
+          {"value": "charge", "label": "Residue charge", "held": null},
+          {"value": "changed", "label": "Changed residues", "held": null},
+          {"value": "variation", "label": "Variation over the frames", "held": null},
+          {"value": "one", "label": "One colour", "held": null}
          ],
          "default": null,
          "changed": null,
@@ -414,75 +244,12 @@
          "search": false,
          "columns": null
         },
-        {
-         "id": "layers.0.tint",
-         "label": "One colour",
-         "kind": "colour",
-         "value": "#b9bcc2",
-         "unit": null,
-         "choices": null,
-         "default": null,
-         "changed": null,
-         "refusal": null,
-         "tone": null,
-         "help": null,
-         "terms": null,
-         "hint": null,
-         "held": null,
-         "aside": null,
-         "step": null,
-         "digits": null,
-         "resets": false,
-         "accepts": null,
-         "folder": null,
-         "min": null,
-         "max": null,
-         "lines": null,
-         "search": false,
-         "columns": null
-        },
-        {
-         "id": "layers.0.opacity",
-         "label": "Opacity",
-         "kind": "slider",
-         "value": 1.0,
-         "unit": null,
-         "choices": null,
-         "default": null,
-         "changed": null,
-         "refusal": null,
-         "tone": null,
-         "help": null,
-         "terms": null,
-         "hint": null,
-         "held": null,
-         "aside": null,
-         "step": 0.05,
-         "digits": null,
-         "resets": false,
-         "accepts": null,
-         "folder": null,
-         "min": 0.1,
-         "max": 1.0,
-         "lines": null,
-         "search": false,
-         "columns": null
-        }
+        {"id": "layers.0.tint", "label": "One colour", "kind": "colour", "value": "#b9bcc2", "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+        {"id": "layers.0.opacity", "label": "Opacity", "kind": "slider", "value": 1.0, "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": 0.05, "digits": null, "resets": false, "accepts": null, "folder": null, "min": 0.1, "max": 1.0, "lines": null, "search": false, "columns": null}
        ],
        "pressed": null,
        "actions": [
-        {
-         "id": "remove-layer:0",
-         "label": "Remove layer 1",
-         "icon": "remove",
-         "symbol": null,
-         "primary": false,
-         "held": "A structure is drawn in one layer at least.",
-         "field": null,
-         "confirm": null,
-         "command": null,
-         "args": null
-        }
+        {"id": "remove-layer:0", "label": "Remove layer 1", "icon": "remove", "symbol": null, "primary": false, "held": "A structure is drawn in one layer at least.", "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": null
       }
@@ -493,30 +260,8 @@
     }
    ],
    "actions": [
-    {
-     "id": "add-layer",
-     "label": "Add layer",
-     "icon": null,
-     "symbol": null,
-     "primary": false,
-     "held": null,
-     "field": null,
-     "confirm": null,
-     "command": null,
-     "args": null
-    },
-    {
-     "id": "reset-layers",
-     "label": "Reset layers",
-     "icon": null,
-     "symbol": null,
-     "primary": false,
-     "held": null,
-     "field": null,
-     "confirm": null,
-     "command": null,
-     "args": null
-    }
+    {"id": "add-layer", "label": "Add layer", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null},
+    {"id": "reset-layers", "label": "Reset layers", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
    ],
    "folds": false,
    "folded": false
@@ -529,9 +274,7 @@
     {
      "id": "built",
      "title": "Built",
-     "columns": [
-      "Value"
-     ],
+     "columns": ["Value"],
      "rows": [],
      "empty": "Nothing to build.",
      "folds": false,

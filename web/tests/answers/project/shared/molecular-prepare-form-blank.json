@@ -6,30 +6,8 @@
    "fields": [],
    "tables": [],
    "actions": [
-    {
-     "id": "save-prepared",
-     "label": "Save prepared structure",
-     "icon": null,
-     "symbol": null,
-     "primary": false,
-     "held": "Name a structure file first.",
-     "field": null,
-     "confirm": null,
-     "command": null,
-     "args": null
-    },
-    {
-     "id": "build",
-     "label": "Build ensemble",
-     "icon": null,
-     "symbol": null,
-     "primary": true,
-     "held": "Name a structure file first.",
-     "field": null,
-     "confirm": null,
-     "command": null,
-     "args": null
-    }
+    {"id": "save-prepared", "label": "Save prepared structure", "icon": null, "symbol": null, "primary": false, "held": "Name a structure file first.", "field": null, "confirm": null, "command": null, "args": null},
+    {"id": "build", "label": "Build ensemble", "icon": null, "symbol": null, "primary": true, "held": "Name a structure file first.", "field": null, "confirm": null, "command": null, "args": null}
    ],
    "folds": false,
    "folded": false
@@ -57,16 +35,7 @@
      "step": null,
      "digits": null,
      "resets": false,
-     "accepts": [
-      ".pdb",
-      ".ent",
-      ".cif",
-      ".mmcif",
-      ".pdb.gz",
-      ".ent.gz",
-      ".cif.gz",
-      ".mmcif.gz"
-     ],
+     "accepts": [".pdb", ".ent", ".cif", ".mmcif", ".pdb.gz", ".ent.gz", ".cif.gz", ".mmcif.gz"],
      "folder": "/project/inputs",
      "min": null,
      "max": null,
@@ -74,33 +43,7 @@
      "search": false,
      "columns": null
     },
-    {
-     "id": "structure.source.chains",
-     "label": "Chains",
-     "kind": "text",
-     "value": "all",
-     "unit": null,
-     "choices": null,
-     "default": "all",
-     "changed": null,
-     "refusal": null,
-     "tone": null,
-     "help": null,
-     "terms": null,
-     "hint": null,
-     "held": "Name a structure file first.",
-     "aside": null,
-     "step": null,
-     "digits": null,
-     "resets": false,
-     "accepts": null,
-     "folder": null,
-     "min": null,
-     "max": null,
-     "lines": null,
-     "search": false,
-     "columns": null
-    },
+    {"id": "structure.source.chains", "label": "Chains", "kind": "text", "value": "all", "unit": null, "choices": null, "default": "all", "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": "Name a structure file first.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
     {
      "id": "structure.symmetry.point_group",
      "label": "Point group",
@@ -113,9 +56,7 @@
      "refusal": null,
      "tone": null,
      "help": "Cn for a point group of n chains in one ring.",
-     "terms": [
-      "point-group"
-     ],
+     "terms": ["point-group"],
      "hint": "C1, or Cn of the ring",
      "held": "Name a structure file first.",
      "aside": null,
@@ -137,21 +78,9 @@
      "value": "auto",
      "unit": null,
      "choices": [
-      {
-       "value": "auto",
-       "label": "auto",
-       "held": null
-      },
-      {
-       "value": "z",
-       "label": "z",
-       "held": null
-      },
-      {
-       "value": "cavity",
-       "label": "cavity",
-       "held": null
-      }
+      {"value": "auto", "label": "auto", "held": null},
+      {"value": "z", "label": "z", "held": null},
+      {"value": "cavity", "label": "cavity", "held": null}
      ],
      "default": "auto",
      "changed": null,
@@ -178,9 +107,7 @@
     {
      "id": "chains",
      "title": "Chains",
-     "columns": [
-      "Chain"
-     ],
+     "columns": ["Chain"],
      "rows": [],
      "empty": "The file is read once a structure is named.",
      "folds": true,
@@ -198,13 +125,9 @@
      "id": "cis",
      "tone": "info",
      "title": null,
-     "lines": [
-      "Name a structure file first."
-     ],
+     "lines": ["Name a structure file first."],
      "list": null,
-     "terms": [
-      "cis-and-trans"
-     ],
+     "terms": ["cis-and-trans"],
      "actions": [],
      "detail": null,
      "verdict": false,
@@ -212,87 +135,13 @@
     }
    ],
    "fields": [
-    {
-     "id": "prepare.tilt",
-     "label": "Tilt",
-     "kind": "number",
-     "value": null,
-     "unit": "°",
-     "choices": null,
-     "default": null,
-     "changed": null,
-     "refusal": null,
-     "tone": null,
-     "help": null,
-     "terms": null,
-     "hint": "Blank: the axis is estimated when the structure is saved.",
-     "held": "Name a structure file first.",
-     "aside": null,
-     "step": null,
-     "digits": null,
-     "resets": false,
-     "accepts": null,
-     "folder": null,
-     "min": null,
-     "max": null,
-     "lines": null,
-     "search": false,
-     "columns": null
-    },
-    {
-     "id": "prepare.azimuth",
-     "label": "Azimuth",
-     "kind": "number",
-     "value": null,
-     "unit": "°",
-     "choices": null,
-     "default": null,
-     "changed": null,
-     "refusal": null,
-     "tone": null,
-     "help": null,
-     "terms": null,
-     "hint": null,
-     "held": "Name a structure file first.",
-     "aside": null,
-     "step": null,
-     "digits": null,
-     "resets": false,
-     "accepts": null,
-     "folder": null,
-     "min": null,
-     "max": null,
-     "lines": null,
-     "search": false,
-     "columns": null
-    }
+    {"id": "prepare.tilt", "label": "Tilt", "kind": "number", "value": null, "unit": "°", "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "Blank: the axis is estimated when the structure is saved.", "held": "Name a structure file first.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+    {"id": "prepare.azimuth", "label": "Azimuth", "kind": "number", "value": null, "unit": "°", "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": "Name a structure file first.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
    ],
    "tables": [],
    "actions": [
-    {
-     "id": "estimate",
-     "label": "Estimate",
-     "icon": null,
-     "symbol": null,
-     "primary": false,
-     "held": "Name a structure file first.",
-     "field": null,
-     "confirm": null,
-     "command": null,
-     "args": null
-    },
-    {
-     "id": "flip",
-     "label": "Flip",
-     "icon": null,
-     "symbol": null,
-     "primary": false,
-     "held": "Name a structure file first.",
-     "field": null,
-     "confirm": null,
-     "command": null,
-     "args": null
-    }
+    {"id": "estimate", "label": "Estimate", "icon": null, "symbol": null, "primary": false, "held": "Name a structure file first.", "field": null, "confirm": null, "command": null, "args": null},
+    {"id": "flip", "label": "Flip", "icon": null, "symbol": null, "primary": false, "held": "Name a structure file first.", "field": null, "confirm": null, "command": null, "args": null}
    ],
    "folds": false,
    "folded": false
@@ -304,14 +153,9 @@
      "id": "leaflets",
      "tone": "info",
      "title": null,
-     "lines": [
-      "The registration residues' centre, or all C-alphas', sits at this height.",
-      "The leaflets drawn are study second's membrane, centred at 0 nm, 6 nm thick, set in its continuum model."
-     ],
+     "lines": ["The registration residues' centre, or all C-alphas', sits at this height.", "The leaflets drawn are study second's membrane, centred at 0 nm, 6 nm thick, set in its continuum model."],
      "list": null,
-     "terms": [
-      "registration-residues"
-     ],
+     "terms": ["registration-residues"],
      "actions": [],
      "detail": null,
      "verdict": false,
@@ -331,9 +175,7 @@
      "refusal": null,
      "tone": null,
      "help": null,
-     "terms": [
-      "registration-residues"
-     ],
+     "terms": ["registration-residues"],
      "hint": "First and last, as 164:186.",
      "held": "Name a structure file first.",
      "aside": null,
@@ -348,33 +190,7 @@
      "search": false,
      "columns": null
     },
-    {
-     "id": "prepare.centre",
-     "label": "Centre, z",
-     "kind": "number",
-     "value": null,
-     "unit": "nm",
-     "choices": null,
-     "default": null,
-     "changed": null,
-     "refusal": null,
-     "tone": null,
-     "help": null,
-     "terms": null,
-     "hint": null,
-     "held": "Name a structure file first.",
-     "aside": null,
-     "step": null,
-     "digits": null,
-     "resets": false,
-     "accepts": null,
-     "folder": null,
-     "min": null,
-     "max": null,
-     "lines": null,
-     "search": false,
-     "columns": null
-    }
+    {"id": "prepare.centre", "label": "Centre, z", "kind": "number", "value": null, "unit": "nm", "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": "Name a structure file first.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
    ],
    "tables": [],
    "actions": [],
@@ -389,9 +205,7 @@
     {
      "id": "built",
      "title": "Built",
-     "columns": [
-      "Value"
-     ],
+     "columns": ["Value"],
      "rows": [],
      "empty": "Not built yet.",
      "folds": false,

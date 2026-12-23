@@ -1,128 +1,32 @@
 {
  "title": "Case",
- "columns": [
-  "Value",
-  "Set to",
-  "Set by"
- ],
+ "columns": ["Value", "Set to", "Set by"],
  "rows": [
-  [
-   "geometry.membrane.thickness_nm",
-   "6 nm",
-   "continuum cylinder-2nm"
-  ],
-  [
-   "geometry.reservoir.radius_nm",
-   "10 nm",
-   "continuum cylinder-2nm"
-  ],
-  [
-   "geometry.pore.shape",
-   "cylinder",
-   "continuum cylinder-2nm"
-  ],
-  [
-   "geometry.pore.radius_nm",
-   "2 nm",
-   "continuum cylinder-2nm"
-  ],
-  [
-   "electrolyte.species.0.name",
-   "Na+",
-   "physics charged-tube"
-  ],
-  [
-   "electrolyte.species.0.z",
-   "1",
-   "physics charged-tube"
-  ],
-  [
-   "electrolyte.species.1.name",
-   "Cl-",
-   "physics charged-tube"
-  ],
-  [
-   "electrolyte.species.1.z",
-   "−1",
-   "physics charged-tube"
-  ],
-  [
-   "electrolyte.concentration_M",
-   "1 M",
-   "physics charged-tube"
-  ],
-  [
-   "boundary_conditions.bias_V",
-   "50 mV",
-   "physics charged-tube"
-  ],
-  [
-   "boundary_conditions.ground",
-   "cis",
-   "physics charged-tube"
-  ],
-  [
-   "physics.model",
-   "pnp-ns",
-   "physics charged-tube"
-  ],
-  [
-   "physics.solid_permittivities.protein",
-   "20",
-   "physics charged-tube"
-  ],
-  [
-   "physics.solid_permittivities.membrane",
-   "3.2",
-   "physics charged-tube"
-  ],
-  [
-   "numerics.mesh.wall_h_nm",
-   "350 pm",
-   "continuum cylinder-2nm"
-  ],
-  [
-   "numerics.mesh.maxh_nm",
-   "4 nm",
-   "continuum cylinder-2nm"
-  ]
+  ["geometry.membrane.thickness_nm", "6 nm", "continuum cylinder-2nm"],
+  ["geometry.reservoir.radius_nm", "10 nm", "continuum cylinder-2nm"],
+  ["geometry.pore.shape", "cylinder", "continuum cylinder-2nm"],
+  ["geometry.pore.radius_nm", "2 nm", "continuum cylinder-2nm"],
+  ["electrolyte.species.0.name", "Na+", "physics charged-tube"],
+  ["electrolyte.species.0.z", "1", "physics charged-tube"],
+  ["electrolyte.species.1.name", "Cl-", "physics charged-tube"],
+  ["electrolyte.species.1.z", "−1", "physics charged-tube"],
+  ["electrolyte.concentration_M", "1 M", "physics charged-tube"],
+  ["boundary_conditions.bias_V", "50 mV", "physics charged-tube"],
+  ["boundary_conditions.ground", "cis", "physics charged-tube"],
+  ["physics.model", "pnp-ns", "physics charged-tube"],
+  ["physics.solid_permittivities.protein", "20", "physics charged-tube"],
+  ["physics.solid_permittivities.membrane", "3.2", "physics charged-tube"],
+  ["numerics.mesh.wall_h_nm", "350 pm", "continuum cylinder-2nm"],
+  ["numerics.mesh.maxh_nm", "4 nm", "continuum cylinder-2nm"]
  ],
  "notes": [],
- "topics": [
-  "molecular:model",
-  "continuum:model",
-  "physics:model",
-  "study:study",
-  "frame:queue"
- ],
+ "topics": ["molecular:model", "continuum:model", "physics:model", "study:study", "frame:queue"],
  "keys": null,
  "picked": [],
  "filter": true,
- "writes": {
-  "pick": null,
-  "edit": null,
-  "paste": null,
-  "fold": null
- },
+ "writes": {"pick": null, "edit": null, "paste": null, "fold": null},
  "context": {},
- "groups": [
-  "geometry",
-  "geometry",
-  "geometry",
-  "geometry",
-  "electrolyte",
-  "electrolyte",
-  "electrolyte",
-  "electrolyte",
-  "electrolyte",
-  "boundary_conditions",
-  "boundary_conditions",
-  "physics",
-  "physics",
-  "physics",
-  "numerics",
-  "numerics"
- ],
+ "groups": ["geometry", "geometry", "geometry", "geometry", "electrolyte", "electrolyte", "electrolyte", "electrolyte", "electrolyte", "boundary_conditions", "boundary_conditions", "physics", "physics", "physics", "numerics", "numerics"],
  "tips": null,
  "values": null,
  "edits": null,

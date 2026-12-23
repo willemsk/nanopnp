@@ -8,10 +8,7 @@
    "label": "Cis face",
    "axis": "z",
    "at_nm": 1.4,
-   "span_nm": [
-    5.2,
-    30.0
-   ],
+   "span_nm": [5.2, 30.0],
    "text": "Cis face at z = 1.4 nm: thickness 2.8 nm",
    "relative": false
   },
@@ -20,10 +17,7 @@
    "label": "Trans face",
    "axis": "z",
    "at_nm": -1.4,
-   "span_nm": [
-    3.8,
-    30.0
-   ],
+   "span_nm": [3.8, 30.0],
    "text": "Trans face at z = −1.4 nm: thickness 2.8 nm",
    "relative": false
   },
@@ -32,10 +26,7 @@
    "label": "Membrane centre",
    "axis": "z",
    "at_nm": 0.0,
-   "span_nm": [
-    4.5,
-    30.0
-   ],
+   "span_nm": [4.5, 30.0],
    "text": "Membrane centre at z = 0 nm: centre 0 nm",
    "relative": true
   },
@@ -44,36 +35,13 @@
    "label": "Reservoir edge",
    "axis": "r",
    "at_nm": 30.0,
-   "span_nm": [
-    -1.4,
-    1.4
-   ],
+   "span_nm": [-1.4, 1.4],
    "text": "Reservoir edge at r = 30 nm: radius 30 nm",
    "relative": false
   }
  ],
  "tools": [],
- "writes": {
-  "probe": null,
-  "cut": null,
-  "vertex": null,
-  "handle": "continuum/handle",
-  "pick": "continuum/pick",
-  "clear": null,
-  "choose": null,
-  "insert": null,
-  "remove": null,
-  "select": null,
-  "shift": null,
-  "tool": null,
-  "paste": null
- },
- "topics": [
-  "continuum:model"
- ],
- "context": {
-  "root": "/project",
-  "model": "charged-tube",
-  "tool": "region"
- }
+ "writes": {"probe": null, "cut": null, "vertex": null, "handle": "continuum/handle", "pick": "continuum/pick", "clear": null, "choose": null, "insert": null, "remove": null, "select": null, "shift": null, "tool": null, "paste": null},
+ "topics": ["continuum:model"],
+ "context": {"root": "/project", "model": "charged-tube", "tool": "region"}
 }

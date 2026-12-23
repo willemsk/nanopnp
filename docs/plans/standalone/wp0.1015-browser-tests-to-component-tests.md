@@ -4,7 +4,7 @@
 choice against the recommended Fable. One helper drafted it at `fe7c083` and finished it at `ef4b195`, resumed with the
 author's three answers; a fresh helper, Opus 5.6 at high, applied [the review's ten
 findings](../../code_reviews/wp0.1015.md) at `e7ab1bd`. Inherits
-[WP8.30](../phase-8/wp8.30-the-gui-tests-made-fast-and-steady.md)'s browser suite and its rules. Next step: item 13, by `/np-carry wp 0.1015`.
+[WP8.30](../phase-8/wp8.30-the-gui-tests-made-fast-and-steady.md)'s browser suite and its rules. Next step: item 14, by `/np-carry wp 0.1015`.
 
 This plan has no parent phase plan:
 [RUL-0.1015-1](../../../specification/history/wp0.1015-browser-tests-to-component-tests.md) sets its scope.
@@ -16,11 +16,12 @@ This plan has no parent phase plan:
 tests that draw one part of the page, in the same kind of browser, from answers recorded from the workbench's server.
 The 65 that stay open every screen on live data, edit or build in each suite, and check reloads, restarts, two tabs and
 plugins. The tests that stay take about 9 minutes of machine time on a pull request instead of 50, and the new ones
-about two. The new tests also run before a push that changes the workbench, so a broken screen stops that push.
+about two. Those that take at most 3 seconds also run before a push that changes the workbench, so most broken screens
+stop that push.
 
 **Cost.** About 3 to 4 sessions, 10 to 16 agent hours and 8 times you act, among them the merges of this plan and of
-three linked pull requests. A push that changes the workbench takes about a minute and a half longer, where you were
-told one. One new test tool, for development only.
+three linked pull requests. A push that changes the workbench will take an estimated 6 minutes. One new test tool, for
+development only.
 
 **What could go wrong.** A fault that shows only when one screen meets the live server can slip past; you would see it
 in use. The recorded answers could fall behind the server; a test fails when a field, a column or a label differs,
@@ -57,7 +58,8 @@ browser test covers today, and the front end's speed.
    test, by the lists in the items' commit bodies, at review.
 3. A recorded answer that differs from what the server gives on the same state, in its keys, its fields, tools,
    columns, titles or labels, or its model, fails a Tier 1 test (VER-122). Numbers and running text are not compared.
-4. The component suite passes in its own CI leg, and in the push gate for a change that reaches the workbench.
+4. The component suite passes in its own CI leg, and its tests of at most 3 s in the push gate for a change that
+   reaches the workbench.
 5. The browser legs fall from eight to two, and five runs of one head pass with no test rerun. The times before and
    after are recorded and gate nothing, as RUL-P8.5-3 has it.
 
@@ -74,7 +76,7 @@ rule once part 1 has merged.
 
 **Dependencies.** WP8.28's merge. **Requirements.** VER-122, new; VER-102 to VER-108, VER-112, VER-115 to VER-118 and
 VER-120, whose claims about the page change their place and not their content; VER-78, VER-79 (d); CON-09; §7.1, §7.6;
-RUL-0.1015-1 to RUL-0.1015-3, RUL-8.30-4, RUL-8.30-6, RUL-P8.5-3, RUL-P8.5-4, RUL-p1000-6. No open `OPN-` item lies in
+RUL-0.1015-1 to RUL-0.1015-4, RUL-8.30-4, RUL-8.30-6, RUL-P8.5-3, RUL-P8.5-4, RUL-p1000-6. No open `OPN-` item lies in
 its area.
 
 **The specification, amended by this plan's commit:** VER-122 defined, with its row in §7.2 and its lines in the
@@ -87,7 +89,7 @@ VER-79 (d), item 4 §7.6, items 9 and 10 the matrix's paths.
 |---|---|---|
 | D1. What stays on the real workbench | A browser test stays only where its claim needs the page and the server together: every tool of a state drawn from live answers; one edit and one build per suite, followed to the file or the store; what outlives a page (a reload, a second tab, a restart, a cut stream, a rebuild); an installed plugin, the console, Comment Mode and the QA agent; a file the server renders; and the window's picture against the browser's own. *What stays* lists the 66 | The page's half and the server's half of every other claim can each be checked alone, and faster; ruled by the author (RUL-0.1015-1) |
 | D2. The tool | Vitest 5.1.2 in its browser mode, in headless Chromium through Playwright 1.65.2: `vitest`, `@vitest/browser-playwright` and `playwright`, development packages of `web/` alone | 147 of those that move need a layout, a canvas or a drag, which a simulated page lacks; measured, a real Chromium is as fast; ruled by the author (RUL-0.1015-2) |
-| D3. Where it runs | A leg of its own on every ready pull request, `tests (web)`; and in the push gate where the change reaches `web/`, `src/nanopnp/gui/` or `docs/design/tokens.css` | A draft runs no test, so a broken screen would first be seen once the pull request is ready. The author was told about a minute more a push; the estimate is now a minute and a half, and a stage that takes over two minutes on four cores at item 13 or 23 is put to the author; ruled by the author (RUL-0.1015-3) |
+| D3. Where it runs | A leg of its own on every ready pull request, `tests (web)`; and in the push gate where the change reaches `web/`, `src/nanopnp/gui/` or `docs/design/tokens.css`, less the tests tagged `ci`, each over 3 s | A draft runs no test, so a broken screen would first be seen once the pull request is ready. The author was told about a minute more a push. At item 13 the stage took over two minutes on four cores, and the author chose the quick tests alone; `gate.sh` says where it passes two minutes again; ruled by the author (RUL-0.1015-3, RUL-0.1015-4) |
 | D4. The answers | Recorded from the real server and committed under `web/tests/answers/<suite>/<state>/`, one folder with its own index for each suite, or `gallery`, `panes` and `project`, and each state its tests need; 8 MB at most in all. Every answer of a folder comes from that one state. A Tier 1 test holds each to a live read of its state (VER-122): the same keys, the same ids, columns, titles and labels in the same order, and the same model of the server's; the glossary and the list of settings are equal | A hand-written answer drifts unseen; a live one brings back the server's cost. Answers of two states would describe two projects on one page. Numbers and running text are not compared, because a mesh and a run's time move; decided by the plan |
 | D5. Two ways to mount | `mountView` draws one view over a stand-in for the plugin interface; `openPage` starts the whole page over one folder's recorded answers, once per test file, and `fresh()` takes it back to where it started before each test | The shared views need nothing of the frame. The frame's modules are singletons of the page, and a start for each test would cost 1.7 s where `fresh()` costs 0.2 s; decided by the plan |
 | D6. A moved test is split, not dropped | What it asserts of the page goes to the component test; what it asserts of a file, a scene or the library goes to the suite's `_side` test in Tier 1, unless one there already asserts it. The item's commit body lists each moved test with both places | *Regression discipline*: no kept test is weakened; decided by the plan |
@@ -191,6 +193,8 @@ build 1243.
   `project/charged-tube` shown alone took 2.7 s in Meso and Molecular, 0.9 s elsewhere) and up to 700 s (the browser
   tests' seconds times the ratio of the views' or the frame's moved tests), so the stage would take about 5 minutes,
   between 4 and 7.
+- Two more runs of all 180, before the tags, gave 32 and 29 tests over 3 s, and 34 took over 3 s in one or the other.
+  Those 34 carry `ci`; the other 146 took 41 s, run alone.
 - `actions/upload-artifact` leaves out a hidden folder unless `include-hidden-files` is set.
 
 **D4, the answers.**
@@ -446,7 +450,10 @@ form of the tool the page starts on. A test that changes one of these stands in 
 4. Wait with `expect.element`, `expect.poll` or `vi.waitFor`, never a timer. A value shown is compared with the answer's
    own text.
 5. Run the file twice more with `--sequence.shuffle.tests`, so that no test leans on the one before it.
-6. Delete the browser test in the same commit, and list `name | component file | Tier 1 test` in the body.
+6. Give each test that takes over 3 s in a run of every component test the tag `ci`, `{ tags: ["ci"] }` after its title
+   (RUL-0.1015-4), by the `duration` that `uv run just web-test --reporter=json --outputFile=<file>` writes. A lane
+   shares the computer with the other, so it tags by a run of its own files, and the join runs them all and corrects.
+7. Delete the browser test in the same commit, and list `name | component file | Tier 1 test` in the body.
 
 A test that proves to need both sides stays and joins *What stays*, and the body says why.
 
@@ -458,8 +465,8 @@ comm -23 <(git grep -hoE '^def test_\w+' "$B" -- tests/gui | cut -c5- | sort -u)
 ```
 
 **Item 4, the gate and CI.** In `gate.sh run`, after `just web`: where the changed paths its prose check reads match
-`^(web/|src/nanopnp/gui/|docs/design/tokens\.css$)`, `check "component tests" uv run just web-test`, whose failure over
-a missing browser adds "Install it with `uv run playwright install chromium`, or name one in NANOPNP_CHROMIUM." In
+`^(web/|src/nanopnp/gui/|docs/design/tokens\.css$)`, `check "component tests" uv run just web-test`, from item 13 with
+`--tags-filter=!ci` (RUL-0.1015-4), whose failure over a missing browser adds "Install it with `uv run playwright install chromium`, or name one in NANOPNP_CHROMIUM." In
 `ci.yml`, the matrix gains `- shard: web`, for which the browser is installed as for a `gui-` leg, `just web` and pytest
 are skipped, and `uv run just web-test --browser.trace=retain-on-failure` runs; a failure uploads `web/.vitest/`, which
 holds the traces and the screenshots, with `include-hidden-files: true`. The texts that say where a GUI test goes and
@@ -527,8 +534,8 @@ The counts are those of `fe7c083`, with WP8.28's tests added in items 2 and 18.
   `web/tests/answers/project/`: the project tree's and the map's 7 tests moved (D4, D6, D7); done when the four,
   `tests/tier1/gui/test_gui_answers.py` and `tests/gui/frame/test_gui_tree.py` pass. **Executor:** np-builder, lane B
 - [x] 12. Join lanes A and B (D10); done when both lanes' commits are on the branch and it lands. **Executor:** main
-- [ ] 13. Close part 2, with the component stage's time read from the land's log (D3, D9); done when it lands and its
-  pull request is open. **Executor:** main
+- [x] 13. Close part 2, with the component stage's time read from the land's log and the author's answer to it built
+  (D3, D9; RUL-0.1015-4); done when it lands and its pull request is open. **Executor:** main
 - [ ] 14. Meso's 24 tests moved: `web/tests/suites/meso.test.ts` and `meso.charged-tube.test.ts`,
   `web/tests/answers/meso/` (D4, D6, D7); done when both,
   `tests/tier1/gui/test_gui_answers.py`, `tests/tier1/gui/test_gui_meso_side.py` and
@@ -554,7 +561,8 @@ The counts are those of `fe7c083`, with WP8.28's tests added in items 2 and 18.
 - [ ] 20. The Library's 8 (D6, D7); done when `web/tests/suites/library.test.ts`, `tests/tier1/gui/test_gui_answers.py`,
   `tests/tier1/gui/test_gui_library_side.py` and `tests/gui/suites/test_gui_library.py` pass. **Executor:** np-builder,
   lane B
-- [ ] 21. Join lanes A and B (D10); done when both lanes' commits are on the branch and it lands. **Executor:** main
+- [ ] 21. Join lanes A and B (D10), the tag `ci` checked by a run of every component test; done when both lanes' commits
+  are on the branch and it lands. **Executor:** main
 - [ ] 22. `.github/workflows/ci.yml`: legs `gui-1` and `gui-2` alone; the helpers of `tests/gui/gui_*.py` that no test
   uses deleted; `tests/ci_tests.txt` recorded again by `uv run just ci-tests`; `tests/README.md`'s leg names (D3); done
   when `tests/gui/states/` passes and the land's push gate does. **Executor:** main

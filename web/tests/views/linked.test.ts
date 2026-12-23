@@ -92,7 +92,9 @@ async function pressed(find: () => HTMLElement | null): Promise<void> {
 const focusedField = (): string | null =>
   document.activeElement?.closest<HTMLElement>("[data-region='properties'] [data-field]")?.dataset.field ?? null;
 
-test("test_ver103_d_while_a_cut_is_dragged_the_plot_that_follows_it_draws_again_before_release", async () => {
+test("test_ver103_d_while_a_cut_is_dragged_the_plot_that_follows_it_draws_again_before_release", {
+  tags: ["ci"],
+}, async () => {
   // The curve along the cut at `r_nm`, or where the cut stands: its values are the recorded one's, each moved by r.
   const recorded = page.answers[CUT] as PlotScene;
   const marks = page.answers[MARKS] as Marks;
@@ -170,7 +172,7 @@ test("test_ver103_h_a_map_moved_hidden_and_shown_again_is_mounted_once_and_keeps
   expect(page.errors).toEqual([]);
 });
 
-test("test_ver103_h_a_molecule_moved_hidden_and_shown_keeps_its_one_mount_and_canvas", async () => {
+test("test_ver103_h_a_molecule_moved_hidden_and_shown_keeps_its_one_mount_and_canvas", { tags: ["ci"] }, async () => {
   const molecule = await open("views:molecule", "molecule");
   const drawn = () => page.probe(molecule) as Record<string, unknown>;
   await eventually(() => [drawn().busy, Number(drawn().loads) > 0]).toEqual([false, true]);

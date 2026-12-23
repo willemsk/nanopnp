@@ -1,402 +1,84 @@
 {
-  "plugin": null,
-  "answers": {
-    "api/plugins": {
-      "file": "plugins.json",
-      "type": "json",
-      "model": "gui.workbench.app.Listing"
-    },
-    "frame/project": {
-      "file": "project.json",
-      "type": "json",
-      "model": "gui.workbench.frame.ProjectView"
-    },
-    "frame/tree": {
-      "file": "tree.json",
-      "type": "json",
-      "model": "gui.web.tree.TreeView"
-    },
-    "frame/marks": {
-      "file": "marks.json",
-      "type": "json",
-      "model": "gui.web.tree.MarksView"
-    },
-    "frame/problems": {
-      "file": "problems.json",
-      "type": "json",
-      "model": "gui.workbench.frame.ProblemView[]"
-    },
-    "frame/changes": {
-      "file": "changes.json",
-      "type": "json",
-      "model": "gui.workbench.frame.ChangedItem[]"
-    },
-    "frame/queue": {
-      "file": "queue.json",
-      "type": "json",
-      "model": "gui.workbench.frame.QueueView"
-    },
-    "frame/log?after=0": {
-      "file": "log.json",
-      "type": "json",
-      "model": "gui.workbench.frame.LogLines"
-    },
-    "frame/settings": {
-      "file": "settings.json",
-      "type": "json",
-      "model": "gui.workbench.frame.SettingView[]"
-    },
-    "frame/theme": {
-      "file": "theme.json",
-      "type": "json",
-      "model": "gui.workbench.frame.ThemeView"
-    },
-    "frame/glossary": {
-      "file": "glossary.json",
-      "type": "json",
-      "model": "gui.workbench.frame.Term[]"
-    },
-    "frame/history": {
-      "file": "history.json",
-      "type": "json",
-      "model": null
-    },
-    "frame/workspace": {
-      "file": "workspace.json",
-      "type": "json",
-      "model": "io.project.Workspace"
-    },
-    "analysis/tools": {
-      "file": "analysis-tools.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ToolEntry[]"
-    },
-    "analysis/tree": {
-      "file": "analysis-tree.json",
-      "type": "json",
-      "model": null
-    },
-    "continuum/states": {
-      "file": "continuum-states.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ToolState{}"
-    },
-    "continuum/tools": {
-      "file": "continuum-tools.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ToolEntry[]"
-    },
-    "meso/states": {
-      "file": "meso-states.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ToolState{}"
-    },
-    "meso/tools": {
-      "file": "meso-tools.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ToolEntry[]"
-    },
-    "molecular/states": {
-      "file": "molecular-states.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ToolState{}"
-    },
-    "molecular/tools": {
-      "file": "molecular-tools.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ToolEntry[]"
-    },
-    "physics/tools": {
-      "file": "physics-tools.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ToolEntry[]"
-    },
-    "study/states": {
-      "file": "study-states.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ToolState{}"
-    },
-    "study/tools": {
-      "file": "study-tools.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ToolEntry[]"
-    },
-    "continuum/exposed?model=charged-tube&tool=exposed": {
-      "file": "continuum-exposed-charged-tube-exposed.json",
-      "type": "json",
-      "model": "gui.workbench.scenes.TableScene"
-    },
-    "continuum/marks?model=charged-tube&tool=mesh": {
-      "file": "continuum-marks-charged-tube-mesh.json",
-      "type": "json",
-      "model": "gui.workbench.scenes.Marks"
-    },
-    "continuum/marks?model=charged-tube&tool=region": {
-      "file": "continuum-marks-charged-tube-region.json",
-      "type": "json",
-      "model": "gui.workbench.scenes.Marks"
-    },
-    "continuum/mesh?model=charged-tube&tool=mesh": {
-      "file": "continuum-mesh-charged-tube-mesh.bin",
-      "type": "arrays",
-      "model": "gui.workbench.scenes.MapHead"
-    },
-    "continuum/pane?item=continuum/charged-tube&tool=continuum:exposed": {
-      "file": "continuum-exposed-form-charged-tube.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ServedForm"
-    },
-    "continuum/pane?item=continuum/charged-tube&tool=continuum:mesh": {
-      "file": "continuum-mesh-form-charged-tube.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ServedForm"
-    },
-    "continuum/pane?item=continuum/charged-tube&tool=continuum:region": {
-      "file": "continuum-region-form-charged-tube.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ServedForm"
-    },
-    "continuum/quality?model=charged-tube&tool=mesh": {
-      "file": "continuum-quality-charged-tube-mesh.json",
-      "type": "json",
-      "model": "gui.workbench.scenes.PlotScene"
-    },
-    "continuum/region?model=charged-tube&tool=region": {
-      "file": "continuum-region-charged-tube-region.bin",
-      "type": "arrays",
-      "model": "gui.workbench.scenes.MapHead"
-    },
-    "meso/map?model=charged-tube": {
-      "file": "meso-map-charged-tube.bin",
-      "type": "arrays",
-      "model": "gui.workbench.scenes.MapHead"
-    },
-    "meso/marks?model=charged-tube": {
-      "file": "meso-marks-charged-tube.json",
-      "type": "json",
-      "model": "gui.workbench.scenes.Marks"
-    },
-    "meso/pane?item=continuum/charged-tube&tool=meso:charge": {
-      "file": "meso-charge-form-charged-tube.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ServedForm"
-    },
-    "meso/pane?item=continuum/charged-tube&tool=meso:density": {
-      "file": "meso-density-form-charged-tube.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ServedForm"
-    },
-    "meso/pane?item=continuum/charged-tube&tool=meso:outline": {
-      "file": "meso-outline-form-charged-tube.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ServedForm"
-    },
-    "meso/residues?model=charged-tube": {
-      "file": "meso-residues-charged-tube.json",
-      "type": "json",
-      "model": "gui.workbench.scenes.TableScene"
-    },
-    "meso/scene?model=charged-tube": {
-      "file": "meso-scene-charged-tube.json",
-      "type": "json",
-      "model": "gui.workbench.scenes.MoleculeScene"
-    },
-    "meso/vertices?model=charged-tube": {
-      "file": "meso-vertices-charged-tube.json",
-      "type": "json",
-      "model": "gui.workbench.scenes.TableScene"
-    },
-    "molecular/exposed?model=charged-tube": {
-      "file": "molecular-exposed-charged-tube.json",
-      "type": "json",
-      "model": "gui.workbench.scenes.TableScene"
-    },
-    "molecular/file?by=charge&model=charged-tube&v=613a2f083d5d-c6c5077bdeb3&what=colours": {
-      "file": "molecular-file-charge-charged-tube-colours.txt",
-      "type": "file",
-      "model": null,
-      "media": "application/json"
-    },
-    "molecular/file?frame=0&model=charged-tube&v=613a2f083d5d&what=structure": {
-      "file": "molecular-file-charged-tube-structure.pdb",
-      "type": "file",
-      "model": null,
-      "media": "chemical/x-pdb"
-    },
-    "molecular/groups?model=charged-tube": {
-      "file": "molecular-groups-charged-tube.json",
-      "type": "json",
-      "model": "gui.workbench.scenes.TableScene"
-    },
-    "molecular/pane?item=molecular/charged-tube&tool=molecular:edit": {
-      "file": "molecular-edit-form-charged-tube.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ServedForm"
-    },
-    "molecular/pane?item=molecular/charged-tube&tool=molecular:ensemble": {
-      "file": "molecular-ensemble-form-charged-tube.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ServedForm"
-    },
-    "molecular/pane?item=molecular/charged-tube&tool=molecular:exposed": {
-      "file": "molecular-exposed-form-charged-tube.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ServedForm"
-    },
-    "molecular/pane?item=molecular/charged-tube&tool=molecular:prepare": {
-      "file": "molecular-prepare-form-charged-tube.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ServedForm"
-    },
-    "molecular/pane?item=molecular/charged-tube&tool=molecular:protonation": {
-      "file": "molecular-protonation-form-charged-tube.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ServedForm"
-    },
-    "molecular/pane?item=molecular/charged-tube&tool=molecular:view": {
-      "file": "molecular-view-form-charged-tube.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ServedForm"
-    },
-    "molecular/rmsd?model=charged-tube": {
-      "file": "molecular-rmsd-charged-tube.json",
-      "type": "json",
-      "model": "gui.workbench.scenes.PlotScene"
-    },
-    "molecular/scene?model=charged-tube&part=orientation": {
-      "file": "molecular-scene-charged-tube-orientation.json",
-      "type": "json",
-      "model": "gui.workbench.scenes.MoleculeScene"
-    },
-    "molecular/scene?model=charged-tube&part=structure": {
-      "file": "molecular-scene-charged-tube.json",
-      "type": "json",
-      "model": "gui.workbench.scenes.MoleculeScene"
-    },
-    "molecular/titration?model=charged-tube": {
-      "file": "molecular-titration-charged-tube.json",
-      "type": "json",
-      "model": "gui.workbench.scenes.PlotScene"
-    },
-    "physics/conditions?model=charged-tube": {
-      "file": "physics-conditions-charged-tube.bin",
-      "type": "arrays",
-      "model": "gui.workbench.scenes.MapHead"
-    },
-    "physics/electrolyte?model=charged-tube": {
-      "like": "gallery/solved:gallery/chart?which=electrolyte",
-      "type": "json",
-      "model": "gui.workbench.scenes.PlotScene"
-    },
-    "physics/equations?model=charged-tube": {
-      "file": "physics-equations-charged-tube.json",
-      "type": "json",
-      "model": "gui.workbench.scenes.EquationsScene"
-    },
-    "physics/exposed?model=charged-tube": {
-      "file": "physics-exposed-charged-tube.json",
-      "type": "json",
-      "model": "gui.workbench.scenes.TableScene"
-    },
-    "physics/marks?model=charged-tube": {
-      "file": "physics-marks-charged-tube.json",
-      "type": "json",
-      "model": "gui.workbench.scenes.Marks"
-    },
-    "physics/names?model=charged-tube": {
-      "file": "physics-names-charged-tube.json",
-      "type": "json",
-      "model": "gui.workbench.scenes.TableScene"
-    },
-    "physics/pane?item=physics/charged-tube&tool=physics:conditions": {
-      "file": "physics-conditions-form-charged-tube.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ServedForm"
-    },
-    "physics/pane?item=physics/charged-tube&tool=physics:electrolyte": {
-      "file": "physics-electrolyte-form-charged-tube.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ServedForm"
-    },
-    "physics/pane?item=physics/charged-tube&tool=physics:equations": {
-      "file": "physics-equations-form-charged-tube.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ServedForm"
-    },
-    "physics/pane?item=physics/charged-tube&tool=physics:exposed": {
-      "file": "physics-exposed-form-charged-tube.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ServedForm"
-    },
-    "physics/pane?item=physics/charged-tube&tool=physics:names": {
-      "file": "physics-names-form-charged-tube.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ServedForm"
-    },
-    "study/case?study=charged-tube": {
-      "file": "study-case-charged-tube.json",
-      "type": "json",
-      "model": "gui.workbench.scenes.TableScene"
-    },
-    "study/convergence?study=charged-tube": {
-      "file": "study-convergence-charged-tube.json",
-      "type": "json",
-      "model": "gui.workbench.scenes.PlotScene"
-    },
-    "study/differences?study=charged-tube": {
-      "file": "study-differences-charged-tube.json",
-      "type": "json",
-      "model": "gui.workbench.scenes.TableScene"
-    },
-    "study/manifest?study=charged-tube": {
-      "file": "study-manifest-charged-tube.json",
-      "type": "json",
-      "model": "gui.workbench.scenes.TableScene"
-    },
-    "study/map?study=": {
-      "file": "study-map.json",
-      "type": "json",
-      "model": "gui.workbench.suites.study.MapScene"
-    },
-    "study/map?study=charged-tube": {
-      "file": "study-map-charged-tube.json",
-      "type": "json",
-      "model": "gui.workbench.suites.study.MapScene"
-    },
-    "study/pane?item=study/charged-tube&tool=study:overview": {
-      "file": "study-overview-form-charged-tube.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ServedForm"
-    },
-    "study/pane?item=study/charged-tube&tool=study:runs": {
-      "file": "study-runs-form-charged-tube.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ServedForm"
-    },
-    "study/pane?item=study/charged-tube&tool=study:setup": {
-      "file": "study-setup-form-charged-tube.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ServedForm"
-    },
-    "study/pane?item=study/charged-tube&tool=study:sweep": {
-      "file": "study-sweep-form-charged-tube.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ServedForm"
-    },
-    "study/points?study=charged-tube": {
-      "file": "study-points-charged-tube.json",
-      "type": "json",
-      "model": "gui.workbench.scenes.TableScene"
-    },
-    "study/rungs?study=charged-tube": {
-      "file": "study-rungs-charged-tube.json",
-      "type": "json",
-      "model": "gui.workbench.scenes.TableScene"
-    },
-    "study/runs?study=charged-tube": {
-      "file": "study-runs-charged-tube.json",
-      "type": "json",
-      "model": "gui.workbench.scenes.TableScene"
-    }
-  }
+ "plugin": null,
+ "answers": {
+  "api/plugins": {"file": "plugins.json", "type": "json", "model": "gui.workbench.app.Listing"},
+  "frame/project": {"file": "project.json", "type": "json", "model": "gui.workbench.frame.ProjectView"},
+  "frame/tree": {"file": "tree.json", "type": "json", "model": "gui.web.tree.TreeView"},
+  "frame/marks": {"file": "marks.json", "type": "json", "model": "gui.web.tree.MarksView"},
+  "frame/problems": {"file": "problems.json", "type": "json", "model": "gui.workbench.frame.ProblemView[]"},
+  "frame/changes": {"file": "changes.json", "type": "json", "model": "gui.workbench.frame.ChangedItem[]"},
+  "frame/queue": {"file": "queue.json", "type": "json", "model": "gui.workbench.frame.QueueView"},
+  "frame/log?after=0": {"file": "log.json", "type": "json", "model": "gui.workbench.frame.LogLines"},
+  "frame/settings": {"file": "settings.json", "type": "json", "model": "gui.workbench.frame.SettingView[]"},
+  "frame/theme": {"file": "theme.json", "type": "json", "model": "gui.workbench.frame.ThemeView"},
+  "frame/glossary": {"file": "glossary.json", "type": "json", "model": "gui.workbench.frame.Term[]"},
+  "frame/history": {"file": "history.json", "type": "json", "model": null},
+  "frame/workspace": {"file": "workspace.json", "type": "json", "model": "io.project.Workspace"},
+  "analysis/tools": {"file": "analysis-tools.json", "type": "json", "model": "gui.workbench.forms.ToolEntry[]"},
+  "analysis/tree": {"file": "analysis-tree.json", "type": "json", "model": null},
+  "continuum/states": {"file": "continuum-states.json", "type": "json", "model": "gui.workbench.forms.ToolState{}"},
+  "continuum/tools": {"file": "continuum-tools.json", "type": "json", "model": "gui.workbench.forms.ToolEntry[]"},
+  "meso/states": {"file": "meso-states.json", "type": "json", "model": "gui.workbench.forms.ToolState{}"},
+  "meso/tools": {"file": "meso-tools.json", "type": "json", "model": "gui.workbench.forms.ToolEntry[]"},
+  "molecular/states": {"file": "molecular-states.json", "type": "json", "model": "gui.workbench.forms.ToolState{}"},
+  "molecular/tools": {"file": "molecular-tools.json", "type": "json", "model": "gui.workbench.forms.ToolEntry[]"},
+  "physics/tools": {"file": "physics-tools.json", "type": "json", "model": "gui.workbench.forms.ToolEntry[]"},
+  "study/states": {"file": "study-states.json", "type": "json", "model": "gui.workbench.forms.ToolState{}"},
+  "study/tools": {"file": "study-tools.json", "type": "json", "model": "gui.workbench.forms.ToolEntry[]"},
+  "continuum/exposed?model=charged-tube&tool=exposed": {"file": "continuum-exposed-charged-tube-exposed.json", "type": "json", "model": "gui.workbench.scenes.TableScene"},
+  "continuum/marks?model=charged-tube&tool=mesh": {"file": "continuum-marks-charged-tube-mesh.json", "type": "json", "model": "gui.workbench.scenes.Marks"},
+  "continuum/marks?model=charged-tube&tool=region": {"file": "continuum-marks-charged-tube-region.json", "type": "json", "model": "gui.workbench.scenes.Marks"},
+  "continuum/mesh?model=charged-tube&tool=mesh": {"file": "continuum-mesh-charged-tube-mesh.bin", "type": "arrays", "model": "gui.workbench.scenes.MapHead"},
+  "continuum/pane?item=continuum/charged-tube&tool=continuum:exposed": {"file": "continuum-exposed-form-charged-tube.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "continuum/pane?item=continuum/charged-tube&tool=continuum:mesh": {"file": "continuum-mesh-form-charged-tube.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "continuum/pane?item=continuum/charged-tube&tool=continuum:region": {"file": "continuum-region-form-charged-tube.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "continuum/quality?model=charged-tube&tool=mesh": {"file": "continuum-quality-charged-tube-mesh.json", "type": "json", "model": "gui.workbench.scenes.PlotScene"},
+  "continuum/region?model=charged-tube&tool=region": {"file": "continuum-region-charged-tube-region.bin", "type": "arrays", "model": "gui.workbench.scenes.MapHead"},
+  "meso/map?model=charged-tube": {"file": "meso-map-charged-tube.bin", "type": "arrays", "model": "gui.workbench.scenes.MapHead"},
+  "meso/marks?model=charged-tube": {"file": "meso-marks-charged-tube.json", "type": "json", "model": "gui.workbench.scenes.Marks"},
+  "meso/pane?item=continuum/charged-tube&tool=meso:charge": {"file": "meso-charge-form-charged-tube.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "meso/pane?item=continuum/charged-tube&tool=meso:density": {"file": "meso-density-form-charged-tube.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "meso/pane?item=continuum/charged-tube&tool=meso:outline": {"file": "meso-outline-form-charged-tube.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "meso/residues?model=charged-tube": {"file": "meso-residues-charged-tube.json", "type": "json", "model": "gui.workbench.scenes.TableScene"},
+  "meso/scene?model=charged-tube": {"file": "meso-scene-charged-tube.json", "type": "json", "model": "gui.workbench.scenes.MoleculeScene"},
+  "meso/vertices?model=charged-tube": {"file": "meso-vertices-charged-tube.json", "type": "json", "model": "gui.workbench.scenes.TableScene"},
+  "molecular/exposed?model=charged-tube": {"file": "molecular-exposed-charged-tube.json", "type": "json", "model": "gui.workbench.scenes.TableScene"},
+  "molecular/file?by=charge&model=charged-tube&v=613a2f083d5d-c6c5077bdeb3&what=colours": {"file": "molecular-file-charge-charged-tube-colours.txt", "type": "file", "model": null, "media": "application/json"},
+  "molecular/file?frame=0&model=charged-tube&v=613a2f083d5d&what=structure": {"file": "molecular-file-charged-tube-structure.pdb", "type": "file", "model": null, "media": "chemical/x-pdb"},
+  "molecular/groups?model=charged-tube": {"file": "molecular-groups-charged-tube.json", "type": "json", "model": "gui.workbench.scenes.TableScene"},
+  "molecular/pane?item=molecular/charged-tube&tool=molecular:edit": {"file": "molecular-edit-form-charged-tube.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "molecular/pane?item=molecular/charged-tube&tool=molecular:ensemble": {"file": "molecular-ensemble-form-charged-tube.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "molecular/pane?item=molecular/charged-tube&tool=molecular:exposed": {"file": "molecular-exposed-form-charged-tube.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "molecular/pane?item=molecular/charged-tube&tool=molecular:prepare": {"file": "molecular-prepare-form-charged-tube.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "molecular/pane?item=molecular/charged-tube&tool=molecular:protonation": {"file": "molecular-protonation-form-charged-tube.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "molecular/pane?item=molecular/charged-tube&tool=molecular:view": {"file": "molecular-view-form-charged-tube.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "molecular/rmsd?model=charged-tube": {"file": "molecular-rmsd-charged-tube.json", "type": "json", "model": "gui.workbench.scenes.PlotScene"},
+  "molecular/scene?model=charged-tube&part=orientation": {"file": "molecular-scene-charged-tube-orientation.json", "type": "json", "model": "gui.workbench.scenes.MoleculeScene"},
+  "molecular/scene?model=charged-tube&part=structure": {"file": "molecular-scene-charged-tube.json", "type": "json", "model": "gui.workbench.scenes.MoleculeScene"},
+  "molecular/titration?model=charged-tube": {"file": "molecular-titration-charged-tube.json", "type": "json", "model": "gui.workbench.scenes.PlotScene"},
+  "physics/conditions?model=charged-tube": {"file": "physics-conditions-charged-tube.bin", "type": "arrays", "model": "gui.workbench.scenes.MapHead"},
+  "physics/electrolyte?model=charged-tube": {"like": "gallery/solved:gallery/chart?which=electrolyte", "type": "json", "model": "gui.workbench.scenes.PlotScene"},
+  "physics/equations?model=charged-tube": {"file": "physics-equations-charged-tube.json", "type": "json", "model": "gui.workbench.scenes.EquationsScene"},
+  "physics/exposed?model=charged-tube": {"file": "physics-exposed-charged-tube.json", "type": "json", "model": "gui.workbench.scenes.TableScene"},
+  "physics/marks?model=charged-tube": {"file": "physics-marks-charged-tube.json", "type": "json", "model": "gui.workbench.scenes.Marks"},
+  "physics/names?model=charged-tube": {"file": "physics-names-charged-tube.json", "type": "json", "model": "gui.workbench.scenes.TableScene"},
+  "physics/pane?item=physics/charged-tube&tool=physics:conditions": {"file": "physics-conditions-form-charged-tube.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "physics/pane?item=physics/charged-tube&tool=physics:electrolyte": {"file": "physics-electrolyte-form-charged-tube.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "physics/pane?item=physics/charged-tube&tool=physics:equations": {"file": "physics-equations-form-charged-tube.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "physics/pane?item=physics/charged-tube&tool=physics:exposed": {"file": "physics-exposed-form-charged-tube.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "physics/pane?item=physics/charged-tube&tool=physics:names": {"file": "physics-names-form-charged-tube.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "study/case?study=charged-tube": {"file": "study-case-charged-tube.json", "type": "json", "model": "gui.workbench.scenes.TableScene"},
+  "study/convergence?study=charged-tube": {"file": "study-convergence-charged-tube.json", "type": "json", "model": "gui.workbench.scenes.PlotScene"},
+  "study/differences?study=charged-tube": {"file": "study-differences-charged-tube.json", "type": "json", "model": "gui.workbench.scenes.TableScene"},
+  "study/manifest?study=charged-tube": {"file": "study-manifest-charged-tube.json", "type": "json", "model": "gui.workbench.scenes.TableScene"},
+  "study/map?study=": {"file": "study-map.json", "type": "json", "model": "gui.workbench.suites.study.MapScene"},
+  "study/map?study=charged-tube": {"file": "study-map-charged-tube.json", "type": "json", "model": "gui.workbench.suites.study.MapScene"},
+  "study/pane?item=study/charged-tube&tool=study:overview": {"file": "study-overview-form-charged-tube.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "study/pane?item=study/charged-tube&tool=study:runs": {"file": "study-runs-form-charged-tube.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "study/pane?item=study/charged-tube&tool=study:setup": {"file": "study-setup-form-charged-tube.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "study/pane?item=study/charged-tube&tool=study:sweep": {"file": "study-sweep-form-charged-tube.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "study/points?study=charged-tube": {"file": "study-points-charged-tube.json", "type": "json", "model": "gui.workbench.scenes.TableScene"},
+  "study/rungs?study=charged-tube": {"file": "study-rungs-charged-tube.json", "type": "json", "model": "gui.workbench.scenes.TableScene"},
+  "study/runs?study=charged-tube": {"file": "study-runs-charged-tube.json", "type": "json", "model": "gui.workbench.scenes.TableScene"}
+ }
 }

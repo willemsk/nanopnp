@@ -1,35 +1,13 @@
 {
  "title": "Exposed values",
- "columns": [
-  "Value",
-  "Name",
-  "Model's value",
-  "Unit",
-  "Range"
- ],
- "rows": [
-  [
-   "Size scale",
-   "size_scale",
-   "5",
-   "",
-   "from 0"
-  ]
- ],
+ "columns": ["Value", "Name", "Model's value", "Unit", "Range"],
+ "rows": [["Size scale", "size_scale", "5", "", "from 0"]],
  "notes": [],
- "topics": [
-  "continuum:model",
-  "frame:queue"
- ],
+ "topics": ["continuum:model", "frame:queue"],
  "keys": null,
  "picked": [],
  "filter": false,
- "writes": {
-  "pick": null,
-  "edit": null,
-  "paste": null,
-  "fold": null
- },
+ "writes": {"pick": null, "edit": null, "paste": null, "fold": null},
  "context": {},
  "groups": null,
  "tips": null,

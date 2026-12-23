@@ -10,21 +10,13 @@
      "kind": "choice",
      "value": "charged-tube",
      "unit": null,
-     "choices": [
-      {
-       "value": "charged-tube",
-       "label": "charged-tube",
-       "held": null
-      }
-     ],
+     "choices": [{"value": "charged-tube", "label": "charged-tube", "held": null}],
      "default": null,
      "changed": null,
      "refusal": null,
      "tone": null,
      "help": "Its values are read inside the study it is shown in.",
-     "terms": [
-      "study"
-     ],
+     "terms": ["study"],
      "hint": null,
      "held": null,
      "aside": null,
@@ -45,15 +37,7 @@
    "folds": false,
    "folded": false
   },
-  {
-   "title": null,
-   "notes": [],
-   "fields": [],
-   "tables": [],
-   "actions": [],
-   "folds": false,
-   "folded": false
-  },
+  {"title": null, "notes": [], "fields": [], "tables": [], "actions": [], "folds": false, "folded": false},
   {
    "title": "Model",
    "notes": [],
@@ -65,45 +49,19 @@
      "value": "pnp-ns",
      "unit": null,
      "choices": [
-      {
-       "value": "epnp-ns",
-       "label": "epnp-ns",
-       "held": null
-      },
-      {
-       "value": "pb",
-       "label": "pb",
-       "held": null
-      },
-      {
-       "value": "pb-linear",
-       "label": "pb-linear",
-       "held": null
-      },
-      {
-       "value": "pnp",
-       "label": "pnp",
-       "held": null
-      },
-      {
-       "value": "pnp-ns",
-       "label": "pnp-ns",
-       "held": null
-      },
-      {
-       "value": "poisson",
-       "label": "poisson",
-       "held": null
-      }
+      {"value": "epnp-ns", "label": "epnp-ns", "held": null},
+      {"value": "pb", "label": "pb", "held": null},
+      {"value": "pb-linear", "label": "pb-linear", "held": null},
+      {"value": "pnp", "label": "pnp", "held": null},
+      {"value": "pnp-ns", "label": "pnp-ns", "held": null},
+      {"value": "poisson", "label": "poisson", "held": null}
      ],
      "default": "epnp-ns",
      "changed": "value",
      "refusal": null,
      "tone": null,
      "help": null,
-     "terms": [
-      "physics-model"
-     ],
+     "terms": ["physics-model"],
      "hint": null,
      "held": null,
      "aside": null,
@@ -140,9 +98,7 @@
      "refusal": null,
      "tone": null,
      "help": null,
-     "terms": [
-      "switch"
-     ],
+     "terms": ["switch"],
      "hint": null,
      "held": null,
      "aside": null,
@@ -169,9 +125,7 @@
      "refusal": null,
      "tone": null,
      "help": null,
-     "terms": [
-      "switch"
-     ],
+     "terms": ["switch"],
      "hint": null,
      "held": "pnp-ns reads no density correction, so the density is constant.",
      "aside": null,
@@ -198,9 +152,7 @@
      "refusal": null,
      "tone": null,
      "help": null,
-     "terms": [
-      "switch"
-     ],
+     "terms": ["switch"],
      "hint": null,
      "held": null,
      "aside": null,
@@ -227,9 +179,7 @@
      "refusal": null,
      "tone": null,
      "help": null,
-     "terms": [
-      "switch"
-     ],
+     "terms": ["switch"],
      "hint": null,
      "held": "pnp-ns keeps density continuity off. It cannot change.",
      "aside": null,
@@ -256,9 +206,7 @@
      "refusal": null,
      "tone": null,
      "help": null,
-     "terms": [
-      "switch"
-     ],
+     "terms": ["switch"],
      "hint": null,
      "held": "pnp-ns keeps dielectric forces off. It cannot change.",
      "aside": null,
@@ -285,9 +233,7 @@
      "refusal": null,
      "tone": null,
      "help": null,
-     "terms": [
-      "switch"
-     ],
+     "terms": ["switch"],
      "hint": null,
      "held": null,
      "aside": null,
@@ -319,21 +265,9 @@
      "value": "P2",
      "unit": null,
      "choices": [
-      {
-       "value": "P1",
-       "label": "P1",
-       "held": null
-      },
-      {
-       "value": "P2",
-       "label": "P2",
-       "held": null
-      },
-      {
-       "value": "P3",
-       "label": "P3",
-       "held": null
-      }
+      {"value": "P1", "label": "P1", "held": null},
+      {"value": "P2", "label": "P2", "held": null},
+      {"value": "P3", "label": "P3", "held": null}
      ],
      "default": "P2",
      "changed": null,
@@ -362,21 +296,9 @@
      "value": "P2",
      "unit": null,
      "choices": [
-      {
-       "value": "P1",
-       "label": "P1",
-       "held": null
-      },
-      {
-       "value": "P2",
-       "label": "P2",
-       "held": null
-      },
-      {
-       "value": "P3",
-       "label": "P3",
-       "held": null
-      }
+      {"value": "P1", "label": "P1", "held": null},
+      {"value": "P2", "label": "P2", "held": null},
+      {"value": "P3", "label": "P3", "held": null}
      ],
      "default": "P2",
      "changed": null,
@@ -405,21 +327,9 @@
      "value": "P2",
      "unit": null,
      "choices": [
-      {
-       "value": "P1",
-       "label": "P1",
-       "held": null
-      },
-      {
-       "value": "P2",
-       "label": "P2",
-       "held": null
-      },
-      {
-       "value": "P3",
-       "label": "P3",
-       "held": null
-      }
+      {"value": "P1", "label": "P1", "held": null},
+      {"value": "P2", "label": "P2", "held": null},
+      {"value": "P3", "label": "P3", "held": null}
      ],
      "default": "P2",
      "changed": null,
@@ -448,21 +358,9 @@
      "value": "P1",
      "unit": null,
      "choices": [
-      {
-       "value": "P1",
-       "label": "P1",
-       "held": null
-      },
-      {
-       "value": "P2",
-       "label": "P2",
-       "held": null
-      },
-      {
-       "value": "P3",
-       "label": "P3",
-       "held": null
-      }
+      {"value": "P1", "label": "P1", "held": null},
+      {"value": "P2", "label": "P2", "held": null},
+      {"value": "P3", "label": "P3", "held": null}
      ],
      "default": "P1",
      "changed": null,
@@ -491,21 +389,9 @@
      "value": "none",
      "unit": null,
      "choices": [
-      {
-       "value": "none",
-       "label": "none",
-       "held": null
-      },
-      {
-       "value": "reference",
-       "label": "reference",
-       "held": null
-      },
-      {
-       "value": "supg",
-       "label": "supg",
-       "held": null
-      }
+      {"value": "none", "label": "none", "held": null},
+      {"value": "reference", "label": "reference", "held": null},
+      {"value": "supg", "label": "supg", "held": null}
      ],
      "default": "none",
      "changed": null,
@@ -540,13 +426,9 @@
      "id": "composer",
      "tone": "info",
      "title": null,
-     "lines": [
-      "Building a model from terms comes in a later phase. Choose a registered model."
-     ],
+     "lines": ["Building a model from terms comes in a later phase. Choose a registered model."],
      "list": null,
-     "terms": [
-      "later-phase"
-     ],
+     "terms": ["later-phase"],
      "actions": [],
      "detail": null,
      "verdict": false,

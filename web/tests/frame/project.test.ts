@@ -108,7 +108,7 @@ async function mapInFront(): Promise<void> {
 const cellOf = (id: string): string => `${MAP} [data-cell='${id}']`;
 const root = (): Promise<void> => pressed(`${TREE} [data-root] .np-RowLabel`);
 
-test("test_ver120_j_each_cell_shows_its_read_and_lights_what_a_change_of_it_reaches", async () => {
+test("test_ver120_j_each_cell_shows_its_read_and_lights_what_a_change_of_it_reaches", { tags: ["ci"] }, async () => {
   await mapInFront();
   const { cells, columns } = scene();
   const drawn = all(`${MAP} [data-cell]`).map((cell) => ({
@@ -277,7 +277,7 @@ function forked(study: Study, marks: Record<string, { studies: string[]; runs: n
   return item;
 }
 
-test("test_ver120_m_the_note_over_a_shared_model_names_its_studies_and_a_fork_ends_it", async () => {
+test("test_ver120_m_the_note_over_a_shared_model_names_its_studies_and_a_fork_ends_it", { tags: ["ci"] }, async () => {
   const [item, tool] = [`physics/${TUBE}`, "physics:electrolyte"];
   const { models } = page.answers["frame/marks"] as { models: Record<string, { studies: string[]; runs: number }> };
   const mark = models[item];

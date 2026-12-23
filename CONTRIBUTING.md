@@ -109,9 +109,9 @@ Before pushing a branch, you can run the full local push gate (`.claude/hooks/ga
 
 This checks the lockfile, formatting, linting, types, records, the front-end build, and the fast
 per-push test selection (`uv run pytest -m "(tier1 or tier2) and not ci"`). If your change touches
-the workbench, it also runs the component tests in `web/tests/`. The slowest tests
-(marked `ci`) and the browser tests in `tests/gui/` run automatically in GitHub Actions
-on every pull request that is ready for review, alongside linting, type checking, and the strict
+the workbench, it also runs the quick component tests in `web/tests/`. The slowest tests of both
+kinds (marked `ci`) and the browser tests in `tests/gui/` run automatically in GitHub Actions on
+every pull request that is ready for review, alongside linting, type checking, and the strict
 documentation build (`CI result` is the required status check). A draft pull request runs only
 linting, type checking, and the documentation build; mark it ready to run the tests.
 
@@ -170,7 +170,9 @@ single view or the whole page in headless Chromium from answers recorded from th
 server needs to run. Run them with `uv run just web-test`, or name a file, as in
 `uv run just web-test tests/views/table.test.ts`. If you change what the server sends, record the
 answers again with `uv run just web-answers <suite>/<state>`; a unit test compares them with the
-server and tells you when they differ.
+server and tells you when they differ. If a new component test takes more than 3 seconds, give it the
+tag `ci`, as in `test("name", { tags: ["ci"] }, async () => { ... })`; it then runs in GitHub Actions
+but not before a push.
 
 The browser tests drive the page and a live server together. They live in `tests/gui/` and use Playwright with Chromium through pytest-playwright.
 To run either kind locally, install Chromium once with `uv run playwright install chromium` (or set

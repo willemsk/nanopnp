@@ -3,63 +3,20 @@
  "root": "/project",
  "version": "0.0.0",
  "items": {
-  "molecular": [
-   {
-    "name": "charged-tube",
-    "changed": true,
-    "refused": false
-   },
-   {
-    "name": "blank",
-    "changed": false,
-    "refused": false
-   }
-  ],
+  "molecular": [{"name": "charged-tube", "changed": true, "refused": false}, {"name": "blank", "changed": false, "refused": false}],
   "continuum": [
-   {
-    "name": "charged-tube",
-    "changed": true,
-    "refused": false
-   },
-   {
-    "name": "cylinder-2nm",
-    "changed": true,
-    "refused": false
-   }
+   {"name": "charged-tube", "changed": true, "refused": false},
+   {"name": "cylinder-2nm", "changed": true, "refused": false}
   ],
   "physics": [
-   {
-    "name": "charged-tube",
-    "changed": true,
-    "refused": false
-   },
-   {
-    "name": "nacl-fork",
-    "changed": true,
-    "refused": false
-   },
-   {
-    "name": "spare",
-    "changed": false,
-    "refused": false
-   }
+   {"name": "charged-tube", "changed": true, "refused": false},
+   {"name": "nacl-fork", "changed": true, "refused": false},
+   {"name": "spare", "changed": false, "refused": false}
   ],
   "study": [
-   {
-    "name": "charged-tube",
-    "changed": false,
-    "refused": false
-   },
-   {
-    "name": "second",
-    "changed": false,
-    "refused": false
-   },
-   {
-    "name": "third",
-    "changed": false,
-    "refused": false
-   }
+   {"name": "charged-tube", "changed": false, "refused": false},
+   {"name": "second", "changed": false, "refused": false},
+   {"name": "third", "changed": false, "refused": false}
   ]
  },
  "current": null,

@@ -7,9 +7,7 @@
      "id": "pqr",
      "tone": "info",
      "title": null,
-     "lines": [
-      "A PQR file supplies the atoms and charges: nothing to prepare, align or protonate."
-     ],
+     "lines": ["A PQR file supplies the atoms and charges: nothing to prepare, align or protonate."],
      "list": null,
      "terms": null,
      "actions": [],
@@ -31,9 +29,7 @@
      "id": "every",
      "tone": "info",
      "title": null,
-     "lines": [
-      "An edit acts on the residue in every chain and frame."
-     ],
+     "lines": ["An edit acts on the residue in every chain and frame."],
      "list": null,
      "terms": null,
      "actions": [],
@@ -77,21 +73,9 @@
      "value": "state",
      "unit": null,
      "choices": [
-      {
-       "value": "state",
-       "label": "Protonation state",
-       "held": null
-      },
-      {
-       "value": "charge_change_e",
-       "label": "Charge change",
-       "held": null
-      },
-      {
-       "value": "radius_scale",
-       "label": "Radius scale",
-       "held": null
-      }
+      {"value": "state", "label": "Protonation state", "held": null},
+      {"value": "charge_change_e", "label": "Charge change", "held": null},
+      {"value": "radius_scale", "label": "Radius scale", "held": null}
      ],
      "default": null,
      "changed": null,
@@ -119,18 +103,7 @@
      "kind": "choice",
      "value": null,
      "unit": null,
-     "choices": [
-      {
-       "value": "charged",
-       "label": "charged",
-       "held": null
-      },
-      {
-       "value": "neutral",
-       "label": "neutral",
-       "held": null
-      }
-     ],
+     "choices": [{"value": "charged", "label": "charged", "held": null}, {"value": "neutral", "label": "neutral", "held": null}],
      "default": null,
      "changed": null,
      "refusal": null,
@@ -154,18 +127,7 @@
    ],
    "tables": [],
    "actions": [
-    {
-     "id": "add-edit",
-     "label": "Add edit",
-     "icon": null,
-     "symbol": null,
-     "primary": false,
-     "held": "Set by the PQR file.",
-     "field": null,
-     "confirm": null,
-     "command": null,
-     "args": null
-    }
+    {"id": "add-edit", "label": "Add edit", "icon": null, "symbol": null, "primary": false, "held": "Set by the PQR file.", "field": null, "confirm": null, "command": null, "args": null}
    ],
    "folds": false,
    "folded": false
@@ -174,19 +136,7 @@
    "title": null,
    "notes": [],
    "fields": [],
-   "tables": [
-    {
-     "id": "edits",
-     "title": "Edits",
-     "columns": [
-      "Edit"
-     ],
-     "rows": [],
-     "empty": "None.",
-     "folds": false,
-     "folded": false
-    }
-   ],
+   "tables": [{"id": "edits", "title": "Edits", "columns": ["Edit"], "rows": [], "empty": "None.", "folds": false, "folded": false}],
    "actions": [],
    "folds": false,
    "folded": false
@@ -202,21 +152,9 @@
      "value": "charge",
      "unit": null,
      "choices": [
-      {
-       "value": "chain",
-       "label": "Chain",
-       "held": null
-      },
-      {
-       "value": "charge",
-       "label": "Residue charge",
-       "held": null
-      },
-      {
-       "value": "changed",
-       "label": "Changed residues",
-       "held": null
-      }
+      {"value": "chain", "label": "Chain", "held": null},
+      {"value": "charge", "label": "Residue charge", "held": null},
+      {"value": "changed", "label": "Changed residues", "held": null}
      ],
      "default": null,
      "changed": null,
@@ -252,9 +190,7 @@
     {
      "id": "built",
      "title": "Built",
-     "columns": [
-      "Value"
-     ],
+     "columns": ["Value"],
      "rows": [],
      "empty": "Nothing to build.",
      "folds": false,

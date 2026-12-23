@@ -122,6 +122,10 @@ export default defineConfig({
   },
   test: {
     include: ["tests/**/*.test.{ts,tsx}"],
+    // Left out of the push gate, and run by CI: each test that takes over 3 s in a run of them all (RUL-0.1015-4).
+    tags: [
+      { name: "ci", description: "Over 3 s in a run of every component test: CI runs it, the push gate does not." },
+    ],
     testTimeout: 2 * PATIENCE_MS,
     hookTimeout: 2 * PATIENCE_MS,
     // `expect.poll` gives up after 1 s of its own, which a busy computer takes over one draw.

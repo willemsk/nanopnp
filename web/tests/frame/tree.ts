@@ -61,8 +61,9 @@ async function pressRow(page: OpenPage, row: string): Promise<void> {
   if (asked()) await button("Pair the models", "[role='alertdialog']");
 }
 
-/** How long a walk may take: it shows some 50 places, each with its form and views, on a machine that may be loaded. */
-export const WALK = { timeout: 90_000 };
+/** How long a walk may take: it shows some 50 places, each with its form and views, on a machine that may be loaded; and
+ * the mark that leaves it to CI (RUL-0.1015-4). */
+export const WALK = { timeout: 90_000, tags: ["ci"] };
 
 /** Press each row of the study at `at` and check where the tab then stands, then *Back* over them all. */
 export async function walked(page: OpenPage, at: number): Promise<void> {
