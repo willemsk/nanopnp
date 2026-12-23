@@ -1,0 +1,137 @@
+// The component tests of web/tests/ (SPECIFICATION.md §7.1): each draws one view, or the whole page, in a real
+// headless Chromium over the answers recorded in tests/answers/, with no workbench's server. `uv run just web-test`
+// runs them. As build.mjs, this file is not type-checked.
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { dirname, extname, join, normalize, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+import { playwright } from "@vitest/browser-playwright";
+import { chromium } from "playwright";
+import { defineConfig } from "vitest/config";
+
+const web = dirname(fileURLToPath(import.meta.url));
+
+// The browser: the one named, else Playwright's own, else the headless shell that a session's container links.
+function browser() {
+  const named = process.env.NANOPNP_CHROMIUM;
+  if (named) return named;
+  if (existsSync(chromium.executablePath())) return undefined;
+  const linked = join(process.env.PLAYWRIGHT_BROWSERS_PATH ?? "", "chromium_headless_shell");
+  return process.env.PLAYWRIGHT_BROWSERS_PATH && existsSync(linked) ? linked : undefined;
+}
+
+// The same as `tests/gui/gui_server.py`'s BROWSER_ARGS: WebGL in software, and text without subpixels.
+const ARGS = ["--enable-unsafe-swiftshader", "--use-gl=angle", "--use-angle=swiftshader", "--disable-lcd-text"];
+
+// What the built front end holds beside its modules, and the recorded answers, each sent from where it lies, as it is:
+// Vite would rewrite a script it serves itself.
+const FILES = [
+  ["/plugins/views/molstar/", join(web, "vendor", "molstar")],
+  ["/katex/", join(web, "vendor", "katex")],
+  ["/tests/answers/", join(web, "tests", "answers")],
+  ["/tokens.css", resolve(web, "..", "docs", "design", "tokens.css")],
+];
+const TYPES = { ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".woff2": "font/woff2" };
+
+const asTheyAre = {
+  name: "files-as-they-are",
+  configureServer(server) {
+    server.middlewares.use((request, response, next) => {
+      const path = decodeURIComponent(new URL(request.url ?? "/", "http://localhost").pathname);
+      for (const [prefix, from] of FILES) {
+        if (!path.startsWith(prefix)) continue;
+        const file = prefix.endsWith("/") ? normalize(join(from, path.slice(prefix.length))) : from;
+        if (!(file === from || file.startsWith(from + sep)) || !existsSync(file) || !statSync(file).isFile()) continue;
+        response.setHeader("Content-Type", TYPES[extname(file)] ?? "application/octet-stream");
+        response.end(readFileSync(file));
+        return;
+      }
+      next();
+    });
+  },
+};
+
+// A page's point is the test frame's, whose box stands in the browser's own page.
+async function offset(context) {
+  const box = await (await (await context.frame()).frameElement()).boundingBox();
+  if (box === null) throw new Error("the test's frame has no box");
+  return box;
+}
+
+/** The real mouse, step by step: `tests/browser.ts` types the steps. */
+async function mouse(context, steps) {
+  const { mouse: real } = context.page;
+  for (const step of steps) {
+    const { button = "left" } = step;
+    if ("x" in step) {
+      const { x, y } = await offset(context);
+      const at = [x + step.x, y + step.y];
+      if (step.do === "move") await real.move(...at, { steps: step.steps ?? 1 });
+      else if (step.do === "click") await real.click(...at, { button });
+      else if (step.do === "double") await real.dblclick(...at, { button });
+      else throw new Error(`the mouse does no ${step.do} at a point`);
+    } else if (step.do === "down") await real.down({ button });
+    else if (step.do === "up") await real.up({ button });
+    else if (step.do === "wheel") await real.wheel(step.dx ?? 0, step.dy ?? 0);
+    else throw new Error(`the mouse does no ${step.do}`);
+  }
+}
+
+/** The system's colour scheme, as the page's `prefers-color-scheme` reads it; null gives back the browser's. */
+async function scheme(context, colours) {
+  await context.page.emulateMedia({ colorScheme: colours });
+}
+
+/** How many elements of the test's window have the role and exactly the name, as Playwright reads both. */
+async function named(context, role, name) {
+  return context.iframe.getByRole(role, { name, exact: true }).count();
+}
+
+export default defineConfig({
+  root: web,
+  plugins: [asTheyAre],
+  // Found during a run, a package is built then and the page loaded again, which fails the file that needed it.
+  optimizeDeps: {
+    include: [
+      "@kitware/vtk.js/Common/Core/CellArray",
+      "@kitware/vtk.js/Common/Core/DataArray",
+      "@kitware/vtk.js/Common/Core/LookupTable",
+      "@kitware/vtk.js/Common/DataModel/PolyData",
+      "@kitware/vtk.js/Filters/Core/PolyDataNormals",
+      "@kitware/vtk.js/Rendering/Core/Actor",
+      "@kitware/vtk.js/Rendering/Core/Mapper",
+      "@kitware/vtk.js/Rendering/Core/RenderWindow",
+      "@kitware/vtk.js/Rendering/Core/Renderer",
+      "@kitware/vtk.js/Rendering/OpenGL/RenderWindow",
+      "@kitware/vtk.js/Rendering/Profiles/Geometry",
+      "@lumino/commands",
+      "@lumino/messaging",
+      "@lumino/widgets",
+      "@zumer/snapdom",
+      "lucide-static",
+      "plotly.js-dist-min",
+      "react",
+      "react-aria-components",
+      "react-dom",
+      "react-dom/client",
+      "react/jsx-dev-runtime",
+    ],
+  },
+  test: {
+    include: ["tests/**/*.test.{ts,tsx}"],
+    testTimeout: 30_000,
+    hookTimeout: 60_000,
+    browser: {
+      enabled: true,
+      headless: true,
+      provider: playwright({
+        launchOptions: { args: ARGS, executablePath: browser() },
+        contextOptions: { viewport: { width: 1440, height: 900 } },
+      }),
+      instances: [{ browser: "chromium" }],
+      viewport: { width: 1440, height: 900 },
+      commands: { mouse, named, scheme },
+      screenshotDirectory: ".vitest/screenshots",
+      trace: { mode: "off", tracesDir: ".vitest/traces" },
+    },
+  },
+});

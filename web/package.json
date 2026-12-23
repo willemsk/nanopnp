@@ -27,8 +27,11 @@
     "@biomejs/biome": "2.6.10",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
+    "@vitest/browser-playwright": "5.1.2",
+    "playwright": "1.65.2",
     "typescript": "7.0.2",
-    "vite": "8.4.1"
+    "vite": "8.4.1",
+    "vitest": "5.1.2"
   },
   "overrides": {
     "glob": "^14.0.6"

@@ -1,0 +1,171 @@
+// What a component test needs of the browser past Vitest's own `userEvent`: the colour scheme, and stand-ins for the
+// clipboard, for a download and for a new tab, which a page of a parallel run shares or may not open. Each is undone
+// after its test. The commands of web/vitest.config.mjs, `mouse`, `named` and `scheme`, are typed here.
+
+import { onTestFinished } from "vitest";
+import { commands } from "vitest/browser";
+
+export type Button = "left" | "middle" | "right";
+
+/** One step of the real mouse, its points in CSS pixels of the test's own window. */
+export type Step =
+  | { do: "move"; x: number; y: number; steps?: number }
+  | { do: "click" | "double"; x: number; y: number; button?: Button }
+  | { do: "down" | "up"; button?: Button }
+  | { do: "wheel"; dx?: number; dy?: number };
+
+declare module "vitest/browser" {
+  interface BrowserCommands {
+    /** Move, press, release and turn the real mouse, step by step. A key held by `userEvent.keyboard` stays held. */
+    mouse(steps: Step[]): Promise<void>;
+    /**
+     * How many elements have the role and exactly the accessible name. Vitest's own `getByRole` reads a name wrongly
+     * where a style adds a glyph with a spoken text of its own, as `content: "\25b2" / ""`.
+     */
+    named(role: string, name: string): Promise<number>;
+    /** Set the system's colour scheme, or give the browser's own back with null: `scheme` below undoes it. */
+    scheme(colours: "dark" | "light" | null): Promise<void>;
+  }
+}
+
+/** Set the system's colour scheme for this test, as `prefers-color-scheme` reads it. */
+export async function scheme(colours: "dark" | "light"): Promise<void> {
+  onTestFinished(() => commands.scheme(null));
+  await commands.scheme(colours);
+}
+
+/** The middle of an element's box, in the window's pixels. */
+export function middle(element: Element): { x: number; y: number } {
+  const box = element.getBoundingClientRect();
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+/**
+ * Click an element with the real mouse, or double-click it, in the middle of its box once that is scrolled into view.
+ * `userEvent.click` finds the element again by its role and name, which it reads wrongly as `named` says.
+ */
+export async function press(element: Element, how: "click" | "double" = "click"): Promise<void> {
+  element.scrollIntoView({ block: "nearest", inline: "nearest" });
+  const at = middle(element);
+  const hit = document.elementFromPoint(at.x, at.y);
+  if (hit === null || !(element.contains(hit) || hit.contains(element)))
+    throw new Error(`${hit?.outerHTML.slice(0, 200) ?? "nothing"} lies over the element to press`);
+  await commands.mouse([{ do: how, ...at }]);
+}
+
+/** Press the real mouse at `from`, move it by `by` in two steps, and release it. */
+export async function drag(
+  from: { x: number; y: number },
+  by: { x: number; y: number },
+  button: Button = "left",
+): Promise<void> {
+  const steps: Step[] = [
+    { do: "move", ...from },
+    { do: "down", button },
+    { do: "move", x: from.x + by.x / 2, y: from.y + by.y / 2 },
+    { do: "move", x: from.x + by.x, y: from.y + by.y },
+    { do: "up", button },
+  ];
+  await commands.mouse(steps);
+}
+
+/** The clipboard's one text, which the page writes and reads and the test sets. */
+export interface Clipboard {
+  text: string;
+}
+
+/** Stand in for `navigator.clipboard`: the real one is one for every page of a run, and asks for a permission. */
+export function clipboard(): Clipboard {
+  const held: Clipboard = { text: "" };
+  const standIn = {
+    writeText: async (text: string): Promise<void> => {
+      held.text = text;
+    },
+    write: async (items: ClipboardItem[]): Promise<void> => {
+      for (const item of items) {
+        if (item.types.includes("text/plain")) held.text = await (await item.getType("text/plain")).text();
+      }
+    },
+    readText: async (): Promise<string> => held.text,
+  };
+  Object.defineProperty(navigator, "clipboard", { configurable: true, value: standIn });
+  // The browser's own is the prototype's, which the stand-in hid.
+  onTestFinished(() => void Reflect.deleteProperty(navigator, "clipboard"));
+  return held;
+}
+
+/** A file a click saved: its name and its bytes. */
+export interface Saved {
+  name: string;
+  blob: Blob;
+}
+
+/** List each link clicked with a `download` name, from now on, and start no download. */
+export function saved(): Saved[] {
+  const found: Saved[] = [];
+  const blobs = new Map<string, Blob>();
+  const { createObjectURL } = URL;
+  const { click } = HTMLAnchorElement.prototype;
+  URL.createObjectURL = (source: Blob | MediaSource): string => {
+    const address = createObjectURL.call(URL, source);
+    if (source instanceof Blob) blobs.set(address, source);
+    return address;
+  };
+  HTMLAnchorElement.prototype.click = function (this: HTMLAnchorElement): void {
+    if (!this.download) {
+      click.call(this);
+      return;
+    }
+    const blob = blobs.get(this.href);
+    if (blob === undefined) throw new Error(`the link saves ${this.href}, an address made of no blob of this test`);
+    found.push({ name: this.download, blob });
+  };
+  onTestFinished(() => {
+    URL.createObjectURL = createObjectURL;
+    HTMLAnchorElement.prototype.click = click;
+  });
+  return found;
+}
+
+/** A tab the page opened: the address it was sent to last, whether it was closed, and what it holds of this page. */
+export interface Tab {
+  address: string;
+  closed: boolean;
+  opener: unknown;
+}
+
+/** Stand in for `window.open` and list each tab opened, from now on; `blocked` opens none, as a browser may. */
+export function tabs(blocked = false): Tab[] {
+  const found: Tab[] = [];
+  const { open } = window;
+  window.open = (address?: string | URL): Window | null => {
+    if (blocked) return null;
+    const tab: Tab = { address: String(address ?? ""), closed: false, opener: window };
+    found.push(tab);
+    const location = {
+      get href(): string {
+        return tab.address;
+      },
+      set href(to: string) {
+        tab.address = to;
+      },
+    };
+    const standIn = {
+      location,
+      get closed(): boolean {
+        return tab.closed;
+      },
+      set opener(value: unknown) {
+        tab.opener = value;
+      },
+      close(): void {
+        tab.closed = true;
+      },
+    };
+    return standIn as unknown as Window;
+  };
+  onTestFinished(() => {
+    window.open = open;
+  });
+  return found;
+}

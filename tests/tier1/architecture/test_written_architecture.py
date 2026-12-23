@@ -21,7 +21,8 @@ COMMAND = "uv run .claude/scripts/decisions.py"
 
 TESTED = re.compile(r"\[tested:\s*([^\]]*)\]")
 TEST_NAME = re.compile(r"\btest_\w+(?:\.py)?")
-SPECIFIED_PATH = re.compile(r"\btests/[\w./-]+?\.py\b")
+SPECIFIED_PATH = re.compile(r"\btests/[\w./-]+?\.py\b|\bweb/tests/[\w./-]+?\.tsx?\b")
+COMPONENT_TITLE = re.compile(r"""\btest(?:\.\w+)*\(\s*["'`](test_\w+)["'`]""")
 FEWEST_TAGS = 550
 """Fewer tags than this means the reader no longer reaches the knowledge base's tags."""
 FEWEST_SPECIFIED = 70
@@ -91,7 +92,10 @@ def test_ver79_a_unit_ruling_without_its_own_holds_line_fails_the_check(tmp_path
     assert decisions.holds_now_problems(tmp_path) == []
 
 
+# The names a test file defines: a Python file's functions and classes, a component test's titles.
 def _names(path: Path) -> set[str]:
+    if path.suffix != ".py":
+        return set(COMPONENT_TITLE.findall(path.read_text(encoding="utf-8")))
     tree = ast.parse(path.read_text(encoding="utf-8"))
     return {
         node.name
@@ -104,9 +108,13 @@ def _test_files() -> list[Path]:
     return [path for path in TESTS.rglob("*.py") if "__pycache__" not in path.parts]
 
 
+def _component_files() -> list[Path]:
+    return sorted((REPOSITORY / "web" / "tests").rglob("*.test.ts*"))
+
+
 def _tag_misses(tag: str, defined: set[str], files: set[str]) -> list[str]:
     tag = tag.replace("`", "").strip()
-    if tag.startswith("tests/"):
+    if tag.startswith(("tests/", "web/tests/")):
         path, *parts = tag.split()[0].rstrip(".,;").split("::")
         target = REPOSITORY / path
         if not target.is_file():
@@ -124,7 +132,9 @@ def _tag_misses(tag: str, defined: set[str], files: set[str]) -> list[str]:
 # name, is a claim no test makes any more (RUL-8.30-5).
 @pytest.mark.records
 def test_ver79_each_knowledge_tested_tag_names_a_test_the_tree_holds() -> None:
-    defined = {name for path in _test_files() for name in _names(path)}
+    components = _component_files()
+    assert components
+    defined = {name for path in (*_test_files(), *components) for name in _names(path)}
     files = {path.name for path in _test_files()}
     read, misses = 0, []
     for note in sorted((REPOSITORY / "knowledge").rglob("*.md")):
@@ -139,6 +149,19 @@ def test_ver79_each_knowledge_tested_tag_names_a_test_the_tree_holds() -> None:
             misses += [f"{where}: {miss}" for miss in _tag_misses(tag, defined, files)]
     assert read >= FEWEST_TAGS, f"read only {read} tags"
     assert misses == []
+
+
+def test_ver79_a_tag_naming_a_component_test_passes_and_one_naming_no_title_fails() -> None:
+    # A guard blind to web/tests/ would refuse a moved test's tag, or pass one whose test is gone.
+    path = "web/tests/views/table.test.ts"
+    title = "test_ver103_z_the_sort_keeps_each_row_under_its_parent"
+    defined = _names(REPOSITORY / path)
+    assert _tag_misses(title, defined, set()) == []
+    assert _tag_misses(f"{path}::{title}", set(), set()) == []
+    assert _tag_misses(f"{title}s", defined, set()) == [f"{title}s: no test {title}s"]
+    assert _tag_misses(f"{path}::{title}s", set(), set()) == [
+        f"{path}::{title}s: no {title}s in {path}"
+    ]
 
 
 @pytest.mark.records
