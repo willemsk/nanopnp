@@ -98,3 +98,27 @@ report-out used the right values, and the row is corrected in this commit.
 
 The writer has the findings and the reader's observations, with ruling 1, which fills Spike 2b's
 slot. The filled slot and the whole front part are checked again when it hands back.
+
+## The second check, at `77bfd65`
+
+The writer filled Spike 2b's slot under [ruling 1](ruling-1.md) and took up all 24 points of the
+source check and all but two of the reader's. The same source checker and a fresh reader checked
+the result on 23 December 2026.
+
+| Mark | Result | Why |
+|---|---|---|
+| R1, traced numbers | Pass | All 26 numbers of the front part and all 79 of Spike 2b's section trace and match. The checker recomputed Spike 2b's M1 and M4 from the committed tables |
+| R2, verdicts | Pass | Every class, the sentence beside the classes and the ruling are word for word |
+| R3, limits and caveats | Fail | Spike 2b gives half of one item a plan should carry, W2's errors in value, without listing the cut. One reason under Spike 3 is wrong |
+| R4, nothing new | Fail | A shortened sentence of Spike 3 describes the route O2 wrongly |
+| R5, length | Pass | 9,412 words of 10,500; the front part and Spike 1 stand at their limits |
+| R6, the reader's test | Fail, on its second half | All nineteen questions, the twelve registered and seven held back, are answered as their keys have them. The front part defines V3 wrongly and leaves "M4's fourth objective" and "M1's floor" undefined |
+| R7, form | Pass | As before |
+
+**The limits were costing content.** The source checker found that the front part, Spike 3 and
+Spike 2b had each lost sentences a planner would use, and that the other sections' left-out items
+pass the brief's test. The reader named Spikes 2b, 5c and 3 as too dense, found ten pairs of
+statements that are not reconciled, and warned that the author's rulings stand in the column of
+registered verdicts. The author then ruled that the limits go and that rulings get a column of
+their own. [Ruling 2](ruling-2.md) records both answers and lists every finding of this check.
+
