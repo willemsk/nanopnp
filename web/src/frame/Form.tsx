@@ -334,17 +334,35 @@ function SliderControl({
   );
 }
 
-/** A multiple choice: a box per choice, a held one disabled with its reason, the values ticked sent at each tick. */
+/**
+ * A multiple choice: a box per choice, a held one disabled with its reason, the values ticked sent at each tick. A box
+ * keeps its tick until a read shows it, since the read of an earlier tick may land after it; where none does, the
+ * second read once no commit is out and no refusal stands gives the box back what the field holds.
+ */
 function MultiControl({
   field,
   commit,
+  keep,
   described,
 }: {
   field: FieldSpec;
   commit: (value: Value) => void;
+  keep: boolean;
   described?: string;
 }) {
-  const [now, setNow] = useHeld<string[]>(Array.isArray(field.value) ? field.value.map(String) : []);
+  const given = Array.isArray(field.value) ? field.value.map(String) : [];
+  const [ticks, setTicks] = useState<ReadonlyMap<string, boolean>>(new Map());
+  const passed = useRef(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: each read brings a field of its own
+  useEffect(() => {
+    const left = passed.current && !keep ? [] : [...ticks].filter(([value, on]) => given.includes(value) !== on);
+    passed.current = left.length > 0 && !keep;
+    if (left.length < ticks.size) setTicks(new Map(left));
+  }, [field]);
+  const now = [
+    ...given.filter((value) => ticks.get(value) !== false),
+    ...[...ticks].filter(([value, on]) => on && !given.includes(value)).map(([value]) => value),
+  ];
   return (
     <CheckboxGroup
       className="np-Multi"
@@ -352,7 +370,9 @@ function MultiControl({
       value={now}
       isDisabled={Boolean(field.held)}
       onChange={(value) => {
-        setNow(value);
+        const turned = [...now, ...value].filter((each) => now.includes(each) !== value.includes(each));
+        setTicks(new Map([...ticks, ...turned.map((each) => [each, value.includes(each)] as const)]));
+        passed.current = false;
         commit(value);
       }}
       aria-label={field.label}
@@ -505,7 +525,7 @@ function Control({
     case "range":
       return <SliderControl field={field} commit={commit} described={described} />;
     case "multi":
-      return <MultiControl field={field} commit={commit} described={described} />;
+      return <MultiControl field={field} commit={commit} keep={keep} described={described} />;
     case "code":
       return <CodeControl field={field} commit={commit} kept={kept} described={described} inputId={inputId} />;
     case "colour":

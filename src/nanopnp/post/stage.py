@@ -173,9 +173,10 @@ class QoIStage:
 
     def _prepare(self, inputs: StageInputs) -> _Prepared:
         resolved = inputs.resolved
-        ingested = deployed_mesh(resolved, inputs.upstream.get("mesh"))
         outputs = tuple(resolved.outputs)
+        # Before the mesh is read, so that a walk keyed with no mesh built yet is refused too.
         _check_selection(outputs)
+        ingested = deployed_mesh(resolved, inputs.upstream.get("mesh"))
         parameters = _key_parameters(ingested.data, outputs, inputs.options)
         # A model without transport has no current to take, and its mesh may carry no membrane.
         transport = declaration(resolved.model).transport

@@ -17,8 +17,9 @@
 // in their tooltips. The sort, the filter, the copies, the arrows and the pick act on every row, drawn or not.
 // The right edge of each column's head is a grip that sets the column's width (WB-143), by a drag or by Left and Right;
 // a double click, or Enter, widens the column to its longest text, then gives its width back. A width set keeps every
-// other column's, stands through every read and ends with the page. A command does the same for every column. A scene that asks to `fit` shares the view's width
-// among its columns, so that all stand in sight, a longer text cut with an ellipsis and whole in its tooltip.
+// other column's, stands through every read and ends with the page. A command does the same for every column. A scene
+// that asks to `fit` shares the view's width among its columns, so that all stand in sight, a longer text cut with an
+// ellipsis and whole in its tooltip.
 
 import type { TableScene } from "../../../src/scenes";
 import type { ViewContext, ViewHandle, WorkbenchApi } from "../../../src/workbench-api";
@@ -37,6 +38,8 @@ const SHORT_PX = 160;
 const WINDOW_ROWS = 200;
 const MARGIN_ROWS = 30;
 
+// The rows out of a long table's page that are drawn to measure a column's longest text: those whose plain text is widest.
+const WIDEST_ROWS = 8;
 // A row's height until one is drawn and measured.
 const ROW_PX = 24;
 
@@ -149,6 +152,11 @@ const RULES = `
 }
 .np-views-sheet[data-sized] thead th > button > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .np-views-sheet[data-sized] .np-views-opens-name { min-width: 0; }
+/* The copy a column's longest text is measured on: no name is cut, and no text wraps where the table's own do not. */
+.np-views-sheet[data-whole] { visibility: hidden; }
+.np-views-sheet[data-whole] tbody :is(th, td) { max-width: none; }
+.np-views-sheet[data-whole="line"] tbody :is(th, td) { white-space: nowrap; }
+.np-views-sheet[data-whole] .np-views-opens-name { display: block; white-space: nowrap; }
 /* A row the keys reach stands clear of the sticky heads (WCAG 2.2 2.4.11). */
 .np-views-sheet tbody tr { scroll-margin-top: calc(var(--target-min, 24px) + 6px); }
 /* A result out of date: its words are read out, and the mark stands for them. */
@@ -929,22 +937,45 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     past();
   };
 
-  // The width at which the longest text drawn in a column stands whole.
-  const longest = (at: number): number => {
-    const range = document.createRange();
-    const cells = rowsOf().flatMap((row) => row.cells[at] ?? []);
-    const widths = [...cells.filter((cell) => cell.colSpan === 1), ...headCells().slice(at, at + 1)].map((cell) => {
-      range.selectNodeContents(cell.querySelector(":scope > button") ?? cell);
-      const { paddingLeft, paddingRight } = getComputedStyle(cell);
-      return range.getBoundingClientRect().width + Number.parseFloat(paddingLeft) + Number.parseFloat(paddingRight);
-    });
-    return Math.ceil(Math.max(LEAST_PX, ...widths)) + 2;
+  // The rows of a long table whose plain texts are the widest of a column, whether the page holds them or not.
+  const widest = (from: Sheet, at: number): number[] => {
+    const pen = document.createElement("canvas").getContext("2d");
+    const cell = rowsOf()[0]?.cells[at];
+    if (pen === null || cell === undefined) return [];
+    pen.font = getComputedStyle(cell.querySelector("code") ?? cell).font;
+    const long = from.scene.rows.map((row) => pen.measureText(row[at] ?? "").width);
+    return [...long.keys()].sort((a, b) => (long[b] ?? 0) - (long[a] ?? 0)).slice(0, WIDEST_ROWS);
   };
-  const toggleWidth = (at: number): void => setWidth(at, sizes.has(widthKey(at)) ? null : longest(at));
+
+  // The width at which each column's longest text stands whole, with its head, its arrows and its marks: that of a copy
+  // of the table laid out with no width set.
+  const wholes = (columns: number[]): number[] => {
+    const table = sheet?.table ?? null;
+    const head = table?.tHead ?? null;
+    if (sheet === null || table === null || head === null) return [];
+    const from = sheet;
+    const windowed = table.hasAttribute("data-windowed");
+    const rows = new Set(rowsOf());
+    if (windowed) for (const at of columns.flatMap((column) => widest(from, column))) rows.add(from.row(at));
+    const copy = table.cloneNode(false) as HTMLTableElement;
+    delete copy.dataset.sized;
+    copy.style.width = "";
+    copy.dataset.whole = windowed || from.scene.fit ? "line" : "";
+    const heads = head.cloneNode(true) as HTMLTableSectionElement;
+    for (const cell of heads.rows[0]?.cells ?? []) cell.style.minWidth = "";
+    const drawn = document.createElement("tbody");
+    drawn.append(...[...rows].map((row) => row.cloneNode(true)));
+    copy.append(heads, drawn);
+    body.append(copy);
+    const found = columns.map((at) => heads.rows[0]?.cells[at]?.getBoundingClientRect().width ?? 0);
+    copy.remove();
+    return found.map((width) => Math.max(LEAST_PX, Math.ceil(width)));
+  };
+  const toggleWidth = (at: number): void => setWidth(at, sizes.has(widthKey(at)) ? null : (wholes([at])[0] ?? null));
   // The command that does the same for every column at once.
   const unheard = workbench.bus.on("views:whole-columns", (view) => {
     if (view !== context.id) return;
-    const wide = sizes.size > 0 ? [] : headCells().map((_cell, at) => longest(at));
+    const wide = sizes.size > 0 ? [] : wholes(headCells().map((_cell, at) => at));
     sizes.clear();
     wide.forEach((width, at) => {
       sizes.set(widthKey(at), Math.min(MOST_PX, width));
@@ -1177,6 +1208,8 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     }
     const held = gripOf(event.target);
     if (held !== null) {
+      // A chord is the workbench's or the browser's here too.
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
       const by = { ArrowLeft: -STEP_PX, ArrowRight: STEP_PX }[event.key];
       if (by !== undefined) setWidth(held.at, (headCells()[held.at]?.offsetWidth ?? 0) + by);
       else if (event.key === "Enter") toggleWidth(held.at);

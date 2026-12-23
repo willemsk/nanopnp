@@ -67,7 +67,7 @@ from tests.gui.gui_study import (
 from tests.gui.gui_views import execute, read
 
 if TYPE_CHECKING:
-    from playwright.sync_api import Page, Route
+    from playwright.sync_api import Locator, Page, Route
 
     from tests.gui.gui_server import Served, Servers
 
@@ -451,6 +451,53 @@ def test_ver108_c_an_output_ticked_stands_in_the_studys_file_and_unticked_leaves
     until(lambda: word not in (shown.body().get("outputs") or []), "the output switched off")
     expect(box).not_to_be_checked(timeout=WRITTEN_WAIT_MS)
     assert shown.body()["outputs"] == list(case.outputs)
+
+
+def test_ver108_c_an_output_ticked_while_an_earlier_ones_read_is_late_stays_ticked(
+    shown: Shown,
+) -> None:
+    # The late read unticked the box, and the next tick sent the outputs without it, saying nothing.
+    page = shown.page
+    select_tool(page, shown.item, "setup")
+    held = shown.body().get("outputs") or ["current"]
+    words = [each for each in options_at("outputs") or () if each not in held][:3]
+
+    def tick(word: str) -> None:
+        page.locator(form("setup", "[data-field='outputs'] .np-Checkbox")).filter(
+            has=page.locator(f"input[value='{word}']")
+        ).click()
+
+    def box(word: str) -> Locator:
+        return page.locator(form("setup", f"[data-field='outputs'] input[value='{word}']"))
+
+    def asked(held_back: list[Route]) -> bool:
+        # A route reaches the test while a call to the page runs.
+        page.evaluate("() => null")
+        return bool(held_back)
+
+    reads: list[Route] = []
+    writes: list[Route] = []
+    # The first tick's read answers while the second tick's write is still out.
+    page.route("**/api/read/study/pane?*", lambda route: reads.append(route))
+    tick(words[0])
+    until(lambda: words[0] in (shown.body().get("outputs") or []), "the first output written")
+    until(lambda: asked(reads), "the first tick's read asked")
+    page.route("**/api/write/study/set*", lambda route: writes.append(route))
+    tick(words[1])
+    until(lambda: asked(writes), "the second tick's write asked")
+    page.unroute("**/api/read/study/pane?*")
+    for route in reads:
+        answer = route.fetch()
+        route.fulfill(response=answer, body=answer.text().replace("Outputs of a run", "Late read"))
+    expect(page.locator(form("setup", "[data-field='outputs']"))).to_contain_text("Late read")
+    expect(box(words[1])).to_be_checked()
+    for route in writes:
+        route.continue_()
+    page.unroute("**/api/write/study/set*")
+    until(lambda: words[1] in (shown.body().get("outputs") or []), "the second output written")
+    tick(words[2])
+    until(lambda: words[2] in (shown.body().get("outputs") or []), "the third output written")
+    assert set(shown.body()["outputs"]) == {*held, *words}
 
 
 # -- (d) ------------------------------------------------------------------------------------------
@@ -1338,6 +1385,55 @@ def test_ver121_j_differences_brought_forward_at_320_px_stands_whole_in_its_tab_
     execute(page, "study:show-differences", {"study": shown.name})
     expected = {"title": "Differences", "scrolls": True, "whole": True}
     until(lambda: page.evaluate(CURRENT_TAB) == expected, "Differences whole in the tab bar")
+    assert shown.errors == []
+
+
+TABS = """() => {
+  const bar = document.querySelector(".lm-DockPanel-tabBar > .lm-TabBar-content");
+  bar.scrollLeft = bar.scrollWidth;
+  const at = [...bar.children].map((tab) => tab.getBoundingClientRect());
+  return {titles: [...bar.children].map((tab) => tab.textContent), scrolled: bar.scrollLeft,
+    lefts: at.map((each) => each.left), widths: at.map((each) => each.width),
+    y: at[0].top + at[0].height / 2};
+}"""
+
+
+def test_ver121_j_a_tab_dragged_in_a_bar_scrolled_sideways_lands_where_it_is_let_go(
+    shown: Shown,
+) -> None:
+    # Measured as if the bar stood unscrolled, a tab let go a few px on jumps over its neighbours.
+    page = shown.page
+    # As tall as the page, which would scroll under the pointer.
+    page.set_viewport_size({"width": 320, "height": 2400})
+    execute(page, "workspace:reset-layout", {"asked": True})
+    for tool in ("overview", "setup", "sweep", "runs"):
+        select_tool(page, shown.item, tool)
+        drawn(page, views(tool, shown.item)[0])
+    # The first press in the views adds the active view's part to the form over the bar.
+    page.locator(".lm-DockPanel-tabBar .lm-TabBar-tab.lm-mod-current").click()
+    expect(page.locator("[data-region='properties']")).to_contain_text("Active view")
+    quiet(page)
+    before = page.evaluate(TABS)["titles"]
+
+    def drag(share: float) -> None:
+        # The last tab by a share of its neighbour's width; the tab shown first moves the bar.
+        quiet(page)
+        now = page.evaluate(TABS)
+        assert now["scrolled"] > 0
+        x = now["lefts"][-1] + now["widths"][-1] / 2
+        page.mouse.move(x, now["y"])
+        page.mouse.down()
+        page.mouse.move(x - share * now["widths"][-2], now["y"])
+        page.mouse.up()
+        # Lumino sets the tabs down once its transition ends.
+        expect(page.locator(".lm-TabBar.lm-mod-dragging")).to_have_count(0)
+
+    # Let go a few px on, the last tab stays the last; over its neighbour, the two change places.
+    drag(0.15)
+    drag(1.0)
+    *others, neighbour, last = before
+    wanted = [*others, last, neighbour]
+    until(lambda: page.evaluate(TABS)["titles"] == wanted, "the last tab one place on alone")
     assert shown.errors == []
 
 

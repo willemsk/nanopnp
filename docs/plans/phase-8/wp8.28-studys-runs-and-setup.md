@@ -24,6 +24,18 @@ field's `columns`, plugin interface version 0; every shared table's columns are 
 > plan did not foresee and which added VER-103 (aa). A value's label above its box in a narrow pane fixed REV-8.28-1,
 > a fault older than the package that its own measures found.
 
+> **Outcome — the two reviews and CI changed what was built.** Reviewed on 23 December 2026, part 1
+> ([the report](../../code_reviews/wp8.28-2.md)) had 5 findings fixed, among them a cancelled sweep writing over an
+> earlier solve, and part 2 ([the report](../../code_reviews/wp8.28-3.md)) 9, among them a run refused only after its
+> solve that *Before the run* called ready. The early run found VER-89 failing, and the push gate a race in the suite's
+> `loadfile` scheduler, older than the package and fixed in it. Left open: REV-8.28-2 to REV-8.28-7.
+
+Measured (claude/relaxed-ramanujan-8s7hcb-part2), against an estimate of about 3 sessions, 10 to 16 agent hours and
+about 5 touches: 1 session, 16 sub-agents, 7.2 agent hours, 11 touches; claude-fable-5-2 0.25 M out, 52 M cached,
+claude-opus-5-6 0.68 M out, 122 M cached, claude-sonnet-5-6 0.01 M out, 0 M cached. The log reaches `75149053`: part
+2's review and the ship after it are not in it. Five build windows read over the 10,000-word limit, at most 20,739
+words.
+
 This plan executes the [Phase 8 plan](phase-8-the-workbench-rebuilt.md)'s WP8.28 entry. `SPECIFICATION.md` governs;
 every identifier here is a pointer into it, and where they disagree the plan is wrong.
 
@@ -316,7 +328,7 @@ that is `refused`, *failed*, *stopped* for `cancelled`, *not run* and *no record
 its member's. A sweep's *State* counts those words in the order solved, blocked, failed, stopped,
 running, waiting, not run, no record. A sweep whose plan does not read is one row, its state *unreadable*, its tip
 the refusal. `queue_points(queue, project, study, sweep, indices, *, threads)` queues the indices by wave, each
-after the entries of earlier waves it queued, sets `point`, `sweep` and `index`, and collects once all it queued
+after the entries of earlier waves that have not ended, sets `point`, `sweep` and `index`, and collects once all it queued
 ended; an entry's `again` queues its index alone. Queuing a point sets `again` to None on every earlier entry of
 its folder and index, so that one point is retried from its newest entry alone. The picked run's note splits:
 `picked`, its name, identifier and state, and `progress`, quiet, the rest. `StudySide.picked` resolves a `point:`
@@ -367,15 +379,16 @@ class Preflight:
 `preflight` resolves the study's case as a run does, keys it with `keyed_walk` and raises what a run's refusal
 raises. `timed` is from the newest of the study's runs whose record holds every stage of `builds` not `cached`.
 
-**Item 14.** `MapScene` gains `before`, None with no study: a title, a verdict with its tone and its link, lines,
-the links of the study's own values, and the physics rows; and `unrun`, how many studies *Run all not run* would
-start. `mountMap` draws `before` in a section under the grid, each link an ordinary tab stop that calls `show`.
-The map asks `preflight` only where `study_blocked` passes; a refusal it raises (`REFUSED`) is the verdict, worded
-as `_plan` words a sweep's, with no stage and no link. The summary is kept by `_texts(model)`, the size and time
-of each file `input_paths` names for the study's case, the count of ended entries and the new `Opened.cleaned`,
-which `clean_store` counts up; `forget` drops it, and `MAP_TOPICS` gains `frame:store`. The write `run-unrun`
-(`root`) queues, in the project's order, each study that has no record and no counted entry that has not ended,
-and that `study_blocked` passes; `unrun` counts the same studies.
+**Item 14.** `MapScene` gains `before`, None with no study: a title, a verdict with its tone and its link, lines, the
+links of the study's own values, and the physics rows; and `unrun`, how many studies *Run all not run* would start.
+`mountMap` draws `before` in a section under the grid, each link an ordinary tab stop that calls `show`. The map asks
+`preflight` only where `study_blocked` passes; a refusal it raises (`REFUSED`) is the verdict, worded as `_plan` words
+a sweep's, with no stage and no link. The summary is kept by `_texts(model)`, the size and time of each file
+`input_paths` names for the study's case, the times of its runs' records, the count of ended entries and the new
+`Opened.cleaned`, which `clean_store` counts up; `forget` drops it, and `MAP_TOPICS` gains `frame:store` and
+`analysis:results`, which the server's follower names for a run made elsewhere. The write `run-unrun` (`root`) queues,
+in the project's order, each study that has no record and no counted entry that has not ended, and that neither
+`study_blocked` nor `preflight` refuses; `unrun` counts the same studies.
 
 | Part | Items | Its pull request |
 |---|---|---|

@@ -46,6 +46,7 @@ from nanopnp.gui.web.states import SHARED, Workbench, boot
 from nanopnp.gui.web.study import Listed, QueuePlaces, StudyModel, listed_runs, queue_places
 from nanopnp.gui.workbench import outdated
 from nanopnp.gui.workbench.app import register_own
+from nanopnp.gui.workbench.follow import TOPICS_OF
 from nanopnp.gui.workbench.frame import FrameSide
 from nanopnp.gui.workbench.interface import Context, Look
 from nanopnp.gui.workbench.opened import Opened
@@ -1507,7 +1508,7 @@ def test_ver120_d_the_map_has_a_column_a_study_and_shared_neighbours_span_theirs
         for at, study in enumerate((TUBE, "second", "third"))
     }
     frame = {f"frame:{each}" for each in ("queue", "project", "settings", "store")}
-    assert set(scene["topics"]) == {"study:study", "study:stale", *frame}
+    assert set(scene["topics"]) == {"study:study", "study:stale", "analysis:results", *frame}
     # One study's map is its column alone, a model marked by every study of the project's.
     alone = mapped.scene(study="second")
     assert [column["study"] for column in alone["columns"]] == ["second"]
@@ -1683,6 +1684,10 @@ def test_ver121_h_before_a_refused_run_stands_its_refusal_alone(mapped: Mapped) 
     assert (late["verdict"], late["tone"]) == (plain(str(raised.value)), "error")
     assert late["link"] is None
     assert (late["lines"], late["own"], late["physics"]) == ({}, [], {})
+    # With nothing built yet it is refused too, not told it is ready for a solve it would lose.
+    mapped.project.studies.set_value("second", "outputs", ["mesh_error"])
+    unbuilt = _before(mapped, "second")
+    assert (unbuilt["verdict"], unbuilt["tone"]) == (late["verdict"], "error")
 
 
 def test_ver121_h_a_study_solved_as_it_stands_has_nothing_to_build_and_no_time_is_said(
@@ -1711,6 +1716,23 @@ def test_ver121_h_a_store_cleaned_leaves_every_stage_to_build(mapped: Mapped) ->
     assert after["Reuses"] == "nothing"
 
 
+def test_ver121_h_a_run_made_outside_the_workbench_is_the_next_reads_last_time(
+    mapped: Mapped, tmp_path: Path
+) -> None:
+    # Kept from before the run, the summary said that no run had built these stages.
+    project = mapped.project
+    [run] = project.runs.of(TUBE)
+    away = shutil.move(run, tmp_path / run.name)
+    project.studies.set_value(TUBE, BIAS, 0.02)
+    assert _before(mapped)["lines"]["Last time"].startswith("not known")
+    shutil.move(away, run)
+    timed = project.studies.preflight(TUBE).timed
+    assert timed is not None
+    assert _before(mapped)["lines"]["Last time"] == mapped.context().look.text(timed[0], "s")
+    # The server's follower names a topic of the map's for such a run.
+    assert set(TOPICS_OF["run"]) & set(mapped.scene()["topics"])
+
+
 def test_ver121_h_run_all_not_run_queues_each_study_with_no_run_once(mapped: Mapped) -> None:
     project, queue = mapped.project, mapped.opened.bench.queue
     queue.limit = 0
@@ -1719,6 +1741,9 @@ def test_ver121_h_run_all_not_run_queues_each_study_with_no_run_once(mapped: Map
     broken = yaml.safe_load(project.path("study", "third").read_text("utf-8"))
     broken.setdefault("boundary_conditions", {})["bias_V"] = "wide"
     project.path("study", "third").write_text(yaml.safe_dump(broken), "utf-8")
+    # Its case passes the check, and a stage refuses it: queued, it would end blocked.
+    project.studies.clone(TUBE, "late")
+    project.studies.set_value("late", "outputs", ["mesh_error"])
     press = WORKBENCH_PLUGINS.find("study")
     assert press is not None
 
@@ -1735,7 +1760,7 @@ def test_ver121_h_run_all_not_run_queues_each_study_with_no_run_once(mapped: Map
     # One stopped before it ran is not run yet.
     queue.drop(queue.entries[0])
     assert mapped.scene()["unrun"] == 1
-    for study in ("second", "third", "fourth"):
+    for study in ("second", "third", "fourth", "late"):
         shutil.copytree(project.root / "runs" / TUBE, project.root / "runs" / study)
     assert mapped.scene()["unrun_held"] == "Every study has a run."
 
