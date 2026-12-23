@@ -47,15 +47,16 @@
      "unit": null,
      "choices": [
       {"value": "every", "label": "Every combination", "held": null},
-      {"value": "stepped", "label": "Stepped list", "held": null}
+      {"value": "stepped", "label": "Stepped list", "held": null},
+      {"value": "sampled", "label": "Sample", "held": null}
      ],
      "default": null,
      "changed": null,
      "refusal": null,
      "tone": null,
-     "help": "The sweep runs the study once a point.",
-     "terms": ["sweep"],
-     "hint": "Each combination of the rows' values is a point.",
+     "help": "Each combination of the rows' values is a point. The sweep runs the study once a point, first at each axis's origin.",
+     "terms": ["sweep", "origin"],
+     "hint": null,
      "held": null,
      "aside": null,
      "step": null,
@@ -74,7 +75,7 @@
     {
      "id": "axes",
      "title": "Axes",
-     "columns": ["Axis", "Values"],
+     "columns": ["Axis", "Steps"],
      "rows": [],
      "empty": "No axis yet.",
      "folds": false,
@@ -149,6 +150,46 @@
    ],
    "folds": false,
    "folded": false
+  },
+  {
+   "title": "Cluster script",
+   "notes": [],
+   "fields": [
+    {
+     "id": "script-scheduler",
+     "label": "Written for",
+     "kind": "choice",
+     "value": "slurm",
+     "unit": null,
+     "choices": [{"value": "slurm", "label": "Slurm", "held": null}, {"value": "shell", "label": "Shell script", "held": null}],
+     "default": null,
+     "changed": null,
+     "refusal": null,
+     "tone": null,
+     "help": "The script runs every point of the sweep outside the workbench, wave by wave, and Runs lists them.",
+     "terms": null,
+     "hint": null,
+     "held": null,
+     "aside": null,
+     "step": null,
+     "digits": null,
+     "resets": false,
+     "accepts": null,
+     "folder": null,
+     "min": null,
+     "max": null,
+     "lines": null,
+     "search": false,
+     "columns": null
+    }
+   ],
+   "tables": [],
+   "actions": [
+    {"id": "write-script", "label": "Write cluster script", "icon": null, "symbol": null, "primary": false, "held": "Add an axis to sweep.", "field": null, "confirm": null, "command": null, "args": null}
+   ],
+   "folds": false,
+   "folded": false
   }
- ]
+ ],
+ "tips": true
 }
