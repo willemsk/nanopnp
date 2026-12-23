@@ -474,6 +474,82 @@ files behind the cards of 0-03.
 [ruling-9.md](ruling-9.md) carries the repairs to the writer and names the entries that the
 builder may start on.
 
+## Stage 2: the third check of the storyboard, at `29eb1e0`
+
+The writer repaired the first part under rulings 9 and 10: still 23 slides. Its session ran on
+another model for this repair, by the author's choice. The source checker of the first two passes
+read the repair on 23 December 2026, with every changed row opened at its source, and a new
+reader took K5 from a new extract with the same key.
+
+**The first part is closer, and not yet checked.** K1, K2, K4 and K7 hold. K3 fails on two
+sentences, K6 on one entry, and K5 on four terms, two of which the repair brought in.
+
+| Mark | Result | Why |
+|---|---|---|
+| K1, traced | Holds | Every new numeral agrees with its source and has its row |
+| K2, verdicts | Holds | 2-09, 2b-10 and 2b-11 change no verdict's strength; registered words, rulings and dates are exact |
+| K3, nothing new | Fail on two sentences | The bulk value of 2-03 (1) and the first sentence of 2b-11 (2) |
+| K4, shape | Holds | The checker's recount equals every stated count; ten slides stand at exactly 40 words and five diagrams at exactly 40 label words |
+| K5, the viewer's test | Fail on four terms | All ten answers hold the key's elements. Four terms must be looked up |
+| K6, buildable | Fail on one entry | The limit mark of D2b-07 has no place at the diagram's second setting (3) |
+| K7, form | Holds; land not run by the checker | |
+
+Every order of rulings 9 and 10 is carried out, two with a remainder (1 and 2 below). The
+checker confirms each "in place of" label against the modules at `ee4b99b`; between `60317e6`
+and that commit the one label that changed in this part is a new legend entry on S2-2, which no
+setting names. The recall of 2-04 is the registered one and its drawn example counts rightly.
+The title of 2-05 is true as worded: within a set of one salt, radius and thickness, the 1D
+model also misranks the plain conductance of wide pores, in 21 such sets at 3.5 and 5 nm.
+
+**What must be repaired.**
+
+1. **2-03 explains the bulk value wrongly.** It calls it the conductance "of the same pore filled
+   with bulk solution alone". Spike 2's brief defines it with the conductivity from the ions'
+   mobilities at infinite dilution, which the solution at 1 M does not have: by the spike's own
+   files it conducts 0.68 of that. With the bulk value at each salt's own concentration the
+   checker gets 0.877 for all pores together, and not 0.938. The note that the bulk value
+   includes both mouths is right.
+2. **2b-11's first sentence is false as worded.** "W2 beats W1 on all measures but one" comes
+   from a sentence of the parent session in Spike 2b's `check.md`, which the report repeats and
+   which overstates: W1 leads on the filter test, by 0.001 to 0.004 on the ranking of the
+   cation's share, and in cost. The slide dropped the list that narrowed the sentence to the
+   conductance, and "a reading in the check" will be heard as the independent checker's.
+3. **D2b-07's limit mark at the second setting.** The mark on the first row stands after the
+   near-best mark, and at 0.8 of the median that mark is hidden.
+
+**What should be repaired.** 4: 2b-06 and 2b-09 never name the ranked quantity, and the plain
+conductance ranks at 0.964 in the group where W1 has 0.454. 5: "its numerical error is the
+reference error" on 2-03 does not sit with 2b-09, where the measured error is smaller than the
+assumed one. 6: "Beside the grids:" on 2b-06 reads as a place on the slide. 7: the tables of 2-08
+do not say that their numbers are rank agreement. 8: 2b-06's notes and 2-07's text alternative
+name slides by identifier, which the built deck does not show. 9: `deck-sources.md` writes "ll."
+for a single line.
+
+**K6, what is still to guess.** 2b-08 gives the rings no legend label, and does not say what the
+built status line reads where it prints "V3" and "the whole set". 2-05 does not say what becomes
+of the key's "5 of 28 scored groups" when another observable is chosen.
+
+**K5, the reader.** Every element of the key is in the answers; as before, the reader does not
+repeat why Spike 2b's set had to be new. Four terms must be looked up: "laws from one energy" on
+Spike 5a's card of 0-03; the ruling "Keep Spike 2's mark" on 2b-07, of which the slide does not
+say which mark or what the other choice was; and "a reading in the check" and "all measures but
+one" on 2b-11. The hardest slides are 2b-07, 2b-11 and 2-04. Where the reader was still lost: on
+2-04 the example loses a best pore and shows "recall: 2 over 2", which looks like a mistake; on
+2b-10 and 2b-11 W1 passes on both ranges and W2 fails on one, and no slide lists what W2 does
+better; "without a hard threshold" on 2b-11 sounds like no threshold; and 2-05's title speaks of
+the conductance while its words speak of two other quantities.
+
+**What the check corrected outside the storyboard.** Finding 2 is a fault of this session's own
+sentence. Spike 2b's `check.md` now carries a dated correction under it. The author was shown
+the values on 23 December 2026, answered that the ruling "W2, tolerant threshold" stands, and
+ordered the report's sentence corrected too.
+
+**Not checked:** `just land`, which the writer ran; any module or slide in a browser; the seven
+built slides against the new text.
+
+[ruling-11.md](ruling-11.md) carries the repairs to the writer and names the entries that the
+builder may build.
+
 ## Stage 2: the third check of the static figures, at `ee4b99b`
 
 The builder made the six repairs of ruling 8, and the same checker read them on 23 December 2026.

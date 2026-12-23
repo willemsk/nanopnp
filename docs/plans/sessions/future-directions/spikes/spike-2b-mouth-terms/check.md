@@ -155,6 +155,17 @@ median, and the brief registered the remedy outside the verdict: admission at 0.
 which kept every best design here. Which term Wave 2 plans with, and on what condition, is for the
 author to rule.
 
+*Correction of 23 December 2026, from the third check of the report-out's storyboard.* "On every
+measure but one" overstates the comparison, and the list after its colon is what holds. W2 is the
+better model for the conductance: it ranks `G`/V0 better pooled, in the median cell and in the
+lowest scored cell, and it predicts `G` where W1 does not. W1 leads elsewhere: on M4's fourth
+objective at the hard threshold, which is W2's one failed mark; on the ranking of `t₊`, by 0.001 to
+0.004 with both models far above the limits (0.998, 0.996 and 0.993 against 0.997, 0.993 and 0.989
+on the whole set); and in cost, at 0.74 against 0.80 ms for a limit of 50 ms. The two rank `Q`
+alike. The values are those of the spike's report at `271764f`. No mark, class or number changes.
+The author was shown these values on 23 December 2026 and answered that the ruling "W2, tolerant
+threshold" stands.
+
 ## The spike's own answer
 
 The session added *After the independent check* to its report (`b0a40bc`), and brought its record
