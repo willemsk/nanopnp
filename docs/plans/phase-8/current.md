@@ -1,26 +1,25 @@
 # Phase 8: where the stream stands
 
 **Status: planned on 4 December 2026 and amended on 5, 6, 13, 14, 15, 16, 17, 18, 20 and 21 December; WP8.01 to WP8.14
-and WP8.20 to WP8.32 delivered and merged.**
+and WP8.20 to WP8.32 delivered and merged; WP8.15 planned on 23 December.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 8's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
 ## In brief
 
-**What changes.** The sweep's generators and the cluster script are built. A sweep says how its values are made: even,
-logarithmic or mirrored steps, or a random sample that its seed repeats. A table of points comes from a CSV file,
-linked or copied in. A sweep says about how long it takes, and one command or one button writes a script that runs it
-on a cluster. Your marks on Sweep are applied: its explanations stand behind (i) symbols, and its names above their
-boxes in a narrow pane.
+**What changes.** The performance package is planned. A map will send its mesh once, so a click on a large mesh
+moves a few hundred bytes where it moves two megabytes today. Past eight maps, 3D views and molecules, the one
+looked at longest ago gives its graphics memory up until you return. A store
+cleaned from a terminal is noticed within a second. Every map's speed is then measured, in software and on a
+graphics card, and start-up and a big project are timed and reported.
 
-**Cost.** The next step is a small change that brings your two rules to every other screen. The performance package
-follows, which starts with its plan.
+**Cost.** About 2 sessions, 7 to 11 agent hours and about 6 touches from you, in three linked pull requests.
 
-**What could go wrong.** A later release of the sampling library could give other points for one seed, which a test
-would catch. Until the small change after the merge, Sweep looks different from the other screens.
+**What could go wrong.** A view could fail to take its graphics memory back, which a test checks. The graphics
+card's run needs your stored Google login; without it the software marks gate alone.
 
-**Your call.** Nothing until that change shows you its screens. *Recommendation:* take it before the performance
-package, so that every screen reads the same way.
+**Your call.** Merge the plan's pull request to approve it. It reads your answer on the store as the mark always
+on, plus a setting, off by default, that also looks through the store's folders. *Recommendation:* confirm that reading, the cheapest form of what you asked.
 
 ## Position
 
@@ -43,13 +42,15 @@ package, so that every screen reads the same way.
   REV-8.21-1 and REV-8.21-2 (WP8.16), REV-8.22-1 and REV-8.22-2 (the author's), REV-8.24-1 (a
   browser-suite problem, cause not found), REV-8.24-2 and REV-8.24-3 (the author's), REV-8.25-1 and REV-8.25-2 (the
   author's), REV-8.14-1 (the project's re-plan), REV-8.14-3 (the author's), REV-8.26-1 and
-  REV-8.26-2 (the author's), REV-8.26-3 (its chore, RUL-p801-5), REV-8.27-1, REV-8.27-2, REV-8.31-1 and
+  REV-8.26-2 (the author's), REV-8.27-1, REV-8.27-2, REV-8.31-1 and
   REV-8.32-1 to REV-8.32-7 (the author's), REV-8.28-2 (the next change of the shared views' states), REV-8.28-3 (WP8.15), REV-8.28-6 (WP8.16),
-  REV-8.28-4, REV-8.28-5 and REV-8.28-7 (the next change of what each names), REV-8.29-1 (its chore, right after
-  WP8.29's merge) and REV-8.29-2 (the next change of a sweep plan's warnings).
+  REV-8.28-4, REV-8.28-5 and REV-8.28-7 (the next change of what each names) and REV-8.29-2 (the next change of a
+  sweep plan's warnings).
 - **The order** ([RUL-P8.4-11](../../../specification/history/phase-8.4-the-workbench-audit-folded-in.md);
   [the ledger](audit-ledger.md)): WP8.31 and WP8.32 (RUL-P8.6-1), WP8.28, WP8.29, WP8.15 to WP8.18, then
   WP8.19; the project re-plans after the close (RUL-P8.4-13).
-- **Next:** REV-8.29-1's chore, which brings the marks' two rules to every other screen; then `/np-plan wp 8.15`, the
-  performance package.
-- **Waiting on the author:** nothing.
+- **Planned:** WP8.15, [the performance package](wp8.15-the-performance-package.md) (VER-124, WB-146, WB-147,
+  [RUL-8.15-1 to RUL-8.15-3](../../../specification/history/wp8.15-the-performance-package.md)),
+  [reviewed](../../code_reviews/wp8.15.md).
+- **Next:** after the plan's merge, `/np-implement wp 8.15`.
+- **Waiting on the author:** the merge of WP8.15's plan, which confirms RUL-8.15-3's reading.

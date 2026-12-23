@@ -748,3 +748,16 @@ entry read:
 >   in the sweep file (criterion 18); a CSV of points through `Axis.assignments`; the axis's origin, the workers and
 >   each point's warm start shown; a wall-time estimate from the project's run times; a command that writes a Slurm or
 >   shell array over `nanopnp sweep run --index`, with no scheduler dependency. Then Sweep's form.
+
+## Amended 23 December 2026 (RUL-8.15-1 to RUL-8.15-3)
+
+At WP8.15's plan, the author ruled that the first read after start-up and a big project's reads are measured and
+reported and gate nothing, that a hidden view gives up its graphics memory only under pressure, and that the store
+says when it was cleaned, with a setting that also looks through its folders; the plan sends a map's arrays once by
+their keys, where the entry named the mesh alone. The entry read:
+
+> - **WP8.15 — The performance package** (WB-23; REV-258, REV-8.28-3; RUL-P8.3-7). The speed marks on every (r, z) view; the
+>   server's cold reads; on the T4, the control, then the map and the charge map's redraw. From the audit: the mesh
+>   sent once and a map's marks on a topic of their own (criterion 16), every vtk.js object deleted, the grid drawn as
+>   a texture, no array made per triangle, a hidden suite's graphics contexts released, the molecule's text kept by
+>   its hash and frame, and Meso's pick and probe sending no grid.
