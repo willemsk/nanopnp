@@ -19,9 +19,9 @@ always governs.
 
 ## For the writer
 
-The numbers are those of `check.md`, under the heading of each part. The parent session sends
-the five reports of the checkers and the readers in full, with their quotations and line
-numbers.
+The numbers are those of `check.md`, under the heading of each part. The five reports of the
+checkers and the readers stand in full in [checks-9eecf2e/](checks-9eecf2e/), with their
+quotations and line numbers.
 
 ### Corrections outside the storyboard
 
