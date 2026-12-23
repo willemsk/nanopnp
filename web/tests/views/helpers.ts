@@ -1,7 +1,8 @@
 // What the shared views' component tests read of a view: its elements, its probe, and the pixels it draws.
 
 import { expect } from "vitest";
-import { page } from "vitest/browser";
+import { commands, page } from "vitest/browser";
+import type { Answers } from "../answers";
 import { clipboard, press } from "../browser";
 import type { Mounted } from "../mount";
 
@@ -22,27 +23,55 @@ export const probeOf = <T = Record<string, unknown>>(view: Mounted): T => (view.
 export const tool = (view: Mounted, id: string): HTMLButtonElement =>
   one(view, `.np-views-strip button[data-tool='${id}']`);
 
+/** How long a view may take on a busy computer to come to what a test waits for: `expect.poll` gives it a second. */
+const WITHIN_MS = 10_000;
+
+/** `expect.poll` with a busy computer's patience. */
+export const eventually = <T>(read: () => T, interval = 20) => expect.poll(read, { interval, timeout: WITHIN_MS });
+
+/** The topic the gallery's writes name, on which each of its scenes and its marks is read again. */
+export const TOPIC = "gallery:marks";
+
+/**
+ * Answer the gallery's write `name` as its server does: the answers changed by `change`, whose value is the write's
+ * answer, and then the topic named.
+ */
+export function answering<V = Record<string, unknown>>(
+  answers: Answers,
+  view: Mounted,
+  name: string,
+  change: (values: V) => unknown,
+): void {
+  answers[`write/gallery/${name}`] = (values: Record<string, unknown>) => {
+    const answer = change(values as V);
+    queueMicrotask(() => view.changed(TOPIC));
+    return answer ?? null;
+  };
+}
+
+/**
+ * Move the pointer to the window's corner, off every view, in `beforeEach`: left where the test before pressed, it
+ * would rest on the next view's tool and show its tooltip over what is drawn.
+ */
+export const pointerAway = (): Promise<void> =>
+  commands.mouse([{ do: "move", x: window.innerWidth - 1, y: window.innerHeight - 1 }]);
+
 /** Wait for `count` animation frames. */
 export async function frames(count: number): Promise<void> {
   for (let each = 0; each < count; each += 1) await new Promise((done) => requestAnimationFrame(done));
 }
 
-/** Wait until `measure` gives the same for five animation frames in a row: a pointer aims at nothing that still moves. */
-export async function still(measure: () => unknown): Promise<void> {
+/** Wait until `measure` gives the same for `count` frames in a row: a pointer aims at nothing that still moves. */
+export async function still(measure: () => unknown, count = 5): Promise<void> {
   let last = JSON.stringify(measure());
   let held = 0;
-  await expect
-    .poll(
-      async () => {
-        await frames(1);
-        const now = JSON.stringify(measure());
-        held = now === last ? held + 1 : 0;
-        last = now;
-        return held;
-      },
-      { interval: 0, timeout: 10_000 },
-    )
-    .toBeGreaterThanOrEqual(5);
+  await eventually(async () => {
+    await frames(1);
+    const now = JSON.stringify(measure());
+    held = now === last ? held + 1 : 0;
+    last = now;
+    return held;
+  }, 0).toBeGreaterThanOrEqual(count);
 }
 
 /** The pixels of a picture's bytes. */
@@ -65,7 +94,7 @@ export async function shot(element: Element): Promise<ImageData> {
 export async function copied(view: Mounted, id: string): Promise<string> {
   const held = clipboard();
   await press(tool(view, id));
-  await expect.poll(() => held.text).not.toBe("");
+  await eventually(() => held.text).not.toBe("");
   return held.text;
 }
 

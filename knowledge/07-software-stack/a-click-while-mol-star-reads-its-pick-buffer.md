@@ -39,11 +39,11 @@ finds nothing: 24 of 24 with a card that never answers and a frame between the m
 The molecule view therefore looks again at a click that found nothing (`web/plugins/views/molecule/view.ts:lociAt`). It
 calls `asyncIdentify`, asks at each frame until the answer is not `"pending"`, and calls `identify` where it is nothing:
 by then the bytes are there, or the picture is out of date and `identify` reads it anew
-**[tested: tests/gui/views/test_gui_views_others.py::test_ver103_l_a_click_made_while_the_molecule_reads_what_it_drew_picks_its_residue]**.
+**[tested: web/tests/views/molecule.test.ts::test_ver103_l_a_click_made_while_the_molecule_reads_what_it_drew_picks_its_residue]**.
 
 By the time the read ends, the molecule may have turned or another document may stand there, and the point clicked shows
 another residue. The view then picks nothing
-**[tested: tests/gui/views/test_gui_views_others.py::test_ver103_l_a_click_whose_molecule_turns_before_it_is_read_picks_no_other_residue]**.
+**[tested: web/tests/views/molecule.test.ts::test_ver103_l_a_click_whose_molecule_turns_before_it_is_read_picks_no_other_residue]**.
 It writes the clicks in their order, since a later one may be found first. While the card never answers and the pointer
 keeps moving, each move may start the read again, so the click is answered once the pointer rests.
 

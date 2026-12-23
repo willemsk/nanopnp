@@ -4,10 +4,11 @@ import { beforeEach, expect, test } from "vitest";
 import type { EquationsScene } from "../../src/scenes";
 import { type Answers, answersOf } from "../answers";
 import { type Mounted, mountView } from "../mount";
-import { all, copied, one } from "./helpers";
+import { all, copied, one, pointerAway } from "./helpers";
 
 let answers: Answers;
 beforeEach(async () => {
+  await pointerAway();
   answers = await answersOf("gallery/solved");
 });
 

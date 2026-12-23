@@ -6,7 +6,7 @@ import type { RevolvedHead } from "../../src/scenes";
 import type { Arrays } from "../../src/workbench-api";
 import { type Answers, answersOf } from "../answers";
 import { type Mounted, mountView } from "../mount";
-import { one, probeOf } from "./helpers";
+import { eventually, one, pointerAway, probeOf } from "./helpers";
 
 /** The grey a part the field does not map takes on the light theme's canvas, #b4b4b4. */
 const LIGHT_GREY = 0xb4 / 255;
@@ -22,6 +22,7 @@ interface Probe {
 
 let answers: Answers;
 beforeEach(async () => {
+  await pointerAway();
   answers = await answersOf("gallery/solved");
 });
 
@@ -33,7 +34,7 @@ async function turned(): Promise<Mounted> {
     answers,
     [800, 600],
   );
-  await expect.poll(() => probe(view).frames).toBeGreaterThan(0);
+  await eventually(() => probe(view).frames).toBeGreaterThan(0);
   return view;
 }
 
@@ -65,7 +66,7 @@ async function keyed(view: Mounted, key: string): Promise<Probe["camera"]> {
   const { frames } = probe(view);
   one(view, ".np-revolved").focus();
   await userEvent.keyboard(key);
-  await expect.poll(() => probe(view).frames).toBeGreaterThan(frames);
+  await eventually(() => probe(view).frames).toBeGreaterThan(frames);
   return probe(view).camera;
 }
 /** Whether each coordinate stands within `relative` of its own size. */

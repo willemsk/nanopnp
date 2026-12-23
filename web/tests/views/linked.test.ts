@@ -1,5 +1,5 @@
-// VER-103 (d), (h) and (t) and VER-118 (p), on the page's side: a map in the whole page, with the plot that follows
-// its cut, the properties beside it and the areas it is moved between. The page is that of the frame's fixture plugin,
+// VER-103 (d), (h) and (t) and VER-118 (p), on the page's side: a map and a molecule in the whole page, with the
+// plot that follows a cut, the properties beside a map and the areas each is moved between. The page is that of the frame's fixture plugin,
 // to which the gallery's recorded scenes are added.
 
 import { beforeAll, beforeEach, expect, test } from "vitest";
@@ -9,11 +9,10 @@ import type { Arrays } from "../../src/workbench-api";
 import { answersOf } from "../answers";
 import { press } from "../browser";
 import { type OpenPage, openPage } from "../page";
-import { still } from "./helpers";
+import { eventually, pointerAway, still, TOPIC } from "./helpers";
 
 type Workspace = typeof import("../../src/platform/workspace");
 
-const TOPIC = "gallery:marks";
 const MARKS = "gallery/marks?quantity=potential";
 const CUT = "gallery/cut?cut=c1&quantity=potential";
 const STUDY = "study/charged-tube";
@@ -24,13 +23,20 @@ let page: OpenPage;
 let platform: Workspace;
 beforeAll(async () => {
   const gallery = await answersOf("gallery/solved");
+  const { XMLHttpRequest } = window;
   page = await openPage("panes/charged-tube", (answers) => {
     Object.assign(answers, structuredClone(gallery));
     answers["gallery/value"] = () => gallery["gallery/value?quantity=potential&r_nm=1&z_nm=0.5"];
   });
+  // Mol* reads a molecule's file, a blob of the page's own, by the browser's request, which `openPage` stands in for as
+  // an upload's; no test here uploads a file.
+  window.XMLHttpRequest = XMLHttpRequest;
   platform = await import("../../src/platform/workspace");
 });
-beforeEach(() => page.fresh());
+beforeEach(async () => {
+  await pointerAway();
+  await page.fresh();
+});
 
 const panel = (view: string): HTMLElement => {
   const found = document.querySelector<HTMLElement>(`[data-view-id='${CSS.escape(view)}']`);
@@ -48,8 +54,8 @@ async function open(kind: string, source: string, subject: Record<string, string
   const named = { source: `gallery/${source}`, ...subject };
   platform.workspace.open(kind, named);
   const id = platform.viewId(kind, named);
-  await expect.poll(() => platform.revs[id] ?? 0).toBeGreaterThan(0);
-  await expect.poll(() => page.probe(id)).toBeDefined();
+  await eventually(() => platform.revs[id] ?? 0).toBeGreaterThan(0);
+  await eventually(() => page.probe(id)).toBeDefined();
   return id;
 }
 const potential = (): Promise<string> => open("views:map", "field", { quantity: "potential" });
@@ -73,7 +79,7 @@ const inProperties = <T extends HTMLElement>(field: string, control: string): T 
 /** The box of a field of the properties pane, once it is drawn. */
 async function box(field: string): Promise<HTMLInputElement> {
   const find = () => inProperties<HTMLInputElement>(field, "input");
-  await expect.poll(find).not.toBeNull();
+  await eventually(find).not.toBeNull();
   return find() as HTMLInputElement;
 }
 async function type(field: string, value: string): Promise<void> {
@@ -82,7 +88,7 @@ async function type(field: string, value: string): Promise<void> {
 }
 /** Press what `find` gives, once the page has read all it asked and nothing moves it or draws it anew. */
 async function pressed(find: () => HTMLElement | null): Promise<void> {
-  await expect.poll(find).not.toBeNull();
+  await eventually(find).not.toBeNull();
   await page.quiet();
   await still(() => find()?.getBoundingClientRect());
   await press(find() as HTMLElement);
@@ -117,8 +123,8 @@ test("test_ver103_d_while_a_cut_is_dragged_the_plot_that_follows_it_draws_again_
     return Array.from(drawn.data?.[0]?.y ?? [], (y) => (y === null || Number.isNaN(y) ? null : y));
   };
   await type("cut:c1", String(START));
-  await expect.poll(() => probe(map).cuts[0].at_nm).toBe(START);
-  await expect.poll(curve).toEqual(along(START));
+  await eventually(() => probe(map).cuts[0].at_nm).toBe(START);
+  await eventually(curve).toEqual(along(START));
 
   await still(() => [probe(map).camera, probe(map).plot]);
   const { camera, plot: area } = probe(map);
@@ -132,16 +138,16 @@ test("test_ver103_d_while_a_cut_is_dragged_the_plot_that_follows_it_draws_again_
   const at = Number(line.getAttribute("x1"));
   const dragged = Number((now.camera.centre[0] + (at - now.plot.width / 2) / now.camera.scale).toFixed(2));
   expect(Math.abs(dragged - END)).toBeLessThanOrEqual(0.01);
-  await expect.poll(curve).toEqual(along(dragged));
+  await eventually(curve).toEqual(along(dragged));
   expect(page.writes).toHaveLength(written);
   await commands.mouse([{ do: "up" }]);
 
-  await expect.poll(() => probe(map).cuts[0].at_nm).not.toBe(START);
+  await eventually(() => probe(map).cuts[0].at_nm).not.toBe(START);
   const stored = probe(map).cuts[0].at_nm;
   expect(page.writes.slice(written)).toEqual([
     { name: "gallery/move-cut", values: { id: "c1", axis: "r", at_nm: stored }, files: {} },
   ]);
-  await expect.poll(curve).toEqual(along(stored));
+  await eventually(curve).toEqual(along(stored));
   expect(page.errors).toEqual([]);
 });
 
@@ -160,7 +166,7 @@ test("test_ver103_h_a_map_moved_hidden_and_shown_again_is_mounted_once_and_keeps
   expect(area().active).not.toBe(map);
   const { frames } = probe(map);
   await potential();
-  await expect.poll(() => probe(map).frames).toBeGreaterThan(frames);
+  await eventually(() => probe(map).frames).toBeGreaterThan(frames);
   expect(part(map, "canvas")).toBe(kept);
   expect(kept.getContext("webgl2")?.isContextLost()).toBe(false);
   expect(platform.mounts[map]).toBe(mounted);
@@ -168,15 +174,43 @@ test("test_ver103_h_a_map_moved_hidden_and_shown_again_is_mounted_once_and_keeps
   expect(page.errors).toEqual([]);
 });
 
+test("test_ver103_h_a_molecule_moved_hidden_and_shown_keeps_its_one_mount_and_canvas", async () => {
+  const molecule = await open("views:molecule", "molecule");
+  const drawn = () => page.probe(molecule) as Record<string, unknown>;
+  await eventually(() => [drawn().busy, Number(drawn().loads) > 0]).toEqual([false, true]);
+  const [mounted, { canvasCreated }] = [platform.mounts[molecule], drawn()];
+  const kept = part<HTMLCanvasElement>(molecule, "canvas");
+  await page.execute("workspace:split-right");
+  await page.execute("workspace:move-to-next");
+  await open("views:equations", "equations");
+  const holding = groups().filter((group) => group.views.includes(molecule));
+  expect(holding.map((group) => group.active === molecule)).toEqual([false]);
+  await open("views:molecule", "molecule");
+  await eventually(() => page.state().activeView).toBe(molecule);
+  await page.quiet();
+  await still(() => [platform.mounts[molecule], drawn().canvasCreated, drawn().builds, drawn().canvases]);
+  expect(platform.mounts[molecule]).toBe(mounted);
+  expect(part(molecule, "canvas")).toBe(kept);
+  expect(drawn().representations).toBe(1);
+  const { builds, canvases, contextLost } = drawn();
+  expect({ builds, canvases, contextLost, canvasCreated: drawn().canvasCreated }).toEqual({
+    builds: 1,
+    canvases: 1,
+    contextLost: 0,
+    canvasCreated,
+  });
+  expect(page.errors).toEqual([]);
+});
+
 test("test_ver118_p_a_pick_that_answers_a_field_shows_that_field_focused", async () => {
   page.answers["write/gallery/pick-region"] = () => ({ item: STUDY, field: "panes.count" });
   const map = await open("views:map", "regions");
-  await expect.poll(() => probe(map).handles).toHaveLength(2);
+  await eventually(() => probe(map).handles).toHaveLength(2);
   part(map, ".np-map").focus();
   for (let each = 0; each < 4 && probe(map).chosen?.id !== "right"; each += 1) await userEvent.keyboard("]");
   expect(probe(map).chosen).toEqual({ kind: "pick", id: "right" });
   await userEvent.keyboard("{Enter}");
-  await expect.poll(focusedField).toBe("panes.count");
+  await eventually(focusedField).toBe("panes.count");
   expect(document.activeElement?.tagName).toBe("INPUT");
   expect(page.writes.filter(({ name }) => name.startsWith("gallery/"))).toEqual([
     { name: "gallery/pick-region", values: { source: "gallery", id: "right" }, files: {} },
@@ -191,10 +225,10 @@ test(`${SCALED}_chosen_in_the_properties`, async () => {
   const map = await open("views:map", "scales");
   await pressed(() => inProperties("bar:grid:scale", "button.np-SelectButton"));
   await pressed(() => document.querySelector("[role='option'][data-key='symlog']"));
-  await expect.poll(() => probe(map).bars.grid.span).toEqual(bars("gallery/scales?grid.scale=symlog").grid.span);
+  await eventually(() => probe(map).bars.grid.span).toEqual(bars("gallery/scales?grid.scale=symlog").grid.span);
   await type("bar:grid:width", "1");
   const narrow = "gallery/scales?grid.scale=symlog&grid.width=1";
-  await expect.poll(() => probe(map).bars.grid.span).toEqual(bars(narrow).grid.span);
+  await eventually(() => probe(map).bars.grid.span).toEqual(bars(narrow).grid.span);
   expect(page.asked).toContain(narrow);
   expect(page.errors).toEqual([]);
 });
@@ -203,14 +237,14 @@ test(`${SCALED}_and_an_ends_button_shows_its_box`, async () => {
   const map = await open("views:map", "scales");
   const low = (): HTMLElement => part(map, "[data-bar='cells'] .np-map-bar-low");
   await pressed(low);
-  await expect.poll(focusedField).toBe("bar:cells:low");
+  await eventually(focusedField).toBe("bar:cells:low");
   // Colours from typed above Colours to reverses the colour map; the bar's foot, its lesser end, is then Colours to's.
   await type("bar:cells:low", String(probe(map).bars.cells.high + 1));
-  await expect.poll(() => probe(map).bars.cells.reversed).toBe(true);
+  await eventually(() => probe(map).bars.cells.reversed).toBe(true);
   const reversed = bars("gallery/scales?cells.high=100&cells.low=101").cells;
   expect(reversed.low).toBeLessThan(reversed.high);
   expect(page.asked).toContain("gallery/scales?cells.high=100&cells.low=101");
   await pressed(low);
-  await expect.poll(focusedField).toBe("bar:cells:high");
+  await eventually(focusedField).toBe("bar:cells:high");
   expect(page.errors).toEqual([]);
 });
