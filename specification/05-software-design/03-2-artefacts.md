@@ -110,7 +110,9 @@ moved only the solves of a correction model declaring no `use_wall` keys those b
 record instead, so no other stored solve is lost (§5.5's NOTE on an installed package). Stage
 1's key carries a `channel_axis_revision` (`CHANNEL_AXIS_REVISION`) where the channel gives the axis,
 under `symmetry.axis: cavity` and under `C1`, and nowhere else; a change that moves a channel's axis
-SHALL bump it (§8.2.55 BE2). The other stages' payloads have no such counter; a change to one is the author's ruling on a store
+SHALL bump it (§8.2.55 BE2). Stage 5's key carries a `cylinder_revision` (`CYLINDER_REVISION`) for the library's
+own cylinder, and for no other region; a change that moves a cylinder's faces or its edges' names SHALL bump it.
+The other stages' payloads have no such counter; a change to one is the author's ruling on a store
 invalidation (REV-77).
 
 NOTE (warm start from a neighbour, FR-24): the gate above is stated for reloading a run's *own*

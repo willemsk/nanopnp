@@ -27,7 +27,7 @@ from nanopnp.core.stages import (
 )
 from nanopnp.geometry.gate import RegionGateError, at_point
 from nanopnp.geometry.outlines import RegionOutlines
-from nanopnp.geometry.pore import MOUTH, IdealisedRegionRecord
+from nanopnp.geometry.pore import CYLINDER_REVISION, MOUTH, IdealisedRegionRecord
 from nanopnp.geometry.profile import (
     PoreProfile,
     check_loop,
@@ -38,7 +38,7 @@ from nanopnp.geometry.profile import (
     signed_area,
 )
 from nanopnp.geometry.shapes import PORE_SHAPES, numbers_of, wall_of
-from nanopnp.geometry.tolerance import TOL_NM
+from nanopnp.geometry.tolerance import ARC_RTOL, TOL_NM
 from nanopnp.io.artefact import REGION_SCHEMA, RegionArtefact
 from nanopnp.io.case import (
     Membrane,
@@ -97,8 +97,6 @@ EXCLUSION_CONSTANTS: Mapping[str, Canonicalisable] = {
     "axis_clearance": "h_c",
     "inner_bound": "max(h_c^2/a, a/100)",
 }
-
-_ARC_RTOL = 1e-9
 
 
 class _Strict(BaseModel):
@@ -714,7 +712,7 @@ def name_region(shape: Shape, *, reservoir_radius_nm: float) -> None:
     for edge in set(shape.edges):
         r_mid, z_mid = _curve_midpoint(edge)
         on_arc = (
-            abs(math.hypot(r_mid, z_mid) - reservoir_radius_nm) < _ARC_RTOL * reservoir_radius_nm
+            abs(math.hypot(r_mid, z_mid) - reservoir_radius_nm) < ARC_RTOL * reservoir_radius_nm
         )
         if abs(r_mid) < TOL_NM:
             edge.name = "axis"
@@ -860,9 +858,9 @@ def _classify_edge(
     dr, dz = end[0] - start[0], end[1] - start[1]
     chord = math.hypot(dr, dz)
     off_chord = abs(dr * (z_mid - start[1]) - dz * (r_mid - start[0])) / max(chord, TOL_NM)
-    if off_chord < _ARC_RTOL * max(1.0, chord):
+    if off_chord < ARC_RTOL * max(1.0, chord):
         return "segment"
-    tolerance = _ARC_RTOL * radius_nm
+    tolerance = ARC_RTOL * radius_nm
     on_circle = all(
         abs(math.hypot(*point) - radius_nm) < tolerance for point in (start, end, (r_mid, z_mid))
     )
@@ -1225,8 +1223,11 @@ class RegionStage:
         wall = _wall(resolved.pore, resolved.membrane, resolved.reservoir)
         if wall is not None:
             parameters["wall_nm"] = [list(point) for point in wall]
+        entry = PORE_SHAPES.get(resolved.pore.shape)
+        if entry.outline is None and entry.draw is None:
+            parameters["cylinder_revision"] = CYLINDER_REVISION
         drawn = PORE_SHAPES.used(resolved.pore.shape)
-        if drawn is not None and PORE_SHAPES.get(resolved.pore.shape).draw is not None:
+        if drawn is not None and entry.draw is not None:
             # A drawing has no serial form, so its code keys the region in its place.
             parameters["extension"] = drawn.summary()
         return RegionArtefact(parameters=parameters, inputs={})

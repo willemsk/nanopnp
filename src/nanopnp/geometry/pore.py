@@ -12,27 +12,38 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from nanopnp.core.errors import RuledValueError, worded
 from nanopnp.core.hashing import Canonicalisable
 from nanopnp.geometry.defaults import DEFAULT_PORE_RADIUS_NM
-from nanopnp.geometry.gate import RegionGateError
+from nanopnp.geometry.gate import RegionGateError, at_point
 from nanopnp.geometry.outlines import RegionOutlines
 from nanopnp.geometry.shapes import (
     MOUTH,
     PORE_SHAPES,
     drawn_region,
+    edge_faces,
     edge_lines,
     face_loop,
+    name_by_faces,
     numbers_of,
     outline_region,
     reservoir_faces,
     wall_of,
 )
-from nanopnp.geometry.tolerance import TOL_NM
+from nanopnp.geometry.tolerance import ARC_RTOL, TOL_NM
 from nanopnp.io.artefact import REGION_SCHEMA
 from nanopnp.io.case import FiniteNumber, Pore
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.core.typing import Shape
 
-__all__ = ["DRAWN_AREA_RTOL", "MOUTH", "CylinderPore", "IdealisedRegionRecord"]
+__all__ = [
+    "CYLINDER_REVISION",
+    "DRAWN_AREA_RTOL",
+    "MOUTH",
+    "CylinderPore",
+    "IdealisedRegionRecord",
+]
+
+CYLINDER_REVISION = 1
+"""Keys every cylinder's stored region; a change to its faces or edge names raises it."""
 
 DRAWN_AREA_RTOL = 1e-9
 """How far a drawing's face areas may move from its record's before it is refused."""
@@ -75,28 +86,49 @@ class CylinderPore:
         return lumen, membrane, cis, trans
 
     def name_edges(self, shape: Shape) -> None:
-        """Name every unnamed edge of ``shape`` by its centre of mass, in place."""
+        """Name every unnamed edge of ``shape`` by where it lies, in place.
+
+        The two mouth seams, which are no boundary of the fluid, are left unnamed.
+
+        Raises
+        ------
+        RegionGateError
+            If an edge's name is not the one the faces it bounds call for.
+        """
+        # A seam's height may round to either side of the mouth's plane, so an electrode is found
+        # by its reservoir's arc and never by its height, and the faces then confirm every name.
         half = self.half_thickness_nm
         radius = self.reservoir_radius_nm
-        for edge in shape.edges:
+        tolerance = TOL_NM * max(1.0, radius)
+        for edge, faces, midpoint in edge_faces(shape):
             if edge.name is not None:
                 continue
-            centre = edge.center
-            r_c, z_c = centre[0], centre[1]
-            on_axis = abs(r_c) < TOL_NM
-            inside_membrane_span = abs(z_c) < half - TOL_NM
-            if on_axis:
-                edge.name = "axis"
-            elif abs(r_c - self.pore_radius_nm) < TOL_NM and inside_membrane_span:
-                edge.name = "wall"
-            elif abs(abs(z_c) - half) < TOL_NM and r_c > self.pore_radius_nm + TOL_NM:
-                edge.name = "membrane"
-            elif abs(r_c - radius) < TOL_NM and inside_membrane_span:
-                edge.name = "membrane_outer"
-            elif z_c > half:
-                edge.name = "cis"
-            elif z_c < -half:
-                edge.name = "trans"
+            r_mid, z_mid = midpoint
+            in_membrane_span = abs(z_mid) < half - tolerance
+            name = None
+            if abs(r_mid) < TOL_NM:
+                name = "axis"
+            elif abs(r_mid - self.pore_radius_nm) < tolerance and in_membrane_span:
+                name = "wall"
+            elif abs(r_mid - radius) < tolerance and in_membrane_span:
+                name = "membrane_outer"
+            elif abs(math.hypot(r_mid, abs(z_mid) - half) - radius) < ARC_RTOL * radius:
+                name = "cis" if z_mid > 0.0 else "trans"
+            elif abs(abs(z_mid) - half) < tolerance and r_mid > self.pore_radius_nm + tolerance:
+                name = "membrane"
+            expected = name_by_faces(faces, midpoint)
+            if expected is None or (name or MOUTH) != expected:
+                raise RegionGateError(
+                    criterion="cylinder edge naming",
+                    measured=f"an edge of the faces {', '.join(sorted(faces)) or 'none'} "
+                    f"named {name or MOUTH}",
+                    threshold=f"the name {expected}"
+                    if expected is not None
+                    else "faces that fit a boundary name",
+                    where=at_point(*midpoint),
+                )
+            if name is not None:
+                edge.name = name
 
     def shape(self, *, name_mouths: bool = True) -> Shape:
         """Return the glued, fully named shape, unmeshed.
