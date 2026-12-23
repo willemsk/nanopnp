@@ -27,6 +27,16 @@
   "gallery/table": {"file": "table.json", "type": "json", "model": "gui.workbench.scenes.TableScene"},
   "gallery/opening": {"file": "opening.json", "type": "json", "model": "gui.workbench.scenes.TableScene"},
   "gallery/long": {"file": "long.json", "type": "json", "model": "gui.workbench.scenes.TableScene"},
-  "gallery/paced": {"file": "paced.json", "type": "json", "model": "gui.workbench.scenes.TableScene"}
+  "gallery/paced": {"file": "paced.json", "type": "json", "model": "gui.workbench.scenes.TableScene"},
+  "gallery/field?field.scale=log&quantity=potential": {"file": "field-log.bin", "type": "arrays", "model": "gui.workbench.scenes.MapHead"},
+  "gallery/field?field.scale=symlog&quantity=potential": {"file": "field-symlog.bin", "type": "arrays", "model": "gui.workbench.scenes.MapHead"},
+  "gallery/scales?cells.scale=log": {"file": "scales-cells-log.bin", "type": "arrays", "model": "gui.workbench.scenes.MapHead"},
+  "gallery/scales?cells.scale=symlog": {"file": "scales-cells-symlog.bin", "type": "arrays", "model": "gui.workbench.scenes.MapHead"},
+  "gallery/scales?grid.scale=log": {"file": "scales-grid-log.bin", "type": "arrays", "model": "gui.workbench.scenes.MapHead"},
+  "gallery/scales?grid.scale=symlog": {"file": "scales-grid-symlog.bin", "type": "arrays", "model": "gui.workbench.scenes.MapHead"},
+  "gallery/scales?grid.scale=symlog&grid.width=1": {"file": "scales-grid-width.bin", "type": "arrays", "model": "gui.workbench.scenes.MapHead"},
+  "gallery/scales?cells.high=100&cells.low=101": {"file": "scales-cells-reversed.bin", "type": "arrays", "model": "gui.workbench.scenes.MapHead"},
+  "gallery/value?quantity=potential&r_nm=1&z_nm=0.5": {"file": "value.json", "type": "json", "model": "gui.workbench.scenes.Hovered"},
+  "views/ruler?r0_nm=0.5&r1_nm=2&z0_nm=-1&z1_nm=1.5": {"file": "ruler.json", "type": "json", "model": null}
  }
 }
