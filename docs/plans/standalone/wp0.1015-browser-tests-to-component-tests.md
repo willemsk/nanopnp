@@ -327,12 +327,14 @@ A page draws one folder, so the tests of a file's second state stand in `<name>.
   are.
 
 What a moved test needs of the browser past Vitest's own `userEvent`, all of it in item 2, since a lane changes neither
-the configuration nor these files. The two commands stand in the configuration and are typed in
-`web/tests/browser.d.ts`; the stand-ins are functions of `web/tests/browser.ts`, each undone after its test:
+the configuration nor these files. The three commands stand in the configuration; `web/tests/browser.ts`
+types them and holds the stand-ins, each undone after its test:
 
 | Need | How | First tests |
 |---|---|---|
 | A real mouse | command `mouse(steps)`, through `page.mouse`, each point offset by the test frame's box: a move, a press and a release of a named button, a double click, the wheel; `userEvent.keyboard("{Shift>}")` holds a key through it | `ver103_d`, `ver103_s_a_middle_drag…`, `ver117_k` |
+| An element clicked | `press(element, "double"?)`, the real mouse at the middle of its box; `drag(from, by)` drags. `userEvent.click` and `getByRole` misread the name of an element whose style adds a glyph with a spoken text, `content: "▲" / ""`, as every table head and row button here has, and wait 30 s for it | all |
+| An element's role and spoken name | command `named(role, name)`, how many have exactly both, by Playwright's own reading | `ver103_z_a_rows_button…` |
 | The dark scheme | command `scheme("dark" \| null)`, through `page.emulateMedia`; `mountView`'s `state.theme()` follows the media query, as the page's does | `ver103_i`, `ver103_x_a_maps_save_png…` |
 | The clipboard | `clipboard()` stands for `navigator.clipboard`: `writeText`, `write` and `readText` over one text the test reads and sets | the copies of `ver103_x`, `ver102_r_the_log…`, `ver117_k`, `ver117_l`, `ver115_m` |
 | A download | `saved()` lists each link clicked with a `download` name, with its name and its `Blob`, and starts none; a picture is read by `createImageBitmap` | the four `…save_png…` and `…save_svg…` of `ver103_x` |
@@ -359,6 +361,10 @@ export interface Mounted {
   writes: Write[];
   asked: string[];
   changed(...topics: string[]): void;
+  execute(id: string): unknown;                  // a command the views' plugin registered
+  commands: ReadonlyMap<string, Command>;
+  executed: { id: string; args?: Record<string, unknown> }[];  // what the view asked the workbench to run
+  notices: string[];
 }
 export function mountView(kind: string, subject: Record<string, string>, answers: Answers, size?: [number, number]): Promise<Mounted>;
 // web/tests/page.ts
@@ -440,8 +446,7 @@ which command runs it are brought into line: `.claude/rules/tests.md` (D1's rule
 `docs/project/updating-a-dependency.md` says that the two Playwrights move together.
 
 **The lanes.** A lane writes what the table names and its test files, and only reads `test_gui_answers.py`. Neither
-writes `web/tests/{answers,browser,mount,page}.ts`, `web/tests/browser.d.ts`, `web/vitest.config.mjs` or
-`tests/gui/gui_*.py`; a helper that only one file needs stands in it.
+writes `web/tests/{answers,browser,mount,page}.ts`, `web/vitest.config.mjs` or `tests/gui/gui_*.py`; a helper that only one file needs stands in it.
 
 | Part, lane | Items | Writes | Its test files |
 |---|---|---|---|
@@ -464,8 +469,8 @@ The counts are those of `fe7c083`, with WP8.28's tests added in items 2 and 18.
   `tests/gui/gui_server.py`, `tests/conftest.py`, `justfile`, `.gitattributes`, `web/biome.json`,
   `web/tests/answers/gallery/solved/` and `panes/charged-tube/`, `tests/tier1/gui/test_gui_answers.py` (D1, D4); done
   when `tests/tier1/gui/test_gui_answers.py` passes. **Executor:** main
-- [ ] 2. `web/package.json`, its lock, `web/vitest.config.mjs`, `web/tsconfig.json`, `justfile`, `.gitignore`,
-  `web/tests/{answers,browser,mount}.ts`, `web/tests/browser.d.ts`, `web/tests/views/table.test.ts`: the tool, every
+- [x] 2. `web/package.json`, its lock, `web/vitest.config.mjs`, `web/tsconfig.json`, `justfile`, `.gitignore`,
+  `web/tests/{answers,browser,mount}.ts`, `web/tests/views/table.test.ts`: the tool, every
   command and stand-in of *Implementation details*, `mountView` and the table's 24 tests moved, those of its paced read among them; `test_written_architecture.py` and `test_fixed_waits.py` reading `web/tests/`; §7.1's NOTE
   and VER-79 (d) (D2, D5 to D8); done when `web/tests/views/table.test.ts`,
   `tests/tier1/architecture/test_written_architecture.py`, `tests/tier1/architecture/test_fixed_waits.py` and

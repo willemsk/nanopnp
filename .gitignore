@@ -238,6 +238,9 @@ site/
 node_modules/
 /src/nanopnp/gui/workbench/static/
 
+# A failed component test's trace and screenshot, which Vitest writes under web/.
+.vitest/
+
 # A failed browser test's trace and screenshot, which pytest-playwright writes (WP8.30).
 test-results/
 

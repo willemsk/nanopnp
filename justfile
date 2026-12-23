@@ -82,6 +82,12 @@ web:
     cd tools/comment-mode && { cmp -s package-lock.json node_modules/.lock || { npm ci --no-audit --no-fund && cp package-lock.json node_modules/.lock; }; } && npm run build
     uv build --wheel tools/comment-mode --out-dir tools/comment-mode/dist --quiet
 
+# Each draws one view, or the whole page, in a headless Chromium over the answers of web/tests/answers/, with no
+# server (web/vitest.config.mjs). The arguments go to `vitest run`, as `just web-test tests/views/table.test.ts`
+# Run the workbench's component tests
+web-test *args:
+    cd web && { cmp -s package-lock.json node_modules/.lock || { npm ci --no-audit --no-fund && cp package-lock.json node_modules/.lock; }; } && npx vitest run "$@"
+
 # <folder> is <suite>/<state> under web/tests/answers/, whose index.json, written by hand, names the reads,
 # or `all`; the test that compares each answer with the server's then runs on what was recorded
 # Record the answers the component tests draw from, on Linux, as the workbench's server gives them now

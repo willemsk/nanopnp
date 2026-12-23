@@ -23,6 +23,17 @@ suite with Tiers 1 and 2, and CI runs it on every pull request that is ready, in
 (§7.6); the push gate never runs it. A `VER-` row whose browser half is in the suite keeps its server half in Tier 1,
 and Tier 1 holds no test that takes a browser.
 
+NOTE (the component tests; RUL-0.1015-1; from WP0.1015): a component test draws one view, or the whole page, in a real
+headless Chromium over answers recorded from the workbench's server, with no server running. The component tests
+stand in `web/tests/`, outside the tiers and the browser suite, and `uv run just web-test` runs them. A test of the
+workbench stands in the browser suite only where its claim needs the page and the server together: every tool of a
+state drawn from live answers; one edit and one build per suite, followed to the file or the store; what outlives a
+page, as a reload, a second tab, a restart, a cut stream or a rebuild; an installed plugin, the console, Comment
+Mode and the QA agent; a file the server renders; and the window's picture against the browser's own. Any other claim
+about the page is a component test's, and any other about the server a Tier 1 test's. So a `VER-` row's claim about
+the page may be checked over the recorded answers of the state the row names, its server half in Tier 1, and VER-122
+holds those answers to the server's.
+
 NOTE (the test scope; §8.2.13 N1, N3; in force: §8.4.3): a test is written only for code that could silently give a
 wrong answer or that drives a core mechanism: physics and numerics, content hashing and cache keys,
 the store, case resolution, the stage walk and cancellation, warm start, reproducibility, the
