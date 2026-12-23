@@ -101,7 +101,9 @@ Verified at the plan's commit, on `04e2e55`, and the facts the review's fixes re
   axis writes one, as `document_record` adds `crossing`: a plan of a file without them keeps its hash, and so its
   sweep's folder, `<name>-<hash>`.
 - `sweep/collect.py:collect` writes the dataset's summary with `plan`, the plan's hash; it gains `sample`, the
-  recorded samples, only where the plan holds one.
+  recorded samples, only where the plan holds one. `core/hashing.py:canonical` sorts a mapping's keys, so a plan read
+  back would lose the ranges' order, which D3 makes part of the points: both records hold `ranges` as a list of
+  `{path, min, max, scale}` in the file's order.
 - `sweep/plan.py:_identify` refuses two points whose assignments are equal as numbers, which a rounded sample could
   give only by chance and a CSV by a repeated row; the refusal stands for both.
 - `sweep/plan.py:_pairs` matches a bias with its exact negative among the resolved members.
@@ -367,7 +369,7 @@ kept by a `Stamped`, so read once while the file stands; `follow.py:_read` stamp
 - [x] 1. `sweep/generate.py`, `sweep/document.py`, `specification/05-software-design/03-4-sweeps.md`: generated
   steps, their rounding, their origin and `Axis.written` (D2); done when
   `tests/tier1/sweep/test_sweep_generate.py` and `tests/tier1/sweep/test_sweep_plan.py` pass. **Executor:** main
-- [ ] 2. `sweep/generate.py`, `sweep/document.py`, `sweep/plan.py`, `sweep/collect.py`, §5.3.4: the seeded sample,
+- [x] 2. `sweep/generate.py`, `sweep/document.py`, `sweep/plan.py`, `sweep/collect.py`, §5.3.4: the seeded sample,
   its one wave, its warnings and its record (D3, D4); done when `tests/tier1/sweep/test_sweep_generate.py`,
   `tests/tier1/sweep/test_sweep_plan.py` and `tests/tier1/sweep/test_sweep_cli.py` pass. **Executor:** main
 - [ ] 3. `sweep/generate.py`, `sweep/document.py`, `sweep/plan.py`, `gui/web/study.py` (`parsed`),

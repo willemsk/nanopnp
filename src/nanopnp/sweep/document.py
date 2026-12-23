@@ -13,7 +13,7 @@ from nanopnp.core.errors import InvalidValueError, RuledValueError, listed
 from nanopnp.io.artefact import SWEEP_SCHEMA
 from nanopnp.io.case import CaseValidationError, FieldValue, render_problems
 from nanopnp.io.models import read_case_file
-from nanopnp.sweep.generate import Recipe, steps
+from nanopnp.sweep.generate import Recipe, Sample, sampled, steps
 
 __all__ = [
     "SCHEMA",
@@ -35,8 +35,8 @@ class _Strict(BaseModel):
 class Axis(_Strict):
     """One axis of the sweep grid: an ordered list of assignments.
 
-    Its values are written in one form: ``assignments``, or ``path`` with ``values`` or with
-    ``generate``, the recipe that makes them.
+    Its values are written in one form: ``assignments``, ``sample``, a seeded sample of points,
+    or ``path`` with ``values`` or with ``generate``, the recipe that makes them.
 
     Parameters
     ----------
@@ -52,6 +52,7 @@ class Axis(_Strict):
     path: str | None = None
     values: list[FieldValue] | None = None
     generate: Recipe | None = None
+    sample: Sample | None = None
     origin: int = 0
     _points: tuple[Assignment, ...] = PrivateAttr(default=())
 
@@ -76,17 +77,17 @@ class Axis(_Strict):
             "assignments:": self.assignments,
             "values:": self.values,
             "generate:": self.generate,
+            "sample:": self.sample,
         }
         written = [key for key, form in forms.items() if form is not None]
         if len(written) != 1:
             raise ValueError(
                 f"The axis {self.name!r} is written in one form: assignments: (a list of "
                 "path-to-value mappings), or path: with values: (one path, several values) or "
-                "with generate: (one path, a recipe of its values). This one gives "
-                + (listed(written) if written else "none of them")
-                + "."
+                "with generate: (one path, a recipe of its values), or sample: (a seeded random "
+                "sample). This one gives " + (listed(written) if written else "none of them") + "."
             )
-        single = self.assignments is None
+        single = self.values is not None or self.generate is not None
         if single and self.path is None:
             raise ValueError(
                 f"The axis {self.name!r} gives {written[0]} without path:. The single-path form "
@@ -97,14 +98,23 @@ class Axis(_Strict):
                 f"The axis {self.name!r} gives path: beside {written[0]}, which names its own "
                 "paths. Leave path: out."
             )
+        if self.sample is not None and "origin" in self.model_fields_set:
+            raise RuledValueError(
+                f"The axis {self.name!r} is a random sample, whose points each start from "
+                "scratch, so it has no origin. Leave origin: out.",
+                rule=("FR-24", "NUM-18"),
+            )
 
     def _expanded(self) -> tuple[Assignment, ...]:
         if self.assignments is not None:
             return tuple(dict(entry) for entry in self.assignments)
         path = str(self.path)
-        if self.generate is not None:
+        if self.generate is not None or self.sample is not None:
             try:
-                return tuple({path: value} for value in steps(self.generate))
+                if self.sample is not None:
+                    return sampled(self.sample)
+                if self.generate is not None:
+                    return tuple({path: value} for value in steps(self.generate))
             except ValueError as error:
                 raise RuledValueError(f"The axis {self.name!r} {error}", rule=("FR-24",)) from None
         return tuple({path: value} for value in self.values or ())
@@ -122,7 +132,7 @@ class Axis(_Strict):
         drawn: dict[str, FieldValue] = {
             "name": self.name,
             **self.model_dump(
-                include={"assignments", "path", "values", "generate"},
+                include={"assignments", "path", "values", "generate", "sample"},
                 exclude_defaults=True,
             ),
         }
@@ -146,9 +156,11 @@ class Axis(_Strict):
             "length": len(self.points()),
             "origin": self.origin,
         }
-        # Only where written, so a plan of a file without a recipe keeps its hash.
+        # Only where written, so a plan of a file without either keeps its hash.
         if self.generate is not None:
             record["generate"] = self.generate.model_dump()
+        if self.sample is not None:
+            record["sample"] = self.sample.summary()
         return record
 
 
