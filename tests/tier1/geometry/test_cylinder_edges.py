@@ -12,8 +12,9 @@ from nanopnp.geometry.gate import RegionGateError
 from nanopnp.geometry.pore import CylinderPore
 
 # (pore radius, membrane thickness, reservoir radius) in nm. The first seven are those whose cis
-# mouth seam OCC centres one rounding step above half the thickness; the rest bracket them, and
-# reach a wide reservoir and a thin membrane.
+# mouth seam OCC centres one rounding step above half the thickness, the next that of the trans
+# mouth alone, and the next those of both; the rest bracket them, and reach a wide reservoir and a
+# thin membrane.
 GEOMETRIES = [
     (1.95, 6.0, 20.0),
     (2.02, 6.0, 20.0),
@@ -22,6 +23,8 @@ GEOMETRIES = [
     (2.0, 5.96, 20.0),
     (2.0, 6.04, 20.0),
     (2.0, 6.2, 20.0),
+    (0.65, 15.5, 20.0),
+    (1.4, 15.0, 20.0),
     (1.96, 6.0, 20.0),
     (2.0, 6.0, 20.0),
     (2.0, 13.0, 50.0),
