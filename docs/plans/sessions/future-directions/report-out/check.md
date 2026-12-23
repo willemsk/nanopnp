@@ -878,7 +878,7 @@ under rulings 12 and 13) was checked once, on 23 December 2026, by the four sour
 the earlier rounds. Each read the changed sentences of its part alone, on fact (K1 to K3) and on
 whether each entry can be built (K6). No reader read it, and nothing was raised on wording.
 
-**It holds, with 21 corrections of a phrase each.** Every must-repair finding of rulings 12 and
+**It holds, with 20 corrections of a phrase each.** Every must-repair finding of rulings 12 and
 13 is repaired. The registered words and the author's rulings are exact, slide 2b-11 carries the
 author's reason as ruling 13 asks, and no slide states a result of Spike 4. The labels that 3-05,
 5a-04 and 5b-07 quote exist in the builder's modules at `89e5d1b`.
@@ -886,7 +886,7 @@ author's reason as ruling 13 asks, and no slide states a result of Spike 4. The 
 | Part | Corrections | The gravest |
 |---|---|---|
 | Opening, Spikes 2 and 2b | 1 | 2b-09's notes, and the report with them, put on the meshes an error of 0.00005 that came from doubling the reservoir |
-| Spikes 1, 3 and 4 | 10 | 1-06 says "no re-meshing" where the limit is meshing within a loop; D3-02 hatches a slice of the channel where the blocked volume is the sphere |
+| Spikes 1, 3 and 4 | 9 | 1-06 says "no re-meshing" where the limit is meshing within a loop; D3-02 hatches a slice of the channel where the blocked volume is the sphere |
 | Spikes 5a and 5b | 4 | 5a-04's title puts the flow at the rims, where the source puts the force; 5a-05's status is "reported, outside the verdict" |
 | Spike 5c and closing | 6 | C-03's notes give 16 and 19 % in the wrong order |
 
