@@ -1,0 +1,100 @@
+# Report-out, stage 1 — the check of the written report
+
+**Status:** record of the parent session, 23 December 2026. The report, its figure specification
+and its table of sources are on the branch `claude/report-out`, in this folder, at `98c204c` as
+checked, with the slots of Spike 2b and Spike 4 open. This file records the check that the
+[brief](brief.md) asks for before the report goes to the author. Planning only, not normative
+requirements: `SPECIFICATION.md` always governs.
+
+**The check's result: the report is accurate in its numbers and its verdicts, passes the reader's
+test, and fails three marks on points that small edits repair.** Two fresh agents on Opus 5.6 at
+high effort checked it, as the brief asks. One had every source open and reported against R1 to R5
+and R7. The other had `report.md` alone and the questions, and neither the brief nor the keys.
+
+| Mark | Result | Why |
+|---|---|---|
+| R1, traced numbers | Fail, on one line | 104 numbers tested, 100 traced and right, none untraceable, none withdrawn and unlabelled. Four are right in value and wrong in order: Spike 4's bands stand in the reverse order of the concentrations named beside them |
+| R2, verdicts | Pass | All eight verdicts are word for word the brief's table, in the front part and in the sections. Every ruling is dated and attributed |
+| R3, limits and caveats | Fail | In Spike 3, two items left out bear on statements on the replan, and one limit is left out without being listed. The other 16 items left out pass the brief's test |
+| R4, nothing new | Fail | "Each mark was measured once" has no source and Spike 5c's record contradicts it. *Decisions open* misses three matters that sources leave open |
+| R5, length | Pass | 8,368 words of 10,500, every part under its limit |
+| R6, the reader's test | Pass | All fifteen questions, the brief's ten and the five held back, answered as their keys have them. No case name, model's letter or variant's letter stands undefined in the front part |
+| R7, form | Pass | No prose line over 100 characters, no table row with a wrong column count, no American spelling |
+
+## What must be repaired
+
+1. **Spike 3: the plan for BD-1 repeats the sentence its report qualified.** "An open route for
+   small analytes alone" is the brief's registered consequence. The report's later section and the
+   check have it differently: the flow's part of the force holds widely, within 0.03 kT up to a
+   ratio of 0.3, and the charge's part only for weakly charged analytes at low bias. The row also
+   says "small analytes alone" beside "not a size limit".
+2. **Spike 3: the uncharged sphere's blockade.** The slice formula holds inside the lumen. Outside
+   the mouths both routes give no blockade, so every event starts late and ends early. The item
+   was left out with a reason that covers charged analytes alone.
+3. **Spike 3: the limit at the ratio the plan adopts.** At a ratio of 0.2 with −8 e the force's
+   error passes 1 kT near +70 mV, by extrapolation. The report-out gives only the looser example,
+   0.1 with −4 e near +130 mV.
+4. **"Each mark was measured once" is not true of every spike.** Spike 5c took void timing sets
+   again after their marks had been seen, and Spike 2's check could not confirm it for that spike.
+5. **Spike 4's bands are in reverse order.** The brief has 10 % and 0.04 at 1 mol/kg, and 15 % and
+   0.05 at 0.1 mol/kg. The band of 10 % on the permittivity at 0.1 mol/kg is missing.
+6. **Three open matters are missing from *Decisions open*:** the bound on assembly for Rung 5, of
+   which Spike 5c withdrew 3 and kept 1.25 times its case B; the rim and the step between meshes
+   that Wave 2b inherits from Spike 1; and whether v1's distance field should hold on coarser
+   walls, which Spike 5b's ruling calls a question for v1's numerics.
+
+## What should be repaired
+
+- **The front part and Spike 5b.** The rescue rests on an exact wall distance the program does not
+  have, so a user cannot reach it today, and the step's cost is absent from the front part.
+- **"Never run together" omits Spikes 2 and 3,** which were scored on v1 alone, though Wave 2 is
+  meant to run on the upgraded physics.
+- **Spike 2's mechanism** is quoted at a radius of 1 nm, where the model did not fail. The check
+  also gives 3 to 4 times bulk at 5 nm.
+- **The price of the reacting species** omits a cold start of 18 to 20 iterations, and that the
+  model as built cannot state a reservoir without buffer.
+- **Spike 1's unchecked measures** are not named, though three numbers of the section rest on them.
+- **BD-1's trends:** signs and orders hold up to a ratio of 0.7, so the open route serves trends
+  more widely than its crossover suggests. The result is in the section and its meaning is not.
+- **Decision 8** names Wave 1's plan as the decider, and no source does.
+- **"110 T4-hours, and 240 compute units by ruling 4"** reads as a sum. Ruling 4 raised the budget
+  to 240 units in place of 132.
+- **Two labels are never defined:** Spike 2's "index" and Spike 1's "size guard".
+- **`figures.md`** has two slips: the reduction of Spike 5c was also run at +25 mV, and Spike 1's
+  second static figure has nine files for one parameter and eight for the other.
+
+Seven smaller notes went to the writer with these.
+
+## What the reader found
+
+The reader answered twelve of the fifteen questions from the front part, at least in part, and the
+three others from a section. Its observations, none of them a failed mark:
+
+- In the row of Spike 5c's Part II the only bold text is the author's ruling, so the eye meets
+  "Sound for planning" before "Not sound".
+- The front part gives the consistent model's cost as 2.70 and 2.83 against a bound of 3 and omits
+  the checker's ratio of minima, 3.04.
+- Two pairs of statements read as contradictions until the section is read closely: the rescue
+  "at one under-resolved configuration" against two further configurations that are exploratory,
+  and "Current: at no ratio" against a crossover of "none to 0.1".
+- The reacting species go by two names, and the mode `none` is never said to be the default.
+- Two claims of the front part have no sentence in their spike's section behind them.
+- Labels are reused between spikes: K1 is a case in three spikes and a mark in a fourth.
+- For Spikes 5b, 1 and 5c's Part I, *The result* does not say mark by mark what held.
+
+## What the check corrected outside the report
+
+The overview's row for Spike 2 said that the best variant ranks the conductance with a pooled ρ
+above 0.99. That spike's report has 0.938 on the whole set and 0.874 on radii of 1 nm and above;
+the transport number and the flow are above 0.99. The row was the parent session's error, the
+report-out used the right values, and the row is corrected in this commit.
+
+## What was not checked
+
+- The slots' branches, and whether the protocol's general statements hold for Spikes 2b and 4.
+- Any number that lives only in a result file the checker did not open, and every caption of
+  `figures.md` against the report's.
+- The disagreements between sources beyond the four the checker read.
+
+The writer has the findings and the reader's observations, with ruling 1, which fills Spike 2b's
+slot. The filled slot and the whole front part are checked again when it hands back.
