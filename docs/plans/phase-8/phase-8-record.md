@@ -761,3 +761,18 @@ their keys, where the entry named the mesh alone. The entry read:
 >   sent once and a map's marks on a topic of their own (criterion 16), every vtk.js object deleted, the grid drawn as
 >   a texture, no array made per triangle, a hidden suite's graphics contexts released, the molecule's text kept by
 >   its hash and frame, and Meso's pick and probe sending no grid.
+
+## Amended 23 December 2026 (RUL-8.15-4)
+
+While WP8.15 was built, the author widened it: the big project's clear slow causes are fixed in the package, towards
+targets that gate nothing, where the entry measured and reported them alone. The entry read:
+
+> - **WP8.15 — The performance package** (WB-23, WB-146, WB-147; REV-258, REV-8.28-3; RUL-P8.3-7; RUL-8.15-1 to
+>   RUL-8.15-3), [the plan](wp8.15-the-performance-package.md). The speed marks on every (r, z) view; on the T4, the
+>   control, then the map and the charge map's redraw. The first read after start-up, and on a project with a sweep of
+>   1,000 points, 50 studies and a sample of 5,000 points the reads of *Runs*, the project map and *Points*, measured
+>   and reported, gating nothing, a slow one a review item for WP8.16 (RUL-8.15-1). From the audit: a map's arrays sent
+>   once, by their keys, and Continuum's marks on a topic of their own (criterion 16), every vtk.js object deleted, the
+>   grid drawn as a texture, no array made per triangle, a hidden view's graphics context released past eight kept
+>   alive (RUL-8.15-2), the molecule's text kept by its hash and frame, and Meso's pick and probe sending no grid. A
+>   store cleaned by another program is followed by the mark it writes, and its folders by a setting (RUL-8.15-3).

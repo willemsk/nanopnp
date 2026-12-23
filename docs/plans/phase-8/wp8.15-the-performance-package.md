@@ -18,15 +18,18 @@ triangles then moves about 400 bytes where it moves 2 megabytes today. Drawing f
 replaces. With more than eight maps, 3D views and molecules open, the one looked
 at longest ago gives up its graphics memory and is drawn again on return. A store cleaned from a terminal is noticed
 within a second, and a new setting also notices files deleted by hand. The package then measures every map's speed,
-in software and on a graphics card, and reports how fast start-up and a big project are. No screen looks different.
+in software and on a graphics card, and reports how fast start-up and a big project are. As you asked during the
+build, it also fixes what clearly slows a big project, aiming for a start within 10 s, a screen open within 3 s and a
+change answered within 1 s. No screen looks different.
 
-**Cost.** About 2 sessions, 9 to 14 agent hours and about 6 touches from you, judged from the last two packages. The
+**Cost.** About 2 sessions, 9 to 14 agent hours and about 6 touches from you, judged from the last two packages, and
+up to 4 agent hours more for the big project. The
 graphics card's run costs about 0.05 of your Colab compute units.
 
 **What could go wrong.** A view might fail to take its graphics memory back, and you would see a blank map; a test
 loses one on purpose. The card's run needs your stored Google login: without it the software marks gate alone and
-the card's measure stays open. A big project's screens may prove slow; as you ruled, each becomes an item for the
-polish package.
+the card's measure stays open. A big project's screen may still miss its target after the fixes; it then becomes an
+item for the polish package.
 
 **Your call.** One reading to confirm. Your answer on the store, "A, with a toggle for B in options", is planned as
 the mark always on, and a setting, off until you turn it on, that also looks through the store's folders.
@@ -40,7 +43,7 @@ of its own. The page deletes the vtk.js objects it replaces, draws a grid as a t
 graphics views alive (RUL-8.15-2). The molecule's text is built once, and the workbench follows a store cleaned by
 another program (RUL-8.15-3; REV-8.28-3). The kept scripts then measure criterion 6 on every (r, z) view, criterion
 7 on a Colab T4 by RUL-P8.3-7's rule, and, gating nothing, the first read after start-up and a big project
-(RUL-8.15-1). The package claims VER-124 and fixes the ledger's seven lines (criterion 14).
+(RUL-8.15-1), whose clear slow causes the package fixes (RUL-8.15-4). The package claims VER-124 and fixes the ledger's seven lines (criterion 14).
 
 It builds on WP8.05's and WP8.21's shared views, WP8.03's arrays answer, WP8.25's follower and WP8.01's Colab route.
 It adds no dependency, no layering row and no public name of the library; the plugin interface, version 0, gains an
@@ -50,7 +53,8 @@ back.
 
 Amended in this plan's commit: VER-124, new, with the traceability matrix's rows of FR-27 and FR-31; WB-146 and
 WB-147; the phase plan's WP8.15 entry and its verification row; and the ruling record,
-[RUL-8.15-1 to RUL-8.15-3](../../../specification/history/wp8.15-the-performance-package.md). Item 6 amends §5.3.2's
+[RUL-8.15-1 to RUL-8.15-3](../../../specification/history/wp8.15-the-performance-package.md). RUL-8.15-4 was added
+during the build, with D13 and items 6a and after. Item 6 amends §5.3.2's
 NOTE on the store's clean-up with the mark it builds.
 
 ### Decisions
@@ -64,11 +68,12 @@ NOTE on the store's clean-up with the mark it builds.
 | D5. When a hidden view gives up its graphics memory | Under pressure alone. The page keeps at most 8 graphics views alive. A view that is shown is never released. Past 8, the hidden view shown longest ago releases its WebGL context and is drawn again when shown, by its tab or by a return to its suite, from what the page holds, with no read and its camera kept. While released it touches no graphics object: a scene, a look or a theme that arrives is held, the newest of each, and drawn at the return. A view whose context the browser took is drawn again the same way. A map and a revolution build their drawing anew; a molecule asks Mol* for its context back, and is built anew where that fails within 2 s | Ledger 3-8; WB-146; P1 and P3 hold a hidden tab to its context, which a budget keeps; ruled by the author (RUL-8.15-2) |
 | D6. The molecule's text | `structure_text` keeps each frame's text, its format and its stamp by the artefact's hash and the frame, or by a file's path, time and size, for the 16 texts read last, which an overlay of 10 frames fits. The source file that Prepare previews under a typed placement is such a file, with a stamp of its own | Ledger 4.1-8; the text is a pure function of those; decided by the plan |
 | D7. A store cleaned by another program | The store says when it was cleaned: each clean-up by nanopnp that removes an entry writes the file `cleaned` in the store, also where it then fails, the follower reads it each second, and every screen that says what is built reads again on `frame:store`: the six suites' tools and views, Analysis's and Sweep's kept forecast among them. The setting `watch_store_folders`, *Notice files deleted from the store by hand*, off by default and a project's or the user's, also looks through the store's folders every 5 s and treats an entry gone, or a folder of entries gone whole, as a clean-up; a clean-up that the mark already named is not named again by the folders | REV-8.28-3; WB-147; the author's words, "A, with a toggle for B in options.", read as the record says; ruled by the author (RUL-8.15-3) |
-| D8. The first read and a big project | Measured and reported, gating nothing. On a freshly started server each view's first draw is timed. On the project `big`, a sweep of 1,000 solved points, 50 studies and a planned sample of 5,000 points, *Runs*, the project map and *Points* are timed to open and to answer a change. The solved sweep is the first study's and the sample the fiftieth's, and the project is served where it was built. A read over 5 s to open, or over 200 ms to answer, becomes a review item owned by WP8.16 | The phase entry names no line; WP8.28, WP8.29 and WP8.32 left the speeds with no size; ruled by the author (RUL-8.15-1) |
+| D8. The first read and a big project | Measured and reported, gating nothing. On a freshly started server each view's first draw is timed. On the project `big`, a sweep of 1,000 solved points, 50 studies and a planned sample of 5,000 points, *Runs*, the project map and *Points* are timed to open and to answer a change. The solved sweep is the first study's and the sample the fiftieth's, and the project is served where it was built. A first read over 5 s, or a screen of `big` over one of D13's targets after its fixes, becomes a review item owned by WP8.16 | The phase entry names no line; WP8.28, WP8.29 and WP8.32 left the speeds with no size; ruled by the author (RUL-8.15-1, amended by RUL-8.15-4) |
 | D9. The measures in software | `frames.cjs` gains five marks: `bytes` (criterion 16), `redraw` (the charge map's), `control`, and D8's `cold` and `big`. Every states file with measures is run for C1, C2, K7 and P2, and `kit.cjs` for P1 and P3, into `docs/design/audit/wp8.15.json`. Item 2 records them before any fix. A states file's second set of measures, on a server of its own, is an entry of its `named_measures`, which `render_workbench.py --measures <name>` runs. Criterion 16's state is Continuum's Mesh on a charged tube meshed to at least 100,000 triangles | Criteria 6 and 16; "the kept scripts, not tests, measure the audit and speed marks" (the phase plan's *Verification*); decided by the plan |
 | D10. The measures on the card | The Colab route runs the real server on the VM, from the wheel built here, in an environment that also holds what the kept script imports, and two projects uploaded built, because a frozen page answers no write and the redraw is a write. In order: the control, then C2 on the mesh of 100,000 triangles, then the charge map's redraw. The drag gates at 33 ms, the zoom at 33 ms where the control's zoom is within it, and the redraw at 200 ms, each at the 95th percentile. With no valid login, or a route that fails twice, the software marks gate alone and REV-258 stays open | RUL-P8.3-7; RUL-P8.1-5; criterion 7; *What the author supplies*; the route, decided by the plan |
 | D11. Delivery | A stack of three parts, bottom to top: part 1 (items 1 to 7: the measures and what the server sends), part 2 (items 8 to 11: what the page draws and holds), part 3 (items 12 to 15: the marks measured whole in software and on the card, and the records) | Each part passes the gate alone, and the author reads the server's change, the drawing's and the numbers apart; ruled by the author (RUL-p986-1) |
 | D12. Lanes | Serial | Serial about 825 min, 145 of them the review's fixes. The one split inside a part, items 3 and 4 beside items 5 and 6, saves at most 130 min, a sixth, under the quarter RUL-p722-2 asks; and both sides record `web/tests/answers/` again, which fails *Disjoint files*. Ruled by the author (RUL-p722-1) and decided by the plan |
+| D13. The big project's slow causes | Fixed in this package where a profile shows the cause: a file read, hashed or parsed again while it stands, work done per point or per study that one pass can do, and rows or points drawn that are not in sight. The targets on `big`: ready within 10 s of a fresh start, each of *Runs*, Sweep, the project map and *Points* open within 3 s, a change answered within 1 s. No number, content hash, stored result, schema or dependency changes, and a test holds that each answer kept is dropped when what it depends on changes. Item 6a writes the causes, their shares and the fixes here | The author's words during the build (RUL-8.15-4); the targets are the carrying session's, under the author's delegation; they gate nothing |
 
 ### Grounding
 
@@ -464,6 +469,12 @@ Part 1, the measures and what the server sends.
   (D7); done when `tests/tier1/api/test_store.py`, `tests/tier1/gui/test_gui_follow.py`,
   `tests/tier1/gui/test_gui_settings.py`, `tests/tier1/gui/test_gui_study_side.py`, each suite's
   `tests/tier1/gui/test_gui_<suite>_side.py` and `tests/tier1/gui/test_gui_answers.py` pass. **Executor:** main
+- [ ] 6a. The profile of `big` (D13): the page's start, a study selected on the project map, a value typed in Sweep and
+  *Points* opened, on the built project, which is left as it was found, its seed 7; the causes, their shares and the
+  chosen fixes written into D13, and an item for each fix after this one, 6b onwards, with its files, its tests and
+  its part (a fix of the browser's drawing goes in part 2); done when the code and review say so. Where the fixes
+  look like more than about 4 agent hours together, or one needs a redesign, the cheap ones are built and the rest is
+  put to the author. **Executor:** main
 - [ ] 7. Close part 1 (D11): `frames.cjs --marks bytes` run again and written under `after`; done when it lands and
   its pull request is open. **Executor:** main
 
@@ -485,8 +496,8 @@ Part 3, the marks whole, the card and the records.
 
 - [ ] 12. The marks in software (D8, D9): `render_workbench.py --frames` over the six states files, `--kit --only
   p1,p3` over those that name the two marks, and `bytes`, `redraw`, `cold` and `big`, into
-  `docs/design/audit/wp8.15.json`'s `after`; hand back `RUN` for `fixture.sh` where no fixture lies; a miss of criterion 6 or 16 is fixed here or put to the author; a read
-  over D8's two numbers gets its `docs/project/review/REV-8.15-<k>.md`, owned by WP8.16; done when the code and
+  `docs/design/audit/wp8.15.json`'s `after`; hand back `RUN` for `fixture.sh` where no fixture lies; a miss of criterion 6 or 16 is fixed here or put to the author; a first
+  read over D8's 5 s, or a screen of `big` over one of D13's targets, gets its `docs/project/review/REV-8.15-<k>.md`, owned by WP8.16; done when the code and
   review say so and `after` holds every mark. **Executor:** main
 - [ ] 13. `.claude/scripts/gui/colab.sh`, `colab_t4.py`, `render_workbench.py` (D10); done when the code and review
   say so, `NANOPNP_COLAB_DRY=1 colab.sh --workbench <out>` packs and its run of the packed script from an empty
@@ -527,8 +538,8 @@ Commands: `uv run pytest <file>` for each Tier 1 file, `uv run just web-test <fi
 
 ### Out of scope
 
-- A big project's slow screens fixed, rows drawn in windows among them: WP8.16, by the review items of item 12
-  (RUL-8.15-1).
+- What a big project's screens still miss of D13's targets after the fixes: WP8.16, by the review items of item 12
+  (RUL-8.15-4).
 - A setting for how many graphics views stay alive: the author's, at a later package, if 8 proves wrong.
 - Analysis's marks on a topic of their own: the next change of the results file's topics.
 - An arrays answer compressed in transit: the project's re-plan after Phase 8's close.

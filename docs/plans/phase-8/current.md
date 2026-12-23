@@ -50,7 +50,7 @@ on, plus a setting, off by default, that also looks through the store's folders.
   [the ledger](audit-ledger.md)): WP8.31 and WP8.32 (RUL-P8.6-1), WP8.28, WP8.29, WP8.15 to WP8.18, then
   WP8.19; the project re-plans after the close (RUL-P8.4-13).
 - **Planned:** WP8.15, [the performance package](wp8.15-the-performance-package.md) (VER-124, WB-146, WB-147,
-  [RUL-8.15-1 to RUL-8.15-3](../../../specification/history/wp8.15-the-performance-package.md)),
+  [RUL-8.15-1 to RUL-8.15-4](../../../specification/history/wp8.15-the-performance-package.md)),
   [reviewed](../../code_reviews/wp8.15.md).
 - **Next:** after the plan's merge, `/np-implement wp 8.15`.
 - **Waiting on the author:** the merge of WP8.15's plan, which confirms RUL-8.15-3's reading.
