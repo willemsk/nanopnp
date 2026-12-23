@@ -10,21 +10,13 @@
      "kind": "choice",
      "value": "dielectric-tube",
      "unit": null,
-     "choices": [
-      {
-       "value": "dielectric-tube",
-       "label": "dielectric-tube",
-       "held": null
-      }
-     ],
+     "choices": [{"value": "dielectric-tube", "label": "dielectric-tube", "held": null}],
      "default": null,
      "changed": null,
      "refusal": null,
      "tone": null,
      "help": "Its values are read inside the study it is shown in.",
-     "terms": [
-      "study"
-     ],
+     "terms": ["study"],
      "hint": null,
      "held": null,
      "aside": null,
@@ -45,15 +37,7 @@
    "folds": false,
    "folded": false
   },
-  {
-   "title": null,
-   "notes": [],
-   "fields": [],
-   "tables": [],
-   "actions": [],
-   "folds": false,
-   "folded": false
-  },
+  {"title": null, "notes": [], "fields": [], "tables": [], "actions": [], "folds": false, "folded": false},
   {
    "title": "Parameter set",
    "notes": [],
@@ -64,13 +48,7 @@
      "kind": "choice",
      "value": "willems2020_nacl",
      "unit": null,
-     "choices": [
-      {
-       "value": "willems2020_nacl",
-       "label": "willems2020 nacl",
-       "held": null
-      }
-     ],
+     "choices": [{"value": "willems2020_nacl", "label": "willems2020 nacl", "held": null}],
      "default": "willems2020_nacl",
      "changed": null,
      "refusal": null,
@@ -110,9 +88,7 @@
      "step": null,
      "digits": null,
      "resets": false,
-     "accepts": [
-      ".yaml"
-     ],
+     "accepts": [".yaml"],
      "folder": "/project/inputs",
      "min": null,
      "max": null,
@@ -123,18 +99,7 @@
    ],
    "tables": [],
    "actions": [
-    {
-     "id": "clone",
-     "label": "Clone",
-     "icon": null,
-     "symbol": null,
-     "primary": false,
-     "held": null,
-     "field": null,
-     "confirm": null,
-     "command": null,
-     "args": null
-    }
+    {"id": "clone", "label": "Clone", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
    ],
    "folds": false,
    "folded": false
@@ -143,114 +108,10 @@
    "title": "Electrolyte",
    "notes": [],
    "fields": [
-    {
-     "id": "electrolyte.species",
-     "label": "Ions",
-     "kind": "text",
-     "value": "Na⁺, Cl⁻",
-     "unit": null,
-     "choices": null,
-     "default": null,
-     "changed": null,
-     "refusal": null,
-     "tone": null,
-     "help": null,
-     "terms": null,
-     "hint": null,
-     "held": "The parameter set gives the ions.",
-     "aside": null,
-     "step": null,
-     "digits": null,
-     "resets": true,
-     "accepts": null,
-     "folder": null,
-     "min": null,
-     "max": null,
-     "lines": null,
-     "search": false,
-     "columns": null
-    },
-    {
-     "id": "electrolyte.concentration_M",
-     "label": "Concentration",
-     "kind": "number",
-     "value": 1.0,
-     "unit": "M",
-     "choices": null,
-     "default": null,
-     "changed": null,
-     "refusal": null,
-     "tone": null,
-     "help": null,
-     "terms": null,
-     "hint": "Fitted from 0 to 5.3 M.",
-     "held": null,
-     "aside": null,
-     "step": null,
-     "digits": null,
-     "resets": true,
-     "accepts": null,
-     "folder": null,
-     "min": null,
-     "max": null,
-     "lines": null,
-     "search": false,
-     "columns": null
-    },
-    {
-     "id": "electrolyte.trans_concentration_M",
-     "label": "Trans concentration",
-     "kind": "number",
-     "value": null,
-     "unit": "M",
-     "choices": null,
-     "default": null,
-     "changed": null,
-     "refusal": null,
-     "tone": null,
-     "help": null,
-     "terms": null,
-     "hint": "the cis value",
-     "held": null,
-     "aside": null,
-     "step": null,
-     "digits": null,
-     "resets": false,
-     "accepts": null,
-     "folder": null,
-     "min": null,
-     "max": null,
-     "lines": null,
-     "search": false,
-     "columns": null
-    },
-    {
-     "id": "electrolyte.temperature_K",
-     "label": "Temperature",
-     "kind": "number",
-     "value": 298.15,
-     "unit": "K",
-     "choices": null,
-     "default": 298.15,
-     "changed": null,
-     "refusal": null,
-     "tone": null,
-     "help": null,
-     "terms": null,
-     "hint": null,
-     "held": null,
-     "aside": null,
-     "step": null,
-     "digits": null,
-     "resets": false,
-     "accepts": null,
-     "folder": null,
-     "min": null,
-     "max": null,
-     "lines": null,
-     "search": false,
-     "columns": null
-    },
+    {"id": "electrolyte.species", "label": "Ions", "kind": "text", "value": "Na⁺, Cl⁻", "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": "The parameter set gives the ions.", "aside": null, "step": null, "digits": null, "resets": true, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+    {"id": "electrolyte.concentration_M", "label": "Concentration", "kind": "number", "value": 1.0, "unit": "M", "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "Fitted from 0 to 5.3 M.", "held": null, "aside": null, "step": null, "digits": null, "resets": true, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+    {"id": "electrolyte.trans_concentration_M", "label": "Trans concentration", "kind": "number", "value": null, "unit": "M", "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "the cis value", "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+    {"id": "electrolyte.temperature_K", "label": "Temperature", "kind": "number", "value": 298.15, "unit": "K", "choices": null, "default": 298.15, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
     {
      "id": "electrolyte.driver",
      "label": "Driver",
@@ -258,16 +119,8 @@
      "value": "average",
      "unit": null,
      "choices": [
-      {
-       "value": "average",
-       "label": "average",
-       "held": null
-      },
-      {
-       "value": "ionic_strength",
-       "label": "ionic strength",
-       "held": null
-      }
+      {"value": "average", "label": "average", "held": null},
+      {"value": "ionic_strength", "label": "ionic strength", "held": null}
      ],
      "default": "average",
      "changed": null,
@@ -294,20 +147,12 @@
     {
      "id": "parameter-set",
      "title": "Parameter set",
-     "columns": [
-      "Part",
-      "Values"
-     ],
+     "columns": ["Part", "Values"],
      "rows": [
       {
        "id": "species-Na+",
        "label": "Na⁺",
-       "lines": [
-        "z = +1",
-        "D⁰ = 1.334 × 10⁻⁹ m²/s",
-        "μ⁰ = 5.192 × 10⁻⁸ m²/(V s)",
-        "Steric diameter = 0.5 nm"
-       ],
+       "lines": ["z = +1", "D⁰ = 1.334 × 10⁻⁹ m²/s", "μ⁰ = 5.192 × 10⁻⁸ m²/(V s)", "Steric diameter = 0.5 nm"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -316,12 +161,7 @@
       {
        "id": "species-Cl-",
        "label": "Cl⁻",
-       "lines": [
-        "z = -1",
-        "D⁰ = 2.032 × 10⁻⁹ m²/s",
-        "μ⁰ = 7.909 × 10⁻⁸ m²/(V s)",
-        "Steric diameter = 0.5 nm"
-       ],
+       "lines": ["z = -1", "D⁰ = 2.032 × 10⁻⁹ m²/s", "μ⁰ = 7.909 × 10⁻⁸ m²/(V s)", "Steric diameter = 0.5 nm"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -330,12 +170,7 @@
       {
        "id": "solvent",
        "label": "Water",
-       "lines": [
-        "η⁰ = 8.904 × 10⁻⁴ Pa s",
-        "ρ⁰ = 997 kg/m³",
-        "εᵣ⁰ = 78.15",
-        "Steric diameter = 0.311 nm"
-       ],
+       "lines": ["η⁰ = 8.904 × 10⁻⁴ Pa s", "ρ⁰ = 997 kg/m³", "εᵣ⁰ = 78.15", "Steric diameter = 0.311 nm"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -344,9 +179,7 @@
       {
        "id": "temperature",
        "label": "Temperature",
-       "lines": [
-        "298.1 K"
-       ],
+       "lines": ["298.1 K"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -355,9 +188,7 @@
       {
        "id": "range",
        "label": "Fitted range",
-       "lines": [
-        "0 M to 5.3 M"
-       ],
+       "lines": ["0 M to 5.3 M"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -366,10 +197,7 @@
       {
        "id": "solids",
        "label": "Solid permittivities",
-       "lines": [
-        "protein 20",
-        "membrane 3.2"
-       ],
+       "lines": ["protein 20", "membrane 3.2"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -392,9 +220,7 @@
      "id": "unread-corrections",
      "tone": "info",
      "title": null,
-     "lines": [
-      "pnp-ns reads none of these values. Choose another model in Equations."
-     ],
+     "lines": ["pnp-ns reads none of these values. Choose another model in Equations."],
      "list": null,
      "terms": null,
      "actions": [],
@@ -408,12 +234,7 @@
     {
      "id": "corrections",
      "title": "Corrections",
-     "columns": [
-      "Property",
-      "Model",
-      "Bulk",
-      "Wall"
-     ],
+     "columns": ["Property", "Model", "Bulk", "Wall"],
      "rows": [
       {
        "id": "diffusivity",
@@ -427,16 +248,8 @@
          "value": "none",
          "unit": null,
          "choices": [
-          {
-           "value": "none",
-           "label": "none",
-           "held": null
-          },
-          {
-           "value": "willems2020_nacl",
-           "label": "willems2020 nacl",
-           "held": null
-          }
+          {"value": "none", "label": "none", "held": null},
+          {"value": "willems2020_nacl", "label": "willems2020 nacl", "held": null}
          ],
          "default": "none",
          "changed": null,
@@ -458,60 +271,8 @@
          "search": false,
          "columns": null
         },
-        {
-         "id": "electrolyte.corrections.diffusivity.concentration",
-         "label": "Diffusivity, bulk part",
-         "kind": "toggle",
-         "value": false,
-         "unit": null,
-         "choices": null,
-         "default": true,
-         "changed": null,
-         "refusal": null,
-         "tone": null,
-         "help": null,
-         "terms": null,
-         "hint": null,
-         "held": "pnp-ns does not read this value. Choose another model in Equations.",
-         "aside": null,
-         "step": null,
-         "digits": null,
-         "resets": false,
-         "accepts": null,
-         "folder": null,
-         "min": null,
-         "max": null,
-         "lines": null,
-         "search": false,
-         "columns": null
-        },
-        {
-         "id": "electrolyte.corrections.diffusivity.wall",
-         "label": "Diffusivity, wall part",
-         "kind": "toggle",
-         "value": false,
-         "unit": null,
-         "choices": null,
-         "default": true,
-         "changed": null,
-         "refusal": null,
-         "tone": null,
-         "help": null,
-         "terms": null,
-         "hint": null,
-         "held": "pnp-ns does not read this value. Choose another model in Equations.",
-         "aside": null,
-         "step": null,
-         "digits": null,
-         "resets": false,
-         "accepts": null,
-         "folder": null,
-         "min": null,
-         "max": null,
-         "lines": null,
-         "search": false,
-         "columns": null
-        }
+        {"id": "electrolyte.corrections.diffusivity.concentration", "label": "Diffusivity, bulk part", "kind": "toggle", "value": false, "unit": null, "choices": null, "default": true, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": "pnp-ns does not read this value. Choose another model in Equations.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+        {"id": "electrolyte.corrections.diffusivity.wall", "label": "Diffusivity, wall part", "kind": "toggle", "value": false, "unit": null, "choices": null, "default": true, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": "pnp-ns does not read this value. Choose another model in Equations.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
        ],
        "pressed": null,
        "actions": [],
@@ -529,16 +290,8 @@
          "value": "none",
          "unit": null,
          "choices": [
-          {
-           "value": "none",
-           "label": "none",
-           "held": null
-          },
-          {
-           "value": "willems2020_nacl",
-           "label": "willems2020 nacl",
-           "held": null
-          }
+          {"value": "none", "label": "none", "held": null},
+          {"value": "willems2020_nacl", "label": "willems2020 nacl", "held": null}
          ],
          "default": "none",
          "changed": null,
@@ -560,60 +313,8 @@
          "search": false,
          "columns": null
         },
-        {
-         "id": "electrolyte.corrections.mobility.concentration",
-         "label": "Mobility, bulk part",
-         "kind": "toggle",
-         "value": false,
-         "unit": null,
-         "choices": null,
-         "default": true,
-         "changed": null,
-         "refusal": null,
-         "tone": null,
-         "help": null,
-         "terms": null,
-         "hint": null,
-         "held": "pnp-ns does not read this value. Choose another model in Equations.",
-         "aside": null,
-         "step": null,
-         "digits": null,
-         "resets": false,
-         "accepts": null,
-         "folder": null,
-         "min": null,
-         "max": null,
-         "lines": null,
-         "search": false,
-         "columns": null
-        },
-        {
-         "id": "electrolyte.corrections.mobility.wall",
-         "label": "Mobility, wall part",
-         "kind": "toggle",
-         "value": false,
-         "unit": null,
-         "choices": null,
-         "default": true,
-         "changed": null,
-         "refusal": null,
-         "tone": null,
-         "help": null,
-         "terms": null,
-         "hint": null,
-         "held": "pnp-ns does not read this value. Choose another model in Equations.",
-         "aside": null,
-         "step": null,
-         "digits": null,
-         "resets": false,
-         "accepts": null,
-         "folder": null,
-         "min": null,
-         "max": null,
-         "lines": null,
-         "search": false,
-         "columns": null
-        }
+        {"id": "electrolyte.corrections.mobility.concentration", "label": "Mobility, bulk part", "kind": "toggle", "value": false, "unit": null, "choices": null, "default": true, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": "pnp-ns does not read this value. Choose another model in Equations.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+        {"id": "electrolyte.corrections.mobility.wall", "label": "Mobility, wall part", "kind": "toggle", "value": false, "unit": null, "choices": null, "default": true, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": "pnp-ns does not read this value. Choose another model in Equations.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
        ],
        "pressed": null,
        "actions": [],
@@ -631,16 +332,8 @@
          "value": "none",
          "unit": null,
          "choices": [
-          {
-           "value": "none",
-           "label": "none",
-           "held": null
-          },
-          {
-           "value": "willems2020_nacl",
-           "label": "willems2020 nacl",
-           "held": null
-          }
+          {"value": "none", "label": "none", "held": null},
+          {"value": "willems2020_nacl", "label": "willems2020 nacl", "held": null}
          ],
          "default": "none",
          "changed": null,
@@ -662,60 +355,8 @@
          "search": false,
          "columns": null
         },
-        {
-         "id": "electrolyte.corrections.viscosity.concentration",
-         "label": "Viscosity, bulk part",
-         "kind": "toggle",
-         "value": false,
-         "unit": null,
-         "choices": null,
-         "default": true,
-         "changed": null,
-         "refusal": null,
-         "tone": null,
-         "help": null,
-         "terms": null,
-         "hint": null,
-         "held": "pnp-ns does not read this value. Choose another model in Equations.",
-         "aside": null,
-         "step": null,
-         "digits": null,
-         "resets": false,
-         "accepts": null,
-         "folder": null,
-         "min": null,
-         "max": null,
-         "lines": null,
-         "search": false,
-         "columns": null
-        },
-        {
-         "id": "electrolyte.corrections.viscosity.wall",
-         "label": "Viscosity, wall part",
-         "kind": "toggle",
-         "value": false,
-         "unit": null,
-         "choices": null,
-         "default": true,
-         "changed": null,
-         "refusal": null,
-         "tone": null,
-         "help": null,
-         "terms": null,
-         "hint": null,
-         "held": "pnp-ns does not read this value. Choose another model in Equations.",
-         "aside": null,
-         "step": null,
-         "digits": null,
-         "resets": false,
-         "accepts": null,
-         "folder": null,
-         "min": null,
-         "max": null,
-         "lines": null,
-         "search": false,
-         "columns": null
-        }
+        {"id": "electrolyte.corrections.viscosity.concentration", "label": "Viscosity, bulk part", "kind": "toggle", "value": false, "unit": null, "choices": null, "default": true, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": "pnp-ns does not read this value. Choose another model in Equations.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+        {"id": "electrolyte.corrections.viscosity.wall", "label": "Viscosity, wall part", "kind": "toggle", "value": false, "unit": null, "choices": null, "default": true, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": "pnp-ns does not read this value. Choose another model in Equations.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
        ],
        "pressed": null,
        "actions": [],
@@ -733,16 +374,8 @@
          "value": "none",
          "unit": null,
          "choices": [
-          {
-           "value": "none",
-           "label": "none",
-           "held": null
-          },
-          {
-           "value": "willems2020_nacl",
-           "label": "willems2020 nacl",
-           "held": null
-          }
+          {"value": "none", "label": "none", "held": null},
+          {"value": "willems2020_nacl", "label": "willems2020 nacl", "held": null}
          ],
          "default": "none",
          "changed": null,
@@ -764,60 +397,8 @@
          "search": false,
          "columns": null
         },
-        {
-         "id": "electrolyte.corrections.permittivity.concentration",
-         "label": "Permittivity, bulk part",
-         "kind": "toggle",
-         "value": false,
-         "unit": null,
-         "choices": null,
-         "default": true,
-         "changed": null,
-         "refusal": null,
-         "tone": null,
-         "help": null,
-         "terms": null,
-         "hint": null,
-         "held": "pnp-ns does not read this value. Choose another model in Equations.",
-         "aside": null,
-         "step": null,
-         "digits": null,
-         "resets": false,
-         "accepts": null,
-         "folder": null,
-         "min": null,
-         "max": null,
-         "lines": null,
-         "search": false,
-         "columns": null
-        },
-        {
-         "id": "electrolyte.corrections.permittivity.wall",
-         "label": "Permittivity, wall part",
-         "kind": "toggle",
-         "value": false,
-         "unit": null,
-         "choices": null,
-         "default": true,
-         "changed": null,
-         "refusal": null,
-         "tone": null,
-         "help": null,
-         "terms": null,
-         "hint": null,
-         "held": "pnp-ns does not read this value. Choose another model in Equations.",
-         "aside": null,
-         "step": null,
-         "digits": null,
-         "resets": false,
-         "accepts": null,
-         "folder": null,
-         "min": null,
-         "max": null,
-         "lines": null,
-         "search": false,
-         "columns": null
-        }
+        {"id": "electrolyte.corrections.permittivity.concentration", "label": "Permittivity, bulk part", "kind": "toggle", "value": false, "unit": null, "choices": null, "default": true, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": "pnp-ns does not read this value. Choose another model in Equations.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+        {"id": "electrolyte.corrections.permittivity.wall", "label": "Permittivity, wall part", "kind": "toggle", "value": false, "unit": null, "choices": null, "default": true, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": "pnp-ns does not read this value. Choose another model in Equations.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
        ],
        "pressed": null,
        "actions": [],
@@ -835,16 +416,8 @@
          "value": "none",
          "unit": null,
          "choices": [
-          {
-           "value": "none",
-           "label": "none",
-           "held": null
-          },
-          {
-           "value": "willems2020_nacl",
-           "label": "willems2020 nacl",
-           "held": null
-          }
+          {"value": "none", "label": "none", "held": null},
+          {"value": "willems2020_nacl", "label": "willems2020 nacl", "held": null}
          ],
          "default": "none",
          "changed": null,
@@ -866,60 +439,8 @@
          "search": false,
          "columns": null
         },
-        {
-         "id": "electrolyte.corrections.density.concentration",
-         "label": "Density, bulk part",
-         "kind": "toggle",
-         "value": false,
-         "unit": null,
-         "choices": null,
-         "default": true,
-         "changed": null,
-         "refusal": null,
-         "tone": null,
-         "help": null,
-         "terms": null,
-         "hint": null,
-         "held": "pnp-ns does not read this value. Choose another model in Equations.",
-         "aside": null,
-         "step": null,
-         "digits": null,
-         "resets": false,
-         "accepts": null,
-         "folder": null,
-         "min": null,
-         "max": null,
-         "lines": null,
-         "search": false,
-         "columns": null
-        },
-        {
-         "id": "electrolyte.corrections.density.wall",
-         "label": "Density, wall part",
-         "kind": "toggle",
-         "value": false,
-         "unit": null,
-         "choices": null,
-         "default": true,
-         "changed": null,
-         "refusal": null,
-         "tone": null,
-         "help": null,
-         "terms": null,
-         "hint": null,
-         "held": "pnp-ns does not read this value. Choose another model in Equations.",
-         "aside": null,
-         "step": null,
-         "digits": null,
-         "resets": false,
-         "accepts": null,
-         "folder": null,
-         "min": null,
-         "max": null,
-         "lines": null,
-         "search": false,
-         "columns": null
-        }
+        {"id": "electrolyte.corrections.density.concentration", "label": "Density, bulk part", "kind": "toggle", "value": false, "unit": null, "choices": null, "default": true, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": "pnp-ns does not read this value. Choose another model in Equations.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+        {"id": "electrolyte.corrections.density.wall", "label": "Density, wall part", "kind": "toggle", "value": false, "unit": null, "choices": null, "default": true, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": "pnp-ns does not read this value. Choose another model in Equations.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
        ],
        "pressed": null,
        "actions": [],
@@ -932,30 +453,8 @@
     }
    ],
    "actions": [
-    {
-     "id": "preset:all",
-     "label": "All corrections",
-     "icon": null,
-     "symbol": null,
-     "primary": false,
-     "held": "pnp-ns reads no correction. Choose another model in Equations.",
-     "field": null,
-     "confirm": null,
-     "command": null,
-     "args": null
-    },
-    {
-     "id": "preset:none",
-     "label": "No corrections",
-     "icon": null,
-     "symbol": null,
-     "primary": false,
-     "held": "pnp-ns reads no correction. Choose another model in Equations.",
-     "field": null,
-     "confirm": null,
-     "command": null,
-     "args": null
-    }
+    {"id": "preset:all", "label": "All corrections", "icon": null, "symbol": null, "primary": false, "held": "pnp-ns reads no correction. Choose another model in Equations.", "field": null, "confirm": null, "command": null, "args": null},
+    {"id": "preset:none", "label": "No corrections", "icon": null, "symbol": null, "primary": false, "held": "pnp-ns reads no correction. Choose another model in Equations.", "field": null, "confirm": null, "command": null, "args": null}
    ],
    "folds": true,
    "folded": true
@@ -967,9 +466,7 @@
      "id": "unread-steric-flux",
      "tone": "info",
      "title": null,
-     "lines": [
-      "pnp-ns reads none of these values. Choose another model in Equations."
-     ],
+     "lines": ["pnp-ns reads none of these values. Choose another model in Equations."],
      "list": null,
      "terms": null,
      "actions": [],
@@ -985,18 +482,7 @@
      "kind": "choice",
      "value": "none",
      "unit": null,
-     "choices": [
-      {
-       "value": "none",
-       "label": "none",
-       "held": null
-      },
-      {
-       "value": "borukhov",
-       "label": "borukhov",
-       "held": null
-      }
-     ],
+     "choices": [{"value": "none", "label": "none", "held": null}, {"value": "borukhov", "label": "borukhov", "held": null}],
      "default": "none",
      "changed": null,
      "refusal": null,
@@ -1017,60 +503,8 @@
      "search": false,
      "columns": null
     },
-    {
-     "id": "electrolyte.corrections.steric.a_ion_nm",
-     "label": "Ion diameter",
-     "kind": "number",
-     "value": null,
-     "unit": "nm",
-     "choices": null,
-     "default": null,
-     "changed": null,
-     "refusal": null,
-     "tone": null,
-     "help": null,
-     "terms": null,
-     "hint": "0.5 nm in the set",
-     "held": "pnp-ns does not read this value. Choose another model in Equations.",
-     "aside": null,
-     "step": null,
-     "digits": null,
-     "resets": false,
-     "accepts": null,
-     "folder": null,
-     "min": null,
-     "max": null,
-     "lines": null,
-     "search": false,
-     "columns": null
-    },
-    {
-     "id": "electrolyte.corrections.steric.a_water_nm",
-     "label": "Water diameter",
-     "kind": "number",
-     "value": null,
-     "unit": "nm",
-     "choices": null,
-     "default": null,
-     "changed": null,
-     "refusal": null,
-     "tone": null,
-     "help": null,
-     "terms": null,
-     "hint": "0.311 nm in the set",
-     "held": "pnp-ns does not read this value. Choose another model in Equations.",
-     "aside": null,
-     "step": null,
-     "digits": null,
-     "resets": false,
-     "accepts": null,
-     "folder": null,
-     "min": null,
-     "max": null,
-     "lines": null,
-     "search": false,
-     "columns": null
-    }
+    {"id": "electrolyte.corrections.steric.a_ion_nm", "label": "Ion diameter", "kind": "number", "value": null, "unit": "nm", "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "0.5 nm in the set", "held": "pnp-ns does not read this value. Choose another model in Equations.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+    {"id": "electrolyte.corrections.steric.a_water_nm", "label": "Water diameter", "kind": "number", "value": null, "unit": "nm", "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "0.311 nm in the set", "held": "pnp-ns does not read this value. Choose another model in Equations.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
    ],
    "tables": [],
    "actions": [],
@@ -1084,9 +518,7 @@
      "id": "unread-wall-distance",
      "tone": "info",
      "title": null,
-     "lines": [
-      "pnp-ns reads none of these values. Choose another model in Equations."
-     ],
+     "lines": ["pnp-ns reads none of these values. Choose another model in Equations."],
      "list": null,
      "terms": null,
      "actions": [],
@@ -1096,60 +528,8 @@
     }
    ],
    "fields": [
-    {
-     "id": "numerics.wall_distance.sources",
-     "label": "Wall boundaries",
-     "kind": "text",
-     "value": "wall",
-     "unit": null,
-     "choices": null,
-     "default": "wall",
-     "changed": null,
-     "refusal": null,
-     "tone": null,
-     "help": null,
-     "terms": null,
-     "hint": null,
-     "held": "pnp-ns does not read this value. Choose another model in Equations.",
-     "aside": null,
-     "step": null,
-     "digits": null,
-     "resets": false,
-     "accepts": null,
-     "folder": null,
-     "min": null,
-     "max": null,
-     "lines": null,
-     "search": false,
-     "columns": null
-    },
-    {
-     "id": "numerics.wall_distance.max_distance_nm",
-     "label": "Distance cap",
-     "kind": "number",
-     "value": 3.0,
-     "unit": "nm",
-     "choices": null,
-     "default": 3.0,
-     "changed": null,
-     "refusal": null,
-     "tone": null,
-     "help": null,
-     "terms": null,
-     "hint": null,
-     "held": "pnp-ns does not read this value. Choose another model in Equations.",
-     "aside": null,
-     "step": null,
-     "digits": null,
-     "resets": false,
-     "accepts": null,
-     "folder": null,
-     "min": null,
-     "max": null,
-     "lines": null,
-     "search": false,
-     "columns": null
-    }
+    {"id": "numerics.wall_distance.sources", "label": "Wall boundaries", "kind": "text", "value": "wall", "unit": null, "choices": null, "default": "wall", "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": "pnp-ns does not read this value. Choose another model in Equations.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+    {"id": "numerics.wall_distance.max_distance_nm", "label": "Distance cap", "kind": "number", "value": 3.0, "unit": "nm", "choices": null, "default": 3.0, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": "pnp-ns does not read this value. Choose another model in Equations.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
    ],
    "tables": [],
    "actions": [],

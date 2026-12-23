@@ -13,72 +13,33 @@
       {
        "id": "molecular",
        "label": "Molecular model",
-       "lines": [
-        "charged-tube"
-       ],
+       "lines": ["charged-tube"],
        "fields": [],
        "pressed": null,
        "actions": [
-        {
-         "id": "open:molecular",
-         "label": "Open",
-         "icon": null,
-         "symbol": null,
-         "primary": false,
-         "held": null,
-         "field": null,
-         "confirm": null,
-         "command": null,
-         "args": null
-        }
+        {"id": "open:molecular", "label": "Open", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": null
       },
       {
        "id": "continuum",
        "label": "Continuum model",
-       "lines": [
-        "charged-tube"
-       ],
+       "lines": ["charged-tube"],
        "fields": [],
        "pressed": null,
        "actions": [
-        {
-         "id": "open:continuum",
-         "label": "Open",
-         "icon": null,
-         "symbol": null,
-         "primary": false,
-         "held": null,
-         "field": null,
-         "confirm": null,
-         "command": null,
-         "args": null
-        }
+        {"id": "open:continuum", "label": "Open", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": null
       },
       {
        "id": "physics",
        "label": "Physics model",
-       "lines": [
-        "charged-tube"
-       ],
+       "lines": ["charged-tube"],
        "fields": [],
        "pressed": null,
        "actions": [
-        {
-         "id": "open:physics",
-         "label": "Open",
-         "icon": null,
-         "symbol": null,
-         "primary": false,
-         "held": null,
-         "field": null,
-         "confirm": null,
-         "command": null,
-         "args": null
-        }
+        {"id": "open:physics", "label": "Open", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": null
       }
@@ -100,17 +61,12 @@
     {
      "id": "physics",
      "title": "Physics",
-     "columns": [
-      "Value",
-      "Set to"
-     ],
+     "columns": ["Value", "Set to"],
      "rows": [
       {
        "id": "physics.model",
        "label": "Model",
-       "lines": [
-        "pnp-ns, set by physics charged-tube"
-       ],
+       "lines": ["pnp-ns, set by physics charged-tube"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -119,9 +75,7 @@
       {
        "id": "physics.flow",
        "label": "Flow",
-       "lines": [
-        "on, set by default"
-       ],
+       "lines": ["on, set by default"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -130,9 +84,7 @@
       {
        "id": "electrolyte.parameters",
        "label": "Parameter set",
-       "lines": [
-        "willems2020_nacl, set by default"
-       ],
+       "lines": ["willems2020_nacl, set by default"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -141,9 +93,7 @@
       {
        "id": "electrolyte.concentration_M",
        "label": "Concentration",
-       "lines": [
-        "1 M, set by physics charged-tube"
-       ],
+       "lines": ["1 M, set by physics charged-tube"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -152,9 +102,7 @@
       {
        "id": "electrolyte.temperature_K",
        "label": "Temperature",
-       "lines": [
-        "298.1 K, set by default"
-       ],
+       "lines": ["298.1 K, set by default"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -163,9 +111,7 @@
       {
        "id": "boundary_conditions.bias_V",
        "label": "Bias",
-       "lines": [
-        "50 mV, set by physics charged-tube"
-       ],
+       "lines": ["50 mV, set by physics charged-tube"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -174,9 +120,7 @@
       {
        "id": "boundary_conditions.ground",
        "label": "Grounded side",
-       "lines": [
-        "cis, set by physics charged-tube"
-       ],
+       "lines": ["cis, set by physics charged-tube"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -185,9 +129,7 @@
       {
        "id": "numerics.stabilisation",
        "label": "Stabilisation",
-       "lines": [
-        "none, set by default"
-       ],
+       "lines": ["none, set by default"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -210,9 +152,7 @@
      "id": "sweep",
      "tone": "info",
      "title": null,
-     "lines": [
-      "bias: 2 steps"
-     ],
+     "lines": ["bias: 2 steps"],
      "list": null,
      "terms": null,
      "actions": [],
@@ -234,9 +174,7 @@
      "id": "runs",
      "tone": "info",
      "title": null,
-     "lines": [
-      "1 run recorded, 1 solved. The newest: solved."
-     ],
+     "lines": ["1 run recorded, 1 solved. The newest: solved."],
      "list": null,
      "terms": null,
      "actions": [],
@@ -259,19 +197,12 @@
     {
      "id": "roles",
      "title": "Boundary conditions",
-     "columns": [
-      "Boundary",
-      "Conditions"
-     ],
+     "columns": ["Boundary", "Conditions"],
      "rows": [
       {
        "id": "cis",
        "label": "Cis boundary, grounded",
-       "lines": [
-        "$\\phi = 0$ ground",
-        "$c_i = c_{i,\\mathrm{cis}}$ the cis reservoir's bulk concentration",
-        "$\\boldsymbol{\\sigma} \\cdot \\mathbf{n} = \\mathbf{0}$ no stress, natural"
-       ],
+       "lines": ["$\\phi = 0$ ground", "$c_i = c_{i,\\mathrm{cis}}$ the cis reservoir's bulk concentration", "$\\boldsymbol{\\sigma} \\cdot \\mathbf{n} = \\mathbf{0}$ no stress, natural"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -280,11 +211,7 @@
       {
        "id": "trans",
        "label": "Trans boundary",
-       "lines": [
-        "$\\phi = V_{\\mathrm{bias}}$ the bias",
-        "$c_i = c_{i,\\mathrm{trans}}$ the trans reservoir's bulk concentration, cis's unless it is set",
-        "$\\boldsymbol{\\sigma} \\cdot \\mathbf{n} = \\mathbf{0}$ no stress, natural"
-       ],
+       "lines": ["$\\phi = V_{\\mathrm{bias}}$ the bias", "$c_i = c_{i,\\mathrm{trans}}$ the trans reservoir's bulk concentration, cis's unless it is set", "$\\boldsymbol{\\sigma} \\cdot \\mathbf{n} = \\mathbf{0}$ no stress, natural"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -293,11 +220,7 @@
       {
        "id": "membrane",
        "label": "Membrane faces",
-       "lines": [
-        "$\\mathbf{n} \\cdot \\mathbf{D} = 0$ zero charge",
-        "$\\mathbf{n} \\cdot \\mathbf{J}_i = 0$ no flux, natural",
-        "$\\mathbf{u} = \\mathbf{0}$ no slip"
-       ],
+       "lines": ["$\\mathbf{n} \\cdot \\mathbf{D} = 0$ zero charge", "$\\mathbf{n} \\cdot \\mathbf{J}_i = 0$ no flux, natural", "$\\mathbf{u} = \\mathbf{0}$ no slip"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -306,11 +229,7 @@
       {
        "id": "wall",
        "label": "Pore wall",
-       "lines": [
-        "$\\mathbf{n} \\cdot (\\mathbf{D}_f - \\mathbf{D}_s) = \\sigma_s$ continuity; $\\sigma_s$ only where a wall charge is set; $\\mathbf{n}$ points from the solid into the electrolyte",
-        "$\\mathbf{n} \\cdot \\mathbf{J}_i = 0$ no flux, natural",
-        "$\\mathbf{u} = \\mathbf{0}$ no slip"
-       ],
+       "lines": ["$\\mathbf{n} \\cdot (\\mathbf{D}_f - \\mathbf{D}_s) = \\sigma_s$ continuity; $\\sigma_s$ only where a wall charge is set; $\\mathbf{n}$ points from the solid into the electrolyte", "$\\mathbf{n} \\cdot \\mathbf{J}_i = 0$ no flux, natural", "$\\mathbf{u} = \\mathbf{0}$ no slip"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -319,12 +238,7 @@
       {
        "id": "axis",
        "label": "Axis",
-       "lines": [
-        "$\\phi$ natural",
-        "$c_{\\mathrm{Na}^{+}}$ natural",
-        "$c_{\\mathrm{Cl}^{-}}$ natural",
-        "$u_r = 0$ $u_z$ natural"
-       ],
+       "lines": ["$\\phi$ natural", "$c_{\\mathrm{Na}^{+}}$ natural", "$c_{\\mathrm{Cl}^{-}}$ natural", "$u_r = 0$ $u_z$ natural"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -344,48 +258,11 @@
    "title": "Case",
    "notes": [],
    "fields": [
-    {
-     "id": "whole",
-     "label": "Show the whole case",
-     "kind": "toggle",
-     "value": false,
-     "unit": null,
-     "choices": null,
-     "default": null,
-     "changed": null,
-     "refusal": null,
-     "tone": null,
-     "help": "Adds each default to the values the files set.",
-     "terms": null,
-     "hint": null,
-     "held": null,
-     "aside": null,
-     "step": null,
-     "digits": null,
-     "resets": false,
-     "accepts": null,
-     "folder": null,
-     "min": null,
-     "max": null,
-     "lines": null,
-     "search": false,
-     "columns": null
-    }
+    {"id": "whole", "label": "Show the whole case", "kind": "toggle", "value": false, "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "Adds each default to the values the files set.", "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
    ],
    "tables": [],
    "actions": [
-    {
-     "id": "run",
-     "label": "Run study",
-     "icon": null,
-     "symbol": null,
-     "primary": true,
-     "held": null,
-     "field": null,
-     "confirm": null,
-     "command": null,
-     "args": null
-    }
+    {"id": "run", "label": "Run study", "icon": null, "symbol": null, "primary": true, "held": null, "field": null, "confirm": null, "command": null, "args": null}
    ],
    "folds": false,
    "folded": false

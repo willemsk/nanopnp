@@ -1,668 +1,73 @@
 {
- "topics": [
-  "continuum:model",
-  "frame:queue"
- ],
+ "topics": ["continuum:model", "frame:queue"],
  "follows": null,
  "table": {
-  "columns": [
-   "Series",
-   "x",
-   "y"
-  ],
+  "columns": ["Series", "x", "y"],
   "rows": [
-   [
-    {
-     "value": null,
-     "text": "SICN"
-    },
-    {
-     "value": 0.0,
-     "text": "0"
-    },
-    {
-     "value": 0.0,
-     "text": "0"
-    }
-   ],
-   [
-    {
-     "value": null,
-     "text": "SICN"
-    },
-    {
-     "value": 0.1,
-     "text": "0.1"
-    },
-    {
-     "value": 0.0,
-     "text": "0"
-    }
-   ],
-   [
-    {
-     "value": null,
-     "text": "SICN"
-    },
-    {
-     "value": 0.2,
-     "text": "0.2"
-    },
-    {
-     "value": 0.0,
-     "text": "0"
-    }
-   ],
-   [
-    {
-     "value": null,
-     "text": "SICN"
-    },
-    {
-     "value": 0.3,
-     "text": "0.3"
-    },
-    {
-     "value": 0.0,
-     "text": "0"
-    }
-   ],
-   [
-    {
-     "value": null,
-     "text": "SICN"
-    },
-    {
-     "value": 0.4,
-     "text": "0.4"
-    },
-    {
-     "value": 0.0,
-     "text": "0"
-    }
-   ],
-   [
-    {
-     "value": null,
-     "text": "SICN"
-    },
-    {
-     "value": 0.5,
-     "text": "0.5"
-    },
-    {
-     "value": 0.0,
-     "text": "0"
-    }
-   ],
-   [
-    {
-     "value": null,
-     "text": "SICN"
-    },
-    {
-     "value": 0.6,
-     "text": "0.6"
-    },
-    {
-     "value": 0.0,
-     "text": "0"
-    }
-   ],
-   [
-    {
-     "value": null,
-     "text": "SICN"
-    },
-    {
-     "value": 0.7,
-     "text": "0.7"
-    },
-    {
-     "value": 6.0,
-     "text": "6"
-    }
-   ],
-   [
-    {
-     "value": null,
-     "text": "SICN"
-    },
-    {
-     "value": 0.8,
-     "text": "0.8"
-    },
-    {
-     "value": 67.0,
-     "text": "67"
-    }
-   ],
-   [
-    {
-     "value": null,
-     "text": "SICN"
-    },
-    {
-     "value": 0.9,
-     "text": "0.9"
-    },
-    {
-     "value": 974.0,
-     "text": "974"
-    }
-   ],
-   [
-    {
-     "value": null,
-     "text": "SICN, a bar to pick"
-    },
-    {
-     "value": 0.05,
-     "text": "0.05"
-    },
-    {
-     "value": 0.0,
-     "text": "0"
-    }
-   ],
-   [
-    {
-     "value": null,
-     "text": "SICN, a bar to pick"
-    },
-    {
-     "value": 0.15000000000000002,
-     "text": "0.15"
-    },
-    {
-     "value": 0.0,
-     "text": "0"
-    }
-   ],
-   [
-    {
-     "value": null,
-     "text": "SICN, a bar to pick"
-    },
-    {
-     "value": 0.25,
-     "text": "0.25"
-    },
-    {
-     "value": 0.0,
-     "text": "0"
-    }
-   ],
-   [
-    {
-     "value": null,
-     "text": "SICN, a bar to pick"
-    },
-    {
-     "value": 0.35,
-     "text": "0.35"
-    },
-    {
-     "value": 0.0,
-     "text": "0"
-    }
-   ],
-   [
-    {
-     "value": null,
-     "text": "SICN, a bar to pick"
-    },
-    {
-     "value": 0.45,
-     "text": "0.45"
-    },
-    {
-     "value": 0.0,
-     "text": "0"
-    }
-   ],
-   [
-    {
-     "value": null,
-     "text": "SICN, a bar to pick"
-    },
-    {
-     "value": 0.55,
-     "text": "0.55"
-    },
-    {
-     "value": 0.0,
-     "text": "0"
-    }
-   ],
-   [
-    {
-     "value": null,
-     "text": "SICN, a bar to pick"
-    },
-    {
-     "value": 0.6499999999999999,
-     "text": "0.65"
-    },
-    {
-     "value": 0.0,
-     "text": "0"
-    }
-   ],
-   [
-    {
-     "value": null,
-     "text": "SICN, a bar to pick"
-    },
-    {
-     "value": 0.75,
-     "text": "0.75"
-    },
-    {
-     "value": 6.0,
-     "text": "6"
-    }
-   ],
-   [
-    {
-     "value": null,
-     "text": "SICN, a bar to pick"
-    },
-    {
-     "value": 0.8500000000000001,
-     "text": "0.85"
-    },
-    {
-     "value": 67.0,
-     "text": "67"
-    }
-   ],
-   [
-    {
-     "value": null,
-     "text": "SICN, a bar to pick"
-    },
-    {
-     "value": 0.95,
-     "text": "0.95"
-    },
-    {
-     "value": 974.0,
-     "text": "974"
-    }
-   ],
-   [
-    {
-     "value": null,
-     "text": "Gamma"
-    },
-    {
-     "value": 0.0,
-     "text": "0"
-    },
-    {
-     "value": 0.0,
-     "text": "0"
-    }
-   ],
-   [
-    {
-     "value": null,
-     "text": "Gamma"
-    },
-    {
-     "value": 0.1,
-     "text": "0.1"
-    },
-    {
-     "value": 0.0,
-     "text": "0"
-    }
-   ],
-   [
-    {
-     "value": null,
-     "text": "Gamma"
-    },
-    {
-     "value": 0.2,
-     "text": "0.2"
-    },
-    {
-     "value": 0.0,
-     "text": "0"
-    }
-   ],
-   [
-    {
-     "value": null,
-     "text": "Gamma"
-    },
-    {
-     "value": 0.3,
-     "text": "0.3"
-    },
-    {
-     "value": 0.0,
-     "text": "0"
-    }
-   ],
-   [
-    {
-     "value": null,
-     "text": "Gamma"
-    },
-    {
-     "value": 0.4,
-     "text": "0.4"
-    },
-    {
-     "value": 0.0,
-     "text": "0"
-    }
-   ],
-   [
-    {
-     "value": null,
-     "text": "Gamma"
-    },
-    {
-     "value": 0.5,
-     "text": "0.5"
-    },
-    {
-     "value": 0.0,
-     "text": "0"
-    }
-   ],
-   [
-    {
-     "value": null,
-     "text": "Gamma"
-    },
-    {
-     "value": 0.6,
-     "text": "0.6"
-    },
-    {
-     "value": 2.0,
-     "text": "2"
-    }
-   ],
-   [
-    {
-     "value": null,
-     "text": "Gamma"
-    },
-    {
-     "value": 0.7,
-     "text": "0.7"
-    },
-    {
-     "value": 14.0,
-     "text": "14"
-    }
-   ],
-   [
-    {
-     "value": null,
-     "text": "Gamma"
-    },
-    {
-     "value": 0.8,
-     "text": "0.8"
-    },
-    {
-     "value": 91.0,
-     "text": "91"
-    }
-   ],
-   [
-    {
-     "value": null,
-     "text": "Gamma"
-    },
-    {
-     "value": 0.9,
-     "text": "0.9"
-    },
-    {
-     "value": 940.0,
-     "text": "940"
-    }
-   ],
-   [
-    {
-     "value": null,
-     "text": "Gamma, a bar to pick"
-    },
-    {
-     "value": 0.05,
-     "text": "0.05"
-    },
-    {
-     "value": 0.0,
-     "text": "0"
-    }
-   ],
-   [
-    {
-     "value": null,
-     "text": "Gamma, a bar to pick"
-    },
-    {
-     "value": 0.15000000000000002,
-     "text": "0.15"
-    },
-    {
-     "value": 0.0,
-     "text": "0"
-    }
-   ],
-   [
-    {
-     "value": null,
-     "text": "Gamma, a bar to pick"
-    },
-    {
-     "value": 0.25,
-     "text": "0.25"
-    },
-    {
-     "value": 0.0,
-     "text": "0"
-    }
-   ],
-   [
-    {
-     "value": null,
-     "text": "Gamma, a bar to pick"
-    },
-    {
-     "value": 0.35,
-     "text": "0.35"
-    },
-    {
-     "value": 0.0,
-     "text": "0"
-    }
-   ],
-   [
-    {
-     "value": null,
-     "text": "Gamma, a bar to pick"
-    },
-    {
-     "value": 0.45,
-     "text": "0.45"
-    },
-    {
-     "value": 0.0,
-     "text": "0"
-    }
-   ],
-   [
-    {
-     "value": null,
-     "text": "Gamma, a bar to pick"
-    },
-    {
-     "value": 0.55,
-     "text": "0.55"
-    },
-    {
-     "value": 0.0,
-     "text": "0"
-    }
-   ],
-   [
-    {
-     "value": null,
-     "text": "Gamma, a bar to pick"
-    },
-    {
-     "value": 0.6499999999999999,
-     "text": "0.65"
-    },
-    {
-     "value": 2.0,
-     "text": "2"
-    }
-   ],
-   [
-    {
-     "value": null,
-     "text": "Gamma, a bar to pick"
-    },
-    {
-     "value": 0.75,
-     "text": "0.75"
-    },
-    {
-     "value": 14.0,
-     "text": "14"
-    }
-   ],
-   [
-    {
-     "value": null,
-     "text": "Gamma, a bar to pick"
-    },
-    {
-     "value": 0.8500000000000001,
-     "text": "0.85"
-    },
-    {
-     "value": 91.0,
-     "text": "91"
-    }
-   ],
-   [
-    {
-     "value": null,
-     "text": "Gamma, a bar to pick"
-    },
-    {
-     "value": 0.95,
-     "text": "0.95"
-    },
-    {
-     "value": 940.0,
-     "text": "940"
-    }
-   ]
+   [{"value": null, "text": "SICN"}, {"value": 0.0, "text": "0"}, {"value": 0.0, "text": "0"}],
+   [{"value": null, "text": "SICN"}, {"value": 0.1, "text": "0.1"}, {"value": 0.0, "text": "0"}],
+   [{"value": null, "text": "SICN"}, {"value": 0.2, "text": "0.2"}, {"value": 0.0, "text": "0"}],
+   [{"value": null, "text": "SICN"}, {"value": 0.3, "text": "0.3"}, {"value": 0.0, "text": "0"}],
+   [{"value": null, "text": "SICN"}, {"value": 0.4, "text": "0.4"}, {"value": 0.0, "text": "0"}],
+   [{"value": null, "text": "SICN"}, {"value": 0.5, "text": "0.5"}, {"value": 0.0, "text": "0"}],
+   [{"value": null, "text": "SICN"}, {"value": 0.6, "text": "0.6"}, {"value": 0.0, "text": "0"}],
+   [{"value": null, "text": "SICN"}, {"value": 0.7, "text": "0.7"}, {"value": 6.0, "text": "6"}],
+   [{"value": null, "text": "SICN"}, {"value": 0.8, "text": "0.8"}, {"value": 67.0, "text": "67"}],
+   [{"value": null, "text": "SICN"}, {"value": 0.9, "text": "0.9"}, {"value": 974.0, "text": "974"}],
+   [{"value": null, "text": "SICN, a bar to pick"}, {"value": 0.05, "text": "0.05"}, {"value": 0.0, "text": "0"}],
+   [{"value": null, "text": "SICN, a bar to pick"}, {"value": 0.15000000000000002, "text": "0.15"}, {"value": 0.0, "text": "0"}],
+   [{"value": null, "text": "SICN, a bar to pick"}, {"value": 0.25, "text": "0.25"}, {"value": 0.0, "text": "0"}],
+   [{"value": null, "text": "SICN, a bar to pick"}, {"value": 0.35, "text": "0.35"}, {"value": 0.0, "text": "0"}],
+   [{"value": null, "text": "SICN, a bar to pick"}, {"value": 0.45, "text": "0.45"}, {"value": 0.0, "text": "0"}],
+   [{"value": null, "text": "SICN, a bar to pick"}, {"value": 0.55, "text": "0.55"}, {"value": 0.0, "text": "0"}],
+   [{"value": null, "text": "SICN, a bar to pick"}, {"value": 0.6499999999999999, "text": "0.65"}, {"value": 0.0, "text": "0"}],
+   [{"value": null, "text": "SICN, a bar to pick"}, {"value": 0.75, "text": "0.75"}, {"value": 6.0, "text": "6"}],
+   [{"value": null, "text": "SICN, a bar to pick"}, {"value": 0.8500000000000001, "text": "0.85"}, {"value": 67.0, "text": "67"}],
+   [{"value": null, "text": "SICN, a bar to pick"}, {"value": 0.95, "text": "0.95"}, {"value": 974.0, "text": "974"}],
+   [{"value": null, "text": "Gamma"}, {"value": 0.0, "text": "0"}, {"value": 0.0, "text": "0"}],
+   [{"value": null, "text": "Gamma"}, {"value": 0.1, "text": "0.1"}, {"value": 0.0, "text": "0"}],
+   [{"value": null, "text": "Gamma"}, {"value": 0.2, "text": "0.2"}, {"value": 0.0, "text": "0"}],
+   [{"value": null, "text": "Gamma"}, {"value": 0.3, "text": "0.3"}, {"value": 0.0, "text": "0"}],
+   [{"value": null, "text": "Gamma"}, {"value": 0.4, "text": "0.4"}, {"value": 0.0, "text": "0"}],
+   [{"value": null, "text": "Gamma"}, {"value": 0.5, "text": "0.5"}, {"value": 0.0, "text": "0"}],
+   [{"value": null, "text": "Gamma"}, {"value": 0.6, "text": "0.6"}, {"value": 2.0, "text": "2"}],
+   [{"value": null, "text": "Gamma"}, {"value": 0.7, "text": "0.7"}, {"value": 14.0, "text": "14"}],
+   [{"value": null, "text": "Gamma"}, {"value": 0.8, "text": "0.8"}, {"value": 91.0, "text": "91"}],
+   [{"value": null, "text": "Gamma"}, {"value": 0.9, "text": "0.9"}, {"value": 940.0, "text": "940"}],
+   [{"value": null, "text": "Gamma, a bar to pick"}, {"value": 0.05, "text": "0.05"}, {"value": 0.0, "text": "0"}],
+   [{"value": null, "text": "Gamma, a bar to pick"}, {"value": 0.15000000000000002, "text": "0.15"}, {"value": 0.0, "text": "0"}],
+   [{"value": null, "text": "Gamma, a bar to pick"}, {"value": 0.25, "text": "0.25"}, {"value": 0.0, "text": "0"}],
+   [{"value": null, "text": "Gamma, a bar to pick"}, {"value": 0.35, "text": "0.35"}, {"value": 0.0, "text": "0"}],
+   [{"value": null, "text": "Gamma, a bar to pick"}, {"value": 0.45, "text": "0.45"}, {"value": 0.0, "text": "0"}],
+   [{"value": null, "text": "Gamma, a bar to pick"}, {"value": 0.55, "text": "0.55"}, {"value": 0.0, "text": "0"}],
+   [{"value": null, "text": "Gamma, a bar to pick"}, {"value": 0.6499999999999999, "text": "0.65"}, {"value": 2.0, "text": "2"}],
+   [{"value": null, "text": "Gamma, a bar to pick"}, {"value": 0.75, "text": "0.75"}, {"value": 14.0, "text": "14"}],
+   [{"value": null, "text": "Gamma, a bar to pick"}, {"value": 0.8500000000000001, "text": "0.85"}, {"value": 91.0, "text": "91"}],
+   [{"value": null, "text": "Gamma, a bar to pick"}, {"value": 0.95, "text": "0.95"}, {"value": 940.0, "text": "940"}]
   ]
  },
  "picks": {
-  "bars-sicn": [
-   "sicn:0.0,0.1",
-   "sicn:0.1,0.2",
-   "sicn:0.2,0.3",
-   "sicn:0.3,0.4",
-   "sicn:0.4,0.5",
-   "sicn:0.5,0.6",
-   "sicn:0.6,0.7",
-   "sicn:0.7,0.8",
-   "sicn:0.8,0.9",
-   "sicn:0.9,1.0"
-  ],
-  "bars-gamma": [
-   "gamma:0.0,0.1",
-   "gamma:0.1,0.2",
-   "gamma:0.2,0.3",
-   "gamma:0.3,0.4",
-   "gamma:0.4,0.5",
-   "gamma:0.5,0.6",
-   "gamma:0.6,0.7",
-   "gamma:0.7,0.8",
-   "gamma:0.8,0.9",
-   "gamma:0.9,1.0"
-  ]
+  "bars-sicn": ["sicn:0.0,0.1", "sicn:0.1,0.2", "sicn:0.2,0.3", "sicn:0.3,0.4", "sicn:0.4,0.5", "sicn:0.5,0.6", "sicn:0.6,0.7", "sicn:0.7,0.8", "sicn:0.8,0.9", "sicn:0.9,1.0"],
+  "bars-gamma": ["gamma:0.0,0.1", "gamma:0.1,0.2", "gamma:0.2,0.3", "gamma:0.3,0.4", "gamma:0.4,0.5", "gamma:0.5,0.6", "gamma:0.6,0.7", "gamma:0.7,0.8", "gamma:0.8,0.9", "gamma:0.9,1.0"]
  },
- "writes": {
-  "pick": "continuum/band"
- },
- "context": {
-  "root": "/project",
-  "model": "dielectric-tube",
-  "tool": "mesh"
- },
+ "writes": {"pick": "continuum/band"},
+ "context": {"root": "/project", "model": "dielectric-tube", "tool": "mesh"},
  "choosers": [],
  "commands": [],
  "stale": null,
  "pace_ms": null,
  "panels": [
   {
-   "x": {
-    "label": "Quality",
-    "scale": "linear",
-    "range": [
-     0.0,
-     1.0
-    ],
-    "ticks": []
-   },
-   "y": {
-    "label": "Elements",
-    "scale": "linear",
-    "range": [
-     0.0,
-     1022.7
-    ],
-    "ticks": []
-   }
+   "x": {"label": "Quality", "scale": "linear", "range": [0.0, 1.0], "ticks": []},
+   "y": {"label": "Elements", "scale": "linear", "range": [0.0, 1022.7], "ticks": []}
   }
  ],
  "series": [
   {
    "id": "counts-sicn",
    "label": "SICN",
-   "x": [
-    0.0,
-    0.1,
-    0.2,
-    0.3,
-    0.4,
-    0.5,
-    0.6,
-    0.7,
-    0.8,
-    0.9,
-    1.0
-   ],
-   "y": [
-    0.0,
-    0.0,
-    0.0,
-    0.0,
-    0.0,
-    0.0,
-    0.0,
-    6.0,
-    67.0,
-    974.0,
-    null
-   ],
+   "x": [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0],
+   "y": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 6.0, 67.0, 974.0, null],
    "colour": "#2a78d6",
    "dash": [],
    "marks": false,
@@ -675,30 +80,8 @@
   {
    "id": "bars-sicn",
    "label": "SICN, a bar to pick",
-   "x": [
-    0.05,
-    0.15000000000000002,
-    0.25,
-    0.35,
-    0.45,
-    0.55,
-    0.6499999999999999,
-    0.75,
-    0.8500000000000001,
-    0.95
-   ],
-   "y": [
-    0.0,
-    0.0,
-    0.0,
-    0.0,
-    0.0,
-    0.0,
-    0.0,
-    6.0,
-    67.0,
-    974.0
-   ],
+   "x": [0.05, 0.15000000000000002, 0.25, 0.35, 0.45, 0.55, 0.6499999999999999, 0.75, 0.8500000000000001, 0.95],
+   "y": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 6.0, 67.0, 974.0],
    "colour": "#2a78d6",
    "dash": [],
    "marks": true,
@@ -711,32 +94,8 @@
   {
    "id": "counts-gamma",
    "label": "Gamma",
-   "x": [
-    0.0,
-    0.1,
-    0.2,
-    0.3,
-    0.4,
-    0.5,
-    0.6,
-    0.7,
-    0.8,
-    0.9,
-    1.0
-   ],
-   "y": [
-    0.0,
-    0.0,
-    0.0,
-    0.0,
-    0.0,
-    0.0,
-    2.0,
-    14.0,
-    91.0,
-    940.0,
-    null
-   ],
+   "x": [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0],
+   "y": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.0, 14.0, 91.0, 940.0, null],
    "colour": "#d95926",
    "dash": [],
    "marks": false,
@@ -749,30 +108,8 @@
   {
    "id": "bars-gamma",
    "label": "Gamma, a bar to pick",
-   "x": [
-    0.05,
-    0.15000000000000002,
-    0.25,
-    0.35,
-    0.45,
-    0.55,
-    0.6499999999999999,
-    0.75,
-    0.8500000000000001,
-    0.95
-   ],
-   "y": [
-    0.0,
-    0.0,
-    0.0,
-    0.0,
-    0.0,
-    0.0,
-    2.0,
-    14.0,
-    91.0,
-    940.0
-   ],
+   "x": [0.05, 0.15000000000000002, 0.25, 0.35, 0.45, 0.55, 0.6499999999999999, 0.75, 0.8500000000000001, 0.95],
+   "y": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.0, 14.0, 91.0, 940.0],
    "colour": "#d95926",
    "dash": [],
    "marks": true,
@@ -784,18 +121,8 @@
   }
  ],
  "bands": [],
- "rules": [
-  {
-   "id": "floor",
-   "x": 0.3,
-   "title": "Quality floor, 0.3",
-   "panel": 0
-  }
- ],
- "notes": [
-  "SICN: 0 of 1047 elements at or under the floor.",
-  "Gamma: 0 of 1047 elements at or under the floor."
- ],
+ "rules": [{"id": "floor", "x": 0.3, "title": "Quality floor, 0.3", "panel": 0}],
+ "notes": ["SICN: 0 of 1047 elements at or under the floor.", "Gamma: 0 of 1047 elements at or under the floor."],
  "omitted": 0,
  "label": "The elements counted by SICN and by gamma, in bars of 0.1",
  "key": "beside",

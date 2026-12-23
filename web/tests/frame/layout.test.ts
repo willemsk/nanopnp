@@ -198,7 +198,8 @@ test("test_ver102_q_at_700_the_frame_stacks_with_no_drawer", async () => {
   expect(box("views").top).toBeGreaterThanOrEqual(box("properties").bottom);
   expect(box("views").width).toBe(700);
   expect(all("[data-drawer]")).toEqual([]);
-  expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(700);
+  // The views' dock keeps its old width until its `ResizeObserver` hears of the new one.
+  await eventually(() => document.documentElement.scrollWidth).toBeLessThanOrEqual(700);
 });
 
 interface Group {

@@ -11,30 +11,16 @@
      "value": "charged-tube",
      "unit": null,
      "choices": [
-      {
-       "value": "charged-tube",
-       "label": "charged-tube",
-       "held": null
-      },
-      {
-       "value": "second",
-       "label": "second",
-       "held": null
-      },
-      {
-       "value": "third",
-       "label": "third",
-       "held": null
-      }
+      {"value": "charged-tube", "label": "charged-tube", "held": null},
+      {"value": "second", "label": "second", "held": null},
+      {"value": "third", "label": "third", "held": null}
      ],
      "default": null,
      "changed": null,
      "refusal": null,
      "tone": null,
      "help": "Its values are read inside the study it is shown in.",
-     "terms": [
-      "study"
-     ],
+     "terms": ["study"],
      "hint": null,
      "held": null,
      "aside": null,
@@ -62,9 +48,7 @@
      "id": "status",
      "tone": "info",
      "title": null,
-     "lines": [
-      "A preview; the study does not change."
-     ],
+     "lines": ["A preview; the study does not change."],
      "list": null,
      "terms": null,
      "actions": [],
@@ -76,9 +60,7 @@
      "id": "problem",
      "tone": "warning",
      "title": "Preview blocked",
-     "lines": [
-      "2 problems in the case document\n  (The named models and the keys of the study do not form a case. A model cannot be used alone. The files are: models/molecular/charged-tube.yaml, models/continuum/charged-tube.yaml, models/physics/spare.yaml.)\n  electrolyte: Field required.\n  boundary_conditions: Field required."
-     ],
+     "lines": ["2 problems in the case document\n  (The named models and the keys of the study do not form a case. A model cannot be used alone. The files are: models/molecular/charged-tube.yaml, models/continuum/charged-tube.yaml, models/physics/spare.yaml.)\n  electrolyte: Field required.\n  boundary_conditions: Field required."],
      "list": null,
      "terms": null,
      "actions": [],
@@ -97,51 +79,14 @@
    "title": null,
    "notes": [],
    "fields": [
-    {
-     "id": "boundary_conditions.bias_V",
-     "label": "Bias",
-     "kind": "number",
-     "value": null,
-     "unit": "V",
-     "choices": null,
-     "default": null,
-     "changed": null,
-     "refusal": null,
-     "tone": null,
-     "help": null,
-     "terms": null,
-     "hint": null,
-     "held": null,
-     "aside": null,
-     "step": null,
-     "digits": null,
-     "resets": false,
-     "accepts": null,
-     "folder": null,
-     "min": null,
-     "max": null,
-     "lines": null,
-     "search": false,
-     "columns": null
-    },
+    {"id": "boundary_conditions.bias_V", "label": "Bias", "kind": "number", "value": null, "unit": "V", "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
     {
      "id": "boundary_conditions.ground",
      "label": "Grounded side",
      "kind": "choice",
      "value": "cis",
      "unit": null,
-     "choices": [
-      {
-       "value": "cis",
-       "label": "cis",
-       "held": null
-      },
-      {
-       "value": "trans",
-       "label": "trans",
-       "held": null
-      }
-     ],
+     "choices": [{"value": "cis", "label": "cis", "held": null}, {"value": "trans", "label": "trans", "held": null}],
      "default": "cis",
      "changed": null,
      "refusal": null,
@@ -169,16 +114,8 @@
      "value": "no_flux",
      "unit": null,
      "choices": [
-      {
-       "value": "no_flux",
-       "label": "no flux",
-       "held": null
-      },
-      {
-       "value": "prescribed",
-       "label": "prescribed",
-       "held": "Not applied in this release."
-      }
+      {"value": "no_flux", "label": "no flux", "held": null},
+      {"value": "prescribed", "label": "prescribed", "held": "Not applied in this release."}
      ],
      "default": "no_flux",
      "changed": null,
@@ -207,21 +144,9 @@
      "value": "no_slip",
      "unit": null,
      "choices": [
-      {
-       "value": "no_slip",
-       "label": "no slip",
-       "held": null
-      },
-      {
-       "value": "navier",
-       "label": "navier",
-       "held": "Not applied in this release."
-      },
-      {
-       "value": "free",
-       "label": "free",
-       "held": "Not applied in this release."
-      }
+      {"value": "no_slip", "label": "no slip", "held": null},
+      {"value": "navier", "label": "navier", "held": "Not applied in this release."},
+      {"value": "free", "label": "free", "held": "Not applied in this release."}
      ],
      "default": "no_slip",
      "changed": null,
@@ -257,43 +182,14 @@
     {
      "id": "solids",
      "title": "Solid permittivities",
-     "columns": [
-      "Solid",
-      "Relative permittivity"
-     ],
+     "columns": ["Solid", "Relative permittivity"],
      "rows": [
       {
        "id": "analyte",
        "label": "analyte",
        "lines": [],
        "fields": [
-        {
-         "id": "physics.solid_permittivities.analyte",
-         "label": "Solid permittivities, analyte",
-         "kind": "number",
-         "value": null,
-         "unit": null,
-         "choices": null,
-         "default": null,
-         "changed": null,
-         "refusal": null,
-         "tone": null,
-         "help": null,
-         "terms": null,
-         "hint": "not set",
-         "held": null,
-         "aside": null,
-         "step": null,
-         "digits": null,
-         "resets": false,
-         "accepts": null,
-         "folder": null,
-         "min": null,
-         "max": null,
-         "lines": null,
-         "search": false,
-         "columns": null
-        }
+        {"id": "physics.solid_permittivities.analyte", "label": "Solid permittivities, analyte", "kind": "number", "value": null, "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "not set", "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
        ],
        "pressed": false,
        "actions": [],
@@ -304,33 +200,7 @@
        "label": "membrane",
        "lines": [],
        "fields": [
-        {
-         "id": "physics.solid_permittivities.membrane",
-         "label": "Solid permittivities, membrane",
-         "kind": "number",
-         "value": null,
-         "unit": null,
-         "choices": null,
-         "default": null,
-         "changed": null,
-         "refusal": null,
-         "tone": null,
-         "help": null,
-         "terms": null,
-         "hint": "not set",
-         "held": null,
-         "aside": null,
-         "step": null,
-         "digits": null,
-         "resets": false,
-         "accepts": null,
-         "folder": null,
-         "min": null,
-         "max": null,
-         "lines": null,
-         "search": false,
-         "columns": null
-        }
+        {"id": "physics.solid_permittivities.membrane", "label": "Solid permittivities, membrane", "kind": "number", "value": null, "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "not set", "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
        ],
        "pressed": false,
        "actions": [],
@@ -341,33 +211,7 @@
        "label": "protein",
        "lines": [],
        "fields": [
-        {
-         "id": "physics.solid_permittivities.protein",
-         "label": "Solid permittivities, protein",
-         "kind": "number",
-         "value": null,
-         "unit": null,
-         "choices": null,
-         "default": null,
-         "changed": null,
-         "refusal": null,
-         "tone": null,
-         "help": null,
-         "terms": null,
-         "hint": "not set",
-         "held": null,
-         "aside": null,
-         "step": null,
-         "digits": null,
-         "resets": false,
-         "accepts": null,
-         "folder": null,
-         "min": null,
-         "max": null,
-         "lines": null,
-         "search": false,
-         "columns": null
-        }
+        {"id": "physics.solid_permittivities.protein", "label": "Solid permittivities, protein", "kind": "number", "value": null, "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "not set", "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
        ],
        "pressed": false,
        "actions": [],
@@ -387,41 +231,13 @@
    "title": "Boundaries",
    "notes": [],
    "fields": [
-    {
-     "id": "mesh",
-     "label": "Show mesh",
-     "kind": "toggle",
-     "value": false,
-     "unit": null,
-     "choices": null,
-     "default": null,
-     "changed": null,
-     "refusal": null,
-     "tone": null,
-     "help": null,
-     "terms": null,
-     "hint": null,
-     "held": "The shown study is blocked with this model, so no mesh is shown.",
-     "aside": null,
-     "step": null,
-     "digits": null,
-     "resets": false,
-     "accepts": null,
-     "folder": null,
-     "min": null,
-     "max": null,
-     "lines": null,
-     "search": false,
-     "columns": null
-    }
+    {"id": "mesh", "label": "Show mesh", "kind": "toggle", "value": false, "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": "The shown study is blocked with this model, so no mesh is shown.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
    ],
    "tables": [
     {
      "id": "roles",
      "title": "Boundaries",
-     "columns": [
-      "Boundary conditions"
-     ],
+     "columns": ["Boundary conditions"],
      "rows": [],
      "empty": "The shown study is blocked with this model, so no role is shown.",
      "folds": false,
@@ -430,9 +246,7 @@
     {
      "id": "symbols",
      "title": "Symbols",
-     "columns": [
-      "Symbol"
-     ],
+     "columns": ["Symbol"],
      "rows": [],
      "empty": "No condition is shown.",
      "folds": false,

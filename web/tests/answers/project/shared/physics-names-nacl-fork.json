@@ -1,72 +1,21 @@
 {
  "title": "Variable names",
- "columns": [
-  "Name",
-  "Library name",
-  "Field",
-  "Unit"
- ],
+ "columns": ["Name", "Library name", "Field", "Unit"],
  "rows": [
-  [
-   "phi",
-   "phi",
-   "Electric potential",
-   "V"
-  ],
-  [
-   "c_Na",
-   "c_Na",
-   "Concentration of Na+",
-   "mol/m³"
-  ],
-  [
-   "c_Cl",
-   "c_Cl",
-   "Concentration of Cl-",
-   "mol/m³"
-  ],
-  [
-   "u_r, u_z",
-   "u_r, u_z",
-   "Flow velocity",
-   "m/s"
-  ],
-  [
-   "p",
-   "p",
-   "Pressure",
-   "Pa"
-  ],
-  [
-   "j_Na_r, j_Na_z",
-   "j_Na_r, j_Na_z",
-   "Current density of Na+",
-   "A/m²"
-  ],
-  [
-   "j_Cl_r, j_Cl_z",
-   "j_Cl_r, j_Cl_z",
-   "Current density of Cl-",
-   "A/m²"
-  ]
+  ["phi", "phi", "Electric potential", "V"],
+  ["c_Na", "c_Na", "Concentration of Na+", "mol/m³"],
+  ["c_Cl", "c_Cl", "Concentration of Cl-", "mol/m³"],
+  ["u_r, u_z", "u_r, u_z", "Flow velocity", "m/s"],
+  ["p", "p", "Pressure", "Pa"],
+  ["j_Na_r, j_Na_z", "j_Na_r, j_Na_z", "Current density of Na+", "A/m²"],
+  ["j_Cl_r, j_Cl_z", "j_Cl_r, j_Cl_z", "Current density of Cl-", "A/m²"]
  ],
  "notes": [],
- "topics": [
-  "molecular:model",
-  "continuum:model",
-  "physics:model",
-  "study:study",
-  "frame:queue"
- ],
+ "topics": ["molecular:model", "continuum:model", "physics:model", "study:study", "frame:queue"],
  "keys": null,
  "picked": [],
  "filter": false,
- "writes": {
-  "pick": null,
-  "edit": null,
-  "paste": null,
-  "fold": null
- },
+ "writes": {"pick": null, "edit": null, "paste": null, "fold": null},
  "context": {},
  "groups": null,
  "tips": null,

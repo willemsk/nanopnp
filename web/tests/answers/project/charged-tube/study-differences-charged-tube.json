@@ -1,28 +1,13 @@
 {
  "title": "Differences",
- "columns": [
-  "Value",
-  "One run",
-  "The other"
- ],
+ "columns": ["Value", "One run", "The other"],
  "rows": [],
- "notes": [
-  "Pick a run that has a record in Runs."
- ],
- "topics": [
-  "study:study",
-  "frame:queue",
-  "frame:settings"
- ],
+ "notes": ["Pick a run that has a record in Runs."],
+ "topics": ["study:study", "frame:queue", "frame:settings"],
  "keys": null,
  "picked": [],
  "filter": true,
- "writes": {
-  "pick": null,
-  "edit": null,
-  "paste": null,
-  "fold": null
- },
+ "writes": {"pick": null, "edit": null, "paste": null, "fold": null},
  "context": {},
  "groups": [],
  "tips": null,

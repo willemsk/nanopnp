@@ -5,24 +5,9 @@
    "name": "dielectric-tube",
    "refused": false,
    "models": {
-    "molecular": {
-     "name": "dielectric-tube",
-     "item": "molecular/dielectric-tube",
-     "fork": false,
-     "users": 1
-    },
-    "continuum": {
-     "name": "dielectric-tube",
-     "item": "continuum/dielectric-tube",
-     "fork": false,
-     "users": 1
-    },
-    "physics": {
-     "name": "dielectric-tube",
-     "item": "physics/dielectric-tube",
-     "fork": false,
-     "users": 1
-    }
+    "molecular": {"name": "dielectric-tube", "item": "molecular/dielectric-tube", "fork": false, "users": 1},
+    "continuum": {"name": "dielectric-tube", "item": "continuum/dielectric-tube", "fork": false, "users": 1},
+    "physics": {"name": "dielectric-tube", "item": "physics/dielectric-tube", "fork": false, "users": 1}
    },
    "paired": true,
    "runs": 0,

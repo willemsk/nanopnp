@@ -1,31 +1,13 @@
 {
  "title": "Vertices, dielectric-tube",
- "columns": [
-  "Vertex",
-  "r (nm)",
-  "z (nm)"
- ],
+ "columns": ["Vertex", "r (nm)", "z (nm)"],
  "rows": [],
- "notes": [
-  "Show Outline and press Edit outline to list its vertices."
- ],
- "topics": [
-  "continuum:model",
-  "molecular:layers",
-  "frame:queue",
-  "frame:settings",
-  "meso:look",
-  "meso:chosen"
- ],
+ "notes": ["Show Outline and press Edit outline to list its vertices."],
+ "topics": ["continuum:model", "molecular:layers", "frame:queue", "frame:settings", "meso:look", "meso:chosen"],
  "keys": null,
  "picked": [],
  "filter": false,
- "writes": {
-  "pick": null,
-  "edit": null,
-  "paste": null,
-  "fold": null
- },
+ "writes": {"pick": null, "edit": null, "paste": null, "fold": null},
  "context": {},
  "groups": null,
  "tips": null,

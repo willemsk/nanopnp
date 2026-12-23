@@ -1,390 +1,82 @@
 {
-  "plugin": null,
-  "answers": {
-    "api/plugins": {
-      "file": "plugins.json",
-      "type": "json",
-      "model": "gui.workbench.app.Listing"
-    },
-    "frame/project": {
-      "file": "project.json",
-      "type": "json",
-      "model": "gui.workbench.frame.ProjectView"
-    },
-    "frame/tree": {
-      "file": "tree.json",
-      "type": "json",
-      "model": "gui.web.tree.TreeView"
-    },
-    "frame/marks": {
-      "file": "marks.json",
-      "type": "json",
-      "model": "gui.web.tree.MarksView"
-    },
-    "frame/problems": {
-      "file": "problems.json",
-      "type": "json",
-      "model": "gui.workbench.frame.ProblemView[]"
-    },
-    "frame/changes": {
-      "file": "changes.json",
-      "type": "json",
-      "model": "gui.workbench.frame.ChangedItem[]"
-    },
-    "frame/queue": {
-      "file": "queue.json",
-      "type": "json",
-      "model": "gui.workbench.frame.QueueView"
-    },
-    "frame/log?after=0": {
-      "file": "log.json",
-      "type": "json",
-      "model": "gui.workbench.frame.LogLines"
-    },
-    "frame/settings": {
-      "file": "settings.json",
-      "type": "json",
-      "model": "gui.workbench.frame.SettingView[]"
-    },
-    "frame/theme": {
-      "file": "theme.json",
-      "type": "json",
-      "model": "gui.workbench.frame.ThemeView"
-    },
-    "frame/glossary": {
-      "file": "glossary.json",
-      "type": "json",
-      "model": "gui.workbench.frame.Term[]"
-    },
-    "frame/history": {
-      "file": "history.json",
-      "type": "json",
-      "model": null
-    },
-    "frame/workspace": {
-      "file": "workspace.json",
-      "type": "json",
-      "model": "io.project.Workspace"
-    },
-    "analysis/tools": {
-      "file": "analysis-tools.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ToolEntry[]"
-    },
-    "analysis/tree": {
-      "file": "analysis-tree.json",
-      "type": "json",
-      "model": null
-    },
-    "continuum/states": {
-      "file": "continuum-states.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ToolState{}"
-    },
-    "continuum/tools": {
-      "file": "continuum-tools.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ToolEntry[]"
-    },
-    "meso/states": {
-      "file": "meso-states.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ToolState{}"
-    },
-    "meso/tools": {
-      "file": "meso-tools.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ToolEntry[]"
-    },
-    "molecular/states": {
-      "file": "molecular-states.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ToolState{}"
-    },
-    "molecular/tools": {
-      "file": "molecular-tools.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ToolEntry[]"
-    },
-    "physics/tools": {
-      "file": "physics-tools.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ToolEntry[]"
-    },
-    "study/states": {
-      "file": "study-states.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ToolState{}"
-    },
-    "study/tools": {
-      "file": "study-tools.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ToolEntry[]"
-    },
-    "continuum/exposed?model=dielectric-tube&tool=exposed": {
-      "file": "continuum-exposed-dielectric-tube-exposed.json",
-      "type": "json",
-      "model": "gui.workbench.scenes.TableScene"
-    },
-    "continuum/marks?model=dielectric-tube&tool=mesh": {
-      "file": "continuum-marks-dielectric-tube-mesh.json",
-      "type": "json",
-      "model": "gui.workbench.scenes.Marks"
-    },
-    "continuum/marks?model=dielectric-tube&tool=region": {
-      "file": "continuum-marks-dielectric-tube-region.json",
-      "type": "json",
-      "model": "gui.workbench.scenes.Marks"
-    },
-    "continuum/mesh?model=dielectric-tube&tool=mesh": {
-      "file": "continuum-mesh-dielectric-tube-mesh.bin",
-      "type": "arrays",
-      "model": "gui.workbench.scenes.MapHead"
-    },
-    "continuum/pane?item=continuum/dielectric-tube&tool=continuum:exposed": {
-      "file": "continuum-exposed-form-dielectric-tube.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ServedForm"
-    },
-    "continuum/pane?item=continuum/dielectric-tube&tool=continuum:mesh": {
-      "file": "continuum-mesh-form-dielectric-tube.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ServedForm"
-    },
-    "continuum/pane?item=continuum/dielectric-tube&tool=continuum:region": {
-      "file": "continuum-region-form-dielectric-tube.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ServedForm"
-    },
-    "continuum/quality?model=dielectric-tube&tool=mesh": {
-      "file": "continuum-quality-dielectric-tube-mesh.json",
-      "type": "json",
-      "model": "gui.workbench.scenes.PlotScene"
-    },
-    "continuum/region?model=dielectric-tube&tool=region": {
-      "file": "continuum-region-dielectric-tube-region.bin",
-      "type": "arrays",
-      "model": "gui.workbench.scenes.MapHead"
-    },
-    "meso/map?model=dielectric-tube": {
-      "file": "meso-map-dielectric-tube.bin",
-      "type": "arrays",
-      "model": "gui.workbench.scenes.MapHead"
-    },
-    "meso/marks?model=dielectric-tube": {
-      "file": "meso-marks-dielectric-tube.json",
-      "type": "json",
-      "model": "gui.workbench.scenes.Marks"
-    },
-    "meso/pane?item=continuum/dielectric-tube&tool=meso:charge": {
-      "file": "meso-charge-form-dielectric-tube.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ServedForm"
-    },
-    "meso/pane?item=continuum/dielectric-tube&tool=meso:density": {
-      "file": "meso-density-form-dielectric-tube.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ServedForm"
-    },
-    "meso/pane?item=continuum/dielectric-tube&tool=meso:outline": {
-      "file": "meso-outline-form-dielectric-tube.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ServedForm"
-    },
-    "meso/residues?model=dielectric-tube": {
-      "file": "meso-residues-dielectric-tube.json",
-      "type": "json",
-      "model": "gui.workbench.scenes.TableScene"
-    },
-    "meso/scene?model=dielectric-tube": {
-      "file": "meso-scene-dielectric-tube.json",
-      "type": "json",
-      "model": "gui.workbench.scenes.MoleculeScene"
-    },
-    "meso/vertices?model=dielectric-tube": {
-      "file": "meso-vertices-dielectric-tube.json",
-      "type": "json",
-      "model": "gui.workbench.scenes.TableScene"
-    },
-    "molecular/exposed?model=dielectric-tube": {
-      "file": "molecular-exposed-dielectric-tube.json",
-      "type": "json",
-      "model": "gui.workbench.scenes.TableScene"
-    },
-    "molecular/groups?model=dielectric-tube": {
-      "file": "molecular-groups-dielectric-tube.json",
-      "type": "json",
-      "model": "gui.workbench.scenes.TableScene"
-    },
-    "molecular/pane?item=molecular/dielectric-tube&tool=molecular:edit": {
-      "file": "molecular-edit-form-dielectric-tube.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ServedForm"
-    },
-    "molecular/pane?item=molecular/dielectric-tube&tool=molecular:ensemble": {
-      "file": "molecular-ensemble-form-dielectric-tube.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ServedForm"
-    },
-    "molecular/pane?item=molecular/dielectric-tube&tool=molecular:exposed": {
-      "file": "molecular-exposed-form-dielectric-tube.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ServedForm"
-    },
-    "molecular/pane?item=molecular/dielectric-tube&tool=molecular:prepare": {
-      "file": "molecular-prepare-form-dielectric-tube.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ServedForm"
-    },
-    "molecular/pane?item=molecular/dielectric-tube&tool=molecular:protonation": {
-      "file": "molecular-protonation-form-dielectric-tube.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ServedForm"
-    },
-    "molecular/pane?item=molecular/dielectric-tube&tool=molecular:view": {
-      "file": "molecular-view-form-dielectric-tube.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ServedForm"
-    },
-    "molecular/rmsd?model=dielectric-tube": {
-      "file": "molecular-rmsd-dielectric-tube.json",
-      "type": "json",
-      "model": "gui.workbench.scenes.PlotScene"
-    },
-    "molecular/scene?model=dielectric-tube&part=orientation": {
-      "file": "molecular-scene-dielectric-tube-orientation.json",
-      "type": "json",
-      "model": "gui.workbench.scenes.MoleculeScene"
-    },
-    "molecular/scene?model=dielectric-tube&part=structure": {
-      "file": "molecular-scene-dielectric-tube.json",
-      "type": "json",
-      "model": "gui.workbench.scenes.MoleculeScene"
-    },
-    "molecular/titration?model=dielectric-tube": {
-      "file": "molecular-titration-dielectric-tube.json",
-      "type": "json",
-      "model": "gui.workbench.scenes.PlotScene"
-    },
-    "physics/conditions?model=dielectric-tube": {
-      "file": "physics-conditions-dielectric-tube.bin",
-      "type": "arrays",
-      "model": "gui.workbench.scenes.MapHead"
-    },
-    "physics/electrolyte?model=dielectric-tube": {
-      "like": "gallery/solved:gallery/chart?which=electrolyte",
-      "type": "json",
-      "model": "gui.workbench.scenes.PlotScene"
-    },
-    "physics/equations?model=dielectric-tube": {
-      "file": "physics-equations-dielectric-tube.json",
-      "type": "json",
-      "model": "gui.workbench.scenes.EquationsScene"
-    },
-    "physics/exposed?model=dielectric-tube": {
-      "file": "physics-exposed-dielectric-tube.json",
-      "type": "json",
-      "model": "gui.workbench.scenes.TableScene"
-    },
-    "physics/marks?model=dielectric-tube": {
-      "file": "physics-marks-dielectric-tube.json",
-      "type": "json",
-      "model": "gui.workbench.scenes.Marks"
-    },
-    "physics/names?model=dielectric-tube": {
-      "file": "physics-names-dielectric-tube.json",
-      "type": "json",
-      "model": "gui.workbench.scenes.TableScene"
-    },
-    "physics/pane?item=physics/dielectric-tube&tool=physics:conditions": {
-      "file": "physics-conditions-form-dielectric-tube.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ServedForm"
-    },
-    "physics/pane?item=physics/dielectric-tube&tool=physics:electrolyte": {
-      "file": "physics-electrolyte-form-dielectric-tube.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ServedForm"
-    },
-    "physics/pane?item=physics/dielectric-tube&tool=physics:equations": {
-      "file": "physics-equations-form-dielectric-tube.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ServedForm"
-    },
-    "physics/pane?item=physics/dielectric-tube&tool=physics:exposed": {
-      "file": "physics-exposed-form-dielectric-tube.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ServedForm"
-    },
-    "physics/pane?item=physics/dielectric-tube&tool=physics:names": {
-      "file": "physics-names-form-dielectric-tube.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ServedForm"
-    },
-    "study/case?study=dielectric-tube": {
-      "file": "study-case-dielectric-tube.json",
-      "type": "json",
-      "model": "gui.workbench.scenes.TableScene"
-    },
-    "study/convergence?study=dielectric-tube": {
-      "file": "study-convergence-dielectric-tube.json",
-      "type": "json",
-      "model": "gui.workbench.scenes.PlotScene"
-    },
-    "study/differences?study=dielectric-tube": {
-      "file": "study-differences-dielectric-tube.json",
-      "type": "json",
-      "model": "gui.workbench.scenes.TableScene"
-    },
-    "study/manifest?study=dielectric-tube": {
-      "file": "study-manifest-dielectric-tube.json",
-      "type": "json",
-      "model": "gui.workbench.scenes.TableScene"
-    },
-    "study/map?study=": {
-      "file": "study-map.json",
-      "type": "json",
-      "model": "gui.workbench.suites.study.MapScene"
-    },
-    "study/map?study=dielectric-tube": {
-      "file": "study-map-dielectric-tube.json",
-      "type": "json",
-      "model": "gui.workbench.suites.study.MapScene"
-    },
-    "study/pane?item=study/dielectric-tube&tool=study:overview": {
-      "file": "study-overview-form-dielectric-tube.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ServedForm"
-    },
-    "study/pane?item=study/dielectric-tube&tool=study:runs": {
-      "file": "study-runs-form-dielectric-tube.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ServedForm"
-    },
-    "study/pane?item=study/dielectric-tube&tool=study:setup": {
-      "file": "study-setup-form-dielectric-tube.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ServedForm"
-    },
-    "study/pane?item=study/dielectric-tube&tool=study:sweep": {
-      "file": "study-sweep-form-dielectric-tube.json",
-      "type": "json",
-      "model": "gui.workbench.forms.ServedForm"
-    },
-    "study/points?study=dielectric-tube": {
-      "file": "study-points-dielectric-tube.json",
-      "type": "json",
-      "model": "gui.workbench.scenes.TableScene"
-    },
-    "study/rungs?study=dielectric-tube": {
-      "file": "study-rungs-dielectric-tube.json",
-      "type": "json",
-      "model": "gui.workbench.scenes.TableScene"
-    },
-    "study/runs?study=dielectric-tube": {
-      "file": "study-runs-dielectric-tube.json",
-      "type": "json",
-      "model": "gui.workbench.scenes.TableScene"
-    }
-  }
+ "plugin": null,
+ "answers": {
+  "api/plugins": {"file": "plugins.json", "type": "json", "model": "gui.workbench.app.Listing"},
+  "frame/project": {"file": "project.json", "type": "json", "model": "gui.workbench.frame.ProjectView"},
+  "frame/tree": {"file": "tree.json", "type": "json", "model": "gui.web.tree.TreeView"},
+  "frame/marks": {"file": "marks.json", "type": "json", "model": "gui.web.tree.MarksView"},
+  "frame/problems": {"file": "problems.json", "type": "json", "model": "gui.workbench.frame.ProblemView[]"},
+  "frame/changes": {"file": "changes.json", "type": "json", "model": "gui.workbench.frame.ChangedItem[]"},
+  "frame/queue": {"file": "queue.json", "type": "json", "model": "gui.workbench.frame.QueueView"},
+  "frame/log?after=0": {"file": "log.json", "type": "json", "model": "gui.workbench.frame.LogLines"},
+  "frame/settings": {"file": "settings.json", "type": "json", "model": "gui.workbench.frame.SettingView[]"},
+  "frame/theme": {"file": "theme.json", "type": "json", "model": "gui.workbench.frame.ThemeView"},
+  "frame/glossary": {"file": "glossary.json", "type": "json", "model": "gui.workbench.frame.Term[]"},
+  "frame/history": {"file": "history.json", "type": "json", "model": null},
+  "frame/workspace": {"file": "workspace.json", "type": "json", "model": "io.project.Workspace"},
+  "analysis/tools": {"file": "analysis-tools.json", "type": "json", "model": "gui.workbench.forms.ToolEntry[]"},
+  "analysis/tree": {"file": "analysis-tree.json", "type": "json", "model": null},
+  "continuum/states": {"file": "continuum-states.json", "type": "json", "model": "gui.workbench.forms.ToolState{}"},
+  "continuum/tools": {"file": "continuum-tools.json", "type": "json", "model": "gui.workbench.forms.ToolEntry[]"},
+  "meso/states": {"file": "meso-states.json", "type": "json", "model": "gui.workbench.forms.ToolState{}"},
+  "meso/tools": {"file": "meso-tools.json", "type": "json", "model": "gui.workbench.forms.ToolEntry[]"},
+  "molecular/states": {"file": "molecular-states.json", "type": "json", "model": "gui.workbench.forms.ToolState{}"},
+  "molecular/tools": {"file": "molecular-tools.json", "type": "json", "model": "gui.workbench.forms.ToolEntry[]"},
+  "physics/tools": {"file": "physics-tools.json", "type": "json", "model": "gui.workbench.forms.ToolEntry[]"},
+  "study/states": {"file": "study-states.json", "type": "json", "model": "gui.workbench.forms.ToolState{}"},
+  "study/tools": {"file": "study-tools.json", "type": "json", "model": "gui.workbench.forms.ToolEntry[]"},
+  "continuum/exposed?model=dielectric-tube&tool=exposed": {"file": "continuum-exposed-dielectric-tube-exposed.json", "type": "json", "model": "gui.workbench.scenes.TableScene"},
+  "continuum/marks?model=dielectric-tube&tool=mesh": {"file": "continuum-marks-dielectric-tube-mesh.json", "type": "json", "model": "gui.workbench.scenes.Marks"},
+  "continuum/marks?model=dielectric-tube&tool=region": {"file": "continuum-marks-dielectric-tube-region.json", "type": "json", "model": "gui.workbench.scenes.Marks"},
+  "continuum/mesh?model=dielectric-tube&tool=mesh": {"file": "continuum-mesh-dielectric-tube-mesh.bin", "type": "arrays", "model": "gui.workbench.scenes.MapHead"},
+  "continuum/pane?item=continuum/dielectric-tube&tool=continuum:exposed": {"file": "continuum-exposed-form-dielectric-tube.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "continuum/pane?item=continuum/dielectric-tube&tool=continuum:mesh": {"file": "continuum-mesh-form-dielectric-tube.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "continuum/pane?item=continuum/dielectric-tube&tool=continuum:region": {"file": "continuum-region-form-dielectric-tube.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "continuum/quality?model=dielectric-tube&tool=mesh": {"file": "continuum-quality-dielectric-tube-mesh.json", "type": "json", "model": "gui.workbench.scenes.PlotScene"},
+  "continuum/region?model=dielectric-tube&tool=region": {"file": "continuum-region-dielectric-tube-region.bin", "type": "arrays", "model": "gui.workbench.scenes.MapHead"},
+  "meso/map?model=dielectric-tube": {"file": "meso-map-dielectric-tube.bin", "type": "arrays", "model": "gui.workbench.scenes.MapHead"},
+  "meso/marks?model=dielectric-tube": {"file": "meso-marks-dielectric-tube.json", "type": "json", "model": "gui.workbench.scenes.Marks"},
+  "meso/pane?item=continuum/dielectric-tube&tool=meso:charge": {"file": "meso-charge-form-dielectric-tube.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "meso/pane?item=continuum/dielectric-tube&tool=meso:density": {"file": "meso-density-form-dielectric-tube.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "meso/pane?item=continuum/dielectric-tube&tool=meso:outline": {"file": "meso-outline-form-dielectric-tube.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "meso/residues?model=dielectric-tube": {"file": "meso-residues-dielectric-tube.json", "type": "json", "model": "gui.workbench.scenes.TableScene"},
+  "meso/scene?model=dielectric-tube": {"file": "meso-scene-dielectric-tube.json", "type": "json", "model": "gui.workbench.scenes.MoleculeScene"},
+  "meso/vertices?model=dielectric-tube": {"file": "meso-vertices-dielectric-tube.json", "type": "json", "model": "gui.workbench.scenes.TableScene"},
+  "molecular/exposed?model=dielectric-tube": {"file": "molecular-exposed-dielectric-tube.json", "type": "json", "model": "gui.workbench.scenes.TableScene"},
+  "molecular/groups?model=dielectric-tube": {"file": "molecular-groups-dielectric-tube.json", "type": "json", "model": "gui.workbench.scenes.TableScene"},
+  "molecular/pane?item=molecular/dielectric-tube&tool=molecular:edit": {"file": "molecular-edit-form-dielectric-tube.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "molecular/pane?item=molecular/dielectric-tube&tool=molecular:ensemble": {"file": "molecular-ensemble-form-dielectric-tube.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "molecular/pane?item=molecular/dielectric-tube&tool=molecular:exposed": {"file": "molecular-exposed-form-dielectric-tube.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "molecular/pane?item=molecular/dielectric-tube&tool=molecular:prepare": {"file": "molecular-prepare-form-dielectric-tube.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "molecular/pane?item=molecular/dielectric-tube&tool=molecular:protonation": {"file": "molecular-protonation-form-dielectric-tube.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "molecular/pane?item=molecular/dielectric-tube&tool=molecular:view": {"file": "molecular-view-form-dielectric-tube.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "molecular/rmsd?model=dielectric-tube": {"file": "molecular-rmsd-dielectric-tube.json", "type": "json", "model": "gui.workbench.scenes.PlotScene"},
+  "molecular/scene?model=dielectric-tube&part=orientation": {"file": "molecular-scene-dielectric-tube-orientation.json", "type": "json", "model": "gui.workbench.scenes.MoleculeScene"},
+  "molecular/scene?model=dielectric-tube&part=structure": {"file": "molecular-scene-dielectric-tube.json", "type": "json", "model": "gui.workbench.scenes.MoleculeScene"},
+  "molecular/titration?model=dielectric-tube": {"file": "molecular-titration-dielectric-tube.json", "type": "json", "model": "gui.workbench.scenes.PlotScene"},
+  "physics/conditions?model=dielectric-tube": {"file": "physics-conditions-dielectric-tube.bin", "type": "arrays", "model": "gui.workbench.scenes.MapHead"},
+  "physics/electrolyte?model=dielectric-tube": {"like": "gallery/solved:gallery/chart?which=electrolyte", "type": "json", "model": "gui.workbench.scenes.PlotScene"},
+  "physics/equations?model=dielectric-tube": {"file": "physics-equations-dielectric-tube.json", "type": "json", "model": "gui.workbench.scenes.EquationsScene"},
+  "physics/exposed?model=dielectric-tube": {"file": "physics-exposed-dielectric-tube.json", "type": "json", "model": "gui.workbench.scenes.TableScene"},
+  "physics/marks?model=dielectric-tube": {"file": "physics-marks-dielectric-tube.json", "type": "json", "model": "gui.workbench.scenes.Marks"},
+  "physics/names?model=dielectric-tube": {"file": "physics-names-dielectric-tube.json", "type": "json", "model": "gui.workbench.scenes.TableScene"},
+  "physics/pane?item=physics/dielectric-tube&tool=physics:conditions": {"file": "physics-conditions-form-dielectric-tube.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "physics/pane?item=physics/dielectric-tube&tool=physics:electrolyte": {"file": "physics-electrolyte-form-dielectric-tube.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "physics/pane?item=physics/dielectric-tube&tool=physics:equations": {"file": "physics-equations-form-dielectric-tube.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "physics/pane?item=physics/dielectric-tube&tool=physics:exposed": {"file": "physics-exposed-form-dielectric-tube.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "physics/pane?item=physics/dielectric-tube&tool=physics:names": {"file": "physics-names-form-dielectric-tube.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "study/case?study=dielectric-tube": {"file": "study-case-dielectric-tube.json", "type": "json", "model": "gui.workbench.scenes.TableScene"},
+  "study/convergence?study=dielectric-tube": {"file": "study-convergence-dielectric-tube.json", "type": "json", "model": "gui.workbench.scenes.PlotScene"},
+  "study/differences?study=dielectric-tube": {"file": "study-differences-dielectric-tube.json", "type": "json", "model": "gui.workbench.scenes.TableScene"},
+  "study/manifest?study=dielectric-tube": {"file": "study-manifest-dielectric-tube.json", "type": "json", "model": "gui.workbench.scenes.TableScene"},
+  "study/map?study=": {"file": "study-map.json", "type": "json", "model": "gui.workbench.suites.study.MapScene"},
+  "study/map?study=dielectric-tube": {"file": "study-map-dielectric-tube.json", "type": "json", "model": "gui.workbench.suites.study.MapScene"},
+  "study/pane?item=study/dielectric-tube&tool=study:overview": {"file": "study-overview-form-dielectric-tube.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "study/pane?item=study/dielectric-tube&tool=study:runs": {"file": "study-runs-form-dielectric-tube.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "study/pane?item=study/dielectric-tube&tool=study:setup": {"file": "study-setup-form-dielectric-tube.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "study/pane?item=study/dielectric-tube&tool=study:sweep": {"file": "study-sweep-form-dielectric-tube.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "study/points?study=dielectric-tube": {"file": "study-points-dielectric-tube.json", "type": "json", "model": "gui.workbench.scenes.TableScene"},
+  "study/rungs?study=dielectric-tube": {"file": "study-rungs-dielectric-tube.json", "type": "json", "model": "gui.workbench.scenes.TableScene"},
+  "study/runs?study=dielectric-tube": {"file": "study-runs-dielectric-tube.json", "type": "json", "model": "gui.workbench.scenes.TableScene"}
+ }
 }

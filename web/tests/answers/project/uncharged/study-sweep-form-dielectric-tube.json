@@ -11,25 +11,15 @@
      "value": "every",
      "unit": null,
      "choices": [
-      {
-       "value": "every",
-       "label": "Every combination",
-       "held": null
-      },
-      {
-       "value": "stepped",
-       "label": "Stepped list",
-       "held": null
-      }
+      {"value": "every", "label": "Every combination", "held": null},
+      {"value": "stepped", "label": "Stepped list", "held": null}
      ],
      "default": null,
      "changed": null,
      "refusal": null,
      "tone": null,
      "help": "The sweep runs the study once a point.",
-     "terms": [
-      "sweep"
-     ],
+     "terms": ["sweep"],
      "hint": "Each combination of the rows' values is a point.",
      "held": null,
      "aside": null,
@@ -49,10 +39,7 @@
     {
      "id": "axes",
      "title": "Axes",
-     "columns": [
-      "Axis",
-      "Values"
-     ],
+     "columns": ["Axis", "Values"],
      "rows": [],
      "empty": "No axis yet.",
      "folds": false,
@@ -74,41 +61,13 @@
      "value": null,
      "unit": null,
      "choices": [
-      {
-       "value": "models.molecular",
-       "label": "Molecular model",
-       "held": null
-      },
-      {
-       "value": "models.continuum",
-       "label": "Continuum model",
-       "held": null
-      },
-      {
-       "value": "models.physics",
-       "label": "Physics model",
-       "held": null
-      },
-      {
-       "value": "charge.ph",
-       "label": "pH",
-       "held": null
-      },
-      {
-       "value": "numerics.mesh.size_scale",
-       "label": "size_scale",
-       "held": null
-      },
-      {
-       "value": "electrolyte.concentration_M",
-       "label": "concentration, M",
-       "held": null
-      },
-      {
-       "value": "boundary_conditions.bias_V",
-       "label": "bias, V",
-       "held": null
-      }
+      {"value": "models.molecular", "label": "Molecular model", "held": null},
+      {"value": "models.continuum", "label": "Continuum model", "held": null},
+      {"value": "models.physics", "label": "Physics model", "held": null},
+      {"value": "charge.ph", "label": "pH", "held": null},
+      {"value": "numerics.mesh.size_scale", "label": "size_scale", "held": null},
+      {"value": "electrolyte.concentration_M", "label": "concentration, M", "held": null},
+      {"value": "boundary_conditions.bias_V", "label": "bias, V", "held": null}
      ],
      "default": null,
      "changed": null,
@@ -143,13 +102,9 @@
      "id": "plan",
      "tone": "info",
      "title": null,
-     "lines": [
-      "No sweep yet. Add an axis."
-     ],
+     "lines": ["No sweep yet. Add an axis."],
      "list": null,
-     "terms": [
-      "wave"
-     ],
+     "terms": ["wave"],
      "actions": [],
      "detail": null,
      "verdict": false,
@@ -159,18 +114,7 @@
    "fields": [],
    "tables": [],
    "actions": [
-    {
-     "id": "sweep",
-     "label": "Run sweep",
-     "icon": null,
-     "symbol": null,
-     "primary": true,
-     "held": "Add an axis to sweep.",
-     "field": null,
-     "confirm": null,
-     "command": null,
-     "args": null
-    }
+    {"id": "sweep", "label": "Run sweep", "icon": null, "symbol": null, "primary": true, "held": "Add an axis to sweep.", "field": null, "confirm": null, "command": null, "args": null}
    ],
    "folds": false,
    "folded": false

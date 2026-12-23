@@ -73,7 +73,7 @@ function changed(view: Mounted, change: Partial<MoleculeScene>): void {
   view.changed(TOPIC);
 }
 
-test("test_ver103_g_the_molecule_view_builds_its_viewer_once", async () => {
+test("test_ver103_g_the_molecule_view_builds_its_viewer_once", { tags: ["ci"] }, async () => {
   const view = await molecule();
   view.changed(TOPIC);
   await rested(view);
@@ -128,7 +128,7 @@ function picking(view: Mounted): void {
 }
 const pick = (key: string | null) => ({ name: "gallery/pick-residue", values: { source: "gallery", key }, files: {} });
 
-test("test_ver103_l_a_residue_clicked_in_the_molecule_is_written_with_its_key", async () => {
+test("test_ver103_l_a_residue_clicked_in_the_molecule_is_written_with_its_key", { tags: ["ci"] }, async () => {
   const view = await molecule(LARGE);
   picking(view);
   for (const point of await drawnPoints(view)) {
@@ -189,18 +189,24 @@ async function picksItsResidue(answered: boolean): Promise<void> {
   expect(view.writes).toEqual([pick(clicked)]);
 }
 
-test("test_ver103_l_a_click_made_while_the_molecule_reads_what_it_drew_picks_its_residue", () => picksItsResidue(true));
+test("test_ver103_l_a_click_made_while_the_molecule_reads_what_it_drew_picks_its_residue", { tags: ["ci"] }, () =>
+  picksItsResidue(true),
+);
 
-test(`${AS_IT_READS}_where_the_graphics_card_never_answers`, () => picksItsResidue(false));
+test(`${AS_IT_READS}_where_the_graphics_card_never_answers`, { tags: ["ci"] }, () => picksItsResidue(false));
 
-test("test_ver103_l_a_click_whose_molecule_turns_before_it_is_read_picks_no_other_residue", async () => {
+test("test_ver103_l_a_click_whose_molecule_turns_before_it_is_read_picks_no_other_residue", {
+  tags: ["ci"],
+}, async () => {
   // The point clicked shows another residue once the molecule has turned.
   const view = await clickedAsItReads({ answered: false, turned: true });
   expect(probe(view).clicked).toBeNull();
   expect(view.writes).toEqual([]);
 });
 
-test("test_ver103_l_the_scenes_picked_residues_are_drawn_selected_with_no_file_read_again", async () => {
+test("test_ver103_l_the_scenes_picked_residues_are_drawn_selected_with_no_file_read_again", {
+  tags: ["ci"],
+}, async () => {
   const view = await molecule();
   const { loads } = probe(view);
   const files = (): string[] => view.asked.filter((key) => key.includes("structure.pdb"));
@@ -213,7 +219,7 @@ test("test_ver103_l_the_scenes_picked_residues_are_drawn_selected_with_no_file_r
   expect(probe(view).builds).toBe(1);
 });
 
-test("test_ver103_l_the_molecules_bar_shows_the_scenes_texts", async () => {
+test("test_ver103_l_the_molecules_bar_shows_the_scenes_texts", { tags: ["ci"] }, async () => {
   const view = await molecule();
   const text = (selector: string): string | null => one(view, `[data-bar] ${selector}`).textContent;
   const { bar } = scene();
@@ -223,7 +229,7 @@ test("test_ver103_l_the_molecules_bar_shows_the_scenes_texts", async () => {
   expect(text("[data-end='high']")).toBe(bar?.high);
 });
 
-test("test_ver103_l_a_theme_background_follows_the_theme", async () => {
+test("test_ver103_l_a_theme_background_follows_the_theme", { tags: ["ci"] }, async () => {
   const canvas = (): string =>
     getComputedStyle(document.documentElement).getPropertyValue("--canvas-plot").trim().toLowerCase();
   scene().background = "theme";
@@ -241,7 +247,7 @@ test("test_ver103_l_a_theme_background_follows_the_theme", async () => {
 
 const SWITCH = "[data-switches] button[data-tool='one']";
 
-test("test_ver103_o_a_molecules_switch_pressed_is_written_and_drawn_as_the_scene_says", async () => {
+test("test_ver103_o_a_molecules_switch_pressed_is_written_and_drawn_as_the_scene_says", { tags: ["ci"] }, async () => {
   const view = await molecule();
   answering<{ on: boolean }>(answers, view, "switch", ({ on }) => {
     for (const each of scene().switches ?? []) each.on = on;
@@ -256,7 +262,7 @@ test("test_ver103_o_a_molecules_switch_pressed_is_written_and_drawn_as_the_scene
   expect(pressed()).toBe("true");
 });
 
-test("test_ver103_o_the_molecules_keys_stand_under_its_canvas", async () => {
+test("test_ver103_o_the_molecules_keys_stand_under_its_canvas", { tags: ["ci"] }, async () => {
   const view = await molecule();
   const texts = all(view, "[data-keys] .np-views-molecule-key").map((each) => each.textContent);
   expect(texts.length).toBeGreaterThan(0);
@@ -281,7 +287,7 @@ async function turned(view: Mounted): Promise<Camera> {
   return camera;
 }
 
-test("test_ver103_w_a_molecule_keeps_its_camera_through_a_new_look_of_the_same_framing", async () => {
+test("test_ver103_w_a_molecule_keeps_its_camera_through_a_new_look_of_the_same_framing", { tags: ["ci"] }, async () => {
   const view = await molecule();
   const { loads } = probe(view);
   const camera = await turned(view);
@@ -291,7 +297,7 @@ test("test_ver103_w_a_molecule_keeps_its_camera_through_a_new_look_of_the_same_f
   expect(apart((await rested(view)).camera, camera)).toBeLessThanOrEqual(KEPT_A);
 });
 
-test("test_ver103_w_a_molecule_fits_again_once_its_framing_changes", async () => {
+test("test_ver103_w_a_molecule_fits_again_once_its_framing_changes", { tags: ["ci"] }, async () => {
   const view = await molecule();
   const fitted = probe(view).camera;
   const camera = await turned(view);
@@ -302,7 +308,7 @@ test("test_ver103_w_a_molecule_fits_again_once_its_framing_changes", async () =>
   expect(apart(after, fitted)).toBeLessThanOrEqual(1e-3);
 });
 
-test("test_ver103_w_top_stands_the_camera_on_the_axis_on_the_cis_side", async () => {
+test("test_ver103_w_top_stands_the_camera_on_the_axis_on_the_cis_side", { tags: ["ci"] }, async () => {
   const view = await molecule();
   const before = probe(view).camera;
   await press(tool(view, "top"));
@@ -338,7 +344,7 @@ test("test_ver103_w_an_empty_scene_shows_its_sentence_in_place_of_the_canvas", a
 
 // -- (x): two molecules linked, and a picture -----------------------------------------------------------------------
 
-test("test_ver103_x_two_molecules_pinned_by_link_share_the_camera_moved_in_either", async () => {
+test("test_ver103_x_two_molecules_pinned_by_link_share_the_camera_moved_in_either", { tags: ["ci"] }, async () => {
   const [one_, other] = [await molecule([600, 400]), await molecule([600, 400])];
   for (const view of [other, one_]) await press(tool(view, "link"));
   expect([probe(one_).linked, probe(other).linked]).toEqual([true, true]);
@@ -353,7 +359,7 @@ test("test_ver103_x_two_molecules_pinned_by_link_share_the_camera_moved_in_eithe
   expect(probe(one_).linked).toBe(false);
 });
 
-test("test_ver103_x_a_molecules_save_png_is_a_picture_of_its_canvas", async () => {
+test("test_ver103_x_a_molecules_save_png_is_a_picture_of_its_canvas", { tags: ["ci"] }, async () => {
   const view = await molecule();
   const files = saved();
   const { width, height } = one<HTMLCanvasElement>(view, "canvas");

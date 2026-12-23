@@ -1,32 +1,11 @@
 {
- "topics": [
-  "library:shown",
-  "frame:project",
-  "frame:settings",
-  "study:study"
- ],
+ "topics": ["library:shown", "frame:project", "frame:settings", "study:study"],
  "root": "/project",
- "studies": [
-  "charged-tube",
-  "second",
-  "third"
- ],
+ "studies": ["charged-tube", "second", "third"],
  "named": {
-  "charged-tube": {
-   "molecular": "charged-tube",
-   "continuum": "charged-tube",
-   "physics": "charged-tube"
-  },
-  "second": {
-   "molecular": "blank",
-   "continuum": "cylinder-2nm",
-   "physics": "charged-tube"
-  },
-  "third": {
-   "molecular": "charged-tube",
-   "continuum": "charged-tube",
-   "physics": "nacl-fork"
-  }
+  "charged-tube": {"molecular": "charged-tube", "continuum": "charged-tube", "physics": "charged-tube"},
+  "second": {"molecular": "blank", "continuum": "cylinder-2nm", "physics": "charged-tube"},
+  "third": {"molecular": "charged-tube", "continuum": "charged-tube", "physics": "nacl-fork"}
  },
  "groups": [
   {
@@ -34,21 +13,8 @@
    "title": "Molecular models",
    "one": "molecular model",
    "models": [
-    {
-     "name": "charged-tube",
-     "item": "molecular/charged-tube",
-     "used": [
-      "charged-tube",
-      "third"
-     ]
-    },
-    {
-     "name": "blank",
-     "item": "molecular/blank",
-     "used": [
-      "second"
-     ]
-    }
+    {"name": "charged-tube", "item": "molecular/charged-tube", "used": ["charged-tube", "third"]},
+    {"name": "blank", "item": "molecular/blank", "used": ["second"]}
    ]
   },
   {
@@ -56,21 +22,8 @@
    "title": "Continuum models",
    "one": "continuum model",
    "models": [
-    {
-     "name": "charged-tube",
-     "item": "continuum/charged-tube",
-     "used": [
-      "charged-tube",
-      "third"
-     ]
-    },
-    {
-     "name": "cylinder-2nm",
-     "item": "continuum/cylinder-2nm",
-     "used": [
-      "second"
-     ]
-    }
+    {"name": "charged-tube", "item": "continuum/charged-tube", "used": ["charged-tube", "third"]},
+    {"name": "cylinder-2nm", "item": "continuum/cylinder-2nm", "used": ["second"]}
    ]
   },
   {
@@ -78,26 +31,9 @@
    "title": "Physics models",
    "one": "physics model",
    "models": [
-    {
-     "name": "charged-tube",
-     "item": "physics/charged-tube",
-     "used": [
-      "charged-tube",
-      "second"
-     ]
-    },
-    {
-     "name": "nacl-fork",
-     "item": "physics/nacl-fork",
-     "used": [
-      "third"
-     ]
-    },
-    {
-     "name": "spare",
-     "item": "physics/spare",
-     "used": []
-    }
+    {"name": "charged-tube", "item": "physics/charged-tube", "used": ["charged-tube", "second"]},
+    {"name": "nacl-fork", "item": "physics/nacl-fork", "used": ["third"]},
+    {"name": "spare", "item": "physics/spare", "used": []}
    ]
   }
  ]

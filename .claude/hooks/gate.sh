@@ -13,9 +13,9 @@
 #                  Text that only names a push, in a commit message or a pull request
 #                  body, is no push.
 #   gate.sh run    the push gate: the same checks, the front end's build (`uv run just web`, Node
-#                  22.12 or later), the component tests (`uv run just web-test`) where the change
-#                  reaches the workbench, then `pytest` over the per-push selection (Tier 1, Tier 2 without
-#                  `nightly` or `slow`) less the `ci` tests, which CI's pull-request legs run, with
+#                  22.12 or later), the component tests (`uv run just web-test`) less those tagged
+#                  `ci` where the change reaches the workbench, then `pytest` over the per-push
+#                  selection (Tier 1, Tier 2 without `nightly` or `slow`) less the `ci` tests, which CI's pull-request legs run, with
 #                  the Gmsh and APBS requirements set, and the server's self-test. One
 #                  run at a time: a second waits for the first. It stamps the tree
 #                  `push` only on a pass, and only if the tree did not change meanwhile.
@@ -515,6 +515,8 @@ fail() {
 budget=${NANOPNP_GATE_BUDGET_S:-1500}
 # A quarter over what the push selection takes on the 4-core cloud host beside the documentation build.
 PYTEST_USUAL_S=180
+# The most the component tests less the `ci` ones may usually take there (RUL-0.1015-4).
+COMPONENTS_USUAL_S=120
 deadline=$((SECONDS + budget))
 have_timeout=false
 command -v timeout >/dev/null 2>&1 && have_timeout=true
@@ -586,11 +588,16 @@ else
     if [[ $mode == run ]]; then
         # The front end is built and linted (Biome) before the tests, as in CI's tier1 and gui legs.
         check "front end" uv run just web
-        # Each draws one view, or the whole page, in a headless Chromium over recorded answers.
+        # Each draws one view, or the whole page, in a headless Chromium over recorded answers. Those
+        # tagged `ci`, over 3 s each, are left to CI's leg `web` (RUL-0.1015-4).
         if $workbench; then
             before=$SECONDS
-            check "component tests" uv run just web-test
-            say "gate: the component tests passed, $((SECONDS - before)) s."
+            check "component tests" uv run just web-test '--tags-filter=!ci'
+            took=$((SECONDS - before))
+            say "gate: the component tests passed, ${took} s."
+            ((took <= COMPONENTS_USUAL_S)) || say "gate: they took over the usual \
+${COMPONENTS_USUAL_S} s. If this host is not slower or busy, tag each new one that takes over 3 s \`ci\` \
+(.claude/rules/tests.md, *Determinism and speed*)."
         fi
         # The per-push selection less the browser suite (tests/gui/) and the `ci` tests, the
         # slowest (tests/ci_tests.txt), which CI's pull-request legs run (SPECIFICATION.md 7.1, 7.6).

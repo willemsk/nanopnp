@@ -1,28 +1,36 @@
 # WP0.1015 hand-off
 
-- **Step:** Implement, part 2 of 3, item 13: the author is asked about the component stage's time. Nothing of item 13
-  is built, and part 2 has no pull request yet.
-- **Done:** `docs: WP0.1015 hand-off, the component stage's time put to the author`, the commit that holds this note.
-- **Measured:** At the head `c660e10`, on the 4-core session host with nothing else running; the plan's Grounding, D3,
-  holds the measurements and the estimate for part 3. Beside them:
-  - The gate of that land: 396 s, of it 167 s the component tests and 202 s pytest.
-  - The 36 tests over 3 s hold 330 s of the 453 s: the six walks 175 s; of the rest most are Mol*'s, Undo's and the
-    maps'. The other 144 passed in 55 s.
-  - Of the last 70 merges to `main` (four weeks), 23 reached the workbench and 22 of those its shared code, so running
-    only the tests of the suite that changed would save almost nothing.
-- **Decided:** Nothing beyond the records. Splitting the long files and a fourth worker were ruled out by measurement.
-- **Open:** One question, handed back with this note: "Which of the new screen tests should run before a push that
-  changes the workbench? …", its options "Only the quick ones (Recommended)", "All of them" and "None of them".
-- **Next:** Take the author's answer from the prompt and record it as `RUL-0.1015-4` in
-  `specification/history/wp0.1015-browser-tests-to-component-tests.md` and its holds file. Then build it as item 13's
-  own commit:
-  - *Only the quick ones:* `tags: [{ name: "ci" }]` in `web/vitest.config.mjs`; `{ tags: ["ci"] }` on each test over
-    3 s, found by `uv run just web-test --reporter=json --outputFile=<file>`; `--tags-filter='!ci'` in
-    `.claude/hooks/gate.sh`, with a line where the stage passes 120 s; the self-tests of the gate; §7.1, §7.6, D3, the
-    In brief, `.claude/rules/tests.md`, `tests/README.md` and `CLAUDE.md`'s gate paragraph. Items 14 to 20 then tag
-    their own tests over 3 s, which the lanes' prompts must say.
-  - *All of them:* D3's limit and the In brief say about five minutes; nothing else changes.
-  - *None of them:* the stage leaves `gate.sh`, and §7.6, D3, criterion 4, the In brief and the texts of item 4 follow.
-
-  Then write part 2's pull request, `np-pr-title`, `np-pr.md` and `np-pr-base`, as `.claude/workflow/stack.md` says,
-  over part 1's, 1027, tick item 13 and hand back `DONE`.
+- **Step:** Implement. Items 1 to 13 are done; part 2 of the stack is closed and waits for its land and pull request.
+- **Done:**
+  - `bebd9d8` test: the 700 px frame's width is read once its views have laid out again (item 13)
+  - `49eb377` ci: only the component tests of at most 3 s run before a push (item 13)
+  - This note's commit ticks item 13.
+- **Measured**, on the 4-core session host with nothing else running:
+  - The component suite with `--tags-filter='!ci'`: 146 passed, 34 left out, 41 s, `just`'s own start in it.
+  - All 180, twice before the tags: the tests' own times sum to 364 s and 373 s. The first run had one failure,
+    `ver102_q_at_700…`, fixed by `bebd9d8`; the second had none.
+  - Recorded answers, laid out by D11: 3.57 MB by `du -sb`, of 8 MB allowed; their JSON is 50,891 lines.
+  - Criterion 1's command with `B=5be778d` prints nothing. `tests/gui/` holds 193 test functions, 331 at part 1's head.
+- **Decided:**
+  - The author's answer is `RUL-0.1015-4`. A test is tagged where it took over 3 s in either of the two runs.
+  - The stage's 120 s is a line the gate prints, never a failure.
+  - The gate has no self-tests in the tree, so none was changed.
+- **Open:** None.
+- **Next:** The main session lands this commit, opens part 2's pull request from `np-pr-title`, `np-pr.md` and
+  `np-pr-base`, links it to 1027, and branches part 3, `claude/awesome-galileo-kxtn5l-part3`, from the landed head. The
+  next helper, on part 3:
+  1. Updates the chain in both descriptions: part 2's number in 1027's, and in part 2's own first line (`stack.md`,
+     *The description*). It ticks the gate's line in part 2's **Verification** from the land's log, and adds the
+     component stage's time there to its **Measured**.
+  2. Starts at *The fan-out* in `.claude/workflow/lanes.md` for items 14 to 16 (lane A) and 17 to 20 (lane B), with
+     part 3's `HEAD` as the base, and hands back `LANES`. Each lane's prompt adds:
+     - Run browser tests with `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium_headless_shell`, since Playwright's own build
+       is absent here; `just web-test` finds that browser itself. Run `uv run just web` once before a browser or a
+       Tier 1 GUI test.
+     - Tag each of its component tests that takes over 3 s `ci` (step 6 of *Each moved test*; `.claude/rules/tests.md`,
+       *Tag a slow component test*). The join checks the tags by a run of them all.
+     - `web/tests/frame/frame.ts` and `web/tests/views/helpers.ts` hold shared helpers, which a lane only reads. A write
+       whose answer names its topics returns a `Blob` of the whole JSON body, as `frame/robust.test.ts` does.
+     - Record only its own folders with `just web-answers <suite>/<state>`, never `all`.
+     - Read a layout's measure with `eventually`, not once: the views' dock keeps its old size until its
+       `ResizeObserver` has fired.

@@ -57,9 +57,9 @@ out unless `--slow` is passed, whatever `-m` says. A test that carries both mark
 the browser suite (§7.1), is what `uv run pytest` runs, and what CI's pull-request legs run. The
 commit hook runs no test (RUL-p822-1). The push gate (`gate.sh run`) runs the per-push selection
 and, where the change reaches `web/`, `src/nanopnp/gui/` or `docs/design/tokens.css`, the component tests
-(§7.1; RUL-0.1015-3), less the browser suite (RUL-8.30-4) and the tests marked `ci` (RUL-p822-2, RUL-p1000-6): each test of
-either tier that `tests/ci_tests.txt` lists, because it costs 1.5 s or more on four cores with its share
-of the fixtures it shares, and the few marked in their files. `uv run just ci-tests` records the list
+(§7.1; RUL-0.1015-3) except those tagged `ci`, each over 3 s (RUL-0.1015-4), less the browser suite (RUL-8.30-4)
+and the pytest tests marked `ci` (RUL-p822-2, RUL-p1000-6): each test of either tier that `tests/ci_tests.txt`
+lists, because it costs 1.5 s or more on four cores with its share of the fixtures it shares, and the few marked in their files. `uv run just ci-tests` records the list
 again; a test that the list does not name runs in the gate. CI runs the suite, the component tests and the
 `ci` tests on every pull request that is ready, so every change still passes them before its merge. The `nightly` marker never goes on an analytic benchmark, which is the test
 that localises a failure (§7.1).

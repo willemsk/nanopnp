@@ -1,56 +1,20 @@
 {
  "study/charged-tube": {
-  "study:overview": {
-   "state": "none",
-   "word": ""
-  },
-  "study:setup": {
-   "state": "none",
-   "word": ""
-  },
-  "study:sweep": {
-   "state": "none",
-   "word": ""
-  },
-  "study:runs": {
-   "state": "built",
-   "word": "solved"
-  }
+  "study:overview": {"state": "none", "word": ""},
+  "study:setup": {"state": "none", "word": ""},
+  "study:sweep": {"state": "none", "word": ""},
+  "study:runs": {"state": "built", "word": "solved"}
  },
  "study/second": {
-  "study:overview": {
-   "state": "none",
-   "word": ""
-  },
-  "study:setup": {
-   "state": "none",
-   "word": ""
-  },
-  "study:sweep": {
-   "state": "none",
-   "word": ""
-  },
-  "study:runs": {
-   "state": "empty",
-   "word": "no run"
-  }
+  "study:overview": {"state": "none", "word": ""},
+  "study:setup": {"state": "none", "word": ""},
+  "study:sweep": {"state": "none", "word": ""},
+  "study:runs": {"state": "empty", "word": "no run"}
  },
  "study/third": {
-  "study:overview": {
-   "state": "none",
-   "word": ""
-  },
-  "study:setup": {
-   "state": "none",
-   "word": ""
-  },
-  "study:sweep": {
-   "state": "none",
-   "word": ""
-  },
-  "study:runs": {
-   "state": "empty",
-   "word": "no run"
-  }
+  "study:overview": {"state": "none", "word": ""},
+  "study:setup": {"state": "none", "word": ""},
+  "study:sweep": {"state": "none", "word": ""},
+  "study:runs": {"state": "empty", "word": "no run"}
  }
 }

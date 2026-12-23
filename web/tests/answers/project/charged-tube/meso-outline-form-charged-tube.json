@@ -1,14 +1,6 @@
 {
  "sections": [
-  {
-   "title": null,
-   "notes": [],
-   "fields": [],
-   "tables": [],
-   "actions": [],
-   "folds": false,
-   "folded": false
-  },
+  {"title": null, "notes": [], "fields": [], "tables": [], "actions": [], "folds": false, "folded": false},
   {
    "title": null,
    "notes": [
@@ -16,9 +8,7 @@
      "id": "supplied",
      "tone": "info",
      "title": null,
-     "lines": [
-      "This model supplies its outline (inputs.profile), so Density and Outline do not run. Edit the outline here."
-     ],
+     "lines": ["This model supplies its outline (inputs.profile), so Density and Outline do not run. Edit the outline here."],
      "list": null,
      "terms": null,
      "actions": [],
@@ -34,21 +24,13 @@
      "kind": "choice",
      "value": "charged-tube",
      "unit": null,
-     "choices": [
-      {
-       "value": "charged-tube",
-       "label": "charged-tube",
-       "held": null
-      }
-     ],
+     "choices": [{"value": "charged-tube", "label": "charged-tube", "held": null}],
      "default": null,
      "changed": null,
      "refusal": null,
      "tone": null,
      "help": "The molecular model this model is built over outside a study. A study names its own.",
-     "terms": [
-      "molecular-model"
-     ],
+     "terms": ["molecular-model"],
      "hint": null,
      "held": "Not used: the model draws its own pore.",
      "aside": null,
@@ -73,33 +55,7 @@
    "title": null,
    "notes": [],
    "fields": [
-    {
-     "id": "inputs.profile",
-     "label": "Outline file",
-     "kind": "text",
-     "value": "profile.yaml",
-     "unit": null,
-     "choices": null,
-     "default": null,
-     "changed": null,
-     "refusal": null,
-     "tone": null,
-     "help": null,
-     "terms": null,
-     "hint": null,
-     "held": "The model supplies its outline. Save an edit as a new model to change it.",
-     "aside": null,
-     "step": null,
-     "digits": null,
-     "resets": false,
-     "accepts": null,
-     "folder": null,
-     "min": null,
-     "max": null,
-     "lines": null,
-     "search": false,
-     "columns": null
-    }
+    {"id": "inputs.profile", "label": "Outline file", "kind": "text", "value": "profile.yaml", "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": "The model supplies its outline. Save an edit as a new model to change it.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
    ],
    "tables": [],
    "actions": [],
@@ -117,21 +73,9 @@
      "value": "mean",
      "unit": null,
      "choices": [
-      {
-       "value": "mean",
-       "label": "Mean, stage 3",
-       "held": "Not built yet."
-      },
-      {
-       "value": "cn_variance",
-       "label": "Cn variance, stage 3",
-       "held": "Not built yet."
-      },
-      {
-       "value": "raw_variance",
-       "label": "Raw variance, stage 3",
-       "held": "Not built yet."
-      }
+      {"value": "mean", "label": "Mean, stage 3", "held": "Not built yet."},
+      {"value": "cn_variance", "label": "Cn variance, stage 3", "held": "Not built yet."},
+      {"value": "raw_variance", "label": "Raw variance, stage 3", "held": "Not built yet."}
      ],
      "default": null,
      "changed": null,
@@ -167,15 +111,7 @@
     {
      "id": "layers",
      "title": null,
-     "columns": [
-      "Layer",
-      "Draws",
-      "Residues or chain",
-      "Style",
-      "Colour",
-      "One colour",
-      "Opacity"
-     ],
+     "columns": ["Layer", "Draws", "Residues or chain", "Style", "Colour", "One colour", "Opacity"],
      "rows": [
       {
        "id": "0",
@@ -189,31 +125,11 @@
          "value": "all",
          "unit": null,
          "choices": [
-          {
-           "value": "all",
-           "label": "Everything",
-           "held": null
-          },
-          {
-           "value": "chain",
-           "label": "One chain",
-           "held": null
-          },
-          {
-           "value": "charged",
-           "label": "Charged residues",
-           "held": null
-          },
-          {
-           "value": "tool",
-           "label": "The tool's residues",
-           "held": null
-          },
-          {
-           "value": "named",
-           "label": "Residues named",
-           "held": null
-          }
+          {"value": "all", "label": "Everything", "held": null},
+          {"value": "chain", "label": "One chain", "held": null},
+          {"value": "charged", "label": "Charged residues", "held": null},
+          {"value": "tool", "label": "The tool's residues", "held": null},
+          {"value": "named", "label": "Residues named", "held": null}
          ],
          "default": null,
          "changed": null,
@@ -235,33 +151,7 @@
          "search": false,
          "columns": null
         },
-        {
-         "id": "layers.0.of",
-         "label": "Residues or chain",
-         "kind": "text",
-         "value": null,
-         "unit": null,
-         "choices": null,
-         "default": null,
-         "changed": null,
-         "refusal": null,
-         "tone": null,
-         "help": null,
-         "terms": null,
-         "hint": "A chain, as A; residues, as GLU 57, 60-64.",
-         "held": null,
-         "aside": null,
-         "step": null,
-         "digits": null,
-         "resets": false,
-         "accepts": null,
-         "folder": null,
-         "min": null,
-         "max": null,
-         "lines": null,
-         "search": false,
-         "columns": null
-        },
+        {"id": "layers.0.of", "label": "Residues or chain", "kind": "text", "value": null, "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "A chain, as A; residues, as GLU 57, 60-64.", "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
         {
          "id": "layers.0.style",
          "label": "Style",
@@ -269,36 +159,12 @@
          "value": "cartoon",
          "unit": null,
          "choices": [
-          {
-           "value": "cartoon",
-           "label": "Cartoon",
-           "held": null
-          },
-          {
-           "value": "backbone",
-           "label": "Backbone",
-           "held": null
-          },
-          {
-           "value": "putty",
-           "label": "Putty",
-           "held": null
-          },
-          {
-           "value": "ball_and_stick",
-           "label": "Ball and stick",
-           "held": null
-          },
-          {
-           "value": "spacefill",
-           "label": "Spheres",
-           "held": null
-          },
-          {
-           "value": "surface",
-           "label": "Surface",
-           "held": null
-          }
+          {"value": "cartoon", "label": "Cartoon", "held": null},
+          {"value": "backbone", "label": "Backbone", "held": null},
+          {"value": "putty", "label": "Putty", "held": null},
+          {"value": "ball_and_stick", "label": "Ball and stick", "held": null},
+          {"value": "spacefill", "label": "Spheres", "held": null},
+          {"value": "surface", "label": "Surface", "held": null}
          ],
          "default": null,
          "changed": null,
@@ -327,36 +193,12 @@
          "value": "tool",
          "unit": null,
          "choices": [
-          {
-           "value": "tool",
-           "label": "As the tool colours",
-           "held": null
-          },
-          {
-           "value": "chain",
-           "label": "Chain",
-           "held": null
-          },
-          {
-           "value": "charge",
-           "label": "Residue charge",
-           "held": null
-          },
-          {
-           "value": "changed",
-           "label": "Changed residues",
-           "held": null
-          },
-          {
-           "value": "variation",
-           "label": "Variation over the frames",
-           "held": null
-          },
-          {
-           "value": "one",
-           "label": "One colour",
-           "held": null
-          }
+          {"value": "tool", "label": "As the tool colours", "held": null},
+          {"value": "chain", "label": "Chain", "held": null},
+          {"value": "charge", "label": "Residue charge", "held": null},
+          {"value": "changed", "label": "Changed residues", "held": null},
+          {"value": "variation", "label": "Variation over the frames", "held": null},
+          {"value": "one", "label": "One colour", "held": null}
          ],
          "default": null,
          "changed": null,
@@ -378,75 +220,12 @@
          "search": false,
          "columns": null
         },
-        {
-         "id": "layers.0.tint",
-         "label": "One colour",
-         "kind": "colour",
-         "value": "#b9bcc2",
-         "unit": null,
-         "choices": null,
-         "default": null,
-         "changed": null,
-         "refusal": null,
-         "tone": null,
-         "help": null,
-         "terms": null,
-         "hint": null,
-         "held": null,
-         "aside": null,
-         "step": null,
-         "digits": null,
-         "resets": false,
-         "accepts": null,
-         "folder": null,
-         "min": null,
-         "max": null,
-         "lines": null,
-         "search": false,
-         "columns": null
-        },
-        {
-         "id": "layers.0.opacity",
-         "label": "Opacity",
-         "kind": "slider",
-         "value": 1.0,
-         "unit": null,
-         "choices": null,
-         "default": null,
-         "changed": null,
-         "refusal": null,
-         "tone": null,
-         "help": null,
-         "terms": null,
-         "hint": null,
-         "held": null,
-         "aside": null,
-         "step": 0.05,
-         "digits": null,
-         "resets": false,
-         "accepts": null,
-         "folder": null,
-         "min": 0.1,
-         "max": 1.0,
-         "lines": null,
-         "search": false,
-         "columns": null
-        }
+        {"id": "layers.0.tint", "label": "One colour", "kind": "colour", "value": "#b9bcc2", "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+        {"id": "layers.0.opacity", "label": "Opacity", "kind": "slider", "value": 1.0, "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": 0.05, "digits": null, "resets": false, "accepts": null, "folder": null, "min": 0.1, "max": 1.0, "lines": null, "search": false, "columns": null}
        ],
        "pressed": null,
        "actions": [
-        {
-         "id": "remove-layer:0",
-         "label": "Remove layer 1",
-         "icon": "remove",
-         "symbol": null,
-         "primary": false,
-         "held": "A structure is drawn in one layer at least.",
-         "field": null,
-         "confirm": null,
-         "command": null,
-         "args": null
-        }
+        {"id": "remove-layer:0", "label": "Remove layer 1", "icon": "remove", "symbol": null, "primary": false, "held": "A structure is drawn in one layer at least.", "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": null
       }
@@ -457,30 +236,8 @@
     }
    ],
    "actions": [
-    {
-     "id": "add-layer",
-     "label": "Add layer",
-     "icon": null,
-     "symbol": null,
-     "primary": false,
-     "held": null,
-     "field": null,
-     "confirm": null,
-     "command": null,
-     "args": null
-    },
-    {
-     "id": "reset-layers",
-     "label": "Reset layers",
-     "icon": null,
-     "symbol": null,
-     "primary": false,
-     "held": null,
-     "field": null,
-     "confirm": null,
-     "command": null,
-     "args": null
-    }
+    {"id": "add-layer", "label": "Add layer", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null},
+    {"id": "reset-layers", "label": "Reset layers", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
    ],
    "folds": false,
    "folded": false
@@ -492,9 +249,7 @@
      "id": "edit",
      "tone": "info",
      "title": null,
-     "lines": [
-      "Edit the built outline, or the one the model supplies."
-     ],
+     "lines": ["Edit the built outline, or the one the model supplies."],
      "list": null,
      "terms": null,
      "actions": [],
@@ -506,9 +261,7 @@
      "id": "later",
      "tone": "info",
      "title": null,
-     "lines": [
-      "Drawing the pore's outline by hand comes in a later phase."
-     ],
+     "lines": ["Drawing the pore's outline by hand comes in a later phase."],
      "list": null,
      "terms": null,
      "actions": [],
@@ -520,18 +273,7 @@
    "fields": [],
    "tables": [],
    "actions": [
-    {
-     "id": "edit",
-     "label": "Edit outline",
-     "icon": null,
-     "symbol": null,
-     "primary": false,
-     "held": null,
-     "field": null,
-     "confirm": null,
-     "command": null,
-     "args": null
-    }
+    {"id": "edit", "label": "Edit outline", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
    ],
    "folds": false,
    "folded": false

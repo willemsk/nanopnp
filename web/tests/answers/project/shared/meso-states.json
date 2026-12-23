@@ -1,30 +1,12 @@
 {
  "continuum/charged-tube": {
-  "meso:density": {
-   "state": "none",
-   "word": "outline supplied"
-  },
-  "meso:outline": {
-   "state": "none",
-   "word": "outline supplied"
-  },
-  "meso:charge": {
-   "state": "built",
-   "word": "built"
-  }
+  "meso:density": {"state": "none", "word": "outline supplied"},
+  "meso:outline": {"state": "none", "word": "outline supplied"},
+  "meso:charge": {"state": "built", "word": "built"}
  },
  "continuum/cylinder-2nm": {
-  "meso:density": {
-   "state": "blocked",
-   "word": "blocked"
-  },
-  "meso:outline": {
-   "state": "blocked",
-   "word": "blocked"
-  },
-  "meso:charge": {
-   "state": "blocked",
-   "word": "blocked"
-  }
+  "meso:density": {"state": "blocked", "word": "blocked"},
+  "meso:outline": {"state": "blocked", "word": "blocked"},
+  "meso:charge": {"state": "blocked", "word": "blocked"}
  }
 }

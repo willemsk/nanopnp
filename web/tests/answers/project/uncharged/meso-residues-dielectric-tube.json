@@ -1,33 +1,14 @@
 {
  "title": "Residues, dielectric-tube",
- "columns": [
-  "Residue",
-  "Distance (kernel widths)"
- ],
+ "columns": ["Residue", "Distance (kernel widths)"],
  "rows": [],
- "notes": [
-  "Probe a point of the map to name the residues whose atoms reach it first at any angle about the axis, each by its distance in its own atom's kernel width."
- ],
- "topics": [
-  "continuum:model",
-  "molecular:layers",
-  "frame:queue",
-  "frame:settings",
-  "meso:look"
- ],
+ "notes": ["Probe a point of the map to name the residues whose atoms reach it first at any angle about the axis, each by its distance in its own atom's kernel width."],
+ "topics": ["continuum:model", "molecular:layers", "frame:queue", "frame:settings", "meso:look"],
  "keys": [],
  "picked": [],
  "filter": false,
- "writes": {
-  "pick": "meso/pick",
-  "edit": null,
-  "paste": null,
-  "fold": null
- },
- "context": {
-  "root": "/project",
-  "model": "dielectric-tube"
- },
+ "writes": {"pick": "meso/pick", "edit": null, "paste": null, "fold": null},
+ "context": {"root": "/project", "model": "dielectric-tube"},
  "groups": null,
  "tips": null,
  "values": [],

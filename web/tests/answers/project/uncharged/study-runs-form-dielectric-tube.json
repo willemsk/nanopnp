@@ -7,9 +7,7 @@
      "id": "picked",
      "tone": "info",
      "title": "No run",
-     "lines": [
-      "No run yet. Run study starts one."
-     ],
+     "lines": ["No run yet. Run study starts one."],
      "list": null,
      "terms": null,
      "actions": [],
@@ -49,18 +47,7 @@
    ],
    "tables": [],
    "actions": [
-    {
-     "id": "run",
-     "label": "Run study",
-     "icon": null,
-     "symbol": null,
-     "primary": true,
-     "held": null,
-     "field": null,
-     "confirm": null,
-     "command": null,
-     "args": null
-    },
+    {"id": "run", "label": "Run study", "icon": null, "symbol": null, "primary": true, "held": null, "field": null, "confirm": null, "command": null, "args": null},
     {
      "id": "diff",
      "label": "Diff two runs",
@@ -71,9 +58,7 @@
      "field": null,
      "confirm": null,
      "command": "study:show-differences",
-     "args": {
-      "study": "dielectric-tube"
-     }
+     "args": {"study": "dielectric-tube"}
     }
    ],
    "folds": false,

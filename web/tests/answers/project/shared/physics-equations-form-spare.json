@@ -11,30 +11,16 @@
      "value": "charged-tube",
      "unit": null,
      "choices": [
-      {
-       "value": "charged-tube",
-       "label": "charged-tube",
-       "held": null
-      },
-      {
-       "value": "second",
-       "label": "second",
-       "held": null
-      },
-      {
-       "value": "third",
-       "label": "third",
-       "held": null
-      }
+      {"value": "charged-tube", "label": "charged-tube", "held": null},
+      {"value": "second", "label": "second", "held": null},
+      {"value": "third", "label": "third", "held": null}
      ],
      "default": null,
      "changed": null,
      "refusal": null,
      "tone": null,
      "help": "Its values are read inside the study it is shown in.",
-     "terms": [
-      "study"
-     ],
+     "terms": ["study"],
      "hint": null,
      "held": null,
      "aside": null,
@@ -62,9 +48,7 @@
      "id": "status",
      "tone": "info",
      "title": null,
-     "lines": [
-      "A preview; the study does not change."
-     ],
+     "lines": ["A preview; the study does not change."],
      "list": null,
      "terms": null,
      "actions": [],
@@ -76,9 +60,7 @@
      "id": "problem",
      "tone": "warning",
      "title": "Preview blocked",
-     "lines": [
-      "2 problems in the case document\n  (The named models and the keys of the study do not form a case. A model cannot be used alone. The files are: models/molecular/charged-tube.yaml, models/continuum/charged-tube.yaml, models/physics/spare.yaml.)\n  electrolyte: Field required.\n  boundary_conditions: Field required."
-     ],
+     "lines": ["2 problems in the case document\n  (The named models and the keys of the study do not form a case. A model cannot be used alone. The files are: models/molecular/charged-tube.yaml, models/continuum/charged-tube.yaml, models/physics/spare.yaml.)\n  electrolyte: Field required.\n  boundary_conditions: Field required."],
      "list": null,
      "terms": null,
      "actions": [],
@@ -104,45 +86,19 @@
      "value": "epnp-ns",
      "unit": null,
      "choices": [
-      {
-       "value": "epnp-ns",
-       "label": "epnp-ns",
-       "held": null
-      },
-      {
-       "value": "pb",
-       "label": "pb",
-       "held": null
-      },
-      {
-       "value": "pb-linear",
-       "label": "pb-linear",
-       "held": null
-      },
-      {
-       "value": "pnp",
-       "label": "pnp",
-       "held": null
-      },
-      {
-       "value": "pnp-ns",
-       "label": "pnp-ns",
-       "held": null
-      },
-      {
-       "value": "poisson",
-       "label": "poisson",
-       "held": null
-      }
+      {"value": "epnp-ns", "label": "epnp-ns", "held": null},
+      {"value": "pb", "label": "pb", "held": null},
+      {"value": "pb-linear", "label": "pb-linear", "held": null},
+      {"value": "pnp", "label": "pnp", "held": null},
+      {"value": "pnp-ns", "label": "pnp-ns", "held": null},
+      {"value": "poisson", "label": "poisson", "held": null}
      ],
      "default": "epnp-ns",
      "changed": null,
      "refusal": null,
      "tone": null,
      "help": null,
-     "terms": [
-      "physics-model"
-     ],
+     "terms": ["physics-model"],
      "hint": null,
      "held": null,
      "aside": null,
@@ -179,9 +135,7 @@
      "refusal": null,
      "tone": null,
      "help": null,
-     "terms": [
-      "switch"
-     ],
+     "terms": ["switch"],
      "hint": null,
      "held": null,
      "aside": null,
@@ -208,9 +162,7 @@
      "refusal": null,
      "tone": null,
      "help": null,
-     "terms": [
-      "switch"
-     ],
+     "terms": ["switch"],
      "hint": null,
      "held": null,
      "aside": null,
@@ -237,9 +189,7 @@
      "refusal": null,
      "tone": null,
      "help": null,
-     "terms": [
-      "switch"
-     ],
+     "terms": ["switch"],
      "hint": null,
      "held": null,
      "aside": null,
@@ -266,9 +216,7 @@
      "refusal": null,
      "tone": null,
      "help": null,
-     "terms": [
-      "switch"
-     ],
+     "terms": ["switch"],
      "hint": null,
      "held": null,
      "aside": null,
@@ -295,9 +243,7 @@
      "refusal": null,
      "tone": null,
      "help": null,
-     "terms": [
-      "switch"
-     ],
+     "terms": ["switch"],
      "hint": null,
      "held": null,
      "aside": null,
@@ -324,9 +270,7 @@
      "refusal": null,
      "tone": null,
      "help": null,
-     "terms": [
-      "switch"
-     ],
+     "terms": ["switch"],
      "hint": null,
      "held": null,
      "aside": null,
@@ -358,21 +302,9 @@
      "value": "P2",
      "unit": null,
      "choices": [
-      {
-       "value": "P1",
-       "label": "P1",
-       "held": null
-      },
-      {
-       "value": "P2",
-       "label": "P2",
-       "held": null
-      },
-      {
-       "value": "P3",
-       "label": "P3",
-       "held": null
-      }
+      {"value": "P1", "label": "P1", "held": null},
+      {"value": "P2", "label": "P2", "held": null},
+      {"value": "P3", "label": "P3", "held": null}
      ],
      "default": "P2",
      "changed": null,
@@ -401,21 +333,9 @@
      "value": "P2",
      "unit": null,
      "choices": [
-      {
-       "value": "P1",
-       "label": "P1",
-       "held": null
-      },
-      {
-       "value": "P2",
-       "label": "P2",
-       "held": null
-      },
-      {
-       "value": "P3",
-       "label": "P3",
-       "held": null
-      }
+      {"value": "P1", "label": "P1", "held": null},
+      {"value": "P2", "label": "P2", "held": null},
+      {"value": "P3", "label": "P3", "held": null}
      ],
      "default": "P2",
      "changed": null,
@@ -444,21 +364,9 @@
      "value": "P2",
      "unit": null,
      "choices": [
-      {
-       "value": "P1",
-       "label": "P1",
-       "held": null
-      },
-      {
-       "value": "P2",
-       "label": "P2",
-       "held": null
-      },
-      {
-       "value": "P3",
-       "label": "P3",
-       "held": null
-      }
+      {"value": "P1", "label": "P1", "held": null},
+      {"value": "P2", "label": "P2", "held": null},
+      {"value": "P3", "label": "P3", "held": null}
      ],
      "default": "P2",
      "changed": null,
@@ -487,21 +395,9 @@
      "value": "P1",
      "unit": null,
      "choices": [
-      {
-       "value": "P1",
-       "label": "P1",
-       "held": null
-      },
-      {
-       "value": "P2",
-       "label": "P2",
-       "held": null
-      },
-      {
-       "value": "P3",
-       "label": "P3",
-       "held": null
-      }
+      {"value": "P1", "label": "P1", "held": null},
+      {"value": "P2", "label": "P2", "held": null},
+      {"value": "P3", "label": "P3", "held": null}
      ],
      "default": "P1",
      "changed": null,
@@ -530,21 +426,9 @@
      "value": "none",
      "unit": null,
      "choices": [
-      {
-       "value": "none",
-       "label": "none",
-       "held": null
-      },
-      {
-       "value": "reference",
-       "label": "reference",
-       "held": null
-      },
-      {
-       "value": "supg",
-       "label": "supg",
-       "held": null
-      }
+      {"value": "none", "label": "none", "held": null},
+      {"value": "reference", "label": "reference", "held": null},
+      {"value": "supg", "label": "supg", "held": null}
      ],
      "default": "none",
      "changed": null,
@@ -579,13 +463,9 @@
      "id": "composer",
      "tone": "info",
      "title": null,
-     "lines": [
-      "Building a model from terms comes in a later phase. Choose a registered model."
-     ],
+     "lines": ["Building a model from terms comes in a later phase. Choose a registered model."],
      "list": null,
-     "terms": [
-      "later-phase"
-     ],
+     "terms": ["later-phase"],
      "actions": [],
      "detail": null,
      "verdict": false,

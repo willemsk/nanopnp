@@ -1,3 +1,4 @@
 RUL-0.1015-1: 'VER-122, §7.1'
 RUL-0.1015-2: '`web/package.json`'
-RUL-0.1015-3: '§7.1, §7.6'
+RUL-0.1015-3: '§7.1, §7.6; which tests run before a push narrowed by RUL-0.1015-4'
+RUL-0.1015-4: '§7.1, §7.6; `web/vitest.config.mjs`; `.claude/hooks/gate.sh`; `.claude/rules/tests.md`'

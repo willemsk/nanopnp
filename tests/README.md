@@ -26,7 +26,8 @@ The workbench's component tests stand outside this folder, in `web/tests/` (§7.
 or the whole page, in a headless Chromium over answers recorded from the workbench's server, and
 `uv run just web-test` runs them. A claim about the page alone is tested there, and one about the server
 alone in `tier1/gui/`; the browser suite keeps what needs both together. CI runs them in `tests (web)`,
-and the push gate where the change reaches `web/`, `src/nanopnp/gui/` or `docs/design/tokens.css`.
+and the push gate where the change reaches `web/`, `src/nanopnp/gui/` or `docs/design/tokens.css`, less
+those tagged `ci`, which take over 3 s each.
 `tier1/gui/test_gui_answers.py` holds each recorded answer to the server's (VER-122), and
 `uv run just web-answers <suite>/<state>` records a folder of `web/tests/answers/` again.
 

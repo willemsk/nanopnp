@@ -1,108 +1,24 @@
 {
  "title": "This project",
- "columns": [
-  "Model",
-  "What it is",
-  "Used by",
-  "State",
-  "Source"
- ],
+ "columns": ["Model", "What it is", "Used by", "State", "Source"],
  "rows": [
-  [
-   "charged-tube",
-   "atoms.pqr, a PQR file",
-   "charged-tube, third",
-   "in use",
-   "this project"
-  ],
-  [
-   "blank",
-   "no structure",
-   "second",
-   "in use",
-   "this project"
-  ],
-  [
-   "charged-tube",
-   "own profile, profile.yaml, mesh size × 5",
-   "charged-tube, third",
-   "in use",
-   "this project"
-  ],
-  [
-   "cylinder-2nm",
-   "own pore, cylinder, 2 nm, mesh 4 nm",
-   "second",
-   "in use",
-   "this project, from nanopnp, version 1"
-  ],
-  [
-   "charged-tube",
-   "PNP-NS, NaCl, 1 M",
-   "3 studies",
-   "in use",
-   "this project"
-  ],
-  [
-   "nacl-fork",
-   "fork of charged-tube, 1 value changed",
-   "third",
-   "in use",
-   "this project"
-  ],
-  [
-   "spare",
-   "ePNP-NS, salt not set",
-   "",
-   "unused",
-   "this project"
-  ]
+  ["charged-tube", "atoms.pqr, a PQR file", "charged-tube, third", "in use", "this project"],
+  ["blank", "no structure", "second", "in use", "this project"],
+  ["charged-tube", "own profile, profile.yaml, mesh size × 5", "charged-tube, third", "in use", "this project"],
+  ["cylinder-2nm", "own pore, cylinder, 2 nm, mesh 4 nm", "second", "in use", "this project, from nanopnp, version 1"],
+  ["charged-tube", "PNP-NS, NaCl, 1 M", "3 studies", "in use", "this project"],
+  ["nacl-fork", "fork of charged-tube, 1 value changed", "third", "in use", "this project"],
+  ["spare", "ePNP-NS, salt not set", "", "unused", "this project"]
  ],
  "notes": [],
- "topics": [
-  "library:shown",
-  "frame:project",
-  "frame:settings",
-  "study:study"
- ],
- "keys": [
-  "project/molecular/charged-tube",
-  "project/molecular/blank",
-  "project/continuum/charged-tube",
-  "project/continuum/cylinder-2nm",
-  "project/physics/charged-tube",
-  "project/physics/nacl-fork",
-  "project/physics/spare"
- ],
+ "topics": ["library:shown", "frame:project", "frame:settings", "study:study"],
+ "keys": ["project/molecular/charged-tube", "project/molecular/blank", "project/continuum/charged-tube", "project/continuum/cylinder-2nm", "project/physics/charged-tube", "project/physics/nacl-fork", "project/physics/spare"],
  "picked": [],
  "filter": true,
- "writes": {
-  "pick": "library/pick",
-  "edit": null,
-  "paste": null,
-  "fold": null
- },
- "context": {
-  "root": "/project"
- },
- "groups": [
-  "Molecular models",
-  "Molecular models",
-  "Continuum models",
-  "Continuum models",
-  "Physics models",
-  "Physics models",
-  "Physics models"
- ],
- "tips": [
-  "charged-tube, used by charged-tube, third",
-  "blank, used by second",
-  "charged-tube, used by charged-tube, third",
-  "cylinder-2nm, used by second",
-  "charged-tube, used by charged-tube, second, third",
-  "nacl-fork, used by third",
-  null
- ],
+ "writes": {"pick": "library/pick", "edit": null, "paste": null, "fold": null},
+ "context": {"root": "/project"},
+ "groups": ["Molecular models", "Molecular models", "Continuum models", "Continuum models", "Physics models", "Physics models", "Physics models"],
+ "tips": ["charged-tube, used by charged-tube, third", "blank, used by second", "charged-tube, used by charged-tube, third", "cylinder-2nm, used by second", "charged-tube, used by charged-tube, second, third", "nacl-fork, used by third", null],
  "values": null,
  "edits": null,
  "outdated": null,
