@@ -185,7 +185,7 @@ TERMS = {
 }
 """The glossary's terms each field names."""
 HELPS = {
-    "structure.symmetry.point_group": "Cn for a point group of n chains in one ring.",
+    "structure.symmetry.point_group": "C1, or Cn for a point group of n chains in one ring.",
     "charge.ph": "PROPKA compares each group's pKa with it.",
     "charge.titration": "Without a titration, each group keeps the force field's standard state.",
 }

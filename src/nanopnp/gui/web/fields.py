@@ -52,7 +52,7 @@ class Field:
 FIELDS: dict[str, Field] = {
     "structure.source.path": Field("Structure file", help="A PDB or mmCIF file."),
     "structure.source.chains": Field("Chains", "chains", hint="all"),
-    "structure.symmetry.point_group": Field("Point group", hint="C1, or Cn of the ring"),
+    "structure.symmetry.point_group": Field("Point group"),
     "structure.symmetry.axis": Field("Axis", "choice"),
     "structure.ensemble.trajectory": Field("Trajectory", hint="None: the file's models"),
     "structure.ensemble.frames.count": Field("Frames kept", "number"),

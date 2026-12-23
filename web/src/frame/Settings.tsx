@@ -375,7 +375,7 @@ function KeyList({ words }: { words: string[] }) {
   }, [listening]);
   if (listed.length === 0) return null;
   return (
-    <table className="np-Table np-KeyTable">
+    <table className="np-Table np-KeyTable" aria-describedby="np-about-keys">
       <thead>
         <tr>
           <th scope="col">Command</th>

@@ -118,7 +118,8 @@ test("test_ver102_z_a_choices_symbol_explains_it_and_leaves_the_choice_as_it_was
   expect(box.textContent).toBe("A file moved later breaks its link.");
   expect(radio("link").getAttribute("aria-describedby")?.split(" ")).toContain(box.id);
   await focused(symbol);
-  await userEvent.keyboard("{ArrowDown}{ArrowUp}");
+  // Up from the second choice's symbol is the group's way to that choice.
+  await userEvent.keyboard("{ArrowUp}");
   await settled(page);
   expect(document.activeElement).toBe(await symbol());
   expect([radio("copy").checked, radio("link").checked]).toEqual([true, false]);

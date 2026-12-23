@@ -55,7 +55,7 @@
      "changed": null,
      "refusal": null,
      "tone": null,
-     "help": "Cn for a point group of n chains in one ring.",
+     "help": "C1, or Cn for a point group of n chains in one ring.",
      "terms": ["point-group"],
      "hint": null,
      "held": null,

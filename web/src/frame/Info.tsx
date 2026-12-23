@@ -75,8 +75,13 @@ export function Info({ name, id, children }: { name: string; id: string; childre
       }
       onFocus={() => now(true)}
       onBlur={(event) => !host.current?.contains(event.relatedTarget) && now(false)}
-      // A group of radio buttons that holds the symbol would take an arrow key on it as its own, and move the choice.
-      onKeyDown={(event) => event.key.startsWith("Arrow") && event.stopPropagation()}
+      // A group of radio buttons that holds the symbol would take a plain arrow key on it as its own, and move the
+      // choice. One with a modifier goes on, as Alt+Left, which the page keeps from the browser's own Back.
+      onKeyDown={(event) =>
+        event.key.startsWith("Arrow") &&
+        !(event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) &&
+        event.stopPropagation()
+      }
     >
       <button
         type="button"
