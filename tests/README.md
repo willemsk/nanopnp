@@ -43,7 +43,7 @@ example 01, while it solves in under 60 s, and example 02's charged ePNP-NS walk
 
 `uv run pytest` runs Tiers 1 and 2 and the browser suite. The push gate, `gate.sh run`, runs
 `(tier1 or tier2) and not ci`, so none of the suite (RUL-8.30-4), which CI runs on every pull
-request that is ready in `tests (gui-1)` to `tests (gui-8)`: `--gui-shard K/N` (`gui/gui_shards.py`)
+request that is ready in `tests (gui-1)` and `tests (gui-2)`: `--gui-shard K/N` (`gui/gui_shards.py`)
 cuts it by each test's time in `gui/seconds.json`, which `uv run just gui-seconds <run>` records from
 a CI run, and a test with no time yet counts as the median one. Tier 1 refuses a test that takes a browser
 (`tier1/conftest.py`). `ci` keeps a per-push test out of the push gate and in CI's pull-request

@@ -16,10 +16,10 @@ from urllib.parse import quote
 from nanopnp.api.project import Project
 from tests.gui import gui_server
 from tests.gui.gui_physics import FORM_WAIT_MS, served
-from tests.gui.gui_server import PORE, RESIDUES, pore, post
+from tests.gui.gui_server import PORE, pore, post
 from tests.gui.gui_views import execute, read
 
-__all__ = ["PORE", "RESIDUES", "pore", "served"]
+__all__ = ["PORE", "pore", "served"]
 
 if TYPE_CHECKING:
     from playwright.sync_api import Page
@@ -164,29 +164,6 @@ def row_state(
 def root(page: Page) -> Path:
     """Return the folder of the project the page shows."""
     return Path(read(page, "frame/project")["root"])
-
-
-def choose(page: Page, selector: str, key: str) -> None:
-    """Open the choice at ``selector`` and pick its option ``key``."""
-    page.locator(f"{selector} button.np-SelectButton").click()
-    page.locator(f"[role='option'][data-key='{key}']").click()
-
-
-def find(page: Page, selector: str, typed: str, key: str) -> None:
-    """Type ``typed`` into the searchable choice at ``selector``, then pick its option ``key``."""
-    page.locator(f"{selector} input").fill(typed)
-    page.locator(f"[role='option'][data-key='{key}']").click()
-
-
-def write(page: Page, name: str, body: dict[str, Any]) -> int:
-    """Call Molecular's write ``name`` from the page, as its front end does; return the status."""
-    status: int = page.evaluate(
-        """async ([name, body]) => (await fetch(`api/write/molecular/${name}`, {
-          method: 'POST', headers: {'content-type': 'application/json'},
-          body: JSON.stringify(body)})).status""",
-        [name, body],
-    )
-    return status
 
 
 def until(test: Callable[[], bool], what: str, timeout_ms: int = BUILD_WAIT_MS) -> None:

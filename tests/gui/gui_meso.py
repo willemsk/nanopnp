@@ -12,14 +12,14 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 from urllib.parse import quote
 
-from tests.gui.gui_molecular import BUILD_WAIT_MS, PORE, RESIDUES, served, until
+from tests.gui.gui_molecular import BUILD_WAIT_MS, PORE, served, until
 from tests.gui.gui_physics import FORM_WAIT_MS
 from tests.gui.gui_views import execute
 
 if TYPE_CHECKING:
     from playwright.sync_api import Page
 
-__all__ = ["BUILD_WAIT_MS", "PORE", "RESIDUES", "served", "until"]
+__all__ = ["BUILD_WAIT_MS", "PORE", "served", "until"]
 
 TOOLS = ("density", "outline", "charge")
 """Meso's tools, by their nouns, in the tree's order."""
@@ -85,12 +85,6 @@ def view_ids(item: str) -> list[str]:
     return found
 
 
-def state(page: Page) -> dict[str, Any]:
-    """Return the page's state, as its test hook gives it."""
-    found: dict[str, Any] = page.evaluate("() => window.__nanopnp.state()")
-    return found
-
-
 def probe(page: Page, view: str) -> dict[str, Any]:
     """Return what ``view`` draws, as its test hook gives it."""
     found: dict[str, Any] = page.evaluate("(id) => window.__nanopnp.probe(id)", view)
@@ -111,14 +105,3 @@ def row_state(
 ) -> None:
     """Wait until a tool's row under ``item`` reads the state ``wanted``."""
     page.wait_for_selector(f"{row(item, tool)}[data-state='{wanted}']", timeout=timeout_ms)
-
-
-def write(page: Page, name: str, body: dict[str, Any]) -> int:
-    """Call Meso's write ``name`` from the page, as its front end does; return the status."""
-    status: int = page.evaluate(
-        """async ([name, body]) => (await fetch(`api/write/meso/${name}`, {
-          method: 'POST', headers: {'content-type': 'application/json'},
-          body: JSON.stringify(body)})).status""",
-        [name, body],
-    )
-    return status

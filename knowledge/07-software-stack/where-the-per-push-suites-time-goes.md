@@ -13,6 +13,9 @@ sources:
 - id: wp830
   resource: docs/plans/phase-8/wp8.30-the-gui-tests-made-fast-and-steady.md
   title: WP8.30 plan, D10 and the Outcomes of items 2, 7 and 14
+- id: wp1015
+  resource: docs/plans/standalone/wp0.1015-browser-tests-to-component-tests.md
+  title: WP0.1015 plan, D3 and criterion 5
 generated:
   by: claude-code
   at: '2026-12-11T00:00:00Z'
@@ -91,6 +94,11 @@ physical cores through psutil **[verified][^wp830]**.
   under `~/.cache/ms-playwright` and keyed on Playwright's version, a hit took 19, 21 and 179 s with the
   system packages, which install on every run: the third fetched 22.7 MB from the runner's mirror at
   139 kB/s, as a miss also does **[verified][^wp830]**.
+- **Cut into eight legs by each test's recorded time,** before WP0.1015 moved most of the suite to
+  [component tests](component-tests-over-recorded-answers.md): in five runs of 23 December 2026, each of 406 tests,
+  the slowest leg's tests took 308 to 370 s, a median of 340 s, and the eight legs' together 1,862 to 2,196 s, a
+  median of 2,018 s. With each job's set-up the slowest took 374 to 568 s, a median of 416 s, and the eight together
+  2,383 to 2,881 s, a median of 2,520 s **[verified][^wp1015]**.
 
 [^pr822]: Measured by the chore of pull request 822 in this container
     ([its record](../../specification/history/pr822-the-gates-selections.md)): pytest's
@@ -107,3 +115,7 @@ physical cores through psutil **[verified][^wp830]**.
 [^wp830]: [WP8.30's plan](../../docs/plans/phase-8/wp8.30-the-gui-tests-made-fast-and-steady.md),
     D10 and the Outcomes of items 2, 7 and 14: CI run 50072258545's three attempts, runs 50140001051,
     50147150031 and 50151799294, `tests (tier1)` from the step summary and pytest's `--durations=30`.
+
+[^wp1015]: Measured for [WP0.1015](../../docs/plans/standalone/wp0.1015-browser-tests-to-component-tests.md)'s
+    criterion 5: CI runs 51284603090, 51285569390, 51287368062 (its second attempt), 51288123349 and 51288799301, all
+    passed, the tests' time from the line `### tests (gui-k)` of each job's log and the job's from the GitHub API.

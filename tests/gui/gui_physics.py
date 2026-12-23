@@ -22,12 +22,6 @@ if TYPE_CHECKING:
 FORM_WAIT_MS = 30_000
 WRITTEN_WAIT_MS = 30_000
 
-SELECTED_ROWS = (
-    "() => [...document.querySelectorAll('[role=row][aria-selected=true] [data-tool-row]')]"
-    ".map((e) => e.dataset.toolRow)"
-)
-FOCUSED = "() => document.activeElement?.closest('[data-field]')?.dataset.field ?? null"
-
 
 def served(servers: Servers, state: str, own: str | None = None) -> Served:
     """Return the worker's server of ``state``, with no plugin; ``own`` names one for a file."""
@@ -109,9 +103,3 @@ def drawn(page: Page, view: str, at_least: int = 1) -> None:
 def root(page: Page) -> Path:
     """Return the folder of the project the page shows."""
     return Path(read(page, "frame/project")["root"])
-
-
-def choose(page: Page, selector: str, key: str) -> None:
-    """Open the choice at ``selector`` and pick its option ``key``."""
-    page.locator(f"{selector} button.np-SelectButton").click()
-    page.locator(f"[role='option'][data-key='{key}']").click()

@@ -8,13 +8,9 @@ reset at each test's entry by ``gui_server.reset`` and ``reset_views``. The gall
 
 from __future__ import annotations
 
-import io
-import math
 from typing import TYPE_CHECKING, Any
 
-import numpy as np
 import pytest
-from PIL import Image
 
 from nanopnp.gui.web.states import SOLVED
 from tests.gui.gui_server import GALLERY_SITE, Served, Servers, post, quiet, reset
@@ -80,37 +76,9 @@ def read(page: Page, name: str, parameters: dict[str, Any] | None = None) -> Any
     )
 
 
-def probe(page: Page, view: str) -> Any:  # noqa: ANN401
-    """Return what ``view`` draws, as its probe gives it, or None where it gives none."""
-    return page.evaluate("(id) => window.__nanopnp.probe(id) ?? null", view)
-
-
 def measure(page: Page, view: str, name: str) -> Any:  # noqa: ANN401
     """Return ``view``'s measure ``name``, found now, which its probe is too costly to hold."""
     return page.evaluate("([id, name]) => window.__nanopnp.measure(id, name) ?? null", [view, name])
-
-
-def click_residue(page: Page, view: str, x: float, y: float) -> str | None:
-    """Click the molecule ``view`` at a page point; return the residue the click picked, once drawn.
-
-    The view counts a click once it has handled it, and names the residue the server answered it
-    picked: None where the click hit no residue, or picked again the one picked, which unpicks it.
-    """
-    before = probe(page, view)["clicks"]
-    page.mouse.click(x, y)
-    page.wait_for_function(
-        "([id, n]) => (window.__nanopnp.probe(id)?.clicks ?? 0) > n",
-        arg=[view, before],
-        timeout=CLICK_WAIT_MS,
-    )
-    key: str | None = probe(page, view)["clicked"]
-    if key is not None:
-        page.wait_for_function(
-            "([id, key]) => (window.__nanopnp.probe(id)?.picked ?? []).includes(key)",
-            arg=[view, key],
-            timeout=CLICK_WAIT_MS,
-        )
-    return key
 
 
 def stands(page: Page, measure: str, arg: object, timeout_ms: int = CLICK_WAIT_MS) -> None:
@@ -144,50 +112,3 @@ def still(page: Page, view: str, quiet_ms: int = 1000, timeout_ms: int = 60_000)
         arg=[view, quiet_ms],
         timeout=timeout_ms,
     )
-
-
-# A pixel is drawn where its colour lies this far from the background's, per channel summed; it is
-# deep in the drawing where every pixel within DEPTH of it is drawn too, by default.
-INK = 60
-DEPTH = 3
-
-
-def drawn_points(
-    page: Page, view: str, count: int = 24, spacing_px: float = 8.0, depth: int = DEPTH
-) -> list[tuple[float, float]]:
-    """Return page points deep inside what ``view``'s canvas draws, nearest its middle first.
-
-    A click at one lands on the drawing wherever the camera's fit has put it on the canvas. The
-    background is the canvas's commonest colour; at most ``count`` points, ``spacing_px`` apart,
-    each with every pixel within ``depth`` of it drawn.
-    """
-    canvas = page.locator(f'[data-view-id="{view}"] canvas')
-    # The shot scrolls the canvas into view, which moves its box.
-    shot = np.asarray(Image.open(io.BytesIO(canvas.screenshot())).convert("RGB"), dtype=np.int64)
-    box = canvas.bounding_box()
-    assert box is not None
-    packed = (shot[..., 0] << 16) | (shot[..., 1] << 8) | shot[..., 2]
-    colours, counts = np.unique(packed, return_counts=True)
-    background = colours[np.argmax(counts)]
-    back = np.array([background >> 16, (background >> 8) & 255, background & 255])
-    ink = np.abs(shot - back).sum(axis=2) > INK
-    # Beyond the canvas's edges nothing is drawn.
-    padded = np.pad(ink, depth)
-    height, width = ink.shape
-    deep = ink.copy()
-    for dy in range(2 * depth + 1):
-        for dx in range(2 * depth + 1):
-            deep &= padded[dy : dy + height, dx : dx + width]
-    rows, cols = np.nonzero(deep)
-    if rows.size == 0:
-        return []
-    scale = shot.shape[1] / box["width"]
-    order = np.argsort((rows - rows.mean()) ** 2 + (cols - cols.mean()) ** 2)
-    points: list[tuple[float, float]] = []
-    for index in order:
-        point = (box["x"] + (cols[index] + 0.5) / scale, box["y"] + (rows[index] + 0.5) / scale)
-        if all(math.dist(point, kept) >= spacing_px for kept in points):
-            points.append(point)
-            if len(points) == count:
-                break
-    return points

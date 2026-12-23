@@ -4,7 +4,7 @@
 choice against the recommended Fable. One helper drafted it at `fe7c083` and finished it at `ef4b195`, resumed with the
 author's three answers; a fresh helper, Opus 5.6 at high, applied [the review's ten
 findings](../../code_reviews/wp0.1015.md) at `e7ab1bd`. Inherits
-[WP8.30](../phase-8/wp8.30-the-gui-tests-made-fast-and-steady.md)'s browser suite and its rules. Next step: item 22, by `/np-carry wp 0.1015`.
+[WP8.30](../phase-8/wp8.30-the-gui-tests-made-fast-and-steady.md)'s browser suite and its rules. Next step: item 23, by `/np-carry wp 0.1015`.
 
 This plan has no parent phase plan:
 [RUL-0.1015-1](../../../specification/history/wp0.1015-browser-tests-to-component-tests.md) sets its scope.
@@ -568,7 +568,7 @@ The counts are those of `fe7c083`, with WP8.28's tests added in items 2 and 18.
   lane B
 - [x] 21. Join lanes A and B (D10), the tag `ci` checked by a run of every component test; done when both lanes' commits
   are on the branch and it lands. **Executor:** main
-- [ ] 22. `.github/workflows/ci.yml`: legs `gui-1` and `gui-2` alone; the helpers of `tests/gui/gui_*.py` that no test
+- [x] 22. `.github/workflows/ci.yml`: legs `gui-1` and `gui-2` alone; the helpers of `tests/gui/gui_*.py` that no test
   uses deleted; `tests/ci_tests.txt` recorded again by `uv run just ci-tests`; `tests/README.md`'s leg names (D3); done
   when `tests/gui/states/` passes and the land's push gate does. **Executor:** main
 - [ ] 23. `tests/gui/seconds.json` by `uv run just gui-seconds`, the five runs of criterion 5 and the times before and
