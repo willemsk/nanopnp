@@ -63,13 +63,17 @@ To protect both users and automated tooling, the repository enforces several con
   `uv.lock`), fitted electrolyte parameters (`data/corrections/`), specifications and plans
   (`SPECIFICATION.md`, `specification/`, `docs/plans/`), or work-package changelog notes
   (`changelog.d/wp*`). This check runs strictly from the base branch without checking out untrusted
-  pull-request code.
+  pull-request code. The one exception is Dependabot's monthly update of the locked actions (see
+  below), which may change only `.github/workflows/` and `.github/actions/`.
 - **Secret scanning.** [Betterleaks](https://github.com/betterleaks/betterleaks) looks for passwords,
   tokens, and keys in every commit the maintainer's tools make, before it is made, and CI checks the
   whole history again on every push. Contributors can enable the same check as a git hook
   ([`CONTRIBUTING.md`](CONTRIBUTING.md#quality-checks-and-ci)).
   It recognises most tokens and keys by their shape, but can miss a plain password, so a passing scan
   does not prove that a change holds no secret.
+- **Locked CI actions.** Every outside action that a workflow uses runs only at the exact commit recorded
+  in `.github/workflows/actions.lock`, so moving an action's version tag to other code does not change
+  what runs here. CI checks the lockfile on every push, and the maintainer reviews and merges each update.
 - **Restricted automation authority.** Automated coding sessions act only on instructions and
   reviews from the repository owner. Comments from other users are surfaced for human review and
   never executed automatically.

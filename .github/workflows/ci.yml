@@ -128,7 +128,7 @@ jobs:
       code: ${{ steps.diff.outputs.code }}
       mode: ${{ steps.mode.outputs.mode }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           ref: ${{ inputs.ref }}
           fetch-depth: 0
@@ -194,7 +194,7 @@ jobs:
     env:
       CODE: ${{ needs.changes.outputs.code }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           ref: ${{ inputs.ref }}
           fetch-depth: 0
@@ -208,6 +208,11 @@ jobs:
         run: .github/scripts/secret_scan.sh commits HEAD
         env:
           UV_NO_SYNC: "1"
+      # Every action that a workflow here names is locked to a commit in actions.lock, and each
+      # lock still holds upstream (section 7.6, the NOTE on actions). The runner checks a workflow
+      # only when it starts, which for release.yml, tag.yml and trial-fixture.yml is after a merge.
+      - if: inputs.ref == ''
+        uses: github/gh-actions-lock@verify/v0.5.1
       - run: uv run --no-sync ruff check .
       - run: uv run --no-sync ruff format --check .
       - if: env.CODE == 'true'
@@ -228,7 +233,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           ref: ${{ inputs.ref }}
           fetch-depth: 0
@@ -297,7 +302,7 @@ jobs:
       COMPONENT: ${{ startsWith(matrix.shard, 'web-') }}
       FRONT_END: ${{ matrix.shard != 'tier2' }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
       - uses: astral-sh/setup-uv@v10.4.0
@@ -344,7 +349,7 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
       - id: browser
         if: env.CODE == 'true' && env.BROWSER == 'true'
-        uses: actions/cache@v6
+        uses: actions/cache@v6.1.0
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
@@ -431,7 +436,7 @@ jobs:
       # A failed component test's trace and screenshot, and the first run's report, under a
       # hidden folder, kept for a week.
       - if: failure() && env.COMPONENT == 'true'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: test-results-${{ matrix.shard }}
           path: web/.vitest/
@@ -440,7 +445,7 @@ jobs:
           if-no-files-found: ignore
       # A failed browser test's trace and screenshot, kept for a week.
       - if: failure() && env.BROWSER == 'true' && env.COMPONENT != 'true'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: test-results-${{ matrix.shard }}
           path: test-results/
@@ -513,11 +518,11 @@ jobs:
     env:
       NANOPNP_REQUIRE_APBS: ${{ matrix.os == 'windows-latest' && '0' || '1' }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           ref: ${{ inputs.ref }}
           fetch-depth: 0
-      - uses: ./.github/actions/tier12
+      - uses: $/.github/actions/tier12
         with:
           python-version: ${{ matrix.python-version }}
           code: ${{ needs.changes.outputs.code }}
@@ -525,7 +530,9 @@ jobs:
 
   # Before a release (`full: true`): Tiers 1 and 2 with --nightly on the three
   # platforms and every supported Python (QR-09, CON-13; section 7.6). The steps
-  # are the `platforms` job's: the composite action .github/actions/tier12.
+  # are the `platforms` job's: the composite action .github/actions/tier12, which `$/`
+  # takes from this workflow's commit, not from the tag under test, so that the lockfile
+  # covers the actions it uses.
   full-matrix:
     name: full tier 1-2 (${{ matrix.os }}, py${{ matrix.python-version }})
     needs: changes
@@ -541,11 +548,11 @@ jobs:
     env:
       NANOPNP_REQUIRE_APBS: ${{ matrix.os == 'windows-latest' && '0' || '1' }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           ref: ${{ inputs.ref }}
           fetch-depth: 0
-      - uses: ./.github/actions/tier12
+      - uses: $/.github/actions/tier12
         with:
           python-version: ${{ matrix.python-version }}
           code: ${{ needs.changes.outputs.code }}
@@ -572,7 +579,7 @@ jobs:
     env:
       NANOPNP_REQUIRE_APBS: ${{ matrix.os == 'windows-latest' && '0' || '1' }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
       - uses: astral-sh/setup-uv@v10.4.0
@@ -658,7 +665,7 @@ jobs:
       # without it; `nanopnp --env` reports which it found.
       NANOPNP_REFERENCE_DATA: ${{ vars.NANOPNP_REFERENCE_DATA }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           ref: ${{ inputs.ref }}
           fetch-depth: 0
@@ -673,7 +680,7 @@ jobs:
       - run: uv sync --all-extras
       - run: uv run nanopnp --env
       - run: uv run pytest -m tier3 --slow -v -rs --durations=30 --junitxml=tier3-report.xml
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
           name: tier3-report

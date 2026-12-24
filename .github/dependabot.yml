@@ -1,0 +1,21 @@
+# One pull request a month with the updates of the outside actions that the workflows run
+# (SPECIFICATION.md section 7.6, the NOTE on actions). Dependabot also renews their entries in
+# .github/workflows/actions.lock. A release is left alone for its first 7 days, in which a bad one
+# is often caught. The Python and npm packages are not updated here:
+# docs/project/updating-a-dependency.md says how they are.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    # Each folder that holds a workflow or a shared action of this repository.
+    directories:
+      - /
+      - /.github/actions/*
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: chore

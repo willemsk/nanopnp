@@ -75,7 +75,7 @@ jobs:
       # The whole history, because hatch-vcs derives the version from the tag,
       # and the default branch, because the notes come from its CHANGELOG.md:
       # a tag cut before the changelog existed carries none of its own.
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           ref: refs/tags/${{ env.TAG }}
           fetch-depth: 0
@@ -152,7 +152,7 @@ jobs:
             echo "dists=$matches"
           } | tee -a "$GITHUB_OUTPUT"
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@v7.0.2
         with:
           name: dist-${{ env.TAG }}
           path: dist/
