@@ -1,6 +1,6 @@
 WP8.15: the performance package (FR-27, FR-31; IF-09; QR-13; VER-124, new; WB-23, WB-146, WB-147; the Phase 8 plan's
 criteria 6, 7, 14 and 16; RUL-8.15-1 to RUL-8.15-4; REV-8.15-1, REV-8.28-3). In software every map meets its speed
-lines. The speed on a graphics card is not measured: one attempt was refused, and REV-258 stays open. The
+lines. The speed on a graphics card is not measured: one attempt was refused, and REV-258 stays open for a later chore. The
 [plan](../docs/plans/phase-8/wp8.15-the-performance-package.md) records the work, and
 [the audit](../docs/design/audit/wp8.15.json) the measures.
 

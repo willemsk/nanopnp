@@ -4,7 +4,7 @@ The amended text of [the Phase 8 plan](phase-8-the-workbench-rebuilt.md), quoted
 restated it to its current scope (§8.2.16 R4). Read it on demand; the plan states what holds now. A later amendment
 appends a dated section below.
 
-**Status: a record of replaced text, last added to on 17 December 2026 (RUL-P8.5-1 to RUL-P8.5-4); it states nothing that holds now.**
+**Status: a record of replaced text, last added to on 24 December 2026 (RUL-8.15-5); it states nothing that holds now.**
 
 ---
 
@@ -776,3 +776,9 @@ targets that gate nothing, where the entry measured and reported them alone. The
 >   grid drawn as a texture, no array made per triangle, a hidden view's graphics context released past eight kept
 >   alive (RUL-8.15-2), the molecule's text kept by its hash and frame, and Meso's pick and probe sending no grid. A
 >   store cleaned by another program is followed by the mark it writes, and its folders by a setting (RUL-8.15-3).
+
+## Amended 24 December 2026 (RUL-8.15-5)
+
+The author left WP8.15's measure on the graphics card to a chore, after the package was built. The delivered entry read:
+
+> - **WP8.15 — The performance package.** Delivered 24 December 2026, [the plan](wp8.15-the-performance-package.md); its measure on the graphics card (criterion 7) is open, one attempt refused and one left (REV-258). Live: every array of an `Arrays` answer carries a key, and `Source` names the keys it holds, so a view that reads through it is sent no array twice (criterion 16); a view kind that draws on a graphics context gives its handle `rest` and `wake`, plugin interface version 0, or stays outside the eight kept alive (WB-146); a store's file `cleaned` and the topic `frame:store`, which every screen that says what is built listens on (WB-147); served reads work one at a time through `gui/web/turn.py`, so long work beside the page calls `TURN.make_way` between its steps; `outline_plan` lists a sweep's points before its plan is known, and a write or a script waits for the whole check (REV-8.15-1); a kept answer is dropped by the stamps of what it depends on, each held by VER-124 (k) to (r). The close runs `frames.cjs`'s marks `bytes`, `redraw`, `cold`, `control` and `big` again, on the kept projects `fine` and `big`. The big project meets RUL-8.15-4's targets but for one change in twenty on the project map (REV-8.15-2, WP8.16's).

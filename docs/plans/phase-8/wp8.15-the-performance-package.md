@@ -1,6 +1,7 @@
 # WP8.15 — The performance package
 
-**Status: delivered, 24 December 2026, but for item 14, the graphics card's run: one attempt refused, one left.** The author
+**Status: delivered, 24 December 2026. Item 14, the graphics card's run, is left for a chore after one refused attempt
+(RUL-8.15-5).** The author
 merged the plan's pull request, #1047, on 23 December 2026. Written by Fable 5.2 at high, for the package's signals: its entry in the
 phase plan left more than three decisions open. One helper drafted it and, resumed with the author's answers,
 finished it; a fresh helper, Fable 5.2 at high by the author's choice, applied the 17 findings of
@@ -13,9 +14,9 @@ to measure.
 drawing keeps what is unchanged, deletes what it replaces and draws a grid as an image; past eight graphics views the
 hidden one shown longest ago rests (WB-146); a molecule's text is built once; and the workbench follows a store cleaned
 by another program (WB-147; §5.3.2's NOTE). The big project's slow causes are fixed (RUL-8.15-4), and *Points* shows a
-sweep's rows before its plan (REV-8.15-1). VER-124 (a) to (r) hold in the files under *Verification*; the ledger's seven
+sweep's rows before its plan (REV-8.15-1, kept by the author on the digest). VER-124 (a) to (r) hold in the files under *Verification*; the ledger's seven
 lines and REV-8.28-3 are fixed. In software every view meets criterion 6. Criterion 7 is not measured, and REV-258 stays
-open. Live: what the [phase plan](phase-8-the-workbench-rebuilt.md)'s entry lists. Open: REV-8.15-2, WP8.16's. Evidence:
+open, for a chore. Live: what the [phase plan](phase-8-the-workbench-rebuilt.md)'s entry lists. Open: REV-8.15-2, WP8.16's. Evidence:
 [the audit](../../design/audit/wp8.15.json) and
 [the concept](../../../knowledge/07-software-stack/arrays-sent-once-and-graphics-memory-bounded.md).
 
@@ -32,14 +33,14 @@ seconds, where it took two to three minutes, and its screens open within 2. One 
 points at once, and fills in what each builds when it is known.
 
 **Cost.** No dependency, and no stored result changes. The graphics card's run costs about 0.05 of your Colab compute
-units; none is spent so far.
+units, in a later chore; none is spent so far.
 
 **What could go wrong.** A view might fail to take its graphics memory back, and you would see a blank map; tests take one
 away on purpose. How fast the maps are on a graphics card is not known: Google refused the first attempt before it
-started, and one attempt is left. In software every map meets its lines, but one click in four on the charge map
+started. The one attempt left is for a chore, later. In software every map meets its lines, but one click in four on the charge map
 takes over a second, because the molecule beside it is drawn at the same time.
 
-**Your call.** None in the plan any more: merging it confirmed your answer on the store, a mark always on, and a setting,
+**Your call.** None: merging the plan confirmed your answer on the store, a mark always on, and a setting,
 off until you turn it on, that also looks through the store's folders.
 
 ## Execution brief
@@ -62,7 +63,7 @@ back.
 Amended in this plan's commit: VER-124, new, with the traceability matrix's rows of FR-27 and FR-31; WB-146 and
 WB-147; the phase plan's WP8.15 entry and its verification row; and the ruling record,
 [RUL-8.15-1 to RUL-8.15-3](../../../specification/history/wp8.15-the-performance-package.md). RUL-8.15-4 was added
-during the build, with D13 and items 6a and after. Item 6 amends §5.3.2's
+during the build, with D13 and items 6a and after, and RUL-8.15-5 after it, which takes item 14 out of the package. Item 6 amends §5.3.2's
 NOTE on the store's clean-up with the mark it builds.
 
 ### Decisions
@@ -78,7 +79,7 @@ NOTE on the store's clean-up with the mark it builds.
 | D7. A store cleaned by another program | The store says when it was cleaned: each clean-up by nanopnp that removes an entry writes the file `cleaned` in the store, also where it then fails, the follower reads it each second, and every screen that says what is built reads again on `frame:store`: the six suites' tools and views, Analysis's and Sweep's kept forecast among them. The setting `watch_store_folders`, *Notice files deleted from the store by hand*, off by default and a project's or the user's, also looks through the store's folders every 5 s and treats an entry gone, or a folder of entries gone whole, as a clean-up; a clean-up that the mark already named is not named again by the folders | REV-8.28-3; WB-147; the author's words, "A, with a toggle for B in options.", read as the record says; ruled by the author (RUL-8.15-3) |
 | D8. The first read and a big project | Measured and reported, gating nothing. On a freshly started server each view's first draw is timed. On the project `big`, a sweep of 1,000 solved points, 50 studies and a planned sample of 5,000 points, *Runs*, the project map and *Points* are timed to open and to answer a change. The solved sweep is the first study's and the sample the fiftieth's, and the project is served where it was built. A first read over 5 s, or a screen of `big` over one of D13's targets after its fixes, becomes a review item owned by WP8.16 | The phase entry names no line; WP8.28, WP8.29 and WP8.32 left the speeds with no size; ruled by the author (RUL-8.15-1, amended by RUL-8.15-4) |
 | D9. The measures in software | `frames.cjs` gains five marks: `bytes` (criterion 16), `redraw` (the charge map's), `control`, and D8's `cold` and `big`. Every states file with measures is run for C1, C2, K7 and P2, and `kit.cjs` for P1 and P3, into `docs/design/audit/wp8.15.json`. Item 2 records them before any fix. A states file's second set of measures, on a server of its own, is an entry of its `named_measures`, which `render_workbench.py --measures <name>` runs. Criterion 16's state is Continuum's Mesh on a charged tube meshed to at least 100,000 triangles | Criteria 6 and 16; "the kept scripts, not tests, measure the audit and speed marks" (the phase plan's *Verification*); decided by the plan |
-| D10. The measures on the card | The Colab route runs the real server on the VM, from the wheel built here, in an environment that also holds what the kept script imports, and two projects uploaded built, because a frozen page answers no write and the redraw is a write. In order: the control, then C2 on the mesh of 100,000 triangles, then the charge map's redraw. The drag gates at 33 ms, the zoom at 33 ms where the control's zoom is within it, and the redraw at 200 ms, each at the 95th percentile. With no valid login, or a route that fails twice, the software marks gate alone and REV-258 stays open | RUL-P8.3-7; RUL-P8.1-5; criterion 7; *What the author supplies*; the route, decided by the plan |
+| D10. The measures on the card | The Colab route runs the real server on the VM, from the wheel built here, in an environment that also holds what the kept script imports, and two projects uploaded built, because a frozen page answers no write and the redraw is a write. In order: the control, then C2 on the mesh of 100,000 triangles, then the charge map's redraw. The drag gates at 33 ms, the zoom at 33 ms where the control's zoom is within it, and the redraw at 200 ms, each at the 95th percentile. With no valid login, or a route that fails twice, the software marks gate alone and REV-258 stays open. The second attempt is a chore's (RUL-8.15-5) | RUL-P8.3-7; RUL-P8.1-5; RUL-8.15-5; criterion 7; *What the author supplies*; the route, decided by the plan |
 | D11. Delivery | A stack of three parts, bottom to top: part 1 (items 1 to 7: the measures and what the server sends), part 2 (items 8 to 11: what the page draws and holds), part 3 (items 12 to 15: the marks measured whole in software and on the card, and the records) | Each part passes the gate alone, and the author reads the server's change, the drawing's and the numbers apart; ruled by the author (RUL-p986-1) |
 | D12. Lanes | Serial | Serial about 825 min, 145 of them the review's fixes. The one split inside a part, items 3 and 4 beside items 5 and 6, saves at most 130 min, a sixth, under the quarter RUL-p722-2 asks; and both sides record `web/tests/answers/` again, which fails *Disjoint files*. Ruled by the author (RUL-p722-1) and decided by the plan |
 | D13. The big project's slow causes | Fixed in this package where a profile shows the cause: a file read, hashed or parsed again while it stands, work done per point or per study that one pass can do, and rows or points drawn that are not in sight. The targets on `big`: ready within 10 s of a fresh start, each of *Runs*, Sweep, the project map and *Points* open within 3 s, a change answered within 1 s. No number, content hash, stored result, schema or dependency changes, and a test holds that each answer kept is dropped when what it depends on changes. Item 6a profiled the causes, their shares and the fixes, in *Grounding* under *D13* | The author's words during the build (RUL-8.15-4); the targets are the carrying session's, under the author's delegation; they gate nothing |
@@ -623,11 +624,11 @@ Part 3, the marks whole, the card and the records.
   > not move. It is the first of D10's two attempts; the second waits until that session may have ended, after the
   > reviews. Criterion 7, [REV-258](../../project/review/REV-258.md) and the knowledge note say so until then.
 
-  **What the second attempt needs.** Whether and when to make it is the author's to decide. Its records change by
-  outcome.
+  > **Outcome — item 14 has left the package (24 December 2026, RUL-8.15-5).** The author wrote: "L4 won't be available for a while, log it as a follow-up item for a chore". The item stays
+  > unticked here; [REV-258](../../project/review/REV-258.md) says what the chore does and when.
 
-  The card's run: `.claude/scripts/gui/colab.sh --workbench <git common dir>/wp8.15/t4`, a `RUN` on the package's head.
-  Its small edit, by outcome:
+  **What the second attempt needs.** [REV-258](../../project/review/REV-258.md) gives the steps before it and the
+  command. Its records change by outcome:
 
   | Place | It measured | It failed again |
   |---|---|---|
@@ -639,7 +640,7 @@ Part 3, the marks whole, the card and the records.
   | The two notes in `knowledge/07-software-stack/` | `a-browser-on-a-colab-t4.md`: *has not run on a card yet* and *What it costs*; `arrays-sent-once-…md`: *Mol\* beside a map* | *A session refused* |
   | `changelog.d/wp8.15.md`, second sentence on | The speeds | "two attempts failed" |
   | `docs/plans/phase-8/current.md` | *What could go wrong*, REV-258 off the open list, *Merged*, *Next* | *What could go wrong*, *Merged*, *Next* |
-  | Part 3's pull request | In brief, criterion 7's row, *Measured*, *Deliberately not done* | The same, "both attempts failed" |
+  | The chore's pull request | In brief, criterion 7's row, *Measured*, *Deliberately not done* | The same, "both attempts failed" |
 
   A miss of the drag or of the redraw goes to the author with its cause: for the redraw, Mol*'s refinement of its picture
   (the Outcome under item 2's marks). A zoom over 33 ms is a miss only where the control's is within 33.
@@ -692,7 +693,7 @@ Commands: `uv run pytest <file>` for each Tier 1 file, `uv run just web-test <fi
 - A setting for how many graphics views stay alive: the author's, at a later package, if 8 proves wrong.
 - Analysis's marks on a topic of their own: the next change of the results file's topics.
 - An arrays answer compressed in transit: the project's re-plan after Phase 8's close.
-- The card's measure where the login fails: carried by REV-258, the author's.
+- The card's measure: left for a chore (RUL-8.15-5), and carried by REV-258, also where the login fails.
 - The audit marks and the wording of the new setting on the whole workbench: WP8.16.
 
 ### Open questions

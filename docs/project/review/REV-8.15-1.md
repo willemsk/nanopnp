@@ -25,3 +25,9 @@ not pick it.
 *Fixed (WP8.15 item 6h):* the rows, their waves and their starts are drawn from the sweep's outline, and the check and
 the forecast are worked out behind the read, which names a topic once each is known. Until then the table says *not
 known yet* for each point and *Run sweep* and *Write cluster script* are held (VER-124 (r)).
+
+*The author's mark* (24 December 2026, round 4 of the digest `study`;
+[the verdicts](../../design/reviews/2026-12-24-study.md)): the card `waiting` showed the table's rows with what each
+point builds not yet known, said that the author was away when this was chosen, and asked "Would you rather have this
+than an empty table for half a minute?" The author marked it `keep`, with no note, so the recommendation stands as the
+author's own choice. The card did not offer "Work the forecast out only when asked".
