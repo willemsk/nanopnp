@@ -16,6 +16,7 @@ from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.hashing import content_hash
 from nanopnp.core.paths import profile_file
 from nanopnp.io.artefact import PROFILE_ARTEFACT_SCHEMA
+from nanopnp.io.store import atomic_write_bytes
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     import numpy as np
@@ -335,7 +336,8 @@ def write_profile(profile: PoreProfile, path: Path) -> Path:
     document["vertices"] = [[float(r), float(z)] for r, z in profile.vertices]
     path.parent.mkdir(parents=True, exist_ok=True)
     text = yaml.safe_dump(document, sort_keys=False, default_flow_style=None, width=100)
-    path.write_text(text, encoding="utf-8")
+    # As bytes: text mode ends lines with CRLF on Windows, which moves the sha256 a plan holds.
+    atomic_write_bytes(path, text.encode("utf-8"))
     return path
 
 

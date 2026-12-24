@@ -15,6 +15,8 @@ verified:
   at: '2026-10-16T00:00:00Z'
 - by: process:tests/tier1/api/test_project_copies.py::test_fr25_a_value_set_back_and_an_export_write_no_crlf_that_would_move_a_plan
   at: '2026-12-24T00:00:00Z'
+- by: process:tests/tier1/api/test_project_copies.py::test_fr25_an_outline_saved_again_writes_no_crlf_that_would_move_a_plan
+  at: '2026-12-24T00:00:00Z'
 ---
 
 ## 14. A Windows checkout rewrites the bytes a hash identifies **[tested: tests/tier1/charge/test_library_behaviour.py::test_gitattributes_marks_data_binary_and_crlf_moves_file_hash]** {#14-a-windows-checkout-rewrites-the-bytes-a-hash-identifies}
@@ -54,6 +56,8 @@ that put a model back that way moved the plan's hash, and a later test wrote the
 second folder **[verified]**[^text-mode]. Put a file back with `read_bytes` and `write_bytes`. The project's
 own saves of a model or a study did the same until they wrote bytes: a value set and set back moved the
 plan **[tested: tests/tier1/api/test_project_copies.py::test_fr25_a_value_set_back_and_an_export_write_no_crlf_that_would_move_a_plan]**.
+An outline saved again over a copy with LF did it too
+**[tested: tests/tier1/api/test_project_copies.py::test_fr25_an_outline_saved_again_writes_no_crlf_that_would_move_a_plan]**.
 To reproduce such a failure on Linux, make `Path.write_text` pass `newline="\r\n"`.
 
 A file's time is not kept to the nanosecond either. NTFS stores it in 100 ns ticks and FAT its write
