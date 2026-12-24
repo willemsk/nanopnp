@@ -3,12 +3,12 @@
  "columns": ["Name", "Library name", "Field", "Unit"],
  "rows": [
   ["phi", "phi", "Electric potential", "V"],
-  ["c_Na", "c_Na", "Concentration of Na+", "mol/m³"],
-  ["c_Cl", "c_Cl", "Concentration of Cl-", "mol/m³"],
-  ["u_r, u_z", "u_r, u_z", "Flow velocity", "m/s"],
+  ["c_Na", "c_Na", "Concentration of Na⁺", "mol m⁻³"],
+  ["c_Cl", "c_Cl", "Concentration of Cl⁻", "mol m⁻³"],
+  ["u_r, u_z", "u_r, u_z", "Flow velocity", "m s⁻¹"],
   ["p", "p", "Pressure", "Pa"],
-  ["j_Na_r, j_Na_z", "j_Na_r, j_Na_z", "Current density of Na+", "A/m²"],
-  ["j_Cl_r, j_Cl_z", "j_Cl_r, j_Cl_z", "Current density of Cl-", "A/m²"]
+  ["j_Na_r, j_Na_z", "j_Na_r, j_Na_z", "Current density of Na⁺", "A m⁻²"],
+  ["j_Cl_r, j_Cl_z", "j_Cl_r, j_Cl_z", "Current density of Cl⁻", "A m⁻²"]
  ],
  "notes": ["The shown study is blocked with this model. Reservoir radius: you entered 'wide', but an expression belongs to the study, not to a continuum model. A model file holds numbers. Write a number here. Or give the expression as an override in the study."],
  "topics": ["molecular:model", "continuum:model", "physics:model", "study:study", "frame:queue", "frame:store"],

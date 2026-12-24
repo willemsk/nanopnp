@@ -1006,6 +1006,8 @@ async function frameKey(p, step) {
   else if (step.wait !== undefined) await p.waitForTimeout(step.wait);
   else if (step.focus !== undefined) {
     const key = step.back ? "Shift+Tab" : "Tab";
+    // A user presses Tab once the part is drawn: 80 presses made before it is miss it. A part never drawn is missed below.
+    await p.waitForSelector(step.focus, { state: "attached", timeout: DRAW_MS }).catch(() => undefined);
     for (let i = 0; ; i++) {
       if (await p.evaluate((selector) => Boolean(document.activeElement?.matches(selector)), step.focus)) break;
       if (i === 80) throw new Error(`${key} did not reach ${step.focus}`);
@@ -1013,7 +1015,8 @@ async function frameKey(p, step) {
     }
   } else if (step.choose !== undefined) {
     await p.keyboard.press("Enter");
-    await p.waitForSelector('[role="listbox"]', { timeout: 4000 });
+    // The list opens at once, but the browser answers late while a molecule is drawn without a graphics card.
+    await p.waitForSelector('[role="listbox"]', { timeout: DRAW_MS });
     await p.keyboard.type(String(step.choose));
     await p.waitForTimeout(200);
     await p.keyboard.press("Enter");

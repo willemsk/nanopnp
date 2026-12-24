@@ -312,11 +312,10 @@
 /* A narrow window, 400 % zoom among them: the columns stack and the dialog scrolls one way alone. */
 @media (max-width: 640px) {
   .np-library-chooser {
-    grid-template: auto minmax(0, 45vh) auto auto / minmax(0, 1fr);
+    grid-template: auto max(200px, 45vh) auto auto / minmax(0, 1fr);
   }
 
   .np-library-candidates {
-    min-height: 200px;
     border-inline: 0;
   }
 }

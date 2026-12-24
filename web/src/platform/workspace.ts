@@ -401,10 +401,15 @@ export const workspace = {
     Widget.attach(dock, host);
     dock.layoutModified.connect(layoutChanged);
     new ResizeObserver(() => dock.resized()).observe(host);
-    dock.node.addEventListener("focusin", (event) => {
+    const activate = (event: Event): void => {
       for (const widget of views.values()) {
         if (widget.node.contains(event.target as Node)) setActive(widget.context.id);
       }
+    };
+    // A press in a view that kept the focus while another became active moves no focus.
+    dock.node.addEventListener("pointerdown", activate, true);
+    dock.node.addEventListener("focusin", (event) => {
+      activate(event);
       // A focused tab makes its view the active one, so that a key acting on the active view acts on the tab's.
       for (const bar of dock.areas()) {
         const at = [...bar.contentNode.children].findIndex((tab) => tab.contains(event.target as Node));

@@ -1,0 +1,293 @@
+{
+  "about": "Every state of the rebuilt workbench measured against the Phase 8 plan's criterion 4 (WP8.16, items 23 and 24; D1), on 24 December 2026, in Playwright's Chromium on SwiftShader, four cores: 203 states of the nine states files (the frame 45, the shared views 21, Molecular 20, Meso 21, Continuum 14, Physics 15, Study 35, Analysis 21, the Library 11), at 1440 x 900 unless a state names its own size. The whole run read commit 8145925907e2f2ff18ea33291119a12f700097eb, the end of part 3 before its review; the kit is render_workbench.py --kit <r> --states <copy without measures> --json --only k1,k2,cut,words --state-ids <five ids> --shots <r>/shots, and --only k3,k11 over each file. The states that failed, and those whose page or steps this item changed, were measured again on that commit with this item's changes (`measured_again`), and the marks below hold the later number. The reviews of parts 1 to 3 change some screens after it: the states that they reach are to be measured again on the rebased part 4. K4 is the walk (wp8.16-criteria.md).",
+  "marks": {
+    "K1": {
+      "met": true,
+      "runs": 404,
+      "failing": 0,
+      "states": "each state in both themes, but the two that pin a theme of their own in one"
+    },
+    "K2": {
+      "met": true,
+      "runs": 808,
+      "failing": 0,
+      "before_fix": "5 of 804 failed: plot-export (dark, medium density, 1.19:1), Molecular's protonation-record and Meso's density-record (medium density, both themes, 1.07:1 and 1.1:1). Each state opened its part by a click, and the pointer resting there drew the hover fill, which K2 reads as the control's fill. It was not the load of the machine. The three states now open it by Enter, as electrolyte-folded does since WP8.27, and 0 of 12 runs fail."
+    },
+    "cut": {
+      "met": true,
+      "runs": 808,
+      "failing": 0,
+      "listed": "only text boxes that hold a path or a run's name, which scroll and are whole in their list: File in Molecular's file window, Diff with in Study's differences",
+      "exposed": "Physics's state exposed lists no box: the name \"concentration\" is whole (REV-p801-4)"
+    },
+    "words": {
+      "met": true,
+      "runs": 203,
+      "failing": 0
+    },
+    "K3": {
+      "met": true,
+      "good": {
+        "frame": {
+          "light": 28,
+          "dark": 28,
+          "of": 28
+        },
+        "views": {
+          "light": 29,
+          "dark": 29,
+          "of": 29
+        },
+        "molecular": {
+          "light": 22,
+          "dark": 22,
+          "of": 22
+        },
+        "meso": {
+          "light": 26,
+          "dark": 26,
+          "of": 26
+        },
+        "continuum": {
+          "light": 17,
+          "dark": 17,
+          "of": 17
+        },
+        "physics": {
+          "light": 20,
+          "dark": 20,
+          "of": 20
+        },
+        "study": {
+          "light": 35,
+          "dark": 35,
+          "of": 35
+        },
+        "analysis": {
+          "light": 14,
+          "dark": 14,
+          "of": 14
+        },
+        "library": {
+          "light": 19,
+          "dark": 19,
+          "of": 19
+        }
+      },
+      "regions": "the six reached both ways in each file and theme, none unringed",
+      "presses_light": {
+        "frame": [
+          24,
+          26
+        ],
+        "views": [
+          57,
+          59
+        ],
+        "molecular": [
+          65,
+          53
+        ],
+        "meso": [
+          61,
+          62
+        ],
+        "continuum": [
+          46,
+          47
+        ],
+        "physics": [
+          36,
+          36
+        ],
+        "study": [
+          67,
+          72
+        ],
+        "analysis": [
+          50,
+          50
+        ],
+        "library": [
+          19,
+          20
+        ]
+      },
+      "before_fix": "Study's axis-origin failed in both themes: the choices have the minus U+2212 since item 18, so a typed -0.05 found none; a list now takes the hyphen for it (VER-125 (p)). Molecular's keys failed on another action in each of three runs that shared the machine with other tests: the kit pressed Tab 80 times before a form was drawn, and gave a list 4 s to open. kit.cjs now waits for the part, up to its 30 s for a drawing, and 22 of 22 pass in both themes."
+    },
+    "K4": {
+      "met": true,
+      "pass": 40,
+      "fail": 0,
+      "not_applicable": 15,
+      "walk": "wp8.16-criteria.md",
+      "before_fix": "1.4.4 and 1.4.10 at the settings, 1.4.10 at every dialog and at the Change… window, 1.4.12 at Electrolyte's plot (item 24)"
+    },
+    "K11": {
+      "met": true,
+      "frame": {
+        "dock": {
+          "tabs": 2,
+          "tabsWired": 2,
+          "separators": 1,
+          "separatorsGood": 1
+        },
+        "keys": {
+          "found": true,
+          "orientation": "vertical",
+          "moved": true,
+          "valueBefore": "50",
+          "valueAfter": "57"
+        }
+      },
+      "views": {
+        "dock": {
+          "tabs": 4,
+          "tabsWired": 4,
+          "separators": 1,
+          "separatorsGood": 1
+        },
+        "keys": {
+          "found": true,
+          "orientation": "vertical",
+          "moved": true,
+          "valueBefore": "50",
+          "valueAfter": "57"
+        }
+      },
+      "molecular": {
+        "dock": {
+          "tabs": 4,
+          "tabsWired": 4,
+          "separators": 10,
+          "separatorsGood": 10
+        },
+        "keys": {
+          "found": true,
+          "orientation": "horizontal",
+          "moved": true,
+          "valueBefore": "50",
+          "valueAfter": "58"
+        }
+      },
+      "meso": {
+        "dock": {
+          "tabs": 3,
+          "tabsWired": 3,
+          "separators": 5,
+          "separatorsGood": 5
+        },
+        "keys": {
+          "found": true,
+          "orientation": "vertical",
+          "moved": true,
+          "valueBefore": "50",
+          "valueAfter": "57"
+        }
+      },
+      "continuum": {
+        "dock": {
+          "tabs": 3,
+          "tabsWired": 3,
+          "separators": 1,
+          "separatorsGood": 1
+        },
+        "keys": {
+          "found": true,
+          "orientation": "horizontal",
+          "moved": true,
+          "valueBefore": "50",
+          "valueAfter": "58"
+        }
+      },
+      "physics": {
+        "dock": {
+          "tabs": 3,
+          "tabsWired": 3,
+          "separators": 1,
+          "separatorsGood": 1
+        },
+        "keys": {
+          "found": true,
+          "orientation": "vertical",
+          "moved": true,
+          "valueBefore": "50",
+          "valueAfter": "57"
+        }
+      },
+      "study": {
+        "dock": {
+          "tabs": 6,
+          "tabsWired": 6,
+          "separators": 14,
+          "separatorsGood": 14
+        },
+        "keys": {
+          "found": true,
+          "orientation": "vertical",
+          "moved": true,
+          "valueBefore": "47",
+          "valueAfter": "54"
+        }
+      },
+      "analysis": {
+        "dock": {
+          "tabs": 2,
+          "tabsWired": 2,
+          "separators": 1,
+          "separatorsGood": 1
+        },
+        "keys": {
+          "found": true,
+          "orientation": "vertical",
+          "moved": true,
+          "valueBefore": "50",
+          "valueAfter": "57"
+        }
+      },
+      "library": {
+        "dock": {
+          "tabs": 2,
+          "tabsWired": 2,
+          "separators": 6,
+          "separatorsGood": 6
+        },
+        "keys": {
+          "found": true,
+          "orientation": "vertical",
+          "moved": true,
+          "valueBefore": "50",
+          "valueAfter": "57"
+        }
+      }
+    }
+  },
+  "measured_again": {
+    "sweep-cancel, sweep-stopped": "sweep-stopped failed in the whole run alone, because it needs the server that sweep-cancel leaves and the run had them in two parts; measured together, both pass",
+    "gallery/views": "map-marks, iv, scales-log, plot-zoomed, plot-export, map-inverted",
+    "molecular": "ensemble, protonation, protonation-record, ensemble-frames, and the keys",
+    "meso": "density, density-record, charge, charge-si",
+    "continuum": "mesh-band, mesh-quality, mesh-2560",
+    "physics": "names",
+    "study": "runs, runs-2560, running, log, and the keys",
+    "analysis": "map, global, line, relative, measured, tiles, map-si",
+    "after item 24's fixes": "frame: settings, settings-keys, settings-colours, settings-store, palette, open-project, new-project, help, start; physics: electrolyte, electrolyte-own, electrolyte-folded, si; library: chooser, chooser-picked"
+  },
+  "faults_fixed": [
+    "A plot's axis wrote SI prefixes, 10k, 10µ and 1.5f, and a comma in 15,000: it writes powers of ten and every digit (VER-125 (o)).",
+    "The boxes of a plot's axis range had the unit in their names, \"bias (mV), from\": it stands beside the box (WB-79; VER-125 (o)).",
+    "Physics's Variable names wrote the ion as Na+ and the unit as mol/m³: now Na⁺ and mol m⁻³ (WB-21; VER-118 (k)). Analysis's list of arrows raises an ion's charge likewise.",
+    "A colour bar's title broke its unit over two lines: the unit stays whole.",
+    "A typed hyphen found no choice that has the minus U+2212 (VER-125 (p)).",
+    "A name of a plot's key that joins several curves stood on one line and left Electrolyte's plot 190 px wide at 1440 x 900: it takes a line for each curve (VER-125 (o)).",
+    "At 720 px and below the settings' names were cut, a dialog could end below a low page, and at 320 px the Change… window's parts lay over each other (wp8.16-criteria.md).",
+    "A press in a view that kept the focus did not make it active again (REV-8.16-1; VER-102 (q))."
+  ],
+  "looks": [
+    "Study's difference of two runs offers Contours, Mesh, Arrows and Streamlines and draws none on the screen (REV-8.16-2).",
+    "Continuum's region-grip: the chosen grip's text runs under the name Protein; the view's status line says it whole. For the digest.",
+    "The names of a run's rungs in Rungs are the solver's own, 4-ramp-charge-0.25. For the digest.",
+    "Convergence at 1440 x 900 leaves out some rungs' numbers above its bands, where they would touch. For the digest."
+  ],
+  "page_errors": 0
+}

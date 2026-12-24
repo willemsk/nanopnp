@@ -144,8 +144,8 @@
      "reads": null,
      "choices": [
       {"value": "", "label": "None", "held": null},
-      {"value": "j_Cl-_A_m2", "label": "Cl- current density j", "held": null},
-      {"value": "j_Na+_A_m2", "label": "Na+ current density j", "held": null},
+      {"value": "j_Cl-_A_m2", "label": "Cl⁻ current density j", "held": null},
+      {"value": "j_Na+_A_m2", "label": "Na⁺ current density j", "held": null},
       {"value": "u_m_s", "label": "velocity u", "held": null}
      ],
      "default": null,
@@ -177,8 +177,8 @@
      "reads": null,
      "choices": [
       {"value": "", "label": "None", "held": null},
-      {"value": "j_Cl-_A_m2", "label": "Cl- current density j", "held": null},
-      {"value": "j_Na+_A_m2", "label": "Na+ current density j", "held": null},
+      {"value": "j_Cl-_A_m2", "label": "Cl⁻ current density j", "held": null},
+      {"value": "j_Na+_A_m2", "label": "Na⁺ current density j", "held": null},
       {"value": "u_m_s", "label": "velocity u", "held": null}
      ],
      "default": null,

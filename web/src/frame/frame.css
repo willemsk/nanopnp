@@ -925,7 +925,8 @@ code {
   display: flex;
   justify-content: center;
   align-items: flex-start;
-  padding-top: 72px;
+  /* 72 px at 900 px and higher; less on a lower page, so that the tallest sheet, 86vh, ends on it (WCAG 2.2 1.4.10). */
+  padding-top: min(72px, 8vh);
   z-index: 100;
 }
 
@@ -1291,7 +1292,7 @@ code {
 
 .np-StartColumns {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 420px));
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 420px));
   gap: 40px;
 }
 
@@ -1718,6 +1719,15 @@ code {
   border-bottom: 1px solid var(--line);
 }
 
+/* Below 800 px wide a setting's control stands under its name, which beside it had 88 px at 720 px, a 1440 px page at
+   200 %, and 19 px at 320 px (WCAG 2.2 1.4.4, 1.4.10). */
+@media (width < 800px) {
+  .np-SettingsSection .np-Field-inline {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 6px;
+  }
+}
+
 .np-FieldText {
   display: grid;
   gap: 2px;
@@ -1785,8 +1795,8 @@ code {
   grid-column: 1 / -1;
 }
 
-/* In one column, below 600 px, the buttons, words and colours stand one under the other. */
-@media (width < 600px) {
+/* In one column, as the settings' controls below 800 px, the buttons, words and colours stand one under the other. */
+@media (width < 800px) {
   .np-ThemeColours {
     display: flex;
     flex-direction: column;

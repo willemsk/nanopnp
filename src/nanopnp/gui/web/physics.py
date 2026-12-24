@@ -696,10 +696,15 @@ class PhysicsModel(BuiltModel):
             built = self._own_model()
         if built is None:
             return resolved, {}, {}
-        words = {current_density_name(ion): f"Current density of {ion}" for ion in built.species}
+        words = {
+            current_density_name(ion): f"Current density of {ion_text(ion)}"
+            for ion in built.species
+        }
         for field in built.fields:
             ion = field.name.removeprefix("c_")
-            said = f"Concentration of {ion}" if ion != field.name else field.name.capitalize()
+            said = field.name.capitalize()
+            if ion != field.name:
+                said = f"Concentration of {ion_text(ion)}"
             words[attribute_name(field.name)] = FIELD_WORDS.get(field.name, said)
         return resolved, field_keys(built), words
 

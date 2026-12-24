@@ -28,6 +28,7 @@ import {
   TextField,
   Tooltip,
   TooltipTrigger,
+  useFilter,
 } from "react-aria-components";
 import { notices } from "../platform/notices";
 import { reasonOf } from "../platform/words";
@@ -263,6 +264,10 @@ function shownNumber(value: FieldSpec["value"], digits: number | undefined): str
   if (typeof value !== "number") return String(value);
   return String(digits === undefined ? value : Number(value.toFixed(digits))).replace(/-/g, "\u2212");
 }
+
+/** A choice's label as a keyboard types it, for the search a list makes of what is typed: its minus is U+2212, which no
+ * keyboard has. */
+const typable = (label: string): string => label.replace(/\u2212/g, "-");
 
 /** A value as the field holds it while the user moves it, the field's own again whenever a read brings another. */
 function useHeld<T>(given: T): [T, (value: T) => void] {
@@ -582,7 +587,7 @@ function Control({
                   key={choice.value}
                   id={choice.value}
                   className="np-Option"
-                  textValue={choice.held ? `${choice.label}, ${choice.held}` : choice.label}
+                  textValue={typable(choice.held ? `${choice.label}, ${choice.held}` : choice.label)}
                 >
                   {choice.label}
                   {choice.held && (
@@ -626,9 +631,11 @@ function SearchControl({
   inputId: string;
 }) {
   const held = Boolean(field.held);
+  const { contains } = useFilter({ sensitivity: "base" });
   return (
     <ComboBox
       className="np-ComboBox"
+      defaultFilter={(label, typed) => contains(typable(label), typable(typed))}
       selectedKey={field.value === null ? null : String(field.value)}
       onSelectionChange={(key) => key !== null && commit(String(key))}
       isDisabled={held}

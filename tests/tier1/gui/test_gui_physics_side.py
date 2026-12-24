@@ -863,8 +863,10 @@ def test_ver118_k_names_lists_the_fields_where_the_shown_study_does_not_resolve(
     rows = {row[2]: row for row in scene["rows"]}
     assert rows["Electric potential"] == ["phi", "phi", "Electric potential", "V"]
     assert rows["Flow velocity"][:2] == ["u_r, u_z", "u_r, u_z"]
-    assert rows["Flow velocity"][3] == "m/s"
-    assert rows["Concentration of Na+"][3] == "mol/m\u00b3"
+    # Units and ions as every other screen writes them: a power raised, an ion's charge too.
+    assert rows["Flow velocity"][3] == "m s\u207b\u00b9"
+    assert rows["Concentration of Na\u207a"][3] == "mol m\u207b\u00b3"
+    assert "Current density of Cl\u207b" in rows
     assert len(scene["notes"]) == 1
     assert scene["notes"][0].startswith("The shown study is blocked with this model.")
 
