@@ -648,7 +648,10 @@ export class Furniture {
     const figure = made("figure", "np-map-bar");
     figure.dataset.bar = name;
     const title = bar.unit ? `${bar.quantity} (${bar.unit})` : bar.quantity;
-    figure.append(made("figcaption", "np-map-bar-title", title));
+    // The unit is not broken across two lines, as a bar's ends keep theirs.
+    const caption = made("figcaption", "np-map-bar-title", bar.unit ? `${bar.quantity} ` : title);
+    if (bar.unit) caption.append(made("span", "np-map-bar-unit", `(${bar.unit})`));
+    figure.append(caption);
     const strip = made("div", "np-map-bar-strip");
     const table = scene.table(look.theme === "dark" ? bar.dark : bar.light);
     strip.style.background = gradient(table, below ? "right" : "top");

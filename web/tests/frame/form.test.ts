@@ -172,6 +172,34 @@ test("test_ver125_m_a_number_typed_alone_is_sent_with_the_unit_its_box_reads_it_
   expect(await sent("panes.list", "2 * v, 300")).toBe("2 * v, 300 mol/m^3");
 });
 
+test("test_ver125_p_a_choice_with_a_minus_is_found_by_the_hyphen_typed", async () => {
+  // The label's minus is U+2212, which no keyboard has: a list that looks for it alone finds no negative choice.
+  const { fields } = section(page);
+  const choices = [
+    { value: "0.05", label: "0.05" },
+    { value: "-0.05", label: "\u22120.05" },
+  ];
+  const mode = fields.find((each) => each.id === "panes.mode");
+  Object.assign(mode ?? {}, { value: "0.05", choices });
+  fields.push({ ...mode, id: "panes.found", label: "Found", search: true } as (typeof fields)[0]);
+  page.changed("panes:form");
+  await found(`${SERVED} [data-field='panes.found'] input`);
+  const chosen = async (count: number): Promise<unknown> => {
+    await eventually(() => page.writes.length).toBe(count);
+    return page.writes.at(-1)?.values;
+  };
+  one("panes.mode", "button").focus();
+  await userEvent.keyboard("{Enter}");
+  await eventually(() => all("[role='option']")).toHaveLength(2);
+  await userEvent.keyboard("-0.05");
+  await userEvent.keyboard("{Enter}");
+  expect(await chosen(1)).toMatchObject({ field: "panes.mode", value: "-0.05" });
+  await userEvent.fill(one("panes.found", "input"), "-0.05");
+  await eventually(() => all("[role='option']").map((each) => each.textContent)).toEqual(["\u22120.05"]);
+  await userEvent.keyboard("{ArrowDown}{Enter}");
+  expect(await chosen(2)).toMatchObject({ field: "panes.found", value: "-0.05" });
+});
+
 /** Each group of the form's table: whether it is folded, as its header says too, and its rows shown. */
 const groups = () =>
   [...part("[data-table='parts']").querySelectorAll<HTMLElement>("[data-group]")].map((group) => ({

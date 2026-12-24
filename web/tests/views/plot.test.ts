@@ -180,20 +180,22 @@ test("test_ver118_p_a_muted_series_is_drawn_faded_and_its_key_says_not_applied",
   const { series } = sceneOf("gallery/chart?which=muted");
   const labels = (muted: boolean): string[] =>
     series.filter((each) => Boolean(each.muted) === muted).map((each) => each.label);
-  const faded = new Map(graph(view).data.map((trace) => [trace.name, trace.opacity ?? 1]));
+  // A joined name takes a line for each curve.
+  const inOne = (name: string | null | undefined): string => (name ?? "").replace(/<br>|\s/g, "");
+  const faded = new Map(graph(view).data.map((trace) => [inOne(trace.name), trace.opacity ?? 1]));
   const keyed = new Map(
     [...graph(view).querySelectorAll(".legend .traces")].map((entry) => [
-      entry.querySelector(".legendtext")?.textContent,
+      inOne(entry.querySelector(".legendtext")?.textContent),
       Number(getComputedStyle(entry.querySelector(".layers") ?? entry).opacity),
     ]),
   );
   expect(labels(true).length).toBeGreaterThan(0);
   for (const label of labels(true)) {
     expect(label).toMatch(/not applied$/);
-    expect(faded.get(label)).toBeCloseTo(0.35, 9);
-    expect(keyed.get(label)).toBeLessThan(1);
+    expect(faded.get(inOne(label))).toBeCloseTo(0.35, 9);
+    expect(keyed.get(inOne(label))).toBeLessThan(1);
   }
-  for (const label of labels(false)) expect(faded.get(label)).toBe(1);
+  for (const label of labels(false)) expect(faded.get(inOne(label))).toBe(1);
 });
 
 test("test_ver125_o_a_rules_words_are_whole_beside_its_line_and_left_of_one_near_the_edge", async () => {
@@ -222,6 +224,42 @@ test("test_ver125_o_a_rules_words_are_whole_beside_its_line_and_left_of_one_near
   const far = await standing(low + 0.98 * (high - low));
   expect(far.whole).toBe(true);
   expect(far.text.right).toBeLessThanOrEqual(far.line.right + 1);
+});
+
+test("test_ver125_o_an_axis_writes_a_power_of_ten_and_its_boxes_hold_their_unit_beside_them", async () => {
+  // Plotly's own way writes 1.5 × 10⁻¹⁵ as *1.5f* and 20 000 as *20k*, which beside a unit read as its prefix.
+  const chart = sceneOf("gallery/chart?which=iv");
+  const own = chart.series.map((each) => [...each.y]);
+  chart.panels[0].y.range = null;
+  const ticksAt = async (factor: number): Promise<string[]> => {
+    for (const [at, each] of chart.series.entries())
+      each.y = own[at].map((value) => (value === null ? null : value * factor));
+    const view = await plot("chart", { which: "iv" });
+    const texts = graph(view).querySelectorAll(".yaxislayer-above .ytick text");
+    return [...texts].map((each) => (each.textContent ?? "").replaceAll("\u200b", ""));
+  };
+  expect(await ticksAt(1e-15)).toContain("1.5×10−15");
+  expect(await ticksAt(1e4)).toContain("15000");
+  const view = await plot("chart", { which: "iv" });
+  const axes = view.handle.properties?.()?.sections.find((each) => each.title === "Axes")?.fields ?? [];
+  expect(axes.map((each) => [each.label, each.unit])).toEqual([
+    ["bias, from", "mV"],
+    ["bias, to", "mV"],
+    ["current, from", "nA"],
+    ["current, to", "nA"],
+  ]);
+});
+
+test("test_ver125_o_a_joined_name_of_a_plots_key_takes_a_line_for_each_curve", async () => {
+  const chart = sceneOf("gallery/chart?which=iv");
+  chart.series = [0, 1].map((at) => ({ ...chart.series[0], id: `own-${at}`, label: ["one", "two; three; four"][at] }));
+  const view = await plot("chart", { which: "iv" });
+  const lines = (entry: Element): (string | null)[] =>
+    [...entry.querySelectorAll("tspan.line")].map((each) => each.textContent);
+  await eventually(() => all<Element>(view, ".legend .legendtext").map(lines)).toEqual([
+    [],
+    ["two;", "three;", "four"],
+  ]);
 });
 
 // -- (u): the zoom, the pan and the key -----------------------------------------------------------------------------

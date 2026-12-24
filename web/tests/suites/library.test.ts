@@ -2,7 +2,7 @@
 // matrix, the tidy of unused models, and the chooser that puts a model into a study.
 
 import { beforeAll, beforeEach, expect, test } from "vitest";
-import { commands, userEvent } from "vitest/browser";
+import { commands, userEvent, page as window_ } from "vitest/browser";
 import type { TableScene } from "../../src/scenes";
 import { press } from "../browser";
 import { all, dialogFocused, eventually, first, focused, found, named, nameOf, pressed, settled } from "../frame/frame";
@@ -576,4 +576,15 @@ test("test_ver120_k_study_setup_says_continuation_is_off_and_turns_the_ladder_on
     ["project", TUBE],
   ]);
   expect(page.errors).toEqual([]);
+});
+
+// Last: before the other tests of the chooser, it made one or two of them miss a press; the cause is not found.
+test("test_ver120_k_the_choosers_parts_stand_one_under_the_other_on_a_page_of_320_by_256_px", async () => {
+  await window_.viewport(320, 256);
+  await choose();
+  const box = (name: string): DOMRect => first(`${CHOOSER} .np-library-${name}`).getBoundingClientRect();
+  expect(box("candidates").top).toBeGreaterThanOrEqual(box("sources").bottom);
+  expect(box("differences").top).toBeGreaterThanOrEqual(box("candidates").bottom);
+  await userEvent.keyboard("{Escape}");
+  await chooserLeaves();
 });

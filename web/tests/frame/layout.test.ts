@@ -288,6 +288,19 @@ async function opened(...names: string[]): Promise<void> {
   await settled(page);
 }
 
+test("test_ver102_q_a_press_in_a_view_that_kept_the_focus_makes_it_active_again", async () => {
+  // A press on the other view's tab leaves the focus where it was, so the second press here moves no focus.
+  await besideOneWithAForm();
+  const view = (): HTMLElement => first("[data-own='formed']");
+  await press(view);
+  await eventually(active).toMatch(/^own:formed/);
+  await press(() => first("[role='tab'][title='plain']"));
+  await eventually(active).toMatch(/^own:plain/);
+  expect(view().contains(document.activeElement)).toBe(true);
+  await press(view);
+  await eventually(active).toMatch(/^own:formed/);
+});
+
 test("test_ver102_q_close_view_closes_the_active_view_and_its_area_shows_the_next", async () => {
   await opened("1", "2", "3");
   await userEvent.keyboard("{Control>}{Alt>}w{/Alt}{/Control}");

@@ -3149,7 +3149,7 @@ def _vector_name(key: str) -> str:
         return "velocity u"
     species = key.removeprefix("j_").removesuffix("_A_m2")
     if key.startswith("j_") and key.endswith("_A_m2") and species:
-        return f"{species} current density j"
+        return f"{ion_label(species)} current density j"
     return quantity_name(key)
 
 

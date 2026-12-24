@@ -66,8 +66,8 @@
       },
       {
        "id": "c_Na",
-       "label": "Concentration of Na+",
-       "lines": ["c_Na, mol/m³"],
+       "label": "Concentration of Na⁺",
+       "lines": ["c_Na, mol m⁻³"],
        "fields": [
         {"id": "physics.names.c_Na", "label": "Name of c_Na", "kind": "text", "value": null, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
        ],
@@ -77,8 +77,8 @@
       },
       {
        "id": "c_Cl",
-       "label": "Concentration of Cl-",
-       "lines": ["c_Cl, mol/m³"],
+       "label": "Concentration of Cl⁻",
+       "lines": ["c_Cl, mol m⁻³"],
        "fields": [
         {"id": "physics.names.c_Cl", "label": "Name of c_Cl", "kind": "text", "value": null, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
        ],
@@ -89,7 +89,7 @@
       {
        "id": "u",
        "label": "Flow velocity",
-       "lines": ["u, m/s"],
+       "lines": ["u, m s⁻¹"],
        "fields": [
         {"id": "physics.names.u", "label": "Name of u", "kind": "text", "value": null, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
        ],
@@ -110,8 +110,8 @@
       },
       {
        "id": "j_Na",
-       "label": "Current density of Na+",
-       "lines": ["j_Na, A/m²"],
+       "label": "Current density of Na⁺",
+       "lines": ["j_Na, A m⁻²"],
        "fields": [
         {"id": "physics.names.j_Na", "label": "Name of j_Na", "kind": "text", "value": null, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
        ],
@@ -121,8 +121,8 @@
       },
       {
        "id": "j_Cl",
-       "label": "Current density of Cl-",
-       "lines": ["j_Cl, A/m²"],
+       "label": "Current density of Cl⁻",
+       "lines": ["j_Cl, A m⁻²"],
        "fields": [
         {"id": "physics.names.j_Cl", "label": "Name of j_Cl", "kind": "text", "value": null, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
        ],

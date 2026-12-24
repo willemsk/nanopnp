@@ -3,8 +3,8 @@ id: REV-8.16-1
 title: A press in a view that kept the focus does not make it the active view again
 area: interface
 severity: low
-status: open
-ruling: none; owned by Phase 8, for WP8.16's audit
+status: fixed
+ruling: WP8.16's item 23
 ---
 
 # REV-8.16-1: a press in a view that kept the focus does not make it the active view again
@@ -20,3 +20,6 @@ opens was tried.
 
 *Recommendation:* call `setActive` on a press in a view too, beside the dock's `focusin` in
 `web/src/platform/workspace.ts`, with a component test of the two presses.
+
+**Fixed in WP8.16, item 23.** `workspace.ts` makes a view active on a press in it too; VER-102 (q) in
+`web/tests/frame/layout.test.ts` presses the view, the other's tab and the view again.

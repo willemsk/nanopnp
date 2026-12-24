@@ -34,7 +34,7 @@ from nanopnp.gui.web.physics import (
     held_chosen,
     hold_chosen,
 )
-from nanopnp.gui.web.plane import ROLE_TITLES, SOLID_PICK, ion_text, mesh_stored
+from nanopnp.gui.web.plane import ROLE_TITLES, SOLID_PICK, ion_text, mesh_stored, unit_text
 from nanopnp.gui.web.screens import CORRECTED, SUITES
 from nanopnp.gui.web.study import StudyModel
 from nanopnp.gui.workbench import scenes
@@ -1046,9 +1046,7 @@ class _Form:
             )
         rows = []
         for key, name in library.items():
-            unit = unit_of(key)
-            said = words.get(key, key)
-            rows.append(self.name_row(name, said, table, unit.symbol if unit else None))
+            rows.append(self.name_row(name, words.get(key, key), table, _unit(key) or None))
         for name in table:
             if name not in library.values():
                 rows.append(self.name_row(name, None if library else UNLISTED, table))
@@ -1216,7 +1214,7 @@ def _components(name: str, count: int) -> str:
 
 def _unit(key: str) -> str:
     unit = unit_of(key)
-    return "" if unit is None else unit.symbol
+    return "" if unit is None else unit_text(unit.symbol)
 
 
 # Return the field a part picked on the Conditions map sets, or None for one that sets none.

@@ -364,7 +364,12 @@
       "steps": [
         "@reset",
         "@protonation",
-        "[data-region=\"properties\"] section[aria-label=\"Record\"] [data-fold]",
+        {
+          "focus": "[data-region=\"properties\"] section[aria-label=\"Record\"] [data-fold]"
+        },
+        {
+          "press": "Enter"
+        },
         { "wait": 300 }
       ]
     },

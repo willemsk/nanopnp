@@ -81,7 +81,7 @@
     {
       "id": "plot-export",
       "server": "solved",
-      "steps": ["@reset", { "execute": "gallery:iv" }, { "drawn": "views:plot?source=gallery%2Fchart&which=iv" }, "[data-view-id=\"views:plot?source=gallery%2Fchart&which=iv\"] button[data-tool=\"export\"]", { "wait": 300 }]
+      "steps": ["@reset", { "execute": "gallery:iv" }, { "drawn": "views:plot?source=gallery%2Fchart&which=iv" }, { "focus": "[data-view-id=\"views:plot?source=gallery%2Fchart&which=iv\"] button[data-tool=\"export\"]" }, { "press": "Enter" }, { "wait": 300 }]
     },
     {
       "id": "table-sorted",

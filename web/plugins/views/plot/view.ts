@@ -177,6 +177,10 @@ function axisLayout(
     zeroline: false,
     fixedrange: false,
     automargin: true,
+    // A power of ten for a very small or large number, and else every digit: Plotly's own way writes 10⁻¹⁵ as an f after
+    // the number and a thousand as a k, which read as a unit's prefix.
+    exponentformat: "power",
+    minexponent: 5,
     ...(axis.range ? { autorange: false } : {}),
   };
   if (axis.scale === "log") {
@@ -278,7 +282,8 @@ function figure(
     return {
       type: "scatter",
       mode: each.joined === false ? "markers" : each.marks ? "lines+markers" : "lines",
-      name: each.label,
+      // A joined name, as four curves in one, takes a line for each: on one line it left the plot 40 to 190 px.
+      name: each.label.replaceAll("; ", ";<br>"),
       legend: `legend${suffix(each.panel)}`,
       legendgroup: `${each.panel}\u0000${key}`,
       showlegend: first,
@@ -433,6 +438,8 @@ function figure(
     paper_bgcolor: background,
     plot_bgcolor: background,
     font: { color: ink, family: font },
+    // The decimal point alone: a thousand has no comma, as nowhere in the workbench.
+    separators: ".",
     // A plot of two series or more keys them in each of its panels, a panel of one series too (WB-85).
     showlegend: keys,
     dragmode: over.mode,
@@ -988,8 +995,10 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   const moving = follows ? movingAt(follows.cut) : undefined;
   if (follows && moving !== undefined) void source.read({ [follows.parameter]: moving });
 
-  // An axis's two boxes: each end typed in the axis's own values, the other end kept as drawn.
+  // An axis's two boxes: each end typed in the axis's own values, the other end kept as drawn, and the unit that ends
+  // the axis's title in brackets beside the box.
   const axisFields = (each: AxisOf): Field[] => {
+    const [, name, unit] = /^(.+) \(([^()]+)\)$/.exec(each.axis.label) ?? [undefined, each.axis.label, undefined];
     const range = rangeOf(each);
     const setEnd = (end: 0 | 1, value: number): void => {
       if (each.axis.scale === "log" && value <= 0) throw new Error("A log axis holds values above zero: value > 0.");
@@ -1003,8 +1012,9 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     };
     return ([0, 1] as const).map((end) => ({
       id: `axis:${each.key}:${end === 0 ? "low" : "high"}`,
-      label: `${each.axis.label}, ${end === 0 ? "from" : "to"}`,
+      label: `${name}, ${end === 0 ? "from" : "to"}`,
       kind: "number",
+      unit,
       value: range === null ? null : shown(range[end]),
       changed: over.ranges[each.key] === undefined ? undefined : "value",
       help: "The range the plot shows along this axis. A zoom, a pan and the wheel set it too.",

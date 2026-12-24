@@ -1,9 +1,10 @@
-// VER-102 (h) and (w), on the page's side, over the recorded answers of the workbench with no project: the settings set
-// away from their defaults listed alone, and the glossary's markers.
+// VER-102 (h), (q) and (w), on the page's side, over the recorded answers of the workbench with no project: the settings
+// on a small page, those set away from their defaults listed alone, and the glossary's markers.
 
 import { beforeAll, beforeEach, expect, test } from "vitest";
+import { page as window_ } from "vitest/browser";
 import { type OpenPage, openPage } from "../page";
-import { all, button, eventually, found, named, pressed } from "./frame";
+import { all, button, eventually, first, found, named, pressed } from "./frame";
 import { markersNamed, openedByItsMarker } from "./glossary";
 
 let page: OpenPage;
@@ -13,6 +14,20 @@ beforeAll(async () => {
 beforeEach(() => page.fresh());
 
 const listed = (): (string | undefined)[] => all(".np-SettingRow [data-field]").map((each) => each.dataset.field);
+
+test("test_ver102_q_the_settings_end_on_a_page_of_320_by_256_px_each_control_under_its_whole_name", async () => {
+  // A page of 1280 x 1024 px at 400 % (WCAG 2.2 1.4.10).
+  await window_.viewport(320, 256);
+  await page.execute("app:settings");
+  await button("Appearance and accessibility");
+  const field = await found("[role='dialog'] [data-field='density']");
+  const name = field.querySelector<HTMLElement>(".np-FieldText") as HTMLElement;
+  const control = field.querySelector<HTMLElement>(".np-SelectButton") as HTMLElement;
+  expect(control.getBoundingClientRect().top).toBeGreaterThanOrEqual(name.getBoundingClientRect().bottom);
+  const text = first(".np-Label", field);
+  expect(text.scrollWidth).toBeLessThanOrEqual(text.clientWidth);
+  expect(first(".np-SettingsSheet").getBoundingClientRect().bottom).toBeLessThanOrEqual(256);
+});
 
 test("test_ver102_w_modified_only_lists_the_setting_set_away_from_its_default_alone", async () => {
   page.answers["write/frame/setting"] = ({ id, value }: Record<string, unknown>) => {

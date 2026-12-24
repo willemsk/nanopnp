@@ -511,9 +511,9 @@ symbol or test it read, and changes no file.
 - [x] 21. The four states under *SI*, `docs/guide/workbench.md`'s settings (D4); done when VER-125 (n) in
   `tests/gui/suites/test_gui_physics.py` and the land's push gate pass. **Executor:** main
 - [x] 22. Close part 3 (D10); done when it lands and its pull request is open. **Executor:** main
-- [ ] 23. The kit over the nine states files, each fault fixed, `docs/design/audit/wp8.16.json` (D1, D8); done when
+- [x] 23. The kit over the nine states files, each fault fixed, `docs/design/audit/wp8.16.json` (D1, D8); done when
   the code and review say so, and each test file of a fixed fault passes. **Executor:** main
-- [ ] 24. The criteria's walk, `docs/design/audit/wp8.16-criteria.md`, QR-16's row of the traceability matrix (D1);
+- [x] 24. The criteria's walk, `docs/design/audit/wp8.16-criteria.md`, QR-16's row of the traceability matrix (D1);
   done when the code and review say so. **Executor:** main
 - [ ] 25. The ledger's walk, `docs/design/audit/wp8.16-ledger.md`, `audit-ledger.md`'s status line (D9); done when
   the code and review say so. **Executor:** four `general-purpose` workers on Sonnet at high, one a group of
