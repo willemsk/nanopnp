@@ -125,7 +125,7 @@ class Draft:
         names = {each.name for each in fields(self)}
         for name, value in values.items():
             if name not in names:
-                raise InvalidValueError(f"Prepare holds no value {name!r}.")
+                raise InvalidValueError(f"Prepare holds no value {name}.")
             setattr(self, name, value)
 
     def flip(self) -> None:

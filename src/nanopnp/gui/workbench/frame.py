@@ -41,7 +41,7 @@ from nanopnp.gui.web.library import free_name, ladder_line, steps_without_ladder
 from nanopnp.gui.web.misread import misread_at
 from nanopnp.gui.web.numbers import Style, Units, size_text, typeset
 from nanopnp.gui.web.queue import Entry
-from nanopnp.gui.web.study import QueuePlaces, StudyModel, named_model
+from nanopnp.gui.web.study import QueuePlaces, StudyModel, named_model, text_of
 from nanopnp.gui.web.tree import MarksView, TreeView, marks, named_models, project_tree
 from nanopnp.gui.workbench.events import Events
 from nanopnp.gui.workbench.follow import TOPICS_OF
@@ -745,7 +745,7 @@ class FrameSide:
         """Return the log's lines from the ``after``-th on."""
         if not after.isdecimal():
             raise InvalidValueError(
-                f"The log's lines are read after a line's number, not {after!r}."
+                f"The log's lines are read after a line's number, not {text_of(after)}."
             )
         start = int(after)
         held = self.opened.bench.queue
@@ -878,7 +878,7 @@ class FrameSide:
         """
         declared = settings.SETTINGS.get(id)
         if declared is None:
-            raise UnknownNameError(f"No setting {id!r} is declared.")
+            raise UnknownNameError(f"No setting {id} is declared.")
         reason = _setting_held(id)
         if reason is not None:
             raise InvalidValueError(reason)
@@ -908,7 +908,7 @@ class FrameSide:
                 raise InvalidValueError(said(error.errors()[0])) from None
             settings.save(changed)
         else:
-            raise InvalidValueError(f"A setting's scope is user or project, not {scope!r}.")
+            raise InvalidValueError(f"A setting's scope is user or project, not {text_of(scope)}.")
         self.opened.reload_settings()
         context.changed("frame:settings")
         context.changed("frame:changes")
@@ -1390,7 +1390,7 @@ def register(
         found = WORKBENCH_PLUGINS.find(name)
         if found is not None and found.package != "nanopnp":
             raise InvalidValueError(
-                f"The workbench plugin {name!r} of {found.package} {found.version} takes a name "
+                f"The workbench plugin {name} of {found.package} {found.version} takes a name "
                 "the workbench keeps for itself."
             )
     if WORKBENCH_PLUGINS.find(NAME) is not None:

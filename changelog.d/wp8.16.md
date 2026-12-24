@@ -14,6 +14,8 @@
   - Under the *SI* units, a variable declared in mM reads in mol m⁻³.
   - A colour range typed on a map with a logarithmic scale leaves the scale logarithmic.
   - A quoted number in a model's file, as `concentration_M: "0.15"`, shows in its box, which stood empty.
+  - The workbench's refusals name an item, a field or a value in plain words, without Python's quotes and without
+    `None`.
   - *Copy LaTeX* of a table or a plot gives text that pdfLaTeX takes: minus signs, thin spaces, `×`, `·`, `°`, `µ`, `Å`,
     Greek letters, and raised and lowered signs are written as LaTeX commands.
   - Reading a run at many points on a coarse mesh takes less time and memory.

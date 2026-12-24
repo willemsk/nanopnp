@@ -181,7 +181,7 @@ def register_own(static: Path = STATIC, opened: Opened | None = None) -> None:
             WORKBENCH_PLUGINS.remove(each.name)
         elif found is not None:
             raise InvalidValueError(
-                f"The workbench plugin {each.name!r} of {found.package} {found.version} takes the "
+                f"The workbench plugin {each.name} of {found.package} {found.version} takes the "
                 "name of one of the workbench's own."
             )
         described = json.loads(manifest.read_text(encoding="utf-8"))
@@ -190,7 +190,7 @@ def register_own(static: Path = STATIC, opened: Opened | None = None) -> None:
         for kind in kinds:
             if kind.kind not in ITEM_KINDS:
                 raise InvalidValueError(
-                    f"The workbench's own plugin {each.name!r} declares the kind {kind.kind!r}, "
+                    f"The workbench's own plugin {each.name} declares the kind {kind.kind}, "
                     f"which is none of the library's: {', '.join(ITEM_KINDS)}."
                 )
         WORKBENCH_PLUGINS.register(
@@ -383,7 +383,7 @@ def _call(
     handler = None if found is None else getattr(found, kind).get(name)
     noun = "read" if kind == "reads" else "write"
     if handler is None:
-        return _refusal(f"The workbench plugin {plugin!r} has no {noun} {name!r}.", 404)
+        return _refusal(f"The workbench plugin {plugin} has no {noun} {name}.", 404)
     unbound = _unbound(handler, context, parameters)
     if unbound is not None:
         return _refusal(f"The {noun} {plugin}/{name} cannot take these values: {unbound}.", 422)
@@ -538,7 +538,7 @@ def install(
             target = (folder / path).resolve()
             if target.is_relative_to(folder) and target.is_file():
                 return plugin_files.file_response(target, target.stat(), request.scope)
-        return _refusal(f"The workbench plugin {name!r} has no file {path!r}.", 404)
+        return _refusal(f"The workbench plugin {name} has no file {path}.", 404)
 
     @app.get("/api/read/{plugin}/{name}")
     async def read(plugin: str, name: str, request: Request) -> Response:

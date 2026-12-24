@@ -23,7 +23,7 @@ from nanopnp.gui.web.fields import FIELDS, keeps_unit, label_of, plain
 from nanopnp.gui.web.library import value_words
 from nanopnp.gui.web.misread import misread_at
 from nanopnp.gui.web.numbers import typeset
-from nanopnp.gui.web.study import is_number, path_symbol, scaled, text_at, value_at_box
+from nanopnp.gui.web.study import is_number, path_symbol, scaled, text_at, text_of, value_at_box
 from nanopnp.gui.workbench import scenes
 from nanopnp.gui.workbench.forms import (
     READS,
@@ -326,13 +326,13 @@ def typed(path: str, value: object, look: Look) -> Any:  # noqa: ANN401 - a fiel
         return None
     if spec.kind == "switch":
         if not isinstance(value, bool):
-            raise InvalidValueError(f"{spec.label} is on or off, not {value!r}.")
+            raise InvalidValueError(f"{spec.label} is on or off, not {text_of(value)}.")
         return value
     if spec.kind == "number":
         if isinstance(value, str):
             return number_typed(value, path)
         if not isinstance(value, int | float) or isinstance(value, bool):
-            raise InvalidValueError(f"{spec.label} is a number, not {value!r}.")
+            raise InvalidValueError(f"{spec.label} is a number, not {text_of(value)}.")
         with_unit(path, value, look)
         return value
     return str(value)
@@ -490,7 +490,7 @@ class Exposing:
     def expose(self, model: Named, value: object) -> None:
         """List ``value``, a case path, among the values the model exposes."""
         if not isinstance(value, str) or value not in exposable_paths(self.kind):
-            raise InvalidValueError(f"A {self.kind} model cannot expose {value!r}.")
+            raise InvalidValueError(f"A {self.kind} model cannot expose {text_of(value)}.")
         model.project.models.set_exposed(self.kind, model.name, value, True)
 
     def unexpose(self, model: Named, path: str) -> None:
@@ -502,7 +502,7 @@ class Exposing:
         _, path, part = field.split(":", 2) if field.count(":") == 2 else ("", "", "")
         entry = next((each for each in exposed(self.kind, model) or () if each.path == path), None)
         if entry is None:
-            raise InvalidValueError(f"The model does not expose {path!r}.")
+            raise InvalidValueError(f"The model does not expose {label_of(path)}.")
         if part == "name":
             label = None if value is None else str(value).strip()
             if label == "":
@@ -512,12 +512,12 @@ class Exposing:
             )
             return
         if part not in ("low", "high"):
-            raise InvalidValueError(f"An exposed value has no {part!r}.")
+            raise InvalidValueError(f"An exposed value has no {part}.")
         with_unit(path, value, look)
         if isinstance(value, str):
             value = number_typed(value, path)
         if value is not None and (not isinstance(value, int | float) or isinstance(value, bool)):
-            raise InvalidValueError(f"An end of a range is a number, not {value!r}.")
+            raise InvalidValueError(f"An end of a range is a number, not {text_of(value)}.")
         low, high = entry.span or (None, None)
         typed_end = None if value is None else float(value)
         low, high = (typed_end, high) if part == "low" else (low, typed_end)

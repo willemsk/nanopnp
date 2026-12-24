@@ -1329,7 +1329,7 @@ def _near_rows(model: MesoModel, look: MesoLook) -> Residues:
     if look.point is None:
         note = (
             "Probe a point of the map to name the residues whose atoms reach it first at any "
-            "angle about the axis, each by its distance in its own atom's kernel width."
+            "angle about the axis. Each has its distance in its own atom's kernel width."
         )
         return Residues(DENSITY_COLUMNS, ("", ""), (), note)
     found = near(model, *look.point)

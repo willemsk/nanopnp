@@ -41,8 +41,8 @@ GLOSSARY: tuple[Term, ...] = (
     ),
     Term(
         "Blocked",
-        "A build a check stops, or a value the library declines at its field, shown with the "
-        "rule, the value, the case path and a remedy.",
+        "A build a check stops, or a value the library declines at its field. It is shown with "
+        "the rule, the value, the case path and a remedy.",
         "WB-12, WB-40",
     ),
     Term(
@@ -83,8 +83,8 @@ GLOSSARY: tuple[Term, ...] = (
     ),
     Term(
         "Data node",
-        "A node of the tree of results naming what a plot group draws: a run, a sweep's runs, two "
-        "runs compared or a revolution about the axis.",
+        "A node of the tree of results naming what a plot group draws. It is a run, a sweep's "
+        "runs, two runs compared or a revolution about the axis.",
         "WB-54",
     ),
     Term(
@@ -121,7 +121,7 @@ GLOSSARY: tuple[Term, ...] = (
     ),
     Term(
         "Kernel sharpness",
-        "The factor that sets each atom's kernel width from its radius: the width is the "
+        "The factor that sets each atom's kernel width from its radius. The width is the "
         "sharpness times the radius, for the density and for the charge alike.",
         "PHY-16",
     ),
@@ -177,8 +177,8 @@ GLOSSARY: tuple[Term, ...] = (
     ),
     Term(
         "Plot group",
-        "A node of the tree of results that draws one view of its data: a 2D map with its "
-        "layers, a 1D plot or a 3D revolution.",
+        "A node of the tree of results that draws one view of its data. The view is a 2D map "
+        "with its layers, a 1D plot or a 3D revolution.",
         "WB-54, WB-56",
     ),
     Term(
@@ -229,8 +229,8 @@ GLOSSARY: tuple[Term, ...] = (
     Term(
         "SICN",
         "A mesh triangle's quality, its signed inverse condition number. It is 4√3 times the area "
-        "over the sum of the sides squared: 1 for an equilateral triangle, 0 for a flat one and "
-        "negative for one turned over.",
+        "over the sum of the sides squared. It is 1 for an equilateral triangle, 0 for a flat one "
+        "and negative for one turned over.",
         "WB-41",
     ),
     Term("Store", "Where artefacts are kept, keyed by their hash."),
@@ -248,7 +248,7 @@ GLOSSARY: tuple[Term, ...] = (
     ),
     Term(
         "Sweep",
-        "A study run over lists of values: each point sets one value or more of the study and "
+        "A study run over lists of values. Each point sets one value or more of the study and "
         "is a run of its own in the queue.",
         "WB-46",
     ),
@@ -272,8 +272,8 @@ GLOSSARY: tuple[Term, ...] = (
     ),
     Term(
         "Variable",
-        "A name a study defines with a value or an expression and its unit, which a value of the "
-        "case can be set to and a sweep can vary.",
+        "A name a study defines with a value or an expression and its unit. A value of the case "
+        "can be set to it, and a sweep can vary it.",
         "WB-46",
     ),
     Term(

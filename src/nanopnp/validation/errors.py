@@ -673,7 +673,16 @@ _PAYLOAD_NAME = (
     "the first argument is the name of the payload, which its template puts in a sentence"
 )
 
+_SOURCE = "a term's source lists the clauses it comes from, which no screen shows"
+
 STYLE_EXEMPT: dict[str, str] = {
+    "gui/web/background.py:<module>: semicolon": "a line of Python that a process runs, no message",
+    "gui/web/fields.py:<module>: code": "a pattern that takes the identifiers out of a message",
+    "gui/web/fields.py:<module>: semicolon": "a pattern of the brackets round the identifiers",
+    "gui/web/glossary.py:<module>: code": _SOURCE,
+    "gui/web/glossary.py:<module>: semicolon": _SOURCE,
+    "gui/web/server.py:with_cookie: semicolon": "an HTTP header, whose parts a semicolon parts",
+    "gui/web/study.py:_unread_words: repr": "the library's own words, found to be taken out",
     "gui/web/selftest.py:_exercise_mesh: capital": _PAYLOAD_NAME,
     "gui/web/selftest.py:_exercise_mesh: stop": _PAYLOAD_NAME,
     "io/expressions.py:_admit: capital": _REFUSE_FRAGMENT,
@@ -700,6 +709,11 @@ FORM_SENTENCES: frozenset[str] = frozenset(
 
 FORM_NAMES: frozenset[str] = frozenset({"label", "title"})
 """The keyword arguments whose texts the workbench shows as names, which hold ``NAME_RULES``."""
+
+LITERAL_RULES: frozenset[str] = frozenset({"semicolon", "modal", "code", "possessive"})
+"""The rules every other literal text of two words or more under ``gui/`` holds, whichever way it
+reaches a form: through a constant, a variable or a position. One that ends as a sentence holds
+``length`` too, and any other, which may be a name, ``clause``."""
 
 NAME_RULES: frozenset[str] = frozenset({"semicolon", "modal", "code", "possessive", "clause"})
 """The rules a name holds: a noun phrase, neither a clause nor named by its owner."""
@@ -853,7 +867,37 @@ def _form_texts(call: ast.Call) -> Iterator[tuple[ast.expr, frozenset[str]]]:
                 yield node, rules if len(text.split()) > 1 else WORD_RULES
 
 
+def _literal_rules(text: str) -> frozenset[str]:
+    if len(text.split()) < 2:
+        return frozenset()
+    sentence = text.rstrip().endswith((".", "?", "!"))
+    return LITERAL_RULES | {"length" if sentence else "clause"}
+
+
 def _texts(
+    index: _Index, errors: set[Key], listed: Mapping[str, str]
+) -> Iterator[tuple[_Site, ast.expr, frozenset[str]]]:
+    # A node is walked before its parts, so a part read with its whole, and a docstring, is passed
+    # over by its identity.
+    read: set[int] = set()
+    for placed in _placed_texts(index, errors, listed):
+        read.update(id(part) for part in ast.walk(placed[1]))
+        yield placed
+    for site in _walk(index):
+        node = site.node
+        if not site.path.startswith("gui/"):
+            continue
+        if isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant):
+            read.add(id(node.value))
+        elif isinstance(node, (ast.JoinedStr, ast.Constant)) and id(node) not in read:
+            if isinstance(node, ast.JoinedStr):
+                read.update(id(part) for part in node.values)
+            rules = _literal_rules(_text_of(node) or "")
+            if rules:
+                yield site, node, rules
+
+
+def _placed_texts(
     index: _Index, errors: set[Key], listed: Mapping[str, str]
 ) -> Iterator[tuple[_Site, ast.expr, frozenset[str]]]:
     every = frozenset(STYLE_RULES)
@@ -874,6 +918,12 @@ def _texts(
             found.extend(_meanings(node))
         yield from ((site, argument, every) for argument in found if argument is not None)
         yield from ((site, fragment, FRAGMENT_RULES) for fragment in fragments)
+
+
+def _quoted(node: ast.expr) -> Iterator[tuple[str, str]]:
+    for part in ast.walk(node):
+        if isinstance(part, ast.FormattedValue) and part.conversion == ord("r"):
+            yield "repr", f"quotes {ast.unparse(part.value)} as Python writes it"
 
 
 def _style_breaks(text: str) -> Iterator[tuple[str, str]]:
@@ -930,7 +980,9 @@ def text_findings(
     A raise that ``listed`` names (``BUILTIN_RAISES`` where it is not given) is not read. Under
     ``gui/``, a keyword of ``FORM_SENTENCES`` and a note's ``lines`` are sentences, one of
     ``FORM_NAMES`` holds ``NAME_RULES``, and a text of one word there ``WORD_RULES`` alone; each
-    text of a list and of a conditional is read.
+    text of a list and of a conditional is read. Every other literal text of two words or more
+    there, outside a docstring, holds ``LITERAL_RULES``, so that one that reaches a form through a
+    constant, a variable or a position is read too, and no text there quotes a value with ``!r``.
     """
     table = STYLE_EXEMPT if exempt is None else exempt
     index = _index_of(root, sources)
@@ -942,7 +994,9 @@ def text_findings(
         text = _text_of(node)
         if text is None:
             continue
-        for rule, detail in _style_breaks(text):
+        if site.path.startswith("gui/"):
+            held |= {"repr"}
+        for rule, detail in (*_style_breaks(text), *_quoted(node)):
             if rule not in held:
                 continue
             row = f"{site.path}:{site.function}: {rule}"

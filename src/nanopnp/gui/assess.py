@@ -309,8 +309,8 @@ class AssessProcess:
         """
         if self._process is not None:
             raise RuntimeError(
-                "this AssessProcess has already been started; construct another one rather than "
-                "restarting it"
+                "This AssessProcess has already been started. Construct another one rather than "
+                "restarting it."
             )
         context = multiprocessing.get_context("spawn")
         self._events = context.Queue()

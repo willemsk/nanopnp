@@ -132,8 +132,8 @@ class RunModel:
             # Named and not a trailing else, which once marked the first Newton step of every run
             # cancelled.
             raise TypeError(
-                f"{type(event).__name__} is a RunEvent this model does not apply; a variant "
-                "added to the union needs a branch here rather than a default"
+                f"{type(event).__name__} is a RunEvent this model does not apply. A variant "
+                "added to the union needs a branch here rather than a default."
             )
 
     def _settle(self, *, finished: bool) -> None:
