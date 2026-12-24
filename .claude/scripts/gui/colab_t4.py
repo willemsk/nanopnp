@@ -1,13 +1,28 @@
-"""The frames of WP8.01's trial on a Colab T4 (D8): C1, C2 and P2 by ``frames.cjs``, on the card.
+"""The page's frames on a Colab T4: the trial's static build, or the rebuilt workbench served.
 
 ``colab.sh`` uploads ``t4-build.tgz`` in parts beside the Jupyter root and runs this file in the
-session's kernel by ``colab exec -f``. The archive holds ``static/`` (a static build),
-``frames.cjs`` and ``args.json``: ``{"machine": <name>, "frames": [<frames.cjs's
+session's kernel by ``colab exec -f``. For the trial (WP8.01, D8) the archive holds ``static/`` (a
+static build), ``frames.cjs`` and ``args.json``: ``{"machine": <name>, "frames": [<frames.cjs's
 arguments after the URL>]}``. The steps: Google's guide (``vulkan-tools``, the
 ``libnvidia-gl-<major>`` of the driver ``nvidia-smi`` reports, ``google-chrome-stable``, Node 22
 by ``n`` where the VM's is older), ``npm install playwright@1.63.0 axe-core@4.14.1``, the build
 served by ``python3 -m http.server``, then ``frames.cjs --json`` with ``NANOPNP_CHROMIUM`` naming
 Chrome and the guide's flags.
+
+With ``args.json``'s ``workbench``, the rebuilt workbench is measured instead (WP8.15, D10), by its
+own server, because a redraw is a write and a static build answers none. The archive then holds
+``wheel/`` (the package's wheel), ``constraints.txt`` (the lock's versions, so that the projects'
+artefacts keep their keys), ``repo/`` (this folder and the two pictures that
+``render_workbench.py`` crops, each at its path from the repository's root) and ``cache/wp8.08/``
+(the projects ``fine`` and ``pore``, built). ``uv`` makes a Python 3.12 environment of the wheel
+with its ``gui`` and ``structure`` extras and ``playwright``, and ``render_workbench.py --frames``
+runs once for each entry of ``RUNS``. The marks are criterion 7's: the drag within 33 ms, the zoom
+within 33 ms where the empty page's zoom is, else reported, and the charge map's redraw within
+200 ms, each at the 95th percentile. A renderer that is not the card's fails the step ``renderer``.
+
+With ``NANOPNP_T4_DRY=1`` in the environment, as ``colab.sh``'s dry run sets it, ``NANOPNP_T4_ROOT``
+names the parts' folder. The machine's own Chrome and Node are used, in software: a module, a file
+or a ``git`` call that the pack lacks fails there and not on the card.
 
 It writes ``t4.json`` beside the parts and prints it between ``T4-RESULT-BEGIN`` and
 ``T4-RESULT-END``: each step with its seconds and output's tail, ``failed_at`` naming the first step
@@ -19,6 +34,7 @@ from __future__ import annotations
 
 import datetime
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -28,7 +44,13 @@ from pathlib import Path
 from typing import Any
 
 PARTS = "t4-build.tgz.part*"
-WORK = Path("/content/t4")
+DRY = os.environ.get("NANOPNP_T4_DRY") == "1"
+ROOTS = (
+    (Path(os.environ["NANOPNP_T4_ROOT"]),)
+    if "NANOPNP_T4_ROOT" in os.environ
+    else (Path("/"), Path("/content"))
+)
+WORK = ROOTS[-1] / "t4"
 PORT = 8830
 PLAYWRIGHT = "playwright@1.63.0"
 AXE = "axe-core@4.14.1"
@@ -40,6 +62,15 @@ CHROME_FLAGS = (
 NODE_MAJOR = 22
 HEARTBEAT_S = 20.0
 TAIL = 1500
+SOFTWARE_FLAGS = "--no-sandbox --enable-unsafe-swiftshader --use-gl=angle --use-angle=swiftshader"
+UV = "uv==0.11.32"
+SCRIPTS = Path("repo") / ".claude" / "scripts" / "gui"
+RUNS = {
+    "continuum": ("continuum.states.json", "--measures fine --marks control,c2"),
+    "meso": ("meso.states.json", "--marks redraw"),
+}
+"""Each run of ``render_workbench.py --frames``: its states file, and the options after it."""
+GPU_FRAME_MS = 33
 
 
 class StepFailedError(Exception):
@@ -89,7 +120,7 @@ def shell(steps: list[dict[str, Any]], name: str, command: str, timeout_s: float
 def unpack(steps: list[dict[str, Any]]) -> Path:
     """Join the uploaded parts, found at the Jupyter root or /content, and extract them."""
     start = time.monotonic()
-    for root in (Path("/"), Path("/content")):
+    for root in ROOTS:
         parts = sorted(root.glob(PARTS))
         if parts:
             break
@@ -179,6 +210,121 @@ def measure(steps: list[dict[str, Any]], frames_args: list[str]) -> dict[str, An
     return result
 
 
+def measure_workbench(steps: list[dict[str, Any]]) -> dict[str, Any]:
+    """Install the wheel and run ``render_workbench.py --frames``; return each run's object."""
+    path = "PATH=/usr/local/bin:$PATH"
+    if shutil.which("uv") is None:
+        shell(steps, "uv", f"python3 -m pip install -q {UV}")
+    shell(steps, "environment", "uv venv -q --python 3.12 env")
+    shell(
+        steps,
+        "wheel",
+        "uv pip install -q --python env/bin/python -c constraints.txt "
+        '"$(ls wheel/*.whl)[gui,structure]" playwright pillow',
+    )
+    shell(
+        steps,
+        "npm",
+        f"{path} PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install --no-save --silent {PLAYWRIGHT}",
+    )
+    chrome = os.environ.get("NANOPNP_CHROMIUM") or shutil.which("google-chrome-stable")
+    flags = SOFTWARE_FLAGS if DRY else CHROME_FLAGS
+    env = (
+        f"NANOPNP_GUI_CACHE={WORK / 'cache'} NODE_PATH={WORK / 'node_modules'} "
+        f"NANOPNP_CHROMIUM={chrome} NANOPNP_CHROMIUM_ARGS='{flags}'"
+    )
+    found: dict[str, Any] = {}
+    for name, (states, options) in RUNS.items():
+        shell(
+            steps,
+            f"frames-{name}",
+            f"{path} {env} env/bin/python {SCRIPTS}/render_workbench.py --frames out/{name} "
+            f"--states {SCRIPTS}/{states} {options} --json > {name}.json 2> {name}.err; "
+            f"status=$?; tail -c {TAIL} {name}.err; exit $status",
+            timeout_s=1800.0,
+        )
+        found[name] = json.loads((WORK / f"{name}.json").read_text())
+    return found
+
+
+def workbench_summary(found: dict[str, Any]) -> dict[str, Any]:
+    """Criterion 7's marks from the runs' objects; a mark that raised in ``frames.cjs`` misses."""
+
+    def timed(entry: dict[str, Any] | None, line_ms: float) -> dict[str, Any]:
+        entry = entry or {}
+        p95 = entry.get("p95_ms")
+        return {
+            **{key: entry.get(key) for key in ("count", "median_ms", "p95_ms")},
+            "line_ms": line_ms,
+            "met": p95 is not None and p95 <= line_ms,
+        }
+
+    continuum, meso = found["continuum"], found["meso"]
+    control, c2 = continuum.get("control") or {}, continuum.get("c2") or {}
+    redraw = meso.get("redraw") or {}
+    marks: dict[str, Any] = {
+        "control": {each: timed(control.get(each), GPU_FRAME_MS) for each in ("drag", "zoom")},
+        "drag": timed(c2.get("drag"), GPU_FRAME_MS),
+        "zoom": timed(c2.get("zoom"), GPU_FRAME_MS),
+        "redraw": timed(redraw, redraw.get("line_ms", 200)),
+    }
+    marks["drag"]["unchanged"] = marks["zoom"]["unchanged"] = c2.get("unchanged")
+    marks["redraw"]["lost"] = redraw.get("lost")
+    for name in ("drag", "zoom"):
+        marks[name]["met"] = marks[name]["met"] and c2.get("unchanged") == 0
+    marks["redraw"]["met"] = marks["redraw"]["met"] and redraw.get("lost") == 0
+    # The zoom gates only where the empty page's own zoom is within the line (RUL-P8.3-7).
+    marks["zoom"]["gates"] = marks["control"]["zoom"]["met"]
+    for name in ("control", "c2"):
+        if "error" in (continuum.get(name) or {}):
+            marks[f"{name}_error"] = continuum[name]["error"]
+    if "error" in redraw:
+        marks["redraw"]["error"] = redraw["error"]
+    return marks
+
+
+def measure_card(
+    steps: list[dict[str, Any]], result: dict[str, Any], frames_args: list[str]
+) -> None:
+    """Measure the static build and write its marks into ``result``."""
+    frames = measure(steps, frames_args)
+    renderer = (frames.get("gpu") or {}).get("renderer") or ""
+    result.update(
+        chromium=frames.get("chromium"),
+        gpu=frames.get("gpu"),
+        renderer=renderer,
+        on_card=of_card(renderer),
+        viewport=frames.get("viewport"),
+        marks=summary(frames),
+        page_errors=frames.get("page_errors", []),
+        raw={"frames": frames},
+    )
+
+
+def measure_served(steps: list[dict[str, Any]], result: dict[str, Any]) -> None:
+    """Measure the served workbench and write its marks into ``result``."""
+    found = measure_workbench(steps)
+    renderers = {(each.get("gpu") or {}).get("renderer") or "" for each in found.values()}
+    result.update(
+        chromium=found["continuum"].get("chromium"),
+        gpu=found["continuum"].get("gpu"),
+        renderer=", ".join(sorted(renderers)),
+        on_card=all(of_card(renderer) for renderer in renderers),
+        viewport=found["continuum"].get("viewport"),
+        marks=workbench_summary(found),
+        page_errors=[error for each in found.values() for error in each.get("page_errors", [])],
+        raw=found,
+    )
+    if not result["on_card"] and not DRY:
+        steps.append({"step": "renderer", "ok": False, "seconds": 0.0, "tail": result["renderer"]})
+        raise StepFailedError("renderer")
+
+
+def of_card(renderer: str) -> bool:
+    """Whether a renderer's name is the card's, and not software's."""
+    return "NVIDIA" in renderer and "SwiftShader" not in renderer
+
+
 def summary(frames: dict[str, Any]) -> dict[str, Any]:
     """C1, C2 and P2 as kit.sh writes them, from frames.cjs's object."""
     routes = frames.get("routes") or []
@@ -212,26 +358,19 @@ def main() -> None:
         "when": datetime.datetime.now(datetime.UTC).isoformat(),
         "failed_at": None,
     }
-    root = Path("/content")
+    root = ROOTS[-1]
     try:
         root = unpack(steps)
         args = json.loads((WORK / "args.json").read_text())
         result["machine"] = args.get("machine", "t4")
-        card = driver(steps)
-        result["card"] = card
-        result["software"] = setup(steps, card)
-        frames = measure(steps, args.get("frames", []))
-        renderer = (frames.get("gpu") or {}).get("renderer") or ""
-        result.update(
-            chromium=frames.get("chromium"),
-            gpu=frames.get("gpu"),
-            renderer=renderer,
-            on_card="NVIDIA" in renderer and "SwiftShader" not in renderer,
-            viewport=frames.get("viewport"),
-            marks=summary(frames),
-            page_errors=frames.get("page_errors", []),
-            raw={"frames": frames},
-        )
+        if not DRY:
+            card = driver(steps)
+            result["card"] = card
+            result["software"] = setup(steps, card)
+        if args.get("workbench"):
+            measure_served(steps, result)
+        else:
+            measure_card(steps, result, args.get("frames", []))
     except StepFailedError as error:
         result["failed_at"] = str(error)
     except Exception as error:  # any fault is recorded with the step it stopped at
