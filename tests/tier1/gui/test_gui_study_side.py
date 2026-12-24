@@ -8,7 +8,8 @@ import os
 import shutil
 import time
 from collections import Counter
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterable, Iterator
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from datetime import datetime
 from io import BytesIO
@@ -20,6 +21,7 @@ import pytest
 import yaml
 
 from nanopnp.api.project import Project
+from nanopnp.api.project import runs as project_runs
 from nanopnp.api.project.runs import ProjectRuns, Staleness
 from nanopnp.api.results import (
     RunData,
@@ -88,6 +90,7 @@ from nanopnp.gui.workbench.suites.study import (
 from nanopnp.io.manifest import MANIFEST_FILENAME
 from nanopnp.io.project import SWEEPS_FOLDER
 from nanopnp.io.runs import RUN_RECORD_FILENAME, read_record, write_record
+from nanopnp.io.stamps import Stamped
 from nanopnp.pipeline.checks import options_at
 from nanopnp.sweep import cluster
 from nanopnp.sweep.document import Axis, load_sweep
@@ -1819,13 +1822,18 @@ def test_study_side_a_long_list_is_given_what_is_known_and_the_rest_is_read_by_t
     # Each record takes milliseconds to read: a list of a sweep's points would wait on them all.
     runs = bench.model().records()
     asked: list[Path] = []
-    staleness = ProjectRuns.staleness
+    each_staleness = ProjectRuns.each_staleness
 
-    def counted(self: ProjectRuns, run: Path, **read: Any) -> Staleness:  # noqa: ANN401
-        asked.append(run)
-        return staleness(self, run, **read)
+    def counted(
+        self: ProjectRuns,
+        runs: Iterable[Path],
+        **read: Any,  # noqa: ANN401
+    ) -> Iterator[tuple[Path, Staleness | None]]:
+        for run, found in each_staleness(self, runs, **read):
+            asked.append(run)
+            yield run, found
 
-    monkeypatch.setattr(ProjectRuns, "staleness", counted)
+    monkeypatch.setattr(ProjectRuns, "each_staleness", counted)
     monkeypatch.setattr(outdated, "READ_S", -1.0)
     held = outdated.Outdated(bench.opened.later, lambda: bench.project)
     with _edited(bench, radius_nm=32.0):
@@ -1855,7 +1863,8 @@ def many(bench: Bench, monkeypatch: pytest.MonkeyPatch) -> Iterator[Counter[Path
             seen[self.parent] += 1
         return read_text(self, *args, **kwargs)
 
-    monkeypatch.setattr(study_logic, "_RECORDS", study_logic.Stamped(study_logic.record_stamp))
+    monkeypatch.setattr(study_logic, "_RECORDS", Stamped(study_logic.record_stamp))
+    monkeypatch.setattr(project_runs, "_RECORDED", Stamped(project_runs._run_stamp))
     monkeypatch.setattr(bench.opened, "outdated", SimpleNamespace(of=lambda *_: {}))
     monkeypatch.setattr(Path, "read_text", counted)
     yield seen
@@ -1913,11 +1922,14 @@ def test_study_side_a_run_is_read_again_where_a_file_beside_the_projects_folders
     before = tmp_path / "before the move" / "sets" / "own.yaml"
     asked: list[Path] = []
 
-    def counted(_: ProjectRuns, run: Path, **_read: object) -> Staleness:
-        asked.append(run)
-        return Staleness()
+    def counted(
+        _: ProjectRuns, runs: Iterable[Path], **_read: object
+    ) -> Iterator[tuple[Path, Staleness]]:
+        for run in runs:
+            asked.append(run)
+            yield run, Staleness()
 
-    monkeypatch.setattr(ProjectRuns, "staleness", counted)
+    monkeypatch.setattr(ProjectRuns, "each_staleness", counted)
     held = outdated.Outdated(bench.opened.later, lambda: bench.project)
     try:
         for count, recorded in enumerate((own, before), start=1):
@@ -1962,6 +1974,34 @@ def test_study_side_plans_the_sweep_once_until_a_file_an_ended_entry_or_a_showin
     bench.side.shown(bench.context(), bench.root, bench.item, "study:sweep")
     bench.pane("sweep")
     assert len(made) == 4
+
+
+def test_ver124_n_reads_of_one_plan_at_once_work_it_out_once(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A saved layout's *Points*, its form and its script each planned a sample of 5,000 points.
+    made: list[str] = []
+    asked: list[int] = []
+    texts, plan = study_logic._texts, study_logic._plan
+
+    def stamped(model: StudyModel) -> tuple[str, ...]:
+        asked.append(1)
+        return texts(model)
+
+    def slow(model: StudyModel) -> Any:  # noqa: ANN401 - a Planned
+        # Until each read has looked for a kept plan.
+        until(lambda: len(asked) >= 3, "every read asking")
+        made.append(model.name)
+        return plan(model)
+
+    monkeypatch.setattr(study_logic, "_texts", stamped)
+    monkeypatch.setattr(study_logic, "_plan", slow)
+    model = bench.model()
+    study_logic.forget(model)
+    with ThreadPoolExecutor(3) as pool:
+        found = list(pool.map(lambda _: study_logic.planned(model), range(3)))
+    assert made == [bench.name]
+    assert found[0].plan is not None and all(each is found[0] for each in found)
 
 
 def test_study_side_follows_a_running_entrys_newton_steps_and_names_nothing_once_it_ended(

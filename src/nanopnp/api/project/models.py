@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import copy
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from functools import cache, partial
 from pathlib import Path
@@ -52,6 +52,7 @@ from nanopnp.io.models import (
     read_model_file,
 )
 from nanopnp.io.project import MAX_LAYERS, Layer, item_reference
+from nanopnp.io.runs import RunRecord, held_record
 from nanopnp.io.store import _flush, atomic_write_bytes
 from nanopnp.io.switches import SWITCHES
 from nanopnp.materials.corrections import load_corrections
@@ -653,10 +654,13 @@ class ProjectModels:
         runs = ProjectRuns(self._folder)
         return Impact(self.studies_of(kind, name), runs._reached(kind, (name, *forks), edited))
 
-    def impacts(self) -> dict[tuple[ModelKind, str], Impact]:
+    def impacts(
+        self, *, read: Callable[[Path], RunRecord | None] = held_record
+    ) -> dict[tuple[ModelKind, str], Impact]:
         """Return what :meth:`impact` gives for every model of the project, reading each run once.
 
         A model whose runs do not all read is left out, as :meth:`impact` would raise for it.
+        ``read`` reads each run folder's record.
 
         Raises
         ------
@@ -664,7 +668,7 @@ class ProjectModels:
             If a file that may name a model cannot be read.
         """
         namings = self._namings()
-        current, unread = ProjectRuns(self._folder)._current()
+        current, unread = ProjectRuns(self._folder)._current(read)
         found: dict[tuple[ModelKind, str], Impact] = {}
         for kind in MODEL_KINDS:
             for name in self._folder.names(kind):

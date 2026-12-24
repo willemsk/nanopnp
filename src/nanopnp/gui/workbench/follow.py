@@ -111,12 +111,37 @@ def _read(root: Path) -> Stamps:
     # After the inputs, so that a CSV among them which a sweep names is Study's too.
     for path in linked_points(root):
         add("points", path)
-    for record in sorted((root / RUNS_FOLDER).glob(f"*/[!.]*/{RUN_RECORD_FILENAME}")):
-        add("run", record.parent, record)
+    # Through `os` alone, since a project may hold thousands of runs and this is read each second.
+    for study in _listed(root / RUNS_FOLDER):
+        for run in _listed(study.path):
+            if run.name[0] == ".":
+                continue
+            try:
+                stat = os.stat(os.path.join(run.path, RUN_RECORD_FILENAME))
+            except OSError:
+                continue
+            found[Path(run.path)] = ("run", stat.st_mtime_ns, stat.st_size)
     for path in sorted((root / SWEEPS_FOLDER).glob("*")):
         if path.is_dir():
             add("sweep", path)
     return found
+
+
+def _read_own(root: Path) -> Stamps:
+    # The files a served read may write and its end takes: the project file, the results file and
+    # the comparisons. A look at every file costs each read some 30 ms on a project of 1,000 runs.
+    paths = [(_PROJECT, root / PROJECT_FILENAME), (_RESULTS, root / RESULTS_FILENAME)]
+    paths += [("comparison", path) for path in (root / FOLDERS["comparison"]).glob("*.yaml")]
+    stamps = ((path, _stamp(kind, path)) for kind, path in paths)
+    return {path: stamp for path, stamp in stamps if stamp is not None}
+
+
+def _listed(folder: str | Path) -> list[os.DirEntry[str]]:
+    try:
+        with os.scandir(folder) as entries:
+            return sorted(entries, key=lambda each: each.name)
+    except OSError:
+        return []
 
 
 def _moved(held: Stamps, now: Stamps) -> list[Path]:
@@ -369,11 +394,11 @@ class Follow:
         root = project.root
         with self._guard:
             self._reads += 1
-        before = _read(root)
+        before = _read_own(root)
         try:
             yield
         finally:
-            after = _read(root)
+            after = _read_own(root)
             with self._guard:
                 self._reads -= 1
                 held = self._stamps.get(root)

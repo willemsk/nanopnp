@@ -197,14 +197,14 @@ def marks(project: Project | None, look: Look) -> MarksView:
     if project is None:
         return MarksView(models={}, studies={})
     try:
-        impacts = project.models.impacts()
+        impacts = project.models.impacts(read=record_of)
     except REFUSED:
         impacts = {}
     studies: dict[str, StudyMark] = {}
     for study in project.items("study"):
         try:
             text, tip = headline(project, study, look)
-            stale = len(project.runs.stale(study))
+            stale = len(project.runs.stale(study, read=record_of))
         except REFUSED:
             continue
         studies[study] = StudyMark(stale=stale, headline=text, tip=tip)

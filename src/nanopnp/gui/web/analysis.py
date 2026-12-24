@@ -24,6 +24,7 @@ from nanopnp.gui.web.plane import SERIES, Plane, palette_stops, png
 from nanopnp.io.manifest import MANIFEST_FILENAME
 from nanopnp.io.results import Cut
 from nanopnp.io.runs import RunRecord
+from nanopnp.io.stamps import KEPT_RUNS, Stamped
 from nanopnp.plot.data import (
     MAP_PERCENTILE,
     axial_cutline,
@@ -187,6 +188,10 @@ UNKNOWN_DEVIATIONS = (
 """The line shown for a run whose manifest does not count its deviations."""
 
 
+# The tree of results counts each run's deviations, a sweep's points among them, at each read.
+_DEVIATIONS: Stamped[list[str]] = Stamped(most=KEPT_RUNS)
+
+
 class AnalysisModel:
     """What the Analysis suite reads of a project: its runs, their records and their fields."""
 
@@ -262,7 +267,11 @@ class AnalysisModel:
 
         The list is empty only where the manifest counts no deviation.
         """
-        found = _json(run / MANIFEST_FILENAME).get("deviations")
+        return list(_DEVIATIONS(run / MANIFEST_FILENAME, self._deviations))
+
+    @staticmethod
+    def _deviations(manifest: Path) -> list[str]:
+        found = _json(manifest).get("deviations")
         if not isinstance(found, dict) or not isinstance(found.get("count"), int):
             # Unread is not none: "None" would credit the run's numbers to the validated model.
             return [UNKNOWN_DEVIATIONS]

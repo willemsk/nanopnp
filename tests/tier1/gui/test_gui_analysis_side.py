@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import dataclasses
 import io
+import json
 import math
 import threading
 from collections.abc import Callable, Iterator
@@ -194,6 +195,38 @@ def test_ver112_b_a_shown_run_set_before_the_first_read_writes_the_defaults_with
     assert results.defaults_written
     assert isinstance(shown, RunNode) and shown.run == point
     assert "potential" in _ids(results)[1]
+
+
+def test_ver124_o_a_second_tree_reads_no_manifest_and_no_sweep_until_one_is_written_anew(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A sweep of 1,000 points took 4.6 s to list, whatever had changed since.
+    first = bench.side.tree(bench.context())
+    read: list[Path] = []
+    text = Path.read_text
+
+    def counted(self: Path, *args: Any, **given: Any) -> str:  # noqa: ANN401
+        if self.suffix == ".json":
+            read.append(self)
+        return text(self, *args, **given)
+
+    monkeypatch.setattr(Path, "read_text", counted)
+    assert bench.side.tree(bench.context()) == first
+    assert {file.name for file in read} <= {"run.json"}, "the entries' own runs alone are checked"
+    read.clear()
+
+    manifest = bench.project.root / bench.points()[0] / "manifest.json"
+    was = manifest.read_bytes()
+    body = json.loads(was)
+    body["deviations"] = {"count": 7}
+    manifest.write_text(json.dumps(body), encoding="utf-8")
+    try:
+        again = json.dumps(bench.side.tree(bench.context()))
+        assert "7 deviations from the validated model" in again
+        assert "7 deviations from the validated model" not in json.dumps(first)
+        assert {file for file in read if file.name != "run.json"} == {manifest}
+    finally:
+        manifest.write_bytes(was)
 
 
 @pytest.mark.parametrize("by", ["show", "act", "set"])

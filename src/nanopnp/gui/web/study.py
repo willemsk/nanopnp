@@ -36,6 +36,7 @@ from nanopnp.io.models import METADATA_KEYS, MODEL_KINDS, ModelKind, leaves
 from nanopnp.io.models import owner_of as kind_of
 from nanopnp.io.project import RUNS_FOLDER, STORE_FOLDER, SWEEPS_FOLDER, ItemKind
 from nanopnp.io.runs import RUN_RECORD_FILENAME, held_record, record_stamp
+from nanopnp.io.stamps import KEPT_RUNS, Stamped, stamp_of
 from nanopnp.pipeline.case import resolve
 from nanopnp.sweep.document import Axis, linked_files, load_sweep
 from nanopnp.sweep.estimate import Estimate, StageTimes, estimate
@@ -66,7 +67,6 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
 
 __all__ = [
     "AXIS_FORMS",
-    "KEPT_FILES",
     "KIND_TITLES",
     "METHODS",
     "MODEL_PATHS",
@@ -85,7 +85,6 @@ __all__ = [
     "ListedSweep",
     "Planned",
     "QueuePlaces",
-    "Stamped",
     "StudyModel",
     "SweepMode",
     "SweepRead",
@@ -134,7 +133,6 @@ __all__ = [
     "replayed",
     "scalar_quantities",
     "sets",
-    "stamp_of",
     "study_entries",
     "sweep_estimate",
     "sweep_rows",
@@ -151,53 +149,7 @@ STAGES: tuple[str, ...] = _ORDER[_ORDER.index("structure") : _ORDER.index("charg
 """The stages a study's build walks, stages 1 to 7, in the order the walk runs them."""
 
 
-KEPT_FILES = 4096
-"""The most files whose reading :class:`Stamped` keeps."""
-
-
-class Stamped[T]:
-    """What a reader made of each path, kept while the path's stamp stands.
-
-    ``stamp`` gives a path's stamp, None where it is not there: by default a file's time, size and
-    inode. Above ``most`` paths, the one read longest ago is dropped.
-    """
-
-    def __init__(
-        self, stamp: Callable[[Path], Hashable] | None = None, most: int = KEPT_FILES
-    ) -> None:
-        self._stamp = stamp_of if stamp is None else stamp
-        self._most = most
-        self._lock = threading.Lock()
-        self._kept: dict[Path, tuple[Hashable, T]] = {}
-
-    def __call__(self, path: Path, read: Callable[[Path], T]) -> T:
-        """Return what ``read`` makes of ``path``, read only where its stamp changed."""
-        # Taken before the path is read: one written meanwhile is read again.
-        stamp = self._stamp(path)
-        with self._lock:
-            found = self._kept.get(path)
-        if found is not None and found[0] == stamp:
-            return found[1]
-        made = read(path)
-        with self._lock:
-            self._kept.pop(path, None)
-            if stamp is not None:
-                self._kept[path] = (stamp, made)
-            while len(self._kept) > self._most:
-                del self._kept[next(iter(self._kept))]
-        return made
-
-
-def stamp_of(path: Path) -> tuple[int, int, int] | None:
-    """Return a file's time, size and inode, or None where no file stands."""
-    try:
-        stat = path.stat()
-    except OSError:
-        return None
-    return stat.st_mtime_ns, stat.st_size, stat.st_ino
-
-
-_RECORDS: Stamped[RunRecord | None] = Stamped(record_stamp)
+_RECORDS: Stamped[RunRecord | None] = Stamped(record_stamp, most=KEPT_RUNS)
 
 
 def record_of(directory: Path) -> RunRecord | None:
@@ -1064,17 +1016,23 @@ class Planned:
 class _Kept[T]:
     def __init__(self) -> None:
         self._lock = threading.Lock()
+        self._making: dict[tuple[str, str], threading.Lock] = {}
         self._kept: dict[tuple[str, str], tuple[Hashable, T]] = {}
 
     def __call__(self, model: StudyModel, signature: Hashable, make: Callable[[], T]) -> T:
         key = (str(model.project.root), model.name)
         with self._lock:
-            found = self._kept.get(key)
-        if found is not None and found[0] == signature:
-            return found[1]
-        made = make()
-        with self._lock:
-            self._kept[key] = (signature, made)
+            making = self._making.setdefault(key, threading.Lock())
+        # A view, its form and the state of its tool ask at once for one plan, which may take
+        # seconds: the first works it out for them all.
+        with making:
+            with self._lock:
+                found = self._kept.get(key)
+            if found is not None and found[0] == signature:
+                return found[1]
+            made = make()
+            with self._lock:
+                self._kept[key] = (signature, made)
         return made
 
     def drop(self, model: StudyModel) -> None:

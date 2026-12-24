@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import sys
+from functools import lru_cache
 from pathlib import Path, PurePath, PureWindowsPath
 
 import yaml
@@ -40,9 +41,16 @@ PRESETS_DIR: Path = DATA_DIR / "library"
 
 def available_corrections() -> tuple[str, ...]:
     """Return the names of every installed correction parameter file, sorted."""
-    if not CORRECTIONS_DIR.is_dir():
+    try:
+        # Each check of a case asks; a file added or removed moves the folder's time.
+        return _corrections_in(CORRECTIONS_DIR, CORRECTIONS_DIR.stat().st_mtime_ns)
+    except OSError:
         return ()
-    return tuple(sorted(path.stem for path in CORRECTIONS_DIR.glob("*.yaml")))
+
+
+@lru_cache(maxsize=4)
+def _corrections_in(folder: Path, _moved: int) -> tuple[str, ...]:
+    return tuple(sorted(path.stem for path in folder.glob("*.yaml")))
 
 
 def correction_file(name: str) -> Path:

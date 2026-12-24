@@ -73,7 +73,7 @@ NOTE on the store's clean-up with the mark it builds.
 | D10. The measures on the card | The Colab route runs the real server on the VM, from the wheel built here, in an environment that also holds what the kept script imports, and two projects uploaded built, because a frozen page answers no write and the redraw is a write. In order: the control, then C2 on the mesh of 100,000 triangles, then the charge map's redraw. The drag gates at 33 ms, the zoom at 33 ms where the control's zoom is within it, and the redraw at 200 ms, each at the 95th percentile. With no valid login, or a route that fails twice, the software marks gate alone and REV-258 stays open | RUL-P8.3-7; RUL-P8.1-5; criterion 7; *What the author supplies*; the route, decided by the plan |
 | D11. Delivery | A stack of three parts, bottom to top: part 1 (items 1 to 7: the measures and what the server sends), part 2 (items 8 to 11: what the page draws and holds), part 3 (items 12 to 15: the marks measured whole in software and on the card, and the records) | Each part passes the gate alone, and the author reads the server's change, the drawing's and the numbers apart; ruled by the author (RUL-p986-1) |
 | D12. Lanes | Serial | Serial about 825 min, 145 of them the review's fixes. The one split inside a part, items 3 and 4 beside items 5 and 6, saves at most 130 min, a sixth, under the quarter RUL-p722-2 asks; and both sides record `web/tests/answers/` again, which fails *Disjoint files*. Ruled by the author (RUL-p722-1) and decided by the plan |
-| D13. The big project's slow causes | Fixed in this package where a profile shows the cause: a file read, hashed or parsed again while it stands, work done per point or per study that one pass can do, and rows or points drawn that are not in sight. The targets on `big`: ready within 10 s of a fresh start, each of *Runs*, Sweep, the project map and *Points* open within 3 s, a change answered within 1 s. No number, content hash, stored result, schema or dependency changes, and a test holds that each answer kept is dropped when what it depends on changes. Item 6a writes the causes, their shares and the fixes here | The author's words during the build (RUL-8.15-4); the targets are the carrying session's, under the author's delegation; they gate nothing |
+| D13. The big project's slow causes | Fixed in this package where a profile shows the cause: a file read, hashed or parsed again while it stands, work done per point or per study that one pass can do, and rows or points drawn that are not in sight. The targets on `big`: ready within 10 s of a fresh start, each of *Runs*, Sweep, the project map and *Points* open within 3 s, a change answered within 1 s. No number, content hash, stored result, schema or dependency changes, and a test holds that each answer kept is dropped when what it depends on changes. Item 6a profiled the causes, their shares and the fixes, in *Grounding* under *D13* | The author's words during the build (RUL-8.15-4); the targets are the carrying session's, under the author's delegation; they gate nothing |
 
 ### Grounding
 
@@ -304,6 +304,18 @@ on a charged tube meshed at `numerics.mesh.size_scale` 0.16, 97,374 triangles, b
 - REV-258's protocol clicked a residue's charged atoms 20 times and timed the markers' paint and Mol*'s second frame.
   On the rebuilt workbench the click is `MesoSide.probe` on Charge map, which picks the residue while linked.
 
+**D13, what the profile of `big` found (item 6a).** Served in place, profiled on 23 December 2026 with one read at a
+time and with the page's own reads. The page was ready 109 to 281 s after its first request.
+
+| # | Cause | Its cost | The fix |
+|---|---|---|---|
+| 1 | `Follow.reading` stats every followed file, 1,000 runs among them, before and after each read, though it takes only the project file, the results file and the comparisons | 55 ms of every read, about 60 reads at a start | It stats those alone (6b) |
+| 2 | `frame/marks` reads and checks each of 1,000 runs twice, for `impacts` and for `stale`: its YAML case, its manifest's hash and the three model files again for each run. A start asks for it three times at once, and waits for it | 25 to 32 s alone, 92 to 114 s of a start | One pass gives both; a run's own files are read once while their stamps stand; a model file once a pass; reads at once share one answer (6c) |
+| 3 | `Outdated` asks for one run's staleness at a time, and each finds its study by reading all 1,000 member files and 50 plans | 138 ms a run, 138 s of work behind the page once a sweep is listed | One listing for all the runs asked for (6c) |
+| 4 | `_plan` of a sample of 5,000 points: each point parses the mesh, the region and the profile, checks its whole case, and hashes 46 times. *Points* open in the saved layout ask for it at every start, three reads at once | 85 s, 57 of them the forecast; 17 ms a point | Shared files read once a plan, reads at once share one plan (6f) |
+| 5 | `load_yaml` parses one text again and again in Python: 2,705 times for about 160 files in one read of the project map; `Case.source` writes its YAML again at each call | 3.2 to 4.2 s of the project map | A text's reading kept (6d) |
+| 6 | `analysis/tree` reads each plan once a study and once a run entry, each run's record four times, and each manifest for its deviations | 4.6 s a read | Each kept while its file stands (6e) |
+
 ### Implementation details
 
 **Item 1, the projects and the states.** `fine.py` and `big.py` each hold `build(folder) -> Path`, as `pore.py` does.
@@ -470,12 +482,28 @@ Part 1, the measures and what the server sends.
   (D7); done when `tests/tier1/api/test_store.py`, `tests/tier1/gui/test_gui_follow.py`,
   `tests/tier1/gui/test_gui_settings.py`, each suite's
   `tests/tier1/gui/test_gui_<suite>_side.py` and `tests/tier1/gui/test_gui_answers.py` pass. **Executor:** main
-- [ ] 6a. The profile of `big` (D13): the page's start, a study selected on the project map, a value typed in Sweep and
+- [x] 6a. The profile of `big` (D13): the page's start, a study selected on the project map, a value typed in Sweep and
   *Points* opened, on the built project, which is left as it was found, its seed 7; the causes, their shares and the
   chosen fixes written into D13, and an item for each fix after this one, 6b onwards, with its files, its tests and
   its part (a fix of the browser's drawing goes in part 2); done when the code and review say so. Where the fixes
   look like more than about 4 agent hours together, or one needs a redesign, the cheap ones are built and the rest is
   put to the author. **Executor:** main
+- [x] 6b. `gui/workbench/follow.py` (D13, cause 1): a read looks at the files it may write alone, and the look at every
+  file lists each folder once; done when `tests/tier1/gui/test_gui_follow.py` passes. **Executor:** main
+- [x] 6c. `api/project/runs.py`, `api/project/models.py`, `gui/web/tree.py`, `gui/workbench/outdated.py`,
+  `gui/workbench/frame.py`, `pipeline/run.py` (D13, causes 2 and 3): the runs of a project compared in one pass, and what a run
+  recorded kept while its files stand; done when `tests/tier1/api/test_project_stale.py`,
+  `tests/tier1/api/test_project_forks.py`, `tests/tier1/gui/test_gui_frame_side.py` and
+  `tests/tier1/gui/test_gui_study_side.py` pass. **Executor:** main
+- [x] 6d. `core/documents.py`, `core/paths.py`, `api/case.py`, `io/case_paths.py` (D13, cause 5): a YAML text read once;
+  done when their Tier 1 files and `tests/tier1/gui/test_gui_study_side.py` pass. **Executor:** main
+- [x] 6e. `gui/workbench/suites/analysis.py`, `gui/web/analysis.py` (D13, cause 6): a sweep's plan and a run's
+  deviations read once for the results tree; done when `tests/tier1/gui/test_gui_analysis_side.py` passes.
+  **Executor:** main
+- [x] 6f. `sweep/forecast.py`, `pipeline/run.py`, `mesh/ingest.py`, `io/artefact.py`, `gui/web/study.py` (D13, cause 4): a plan and its
+  forecast read each shared file once, and three reads of one plan work it out once; done when
+  `tests/tier1/sweep/` and `tests/tier1/gui/test_gui_study_side.py` pass. What *Points* then still misses of D13's
+  targets is put to the author. **Executor:** main
 - [ ] 7. Close part 1 (D11): `frames.cjs --marks bytes` run again and written under `after`; done when it lands and
   its pull request is open. **Executor:** main
 

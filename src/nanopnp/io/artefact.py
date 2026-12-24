@@ -8,6 +8,7 @@ import io
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from functools import cached_property
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -105,9 +106,9 @@ class Artefact:
     recorded_hash: str | None = None
     recorded_payload: Mapping[str, str] = field(default_factory=dict)
 
-    @property
+    @cached_property
     def hash(self) -> str:
-        """The content hash: schema, parameters and input hashes."""
+        """The content hash: schema, parameters and input hashes, worked out once."""
         return content_hash(self.schema, self.parameters, self.inputs)
 
     @property

@@ -620,6 +620,31 @@ def read_run(
         ``case.yaml`` is not the case the manifest embeds.
     """
     source = Path(directory)
+    manifest, record = check_run(
+        source, manifest_document=manifest_document, record_document=record_document
+    )
+    return RecordedRun(
+        directory=source,
+        document=_moved_case(
+            manifest.case_text, Path(record.directory), source, str(source / CASE_FILENAME)
+        ),
+        manifest=manifest,
+        record=record,
+    )
+
+
+def check_run(
+    directory: str | Path,
+    *,
+    manifest_document: Mapping[str, Canonicalisable] | None = None,
+    record_document: Mapping[str, Canonicalisable] | None = None,
+) -> tuple[Manifest, RunRecord]:
+    """Return a run directory's manifest and run record, checked as :func:`read_run` checks them.
+
+    The case's text is compared with the manifest's and not validated, which takes most of
+    :func:`read_run`'s time. It raises as :func:`read_run` does, but never for the case.
+    """
+    source = Path(directory)
     record = read_record(source, document=record_document)
     written = (
         _json_file(source / MANIFEST_FILENAME, "provenance manifest")
@@ -650,12 +675,7 @@ def read_run(
             "run writes both from one string, so someone edited one of them after the run. "
             "Restore the edited file."
         )
-    return RecordedRun(
-        directory=source,
-        document=_moved_case(text, Path(record.directory), source, str(case_path)),
-        manifest=manifest,
-        record=record,
-    )
+    return manifest, record
 
 
 def _moved_case(text: str, recorded: Path, source: Path, name: str) -> CaseDocument:
@@ -1449,12 +1469,14 @@ def keyed_walk(
     stages: Mapping[str, FunctionStage] | None = None,
     planned: set[str],
     upto: str | None = None,
+    looked: dict[tuple[str, str], tuple[bool, Artefact | None]] | None = None,
 ) -> dict[str, Identity]:
     """Return each stage's identity for ``resolved``, running none of them.
 
     A stage is built unless the store or an earlier point of the same forecast holds its
     hash. ``planned`` collects the hashes the forecast builds, across points. With ``upto``,
-    only that stage and its inputs are keyed, so a later stage's check does not refuse.
+    only that stage and its inputs are keyed, so a later stage's check does not refuse. ``looked``
+    keeps what the store was found to hold of each hash, across points, so that each is read once.
     """
     # A forecast reads nothing, so it leaves the order a clean-up removes entries in alone: the
     # stages it builds read through the same unmarked store.
@@ -1478,7 +1500,14 @@ def keyed_walk(
                 payload=_NotBuiltPayload(name),
             )
             continue
-        held, stored = walk.stored(name, key)
+        entry = (key.schema, key.hash)
+        if looked is None or entry not in looked:
+            found = walk.stored(name, key)
+            if looked is not None:
+                looked[entry] = found
+        else:
+            found = looked[entry]
+        held, stored = found
         walk.artefacts[name] = stored if stored is not None else _standing_in(key, name)
         built = not held and key.hash not in planned
         if not held:

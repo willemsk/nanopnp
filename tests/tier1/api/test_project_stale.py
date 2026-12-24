@@ -1,25 +1,29 @@
-"""Which runs an edit of a model leaves out of date, and which it does not (VER-119)."""
+"""Which runs an edit of a model leaves out of date, and which it does not (VER-119, VER-124)."""
 
 from __future__ import annotations
 
 import json
 import shutil
 import sys
+from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 import pytest
 import yaml
 
 from nanopnp import Project
 from nanopnp.api.case import Case
+from nanopnp.api.project import runs as project_runs
 from nanopnp.api.project.runs import Staleness
 from nanopnp.cli import main
 from nanopnp.core.errors import EXIT_OK
 from nanopnp.core.paths import CORRECTIONS_DIR
 from nanopnp.io.case_paths import schema_default
 from nanopnp.io.models import MODEL_KINDS, SCHEMAS, ModelKind, read_model_file
+from nanopnp.io.stamps import Stamped
 from nanopnp.io.store import Store
 from nanopnp.pipeline.run import CORRECTIONS_DIRNAME, open_run
 from nanopnp.solve.state import LostRecordError
@@ -224,6 +228,40 @@ def test_ver119_c_a_studys_stale_runs_are_its_finished_ones_and_its_sweeps_point
     assert stale("other") == {copied.runs["other"]}, "the unsolved run is left out"
     assert stale("sized") == {copied.runs["wide"], copied.runs["narrow"]}
     assert stale(TUBE) == set()
+
+
+def test_ver124_l_runs_compared_together_answer_as_alone_and_read_each_file_once(
+    copied: Solved, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    project = copied.project
+    project.models.set_value("physics", TUBE, BIAS, 0.2)
+    paths = {name: project.root / run for name, run in copied.runs.items()}
+    alone = {path: copied.read(name) for name, path in paths.items()}
+    assert {each.stale for each in alone.values()} == {True, False}, "one of each to compare"
+
+    read: Counter[str] = Counter()
+    for name, kept in (("read_model_file", 1), ("check_run", 0)):
+        found = getattr(project_runs, name)
+
+        def counted(*args: Any, kept: int = kept, found: Any = found, **given: Any) -> object:  # noqa: ANN401
+            read[Path(args[kept]).name if kept else "run"] += 1
+            return found(*args, **given)
+
+        monkeypatch.setattr(project_runs, name, counted)
+    monkeypatch.setattr(project_runs, "_RECORDED", Stamped(project_runs._run_stamp))
+    assert dict(project.runs.each_staleness(paths.values())) == alone
+    assert read.pop("run") == len(paths)
+    # A model's file is named once for each of the two places it stands in: the three kinds.
+    assert all(count <= len(MODEL_KINDS) for count in read.values())
+    read.clear()
+    assert dict(project.runs.each_staleness(paths.values())) == alone
+    assert "run" not in read, "the runs' own files stand"
+
+    manifest = paths["own"] / "manifest.json"
+    manifest.write_text(manifest.read_text("utf-8").replace('"case"', '"kase"', 1), "utf-8")
+    again = dict(project.runs.each_staleness(paths.values()))
+    assert again == {**alone, paths["own"]: None}, "a run whose files disagree gives no answer"
+    assert read["run"] == 1
 
 
 @pytest.mark.parametrize("deleted", [False, True])

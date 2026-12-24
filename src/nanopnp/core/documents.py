@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import pickle
+from functools import lru_cache
+
 import yaml
 
 from nanopnp.core.errors import InvalidValueError
@@ -17,6 +20,13 @@ never refused, whatever its length.
 """
 
 
+_KEPT_TEXTS = 1024
+_KEPT_LENGTH = 65_536
+# How many texts' readings are kept, and the longest text among them, in characters. A case or a
+# model file holds a few thousand characters, and one read of a large project asks for each many
+# times over, where reading one takes milliseconds.
+
+
 class UnreadDocumentError(InvalidValueError, yaml.YAMLError):
     """A document that is YAML and does not read, as one with a date that does not exist."""
 
@@ -27,6 +37,8 @@ class ExpandedDocumentError(UnreadDocumentError):
 
 def load_yaml(text: str) -> object:
     """Return a YAML document as plain data, as ``yaml.safe_load`` does.
+
+    A text read before is not parsed again; each call returns data of its own to change.
 
     Raises
     ------
@@ -39,6 +51,18 @@ def load_yaml(text: str) -> object:
     yaml.YAMLError
         If the text is not YAML.
     """
+    if len(text) > _KEPT_LENGTH:
+        return _read(text)
+    return pickle.loads(_kept(text))
+
+
+@lru_cache(maxsize=_KEPT_TEXTS)
+def _kept(text: str) -> bytes:
+    # As bytes, since a caller may change what it is given; an alias stays one object in them.
+    return pickle.dumps(_read(text), protocol=pickle.HIGHEST_PROTOCOL)
+
+
+def _read(text: str) -> object:
     loader = yaml.SafeLoader(text)
     try:
         # Checked before anything is built, since a merge key repeats its values as it is read.

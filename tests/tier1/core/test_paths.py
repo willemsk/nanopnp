@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
-from pathlib import PurePosixPath, PureWindowsPath
+from pathlib import Path, PurePosixPath, PureWindowsPath
 
 import pytest
 
+from nanopnp.core import paths
 from nanopnp.core.paths import without_root
 
 PROJECT = PureWindowsPath("C:\\Users\\an owner\\project")
@@ -30,3 +31,20 @@ def test_a_posix_project_folder_is_left_out_and_a_backslash_is_a_name() -> None:
     root = PurePosixPath("/home/owner/project")
     said = f"{root}/runs/a and {root}\\b"
     assert without_root(said, root) == f"runs/a and {root}\\b"
+
+
+def test_ver124_m_a_correction_file_added_or_removed_is_listed_at_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(paths, "CORRECTIONS_DIR", tmp_path / "corrections")
+    assert paths.available_corrections() == ()
+    folder = tmp_path / "corrections"
+    folder.mkdir()
+    for listed in (("a",), ("a", "b"), ("b",)):
+        for name in ("a", "b"):
+            file = folder / f"{name}.yaml"
+            if name in listed:
+                file.touch()
+            else:
+                file.unlink(missing_ok=True)
+        assert paths.available_corrections() == listed

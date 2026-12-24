@@ -7,10 +7,12 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from nanopnp.core.stages import describe, walk_order
+from nanopnp.mesh.ingest import shared_meshes
 from nanopnp.pipeline import extension
 from nanopnp.pipeline.run import Identity, keyed_walk
 
 if TYPE_CHECKING:
+    from nanopnp.io.artefact import Artefact
     from nanopnp.io.store import Store
     from nanopnp.pipeline.extension import FunctionStage
     from nanopnp.sweep.plan import SweepPlan
@@ -76,10 +78,13 @@ def forecast(
     No stage runs and the store gains nothing.
     """
     planned: set[str] = set()
-    walked: list[dict[str, Identity]] = [
-        keyed_walk(resolved, store=store, stages=stages, planned=planned)
-        for resolved in plan.resolved_members
-    ]
+    # The points of a sweep share most of their stages, and often one mesh: each is read once.
+    looked: dict[tuple[str, str], tuple[bool, Artefact | None]] = {}
+    with shared_meshes():
+        walked: list[dict[str, Identity]] = [
+            keyed_walk(resolved, store=store, stages=stages, planned=planned, looked=looked)
+            for resolved in plan.resolved_members
+        ]
     order = _order(walked, stages)
     builds = {
         name: sum(1 for point in walked if name in point and point[name].built) for name in order

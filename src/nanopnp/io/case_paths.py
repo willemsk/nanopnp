@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import difflib
-from collections.abc import Callable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Hashable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
-from functools import cache
+from functools import cache, lru_cache
 from pathlib import Path
 from typing import Annotated, Any, Literal, get_args, get_origin
 
@@ -109,6 +109,8 @@ def _entry_annotation(
     return None
 
 
+# The schema is fixed once the module is read, and one case's checks ask for hundreds of its paths.
+@lru_cache(maxsize=4096)
 def field_at(path: str) -> FieldReference:
     """Return the schema's declaration of the field a dotted path names."""
     components = [part for part in path.split(".") if part]
@@ -173,6 +175,7 @@ def field_at(path: str) -> FieldReference:
 SEQUENCE_INDEX = "0"
 
 
+@cache
 def case_fields() -> tuple[FieldReference, ...]:
     """Return every editable field of the case schema, in declaration order.
 
@@ -488,11 +491,14 @@ def value_at(document: CaseDocument, path: str) -> FieldValue:
 
 
 def _attribute_named(owner: type, component: str) -> str:
+    return _attributes(owner).get(component, component)
+
+
+@cache
+def _attributes(owner: Hashable) -> Mapping[str, str]:
+    # Each of a block's keys with the attribute that holds it, read once a block's class.
     fields: Mapping[str, FieldInfo] = getattr(owner, "model_fields", {})
-    for name, field in fields.items():
-        if (field.alias or name) == component:
-            return name
-    return component
+    return {field.alias or name: name for name, field in reversed(tuple(fields.items()))}
 
 
 def _sequence_entry(

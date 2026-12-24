@@ -13,6 +13,7 @@ from typing import Any, cast
 from nanopnp.core.errors import EXIT_GATE, InvalidValueError, MissingFileError, NanopnpError, listed
 from nanopnp.core.hashing import Canonicalisable, canonical, decode_floats
 from nanopnp.io.artefact import SWEEP_SCHEMA, SweepArtefact
+from nanopnp.io.stamps import KEPT_RUNS, Stamped
 from nanopnp.io.store import atomic_write_bytes
 from nanopnp.post.mesh_error import FLOOR_TIMES_RTOL, MIN_GROWTH, estimate
 from nanopnp.post.outputs import ALWAYS_KEYS
@@ -69,9 +70,17 @@ def read_member(path: Path) -> MemberResult:
         ) from None
 
 
+_MEMBERS: Stamped[MemberResult] = Stamped(most=KEPT_RUNS)
+
+
 def read_members(directory: Path) -> tuple[MemberResult, ...]:
-    """Read every member record under a sweep directory, in index order."""
-    found = [read_member(path) for path in sorted((directory / MEMBERS_DIRNAME).glob("*.json"))]
+    """Return every member record under a sweep directory, in index order.
+
+    A member's file is read once while it stands, since a sweep of many points is asked for by
+    each list of its runs.
+    """
+    listed = sorted((directory / MEMBERS_DIRNAME).glob("*.json"))
+    found = [_MEMBERS(path, read_member) for path in listed]
     return tuple(sorted(found, key=lambda member: member.index))
 
 

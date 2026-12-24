@@ -50,6 +50,7 @@ from nanopnp.gui.web.analysis import (
 )
 from nanopnp.gui.web.plane import DOMAINS
 from nanopnp.gui.web.runs import queue_rebuild
+from nanopnp.gui.web.study import record_of
 from nanopnp.gui.workbench import scenes
 from nanopnp.gui.workbench.forms import (
     Action,
@@ -357,7 +358,7 @@ class AnalysisSide:
         """Return each run of each study: its own runs newest first, then its sweeps' points."""
         found: list[_Run] = []
         for study in project.items("study"):
-            for run in project.runs.newest_first(study):
+            for run in project.runs.newest_first(study, read=record_of):
                 found.append(_Run(run, study, _run_words(study, run)))
             for sweep in project.runs.sweeps(study):
                 found += _points(project, study, sweep)
@@ -3516,7 +3517,7 @@ def _points(project: Project, study: str, sweep: Path) -> list[_Run]:
         if member.directory is None:
             continue
         values = ", ".join(_assigned(path, value) for path, value in member.assignments.items())
-        folder = project.runs.member(sweep, member.directory)
+        folder = project.runs.member(sweep, member.directory, read=record_of)
         found.append(
             _Run(folder, study, f"{study}, {values or f'point {member.index + 1}'}", point=True)
         )
