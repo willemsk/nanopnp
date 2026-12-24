@@ -117,10 +117,7 @@ export async function shot(element: Element): Promise<ImageData> {
 
 /** Press the strip's tool `id`, its *Export* menu opened first where the tool stands in it. */
 export async function pressTool(view: Mounted, id: string): Promise<void> {
-  if (tool(view, id).role === "menuitem") {
-    await press(() => tool(view, "export"));
-    await eventually(() => tool(view, id).checkVisibility()).toBe(true);
-  }
+  if (all(view, `[data-tool='${id}']`).length === 0) await press(() => tool(view, "export"));
   await press(() => tool(view, id));
 }
 
@@ -255,10 +252,10 @@ export const latex = (sentence: string): string =>
 
 /** The *Export* menu's entries by name, as the open menu shows them, or null while it is closed (VER-125 (i)). */
 export function exportsOf(view: Mounted): (string | null)[] | null {
-  const menu = one(view, "[role='menu']");
   const open = tool(view, "export").getAttribute("aria-expanded") === "true";
-  expect(menu.checkVisibility()).toBe(open);
-  return open ? [...menu.querySelectorAll("[role='menuitem']")].map((each) => each.getAttribute("aria-label")) : null;
+  const menus = all(view, "[role='menu']");
+  expect(menus.map((each) => each.checkVisibility())).toEqual(open ? [true] : []);
+  return open ? all(view, "[role='menuitem']").map((each) => each.getAttribute("aria-label")) : null;
 }
 
 /**
