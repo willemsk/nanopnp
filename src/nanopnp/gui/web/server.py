@@ -681,22 +681,22 @@ def serve(  # noqa: PLR0913
 def main(argv: Sequence[str] | None = None) -> int:
     """Run ``python -m nanopnp.gui.web.server``, the entry a desktop wrapper starts."""
     parser = argparse.ArgumentParser(prog="nanopnp gui", description=serve.__doc__)
-    parser.add_argument("case", nargs="?", type=Path, help="a case file, walked to its charge")
+    parser.add_argument("case", nargs="?", type=Path, help="A case file, walked to its charge.")
     parser.add_argument(
-        "--state", choices=(*STATES, SOLVED, SHARED), help="a fixture state in place of a case"
+        "--state", choices=(*STATES, SOLVED, SHARED), help="A fixture state in place of a case."
     )
     parser.add_argument(
-        "--project", type=Path, help="a project folder, opened with its first study walked"
+        "--project", type=Path, help="A project folder, opened with its first study walked."
     )
-    parser.add_argument("--port", type=int, default=0, help="the port; 0 picks a free one")
-    parser.add_argument("--no-browser", action="store_true", help="open no browser")
-    parser.add_argument("--dev", action="store_true", help="reload on a change to the source")
-    parser.add_argument("--json", action="store_true", help="write the ready line as JSON")
+    parser.add_argument("--port", type=int, default=0, help="The port. 0 picks a free one.")
+    parser.add_argument("--no-browser", action="store_true", help="Open no browser.")
+    parser.add_argument("--dev", action="store_true", help="Reload on a change to the source.")
+    parser.add_argument("--json", action="store_true", help="Write the ready line as JSON.")
     args = parser.parse_args(argv)
     if args.case is not None and args.state is not None:
-        parser.error("give a case file or --state, not both")
+        parser.error("Give a case file or --state, not both.")
     if args.project is not None and (args.case is not None or args.state is not None):
-        parser.error("give a project folder or a case file or --state, not more than one")
+        parser.error("Give a project folder, a case file or --state, not more than one.")
     return serve(
         case=args.case,
         state=args.state,

@@ -1906,7 +1906,7 @@ def _finite(value: object, where: str) -> None:
     # The chart's own fields pass through the scene unchecked: a number in them that is not
     # finite is refused here, as a head's is.
     if isinstance(value, float) and not math.isfinite(value):
-        raise InvalidValueError(f"The scene's {where}: Input should be a finite number.")
+        raise InvalidValueError(f"The scene's {where} must be a finite number.")
     if isinstance(value, Mapping):
         for key, each in value.items():
             _finite(each, f"{where}.{key}")

@@ -70,7 +70,7 @@ class Job:
         """
         if not 0 <= done <= of or of <= 0:
             raise InvalidValueError(
-                f"A job's steps are {done} of {of}; they are 0 ≤ done ≤ of, of > 0."
+                f"A job's steps are {done} of {of}. They must hold 0 ≤ done ≤ of and of > 0."
             )
         with LOCK:
             self.progress = (done, of)
@@ -91,7 +91,7 @@ class Job:
             except NanopnpError as error:
                 self._outcome = ("failed", "refused", f"{label} is blocked: {error}")
             except Exception as error:
-                logger.exception("the job %s failed", label)
+                logger.exception("The job %s failed.", label)
                 self._outcome = ("failed", "fault", f"{label} failed: {error}")
             else:
                 self._outcome = ("done", None, "")

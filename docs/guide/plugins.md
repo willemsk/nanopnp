@@ -342,7 +342,7 @@ from nanopnp.io.variables import typed_number
 def set_value(context, root, item, tool, field=None, value=None, reset=False, action=None):
     project = context.project
     if project is None or str(project.root) != root:
-        raise InvalidValueError("This tab shows another project; reload it.")
+        raise InvalidValueError("This tab shows another project. Reload it.")
     number = typed_number(value) if isinstance(value, str) else value
     ...
     context.changed(TOPIC)

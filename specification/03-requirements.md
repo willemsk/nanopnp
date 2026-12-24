@@ -368,7 +368,7 @@ refusal to its clause (RUL-p801-1). A text is plain words, never a value as Pyth
 brackets or quoted keys; a constraint is a short formula where that is clearer, as *Value > 0.*
 (RUL-p801-2). The same rules hold the library's and its tools' warnings, the command line's own
 refusals, its help text and the exit codes' meanings, each in whole sentences (RUL-7.14-1); VER-88 (e) counts
-what can be counted (RUL-7.14-3). The workbench's own words follow it with Phase 8's polish pass
+what can be counted (RUL-7.14-3). The workbench's own words, its forms' and its views', follow it too
 (§8.2.47 AW1; §8.2.49 AY1; §8.2.50 AZ3; §8.2.53 BC7).
 
 NOTE (QR-16, the keyboard; §8.2.47 AW1, AW8): v0.6 shipped with three keyboard gaps, which the workbench does not

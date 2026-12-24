@@ -154,7 +154,7 @@
          "search": false,
          "columns": null
         },
-        {"id": "layers.0.of", "label": "Residues or chain", "kind": "text", "value": null, "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "A chain, as A; residues, as GLU 57, 60-64.", "terms": null, "hint": null, "held": "Name a structure file first.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+        {"id": "layers.0.of", "label": "Residues or chain", "kind": "text", "value": null, "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "A chain, as A, or residues, as GLU 57, 60-64.", "terms": null, "hint": null, "held": "Name a structure file first.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
         {
          "id": "layers.0.style",
          "label": "Style",

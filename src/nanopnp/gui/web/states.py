@@ -104,7 +104,7 @@ def cap_store(project: Project, held: frozenset[str] = frozenset()) -> tuple[Sta
     try:
         return project.storage.clean(cap_bytes=int(cap * GB), holding=held)
     except (StoreError, OSError) as error:
-        logger.warning("the store's cap was not applied: %s", error)
+        logger.warning("The store's cap was not applied: %s", error)
         return ()
 
 
@@ -208,7 +208,7 @@ def boot(state: str, work: Path) -> Workbench:
         return Workbench("empty")
     every = (*STATES, SOLVED, SHARED)
     if state not in every:
-        raise UnknownNameError(f"no state {state!r}; the states are {', '.join(every)}")
+        raise UnknownNameError(f"No state is named {state}. The states are {', '.join(every)}.")
     write = write_dielectric_tube if state == "uncharged" else write_charged_tube
     case = write(work / state)
     project = Project.create(work / state / "project", name=state)
@@ -219,7 +219,7 @@ def boot(state: str, work: Path) -> Workbench:
         text = model.read_text(encoding="utf-8")
         if "radius_nm: 30.0" not in text:
             raise ComputedValueError(
-                f"{model} holds no radius_nm: 30.0 for the refused state to replace"
+                f"{model} holds no radius_nm: 30.0 for the refused state to replace."
             )
         model.write_text(text.replace("radius_nm: 30.0", "radius_nm: wide"), encoding="utf-8")
     if state in (SOLVED, SHARED):

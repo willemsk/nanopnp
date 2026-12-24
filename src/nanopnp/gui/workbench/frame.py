@@ -376,7 +376,7 @@ def _project(context: Context, root: str | None) -> Project:
         raise InvalidValueError("No project is open. Open or create one first.")
     # A write that names no project cannot be told from a stale tab's, so it is refused too.
     if root != str(current.root):
-        raise InvalidValueError("This tab shows another project; reload it.")
+        raise InvalidValueError("This tab shows another project. Reload it.")
     return current
 
 
@@ -925,7 +925,7 @@ class FrameSide:
         own = None if name in theme.shipped() else theme.user_themes().get(name)
         if own is None:
             raise InvalidValueError(
-                f"{name} is not a theme of your own; duplicate a theme to change its colours."
+                f"{name} is not a theme of your own. Duplicate a theme to change its colours."
             )
         own.colours[token] = value
         theme.save(own)

@@ -145,8 +145,8 @@ def _recorded_artefact(
     )
     if artefact is None and needed is not None:
         raise MissingFileError(
-            f"{entry.schema_} {entry.hash[:12]} is not in the store at "
-            f"{' or '.join(roots)}; the run record refers to {needed} that has been removed"
+            f"The artefact {entry.schema_} {entry.hash[:12]} is not in the store at "
+            f"{' or '.join(roots)}. The run's record refers to {needed} that was removed."
         )
     return artefact
 
@@ -184,15 +184,15 @@ def _deployed(
     mesh_artefact = _recorded_artefact(run, "mesh", needed=_mesh_need(resolved.mesh), store=store)
     if mesh_artefact is None and _mesh_need(resolved.mesh) is not None:
         raise MissingFileError(
-            f"{run} records no stage-6 artefact, so there is no deployed mesh to draw on; run "
-            "the build through 'charge' first"
+            f"The run {run} records no mesh, so there is nothing to draw on. Run the build to "
+            "the charge stage first."
         )
     stage7 = _stage7_need(resolved)
     charge_artefact = _recorded_artefact(run, "charge", needed=stage7, store=store)
     if stage7 is not None and charge_artefact is None:
         raise MissingFileError(
-            f"{run} records no stage-7 artefact, and case {resolved.name!r} reads {stage7} from "
-            "one; run the build through 'charge' first"
+            f"The run {run} records no charge stage, and the case {resolved.name} reads {stage7} "
+            "from it. Run the build to the charge stage first."
         )
     step(2)
     return deployed_coefficient(resolved, mesh_artefact, charge_artefact, quantity)

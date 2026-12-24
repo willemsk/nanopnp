@@ -1426,7 +1426,7 @@ def sample_set(
 
     project = context.project
     if project is None or str(project.root) != root:
-        raise InvalidValueError("This tab shows another project; reload it.")
+        raise InvalidValueError("This tab shows another project. Reload it.")
     key = (field or "").removeprefix("gallery.")
     if key not in SAMPLE_FIELDS:
         raise InvalidValueError(f"A sample has no field named {field}.")

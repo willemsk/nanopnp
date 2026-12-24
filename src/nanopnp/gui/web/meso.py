@@ -407,7 +407,7 @@ class MesoModel(ContinuumModel):
     def volume_text(self, which: str) -> str | None:
         """Return one overlay volume as OpenDX text in angstroms, or None where none is drawn."""
         if which not in VOLUMES:
-            raise InvalidValueError(f"which: {which!r} is not one of {', '.join(VOLUMES)}")
+            raise InvalidValueError(f"The volume {which} is not one of {', '.join(VOLUMES)}.")
         shown, hashes = self._volumes()
         if shown is None:
             return None

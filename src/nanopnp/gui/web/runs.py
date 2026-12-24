@@ -414,7 +414,7 @@ def queue_points(
         try:
             collect(read_plan(plan_file), directory)
         except (NanopnpError, OSError, ValueError) as error:
-            logger.warning("the sweep %s was not collected: %s", plan.name, error)
+            logger.warning("The sweep %s was not collected: %s", plan.name, error)
             queue.say(f"{study} sweep not collected: {error}")
             return
         queue.say(f"collected {study} sweep into {directory.relative_to(project.root)}")

@@ -725,7 +725,7 @@ def _registration(text: str) -> tuple[int, int] | None:
         return int(first), int(last)
     except ValueError:
         raise InvalidValueError(
-            f"registration residues {text!r}: give the first and the last as 164:186"
+            f"The registration residues are {text}. Give the first and the last, as 164:186."
         ) from None
 
 

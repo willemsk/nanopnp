@@ -95,7 +95,7 @@ class PayloadError(NanopnpError):
     ) -> None:
         self.payload = payload
         super().__init__(
-            f"payload {payload!r} failed: {type(cause).__name__}: {cause}",
+            f"The payload {payload} failed: {type(cause).__name__}: {cause}",
             case_paths=case_paths,
             file=file,
             rule=rule,
@@ -137,7 +137,7 @@ def _exercise_mdanalysis(structure: Path) -> str:
     finally:
         universe.trajectory.close()
     if atoms != 3:
-        raise ComputedValueError(f"read {atoms} atoms from a three-atom structure")
+        raise ComputedValueError(f"It read {atoms} atoms from a structure of three.")
     return f"MDAnalysis {MDAnalysis.__version__}: read 3 atoms"
 
 
@@ -146,7 +146,7 @@ def _exercise_gemmi(structure: Path) -> str:
 
     atoms = gemmi.read_structure(str(structure))[0].count_atom_sites()
     if atoms != 3:
-        raise ComputedValueError(f"read {atoms} atoms from a three-atom structure")
+        raise ComputedValueError(f"It read {atoms} atoms from a structure of three.")
     return f"gemmi {metadata.version('gemmi')}: read 3 atoms"
 
 
@@ -160,7 +160,7 @@ def _exercise_skimage() -> str:
     cross = skimage.morphology.disk(1).astype(float)  # type: ignore[no-untyped-call]
     contours = skimage.measure.find_contours(cross, 0.5)  # type: ignore[no-untyped-call]
     if not contours:
-        raise ComputedValueError("found no contour of a 3 x 3 cross at half its height")
+        raise ComputedValueError("It found no contour of a 3 x 3 cross at half its height.")
     return (
         f"scikit-image {metadata.version('scikit-image')}: find_contours on a 3 x 3 array, "
         f"{len(contours)} arcs"
@@ -172,7 +172,7 @@ def _exercise_shapely() -> str:
     import shapely.geometry
 
     if not shapely.geometry.Polygon([(0.0, 0.0), (1.0, 0.0), (0.0, 1.0)]).is_valid:
-        raise ComputedValueError("GEOS reports the unit right triangle invalid")
+        raise ComputedValueError("GEOS reports the unit right triangle invalid.")
     return f"Shapely {shapely.__version__} (GEOS {shapely.geos_version_string}): is_valid"
 
 
@@ -193,7 +193,7 @@ def _exercise_gmsh() -> str:
     finally:
         gmsh.finalize()
     if triangles == 0:
-        raise ComputedValueError("meshed the unit square into no triangles")
+        raise ComputedValueError("It meshed the unit square into no triangles.")
     return f"Gmsh {gmsh.__version__}: meshed the unit square into {triangles} triangles"
 
 
@@ -217,7 +217,7 @@ def _exercise_console(scratch: Path) -> str:
     )
     if ran.returncode != 0 or "Out[1]: 2" not in ran.stdout:
         said = (ran.stdout + ran.stderr).strip()[-400:] or "nothing"
-        raise ComputedValueError(f"the console's shell ran 1 + 1 to {said}")
+        raise ComputedValueError(f"The console's shell ran 1 + 1 to {said}")
     return f"IPython {metadata.version('ipython')}: the console's shell ran 1 + 1 to Out[1]: 2"
 
 
@@ -260,10 +260,10 @@ def _exercise_protonation(scratch: Path) -> str:
                 raise PayloadError(propka.__name__, error) from error
             raise
         if report["missing"]:
-            raise ComputedValueError(f"could not parameterise {report['missing']} at pH {ph:g}")
+            raise ComputedValueError(f"It has no parameters for {report['missing']} at pH {ph:g}.")
         frames = read_pqr(pqr)
         if not frames or frames[0].atoms == 0:
-            raise ComputedValueError(f"wrote no charged atoms at pH {ph:g}")
+            raise ComputedValueError(f"It wrote no charged atoms at pH {ph:g}.")
         found[ph] = math.fsum(frames[0].charge_e.tolist())
     if len(set(found.values())) == 1:
         raise PayloadError(
@@ -276,7 +276,7 @@ def _exercise_protonation(scratch: Path) -> str:
     for ph, expected in FRAGMENT_Q_NET_E.items():
         if not abs(found[ph] - expected) <= Q_NET_INTEGER_E:
             raise ComputedValueError(
-                f"Q_net of {FRAGMENT} at pH {ph:g} is {found[ph]:+.6f} e, not {expected:+.0f} e"
+                f"Q_net of {FRAGMENT} at pH {ph:g} is {found[ph]:+.6f} e, not {expected:+.0f} e."
             )
     charges = ", ".join(f"{round(found[ph]):+d} e at pH {ph:g}" for ph in FRAGMENT_Q_NET_E)
     return (
@@ -296,7 +296,7 @@ def _exercise_mesh() -> str:
 
     mesh = ngsolve.Mesh(unit_square.GenerateMesh(maxh=0.3))
     if mesh.ne == 0:
-        raise ComputedValueError("meshed the unit square into no triangles")
+        raise ComputedValueError("It meshed the unit square into no triangles.")
     return (
         f"NGSolve {ngsolve.__version__} with Netgen {netgen.version.__version__}: meshed the "
         f"unit square into {mesh.ne} triangles"
@@ -367,7 +367,7 @@ def _exercise_workbench(static: Path) -> str:
             )
             with opener.open(f"{root}/api/health?token={token}", timeout=30) as answer:
                 if answer.status != 200:
-                    raise ComputedValueError(f"the server's health answered {answer.status}")
+                    raise ComputedValueError(f"The server's health answered {answer.status}.")
             for name in WORKBENCH_FILES:
                 with opener.open(f"{root}/{name}", timeout=30) as answer:
                     served[name] = answer.read()
@@ -383,8 +383,8 @@ def _exercise_workbench(static: Path) -> str:
         expected = static / name
         if not expected.is_file() or content != expected.read_bytes():
             raise ComputedValueError(
-                f"the server serves /{name} as {len(content)} bytes that are not the built file "
-                f"{expected}"
+                f"The server serves /{name} as {len(content)} bytes that are not the built file "
+                f"{expected}."
             )
     size = sum(len(content) for content in served.values())
     return (

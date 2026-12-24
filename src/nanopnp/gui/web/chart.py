@@ -110,8 +110,8 @@ class Series:
     def __post_init__(self) -> None:
         if len(self.x) != len(self.y):
             raise InvalidValueError(
-                f"series {self.id!r} has {len(self.x)} x values and {len(self.y)} y values; a "
-                "series takes one y per x"
+                f"The series {self.id} has {len(self.x)} x values and {len(self.y)} y values. "
+                "A series takes one y per x."
             )
         if self.errors is not None and len(self.errors) != len(self.x):
             raise InvalidValueError(
@@ -223,7 +223,7 @@ class Chart:
 
     def __post_init__(self) -> None:
         if not self.panels:
-            raise InvalidValueError("a chart has at least one panel")
+            raise InvalidValueError("A chart needs at least one panel.")
         named = [
             *(series.panel for series in self.series),
             *(band.panel for band in self.bands),
@@ -232,8 +232,8 @@ class Chart:
         outside = sorted(set(named) - set(range(len(self.panels))))
         if outside:
             raise InvalidValueError(
-                f"the chart has {len(self.panels)} panel(s) and an item names panel(s) "
-                f"{', '.join(map(str, outside))}"
+                f"The chart has {len(self.panels)} panels, numbered from 0, and an item names "
+                f"{', '.join(map(str, outside))}."
             )
 
     def omitted(self) -> int:

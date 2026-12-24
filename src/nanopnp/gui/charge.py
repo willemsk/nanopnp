@@ -198,7 +198,7 @@ class ConservationView:
         """
         report = record.get("conservation")
         if not isinstance(report, dict):
-            raise UnknownNameError("stage 7's charge record carries no conservation report")
+            raise UnknownNameError("The charge stage's record holds no conservation report.")
         deposited = record.get("source") == "deposited"
         legs = [
             _leg("producer", report.get("producer")),
@@ -279,7 +279,7 @@ def load_charge(event: Produced, *, block: int | None = None) -> ChargeView:
         If the event is not stage 7's.
     """
     if event.name != BUILD_UPTO:
-        raise InvalidValueError(f"stage {event.name!r} is not stage 7 ({BUILD_UPTO!r})")
+        raise InvalidValueError(f"The stage {event.name} is not the charge stage, {BUILD_UPTO}.")
     artefact = stored_artefact(event)
     summary = dict(artefact.summary)
     record = summary.get("charge")
@@ -362,9 +362,9 @@ class ProtonationView:
         }
         if flagged != recorded:
             raise ComputedValueError(
-                "the protonation table's unapplied states are not the ones its record lists: "
-                f"the table flags {listed(sorted(flagged))} and the record "
-                f"{listed(sorted(recorded))}"
+                "The protonation table and its record list different unapplied states. "
+                f"The table flags {listed(sorted(flagged))} and the record "
+                f"{listed(sorted(recorded))}."
             )
         return view
 
@@ -417,7 +417,7 @@ class ProtonationView:
             If the frame is not in the table.
         """
         if not 0 <= index < self.frames:
-            raise InvalidValueError(f"frame {index} is not in a table of {self.frames} frames")
+            raise InvalidValueError(f"The frame {index} is not in a table of {self.frames} frames.")
         table = self.table
         rows: list[ResidueRow] = []
 
@@ -484,7 +484,7 @@ def load_protonation(event: Produced) -> ProtonationView:
         If its table and record disagree.
     """
     if event.name != CHARGE_STAGES[0]:
-        raise InvalidValueError(f"stage {event.name!r} is not {CHARGE_STAGES[0]!r}")
+        raise InvalidValueError(f"The stage {event.name} is not {CHARGE_STAGES[0]}.")
     artefact = stored_artefact(event)
     table = ProtonationTable.read(Path(artefact.payload[PROTONATION_PAYLOAD]))
     return ProtonationView.build(table, dict(artefact.summary))

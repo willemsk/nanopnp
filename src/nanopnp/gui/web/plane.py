@@ -445,14 +445,16 @@ def _picture(artefact: Artefact, layer: str) -> ImageModel:
         )
     reduced = reduced_map(artefact)
     if reduced is None:
-        raise ComputedValueError(f"stage 3's artefact {artefact.hash[:12]} holds no reduced map")
+        raise ComputedValueError(
+            f"The symmetry stage's artefact {artefact.hash[:12]} holds no map."
+        )
     return reduced_image(reduced.r_nm, reduced.z_nm, getattr(reduced, layer), quantity=layer)
 
 
 def image_png(model: ContinuumModel, layer: str) -> bytes | None:
     """Return one picture of the model's built stages as a PNG, or None where it is not built."""
     if layer not in IMAGES:
-        raise InvalidValueError(f"layer {layer!r} is not one of {', '.join(IMAGES)}")
+        raise InvalidValueError(f"The layer {layer} is not one of {', '.join(IMAGES)}.")
     held = model.artefacts()
     stage = "density" if layer == "density" else "symmetry"
     if stage not in held:
@@ -899,7 +901,9 @@ def _elements(artefact: Artefact) -> MeshElements:
     def read() -> MeshElements:
         found = mesh_of(artefact, None)
         if found is None:
-            raise ComputedValueError(f"stage 6's artefact {artefact.hash[:12]} holds no mesh")
+            raise ComputedValueError(
+                f"The mesh stage's artefact {artefact.hash[:12]} holds no mesh."
+            )
         return found
 
     return _kept(_MESHES, artefact.hash, read)
@@ -908,7 +912,7 @@ def _elements(artefact: Artefact) -> MeshElements:
 def mesh_quality(model: ContinuumModel, colour: str) -> np.ndarray | None:
     """Return each element's SICN or gamma in the model's built mesh, or None unbuilt."""
     if colour not in ("sicn", "gamma"):
-        raise InvalidValueError(f"colour {colour!r} is not a quality: sicn or gamma")
+        raise InvalidValueError(f"The colour {colour} is not one of sicn, gamma.")
     held = model.artefacts()
     if "mesh" not in held:
         return None
@@ -1591,13 +1595,13 @@ def plane(  # noqa: PLR0913 - each a view's look, keyword alone
         If the tool, the picture, the colouring or the pick is not one this view draws.
     """
     if image not in (STAGE_THREE if tool == "outline" else IMAGES):
-        raise InvalidValueError(f"image {image!r} is not one of {tool}'s pictures")
+        raise InvalidValueError(f"The image {image} is not one of the pictures of {tool}.")
     if colour not in COLOURINGS:
-        raise InvalidValueError(f"colour {colour!r} is not one of {', '.join(COLOURINGS)}")
+        raise InvalidValueError(f"The colour {colour} is not one of {', '.join(COLOURINGS)}.")
     if tool not in (*MESO_TOOLS, "region", "mesh"):
-        raise InvalidValueError(f"tool {tool!r} is not a tool of a continuum model's (r, z) view")
+        raise InvalidValueError(f"The (r, z) view of a continuum model draws no tool {tool}.")
     if pick and pick not in (DOMAINS if tool == "region" else PARTS):
-        raise InvalidValueError(f"pick {pick!r} is not a domain or a part of the {tool} tool")
+        raise InvalidValueError(f"The pick {pick} is no domain or part of the tool {tool}.")
     blank = (0.0, 10.0, -10.0, 10.0)
     frame: Frame = "structure" if tool in MESO_TOOLS else "model"
     if model is None:
@@ -2133,10 +2137,10 @@ def physics_plane(
         If the tool or the pick is not one this view draws.
     """
     if tool != "conditions":
-        raise InvalidValueError(f"tool {tool!r} is not a Physics tool the (r, z) view draws")
+        raise InvalidValueError(f"The (r, z) view draws no Physics tool {tool}.")
     if pick and pick not in BOUNDARY_VOCABULARY and not pick.startswith(SOLID_PICK):
         raise InvalidValueError(
-            f"pick {pick!r} is not one of {', '.join(BOUNDARY_VOCABULARY)} or a solid's"
+            f"The pick {pick} is not a solid or one of {', '.join(BOUNDARY_VOCABULARY)}."
         )
     blank = (0.0, 10.0, -10.0, 10.0)
     axes, empty = ("r (nm)", "z (nm)"), _extent([], blank)

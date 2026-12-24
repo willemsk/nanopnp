@@ -120,7 +120,9 @@ FIELDS: dict[str, Field] = {
     "electrolyte.corrections.steric.a_water_nm": Field(
         "Water diameter", "number", unit="nm", hint="default"
     ),
-    "numerics.wall_distance.sources": Field("Wall boundaries", help="wall, or names joined by |."),
+    "numerics.wall_distance.sources": Field(
+        "Wall boundaries", help="The word wall, or boundary names joined by |."
+    ),
     "numerics.wall_distance.max_distance_nm": Field("Distance cap", "number", unit="nm"),
     "boundary_conditions.bias_V": Field("Bias", "number", unit="V"),
     "boundary_conditions.ground": Field("Grounded side", "choice"),

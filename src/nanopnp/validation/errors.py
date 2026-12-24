@@ -664,19 +664,18 @@ def case_path_findings(
     return tuple(sorted(found, key=_place))
 
 
-STYLE_LEFT_OUT: tuple[str, ...] = ("gui/",)
-"""The paths whose texts the style check leaves out but for ``code``: the workbench's, until its
-polish pass."""
-
-ALWAYS_RULES: frozenset[str] = frozenset({"code"})
-"""The rules every path holds, ``STYLE_LEFT_OUT`` included: no text a user reads names a clause."""
-
 _REFUSE_FRAGMENT = (
     "each raise passes refuse() the middle of a sentence, which refuse() opens with the "
     "expression and closes with its full stop, so the fragment has neither"
 )
 
+_PAYLOAD_NAME = (
+    "the first argument is the name of the payload, which its template puts in a sentence"
+)
+
 STYLE_EXEMPT: dict[str, str] = {
+    "gui/web/selftest.py:_exercise_mesh: capital": _PAYLOAD_NAME,
+    "gui/web/selftest.py:_exercise_mesh: stop": _PAYLOAD_NAME,
     "io/expressions.py:_admit: capital": _REFUSE_FRAGMENT,
     "io/expressions.py:_admit: stop": _REFUSE_FRAGMENT,
 }
@@ -692,6 +691,21 @@ FRAGMENT_KEYWORDS: frozenset[str] = frozenset(
     {"criterion", "measured", "threshold", "where", "gate", "quantity", "detail", "location"}
 )
 """The keyword arguments of the package's error classes whose texts are fragments of a template."""
+
+FORM_SENTENCES: frozenset[str] = frozenset(
+    {"help", "held", "empty", "confirm", "aside", "refusal", "tip"}
+)
+"""The keyword arguments whose texts the workbench shows as sentences; ``FormNote`` adds its
+``lines``."""
+
+FORM_NAMES: frozenset[str] = frozenset({"label", "title"})
+"""The keyword arguments whose texts the workbench shows as names, which hold ``NAME_RULES``."""
+
+NAME_RULES: frozenset[str] = frozenset({"semicolon", "modal", "code", "possessive", "clause"})
+"""The rules a name holds: a noun phrase, neither a clause nor named by its owner."""
+
+WORD_RULES: frozenset[str] = frozenset({"code"})
+"""The rule a form's text of one word, or a formatted value alone, holds."""
 
 MAX_WORDS = 25
 
@@ -709,6 +723,10 @@ _CODE = re.compile(
     r"\b(?:FR|QR|CON|PHY|NUM|VER|VAL|IF|WB|ADR|RSK|OPN|REV|RUL|MOD)-[Pp]?\d+"
     r"|\b[Ss]ection \d|§|\bWP\d+(?:\.\d+)? D\d+\b|\(D\d+\)"
 )
+
+_POSSESSIVE = re.compile(r"\s*(Its|Their)\b")
+
+_CLAUSE = re.compile(r"\s*(What|How|Where|Why|Which)\s")
 
 _NAME_MARKS = frozenset("._/-`0123456789")
 
@@ -797,6 +815,44 @@ def _fragments(index: _Index, site: _Site, call: ast.Call, errors: set[Key]) -> 
     return [k.value for k in call.keywords if k.arg in FRAGMENT_KEYWORDS]
 
 
+def _branches(node: ast.expr) -> Iterator[ast.expr]:
+    if isinstance(node, ast.IfExp):
+        yield from _branches(node.body)
+        yield from _branches(node.orelse)
+    elif isinstance(node, ast.BoolOp):
+        for value in node.values:
+            yield from _branches(value)
+    elif isinstance(node, (ast.List, ast.Tuple)):
+        for element in node.elts:
+            yield from _branches(element)
+    elif isinstance(node, ast.Starred):
+        yield from _branches(node.value)
+    elif isinstance(node, (ast.ListComp, ast.GeneratorExp)):
+        yield from _branches(node.elt)
+    elif isinstance(node, ast.BinOp) and _text_of(node) is None:
+        for side in (node.left, node.right):
+            if _text_of(side) is None:
+                yield from _branches(side)
+    else:
+        yield node
+
+
+def _form_texts(call: ast.Call) -> Iterator[tuple[ast.expr, frozenset[str]]]:
+    for keyword in call.keywords:
+        if keyword.arg in FORM_NAMES:
+            rules = NAME_RULES
+        elif keyword.arg in FORM_SENTENCES or (
+            keyword.arg == "lines" and _call_name(call) == "FormNote"
+        ):
+            rules = frozenset(STYLE_RULES)
+        else:
+            continue
+        for node in _branches(keyword.value):
+            text = _text_of(node)
+            if text is not None:
+                yield node, rules if len(text.split()) > 1 else WORD_RULES
+
+
 def _texts(
     index: _Index, errors: set[Key], listed: Mapping[str, str]
 ) -> Iterator[tuple[_Site, ast.expr, frozenset[str]]]:
@@ -812,6 +868,8 @@ def _texts(
             fragments = _fragments(index, site, node, errors)
             if site.path.startswith("cli/"):
                 found.extend(k.value for k in node.keywords if k.arg in _CLI_KEYWORDS)
+            if site.path.startswith("gui/"):
+                yield from ((site, text, rules) for text, rules in _form_texts(node))
         elif isinstance(node, (ast.Assign, ast.AnnAssign)):
             found.extend(_meanings(node))
         yield from ((site, argument, every) for argument in found if argument is not None)
@@ -846,6 +904,10 @@ def _style_breaks(text: str) -> Iterator[tuple[str, str]]:
             yield "capital", f"starts with the lower-case word {first!r}"
         if not (text.rstrip().endswith(".") or _FORMATTED in last):
             yield "stop", f"ends without a full stop, on {last!r}"
+    for rule, pattern in (("possessive", _POSSESSIVE), ("clause", _CLAUSE)):
+        opening = pattern.match(text)
+        if opening:
+            yield rule, f"opens with {opening.group(1)!r}, which no name does"
     for found in _CODE.finditer(text):
         yield "code", f"{found.group(0)!r} names a clause a user does not know"
 
@@ -865,8 +927,10 @@ def text_findings(
     counts as one word. A keyword of ``FRAGMENT_KEYWORDS`` passed to one of the package's error
     classes is a fragment of its template and holds ``FRAGMENT_RULES`` alone. A break passes
     where ``exempt`` (``STYLE_EXEMPT`` where it is not given) lists it as ``path:function: rule``.
-    A raise that ``listed`` names (``BUILTIN_RAISES`` where it is not given) is not read. A text
-    under ``STYLE_LEFT_OUT`` holds ``ALWAYS_RULES`` alone.
+    A raise that ``listed`` names (``BUILTIN_RAISES`` where it is not given) is not read. Under
+    ``gui/``, a keyword of ``FORM_SENTENCES`` and a note's ``lines`` are sentences, one of
+    ``FORM_NAMES`` holds ``NAME_RULES``, and a text of one word there ``WORD_RULES`` alone; each
+    text of a list and of a conditional is read.
     """
     table = STYLE_EXEMPT if exempt is None else exempt
     index = _index_of(root, sources)
@@ -874,8 +938,7 @@ def text_findings(
     found: list[ErrorFinding] = []
     matched: set[str] = set()
     skipped = BUILTIN_RAISES if listed is None else listed
-    for site, node, rules in _texts(index, errors, skipped):
-        held = rules & ALWAYS_RULES if site.path.startswith(STYLE_LEFT_OUT) else rules
+    for site, node, held in _texts(index, errors, skipped):
         text = _text_of(node)
         if text is None:
             continue

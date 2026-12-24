@@ -2533,9 +2533,9 @@ class _Form:
                             if path not in taken
                             and (mode != "sampled" or is_number(_current(model, path)))
                         ],
-                        help="A new axis starts around the study's value; set its ends in its row."
+                        help="A new axis starts around the study's value. Set its ends in its row."
                         if mode == "sampled"
-                        else "A new axis starts at the study's value; type more in its row.",
+                        else "A new axis starts at the study's value. Type more in its row.",
                         held=closed if linked is None else LINKED_ROWS,
                     )
                 ],

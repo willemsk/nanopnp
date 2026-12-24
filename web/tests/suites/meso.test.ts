@@ -1347,7 +1347,7 @@ test("test_ver107_j_an_edit_on_the_axis_measured_lists_each_failed_check_marked_
   expect(sent("choose")).toEqual([{ index: last }]);
   answering("meso/set", () => {
     (sections("outline").at(-1) as Section).notes.push(
-      note("measure", "", ["Measuring the outline…"], { title: null, verdict: true }),
+      note("measure", "", ["The outline is being measured."], { title: null, verdict: true }),
     );
   }, [LOOK]);
   await pressed(action("outline", "measure"));

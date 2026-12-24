@@ -140,8 +140,8 @@ def lookup_table(palette: Palette = "viridis") -> np.ndarray:
         maps = _matplotlib_maps()
         if palette not in maps:
             raise UnknownNameError(
-                f"no colour map is named {palette!r}: the workbench's own are "
-                f"{', '.join(_PALETTES)}, and Matplotlib's are listed by colour_maps()"
+                f"No colour map is named {palette}. The workbench's own are "
+                f"{', '.join(_PALETTES)}. The function colour_maps() lists Matplotlib's."
             )
         sampled = maps[palette](np.linspace(0.0, 1.0, COLOUR_MAP_SIZE), bytes=True)
         return np.ascontiguousarray(sampled, dtype=np.uint8)
@@ -161,8 +161,8 @@ def _matplotlib_maps() -> Any:  # noqa: ANN401 - Matplotlib's colour-map registr
         from matplotlib import colormaps
     except ImportError as error:
         raise MissingExtraError(
-            "a colour map other than the workbench's own needs Matplotlib: install nanopnp's "
-            f"gui extra ({error})",
+            "A colour map other than the workbench's own needs Matplotlib. Install nanopnp's "
+            f"gui extra. The import failed: {error}.",
             name=error.name,
         ) from None
     return colormaps
@@ -286,8 +286,8 @@ def stored_artefact(event: Produced) -> Artefact:
     found = Store(event.store).get(event.schema, event.hash)
     if found is None:
         raise MissingFileError(
-            f"{event.name}'s artefact {event.schema} {event.hash[:12]} is not in the store at "
-            f"{event.store}; it was removed after the build reported it"
+            f"The artefact {event.schema} {event.hash[:12]} of the stage {event.name} is not in "
+            f"the store at {event.store}. It was removed after the build. Build the stage again."
         )
     return found
 
@@ -414,8 +414,8 @@ class ProfileEditor:
         self._check_index(index)
         if len(self.vertices) <= 3:
             raise InvalidValueError(
-                f"a closed polygon needs at least three vertices, and this one has "
-                f"{len(self.vertices)}; vertex {index} cannot be deleted"
+                f"The vertex {index} cannot be deleted. A closed outline needs at least three "
+                f"vertices, and this one has {len(self.vertices)}."
             )
         self._push()
         del self.vertices[index]
@@ -438,7 +438,9 @@ class ProfileEditor:
 
     def _check_index(self, index: int) -> None:
         if not 0 <= index < len(self.vertices):
-            raise InvalidValueError(f"vertex {index} is not in a loop of {len(self.vertices)}")
+            raise InvalidValueError(
+                f"The vertex {index} is not in an outline of {len(self.vertices)}."
+            )
 
     @property
     def can_undo(self) -> bool:

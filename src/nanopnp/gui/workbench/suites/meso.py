@@ -1569,9 +1569,9 @@ class _MesoForm(_Form):
                     title="Outline checks passed",
                     lines=[
                         f"Narrowest radius {self.text(narrowest.get('r_nm'), 'nm')} at z = "
-                        f"{self.text(narrowest.get('z_nm'), 'nm')}; "
-                        f"{summary.get('vertex_count', 'unknown')} vertices; smallest feature "
-                        f"{self.text(summary.get('min_feature_size_nm'), 'nm')}."
+                        f"{self.text(narrowest.get('z_nm'), 'nm')}. Smallest feature "
+                        f"{self.text(summary.get('min_feature_size_nm'), 'nm')}. "
+                        f"{summary.get('vertex_count', 'Unknown')} vertices."
                     ],
                 )
             )
@@ -1636,8 +1636,8 @@ class _MesoForm(_Form):
                     id="vertex",
                     tone="info",
                     lines=[
-                        "Click a vertex or press [ and ]. Drag it or press the arrows to move it; "
-                        "double-click an edge to insert one. Shift and a click or a drag selects "
+                        "Click a vertex or press [ and ]. Drag it or press the arrows to move it. "
+                        "Double-click an edge to insert one. Shift and a click or a drag selects "
                         "several, which the tools on the map's strip act on."
                     ],
                 )
@@ -1714,7 +1714,7 @@ class _MesoForm(_Form):
                 FormNote(
                     id="measure",
                     tone="info",
-                    lines=["Measuring the outline\N{HORIZONTAL ELLIPSIS}"],
+                    lines=["The outline is being measured."],
                     verdict=True,
                 )
             ]
