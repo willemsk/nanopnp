@@ -379,6 +379,59 @@ test("test_ver102_q_a_press_in_a_view_that_kept_the_focus_makes_it_active_again"
   await eventually(active).toMatch(/^own:formed/);
 });
 
+test.each([
+  ["a_view_with_the_same_box", true, "[data-own='two']"],
+  ["a_view_with_no_box", false, "[data-own='two']"],
+  ["the_tab_of_a_view_with_the_same_box", true, "[role='tab'][title='two']"],
+  ["a_shortcut_to_a_view_with_the_same_box", true, null],
+])(
+  "test_ver102_q_a_number_typed_and_not_sent_goes_to_its_own_view_as_%s_is_pressed",
+  { tags: ["ci"] },
+  async (_, boxed, pressedAt) => {
+    // The press makes the other view active before the browser takes the focus from the box: kept for the other's form,
+    // the box sent its number there, and where that form has no such box the number was lost.
+    const sent: [string, unknown][] = [];
+    const form = (name: string): Form => ({
+      sections: [
+        {
+          title: "Own",
+          fields: [
+            { id: "own.end", label: "End", kind: "number", value: 1, set: (value) => void sent.push([name, value]) },
+          ],
+        },
+      ],
+    });
+    for (const name of ["one", "two"]) {
+      const mount = (element: HTMLElement): ViewHandle => {
+        element.innerHTML = `<div data-own="${name}" tabindex="0" style="height: 100%">${name}</div>`;
+        const properties = name === "two" && !boxed ? undefined : () => form(name);
+        return { dispose: () => element.replaceChildren(), properties };
+      };
+      onTestFinished(workspace.register({ kind: `own:${name}`, title: () => name, mount }, "own"));
+      workspace.open(`own:${name}`, {});
+      await found(`[data-own='${name}']`);
+      await settled(page);
+    }
+    await page.execute("workspace:split-right");
+    await eventually(() => groups().length).toBe(2);
+    await settled(page);
+    await press(() => first("[data-own='one']"));
+    await eventually(active).toMatch(/^own:one/);
+    const box = `${FOLLOWS} [data-field='own.end'] input`;
+    await userEvent.fill(await found<HTMLInputElement>(box), "5");
+    expect(sent).toEqual([]);
+    if (pressedAt === null) await page.execute("workspace:next-group");
+    else await press(() => first(pressedAt));
+    await eventually(active).toMatch(/^own:two/);
+    await settled(page);
+    expect(sent).toEqual([["one", "5"]]);
+    // The other view's box holds its own value, not what was typed for the first.
+    if (boxed) expect(first<HTMLInputElement>(box).value).toBe("1");
+    // Moved to by the keys alone, it has the focus, which would else fall to the page (WCAG 2.2 2.4.3).
+    if (pressedAt === null) expect(document.activeElement).toBe(first(box));
+  },
+);
+
 test("test_ver102_q_close_view_closes_the_active_view_and_its_area_shows_the_next", async () => {
   await opened("1", "2", "3");
   await userEvent.keyboard("{Control>}{Alt>}w{/Alt}{/Control}");

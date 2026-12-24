@@ -17,7 +17,10 @@ land within round-off of zero; the lowest-index rule then picks one element.
 """
 
 LOCATE_CHUNK = 2_000_000
-"""Candidate (point, triangle) pairs tested per vectorised chunk."""
+"""Candidate (bucket, triangle) and (point, triangle) pairs per vectorised chunk.
+
+A chunk holds one triangle at least, so one triangle over more points exceeds it.
+"""
 
 
 def locate_points(
@@ -64,13 +67,20 @@ def locate_points(
     inverse[:, 1, 0] = -jacobian[:, 1, 0] / determinant
     inverse[:, 1, 1] = jacobian[:, 0, 0] / determinant
 
-    cumulative = np.cumsum(buckets[candidates])
+    # The points in each triangle's box of buckets, by the table's running sums along both axes:
+    # one bucket may hold thousands.
+    held = np.zeros((shape[1] + 1, shape[0] + 1), dtype=np.int64)
+    held[1:, 1:] = np.diff(starts).reshape(shape[1], shape[0]).cumsum(axis=0).cumsum(axis=1)
+    (r0, z0), (r1, z1) = (box_low[candidates] - low).T, (box_high[candidates] - low + 1).T
+    within = held[z1, r1] - held[z0, r1] - held[z1, r0] + held[z0, r0]
+    work = buckets[candidates] + within
+    cumulative = np.cumsum(work)
     begin = 0
     while begin < candidates.size:
         end = int(
             np.searchsorted(
                 cumulative,
-                cumulative[begin] - buckets[candidates[begin]] + LOCATE_CHUNK,
+                cumulative[begin] - work[begin] + LOCATE_CHUNK,
                 side="right",
             )
         )

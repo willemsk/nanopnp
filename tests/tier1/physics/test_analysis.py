@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import tracemalloc
 from collections.abc import Callable
 from pathlib import Path
 from types import SimpleNamespace
@@ -212,6 +213,51 @@ def test_ver125_d_a_difference_on_cells_of_two_sizes_is_the_analytic_one(
     np.testing.assert_allclose(
         found.difference[kept], expected[kept], rtol=0.0, atol=EXACT * np.ptp(expected[kept])
     )
+
+
+def _graded_fields(radius_nm: float) -> SolutionFields:
+    """Return a linear pressure on 6-node cells, 36,000 of them within 8 nm of the axis."""
+    far = np.geomspace(8.0, radius_nm, 30)[1:]
+    r = np.concatenate([np.linspace(0.0, 8.0, 91), far])
+    half = np.concatenate([np.linspace(0.0, 14.0, 101), np.geomspace(14.0, radius_nm, 30)[1:]])
+    z = np.concatenate([-half[:0:-1], half])
+    at = np.arange(r.size * z.size).reshape(z.size, r.size)
+    a, b, c, d = (each.ravel() for each in (at[:-1, :-1], at[:-1, 1:], at[1:, 1:], at[1:, :-1]))
+    corners = np.concatenate([np.column_stack([a, b, c]), np.column_stack([a, c, d])])
+    points = np.column_stack([np.tile(r, z.size), np.repeat(z, r.size)])
+    edges = np.sort(np.concatenate([corners[:, [0, 1]], corners[:, [1, 2]], corners[:, [2, 0]]]))
+    own, index = np.unique(edges, axis=0, return_inverse=True)
+    middles = at.size + index.reshape(3, -1).T
+    points = np.concatenate([points, points[own].mean(axis=1)])
+    pressure = FIRST_FIELDS["pressure"](points[:, 0], points[:, 1])
+    empty: dict[str, np.ndarray] = {}
+    cells = np.column_stack([corners, middles])
+    return SolutionFields(
+        model="epnp-ns",
+        whole=(1e-9 * points, cells, empty),
+        fluid=(1e-9 * points, cells, {"p_Pa": np.asarray(pressure)}),
+        wall_extent_nm=(3.5, 7.0),
+        info={"p_Pa": FieldInfo(order=2, logarithmic=False)},
+    )
+
+
+def test_ver125_d_a_difference_in_a_reservoir_of_20_um_is_read_in_bounded_memory() -> None:
+    # A quarter of a million points in the close-up fell in one bucket of a table over the whole
+    # box, each tested against every triangle there at once: gigabytes, or a server stopped.
+    fields = _graded_fields(20_000.0)
+    grid = difference_grid(fields, fields, 250_000)
+    tracemalloc.start()
+    try:
+        found = grid.sample(fields, fields, "p_Pa")
+        peak = tracemalloc.get_traced_memory()[1]
+    finally:
+        tracemalloc.stop()
+    assert peak < 1e9
+    at_r, at_z = np.meshgrid(found.r_nm, found.z_nm)
+    expected = np.asarray(FIRST_FIELDS["pressure"](at_r, at_z))
+    # Each block of the grid stands in its own place.
+    np.testing.assert_allclose(found.second, expected, rtol=0.0, atol=EXACT * np.ptp(expected))
+    assert found.difference.shape == expected.shape and not found.difference.any()
 
 
 def test_fr32_one_run_against_itself_differs_by_exactly_zero(

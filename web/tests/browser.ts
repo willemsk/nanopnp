@@ -58,8 +58,9 @@ export type Find = () => Element | Promise<Element>;
 
 /**
  * The middle of the element `find` gives, once it is scrolled into view, has stood still for two frames and takes the
- * press there itself, or a part of it does: a press that lands on what holds it, as on a hidden dialog's overlay, is none. What the page measures itself by, as the pane's room for its footer, is right a frame after it is drawn,
- * and a menu slides in. An element that never comes to stand so fails, by what was wrong at the last try.
+ * press there itself, or a part of it does: a press that lands on what holds it, as on a hidden dialog's overlay, is
+ * none. What the page measures itself by, as the pane's room for its footer, is right a frame after it is drawn, and a
+ * menu slides in. An element that never comes to stand so fails, by what was wrong at the last try.
  */
 export async function aim(find: Find): Promise<{ x: number; y: number }> {
   const until = Date.now() + PATIENCE_MS;

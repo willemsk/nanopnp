@@ -232,8 +232,18 @@ function relabel(): void {
  */
 let restoring = false;
 
+/**
+ * Take the focus from the control within `where`: a box sends what was typed in it as it loses the focus, and it is to
+ * send it while its form is still that of the view or the item it was typed for.
+ */
+function unfocus(where: string): void {
+  const focused = document.activeElement;
+  if (focused instanceof HTMLElement && focused.closest(where)) focused.blur();
+}
+
 function setActive(id: string | null): void {
   const changed = id !== active;
+  if (changed) unfocus('[data-region="properties"] [data-follows="view"]');
   active = id;
   markActive();
   if (!changed) return;
@@ -406,8 +416,13 @@ export const workspace = {
         if (widget.node.contains(event.target as Node)) setActive(widget.context.id);
       }
     };
-    // A press in a view that kept the focus while another became active moves no focus.
-    dock.node.addEventListener("pointerdown", activate, true);
+    // A press in a view that kept the focus while another became active moves no focus. The browser takes the focus from
+    // the properties only once they are drawn for the view pressed, and for its item.
+    const press = (event: Event): void => {
+      unfocus('[data-region="properties"]');
+      activate(event);
+    };
+    dock.node.addEventListener("pointerdown", press, true);
     dock.node.addEventListener("focusin", (event) => {
       activate(event);
       // A focused tab makes its view the active one, so that a key acting on the active view acts on the tab's.

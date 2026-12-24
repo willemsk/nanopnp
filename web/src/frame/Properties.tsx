@@ -73,7 +73,7 @@ const viewSection = (): boolean => document.querySelector('[data-region="propert
 
 // Where the frame stacks, a press in a view that adds the view's section above it, or takes it away, leaves the
 // views where they stood on the screen, so that a drag begun there goes on. No other change of the pane scrolls.
-function useViewsHeld(): void {
+function useViewsHeld(): RefObject<boolean> {
   const pressed = useRef(false);
   const stood = useRef<{ top: number; section: boolean } | null>(null);
   useEffect(() => {
@@ -106,6 +106,7 @@ function useViewsHeld(): void {
     if (top === null || before.section === viewSection()) return;
     window.scrollBy({ top: top - before.top, behavior: "instant" });
   });
+  return pressed;
 }
 
 // The last control focused in the pane, with the field and the section it stood in. An action that removes its own
@@ -154,12 +155,12 @@ const hasFields = (form: ReturnType<typeof workspace.properties>): boolean =>
   ) === true;
 
 // A form as the changed values' filter leaves it.
-function Shown({ form, empty }: { form: ReturnType<typeof workspace.properties>; empty: string }) {
+function Shown({ form, empty, of }: { form: ReturnType<typeof workspace.properties>; empty: string; of?: string }) {
   const { changedOnly } = useFrame();
   return changedOnly ? (
-    <FormView form={changedFields(form)} empty="No value here is changed." />
+    <FormView form={changedFields(form)} empty="No value here is changed." of={of} />
   ) : (
-    <FormView form={form} empty={empty} />
+    <FormView form={form} empty={empty} of={of} />
   );
 }
 
@@ -389,7 +390,7 @@ function ViewForm({
           <span className="np-Muted">Active view</span> <strong>{view}</strong>
         </p>
       )}
-      <Shown form={form} empty="" />
+      <Shown form={form} empty="" of={workspace.activeView() ?? ""} />
     </section>
   );
 }
@@ -397,8 +398,15 @@ function ViewForm({
 export function Properties({ head = true, hidden = false }: { head?: boolean; hidden?: boolean }) {
   useSuites();
   useRedraw();
-  useViewsHeld();
+  const pressed = useViewsHeld();
   const pane = useFocusInView();
+  // A box of the view's form goes with its view: where a key brought another forward, the focus stays in the pane. A
+  // press takes it where it lands, and a focus given here would scroll the page under it.
+  const activeView = workspace.activeView();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: run as another view becomes the active one
+  useLayoutEffect(() => {
+    if (!pressed.current && pane.current !== null) focusKept(pane.current);
+  }, [activeView]);
   const [said, setSaid] = useState("");
   const { suite, project } = useFrame();
   const selection = useSyncExternalStore((listener) => state.on("selection", listener), state.selection);
