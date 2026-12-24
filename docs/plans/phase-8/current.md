@@ -41,7 +41,8 @@ started, and one is left.
   browser-suite problem, cause not found), REV-8.24-2 and REV-8.24-3 (the author's), REV-8.25-1 and REV-8.25-2 (the
   author's), REV-8.14-1 (the project's re-plan), REV-8.14-3 (the author's), REV-8.26-1 and
   REV-8.26-2 (the author's), REV-8.27-1, REV-8.27-2, REV-8.31-1 and
-  REV-8.32-1 to REV-8.32-7 (the author's), REV-8.28-2 (the next change of the shared views' states), REV-8.28-6 and REV-8.15-2 (WP8.16), REV-258 (the card),
+  REV-8.32-1 to REV-8.32-7 (the author's), REV-8.15-3 (the author's), REV-8.28-2 (the next change of the shared views'
+  states), REV-8.28-6 and REV-8.15-2 (WP8.16), REV-258 (the card),
   REV-8.28-4, REV-8.28-5 and REV-8.28-7 (the next change of what each names) and REV-8.29-2 (the next change of a
   sweep plan's warnings).
 - **The order** ([RUL-P8.4-11](../../../specification/history/phase-8.4-the-workbench-audit-folded-in.md);

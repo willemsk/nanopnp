@@ -1,17 +1,21 @@
-# WP8.15 hand-off, implement: item 15, part 3's records
+# WP8.15 hand-off, ship: part 3's review
 
-- **Step:** Implement, part 3 of 3, finished but for item 14. Item 14, the card's run, is unticked, with its first attempt
-  under it. Part 3's pull request is written for the main session to open on `claude/optimistic-wright-2ey92v-part2`.
-- **Done:** `test: the big project measured on the landed page, against the targets it is held to (WP8.15 item 12)` and
-  `docs: the records of the performance package (WP8.15 item 15)`, with this note.
-- **Measured:** `big`'s map change is over 1 s at the 95th percentile alone (1,063 ms). A second run of the map alone, read
-  by read, not kept, gave 1,012 ms and the cause: the read of the marks had begun first (REV-8.15-2).
-- **Decided:** `frames.cjs` holds `big` to RUL-8.15-4's three targets, at the median and the 95th percentile, so the map's
-  change is a miss with a review item, which D8 asks for. The audit's `met` was worked out again from the run's times.
-- **Open:** The marks of the digest, round 4 of `study`, are not collected. The author's account held one other Colab
-  session, not this package's, as the first attempt was refused.
-- **Next:** `/np-ship wp 8.15`'s reviews, from part 1 up. Then the card's second and last attempt, once the other session may have ended:
-  `.claude/scripts/gui/colab.sh --workbench <git common dir>/wp8.15/t4`, a `RUN` on part 3's head. Its small edit, by outcome:
+- **Step:** Ship, `np-ship/SKILL.md` §4. Parts 1 (#1049) and 2 (#1050) are reviewed, with their records written and early
+  runs green. Part 3 (#1052) waits for its hunt and `np-reviewer`'s pass. Item 14, the card's run, is unticked.
+- **Done:** `747b6ff22` `docs: the records of parts 1 and 2's reviews (WP8.15)`, and this note. The bodies of #1049,
+  #1050 and #1052 are up to date.
+- **Measured:** `uv run pytest -m records` on `747b6ff22`: 14 passed. Early runs: 51521112863 on `bfa0446c5` and
+  51522806193 on `8ecfe1705`, green.
+- **Decided:** Part 3's marks were taken before the fixes of parts 1 and 2's reviews and not measured again; #1052's
+  body says so. Part 3's early run is on `f683d0e66`, which does not hold these records.
+- **Open:** The card's second attempt, and the author's marks on the digest (round 4 of `study`). Neither holds the
+  reviews.
+- **Next:** When `np-reviewer` returns `docs/code_reviews/wp8.15-4.md`, follow `np-ship/SKILL.md` §4's steps 1 to 6,
+  starting at any small finding it left. Before step 3 deletes this note, carry what item 14 still needs, the table below,
+  into the plan under item 14.
+
+The card's run: `.claude/scripts/gui/colab.sh --workbench <git common dir>/wp8.15/t4`, a `RUN` on part 3's head. Its
+small edit, by outcome:
 
 | Place | It measured | It failed again |
 |---|---|---|

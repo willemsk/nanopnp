@@ -24,3 +24,5 @@ lines. The speed on a graphics card is not measured: one attempt was refused, an
 - **Changed**: a large project opens and answers sooner. With 1,000 solved points and 50 studies the page is ready within
   6 s, where it took 110 to 209 s, and a study selected on the project map is shown in 0.9 s, where it took 25 s.
 - **Fixed**: a map, a 3D view or a molecule whose graphics memory the browser took stayed blank; it is drawn again.
+- **Changed**: `nanopnp.api.case.CaseSource` is built from `(path, base, write)`, not `(text, path, base)`, and its
+  `text` is written when first read.
