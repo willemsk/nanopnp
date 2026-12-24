@@ -1,6 +1,11 @@
 // What the shared views' component tests read of a view: its elements, its probe, and the pixels it draws.
 
-import { expect } from "vitest";
+import vtkLookupTable from "@kitware/vtk.js/Common/Core/LookupTable";
+import vtkPolyData from "@kitware/vtk.js/Common/DataModel/PolyData";
+import vtkActor from "@kitware/vtk.js/Rendering/Core/Actor";
+import vtkMapper from "@kitware/vtk.js/Rendering/Core/Mapper";
+import vtkTexture from "@kitware/vtk.js/Rendering/Core/Texture";
+import { expect, onTestFinished, vi } from "vitest";
 import { commands, page } from "vitest/browser";
 import type { Answers } from "../answers";
 import { clipboard, frames, press } from "../browser";
@@ -116,6 +121,36 @@ export async function copied(view: Mounted, id: string): Promise<string> {
   await press(() => tool(view, id));
   await eventually(() => held.text).not.toBe("");
   return held.text;
+}
+
+/** An object of vtk.js that a drawing made. */
+export interface Made {
+  isDeleted(): boolean;
+  delete(): void;
+}
+
+/**
+ * Every object of vtk.js made from here to the test's end, in its order, by its class: what a drawing says it kept or
+ * deleted is held against the objects themselves.
+ */
+export function makes(): { actors: vtkActor[]; all: Made[] } {
+  const made = { actors: [] as vtkActor[], all: [] as Made[] };
+  const watch = (kind: { newInstance: (given?: never) => Made }, heard?: (each: Made) => void): void => {
+    const real = kind.newInstance;
+    const spy = vi.spyOn(kind, "newInstance").mockImplementation((given) => {
+      const each = real(given);
+      made.all.push(each);
+      heard?.(each);
+      return each;
+    });
+    onTestFinished(() => void spy.mockRestore());
+  };
+  watch(vtkActor, (each) => void made.actors.push(each as vtkActor));
+  watch(vtkMapper);
+  watch(vtkPolyData);
+  watch(vtkLookupTable);
+  watch(vtkTexture);
+  return made;
 }
 
 /** The rows of a CSV text as RFC 4180 reads them. */

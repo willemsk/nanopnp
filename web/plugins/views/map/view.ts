@@ -1949,7 +1949,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     },
     properties,
     // A coloured layer's values are as many as its points, megabytes on a charge map: the probe names the layers.
-    measures: { values: () => drawing.coloured() },
+    measures: { values: () => drawing.coloured(), objects: () => drawing.objects(), kept: () => drawing.kept },
     probe() {
       const box = plot.getBoundingClientRect();
       return {

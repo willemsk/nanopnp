@@ -38,6 +38,8 @@ export interface Mounted {
   executed: { id: string; args?: Record<string, unknown> }[];
   /** The notices the view gave. */
   notices: string[];
+  /** Close the view for good, as its tab's cross does, before the test ends. */
+  close(): void;
 }
 
 const PLUGIN = "views";
@@ -231,11 +233,15 @@ export async function mountView(
   };
 
   let handle: ViewHandle | null = null;
+  const close = (): void => {
+    handle?.dispose();
+    handle = null;
+  };
   onTestFinished(async () => {
     // A view may send its next write once the last is answered: the test's last step is checked with all it sends.
     do await frames(1);
     while (writing > 0);
-    handle?.dispose();
+    close();
     element.remove();
     dark.removeEventListener("change", themed);
     window.fetch = fetch;
@@ -271,5 +277,6 @@ export async function mountView(
     commands,
     executed,
     notices,
+    close,
   };
 }

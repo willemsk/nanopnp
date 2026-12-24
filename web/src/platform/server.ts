@@ -80,7 +80,8 @@ const VIEWS = {
 
 /**
  * Decode an arrays answer: a uint32 length, the JSON head, padding to 8 bytes, then the arrays. An array sent with no
- * bytes takes the values of `held`'s array of its key, the same object.
+ * bytes takes the values of `held`'s array of its key, the same object: that of its own name where several hold equal
+ * bytes, so that an array unchanged is known by its identity.
  */
 export function decodeArrays(body: ArrayBuffer, held?: Arrays): Arrays {
   const length = new DataView(body).getUint32(0, true);
@@ -92,7 +93,9 @@ export function decodeArrays(body: ArrayBuffer, held?: Arrays): Arrays {
     const View = VIEWS[dtype as NamedArray["dtype"]];
     if (!View) throw new Error(`the array ${name} has a dtype the page cannot read, ${dtype}`);
     const count = shape.reduce((a, b) => a * b, 1);
-    const values = offset === null ? kept.get(key) : new View(body, start + offset, count);
+    const own = held?.arrays[name];
+    const left = own?.key === key ? own.values : kept.get(key);
+    const values = offset === null ? left : new View(body, start + offset, count);
     if (!values) throw new Error("The read left out an array the page does not hold.");
     arrays[name] = { name, dtype: dtype as NamedArray["dtype"], shape, key, values };
   }

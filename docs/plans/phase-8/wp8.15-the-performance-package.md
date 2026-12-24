@@ -430,6 +430,12 @@ and `restyle`, which it calls at every read, sets each mapper's scalar range fro
 table. The handle's `measures` gain `objects`, the live count, and `kept`, the ids kept at the last read. `isolines`
 writes into a `Float32Array` that doubles when full.
 
+As built: a layer holds the arrays its build read, so a pick that changes only a layer's focus colours its cells again
+and keeps the objects. A part of the revolution is kept by its arrays alone and takes its opacity and colour anew.
+vtk.js frees a replaced actor's buffers only at the next render, which a hidden view never makes, so `objects.ts:drop`
+removes the actor's OpenGL node at once. Where several held arrays have equal bytes, `decodeArrays` takes the one of
+the array's own name: the protein's and the membrane's points are equal, and one part was built anew for nothing.
+
 **Item 9.** A tile is a poly data built by hand: four points, one polygon and `TCoords`, a `vtkTexture` with
 `setInterpolate(false)`, `setEdgeClamp(true)` and `setJsImageData(new ImageData(new Uint8ClampedArray(bytes.buffer),
 nr, nz))`, `bytes` being `mapped(…)`'s, added with `actor.addTexture`. Since vtk.js flips the image at upload, the
@@ -536,8 +542,8 @@ Part 1, the measures and what the server sends.
 
 Part 2, what the page draws and holds.
 
-- [ ] 8. `web/plugins/views/map/draw.ts`, `web/plugins/views/map/view.ts`, `web/plugins/views/revolved/view.ts`
-  (D3); done when `web/tests/views/map.test.ts`, `web/tests/views/revolved.test.ts` and
+- [x] 8. `web/plugins/views/map/draw.ts`, `web/plugins/views/map/view.ts`, `web/plugins/views/revolved/view.ts`,
+  `web/plugins/views/objects.ts`, new, and `web/src/platform/server.ts` (D3); done when `web/tests/views/map.test.ts`, `web/tests/views/revolved.test.ts` and
   `tests/gui/views/test_gui_views_map.py` pass. **Executor:** main
 - [ ] 9. `web/plugins/views/map/draw.ts`: the grid's texture (D4); done when `web/tests/views/map.test.ts`,
   `web/tests/suites/meso.test.ts` and `tests/gui/suites/test_gui_meso.py` pass. **Executor:** main

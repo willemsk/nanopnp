@@ -19,6 +19,7 @@ import vtkOpenGLRenderWindow from "@kitware/vtk.js/Rendering/OpenGL/RenderWindow
 import type { Bar, RevolvedHead, RevolvedPart } from "../../../src/scenes";
 import type { Arrays, NamedArray, ViewContext, ViewHandle, WorkbenchApi } from "../../../src/workbench-api";
 import { fileName, frame, readout, rules, type StripTool, saveFile, strip } from "../chrome";
+import { type Deletable, drop, same } from "../objects";
 import { Source } from "../source";
 import { reasonOf } from "../words";
 
@@ -74,7 +75,10 @@ function named(
 function cellArray(indices: Uint32Array): vtkCellArray {
   const m = indices.length / 3;
   const out = new Uint32Array(m * 4);
-  for (let k = 0; k < m; k += 1) out.set([3, indices[3 * k], indices[3 * k + 1], indices[3 * k + 2]], 4 * k);
+  for (let k = 0; k < m; k += 1) {
+    out[4 * k] = 3;
+    for (let j = 0; j < 3; j += 1) out[4 * k + 1 + j] = indices[3 * k + j];
+  }
   return vtkCellArray.newInstance({ values: out });
 }
 
@@ -84,6 +88,12 @@ interface Drawn {
   mapper: vtkMapper;
   table: vtkLookupTable | null;
   triangles: number;
+  /** What it was built from, its id, its arrays and whether the bar colours it: the same again keeps its objects. */
+  built: unknown[];
+  /** Every object of vtk.js it is drawn by. */
+  made: Deletable[];
+  /** What its table was filled from last: the same again fills nothing. */
+  painted?: unknown[];
 }
 
 /** The revolution's drawing: its canvas, held for the view's life, and an actor per part of its scene. */
@@ -95,6 +105,8 @@ class Drawing {
   frames = 0;
   contextLost = 0;
   drawn: Drawn[] = [];
+  /** The parts whose objects the last scene kept, by id. */
+  kept: string[] = [];
   private size: [number, number] = [0, 0];
 
   constructor(container: HTMLElement) {
@@ -112,50 +124,81 @@ class Drawing {
     });
   }
 
-  /** Build an actor per part of a scene, each shown as `shown` says. */
+  /**
+   * Draw a scene's parts, each shown as `shown` says. A part of the arrays drawn already keeps its objects and takes
+   * its opacity, its colour and the bar's range anew; the objects of every other are deleted.
+   */
   setScene(head: RevolvedHead, arrays: Record<string, NamedArray>, shown: (id: string) => boolean): void {
-    for (const each of this.drawn) this.renderer.removeActor(each.actor);
+    const before = this.drawn;
     this.drawn = [];
-    for (const part of head.parts) {
-      const points = named(arrays, part.points, "float32", 3).values as Float32Array;
-      const triangles = named(arrays, part.triangles, "uint32", 3).values as Uint32Array;
-      const data = vtkPolyData.newInstance();
-      data.getPoints().setData(points, 3);
-      data.setPolys(cellArray(triangles));
-      let values: Float32Array | null = null;
-      if (part.values !== null) {
-        values = named(arrays, part.values, "float32", 1).values as Float32Array;
-        data.getPointData().setScalars(vtkDataArray.newInstance({ name: "values", values, numberOfComponents: 1 }));
+    this.kept = [];
+    const bar = head.bars.field;
+    for (const each of before) this.renderer.removeActor(each.actor);
+    try {
+      for (const part of head.parts) {
+        const points = named(arrays, part.points, "float32", 3).values as Float32Array;
+        const triangles = named(arrays, part.triangles, "uint32", 3).values as Uint32Array;
+        const values = part.values === null ? null : (named(arrays, part.values, "float32", 1).values as Float32Array);
+        const built = [part.id, points, triangles, values, bar !== undefined];
+        const held = before.findIndex((each) => same(each.built, built));
+        const each = held >= 0 ? before.splice(held, 1)[0] : this.part(part, points, triangles, values, bar, built);
+        if (held >= 0) this.kept.push(part.id);
+        each.part = part;
+        if (each.table !== null && bar !== undefined) each.mapper.setScalarRange(...spanOf(bar));
+        each.actor.getProperty().setOpacity(part.opacity);
+        each.actor.setVisibility(shown(part.id) && part.opacity > 0);
+        this.renderer.addActor(each.actor);
+        this.drawn.push(each);
       }
-      // Each point's normal, the mean of its triangles', shades the swept boundary smoothly about the axis.
-      const normals = vtkPolyDataNormals.newInstance({ computePointNormals: true, computeCellNormals: false });
-      normals.setInputData(data);
-      const mapper = vtkMapper.newInstance();
-      mapper.setInputConnection(normals.getOutputPort());
-      let table: vtkLookupTable | null = null;
-      const bar = head.bars.field;
-      if (values !== null && bar !== undefined) {
-        table = vtkLookupTable.newInstance();
-        mapper.setLookupTable(table);
-        mapper.setUseLookupTableScalarRange(false);
-        mapper.setScalarRange(...spanOf(bar));
-        mapper.setColorModeToMapScalars();
-        mapper.setInterpolateScalarsBeforeMapping(true);
-      } else {
-        mapper.setScalarVisibility(false);
-      }
-      const actor = vtkActor.newInstance();
-      actor.setMapper(mapper);
-      const property = actor.getProperty();
-      property.setInterpolationToPhong();
-      property.setAmbient(0.35);
-      property.setDiffuse(0.7);
-      property.setSpecular(0.1);
-      property.setOpacity(part.opacity);
-      actor.setVisibility(shown(part.id) && part.opacity > 0);
-      this.renderer.addActor(actor);
-      this.drawn.push({ part, actor, mapper, table, triangles: triangles.length / 3 });
+    } finally {
+      for (const each of before) drop(this.gl, this.renderer, [each.actor], each.made);
     }
+  }
+
+  private part(
+    part: RevolvedPart,
+    points: Float32Array,
+    triangles: Uint32Array,
+    values: Float32Array | null,
+    bar: Bar | undefined,
+    built: unknown[],
+  ): Drawn {
+    const data = vtkPolyData.newInstance();
+    data.getPoints().setData(points, 3);
+    data.setPolys(cellArray(triangles));
+    if (values !== null) {
+      data.getPointData().setScalars(vtkDataArray.newInstance({ name: "values", values, numberOfComponents: 1 }));
+    }
+    // Each point's normal, the mean of its triangles', shades the swept boundary smoothly about the axis.
+    const normals = vtkPolyDataNormals.newInstance({ computePointNormals: true, computeCellNormals: false });
+    normals.setInputData(data);
+    const mapper = vtkMapper.newInstance();
+    mapper.setInputConnection(normals.getOutputPort());
+    let table: vtkLookupTable | null = null;
+    if (values !== null && bar !== undefined) {
+      table = vtkLookupTable.newInstance();
+      mapper.setLookupTable(table);
+      mapper.setUseLookupTableScalarRange(false);
+      mapper.setColorModeToMapScalars();
+      mapper.setInterpolateScalarsBeforeMapping(true);
+    } else {
+      mapper.setScalarVisibility(false);
+    }
+    const actor = vtkActor.newInstance();
+    actor.setMapper(mapper);
+    const property = actor.getProperty();
+    property.setInterpolationToPhong();
+    property.setAmbient(0.35);
+    property.setDiffuse(0.7);
+    property.setSpecular(0.1);
+    const made: Deletable[] = [actor, mapper, normals, data];
+    if (table !== null) made.push(table);
+    return { part, actor, mapper, table, triangles: triangles.length / 3, built, made };
+  }
+
+  /** How many objects of vtk.js the parts are drawn by. */
+  objects(): number {
+    return this.drawn.reduce((total, each) => total + each.made.length, 0);
   }
 
   /** Colour the drawing by the theme: its background, the bar's table and each plain part's colour. */
@@ -171,6 +214,9 @@ class Drawing {
     for (const each of this.drawn) {
       if (each.table !== null && bar !== undefined) {
         const rows = named(arrays, theme === "dark" ? bar.dark : bar.light, "uint8", 4).values as Uint8Array;
+        const painted = [rows, ...background];
+        if (each.painted !== undefined && same(each.painted, painted)) continue;
+        each.painted = painted;
         each.table.setNanColor([...background, 1]);
         each.table.setTable(vtkDataArray.newInstance({ values: Uint8Array.from(rows), numberOfComponents: 4 }));
         each.table.modified();
@@ -258,6 +304,8 @@ class Drawing {
   }
 
   dispose(): void {
+    for (const each of this.drawn) drop(this.gl, this.renderer, [each.actor], each.made);
+    this.drawn = [];
     this.gl.setContainer(null);
     this.window.delete();
     this.renderer.delete();
@@ -504,6 +552,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       const image = drawing.read();
       return image === null ? [] : [{ canvas: drawing.canvas, image }];
     },
+    measures: { objects: () => drawing.objects(), kept: () => drawing.kept },
     probe() {
       return {
         parts: drawing.drawn.map((each) => ({
