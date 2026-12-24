@@ -29,6 +29,7 @@ from nanopnp.gui.solver import RunRequest
 from nanopnp.gui.web.behind import Behind, SupersededError
 from nanopnp.gui.web.builds import REFUSED, STAGE_TITLES, BuiltModel, relative
 from nanopnp.gui.web.fields import FIELDS, UNITS
+from nanopnp.gui.web.numbers import typeset
 from nanopnp.gui.web.runs import recorded_convergence, sweep_file, sweep_label
 from nanopnp.gui.web.screens import SUITES
 from nanopnp.io.case import CaseValidationError
@@ -271,9 +272,9 @@ PHYSICS_SHOWN: tuple[tuple[str, str], ...] = (
     ("physics.model", "Model"),
     ("physics.flow", "Flow"),
     ("electrolyte.parameters", "Parameter set"),
-    ("electrolyte.concentration_M", "Concentration, M"),
-    ("electrolyte.temperature_K", "Temperature, K"),
-    ("boundary_conditions.bias_V", "Bias, V"),
+    ("electrolyte.concentration_M", "Concentration"),
+    ("electrolyte.temperature_K", "Temperature"),
+    ("boundary_conditions.bias_V", "Bias"),
     ("boundary_conditions.ground", "Grounded side"),
     ("numerics.stabilisation", "Stabilisation"),
 )
@@ -425,8 +426,8 @@ def text_of(value: object) -> str:
         return "unset"
     if isinstance(value, bool):
         return "on" if value else "off"
-    if isinstance(value, float):
-        return f"{value:.6g}"
+    if isinstance(value, int | float):
+        return typeset(f"{value:.6g}" if isinstance(value, float) else str(value))
     if isinstance(value, list | tuple):
         return ", ".join(text_of(entry) for entry in value) or "none"
     return str(value)
@@ -953,12 +954,12 @@ def value_hint(value: StudyValue) -> str:
     """Return the sentence under a study's value: who sets it and what the other gives."""
     default = default_of(value.path)
     if value.study is not None and value.kind != "study":
-        return f"Set by the study; the {value.kind} model gives {text_of(value.model)}."
+        return f"Set by the study. The {value.kind} model gives {text_of(value.model)}."
     if value_mark(value) is not None and value.kind != "study":
         # The field's own default is the model's value: the case's default is said apart from it.
-        return f"The {value.kind} model sets it; unset, it is {text_of(default)}."
+        return f"The {value.kind} model sets it. The default is {text_of(default)}."
     if value.kind == "study" and default is not None:
-        return f"Set by the study; unset, it is {text_of(default)}."
+        return f"Set by the study. The default is {text_of(default)}."
     return ""
 
 

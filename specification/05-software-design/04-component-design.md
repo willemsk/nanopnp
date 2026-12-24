@@ -75,7 +75,7 @@ through named models; it is a strategy a model admits, not a branch on the model
 models it ends at, `epnp-ns` and `pnp-ns`, may admit it.
 
 NOTE (a model's title; WP8.32): the declaration MAY state the model's name in words, as `Poisson-Boltzmann`, which the
-Library writes in *What it is*; a model without one is shown by its registered name.
+Library writes in *Description*; a model without one is shown by its registered name.
 
 NOTE (what a model does not read; WP42): the declaration also states the case leaves the model does
 not read. A value other than the schema default at one of them SHALL be refused at resolution, in

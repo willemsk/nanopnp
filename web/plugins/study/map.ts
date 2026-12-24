@@ -117,10 +117,10 @@ function reaches(cell: Cell, scene: MapScene): string {
   const forks = lit.filter((each) => each.change !== "").map((each) => each.title);
   const studies = scene.columns.flatMap(({ study }) => {
     const stages = lit.filter((each) => each.change === "" && each.id.endsWith(`@${study}`)).map((each) => each.title);
-    return stages.length === 0 ? [] : [`in ${study}, ${inWords(stages)}`];
+    return stages.length === 0 ? [] : [`${inWords(stages)} in ${study}`];
   });
   const parts = [...new Set(forks), ...studies];
-  return parts.length === 0 ? "" : `A change reaches: ${parts.join("; ")}.`;
+  return parts.map((part, index) => `${index === 0 ? "A change" : "It"} reaches ${part}.`).join(" ");
 }
 
 export function mountMap(element: HTMLElement, context: ViewContext, workbench: WorkbenchApi): ViewHandle {

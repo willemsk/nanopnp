@@ -360,7 +360,7 @@ def test_fr25_a_contributed_deviation_is_listed_and_none_is_said_only_at_count_z
             {"count": 2, "switches": [], "contributed": [contributed]},
             [
                 "mesh: an imported mesh, not generated",
-                "1 more counted by the manifest and not described",
+                "1 more counted in the manifest and not described",
             ],
         ),
     ):

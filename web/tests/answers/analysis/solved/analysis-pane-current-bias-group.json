@@ -31,7 +31,7 @@
      "search": false,
      "columns": null
     },
-    {"id": "residuals", "label": "Residuals", "kind": "toggle", "value": true, "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "Under the plot: each measured file against each line of a sweep.", "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+    {"id": "residuals", "label": "Residuals", "kind": "toggle", "value": true, "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "A plot below, of each line of a sweep less each measured file.", "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
    ],
    "tables": [
     {
@@ -52,7 +52,7 @@
       },
       {
        "id": "data:shown",
-       "label": "charged-tube, +50 mV, 11:41:14",
+       "label": "charged-tube, +50 mV, 12:17:05",
        "lines": [],
        "fields": [],
        "pressed": false,
@@ -129,12 +129,12 @@
    "title": "Measured data",
    "notes": [],
    "fields": [
-    {"id": "measured.x_column", "label": "Bias column", "kind": "text", "value": "bias", "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "Its header. The bias is the trans side's less the cis.", "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+    {"id": "measured.x_column", "label": "Bias column", "kind": "text", "value": "bias", "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "The column's header. The bias is the trans side's less the cis.", "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
     {"id": "measured.x_unit", "label": "Bias unit", "kind": "text", "value": "mV", "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
-    {"id": "measured.y_column", "label": "Measured column", "kind": "text", "value": "current", "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "Its header.", "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+    {"id": "measured.y_column", "label": "Measured column", "kind": "text", "value": "current", "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "The column's header.", "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
     {
      "id": "measured.y_key",
-     "label": "It holds",
+     "label": "Measured quantity",
      "kind": "choice",
      "value": "current_A",
      "unit": null,
@@ -163,7 +163,7 @@
      "columns": null
     },
     {"id": "measured.y_unit", "label": "Measured unit", "kind": "text", "value": "pA", "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
-    {"id": "measured.error_column", "label": "Error column", "kind": "text", "value": "", "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "Its header.", "terms": null, "hint": "Empty: no error bars.", "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+    {"id": "measured.error_column", "label": "Error column", "kind": "text", "value": "", "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "The column's header.", "terms": null, "hint": "Empty: no error bars.", "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
     {"id": "measured.error_unit", "label": "Error unit", "kind": "text", "value": "pA", "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
     {
      "id": "measured.file",

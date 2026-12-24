@@ -1,6 +1,6 @@
 {
  "title": "In use",
- "columns": ["Model", "What it is", "Used by", "State", "Source"],
+ "columns": ["Model", "Description", "Used by", "State", "Source"],
  "rows": [
   ["charged-tube", "atoms.pqr, a PQR file", "charged-tube, third", "in use", "this project"],
   ["blank", "no structure", "second", "in use", "this project"],

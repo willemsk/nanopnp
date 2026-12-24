@@ -495,7 +495,7 @@ test("test_ver104_h_another_study_shown_in_changes_the_note_and_each_open_view_r
     ({ value }) => {
       for (const tool of NAMES) {
         fieldOf(tool, "shown-in").value = value;
-        sections(tool)[1].notes.push(note("status", null, ["A preview; the study does not change."]));
+        sections(tool)[1].notes.push(note("status", null, ["A preview. The study does not change."]));
       }
     },
     SHOWN,

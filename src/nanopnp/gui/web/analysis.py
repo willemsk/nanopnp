@@ -19,8 +19,10 @@ from nanopnp.core.quantities import shown as display_unit
 from nanopnp.core.quantities import unit_of
 from nanopnp.gui.geometry import ImageModel
 from nanopnp.gui.web.chart import Axis, Band, Chart, Panel, Rule, Series
-from nanopnp.gui.web.numbers import MINUS, science
+from nanopnp.gui.web.fields import label_of
+from nanopnp.gui.web.numbers import MINUS, science, typeset
 from nanopnp.gui.web.plane import SERIES, Plane, palette_stops, png
+from nanopnp.gui.web.study import text_of
 from nanopnp.io.manifest import MANIFEST_FILENAME
 from nanopnp.io.results import Cut
 from nanopnp.io.runs import RunRecord
@@ -179,12 +181,12 @@ def _json(path: Path) -> dict[str, Any]:
 
 
 def _bias_text(bias_V: float | None) -> str:
-    return "no bias recorded" if bias_V is None else f"{bias_V * 1e3:+.4g} mV"
+    return "no bias recorded" if bias_V is None else typeset(f"{bias_V * 1e3:+.4g} mV")
 
 
 UNKNOWN_DEVIATIONS = (
-    "Unknown: the run's manifest is missing or does not count its deviations, so whether a switch "
-    "left its validated default is not known."
+    "The run's manifest is missing or does not count the deviations, so a switch may be away from "
+    "the validated default."
 )
 """The line shown for a run whose manifest does not count its deviations."""
 
@@ -283,8 +285,8 @@ class AnalysisModel:
         switches = found.get("switches")
         contributed = found.get("contributed")
         lines = [
-            f"{switch.get('path')}: {switch.get('value')}, "
-            f"validated {switch.get('validated_default')}"
+            f"{label_of(str(switch.get('path')))}: {text_of(switch.get('value'))}, "
+            f"validated default {text_of(switch.get('validated_default'))}"
             for switch in (switches if isinstance(switches, list) else ())
             if isinstance(switch, dict)
         ]
@@ -295,7 +297,7 @@ class AnalysisModel:
         ]
         count = found["count"]
         if count > len(lines):
-            lines.append(f"{count - len(lines)} more counted by the manifest and not described")
+            lines.append(f"{count - len(lines)} more counted in the manifest and not described")
         return lines
 
     def solve_hash(self, run: Path) -> str | None:
@@ -421,7 +423,7 @@ def field_map(
     unit = field_unit(quantity)
     note = (
         f"Colours to ±{scale[1]:.3g}{f' {unit}' if unit else ''}, the {MAP_PERCENTILE:g}th "
-        "percentile of |values|; beyond, the end colours."
+        "percentile of |values|. A value beyond takes the end's colour."
         if found.clipped
         else ""
     )
@@ -804,7 +806,7 @@ def section_current_chart(
         said.insert(
             0,
             f"The current is read through sections between the membrane's faces, "
-            f"{' and '.join(spans)}: a section at or beyond a face does not part the two "
+            f"{' and '.join(spans)}. A section at or beyond a face does not part the two "
             "electrodes, so it has no current here.",
         )
     panel = Panel(Axis("z (nm)"), Axis(f"current ({unit})"))
@@ -884,11 +886,11 @@ def _shown_unit(key: str) -> tuple[str, float]:
 
 
 def _axis_words(axis: str) -> tuple[str, float]:
-    # An axis's title and the factor of its values from SI.
-    if axis != _BIAS:
-        return axis.rsplit(".", 1)[-1], 1.0
-    unit, factor = _shown_unit("bias_V")
-    return f"bias ({unit})", factor
+    # An axis's title and the factor of its values from SI: ``bias (mV)`` for a case path.
+    key = axis.rpartition(".")[2]
+    unit, factor = _shown_unit(key)
+    name = recorded_name(key)
+    return f"{name} ({unit})" if unit else name, factor
 
 
 def global_chart(
@@ -1119,11 +1121,11 @@ def iv_chart(choices: tuple[RunChoice, ...], picked: Path | None = None) -> Char
         )
     notes: list[str] = []
     if len({bias for bias, _, _ in points}) < 2:
-        notes.append("One bias is recorded: sweep the bias to draw the current against it.")
+        notes.append("One bias is recorded. Sweep the bias to draw the current against it.")
     picked_choice = next((choice for choice in choices if choice.directory == picked), None)
     if picked_choice is not None and picked_choice.conductance_S is not None:
         notes.append(
-            f"The shown run's recorded conductance, its current over its bias: "
+            f"The shown run records a conductance, the current over the bias, of "
             f"{picked_choice.conductance_S * 1e9:.4g} nS."
         )
     panel = Panel(Axis("bias (mV)"), Axis("current (nA)"))

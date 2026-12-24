@@ -1,6 +1,6 @@
 {
  "title": "Updates",
- "columns": ["Model", "What it is", "Used by", "State", "Source"],
+ "columns": ["Model", "Description", "Used by", "State", "Source"],
  "rows": [],
  "notes": ["No model has an update to take."],
  "topics": ["library:shown", "frame:project", "frame:settings", "study:study"],

@@ -262,7 +262,7 @@ async function openNotebook(workbench: WorkbenchApi, group: string): Promise<voi
     throw error;
   }
   if (tab === null || tab.closed) {
-    workbench.notify(`The browser blocked the notebook's tab. ${found.file} is saved; allow this page's pop-ups.`);
+    workbench.notify(`The browser blocked the notebook's tab. ${found.file} is saved. Allow this page's pop-ups.`);
     return;
   }
   // Marimo's page is another program's: it is given no handle on this one.

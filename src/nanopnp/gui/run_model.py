@@ -180,9 +180,9 @@ class RunControl:
                     (
                         failed(
                             "ChildExited",
-                            f"the run process exited with status {self.process.exit_code} "
-                            "without reporting a result (killed, out of memory, or a fault "
-                            "in a compiled library)",
+                            f"The run process exited with status {self.process.exit_code} "
+                            "and reported no result. It was killed, ran out of memory, or met "
+                            "a fault in a compiled library.",
                         ),
                     )
                 )

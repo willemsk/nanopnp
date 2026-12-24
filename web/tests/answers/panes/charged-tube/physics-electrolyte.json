@@ -15,7 +15,7 @@
      "changed": null,
      "refusal": null,
      "tone": null,
-     "help": "Its values are read inside the study it is shown in.",
+     "help": "The study whose case gives the values around the model.",
      "terms": ["study"],
      "hint": null,
      "held": null,
@@ -161,7 +161,7 @@
       {
        "id": "species-Cl-",
        "label": "Cl⁻",
-       "lines": ["z = -1", "D⁰ = 2.032 × 10⁻⁹ m²/s", "μ⁰ = 7.909 × 10⁻⁸ m²/(V s)", "Steric diameter = 0.5 nm"],
+       "lines": ["z = −1", "D⁰ = 2.032 × 10⁻⁹ m²/s", "μ⁰ = 7.909 × 10⁻⁸ m²/(V s)", "Steric diameter = 0.5 nm"],
        "fields": [],
        "pressed": null,
        "actions": [],

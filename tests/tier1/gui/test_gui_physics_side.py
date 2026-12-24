@@ -516,7 +516,7 @@ def test_ver118_h_the_sets_summary_holds_the_files_values_in_the_servers_text(
         f"\u03bc\u2070 = {look.text(sodium.mobility.mu0, 'm\u00b2/(V s)')}",
         f"Steric diameter = {look.text(sodium.steric_diameter_nm, 'nm')}",
     ]
-    assert rows["species-Cl-"][0] == "z = -1"
+    assert rows["species-Cl-"][0] == "z = \u22121"
     solvent = document.solvent
     assert rows["solvent"] == [
         f"\u03b7\u2070 = {look.text(solvent.viscosity.eta0, 'Pa s')}",
@@ -958,7 +958,7 @@ def test_physics_side_another_study_shown_in_is_a_preview_and_the_models_own_say
     bench.set("equations", field="shown-in", value="other")
     for tool in TOOLS:
         note = _notes(bench.pane(tool.id.rpartition(":")[2]))["status"]
-        assert note["lines"] == ["A preview; the study does not change."], tool.id
+        assert note["lines"] == ["A preview. The study does not change."], tool.id
 
 
 def test_ver118_l_two_tabs_hold_two_picks_two_studies_and_two_meshes(bench: Bench) -> None:

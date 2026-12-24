@@ -35,6 +35,7 @@ from nanopnp.gui.web.map import (
     MapTool,
     ProjectMap,
 )
+from nanopnp.gui.web.numbers import typeset
 from nanopnp.gui.web.physics import corrections_listed, field_tex
 from nanopnp.gui.web.plane import ROLE_TITLES
 from nanopnp.gui.web.queue import LOCK
@@ -286,7 +287,7 @@ MODE_HELP: dict[SweepMode, tuple[str, list[str]]] = {
         ["sweep", "origin"],
     ),
     "stepped": (
-        "Point k takes each row's k-th value; a row of one value keeps it. The sweep runs the "
+        "Point k takes each row's k-th value. A row of one value keeps it. The sweep runs the "
         "study once a point.",
         ["sweep"],
     ),
@@ -1460,7 +1461,7 @@ class StudySide:
             raise InvalidValueError("The row's values are made, not typed. Set it to Typed first.")
         values = [parsed(part.strip()) for part in str(value or "").split(",") if part.strip()]
         if not values:
-            raise InvalidValueError("An axis takes one value or more, apart by commas.")
+            raise InvalidValueError("An axis takes one value or more, separated by commas.")
         if not row.path.startswith(("variables.", "models.")):
             for each in values:
                 _axis_value(row.path, each)
@@ -1666,9 +1667,9 @@ class StudySide:
         read = read_sweep(model)
         if read.refusal is not None:
             if not read.axes:
-                return "The sweep's file does not load. Its note says why."
+                return "The sweep's file does not load. The note says why."
             # A CSV among several axes, a form the rows do not hold, has no row to say it.
-            row = "Its note" if sweep_rows(read.axes) is None else "Its axis"
+            row = "The note" if sweep_rows(read.axes) is None else "The row of its axis"
             return f"The CSV of points is not read. {row} says why."
         if not read.axes:
             return "Add an axis to sweep."
@@ -1681,7 +1682,7 @@ class StudySide:
         if blocked is None or blocked.path in [
             path for axis in axes(model) for path in axis.paths()
         ]:
-            return "The sweep does not plan. Its note says why."
+            return "The sweep cannot be planned. The note says why."
         return blocked.first
 
 
@@ -1711,7 +1712,11 @@ def _place(found: SweepRows, index: str) -> int:
 
 # A value as an axis's box writes it: it is read back whole, so a number keeps every figure.
 def _boxed(value: object) -> str:
-    return repr(value) if isinstance(value, float) else text_of(value)
+    if isinstance(value, list | tuple):
+        return ", ".join(_boxed(each) for each in value)
+    if value is None or isinstance(value, bool):
+        return text_of(value)
+    return repr(value) if isinstance(value, float) else str(value)
 
 
 # A number typed at a row of the case path ``path``, with its unit or without.
@@ -1891,28 +1896,29 @@ def _value_line(value: StudyValue) -> str:
     default = default_of(value.path)
     if value.study is not None and value.kind != "study":
         given = "sets none" if value.model is None else f"gives {said(value.model)}"
-        who = f"set by the study; the {value.kind} model {given}"
+        who = f"set by the study. The {value.kind} model {given}"
     elif value.kind == "study":
         who = "set by the study"
         if default is not None:
-            who += f"; default {said(default)}"
+            who += f". The default is {said(default)}"
     elif value_mark(value) is not None:
-        who = f"set by the {value.kind} model; default {said(default)}"
+        who = f"set by the {value.kind} model. The default is {said(default)}"
     else:
         who = f"from the {value.kind} model"
-    limit = range_text(value.low, value.high)
-    limit = limit if limit == NO_LIMIT else f"range {limit}"
     head = who[0].upper() + who[1:] if value.name == value.path else f"{value.name}, {who}"
-    return f"{head}; {limit}."
+    return f"{head}. {_limit_line(value)}"
 
 
 # As the line above, of a value whose model's is not known while the study forms no case.
 def _written_line(value: StudyValue) -> str:
     if value.kind == "study":
         return _value_line(value)
+    return f"Set by the study in place of the {value.kind} model's. {_limit_line(value)}"
+
+
+def _limit_line(value: StudyValue) -> str:
     limit = range_text(value.low, value.high)
-    limit = limit if limit == NO_LIMIT else f"range {limit}"
-    return f"Set by the study in place of the {value.kind} model's; {limit}."
+    return "No limit set." if limit == NO_LIMIT else f"Range: {limit}."
 
 
 # The outputs a study asks for, those its file lists where it forms no case; None where unknown.
@@ -1979,7 +1985,7 @@ def _convergence(
         return None, "The point has no run."
     found = replayed(model, row.record)
     if found is None:
-        return None, "Its solve recorded no Newton history."
+        return None, "The solve recorded no Newton history."
     return found, ""
 
 
@@ -2108,7 +2114,7 @@ class _Form:
         physics = [
             TableRow(
                 id=path,
-                label=label.partition(",")[0],
+                label=label,
                 lines=[f"{_plain_value(self.context.look, path, value)}, set by {owner}"],
             )
             for path, label, value, owner in found or ()
@@ -2379,7 +2385,7 @@ class _Form:
                 kind="choice",
                 value=chosen,
                 choices=[Choice(value=path, label=label) for path, label in offered_paths.items()],
-                help="It becomes a row of Values.",
+                help="The value becomes a row of Values.",
                 held=None if self.case is not None else f"{NO_CASE}. Correct it first.",
             )
         ]
@@ -2568,8 +2574,8 @@ class _Form:
                     title="Script written",
                     lines=[
                         f"In {folder}: {listed_words(path.name for path in files)}.",
-                        f"Read it, then run bash {files[0].name} there. Its paths are this "
-                        "computer's, so write it where it runs.",
+                        f"Read the script, then run bash {files[0].name} there. The script holds "
+                        "this computer's paths, so write it on the computer that runs it.",
                     ],
                 )
             )
@@ -2579,7 +2585,7 @@ class _Form:
             fields=[
                 FormField(
                     id=SCHEDULER,
-                    label="Written for",
+                    label="Script type",
                     kind="choice",
                     value=self.held.scheduler,
                     choices=[Choice(value=key, label=title) for key, title in SCHEDULERS.items()],
@@ -2644,7 +2650,7 @@ class _Form:
             label="Origin",
             kind="choice",
             value=said[row.root()],
-            choices=[Choice(value=each, label=each) for each in dict.fromkeys(said)],
+            choices=[Choice(value=each, label=typeset(each)) for each in dict.fromkeys(said)],
             changed=None if row.origin is None else "value",
             resets=row.origin is not None,
         )
@@ -2728,7 +2734,7 @@ class _Form:
                     folder=str(self.model.project.root / INPUTS_FOLDER),
                     help="The first row names what each column sets, such as "
                     "boundary_conditions.bias_V, and each later row is a point.",
-                    hint="Its points replace the axes above." if found.rows or linked else None,
+                    hint="The points replace the axes above." if found.rows or linked else None,
                 ),
             ],
             actions=[] if linked is None else [copy],
@@ -2755,7 +2761,7 @@ class _Form:
                 for stage, count in found.forecast.builds.items()
                 if count
             )
-            lines.append(f"It builds {builds or 'nothing new'}.")
+            lines.append(f"Builds: {builds or 'nothing new'}.")
         lines.append(f"Solves at once: {self.side.at_once()}, as set in Settings.")
         taken = self.side.estimated(self.model, found)
         if taken is not None:
@@ -2868,10 +2874,10 @@ class _Form:
         if not entry.ended:
             return [], []
         if entry.status == "failed":
-            return ["It wrote no record; the log says why."], []
+            return ["The run wrote no record. The log says why."], []
         if row.point:
-            return ["Its record is not in the sweep's folder."], []
-        return ["Its record is not among the study's runs."], []
+            return ["The point's record is not in the sweep's folder."], []
+        return ["The run's record is not among the study's runs."], []
 
     def _picked_sweep(self, sweep: ListedSweep) -> FormSection:
         folder = self.model.project.root / SWEEPS_FOLDER / sweep.folder
@@ -2925,7 +2931,7 @@ def _values_field(index: int, row: AxisRow, label: str) -> FormField:
         label=label,
         kind="text",
         value=", ".join(_boxed(each) for each in row.values),
-        help="Values apart by commas.",
+        help="Values separated by commas.",
     )
 
 
@@ -3046,7 +3052,7 @@ def _field(  # noqa: PLR0913 - a field's parts, each a keyword of its own
     elif kind in ("number", "toggle") and isinstance(value, float | int | bool):
         shown = value
     else:
-        shown = text_of(value)
+        shown = _boxed(value)
     return FormField(
         id=id,
         label=label,

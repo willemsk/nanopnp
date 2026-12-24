@@ -38,7 +38,7 @@ __all__ = [
 ]
 
 GROUP_TITLES = {
-    DEVIATIONS_GROUP: "Away from the validated default",
+    DEVIATIONS_GROUP: "Deviations from the validated default",
     "inputs": "Inputs",
     "solver": "Solver",
     "stabilisation": "Stabilisation",
@@ -49,7 +49,7 @@ GROUP_TITLES = {
 }
 """The title of each group of a manifest, in the order they are listed."""
 
-RECORD_TITLE = "The record itself"
+RECORD_TITLE = "Record"
 """The title of what a manifest says of itself: its schema, its time and its hashes."""
 
 CASE_TITLE, MANIFEST_TITLE, NUMBERS_TITLE = "Case", "Manifest", "Numbers"
@@ -97,7 +97,7 @@ def _switches(held: object) -> Iterator[tuple[str, object]]:
     for switch in _entries(held.get("switches")):
         said = text_of(switch.get("value"))
         default = text_of(switch.get("validated_default"))
-        yield str(switch.get("path")), f"{said}; validated default {default}"
+        yield str(switch.get("path")), f"{said}, validated default {default}"
     for entry in _entries(held.get("contributed")):
         yield str(entry.get("source")), str(entry.get("description"))
 

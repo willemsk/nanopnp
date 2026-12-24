@@ -43,7 +43,7 @@
      "tone": null,
      "help": null,
      "terms": ["data-node"],
-     "hint": "charged-tube, +50 mV, 11:41:14",
+     "hint": "charged-tube, +50 mV, 12:17:05",
      "held": null,
      "aside": null,
      "step": null,
@@ -113,7 +113,7 @@
       {
        "id": "indicator band",
        "label": "indicator band",
-       "lines": ["-1.12 to 1.12 nm"],
+       "lines": ["−1.12 to 1.12 nm"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -140,7 +140,7 @@
       {
        "id": "route agreement (relative difference)",
        "label": "route agreement (relative difference)",
-       "lines": ["1.992e-10"],
+       "lines": ["1.992 × 10⁻¹⁰"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -204,7 +204,7 @@
       {
        "id": "follows",
        "label": "Follows",
-       "lines": ["the project's newest run, whichever study"],
+       "lines": ["the newest run of any study"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -213,7 +213,7 @@
       {
        "id": "run",
        "label": "Run",
-       "lines": ["charged-tube, +50 mV, 11:41:14"],
+       "lines": ["charged-tube, +50 mV, 12:17:05"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -231,7 +231,7 @@
       {
        "id": "written",
        "label": "Written",
-       "lines": ["2026-12-24 11:41:14 UTC"],
+       "lines": ["2026-12-24 12:17:05 UTC"],
        "fields": [],
        "pressed": null,
        "actions": [],

@@ -47,6 +47,7 @@ from nanopnp.gui.solver import Failed, Rung, Stage, Started
 from nanopnp.gui.web import study as study_logic
 from nanopnp.gui.web.fields import label_of, output_label, plain
 from nanopnp.gui.web.library import what_it_is
+from nanopnp.gui.web.numbers import typeset
 from nanopnp.gui.web.queue import Entry, Queue
 from nanopnp.gui.web.runs import (
     RUNG_COLUMNS,
@@ -357,7 +358,7 @@ def test_study_side_setup_lists_each_value_once_under_its_label_and_says_where_n
         assert row["label"] == study_label(value.path)
         assert row["lines"][0].startswith(value.name)
         assert [field["id"] for field in row["fields"]] == [value.path]
-        assert ("no limit set" in row["lines"][0]) == (value.path in unbounded)
+        assert ("No limit set." in row["lines"][0]) == (value.path in unbounded)
 
 
 def test_study_side_the_map_of_one_study_is_its_column_with_a_part_a_solve_and_an_output(
@@ -715,9 +716,9 @@ def test_ver123_m_symmetric_steps_start_from_the_values_held_and_list_their_own(
         "axis-origin:0": ("Origin", "choice", "0.05"),
     }
     assert said == [
-        ["Values: -0.05, 0.05"],
-        ["Values: -0.15, 0.15"],
-        ["Values: -0.15, -0.1, -0.05, 0.05, 0.1, 0.15"],
+        ["Values: \u22120.05, 0.05"],
+        ["Values: \u22120.15, 0.15"],
+        ["Values: \u22120.15, \u22120.1, \u22120.05, 0.05, 0.1, 0.15"],
     ]
     assert len(points["rows"]) == 6
 
@@ -984,7 +985,9 @@ def test_ver123_j_a_linked_csv_gone_is_named_with_its_reason_and_can_be_replaced
         "The CSV of points inputs/points.csv is not there. Put it back, or name another file."
     )
     form = bench.pane("sweep")
-    assert _notes(form)["plan"]["lines"] == ["The CSV of points is not read. Its axis says why."]
+    assert _notes(form)["plan"]["lines"] == [
+        "The CSV of points is not read. The row of its axis says why."
+    ]
     actions = _actions(form)
     assert "not read" in str(actions["sweep"]["held"])
     assert "not read" in str(actions["copy-points"]["held"])
@@ -1512,9 +1515,9 @@ def test_ver121_g_manifest_lists_every_value_the_picked_run_wrote_its_deviations
     assert isinstance(table, dict)
     rows = list(zip(table["groups"], *zip(*table["rows"], strict=True), strict=True))
     switches = document["deviations"]["switches"]
-    first = "Away from the validated default"
+    first = "Deviations from the validated default"
     assert rows[: len(switches)] == [
-        (first, each["path"], f"{each['value']}; validated default {each['validated_default']}")
+        (first, each["path"], f"{each['value']}, validated default {each['validated_default']}")
         for each in switches
     ]
     assert table["notes"] == [] and len(switches) > 0
@@ -1536,8 +1539,8 @@ def test_ver121_g_manifest_lists_every_value_the_picked_run_wrote_its_deviations
         numbers = {path: each for path, each in held.items() if type(each) is float}
         for path, text in listed:
             if path in numbers:
-                assert text == f"{numbers[path]:.6g}"
-    itself = {path: value for named, path, value in rows if named == "The record itself"}
+                assert text == typeset(f"{numbers[path]:.6g}")
+    itself = {path: value for named, path, value in rows if named == "Record"}
     assert itself["hash"] == document["hash"]
 
 
@@ -2201,7 +2204,7 @@ def test_ver124_r_points_holds_its_rows_before_what_they_build_is_known(
         "What it builds and how long it takes are not known yet.",
     ]
     said = " ".join(_notes(form)["plan"]["lines"])
-    assert not any(word in said for word in ("It builds", "nothing", "About", "min", " 0 "))
+    assert not any(word in said for word in ("Builds:", "nothing", "About", "min", " 0 "))
     assert {note["tone"] for note in _notes(form).values()} == {"info"}
     actions = _actions(form)
     assert actions["sweep"]["held"] == actions["write-script"]["held"] == NOT_CHECKED
@@ -2216,7 +2219,7 @@ def test_ver124_r_points_holds_its_rows_before_what_they_build_is_known(
     for before, after in zip(first["rows"], last["rows"], strict=True):
         assert before[:column] == after[:column]
         assert before[column + 1 :] == after[column + 1 :]
-    until(lambda: "It builds" in " ".join(_plan_said(bench)), "the form filled")
+    until(lambda: "Builds:" in " ".join(_plan_said(bench)), "the form filled")
     assert _actions(bench.pane("sweep"))["sweep"]["held"] is None
 
 

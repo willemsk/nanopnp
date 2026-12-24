@@ -1,6 +1,6 @@
 {
  "title": "Unused",
- "columns": ["Model", "What it is", "Used by", "State", "Source"],
+ "columns": ["Model", "Description", "Used by", "State", "Source"],
  "rows": [["spare", "ePNP-NS, salt not set", "", "unused", "this project"]],
  "notes": [],
  "topics": ["library:shown", "frame:project", "frame:settings", "study:study"],

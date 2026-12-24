@@ -278,6 +278,11 @@ files, and reword. Write a unit as D3 says: `PHYSICS_SHOWN`'s three labels lose 
 writes each of their values with `look.text` and the unit of `fields.py:FIELDS`. Keep a term the glossary defines
 (`gui/web/glossary.py`).
 
+> **Outcome — numbers typeset, a file's text not read.** `study.py:text_of` typesets each number it writes, so
+> *Manifest*, *Points* and the log do too, and `suites/study.py:_boxed` writes the plain text that a box is read back
+> from. The mark `words` leaves out a text area, whose text is the user's file. Run again over the four suites' 80
+> states, it lists none, where it had listed 27 states' texts.
+
 **Item 7.** Item 3 split `plain` into `uncited(text)`, what `plain` did, and `numbers.py:typeset`, which writes each
 number's minus sign and power of ten as typeset text does; `blocked.py:_reason` works on `uncited` already and
 typesets the line it returns. `plain(text, paths=())` gains the step `labelled(text, paths)` between the two.
@@ -407,7 +412,7 @@ symbol or test it read, and changes no file.
   `tests/tier1/gui/test_gui_*_side.py`, `test_gui_answers.py`, `web/tests/suites/{molecular,meso,continuum}*.test.ts`
   and `tests/gui/suites/test_gui_{molecular,meso,continuum}.py` pass. **Executor:** main
 - [x] 5. Compaction checkpoint. **Executor:** main
-- [ ] 6. Physics's, Study's, Analysis's and the Library's texts (D3); done when the four suites'
+- [x] 6. Physics's, Study's, Analysis's and the Library's texts (D3); done when the four suites'
   `tests/tier1/gui/test_gui_*_side.py`, `test_gui_answers.py`,
   `web/tests/suites/{physics,study,analysis,library}*.test.ts` and
   `tests/gui/suites/test_gui_{physics,study,analysis,library}.py` pass. **Executor:** main

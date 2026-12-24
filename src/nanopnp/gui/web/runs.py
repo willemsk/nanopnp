@@ -19,6 +19,7 @@ from nanopnp.gui.solver import RunRequest, SolverProcess
 from nanopnp.gui.web.chart import Axis as ChartAxis
 from nanopnp.gui.web.chart import Band as ChartBand
 from nanopnp.gui.web.chart import Chart, Panel, Series
+from nanopnp.gui.web.numbers import science
 from nanopnp.gui.web.plane import SERIES
 from nanopnp.gui.web.queue import LOCK, Cause, Entry, Queue, cause_of
 from nanopnp.io.artefact import SWEEP_SCHEMA
@@ -460,7 +461,7 @@ def _silence(band: Band) -> str:
     return "converged on entry" if band.closed else ""
 
 
-SERVED_NOTE = "Solve read from the store; these are the steps of the solve that made it"
+SERVED_NOTE = "The solve was read from the store. These are the steps of the solve that made it."
 """The note a replayed record adds when its run took its solve from the store."""
 
 
@@ -530,7 +531,7 @@ def recorded_convergence(
     return model
 
 
-OTHER_SOLVE_NOTE = "These steps are another solve's; they differ from this run's record"
+OTHER_SOLVE_NOTE = "These steps are of another solve. They differ from this run's record."
 """The note a replayed record adds when the stored history differs from the run's manifest."""
 
 
@@ -576,7 +577,7 @@ def convergence_chart(model: ConvergenceModel) -> Chart:
     solve served from the store draws nothing and says so.
     """
     x_label, y_label = _AXES
-    named = "The convergence of the run"
+    named = "Convergence of the run"
     if not model.bands:
         empty = Panel(ChartAxis(x_label, range=(0.0, 1.0)), ChartAxis(y_label, "log", (0.1, 10.0)))
         return Chart((empty,), notes=(model.summary,), label=f"{named}: nothing drawn")
@@ -646,7 +647,8 @@ def rung_rows(model: ConvergenceModel) -> list[dict[str, str]]:
                 "closed_on": _CLOSED[band.closed_on()],
                 "last": "—"
                 if last is None
-                else f"{last:.2e} {'≤' if last <= band.tolerance else '>'} {band.tolerance:.0e}",
+                else f"{science(last, 2)} {'≤' if last <= band.tolerance else '>'} "
+                f"{science(band.tolerance, 1)}",
                 "damping": f"{band.minimum_damping:.3g}" if stepped else "—",
                 "forced": str(band.forced_steps),
                 "note": band.note(),

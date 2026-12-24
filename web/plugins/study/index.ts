@@ -72,7 +72,7 @@ const plugin: Plugin = {
   async activate(workbench) {
     workbench.views.register({
       kind: `${NAME}:map`,
-      keys: "The arrows, Home and End move between the parts; Enter or Space opens one.",
+      keys: "The arrows, Home and End move between the parts. Enter or Space opens one.",
       title: (context) => context.subject.title ?? "Project map",
       mount: (element, context) => mountMap(element, context, workbench),
     });

@@ -96,7 +96,7 @@ ONE: dict[ModelKind, str] = {
     "continuum": "continuum model",
     "physics": "physics model",
 }
-COLUMNS = ("Model", "What it is", "Used by", "State", "Source")
+COLUMNS = ("Model", "Description", "Used by", "State", "Source")
 OWN_LIBRARY = "This project is your own library. Another project takes models from it."
 PAST_RUNS = "Past runs keep their own values."
 OUTSIDE = "The study's model is a file outside the project, so its values are not compared."
@@ -333,7 +333,7 @@ class LibrarySide:
         model = each.model
         own = model.source == "project"
         item = f"{model.kind}/{model.name}"
-        rows = [("What it is", [each.what])]
+        rows = [("Description", [each.what])]
         rows += self._answers(project, each) if own else []
         rows.append(("Source", [each.source]))
         rows.append(("File", [_place(project, each)]))
@@ -352,7 +352,7 @@ class LibrarySide:
                     Choice(
                         value=study,
                         label=study,
-                        held="It uses this one." if study in used else None,
+                        held="The study uses this model." if study in used else None,
                     )
                     for study in studies
                 ],
@@ -397,7 +397,7 @@ class LibrarySide:
                 for name, words in (
                     (built.source, f"{built.source}, which it follows"),
                     (built.copy_of, f"{built.copy_of}, copied"),
-                    (built.molecular, f"{built.molecular}, its molecular model"),
+                    (built.molecular, f"{built.molecular}, the molecular model"),
                 )
                 if name is not None
             ]
@@ -466,7 +466,9 @@ class LibrarySide:
         except REFUSED as error:
             return Action(id="send-back", label=label, held=str(error))
         if not sent.values:
-            return Action(id="send-back", label=label, held=f"It changes no value of {source}.")
+            return Action(
+                id="send-back", label=label, held=f"The fork changes no value of {source}."
+            )
         look = context.look
         values = [
             f"{label_of(path)} {' → '.join(words_apart(look, path, before, after))}"
@@ -508,7 +510,7 @@ class LibrarySide:
         rows = []
         for path, taken, here, there in update.rows:
             now, then, offered = words_apart(look, path, here, taken, there)
-            lines = [f"here {now}", f"at its source {offered}"]
+            lines = [f"here {now}", f"at the source {offered}"]
             if here != taken:
                 lines.insert(1, f"when taken {then}")
             rows.append(
@@ -962,7 +964,7 @@ def _library_section(project: Project, refusal: str | None) -> FormSection:
                 id="open-library",
                 label="Open my library",
                 command="app:open-library",
-                held="It is the project open." if _is_library(project) else None,
+                held="My library is the open project." if _is_library(project) else None,
             )
         ],
     )

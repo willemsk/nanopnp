@@ -543,10 +543,10 @@ class PhysicsModel(BuiltModel):
         """
         study = self.within()
         if study is None:
-            return "No study: shown over its continuum model."
+            return "There is no study, so the model is shown over the continuum model."
         if self.names_this(study):
             return None
-        return "A preview; the study does not change."
+        return "A preview. The study does not change."
 
     def card(self, problem: Refusal) -> Card:
         """Return the tone, the title and the field of the shown case's refusal.

@@ -344,7 +344,7 @@ test("test_ver108_c_each_value_is_a_row_under_its_label_and_name_and_one_with_no
     expect(each(id, ".np-TableLine")[0].textContent).toBe(lines[0]);
     expect(each(id, "[data-field]")).toHaveLength(1);
   }
-  expect(each(BIAS, ".np-TableLine")[0].textContent).toContain("no limit set");
+  expect(each(BIAS, ".np-TableLine")[0].textContent).toContain("No limit set");
 });
 
 /** The box of an output, and the label drawn over it, which a click reaches: also while a read is held back. */
