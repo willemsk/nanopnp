@@ -126,6 +126,12 @@ helpers on Haiku 5.5. [verified][^nest]
   requests the one-hour cache, unless the account runs on usage credits. A write for an hour costs twice
   the base input price, and one for five minutes 1.25 times.
 
+- **An hour's cache pays from the second long wait.** WP8.16's planner, on Fable 5.2, made 186 requests, wrote
+  1,256,413 tokens to the five-minute cache and read 41.3 M. Two waits for the author, 314 s and 384 s between
+  its requests, each rewrote its whole context, 320,790 and 384,108 tokens. Replayed at list price, the hour
+  costs 15 % more than five minutes for a plan with neither wait, 1 % more with the first alone, and 11 % less
+  with both. [verified][^replay]
+
 ### A child session
 
 A *child session* is a cloud session that another session starts with the session service's
@@ -220,6 +226,10 @@ beside its parent. Probed with three children of one Opus 5.5 session, none of w
 [^nestfresh]: A child session of 24 December 2026 at `867c645`, on Sonnet 5.6 at medium, Claude Code 2.1.358 on the
     cloud host, which read each agent's `.meta.json` and `.jsonl` and sent the figures to its parent. The parent checked
     the surveyors' answer on `usage.py` against the file. `Explore`'s start is from the parent's own transcripts.
+[^replay]: The session that planned WP8.16, 24 December 2026, read through `list_events`: each request's cache reads and
+    writes, and the `modelUsage` of its last result. The replay writes only each request's new tokens where a wait did
+    not expire the cache, and prices Fable 5.2 per million tokens at $10 for a five-minute write, $16 for an hour's,
+    $0.20 for a read and $40 for output. One plan; its context was also compacted once.
 [^review]: `.claude/skills/np-ship/wp.md` at `5b1e7fb`, before WP6.07: "Inside an `Agent` the skill returns
     no findings; called directly, it starts its own review agent." The model of its forks is
     WP6.06's post-mortem's measure, recorded in §8.2.56: its three `code-review` forks ran on Fable,

@@ -14,5 +14,5 @@ You are a build helper of `/np-carry` (`SPECIFICATION.md` §8.4.4). Follow the i
 In every mode:
 
 - **Landing:** Commit your work, and never land: the main session runs `just land` (§8.2.56 BF11).
-- **Surveys:** Start `np-surveyor` yourself for a survey, as *Surveys* in `.claude/workflow/core.md` says, and start no other agent (RUL-p1058-1, RUL-p1058-2). Read every file you edit yourself. An item's worker, the review, and a lane still go back to the main session as `helper.md` says.
+- **Surveys:** Start `np-surveyor` yourself for a survey, as *Surveys* in `.claude/workflow/core.md` says. A hook refuses any other agent (RUL-p1058-2, RUL-p1058-4). Read every file you edit yourself. An item's worker, the review, and a lane still go back to the main session as `helper.md` says.
 - **Waiting:** You run on the 5-minute prompt cache, so keep every single wait under 4 minutes: after a longer one, the next turn pays to read your whole context again (RUL-p988-1). Hand back a longer command as `RUN` where `helper.md` applies; otherwise run it with `run_in_background` and wait on its log in steps that short, one Bash call per step.

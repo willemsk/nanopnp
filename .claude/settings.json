@@ -43,6 +43,17 @@
         ]
       },
       {
+        "matcher": "Agent",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel)}/.claude/hooks/agents.sh\" || exit 1",
+            "timeout": 30,
+            "onFailure": "continue"
+          }
+        ]
+      },
+      {
         "matcher": "*",
         "hooks": [
           {

@@ -90,6 +90,13 @@ A survey answers a question that spans many files and of which you need only the
 - **Before you hand back:** Have every surveyor's reply, because one that outlasts you reports to the main session. If `Agent` returns only a launch notice, the surveyor runs in the background: a main session ends its turn and waits for the reply, but a helper's turn ends in its hand-back, so go on with other work and survey for yourself whatever has not arrived when you need it.
 - **Where `Agent` is missing or refused:** Survey yourself and say so in the hand-back, or in a lane worker's reply. Never hand back `WORKER` for a survey, because that ends your session.
 
+**Research** is a question that neither the repository nor a page of a library's documentation settles, such as a coefficient's source, a derivation, or work newer than the knowledge base (RUL-p1058-4). `CLAUDE.md` says which sources come first. A main session and an `np-planner` start `np-researcher` for it, under the rules above for starting, waiting, and a refusal. A builder hands back `BLOCKED` where its plan leaves such a question open, because the answer may change a decision.
+
+- **The prompt** holds the question, what the repository already says with its units and sign convention, and the shape of the answer. The researcher cannot read the repository and sends its search terms to outside services, so give it no unpublished result and nothing about the author.
+- **The answer** is evidence and decides nothing. Open the source of each fact that a decision will rest on, or say in the plan that it rests on the quoted passage alone where you cannot; check it against §4 and the COMSOL model report, which governs (§1.6), and record it as *Durable learnings* in `CLAUDE.md` says.
+
+**The block** (RUL-p1058-4): `.claude/hooks/agents.sh` refuses an `np-planner` any agent but these two, and an `np-builder` any but `np-surveyor`. Hand back `WORKER` for any other agent.
+
 ## Records
 
 | Record | Gets |
