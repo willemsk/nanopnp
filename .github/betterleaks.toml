@@ -18,7 +18,7 @@ filter = '''
     finding["rule_id"] == "generic-api-key" &&
     matchesAny(attributes["path"], [`^tests/`]) &&
     matchesAny(finding["secret"], [`^[0-9a-f]{64}$`]) &&
-    !matchesAny(finding["line"], [`(?i)api|auth|cred|passw|private|secret|token`])
+    !matchesAny(finding["line"], [`(?i)access|api|auth|cred|crypt|hmac|passw|private|secret|signing|token`])
 )
 ||
 (

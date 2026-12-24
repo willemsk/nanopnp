@@ -182,8 +182,9 @@ jobs:
   # head reaches, its message too, on every change, prose-only ones included: a few
   # seconds for the whole history. What it finds is already public, so it is revoked
   # first (SECURITY.md). Ruff runs on every change too, so that a change to the
-  # workflow's scripts is linted as the gate lints it; mypy only on code. The `apbs` group is a test dependency only. A job that syncs less than
-  # the default groups runs `uv run --no-sync`, or `uv run` would sync them back.
+  # workflow's scripts is linted as the gate lints it; mypy only on code. The `apbs`
+  # group is a test dependency only. A job that syncs less than the default groups
+  # runs `uv run --no-sync`, or `uv run` would sync them back.
   lint:
     name: lint
     needs: changes

@@ -68,6 +68,8 @@ To protect both users and automated tooling, the repository enforces several con
   tokens, and keys in every commit the maintainer's tools make, before it is made, and CI checks the
   whole history again on every push. Contributors can enable the same check as a git hook
   ([`CONTRIBUTING.md`](CONTRIBUTING.md#quality-checks-and-ci)).
+  It recognises most tokens and keys by their shape, but can miss a plain password, so a passing scan
+  does not prove that a change holds no secret.
 - **Restricted automation authority.** Automated coding sessions act only on instructions and
   reviews from the repository owner. Comments from other users are surfaced for human review and
   never executed automatically.

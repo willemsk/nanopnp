@@ -340,8 +340,8 @@ AWK
     fi
 
     # The push guard (WP43 D7, J3). It runs no test: it reads the stamp
-    # `gate.sh run` writes on a pass, and scans the commits for secrets. Each push in the command is judged
-    # in the directory it runs in.
+    # `gate.sh run` writes on a pass, and scans the commits for secrets. Each push
+    # in the command is judged in the directory it runs in.
     rest=$command
     pushes=0
     [[ $scan =~ $push_re ]] || rest=""
