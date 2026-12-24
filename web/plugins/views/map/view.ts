@@ -261,6 +261,8 @@ interface BarKept {
   low?: number;
   high?: number;
   width?: number;
+  /** The unit the bar read in when its range or its linear width was typed. */
+  unit?: string;
 }
 
 /** The map's kept settings in the tab: each layer's shown state, each bar's colours, and whether it is linked. */
@@ -1798,7 +1800,13 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
                 ? "Values beyond the range take its end's colour. Colours from > Colours to reverses the colour map."
                 : undefined,
             set: (value) =>
-              setBar({ ...own, low: own.low ?? bar.low, high: own.high ?? bar.high, [end]: plainNumber(value) }),
+              setBar({
+                ...own,
+                low: own.low ?? bar.low,
+                high: own.high ?? bar.high,
+                [end]: plainNumber(value),
+                unit: bar.unit,
+              }),
             reset: () => setBar({ ...own, low: undefined, high: undefined }),
           }),
         ),
@@ -1815,7 +1823,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
           set: (value) => {
             const width = plainNumber(value);
             if (!(width > 0)) throw new Error("The linear width is above zero: write a number > 0.");
-            setBar({ ...own, width });
+            setBar({ ...own, width, unit: bar.unit });
           },
           reset: () => setBar({ ...own, width: undefined }),
         });
@@ -1864,14 +1872,29 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     for (const [name, own] of Object.entries(kept.bars ?? {})) {
       if (own.palette) found[`${name}.palette`] = own.palette;
       if (own.scale) found[`${name}.scale`] = own.scale;
-      if (own.low !== undefined && own.high !== undefined) {
-        found[`${name}.low`] = own.low;
-        found[`${name}.high`] = own.high;
-      }
+      // A typed range is sent with its unit: the server leaves out one the bar no longer has.
+      if (own.unit === undefined) continue;
       const scale = own.scale ?? scene?.head.bars[name]?.scale;
-      if (own.width !== undefined && scale === "symlog") found[`${name}.width`] = own.width;
+      const typed = own.low !== undefined && own.high !== undefined;
+      const wide = own.width !== undefined && scale === "symlog";
+      if (typed) Object.assign(found, { [`${name}.low`]: own.low, [`${name}.high`]: own.high });
+      if (wide) Object.assign(found, { [`${name}.width`]: own.width });
+      if (typed || wide) found[`${name}.unit`] = own.unit;
     }
     return found;
+  };
+
+  // A read that lands with a bar in another unit drops the range typed in the one before; its colours stay.
+  const dropRanges = (bars: MapScene["head"]["bars"]): void => {
+    let dropped = false;
+    for (const [name, own] of Object.entries(kept.bars ?? {})) {
+      const { low, high, width, unit, ...colours } = own;
+      const typed = low !== undefined || high !== undefined || width !== undefined;
+      if (!typed || bars[name] === undefined || bars[name].unit === unit) continue;
+      kept.bars = { ...kept.bars, [name]: colours };
+      dropped = true;
+    }
+    if (dropped) keep();
   };
 
   const source = new MapSource(
@@ -1883,6 +1906,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       const marksBefore = scene?.head.marks;
       const windowBefore = scene?.head.window_nm;
       scene = found;
+      dropRanges(found.head.bars);
       root.setAttribute("aria-label", `Map of ${found.head.title || "the (r, z) plane"}`);
       chooser.draw(found.head.choosers);
       stale(found.head.stale);

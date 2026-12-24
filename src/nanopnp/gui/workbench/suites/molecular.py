@@ -167,10 +167,12 @@ GROUP_COLUMNS = (
     "pKa",
     "Lowest pKa",
     "Highest pKa",
-    "Residue's charge (e)",
-    "Expected charge (e)",
+    "Residue's charge",
+    "Expected charge",
     "State",
 )
+CHARGE_COLUMNS = GROUP_COLUMNS[5:7]
+"""The columns that hold a charge, whose heads name its unit."""
 UNBUILT_CURVE = "Build the protonation to see the net charge against pH."
 STEADY_PQR = "The net charge does not vary with pH: the PQR file sets every charge."
 STEADY_UNTITRATED = "The net charge does not vary with pH: the protonation titrated no group."
@@ -491,7 +493,7 @@ class MolecularSide:
             if not colours.get(colour, (None, False))[1]:
                 continue
             if colour == "charge" and model.charged(colour):
-                return _bar(positive)
+                return _bar(positive, context.look.text)
             if colour == "variation" and (most := variation_most_nm(model)) is not None:
                 return _variation_bar(context.look.text, most)
         return None
@@ -565,10 +567,15 @@ class MolecularSide:
         with shown.keyed_once():
             rows = titration_states(shown, int(look["frame"]))
         text = context.look.text
+        charge_unit = context.look.unit("e")[0]
 
         def said(value: object) -> str:
             number = _number(value)
             return "" if number is None else text(number, "")
+
+        def charge(value: object) -> float | None:
+            number = _number(value)
+            return None if number is None else context.look.converted(number, "e")
 
         cells = [
             (
@@ -577,8 +584,8 @@ class MolecularSide:
                 said(row["pka"]),
                 said(row["lowest"]),
                 said(row["highest"]),
-                said(row["applied_e"]),
-                "none" if row["expected_e"] is None else said(row["expected_e"]),
+                said(charge(row["applied_e"])),
+                "none" if row["expected_e"] is None else said(charge(row["expected_e"])),
                 "left unapplied" if row["unapplied"] else "applied",
             )
             for row in rows
@@ -590,15 +597,18 @@ class MolecularSide:
                 _number(row["pka"]),
                 _number(row["lowest"]),
                 _number(row["highest"]),
-                _number(row["applied_e"]),
-                _number(row["expected_e"]),
+                charge(row["applied_e"]),
+                charge(row["expected_e"]),
                 None,
             ]
             for row in rows
         ]
         return scenes.table(
             f"Titratable groups, {shown.name}",
-            GROUP_COLUMNS,
+            [
+                f"{each} ({charge_unit})" if each in CHARGE_COLUMNS else each
+                for each in GROUP_COLUMNS
+            ],
             cells,
             values=values,
             notes=[] if rows else [UNBUILT_GROUPS if shown.has_structure() else PQR_GROUPS],
@@ -623,7 +633,7 @@ class MolecularSide:
             pqr = shown.pqr() is not None
         title = "The averaged net charge against pH"
         ph_label = "pH"
-        charge_label = "Net charge (e)"
+        charge_label = f"Net charge ({context.look.unit('e')[0]})"
         if view is None:
             empty = Panel(Axis(ph_label, range=PH_RANGE), Axis(charge_label, range=(-1.0, 1.0)))
             note = STEADY_PQR if pqr else UNBUILT_CURVE
@@ -643,7 +653,8 @@ class MolecularSide:
 
         table = view.table
         ph = np.round(np.arange(PH_STEPS + 1) * (PH_RANGE[1] - PH_RANGE[0]) / PH_STEPS, 10)
-        curves = averaged_net_charge(table, ph)
+        factor = context.look.unit("e")[1]
+        curves = averaged_net_charge(table, ph) * factor
         xs = tuple(float(each) for each in ph.tolist())
         series: list[Series] = []
         several = len(curves) > 1
@@ -677,7 +688,7 @@ class MolecularSide:
                     "at-ph",
                     "At the case's pH",
                     tuple(at for _ in view.q_net_e),
-                    tuple(view.q_net_e),
+                    tuple(each * factor for each in view.q_net_e),
                     SERIES[3],
                     marks=True,
                     joined=False,
@@ -687,7 +698,7 @@ class MolecularSide:
         keys = group_keys(table)
         if titrated:
             means = [mean for _, mean, _, _ in titrated]
-            on_curve = averaged_net_charge(table, means).mean(axis=0)
+            on_curve = averaged_net_charge(table, means).mean(axis=0) * factor
             series.append(
                 Series(
                     "groups",
@@ -2003,7 +2014,7 @@ def _found(model: MolecularModel, text: str) -> str:
     raise InvalidValueError(f"The structure has no residue {text}. Give one as GLU 57, 57 or A:57.")
 
 
-def _bar(positive: str) -> dict[str, Any]:
+def _bar(positive: str, text: Any) -> dict[str, Any]:  # noqa: ANN401 - the look's text
     colours = lookup_table("diverging")
     if positive == "blue":
         colours = colours[::-1]
@@ -2011,8 +2022,8 @@ def _bar(positive: str) -> dict[str, Any]:
     stops = [colours[round(k * last / (BAR_STOPS - 1))] for k in range(BAR_STOPS)]
     return {
         "title": "Residue charge",
-        "low": "\N{LESS-THAN OR EQUAL TO} \N{MINUS SIGN}1 e",
-        "high": "\N{GREATER-THAN OR EQUAL TO} +1 e",
+        "low": f"\N{LESS-THAN OR EQUAL TO} {text(-1.0, 'e')}",
+        "high": f"\N{GREATER-THAN OR EQUAL TO} +{text(1.0, 'e')}",
         "stops": [f"#{int(c[0]):02x}{int(c[1]):02x}{int(c[2]):02x}" for c in stops],
     }
 

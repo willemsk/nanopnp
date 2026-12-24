@@ -231,7 +231,7 @@ test(`${SCALED}_chosen_in_the_properties`, async () => {
   await pressed(() => document.querySelector("[role='option'][data-key='symlog']"));
   await eventually(() => probe(map).bars.grid.span).toEqual(bars("gallery/scales?grid.scale=symlog").grid.span);
   await type("bar:grid:width", "1");
-  const narrow = "gallery/scales?grid.scale=symlog&grid.width=1";
+  const narrow = "gallery/scales?grid.scale=symlog&grid.unit=nm²&grid.width=1";
   await eventually(() => probe(map).bars.grid.span).toEqual(bars(narrow).grid.span);
   expect(page.asked).toContain(narrow);
   expect(page.errors).toEqual([]);
@@ -245,9 +245,9 @@ test(`${SCALED}_and_an_ends_button_shows_its_box`, async () => {
   // Colours from typed above Colours to reverses the colour map; the bar's foot, its lesser end, is then Colours to's.
   await type("bar:cells:low", String(probe(map).bars.cells.high + 1));
   await eventually(() => probe(map).bars.cells.reversed).toBe(true);
-  const reversed = bars("gallery/scales?cells.high=100&cells.low=101").cells;
+  const reversed = bars("gallery/scales?cells.high=100&cells.low=101&cells.unit=").cells;
   expect(reversed.low).toBeLessThan(reversed.high);
-  expect(page.asked).toContain("gallery/scales?cells.high=100&cells.low=101");
+  expect(page.asked).toContain("gallery/scales?cells.high=100&cells.low=101&cells.unit=");
   await pressed(low);
   await eventually(focusedField).toBe("bar:cells:high");
   expect(page.errors).toEqual([]);

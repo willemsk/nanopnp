@@ -1445,3 +1445,60 @@ def test_ver125_f_the_charge_built_and_recorded_reads_in_coulombs_under_si(
     assert built == lines["record-charge", "charge, q net"]
     assert built.endswith("C")
     assert not [each for each in lines.values() if each.endswith("\N{NARROW NO-BREAK SPACE}e")]
+
+
+def test_ver125_g_the_charges_overlay_and_probe_read_in_coulombs_under_si(charged: Edited) -> None:
+    # A key in C m\N{SUPERSCRIPT MINUS}\N{SUPERSCRIPT THREE} beside a level typed in e nm
+    # would store a level 1.6 x 10^8 times off.
+    meso, context = charged.meso, charged.bench.context()
+    si = replace(context, look=Look(units="si"))
+    item, unit, factor = f"continuum/{PORE}", "C m\u207b\u00b3", 1.602176634e-19 * 1e27
+    _set(charged, "charge", action="overlay:full")
+    point = _charged_point(charged)
+    _probe(charged, point)
+    held = meso.held(meso.model(context, PORE)).overlay
+    opened, peak = held.shown["full"], held.peaks["full"]  # type: ignore[index]
+
+    def box(where: Context) -> dict[str, Any]:
+        return _field(meso.pane(where, item, "meso:charge")["sections"], "overlay.full")
+
+    assert box(si)["unit"] == unit
+    assert box(si)["value"] == pytest.approx(opened * factor, rel=6e-3)
+    assert box(si)["hint"] == f"Largest {web_meso.figures(peak * factor)} {unit}."
+    scene: Any = meso.scene(si, PORE)
+    said = web_meso.figures(opened * factor)
+    keys = [key["text"].partition(", ")[2] for key in scene["keys"]]
+    assert keys[-2:] == [f"+{said} {unit}", f"\N{MINUS SIGN}{said} {unit}"]
+    charges = meso.model(context, PORE).charges()
+    assert charges is not None
+    density = charges.probe(*point).density_e_nm3
+    marks: Any = meso.marks(si, PORE)
+    assert marks["probes"][0]["text"].endswith(si.look.text(density, "e nm\u207b\u00b3"))
+    assert marks["probes"][0]["text"].endswith(unit)
+    # The level typed in the unit shown, held in e nm^-3.
+    typed = 1.25 * opened * factor
+    meso.set(si, charged.root, item, "meso:charge", field="overlay.full", value=repr(typed))
+    level = meso.held(meso.model(context, PORE)).overlay.shown["full"]
+    assert level == pytest.approx(1.25 * opened, rel=1e-12)
+
+
+def test_ver125_g_the_charge_map_is_one_map_in_both_modes(charged: Edited) -> None:
+    context = charged.bench.context()
+    maps: list[Any] = [
+        charged.meso.map(replace(context, look=Look(units=units)), PORE)  # type: ignore[arg-type]
+        for units in ("natural", "si")
+    ]
+    assert maps[0].head["bars"] == maps[1].head["bars"]
+    for name, values in maps[0].arrays.items():
+        np.testing.assert_array_equal(maps[1].arrays[name], values, err_msg=name)
+
+
+def test_ver125_g_a_residues_charge_column_reads_in_one_unit_under_si(charged: Edited) -> None:
+    # Each cell at a prefix of its own would set \N{MINUS SIGN}160 zC beside 1.6 aC in one column.
+    context = replace(charged.bench.context(), look=Look(units="si"))
+    si: Any = charged.meso.residues(context, PORE)
+    natural = _residues(charged)
+    for told, row, was in zip(si["rows"], si["values"], natural["values"], strict=True):
+        assert row[1] == pytest.approx(0.1602176634 * was[1], rel=1e-12)
+        assert told[1] == context.look.text(row[1], "aC")
+        assert row[2] == was[2]

@@ -197,9 +197,10 @@ def check(run_dir: Path, page: dict[str, Any]) -> dict[str, object]:
     quantity = page.get("quantity", QUANTITY)
     unit, factor = "", 1.0
     if "quantity" in page:
+        from nanopnp.gui.workbench.interface import Look
         from nanopnp.gui.workbench.scenes import display_of
 
-        unit, factor = display_of(quantity)
+        unit, factor = display_of(quantity, Look())
     r = np.array([p["r"] for p in page["points"]], dtype=np.float64)
     z = np.array([p["z"] for p in page["points"]], dtype=np.float64)
     exact = field_at(fields, quantity, r, z) * factor
@@ -281,6 +282,7 @@ def analysis(page: dict[str, Any]) -> dict[str, object]:
     import numpy as np
 
     from nanopnp.api.project import Project
+    from nanopnp.gui.workbench.interface import Look
     from nanopnp.gui.workbench.scenes import display_of
     from nanopnp.io.runs import held_record
     from nanopnp.plot.data import axial_cutline, qoi_rows, radial_cutline, segment_cutline
@@ -335,7 +337,7 @@ def analysis(page: dict[str, Any]) -> dict[str, object]:
     }
 
     keys = ("potential", *fields.species)
-    factors = [display_of(key)[1] for key in keys]
+    factors = [display_of(key, Look())[1] for key in keys]
     largest = [
         float(np.max(np.abs(field_values(fields, key)[2]))) * factor
         for key, factor in zip(keys, factors, strict=True)
@@ -413,7 +415,7 @@ def analysis(page: dict[str, Any]) -> dict[str, object]:
         cut_scales,
     )
     found["cut_values"]["units_equal"] = [row[6] for row in shown_cuts] == [  # type: ignore[index]
-        display_of(key)[0] for _ in results.cuts for key in keys
+        display_of(key, Look())[0] for _ in results.cuts for key in keys
     ]
     found["cuts"] = [{"id": c.id, "axis": c.axis, "at_nm": c.at_nm} for c in results.cuts]
     found["tolerance"] = TOLERANCE

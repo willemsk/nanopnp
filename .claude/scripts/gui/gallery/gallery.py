@@ -302,7 +302,7 @@ class Gallery:
         from nanopnp.post.fields import field_at
 
         r, z = float(r_nm), float(z_nm)
-        unit, factor = display_of(quantity)
+        unit, factor = display_of(quantity, context.look)
         found = float(field_at(self.fields(context), quantity, np.array([r]), np.array([z]))[0])
         value = found * factor
         if not math.isfinite(value):
@@ -320,7 +320,7 @@ class Gallery:
         from nanopnp.gui.workbench.scenes import display_of
         from nanopnp.post.fields import field_at
 
-        unit, factor = display_of(quantity)
+        unit, factor = display_of(quantity, context.look)
         fields = self.fields(context)
         with self.lock:
             probes = list(self.probes)
@@ -397,7 +397,7 @@ class Gallery:
         with self.lock:
             stood = self.cuts.get(cut, ("r", 0.0))[1]
         at = float(r_nm) if r_nm else stood
-        unit, factor = display_of(quantity)
+        unit, factor = display_of(quantity, context.look)
         z_nm, values = axial_cutline(self.fields(context), quantity, r_nm=at)
         name = catalogue_quantity(quantity).label
         chart = Chart(
@@ -686,7 +686,9 @@ class Gallery:
                 # Every correction applied from the set, the viscosity's left unread.
                 switches = CorrectionSwitches.for_model(electrolyte.parameter_file)
                 electrolyte, unread = electrolyte.with_switches(switches), frozenset({"viscosity"})
-            chart = electrolyte_chart(electrolyte, resolved.concentration_M, unread=unread)
+            chart = electrolyte_chart(
+                electrolyte, resolved.concentration_M, look=context.look, unread=unread
+            )
         else:
             raise InvalidValueError(
                 f"The gallery's charts are electrolyte, muted and iv, not {which!r}."

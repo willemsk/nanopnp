@@ -651,6 +651,53 @@ function property(view: Mounted, id: string): Field {
   return found;
 }
 
+test("test_ver125_o_a_range_typed_in_a_unit_the_bar_no_longer_has_is_dropped_and_its_colour_map_kept", async () => {
+  const read = "gallery/field?quantity=potential";
+  const { head } = answers[read] as Arrays;
+  head.topics = [TOPIC];
+  const { bars } = head as unknown as MapHead;
+  const sent: Record<string, unknown>[] = [];
+  answers["gallery/field"] = (parameters: Record<string, unknown>) => {
+    sent.push(parameters);
+    return answers[read];
+  };
+  const view = await potential();
+  const set = async (id: string, value: string): Promise<Record<string, unknown> | undefined> => {
+    const before = sent.length;
+    await property(view, `bar:field:${id}`).set?.(value);
+    await eventually(() => sent.length).toBeGreaterThan(before);
+    return sent.at(-1);
+  };
+  const { unit, low, high } = bars.field;
+  await set("palette", "viridis");
+  await set("scale", "symlog");
+  await set("width", "0.5");
+  expect(await set("high", "7")).toMatchObject({
+    "field.palette": "viridis",
+    "field.low": low,
+    "field.high": 7,
+    "field.width": 0.5,
+    "field.unit": unit,
+  });
+  await eventually(() => property(view, "bar:field:high").changed).toBe("value");
+
+  // The bar reads in another unit: a read names the old one, and the boxes hold the bar's own ends.
+  Object.assign(bars.field, { unit: "kV", low: low / 1000, high: high / 1000 });
+  await readAgain(view);
+  for (const id of ["low", "high", "width"]) expect(property(view, `bar:field:${id}`).changed).toBeUndefined();
+  expect(property(view, "bar:field:palette").value).toBe("viridis");
+
+  const next = await set("high", "9");
+  expect(next).toMatchObject({
+    "field.palette": "viridis",
+    "field.scale": "symlog",
+    "field.low": low / 1000,
+    "field.high": 9,
+    "field.unit": "kV",
+  });
+  expect(next).not.toHaveProperty(["field.width"]);
+});
+
 test("test_ver103_d_a_cut_moved_by_a_typed_value_an_arrow_and_a_drag_stands_where_it_was_written", async () => {
   const view = await potential();
   answering<{ at_nm: number }>(answers, view, "move-cut", ({ at_nm }) => {
@@ -1289,7 +1336,15 @@ for (const bar of ["cells", "grid"]) {
     }
     if (bar !== "grid") return;
     await property(view, "bar:grid:width").set?.("1");
-    await scaled(view, "grid", "grid", "symlog", plain, "gallery/scales?grid.scale=symlog&grid.width=1", 1);
+    await scaled(
+      view,
+      "grid",
+      "grid",
+      "symlog",
+      plain,
+      "gallery/scales?grid.scale=symlog&grid.unit=nm²&grid.width=1",
+      1,
+    );
   });
 }
 

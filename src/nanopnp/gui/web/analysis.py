@@ -17,7 +17,6 @@ from nanopnp.core.errors import NanopnpError
 from nanopnp.core.hashing import decode_floats
 from nanopnp.core.quantities import ion_label, unit_of
 from nanopnp.core.quantities import quantity as catalogue_quantity
-from nanopnp.core.quantities import shown as display_unit
 from nanopnp.gui.geometry import ImageModel
 from nanopnp.gui.web.chart import Axis, Band, Chart, Panel, Rule, Series
 from nanopnp.gui.web.fields import label_of
@@ -60,6 +59,7 @@ from nanopnp.sweep.collect import SweepCollectionError, read_members
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     import numpy as np
 
+    from nanopnp.gui.workbench.interface import Look
     from nanopnp.post.fields import SolutionFields
     from nanopnp.post.sections import SectionCurrents
 
@@ -79,6 +79,7 @@ __all__ = [
     "field_map",
     "field_title",
     "global_chart",
+    "group_words",
     "iv_chart",
     "map_drawing",
     "map_palette",
@@ -677,7 +678,7 @@ def cut_chart(
     *,
     cut: Cut | None = None,
     names: Mapping[str, str] | None = None,
-    display: bool = False,
+    look: Look | None = None,
 ) -> Chart:
     """Return a cut: the quantity along a cut of the results file, a series per run.
 
@@ -685,14 +686,14 @@ def cut_chart(
     the z every run's domain and ``window_nm`` cover; one along ``z`` along r from the axis to
     the widest run's edge; one between two points along its distance from the first end. A
     point outside a run's domain is a gap. The quantity is titled by ``names``, the first run's
-    ``physics.names``. With ``display``, values are in the quantity's display unit, as a map
+    ``physics.names``. With ``look``, values are in the unit it shows the quantity in, as a map
     shows them; else in SI.
     """
     unit = field_unit(quantity)
     factor = 1.0
     held = catalogue_quantity(quantity).unit
-    if display and held is not None:
-        unit, factor = display_unit(held)
+    if look is not None and held is not None:
+        unit, factor = look.display(held)
     if cut is None:
         cut = Cut(id="cut", axis="r", at_nm=r_nm)
     along, cuts = cut_samples(tuple(fields for _, fields in runs), quantity, cut, window_nm)
@@ -732,6 +733,7 @@ def section_chart(
     quantity: str,
     measure: Literal["average", "integral"],
     *,
+    look: Look,
     names: Mapping[str, str] | None = None,
 ) -> Chart:
     """Return a quantity's average or integral over the sections ``z = z₀``, a series per run.
@@ -745,7 +747,7 @@ def section_chart(
     factor = 1.0
     held = catalogue_quantity(quantity).unit
     if measure == "average" and held is not None:
-        unit, factor = display_unit(held)
+        unit, factor = look.display(held)
     elif measure == "integral":
         unit = f"{unit} m²" if unit else "m²"
     series = []
@@ -770,6 +772,7 @@ def section_chart(
 def section_current_chart(
     runs: tuple[tuple[str, SectionCurrents, float | None], ...],
     *,
+    look: Look,
     notes: tuple[str, ...] = (),
 ) -> Chart:
     """Return the current through sections between the membrane's faces, a marker per section.
@@ -779,7 +782,7 @@ def section_current_chart(
     the total through each section; the note says where the sections lie, why none lies beyond
     a face, and each run's departure. ``notes`` are said after.
     """
-    unit, factor = _shown_unit("current_A")
+    unit, factor = look.display(unit_of("current_A"))
     series = []
     spans: list[str] = []
     said: list[str] = []
@@ -885,18 +888,26 @@ def row_name(name: str) -> str:
     return _BRACKETED.sub(lambda found: f"({ion_label(found[1])})", name)
 
 
-def _shown_unit(key: str) -> tuple[str, float]:
-    # A recorded key's display unit and the factor from SI: nA for current_A, mV for bias_V.
-    unit = unit_of(key)
-    if unit is None:
-        return "", 1.0
-    symbol_, factor = display_unit(unit)
-    return ("" if symbol_ == "1" else symbol_), factor
+def group_words(look: Look, group: str) -> str:
+    """Return the values of a sweep's other axes in words, ``concentration 0.1 M``.
+
+    ``group`` is a line's of the library, ``concentration_M=0.1``, its keys the case's.
+    """
+    said = []
+    for part in group.split(", "):
+        key, _, value = part.partition("=")
+        unit, factor = look.display(unit_of(key))
+        try:
+            text = typeset(f"{float(value) * factor:.4g}")
+        except ValueError:
+            text, unit = value, ""
+        said.append(f"{recorded_name(key)} {text} {unit}".rstrip())
+    return ", ".join(said)
 
 
-def _axis_words(axis: str) -> tuple[str, float]:
+def _axis_words(look: Look, axis: str) -> tuple[str, float]:
     # An axis's title, a case path's label, and the factor of its values from SI: ``bias (mV)``.
-    unit, factor = _shown_unit(axis)
+    unit, factor = look.display(unit_of(axis))
     label = label_of(axis)
     name = f"{label[:1].lower()}{label[1:]}" if "." in axis else recorded_name(axis)
     return f"{name} ({unit})" if unit else name, factor
@@ -907,6 +918,7 @@ def global_chart(
     runs: tuple[GlobalRun, ...],
     quantity: str,
     *,
+    look: Look,
     label: str | None = None,
     datasets: tuple[GlobalDataset, ...] = (),
     notes: tuple[str, ...] = (),
@@ -925,7 +937,7 @@ def global_chart(
     them.
     """
     series: list[Series] = []
-    unit, factor = _shown_unit(quantity)
+    unit, factor = look.display(unit_of(quantity))
     picks: dict[str, list[str | None]] = {}
     axis = _BIAS
     colour = 0
@@ -954,8 +966,10 @@ def global_chart(
             series.append(
                 Series(
                     ident,
-                    f"{sweep.label}, {line.group}" if line.group else sweep.label,
-                    tuple(at * _axis_words(curves.axis)[1] for _, at in pairs),
+                    f"{sweep.label}, {group_words(look, line.group)}"
+                    if line.group
+                    else sweep.label,
+                    tuple(at * _axis_words(look, curves.axis)[1] for _, at in pairs),
                     tuple(float(y[k]) * factor for k in kept),
                     SERIES[colour % len(SERIES)],
                     marks=True,
@@ -975,7 +989,7 @@ def global_chart(
             Series(
                 ident,
                 run.label,
-                (bias * _axis_words(_BIAS)[1],),
+                (bias * _axis_words(look, _BIAS)[1],),
                 (value * factor,),
                 SERIES[colour % len(SERIES)],
                 marks=True,
@@ -994,7 +1008,7 @@ def global_chart(
             Series(
                 ident,
                 measured.label,
-                tuple(x * _axis_words(_BIAS)[1] for x in measured.x),
+                tuple(x * _axis_words(look, _BIAS)[1] for x in measured.x),
                 tuple(y * factor for y in measured.y),
                 SERIES[colour % len(SERIES)],
                 marks=True,
@@ -1006,7 +1020,7 @@ def global_chart(
         )
         colour += 1
     name = recorded_name(quantity)
-    across = _axis_words(axis)[0]
+    across = _axis_words(look, axis)[0]
     panel = Panel(Axis(across), Axis(f"{name} ({unit})" if unit else name))
     said: tuple[str, ...] = () if series else ("No point or run records this quantity yet.",)
     if left:
@@ -1060,6 +1074,7 @@ def point_chart(
     name: str,
     unit: str,
     *,
+    look: Look,
     label: str | None = None,
 ) -> Chart:
     """Return a quantity at probes against a sweep's swept value: a line per probe and group.
@@ -1073,7 +1088,7 @@ def point_chart(
     series: list[Series] = []
     axis = _BIAS if curves is None else curves.axis
     if curves is not None:
-        across = _axis_words(curves.axis)[1]
+        across = _axis_words(look, curves.axis)[1]
         lines = sweep_lines(curves, ok_only=False)
         for probe, values in probes:
             by_index = dict(zip((int(row["index"]) for row in rows), values, strict=True))
@@ -1082,14 +1097,14 @@ def point_chart(
                 series.append(
                     Series(
                         f"probe-{len(series)}",
-                        f"{probe}, {line.group}" if line.group else probe,
+                        f"{probe}, {group_words(look, line.group)}" if line.group else probe,
                         tuple(float(x) * across for x in line.x),
                         tuple(float(v) if math.isfinite(v) else None for v in read),
                         SERIES[len(series) % len(SERIES)],
                         marks=True,
                     )
                 )
-    words = _axis_words(axis)[0]
+    words = _axis_words(look, axis)[0]
     panel = Panel(Axis(words), Axis(f"{name} ({unit})" if unit else name))
     notes = () if series else ("No probe is read over the sweep's points yet.",)
     return Chart(

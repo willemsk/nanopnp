@@ -65,6 +65,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
 
     from nanopnp.geometry.outlines import Stage5Region
     from nanopnp.gui.charge import ChargeMap, ConservationView
+    from nanopnp.gui.workbench.interface import Look
     from nanopnp.io.artefact import Artefact
     from nanopnp.io.resolved import ResolvedCase
     from nanopnp.io.store import Store
@@ -1729,15 +1730,17 @@ def electrolyte_chart(
     electrolyte: Electrolyte,
     concentration_M: float | None,
     *,
+    look: Look,
     unread: frozenset[str] = frozenset(),
 ) -> Chart:
     """Return Electrolyte's two graphs: each correction against the driver, then its wall factor.
 
-    The driver stands on a square-root axis, ruled at the operating value where a concentration
-    is given. The lower graph draws each wall factor f^w(d) alone, which reads no concentration:
-    curves equal at every sample are drawn once, their names joined, and one that is 1 at every
-    sample is left out. A correction not applied, its model ``none`` or a property in ``unread``,
-    is drawn from the parameter set faded and named not applied, so the chart is never blank.
+    The driver stands on a square-root axis, in the unit ``look`` shows a concentration in, ruled at
+    the operating value where a concentration is given. The lower graph draws each wall factor
+    f^w(d) alone, which reads no concentration: curves equal at every sample are drawn once, their
+    names joined, and one that is 1 at every sample is left out. A correction not applied, its model
+    ``none`` or a property in ``unread``, is drawn from the parameter set faded and named not
+    applied, so the chart is never blank.
     """
     import numpy as np
 
@@ -1767,16 +1770,19 @@ def electrolyte_chart(
     # average in words, and the rule writes it c.
     symbol = "I" if electrolyte.driver == "ionic_strength" else "c"
     bracketed = " \u27e8c\u27e9"
-    driver_axis = f"{named.replace(bracketed, '')} (M)"
+    unit, scale = look.unit("M")
+    driver_axis = f"{named.replace(bracketed, '')} ({unit})"
     factor = "correction factor"
     if not curves:
         flat = ("The parameter set gives no correction, so each factor is 1.",)
         empty = Panel(Axis(driver_axis, "sqrt", (0.0, 1.0)), Axis(factor, range=(0.0, 2.0)))
         return Chart((empty,), notes=flat, label=f"{factor} against {named}: nothing drawn")
-    at_M = curves[0].at_driver_M
+    operated = look.converted(curves[0].at_driver_M, "M")
     low, high = electrolyte.validity_M
-    bands = (Band("validity", (low, high), title=f"Fitted range, {low:g} to {high:g} M", panel=0),)
-    rules = (Rule("driver", at_M, f"Operating {symbol}, {at_M:g} M"),) if operating else ()
+    fitted = (look.converted(low, "M"), look.converted(high, "M"))
+    said = f"Fitted range, {look.bounds(low, high, 'M')}"
+    bands = (Band("validity", fitted, title=said, panel=0),)
+    rules = (Rule("driver", operated, f"Operating {symbol}, {operated:g} {unit}"),) * operating
     ions = [species.name for species in electrolyte.species]
 
     def title(curve: CorrectionCurves) -> str:
@@ -1801,7 +1807,8 @@ def electrolyte_chart(
         )
 
     series = [
-        line(f"curve-0-{c.name}", title(c), c, c.driver_M, c.factor_vs_driver, 0) for c in curves
+        line(f"curve-0-{c.name}", title(c), c, c.driver_M * scale, c.factor_vs_driver, 0)
+        for c in curves
     ]
     # Each wall factor once: the ions' share one wall function, and a factor of 1 says nothing.
     walls: list[list[CorrectionCurves]] = []
@@ -1829,7 +1836,7 @@ def electrolyte_chart(
                 f"curve-1-{first.name}", label, first, first.distance_m * 1e9, first.wall_factor, 1
             )
         )
-    x_high = max(float(np.nanmax(curves[0].driver_M)), at_M)
+    x_high = max(float(np.nanmax(curves[0].driver_M)) * scale, operated)
     distance = axis_label("wall distance d", "length")
     d_high = float(np.nanmax(curves[0].distance_m)) * 1e9
     wall = "wall factor"
@@ -1839,7 +1846,7 @@ def electrolyte_chart(
                 driver_axis,
                 "sqrt",
                 (0.0, x_high),
-                tuple(tick for tick in SQRT_TICKS_M if tick <= x_high),
+                tuple(tick * scale for tick in SQRT_TICKS_M if tick * scale <= x_high),
             ),
             Axis(factor, range=_factor_range(c.factor_vs_driver for c in curves)),
         ),
@@ -1872,6 +1879,7 @@ def physics_chart(
     resolved: ResolvedCase | None,
     note: str = REFUSED_SHOWN,
     *,
+    look: Look,
     unread: frozenset[str] = frozenset(),
 ) -> Chart:
     """Return Electrolyte's graphs for the shown case resolved; without one, the note.
@@ -1879,9 +1887,11 @@ def physics_chart(
     ``unread`` names the properties whose correction the model does not read.
     """
     if resolved is not None:
-        return electrolyte_chart(resolved.electrolyte, resolved.concentration_M, unread=unread)
+        return electrolyte_chart(
+            resolved.electrolyte, resolved.concentration_M, look=look, unread=unread
+        )
     empty = Panel(
-        Axis("concentration driver (M)", "sqrt", (0.0, 1.0)),
+        Axis(f"concentration driver ({look.unit('M')[0]})", "sqrt", (0.0, 1.0)),
         Axis("correction factor", range=(0.0, 2.0)),
     )
     return Chart((empty,), notes=(note,), label="Electrolyte's graphs: nothing drawn")

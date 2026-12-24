@@ -1486,3 +1486,52 @@ def test_ver125_f_the_net_charge_built_and_recorded_reads_in_one_unit(bench: Ben
         number, _, said = built.split(", ")[0].partition("\N{NARROW NO-BREAK SPACE}")
         assert said == unit
         assert float(number.replace("\N{MINUS SIGN}", "-")) == pytest.approx(net * factor, rel=5e-4)
+
+
+def test_ver125_g_the_groups_charges_and_the_net_charge_curve_read_in_attocoulombs(
+    bench: Bench,
+) -> None:
+    side, si = bench.molecular, replace(bench.context(), look=Look(units="si"))
+    was: Any = side.groups(bench.context(), FRAMES)
+    now: Any = side.groups(si, FRAMES)
+    assert was["columns"][5:7] == ["Residue's charge (e)", "Expected charge (e)"]
+    assert now["columns"] == [each.replace("(e)", "(aC)") for each in was["columns"]]
+    for before, after, said in zip(was["values"], now["values"], now["rows"], strict=True):
+        assert after[:5] == before[:5]
+        for at in (5, 6):
+            if before[at] is not None:
+                assert after[at] == pytest.approx(0.1602176634 * before[at], rel=1e-12)
+                assert said[at] == si.look.text(after[at], "")
+    drawn: Any = side.titration(bench.context(), FRAMES)
+    turned: Any = side.titration(si, FRAMES)
+    axes = [scene["panels"][0]["y"]["label"] for scene in (drawn, turned)]
+    assert axes == ["Net charge (e)", "Net charge (aC)"]
+    assert len(turned["series"]) == len(drawn["series"])
+    for before, after in zip(drawn["series"], turned["series"], strict=True):
+        assert after["x"] == before["x"]
+        expected = [0.1602176634 * y for y in before["y"]]
+        assert after["y"] == pytest.approx(expected, rel=1e-12, abs=1e-12), after["id"]
+
+
+def test_ver125_g_the_molecules_charge_bar_ends_at_one_charge_in_zeptocoulombs(
+    bench: Bench,
+) -> None:
+    ends = []
+    for units in ("natural", "si"):
+        context = replace(bench.context(), look=Look(units=units))  # type: ignore[arg-type]
+        bar = _charge_bar(bench, context)
+        ends.append((bar["low"], bar["high"]))
+    assert ends == [
+        ("\u2264 \u22121\u202fe", "\u2265 +1\u202fe"),
+        ("\u2264 \u2212160\u202fzC", "\u2265 +160\u202fzC"),
+    ]
+
+
+def _charge_bar(bench: Bench, context: Context) -> dict[str, Any]:
+    root = str(bench.root)
+    bench.molecular.set(
+        context, root, f"molecular/{PREPARED}", "view", field="look.colour", value="charge"
+    )
+    scene: Any = bench.molecular.scene(context, PREPARED)
+    found: dict[str, Any] = scene["bar"]
+    return found

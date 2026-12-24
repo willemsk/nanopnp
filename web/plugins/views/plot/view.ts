@@ -240,9 +240,10 @@ function textsOf(scene: PlotScene, series: number, sample: number): [string, str
   return [text(row?.[1]), text(row?.[2])];
 }
 
-/** What the user set over the scene: each axis's kept range, the series hidden, and how a drag moves. */
+/** What the user set over the scene: each axis's kept range and the title it was set under, the series hidden, and how a drag moves. */
 interface Over {
   ranges: Ranges;
+  titles: Record<string, string>;
   hidden: Set<string>;
   mode: "zoom" | "pan";
 }
@@ -592,10 +593,26 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
 
   // Each panel's range and the series hidden, kept for the browser tab through every read until *Fit* (WB-85).
   const keptKey = `plot:${context.id}`;
-  const stored = workbench.state.get(keptKey) as { ranges?: Ranges; hidden?: string[] } | undefined;
-  const over: Over = { ranges: { ...(stored?.ranges ?? {}) }, hidden: new Set(stored?.hidden ?? []), mode: "zoom" };
+  const stored = workbench.state.get(keptKey) as
+    | { ranges?: Ranges; titles?: Record<string, string>; hidden?: string[] }
+    | undefined;
+  const over: Over = {
+    ranges: { ...(stored?.ranges ?? {}) },
+    titles: { ...(stored?.titles ?? {}) },
+    hidden: new Set(stored?.hidden ?? []),
+    mode: "zoom",
+  };
   const keep = (): void => {
-    workbench.state.set(keptKey, { ranges: { ...over.ranges }, hidden: [...over.hidden] });
+    over.titles = Object.fromEntries(
+      (scene ? axesOf(scene) : [])
+        .filter((each) => over.ranges[each.key] !== undefined)
+        .map((each) => [each.key, each.axis.label]),
+    );
+    workbench.state.set(keptKey, {
+      ranges: { ...over.ranges },
+      titles: { ...over.titles },
+      hidden: [...over.hidden],
+    });
     workbench.views.changed(context.id);
   };
 
@@ -808,6 +825,12 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
 
   const source = new Source<"read", PlotScene>(workbench, context, "read", (read) => {
     scene = read;
+    // A range belongs to the title it was set under: under another, as with another unit, its numbers say nothing.
+    const left = axesOf(read).filter(
+      (each) => over.ranges[each.key] !== undefined && over.titles[each.key] !== each.axis.label,
+    );
+    for (const each of left) delete over.ranges[each.key];
+    if (left.length > 0) keep();
     chooser.draw(read.choosers);
     stale(read.stale);
     if (JSON.stringify(read.commands ?? []) !== commanded) {

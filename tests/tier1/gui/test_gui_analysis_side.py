@@ -8,6 +8,7 @@ import json
 import math
 import threading
 from collections.abc import Callable, Iterator
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -24,6 +25,7 @@ from nanopnp.gui.web.analysis import (
     AnalysisModel,
     cut_extremes,
     field_title,
+    group_words,
     probe_quantities,
 )
 from nanopnp.gui.web.numbers import science
@@ -279,7 +281,7 @@ def test_ver112_f_a_maps_values_are_the_fields_nodal_values_in_the_display_unit(
 ) -> None:
     drawn = bench.side.map(bench.context(), "potential")
     fields = bench.side.fields(bench.project, bench.shown_run())
-    factor = scenes.display_of("potential")[1]
+    factor = scenes.display_of("potential", Look())[1]
     expected = np.asarray(field_values(fields, "potential")[2], dtype=np.float64) * factor
     assert np.array_equal(
         np.asarray(drawn.arrays["field.values"]), expected.astype(np.float32), equal_nan=True
@@ -305,7 +307,7 @@ def test_ver112_f_a_lines_values_are_the_librarys_axial_cut(bench: Bench) -> Non
     plot = bench.side.line(bench.context(), "axial")
     fields = bench.side.fields(bench.project, bench.shown_run())
     z_nm, (values,) = axial_cuts((fields,), "potential", r_nm=0.0)
-    factor = scenes.display_of("potential")[1]
+    factor = scenes.display_of("potential", Look())[1]
     series = plot["series"][0]
     assert series["x"] == [float(z) for z in z_nm]
     assert series["y"] == [float(v) * factor if math.isfinite(v) else None for v in values]
@@ -409,7 +411,7 @@ def test_ver112_k_a_probes_row_holds_the_located_read_and_moves_with_its_probe(
     assert values[1:3] == [0.25, -2.0]
     located = fields.locate(np.array([0.25]), np.array([-2.0]))
     for at, key in enumerate(held, start=3):
-        expected = float(located.read(key)[0]) * scenes.display_of(key)[1]
+        expected = float(located.read(key)[0]) * scenes.display_of(key, Look())[1]
         assert values[at] == pytest.approx(expected, rel=1e-12)
     assert table["columns"][3].startswith(field_title("potential"))
 
@@ -472,7 +474,7 @@ def test_ver112_k_cut_values_are_the_librarys_lowest_and_highest_along_each_cut(
     for k, (cut, key) in enumerate((cut, key) for cut in cuts for key in held):
         low, high = cut_extremes(fields, key, cut.axis, cut.at_nm)
         assert low is not None and high is not None
-        factor = scenes.display_of(key)[1]
+        factor = scenes.display_of(key, Look())[1]
         assert table["values"][k][1:5] == [low[1] * factor, low[0], high[1] * factor, high[0]]
         assert table["rows"][k][0] == field_title(key)
 
@@ -675,7 +677,7 @@ def test_ver112_g_a_map_over_a_sweep_draws_on_the_lowest_and_highest_over_its_po
     assert isinstance(answer, dict)
     group = answer["select"].rpartition("/")[2]
     drawn = bench.side.map(bench.context(), group)
-    factor = scenes.display_of("potential")[1]
+    factor = scenes.display_of("potential", Look())[1]
     values = [
         np.asarray(
             field_values(bench.side.fields(bench.project, bench.project.root / p), "potential")[2]
@@ -705,7 +707,7 @@ def _compared(bench: Bench, view: str) -> tuple[SolutionFields, SolutionFields]:
 
 def _nodal(fields: SolutionFields, quantity: str = "potential") -> tuple[np.ndarray, np.ndarray]:
     points, _, values = field_values(fields, quantity)
-    factor = scenes.display_of(quantity)[1]
+    factor = scenes.display_of(quantity, Look())[1]
     return np.asarray(points)[:, :2] * 1e9, np.asarray(values, dtype=np.float64) * factor
 
 
@@ -759,7 +761,7 @@ def test_ver112_f_a_difference_is_the_librarys_field_difference_with_its_outline
     drawn = bench.side.map(bench.context(), "tube-bias")
     box, cells = difference_grid(first, second, MAP_CELLS)
     found = field_difference(first, second, "potential", window_nm=box, cells=cells)
-    factor = scenes.display_of("potential")[1]
+    factor = scenes.display_of("potential", Look())[1]
     expected = (np.asarray(found.difference) * factor).astype(np.float32)
     assert np.array_equal(np.asarray(drawn.arrays["field.values"]), expected, equal_nan=True)
     layers = {layer["id"]: layer for layer in drawn.head["layers"]}
@@ -835,7 +837,7 @@ def test_ver112_f_a_probe_on_a_two_run_map_reads_what_the_map_draws_there(bench:
     ]
     write_results(bench.project.root, bench.results().model_copy(update={"probes": probes}))
     first, second = _compared(bench, "mirrored")
-    factor = scenes.display_of("potential")[1]
+    factor = scenes.display_of("potential", Look())[1]
     one, two = (each.locate(*place).read("potential") * factor for each in (first, second))
     look = bench.context().look
 
@@ -905,7 +907,7 @@ def test_ver112_f_a_probe_on_a_sweeps_map_reads_the_point_the_scrubber_holds(ben
     answer = bench.side.act(bench.context(), bench.root, f"analysis/data:{bench.sweep().id}", "map")
     assert isinstance(answer, dict)
     group = answer["select"].rpartition("/")[2]
-    factor = scenes.display_of("potential")[1]
+    factor = scenes.display_of("potential", Look())[1]
     read = []
     for k, point in enumerate(bench.points()):
         bench.side.scrub(bench.context(), bench.root, group, k)
@@ -1006,7 +1008,7 @@ def test_ver112_f_a_point_graph_is_the_located_read_at_its_probe_over_each_point
     )
     r, z = np.array([0.25]), np.array([-1.0])
     runs = bench.project.results.runs_of(sweep)
-    factor = scenes.display_of("potential")[1]
+    factor = scenes.display_of("potential", Look())[1]
     located = [
         float(bench.side.fields(bench.project, run).locate(r, z).read("potential")[0]) * factor
         for run in runs
@@ -1240,7 +1242,10 @@ def test_ver112_l_a_picked_points_answer_says_the_run_now_shown_by_its_label(
     run = bench.points()[0]
     answer = bench.side.picked(bench.context(), bench.root, key=run)
     assert isinstance(answer, dict)
-    assert answer["said"] == f"Shown run: {bench.side.label_of(bench.project, bench.shown_run())}."
+    assert (
+        answer["said"]
+        == f"Shown run: {bench.side.label_of(bench.project, Look(), bench.shown_run())}."
+    )
     assert answer["select"] == "analysis/data:shown"
 
 
@@ -1455,7 +1460,7 @@ STEPS: dict[str, Callable[[Bench], str]] = {
     "label set": lambda b: f"Sweep {b.sweep().id} changed",
     "data chosen in its strip": lambda b: "Plot group potential changed",
     "shown run set": lambda b: (
-        f"Shown run: {b.side.label_of(b.project, b.project.root / b.points()[1])}"
+        f"Shown run: {b.side.label_of(b.project, Look(), b.project.root / b.points()[1])}"
     ),
     "follow newest": lambda b: "Shown run follows the newest",
     "set made": lambda b: "Set set-1 added",
@@ -1536,7 +1541,7 @@ def test_ver114_k_a_relative_difference_is_the_librarys_in_percent_on_its_floor(
     reach = float(np.percentile(np.abs(near[np.isfinite(near)]), 99.0))
     bar = drawn.head["bars"]["field"]
     assert (bar["low"], bar["high"], bar["unit"]) == (-reach, reach, "%")
-    factor = scenes.display_of("potential")[1]
+    factor = scenes.display_of("potential", Look())[1]
     floor_text = bench.context().look.text(floor * factor, "mV")
     assert drawn.head["notes"][0] == (
         f"Where |first| < {floor_text}, the difference is divided by {floor_text}."
@@ -1675,7 +1680,7 @@ def test_ver114_k_a_section_plots_series_are_the_librarys_section_values(
     [series] = plot["series"]
     fields = bench.side.fields(bench.project, bench.shown_run())
     found = section_values(fields, "potential", section_heights_nm(fields, "potential"))
-    factor = scenes.display_of("potential")[1] if measure == "average" else 1.0
+    factor = scenes.display_of("potential", Look())[1] if measure == "average" else 1.0
     expected = (found.average if measure == "average" else found.integral) * factor
     assert np.array_equal(np.asarray(series["x"]), found.z_nm)
     y = np.asarray([np.nan if v is None else v for v in series["y"]], dtype=np.float64)
@@ -1695,7 +1700,7 @@ def test_ver114_k_a_section_plots_current_is_the_librarys_between_the_faces_alon
     assert isinstance(plot, dict)
     current = next(s for s in plot["series"] if s["id"].endswith("current-0"))
     currents = bench.project.results.section_currents(bench.shown_run())
-    factor = scenes.display_of("current_A")[1]
+    factor = scenes.display_of("current_A", Look())[1]
     assert current["joined"] is False
     assert np.array_equal(np.asarray(current["x"]), currents.z_nm)
     assert np.allclose(
@@ -1733,7 +1738,7 @@ def test_ver114_k_a_sets_line_plot_draws_a_series_per_run_each_the_librarys_cut(
     along, values = cut_samples(
         [bench.side.fields(bench.project, run) for run in runs], "potential", cut
     )
-    factor = scenes.display_of("potential")[1]
+    factor = scenes.display_of("potential", Look())[1]
     for series, held in zip(plot["series"], values, strict=True):
         assert np.array_equal(np.asarray(series["x"]), along)
         y = np.asarray([np.nan if v is None else v for v in series["y"]], dtype=np.float64)
@@ -1771,7 +1776,7 @@ def test_ver114_k_a_measured_files_markers_are_its_values_in_display_units_with_
     plot = bench.side.global_(bench.context(), group)
     assert isinstance(plot, dict)
     [series] = [s for s in plot["series"] if s["id"].startswith("dataset-")]
-    factor = scenes.display_of("current_A")[1]
+    factor = scenes.display_of("current_A", Look())[1]
     assert series["joined"] is False
     assert np.allclose(series["x"], measured.x * 1e3, rtol=1e-12, atol=0.0)
     assert np.allclose(series["y"], measured.y * factor, rtol=1e-12, atol=0.0)
@@ -1814,7 +1819,7 @@ def test_ver114_k_a_global_plots_note_holds_the_librarys_residuals(bench: Bench)
     held = found.residuals
     assert held.count == 3 and held.left_out == 1 and held.chi_square is not None
     look = bench.context().look
-    unit, factor = scenes.display_of("current_A")
+    unit, factor = scenes.display_of("current_A", Look())
     [note] = [n for n in plot["notes"] if "RMSE" in n]
     for value in (held.rmse, held.mae, held.largest):
         assert look.text(value * factor, unit) in note
@@ -1851,3 +1856,39 @@ def test_ver114_k_a_groups_saved_data_is_the_librarys_export_and_its_figure_the_
         ("analysis:copy-python", {"group": "axial"}),
         ("analysis:open-notebook", {"group": "axial"}),
     ]
+
+
+# -- a concentration under SI ----------------------------------------------------------------
+
+
+def test_ver125_g_a_concentrations_floor_typed_under_si_is_held_as_typed(bench: Bench) -> None:
+    # The floor is held in SI: 20 read by the natural factor would be held as 20 000.
+    _compared(bench, "relative")
+    results = bench.results()
+    group = next(g for g in results.plot_groups if g.id == "tube-bias")
+    assert isinstance(group, MapGroup)
+    turned = group.model_copy(update={"quantity": "c_Na+_mol_m3", "view": "relative"})
+    write_results(
+        bench.project.root,
+        results.model_copy(
+            update={"plot_groups": [turned if g is group else g for g in results.plot_groups]}
+        ),
+    )
+    for units, typed, unit in (("si", "20", "mol m\u207b\u00b3"), ("natural", "0.02", "M")):
+        context = replace(bench.context(), look=Look(units=units))  # type: ignore[arg-type]
+        item = "analysis/groups:map/tube-bias"
+        bench.side.set(
+            context, bench.root, item, "analysis:group", field="relative_floor", value=typed
+        )
+        held = next(g for g in bench.results().plot_groups if g.id == "tube-bias")
+        assert isinstance(held, MapGroup)
+        assert held.relative_floor == pytest.approx(20.0, rel=1e-12)
+        form = bench.side.pane(context, item, "analysis:group")
+        (box,) = [f for s in form["sections"] for f in s["fields"] if f["id"] == "relative_floor"]
+        assert (box["value"], box["unit"]) == (pytest.approx(float(typed), rel=1e-12), unit)
+
+
+def test_ver125_g_a_sweeps_line_names_its_concentration_in_the_unit_shown() -> None:
+    line = "concentration_M=0.15, sign=2"
+    assert group_words(Look(), line) == "concentration 0.15 M, sign 2"
+    assert group_words(Look(units="si"), line) == "concentration 150 mol m\u207b\u00b3, sign 2"

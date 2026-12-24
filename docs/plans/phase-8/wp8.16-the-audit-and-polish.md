@@ -395,6 +395,11 @@ leaves out a range whose unit is not the bar's. In `map/view.ts`, `BarKept` gain
 unit is not the bar's, or that kept none, and keeps its colour map and scale, so an end typed next is paired with the
 bar's own. `plot/view.ts` keeps each typed range with its axis's title and drops it where the title is another.
 
+> **Outcome — labels, and one unit a column.** A sweep's line named its other axes' values by the case's keys
+> (`concentration_M=0.1`), which no unit setting reaches: it now reads `concentration 0.1 M` in both modes, through
+> `web/analysis.py:group_words`. `Look.display` joins `core.quantities.shown` with the look's unit for every recorded
+> key and field. A cell of *Residues* reads in its column's one unit, aC, where a prefix of its own would mix aC and zC.
+
 **Item 20.** First, each box of a case path is served with its path's unit: the five that D4's grounding lists as
 without one, but not an axis's *Count* or *With 0*. `axis_paths` then takes the look and leaves the unit out of an
 axis's name, and *Points* heads its columns with it in brackets (D3). `fields.py:UNITS` gains `elementary_charge` as
@@ -482,7 +487,7 @@ symbol or test it read, and changes no file.
   `gui/` (D4); done when VER-125 (f) in `tests/tier1/gui/test_gui_scenes.py`, `test_gui_molecular_side.py`,
   `test_gui_meso_side.py` and `test_gui_study_side.py`, `test_gui_answers.py` and `tests/tier1/api/test_models.py`
   pass. **Executor:** main
-- [ ] 19. `scenes.py:display_of` and `colours_of`, their callers in `suites/{analysis,meso,molecular}.py`,
+- [x] 19. `scenes.py:display_of` and `colours_of`, their callers in `suites/{analysis,meso,molecular}.py`,
   `gui/web/{meso,molview,plane}.py`, `map/view.ts`, `plot/view.ts` (D4); done when VER-125 (g) in
   `tests/tier1/gui/test_gui_analysis_side.py`, `test_gui_meso_side.py`, `test_gui_molecular_side.py` and
   `test_gui_physics_side.py`, (o) in `web/tests/views/map.test.ts`, `test_gui_answers.py`,

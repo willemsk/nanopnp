@@ -11,6 +11,7 @@ import numpy as np
 import pytest
 
 from nanopnp.api.results import RunData
+from nanopnp.gui.workbench.interface import Look
 from nanopnp.gui.workbench.scenes import display_of
 from nanopnp.post.fields import field_at, field_values
 from tests.gui.gui_server import VIEWPORT
@@ -161,7 +162,7 @@ def test_ver103_c_a_probe_placed_by_keys_alone_holds_field_at_and_shows_the_serv
     assert stored == [placed]
     assert (placed["r_nm"], placed["z_nm"]) == pytest.approx(LUMEN_NM, abs=1e-9)
     assert _hundredths(placed["r_nm"]) and _hundredths(placed["z_nm"])
-    _, factor = display_of("potential")
+    _, factor = display_of("potential", Look())
     nodal = np.abs(field_values(run_fields, "potential")[2]).max() * factor
     expected = field_at(
         run_fields, "potential", np.array([placed["r_nm"]]), np.array([placed["z_nm"]])
