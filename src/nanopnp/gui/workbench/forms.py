@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from nanopnp.core.quantities import SI
 from nanopnp.gui.web.builds import STAGE_TITLES
 from nanopnp.gui.web.numbers import known
 
@@ -47,7 +48,11 @@ Value = float | int | str | bool | list[int | float] | list[str]
 LISTED = 24
 """The most numbers a stage's record lists in one row: a longer list says how many, and its ends."""
 
-READS = {"M": "mol/m^3", "e": "aC"}
+READS = {
+    symbol: {"mol/m³": "mol/m^3", "C": "aC"}[unit]
+    for symbol, (unit, _) in SI.items()
+    if unit in ("mol/m³", "C")
+}
 """The unit a number typed alone is read in under SI, by the natural one, as pint parses it."""
 
 NUMBER = re.compile(r"[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?")

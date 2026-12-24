@@ -9,6 +9,11 @@
     of a box and a number of cells, and `plot.groups.MapSide` takes its cells' edges as `edges_nm` in place of their
     centres as `grid_nm`.
 - **Fixed**
+  - In `nanopnp gui`, *Analysis* reads a swept variable in the unit that its case declares, not in one guessed from its
+    name: a variable `salt_M` declared in mM read a thousand times off.
+  - Under the *SI* units, a variable declared in mM reads in mol m⁻³.
+  - A colour range typed on a map with a logarithmic scale leaves the scale logarithmic.
+  - A quoted number in a model's file, as `concentration_M: "0.15"`, shows in its box, which stood empty.
   - *Copy LaTeX* of a table or a plot gives text that pdfLaTeX takes: minus signs, thin spaces, `×`, `·`, `°`, `µ`, `Å`,
     Greek letters, and raised and lowered signs are written as LaTeX commands.
   - Reading a run at many points on a coarse mesh takes less time and memory.

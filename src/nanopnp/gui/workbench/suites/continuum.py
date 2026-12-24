@@ -43,6 +43,7 @@ from nanopnp.gui.web.plane import (
     region_reach_nm,
 )
 from nanopnp.gui.web.screens import SUITES
+from nanopnp.gui.web.study import number_held
 from nanopnp.gui.workbench import scenes
 from nanopnp.gui.workbench.forms import (
     Action,
@@ -816,10 +817,7 @@ class _Form:
         if spec.kind == "switch":
             kind, value = "toggle", bool(shown)
         elif spec.kind == "number":
-            kind = "number"
-            value = (
-                shown if isinstance(shown, int | float) and not isinstance(shown, bool) else None
-            )
+            kind, value = "number", number_held(shown)
         elif options:
             kind, value = "choice", None if shown is None else str(shown)
             choices = [

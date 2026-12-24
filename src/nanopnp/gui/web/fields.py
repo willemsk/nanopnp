@@ -289,11 +289,15 @@ def keeps_unit(path: str) -> bool:
     return path.rpartition(".")[2] == "charge_change_e"
 
 
+# A concentration's unit, with a prefix where a variable declares one, or a charge's.
+_CHANGES = "(?:[mµnp]?M|e)"
 # "<path> is <number>" with no unit after the number, a number with a unit that changes under SI,
 # and that unit alone after *in*.
-_VALUE_AT = re.compile(rf"(?P<path>\w+(?:\.\w+)*) is (?P<value>{_NUMBER})(?!\w|\.\d| [Me]\b)")
-_WITH_UNIT = re.compile(rf"(?<![\w.])(?P<value>{_NUMBER}) (?P<unit>[Me])(?!\w)")
-_IN_UNIT = re.compile(r"\bin (?P<unit>[Me])(?!\w)")
+_VALUE_AT = re.compile(
+    rf"(?P<path>\w+(?:\.\w+)*) is (?P<value>{_NUMBER})(?!\w|\.\d| {_CHANGES}(?!\w))"
+)
+_WITH_UNIT = re.compile(rf"(?<![\w.])(?P<value>{_NUMBER}) (?P<unit>{_CHANGES})(?!\w)")
+_IN_UNIT = re.compile(rf"\bin (?P<unit>{_CHANGES})(?!\w)")
 
 
 # A message's concentrations and charges in the units the user has shown.
@@ -303,7 +307,9 @@ def _in_units(text: str, look: Look) -> str:
 
     def at(found: re.Match[str]) -> str:
         named = unit_of(found["path"])
-        if named is None or si_unit(named.symbol) is None or keeps_unit(found["path"]):
+        # A variable's unit is the one it declares, whatever its name ends in.
+        own = keeps_unit(found["path"]) or found["path"].startswith("variables.")
+        if named is None or si_unit(named.symbol) is None or own:
             return found[0]
         return f"{found['path']} is {look.text(float(found['value']), named.symbol)}"
 

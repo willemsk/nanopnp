@@ -53,8 +53,13 @@ DISPLAY: dict[str, Display] = {
 """Every display unit of a figure or a table, by kind of quantity."""
 
 SI: dict[str, tuple[str, float]] = {
-    # 1 M is 1 mol/L, and 1 m³ holds 1000 L: the inverse of the display factor above.
-    "M": ("mol/m³", 1.0 / DISPLAY["concentration"].per_SI),
+    # 1 M is 1 mol/L, and 1 m³ holds 1000 L: the inverse of the display factor above. A user's
+    # variable may declare a concentration with a prefix, or per litre.
+    **{
+        f"{prefix}{molar}": ("mol/m³", 10.0 ** (3 + power))
+        for prefix, power in (("", 0), ("m", -3), ("µ", -6), ("n", -9), ("p", -12))
+        for molar in ("M", "mol/l")
+    },
     # The elementary charge, exact in the 2019 SI (core/constants.py).
     "e": ("C", ELEMENTARY_CHARGE),
     # 1 m³ holds 10²⁷ nm³.

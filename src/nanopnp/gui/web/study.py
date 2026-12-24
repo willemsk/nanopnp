@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar, Literal, cast
 
 import yaml
-from pydantic import ValidationError
+from pydantic import TypeAdapter, ValidationError
 
 from nanopnp.api.project.studies import Preflight, StudyValue, described
 from nanopnp.core.documents import load_yaml
@@ -138,6 +138,7 @@ __all__ = [
     "models",
     "named_file",
     "named_model",
+    "number_held",
     "offered",
     "own_path",
     "owner_of",
@@ -459,7 +460,11 @@ def scaled(look: Look, symbol: str, value: object) -> object:
     """Return a value of the natural unit ``symbol`` in the unit shown, and any other as it is."""
     if isinstance(value, list | tuple):
         return [scaled(look, symbol, each) for each in value]
-    return look.converted(cast("float", value), symbol) if is_number(value) else value
+    # A quoted number a file holds is one too: as it stands, it would read in another unit.
+    number = number_held(value)
+    if number is None or symbol == look.unit(symbol)[0]:
+        return value
+    return look.converted(number, symbol)
 
 
 def path_symbol(path: str) -> str:
@@ -544,6 +549,23 @@ def parsed(text: str) -> object:
 def is_number(value: object) -> bool:
     """Return whether a value is a number, and no switch."""
     return isinstance(value, int | float) and not isinstance(value, bool)
+
+
+_FLOAT = TypeAdapter(float)
+
+
+def number_held(value: object) -> int | float | None:
+    """Return the number a file's value stands for in a number's place, None where it is none.
+
+    The schema reads a quoted number, ``"0.15"``, as the number, and the model runs with it.
+    """
+    if isinstance(value, str):
+        try:
+            found = _FLOAT.validate_python(value)
+        except ValidationError:
+            return None
+        return found if math.isfinite(found) else None
+    return cast("float", value) if is_number(value) else None
 
 
 def sweep_rows(axes: Sequence[Axis], refusal: str | None = None) -> SweepRows | None:
