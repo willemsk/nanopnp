@@ -36,7 +36,9 @@
 // chooses that theme in its steps, which the browser's scheme does not move: it is shot and measured
 // in that theme alone (WP8.13). `cut` lists, in each state, theme and density as K2 has them, every
 // box whose value is wider than the box, or which an ancestor clipping sideways hides in part, so cut
-// at an edge (WB-120; REV-8.13-1), and every name cut short; a state that did not run fails it. With --shots, index.json gives
+// at an edge (WB-120; REV-8.13-1), and every name cut short; a state that did not run fails it. `words` lists, once a
+// state, every text it shows that names an identifier, signs a number with a hyphen, or opens a name as a clause or by
+// its owner (WB-52, WB-80; WP8.16). With --shots, index.json gives
 // each shot the medium density's list.
 // `--state-ids` measures some states alone. A states file with `views` and `measures`, the shared
 // views' (gallery/views.states.json), names its key actions' checks itself, a function of the state
@@ -79,7 +81,7 @@ const only = flag("--only") ? new Set(flag("--only").split(",")) : null;
 // The page under measure supplies K3's keys: kit.sh passes its trial's keyboard.json.
 if (phase === "frame" ? !flag("--states") : !url || url.startsWith("--") || !["base", "full", "failcheck"].includes(phase) || (phase === "full" && (!only || only.has("k3")) && !flag("--keys"))) {
   console.error("usage: kit.cjs <url> --phase base|full|failcheck [--keys <keyboard.json>, needed by K3] [--route <route>] [--points <points.json>] [--only k1,...] [--shots <dir>] [--json]");
-  console.error("       kit.cjs --phase frame --states <resolved states.json> [--state-ids a,b] [--only k1,k2,cut,k3,k11,c3,p1,p3] [--points <points.json> --c3 <out.json>] [--shots <dir>] [--json]");
+  console.error("       kit.cjs --phase frame --states <resolved states.json> [--state-ids a,b] [--only k1,k2,cut,words,k3,k11,c3,p1,p3] [--points <points.json> --c3 <out.json>] [--shots <dir>] [--json]");
   process.exit(64);
 }
 const route = flag("--route") ?? "heatmap";
@@ -722,7 +724,50 @@ function cutBoxes() {
   return found;
 }
 
-// K1 in each state in both themes, and K2 and `cut` in both themes and both densities: one page a state, its
+// Run inside the page: every text it shows that breaks a counted rule of the words (WB-52, WB-80, WB-21), each once.
+// Read are each visible element's own text, its accessible name, its tooltip and a box's placeholder, for `code`, an
+// identifier or a section number, by the pattern of validation/errors.py's `_CODE`, and `minus`, a hyphen-minus that
+// signs a number, outside a box the user types in and a piece of code; and each heading, tab, button, column's head and
+// form's label, for `possessive` and `clause`, a name that opens as no noun phrase does.
+function wordsOf() {
+  const CODE = /\b(?:FR|QR|CON|PHY|NUM|VER|VAL|IF|WB|ADR|RSK|OPN|REV|RUL|MOD)-[Pp]?\d+|\b[Ss]ection \d|\u00a7|\bWP\d+(?:\.\d+)? D\d+\b|\(D\d+\)/;
+  // A hyphen inside a word, a date or a range signs nothing; an exponent's does.
+  const MINUS = /(?<![\w.)\]\u2070-\u209f])-\d|\d[eE]-\d/;
+  const POSSESSIVE = /^\s*(?:Its|Their)\b/;
+  const CLAUSE = /^\s*(?:What|How|Where|Why|Which)\s/;
+  const TYPED = 'input, textarea, code, pre, [contenteditable="true"], [role="textbox"]';
+  const NAMES = 'h1, h2, h3, h4, h5, h6, [role="heading"], [role="tab"], button, [role="button"], th, [role="columnheader"], label, .np-Label';
+  const listed = new Map();
+  const list = (element, rule, text) => {
+    const said = text.replace(/\s+/g, " ").trim();
+    const key = `${rule}\n${said}`;
+    if (listed.has(key)) return;
+    const region = element.closest("[data-region]")?.dataset.region ?? null;
+    const at = element.closest("[data-field], [data-note], [data-table], [data-tool-row], [data-view-id]");
+    const part = at ? (at.dataset.field ?? at.dataset.note ?? at.dataset.table ?? at.dataset.toolRow ?? at.dataset.viewId) : null;
+    listed.set(key, { text: said.slice(0, 200), rule, where: [region, part, element.tagName.toLowerCase()].filter(Boolean).join(" ") });
+  };
+  for (const element of document.body.querySelectorAll("*")) {
+    if (element.closest("script, style, noscript, template")) continue;
+    const rect = element.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0 || getComputedStyle(element).visibility !== "visible") continue;
+    const own = [...element.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE).map((node) => node.data).join("");
+    const said = [own, ...["aria-label", "title", "data-tip", "placeholder"].map((name) => element.getAttribute(name) ?? "")];
+    const typed = element.closest(TYPED) !== null;
+    for (const text of said) {
+      if (CODE.test(text)) list(element, "code", text);
+      if (!typed && MINUS.test(text)) list(element, "minus", text);
+    }
+    if (!element.matches(NAMES)) continue;
+    for (const text of [element.textContent ?? "", element.getAttribute("aria-label") ?? ""]) {
+      if (POSSESSIVE.test(text)) list(element, "possessive", text);
+      if (CLAUSE.test(text)) list(element, "clause", text);
+    }
+  }
+  return [...listed.values()];
+}
+
+// K1 in each state in both themes, and K2 and `cut` in both themes and both densities, and `words` once: one page a state, its
 // steps played once, light first and dark after it on the same page. The states of one server run in
 // order, since a server's state carries from one to the next; the servers' run side by side.
 // How long a page side by side with others is given to apply a setting or the scheme: not a measure.
@@ -752,7 +797,9 @@ async function frameLooks(browser, spec) {
   };
   // A theme's K1 and K2 of the state.
   const look = async (s, p, theme) => {
-    const record = { audit: null, checks: [], cut: [] };
+    const record = { audit: null, checks: [], cut: [], words: [] };
+    // The words are the same in both themes: read once, in the light one or in the one the state chose.
+    if (wants("words") && theme === (s.theme ?? "light")) record.words.push({ state: s.id, texts: await p.evaluate(wordsOf) });
     if (wants("k1")) record.audit = { theme, state: s.id, violations: await audit(p) };
     const measure = async (density) => {
       if (wants("k2")) record.checks.push({ theme, density, state: s.id, ...(await p.evaluate(checkPage)) });
@@ -796,7 +843,7 @@ async function frameLooks(browser, spec) {
   // A state that did not run fails each mark, `cut` among them, rather than drop out of it.
   const failed = (s, theme, error) => {
     const why = String(error.message || error).slice(0, 300);
-    return { audit: { theme, state: s.id, failed: why, violations: [{ id: "kit-failed" }] }, checks: [], cut: [{ theme, density: null, state: s.id, failed: why, boxes: [] }] };
+    return { audit: { theme, state: s.id, failed: why, violations: [{ id: "kit-failed" }] }, checks: [], cut: [{ theme, density: null, state: s.id, failed: why, boxes: [] }], words: theme === (s.theme ?? "light") ? [{ state: s.id, failed: why, texts: [] }] : [] };
   };
 
   const work = async () => {
@@ -839,6 +886,7 @@ async function frameLooks(browser, spec) {
     audits: found.map((f) => f[theme]?.audit).filter(Boolean),
     checks: found.flatMap((f) => f[theme]?.checks ?? []),
     cut: found.flatMap((f) => f[theme]?.cut ?? []),
+    words: found.flatMap((f) => f[theme]?.words ?? []),
   }));
   for (const theme of ["light", "dark"]) {
     for (const list of taken) shot.push(...list.filter((each) => each.scheme === theme));
@@ -854,6 +902,11 @@ async function frameLooks(browser, spec) {
     const cut = runs.flatMap((r) => r.cut);
     const numbers = (c) => c.failed !== undefined || c.boxes.some((b) => b.numeric || b.name);
     judged.cut = { runs: cut.length, failing: cut.filter(numbers).length, met: cut.length > 0 && !cut.some(numbers), cut: cut.filter((c) => c.boxes.length || c.failed !== undefined) };
+  }
+  if (wants("words")) {
+    const words = runs.flatMap((r) => r.words);
+    const listed = words.filter((w) => w.texts.length || w.failed !== undefined);
+    judged.words = { runs: words.length, failing: listed.length, met: words.length > 0 && listed.length === 0, listed };
   }
   return judged;
 }
@@ -1415,7 +1468,7 @@ async function frameMain() {
     const first = await context(browser);
     Object.assign(result, await machine(browser, await open(first, spec.states[0].url, errors)));
     await first.close();
-    if (wants("k1") || wants("k2") || wants("cut")) Object.assign(result, await frameLooks(browser, spec));
+    if (wants("k1") || wants("k2") || wants("cut") || wants("words")) Object.assign(result, await frameLooks(browser, spec));
     if (wants("k3")) result.k3 = { light: await attempt(() => frameK3(browser, spec, "light")), dark: await attempt(() => frameK3(browser, spec, "dark")) };
     if (wants("k11")) result.k11 = await attempt(() => frameK11(browser, spec));
     if (spec.measures) {
