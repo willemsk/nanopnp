@@ -62,6 +62,7 @@ from nanopnp.io.results import (
 from nanopnp.io.runs import held_record
 from nanopnp.plot.data import (
     ARROWS_ACROSS,
+    DIFFERENCE_CELLS,
     axial_cuts,
     cut_samples,
     difference_grid,
@@ -76,7 +77,6 @@ from nanopnp.plot.data import (
 from nanopnp.post.fields import (
     FIELDS_FILENAME,
     SolutionFields,
-    field_difference,
     field_difference_at,
     field_values,
     fluid_box_nm,
@@ -760,16 +760,16 @@ def test_ver112_f_a_difference_is_the_librarys_field_difference_with_its_outline
 ) -> None:
     first, second = _compared(bench, "difference")
     drawn = bench.side.map(bench.context(), "tube-bias")
-    box, cells = difference_grid(first, second, MAP_CELLS)
-    found = field_difference(first, second, "potential", window_nm=box, cells=cells)
+    grid = difference_grid(first, second, MAP_CELLS)
+    found = grid.sample(first, second, "potential")
     factor = scenes.display_of("potential", Look())[1]
     expected = (np.asarray(found.difference) * factor).astype(np.float32)
     assert np.array_equal(np.asarray(drawn.arrays["field.values"]), expected, equal_nan=True)
     layers = {layer["id"]: layer for layer in drawn.head["layers"]}
     assert layers["field"]["kind"] == "grid" and layers["outline"]["shown"]
     r_edges = np.asarray(drawn.arrays["field.r"], dtype=np.float64)
-    assert np.allclose(0.5 * (r_edges[:-1] + r_edges[1:]), found.r_nm, rtol=1e-6)
-    assert r_edges[-1] == pytest.approx(box[1], rel=1e-6)
+    assert np.allclose(0.5 * (r_edges[:-1] + r_edges[1:]), found.r_nm, rtol=1e-5)
+    assert r_edges[-1] == pytest.approx(grid.box_nm[1], rel=1e-6)
 
 
 @pytest.mark.parametrize("view", ["difference", "relative"])
@@ -788,15 +788,18 @@ def test_ver125_d_a_difference_is_drawn_over_the_fluids_overlap_in_the_close_ups
     )
     assert [r_edges[0], r_edges[-1]] == pytest.approx([low_r, high_r], rel=1e-6, abs=1e-6)
     assert [z_edges[0], z_edges[-1]] == pytest.approx([low_z, high_z], rel=1e-6)
-    # The close-up's spacing would take over 10⁶ cells here, and more than memory holds in a
-    # reservoir of 250 nm, so the whole box sets it.
+    # The close-up's spacing over the whole box would take more cells than a map may hold, so the
+    # cells beyond the close-up are larger, and those within it are not.
     close = (window[1] - window[0]) * (window[3] - window[2])
     whole = (high_r - low_r) * (high_z - low_z)
-    assert MAP_CELLS * whole > 1.1e6 * close
-    spacing = np.sqrt(whole / 1e6)
-    for edges in (r_edges, z_edges):
-        assert np.diff(edges).mean() == pytest.approx(spacing, rel=2.0 / len(edges))
+    assert MAP_CELLS * whole > 1.1 * DIFFERENCE_CELLS * close
+    assert drawn.arrays["field.values"].size <= DIFFERENCE_CELLS
+    spacing = np.sqrt(close / MAP_CELLS)
     r, z = (0.5 * (edges[:-1] + edges[1:]) for edges in (r_edges, z_edges))
+    for edges, at, near_ends in ((r_edges, r, window[:2]), (z_edges, z, window[2:])):
+        inside = (at > near_ends[0]) & (at < near_ends[1])
+        assert np.diff(edges)[inside] == pytest.approx(spacing, rel=0.02)
+        assert np.diff(edges)[~inside].min() > 1.1 * spacing
     grid_r, grid_z = np.meshgrid(r, z)
     values = np.asarray(drawn.arrays["field.values"], dtype=np.float64)
     near = values[(grid_r < window[1]) & (grid_z > window[2]) & (grid_z < window[3])]
@@ -864,8 +867,8 @@ def test_ver112_f_a_probe_on_a_two_run_map_reads_what_the_map_draws_there(bench:
     # A map left open while the group's view is set keeps its drawing, and its marks with it.
     assert values(_marked(bench, read="pair")) == values(mirrored)
     _compared(bench, "relative")
-    box, cells = difference_grid(first, second, MAP_CELLS)
-    _, floor = field_difference(first, second, "potential", window_nm=box, cells=cells).relative()
+    drawn = difference_grid(first, second, MAP_CELLS).sample(first, second, "potential")
+    _, floor = drawn.relative()
     fraction = 100.0 * (two - one) / np.maximum(np.abs(one), floor * factor)
     relative = _marked(bench)
     assert values(relative)[:2] == pytest.approx(list(fraction[:2]), rel=1e-12)
@@ -1531,8 +1534,8 @@ def test_ver114_k_a_relative_difference_is_the_librarys_in_percent_on_its_floor(
 ) -> None:
     first, second = _compared(bench, "relative")
     drawn = bench.side.map(bench.context(), "tube-bias")
-    box, cells = difference_grid(first, second, MAP_CELLS)
-    found = field_difference(first, second, "potential", window_nm=box, cells=cells)
+    grid = difference_grid(first, second, MAP_CELLS)
+    found = grid.sample(first, second, "potential")
     fraction, floor = found.relative()
     shown = fraction * 100.0
     assert np.array_equal(

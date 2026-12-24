@@ -245,11 +245,14 @@ def test_ver125_d_a_saved_difference_holds_the_fluids_overlap_in_the_close_ups_c
     r, z = arrays["r_nm"], arrays["z_nm"]
     window = pore_window(first, second)
     assert high_r > window[1] and low_z < window[2] and high_z > window[3]
-    half_r, half_z = 0.5 * (r[1] - r[0]), 0.5 * (z[1] - z[0])
-    assert [r[0] - half_r, r[-1] + half_r] == pytest.approx([low_r, high_r], abs=1e-9)
-    assert [z[0] - half_z, z[-1] + half_z] == pytest.approx([low_z, high_z], abs=1e-9)
+    # The cells have more than one size, so an integral over them needs the edges.
+    r_edges, z_edges = arrays["r_edges_nm"], arrays["z_edges_nm"]
+    assert [r_edges[0], r_edges[-1]] == pytest.approx([low_r, high_r], abs=1e-9)
+    assert [z_edges[0], z_edges[-1]] == pytest.approx([low_z, high_z], abs=1e-9)
+    np.testing.assert_allclose(0.5 * (r_edges[:-1] + r_edges[1:]), r, atol=1e-12)
+    np.testing.assert_allclose(0.5 * (z_edges[:-1] + z_edges[1:]), z, atol=1e-12)
     spacing = np.sqrt((window[1] - window[0]) * (window[3] - window[2]) / 250_000)
-    assert 2.0 * half_r == pytest.approx(spacing, rel=2.0 / len(r))
+    assert r_edges[1] - r_edges[0] == pytest.approx(spacing, rel=0.02)
     limits: list[tuple[float, float]] = []
 
     def drawn(*args: object, **given: object) -> object:

@@ -6,7 +6,7 @@ author's answers. Lanes where they pay and a stack of linked pull requests, the 
 (RUL-p722-1; RUL-p986-1). Inherits the Phase 8 plan's entry, its criteria 4, 11 and 14, [the ledger](audit-ledger.md),
 and the review items REV-269, REV-274's point 5, REV-261's minus, REV-8.06-1, REV-8.06-3, REV-8.12-4, REV-8.15-2,
 REV-8.21-1, REV-8.21-2, REV-8.28-6, REV-p801-3 and REV-p801-4. Its rulings are
-[RUL-8.16-1 to RUL-8.16-8](../../../specification/history/wp8.16-the-audit-and-polish.md). Its review reported 14
+[RUL-8.16-1 to RUL-8.16-10](../../../specification/history/wp8.16-the-audit-and-polish.md). Its review reported 14
 findings, all fixed on Opus 5.6 at high ([the report](../../code_reviews/wp8.16.md)).
 
 This plan executes the [Phase 8 plan](phase-8-the-workbench-rebuilt.md)'s WP8.16 entry, which this plan's commit
@@ -515,6 +515,33 @@ symbol or test it read, and changes no file.
   the code and review say so, and each test file of a fixed fault passes. **Executor:** main
 - [x] 24. The criteria's walk, `docs/design/audit/wp8.16-criteria.md`, QR-16's row of the traceability matrix (D1);
   done when the code and review say so. **Executor:** main
+Items 29 to 32 are built before item 25. The reviews of parts 1 to 3 left their points open
+([part 1](../../code_reviews/wp8.16-2.md), [part 2](../../code_reviews/wp8.16-3.md),
+[part 3](../../code_reviews/wp8.16-4.md)), and they were pulled into part 4 on 24 December 2026 (RUL-8.16-9 and
+RUL-8.16-10 for items 29 and 30). They take the next free numbers, so no other item's number moves.
+
+- [x] 29. A difference of two runs draws the pore finely in a large reservoir: `plot/data.py:difference_grid`,
+  `scenes.py:difference`, `api/project/exports.py:_map`, `plot/groups.py`, `map/draw.ts:cutsOf`, §5.3.5; done when
+  VER-125 (d) in `tests/tier1/gui/test_gui_analysis_side.py` and `tests/tier1/api/test_project_exports.py`,
+  `test_gui_answers.py`, `web/tests/views/map.test.ts` and `web/tests/suites/analysis.test.ts` pass. **Executor:** main
+- [ ] 30. *Copy LaTeX* gives a table that pdfLaTeX takes: `web/plugins/views/chrome.ts:latexText`, the guide; done when
+  VER-103 (x) in `web/tests/views/table.test.ts` and `plot.test.ts` passes. **Executor:** main
+- [ ] 31. The four points of part 3's review: a swept variable's declared unit in Analysis, a variable declared in mM
+  under *SI*, a typed colour end on a logarithmic scale, and a quoted number in a Physics box; done when VER-125 (g)
+  and (h) in `tests/tier1/gui/test_gui_{analysis,study,physics}_side.py` and `test_gui_answers.py` pass.
+  **Executor:** main
+- [ ] 32. The two points of part 1's review: VER-88 (e) reads a text that reaches a form through a constant, a variable
+  or a position, and a refusal of `gui/` quotes a value in plain words; done when
+  `tests/tier1/validation/test_error_base.py`, `test_gui_answers.py` and each test of a changed text pass.
+  **Executor:** main
+
+> **Outcome — item 29, measured.** `scenes.py:difference` over two analytic runs in a reservoir of 250 nm (a lumen of
+> 3.5 nm; P2, no solve; one thread; median of 5): 737,924 cells, 0.030 nm across in the pore and 0.96 nm in the
+> reservoirs, where the bound of 10⁶ even cells gave 0.36 nm everywhere. It takes 1.96 s against 2.20 s before with
+> 3,218 elements, and 1.75 s against 3.11 s with 1,170, and sends 2.96 MB against 4.02 MB. The dense points of the
+> close-up took 14.9 s and 3.8 GB on the coarse mesh until `post/fields.py:_parents` sized its buckets by the points as
+> well as by the mesh; the buckets' size alters no value.
+
 - [ ] 25. The ledger's walk, `docs/design/audit/wp8.16-ledger.md`, `audit-ledger.md`'s status line (D9); done when
   the code and review say so. **Executor:** four `general-purpose` workers on Sonnet at high, one a group of
   sections, read by main

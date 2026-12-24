@@ -396,7 +396,8 @@ def test_two_runs_arrows_on_one_figure_are_drawn_to_one_scale() -> None:
 
     def side(sign: int, speed: float) -> MapSide:
         arrows = np.column_stack([places, np.zeros(len(places)), np.full(len(places), speed)])
-        return MapSide(np.ones((5, 5)), grid_nm=(r, z), arrows=arrows, sign=sign)
+        edges = (np.linspace(0.0, 5.0, 6), np.linspace(-5.0, 5.0, 6))
+        return MapSide(np.ones((5, 5)), edges_nm=edges, arrows=arrows, sign=sign)
 
     for panels in (((side(-1, 0.01), side(1, 1.0)),), ((side(1, 0.01),), (side(1, 1.0),))):
         figure = map_figure(

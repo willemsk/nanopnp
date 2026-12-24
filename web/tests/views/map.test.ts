@@ -469,6 +469,9 @@ async function cellsDrawn(view: Mounted, { head, arrays }: Arrays): Promise<void
 for (const [cut, largest, r, cells] of [
   ["one_rectangle", null, [1, 2, 3, 4], [1]],
   ["tiles_where_a_texture_holds_two_cells", 2, [1, 2, 3, 4], [1, 1]],
+  // A difference's cells are small over the pore and large beyond it. Cut at every edge, its map holds a million
+  // rectangles.
+  ["one_rectangle_for_each_size_of_cell", null, [1, 1.5, 2, 4], [2]],
   // Stretched evenly, the second cell's centre would show the first's value and the third's the second's.
   ["cells_at_their_own_edges_where_they_differ_in_size", null, [1, 1.2, 1.6, 4], [3]],
 ] as const) {

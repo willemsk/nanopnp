@@ -219,7 +219,10 @@ $ nanopnp project data my-project potential-map --out potential.vtu
 - **Data:** a line, point, section or global plot is written as CSV (a `#` line naming the runs,
   then a header and one row per sample) or as NPZ (the same columns and a `header` array of JSON); a
   map is written as NPZ, or as VTU on its run's own nodes and cells for ParaView. Values are in SI
-  under their stored keys, and positions in nm.
+  under their stored keys, and positions in nm. The data of two runs' difference are arrays `[z, r]`
+  on cells that are small over the pore and larger in the reservoirs: `r_nm` and `z_nm` hold the
+  cells' centres, and `r_edges_nm` and `z_edges_nm` their edges, which give each cell's own size for
+  an integral.
 
 From Python, call `project.results.export_figure(group, path, width_mm=None, dpi=None)` and
 `project.results.export_data(group, path)`; each returns the path written.

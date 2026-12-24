@@ -54,11 +54,12 @@ class MapSide:
     Parameters
     ----------
     values
-        A value per node of ``nodes_nm``, or an ``[iz, ir]`` grid over ``grid_nm``.
+        A value per node of ``nodes_nm``, or an ``[iz, ir]`` grid over ``edges_nm``.
     nodes_nm, triangles
         The split's vertices ``(n, 2)`` and its triangles, drawn by Gouraud shading.
-    grid_nm
-        The grid's cell centres in r and in z, drawn as cells.
+    edges_nm
+        The edges of the grid's cells in r and in z, one more than the values along each axis,
+        drawn as cells.
     outline_nm
         The fluid's boundary as segments ``(r0, z0, r1, z1)``.
     arrows
@@ -72,7 +73,7 @@ class MapSide:
     values: np.ndarray
     nodes_nm: np.ndarray | None = None
     triangles: np.ndarray | None = None
-    grid_nm: tuple[np.ndarray, np.ndarray] | None = None
+    edges_nm: tuple[np.ndarray, np.ndarray] | None = None
     outline_nm: np.ndarray | None = None
     arrows: np.ndarray | None = None
     streamlines: tuple[np.ndarray, ...] = ()
@@ -153,13 +154,13 @@ def _side(
 
     image: ScalarMappable
     low, high = limits
-    if side.grid_nm is not None:
-        r_nm, z_nm = side.grid_nm
+    if side.edges_nm is not None:
+        r_nm, z_nm = side.edges_nm
         image = ax.pcolormesh(
             side.sign * r_nm,
             z_nm,
             np.ma.masked_invalid(side.values),
-            shading="nearest",
+            shading="flat",
             cmap=cmap,
             vmin=low,
             vmax=high,

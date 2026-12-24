@@ -40,7 +40,6 @@ from nanopnp.plot.data import (
 )
 from nanopnp.plot.data import revolved as revolved_field
 from nanopnp.post.fields import (
-    field_difference,
     field_difference_at,
     field_values,
     subdivided,
@@ -1244,15 +1243,6 @@ def mirrored(
     return Arrays(head=head, arrays=arrays)
 
 
-def _edges_of(centres: np.ndarray) -> np.ndarray:
-    """Return the edges of uniform cells about their centres: one more than the centres."""
-    import numpy as np
-
-    found = np.asarray(centres, dtype=np.float64)
-    half = 0.5 * float(found[1] - found[0]) if len(found) > 1 else 0.5
-    return np.append(found - half, found[-1] + half)
-
-
 def difference(  # noqa: PLR0913 - each part of the map is a keyword of its own
     first: SolutionFields,
     second: SolutionFields,
@@ -1269,11 +1259,11 @@ def difference(  # noqa: PLR0913 - each part of the map is a keyword of its own
 ) -> Arrays:
     """Return the second run less the first, on the grid of their fluids' overlap, with an outline.
 
-    The values are :func:`~nanopnp.post.fields.field_difference`'s over the box
-    :func:`~nanopnp.plot.data.difference_grid` gives, at most ``cells`` cells over the close-up of
-    both pores, in the display unit; the head's window is the close-up. The bar is :func:`field`'s
-    over the close-up's cells, marked at each end that a cell of the whole box lies past, and the
-    first run's fluid is outlined.
+    The values are :func:`~nanopnp.post.fields.field_difference_at`'s at the centres of the cells
+    that :func:`~nanopnp.plot.data.difference_grid` gives, ``cells`` of them over the close-up of
+    both pores and larger ones beyond it, in the display unit; the head's window is the close-up.
+    The bar is :func:`field`'s over the close-up's cells, which are of one size, marked at each end
+    that a cell of the whole box lies past, and the first run's fluid is outlined.
 
     Where ``relative``, the values are the difference over the first's magnitude, never under
     ``floor`` (SI; None takes the library's share of the largest), in percent, on a diverging
@@ -1282,8 +1272,8 @@ def difference(  # noqa: PLR0913 - each part of the map is a keyword of its own
     import numpy as np
 
     window = pore_window(first, second)
-    box, sampled = difference_grid(first, second, cells)
-    found = field_difference(first, second, quantity, window_nm=box, cells=sampled)
+    grid = difference_grid(first, second, cells)
+    found, box = grid.sample(first, second, quantity), grid.box_nm
     unit, factor = display_of(quantity, look)
     chosen = (colours or {}).get("field", BarColours()).within("%" if relative else unit)
     notes: list[str] = []
@@ -1313,8 +1303,8 @@ def difference(  # noqa: PLR0913 - each part of the map is a keyword of its own
     scale = map_scale(near, nodal, typed=typed, kind=chosen.kind, width=chosen.width)
     light = map_palette(scale.signed, chosen.palette, look.positive)
     arrays: dict[str, Any] = {
-        "field.r": np.asarray(_edges_of(found.r_nm), dtype=np.float32),
-        "field.z": np.asarray(_edges_of(found.z_nm), dtype=np.float32),
+        "field.r": np.asarray(grid.r_edges_nm, dtype=np.float32),
+        "field.z": np.asarray(grid.z_edges_nm, dtype=np.float32),
         "field.values": np.ascontiguousarray(scale.coordinate(shown), dtype=np.float32),
         "outline.points": _pairs(fluid_outline_nm(first)),
     }
@@ -1386,9 +1376,8 @@ def difference_at(  # noqa: PLR0913 - each part of the map is a keyword of its o
 
     at = field_difference_at(first, second, quantity, r_nm, z_nm)
     if relative:
-        box, sampled = difference_grid(first, second, cells)
-        grid = field_difference(first, second, quantity, window_nm=box, cells=sampled)
-        return grid.relative_at(at, floor) * PERCENT, "%"
+        drawn = difference_grid(first, second, cells).sample(first, second, quantity)
+        return drawn.relative_at(at, floor) * PERCENT, "%"
     unit, factor = display_of(quantity, look)
     return np.asarray(at.difference, dtype=np.float64) * factor, unit
 

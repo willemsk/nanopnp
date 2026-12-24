@@ -640,14 +640,31 @@ function actorOf(mapper: vtkMapper): vtkActor {
 }
 
 /**
- * The cells' edges a rectangle with a texture is cut at, by index: its two ends where the cells are of one size, as a
- * texture's texels are, and every edge where one lies more than a hundredth of a cell from its place among even cells.
+ * The cells' edges a rectangle with a texture is cut at, by index: its two ends and each edge where the cells' size
+ * changes, as between a difference's small cells over the pore and its large ones beyond. Between two cuts the cells
+ * are of one size, as a texture's texels are: every edge of a part is a cut where one of them lies more than a
+ * hundredth of a cell from its place among even cells.
  */
 function cutsOf(edges: Float32Array): number[] {
   const n = edges.length - 1;
-  const step = (edges[n] - edges[0]) / n;
-  const even = edges.every((edge, k) => Math.abs(edge - (edges[0] + k * step)) <= 0.01 * Math.abs(step));
-  return even ? [0, n] : Array.from(edges, (_, k) => k);
+  const size = (k: number) => Math.abs(edges[k + 1] - edges[k]);
+  const turns = [0];
+  for (let k = 1; k < n; k += 1) {
+    if (Math.abs(size(k) - size(k - 1)) > 0.01 * Math.min(size(k), size(k - 1))) turns.push(k);
+  }
+  turns.push(n);
+  const cuts = [0];
+  for (let part = 1; part < turns.length; part += 1) {
+    const [from, to] = [turns[part - 1], turns[part]];
+    const step = (edges[to] - edges[from]) / (to - from);
+    let even = true;
+    for (let k = from + 1; k < to; k += 1) {
+      even &&= Math.abs(edges[k] - (edges[from] + (k - from) * step)) <= 0.01 * Math.abs(step);
+    }
+    if (!even) for (let k = from + 1; k < to; k += 1) cuts.push(k);
+    cuts.push(to);
+  }
+  return cuts;
 }
 
 /**

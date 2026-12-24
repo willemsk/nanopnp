@@ -335,8 +335,8 @@ class FieldSplit:
     corners
         ``(n, 3)``: each cell's corners, the triangle a point is located in.
     corner_nm
-        The bucket size of ``corners``: their median edge, or larger where that would give the
-        box more than :data:`LOCATE_BUCKETS` buckets.
+        The largest bucket size of ``corners``: their median edge, or larger where that would
+        give the box more than :data:`LOCATE_BUCKETS` buckets.
     """
 
     vertices_nm: np.ndarray
@@ -348,6 +348,9 @@ class FieldSplit:
 
 LOCATE_BUCKETS = 4_000_000
 """The most buckets a split's box is cut into to locate points; it bounds the bucket table."""
+
+_POINT_SPACINGS = 2.0
+"""The largest bucket, in the points' mean spacing over the split's box."""
 
 _SPLITS: list[
     tuple[weakref.ReferenceType[np.ndarray], weakref.ReferenceType[np.ndarray], FieldSplit]
@@ -413,9 +416,12 @@ def _parents(split: FieldSplit, points_nm: np.ndarray) -> tuple[np.ndarray, np.n
         & (points_nm[:, 1] <= z_high + margin)
     )
     owner = np.full(points_nm.shape[0], -1, dtype=np.int64)
-    owner[near] = locate_points(
-        split.vertices_nm, split.corners, points_nm[near], cell_nm=split.corner_nm
-    )
+    # A coarse mesh's median edge gathers thousands of a dense grid's points in one bucket, each
+    # tested against every cell that reaches it. The bucket's size alters the cost alone.
+    area = (r_high - r_low) * (z_high - z_low)
+    each = _POINT_SPACINGS * math.sqrt(area / max(1, int(near.sum())))
+    bucket = max(min(split.corner_nm, each), math.sqrt(area / LOCATE_BUCKETS))
+    owner[near] = locate_points(split.vertices_nm, split.corners, points_nm[near], cell_nm=bucket)
     found = owner >= 0
     corners = split.vertices_nm[split.corners[owner[found]]]
     v0 = corners[:, 0]
