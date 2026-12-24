@@ -125,10 +125,15 @@ helpers on Haiku 5.5. [verified][^nest]
 - **A settings hook holds a helper to its agents.** In a fresh session, `.claude/hooks/agents.sh` refused
   `np-planner` a `general-purpose` agent, and `np-builder` both `np-researcher` and `Explore`, and let the
   permitted ones start (RUL-p1058-4). [verified][^hook]
-- **A tool that an agent file names may be missing without a word.** There `np-researcher` had `WebSearch`,
-  `WebFetch` and PubMed, but neither Context7 nor Consensus. The connectors' servers had generated names in
-  that session, which is the likely cause. It has no reader for a full text too long to return, and some
-  publishers' pages gave it a captcha. [verified][^hook]
+- **An agent file's connector tools are missing in a session that another session started.** There a claude.ai
+  connector's server is named by an identifier, as in `mcp__<uuid>__query-docs`, so no agent file's
+  `mcp__Context7__…`, `mcp__Consensus__…` or `mcp__github__…` matches, and the tool is left out without a word.
+  `np-researcher` then had `WebSearch`, `WebFetch` and PubMed, whose server a plugin names. In a session that the
+  author opened in the app, the servers have their plain names: `np-researcher` loaded and used all ten of its
+  tools, and WP8.16's carry lists the same names. In a child session, the main session looks such a question up
+  itself, under the names it has. [verified][^hook]
+- **Some sources stay closed to the researcher.** It has no reader for a full text too long to return, and some
+  publishers' pages answered with a captcha or a refusal. [verified][^hook]
 - **An agent file sets its own cache lifetime.** `cacheTtl: 1h` under `experimental` gives a sub-agent's
   requests the one-hour cache, unless the account runs on usage credits. A write for an hour costs twice
   the base input price, and one for five minutes 1.25 times.
@@ -234,7 +239,9 @@ beside its parent. Probed with three children of one Opus 5.5 session, none of w
     cloud host, which read each agent's `.meta.json` and `.jsonl` and sent the figures to its parent. The parent checked
     the surveyors' answer on `usage.py` against the file. `Explore`'s start is from the parent's own transcripts.
 [^hook]: A child session of 24 December 2026 at `2d01ffb`, on Sonnet 5.6 at medium, which sent the refusals' text, each
-    started agent's `.meta.json` fields and the researcher's own account of its tools to its parent.
+    started agent's `.meta.json` fields and the researcher's own account of its tools to its parent. The servers' names
+    are from the `init` events of that session and of WP8.16's; the ten tools from a run of `np-researcher` in the
+    session of pull request 1058, all the same day.
 [^replay]: The session that planned WP8.16, 24 December 2026, read through `list_events`: each request's cache reads and
     writes, and the `modelUsage` of its last result. The replay writes only each request's new tokens where a wait did
     not expire the cache, and prices Fable 5.2 per million tokens at $10 for a five-minute write, $16 for an hour's,
