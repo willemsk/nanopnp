@@ -201,15 +201,16 @@ def booted(tmp_path_factory: pytest.TempPathFactory) -> Opened:
 def bench(booted: Opened) -> Iterator[Bench]:
     held = Bench(booted)
     files = [held.project.path("study", held.name), sweep_file(held.project, held.name)]
-    texts = [path.read_text(encoding="utf-8") if path.is_file() else None for path in files]
+    # By their bytes: text written on Windows ends its lines with CRLF, which moves a plan's hash.
+    kept = [path.read_bytes() if path.is_file() else None for path in files]
     queue = booted.bench.queue
     entries = list(queue.entries)
     yield held
-    for path, text in zip(files, texts, strict=True):
-        if text is None:
+    for path, before in zip(files, kept, strict=True):
+        if before is None:
             path.unlink(missing_ok=True)
         else:
-            path.write_text(text, encoding="utf-8")
+            path.write_bytes(before)
     queue.entries[:] = entries
     held.side.kept.clear()
     booted.run_due(now=_far())
@@ -2097,7 +2098,7 @@ def test_ver124_n_a_plan_is_worked_out_again_once_the_model_its_fork_follows_cha
     # The fork's own file stands, so that a plan kept by the study's three files alone was the old.
     folder = bench.project.path("continuum", bench.name).parent
     own, parent = folder / f"{bench.name}.yaml", folder / "followed.yaml"
-    was = own.read_text(encoding="utf-8")
+    before, was = own.read_bytes(), own.read_text(encoding="utf-8")
     parent.write_text(was.replace(f"name: {bench.name}", "name: followed", 1), encoding="utf-8")
     body = yaml.safe_load(was)
     head = {key: body[key] for key in ("schema", "name", "version") if key in body}
@@ -2114,7 +2115,7 @@ def test_ver124_n_a_plan_is_worked_out_again_once_the_model_its_fork_follows_cha
         assert again is not first
         assert again.plan is not None and again.plan.hash != first.plan.hash
     finally:
-        own.write_text(was, encoding="utf-8")
+        own.write_bytes(before)
         parent.unlink()
 
 
@@ -2277,7 +2278,7 @@ def test_ver124_r_a_late_answer_for_an_older_seed_or_file_fills_no_newer_table(
     tables.append(held.points())
     until(lambda: len(held.began) == 2, "the second seed's check")
     model_file = bench.project.path("continuum", bench.name)
-    was = model_file.read_text(encoding="utf-8")
+    before, was = model_file.read_bytes(), model_file.read_text(encoding="utf-8")
     try:
         model_file.write_text(was.replace("size_scale: ", "size_scale: 1", 1), encoding="utf-8")
         assert model_file.read_text(encoding="utf-8") != was
@@ -2293,7 +2294,7 @@ def test_ver124_r_a_late_answer_for_an_older_seed_or_file_fills_no_newer_table(
         assert tables[0]["rows"] != tables[1]["rows"]
         assert [row[:2] for row in last["rows"]] == [row[:2] for row in tables[2]["rows"]]
     finally:
-        model_file.write_text(was, encoding="utf-8")
+        model_file.write_bytes(before)
 
 
 def test_ver124_r_a_file_that_moves_under_the_check_gives_its_answer_up(
@@ -2304,11 +2305,11 @@ def test_ver124_r_a_file_that_moves_under_the_check_gives_its_answer_up(
     held.points()
     until(lambda: bool(held.began), "the check")
     location = sweep_file(bench.project, bench.name)
-    text = location.read_text(encoding="utf-8")
-    location.write_text(text + "\n", encoding="utf-8")
+    before = location.read_bytes()
+    location.write_bytes(before + b"\n")
     held.go.set()
     held.told()
-    location.write_text(text, encoding="utf-8")
+    location.write_bytes(before)
     held.whole()
     assert len(held.began) == 2
 
