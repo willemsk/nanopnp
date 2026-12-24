@@ -36,7 +36,7 @@ units; none is spent so far.
 
 **What could go wrong.** A view might fail to take its graphics memory back, and you would see a blank map; tests take one
 away on purpose. How fast the maps are on a graphics card is not known: Google refused the first attempt before it
-started, and one attempt is left. In software every map meets its lines, but one click in three on the charge map
+started, and one attempt is left. In software every map meets its lines, but one click in four on the charge map
 takes over a second, because the molecule beside it is drawn at the same time.
 
 **Your call.** None in the plan any more: merging it confirmed your answer on the store, a mark always on, and a setting,
@@ -399,12 +399,20 @@ rows shown before the forecast is known, which was put to the author.
 file's name to its marks, `big`, `cold` and `faults_fixed`. `wp8.15-t4.json` holds the card's `renderer`, `control`,
 `c2` and `redraw`.
 
-> **Outcome — in software, a slow redraw is the molecule's drawing (item 12).** After item 10, Charge map's redraw has a
-> median of 105 ms and a 95th percentile of 1,184 ms: 7 clicks of 20 wait for the molecule beside the map. A profile of
+> **Outcome — in software, a slow redraw is the molecule's drawing (item 12).** At item 12, after item 10, Charge map's
+> redraw had a median of 105 ms and a 95th percentile of 1,184 ms: 7 clicks of 20 waited for the molecule. A profile of
 > those clicks shows five frames of about 255 ms in a row, spent in the renderer and not in the page's code, as Mol*
 > refines its picture (its temporal multisampling); the map's answer, there after 0.15 s, is taken up between them. With
 > the refinement switched off in the built page alone, the slow clicks took 415 ms, one such frame. SwiftShader draws
 > them, so the card's run decides (item 14), and no code changed. The figures of item 10 blamed Mol*'s loading.
+
+> **Outcome — the marks taken again after the reviews (24 December 2026).** On ab6d5f457, the head that holds every
+> part's review fixes, the marks but the big project's were taken again on an idle machine and replace item 12's under
+> the audit's `after`. Every line of criteria 6 and 16 is met again. The charge map's redraw has a median of 122 ms and
+> a 95th percentile of 1,548 ms, 5 clicks of 20 taking more than 1 s; to the map's last draw 1,379 / 1,911 ms, and the
+> molecule beside it 437 / 604 ms. The profile and the trial without refinement were not repeated. The `big` mark's
+> numbers are those of 31458b587, before the reviews' fixes to part 1. The pack's dry run passed on the same head with
+> the review's stricter check (item 13).
 
 **Item 3, the arrays.** The key is `hashlib.blake2b(digest_size=8)` over the dtype's name, the shape as text and the
 bytes sent, in hexadecimal. A descriptor is `{name, dtype, shape, key, offset}`, `offset` null for a held array. The
@@ -510,7 +518,8 @@ Python `playwright`, and runs `render_workbench.py --frames` twice with `NANOPNP
 `meso.states.json --marks redraw`. A renderer string without `NVIDIA`, or with `SwiftShader`, is no measure. The dry
 run, `NANOPNP_COLAB_DRY=1`, unpacks the archive into an empty folder outside the repository, makes the same
 environment there, and runs both commands in software, so a module, a file, a built project or a `git` call that the
-pack lacks fails here and not on the card. It takes about 2 minutes.
+pack lacks fails here and not on the card. It takes about 2 minutes. `frames.cjs` exits 0 where a mark raised, so in both
+runs a mark that timed nothing fails the step `marks`, and what the others measured is kept.
 
 ### Work items
 
@@ -614,9 +623,35 @@ Part 3, the marks whole, the card and the records.
   > not move. It is the first of D10's two attempts; the second waits until that session may have ended, after the
   > reviews. Criterion 7, [REV-258](../../project/review/REV-258.md) and the knowledge note say so until then.
 
+  **What the second attempt needs.** Whether and when to make it is the author's to decide. Its records change by
+  outcome.
+
+  The card's run: `.claude/scripts/gui/colab.sh --workbench <git common dir>/wp8.15/t4`, a `RUN` on the package's head.
+  Its small edit, by outcome:
+
+  | Place | It measured | It failed again |
+  |---|---|---|
+  | `docs/design/audit/` | Add `wp8.15-t4.json` | Nothing |
+  | The plan: the status line, *Built*, the In brief's cost and *What could go wrong*, item 14 | The numbers; tick 14, its Outcome with both attempts | "Two attempts failed, so the software marks gate alone (D10)"; tick 14 with that |
+  | The phase plan: criterion 7's Outcome, WP8.15's entry | The drag, the zoom beside the control, and the redraw, each met or missed | "Not measured: both attempts failed" |
+  | `docs/project/review/REV-258.md` | *The card* gets the numbers and the renderer; `status: fixed`, as RUL-P8.3-7 closes it on the report | *The card* gets the second failure; `status` stays `deferred` |
+  | `docs/design/workbench.md`, *not yet measured on a graphics card* | The redraw's number | Stays |
+  | The two notes in `knowledge/07-software-stack/` | `a-browser-on-a-colab-t4.md`: *has not run on a card yet* and *What it costs*; `arrays-sent-once-…md`: *Mol\* beside a map* | *A session refused* |
+  | `changelog.d/wp8.15.md`, second sentence on | The speeds | "two attempts failed" |
+  | `docs/plans/phase-8/current.md` | *What could go wrong*, REV-258 off the open list, *Merged*, *Next* | *What could go wrong*, *Merged*, *Next* |
+  | Part 3's pull request | In brief, criterion 7's row, *Measured*, *Deliberately not done* | The same, "both attempts failed" |
+
+  A miss of the drag or of the redraw goes to the author with its cause: for the redraw, Mol*'s refinement of its picture
+  (the Outcome under item 2's marks). A zoom over 33 ms is a miss only where the control's is within 33.
+
 - [x] 15. The records: the ledger's seven lines, criteria 6 and 16's Outcomes, `changelog.d/wp8.15.md`, a knowledge
   note on the arrays' keys and the graphics budget with its log entry, the phase plan's delivered summary,
   `current.md`; done when the land's push gate passes. **Executor:** main
+
+> **Outcome — the cost against the estimate.** D12 put the serial work at about 825 minutes, 13.75 hours, with the
+> plan review's fixes. After the three parts' reviews, the branch's measured line reads:
+>
+> Measured (claude/optimistic-wright-2ey92v-part3): 1 session, 24 sub-agents, 11.7 agent hours, 8 touches; claude-fable-5-2 0.24 M out, 46 M cached, claude-haiku-5-5 0.00 M out, 0 M cached, claude-opus-5-6 1.01 M out, 186 M cached, claude-sonnet-5-6 0.03 M out, 2 M cached
 
 ### Verification
 

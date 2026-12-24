@@ -315,18 +315,18 @@ The trial's seventeen marks, K1 to K11, C1 to C3 and P1 to P3, are [as registere
    draws an (r, z) view and WP8.15 the whole (RUL-P8.3-7). Predicted from WP8.02: 0.6 s, 81 ms (the drag alone
    97 ms), 108 ms and 48 ms.
 
-   > **Outcome (WP8.15) — met on every view in software.** On 108,052 to 438,776 triangles a map first draws in 0.5 to
-   > 1.9 s, the slowest the first page of a fresh server; the drag and the zoom together take 47 ms, a typed cut 83 ms
-   > and a vertex 31 ms, each at the 95th percentile, and Mol* and the 3D view are built once. The slowest pan and zoom
-   > is Analysis's, 62 ms ([the audit](../../design/audit/wp8.15.json), `after`).
+   > **Outcome (WP8.15) — met on every view in software.** On 108,052 to 438,776 triangles a map first draws in 0.6 to
+   > 2.0 s, the slowest the first page of a fresh server; the drag and the zoom together take at most 47 ms, a typed cut
+   > 93 ms and a vertex 31 ms, each at the 95th percentile, and Mol* and the 3D view are built once
+   > ([the audit](../../design/audit/wp8.15.json), `after`, taken after the package's reviews).
 7. **Speed on a Colab T4** (RUL-P8.3-7): the drag within 33 ms; the zoom within 33 ms where the empty page's
    is, else reported; the charge map's redraw within 200 ms (WB-23; REV-258) (WP8.15). Predicted: the drag
    passes; the zoom and the redraw unknown.
 
    > **Outcome (WP8.15) — not measured.** Of the two attempts that WP8.15's D10 allows, Colab refused the first on 24
    > December 2026, before anything was uploaded, and the second is still to be made. No speed on a card is known, so
-   > this is neither a pass nor a miss (REV-258). In software, on the same steps, the drag takes 30 ms and the zoom
-   > 47 ms where the empty page's takes 32, and the charge map's redraw 105 ms at the median and 1,184 ms at the 95th
+   > this is neither a pass nor a miss (REV-258). In software, on the same steps, the drag takes 29 ms and the zoom
+   > 47 ms where the empty page's takes 32, and the charge map's redraw 122 ms at the median and 1,548 ms at the 95th
    > percentile ([the audit](../../design/audit/wp8.15.json), `after`).
 8. **Every number shown is the library's**: a probe, a cut, a table's and the pointer's value equal its read within
    10⁻¹² (C3), by `exact.py`, a probe's check that WP8.05 extends to a cut and a table and WP8.21 to the pointer's

@@ -202,8 +202,20 @@ import json, sys
 data = json.load(open(sys.argv[1]))
 print(f"failed_at: {data.get('failed_at')}")
 print(f"renderer:  {data.get('renderer')}")
-for mark, value in (data.get("marks") or {}).items():
-    if "met" in value:
-        print(f"{mark:7} {'pass' if value['met'] else 'MISS'} p95 {value.get('p95_ms')} ms")
+marks = data.get("marks") or {}
+for each, value in (marks.get("control") or {}).items():
+    print(f"control {each}: p95 {value.get('p95_ms')} ms")
+for mark, value in marks.items():
+    if not isinstance(value, dict) or "met" not in value:
+        continue
+    if "count" in value and not value["count"]:
+        word = "not measured"
+    elif value.get("gates", True) is None:
+        word = "not judged, no control"
+    elif value.get("gates") is False:
+        word = "reported, gates nothing"
+    else:
+        word = "pass" if value["met"] else "MISS"
+    print(f"{mark:7} {word}" + (f", p95 {value['p95_ms']} ms" if value.get("p95_ms") is not None else ""))
 print(f"results: {sys.argv[1]}")
 EOF

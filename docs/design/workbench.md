@@ -349,8 +349,8 @@ The 200 ms latency target (WB-23) has not been met end-to-end across all rendere
 roughly 800 ms to repaint a selection while the front end's own overhead is 14 to 26 ms (`docs/design/spike/report.md`).
 WP5.19's `redraw.cjs` timed a selection pick on the first shell's charge map: headless on 2WCD, marker painting took
 297 ms median and 380 ms p95 (167 / 243 ms on the server), and Mol*'s second frame took 745 / 827 ms. On the
-rebuilt charge map a click takes 105 ms median and 1,184 ms p95 to the map's next draw, headless in software, where it
-took 548 / 1,529 ms before WP8.15; the slow clicks, 7 of 20, wait for the frames in which Mol* refines its picture. The
+rebuilt charge map a click takes 122 ms median and 1,548 ms p95 to the map's next draw, headless in software, where it
+took 548 / 1,529 ms before WP8.15; the slow clicks, 5 of 20, wait for the frames in which Mol* refines its picture. The
 line is not yet measured on a graphics card (§8.2.42 AR7; REV-258).
 
 ## Decision log

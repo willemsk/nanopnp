@@ -18,7 +18,8 @@ artefacts keep their keys), ``repo/`` (this folder and the two pictures that
 with its ``gui`` and ``structure`` extras and ``playwright``, and ``render_workbench.py --frames``
 runs once for each entry of ``RUNS``. The marks are criterion 7's: the drag within 33 ms, the zoom
 within 33 ms where the empty page's zoom is, else reported, and the charge map's redraw within
-200 ms, each at the 95th percentile. A renderer that is not the card's fails the step ``renderer``.
+200 ms, each at the 95th percentile. A renderer that is not the card's fails the step ``renderer``,
+and a mark that timed nothing the step ``marks``, since ``frames.cjs`` exits 0 where one raised.
 
 With ``NANOPNP_T4_DRY=1`` in the environment, as ``colab.sh``'s dry run sets it, ``NANOPNP_T4_ROOT``
 names the parts' folder. The machine's own Chrome and Node are used, in software: a module, a file
@@ -274,13 +275,30 @@ def workbench_summary(found: dict[str, Any]) -> dict[str, Any]:
         marks[name]["met"] = marks[name]["met"] and c2.get("unchanged") == 0
     marks["redraw"]["met"] = marks["redraw"]["met"] and redraw.get("lost") == 0
     # The zoom gates only where the empty page's own zoom is within the line (RUL-P8.3-7).
-    marks["zoom"]["gates"] = marks["control"]["zoom"]["met"]
+    empty = marks["control"]["zoom"]
+    marks["zoom"]["gates"] = empty["met"] if empty["count"] else None
     for name in ("control", "c2"):
         if "error" in (continuum.get(name) or {}):
             marks[f"{name}_error"] = continuum[name]["error"]
     if "error" in redraw:
         marks["redraw"]["error"] = redraw["error"]
     return marks
+
+
+def unmeasured(found: dict[str, Any]) -> list[str]:
+    """Say of each mark that timed nothing why, as far as ``frames.cjs`` does."""
+    said = []
+    for run, name, parts in (
+        ("continuum", "control", ("drag", "zoom")),
+        ("continuum", "c2", ("drag", "zoom")),
+        ("meso", "redraw", ()),
+    ):
+        mark = found[run].get(name) or {}
+        timed = [mark.get(part) or {} for part in parts] or [mark]
+        if not all(entry.get("count") for entry in timed):
+            why = "its view drew nothing" if mark.get("drew") is False else "no step was timed"
+            said.append(f"{name}: {mark.get('error', why)}")
+    return said
 
 
 def measure_card(
@@ -318,6 +336,9 @@ def measure_served(steps: list[dict[str, Any]], result: dict[str, Any]) -> None:
     if not result["on_card"] and not DRY:
         steps.append({"step": "renderer", "ok": False, "seconds": 0.0, "tail": result["renderer"]})
         raise StepFailedError("renderer")
+    if said := unmeasured(found):
+        steps.append({"step": "marks", "ok": False, "seconds": 0.0, "tail": tail("\n".join(said))})
+        raise StepFailedError("marks")
 
 
 def of_card(renderer: str) -> bool:

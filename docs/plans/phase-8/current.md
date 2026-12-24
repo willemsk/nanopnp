@@ -1,13 +1,13 @@
 # Phase 8: where the stream stands
 
-**Status: planned on 4 December 2026 and amended on 5, 6, 13, 14, 15, 16, 17, 18, 20 and 21 December; WP8.01 to WP8.14
-and WP8.20 to WP8.32 delivered and merged; WP8.15 built on 24 December.**
+**Status: planned on 4 December 2026 and amended on 5, 6, 13, 14, 15, 16, 17, 18, 20 and 21 December; WP8.01 to WP8.15
+and WP8.20 to WP8.32 delivered and merged (WP8.15's measure on the graphics card is open).**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 8's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
 ## In brief
 
-**What changes.** The performance package is built. A click on a large mesh moves about a kilobyte where it moved two
+**What changes.** The performance package is in. A click on a large mesh moves about a kilobyte where it moved two
 megabytes. Past eight maps, 3D views and molecules, the hidden one looked at longest ago gives its graphics memory
 up until you return. A cleaned store is noticed within a second. A big project starts within 6 seconds, where it took
 two to three minutes. In software every map meets its speed.
@@ -17,7 +17,8 @@ two to three minutes. In software every map meets its speed.
 **What could go wrong.** The speed on a graphics card is not known: Google refused the first attempt before it
 started, and one is left.
 
-**Your call.** Merge the top pull request once it is reviewed and green; it brings in all three.
+**Your call.** Whether to make the second attempt on the graphics card, when the other Colab session has ended.
+Next comes the polish package, WP8.16.
 
 ## Position
 
@@ -28,12 +29,12 @@ started, and one is left.
   [RUL-P8.4](../../../specification/history/phase-8.4-the-workbench-audit-folded-in.md),
   [RUL-P8.5](../../../specification/history/phase-8.5-the-gui-tests-made-fast-and-steady.md) and
   [RUL-P8.6](../../../specification/history/phase-8.6-the-library-of-models-scheduled.md)), `v0.9`.
-- **Merged:** WP8.01 to WP8.14 and WP8.20 to WP8.32, the last
-  [the sweep's generators and the cluster script](wp8.29-the-sweeps-generators-and-the-cluster-script.md) (PRs #1037
-  and #1038, the open series' next alpha; reviews [of part 1](../../code_reviews/wp8.29-2.md) and
-  [of part 2](../../code_reviews/wp8.29-3.md); VER-123, WB-144, WB-145,
-  [RUL-8.29-1 to RUL-8.29-7](../../../specification/history/wp8.29-the-sweeps-generators-and-the-cluster-script.md);
-  [the author's marks](../../design/reviews/2026-12-23-sweep.md)).
+- **Merged:** WP8.01 to WP8.15 and WP8.20 to WP8.32, the last
+  [the performance package](wp8.15-the-performance-package.md) (PRs #1049, #1050 and #1052, `v0.9.0-alpha.27`; reviews
+  [of part 1](../../code_reviews/wp8.15-2.md), [of part 2](../../code_reviews/wp8.15-3.md) and
+  [of part 3](../../code_reviews/wp8.15-4.md); VER-124, WB-146, WB-147,
+  [RUL-8.15-1 to RUL-8.15-4](../../../specification/history/wp8.15-the-performance-package.md)); its item 14, the
+  card's run, is open.
   Windows and macOS run at night (RUL-8.30-7). Open:
   REV-8.06-1 and REV-8.06-3 (WP8.16), REV-8.08-1 and REV-8.08-3 (WP8.17), REV-8.12-4 (WP8.16), REV-8.12-7 (its own
   package), REV-274's point 5 (WP8.16), REV-8.05-2 (Phase 10), REV-8.20-1 (the author's nit),
@@ -48,9 +49,6 @@ started, and one is left.
 - **The order** ([RUL-P8.4-11](../../../specification/history/phase-8.4-the-workbench-audit-folded-in.md);
   [the ledger](audit-ledger.md)): WP8.31 and WP8.32 (RUL-P8.6-1), WP8.28, WP8.29, WP8.15 to WP8.18, then
   WP8.19; the project re-plans after the close (RUL-P8.4-13).
-- **Built:** WP8.15, [the performance package](wp8.15-the-performance-package.md) (PRs #1049, #1050 and the one above
-  them; VER-124, WB-146, WB-147,
-  [RUL-8.15-1 to RUL-8.15-4](../../../specification/history/wp8.15-the-performance-package.md)); its item 14, the
-  card's run, open.
-- **Next:** `/np-ship wp 8.15`, the card's second attempt, and after the merge `/np-carry wp 8.16`.
-- **Waiting on the author:** the merge of WP8.15's stack.
+- **Next:** `/np-carry wp 8.16`.
+- **Waiting on the author:** WP8.15's second attempt on the card (item 14 of its plan) and the marks on its digest of
+  *Points* and Sweep's form, round 4 of `study`.
