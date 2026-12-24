@@ -14,9 +14,10 @@ from nanopnp.api.project.runs import Staleness
 from nanopnp.gui.web.fields import label_of
 from nanopnp.gui.web.library import value_words
 from nanopnp.gui.web.study import record_of
+from nanopnp.gui.web.turn import TURN
 from nanopnp.io.manifest import MANIFEST_FILENAME
 from nanopnp.io.models import MODEL_KINDS
-from nanopnp.io.project import INPUTS_FOLDER, PROJECT_FILENAME, RENAMES_FILENAME, item_folder
+from nanopnp.io.project import INPUTS_FOLDER, RENAMES_FILENAME, item_folder
 from nanopnp.io.runs import RUN_RECORD_FILENAME
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
@@ -142,7 +143,6 @@ class Outdated:
             runs = list(self._wanted.get(project.root, {}))
             kept = dict(self._kept.get(project.root, {}))
         files = _files(project)
-        until = time.monotonic() + LOOK_S
         asked: list[Path] = []
         for run in runs:
             held = kept.get(run)
@@ -151,10 +151,12 @@ class Outdated:
             elif held is None or held.signature != _signature(run, files, held.outside):
                 asked.append(run)
         read = 0
-        for _ in self._read(project, asked, files):
-            read += 1
-            if time.monotonic() >= until:
-                break
+        with TURN.taken(last=True):
+            until = time.monotonic() + LOOK_S
+            for _ in self._read(project, asked, files):
+                read += 1
+                if time.monotonic() >= until:
+                    break
         left = read < len(asked)
         with self._lock:
             told = self._told.get(project.root, {})
@@ -182,13 +184,14 @@ class Outdated:
                 held.get(root, {}).pop(run, None)
 
 
-# The files every run of a project is compared with: its project file, its renames, its models and
-# its studies by their bytes, since two edits may fall in one tick of the files' clock, and its
-# inputs, some of them large, by their size and time.
+# The files every run of a project is compared with: its renames, its models and its studies by
+# their bytes, since two edits may fall in one tick of the files' clock, and its inputs, some of
+# them large, by their size and time. Of the project file only the items' names count, which are
+# the paths': it also holds the item and the layout shown, which each selection writes.
 def _files(project: Project) -> Hashable:
     root = project.root
     read: list[tuple[str, bytes | None]] = []
-    paths = [root / PROJECT_FILENAME, root / RENAMES_FILENAME]
+    paths = [root / RENAMES_FILENAME]
     for kind in (*MODEL_KINDS, "study"):
         paths += [project.path(kind, name) for name in project.items(kind)]
     for path in paths:

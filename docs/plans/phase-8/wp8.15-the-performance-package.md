@@ -315,6 +315,15 @@ time and with the page's own reads. The page was ready 109 to 281 s after its fi
 | 4 | `_plan` of a sample of 5,000 points: each point parses the mesh, the region and the profile, checks its whole case, and hashes 46 times. *Points* open in the saved layout ask for it at every start, three reads at once | 85 s, 57 of them the forecast; 17 ms a point | Shared files read once a plan, reads at once share one plan (6f) |
 | 5 | `load_yaml` parses one text again and again in Python: 2,705 times for about 160 files in one read of the project map; `Case.source` writes its YAML again at each call | 3.2 to 4.2 s of the project map | A text's reading kept (6d) |
 | 6 | `analysis/tree` reads each plan once a study and once a run entry, each run's record four times, and each manifest for its deviations | 4.6 s a read | Each kept while its file stands (6e) |
+| 7 | Reads at once hand the interpreter's lock to each other at each file they open: found once causes 1 to 6 were fixed | Seven reads of a selection take 7.2 s and 9 s of processor together, 2.2 s one after another; 37 s for the map beside a plan | A read waits its turn, for at most 2 s, and a plan makes way before each point (6g) |
+
+After items 6b to 6g, on the same project and machine ([the audit](../../design/audit/wp8.15.json), `after.study.big`;
+no solve runs and no stabilisation applies): the page is ready 4.7 s after a fresh start, where it took 110 to 209 s;
+*Runs* opens in 1.0 s (5.4), its sweep in 0.4 s (7.2) and answers in 0.4 s (10.9), and the project map opens in 0.6 s
+(4.8) and answers in 0.8 s (25.1), each a median. *Points* opens in 27 to 28 s where its plan is not kept, and in
+0.2 s where it is; before, it did not open within 300 s. A typed seed is answered in 27 s. What is left of *Points* is the
+plan and its forecast, 21 s with nothing beside them, which check, resolve and hash each of 5,000 new points: no kept
+answer shortens a new sample. Its targets need the rows shown before the forecast is known, which is put to the author.
 
 ### Implementation details
 
@@ -504,6 +513,10 @@ Part 1, the measures and what the server sends.
   forecast read each shared file once, and three reads of one plan work it out once; done when
   `tests/tier1/sweep/` and `tests/tier1/gui/test_gui_study_side.py` pass. What *Points* then still misses of D13's
   targets is put to the author. **Executor:** main
+- [x] 6g. `gui/web/turn.py`, new, `gui/workbench/app.py`, `gui/workbench/outdated.py`, `gui/web/study.py`,
+  `sweep/plan.py`, `sweep/forecast.py`, `suites/study.py`, `gui/workbench/frame.py` (D13, cause 7): served reads work one at a time and a long plan makes
+  way for them; done when `tests/tier1/gui/test_gui_turn.py`, new, `tests/tier1/gui/test_gui_study_side.py` and
+  `tests/tier1/sweep/test_forecast.py` pass. **Executor:** main
 - [ ] 7. Close part 1 (D11): `frames.cjs --marks bytes` run again and written under `after`; done when it lands and
   its pull request is open. **Executor:** main
 
@@ -555,6 +568,12 @@ test draws over `web/tests/answers/` with `mountView` or `openPage`. Every oracl
 | `tests/tier1/api/test_store.py` | 1 | VER-124 (e) | A store in `tmp_path` with two entries put by the file's helper: `evict` and `remove` that remove one each rewrite `cleaned`; each that removes none leaves its bytes; `remove` given an entry and then a path outside the store raises `StoreError` and has rewritten it; with `atomic_write_bytes` made to raise `OSError` by `monkeypatch`, `evict` returns the entry it removed |
 | `tests/tier1/gui/test_gui_follow.py` | 1 | VER-124 (f) | The file's `bench`: another `Store` on the project's store evicts, and the next `catch_up` names `frame:store` and raises `Opened.cleaned`; `clean_store` is named by no later catch-up, with the setting off, and with it on and the clock moved 5 s; with the setting on and the clock moved 5 s, an entry's folder removed by `shutil.rmtree`, its parent's time moved 2 s with `os.utime`, is named, as are a two-character folder that held an entry and `artefacts/` itself, each removed whole, and an entry added is not; with it off none is |
 | `tests/tier1/gui/test_gui_follow.py`, on a copy of the solved project | 1 | VER-124 (f) | Another store object evicts, and after one catch-up the study's preflight builds a stage it reused and `planned`'s forecast counts it to build; Analysis's form says *Solve removed*; each of the six suites' tools and scenes hold `frame:store` among their topics |
+| `tests/tier1/gui/test_gui_follow.py` | 1 | VER-124 (k) | The look at every file refused, a served read runs to its end |
+| `tests/tier1/api/test_project_stale.py`, `tests/tier1/gui/test_gui_frame_side.py` | 1 | VER-124 (l), (q) | The solved project's eight runs, one model edited: `each_staleness` gives what `staleness` gives each alone, the readers counted by `monkeypatch`; three threads read the marks at once and one works them out; an item opened leaves the kept answers' key and a changed name does not |
+| `tests/tier1/core/test_documents.py`, `tests/tier1/core/test_paths.py`, `tests/tier1/api/test_case.py` | 1 | VER-124 (m) | `yaml.safe_load` of the same text, the parser counted; files added to and removed from a folder of corrections; `dumps` counted |
+| `tests/tier1/sweep/test_forecast.py`, `tests/tier1/gui/test_gui_study_side.py` | 1 | VER-124 (n), (p), (q) | The forecast of three points against `keyed_walk` of each alone, reads of the store and of the mesh counted; three threads ask for one plan; a followed model edited gives a plan of another hash |
+| `tests/tier1/gui/test_gui_analysis_side.py` | 1 | VER-124 (o) | A second tree equals the first with no manifest read; a manifest given 97 deviations is counted again |
+| `tests/tier1/gui/test_gui_turn.py` | 1 | VER-124 (p) | Two threads and an event each hold and wait for a turn of a chosen bound; the order they work in |
 | `web/tests/views/map.test.ts` | component | VER-124 (g), (h), (j) | `mountView` over the gallery's answers: a second read sends the first's keys, and a stand-in answer without points and triangles draws every triangle; `measures.kept` and `objects` after one read and after twenty; an answer whose bar's span alone changed keeps the layer, and `probe()` gives the new range; a layer inserted before a kept one leaves that one out of `kept`, and a kept layer that the view hides is invisible; `isDeleted()` of the actor, mapper, poly data, lookup table and texture of a changed layer, and of all at close; a grid of 3 by 2 with six different values has no cell polygon and `drawings()`' pixel at each centre is the bar's colour for that cell in each theme, a NaN cell the canvas's; a context lost by the test is drawn again |
 | `web/tests/views/revolved.test.ts`, `web/tests/views/molecule.test.ts` | component | VER-124 (g), (j) | The revolution deletes a replaced part's objects; each view, its context lost by the test, draws again; a molecule given a scene while rested shows it on waking, and the scene after it is shown too |
 | `web/tests/frame/graphics.test.ts` | component | VER-124 (i) | `openPage`, then a kind the test registers through `workspace`, whose handle counts `rest` and `wake`: nine views over two suites, eight awake, the one hidden longest rested, none shown rested; the rested one woken by `workspace.show` of its suite, and another by its tab; a map rested and woken draws its scene with its camera and makes no read; and a map that hears its topic and a theme change while rested logs no error, draws nothing, and on waking draws the newest scene in the new theme |

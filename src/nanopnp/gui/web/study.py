@@ -29,6 +29,7 @@ from nanopnp.gui.web.builds import REFUSED, STAGE_TITLES, BuiltModel, relative
 from nanopnp.gui.web.fields import FIELDS, UNITS
 from nanopnp.gui.web.runs import recorded_convergence, sweep_file, sweep_label
 from nanopnp.gui.web.screens import SUITES
+from nanopnp.gui.web.turn import TURN
 from nanopnp.io.case import CaseValidationError
 from nanopnp.io.case import said as sentence
 from nanopnp.io.case_paths import UnknownCasePathError, input_paths, schema_default, value_at
@@ -1014,7 +1015,9 @@ class Planned:
 
 # What was worked out of a study, kept while the signature of what it was read from stands.
 class _Kept[T]:
-    def __init__(self) -> None:
+    # ``long`` where what is made may take seconds, and the other reads go on meanwhile.
+    def __init__(self, *, long: bool = False) -> None:
+        self._long = long
         self._lock = threading.Lock()
         self._making: dict[tuple[str, str], threading.Lock] = {}
         self._kept: dict[tuple[str, str], tuple[Hashable, T]] = {}
@@ -1022,7 +1025,12 @@ class _Kept[T]:
     def __call__(self, model: StudyModel, signature: Hashable, make: Callable[[], T]) -> T:
         key = (str(model.project.root), model.name)
         with self._lock:
+            found = self._kept.get(key)
             making = self._making.setdefault(key, threading.Lock())
+        if found is not None and found[0] == signature:
+            return found[1]
+        if self._long:
+            TURN.give()
         # A view, its form and the state of its tool ask at once for one plan, which may take
         # seconds: the first works it out for them all.
         with making:
@@ -1040,22 +1048,45 @@ class _Kept[T]:
             self._kept.pop((str(model.project.root), model.name), None)
 
 
-_PLANS: _Kept[Planned] = _Kept()
+_PLANS: _Kept[Planned] = _Kept(long=True)
 _PREFLIGHTS: _Kept[Preflight | str] = _Kept()
 _TIMES: _Kept[StageTimes] = _Kept()
 
 
 def _texts(model: StudyModel) -> tuple[str, ...]:
-    # What a plan reads: the sweep's file, the study's and its three models'.
-    paths = [sweep_file(model.project, model.name), model.project.path("study", model.name)]
-    paths += [file for kind in MODEL_KINDS if (file := named_file(model, kind)) is not None]
-    texts = []
-    for path in paths:
+    # What a plan reads: the sweep's file, the study's, its three models' and those of the models
+    # that these follow.
+    def text(path: Path) -> str:
         try:
-            texts.append(path.read_text(encoding="utf-8"))
+            return path.read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError):
-            texts.append("")
+            return ""
+
+    texts = [
+        text(sweep_file(model.project, model.name)),
+        text(model.project.path("study", model.name)),
+    ]
+    for file in (named_file(model, kind) for kind in MODEL_KINDS):
+        if file is None:
+            continue
+        texts.append(text(file))
+        followed = _followed(texts[-1])
+        if followed is not None:
+            texts.append(text(file.parent / followed))
     return tuple(texts)
+
+
+def _followed(text: str) -> str | None:
+    # The file of the model that a model's file follows, beside it; None where it follows none.
+    if "variant_of" not in text:
+        return None
+    try:
+        body = load_yaml(text)
+    except yaml.YAMLError:
+        return None
+    variant = body.get("variant_of") if isinstance(body, dict) else None
+    named = variant.get("model") if isinstance(variant, dict) else None
+    return named if isinstance(named, str) else None
 
 
 def planned(model: StudyModel, ended: int = 0, cleaned: int = 0) -> Planned:
@@ -1127,8 +1158,12 @@ def _plan(model: StudyModel) -> Planned:
         return Planned(None, None, read.refusal)
     source = sweep_file(model.project, model.name)
     try:
-        plan = build_plan(load_sweep(source), source=source, check_meshes=False)
-        return Planned(plan, forecast(plan, store=model.project.session().store), None)
+        # The workbench's other calls go before a point of a long plan.
+        plan = build_plan(
+            load_sweep(source), source=source, check_meshes=False, between=TURN.make_way
+        )
+        store = model.project.session().store
+        return Planned(plan, forecast(plan, store=store, between=TURN.make_way), None)
     except (*REFUSED, TypeError) as error:
         return Planned(None, None, without_root(str(error), model.project.root))
 

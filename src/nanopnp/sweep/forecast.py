@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -72,19 +72,24 @@ def forecast(
     *,
     store: Store,
     stages: Mapping[str, FunctionStage] | None = None,
+    between: Callable[[], None] | None = None,
 ) -> Forecast:
     """Key every point of ``plan`` against ``store`` and report what a run would build.
 
-    No stage runs and the store gains nothing.
+    No stage runs and the store gains nothing. ``between`` is called before each point, so that a
+    long forecast can make way for other work.
     """
     planned: set[str] = set()
     # The points of a sweep share most of their stages, and often one mesh: each is read once.
     looked: dict[tuple[str, str], tuple[bool, Artefact | None]] = {}
     with shared_meshes():
-        walked: list[dict[str, Identity]] = [
-            keyed_walk(resolved, store=store, stages=stages, planned=planned, looked=looked)
-            for resolved in plan.resolved_members
-        ]
+        walked: list[dict[str, Identity]] = []
+        for resolved in plan.resolved_members:
+            if between is not None:
+                between()
+            walked.append(
+                keyed_walk(resolved, store=store, stages=stages, planned=planned, looked=looked)
+            )
     order = _order(walked, stages)
     builds = {
         name: sum(1 for point in walked if name in point and point[name].built) for name in order

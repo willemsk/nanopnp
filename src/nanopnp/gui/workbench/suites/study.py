@@ -6,7 +6,7 @@ import math
 import tempfile
 import threading
 from collections.abc import Hashable, Iterator, Mapping, Sequence
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, cast
@@ -160,7 +160,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.gui.web.map import States
     from nanopnp.gui.web.queue import Entry
     from nanopnp.gui.web.screens import Tool
-    from nanopnp.gui.web.tree import StudyRow
+    from nanopnp.gui.web.tree import StudyRow, TreeView
     from nanopnp.gui.workbench.interface import Context, Look
     from nanopnp.gui.workbench.opened import Opened
     from nanopnp.io.models import ModelKind
@@ -516,6 +516,21 @@ class StudySide:
         tree = project_tree(project, frozenset())
         shown = [each for each in tree.studies if only in ("", each.name)]
         read = {each.name: self.model(context, each.name) for each in shown}
+        with ExitStack() as once:
+            # Each study's case is formed once for all that the map says of it.
+            for model in read.values():
+                once.enter_context(model.keyed_once())
+            return self._drawn_map(context, project, tree, shown, read, only)
+
+    def _drawn_map(
+        self,
+        context: Context,
+        project: Project,
+        tree: TreeView,
+        shown: Sequence[StudyRow],
+        read: Mapping[str, StudyModel],
+        only: str,
+    ) -> object:
         own = {each.name: project.runs.of(each.name, read=record_of) for each in shown}
         unrun = self._unrun(context, [read[name] for name, runs in own.items() if not runs])
         starts = self._starts(unrun)
