@@ -1,0 +1,1 @@
+* **Update**: `Path.write_text` ends lines with CRLF on Windows, so a file read as text and put back as text has another sha256 there, and a sweep planned over it another folder (chore PR #1063) ([14. A Windows checkout rewrites the bytes a hash identifies](../07-software-stack/14-a-windows-checkout-rewrites-the-bytes-a.md))

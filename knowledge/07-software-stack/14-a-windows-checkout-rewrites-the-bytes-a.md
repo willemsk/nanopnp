@@ -45,6 +45,13 @@ because Windows searches its own folders before `PATH`; with no distribution ins
 UTF-16 and exits 1. And `text=True` sends each `\n` of `input` as CRLF, so the script's `read` keeps the CR.
 Name Git's bash by its path, found from `git --exec-path`, and send bytes.
 
+Python's text mode does the same rewrite with no checkout. `Path.write_text` ends each line with
+`os.linesep`, CRLF on Windows, and `read_text` turns it back to LF, so a file read as text and written
+back holds the same text and other bytes. A sweep's plan holds the sha256 of each file it reads, so a test
+that put a model back that way moved the plan's hash, and a later test wrote the unchanged sweep into a
+second folder **[verified]**[^text-mode]. Put a file back with `read_bytes` and `write_bytes`. To reproduce
+such a failure on Linux, make `Path.write_text` pass `newline="\r\n"`.
+
 A file's time is not kept to the nanosecond either. NTFS stores it in 100 ns ticks and FAT its write
 time in 2 s steps, so a test that moves `st_mtime_ns` by 1 ns to stand for a rewrite changes no key
 on Windows **[verified]**[^file-times]: `QueuePlaces`, which keys on `run.json`'s `st_mtime_ns`,
@@ -58,6 +65,9 @@ counted nothing again there until its test moved the time by a whole second.
     CRLF script and the CRLF input reproduced on Linux; and the patch
     `0005-bash-4.3-msys2-fix-lineendings.patch` in `git-for-windows/MSYS2-packages`, `bash/`, read and not
     run, 22 December 2026.
+[^text-mode]: Python, `io.TextIOWrapper`, `newline`, `docs.python.org/3/library/io.html`; three tests of
+    `tests/tier1/gui/test_gui_study_side.py` in CI runs 51552101169 and 51593219150, and the same three on
+    Linux with that `newline`, 24 December 2026 (chore PR #1063).
 [^file-times]: Microsoft, *File Times*, `learn.microsoft.com/en-us/windows/win32/sysinfo/file-times`,
     read 17 December 2026; the failure on every Windows leg of `main` from 14 to 17 December 2026
     (chore PR #893).
