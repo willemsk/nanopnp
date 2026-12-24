@@ -1,5 +1,5 @@
-// VER-103 (b), (d), (e), (i), (j), (n), (p) to (t) and (x), VER-117 (k), on the page's side: the shared map over the
-// gallery's recorded scenes. What a map does with the frame about it is linked.test.ts's.
+// VER-103 (b), (d), (e), (i), (j), (n), (p) to (t) and (x), VER-117 (k), VER-125 (i) and (k), on the page's side: the
+// shared map over the gallery's recorded scenes. What a map does with the frame about it is linked.test.ts's.
 
 import type vtkPolyData from "@kitware/vtk.js/Common/DataModel/PolyData";
 import { beforeEach, expect, onTestFinished, test, vi } from "vitest";
@@ -219,8 +219,8 @@ test("test_ver124_g_a_scene_read_again_keeps_the_objects_of_unchanged_layers_and
   expect(layers.map((each) => each.id)).toEqual(["field", "outline", "mesh"]);
   expect(measured(view, "kept")).toEqual([]);
   const objects = measured<number>(view, "objects");
-  // The surface, its contours and its table, and each of the two layers of lines.
-  expect(objects).toBe(3 + 3 + 1 + 3 + 3);
+  // The surface, its contours' casing and core and its table, and each of the two layers of lines.
+  expect(objects).toBe(3 + 3 + 3 + 1 + 3 + 3);
   expect(made.all).toHaveLength(objects);
 
   // Read again as it was: nothing is made and nothing is deleted.
@@ -230,14 +230,14 @@ test("test_ver124_g_a_scene_read_again_keeps_the_objects_of_unchanged_layers_and
   expect(made.all).toHaveLength(objects);
   expect(made.all.some((each) => each.isDeleted())).toBe(false);
 
-  // The surface's values changed: its seven objects alone are deleted, and as many made.
+  // The surface's values changed: its ten objects alone are deleted, and as many made.
   const first = [...made.all];
   const [surface] = layers as unknown as { values: string }[];
   arrays[surface.values].values = (arrays[surface.values].values as Float32Array).map((each) => each / 2);
   await readAgain(view);
   expect(measured(view, "kept")).toEqual(["outline", "mesh"]);
   expect(measured(view, "objects")).toBe(objects);
-  expect(first.filter((each) => each.isDeleted())).toHaveLength(7);
+  expect(first.filter((each) => each.isDeleted())).toHaveLength(10);
   expect(made.all.filter((each) => !each.isDeleted())).toHaveLength(objects);
 
   view.close();
@@ -263,7 +263,7 @@ test("test_ver124_g_a_layer_put_before_others_moves_them_and_a_hidden_layer_stay
   const made = makes();
   const view = await potential();
   const { layers } = head as unknown as MapHead;
-  const outline = made.actors[2];
+  const outline = made.actors[3];
   await property(view, "layer:outline").set?.(false);
   await readAgain(view);
   expect(measured(view, "kept")).toEqual(["field", "outline", "mesh"]);
@@ -351,6 +351,61 @@ test("test_ver103_i_in_the_dark_theme_the_map_colours_by_the_scenes_dark_table",
   expect(probe(light).theme).toBe("light");
   const inLight = await shares(light);
   expect(inLight.light).toBeGreaterThan(20 * Math.max(inLight.dark, 1));
+});
+
+// -- VER-125 (k): the contours -------------------------------------------------------------------------------------
+
+/** The contrast of two colours, each channel in 0 to 255, as WCAG 2.2 defines it. */
+function contrast(a: number[], b: number[]): number {
+  const luminance = (colour: number[]): number => {
+    const [r, g, blue] = colour.map((channel) => {
+      const share = channel / 255;
+      return share <= 0.04045 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * blue;
+  };
+  const [low, high] = [luminance(a), luminance(b)].sort((one, other) => one - other);
+  return (high + 0.05) / (low + 0.05);
+}
+
+/** A colour's token as the page holds it, `#rrggbb`. */
+const token = (name: string): number[] =>
+  [1, 3, 5].map((at) =>
+    Number.parseInt(
+      getComputedStyle(document.documentElement)
+        .getPropertyValue(name)
+        .trim()
+        .slice(at, at + 2),
+      16,
+    ),
+  );
+
+test("test_ver125_k_a_contour_is_the_ink_between_the_canvass_ground_in_each_theme_over_any_fill", async () => {
+  const view = await potential();
+  for (const id of ["outline", "mesh"]) await property(view, `layer:${id}`).set?.(false);
+  for (const theme of ["light", "dark"] as const) {
+    await scheme(theme);
+    await eventually(() => probe(view).theme).toBe(theme);
+    await settled(view);
+    const [ink, ground] = [token("--canvas-plot-ink"), token("--canvas-plot")];
+    // On any fill, one of the two then holds the root of their contrast: 3:1 (WCAG 2.2 1.4.11).
+    expect(Math.sqrt(contrast(ink, ground))).toBeGreaterThanOrEqual(3);
+    const { data, width, height } = await shot(one(view, "canvas"));
+    const is = (at: number, colour: number[]): boolean =>
+      colour.every((channel, k) => Math.abs(data[4 * at + k] - channel) <= 2);
+    // A pixel of the line with the casing's beside it, whole or past the one the two share, and beyond that the fill.
+    // The plot's own frame, drawn in the same two colours, stands within the inset.
+    const inset = 10;
+    let crossed = 0;
+    for (let y = inset; y < height - inset; y += 1)
+      for (let x = inset; x < width - inset; x += 1) {
+        const at = y * width + x;
+        if (!is(at, ink)) continue;
+        for (const step of [1, -1, width, -width])
+          if ([1, 2].some((k) => is(at + k * step, ground)) && !is(at + 5 * step, ground)) crossed += 1;
+      }
+    expect(crossed).toBeGreaterThan(20);
+  }
 });
 
 // -- VER-124 (h): a grid as an image ---------------------------------------------------------------------------------
@@ -517,7 +572,7 @@ test("test_ver124_i_a_map_that_rests_draws_nothing_and_wakes_to_the_newest_scene
   expect(probe(view).contextLost).toBe(0);
   expect(measured(view, "kept")).toEqual([]);
   const live = made.actors.filter((each) => !each.isDeleted());
-  expect(live.map((each) => each.getVisibility())).toEqual([true, true, false]);
+  expect(live.map((each) => each.getVisibility())).toEqual([true, true, true, false]);
   const { dark, light } = await shares(view);
   expect(dark).toBeGreaterThan(20 * Math.max(light, 1));
   expect(view.asked).toHaveLength(asked);
