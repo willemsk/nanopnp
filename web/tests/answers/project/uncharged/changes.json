@@ -4,7 +4,7 @@
   "changes": [
    {"path": "charge.dielectric_transition_nm", "kind": "value", "owner": "continuum", "value": "150 pm", "default": "0 m", "label": "Dielectric transition width", "target": "continuum/dielectric-tube", "tool": null},
    {"path": "geometry.reservoir.radius_nm", "kind": "value", "owner": "continuum", "value": "30 nm", "default": "250 nm", "label": "Reservoir radius", "target": "continuum/dielectric-tube", "tool": null},
-   {"path": "inputs.profile.path", "kind": "value", "owner": "continuum", "value": "../../inputs/profile.yaml", "default": "not set", "label": "Path", "target": "continuum/dielectric-tube", "tool": null},
+   {"path": "inputs.profile.path", "kind": "value", "owner": "continuum", "value": "../../inputs/profile.yaml", "default": "not set", "label": "Outline file", "target": "continuum/dielectric-tube", "tool": null},
    {"path": "numerics.mesh.size_scale", "kind": "value", "owner": "continuum", "value": "5", "default": "1", "label": "Size scale", "target": "continuum/dielectric-tube", "tool": null}
   ]
  },

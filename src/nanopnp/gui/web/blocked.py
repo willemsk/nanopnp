@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from nanopnp.gui.web.changes import unit_of
-from nanopnp.gui.web.fields import label_of, uncited
+from nanopnp.gui.web.fields import label_of, labelled, uncited
 from nanopnp.gui.web.misread import misread_at
 from nanopnp.gui.web.numbers import typeset
 from nanopnp.gui.web.study import (
@@ -156,17 +156,17 @@ def _reason(refusal: Refusal, path: str | None, number: Callable[[float, str], s
     lines = [line.removeprefix("<document>: ") for line in lines]
     if path is None:
         kept = [line for line in lines if not _HEAD.search(line)]
-        return typeset(kept[0] if kept else (lines[0] if lines else "A check refused it."))
+        said = kept[0] if kept else (lines[0] if lines else "A check refused it.")
+        return typeset(labelled(said, refusal.case_paths))
     line = next((line for line in lines if line.startswith(path)), None)
     if line is None:
         line = next((line for line in lines if path in line), lines[0] if lines else "")
-    label = label_of(path)
     if number is not None:
         found = re.match(rf"{re.escape(path)} is (-?\d+(?:\.\d+)?(?:e[-+]?\d+)?)(?=[.,]? )", line)
         if found is not None:
             value = number(float(found[1]), unit_of(path) or "")
-            line = f"{label} is {value}{line[found.end() :]}"
-    return typeset(line.replace(path, label))
+            line = f"{path} is {value}{line[found.end() :]}"
+    return typeset(labelled(line, (*refusal.case_paths, path)))
 
 
 _HEAD = re.compile(r"\d+ problems? in the case document$")

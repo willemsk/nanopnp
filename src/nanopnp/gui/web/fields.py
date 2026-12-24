@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Collection
 from dataclasses import dataclass
+from functools import cache
 from typing import Literal
 
 from nanopnp.core.quantities import unit_of
 from nanopnp.gui.web.numbers import typeset
 from nanopnp.gui.web.screens import CORRECTED
+from nanopnp.io.case_paths import SEQUENCE_INDEX, case_fields
 
 __all__ = [
     "FIELDS",
@@ -17,6 +20,7 @@ __all__ = [
     "UNITS",
     "Field",
     "label_of",
+    "labelled",
     "output_label",
     "plain",
     "uncited",
@@ -175,6 +179,25 @@ OUTPUTS = {"eof_rate": "Electro-osmotic flow rate"}
 ION_LEAVES = {"z": "charge number"}
 """An ion's values as words, by their leaf under ``electrolyte.species.<k>``."""
 
+INPUT_BLOCKS = {
+    "mesh": "Mesh",
+    "charge": "Charge map",
+    "charge.form": "Charge form",
+    "eps_r": "Permittivity map",
+    "profile": "Outline",
+    "pqr": "PQR",
+}
+"""A supplied input's name, by its block under ``inputs``: the blocks share their leaves' names."""
+
+INPUT_LEAVES = {
+    "path": "file",
+    "origin_nm": "origin",
+    "spacing_nm": "spacing",
+    "q_net_e": "net charge",
+    "axis_cutoff_nm": "axis cut-off",
+}
+"""A supplied input's values as words, by their leaf."""
+
 EDIT_LEAVES = {"charge_change_e": "charge change"}
 """A charge edit's values as words, by their leaf under ``charge.edits.<k>``; the unit's suffix
 goes, as the field shows the unit beside its value."""
@@ -194,6 +217,9 @@ def label_of(path: str) -> str:
     held = FIELDS.get(parent)
     if held is not None and held.kind == "materials":
         return f"{held.label}, {last}"
+    head, _, block = parent.partition(".")
+    if head == "inputs" and block in INPUT_BLOCKS:
+        return f"{INPUT_BLOCKS[block]} {INPUT_LEAVES.get(last, last.replace('_', ' '))}"
     group, _, index = parent.rpartition(".")
     if group == "electrolyte.species" and index.isdigit():
         words = ION_LEAVES.get(last, last.replace("_", " "))
@@ -255,6 +281,57 @@ def uncited(text: str) -> str:
     return _POSITIVE.sub(_bound, _CITED.sub("", text))
 
 
-def plain(text: str) -> str:
-    """Return a library's message as a user reads it: ``uncited``, its numbers typeset."""
-    return typeset(uncited(text))
+# A dotted name that stands whole, with the backticks round it: no part of a file's name or of a
+# longer one.
+_DOTTED = re.compile(
+    r"(?P<tick>`?)(?<![\w./\\-])(?P<path>[A-Za-z_]\w*(?:\.\w+)+)(?P=tick)(?![\w/\\-]|\.\w)"
+)
+# A name of one word that a line is about: it opens the line, before a colon or *is*.
+_OPENS = re.compile(r"^(?P<lead>[ \t]*)(?P<path>\w+)(?=:| is\b)", re.MULTILINE)
+
+
+@cache
+def _case_paths() -> frozenset[str]:
+    return frozenset(each.path for each in case_fields())
+
+
+# Whether a dotted name is a value of the case: a field of the schema, an entry of a list by its
+# index, or a row of a table the forms set by key.
+def _is_case_path(name: str) -> bool:
+    generic = ".".join(SEQUENCE_INDEX if part.isdigit() else part for part in name.split("."))
+    if generic in _case_paths():
+        return True
+    held = FIELDS.get(name.rpartition(".")[0])
+    return held is not None and (held.kind == "materials" or name.startswith("physics.names."))
+
+
+def labelled(text: str, paths: Collection[str] = ()) -> str:
+    """Return a message with the label of each value in place of its case path.
+
+    Parameters
+    ----------
+    text
+        The message, whose other dotted words and files' names stay as written.
+    paths
+        The case paths the message's refusal is about. A path of one word, as ``outputs``, is a
+        word of the message unless it is one of these and opens a line.
+    """
+
+    def dotted(found: re.Match[str]) -> str:
+        path = found["path"]
+        return label_of(path) if path in paths or _is_case_path(path) else found[0]
+
+    def opening(found: re.Match[str]) -> str:
+        path = found["path"]
+        return f"{found['lead']}{label_of(path)}" if path in paths else found[0]
+
+    return _OPENS.sub(opening, _DOTTED.sub(dotted, text))
+
+
+def plain(text: str, paths: Collection[str] = ()) -> str:
+    """Return a library's message as a user reads it.
+
+    It holds no identifier, names each value by its label and typesets each number. ``paths`` are
+    the case paths of the message's refusal, as :func:`labelled` takes them.
+    """
+    return typeset(labelled(uncited(text), paths))

@@ -22,7 +22,7 @@ from nanopnp.core.quantities import unit_of
 from nanopnp.gui.convergence import ConvergenceModel
 from nanopnp.gui.web.blocked import SETUP_TOOL, Blocked, blocked_by, study_blocked
 from nanopnp.gui.web.builds import REFUSED
-from nanopnp.gui.web.fields import FIELDS, UNITS, label_of, output_label, plain
+from nanopnp.gui.web.fields import FIELDS, UNITS, label_of, output_label, plain, uncited
 from nanopnp.gui.web.manifests import GROUP_TITLES, difference_rows, manifest_rows
 from nanopnp.gui.web.map import (
     CHARGE_MAP,
@@ -2912,7 +2912,8 @@ def _linked_row(linked: LinkedCsv, names: Mapping[str, str]) -> TableRow:
         columns = listed_words(names.get(path, path) for path in linked.columns)
         said = f"{_points(linked.count)}, each setting {columns}."
     else:
-        said = plain(linked.refusal)
+        # A column is headed by its case path, which the file is corrected by.
+        said = typeset(uncited(linked.refusal))
     return TableRow(
         id="axis-0",
         label=Path(linked.file).name,

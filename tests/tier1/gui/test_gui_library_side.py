@@ -662,7 +662,7 @@ def test_ver120_f_the_choosers_use_is_one_step_and_a_refused_one_leaves_no_copy(
     # The study overrides the pore the model taken does not draw, so the two form no case.
     project.library.save("continuum", TUBE, as_name="shelved")
     project.studies.set_value("second", "geometry.pore.radius_nm", 1.5)
-    bench.refused(lambda c: library.use(c, root, "second", "continuum", "user", "shelved"), "pore")
+    bench.refused(lambda c: library.use(c, root, "second", "continuum", "user", "shelved"), "Pore")
     assert "shelved" not in project.items("continuum")
 
 

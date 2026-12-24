@@ -247,7 +247,7 @@ class PhysicsSide:
             resolved, keys, words = shown.named_fields()
             problem = shown.problem()
         if resolved is None:
-            why = "" if problem is None else f" {plain(problem.message)}"
+            why = "" if problem is None else f" {plain(problem.message, problem.case_paths)}"
             notes.append(f"{CANNOT_RUN}.{why}")
         table = shown.names_table() if resolved is None else resolved.document.physics.names
         try:
