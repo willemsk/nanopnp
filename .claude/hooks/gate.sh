@@ -5,14 +5,16 @@
 # `git push`; it denies the tool call when a stage fails, handing the failing output back.
 # `git commit --no-verify` (or `-n`) skips the commit gate, matching git's own convention.
 #
-#   gate.sh        hook mode, payload on stdin. On a `git commit`: uv lock --check, ruff
-#                  check, ruff format --check, the records' check (prose-only too) and
-#                  mypy, and no test: every test waits for `run` (section 7.6). On a
-#                  `git push`: runs nothing and goes through only when
+#   gate.sh        hook mode, payload on stdin. On a `git commit`: uv lock --check, the
+#                  scan for secrets, ruff check, ruff format --check and the records' check
+#                  (these four prose-only too) and mypy, and no test: every test waits for `run`
+#                  (section 7.6). On a `git push`: runs nothing and goes through only when
 #                  the stamp names the pushed tree with `push`, the pass of `gate.sh run`.
 #                  Text that only names a push, in a commit message or a pull request
 #                  body, is no push.
-#   gate.sh run    the push gate: the same checks, the front end's build (`uv run just web`, Node
+#   gate.sh run    the push gate: a scan for secrets of each commit since main, which runs even
+#                  where the tree already passed, since a tree does not show what an earlier
+#                  commit held; the same checks, the front end's build (`uv run just web`, Node
 #                  22.12 or later), the component tests (`uv run just web-test`) less those tagged
 #                  `ci` where the change reaches the workbench, then `pytest` over the per-push
 #                  selection (Tier 1, Tier 2 without `nightly` or `slow`) less the `ci` tests, which CI's pull-request legs run, with
@@ -38,8 +40,8 @@
 # the stamp is the tree id of the working copy and the selection that passed, so any edit
 # invalidates it, and a commit-hook pass never stands in for `run`. When every changed path is
 # prose (.github/scripts/prose-only.sh, which CI uses too: Markdown, bibliography YAML/BibTeX,
-# and the workflow under .claude/ except the four scripts that tests load), only ruff and the
-# records' check run, and in `run` the `records` tests.
+# and the workflow under .claude/ except the four scripts that tests load), only ruff, the scan
+# for secrets and the records' check run, and in `run` the `records` tests.
 #
 # pytest runs as CI runs it: -n auto --dist loadfile, one BLAS thread per worker.
 #
@@ -441,6 +443,16 @@ stamp() {
     mv "$stamp_file.$$" "$stamp_file"
 }
 
+if [[ $mode == run ]]; then
+    own=HEAD
+    git rev-parse -q --verify origin/main >/dev/null 2>&1 && own=origin/main..HEAD
+    if ! .github/scripts/secret_scan.sh commits "$own"; then
+        log "failed"
+        printf '%s\n' "The gate failed at \`secrets\`, on the commits of $own." >&2
+        exit 1
+    fi
+fi
+
 if [[ -n $state ]] && { stamped "$state" push || { [[ $mode == hook ]] && stamped "$state" development; }; }; then
     say "gate: this tree state already passed; nothing to re-run."
     exit 0
@@ -549,6 +561,8 @@ Last 40 lines:
 
 $(printf '%s' "$output" | tail -40)"
     fi
+    # Nothing to bypass: the commit would hold the secret, and the message says what to do.
+    [[ $name == secrets ]] && bypass=""
     local remedy=""
     if [[ $output == *"NANOPNP_REQUIRE_GMSH=1 and gmsh does not import"* ]]; then
         remedy="
@@ -573,6 +587,8 @@ $(printf '%s' "$output" | tail -40)${remedy}"
 # The lock first: under UV_LOCKED a stale lock would otherwise surface as a
 # confusing failure of whichever `uv run` stage came first.
 $docs_only || check "uv lock --check" uv lock --check
+# Before ruff, whose report quotes the line it is about.
+check "secrets"             .github/scripts/secret_scan.sh tree "$state"
 check "ruff check"          uv run ruff check .
 check "ruff format --check" uv run ruff format --check .
 check "records"             uv run .claude/scripts/decisions.py --check

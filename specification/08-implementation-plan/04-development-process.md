@@ -53,13 +53,13 @@ named after its unit, a package, a phase's plan or a pull request, and its rulin
 * A prose-only change, one confined to Markdown, the history's holds files (`holds-now.yaml` and each
   record's `*.holds.yaml`) and the workflow under `.claude/`
   but `.claude/scripts/decisions.py`, which a test loads, skips the lock check, `mypy` and the tests
-  in the commit hook, the push gate and CI alike; ruff and the records' check still run, and
+  in the commit hook, the push gate and CI alike; ruff, the scan for secrets and the records' check still run, and
   the push gate's `records` tests. `.github/scripts/prose-only.sh` is the one definition. (§7.6; §8.2.56
   BF11)
 * The gate refuses with its reason on standard error and one JSON object carrying the deny
   top-level and as `hookSpecificOutput`, exit 0; failing to print it exits 2. Once a
   clone sets `core.hooksPath .githooks`, git's `pre-push` (`gate.sh check-push`) also refuses a push
-  whose tree has no `push` stamp. (§8.2.25 AA5; §8.2.26 AB1)
+  whose tree has no `push` stamp, and its `pre-commit` a staged secret. (§7.6; §8.2.25 AA5; §8.2.26 AB1)
 * The session-start hook fetches `origin/main` into the primary checkout and fast-forwards a clean
   `main` that is behind it. In any other state it writes nothing and prints a warning. A failed fetch
   or a failed `uv sync` is a warning and never fails the session. (§8.2.16 R7;

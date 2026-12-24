@@ -101,6 +101,7 @@ dev = [
     "rust-just>=1.59.0",
     "pytest-timeout>=2.4.0",
     "pytest-playwright>=0.10.0",
+    "betterleaks-cli>=2.0.3",
 ]
 # The documentation site (QR-15, VER-45; WP16 D1, D12). Not a default group:
 # nothing on the end-user path needs it. Material for MkDocs is in maintenance

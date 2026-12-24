@@ -100,6 +100,17 @@ uv run mypy src/
 uv run .claude/scripts/decisions.py --check
 ```
 
+Never commit a password, token, or private key. To have git check each commit for secrets before it is
+made, and each push for a passing local gate, enable the repository's hooks once in your clone:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+CI scans every commit for secrets again, but by then the commit is public. If the scan stops you on a
+value that is not a secret, say so in your pull request, and the maintainer will add an exception. If a
+real secret was pushed, follow [*If a secret leaks*](SECURITY.md#if-a-secret-leaks).
+
 Before pushing a branch, you can run the full local push gate (`.claude/hooks/gate.sh run`, or
 `uv run just gate`):
 
@@ -107,10 +118,10 @@ Before pushing a branch, you can run the full local push gate (`.claude/hooks/ga
 .claude/hooks/gate.sh run
 ```
 
-This checks the lockfile, formatting, linting, types, records, the front-end build, and the fast
-per-push test selection (`uv run pytest -m "(tier1 or tier2) and not ci"`). If your change touches
-the workbench, it also runs the quick component tests in `web/tests/`. The slowest tests of both
-kinds (marked `ci`) and the browser tests in `tests/gui/` run automatically in GitHub Actions on
+This checks your commits for secrets, the lockfile, formatting, linting, types, records, the
+front-end build, and the fast per-push test selection
+(`uv run pytest -m "(tier1 or tier2) and not ci"`). If your change touches the workbench, it also
+runs the quick component tests in `web/tests/`. The slowest tests of both kinds (marked `ci`) and the browser tests in `tests/gui/` run automatically in GitHub Actions on
 every pull request that is ready for review, alongside linting, type checking, and the strict
 documentation build (`CI result` is the required status check). A draft pull request runs only
 linting, type checking, and the documentation build; mark it ready to run the tests.
