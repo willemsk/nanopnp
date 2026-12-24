@@ -1,6 +1,6 @@
 # Phase 8 (The workbench rebuilt): the kit tried, then the workbench rebuilt on it, one plugin at a time
 
-**Status: in progress. Delivered: WP8.01 to WP8.14 and WP8.20 to WP8.32. Amended on 6 December 2026 to plan the rebuild, after
+**Status: in progress. Delivered: WP8.01 to WP8.15 and WP8.20 to WP8.32. Amended on 6 December 2026 to plan the rebuild, after
 the author's ruling on the trial and Phase 7's close (RUL-P8.3-1 to RUL-P8.3-7): WP8.03 to WP8.19 planned, WP8.03
 delivered. Amended at WP8.04's plan for the look's reference (RUL-8.04-1) and the install pages' release
 (RUL-8.04-3). Amended at WP8.11's plan for the comparison item's leaving (RUL-8.11-1). Amended on 13 December 2026
@@ -209,20 +209,9 @@ WP8.13 a library change that moves a screen is made in both shells.
 - **WP8.32 — The project tree, the map and the Library.** Delivered 22 December 2026, [the plan](wp8.32-the-project-tree-the-map-and-the-library.md). Live: `app:show-item`, `app:show-tool` and `app:back` move between screens and the tab's trail of 50 places, so a later way in calls them (WB-133); `gui/web/map.py:ProjectMap` works out the project map and Study setup's one column, whose *Runs* cell WP8.28 extends and which WP8.15 measures; `gui/workbench/outdated.py`, WP8.31's staleness kept and watched, words a run out of date for every screen; `Project.library.differences`, `Project.studies.clone` and `ladder_off`, and `take(study=)`, are the library's reads and writes behind *Change…*, *Clone study* and the ladder's note (QR-13); a study made over a model solved in one step takes `numerics.continuation: none`, kept when its model changes (RUL-8.32-5), so WP8.17's first study does too; a model is made from the Library, and one no study uses stands in the tree only while selected (RUL-8.32-4); the setting *library_folder*; a tree node's `stale` and `app:dialog`, plugin interface version 0; and the browser tests' and the kit's project `shared`. REV-p961-3 is closed.
 - **WP8.28 — Study's runs and setup.** Delivered 22 December 2026, [the plan](wp8.28-studys-runs-and-setup.md). Live: `ProjectRuns.sweep_points`, a sweep's points from its folder, `api.results.manifest_differences` and `ProjectStudies.preflight`, what a run builds, reuses and took last time, are the library's reads behind the screens, so WP8.29's sweep form and its estimate read a sweep and a run to come through them (QR-13); `gui/web/runs.py:queue_points` queues chosen points of a sweep on disk, by wave, and `queue_sweep` is written over it, so a new kind of sweep needs no action of its own (WB-140); a run record is read through `gui/web/study.py:record_of` alone, once while its file stands; a sweep opened is read again as each point lands, which WP8.15 measures; a table scene's `levels`, `opens` and `fold`, `pace_ms` and `fit`, its columns dragged to resize in every shared table (WB-143; RUL-8.28-6), a form note's `quiet` and a `multi` field's `columns`, plugin interface version 0; a form table's labels stand above their boxes in a pane under 280 px (WB-82). REV-8.10-5 and REV-8.28-1 are fixed; REV-8.28-2 to REV-8.28-7 are open, REV-8.28-3 WP8.15's and REV-8.28-6 WP8.16's.
 - **WP8.29 — The sweep's generators and the cluster script.** Delivered 23 December 2026, [the plan](wp8.29-the-sweeps-generators-and-the-cluster-script.md). Live: an axis's `generate:`, `sample:` and `csv:`, read through `load_sweep`, whose `read_linked=False` reads a sweep whose CSV is gone, and written through `Axis.written`; `SweepDocument.imported`, `sweep.estimate.estimate` and `words`, `ProjectRuns.stage_times` and `sweep.cluster`'s `slurm` and `shell` are the library's reads behind the command line and Sweep (QR-13), so a later screen that times or scripts a sweep calls them; each point of a sample is one warm-start component, so a sample is one wave (RUL-8.29-1), and *Points* draws samples of any count, which WP8.15 measures; the points recorded for seed 7 hold SciPy's engines, a miss put to the author as a VER-62 miss is (criterion 18); a run record's `built_seconds`, the time a stage taken from the store took to build; the workbench's follow watches a linked CSV wherever it lies; a form table's field with no column named by its own label, and a served form's `tips`, plugin interface version 0, which draws each explanation behind an (i) symbol and stands names above their boxes under 400 px. Sweep alone sets `tips`: REV-8.29-1's chore, right after the merge, gives every form both rules and removes it (RUL-8.29-5, RUL-8.29-6; RUL-p801-5), and settles REV-8.26-3's label rule.
-- **WP8.15 — The performance package** (WB-23, WB-146, WB-147; REV-258, REV-8.28-3; RUL-P8.3-7; RUL-8.15-1 to
-  RUL-8.15-4), [the plan](wp8.15-the-performance-package.md). The speed marks on every (r, z) view; on the T4, the
-  control, then the map and the charge map's redraw. The first read after start-up, and on a project with a sweep of
-  1,000 points, 50 studies and a sample of 5,000 points the reads of *Runs*, Sweep, the project map and *Points*,
-  measured and reported, gating nothing (RUL-8.15-1). That project's clear slow causes are fixed here, towards a start
-  within 10 s, a screen opened within 3 s and a change answered within 1 s; what still misses one is a review item
-  for WP8.16 (RUL-8.15-4). *Points* and Sweep's form show a large sweep's rows before its plan is known, which ends
-  the package's first part with a digest (REV-8.15-1). From the audit: a map's arrays sent
-  once, by their keys, and Continuum's marks on a topic of their own (criterion 16), every vtk.js object deleted, the
-  grid drawn as a texture, no array made per triangle, a hidden view's graphics context released past eight kept
-  alive (RUL-8.15-2), the molecule's text kept by its hash and frame, and Meso's pick and probe sending no grid. A
-  store cleaned by another program is followed by the mark it writes, and its folders by a setting (RUL-8.15-3).
+- **WP8.15 — The performance package.** Delivered 24 December 2026, [the plan](wp8.15-the-performance-package.md); its measure on the graphics card (criterion 7) is open, one attempt refused and one left (REV-258). Live: every array of an `Arrays` answer carries a key, and `Source` names the keys it holds, so a view that reads through it is sent no array twice (criterion 16); a view kind that draws on a graphics context gives its handle `rest` and `wake`, plugin interface version 0, or stays outside the eight kept alive (WB-146); a store's file `cleaned` and the topic `frame:store`, which every screen that says what is built listens on (WB-147); served reads work one at a time through `gui/web/turn.py`, so long work beside the page calls `TURN.make_way` between its steps; `outline_plan` lists a sweep's points before its plan is known, and a write or a script waits for the whole check (REV-8.15-1); a kept answer is dropped by the stamps of what it depends on, each held by VER-124 (k) to (r). The close runs `frames.cjs`'s marks `bytes`, `redraw`, `cold`, `control` and `big` again, on the kept projects `fine` and `big`. The big project meets RUL-8.15-4's targets but for one change in twenty on the project map (REV-8.15-2, WP8.16's).
 - **WP8.16 — The audit and polish** (QR-16; WB-52; REV-269, REV-274's point 5, REV-8.06-1, REV-8.06-3, REV-8.21-1,
-  REV-8.21-2, REV-8.28-6). The audit
+  REV-8.21-2, REV-8.28-6, REV-8.15-2). The audit
   marks on the whole workbench; the wording; the digests' wishes; the ledger walked, each line fixed or ruled
   (criterion 14).
 - **WP8.17 — The guided route and the full guide** (FR-36; REV-240's safeguards, REV-241's PQR, REV-242's point 2,
@@ -325,9 +314,20 @@ The trial's seventeen marks, K1 to K11, C1 to C3 and P1 to P3, are [as registere
    follows within 100 ms (P2); Mol* and a 3D view are built once through a move (P1, P3), at each package that
    draws an (r, z) view and WP8.15 the whole (RUL-P8.3-7). Predicted from WP8.02: 0.6 s, 81 ms (the drag alone
    97 ms), 108 ms and 48 ms.
+
+   > **Outcome (WP8.15) — met on every view in software.** On 108,052 to 438,776 triangles a map first draws in 0.5 to
+   > 1.9 s, the slowest the first page of a fresh server; the drag and the zoom together take 47 ms, a typed cut 83 ms
+   > and a vertex 31 ms, each at the 95th percentile, and Mol* and the 3D view are built once. The slowest pan and zoom
+   > is Analysis's, 62 ms ([the audit](../../design/audit/wp8.15.json), `after`).
 7. **Speed on a Colab T4** (RUL-P8.3-7): the drag within 33 ms; the zoom within 33 ms where the empty page's
    is, else reported; the charge map's redraw within 200 ms (WB-23; REV-258) (WP8.15). Predicted: the drag
    passes; the zoom and the redraw unknown.
+
+   > **Outcome (WP8.15) — not measured.** Of the two attempts that WP8.15's D10 allows, Colab refused the first on 24
+   > December 2026, before anything was uploaded, and the second is still to be made. No speed on a card is known, so
+   > this is neither a pass nor a miss (REV-258). In software, on the same steps, the drag takes 30 ms and the zoom
+   > 47 ms where the empty page's takes 32, and the charge map's redraw 105 ms at the median and 1,184 ms at the 95th
+   > percentile ([the audit](../../design/audit/wp8.15.json), `after`).
 8. **Every number shown is the library's**: a probe, a cut, a table's and the pointer's value equal its read within
    10⁻¹² (C3), by `exact.py`, a probe's check that WP8.05 extends to a cut and a table and WP8.21 to the pointer's
    value, at each package that shows one; QR-13 by review.
@@ -357,6 +357,11 @@ The trial's seventeen marks, K1 to K11, C1 to C3 and P1 to P3, are [as registere
     > **Outcome (WP8.21) — the molecule's half passes, keyed on its framing, not its files.** A change of look renames
     > the colours' file, so the camera is kept while the scene's `framing` and the document's own `camera` node are
     > unchanged; VER-103 (w)'s two camera tests pass ([the plan](wp8.21-the-shared-views-second-pass.md), item 9).
+
+    > **Outcome (WP8.15) — the mesh's half passes.** On 108,052 triangles a probe reads 1,159 bytes where it read
+    > 2,281,491, and no scene; a part or a band picked reads the scene with no array the page holds, 35 kB in all. Meso's
+    > pick reads 26 kB for 1.06 MB, and Analysis's cut 35 kB for 141 kB
+    > ([the audit](../../design/audit/wp8.15.json), `bytes`).
 17. **Undo restores**: an undone edit restores the project file, the results file and each item's and each sweep's
     file byte for byte, and a redone one restores the edit; an input file the edit added stays (RUL-8.22-4), Tier 1
     (VER-111; WP8.22). Predicted: passes.

@@ -16,6 +16,9 @@ sources:
 - id: t4-results
   resource: docs/design/trial/results/t4.json
   title: The T4 run's results
+- id: wp8.15-plan
+  resource: docs/plans/phase-8/wp8.15-the-performance-package.md
+  title: WP8.15 plan, D10 and items 13 and 14
 generated:
   by: claude-code/0.8.0-alpha.10
   at: '2026-12-05T00:00:00Z'
@@ -63,12 +66,28 @@ of the upload. [verified][^run]
 - **The steps' times.** The driver's packages took 45 s, Chrome 21 s, and the trial's
   `frames.cjs` 177 s. [verified][^run]
 
+### A session refused
+
+`colab new --gpu T4` may answer "Allocation refused (precondition failed)", which its message puts down to too many
+active sessions, or a temporary usage or capacity limit. On 24 December 2026 it did, with one other session of the
+account active; which of the three it was is not known. The refusal comes before any upload and cost nothing that the
+balance shows. `colab usage` prints the count of active assignments, so it is worth a look before a run. `colab.sh`
+then writes `failed_at: "session"` and exits 0. [verified][^refused]
+
+### The rebuilt workbench's pack
+
+`colab.sh --workbench` sends the real server, since a click on it is a write, which a frozen page cannot answer: the
+wheel, the kept scripts and two built projects, 85 MB in 29 parts. `NANOPNP_COLAB_DRY=1` runs the same pack in software
+from an empty folder, in about 2 minutes. It has not run on a card yet. [verified][^refused]
+
 ### What it costs
 
 `colab usage` and a `colab run --gpu T4` of a tiny script cost nothing that the balance shows: 7 s,
 and 600.00 units before and after. The measured run took about 5 minutes and 0.03 compute units
 (600.00 before, 599.97 after), and left no assignment. [verified][^run]
 
+[^refused]: WP8.15's first attempt and its dry run, 24 December 2026: items 13 and 14 of
+    `docs/plans/phase-8/wp8.15-the-performance-package.md`; REV-258.
 [^run]: WP8.01's T4 run of 5 December 2026 from the claude.ai cloud host: `colab.sh
     spikes/wp8.01/host/static` at `84cdc81`, exit 0, its results in
     `docs/design/trial/results/t4.json` and item 9's Outcome in
