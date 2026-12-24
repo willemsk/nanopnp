@@ -185,8 +185,8 @@ def _bias_text(bias_V: float | None) -> str:
 
 
 UNKNOWN_DEVIATIONS = (
-    "The run's manifest is missing or does not count the deviations, so a switch may be away from "
-    "the validated default."
+    "The run's manifest is missing or does not count the deviations. It is not known whether a "
+    "switch is away from the validated default."
 )
 """The line shown for a run whose manifest does not count its deviations."""
 
@@ -886,10 +886,10 @@ def _shown_unit(key: str) -> tuple[str, float]:
 
 
 def _axis_words(axis: str) -> tuple[str, float]:
-    # An axis's title and the factor of its values from SI: ``bias (mV)`` for a case path.
-    key = axis.rpartition(".")[2]
-    unit, factor = _shown_unit(key)
-    name = recorded_name(key)
+    # An axis's title, a case path's label, and the factor of its values from SI: ``bias (mV)``.
+    unit, factor = _shown_unit(axis)
+    label = label_of(axis)
+    name = f"{label[:1].lower()}{label[1:]}" if "." in axis else recorded_name(axis)
     return f"{name} ({unit})" if unit else name, factor
 
 

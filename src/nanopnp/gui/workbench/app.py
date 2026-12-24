@@ -336,7 +336,7 @@ async def _body(request: Request) -> tuple[dict[str, object], FormData | None] |
             form = await request.form(max_files=UPLOADS_MOST, max_fields=1)
         except HTTPException as error:
             return (
-                f"A write's files could not be read: {error.detail}. A write takes one part "
+                f"The files of a write were not read: {error.detail}. A write takes one part "
                 f"named values, its JSON object, and at most {UPLOADS_MOST} files."
             )
         text = form.get("values")

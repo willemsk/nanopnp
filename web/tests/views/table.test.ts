@@ -207,6 +207,17 @@ test("test_ver103_x_a_tables_copy_csv_holds_its_columns_and_quotes_a_field_as_rf
   expect(text.endsWith("\r\n")).toBe(true);
 });
 
+test("test_ver103_x_a_tables_copy_csv_writes_a_number_as_a_spreadsheet_reads_it", async () => {
+  // A U+2212 or a raised power of ten is read as text, so a column of a sweep's bias would not add up.
+  const found = structuredClone(sceneOf("table"));
+  const said = ["\u22120.1", "10\u207b\u2078", "\u22122.5\u2009\u00d7\u200910\u207b\u00b9\u2070", "\u22122.5\u202fpm"];
+  for (const [at, text] of said.entries()) found.rows[at][MEANING] = text;
+  answers["gallery/table"] = found;
+  const view = await table("table");
+  const rows = csvRows(await copied(view, "copy-csv")).slice(1);
+  expect(rows.slice(0, 4).map((row) => row[MEANING])).toEqual(["-0.1", "1e-8", "-2.5e-10", said[3]]);
+});
+
 test("test_ver103_x_a_tables_copy_latex_escapes_latexs_special_characters_outside_dollars", async () => {
   const view = await table("table");
   const scene = sceneOf("table");

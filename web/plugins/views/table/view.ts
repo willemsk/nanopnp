@@ -23,7 +23,7 @@
 
 import type { TableScene } from "../../../src/scenes";
 import type { ViewContext, ViewHandle, WorkbenchApi } from "../../../src/workbench-api";
-import { copyButton, copyText, csv, frame, readout, rules, strip, tabular } from "../chrome";
+import { copyButton, copyText, csv, frame, readout, rules, strip, tabular, typedText } from "../chrome";
 import { sentence } from "../sentence";
 import { Source } from "../source";
 import { reasonOf } from "../words";
@@ -291,21 +291,6 @@ function numberCell(cell: HTMLElement, text: string, field: string, label: strin
   box.setAttribute("aria-label", label);
   cell.append(box);
   return cell;
-}
-
-const RAISED = "\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079";
-/**
- * A number cell's text as it is sent. The cell shows a number as the workbench writes it, `−2.5 × 10⁻¹`; a reader
- * parses ASCII, so its U+2212 is sent as U+002D and a raised power of ten as `e` notation, `-2.5e-1`.
- */
-function typedText(text: string): string {
-  return text
-    .replace(/\u2212/g, "-")
-    .replace(
-      /(?:([0-9.]+)\s*\u00d7\s*)?10(\u207b?)([\u2070\u00b9\u00b2\u00b3\u2074-\u2079]+)/g,
-      (_whole, mantissa: string | undefined, minus: string, digits: string) =>
-        `${mantissa ?? "1"}e${minus ? "-" : ""}${[...digits].map((digit) => RAISED.indexOf(digit)).join("")}`,
-    );
 }
 
 /** A number cell's box, where the element is one. */

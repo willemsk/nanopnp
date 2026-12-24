@@ -467,7 +467,7 @@ def _valid(values: Mapping[str, object], where: str, *, project: bool) -> dict[s
             kept[str(key)] = cast("JsonValue", value)
             continue
         if setting is None or (project and not setting.per_project):
-            logger.warning("%s: %r is ignored, as it is no setting here.", where, key)
+            logger.warning("%s: %s is ignored, as it is no setting here.", where, key)
             continue
         try:
             kept[setting.id] = setting.validate(value)

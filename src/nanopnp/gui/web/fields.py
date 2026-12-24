@@ -217,6 +217,8 @@ def label_of(path: str) -> str:
     held = FIELDS.get(parent)
     if held is not None and held.kind == "materials":
         return f"{held.label}, {last}"
+    if path.startswith("inputs.") and path.removeprefix("inputs.") in INPUT_BLOCKS:
+        return INPUT_BLOCKS[path.removeprefix("inputs.")]
     head, _, block = parent.partition(".")
     if head == "inputs" and block in INPUT_BLOCKS:
         return f"{INPUT_BLOCKS[block]} {INPUT_LEAVES.get(last, last.replace('_', ' '))}"

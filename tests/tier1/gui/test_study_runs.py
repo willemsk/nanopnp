@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -124,6 +125,24 @@ def test_ver44_the_unfolded_run_names_each_silence_and_what_closed_each_rung() -
     drawing = convergence_chart(served.convergence).json()
     assert (drawing["series"], drawing["bands"]) == ([], [])
     assert "read from the store" in drawing["notes"][0]
+
+
+@pytest.mark.parametrize(
+    ("tolerance", "update", "last"),
+    [
+        (math.nan, 1e-9, "10⁻⁹ > nan"),
+        (1e-8, math.nan, "nan > 10⁻⁸"),
+        (1e-8, math.inf, "inf > 10⁻⁸"),
+    ],
+)
+def test_ver44_a_rung_with_no_tolerance_or_a_diverged_update_still_reads(
+    tolerance: float, update: float, last: str
+) -> None:
+    # An older record's rung with no tolerance, or a step that diverged, would shut the view.
+    model = ConvergenceModel()
+    model.rung("bias 0.1 V", 2, 0, 1, True, tolerance)
+    model.step(1, 1e-3, update, 1.0, 1, False)
+    assert rung_rows(model)[0]["last"] == last
 
 
 class _Feed:

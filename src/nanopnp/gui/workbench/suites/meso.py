@@ -1686,7 +1686,7 @@ class _MesoForm(_Form):
             help="The new continuum model supplies the edited outline.",
         )
         saving = (
-            "The loop would not load: correct it first."
+            "The outline does not load. Correct it first."
             if editor.problem is not None
             else None
             if editor.changed
