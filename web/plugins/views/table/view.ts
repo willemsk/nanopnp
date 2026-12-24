@@ -23,7 +23,7 @@
 
 import type { TableScene } from "../../../src/scenes";
 import type { ViewContext, ViewHandle, WorkbenchApi } from "../../../src/workbench-api";
-import { copyButton, copyText, csv, frame, readout, rules, strip, tabular, typedText } from "../chrome";
+import { copyButton, copyText, csv, exportMenu, frame, readout, rules, strip, tabular, typedText } from "../chrome";
 import { sentence } from "../sentence";
 import { Source } from "../source";
 import { reasonOf } from "../words";
@@ -621,26 +621,28 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   // The rows' texts as shown: the order the sort gives, the rows the filter keeps and no fold hides.
   const shownTexts = (): string[][] => shownRows().map((at) => sheet?.scene.rows[at] ?? []);
   const tools = strip("Table tools", [
-    {
-      id: "copy-csv",
-      icon: "copy-csv",
-      label: "Copy CSV",
-      hint: "the rows shown, their mathematics as written",
-      run: (button) =>
-        void copyText(
-          sheet === null
-            ? ""
-            : csv([sheet.scene.columns, ...shownTexts().map((row) => row.map((text) => text.replaceAll("$", "")))]),
-          button,
-        ),
-    },
-    {
-      id: "copy-latex",
-      icon: "copy-latex",
-      label: "Copy LaTeX",
-      hint: "the rows shown as LaTeX's tabular",
-      run: (button) => void copyText(sheet === null ? "" : tabular(sheet.scene.columns, shownTexts()), button),
-    },
+    exportMenu([
+      {
+        id: "copy-csv",
+        icon: "copy-csv",
+        label: "Copy CSV",
+        hint: "the rows shown, their mathematics as written",
+        run: (button) =>
+          void copyText(
+            sheet === null
+              ? ""
+              : csv([sheet.scene.columns, ...shownTexts().map((row) => row.map((text) => text.replaceAll("$", "")))]),
+            button,
+          ),
+      },
+      {
+        id: "copy-latex",
+        icon: "copy-latex",
+        label: "Copy LaTeX",
+        hint: "the rows shown as LaTeX's tabular",
+        run: (button) => void copyText(sheet === null ? "" : tabular(sheet.scene.columns, shownTexts()), button),
+      },
+    ]),
   ]);
   tools.enable(false);
   const bar = document.createElement("div");

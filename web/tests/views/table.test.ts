@@ -1,12 +1,12 @@
-// VER-103 (m), (v), (x), (z) and (aa), on the page's side: the shared table over the gallery's recorded scenes.
+// VER-103 (m), (v), (x), (z) and (aa) and VER-125 (i), on the page's side: the shared table over the gallery's recorded scenes.
 
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { commands, userEvent } from "vitest/browser";
 import type { TableScene } from "../../src/scenes";
 import { type Answers, answersOf } from "../answers";
-import { aim, drag, press } from "../browser";
+import { aim, clipboard, drag, press } from "../browser";
 import { type Mounted, mountView } from "../mount";
-import { all, copied, csvRows, eventually, latex, one, pointerAway, probeOf as probe } from "./helpers";
+import { all, copied, csvRows, eventually, latex, one, pointerAway, probeOf as probe, walkExports } from "./helpers";
 
 const MARKS = "gallery:marks";
 const MEANING = 1;
@@ -228,6 +228,17 @@ test("test_ver103_x_a_tables_copy_latex_escapes_latexs_special_characters_outsid
     `$q$ & a, "b" \\_\\textasciicircum{}\\textasciitilde{}\\textbackslash{}\\{\\} & ${special[2]} & ${special[3]} \\\\`,
   );
   expect(lines.slice(3, -1)).toEqual(scene.rows.map((cells) => `${cells.map(latex).join(" & ")} \\\\`));
+});
+
+test("test_ver125_i_a_tables_copies_open_from_export_by_the_keys_and_by_enter_copy", async () => {
+  const view = await table("table");
+  await walkExports(view, ["Copy CSV", "Copy LaTeX"]);
+  const held = clipboard();
+  await userEvent.keyboard("{Enter}{Enter}");
+  await eventually(() => csvRows(held.text)).toEqual([sceneOf("table").columns, ...sceneOf("table").rows.map(plain)]);
+  // Closed by the copy, it says *Copied* at its button, which holds the focus.
+  expect(document.activeElement).toBe(one(view, "button[data-tool='export']"));
+  await eventually(() => document.querySelector(".np-views-tooltip:not([hidden])")?.textContent).toBe("Copied");
 });
 
 // -- (z), rows under rows, a long table's window, and a view's pace -------------------------------------------------
