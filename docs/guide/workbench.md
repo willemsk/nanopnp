@@ -615,7 +615,8 @@ to add more.
   colour scale, as their difference with the fluid's outline, or as their relative difference in
   percent. The relative difference divides by the first run's magnitude, or by a floor where that is
   smaller: a thousandth of its largest magnitude unless you type one in the form's *Floor*. A
-  difference is drawn as cells, small over the pore and larger in the reservoirs. Choose the
+  difference is drawn as cells, small over the pore and larger in the reservoirs. Its colours are
+  centred on zero, so the middle colour means no change, unless you type a range. Choose the
   drawing in the view's strip or the group's form; the open views redraw at once. The comparison's
   form tables *Numbers*: each number both runs record and each ion's current, with
   their difference and its share of the first run's value.

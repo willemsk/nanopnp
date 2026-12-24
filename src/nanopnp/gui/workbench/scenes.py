@@ -1273,12 +1273,12 @@ def difference(  # noqa: PLR0913 - each part of the map is a keyword of its own
     The values are :func:`~nanopnp.post.fields.field_difference_at`'s at the centres of the cells
     that :func:`~nanopnp.plot.data.difference_grid` gives, ``cells`` of them over the close-up of
     both pores and larger ones beyond it, in the display unit; the head's window is the close-up.
-    The bar is :func:`field`'s over the close-up's cells, which are of one size, marked at each end
-    that a cell of the whole box lies past, and the first run's fluid is outlined.
+    The bar is centred on zero whatever the values' signs and reaches the 99th percentile of the
+    sizes in the close-up's cells, which are of one size, unless a range is typed; it is marked
+    at each end that a cell of the whole box lies past, and the first run's fluid is outlined.
 
     Where ``relative``, the values are the difference over the first's magnitude, never under
-    ``floor`` (SI; None takes the library's share of the largest), in percent, on a diverging
-    bar over the 99th percentile of the close-up's sizes unless a range is typed.
+    ``floor`` (SI; None takes the library's share of the largest), in percent.
     """
     import numpy as np
 
@@ -1296,7 +1296,6 @@ def difference(  # noqa: PLR0913 - each part of the map is a keyword of its own
         finite = near[np.isfinite(near)]
         reach = float(np.percentile(np.abs(finite), RELATIVE_PERCENTILE)) if finite.size else 0.0
         typed = chosen.typed or ((-reach, reach) if reach > 0.0 else None)
-        nodal = (-reach, reach)
         name = f"{field_title(quantity, names)}, second less first over first"
         floor_text = look.text(used * factor, unit)
         unit = "%"
@@ -1308,11 +1307,12 @@ def difference(  # noqa: PLR0913 - each part of the map is a keyword of its own
     else:
         shown = np.asarray(found.difference, dtype=np.float64) * factor
         near = in_window(shown, found.r_nm, found.z_nm, window)
-        finite = near[np.isfinite(near)]
-        nodal = (float(finite.min()), float(finite.max())) if finite.size else (0.0, 0.0)
         typed = chosen.typed
         name = f"{field_title(quantity, names)}, second less first"
-    scale = map_scale(near, nodal, typed=typed, kind=chosen.scale, width=chosen.width)
+    # Centred on zero whatever the values' signs (RUL-8.16-16; WB-53), so no nodal range is read.
+    scale = map_scale(
+        near, (0.0, 0.0), typed=typed, kind=chosen.scale, width=chosen.width, centred=True
+    )
     light = map_palette(scale.signed, chosen.palette, look.positive)
     arrays: dict[str, Any] = {
         "field.r": np.asarray(grid.r_edges_nm, dtype=np.float32),

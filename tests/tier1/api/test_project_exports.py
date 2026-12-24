@@ -254,9 +254,11 @@ def test_ver125_d_a_saved_difference_holds_the_fluids_overlap_in_the_close_ups_c
     spacing = np.sqrt((window[1] - window[0]) * (window[3] - window[2]) / 250_000)
     assert r_edges[1] - r_edges[0] == pytest.approx(spacing, rel=0.02)
     limits: list[tuple[float, float]] = []
+    colours: list[object] = []
 
     def drawn(*args: object, **given: object) -> object:
         limits.append(cast("tuple[float, float]", given["limits"]))
+        colours.append(given["cmap"])
         return map_figure(*args, **given)  # type: ignore[arg-type]
 
     monkeypatch.setattr(exports, "map_figure", drawn)
@@ -267,6 +269,19 @@ def test_ver125_d_a_saved_difference_holds_the_fluids_overlap_in_the_close_ups_c
     near = shown[(grid_r < window[1]) & (grid_z > window[2]) & (grid_z < window[3])]
     reach = float(np.percentile(np.abs(near[np.isfinite(near)]), 99.0))
     assert limits == [pytest.approx((-reach, reach), rel=1e-12)]
+    assert colours == ["RdBu_r"]
+    # A range typed on the group is kept, with no middle colour at a value that is not zero.
+    held = grouped.results.read()
+    typed = [
+        each.model_copy(update={"range": (0.001, 0.002)}) if each.id == f"pair-{view}" else each
+        for each in held.plot_groups
+    ]
+    grouped.results.write(held.model_copy(update={"plot_groups": typed}))
+    grouped.results.export_figure(f"pair-{view}", tmp_path / f"pair-{view}.png")
+    grouped.results.write(held)
+    per = 100.0 if view == "relative" else factor
+    assert limits[1] == pytest.approx((0.001 * per, 0.002 * per), rel=1e-12)
+    assert colours[1] == "viridis"
 
 
 def _png_width(path: Path) -> int:

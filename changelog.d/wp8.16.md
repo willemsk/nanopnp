@@ -1,5 +1,5 @@
 WP8.16: the audit and polish (FR-31, FR-35's NOTE; QR-13, QR-16; VER-125, new, and VER-88 (e); WB-52, WB-78, WB-112,
-WB-148 to WB-150; the Phase 8 plan's criteria 4, 11 and 14; RUL-8.16-1 to RUL-8.16-15). Every text of the workbench is
+WB-148 to WB-150; the Phase 8 plan's criteria 4, 11 and 14; RUL-8.16-1 to RUL-8.16-16). Every text of the workbench is
 read against one set of rules, a *Units* setting shows every number and box in natural units or SI, and every screen is
 measured for accessibility. The [plan](../docs/plans/phase-8/wp8.16-the-audit-and-polish.md) records the work, and
 [the audit](../docs/design/audit/wp8.16.json) the measures. No `pdflatex` was at hand, so no copied table was compiled.
@@ -25,6 +25,9 @@ measured for accessibility. The [plan](../docs/plans/phase-8/wp8.16-the-audit-an
     colour.
   - A difference of two runs covers the whole region that both fluids share, not the pore's close-up alone, on the map
     and in the figure and the data a project saves.
+  - The colours of a difference of two runs are always centred on zero and reach as far as the values near the pore, on
+    the map and in a saved figure. A range you type is kept, and a saved figure draws one that does not cross zero in the
+    colours of a map of one sign, as the map does.
   - A plot's axis writes powers of ten and every digit, where it wrote `10k` or `15,000`.
   - In *Molecular*, *Save prepared structure* stands beside *Build* in the footer, in view however far the form is
     scrolled.

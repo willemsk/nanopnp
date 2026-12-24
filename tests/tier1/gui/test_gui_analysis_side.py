@@ -20,6 +20,7 @@ from nanopnp.api.project import Project
 from nanopnp.api.project.results import ProjectResults
 from nanopnp.api.results import RunData, quantity_differences
 from nanopnp.core.errors import InvalidValueError
+from nanopnp.gui.geometry import lookup_table
 from nanopnp.gui.web.analysis import (
     MAP_CELLS,
     AnalysisModel,
@@ -810,15 +811,47 @@ def test_ver125_d_a_difference_is_drawn_over_the_fluids_overlap_in_the_close_ups
     values = np.asarray(drawn.arrays["field.values"], dtype=np.float64)
     near = values[(grid_r < window[1]) & (grid_z > window[2]) & (grid_z < window[3])]
     near, whole = (each[np.isfinite(each)] for each in (near, values))
-    if view == "relative" or near.min() < 0.0 < near.max():
-        reach = float(np.percentile(np.abs(near), 99.0))
-        ends = (-reach, reach)
-    else:
-        ends = (float(near.min()), float(near.max()))
+    # The difference keeps one sign over the close-up: coloured from its lowest value to its
+    # highest, a run that changed nothing there and one that changed much look alike.
+    assert not near.min() < 0.0 < near.max()
+    reach = float(np.percentile(np.abs(near), 99.0))
     bar = drawn.head["bars"]["field"]
-    assert (bar["low"], bar["high"]) == pytest.approx(ends, rel=1e-6)
+    assert (bar["low"], bar["high"]) == pytest.approx((-reach, reach), rel=1e-6)
+    assert np.array_equal(drawn.arrays[bar["light"]], lookup_table("diverging_r"))
     beyond = [bool((whole < bar["low"]).any()), bool((whole > bar["high"]).any())]
     assert list(bar["clipped_ends"]) == beyond and any(beyond)
+
+
+def test_ver125_d_a_difference_is_centred_on_zero_in_both_units_and_keeps_a_typed_range(
+    bench: Bench,
+) -> None:
+    # One centred under Natural alone changes its colours when the units shown change; a typed
+    # range widened to the centred one draws other colours than the user asked for.
+    _compared(bench, "difference")
+    results = bench.results()
+    group = next(g for g in results.plot_groups if g.id == "tube-bias")
+    assert isinstance(group, MapGroup)
+    turned = group.model_copy(update={"quantity": "c_Na+_mol_m3"})
+    write_results(
+        bench.project.root,
+        results.model_copy(
+            update={"plot_groups": [turned if g is group else g for g in results.plot_groups]}
+        ),
+    )
+    bars = []
+    for units in ("natural", "si"):
+        context = replace(bench.context(), look=replace(bench.context().look, units=units))
+        drawn = bench.side.map(context, "tube-bias")
+        bar = drawn.head["bars"]["field"]
+        assert bar["low"] == -bar["high"] < 0.0
+        assert np.array_equal(drawn.arrays[bar["light"]], lookup_table("diverging_r"))
+        bars.append(bar["high"])
+        typed = {"field.low": "0.001", "field.high": "0.002", "field.unit": bar["unit"]}
+        kept = bench.side.map(context, "tube-bias", **typed)
+        bar = kept.head["bars"]["field"]
+        assert (bar["low"], bar["high"]) == (0.001, 0.002)
+        assert np.array_equal(kept.arrays[bar["light"]], lookup_table("viridis"))
+    assert bars[1] == pytest.approx(1000.0 * bars[0], rel=1e-12)
 
 
 def _marked(

@@ -1,24 +1,25 @@
 # WP8.16 — The audit and polish
 
-**Status: built, 24 December 2026; the digest's marks (item 28) are awaited.** The author merged the plan's pull
+**Status: delivered, 24 December 2026.** The author merged the plan's pull
 request, #1056, on 24 December 2026. Written by Fable 5.2 at high, for the package's signals: its entry
 in the phase plan left more than three choices open. One helper drafted and finished it, resumed three times with the
 author's answers. Lanes where they pay and a stack of linked pull requests, the author's answers before planning
 (RUL-p722-1; RUL-p986-1). Inherits the Phase 8 plan's entry, its criteria 4, 11 and 14, [the ledger](audit-ledger.md),
 and the review items REV-269, REV-274's point 5, REV-261's minus, REV-8.06-1, REV-8.06-3, REV-8.12-4, REV-8.15-2,
 REV-8.21-1, REV-8.21-2, REV-8.28-6, REV-p801-3 and REV-p801-4. Its rulings are
-[RUL-8.16-1 to RUL-8.16-15](../../../specification/history/wp8.16-the-audit-and-polish.md). Its review reported 14
+[RUL-8.16-1 to RUL-8.16-16](../../../specification/history/wp8.16-the-audit-and-polish.md). Its review reported 14
 findings, all fixed on Opus 5.6 at high ([the report](../../code_reviews/wp8.16.md)).
 
-**Built.** Every text of the workbench is read against the eight rules, and VER-88 (e) and the kit's mark `words` hold
+**Delivered.** Every text of the workbench is read against the eight rules, and VER-88 (e) and the kit's mark `words` hold
 them; a message names a field by its label (WB-78). A plot's and a table's copies stand under *Export* (WB-112), a build
 tool's form ends with *Record* (WB-148), and *Units* shows every number and box in natural units or SI (WB-149). A
-difference of two runs covers both fluids, finely over the pore (RUL-8.16-9), and a solved map says the value under the
+difference of two runs covers both fluids, finely over the pore and centred on zero (RUL-8.16-9, RUL-8.16-16), and a solved map says the value under the
 pointer (WB-150). VER-125 (a) to (p) hold in the files under *Verification*. The 203 states meet every mark of criterion 4
 ([the audit](../../design/audit/wp8.16.json); [the criteria](../../design/audit/wp8.16-criteria.md)), and the ledger's 125
-lines hold ([the walk](../../design/audit/wp8.16-ledger.md)). Every review item of the status line is
-fixed but one. Live: what the [phase plan](phase-8-the-workbench-rebuilt.md)'s entry lists. Open:
-REV-8.15-2 (WP8.19's), REV-8.16-2 (Phase 8's) and REV-8.16-3 (a chore's).
+lines hold ([the walk](../../design/audit/wp8.16-ledger.md)). The digest's 15 cards are kept but
+one, whose change is built ([the record](../../design/reviews/2026-12-24-polish.md)). Every review item of the status line
+is fixed but one. Live: what the [phase plan](phase-8-the-workbench-rebuilt.md)'s entry lists. Open: REV-8.15-2
+(WP8.19's), REV-8.16-2 (Phase 8's), REV-8.16-3 (a chore's) and REV-8.16-4, on customising plots (the author's).
 
 This plan executes the [Phase 8 plan](phase-8-the-workbench-rebuilt.md)'s WP8.16 entry, which this plan's commit
 rewrites for the Units setting. `SPECIFICATION.md` governs; every identifier here is a pointer into it, and where they
@@ -556,7 +557,11 @@ RUL-8.16-12). They take the next free numbers, so no other item's number moves.
 > **Outcome — a difference's colours turn on the close-up.** `map_scale` centres a bar on zero only where the values cross
 > it, and since item 14 those values are the close-up's. The charged tube's difference of potential over two biases is
 > below zero throughout it, −98.94 to −1.059 mV, and 0.015 mV above zero in the reservoir alone, so its map is drawn in
-> viridis where it was blue to red. The digest's card `difference` asks the author which a difference should take.
+> viridis where it was blue to red. The digest's card `difference` asked the author which a difference should take, and
+> the author marked it `change`: a difference is always centred on zero (RUL-8.16-16). `map_scale` takes `centred` for
+> it, on the map and in the saved figure, so the example runs from −98.67 to 98.67 mV. The saved figure had stayed
+> centred, so the two had differed since item 14. They still give a sign opposite colours by default, blue for a
+> positive value on the map and red in the figure, on every map (REV-p973-1).
 
 > **Outcome — item 30, not run through LaTeX.** No `pdflatex` stands in the build's environment, so no copied table was
 > compiled. `latex.ts` holds a command for each sign that the texts of `src/nanopnp/` and the recorded answers write, and
@@ -597,7 +602,7 @@ RUL-8.16-12). They take the next free numbers, so no other item's number moves.
 - [x] 27. The records: each review item of the status line closed or carried, `changelog.d/wp8.16.md`,
   `docs/guide/workbench.md`, `docs/design/workbench.md`'s tools, the phase plan's entry and this plan's Outcomes;
   done when the code and review say so. **Executor:** main
-- [ ] 28. The digest (`/np-gui publish`) (D12); done when its marks are collected. **Executor:** main
+- [x] 28. The digest (`/np-gui publish`) (D12); done when its marks are collected. **Executor:** main
 
 ### Verification
 
@@ -610,7 +615,7 @@ tolerance, 10⁻¹² relative, is criterion 8's; a concentration's factor is exa
 | `tests/tier1/validation/test_error_base.py` | 1 | VER-88 (e) | A package written to `tmp_path`, one text a site and rule, each found at its line; the installed package gives none |
 | `tests/tier1/core/test_si_units.py`, new | 1 | VER-125 (e) | `in_si` called; 1000 and `ELEMENTARY_CHARGE` × 10²⁷ written by hand |
 | `tests/tier1/gui/test_gui_study_side.py` | 1 | VER-125 (a), (f), (h) | `plain` on a message built from each dotted path of `case_fields()`; the labels of `label_of`; a `Refusal` built with two lines. The forms of the state `solved`; a study written with an expression, one with a sweep of each form, and a continuum model written to expose an analyte's charge |
-| `tests/tier1/gui/test_gui_scenes.py` | 1 | VER-125 (b), (f), (h) | Models and looks built in the test; texts written by hand; `scenes.py:_number` through `colours_of` |
+| `tests/tier1/gui/test_gui_scenes.py` | 1 | VER-125 (b), (d), (f), (h) | Models and looks built in the test; texts written by hand; `scenes.py:_number` through `colours_of` |
 | `tests/tier1/gui/test_gui_{molecular,meso,continuum}_side.py` | 1 | VER-125 (c), (f), (g), (h) | The states `charged-tube` and `pore` that each file boots; the stage's `Artefact.summary` read from the store; the natural answer times the factor; the level the server holds |
 | `tests/tier1/gui/test_gui_analysis_side.py` | 1 | VER-125 (d), (g), (h) | The state `solved`; `fluid_box_nm` of the two runs; the natural answer times 1000 |
 | `tests/tier1/api/test_project_exports.py` | 1 | VER-125 (d) | The file's `grouped` project, its `pair-difference` group saved; `fluid_box_nm` of the two runs |
