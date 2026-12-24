@@ -6,7 +6,7 @@
    "fields": [],
    "tables": [],
    "actions": [
-    {"id": "build", "label": "Build molecular model", "icon": null, "symbol": null, "primary": true, "held": "Name a structure file first.", "field": null, "confirm": null, "command": null, "args": null}
+    {"id": "build", "label": "Build molecular model", "icon": null, "symbol": null, "primary": true, "beside": false, "held": "Name a structure file first.", "field": null, "confirm": null, "command": null, "args": null}
    ],
    "folds": false,
    "folded": false
@@ -119,7 +119,7 @@
    ],
    "tables": [],
    "actions": [
-    {"id": "add-edit", "label": "Add edit", "icon": null, "symbol": null, "primary": false, "held": "Name a structure file first.", "field": null, "confirm": null, "command": null, "args": null}
+    {"id": "add-edit", "label": "Add edit", "icon": null, "symbol": null, "primary": false, "beside": false, "held": "Name a structure file first.", "field": null, "confirm": null, "command": null, "args": null}
    ],
    "folds": false,
    "folded": false

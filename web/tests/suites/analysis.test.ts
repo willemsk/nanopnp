@@ -27,6 +27,8 @@ beforeAll(async () => {
 });
 beforeEach(async () => {
   await page.fresh();
+  // The pointer rests on a map in some tests, which asks for the value there.
+  page.answers["analysis/value"] = () => ({ value: null, text: "no value here" });
   await commands.mouse([{ do: "move", x: 0, y: 0 }]);
   // The plugin holds how each group is drawn, which the test before may have changed.
   page.changed("analysis:results");
@@ -85,6 +87,7 @@ interface MapProbe {
   frames: number;
   linked: boolean;
   vertices: [number, number][];
+  readout: string;
   probes: { r_nm: number; z_nm: number }[];
 }
 const probe = <T = MapProbe>(view: string): T => page.probe(view) as T;
@@ -286,6 +289,23 @@ test("test_ver112_j_a_map_draws_its_surface_and_with_arrows_on_their_segments", 
   const arrows = headOf("u_z").layers.filter((each) => each.id === "arrows");
   expect(arrows).toMatchObject([{ kind: "lines", segments: true }]);
   expect(map("u_z").arrays["arrows.points"].values.length).toBeGreaterThan(0);
+});
+
+test("test_ver112_f_a_solved_map_says_the_value_under_the_pointer_after_its_place", async () => {
+  // The line said r and z alone (RUL-8.16-13). The value is the map's own by test_gui_analysis_side.py.
+  const asked: Record<string, unknown>[] = [];
+  page.answers["analysis/value"] = (query: Record<string, unknown>) => {
+    asked.push(query);
+    return { value: 0.0421, text: "42.1 mV" };
+  };
+  await select(POTENTIAL);
+  const view = await viewOf(POTENTIAL, "views:map");
+  await framed(view);
+  const canvas = await still(() => middle(first(".np-map", panel(view))));
+  await commands.mouse([{ do: "move", ...canvas }]);
+  await eventually(() => probe(view).readout).toMatch(/r = .+ nm, z = .+ nm, 42\.1 mV$/);
+  expect(asked.at(-1)).toMatchObject({ group: "potential" });
+  expect(page.errors).toEqual([]);
 });
 
 test("test_a_maps_streamlines_and_a_cut_between_two_points_show_and_its_dragged_end_is_written", {

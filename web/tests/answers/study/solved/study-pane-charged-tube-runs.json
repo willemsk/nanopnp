@@ -6,7 +6,7 @@
     {
      "id": "picked",
      "tone": "info",
-     "title": "Run 1, 24 Dec 14:54",
+     "title": "Run 1, 24 Dec 19:28",
      "lines": ["State: solved.", "Identifier: 000000000001."],
      "list": null,
      "terms": null,
@@ -37,8 +37,8 @@
      "unit": null,
      "reads": null,
      "choices": [
-      {"value": "point:charged-tube-000000000002:0", "label": "Sweep over bias, 24 Dec 14:54, point 1 of 2", "held": null},
-      {"value": "point:charged-tube-000000000002:1", "label": "Sweep over bias, 24 Dec 14:54, point 2 of 2", "held": null}
+      {"value": "point:charged-tube-000000000002:0", "label": "Sweep over bias, 24 Dec 19:28, point 1 of 2", "held": null},
+      {"value": "point:charged-tube-000000000002:1", "label": "Sweep over bias, 24 Dec 19:28, point 2 of 2", "held": null}
      ],
      "default": null,
      "changed": null,
@@ -63,13 +63,14 @@
    ],
    "tables": [],
    "actions": [
-    {"id": "run", "label": "Run study", "icon": null, "symbol": null, "primary": true, "held": null, "field": null, "confirm": null, "command": null, "args": null},
+    {"id": "run", "label": "Run study", "icon": null, "symbol": null, "primary": true, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null},
     {
      "id": "show-result",
      "label": "Show result",
      "icon": null,
      "symbol": null,
      "primary": false,
+     "beside": false,
      "held": null,
      "field": null,
      "confirm": null,
@@ -82,6 +83,7 @@
      "icon": null,
      "symbol": null,
      "primary": false,
+     "beside": false,
      "held": "Choose a run under Diff with.",
      "field": null,
      "confirm": null,

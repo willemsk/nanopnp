@@ -84,27 +84,49 @@ def _start_on(new_context: Callable[..., BrowserContext], served: Served, suite:
         context.close()
 
 
+IMPORTED = re.compile(r"""\bfrom\s*["'`]\./([\w-]+\.js)["'`]""")
+"""A module that a built chunk imports as it loads, beside it."""
+
+
+def _chunk_of(page: Page, served: Served, kind: str) -> set[str]:
+    # The chunk that the module of `views` loads for ``kind``, and the modules it imports.
+    def text(name: str) -> str:
+        answer = page.context.request.get(f"{served.origin}/plugins/views/{name}")
+        assert answer.ok, name
+        return answer.text()
+
+    named = re.search(rf"\b{kind}:\(\)=>import\([\"'`]\./([\w-]+\.js)[\"'`]\)", text("index.js"))
+    assert named is not None, kind
+    found, waiting = set[str](), {named[1]}
+    while waiting:
+        name = waiting.pop()
+        found.add(name)
+        waiting |= set(IMPORTED.findall(text(name))) - found
+    return found
+
+
+def _asked_of_views(asked: list[str]) -> set[str]:
+    paths = (urlsplit(url).path for url in asked)
+    return {path.split("/plugins/views/", 1)[1] for path in paths if "/plugins/views/" in path}
+
+
 def test_ver103_a_before_a_view_opens_the_page_asks_only_the_plugins_module_and_styles(
     page: Page, new_context: Callable[..., BrowserContext], served: Served
 ) -> None:
-    # Molecular, the first suite, opens its molecule at the start; Study opens its Case table, whose
-    # chunk, with the two it shares (sentence, source), is all it may ask before the map opens.
+    # Study opens its Case table at the start, and no other view of `views`. Once that is drawn, so
+    # that each of its modules is asked, the page has asked for nothing that is not the table's own.
     _start_on(new_context, served, "study")
     page, errors, asked = opened(page, served)
-    own = {
-        urlsplit(url).path.split("/plugins/views/", 1)[1]
-        for url in asked
-        if "/plugins/views/" in url
-    }
-    allowed = {"index.js", "plugin.json", "views.css", "map/map.css", "plot/plot.css"}
-    assert "index.js" in own
-    chunk = re.compile(r"(view|sentence|source)-[\w-]+\.js")
-    extra = {name for name in own - allowed if chunk.fullmatch(name)}
-    assert len(extra) <= 3, extra
-    assert own <= allowed | extra, own - allowed - extra
+    _view(page, page.locator("[data-view-id^='views:table']").get_attribute("data-view-id") or "")
+    start = {"index.js", "plugin.json", "views.css", "map/map.css", "plot/plot.css"}
+    table = _chunk_of(page, served, "table")
+    before = _asked_of_views(asked)
+    assert "index.js" in before
+    assert before - start == table
     _opened_map(page)
-    later = {urlsplit(url).path for url in asked if "/plugins/views/" in url}
-    assert any(path.endswith(".js") and not path.endswith("/index.js") for path in later), later
+    drawn = _asked_of_views(asked) - before
+    assert drawn, "the map's own chunk"
+    assert drawn == _chunk_of(page, served, "map") - table
     assert errors == []
 
 

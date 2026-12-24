@@ -70,7 +70,7 @@ from nanopnp.gui.workbench.forms import (
 from nanopnp.gui.workbench.interface import Arrays, Look, Upload
 from nanopnp.gui.workbench.notebooks import MARIMO_MISSING, marimo_installed, require_marimo
 from nanopnp.gui.workbench.outdated import STALE_TOPIC, stale_words
-from nanopnp.gui.workbench.suites.served import project_of, refused
+from nanopnp.gui.workbench.suites.served import point_nm, project_of, refused
 from nanopnp.io.case import said
 from nanopnp.io.project import NOTEBOOKS_FOLDER
 from nanopnp.io.results import (
@@ -170,11 +170,14 @@ BRANCHES: dict[str, tuple[str, str]] = {
 """Each branch of the tree by its id: its title and the tool its nodes show."""
 
 NO_RUN = "Run a study to see its results here."
+NO_VALUE = "no value here"
 NO_PROBE = "No probe yet. Place one on a map, or add one under Probes and cuts."
 NO_CUT = "No cut yet. Place one on a map."
 TWO_ENDS = "runs between two points: drag its ends on the map, or type them in its form."
 type _Half = tuple[float, list[float | None]]
-"""One half of a map: the sign of r it is drawn at, and its values at the file's probes."""
+"""One half of a map: the sign of r it is drawn at, and its values at the points asked."""
+type _Drawn = Literal["map", "pair", "difference"]
+"""The read that draws a map, whose scene names the reads of its marks and of its values."""
 END_FIELDS: dict[str, tuple[int, int]] = {
     "end1_r_nm": (0, 0),
     "end1_z_nm": (0, 1),
@@ -844,6 +847,7 @@ class AnalysisSide:
                 look=context.look,
                 colours=colours,
                 marks=f"{NAME}/marks",
+                values=f"{NAME}/value",
                 topics=MAP_TOPICS,
                 names=_names(run),
             )
@@ -884,6 +888,7 @@ class AnalysisSide:
                     window_nm=pore_window(first, second),
                     colours=colours,
                     marks=f"{NAME}/pair_marks",
+                    values=f"{NAME}/pair_value",
                     topics=MAP_TOPICS,
                     names=names,
                     others=(other,),
@@ -905,6 +910,7 @@ class AnalysisSide:
                 look=context.look,
                 colours=colours,
                 marks=f"{NAME}/pair_marks",
+                values=f"{NAME}/pair_value",
                 topics=MAP_TOPICS,
                 names=names,
             )
@@ -936,6 +942,7 @@ class AnalysisSide:
                 cells=MAP_CELLS,
                 colours=self._colours(project, context.look, found, node, scenes.colours_of(view)),
                 marks=f"{NAME}/difference_marks",
+                values=f"{NAME}/difference_value",
                 topics=MAP_TOPICS,
                 names=_names(runs[0]),
                 relative=found.view == "relative",
@@ -1344,11 +1351,12 @@ class AnalysisSide:
         """Return a plot group's script, which *Copy Python* copies, and the name of its group.
 
         The script reads the group by its id and saves its figure; a map over a sweep reads the
-        point the scrubber holds.
+        point the scrubber holds. A group over a revolution is refused, as :meth:`notebook`
+        refuses it: a script draws the flat map, not what its view shows.
         """
         project = self.project(context)
         results = self.results(project, context.look)
-        found = _plot_group(results, group)
+        found = _scripted_group(results, group)
         with refused(project, context.look):
             point = self._saved_point(project, results, found)
             script = project.results.script(group, point=point)
@@ -1362,10 +1370,10 @@ class AnalysisSide:
         the first call. Answers ``{address, file}``, the file relative to the project.
         """
         project = project_of(context, root)
+        results = self.results(project, context.look)
+        found = _scripted_group(results, group)
         # Refused before anything is written: without Marimo the notebook would not open.
         require_marimo()
-        results = self.results(project, context.look)
-        found = _plot_group(results, group)
         path = project.root / NOTEBOOKS_FOLDER / f"{found.id}.py"
         if not path.exists():
             with refused(project, context.look):
@@ -1469,7 +1477,7 @@ class AnalysisSide:
         group: str = "",
         side: str = "",
         *,
-        drawn: Literal["map", "pair", "difference"] = "map",
+        drawn: _Drawn = "map",
         **_view: str,
     ) -> object:
         """Return a map's marks: the file's probes, each with the map's value there, and cuts.
@@ -1491,13 +1499,16 @@ class AnalysisSide:
         unit = ""
         if isinstance(found, MapGroup) and results.probes:
             try:
-                halves, unit = self._drawn_at(project, context.look, results, found, side, drawn)
+                places = _places(results.probes)
+                halves, unit = self._drawn_at(
+                    project, context.look, results, found, side, drawn, places
+                )
             except NanopnpError:
                 halves = []
         halves = halves or [(1.0, [None] * len(results.probes))]
 
         def said(value: float | None) -> str:
-            return "no value here" if value is None else context.look.text(value, unit)
+            return NO_VALUE if value is None else context.look.text(value, unit)
 
         probes: list[dict[str, object]] = []
         for k, probe in enumerate(results.probes):
@@ -1546,6 +1557,47 @@ class AnalysisSide:
             context=held,
         )
 
+    def value(
+        self,
+        context: Context,
+        group: str,
+        r_nm: object,
+        z_nm: object,
+        side: str = "",
+        *,
+        drawn: _Drawn = "map",
+        **_view: str,
+    ) -> object:
+        """Return the value a map draws under the pointer, said with its unit.
+
+        It is the solved field's own at the point, of what the map draws there, as :meth:`marks`
+        reads a probe: the run or the sweep's point shown, a mirrored map's first run at r < 0
+        and its second elsewhere, or the difference. A point outside the field's domain, or
+        outside either fluid of a difference, holds no value.
+        """
+        import numpy as np
+
+        r, z = point_nm(r_nm, z_nm)
+        project = self.project(context)
+        results = self.results(project, context.look)
+        found = self._group(project, context.look, group, MapGroup)
+        half = None
+        if r < 0.0:
+            if not _halved(results, found, side, drawn):
+                return scenes.hovered(None, NO_VALUE)
+            half, r = -1.0, -r
+        elif _halved(results, found, side, drawn):
+            half = 1.0
+        place = np.array([r]), np.array([z])
+        with refused(project, context.look):
+            halves, unit = self._drawn_at(
+                project, context.look, results, found, side, drawn, place, half
+            )
+        value = halves[0][1][0] if halves else None
+        if value is None:
+            return scenes.hovered(None, NO_VALUE)
+        return scenes.hovered(value, context.look.text(value, unit))
+
     def _drawn_at(
         self,
         project: Project,
@@ -1553,19 +1605,19 @@ class AnalysisSide:
         results: ResultsFile,
         group: MapGroup,
         side: str,
-        drawn: str,
+        drawn: _Drawn,
+        places: tuple[np.ndarray, np.ndarray],
+        half: float | None = None,
     ) -> tuple[list[_Half], str]:
-        # Each half the read ``drawn`` draws of a map group, with its values at the file's
-        # probes, and their unit.
+        # Each half the read ``drawn`` draws of a map group, or the one ``half`` of a mirrored
+        # map, with its values at the points ``places`` in (r, z), and their unit.
         runs = project.results.runs_of(group.data)
         if not runs:
             return [], ""
         unit, factor = scenes.display_of(group.quantity, look)
 
         def read(run: Path) -> list[float | None]:
-            return self._probe_values(
-                self.fields(project, run), group.quantity, results.probes, factor
-            )
+            return self._values_at(self.fields(project, run), group.quantity, places, factor)
 
         if drawn == "map" or not isinstance(_entry(results, group.data), ComparisonNode):
             return [(1.0, read(runs[self.point_of(project, group.id, len(runs))]))], unit
@@ -1575,7 +1627,7 @@ class AnalysisSide:
                 first,
                 second,
                 group.quantity,
-                *_places(results.probes),
+                *places,
                 look=look,
                 cells=MAP_CELLS,
                 relative=group.view == "relative",
@@ -1584,15 +1636,19 @@ class AnalysisSide:
             return [(1.0, [_number(float(value)) for value in values])], unit
         if not _halved(results, group, side, drawn):
             return [(1.0, read(runs[1] if side == "second" else runs[0]))], unit
-        return [(-1.0, read(runs[0])), (1.0, read(runs[1]))], unit
+        signs = ((-1.0, runs[0]), (1.0, runs[1]))
+        return [(sign, read(run)) for sign, run in signs if half in (None, sign)], unit
 
     @staticmethod
-    def _probe_values(
-        fields: SolutionFields, quantity: str, probes: Sequence[Probe], factor: float
+    def _values_at(
+        fields: SolutionFields,
+        quantity: str,
+        places: tuple[np.ndarray, np.ndarray],
+        factor: float,
     ) -> list[float | None]:
         import numpy as np
 
-        read = fields.locate(*_places(probes)).read(quantity)
+        read = fields.locate(*places).read(quantity)
         return [_number(float(value) * factor) for value in np.asarray(read)]
 
     def _group[G: MapGroup | LineGroup | PointGroup | GlobalGroup | SectionGroup](
@@ -1653,8 +1709,9 @@ class AnalysisSide:
         held = probe_quantities(fields)
         names = _names(runs[0])
         columns = (*head, *(_headed(context.look, key, names) for key in held))
+        places = _places(results.probes)
         reads = [
-            self._probe_values(fields, key, results.probes, scenes.display_of(key, context.look)[1])
+            self._values_at(fields, key, places, scenes.display_of(key, context.look)[1])
             for key in held
         ]
         values: list[list[float | None]] = [
@@ -1776,6 +1833,9 @@ class AnalysisSide:
             "marks": self.marks,
             "pair_marks": functools.partial(self.marks, drawn="pair"),
             "difference_marks": functools.partial(self.marks, drawn="difference"),
+            "value": self.value,
+            "pair_value": functools.partial(self.value, drawn="pair"),
+            "difference_value": functools.partial(self.value, drawn="difference"),
             "quantities": self._dated(self.quantities),
             "probes": self._dated(self.probes),
             "cuts": self._dated(self.cuts),
@@ -3306,6 +3366,16 @@ def _plot_group(results: ResultsFile, group: str) -> PlotGroup:
     return found
 
 
+def _scripted_group(results: ResultsFile, group: str) -> PlotGroup:
+    # A plot group a script or a notebook draws: any but one over a revolution (WB-122).
+    found = _plot_group(results, group)
+    if isinstance(found, MapGroup) and isinstance(_entry(results, found.data), RevolutionNode):
+        raise InvalidValueError(
+            "This plot is a 3D revolution, which no script draws. Use Save PNG on its view."
+        )
+    return found
+
+
 def _export_section(group: PlotGroup) -> FormSection:
     # A group saved for a paper: the figure's format, width and dots per inch, the data's
     # format, and the two saves, each a command of the page, which saves the file it reads.
@@ -3680,7 +3750,7 @@ def _headed(look: Look, quantity: str, names: dict[str, str]) -> str:
     return f"{title} ({unit})" if unit else title
 
 
-def _halved(results: ResultsFile, group: MapGroup, side: str, drawn: str) -> bool:
+def _halved(results: ResultsFile, group: MapGroup, side: str, drawn: _Drawn) -> bool:
     # Whether the read ``drawn`` draws the group's two runs as the halves of one mirrored map.
     return (
         drawn == "pair"

@@ -10,6 +10,8 @@ from __future__ import annotations
 import math
 import numbers
 import re
+import threading
+import weakref
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Annotated, Any, Literal, cast
@@ -52,7 +54,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.gui.web.plane import Plane
     from nanopnp.physics.terms import Written
     from nanopnp.plot.data import MeshElements
-    from nanopnp.post.fields import SolutionFields, Window
+    from nanopnp.post.fields import FieldDifference, SolutionFields, Window
 
 __all__ = [
     "AXES",
@@ -1191,7 +1193,7 @@ def field(  # noqa: PLR0913 - each part of the map is a keyword of its own
     return Arrays(head=head.model_dump(mode="json"), arrays=arrays)
 
 
-def mirrored(
+def mirrored(  # noqa: PLR0913 - each part of the map is a keyword of its own
     first: SolutionFields,
     second: SolutionFields,
     quantity: str,
@@ -1199,6 +1201,7 @@ def mirrored(
     look: Look,
     colours: Mapping[str, BarColours] | None = None,
     marks: str = "",
+    values: str = "",
     topics: Sequence[str] = (),
     names: Mapping[str, str] | None = None,
 ) -> Arrays:
@@ -1219,6 +1222,7 @@ def mirrored(
             window_nm=window,
             colours=colours,
             marks=marks,
+            values=values,
             topics=topics,
             names=names,
             others=(other,),
@@ -1258,6 +1262,7 @@ def difference(  # noqa: PLR0913 - each part of the map is a keyword of its own
     cells: int,
     colours: Mapping[str, BarColours] | None = None,
     marks: str = "",
+    values: str = "",
     topics: Sequence[str] = (),
     names: Mapping[str, str] | None = None,
     relative: bool = False,
@@ -1285,6 +1290,7 @@ def difference(  # noqa: PLR0913 - each part of the map is a keyword of its own
     notes: list[str] = []
     if relative:
         fraction, used = found.relative(floor)
+        _largest_of(first, second, quantity, cells, found)
         shown = np.asarray(fraction, dtype=np.float64) * PERCENT
         near = in_window(shown, found.r_nm, found.z_nm, window)
         finite = near[np.isfinite(near)]
@@ -1345,6 +1351,7 @@ def difference(  # noqa: PLR0913 - each part of the map is a keyword of its own
         layers=layers,
         bars={"field": bar},
         marks=marks or None,
+        values=values or None,
         topics=list(topics),
         notes=[
             *notes,
@@ -1358,6 +1365,42 @@ def difference(  # noqa: PLR0913 - each part of the map is a keyword of its own
         ],
     )
     return Arrays(head=head.model_dump(mode="json"), arrays=arrays)
+
+
+_KEPT_LARGEST = 8
+_LARGEST: list[
+    tuple[
+        weakref.ReferenceType[SolutionFields],
+        weakref.ReferenceType[SolutionFields],
+        str,
+        int,
+        float,
+    ]
+] = []
+_LARGEST_LOCK = threading.Lock()
+
+
+def _largest_of(
+    first: SolutionFields,
+    second: SolutionFields,
+    quantity: str,
+    cells: int,
+    sampled: FieldDifference | None = None,
+) -> float:
+    # The largest |first| on the grid a difference draws, kept while the runs' fields are: the
+    # value under the pointer needs it at each point, and the grid takes a second or two to read.
+    with _LARGEST_LOCK:
+        _LARGEST[:] = [e for e in _LARGEST if e[0]() is not None and e[1]() is not None]
+        for one, other, named, count, largest in _LARGEST:
+            if one() is first and other() is second and (named, count) == (quantity, cells):
+                return largest
+    if sampled is None:
+        sampled = difference_grid(first, second, cells).sample(first, second, quantity)
+    found = sampled.largest()
+    with _LARGEST_LOCK:
+        _LARGEST.append((weakref.ref(first), weakref.ref(second), quantity, cells, found))
+        del _LARGEST[:-_KEPT_LARGEST]
+    return found
 
 
 def difference_at(  # noqa: PLR0913 - each part of the map is a keyword of its own
@@ -1382,8 +1425,8 @@ def difference_at(  # noqa: PLR0913 - each part of the map is a keyword of its o
 
     at = field_difference_at(first, second, quantity, r_nm, z_nm)
     if relative:
-        drawn = difference_grid(first, second, cells).sample(first, second, quantity)
-        return drawn.relative_at(at, floor) * PERCENT, "%"
+        largest = _largest_of(first, second, quantity, cells)
+        return at.relative(floor, largest=largest)[0] * PERCENT, "%"
     unit, factor = display_of(quantity, look)
     return np.asarray(at.difference, dtype=np.float64) * factor, unit
 

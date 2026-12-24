@@ -57,7 +57,7 @@
    "fields": [],
    "tables": [],
    "actions": [
-    {"id": "build", "label": "Build mesh", "icon": null, "symbol": null, "primary": true, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+    {"id": "build", "label": "Build mesh", "icon": null, "symbol": null, "primary": true, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
    ],
    "folds": false,
    "folded": false
@@ -143,7 +143,7 @@
        "fields": [],
        "pressed": false,
        "actions": [
-        {"id": "pick:protein", "label": "Pick protein", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+        {"id": "pick:protein", "label": "Pick protein", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": "Domains"
       },
@@ -154,7 +154,7 @@
        "fields": [],
        "pressed": false,
        "actions": [
-        {"id": "pick:electrolyte", "label": "Pick electrolyte", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+        {"id": "pick:electrolyte", "label": "Pick electrolyte", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": "Domains"
       },
@@ -165,7 +165,7 @@
        "fields": [],
        "pressed": false,
        "actions": [
-        {"id": "pick:membrane", "label": "Pick membrane", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+        {"id": "pick:membrane", "label": "Pick membrane", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": "Domains"
       },
@@ -178,7 +178,7 @@
        ],
        "pressed": false,
        "actions": [
-        {"id": "pick:wall", "label": "Pick wall, the protein's surface", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+        {"id": "pick:wall", "label": "Pick wall, the protein's surface", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": "Boundaries"
       },
@@ -189,7 +189,7 @@
        "fields": [],
        "pressed": false,
        "actions": [
-        {"id": "pick:arc", "label": "Pick outer boundary", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+        {"id": "pick:arc", "label": "Pick outer boundary", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": "Boundaries"
       },
@@ -200,7 +200,7 @@
        "fields": [],
        "pressed": false,
        "actions": [
-        {"id": "pick:axis", "label": "Pick axis in the pore", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+        {"id": "pick:axis", "label": "Pick axis in the pore", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": "Boundaries"
       },
@@ -213,7 +213,7 @@
        ],
        "pressed": false,
        "actions": [
-        {"id": "pick:global", "label": "Pick global", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+        {"id": "pick:global", "label": "Pick global", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": "Global"
       }

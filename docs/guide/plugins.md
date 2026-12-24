@@ -256,7 +256,8 @@ Forms consist of sections containing:
   icon/link actions, and rows gathered by `group` under a header that folds them; a link to a
   field in a folded group unfolds it); and
 - **Actions** (supporting `primary` emphasis, `held` disabled reasons, `confirm` dialogs, and a
-  `symbol`, `python` or `notebook`, drawn before the label). In a
+  `symbol`, `python` or `notebook`, drawn before the label). Set `beside: true` on one action that must
+  stay in view with the `primary` one: the footer shows it beside that button, drawn plain. In a
   served form, an action can name a workbench `command` and its `args` to run that command instead of
   sending a write, such as Study's *Show result*, which runs `analysis:show-run` with
   `{"run": "<folder>"}`.

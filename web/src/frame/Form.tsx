@@ -38,6 +38,7 @@ import { FormTableView } from "./FormTable";
 import { Info } from "./Info";
 import { Icon } from "./icons";
 import { Sentence } from "./Math";
+import { PendingButton } from "./PendingButton";
 import { store } from "./store";
 import { Marked } from "./Term";
 
@@ -65,7 +66,7 @@ export function IconButton({
 }) {
   return (
     <TooltipTrigger delay={300}>
-      <Button
+      <PendingButton
         className={`np-Button np-Quiet np-IconButton ${className ?? ""}`.trim()}
         onPress={onPress}
         isPending={pending}
@@ -73,7 +74,7 @@ export function IconButton({
       >
         <Icon name={icon} size={16} />
         <span className="sr-only">{name}</span>
-      </Button>
+      </PendingButton>
       <Tooltip className="np-Tooltip" offset={4}>
         {name}
       </Tooltip>
@@ -1057,7 +1058,7 @@ export function Actions({ actions, label, quiet }: { actions: Action[]; label?: 
           </Button>
         ) : (
           <span key={action.id} className="np-ActionSlot">
-            <Button
+            <PendingButton
               className={action.primary ? "np-Button np-Primary" : "np-Button"}
               data-action={action.id}
               data-primary={action.primary || undefined}
@@ -1069,7 +1070,7 @@ export function Actions({ actions, label, quiet }: { actions: Action[]; label?: 
               {action.symbol && <Icon name={action.symbol} size={16} />}
               {action.label}
               {label && <span className="sr-only"> {label}</span>}
-            </Button>
+            </PendingButton>
             {action.held && (
               <p
                 className={quiet?.has(action.id) ? "np-Held sr-only" : "np-Held"}

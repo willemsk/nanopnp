@@ -67,6 +67,7 @@ export function servedForm(raw: unknown, tool: Tool, item: string | null, writte
       ...(icon && { icon }),
       ...(symbol && { symbol }),
       ...(each.primary === true && { primary: true }),
+      ...(each.beside === true && { beside: true }),
       ...(held && { held }),
       ...(path && { field: path }),
       ...(confirm && { confirm }),

@@ -246,6 +246,19 @@ test("test_ver102_r_the_palette_lists_no_internal_command_and_finds_a_setting_by
   expect(nameOf(first(box))).toBe("Search the settings");
 });
 
+test("test_ver102_r_the_palette_lists_every_command_of_the_frame_under_an_area_of_its_own", async () => {
+  await page.execute("app:palette");
+  await found("[role='option'][data-key='app:settings']");
+  const under = (area: string): string[] =>
+    all(".np-PaletteSection")
+      .filter((each) => each.querySelector(".np-PaletteHead")?.textContent === area)
+      .flatMap((each) => [...each.querySelectorAll<HTMLElement>("[role='option']")])
+      .map((each) => each.dataset.key ?? "");
+  expect(under("Plugins").filter((key) => /^(app|workspace):/.test(key))).toEqual([]);
+  expect(under("Project")).toContain("app:open-library");
+  expect(under("Go to a suite")).toContain("app:back");
+});
+
 test("test_ver102_r_a_dialog_submits_on_enter", async () => {
   anyModel(page);
   page.answers["write/frame/new-model"] = ({ name }: Record<string, unknown>) => {
@@ -260,6 +273,32 @@ test("test_ver102_r_a_dialog_submits_on_enter", async () => {
   await eventually(() => page.state().selection).toBe("continuum/entered");
   await eventually(() => all(DIALOG).length).toBe(0);
   expect(written("frame/new-model")).toEqual([{ root: "/project", kind: "continuum", name: "entered" }]);
+  await page.quiet();
+});
+
+test("test_ver102_r_a_button_that_leaves_with_its_dialog_leaves_no_announcement_that_names_nothing", async () => {
+  anyModel(page);
+  let answer = (): void => undefined;
+  page.answers["write/frame/new-model"] = ({ name }: Record<string, unknown>) => {
+    items(page).continuum.push({ name: String(name), changed: false, refused: false });
+    tree().unused = 1;
+    return new Promise((resolve) => {
+      answer = () => {
+        page.changed("frame:project");
+        resolve({ select: `continuum/${name}` });
+      };
+    });
+  };
+  const said = (): Element[] => all("[data-live-announcer] [role='img']");
+  await page.execute("app:new-model", { kind: "continuum" });
+  await userEvent.fill(await nameBox(), "entered");
+  await button("Create", DIALOG);
+  // The button pressed, and waiting, is said by its own id.
+  await eventually(() => said().length).toBeGreaterThan(0);
+  answer();
+  await eventually(() => all(DIALOG).length).toBe(0);
+  // React Aria takes the announcement away itself after 7 s: it goes well before that.
+  await expect.poll(() => said().length, { interval: 20, timeout: 3000 }).toBe(0);
   await page.quiet();
 });
 

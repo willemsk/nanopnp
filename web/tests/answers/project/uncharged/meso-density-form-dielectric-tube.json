@@ -290,7 +290,7 @@
        ],
        "pressed": null,
        "actions": [
-        {"id": "remove-layer:0", "label": "Remove layer 1", "icon": "remove", "symbol": null, "primary": false, "held": "A structure is drawn in one layer at least.", "field": null, "confirm": null, "command": null, "args": null}
+        {"id": "remove-layer:0", "label": "Remove layer 1", "icon": "remove", "symbol": null, "primary": false, "beside": false, "held": "A structure is drawn in one layer at least.", "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": null
       }
@@ -301,8 +301,8 @@
     }
    ],
    "actions": [
-    {"id": "add-layer", "label": "Add layer", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null},
-    {"id": "reset-layers", "label": "Reset layers", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+    {"id": "add-layer", "label": "Add layer", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null},
+    {"id": "reset-layers", "label": "Reset layers", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
    ],
    "folds": false,
    "folded": false

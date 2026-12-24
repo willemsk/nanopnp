@@ -2,7 +2,7 @@
 // field and its notes said, and its table's groups, over the fixture plugin `panes`'s recorded forms.
 
 import { beforeAll, beforeEach, expect, onTestFinished, test, vi } from "vitest";
-import { userEvent } from "vitest/browser";
+import { userEvent, page as window_ } from "vitest/browser";
 import { press } from "../browser";
 import { type OpenPage, openPage } from "../page";
 import { PATIENCE_MS } from "../patience";
@@ -198,6 +198,33 @@ test("test_ver125_p_a_choice_with_a_minus_is_found_by_the_hyphen_typed", async (
   await eventually(() => all("[role='option']").map((each) => each.textContent)).toEqual(["\u22120.05"]);
   await userEvent.keyboard("{ArrowDown}{Enter}");
   expect(await chosen(2)).toMatchObject({ field: "panes.found", value: "-0.05" });
+});
+
+test("test_ver120_k_a_choices_list_shows_as_it_gets_its_place_after_the_window_is_made_smaller", async () => {
+  // React Aria takes the smaller page for a touch keyboard, and would hide the list for up to 0.6 s.
+  const mode = section(page).fields.find((each) => each.id === "panes.mode");
+  section(page).fields.push({ ...mode, id: "panes.found", label: "Found", search: true } as typeof mode & object);
+  page.changed("panes:form");
+  const box = await found<HTMLInputElement>(`${SERVED} [data-field='panes.found'] input`);
+  const { innerWidth, innerHeight } = window;
+  onTestFinished(() => window_.viewport(innerWidth, innerHeight));
+  box.focus();
+  await window_.viewport(innerWidth, 256);
+  // It measures the page 150 ms after its size last changed.
+  await new Promise((done) => setTimeout(done, 300)); // fixed-wait: React Aria's own timer, which no element shows
+  await window_.viewport(innerWidth, innerHeight);
+  await new Promise((done) => setTimeout(done, 300)); // fixed-wait: React Aria's own timer, which no element shows
+  box.blur();
+  const seen: [string, string][] = [];
+  const watch = (): void => {
+    const list = document.querySelector<HTMLElement>(".np-Popover[data-placement]");
+    if (list) seen.push([getComputedStyle(list).opacity, getComputedStyle(list).clipPath]);
+    if (seen.length < 5) requestAnimationFrame(watch);
+  };
+  watch();
+  await userEvent.fill(box, "B");
+  await eventually(() => seen.length).toBe(5);
+  expect(new Set(seen.map(String))).toEqual(new Set(["1,none"]));
 });
 
 /** Each group of the form's table: whether it is folded, as its header says too, and its rows shown. */

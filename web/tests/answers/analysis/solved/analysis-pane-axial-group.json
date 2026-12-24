@@ -41,7 +41,7 @@
      "reads": null,
      "choices": [
       {"value": "tube-bias", "label": "bias +50 or −50 mV, and 1 more difference", "held": null},
-      {"value": "shown", "label": "charged-tube, +50 mV, 14:54:51", "held": null},
+      {"value": "shown", "label": "charged-tube, +50 mV, 19:28:35", "held": null},
       {"value": "charged-tube-000000000002", "label": "charged-tube, bias −50 to +50 mV", "held": null}
      ],
      "default": null,
@@ -106,7 +106,7 @@
        "fields": [],
        "pressed": true,
        "actions": [
-        {"id": "quantities:potential", "label": "Show or hide", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+        {"id": "quantities:potential", "label": "Show or hide", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": null
       },
@@ -117,7 +117,7 @@
        "fields": [],
        "pressed": false,
        "actions": [
-        {"id": "quantities:c_Cl-_mol_m3", "label": "Show or hide", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+        {"id": "quantities:c_Cl-_mol_m3", "label": "Show or hide", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": null
       },
@@ -128,7 +128,7 @@
        "fields": [],
        "pressed": false,
        "actions": [
-        {"id": "quantities:c_Na+_mol_m3", "label": "Show or hide", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+        {"id": "quantities:c_Na+_mol_m3", "label": "Show or hide", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": null
       },
@@ -139,7 +139,7 @@
        "fields": [],
        "pressed": false,
        "actions": [
-        {"id": "quantities:p_Pa", "label": "Show or hide", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+        {"id": "quantities:p_Pa", "label": "Show or hide", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": null
       },
@@ -150,7 +150,7 @@
        "fields": [],
        "pressed": false,
        "actions": [
-        {"id": "quantities:u_r", "label": "Show or hide", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+        {"id": "quantities:u_r", "label": "Show or hide", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": null
       },
@@ -161,7 +161,7 @@
        "fields": [],
        "pressed": false,
        "actions": [
-        {"id": "quantities:u_z", "label": "Show or hide", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+        {"id": "quantities:u_z", "label": "Show or hide", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": null
       }
@@ -304,6 +304,7 @@
      "icon": null,
      "symbol": null,
      "primary": false,
+     "beside": false,
      "held": null,
      "field": null,
      "confirm": null,
@@ -316,6 +317,7 @@
      "icon": null,
      "symbol": null,
      "primary": false,
+     "beside": false,
      "held": null,
      "field": null,
      "confirm": null,
@@ -328,6 +330,7 @@
      "icon": null,
      "symbol": "python",
      "primary": false,
+     "beside": false,
      "held": null,
      "field": null,
      "confirm": null,
@@ -340,6 +343,7 @@
      "icon": null,
      "symbol": "notebook",
      "primary": false,
+     "beside": false,
      "held": null,
      "field": null,
      "confirm": null,

@@ -17,7 +17,7 @@
        "fields": [],
        "pressed": null,
        "actions": [
-        {"id": "open:molecular", "label": "Open", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+        {"id": "open:molecular", "label": "Open", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": null
       },
@@ -28,7 +28,7 @@
        "fields": [],
        "pressed": null,
        "actions": [
-        {"id": "open:continuum", "label": "Open", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+        {"id": "open:continuum", "label": "Open", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": null
       },
@@ -39,7 +39,7 @@
        "fields": [],
        "pressed": null,
        "actions": [
-        {"id": "open:physics", "label": "Open", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+        {"id": "open:physics", "label": "Open", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": null
       }
@@ -262,7 +262,7 @@
    ],
    "tables": [],
    "actions": [
-    {"id": "run", "label": "Run study", "icon": null, "symbol": null, "primary": true, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+    {"id": "run", "label": "Run study", "icon": null, "symbol": null, "primary": true, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
    ],
    "folds": false,
    "folded": false

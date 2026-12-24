@@ -6,7 +6,7 @@ author's answers. Lanes where they pay and a stack of linked pull requests, the 
 (RUL-p722-1; RUL-p986-1). Inherits the Phase 8 plan's entry, its criteria 4, 11 and 14, [the ledger](audit-ledger.md),
 and the review items REV-269, REV-274's point 5, REV-261's minus, REV-8.06-1, REV-8.06-3, REV-8.12-4, REV-8.15-2,
 REV-8.21-1, REV-8.21-2, REV-8.28-6, REV-p801-3 and REV-p801-4. Its rulings are
-[RUL-8.16-1 to RUL-8.16-10](../../../specification/history/wp8.16-the-audit-and-polish.md). Its review reported 14
+[RUL-8.16-1 to RUL-8.16-15](../../../specification/history/wp8.16-the-audit-and-polish.md). Its review reported 14
 findings, all fixed on Opus 5.6 at high ([the report](../../code_reviews/wp8.16.md)).
 
 This plan executes the [Phase 8 plan](phase-8-the-workbench-rebuilt.md)'s WP8.16 entry, which this plan's commit
@@ -517,8 +517,8 @@ symbol or test it read, and changes no file.
   done when the code and review say so. **Executor:** main
 Items 29 to 32 are built before item 25. The reviews of parts 1 to 3 left their points open
 ([part 1](../../code_reviews/wp8.16-2.md), [part 2](../../code_reviews/wp8.16-3.md),
-[part 3](../../code_reviews/wp8.16-4.md)), and they were pulled into part 4 on 24 December 2026 (RUL-8.16-9 and
-RUL-8.16-10 for items 29 and 30). They take the next free numbers, so no other item's number moves.
+[part 3](../../code_reviews/wp8.16-4.md)), and they were pulled into part 4 on 24 December 2026 (RUL-8.16-9 to
+RUL-8.16-12). They take the next free numbers, so no other item's number moves.
 
 - [x] 29. A difference of two runs draws the pore finely in a large reservoir: `plot/data.py:difference_grid`,
   `scenes.py:difference`, `api/project/exports.py:_map`, `plot/groups.py`, `map/draw.ts:cutsOf`, §5.3.5; done when
@@ -558,7 +558,23 @@ RUL-8.16-10 for items 29 and 30). They take the next free numbers, so no other i
 > that no user reads, and a seventh the library's own words that `web/study.py` takes out. The `!r` of 45 quoted values
 > is gone, and the console's own output keeps one.
 
-- [ ] 25. The ledger's walk, `docs/design/audit/wp8.16-ledger.md`, `audit-ledger.md`'s status line (D9); done when
+> **Outcome — item 25, seven lines of 125.** 118 lines held, four of them by a ruling. Six were fixed: the style
+> sheets' order, kept by a lint rule now; the frame's literal rows, gaps and paddings; two commands under *Plugins*;
+> *Save prepared structure* beside *Build* (RUL-8.16-14); the value under the pointer on Analysis's maps (RUL-8.16-13);
+> and a script of a 3D revolution's group, refused. The seventh, Lumino's private drag data, stays as a named exception,
+> its patch a later chore's (RUL-8.16-15; REV-8.16-3). The largest value that a relative difference's floor counts from is
+> kept with the runs, so that a value under the pointer does not sample the map's grid. The list of a box that finds a
+> choice by typing had the fault that `a3e05f9` fixed for dialogs, and `web/tests/browser.ts:aim` accepts no press on an
+> element's ancestor any more; no other test depended on it.
+
+> **Outcome — item 25's measures, two faults of 203 states.** The whole kit was run again on the code of items 23 to 25
+> and 29 to 32 (`docs/design/audit/wp8.16.json`). Two marks failed on Molecular, each by a fault of the page that its
+> timing showed or hid. React Aria's announcement of a button that waits outlived the button by up to 7 s (K1), and Tab
+> met the heads of a wide table twice where it outran the scroll's own event (K3). Both are fixed (VER-102 (r),
+> VER-103 (aa)), and what they reach was measured again. CI's failure of VER-103 (a) was the test's: since item 30 the
+> table's chunk imports the module `latex`, which the open *Case* table may ask for.
+
+- [x] 25. The ledger's walk, `docs/design/audit/wp8.16-ledger.md`, `audit-ledger.md`'s status line (D9); done when
   the code and review say so. **Executor:** four `general-purpose` workers on Sonnet at high, one a group of
   sections, read by main
 - [ ] 26. Compaction checkpoint. **Executor:** main

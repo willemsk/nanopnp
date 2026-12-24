@@ -639,20 +639,35 @@ class FieldDifference:
     second: np.ndarray
     difference: np.ndarray
 
-    def relative(self, floor: float | None = None) -> tuple[np.ndarray, float]:
+    def largest(self) -> float:
+        """Return the largest ``|first|`` on the grid, 0 where no cell holds a value.
+
+        A relative difference counts its floor by default from it.
+        """
+        import numpy as np
+
+        size = np.abs(self.first)
+        return float(np.max(size, initial=0.0, where=np.isfinite(size)))
+
+    def relative(
+        self, floor: float | None = None, *, largest: float | None = None
+    ) -> tuple[np.ndarray, float]:
         """Return ``(second - first) / max(|first|, floor)`` on the grid, and the floor used.
 
         Parameters
         ----------
         floor
-            The floor in the quantity's SI unit; None takes :data:`RELATIVE_FLOOR_SHARE` of the
-            largest ``|first|`` on the grid.
+            The floor in the quantity's SI unit; None takes :data:`RELATIVE_FLOOR_SHARE` of
+            ``largest``.
+        largest
+            The :meth:`largest` of the grid that a map draws, for a few points to read what the
+            map draws there; None takes this grid's own.
 
         Returns
         -------
         tuple
-            The fraction, NaN where :attr:`difference` is and everywhere when ``first`` is zero
-            or NaN at every cell, and the floor.
+            The fraction, NaN where :attr:`difference` is and everywhere when ``largest`` is
+            zero, and the floor.
 
         Raises
         ------
@@ -667,25 +682,11 @@ class FieldDifference:
                 "Floor > 0.",
                 rule=("FR-32",),
             )
-        size = np.abs(self.first)
-        largest = float(np.max(size, initial=0.0, where=np.isfinite(size)))
-        used = RELATIVE_FLOOR_SHARE * largest if floor is None else float(floor)
-        if largest == 0.0:
+        reach = self.largest() if largest is None else largest
+        used = RELATIVE_FLOOR_SHARE * reach if floor is None else float(floor)
+        if reach == 0.0:
             return np.full(self.difference.shape, np.nan), used
-        return self.difference / np.maximum(size, used), used
-
-    def relative_at(self, points: FieldDifference, floor: float | None = None) -> np.ndarray:
-        """Return ``points``' difference over the first's magnitude, on this grid's floor.
-
-        A point reads what :meth:`relative` gives a cell of this grid there: NaN everywhere where
-        this grid's fraction is.
-        """
-        import numpy as np
-
-        fraction, used = self.relative(floor)
-        if not np.isfinite(fraction).any():
-            return np.full(points.difference.shape, np.nan)
-        return points.difference / np.maximum(np.abs(points.first), used)
+        return self.difference / np.maximum(np.abs(self.first), used), used
 
 
 def _carried(first: SolutionFields, second: SolutionFields, quantity: str) -> None:

@@ -988,6 +988,13 @@ const FRAME_CHECKS = {
   "bottom-tab": (s) => frameOf(s).bottom_folded === false && frameOf(s).bottom_tab === "gallery:samples",
 };
 
+// Run inside the page: the element that has the focus, by its region and its name or first words.
+function stopOf() {
+  const e = document.activeElement;
+  if (!e || e === document.body) return "the page";
+  return `${e.closest("[data-region]")?.getAttribute("data-region") ?? "no region"}: ${(e.getAttribute("aria-label") ?? e.textContent.trim()).slice(0, 40) || e.tagName.toLowerCase()}`;
+}
+
 // A frame step by keys alone: a key pressed, text typed, a wait, Tab pressed until the focused element
 // matches `focus` (at most 80 presses; Shift+Tab with `back`), a choice made in an open list by
 // typing its label, or a view's tool: Tab to the tab stop of the toolbar inside `strip`, which holds
@@ -1008,10 +1015,13 @@ async function frameKey(p, step) {
     const key = step.back ? "Shift+Tab" : "Tab";
     // A user presses Tab once the part is drawn: 80 presses made before it is miss it. A part never drawn is missed below.
     await p.waitForSelector(step.focus, { state: "attached", timeout: DRAW_MS }).catch(() => undefined);
+    // The stops met, which tell a part never tabbed to from one more than 80 presses away, or met twice over.
+    const met = [];
     for (let i = 0; ; i++) {
       if (await p.evaluate((selector) => Boolean(document.activeElement?.matches(selector)), step.focus)) break;
-      if (i === 80) throw new Error(`${key} did not reach ${step.focus}`);
+      if (i === 80) throw new Error(`${key} did not reach ${step.focus}; it met ${met.join(", ")}`);
       await p.keyboard.press(key);
+      met.push(await p.evaluate(stopOf));
     }
   } else if (step.choose !== undefined) {
     await p.keyboard.press("Enter");

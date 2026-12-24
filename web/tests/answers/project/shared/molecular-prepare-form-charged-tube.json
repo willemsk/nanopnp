@@ -153,8 +153,8 @@
    ],
    "tables": [],
    "actions": [
-    {"id": "estimate", "label": "Estimate", "icon": null, "symbol": null, "primary": false, "held": "Set by the PQR file.", "field": null, "confirm": null, "command": null, "args": null},
-    {"id": "flip", "label": "Flip", "icon": null, "symbol": null, "primary": false, "held": "Set by the PQR file.", "field": null, "confirm": null, "command": null, "args": null}
+    {"id": "estimate", "label": "Estimate", "icon": null, "symbol": null, "primary": false, "beside": false, "held": "Set by the PQR file.", "field": null, "confirm": null, "command": null, "args": null},
+    {"id": "flip", "label": "Flip", "icon": null, "symbol": null, "primary": false, "beside": false, "held": "Set by the PQR file.", "field": null, "confirm": null, "command": null, "args": null}
    ],
    "folds": false,
    "folded": false

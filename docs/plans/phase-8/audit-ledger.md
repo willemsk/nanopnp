@@ -1,7 +1,9 @@
 # Phase 8: the workbench audit's ledger
 
-**Status: open, written 13 December 2026 at `/np-plan amend 8` (RUL-P8.4-1 to RUL-P8.4-13); each package ticks its
-lines, and WP8.16 and the close walk it (criterion 14 of [the plan](phase-8-the-workbench-rebuilt.md#verification)).**
+**Status: walked, 24 December 2026, by WP8.16 (criterion 14 of
+[the plan](phase-8-the-workbench-rebuilt.md#verification)): every one of the 125 lines holds, seven of them fixed or
+ruled by the walk ([the walk](../../design/audit/wp8.16-ledger.md)); the close reads the walk. Written 13 December 2026
+at `/np-plan amend 8` (RUL-P8.4-1 to RUL-P8.4-13).**
 Planning, not requirements: `SPECIFICATION.md` governs.
 
 Every finding of [the audit of 13 December 2026](../../design/reviews/2026-12-13-workbench-audit.md) has one line,
@@ -23,7 +25,7 @@ the ruling, before its merge. RUL-P8.4-12's corrections bind each line they name
 | 2-6 | Every tab title ends with its model's name | Holds: five plugins append it | WP8.20 | fixed |
 | 2-7 | A plot stays white after a change to the dark theme | Refuted: `plot/view.ts` redraws on `theme` | WP8.21: a test pins it (RUL-P8.4-12) | fixed |
 | 2-8 | Compact density ends the tables' truncation | A finding to keep, no fault | WP8.20, the tokens | fixed |
-| 2-9 | Nine lint warnings of descending specificity in `frame.css` | Holds: nine | WP8.20 | fixed |
+| 2-9 | Nine lint warnings of descending specificity in `frame.css` | Holds: nine | WP8.20; again WP8.16, with a lint rule that keeps it | fixed |
 
 ## §3 The shell, its layout and its fluency
 
@@ -33,16 +35,16 @@ the ruling, before its merge. RUL-P8.4-12's corrections bind each line they name
 | 3-2 | The properties pane folds; *Focus* mode; the view area kept at 420 px | Holds: no fold, no floor | WP8.20 | fixed |
 | 3-3 | The 44 px folded strip repeats the suite bar | Partly: it shows four item kinds, not the suites | WP8.20 (WB-103) | fixed |
 | 3-4 | One breadcrumb head; a sticky footer with the verdict and the primary action | Holds: three heads stacked | WP8.20 | fixed |
-| 3-5 | `frame.css` honours the density and spacing tokens | Holds: five uses of the tokens | WP8.20 | fixed |
+| 3-5 | `frame.css` honours the density and spacing tokens | Holds: five uses of the tokens | WP8.20, the main rows; WP8.16, the menus, the gaps and the paddings | fixed |
 | 3-6 | Close-view, next group and tab-bar actions in the dock | Holds: none | WP8.20 (Ctrl+Alt+W, RUL-P8.4-12) | fixed |
-| 3-7 | `dock.ts` patches Lumino's private members | Holds | WP8.20 (RUL-P8.2-9); a trial of Dockview to the re-plan note | fixed |
+| 3-7 | `dock.ts` patches Lumino's private members | Holds | WP8.20 (RUL-P8.2-9); a trial of Dockview to the re-plan note; one member stays, as a named exception, and its patch is drafted later (RUL-8.16-15; REV-8.16-3) | ruled |
 | 3-8 | A hidden suite's views keep their graphics contexts | Holds | WP8.15 (WB-146; RUL-8.15-2), fixed: past eight graphics views, the hidden one shown longest ago gives up its context and is drawn again when shown (VER-124 (i), (j)) | fixed |
 | 3-9 | Below 960 px a drawer rather than the stack | Holds: the stack | WP8.20 (WB-104) | fixed |
 | 3-10 | An optional number cannot be cleared | Holds | WP8.20 | fixed |
 | 3-11 | Enter then leaving a box writes twice; Escape does not revert | Holds | WP8.20 | fixed |
 | 3-12 | A field's label is not tied to its box | Holds | WP8.20 | fixed |
 | 3-13 | *Changed only* drops tables; an empty pane's check ignores tables, notes and actions | Holds | WP8.20 | fixed |
-| 3-14 | The palette's internal commands, areas, clipping and settings' keywords | Holds; only `app:ask` falls under Help | WP8.20 | fixed |
+| 3-14 | The palette's internal commands, areas, clipping and settings' keywords | Holds; only `app:ask` falls under Help | WP8.20; the areas of two later commands, WP8.16 | fixed |
 | 3-15 | A dialog does not submit on Enter | Holds | WP8.20 | fixed |
 | 3-16 | No pending state, no upload progress, repeated element ids | Holds | WP8.20 (RUL-P8.4-15) | fixed |
 | 3-17 | Reduced motion ignored, settings applied at every change, a stale title bar, unguarded splits, no scope toggle | Holds | WP8.20 | fixed |
@@ -70,7 +72,7 @@ the ruling, before its merge. RUL-P8.4-12's corrections bind each line they name
 | 4.1-7 | The trajectory has no file picker | Holds | WP8.14 | fixed |
 | 4.1-8 | The molecule's text is rebuilt and hashed at every read | Holds | WP8.15, fixed: the text, its format and its stamp are kept by the structure's hash and frame (VER-124 (d)) | fixed |
 | 4.1-9 | `pane()` writes state on a read | Holds | WP8.14 | fixed |
-| 4.1-10 | Save in the footer; the cut and representation on the strip; the PQR note repeated; the wording | Partly: the PQR wording repeats across notes | WP8.14 (the footer fixed by WP8.20; the representation the layer list's, D12) | fixed |
+| 4.1-10 | Save in the footer; the cut and representation on the strip; the PQR note repeated; the wording | Partly: the PQR wording repeats across notes | WP8.14 (the footer by WP8.20, *Save prepared structure* in it by WP8.16, RUL-8.16-14; the representation the layer list's, D12) | fixed |
 
 ## §4.2 Meso
 
@@ -138,7 +140,7 @@ the ruling, before its merge. RUL-P8.4-12's corrections bind each line they name
 
 | # | Finding | At `b4703a0` | Package | Status |
 |---|---|---|---|---|
-| 4.6-1 | The value under the pointer on a map | Partly: r and z alone | WP8.21, read from the server | fixed |
+| 4.6-1 | The value under the pointer on a map | Partly: r and z alone | WP8.21, read from the server; Analysis's maps, WP8.16 (RUL-8.16-13) | fixed |
 | 4.6-2 | A ruler | Holds: absent | WP8.21, read from the server | fixed |
 | 4.6-3 | Colour controls and a log scale on every layer | Holds: surfaces alone | WP8.21 (REV-8.07-1) | fixed |
 | 4.6-4 | A pan by the middle button | Holds | WP8.21 | fixed |
@@ -171,7 +173,7 @@ the ruling, before its merge. RUL-P8.4-12's corrections bind each line they name
 | 5-12 | What differs between two runs | Partly: naming by difference is ruled | WP8.12 (WB-63), fixed: `api.results.differences` names a comparison (VER-112 (e)); *Diff two runs* WP8.28, Runs' tab *Differences* (WB-141; VER-121 (g), (j)) | fixed |
 | 5-13 | Experimental data from a CSV, units, error bars, residuals | Holds: absent | WP8.24 (criterion 18), fixed: `post/datasets.py` reads a CSV's columns by header in SI, refusing a unit of another dimension; error bars; residuals with RMSE, MAE, the largest and χ² under a `global` group (VER-114 (f), (g), (k)) | fixed |
 | 5-14 | A figure's export with its sizes and the manifest's hashes; data as CSV, NPZ or VTU | Partly: the command line writes figures | WP8.24, fixed: `Project.results.export_figure` (PDF, SVG or PNG, 85 or 175 mm, 300 or 600 dpi, each drawn run's hashes in the metadata) and `export_data` (CSV, NPZ or VTU), *Export* in each group's form, `nanopnp project figure` and `data` (VER-114 (i), (j); RUL-8.24-3) | fixed |
-| 5-15 | *Copy Python* | Holds: absent | WP8.25, fixed: *Copy Python* in each plot group's *Export* and `analysis:copy-python`, the script of `ProjectResults.script` reading the group by its id through `ProjectResults.data` and `export_figure` (VER-115 (a), (m); RUL-8.25-1, RUL-8.25-2) | fixed |
+| 5-15 | *Copy Python* | Holds: absent | WP8.25, fixed: *Copy Python* in the *Export* of each plot group but a 3D revolution's, which refuses it in plain words (WP8.16), and `analysis:copy-python`, the script of `ProjectResults.script` reading the group by its id through `ProjectResults.data` and `export_figure` (VER-115 (a), (m); RUL-8.25-1, RUL-8.25-2) | fixed |
 
 ## §6 The platform
 

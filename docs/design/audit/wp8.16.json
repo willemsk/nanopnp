@@ -1,11 +1,12 @@
 {
-  "about": "Every state of the rebuilt workbench measured against the Phase 8 plan's criterion 4 (WP8.16, items 23 and 24; D1), on 24 December 2026, in Playwright's Chromium on SwiftShader, four cores: 203 states of the nine states files (the frame 45, the shared views 21, Molecular 20, Meso 21, Continuum 14, Physics 15, Study 35, Analysis 21, the Library 11), at 1440 x 900 unless a state names its own size. The whole run read commit 8145925907e2f2ff18ea33291119a12f700097eb, the end of part 3 before its review; the kit is render_workbench.py --kit <r> --states <copy without measures> --json --only k1,k2,cut,words --state-ids <five ids> --shots <r>/shots, and --only k3,k11 over each file. The states that failed, and those whose page or steps this item changed, were measured again on that commit with this item's changes (`measured_again`), and the marks below hold the later number. The reviews of parts 1 to 3 change some screens after it: the states that they reach are to be measured again on the rebased part 4. K4 is the walk (wp8.16-criteria.md).",
+  "about": "Every state of the rebuilt workbench measured against the Phase 8 plan's criterion 4 (WP8.16, items 23 to 25; D1), on 24 December 2026, in Playwright's Chromium on SwiftShader, four cores: 203 states of the nine states files (the frame 45, the shared views 21, Molecular 20, Meso 21, Continuum 14, Physics 15, Study 35, Analysis 21, the Library 11), at 1440 x 900 unless a state names its own size. The whole run read commit 8b26c8c4ca9ad1a86533f911709ab9e2258a4ca0, item 25's code on the reviewed parts 1 to 3; the kit is render_workbench.py --kit <r> --states <copy without measures> --json --only k1,k2,cut,words --state-ids <five ids> --shots <r>/shots, and --only k3,k11 over each file. Two marks failed there, both on Molecular. Their faults are fixed, and what the fixes reach was measured again on commit 921ad1b832047a21a19ca46c251f433ec9febb61 (`measured_again`): the marks below hold the later number. An earlier whole run, on 8145925907e2f2ff18ea33291119a12f700097eb, was item 23's. K4 is the walk (wp8.16-criteria.md).",
   "marks": {
     "K1": {
       "met": true,
       "runs": 404,
       "failing": 0,
-      "states": "each state in both themes, but the two that pin a theme of their own in one"
+      "states": "each state in both themes, but the two that pin a theme of their own in one",
+      "before_fix": "1 of 404 failed on 8b26c8c, Molecular's new-model in the dark theme, axe's role-img-alt: React Aria says a button that waits through a node that points at the button and stays for 7 s, and the button had left the page. The dark theme is measured first, within those 7 s, and the light one after them. The node now goes with its button (VER-102 (r))."
     },
     "K2": {
       "met": true,
@@ -17,7 +18,7 @@
       "met": true,
       "runs": 808,
       "failing": 0,
-      "listed": "only text boxes that hold a path or a run's name, which scroll and are whole in their list: File in Molecular's file window, Diff with in Study's differences",
+      "listed": "only text boxes that hold a path or a run's name, which scroll and are whole in their list: the paths of the frame's dialogs and of Molecular's file window, and Diff with in Study's differences",
       "exposed": "Physics's state exposed lists no box: the name \"concentration\" is whole (REV-p801-4)"
     },
     "words": {
@@ -75,45 +76,100 @@
         }
       },
       "regions": "the six reached both ways in each file and theme, none unringed",
-      "presses_light": {
-        "frame": [
-          24,
-          26
-        ],
-        "views": [
-          57,
-          59
-        ],
-        "molecular": [
-          65,
-          53
-        ],
-        "meso": [
-          61,
-          62
-        ],
-        "continuum": [
-          46,
-          47
-        ],
-        "physics": [
-          36,
-          36
-        ],
-        "study": [
-          67,
-          72
-        ],
-        "analysis": [
-          50,
-          50
-        ],
-        "library": [
-          19,
-          20
-        ]
+      "before_fix": "Study's axis-origin failed in both themes: the choices have the minus U+2212 since item 18, so a typed -0.05 found none; a list now takes the hyphen for it (VER-125 (p)). Molecular's keys failed on another action in each of three runs that shared the machine with other tests: the kit pressed Tab 80 times before a form was drawn, and gave a list 4 s to open. kit.cjs now waits for the part, up to its 30 s for a drawing, and 22 of 22 pass in both themes.",
+      "presses": {
+        "frame": {
+          "light": [
+            24,
+            26
+          ],
+          "dark": [
+            24,
+            26
+          ]
+        },
+        "views": {
+          "light": [
+            57,
+            59
+          ],
+          "dark": [
+            57,
+            59
+          ]
+        },
+        "molecular": {
+          "light": [
+            64,
+            53
+          ],
+          "dark": [
+            52,
+            53
+          ]
+        },
+        "meso": {
+          "light": [
+            61,
+            62
+          ],
+          "dark": [
+            61,
+            62
+          ]
+        },
+        "continuum": {
+          "light": [
+            46,
+            47
+          ],
+          "dark": [
+            46,
+            47
+          ]
+        },
+        "physics": {
+          "light": [
+            36,
+            36
+          ],
+          "dark": [
+            36,
+            36
+          ]
+        },
+        "study": {
+          "light": [
+            82,
+            72
+          ],
+          "dark": [
+            67,
+            72
+          ]
+        },
+        "analysis": {
+          "light": [
+            50,
+            50
+          ],
+          "dark": [
+            51,
+            50
+          ]
+        },
+        "library": {
+          "light": [
+            19,
+            20
+          ],
+          "dark": [
+            19,
+            20
+          ]
+        }
       },
-      "before_fix": "Study's axis-origin failed in both themes: the choices have the minus U+2212 since item 18, so a typed -0.05 found none; a list now takes the hyphen for it (VER-125 (p)). Molecular's keys failed on another action in each of three runs that shared the machine with other tests: the kit pressed Tab 80 times before a form was drawn, and gave a list 4 s to open. kit.cjs now waits for the part, up to its 30 s for a drawing, and 22 of 22 pass in both themes."
+      "before_fix_on_8b26c8c": "Molecular's prepared-row missed the tree's row in the dark theme, whose page comes second and opens with the table Titratable groups. Tab went through a wide table's heads twice: the last head scrolled the table, More columns stayed one frame longer, took the focus and sent it back to the table's start. That is 16 stops more, and the kit's 80 presses ended before the row. The heads are now met once (VER-103 (aa)). The same miss in the dark theme of two of item 23's runs, laid to the load of the machine then, fits this fault."
     },
     "K4": {
       "met": true,
@@ -263,15 +319,10 @@
     }
   },
   "measured_again": {
-    "sweep-cancel, sweep-stopped": "sweep-stopped failed in the whole run alone, because it needs the server that sweep-cancel leaves and the run had them in two parts; measured together, both pass",
-    "gallery/views": "map-marks, iv, scales-log, plot-zoomed, plot-export, map-inverted",
-    "molecular": "ensemble, protonation, protonation-record, ensemble-frames, and the keys",
-    "meso": "density, density-record, charge, charge-si",
-    "continuum": "mesh-band, mesh-quality, mesh-2560",
-    "physics": "names",
-    "study": "runs, runs-2560, running, log, and the keys",
-    "analysis": "map, global, line, relative, measured, tiles, map-si",
-    "after item 24's fixes": "frame: settings, settings-keys, settings-colours, settings-store, palette, open-project, new-project, help, start; physics: electrolyte, electrolyte-own, electrolyte-folded, si; library: chooser, chooser-picked"
+    "commit": "921ad1b832047a21a19ca46c251f433ec9febb61",
+    "molecular": "view-clipped, exposed, pqr, protonation-2560, new-model, and the keys",
+    "keys of the other files that draw a table": "views, analysis, library; waiting: meso, study",
+    "not measured again": "every other state and the keys of the frame, Continuum and Physics, which the two fixes do not reach: one takes away a node that names a button gone from the page, the other reads what is past a table's edge as a head takes the focus"
   },
   "faults_fixed": [
     "A plot's axis wrote SI prefixes, 10k, 10µ and 1.5f, and a comma in 15,000: it writes powers of ten and every digit (VER-125 (o)).",
@@ -281,7 +332,9 @@
     "A typed hyphen found no choice that has the minus U+2212 (VER-125 (p)).",
     "A name of a plot's key that joins several curves stood on one line and left Electrolyte's plot 190 px wide at 1440 x 900: it takes a line for each curve (VER-125 (o)).",
     "At 720 px and below the settings' names were cut, a dialog could end below a low page, and at 320 px the Change… window's parts lay over each other (wp8.16-criteria.md).",
-    "A press in a view that kept the focus did not make it active again (REV-8.16-1; VER-102 (q))."
+    "A press in a view that kept the focus did not make it active again (REV-8.16-1; VER-102 (q)).",
+    "A button that waits for its run and leaves the page left an announcement that named nothing for up to 7 s (VER-102 (r)).",
+    "Tab pressed at once through the heads of a table wider than its area went through them twice (VER-103 (aa))."
   ],
   "looks": [
     "Study's difference of two runs offers Contours, Mesh, Arrows and Streamlines and draws none on the screen (REV-8.16-2).",

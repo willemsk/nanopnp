@@ -6,17 +6,17 @@
    "nodes": [
     {
      "id": "analysis/data:shown",
-     "label": "Shown: charged-tube, +50 mV, 23:18:53",
+     "label": "Shown: charged-tube, +50 mV, 19:28:35",
      "icon": "run",
      "tool": "analysis:data",
      "mark": "warning",
      "word": "7 deviations from the validated model",
      "count": 7,
      "actions": [
-      {"id": "map", "label": "Plot map", "primary": false},
-      {"id": "line", "label": "Plot along axis", "primary": false},
-      {"id": "section", "label": "Plot over sections", "primary": false},
-      {"id": "revolve", "label": "Turn in 3D", "primary": false}
+      {"id": "map", "label": "Plot map", "primary": false, "beside": false},
+      {"id": "line", "label": "Plot along axis", "primary": false, "beside": false},
+      {"id": "section", "label": "Plot over sections", "primary": false, "beside": false},
+      {"id": "revolve", "label": "Turn in 3D", "primary": false, "beside": false}
      ]
     },
     {
@@ -26,20 +26,20 @@
      "nodes": [
       {
        "id": "analysis/data:run/runs/charged-tube/000000000001",
-       "label": "charged-tube, +50 mV, 23:18:53",
+       "label": "charged-tube, +50 mV, 19:28:35",
        "icon": "run",
        "tool": "analysis:data",
        "mark": "warning",
        "word": "7 deviations from the validated model",
        "count": 7,
        "actions": [
-        {"id": "show", "label": "Show", "primary": false},
-        {"id": "compare", "label": "Compare with shown", "primary": false},
-        {"id": "overlay", "label": "Overlay on shown", "primary": false},
-        {"id": "map", "label": "Plot map", "primary": false},
-        {"id": "line", "label": "Plot along axis", "primary": false},
-        {"id": "section", "label": "Plot over sections", "primary": false},
-        {"id": "revolve", "label": "Turn in 3D", "primary": false}
+        {"id": "show", "label": "Show", "primary": false, "beside": false},
+        {"id": "compare", "label": "Compare with shown", "primary": false, "beside": false},
+        {"id": "overlay", "label": "Overlay on shown", "primary": false, "beside": false},
+        {"id": "map", "label": "Plot map", "primary": false, "beside": false},
+        {"id": "line", "label": "Plot along axis", "primary": false, "beside": false},
+        {"id": "section", "label": "Plot over sections", "primary": false, "beside": false},
+        {"id": "revolve", "label": "Turn in 3D", "primary": false, "beside": false}
        ]
       },
       {
@@ -48,9 +48,9 @@
        "icon": "sweep",
        "tool": "analysis:data",
        "actions": [
-        {"id": "global", "label": "Plot current against bias", "primary": false},
-        {"id": "map", "label": "Plot map", "primary": false},
-        {"id": "delete", "label": "Delete", "primary": false, "confirm": "charged-tube, bias −50 to +50 mV is removed from the results."}
+        {"id": "global", "label": "Plot current against bias", "primary": false, "beside": false},
+        {"id": "map", "label": "Plot map", "primary": false, "beside": false},
+        {"id": "delete", "label": "Delete", "primary": false, "beside": false, "confirm": "charged-tube, bias −50 to +50 mV is removed from the results."}
        ],
        "nodes": [
         {
@@ -62,31 +62,31 @@
          "word": "7 deviations from the validated model",
          "count": 7,
          "actions": [
-          {"id": "show", "label": "Show", "primary": false},
-          {"id": "compare", "label": "Compare with shown", "primary": false},
-          {"id": "overlay", "label": "Overlay on shown", "primary": false},
-          {"id": "map", "label": "Plot map", "primary": false},
-          {"id": "line", "label": "Plot along axis", "primary": false},
-          {"id": "section", "label": "Plot over sections", "primary": false},
-          {"id": "revolve", "label": "Turn in 3D", "primary": false}
+          {"id": "show", "label": "Show", "primary": false, "beside": false},
+          {"id": "compare", "label": "Compare with shown", "primary": false, "beside": false},
+          {"id": "overlay", "label": "Overlay on shown", "primary": false, "beside": false},
+          {"id": "map", "label": "Plot map", "primary": false, "beside": false},
+          {"id": "line", "label": "Plot along axis", "primary": false, "beside": false},
+          {"id": "section", "label": "Plot over sections", "primary": false, "beside": false},
+          {"id": "revolve", "label": "Turn in 3D", "primary": false, "beside": false}
          ]
         },
         {
          "id": "analysis/data:run/runs/charged-tube-000000000005/000000000006",
-         "label": "charged-tube, +50 mV, 23:19:00",
+         "label": "charged-tube, +50 mV, 19:28:40",
          "icon": "run",
          "tool": "analysis:data",
          "mark": "warning",
          "word": "7 deviations from the validated model",
          "count": 7,
          "actions": [
-          {"id": "show", "label": "Show", "primary": false},
-          {"id": "compare", "label": "Compare with shown", "primary": false},
-          {"id": "overlay", "label": "Overlay on shown", "primary": false},
-          {"id": "map", "label": "Plot map", "primary": false},
-          {"id": "line", "label": "Plot along axis", "primary": false},
-          {"id": "section", "label": "Plot over sections", "primary": false},
-          {"id": "revolve", "label": "Turn in 3D", "primary": false}
+          {"id": "show", "label": "Show", "primary": false, "beside": false},
+          {"id": "compare", "label": "Compare with shown", "primary": false, "beside": false},
+          {"id": "overlay", "label": "Overlay on shown", "primary": false, "beside": false},
+          {"id": "map", "label": "Plot map", "primary": false, "beside": false},
+          {"id": "line", "label": "Plot along axis", "primary": false, "beside": false},
+          {"id": "section", "label": "Plot over sections", "primary": false, "beside": false},
+          {"id": "revolve", "label": "Turn in 3D", "primary": false, "beside": false}
          ]
         }
        ]
@@ -99,9 +99,9 @@
      "icon": "comparison",
      "tool": "analysis:data",
      "actions": [
-      {"id": "map", "label": "Plot map", "primary": false},
-      {"id": "section", "label": "Plot over sections", "primary": false},
-      {"id": "delete", "label": "Delete", "primary": false, "confirm": "bias +50 or −50 mV, and 1 more difference is removed from the results."}
+      {"id": "map", "label": "Plot map", "primary": false, "beside": false},
+      {"id": "section", "label": "Plot over sections", "primary": false, "beside": false},
+      {"id": "delete", "label": "Delete", "primary": false, "beside": false, "confirm": "bias +50 or −50 mV, and 1 more difference is removed from the results."}
      ]
     }
    ]
@@ -110,7 +110,7 @@
    "id": "definitions",
    "title": "Definitions",
    "nodes": [],
-   "add": {"id": "add", "label": "Add definition", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+   "add": {"id": "add", "label": "Add definition", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
   },
   {
    "id": "marks",
@@ -121,10 +121,10 @@
      "label": "Cut axis, r = 0 nm",
      "icon": "cut",
      "tool": "analysis:marks",
-     "actions": [{"id": "delete", "label": "Delete", "primary": false, "confirm": "axis is removed from the results."}]
+     "actions": [{"id": "delete", "label": "Delete", "primary": false, "beside": false, "confirm": "axis is removed from the results."}]
     }
    ],
-   "add": {"id": "add", "label": "Add probe", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+   "add": {"id": "add", "label": "Add probe", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
   },
   {
    "id": "quantities",
@@ -136,9 +136,9 @@
      "icon": "quantity",
      "tool": "analysis:quantities",
      "actions": [
-      {"id": "up", "label": "Move up", "primary": false, "held": "It is first."},
-      {"id": "down", "label": "Move down", "primary": false},
-      {"id": "remove", "label": "Remove", "primary": false}
+      {"id": "up", "label": "Move up", "primary": false, "beside": false, "held": "It is first."},
+      {"id": "down", "label": "Move down", "primary": false, "beside": false},
+      {"id": "remove", "label": "Remove", "primary": false, "beside": false}
      ]
     },
     {
@@ -147,9 +147,9 @@
      "icon": "quantity",
      "tool": "analysis:quantities",
      "actions": [
-      {"id": "up", "label": "Move up", "primary": false},
-      {"id": "down", "label": "Move down", "primary": false},
-      {"id": "remove", "label": "Remove", "primary": false}
+      {"id": "up", "label": "Move up", "primary": false, "beside": false},
+      {"id": "down", "label": "Move down", "primary": false, "beside": false},
+      {"id": "remove", "label": "Remove", "primary": false, "beside": false}
      ]
     },
     {
@@ -158,9 +158,9 @@
      "icon": "quantity",
      "tool": "analysis:quantities",
      "actions": [
-      {"id": "up", "label": "Move up", "primary": false},
-      {"id": "down", "label": "Move down", "primary": false},
-      {"id": "remove", "label": "Remove", "primary": false}
+      {"id": "up", "label": "Move up", "primary": false, "beside": false},
+      {"id": "down", "label": "Move down", "primary": false, "beside": false},
+      {"id": "remove", "label": "Remove", "primary": false, "beside": false}
      ]
     },
     {
@@ -169,9 +169,9 @@
      "icon": "quantity",
      "tool": "analysis:quantities",
      "actions": [
-      {"id": "up", "label": "Move up", "primary": false},
-      {"id": "down", "label": "Move down", "primary": false, "held": "It is last."},
-      {"id": "remove", "label": "Remove", "primary": false}
+      {"id": "up", "label": "Move up", "primary": false, "beside": false},
+      {"id": "down", "label": "Move down", "primary": false, "beside": false, "held": "It is last."},
+      {"id": "remove", "label": "Remove", "primary": false, "beside": false}
      ]
     }
    ]
@@ -186,7 +186,7 @@
      "icon": "map",
      "tool": "analysis:group",
      "actions": [
-      {"id": "delete", "label": "Delete", "primary": false, "confirm": "Potential φ map, bias +50 or −50 mV, and 1 more difference is removed from the results."}
+      {"id": "delete", "label": "Delete", "primary": false, "beside": false, "confirm": "Potential φ map, bias +50 or −50 mV, and 1 more difference is removed from the results."}
      ],
      "draws": "difference"
     },
@@ -196,7 +196,7 @@
      "icon": "map",
      "tool": "analysis:group",
      "actions": [
-      {"id": "delete", "label": "Delete", "primary": false, "confirm": "Potential φ map, shown run is removed from the results."}
+      {"id": "delete", "label": "Delete", "primary": false, "beside": false, "confirm": "Potential φ map, shown run is removed from the results."}
      ],
      "draws": "map"
     },
@@ -206,7 +206,7 @@
      "icon": "map",
      "tool": "analysis:group",
      "actions": [
-      {"id": "delete", "label": "Delete", "primary": false, "confirm": "Cl⁻ concentration map, shown run is removed from the results."}
+      {"id": "delete", "label": "Delete", "primary": false, "beside": false, "confirm": "Cl⁻ concentration map, shown run is removed from the results."}
      ],
      "draws": "map"
     },
@@ -216,7 +216,7 @@
      "icon": "map",
      "tool": "analysis:group",
      "actions": [
-      {"id": "delete", "label": "Delete", "primary": false, "confirm": "Na⁺ concentration map, shown run is removed from the results."}
+      {"id": "delete", "label": "Delete", "primary": false, "beside": false, "confirm": "Na⁺ concentration map, shown run is removed from the results."}
      ],
      "draws": "map"
     },
@@ -226,7 +226,7 @@
      "icon": "map",
      "tool": "analysis:group",
      "actions": [
-      {"id": "delete", "label": "Delete", "primary": false, "confirm": "Axial velocity u_z map, shown run is removed from the results."}
+      {"id": "delete", "label": "Delete", "primary": false, "beside": false, "confirm": "Axial velocity u_z map, shown run is removed from the results."}
      ],
      "draws": "map"
     },
@@ -236,7 +236,7 @@
      "icon": "line",
      "tool": "analysis:group",
      "actions": [
-      {"id": "delete", "label": "Delete", "primary": false, "confirm": "Potential φ along axis, shown run is removed from the results."}
+      {"id": "delete", "label": "Delete", "primary": false, "beside": false, "confirm": "Potential φ along axis, shown run is removed from the results."}
      ],
      "draws": "line"
     },
@@ -245,11 +245,13 @@
      "label": "Current against bias",
      "icon": "global",
      "tool": "analysis:group",
-     "actions": [{"id": "delete", "label": "Delete", "primary": false, "confirm": "Current against bias is removed from the results."}],
+     "actions": [
+      {"id": "delete", "label": "Delete", "primary": false, "beside": false, "confirm": "Current against bias is removed from the results."}
+     ],
      "draws": "global"
     }
    ],
-   "add": {"id": "add", "label": "Add map", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+   "add": {"id": "add", "label": "Add map", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
   }
  ],
  "empty": {
@@ -257,7 +259,7 @@
   "tone": "info",
   "title": "No results yet",
   "lines": ["Run a study to see its results here."],
-  "actions": [{"id": "runs", "label": "Open Runs", "primary": false}],
+  "actions": [{"id": "runs", "label": "Open Runs", "primary": false, "beside": false}],
   "verdict": false,
   "quiet": false
  }

@@ -153,6 +153,84 @@ test("test_ver102_q_the_primary_action_and_a_passed_verdict_stand_in_the_footer_
   await eventually(inView).toBe(true);
 });
 
+test("test_ver102_q_an_action_marked_beside_stands_plain_in_the_footer_after_the_main_one", async () => {
+  // Found by its form's actions: the fixture's *Cancel*, held as nothing is building, is marked here.
+  const { actions } = section(page) as unknown as { actions: Record<string, unknown>[] };
+  const [main, beside] = actions;
+  Object.assign(beside, { beside: true });
+  page.changed("panes:form");
+  const shown = () => all(`${FOOTER} button[data-action]`).map((each) => [each.dataset.action, each.dataset.primary]);
+  await eventually(shown).toEqual([
+    ["build", "true"],
+    ["cancel", undefined],
+  ]);
+  expect(all("[data-tool='panes:served'].np-Tool [data-action='cancel']")).toEqual([]);
+  const reasons = () =>
+    all(`${FOOTER} .np-Held`)
+      .filter((each) => !each.classList.contains("sr-only"))
+      .map((each) => each.textContent);
+  await eventually(reasons).toEqual(["Nothing is building."]);
+  // One reason for both is said once, under them, and with each button to a reader.
+  Object.assign(main, { held: "Nothing is building." });
+  page.changed("panes:form");
+  await eventually(() => first<HTMLButtonElement>(`${FOOTER} [data-action='build']`).disabled).toBe(true);
+  expect(reasons()).toEqual(["Nothing is building."]);
+  for (const each of ["build", "cancel"]) {
+    const by = first(`${FOOTER} [data-action='${each}']`).getAttribute("aria-describedby") ?? "";
+    expect(document.getElementById(by)?.textContent).toBe("Nothing is building.");
+  }
+  // With no main action to stand beside, it stays in the form.
+  Object.assign(main, { primary: false, held: null });
+  page.changed("panes:form");
+  await found("[data-tool='panes:served'].np-Tool [data-action='cancel']");
+  expect(all(`${FOOTER} button[data-action]`)).toEqual([]);
+});
+
+test("test_ver102_q_at_the_densest_look_the_frame_tightens_and_no_control_is_under_24_px", async () => {
+  // A row or a gap left in px stays as it is at any density; one tightened too far leaves a target under 24 px.
+  const settings = page.answers["frame/settings"] as { id: string; value: unknown }[];
+  const look = async (density: string, spacing: string): Promise<void> => {
+    for (const each of settings)
+      if (each.id === "density" || each.id === "spacing") each.value = each.id === "density" ? density : spacing;
+    page.changed("frame:settings");
+    await eventually(() => ({ ...document.documentElement.dataset })).toMatchObject({ density, spacing });
+  };
+  const small = (within: string): string[] =>
+    all(
+      `${within} :is(button, [role='tab'], [role='option'], [role='menuitem'], [role='combobox'], input[type='text'])`,
+    )
+      .filter((each) => each.checkVisibility({ visibilityProperty: true }) && !each.closest("[aria-hidden='true']"))
+      // React Aria ends a popover with a button of 1 px, for a reader alone.
+      .filter((each) => each.getAttribute("aria-label") !== "Dismiss")
+      .filter((each) => Math.round(each.getBoundingClientRect().height * 64) < 24 * 64)
+      .map((each) => each.outerHTML.slice(0, 200));
+  const paddings = () => {
+    const footer = getComputedStyle(first(FOOTER));
+    return [footer.paddingTop, footer.paddingLeft, footer.rowGap];
+  };
+  await found(FOOTER);
+  expect(paddings()).toEqual(["8px", "12px", "6px"]);
+  await look("compact", "tight");
+  expect(paddings().map(Number.parseFloat)).toEqual([4, 8, expect.closeTo(8 / 3, 2)]);
+  expect(first(".np-MenuButton").getBoundingClientRect().height).toBe(24);
+  expect(small(".np-Frame")).toEqual([]);
+  await pressed(".np-MenuButton");
+  await found(".np-Popover[data-placement] [role='menuitem']");
+  expect(small(".np-Popover")).toEqual([]);
+  await userEvent.keyboard("{Escape}");
+  for (const [command, part] of [
+    ["app:palette", "[role='option']"],
+    ["app:settings", ".np-NavItem"],
+    ["app:help", "button"],
+  ]) {
+    await page.execute(command);
+    await found(`[role='dialog'] ${part}`);
+    expect(small("[role='dialog']"), command).toEqual([]);
+    await userEvent.keyboard("{Escape}");
+    await eventually(() => all("[role='dialog']").length).toBe(0);
+  }
+});
+
 test("test_ver102_q_a_refused_verdict_in_the_footer_keeps_its_actions", async () => {
   const action = { icon: null, symbol: null, primary: false, held: null, field: null, confirm: null };
   const actions = [

@@ -1175,6 +1175,10 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     const right = left + body.clientWidth;
     if (box.left < left) body.scrollLeft -= left - box.left + RING_PX;
     else if (box.right > right) body.scrollLeft += box.right - right + RING_PX;
+    // The browser may have scrolled the table for the focus too. What is past the edge is read now, not at the scroll's
+    // own event a frame later: a Tab pressed before it would land on *More columns*, which then leaves and sends the
+    // focus back to the table's start (WCAG 2.2 2.4.3).
+    past();
   });
   // The arrows, Home and End move between the rows shown, from the region or a row; Enter picks the row focused, and
   // Right and Left show and hide its own rows.

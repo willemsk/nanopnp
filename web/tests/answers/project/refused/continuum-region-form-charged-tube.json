@@ -57,7 +57,7 @@
    "fields": [],
    "tables": [],
    "actions": [
-    {"id": "build", "label": "Build region", "icon": null, "symbol": null, "primary": true, "held": "The model is blocked. Change Reservoir radius first.", "field": null, "confirm": null, "command": null, "args": null}
+    {"id": "build", "label": "Build region", "icon": null, "symbol": null, "primary": true, "beside": false, "held": "The model is blocked. Change Reservoir radius first.", "field": null, "confirm": null, "command": null, "args": null}
    ],
    "folds": false,
    "folded": false

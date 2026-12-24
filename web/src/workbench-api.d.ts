@@ -138,6 +138,8 @@ export interface Action {
   symbol?: "python" | "notebook";
   /** The form's main action, drawn in the accent. */
   primary?: boolean;
+  /** Drawn plain beside the form's main action, in the properties pane's footer; a form names one at most. */
+  beside?: boolean;
   /** Why the action cannot run now: the host draws it disabled, with the reason under it. */
   held?: string;
   /** A case path of the form's item: the host draws the action as a link; a served tool's shows that field, focused. */

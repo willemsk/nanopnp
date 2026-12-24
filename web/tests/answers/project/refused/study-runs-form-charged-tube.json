@@ -17,6 +17,7 @@
        "icon": null,
        "symbol": null,
        "primary": false,
+       "beside": false,
        "held": null,
        "field": null,
        "confirm": null,
@@ -83,13 +84,14 @@
    ],
    "tables": [],
    "actions": [
-    {"id": "run", "label": "Run study", "icon": null, "symbol": null, "primary": true, "held": "Correct Reservoir radius first.", "field": null, "confirm": null, "command": null, "args": null},
+    {"id": "run", "label": "Run study", "icon": null, "symbol": null, "primary": true, "beside": false, "held": "Correct Reservoir radius first.", "field": null, "confirm": null, "command": null, "args": null},
     {
      "id": "diff",
      "label": "Diff two runs",
      "icon": null,
      "symbol": null,
      "primary": false,
+     "beside": false,
      "held": "The picked run has no record.",
      "field": null,
      "confirm": null,

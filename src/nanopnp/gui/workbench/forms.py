@@ -211,6 +211,9 @@ class Action(_Part):
         ``notebook``, a notebook and pen, as a view's strip draws the same action alone.
     primary
         Draws the button as the form's main action, in the accent.
+    beside
+        Puts the button beside the form's main action in the footer that stays in view, drawn
+        plain; a form names one such action at most.
     held
         Why the action cannot run now: the host draws it disabled, with the reason under it.
     field
@@ -229,6 +232,7 @@ class Action(_Part):
     icon: Literal["remove", "delete"] | None = None
     symbol: Literal["python", "notebook"] | None = None
     primary: bool = False
+    beside: bool = False
     held: str | None = None
     field: str | None = None
     confirm: str | None = None

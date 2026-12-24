@@ -1,37 +1,49 @@
 # WP8.16: hand-off
 
-**Step:** Implement, part 4. Items 23, 24 and 29 to 32 are done, and none of 29 to 32 is left. Item 25 is next.
+**Step:** Implement, part 4. Items 23 to 25 and 29 to 32 are done, and the measures on their code are read: two marks and
+one CI test failed, and each is settled. Study's and Meso's keys are to be measured again. Item 26 comes next.
 
-**Done:** Items 29 (`ac062d3`), 30 (`3793c9a`), 31 (`7a4e27a`) and 32 (`515d9e6`), each with its Outcome in the plan.
-`a3e05f9` closes the open point of the chooser's test at 320 px: the page was at fault (VER-120 (k)).
+**Done:**
 
-**Measured:** Item 23's kit run, on `8145925`, is older than all of these commits.
+- `0dc74e3` fix: a button that leaves with its dialog leaves no nameless announcement (K1, Molecular's `new-model`)
+- `248e533` fix: Tab goes through a wide table's heads once (K3, Molecular's `prepared-row`)
+- `921ad1b` test: the start's request test reads the table's chunk once it is drawn (VER-103 (a), CI's `gui-2`)
+- `docs: WP8.16 hand-off, the measures`: the record, the plan's Outcome and this note
 
-**Decided:** RUL-8.16-9 and RUL-8.16-10, for items 29 and 30.
+**Measured** (at `921ad1b`):
 
-**Open:** Items 31 and 32 have no ruling. The builder's prompt held their pull-in as text whose author is not
-established, so the main session confirms the author's words and adds RUL-8.16-11 and RUL-8.16-12.
+- Molecular's five states of `molecular-2`: K1, K2, cut and words, no failure. Keys: Molecular 22 of 22, the shared views,
+  Analysis and the Library met in both themes, K11 too.
+- Molecular's first two key actions, in a shorter walk: missed once in the dark theme before the fix, met in both runs
+  after it.
+- Both component tests failed on the old code. Browser tests: `test_gui_frame`, `test_gui_frame_robust`, `views/`,
+  `test_gui_molecular` and `test_gui_library`, 27 passed.
 
-No table was compiled: `pdflatex` is not installed. A menu or list that opens may still wait up to 0.6 s in the case
-that `a3e05f9` fixes for dialogs. `web/tests/browser.ts:aim` accepts a press on an element's ancestor, which hid that
-fault.
+**Decided:** The `latex` chunk is a legitimate request: Study's *Case* table is open at the start, and its chunk imports
+that module. The test now holds the requests to the table's chunk and its imports exactly.
+
+**Open:** Facts of the carrying session's, no ruling:
+
+- `pdflatex` is not installed, so no table copied as LaTeX was compiled. The author knows, and the pull request is to say
+  it.
+- *Save prepared structure* sits under *Build* at the pane's usual width and beside it in a wider one. The preview the
+  author chose had them side by side; they were told and have not answered. The digest shows both widths, for a mark.
+- REV-p1058-1's comparison of cost and findings is the ship's.
+- REV-8.16-2 (Phase 8's) and REV-8.16-3 (a later chore's) stay open.
 
 **Next:**
 
-1. **Item 25:** the four reports are in `.git/wp8.16/ledger/{1,2,3,4}.md`. Read them, check each `does not hold` in the
-   code yourself, fix it where the fix is small or write it as a review item, write
-   `docs/design/audit/wp8.16-ledger.md`, and change the status line of `audit-ledger.md`.
-2. **Measure again**, once the last code of this part is in, by what the three reviews and items 29 to 32 change:
-   - Study: `runs`, `runs-tabs`, `overview`, `setup`, `before-run`, `manifest`, `differences`, `variable`, every
-     `sweep*` state and the keys (Convergence, Points, a sweep's boxes).
-   - Analysis: `map`, `comparison`, `relative`, `differences`, `streamlines`, `measured`, `export`, `map-si`.
-   - Molecular: `prepare`, `ensemble`, `protonation-record`, `built-si`. Meso: `density-record`, `density-probed`,
-     `outline-blocked`, `charge`, `charge-si`. Continuum: `region`, `region-typed`, `mesh`, `mesh-quality`.
-   - Physics: `conditions`, `names`, `value-refused`, `si`. Library: `chooser`, `chooser-picked`.
-   - Frame: `changes`, `problems`, `settings`, `palette`, `help-glossary`, `open-project`, `drawer-900`.
+1. Read the RUN's log, `.git/wp8.16/audit26.log`. A miss names the stops Tab met. If Study's and Meso's keys are met, run
+   `uv run --no-project python "$(git rev-parse --git-common-dir)/wp8.16/write26.py"` from the worktree's root: it
+   writes both into `docs/design/audit/wp8.16.json`, and `measured_again` then lists none as waiting. Study's walk
+   of the regions took 82 presses in the light theme and 67 in the dark on `8b26c8c`; read whether they now agree.
+2. Item 26, the checkpoint: its static Tier 1 checks passed on `921ad1b`, so tick it and go on.
+3. Item 27, the records; `changelog.d/wp8.16.md` holds the two fixes already.
+4. Item 28, the digest, then `PUBLISH`. The record's `looks` are for it, with the two widths above.
 
-   Then name the new head in the `about` of `wp8.16.json`.
-3. Item 26 is the checkpoint, 27 the records, 28 the digest. The record's `looks` are for the digest.
+A later fix is measured by `bash "$(git rev-parse --git-common-dir)/wp8.16/audit26.sh" <chunks>`, such as
+`molecular-2,study-keys`, on a clean tree; the results' folder is named by the trees of `web` and `src`, so set `NEW` in
+`write26.py` to a new one.
 
 Part 4's pull request is not opened: its base is `claude/happy-thompson-86we2s-part3`, which `np-pr-base` names when
 the part closes. Run `tests/tier1/architecture/test_written_architecture.py` whenever a test file is added.
@@ -41,9 +53,6 @@ How to work, learned here:
 - The browser: set `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium_headless_shell` for `tests/gui/`, with
   `NANOPNP_REQUIRE_BROWSER=1`, or a run that skips all reads as a pass. For the kit set `/opt/pw-browsers/chromium` with
   `NODE_PATH=$(npm root -g)`, after `npm ci` in `.claude/scripts/gui/` and `uv run just web`.
-- The kit again: `.git/wp8.16/m.sh <name> <states file> k1,k2,cut,words <ids>`, then `write.py` beside it writes
-  `wp8.16.json`. Put your worktree's path in both, and build the page first.
 - The answers: record with `OMP_NUM_THREADS` and its like unset, and put back each file whose words did not change; but
   keep `gallery/solved` and `analysis/solved` whole or not at all.
-- A command past 120 s goes to the background by itself, so start it with `nohup` and a log.
 - Commit in a call of its own, after `uv run ruff check .`: the hook refuses the whole call.

@@ -7,7 +7,7 @@
      "id": "folder",
      "tone": "info",
      "title": null,
-     "lines": ["The folder is /tmp/pytest-of-root/pytest-29/config-shared0/library."],
+     "lines": ["The folder is /tmp/pytest-of-root/pytest-238/config-shared0/library."],
      "list": null,
      "terms": null,
      "actions": [],
@@ -19,7 +19,7 @@
    "fields": [],
    "tables": [],
    "actions": [
-    {"id": "open-library", "label": "Open my library", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": "app:open-library", "args": null}
+    {"id": "open-library", "label": "Open my library", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": "app:open-library", "args": null}
    ],
    "folds": false,
    "folded": false

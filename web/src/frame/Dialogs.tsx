@@ -30,6 +30,7 @@ import { workspace } from "../platform/workspace";
 import { oneOf, selectItem } from "./commands";
 import { Info } from "./Info";
 import { Icon } from "./icons";
+import { PendingButton } from "./PendingButton";
 import { RecentProject } from "./Recent";
 import { plainEntry, store, useFrame, type Dialog as Which } from "./store";
 import { Term } from "./Term";
@@ -215,7 +216,7 @@ function Ask({
           <Button className="np-Button" onPress={close}>
             Cancel
           </Button>
-          <Button
+          <PendingButton
             type="submit"
             className="np-Button np-Primary"
             isDisabled={!ready}
@@ -223,7 +224,7 @@ function Ask({
             aria-describedby={ready ? undefined : "np-ask-why"}
           >
             {action}
-          </Button>
+          </PendingButton>
         </div>
       </form>
     </Dialog>

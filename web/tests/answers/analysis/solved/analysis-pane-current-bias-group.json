@@ -47,18 +47,18 @@
        "fields": [],
        "pressed": true,
        "actions": [
-        {"id": "data:charged-tube-000000000002", "label": "Show or hide", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+        {"id": "data:charged-tube-000000000002", "label": "Show or hide", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": null
       },
       {
        "id": "data:shown",
-       "label": "charged-tube, +50 mV, 14:54:51",
+       "label": "charged-tube, +50 mV, 19:28:35",
        "lines": [],
        "fields": [],
        "pressed": false,
        "actions": [
-        {"id": "data:shown", "label": "Show or hide", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+        {"id": "data:shown", "label": "Show or hide", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": null
       }
@@ -79,7 +79,7 @@
        "fields": [],
        "pressed": true,
        "actions": [
-        {"id": "quantities:current_A", "label": "Show or hide", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+        {"id": "quantities:current_A", "label": "Show or hide", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": null
       },
@@ -90,7 +90,7 @@
        "fields": [],
        "pressed": false,
        "actions": [
-        {"id": "quantities:conductance_S", "label": "Show or hide", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+        {"id": "quantities:conductance_S", "label": "Show or hide", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": null
       },
@@ -101,7 +101,7 @@
        "fields": [],
        "pressed": false,
        "actions": [
-        {"id": "quantities:transport_number", "label": "Show or hide", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+        {"id": "quantities:transport_number", "label": "Show or hide", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": null
       },
@@ -112,7 +112,7 @@
        "fields": [],
        "pressed": false,
        "actions": [
-        {"id": "quantities:bias_V", "label": "Show or hide", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+        {"id": "quantities:bias_V", "label": "Show or hide", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": null
       }
@@ -330,6 +330,7 @@
      "icon": null,
      "symbol": null,
      "primary": false,
+     "beside": false,
      "held": null,
      "field": null,
      "confirm": null,
@@ -342,6 +343,7 @@
      "icon": null,
      "symbol": null,
      "primary": false,
+     "beside": false,
      "held": null,
      "field": null,
      "confirm": null,
@@ -354,6 +356,7 @@
      "icon": null,
      "symbol": "python",
      "primary": false,
+     "beside": false,
      "held": null,
      "field": null,
      "confirm": null,
@@ -366,6 +369,7 @@
      "icon": null,
      "symbol": "notebook",
      "primary": false,
+     "beside": false,
      "held": null,
      "field": null,
      "confirm": null,

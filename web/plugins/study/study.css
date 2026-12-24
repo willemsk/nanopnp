@@ -118,12 +118,6 @@
   background: var(--sel);
 }
 
-/* A cell's name is a link to its screen: the cell itself lights, so the name takes a line and no fill. */
-.np-study-map .np-study-cellmain:hover {
-  background: none;
-  text-decoration: underline;
-}
-
 .np-study-map button:focus-visible {
   outline: var(--focus-width, 2px) solid var(--focus);
   outline-offset: -1px;
@@ -141,6 +135,12 @@
 
 .np-study-cell .np-study-cellmain {
   flex: none;
+}
+
+/* A cell's name is a link to its screen: the cell itself lights, so the name takes a line and no fill. */
+.np-study-map .np-study-cellmain:hover {
+  background: none;
+  text-decoration: underline;
 }
 
 .np-study-celltitle {

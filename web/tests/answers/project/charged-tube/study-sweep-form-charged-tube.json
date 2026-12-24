@@ -117,7 +117,7 @@
    "fields": [],
    "tables": [],
    "actions": [
-    {"id": "sweep", "label": "Run sweep", "icon": null, "symbol": null, "primary": true, "held": "Add an axis to sweep.", "field": null, "confirm": null, "command": null, "args": null}
+    {"id": "sweep", "label": "Run sweep", "icon": null, "symbol": null, "primary": true, "beside": false, "held": "Add an axis to sweep.", "field": null, "confirm": null, "command": null, "args": null}
    ],
    "folds": false,
    "folded": false
@@ -157,7 +157,7 @@
    ],
    "tables": [],
    "actions": [
-    {"id": "write-script", "label": "Write cluster script", "icon": null, "symbol": null, "primary": false, "held": "Add an axis to sweep.", "field": null, "confirm": null, "command": null, "args": null}
+    {"id": "write-script", "label": "Write cluster script", "icon": null, "symbol": null, "primary": false, "beside": false, "held": "Add an axis to sweep.", "field": null, "confirm": null, "command": null, "args": null}
    ],
    "folds": false,
    "folded": false

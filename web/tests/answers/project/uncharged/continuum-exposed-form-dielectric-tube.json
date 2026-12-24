@@ -111,7 +111,7 @@
        ],
        "pressed": null,
        "actions": [
-        {"id": "unexpose:numerics.mesh.size_scale", "label": "Stop exposing", "icon": "remove", "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+        {"id": "unexpose:numerics.mesh.size_scale", "label": "Stop exposing", "icon": "remove", "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": null
       }

@@ -58,6 +58,59 @@
 .np-views-strip button[data-tool="turn-down"] svg {
   transform: rotate(90deg);
 }
+/* The strip's choosers (WB-114, WB-117): each a label and its list on one line, under the tools. */
+.np-views-choosers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap) calc(2 * var(--gap));
+  padding: var(--gap) var(--pad);
+  border-bottom: 1px solid var(--line);
+}
+.np-views-choosers:empty,
+.np-views-choosers[hidden] {
+  display: none;
+}
+.np-views-chooser {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gap);
+  min-width: 0;
+  color: var(--ink);
+}
+.np-views-chooser select {
+  min-height: var(--target-min, 24px);
+  max-width: 28em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border: 1px solid var(--control-edge);
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: var(--ink);
+}
+/* A chooser of checks: each choice a toggle, pressed where checked, as a pressed tool is drawn. */
+.np-views-chooser button {
+  min-height: var(--target-min, 24px);
+  max-width: 20em;
+  padding: 2px 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border: 1px solid var(--control-edge);
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: var(--ink);
+}
+.np-views-chooser button[aria-pressed="true"] {
+  background: var(--sel);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+.np-views-chooser button:focus-visible,
+.np-views-chooser select:focus-visible {
+  outline: var(--focus-width, 2px) solid var(--focus);
+  outline-offset: 1px;
+}
 /* A tool's tooltip, as the frame's (`np-Tooltip`): ink on the panel, above every pane. */
 .np-views-tooltip {
   position: fixed;
@@ -109,8 +162,8 @@
   justify-content: flex-start;
   gap: 8px;
   width: 100%;
-  min-height: 28px;
-  padding: 0 8px;
+  min-height: calc(var(--row) - 2px);
+  padding: 0 var(--pad);
   border: 0;
   background: transparent;
   text-align: left;
@@ -170,57 +223,4 @@
   color: var(--warn);
   font-family: var(--font-ui);
   font-size: var(--text-s, 12px);
-}
-/* The strip's choosers (WB-114, WB-117): each a label and its list on one line, under the tools. */
-.np-views-choosers {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--gap) calc(2 * var(--gap));
-  padding: var(--gap) var(--pad);
-  border-bottom: 1px solid var(--line);
-}
-.np-views-choosers:empty,
-.np-views-choosers[hidden] {
-  display: none;
-}
-.np-views-chooser {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--gap);
-  min-width: 0;
-  color: var(--ink);
-}
-.np-views-chooser select {
-  min-height: var(--target-min, 24px);
-  max-width: 28em;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  border: 1px solid var(--control-edge);
-  border-radius: var(--radius);
-  background: var(--panel);
-  color: var(--ink);
-}
-/* A chooser of checks: each choice a toggle, pressed where checked, as a pressed tool is drawn. */
-.np-views-chooser button {
-  min-height: var(--target-min, 24px);
-  max-width: 20em;
-  padding: 2px 8px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  border: 1px solid var(--control-edge);
-  border-radius: var(--radius);
-  background: var(--panel);
-  color: var(--ink);
-}
-.np-views-chooser button[aria-pressed="true"] {
-  background: var(--sel);
-  box-shadow: inset 0 -2px 0 var(--accent);
-}
-.np-views-chooser button:focus-visible,
-.np-views-chooser select:focus-visible {
-  outline: var(--focus-width, 2px) solid var(--focus);
-  outline-offset: 1px;
 }

@@ -28,7 +28,7 @@
     }
    ],
    "actions": [
-    {"id": "tidy|physics/spare", "label": "Tidy unused", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": "Delete 1 model no study uses: spare? Past runs keep their own values.", "command": null, "args": null}
+    {"id": "tidy|physics/spare", "label": "Tidy unused", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": "Delete 1 model no study uses: spare? Past runs keep their own values.", "command": null, "args": null}
    ],
    "folds": false,
    "folded": false
