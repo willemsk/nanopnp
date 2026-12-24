@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from collections.abc import Mapping
 from pathlib import Path
 
@@ -193,7 +194,8 @@ def record_stamp(directory: str | Path) -> tuple[int, int, int] | None:
     A record read under one stamp is current for as long as the stamp stays the same.
     """
     try:
-        stat = (Path(directory) / RUN_RECORD_FILENAME).stat()
+        # Through `os` alone: the workbench asks this of every run each second.
+        stat = os.stat(os.path.join(directory, RUN_RECORD_FILENAME))
     except OSError:
         return None
     return stat.st_mtime_ns, stat.st_size, stat.st_ino

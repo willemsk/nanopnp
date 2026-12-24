@@ -169,10 +169,11 @@ def _number(value: object) -> float | None:
 
 
 def _json(path: Path) -> dict[str, Any]:
+    # One that does not open raises, so that nothing keeps it as one that holds nothing.
     try:
         # A manifest writes a float that JSON cannot hold, as NaN, encoded.
         found = decode_floats(json.loads(path.read_text(encoding="utf-8")))
-    except (OSError, ValueError):
+    except ValueError:
         return {}
     return found if isinstance(found, dict) else {}
 
@@ -267,7 +268,11 @@ class AnalysisModel:
 
         The list is empty only where the manifest counts no deviation.
         """
-        return list(_DEVIATIONS(run / MANIFEST_FILENAME, self._deviations))
+        try:
+            return list(_DEVIATIONS(run / MANIFEST_FILENAME, self._deviations))
+        except OSError:
+            # Opened again at the next ask.
+            return [UNKNOWN_DEVIATIONS]
 
     @staticmethod
     def _deviations(manifest: Path) -> list[str]:

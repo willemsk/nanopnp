@@ -531,7 +531,7 @@ Part 1, the measures and what the server sends.
   `tests/tier1/gui/test_gui_behind.py`, new, `tests/tier1/gui/test_gui_turn.py`,
   `tests/tier1/gui/test_gui_study_side.py`, `tests/tier1/gui/test_gui_answers.py` and `web/tests/suites/study.test.ts`
   pass and both states are rendered in each theme. **Executor:** main
-- [ ] 7. Close part 1 (D11): `frames.cjs --marks bytes` run again and written under `after`; done when it lands and
+- [x] 7. Close part 1 (D11): `frames.cjs --marks bytes` run again and written under `after`; done when it lands and
   its pull request is open. **Executor:** main
 
 Part 2, what the page draws and holds.

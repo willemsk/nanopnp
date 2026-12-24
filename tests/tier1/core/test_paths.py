@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path, PurePosixPath, PureWindowsPath
 
 import pytest
@@ -40,6 +41,7 @@ def test_ver124_m_a_correction_file_added_or_removed_is_listed_at_once(
     assert paths.available_corrections() == ()
     folder = tmp_path / "corrections"
     folder.mkdir()
+    moved = folder.stat().st_mtime
     for listed in (("a",), ("a", "b"), ("b",)):
         for name in ("a", "b"):
             file = folder / f"{name}.yaml"
@@ -47,4 +49,7 @@ def test_ver124_m_a_correction_file_added_or_removed_is_listed_at_once(
                 file.touch()
             else:
                 file.unlink(missing_ok=True)
+        # A step of the file system's clock may hold both changes.
+        moved += 2.0
+        os.utime(folder, (moved, moved))
         assert paths.available_corrections() == listed

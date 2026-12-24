@@ -14,7 +14,7 @@ from nanopnp.api.project.runs import Staleness
 from nanopnp.gui.web.fields import label_of
 from nanopnp.gui.web.library import value_words
 from nanopnp.gui.web.study import record_of
-from nanopnp.gui.web.turn import TURN
+from nanopnp.gui.web.turn import TURN, WAIT_S
 from nanopnp.io.manifest import MANIFEST_FILENAME
 from nanopnp.io.models import MODEL_KINDS
 from nanopnp.io.project import INPUTS_FOLDER, RENAMES_FILENAME, item_folder
@@ -69,6 +69,8 @@ class Outdated:
         self._wanted: dict[Path, dict[Path, None]] = {}
         self._told: dict[Path, dict[Path, Staleness]] = {}
         self._moved: set[Path] = set()
+        # Since when the watch has found the server's turn taken, None where it has not.
+        self._put_off: float | None = None
 
     def of(self, project: Project, runs: Sequence[Path]) -> dict[Path, Staleness]:
         """Return what makes each run out of date, of those known within :data:`READ_S`.
@@ -115,11 +117,14 @@ class Outdated:
             return
         # Taken before the answer is read: a file that moves meanwhile makes it read again.
         taken: dict[Path, tuple[Hashable, tuple[Path, ...]]] = {}
+        # A file that several runs recorded is read for the first of them alone, so that its stamp
+        # is taken then for them all: one that moves after it makes each of them read again.
+        stamps: dict[Path, _Stamp] = {}
 
         def each() -> Iterator[Path]:
             for run in runs:
                 outside = _outside(project, run)
-                taken[run] = (_signature(run, files, outside), outside)
+                taken[run] = (_signature(run, files, outside, stamps), outside)
                 yield run
 
         for run, answer in project.runs.each_staleness(each(), read=record_of):
@@ -151,12 +156,17 @@ class Outdated:
             elif held is None or held.signature != _signature(run, files, held.outside):
                 asked.append(run)
         read = 0
-        with TURN.taken(last=True):
-            until = time.monotonic() + LOOK_S
-            for _ in self._read(project, asked, files):
-                read += 1
-                if time.monotonic() >= until:
-                    break
+        if not asked:
+            self._put_off = None
+        else:
+            # The pump runs this: a wait for the turn would hold a solve's progress up.
+            with TURN.taken(last=True, waits=False):
+                if self._may_read():
+                    until = time.monotonic() + LOOK_S
+                    for _ in self._read(project, asked, files):
+                        read += 1
+                        if time.monotonic() >= until:
+                            break
         left = read < len(asked)
         with self._lock:
             told = self._told.get(project.root, {})
@@ -173,10 +183,19 @@ class Outdated:
             named = not left and project.root in self._moved
             if named:
                 self._moved.discard(project.root)
-        self._later(
-            (STALE_TOPIC, project.root), 0.0 if left else WATCH_S, lambda: self._look(project)
-        )
+        soon = 0.0 if left and read else WATCH_S
+        self._later((STALE_TOPIC, project.root), soon, lambda: self._look(project))
         return (STALE_TOPIC,) if named else ()
+
+    def _may_read(self) -> bool:
+        # In turn, or beside the calls that have kept the turn from it for the longest wait.
+        now = time.monotonic()
+        if not TURN.held:
+            self._put_off = now if self._put_off is None else self._put_off
+            if now - self._put_off < WAIT_S:
+                return False
+        self._put_off = None
+        return True
 
     def _forget(self, root: Path, run: Path) -> None:
         with self._lock:
@@ -204,7 +223,11 @@ def _files(project: Project) -> Hashable:
     return hash((tuple(read), tuple(_stamp(path) for path in inputs)))
 
 
-def _stamp(path: Path) -> tuple[str, int, int]:
+# A file's path, time and size.
+type _Stamp = tuple[str, int, int]
+
+
+def _stamp(path: Path) -> _Stamp:
     try:
         stat = path.stat()
     except OSError:
@@ -212,13 +235,20 @@ def _stamp(path: Path) -> tuple[str, int, int]:
     return str(path), stat.st_mtime_ns, stat.st_size
 
 
-def _signature(run: Path, files: Hashable, outside: Iterable[Path]) -> Hashable:
+def _signature(
+    run: Path, files: Hashable, outside: Iterable[Path], stamps: dict[Path, _Stamp] | None = None
+) -> Hashable:
+    # ``stamps`` holds those taken already, and gains the others.
+    held = {} if stamps is None else stamps
     try:
         stat = (run / RUN_RECORD_FILENAME).stat()
         record = (stat.st_mtime_ns, stat.st_size)
     except OSError:
         record = (0, -1)
-    return files, str(run), record, tuple(_stamp(path) for path in outside)
+    for path in outside:
+        if path not in held:
+            held[path] = _stamp(path)
+    return files, str(run), record, tuple(held[path] for path in outside)
 
 
 # The files a run recorded that `_files` does not read: a model kept elsewhere, or a parameter set
