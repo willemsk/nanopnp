@@ -211,6 +211,7 @@ jobs:
       # Every action that a workflow here names is locked to a commit in actions.lock, and each
       # lock still holds upstream (section 7.6, the NOTE on actions). The runner checks a workflow
       # only when it starts, which for release.yml, tag.yml and trial-fixture.yml is after a merge.
+      # A release tests a tag, which may be older than the lockfile, with this workflow's own actions.
       - if: inputs.ref == ''
         uses: github/gh-actions-lock@verify/v0.5.1
       - run: uv run --no-sync ruff check .

@@ -110,10 +110,11 @@ NOTE (actions; RUL-p1061-1, RUL-p1061-2): a workflow runs an outside action only
 `gh actions-lock` writes the lockfile, which is never edited by hand. A shared action of this repository is named
 with `$/`, which takes it from the workflow's own commit, because the lockfile does not cover what a `./` action
 uses. CI's `lint` job runs `gh actions-lock --verify` on every push: it fails where an action has no entry, or
-where an entry no longer holds upstream, such as a version tag that was moved. Once a month Dependabot
-opens one pull request with the actions' updates and their entries (`.github/dependabot.yml`), leaving out a
-release of the last 7 days; the author merges it. The lockfile covers neither the runner images nor what an action
-downloads as it runs.
+where an entry no longer holds upstream, such as a version tag that was moved. (The tag of the check's own action,
+`verify/v...`, is not read as a full version, so moving it forward does not fail the check.) GitHub rejects a run
+whose locked commit is no longer in its tag's history. Once a month Dependabot opens one pull request with the
+actions' updates and their entries (`.github/dependabot.yml`), leaving out a release of the last 7 days; the author
+merges it. The lockfile covers neither the runner images nor what an action downloads as it runs.
 
 NOTE (Gmsh): `gate.sh run` and CI set `NANOPNP_REQUIRE_GMSH=1`, so a Gmsh that cannot import
 fails instead of skipping. No coverage is measured and no changed line is required to be executed (§8.2.13 N2).
