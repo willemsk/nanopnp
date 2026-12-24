@@ -20,15 +20,16 @@
     }
    ],
    "fields": [
-    {"id": "panes.count", "label": "Count", "kind": "number", "value": null, "unit": "nm", "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "Empty: as $\\lambda_D$.", "held": null, "aside": null, "step": null, "digits": null, "resets": true, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
-    {"id": "panes.salt", "label": "Salt", "kind": "number", "value": null, "unit": "M", "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
-    {"id": "panes.held", "label": "Held", "kind": "toggle", "value": true, "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": "The model holds it.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+    {"id": "panes.count", "label": "Count", "kind": "number", "value": null, "unit": "nm", "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "Empty: as $\\lambda_D$.", "held": null, "aside": null, "step": null, "digits": null, "resets": true, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+    {"id": "panes.salt", "label": "Salt", "kind": "number", "value": null, "unit": "M", "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+    {"id": "panes.held", "label": "Held", "kind": "toggle", "value": true, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": "The model holds it.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
     {
      "id": "panes.mode",
      "label": "Mode",
      "kind": "choice",
      "value": "a",
      "unit": null,
+     "reads": null,
      "choices": [{"value": "a", "label": "A", "held": null}, {"value": "b", "label": "B", "held": "B needs flow."}],
      "default": null,
      "changed": null,
@@ -50,9 +51,9 @@
      "search": false,
      "columns": null
     },
-    {"id": "panes.aside", "label": "Aside", "kind": "text", "value": "x", "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": "Not applied here.", "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
-    {"id": "panes.blocks", "label": "Blocks", "kind": "number", "value": 1, "unit": null, "choices": null, "default": null, "changed": null, "refusal": "It blocks.", "tone": "blocks", "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
-    {"id": "panes.preview", "label": "Preview", "kind": "number", "value": 2, "unit": null, "choices": null, "default": null, "changed": null, "refusal": "It warns.", "tone": "preview", "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+    {"id": "panes.aside", "label": "Aside", "kind": "text", "value": "x", "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": "Not applied here.", "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+    {"id": "panes.blocks", "label": "Blocks", "kind": "number", "value": 1, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": "It blocks.", "tone": "blocks", "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+    {"id": "panes.preview", "label": "Preview", "kind": "number", "value": 2, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": "It warns.", "tone": "preview", "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
    ],
    "tables": [
     {
@@ -97,7 +98,7 @@
        "label": "Alpha",
        "lines": [],
        "fields": [
-        {"id": "panes.parts.alpha", "label": "Alpha size", "kind": "number", "value": 1, "unit": "nm", "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+        {"id": "panes.parts.alpha", "label": "Alpha size", "kind": "number", "value": 1, "unit": "nm", "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
        ],
        "pressed": null,
        "actions": [],
@@ -108,7 +109,7 @@
        "label": "Beta",
        "lines": [],
        "fields": [
-        {"id": "panes.parts.beta", "label": "Beta size", "kind": "number", "value": 1, "unit": "nm", "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+        {"id": "panes.parts.beta", "label": "Beta size", "kind": "number", "value": 1, "unit": "nm", "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
        ],
        "pressed": null,
        "actions": [],
@@ -119,7 +120,7 @@
        "label": "Gamma",
        "lines": [],
        "fields": [
-        {"id": "panes.parts.gamma", "label": "Gamma size", "kind": "number", "value": 1, "unit": "nm", "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+        {"id": "panes.parts.gamma", "label": "Gamma size", "kind": "number", "value": 1, "unit": "nm", "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
        ],
        "pressed": null,
        "actions": [],

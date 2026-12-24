@@ -422,6 +422,10 @@ the axis's path, except on a variable's or a model's axis, so `150 mol/m^3` is s
 `Exposing.write` and `study.py`'s `_typed` and `_number` take the look and, under `si`, refuse a number that is no text
 for a path whose unit `in_si` converts, a charge edit's value apart.
 
+> **Outcome — a bracket ends the list.** A text that holds a bracket, as `max(v, 2, 3)`, is one expression whose commas
+> part no values, so neither the server nor the page converts its numbers. The refusal is one function,
+> `served.py:with_unit`, and names the text to send.
+
 **Item 21.** The states `si` of `physics.states.json`, `charge-si` of `meso.states.json`, `built-si` of
 `molecular.states.json` and `map-si` of `analysis.states.json`, each on a server of its own with the user setting
 `units: si`.
@@ -492,7 +496,7 @@ symbol or test it read, and changes no file.
   `tests/tier1/gui/test_gui_analysis_side.py`, `test_gui_meso_side.py`, `test_gui_molecular_side.py` and
   `test_gui_physics_side.py`, (o) in `web/tests/views/map.test.ts`, `test_gui_answers.py`,
   `web/tests/views/plot.test.ts` and `tests/gui/views/test_gui_views_map.py` pass. **Executor:** main
-- [ ] 20. `gui/workbench/forms.py`, `suites/served.py`, `suites/study.py`'s sweep boxes and `_axis`,
+- [x] 20. `gui/workbench/forms.py`, `suites/served.py`, `suites/study.py`'s sweep boxes and `_axis`,
   `gui/web/study.py:axis_paths`, the seven served forms, both `workbench-api.d.ts`, `web/src/frame/Form.tsx`,
   `docs/guide/plugins.md` (D4); done when VER-125 (h) in `tests/tier1/gui/test_gui_physics_side.py`,
   `test_gui_study_side.py`, `test_gui_molecular_side.py`, `test_gui_meso_side.py`, `test_gui_analysis_side.py` and

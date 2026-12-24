@@ -10,6 +10,7 @@
      "kind": "choice",
      "value": "dielectric-tube",
      "unit": null,
+     "reads": null,
      "choices": [{"value": "dielectric-tube", "label": "dielectric-tube", "held": null}],
      "default": null,
      "changed": null,
@@ -42,13 +43,14 @@
    "title": null,
    "notes": [],
    "fields": [
-    {"id": "boundary_conditions.bias_V", "label": "Bias", "kind": "number", "value": 0.05, "unit": "V", "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": true, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+    {"id": "boundary_conditions.bias_V", "label": "Bias", "kind": "number", "value": 0.05, "unit": "V", "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": true, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
     {
      "id": "boundary_conditions.ground",
      "label": "Grounded side",
      "kind": "choice",
      "value": "cis",
      "unit": null,
+     "reads": null,
      "choices": [{"value": "cis", "label": "cis", "held": null}, {"value": "trans", "label": "trans", "held": null}],
      "default": "cis",
      "changed": null,
@@ -76,6 +78,7 @@
      "kind": "choice",
      "value": "no_flux",
      "unit": null,
+     "reads": null,
      "choices": [
       {"value": "no_flux", "label": "no flux", "held": null},
       {"value": "prescribed", "label": "prescribed", "held": "Not applied in this release."}
@@ -106,6 +109,7 @@
      "kind": "choice",
      "value": "no_slip",
      "unit": null,
+     "reads": null,
      "choices": [
       {"value": "no_slip", "label": "no slip", "held": null},
       {"value": "navier", "label": "navier", "held": "Not applied in this release."},
@@ -152,7 +156,7 @@
        "label": "protein",
        "lines": [],
        "fields": [
-        {"id": "physics.solid_permittivities.protein", "label": "Solid permittivities, protein", "kind": "number", "value": 20.0, "unit": null, "choices": null, "default": null, "changed": "value", "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": true, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+        {"id": "physics.solid_permittivities.protein", "label": "Solid permittivities, protein", "kind": "number", "value": 20.0, "unit": null, "reads": null, "choices": null, "default": null, "changed": "value", "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": true, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
        ],
        "pressed": false,
        "actions": [],
@@ -163,7 +167,7 @@
        "label": "membrane",
        "lines": [],
        "fields": [
-        {"id": "physics.solid_permittivities.membrane", "label": "Solid permittivities, membrane", "kind": "number", "value": 3.2, "unit": null, "choices": null, "default": null, "changed": "value", "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": true, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+        {"id": "physics.solid_permittivities.membrane", "label": "Solid permittivities, membrane", "kind": "number", "value": 3.2, "unit": null, "reads": null, "choices": null, "default": null, "changed": "value", "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": true, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
        ],
        "pressed": false,
        "actions": [],
@@ -183,7 +187,7 @@
    "title": "Boundaries",
    "notes": [],
    "fields": [
-    {"id": "mesh", "label": "Show mesh", "kind": "toggle", "value": false, "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+    {"id": "mesh", "label": "Show mesh", "kind": "toggle", "value": false, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
    ],
    "tables": [
     {

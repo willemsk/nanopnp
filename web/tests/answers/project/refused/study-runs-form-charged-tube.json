@@ -58,6 +58,7 @@
      "kind": "choice",
      "value": null,
      "unit": null,
+     "reads": null,
      "choices": [],
      "default": null,
      "changed": null,

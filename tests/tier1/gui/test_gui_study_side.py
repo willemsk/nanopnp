@@ -78,6 +78,7 @@ from nanopnp.gui.web.turn import TURN, Turn
 from nanopnp.gui.workbench import outdated
 from nanopnp.gui.workbench.app import register_own
 from nanopnp.gui.workbench.follow import TOPICS_OF
+from nanopnp.gui.workbench.forms import FormField, FormSection, ServedForm
 from nanopnp.gui.workbench.frame import FrameSide
 from nanopnp.gui.workbench.interface import Context, Look, Upload
 from nanopnp.gui.workbench.opened import Opened
@@ -3331,3 +3332,118 @@ def test_ver112_l_show_result_and_a_queue_lines_result_name_the_folder_of_their_
     results = {each["number"]: each["result"] for each in sent["entries"]}
     assert {number: results[number] for number in ended} == {n: r for n, (_, r) in ended.items()}
     assert results[build.number] == ""
+
+
+def _si_boxes(bench: Bench, tool: str) -> dict[str, dict[str, Any]]:
+    context = Context(project=bench.project, look=SI)
+    return _fields(cast("dict[str, Any]", bench.side.pane(context, bench.item, f"study:{tool}")))
+
+
+def _si_set(bench: Bench, tool: str, field: str, value: object) -> None:
+    context = Context(project=bench.project, look=SI)
+    bench.side.set(context, bench.root, bench.item, f"study:{tool}", field=field, value=value)
+
+
+def _typed_back(box: dict[str, Any]) -> str:
+    # What the page sends of a box typed back as it shows: its unit after each bare number.
+    parts = str(box["value"]).split(", ") if box["kind"] == "text" else [f"{box['value']:.15g}"]
+    return ", ".join(f"{part} {box['reads']}" for part in parts)
+
+
+def test_ver125_h_a_studys_value_in_si_is_typed_back_exactly_and_an_expression_kept(
+    bench: Bench,
+) -> None:
+    for held in (0.07, 0.123456, 0.15):
+        bench.set("setup", field=CONCENTRATION, value=held)
+        box = _si_boxes(bench, "setup")[CONCENTRATION]
+        shown = (box["value"], box["unit"], box["reads"])
+        assert shown == (float(f"{held * 1000:.12g}"), "mol m\u207b\u00b3", "mol/m^3")
+        _si_set(bench, "setup", CONCENTRATION, _typed_back(box))
+        assert bench.body()["electrolyte"]["concentration_M"] == held
+    with pytest.raises(InvalidValueError, match="is shown in mol m"):
+        _si_set(bench, "setup", CONCENTRATION, 150)
+    # An expression of a variable the file does not define: the study is blocked, its form opens.
+    location = bench.project.path("study", bench.name)
+    before = location.read_bytes()
+    body = bench.body()
+    body["electrolyte"]["concentration_M"] = "2 * salt"
+    location.write_text(yaml.safe_dump(body), encoding="utf-8")
+    try:
+        box = _si_boxes(bench, "setup")[CONCENTRATION]
+    finally:
+        location.write_bytes(before)
+    assert (box["value"], box["unit"]) == ("2 * salt", "mol m\u207b\u00b3")
+
+
+def test_ver125_h_an_axis_of_concentrations_lists_and_takes_mol_per_cubic_metre(
+    bench: Bench,
+) -> None:
+    unit, reads = "mol m\u207b\u00b3", "mol/m^3"
+    _crossed(bench, "0.07, 0.123456", CONCENTRATION)
+    box = _si_boxes(bench, "sweep")["axis:0"]
+    assert (box["value"], box["unit"], box["reads"]) == ("70, 123.456", unit, reads)
+    _si_set(bench, "sweep", "axis:0", _typed_back(box))
+    assert _axis_of(bench)["values"] == [0.07, 0.123456]
+    _si_set(bench, "sweep", "axis:0", "150 mol/m^3, 300 mol/m^3")
+    assert _axis_of(bench)["values"] == [0.15, 0.3]
+    assert _fields(bench.pane("sweep"))["axis:0"]["reads"] is None
+    # The steps' and a sample's ends too, and neither the count nor *With 0*.
+    bench.set("sweep", field="axis-form:0", value="linear")
+    before = _axis_of(bench)
+    boxes = _si_boxes(bench, "sweep")
+    for field, value in (("axis-start:0", 150.0), ("axis-stop:0", 300.0)):
+        shown = boxes[field]
+        assert (shown["value"], shown["unit"], shown["reads"]) == (value, unit, reads)
+        _si_set(bench, "sweep", field, _typed_back(shown))
+    assert _axis_of(bench) == before
+    assert (boxes["axis-count:0"]["unit"], boxes["axis-count:0"]["value"]) == (None, 2)
+    with pytest.raises(InvalidValueError, match="is shown in mol m"):
+        _si_set(bench, "sweep", "axis-start:0", 100)
+    bench.set("sweep", field="axis-form:0", value="symmetric")
+    boxes = _si_boxes(bench, "sweep")
+    assert (boxes["axis-max:0"]["value"], boxes["axis-max:0"]["unit"]) == (300.0, unit)
+    assert boxes["axis-zero:0"]["unit"] is None
+    _crossed(bench, "0.07, 0.123456", CONCENTRATION)
+    bench.set("sweep", field="sweep-mode", value="sampled")
+    ranged = _axis_of(bench)
+    boxes = _si_boxes(bench, "sweep")
+    for field, value in (("range-min:0", 70.0), ("range-max:0", 123.456)):
+        shown = boxes[field]
+        assert (shown["value"], shown["unit"], shown["reads"]) == (value, unit, reads)
+        _si_set(bench, "sweep", field, _typed_back(shown))
+    assert _axis_of(bench) == ranged
+
+
+ANALYTE = "geometry.analyte.charge_e"
+
+
+@pytest.mark.parametrize(
+    ("path", "value", "shown"),
+    [(ANALYTE, -12.0, ("aC", "aC")), (CHARGE_EDIT, -1, ("e", None))],
+)
+def test_ver125_h_an_analytes_charge_reads_in_aC_and_a_charge_edits_stays_in_e(
+    path: str,
+    value: float,
+    shown: tuple[str, str | None],
+) -> None:
+    # A whole number of elementary charges cannot be typed exactly in coulombs.
+    fields = [study_suite._field(path, "Charge", value)]
+    form = ServedForm(sections=[FormSection(fields=fields)])
+    assert form.shown_in(Look()) == form
+    (section,) = form.shown_in(SI).model_dump(mode="json")["sections"]
+    (box,) = section["fields"]
+    assert (box["unit"], box["reads"]) == shown
+    assert "keeps_unit" not in box
+    typed = f"{box['value']:.15g} {box['reads'] or ''}"
+    assert study_suite._typed(path, typed, SI) == pytest.approx(value, rel=1e-12, abs=0.0)
+    if path == CHARGE_EDIT:
+        assert box["value"] == value
+        assert study_suite._typed(path, value, SI) == value
+
+
+def test_ver125_h_a_list_with_a_bracket_is_one_expression_and_stays_as_written() -> None:
+    # Its commas part a function's arguments, one of which is no concentration.
+    for text in ("max(v, 2, 3)", "2 * v", "none"):
+        field = FormField(id="x", label="X", kind="text", value=text, unit="M")
+        (section,) = ServedForm(sections=[FormSection(fields=[field])]).shown_in(SI).sections
+        assert section.fields[0].value == text

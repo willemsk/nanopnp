@@ -314,7 +314,7 @@ class MolecularSide:
         model = self.model(context, item)
         with model.keyed_once():
             sections = _Form(self, context, model, found).sections()
-        return ServedForm(sections=sections).model_dump(mode="json")
+        return ServedForm(sections=sections).shown_in(context.look).model_dump(mode="json")
 
     def states(self, context: Context, item: str = "") -> object:
         """Return each tool's state for ``item``, by tool id; none for an item not a molecular's.
@@ -1176,7 +1176,7 @@ class MolecularSide:
         if field == EXPOSE:
             self.exposing.expose(model, value)
         elif field.startswith("exposed:"):
-            self.exposing.write(model, field, value)
+            self.exposing.write(model, field, value, context.look)
         elif field == SOURCE:
             if value is None:
                 raise InvalidValueError("A molecular model names a structure file.")
@@ -1195,7 +1195,9 @@ class MolecularSide:
             self._writable(model)
             if value is None and _value_of(model.written(), field) is None:
                 return
-            model.project.models.set_value("molecular", model.name, field, typed(field, value))
+            model.project.models.set_value(
+                "molecular", model.name, field, typed(field, value, context.look)
+            )
         else:
             raise InvalidValueError(f"Molecular's forms have no field {field!r}.")
         model.dismiss()
@@ -1509,6 +1511,7 @@ class _Form:
         held: str | None = None,
         step: float | None = None,
         search: bool = False,
+        keeps_unit: bool = False,
     ) -> FormField:
         return FormField(
             id=id,
@@ -1517,6 +1520,7 @@ class _Form:
             value=value if isinstance(value, float | int | str | bool) else None,
             choices=choices,
             unit=unit,
+            keeps_unit=keeps_unit,
             help=help,
             hint=hint,
             held=held,
@@ -1861,6 +1865,7 @@ class _Form:
                     "number",
                     edit["number"],
                     unit="e" if kind == "charge_change_e" else "\u00d7",
+                    keeps_unit=kind == "charge_change_e",
                     step=1 if kind == "charge_change_e" else None,
                     held=held,
                 )

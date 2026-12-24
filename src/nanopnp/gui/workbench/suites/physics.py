@@ -197,7 +197,7 @@ class PhysicsSide:
         with model.keyed_once():
             picked, meshed = self.look(context, model)
             sections = _Form(self, model, found, picked, meshed, context.look).sections()
-        return ServedForm(sections=sections).model_dump(mode="json")
+        return ServedForm(sections=sections).shown_in(context.look).model_dump(mode="json")
 
     def equations(self, context: Context, model: str, **_view: str) -> object:
         """Return the equations' scene of the physics model ``model``."""
@@ -392,7 +392,7 @@ class PhysicsSide:
         if field == EXPOSE:
             self.exposing.expose(model, value)
         elif field.startswith("exposed:"):
-            self.exposing.write(model, field, value)
+            self.exposing.write(model, field, value, context.look)
         elif field == MODEL:
             model.choose(str(default(MODEL) if value is None else value))
         elif field in ORDERS:
@@ -407,7 +407,9 @@ class PhysicsSide:
         elif field in _paths():
             if value is None and model.own(field) is None:
                 return
-            write_value(model.project, "physics", model.name, field, typed(field, value))
+            write_value(
+                model.project, "physics", model.name, field, typed(field, value, context.look)
+            )
         else:
             raise InvalidValueError(f"Physics' forms have no field {field!r}.")
         model.dismiss()

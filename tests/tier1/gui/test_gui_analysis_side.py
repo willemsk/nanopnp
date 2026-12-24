@@ -34,6 +34,7 @@ from nanopnp.gui.workbench import scenes
 from nanopnp.gui.workbench.history import Step
 from nanopnp.gui.workbench.interface import Arrays, Context, Look, Upload
 from nanopnp.gui.workbench.opened import Opened
+from nanopnp.gui.workbench.suites import analysis as analysis_suite
 from nanopnp.gui.workbench.suites.analysis import (
     ARROW_HEAD,
     SCENE_TOPICS,
@@ -1892,3 +1893,10 @@ def test_ver125_g_a_sweeps_line_names_its_concentration_in_the_unit_shown() -> N
     line = "concentration_M=0.15, sign=2"
     assert group_words(Look(), line) == "concentration 0.15 M, sign 2"
     assert group_words(Look(units="si"), line) == "concentration 150 mol m\u207b\u00b3, sign 2"
+
+
+def test_ver125_h_a_floor_typed_with_a_unit_is_refused() -> None:
+    # Read without its unit it would be divided by the factor of the unit shown.
+    for look in (Look(), Look(units="si")):
+        with pytest.raises(InvalidValueError, match="It is 20 mol/m"):
+            analysis_suite._floor_of(look, "20 mol/m^3", "c_Na+_mol_m3")

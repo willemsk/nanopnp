@@ -279,7 +279,10 @@ The five newer kinds of field take these values:
 
 When a user commits a change, the workbench calls the field's `set` handler. A number field passes
 the text as typed, such as `1e-6` or `100 mM`, and `null` when the user empties the box, so your
-handler reads the number itself; a field with no unit can parse it as a plain number. Rejecting with
+handler reads the number itself; a field with no unit can parse it as a plain number. Where a field
+gives `reads`, a unit such as `mol/m^3`, the workbench writes that unit after a number typed alone,
+so `150` reaches your handler as `150 mol/m^3`; in a `text` field, it does so for each number of a
+list separated by commas. Rejecting with
 `{refusal}` displays the diagnostic directly on the field (`tone: "blocks"` for errors,
 `tone: "preview"` for warnings). Call `workbench.views.changed(id)` to refresh the form. Inline
 mathematics wrapped in `$...$` inside labels, hints, notes, and table rows is rendered
@@ -333,7 +336,9 @@ models under Physics, studies under Study, and a plugin's items under its own su
 - A number field's write receives the typed text in `value`, or `None` for an emptied box.
   `nanopnp.io.variables.typed_number(value)` reads it as a plain number, and
   `typed_number(value, path)` converts a number typed with its unit into a case path's unit, refusing
-  a unit of another dimension:
+  a unit of another dimension. To show a field in M or e in the units the user chose, call
+  `ServedForm(...).shown_in(context.look)` on the form you return: it converts the value and sets
+  `reads`:
 
 ```python
 from nanopnp.io.variables import typed_number

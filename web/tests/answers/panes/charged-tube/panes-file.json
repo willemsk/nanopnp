@@ -10,6 +10,7 @@
      "kind": "file",
      "value": null,
      "unit": null,
+     "reads": null,
      "choices": null,
      "default": null,
      "changed": null,

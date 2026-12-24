@@ -323,7 +323,7 @@ class LibrarySide:
         sections = [] if picked is None else self._model_form(context, project, picked, shown)
         with refused(project, context.look):
             sections += self._node_form(context, project, found, node, shown, picked)
-        return ServedForm(sections=sections).model_dump(mode="json")
+        return ServedForm(sections=sections).shown_in(context.look).model_dump(mode="json")
 
     # -- The form --------------------------------------------------------------------------
 

@@ -34,6 +34,7 @@
      "kind": "choice",
      "value": null,
      "unit": null,
+     "reads": null,
      "choices": [],
      "default": null,
      "changed": null,
@@ -61,6 +62,7 @@
      "kind": "choice",
      "value": "state",
      "unit": null,
+     "reads": null,
      "choices": [
       {"value": "state", "label": "Protonation state", "held": null},
       {"value": "charge_change_e", "label": "Charge change", "held": null},
@@ -92,6 +94,7 @@
      "kind": "choice",
      "value": null,
      "unit": null,
+     "reads": null,
      "choices": [{"value": "charged", "label": "charged", "held": null}, {"value": "neutral", "label": "neutral", "held": null}],
      "default": null,
      "changed": null,
@@ -140,6 +143,7 @@
      "kind": "choice",
      "value": "chain",
      "unit": null,
+     "reads": null,
      "choices": [
       {"value": "chain", "label": "Chain", "held": null},
       {"value": "charge", "label": "Residue charge", "held": null},

@@ -177,6 +177,7 @@
      "kind": "choice",
      "value": "charged-tube",
      "unit": null,
+     "reads": null,
      "choices": [{"value": "charged-tube", "label": "charged-tube", "held": null}],
      "default": null,
      "changed": null,
@@ -208,13 +209,14 @@
    "title": "View",
    "notes": [],
    "fields": [
-    {"id": "charge.dielectric_transition_nm", "label": "Dielectric transition width", "kind": "number", "value": 0.0, "unit": "nm", "choices": null, "default": 0.0, "changed": null, "refusal": null, "tone": null, "help": "How far the solid fraction falls from 1 to 0 across the protein's surface. At 0, each material takes its constant permittivity.", "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+    {"id": "charge.dielectric_transition_nm", "label": "Dielectric transition width", "kind": "number", "value": 0.0, "unit": "nm", "reads": null, "choices": null, "default": 0.0, "changed": null, "refusal": null, "tone": null, "help": "How far the solid fraction falls from 1 to 0 across the protein's surface. At 0, each material takes its constant permittivity.", "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
     {
      "id": "look.layer",
      "label": "Layer",
      "kind": "choice",
      "value": "lattice",
      "unit": null,
+     "reads": null,
      "choices": [
       {"value": "lattice", "label": "Lattice map", "held": null},
       {"value": "deployed", "label": "Deployed on the mesh", "held": null},
@@ -240,7 +242,7 @@
      "search": false,
      "columns": null
     },
-    {"id": "map.range", "label": "Map range", "kind": "number", "value": 0.119, "unit": "C m⁻²", "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "How far the colour scale runs each side of zero.", "terms": null, "hint": "The scale opens on 0.119 C m⁻², the 90th percentile of the charge's size. The largest is 18.1 C m⁻².", "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+    {"id": "map.range", "label": "Map range", "kind": "number", "value": 0.119, "unit": "C m⁻²", "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "How far the colour scale runs each side of zero.", "terms": null, "hint": "The scale opens on 0.119 C m⁻², the 90th percentile of the charge's size. The largest is 18.1 C m⁻².", "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
    ],
    "tables": [],
    "actions": [],
@@ -268,6 +270,7 @@
          "kind": "choice",
          "value": "all",
          "unit": null,
+         "reads": null,
          "choices": [
           {"value": "all", "label": "Everything", "held": null},
           {"value": "chain", "label": "One chain", "held": null},
@@ -295,13 +298,14 @@
          "search": false,
          "columns": null
         },
-        {"id": "layers.0.of", "label": "Residues or chain", "kind": "text", "value": null, "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "A chain, as A, or residues, as GLU 57, 60-64.", "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+        {"id": "layers.0.of", "label": "Residues or chain", "kind": "text", "value": null, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "A chain, as A, or residues, as GLU 57, 60-64.", "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
         {
          "id": "layers.0.style",
          "label": "Style",
          "kind": "choice",
          "value": "cartoon",
          "unit": null,
+         "reads": null,
          "choices": [
           {"value": "cartoon", "label": "Cartoon", "held": null},
           {"value": "backbone", "label": "Backbone", "held": null},
@@ -336,6 +340,7 @@
          "kind": "choice",
          "value": "tool",
          "unit": null,
+         "reads": null,
          "choices": [
           {"value": "tool", "label": "As the tool colours", "held": null},
           {"value": "chain", "label": "Chain", "held": null},
@@ -364,8 +369,8 @@
          "search": false,
          "columns": null
         },
-        {"id": "layers.0.tint", "label": "One colour", "kind": "colour", "value": "#b9bcc2", "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
-        {"id": "layers.0.opacity", "label": "Opacity", "kind": "slider", "value": 1.0, "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": 0.05, "digits": null, "resets": false, "accepts": null, "folder": null, "min": 0.1, "max": 1.0, "lines": null, "search": false, "columns": null}
+        {"id": "layers.0.tint", "label": "One colour", "kind": "colour", "value": "#b9bcc2", "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+        {"id": "layers.0.opacity", "label": "Opacity", "kind": "slider", "value": 1.0, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": 0.05, "digits": null, "resets": false, "accepts": null, "folder": null, "min": 0.1, "max": 1.0, "lines": null, "search": false, "columns": null}
        ],
        "pressed": null,
        "actions": [
@@ -478,7 +483,7 @@
       {
        "id": "0",
        "label": "Built",
-       "lines": ["2026-12-24 13:23:11 UTC"],
+       "lines": ["2026-12-24 14:54:45 UTC"],
        "fields": [],
        "pressed": null,
        "actions": [],

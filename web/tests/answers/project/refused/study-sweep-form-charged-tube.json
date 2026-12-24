@@ -45,6 +45,7 @@
      "kind": "choice",
      "value": "every",
      "unit": null,
+     "reads": null,
      "choices": [
       {"value": "every", "label": "Every combination", "held": null},
       {"value": "stepped", "label": "Stepped list", "held": null},
@@ -96,6 +97,7 @@
      "kind": "choice",
      "value": null,
      "unit": null,
+     "reads": null,
      "choices": [
       {"value": "models.molecular", "label": "Molecular model", "held": null},
       {"value": "models.continuum", "label": "Continuum model", "held": null},
@@ -161,6 +163,7 @@
      "kind": "choice",
      "value": "slurm",
      "unit": null,
+     "reads": null,
      "choices": [{"value": "slurm", "label": "Slurm", "held": null}, {"value": "shell", "label": "Shell script", "held": null}],
      "default": null,
      "changed": null,

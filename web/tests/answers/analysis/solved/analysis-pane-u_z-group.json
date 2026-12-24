@@ -10,6 +10,7 @@
      "kind": "text",
      "value": "",
      "unit": null,
+     "reads": null,
      "choices": null,
      "default": null,
      "changed": null,
@@ -37,9 +38,10 @@
      "kind": "choice",
      "value": "shown",
      "unit": null,
+     "reads": null,
      "choices": [
       {"value": "tube-bias", "label": "bias +50 or −50 mV, and 1 more difference", "held": null},
-      {"value": "shown", "label": "charged-tube, +50 mV, 13:46:07", "held": null},
+      {"value": "shown", "label": "charged-tube, +50 mV, 14:54:51", "held": null},
       {"value": "charged-tube-000000000002", "label": "charged-tube, bias −50 to +50 mV", "held": null}
      ],
      "default": null,
@@ -68,6 +70,7 @@
      "kind": "choice",
      "value": "u_z",
      "unit": null,
+     "reads": null,
      "choices": [
       {"value": "potential", "label": "potential φ", "held": null},
       {"value": "c_Cl-_mol_m3", "label": "Cl⁻ concentration", "held": null},
@@ -102,6 +105,7 @@
      "kind": "choice",
      "value": "linear",
      "unit": null,
+     "reads": null,
      "choices": [
       {"value": "linear", "label": "Linear", "held": null},
       {"value": "log", "label": "Log", "held": null},
@@ -127,16 +131,17 @@
      "search": false,
      "columns": null
     },
-    {"id": "layers.surface", "label": "Surface", "kind": "toggle", "value": true, "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
-    {"id": "layers.contours", "label": "Contours", "kind": "toggle", "value": true, "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
-    {"id": "layers.outline", "label": "Outline", "kind": "toggle", "value": true, "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
-    {"id": "mesh", "label": "Mesh", "kind": "toggle", "value": false, "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+    {"id": "layers.surface", "label": "Surface", "kind": "toggle", "value": true, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+    {"id": "layers.contours", "label": "Contours", "kind": "toggle", "value": true, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+    {"id": "layers.outline", "label": "Outline", "kind": "toggle", "value": true, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+    {"id": "mesh", "label": "Mesh", "kind": "toggle", "value": false, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
     {
      "id": "layers.arrows",
      "label": "Arrows",
      "kind": "choice",
      "value": "u_m_s",
      "unit": null,
+     "reads": null,
      "choices": [
       {"value": "", "label": "None", "held": null},
       {"value": "j_Cl-_A_m2", "label": "Cl- current density j", "held": null},
@@ -169,6 +174,7 @@
      "kind": "choice",
      "value": "",
      "unit": null,
+     "reads": null,
      "choices": [
       {"value": "", "label": "None", "held": null},
       {"value": "j_Cl-_A_m2", "label": "Cl- current density j", "held": null},
@@ -211,6 +217,7 @@
      "kind": "choice",
      "value": "pdf",
      "unit": null,
+     "reads": null,
      "choices": [
       {"value": "pdf", "label": "PDF", "held": null},
       {"value": "svg", "label": "SVG", "held": null},
@@ -242,6 +249,7 @@
      "kind": "choice",
      "value": "85",
      "unit": null,
+     "reads": null,
      "choices": [{"value": "85", "label": "85 mm", "held": null}, {"value": "175", "label": "175 mm", "held": null}],
      "default": null,
      "changed": null,
@@ -269,6 +277,7 @@
      "kind": "choice",
      "value": "300",
      "unit": null,
+     "reads": null,
      "choices": [{"value": "300", "label": "300 dpi", "held": null}, {"value": "600", "label": "600 dpi", "held": null}],
      "default": null,
      "changed": null,
@@ -296,6 +305,7 @@
      "kind": "choice",
      "value": "npz",
      "unit": null,
+     "reads": null,
      "choices": [{"value": "npz", "label": "NPZ", "held": null}, {"value": "vtu", "label": "VTU", "held": null}],
      "default": null,
      "changed": null,

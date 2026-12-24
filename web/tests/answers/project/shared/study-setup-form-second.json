@@ -96,6 +96,7 @@
      "kind": "multi",
      "value": ["current"],
      "unit": null,
+     "reads": null,
      "choices": [
       {"value": "analyte_force", "label": "Analyte force", "held": null},
       {"value": "current", "label": "Current", "held": null},
@@ -144,6 +145,7 @@
      "kind": "choice",
      "value": "default_ladder",
      "unit": null,
+     "reads": null,
      "choices": [{"value": "default_ladder", "label": "default_ladder", "held": null}, {"value": "none", "label": "none", "held": null}],
      "default": "default_ladder",
      "changed": null,
@@ -186,7 +188,7 @@
        "label": "pH",
        "lines": ["pH, from the molecular model. Range: 0 to 14."],
        "fields": [
-        {"id": "charge.ph", "label": "pH", "kind": "number", "value": 7.5, "unit": null, "choices": null, "default": 7.5, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+        {"id": "charge.ph", "label": "pH", "kind": "number", "value": 7.5, "unit": null, "reads": null, "choices": null, "default": 7.5, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
        ],
        "pressed": null,
        "actions": [],
@@ -197,7 +199,7 @@
        "label": "Size scale",
        "lines": ["size_scale, from the continuum model. Range: from 0."],
        "fields": [
-        {"id": "numerics.mesh.size_scale", "label": "Size scale", "kind": "number", "value": 1.0, "unit": null, "choices": null, "default": 1.0, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+        {"id": "numerics.mesh.size_scale", "label": "Size scale", "kind": "number", "value": 1.0, "unit": null, "reads": null, "choices": null, "default": 1.0, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
        ],
        "pressed": null,
        "actions": [],
@@ -208,7 +210,7 @@
        "label": "Concentration",
        "lines": ["concentration, from the physics model. No limit set."],
        "fields": [
-        {"id": "electrolyte.concentration_M", "label": "Concentration", "kind": "number", "value": 1.0, "unit": "M", "choices": null, "default": 1.0, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+        {"id": "electrolyte.concentration_M", "label": "Concentration", "kind": "number", "value": 1.0, "unit": "M", "reads": null, "choices": null, "default": 1.0, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
        ],
        "pressed": null,
        "actions": [],
@@ -219,7 +221,7 @@
        "label": "Bias",
        "lines": ["bias, from the physics model. No limit set."],
        "fields": [
-        {"id": "boundary_conditions.bias_V", "label": "Bias", "kind": "number", "value": 0.05, "unit": "V", "choices": null, "default": 0.05, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+        {"id": "boundary_conditions.bias_V", "label": "Bias", "kind": "number", "value": 0.05, "unit": "V", "reads": null, "choices": null, "default": 0.05, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
        ],
        "pressed": null,
        "actions": [],
@@ -245,6 +247,7 @@
      "kind": "choice",
      "value": null,
      "unit": null,
+     "reads": null,
      "choices": [
       {"value": "structure.source.path", "label": "Structure file", "held": null},
       {"value": "structure.source.variant", "label": "Variant", "held": null},
@@ -391,6 +394,7 @@
      "kind": "text",
      "value": null,
      "unit": null,
+     "reads": null,
      "choices": null,
      "default": null,
      "changed": null,
@@ -412,8 +416,8 @@
      "search": false,
      "columns": null
     },
-    {"id": "variable-value", "label": "Value or expression", "kind": "text", "value": null, "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "A number, or an expression of other variables.", "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
-    {"id": "variable-unit", "label": "Unit", "kind": "text", "value": null, "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "Empty is a number without a unit.", "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+    {"id": "variable-value", "label": "Value or expression", "kind": "text", "value": null, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "A number, or an expression of other variables.", "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+    {"id": "variable-unit", "label": "Unit", "kind": "text", "value": null, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "Empty is a number without a unit.", "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
    ],
    "tables": [],
    "actions": [

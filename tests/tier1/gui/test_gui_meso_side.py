@@ -27,6 +27,7 @@ from nanopnp.gui.web.continuum import held_edits
 from nanopnp.gui.web.meso import MesoLook, MesoModel
 from nanopnp.gui.web.plane import ROUND_NM
 from nanopnp.gui.workbench.interface import Arrays, Context, Look
+from nanopnp.gui.workbench.suites import meso as meso_suite
 from nanopnp.gui.workbench.suites.meso import LOOK, ONE_RUN, TOPIC, MesoSide
 from nanopnp.io.project import STORE_FOLDER
 from nanopnp.plot.data import CLIP_PERCENTILE, reduced_map
@@ -1502,3 +1503,8 @@ def test_ver125_g_a_residues_charge_column_reads_in_one_unit_under_si(charged: E
         assert row[1] == pytest.approx(0.1602176634 * was[1], rel=1e-12)
         assert told[1] == context.look.text(row[1], "aC")
         assert row[2] == was[2]
+
+
+def test_ver125_h_a_level_with_another_unit_is_refused(charged: Edited) -> None:
+    with pytest.raises(InvalidValueError, match="A level is a number, not 5 aC"):
+        meso_suite._float("5 aC", "A level")

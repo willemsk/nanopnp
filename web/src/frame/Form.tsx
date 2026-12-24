@@ -660,6 +660,18 @@ function SearchControl({
   );
 }
 
+const BARE = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
+
+/** A typed text as it is sent: `reads` after a number alone, and after each such number of a list. */
+function withUnit(typed: string, reads: string | undefined): string {
+  // A bracket makes the text one expression, whose own commas part no values.
+  if (reads === undefined || typed.includes("(")) return typed;
+  return typed
+    .split(",")
+    .map((part) => (BARE.test(part.trim()) ? `${part.trimEnd()} ${reads}` : part))
+    .join(",");
+}
+
 // A text or a number box keeps what is typed and commits it on Enter or on leaving the box: a served write lands only
 // once the form is read again, so a commit per key would lose the keys typed meanwhile. A number is sent as typed,
 // `1e-6` or `100 mM`, for the library to read in the field's unit, and an emptied number as null, which removes it.
@@ -668,7 +680,8 @@ function SearchControl({
 // A number's minus is shown U+2212 and sent as the hyphen-minus every reader of a number parses. A value read again
 // takes the box's place, unless `keep` says it is the field's own earlier write landing after a refusal of what was
 // typed since, or while its commit is out: the text stays with its refusal, or until the commit is answered. Text
-// typed and not yet sent stays too, until it is sent or Escape puts the value back.
+// typed and not yet sent stays too, until it is sent or Escape puts the value back. A field that names the unit a bare
+// number is read in has it written after the number sent, so the server reads the number in the unit the box shows.
 function TypedControl({
   field,
   commit,
@@ -704,8 +717,8 @@ function TypedControl({
     if (typed === sent.current) return;
     sent.current = typed;
     if (typed === given) kept();
-    else if (!number) commit(typed);
-    else commit(typed.trim() === "" ? null : typed.replace(/\u2212/g, "-"));
+    else if (!number) commit(withUnit(typed, field.reads));
+    else commit(typed.trim() === "" ? null : withUnit(typed.replace(/\u2212/g, "-"), field.reads));
   };
   return (
     <TextField

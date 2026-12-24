@@ -131,6 +131,7 @@
      "kind": "multi",
      "value": [],
      "unit": null,
+     "reads": null,
      "choices": [
       {"value": "analyte_force", "label": "Analyte force", "held": null},
       {"value": "current", "label": "Current", "held": null},
@@ -179,6 +180,7 @@
      "kind": "choice",
      "value": null,
      "unit": null,
+     "reads": null,
      "choices": [{"value": "default_ladder", "label": "default_ladder", "held": null}, {"value": "none", "label": "none", "held": null}],
      "default": "default_ladder",
      "changed": null,
@@ -235,6 +237,7 @@
      "kind": "choice",
      "value": null,
      "unit": null,
+     "reads": null,
      "choices": [
       {"value": "structure.source.path", "label": "Structure file", "held": null},
       {"value": "structure.source.variant", "label": "Variant", "held": null},
@@ -385,6 +388,7 @@
      "kind": "text",
      "value": null,
      "unit": null,
+     "reads": null,
      "choices": null,
      "default": null,
      "changed": null,
@@ -406,8 +410,8 @@
      "search": false,
      "columns": null
     },
-    {"id": "variable-value", "label": "Value or expression", "kind": "text", "value": null, "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "A number, or an expression of other variables.", "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
-    {"id": "variable-unit", "label": "Unit", "kind": "text", "value": null, "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "Empty is a number without a unit.", "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+    {"id": "variable-value", "label": "Value or expression", "kind": "text", "value": null, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "A number, or an expression of other variables.", "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+    {"id": "variable-unit", "label": "Unit", "kind": "text", "value": null, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "Empty is a number without a unit.", "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
    ],
    "tables": [],
    "actions": [

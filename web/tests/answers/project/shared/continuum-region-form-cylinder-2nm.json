@@ -10,6 +10,7 @@
      "kind": "choice",
      "value": null,
      "unit": null,
+     "reads": null,
      "choices": [{"value": "charged-tube", "label": "charged-tube", "held": null}, {"value": "blank", "label": "blank", "held": null}],
      "default": null,
      "changed": null,
@@ -58,6 +59,7 @@
      "kind": "choice",
      "value": "all",
      "unit": null,
+     "reads": null,
      "choices": [
       {"value": "all", "label": "All domains", "held": null},
       {"value": "membrane", "label": "Membrane", "held": null},
@@ -83,11 +85,11 @@
      "search": false,
      "columns": null
     },
-    {"id": "geometry.membrane.thickness_nm", "label": "Membrane thickness", "kind": "number", "value": 6, "unit": "nm", "choices": null, "default": 2.8, "changed": "value", "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": true, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
-    {"id": "geometry.membrane.centre_z_nm", "label": "Membrane centre, z", "kind": "number", "value": 0.0, "unit": "nm", "choices": null, "default": 0.0, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": "An idealised pore sits at z = 0 and is meshed by netgen.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
-    {"id": "geometry.reservoir.radius_nm", "label": "Reservoir radius", "kind": "number", "value": 10, "unit": "nm", "choices": null, "default": 250.0, "changed": "value", "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": true, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
-    {"id": "charge.exclusion_offset_nm", "label": "Ion-exclusion offset", "kind": "number", "value": 0.0, "unit": "nm", "choices": null, "default": 0.0, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
-    {"id": "geometry.pore.radius_nm", "label": "Pore radius", "kind": "number", "value": 2, "unit": "nm", "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": true, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+    {"id": "geometry.membrane.thickness_nm", "label": "Membrane thickness", "kind": "number", "value": 6, "unit": "nm", "reads": null, "choices": null, "default": 2.8, "changed": "value", "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": true, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+    {"id": "geometry.membrane.centre_z_nm", "label": "Membrane centre, z", "kind": "number", "value": 0.0, "unit": "nm", "reads": null, "choices": null, "default": 0.0, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": "An idealised pore sits at z = 0 and is meshed by netgen.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+    {"id": "geometry.reservoir.radius_nm", "label": "Reservoir radius", "kind": "number", "value": 10, "unit": "nm", "reads": null, "choices": null, "default": 250.0, "changed": "value", "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": true, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+    {"id": "charge.exclusion_offset_nm", "label": "Ion-exclusion offset", "kind": "number", "value": 0.0, "unit": "nm", "reads": null, "choices": null, "default": 0.0, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+    {"id": "geometry.pore.radius_nm", "label": "Pore radius", "kind": "number", "value": 2, "unit": "nm", "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": true, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
    ],
    "tables": [],
    "actions": [],
