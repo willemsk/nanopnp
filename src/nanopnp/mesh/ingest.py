@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Iterable
+from collections.abc import Hashable, Iterable, Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from functools import cached_property
 from pathlib import Path
@@ -580,6 +582,23 @@ def _source_path(supplied: SuppliedArtefact) -> Path:
     return supplied.path
 
 
+_SHARED: ContextVar[dict[Hashable, IngestedMesh] | None] = ContextVar("shared", default=None)
+
+
+@contextmanager
+def shared_meshes() -> Iterator[None]:
+    """Read and gate each mesh once for what runs inside, whatever asks for it.
+
+    For a walk over many cases of one mesh, such as a sweep's forecast. What is read is shared,
+    so nothing inside may change a mesh.
+    """
+    token = _SHARED.set({})
+    try:
+        yield
+    finally:
+        _SHARED.reset(token)
+
+
 def ingest(
     supplied: SuppliedArtefact, resolved: ResolvedCase, *, solved: bool = False
 ) -> IngestedMesh:
@@ -603,6 +622,27 @@ def ingest(
         On a sliver, an inverted element or a negative radius.
     """
     path = _source_path(supplied)
+    shared = _SHARED.get()
+    if shared is None:
+        return _ingested(path, supplied, resolved, solved=solved)
+    # Everything below reads of the case, beside the file and its groups.
+    key = (
+        path,
+        supplied.format,
+        tuple(sorted(supplied.groups.items())),
+        required_names(resolved),
+        tuple(sorted(resolved.document.physics.solid_permittivities.items())),
+        resolved.model,
+        solved,
+    )
+    if key not in shared:
+        shared[key] = _ingested(path, supplied, resolved, solved=solved)
+    return shared[key]
+
+
+def _ingested(
+    path: Path, supplied: SuppliedArtefact, resolved: ResolvedCase, *, solved: bool
+) -> IngestedMesh:
     where = f"the mesh {path.name!r}"
     data = read(path, format=detect_format(path, supplied.format))
 

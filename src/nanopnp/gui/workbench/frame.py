@@ -570,6 +570,7 @@ class FrameSide:
         self.places = QueuePlaces()
         self._kept_lock = threading.Lock()
         self._kept: dict[str, tuple[Hashable, float, object]] = {}
+        self._working: dict[str, threading.Lock] = {}
 
     def _once(self, what: str, work: Callable[[], object]) -> object:
         # Kept until an event is sent, a file of the project changes or ``_KEPT_S`` passes: the
@@ -580,12 +581,16 @@ class FrameSide:
         key = (self.events.published, project.root, id(self.opened.bench), _stamps(project))
         now = _clock()
         with self._kept_lock:
-            kept = self._kept.get(what)
-        if kept is not None and kept[0] == key and now - kept[1] < _KEPT_S:
-            return kept[2]
-        found = work()
-        with self._kept_lock:
-            self._kept[what] = (key, now, found)
+            working = self._working.setdefault(what, threading.Lock())
+        # A start asks for one answer several times at once: the first works it out for them all.
+        with working:
+            with self._kept_lock:
+                kept = self._kept.get(what)
+            if kept is not None and kept[0] == key and now - kept[1] < _KEPT_S:
+                return kept[2]
+            found = work()
+            with self._kept_lock:
+                self._kept[what] = (key, now, found)
         return found
 
     def _problems(self) -> tuple[ProblemView, ...]:

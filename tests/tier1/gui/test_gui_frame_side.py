@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import threading
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import suppress
 from pathlib import Path
 from typing import Any, cast
@@ -24,6 +25,7 @@ from nanopnp.gui.web.queue import Entry, Queue
 from nanopnp.gui.web.runs import queue_run
 from nanopnp.gui.web.states import boot
 from nanopnp.gui.web.study import StudyModel, listed_runs
+from nanopnp.gui.web.tree import MarksView
 from nanopnp.gui.workbench import frame
 from nanopnp.gui.workbench import opened as opened_module
 from nanopnp.gui.workbench.events import Events
@@ -31,7 +33,7 @@ from nanopnp.gui.workbench.frame import FrameSide
 from nanopnp.gui.workbench.interface import Context
 from nanopnp.gui.workbench.opened import Opened, pump
 from nanopnp.gui.workbench.suites.library import LibrarySide
-from tests.gui.gui_server import run_apart
+from tests.gui.gui_server import run_apart, until
 
 
 def _idle() -> None:
@@ -129,6 +131,33 @@ def test_ver110_d_a_thread_adding_entries_while_the_queue_ticks_raises_nothing(
             builds.move_held(project.root, "continuum", name, None)
     assert failures == []
     assert len(queue.entries) >= 200
+
+
+def test_ver124_l_reads_of_one_answer_at_once_work_it_out_once(
+    opened: Opened, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A page's start asks for the marks three times at once, and each read every run's record.
+    worked: list[int] = []
+    asked: list[int] = []
+    stamps = frame._stamps
+
+    def stamped(project: Project) -> object:
+        asked.append(1)
+        return stamps(project)
+
+    def slow(*_: object) -> MarksView:
+        # Until each read has looked for a kept answer.
+        until(lambda: len(asked) == 3, "every read asking")
+        worked.append(1)
+        return MarksView(models={}, studies={})
+
+    monkeypatch.setattr(frame, "_stamps", stamped)
+    monkeypatch.setattr(frame, "marks", slow)
+    side = FrameSide(opened, _idle, Events())
+    with ThreadPoolExecutor(3) as pool:
+        found = list(pool.map(lambda _: side.marks(_context(opened)), range(3)))
+    assert found == [{"models": {}, "studies": {}}] * 3
+    assert worked == [1]
 
 
 def test_ver110_e_one_write_walks_the_problems_once_and_lists_the_changes_once(

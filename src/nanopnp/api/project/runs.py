@@ -10,7 +10,7 @@ import re
 import secrets
 import shutil
 import time
-from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Hashable, Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager, suppress
 from dataclasses import dataclass
 from functools import cache, partial
@@ -37,7 +37,7 @@ from nanopnp.core.hashing import (
 )
 from nanopnp.io.case import CaseValidationError, FieldValue, validate_mapping
 from nanopnp.io.case_paths import block_paths, moved_inputs, schema_default
-from nanopnp.io.manifest import MANIFEST_FILENAME
+from nanopnp.io.manifest import CASE_FILENAME, MANIFEST_FILENAME
 from nanopnp.io.models import (
     MODEL_KINDS,
     OWNERS,
@@ -72,6 +72,7 @@ from nanopnp.io.results import (
     write_results,
 )
 from nanopnp.io.runs import RUN_RECORD_FILENAME, held_record, read_record, write_record
+from nanopnp.io.stamps import KEPT_RUNS, Stamped, stamp_of
 from nanopnp.io.store import (
     STALE_STAGING_SECONDS,
     Store,
@@ -79,7 +80,7 @@ from nanopnp.io.store import (
     _flush,
     atomic_write_bytes,
 )
-from nanopnp.pipeline.run import RecordedRun, read_run
+from nanopnp.pipeline.run import check_run, read_run
 from nanopnp.sweep.collect import (
     DATASET_FILENAME,
     SweepCollectionError,
@@ -117,6 +118,10 @@ type _Layers = Mapping[tuple[ModelKind, str], Mapping[str, Any]]
 
 # What reads the record of a run's folder, None where it holds none this version reads.
 type _ReadRecord = Callable[[Path], RunRecord | None]
+
+
+# A model's values as a study merges them, and the digests of its file and of the one it follows.
+type _Read = tuple[Mapping[str, Any], tuple[str, str | None]]
 
 
 @dataclass(frozen=True)
@@ -259,7 +264,7 @@ class ProjectRuns:
                 folder
                 for folder in base.iterdir()
                 if (folder / PLAN_FILENAME).is_file()
-                and _swept_study(_json_object(folder / PLAN_FILENAME)) == study
+                and _SWEPT(folder / PLAN_FILENAME, _swept_by) == study
             )
         )
 
@@ -503,20 +508,41 @@ class ProjectRuns:
         """
         folder = self._run_folder(run)
         study, member = self._listed_by(folder, read)
-        return self._staleness(read_run(folder), study, member, {})
+        return self._staleness(_recorded(folder), study, member, {}, _Now(self._folder))
 
-    def stale(self, study: str) -> tuple[Path, ...]:
+    def each_staleness(
+        self, runs: Iterable[Path], *, read: _ReadRecord = held_record
+    ) -> Iterator[tuple[Path, Staleness | None]]:
+        """Give each run with what :meth:`staleness` returns of it, None where its files refuse.
+
+        Each run is compared as it is asked for, and all of them with the project as it is at the
+        first, whose studies and models are read once. ``read`` reads a run folder's record.
+        """
+        listing, now = self._listing(read), _Now(self._folder)
+        for run in runs:
+            try:
+                study, member = listing.get(run.resolve(), ("", None))
+                found = self._staleness(_recorded(self._run_folder(run)), study, member, {}, now)
+            except (NanopnpError, OSError, ValueError):
+                yield run, None
+            else:
+                yield run, found
+
+    def stale(self, study: str, *, read: _ReadRecord = held_record) -> tuple[Path, ...]:
         """Return a study's finished runs that are out of date, its sweeps' points among them.
+
+        ``read`` reads each run folder's record.
 
         Raises
         ------
         RunRecordError, ManifestHashError
             A run's own files are not ones this version reads, or disagree.
         """
+        now = _Now(self._folder)
         return tuple(
             run
-            for run, member in self._finished(study).items()
-            if self._staleness(read_run(run), study, member, {}).stale
+            for run, member in self._finished(study, read=read).items()
+            if self._staleness(_recorded(run), study, member, {}, now).stale
         )
 
     def rebuild(
@@ -545,16 +571,25 @@ class ProjectRuns:
     def _listed_by(
         self, run: Path, read: _ReadRecord = held_record
     ) -> tuple[str, MemberResult | None]:
-        # The study whose own runs, or whose sweeps' points, list the run, and then the point; an
-        # empty name where none does.
+        # The study that lists the run, and then the point; an empty name where none does.
         run = run.resolve()
+        named = ((study, member) for own, study, member in self._listed(read) if own == run)
+        return next(named, ("", None))
+
+    def _listing(self, read: _ReadRecord) -> dict[Path, tuple[str, MemberResult | None]]:
+        # What :meth:`_listed_by` gives for every run listed.
+        found: dict[Path, tuple[str, MemberResult | None]] = {}
+        for own, study, member in self._listed(read):
+            found.setdefault(own, (study, member))
+        return found
+
+    def _listed(self, read: _ReadRecord) -> Iterator[tuple[Path, str, MemberResult | None]]:
+        # Each run with the study whose own runs, or then whose sweeps' points, list it.
         for study in self._folder.names("study"):
-            if run in {own.resolve() for own in self.of(study, read=read)}:
-                return study, None
-            member = self._points(study, read=read).get(run)
-            if member is not None:
-                return study, member
-        return "", None
+            for own in self.of(study, read=read):
+                yield own.resolve(), study, None
+            for own, member in self._points(study, read=read).items():
+                yield own, study, member
 
     def _points(self, study: str, *, read: _ReadRecord = held_record) -> dict[Path, MemberResult]:
         # Each run folder a study's sweeps name, with the first point that names it.
@@ -591,27 +626,31 @@ class ProjectRuns:
         # The finished runs, not out of date, that recorded one of the models; with ``edited``,
         # only those it makes so.
         found: dict[str, None] = {}
+        now = _Now(self._folder)
         for study in self._folder.names("study"):
             for run, member in self._finished(study).items():
-                if self._models_now(run).get(kind) not in names:
+                if self._models_now(run, now).get(kind) not in names:
                     continue
-                read = read_run(run)
-                if self._staleness(read, study, member, {}).stale:
+                read = _recorded(run)
+                if self._staleness(read, study, member, {}, now).stale:
                     continue
-                if edited is None or self._staleness(read, study, member, edited).stale:
+                if edited is None or self._staleness(read, study, member, edited, now).stale:
                     found[self._relative(run)] = None
         return tuple(found)
 
-    def _current(self) -> tuple[dict[str, dict[ModelKind, str]], set[tuple[ModelKind, str]]]:
+    def _current(
+        self, read: _ReadRecord = held_record
+    ) -> tuple[dict[str, dict[ModelKind, str]], set[tuple[ModelKind, str]]]:
         # Each finished run that is not out of date, with the models of the project it recorded by
         # the names they have now; and the models of the finished runs that do not read.
         current: dict[str, dict[ModelKind, str]] = {}
         unread: set[tuple[ModelKind, str]] = set()
+        now = _Now(self._folder)
         for study in self._folder.names("study"):
-            for run, member in self._finished(study).items():
-                models = self._models_now(run)
+            for run, member in self._finished(study, read=read).items():
+                models = self._models_now(run, now)
                 try:
-                    stale = self._staleness(read_run(run), study, member, {}).stale
+                    stale = self._staleness(_recorded(run), study, member, {}, now).stale
                 except (NanopnpError, ValueError, KeyError, OSError):
                     unread.update(models.items())
                     continue
@@ -619,26 +658,31 @@ class ProjectRuns:
                     current[self._relative(run)] = models
         return current, unread
 
-    def _models_now(self, run: Path) -> dict[ModelKind, str]:
-        # The project's models a run recorded, by the names they have now.
-        inputs = _json_object(run / MANIFEST_FILENAME).get("inputs")
-        files = _files(inputs if isinstance(inputs, dict) else {})
+    def _models_now(self, run: Path, now: _Now) -> dict[ModelKind, str]:
+        # The project's models a run recorded, by the names they have now. A run whose files
+        # refuse each other still names them.
+        files = _MANIFEST_FILES(run / MANIFEST_FILENAME, _manifest_files)
         found: dict[ModelKind, str] = {}
         for kind in MODEL_KINDS:
             recorded = files.get(f"models.{kind}")
-            if recorded is None or self._outside(kind, recorded[0]):
+            if recorded is None or now.outside(kind, recorded[0]):
                 continue
-            now = self._folder.now_named(kind, recorded[0].stem)
-            if now is not None:
-                found[kind] = now
+            name = now.named(kind, recorded[0].stem)
+            if name is not None:
+                found[kind] = name
         return found
 
     def _staleness(
-        self, run: RecordedRun, study: str, member: MemberResult | None, edited: _Layers
+        self,
+        run: _Recorded,
+        study: str,
+        member: MemberResult | None,
+        edited: _Layers,
+        now: _Now,
     ) -> Staleness:
         # ``edited`` holds values not yet written, each read in place of its model's file.
         folder = self._folder
-        files = _files(run.manifest.inputs)
+        files = run.files
         missing: list[str] = []
         changes: list[_Change] = []
         refused: list[_Change] = []
@@ -649,10 +693,10 @@ class ProjectRuns:
             if f"models.{kind}" not in files:
                 continue
             recorded = files[f"models.{kind}"][0]
-            if self._outside(kind, recorded):
+            if now.outside(kind, recorded):
                 name, location = self._relative(recorded), recorded
             else:
-                held = folder.now_named(kind, recorded.stem)
+                held = now.named(kind, recorded.stem)
                 if held is None:
                     missing.append(f"{kind}/{recorded.stem}")
                     continue
@@ -660,15 +704,13 @@ class ProjectRuns:
             if (kind, name) in edited:
                 layers[kind], same = edited[kind, name], False
             else:
-                try:
-                    found = read_model_file(kind, location.resolve())
-                except (CaseValidationError, OSError, ValueError) as error:
-                    refused.append((kind, name, self._relative(location), None, str(error)))
+                found = now.model(kind, location)
+                if isinstance(found, str):
+                    refused.append((kind, name, self._relative(location), None, found))
                     changes.append(refused[-1])
                     continue
-                layers[kind] = found.body
-                parent = None if found.parent is None else file_hash(found.parent)
-                same = (found.sha256, parent) == (
+                layers[kind], digests = found
+                same = digests == (
                     files[f"models.{kind}"][1],
                     files.get(f"models.{kind}.parent", (None, None))[1],
                 )
@@ -677,33 +719,33 @@ class ProjectRuns:
                 moved.append(kind)
         # Files of the same bytes give the values they gave, whatever became of another model.
         if moved:
-            found_now, formed = self._changes(run, study, member, names, layers, moved)
+            found_now, formed = self._changes(run, study, member, names, layers, moved, now)
             changes += found_now
             if not formed:
                 refused += found_now
         return Staleness(
-            tuple(changes), self._changed_sets(run, files), tuple(missing), tuple(refused)
+            tuple(changes), self._changed_sets(run, now), tuple(missing), tuple(refused)
         )
 
     def _changes(
         self,
-        run: RecordedRun,
+        run: _Recorded,
         study: str,
         member: MemberResult | None,
         names: Mapping[ModelKind, str],
         layers: Mapping[ModelKind, Mapping[str, Any]],
         moved: list[ModelKind],
+        now: _Now,
     ) -> tuple[list[_Change], bool]:
         # Each value that differs, and whether the models form a case; where they do not, the
         # one change is their refusal.
-        recorded = _dump(run.document)
+        # Read here alone: a run whose models are the files it recorded needs no case.
+        recorded = _dump(read_run(run.directory).document)
         # The run's reader finds the project above the run's folder, and so not from behind a link.
-        for before in self._earlier(run, _files(run.manifest.inputs)):
+        for before in self._earlier(run, now):
             moved_inputs(recorded, before, self._folder.root)
         kinds: frozenset[Kind] = frozenset(layers)
-        overrides = run.manifest.inputs.get("overrides")
-        given = set(overrides) if isinstance(overrides, Mapping) else set()
-        given |= {path for path, _ in leaves(self._study_body(study))}
+        given = {*run.overrides, *now.study_paths(study)}
         if member is not None:
             for path, value in member.assignments.items():
                 block = isinstance(value, Mapping) and path in _blocks()
@@ -711,7 +753,7 @@ class ProjectRuns:
         kept = _study_layer(recorded, kinds, given)
         merged = merge_layers([*(layers[kind] for kind in MODEL_KINDS if kind in layers), kept])
         try:
-            now = _dump(validate_mapping(merged, str(run.directory)))
+            formed = _dump(validate_mapping(merged, str(run.directory)))
         except (CaseValidationError, ValueError) as error:
             paths = error.case_paths if isinstance(error, CaseValidationError) else ()
             path = paths[0] if paths else ""
@@ -720,8 +762,8 @@ class ProjectRuns:
             said = error.message if isinstance(error, CaseValidationError) else str(error)
             return [(blamed, names[blamed], path, None, said)], False
         found: dict[str, tuple[FieldValue, FieldValue]] = {}
-        _compare(recorded, now, "", kinds, found)
-        _compare_shared(recorded, now, found)
+        _compare(recorded, formed, "", kinds, found)
+        _compare_shared(recorded, formed, found)
         changes: list[_Change] = []
         for path, (before, after) in found.items():
             owner = owner_of(path)
@@ -733,29 +775,27 @@ class ProjectRuns:
             changes.append((owner, names[owner], path, before, after))
         return changes, True
 
-    def _changed_sets(
-        self, run: RecordedRun, files: Mapping[str, tuple[Path, str]]
-    ) -> tuple[str, ...]:
+    def _changed_sets(self, run: _Recorded, now: _Now) -> tuple[str, ...]:
         found: dict[str, None] = {}
-        for role, (path, digest) in files.items():
+        for role, (path, digest) in run.files.items():
             if not role.startswith("electrolyte."):
                 continue
-            here = self._place(run, files, path)
-            if not here.is_file() or file_hash(here) != digest:
+            here = self._place(run, path, now)
+            if now.digest(here) != digest:
                 found[self._relative(here)] = None
         return tuple(found)
 
-    def _place(self, run: RecordedRun, files: Mapping[str, tuple[Path, str]], path: Path) -> Path:
+    def _place(self, run: _Recorded, path: Path, now: _Now) -> Path:
         # Where a file of the project a run recorded stands now that the project was moved.
         root = self._folder.root
         if path.is_relative_to(root):
             return path
-        for before in self._earlier(run, files):
+        for before in self._earlier(run, now):
             if path.is_relative_to(before):
                 return root / path.relative_to(before)
         return path
 
-    def _earlier(self, run: RecordedRun, files: Mapping[str, tuple[Path, str]]) -> list[Path]:
+    def _earlier(self, run: _Recorded, now: _Now) -> list[Path]:
         # The folders the project may have stood in when it wrote the run. An export writes the
         # record's folder anew and keeps the manifest's paths, and a record written behind a
         # linked runs folder names the link's target, so the store's and the models' paths are
@@ -764,7 +804,7 @@ class ProjectRuns:
         root = self._folder.root
         linked = (root / RUNS_FOLDER).resolve()
         earlier: list[Path] = []
-        here, old = run.directory.resolve(), Path(run.record.directory)
+        here, old = run.directory.resolve(), run.written
         behind: list[Path] = []
         if here.is_relative_to(root):
             inside = here.relative_to(root).parts
@@ -774,35 +814,18 @@ class ProjectRuns:
             inside = (RUNS_FOLDER, *here.relative_to(linked).parts)
             if old.parts[-len(inside) :] == inside:
                 behind.append(Path(*old.parts[: -len(inside)]))
-        store = Path(run.record.store or "")
+        store = run.store
         if store.name == STORE_FOLDER:
             behind.append(store.parent)
         earlier += [
             each for each in behind if not each.is_dir() or (each / PROJECT_FILENAME).is_file()
         ]
         for kind in MODEL_KINDS:
-            model = files.get(f"models.{kind}")
-            if model is None or not _in_models(kind, model[0]) or self._outside(kind, model[0]):
+            model = run.files.get(f"models.{kind}")
+            if model is None or not _in_models(kind, model[0]) or now.outside(kind, model[0]):
                 continue
             earlier.append(model[0].parents[2])
         return earlier
-
-    def _outside(self, kind: ModelKind, path: Path) -> bool:
-        # Whether a model file a run recorded is one beside the project, such as a shared one its
-        # study names by its path, and no model of the project or of where the project stood.
-        if path.parent == (self._folder.root / item_folder(kind)).resolve():
-            return False
-        if not _in_models(kind, path):
-            return True
-        return path.is_file() and not (path.parents[2] / PROJECT_FILENAME).is_file()
-
-    def _study_body(self, study: str) -> dict[str, Any]:
-        if not study:
-            return {}
-        try:
-            return _body(self._folder.path("study", study))
-        except (ProjectError, OSError, ValueError, yaml.YAMLError):
-            return {}
 
     def _relative(self, path: Path) -> str:
         root = self._folder.root
@@ -1019,6 +1042,14 @@ def _written(directory: Path) -> float:
         return 0.0
 
 
+def _swept_by(plan: Path) -> object:
+    return _swept_study(_json_object(plan))
+
+
+# The study of each sweep's plan: a plan of many points is long, and every study asks for it.
+_SWEPT: Stamped[object] = Stamped()
+
+
 def _swept_study(plan: Mapping[str, Any]) -> object:
     base = plan.get("base")
     path = Path(str(base.get("path", ""))) if isinstance(base, dict) else Path()
@@ -1130,3 +1161,106 @@ def _sharers(block: str) -> frozenset[ModelKind]:
     return frozenset(
         kind for path, kind in OWNERS.items() if path.startswith(f"{block}.") and kind != "study"
     )
+
+
+# What a run's own files say of it, as far as the project is compared with them. The case is left
+# out: only a run whose models moved needs it, and it is most of the time and the memory.
+@dataclass(frozen=True)
+class _Recorded:
+    directory: Path
+    written: Path
+    store: Path
+    files: Mapping[str, tuple[Path, str]]
+    overrides: tuple[str, ...]
+
+
+def _run_stamp(run: Path) -> Hashable:
+    return tuple(
+        stamp_of(run / name) for name in (RUN_RECORD_FILENAME, MANIFEST_FILENAME, CASE_FILENAME)
+    )
+
+
+def _read_recorded(run: Path) -> _Recorded:
+    manifest, record = check_run(run)
+    overrides = manifest.inputs.get("overrides")
+    return _Recorded(
+        directory=run,
+        written=Path(record.directory),
+        store=Path(record.store or ""),
+        files=_files(manifest.inputs),
+        overrides=tuple(overrides) if isinstance(overrides, Mapping) else (),
+    )
+
+
+_RECORDED: Stamped[_Recorded] = Stamped(_run_stamp, most=KEPT_RUNS)
+
+
+def _recorded(run: Path) -> _Recorded:
+    # Checked once while the run's three files stand; one that refuses is read again each time.
+    return _RECORDED(run, _read_recorded)
+
+
+def _manifest_files(manifest: Path) -> dict[str, tuple[Path, str]]:
+    inputs = _json_object(manifest).get("inputs")
+    return _files(inputs if isinstance(inputs, dict) else {})
+
+
+_MANIFEST_FILES: Stamped[dict[str, tuple[Path, str]]] = Stamped(most=KEPT_RUNS)
+
+
+# The project as the runs of one call are compared with it: each model, study and parameter set
+# is read once for them all, however many recorded it.
+class _Now:
+    def __init__(self, folder: ProjectFolder) -> None:
+        self._folder = folder
+        self._places = {kind: (folder.root / item_folder(kind)).resolve() for kind in MODEL_KINDS}
+        self._names: dict[tuple[ModelKind, str], str | None] = {}
+        self._outside: dict[tuple[ModelKind, Path], bool] = {}
+        self._models: dict[tuple[ModelKind, Path], _Read | str] = {}
+        self._digests: dict[Path, str | None] = {}
+        self._paths: dict[str, frozenset[str]] = {}
+
+    def named(self, kind: ModelKind, name: str) -> str | None:
+        # The model that a name a run recorded stands for now.
+        if (kind, name) not in self._names:
+            self._names[kind, name] = self._folder.now_named(kind, name)
+        return self._names[kind, name]
+
+    def outside(self, kind: ModelKind, path: Path) -> bool:
+        # Whether a model file a run recorded is one beside the project, such as a shared one its
+        # study names by its path, and no model of the project or of where the project stood.
+        if (kind, path) not in self._outside:
+            self._outside[kind, path] = path.parent != self._places[kind] and (
+                not _in_models(kind, path)
+                or (path.is_file() and not (path.parents[2] / PROJECT_FILENAME).is_file())
+            )
+        return self._outside[kind, path]
+
+    def model(self, kind: ModelKind, location: Path) -> _Read | str:
+        # What a study merges of a model's file, with the digests of the file and of the model it
+        # follows; or its refusal.
+        if (kind, location) not in self._models:
+            try:
+                found = read_model_file(kind, location.resolve())
+            except (CaseValidationError, OSError, ValueError) as error:
+                self._models[kind, location] = str(error)
+            else:
+                parent = None if found.parent is None else file_hash(found.parent)
+                self._models[kind, location] = (found.body, (found.sha256, parent))
+        return self._models[kind, location]
+
+    def digest(self, path: Path) -> str | None:
+        # A file's digest, None where none stands.
+        if path not in self._digests:
+            self._digests[path] = file_hash(path) if path.is_file() else None
+        return self._digests[path]
+
+    def study_paths(self, study: str) -> frozenset[str]:
+        # The case paths a study's file sets itself.
+        if study not in self._paths:
+            try:
+                body = _body(self._folder.path("study", study)) if study else {}
+            except (ProjectError, OSError, ValueError, yaml.YAMLError):
+                body = {}
+            self._paths[study] = frozenset(path for path, _ in leaves(body))
+        return self._paths[study]

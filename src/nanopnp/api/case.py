@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, field
+from functools import cached_property
 from pathlib import Path
 from types import MappingProxyType
 from typing import Any, Literal
@@ -53,9 +54,15 @@ _ORIENT_KEYS = ("chains", "cis_end", "registration_residues", "centroid_z_nm", "
 class CaseSource:
     """The text, file and base directory a run of a case records."""
 
-    text: str
     path: Path | None
     base: Path | None
+    write: Callable[[], str] = field(repr=False, compare=False)
+    """What gives the text of a case that keeps none."""
+
+    @cached_property
+    def text(self) -> str:
+        """The case's text, written where it is first asked for: most ask for the folder alone."""
+        return self.write()
 
 
 class Case(CaseDocument):
@@ -89,8 +96,8 @@ class Case(CaseDocument):
     @property
     def source(self) -> CaseSource:
         """The text, file and base directory a run of this case records."""
-        text = self._text if self._text is not None else self.dumps()
-        return CaseSource(text, self._path, self._base)
+        text = self._text
+        return CaseSource(self._path, self._base, self.dumps if text is None else lambda: text)
 
     @classmethod
     def loads(cls, text: str, *, base: str | Path | None = None, source: str = "<string>") -> Case:

@@ -31,7 +31,9 @@ changes it at the plan's merge.
 RUL-8.15-4 was given in free text while the package was built, on 23 December 2026, after the carrying session
 reported the big project's first measures; no question was put. The author named no number and left the realistic
 speed to the session's judgement, so the three targets are the carrying session's, set under that delegation, and not
-the author's words.
+the author's words. Later that day the carrying session put the three targets to the author and gave the building
+helper this answer as the author's confirmation: "keep those targets and carry on, I will check back when you are
+finished." The helper records it as that session relayed it and did not see it given.
 
 | # | Decision | Consequence | Clause changed, and when |
 |---|---|---|---|

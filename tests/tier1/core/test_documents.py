@@ -55,3 +55,31 @@ def test_what_aliases_repeat_is_counted_and_a_long_file_is_not(
             assert load_yaml(text) == yaml.safe_load(text)
     for text in ("", "7", "a: &a 1\nb: *a"):
         assert load_yaml(text) == yaml.safe_load(text)
+
+
+def test_ver124_m_a_text_read_again_is_not_parsed_and_gives_data_of_its_own(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    parsed: list[str] = []
+    read = documents._read
+
+    def counted(text: str) -> object:
+        parsed.append(text)
+        return read(text)
+
+    monkeypatch.setattr(documents, "_read", counted)
+    text = "kept: &one {at: 2026-12-24, held: [1, 0.1]}\nagain: *one\n"
+    first = load_yaml(text)
+    assert isinstance(first, dict) and first == yaml.safe_load(text)
+    assert first["kept"] is first["again"], "an alias is one object, as YAML's own reader gives"
+    first["kept"]["held"].append(2)
+    assert load_yaml(text) == yaml.safe_load(text), "a change of what was given stays with it"
+    assert parsed == [text]
+    assert load_yaml(text + "more: 1\n") == yaml.safe_load(text + "more: 1\n")
+    assert len(parsed) == 2
+    for _ in range(2):
+        with pytest.raises(ExpandedDocumentError, match="contains itself"):
+            load_yaml("b: &b [*b]")
+    long = "a: " + "x" * documents._KEPT_LENGTH
+    assert load_yaml(long) == load_yaml(long)
+    assert parsed.count(long) == 2, "a long text is not held"

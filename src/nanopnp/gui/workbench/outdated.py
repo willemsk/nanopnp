@@ -5,13 +5,12 @@ from __future__ import annotations
 import json
 import threading
 import time
-from collections.abc import Hashable, Iterable, Sequence
+from collections.abc import Hashable, Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from nanopnp.api.project.runs import Staleness
-from nanopnp.core.errors import NanopnpError
 from nanopnp.gui.web.fields import label_of
 from nanopnp.gui.web.library import value_words
 from nanopnp.gui.web.study import record_of
@@ -84,12 +83,17 @@ class Outdated:
             wanted = self._wanted.setdefault(project.root, {})
             asked = [(run, kept.get(run)) for run in runs]
             wanted.update(dict.fromkeys(runs))
+        moved: list[Path] = []
         for run, held in asked:
-            moved = held is None or held.signature != _signature(run, files, held.outside)
-            if moved and time.monotonic() < until:
-                held = self._read(project, run, files)
+            if held is None or held.signature != _signature(run, files, held.outside):
+                moved.append(run)
             if held is not None:
                 found[run] = held.answer
+        if time.monotonic() < until:
+            for run, held in self._read(project, moved, files):
+                found[run] = held.answer
+                if time.monotonic() >= until:
+                    break
         with self._lock:
             told = self._told.setdefault(project.root, {})
             for run in runs:
@@ -101,19 +105,28 @@ class Outdated:
         self._watch(project)
         return found
 
-    def _read(self, project: Project, run: Path, files: Hashable) -> _Kept:
-        outside = _outside(project, run)
+    def _read(
+        self, project: Project, runs: Sequence[Path], files: Hashable
+    ) -> Iterator[tuple[Path, _Kept]]:
+        # Each answer as it is asked for. The runs share one reading of the project's studies,
+        # sweeps and models, which takes longer than comparing a run with them.
+        if not runs:
+            return
         # Taken before the answer is read: a file that moves meanwhile makes it read again.
-        signature = _signature(run, files, outside)
-        try:
-            answer = project.runs.staleness(run, read=record_of)
-        except (NanopnpError, OSError, ValueError):
+        taken: dict[Path, tuple[Hashable, tuple[Path, ...]]] = {}
+
+        def each() -> Iterator[Path]:
+            for run in runs:
+                outside = _outside(project, run)
+                taken[run] = (_signature(run, files, outside), outside)
+                yield run
+
+        for run, answer in project.runs.each_staleness(each(), read=record_of):
             # A record this version does not read says nothing of its models.
-            answer = Staleness()
-        made = _Kept(signature, outside, answer)
-        with self._lock:
-            self._kept.setdefault(project.root, {})[run] = made
-        return made
+            made = _Kept(*taken[run], Staleness() if answer is None else answer)
+            with self._lock:
+                self._kept.setdefault(project.root, {})[run] = made
+            yield run, made
 
     def _watch(self, project: Project) -> None:
         self._later((STALE_TOPIC, project.root), WATCH_S, lambda: self._look(project))
@@ -130,18 +143,19 @@ class Outdated:
             kept = dict(self._kept.get(project.root, {}))
         files = _files(project)
         until = time.monotonic() + LOOK_S
-        left = False
+        asked: list[Path] = []
         for run in runs:
             held = kept.get(run)
             if not (run / RUN_RECORD_FILENAME).is_file():
                 self._forget(project.root, run)
-                continue
-            if held is not None and held.signature == _signature(run, files, held.outside):
-                continue
+            elif held is None or held.signature != _signature(run, files, held.outside):
+                asked.append(run)
+        read = 0
+        for _ in self._read(project, asked, files):
+            read += 1
             if time.monotonic() >= until:
-                left = True
                 break
-            self._read(project, run, files)
+        left = read < len(asked)
         with self._lock:
             told = self._told.get(project.root, {})
             now = self._kept.get(project.root, {})

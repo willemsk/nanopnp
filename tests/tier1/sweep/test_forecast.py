@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Iterator
 from pathlib import Path
-from typing import NoReturn
+from typing import Any, NoReturn
 
 import pytest
 
@@ -13,10 +13,13 @@ from nanopnp.api.case import Case
 from nanopnp.api.session import Session
 from nanopnp.api.sweep import plan_sweep, run_plan, run_point
 from nanopnp.core.stages import create
+from nanopnp.io.artefact import Artefact
 from nanopnp.io.case import CaseDocument
 from nanopnp.io.resolved import ResolvedCase
+from nanopnp.io.store import Store
+from nanopnp.mesh import ingest
 from nanopnp.pipeline import case as pipeline_case
-from nanopnp.pipeline.run import open_run
+from nanopnp.pipeline.run import keyed_walk, open_run
 from nanopnp.sweep.document import loads_sweep
 from nanopnp.sweep.forecast import Forecast, forecast
 from nanopnp.sweep.plan import PLAN_FILENAME, SweepPlan, build_plan, read_plan, write_plan
@@ -75,6 +78,42 @@ def counted(monkeypatch: pytest.MonkeyPatch) -> Iterator[Counter[str]]:
     for module in ("nanopnp.sweep.plan", "nanopnp.pipeline.run", "nanopnp.api.sweep"):
         monkeypatch.setattr(f"{module}.resolve", counting)
     yield resolved
+
+
+def test_ver124_n_a_forecast_reads_each_mesh_once_and_answers_as_each_point_alone(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    session = Session(tmp_path / "store", write=False)
+    planned = plan_sweep(_case(), session=session, axis="bias_V", values=[0.0, 0.05, 0.1])
+    session.run(_case(), upto="mesh")
+    counts: Counter[str] = Counter()
+    ingested, get = ingest._ingested, Store.get
+
+    def read(*args: Any, **given: Any) -> object:  # noqa: ANN401
+        counts["mesh"] += 1
+        return ingested(*args, **given)
+
+    def looked(self: Store, schema: str, digest: str, *, mark: bool = True) -> Artefact | None:
+        counts[digest] += 1
+        return get(self, schema, digest, mark=mark)
+
+    monkeypatch.setattr(ingest, "_ingested", read)
+    monkeypatch.setattr(Store, "get", looked)
+    found = forecast(planned.plan, store=session.store)
+    assert set(counts.values()) == {1}, "a mesh and an entry are each read once for the sweep"
+    assert found.reused["mesh"] == 3 and found.builds["solve"] == 3
+
+    counts.clear()
+    known: set[str] = set()
+    alone = [
+        keyed_walk(resolved, store=session.store, planned=known)
+        for resolved in planned.plan.resolved_members
+    ]
+    assert found.points == tuple(
+        tuple(name for name in found.builds if name in point and point[name].built)
+        for point in alone
+    )
+    assert counts["mesh"] == 3, "nothing is kept of a mesh once the forecast ends"
 
 
 def test_fr39_a_planned_sweep_resolves_each_member_once(

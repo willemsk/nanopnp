@@ -20,6 +20,7 @@ from nanopnp.gui.web import study as study_logic
 from nanopnp.gui.web.continuum import ContinuumModel
 from nanopnp.gui.web.states import SOLVED
 from nanopnp.gui.web.study import StudyModel
+from nanopnp.gui.workbench import follow
 from nanopnp.gui.workbench.follow import STORE_FOLLOW_S, TOPICS_OF, Follow
 from nanopnp.gui.workbench.interface import Context
 from nanopnp.gui.workbench.suites import analysis, continuum, meso, molecular, physics, study
@@ -351,6 +352,18 @@ def test_ver115_d_results_another_process_changes_while_a_read_runs_are_named_af
     assert (len(held.cuts) > 1) == then_written
     assert follow.poll(bench.opened) == tuple(TOPICS_OF["results"])
     assert follow.poll(bench.opened) == ()
+
+
+def test_ver124_k_a_served_read_looks_at_no_file_it_does_not_write(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A look at every run's record before and after each read took most of a short read's time.
+    def refused(_: Path) -> object:
+        pytest.fail("the read looked at every followed file")
+
+    monkeypatch.setattr(follow, "_read", refused)
+    with bench.opened.follow.reading(bench.opened):
+        pass
 
 
 # -- the store ------------------------------------------------------------------------------------

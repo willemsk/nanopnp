@@ -175,3 +175,22 @@ def test_fr25_a_case_and_its_mapping_name_the_same_input_files(tmp_path: Path) -
     assert rebased is body
     assert body["electrolyte"]["parameters"] == str((tmp_path / "params" / "params.yaml").resolve())
     assert body["inputs"]["mesh"]["path"] == absolute
+
+
+def test_ver124_m_a_cases_text_is_written_only_where_it_is_asked_for(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # A study's text is written as YAML, which took longer than its reading, for its folder alone.
+    case = Case.cylinder(concentration_M=0.1, bias_V=0.0, maxh_nm=4.0, wall_h_nm=1.0)
+    case = case.with_(bias_V=0.05)  # an edited case keeps no text
+    text = case.dumps()
+    written: list[Case] = []
+
+    def counted(self: Case) -> str:
+        written.append(self)
+        return text
+
+    monkeypatch.setattr(Case, "dumps", counted)
+    source = case.source
+    assert (source.path, source.base, written) == (None, None, [])
+    assert (source.text, source.text) == (text, text) and len(written) == 1
