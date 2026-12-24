@@ -406,6 +406,18 @@ def test_scenes_a_symmetric_log_bar_spreads_both_signs_about_its_linear_width(
     assert typed.head["bars"]["field"]["span"][1] == math.log10(1.0 + linear.high / 0.5)
 
 
+def test_ver125_d_a_centred_scale_is_symmetric_where_no_value_differs_from_zero() -> None:
+    # Two runs that agree in the close-up draw no middle colour, or a bar of no width, where the
+    # scale falls back on one that is not centred.
+    for values in (np.zeros(4), np.full(4, np.nan), np.array([])):
+        scale = map_scale(values, (0.0, 0.0), centred=True)
+        assert scale.ends == (-0.5, 0.5) and scale.signed
+    # The 99th percentile of a field zero but in one cell is zero: its largest size takes over.
+    lone = np.zeros(1000)
+    lone[0] = -2.0
+    assert map_scale(lone, (0.0, 0.0), centred=True).ends == (-2.0, 2.0)
+
+
 def test_scenes_a_range_typed_from_its_greater_end_reverses_the_colours_not_one_colour(
     fields: SolutionFields,
 ) -> None:

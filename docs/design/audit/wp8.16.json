@@ -322,7 +322,8 @@
     "commit": "921ad1b832047a21a19ca46c251f433ec9febb61",
     "molecular": "view-clipped, exposed, pqr, protonation-2560, new-model, and the keys",
     "keys of the other files that draw a table": "views, meso, study, analysis, library; meso and study on commit 85f8d7c76bf4d7d9c12b2daa4a169ebf6c430e45, whose web and src trees are the same",
-    "not measured again": "every other state and the keys of the frame, Continuum and Physics, which the two fixes do not reach: one takes away a node that names a button gone from the page, the other reads what is past a table's edge as a head takes the focus"
+    "not measured again": "every other state and the keys of the frame, Continuum and Physics, which the two fixes do not reach: one takes away a node that names a button gone from the page, the other reads what is past a table's edge as a head takes the focus",
+    "a difference's colours": "Analysis's map, map-2560, run, comparison, line, probe-form, streamlines, relative, differences and two-point-cut, on commit 3a098a61169e40211b6566ea1a131b23346e68a1, once a difference was centred on zero (RUL-8.16-16): no mark failed and no page error; its keys were not measured again, since no element of the page changed"
   },
   "faults_fixed": [
     "A plot's axis wrote SI prefixes, 10k, 10µ and 1.5f, and a comma in 15,000: it writes powers of ten and every digit (VER-125 (o)).",

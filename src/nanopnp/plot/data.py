@@ -1146,7 +1146,10 @@ class MapScale:
 
 
 def _linear_scale(
-    values: np.ndarray, nodal: tuple[float, float], typed: tuple[float, float] | None
+    values: np.ndarray,
+    nodal: tuple[float, float],
+    typed: tuple[float, float] | None,
+    centred: bool,
 ) -> MapScale:
     import numpy as np
 
@@ -1154,10 +1157,12 @@ def _linear_scale(
         return MapScale(typed[0], typed[1], False, typed[0] < 0.0 < typed[1])
     finite = values[np.isfinite(values)]
     if not finite.size:
-        return MapScale(0.0, 1.0, False, False)
+        return MapScale(-0.5, 0.5, False, True) if centred else MapScale(0.0, 1.0, False, False)
     low, high = float(finite.min()), float(finite.max())
-    if low < 0.0 < high and nodal[0] < 0.0 < nodal[1]:
-        largest = max(-low, high)
+    largest = max(-low, high)
+    if centred and largest == 0.0:
+        return MapScale(-0.5, 0.5, False, True)
+    if centred or (low < 0.0 < high and nodal[0] < 0.0 < nodal[1]):
         top = float(np.percentile(np.abs(finite), MAP_PERCENTILE))
         top = top if top > 0.0 else largest
         return MapScale(-top, top, top < largest, True)
@@ -1173,6 +1178,7 @@ def map_scale(
     typed: tuple[float, float] | None = None,
     kind: ScaleKind = "linear",
     width: float | None = None,
+    centred: bool = False,
 ) -> MapScale:
     """Return a field map's colour scale over ``values``, the field read on the map's grid.
 
@@ -1181,6 +1187,10 @@ def map_scale(
     :data:`MAP_PERCENTILE` of every finite size, zeros included; a value read between nodes can
     cross zero where the nodes keep one sign. A one-signed scale spans the values, widened by
     0.5 each side where they are one number; no finite value gives ``(0, 1)``.
+
+    Where ``centred``, as for a difference of two runs, a scale with no typed range is signed
+    whatever the values' signs, reads no nodal range, and is ``(-0.5, 0.5)`` where no value
+    differs from zero.
 
     A symmetric log takes the linear scale's ends, its linear width ``width`` or by default
     :data:`SYMLOG_SHARE` of the larger end's magnitude. A log scale's low end is the typed one
@@ -1193,7 +1203,7 @@ def map_scale(
     if kind not in SCALE_KINDS:
         raise InvalidValueError(f"A colour scale is linear, log or symlog, not {kind}.")
     array = np.asarray(values, dtype=np.float64)
-    linear = _linear_scale(array, nodal, typed)
+    linear = _linear_scale(array, nodal, typed, centred)
     if kind == "symlog":
         larger = max(abs(linear.low), abs(linear.high))
         if width is None:

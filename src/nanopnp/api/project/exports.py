@@ -44,6 +44,7 @@ from nanopnp.plot.data import (
     field_streamlines,
     fluid_outline_nm,
     in_window,
+    map_scale,
     pore_window,
     section_heights_nm,
     section_words,
@@ -604,13 +605,19 @@ def _map(owner: ProjectResults, results: ResultsFile, group: MapGroup, point: in
                 label = _axis_label(f"{name}, second less first", unit)
             side = MapSide(shown, edges_nm=edges, **_layers(first, group, window))
             near = in_window(shown, found.r_nm, found.z_nm, window)
+            ends = None
+            if group.range is not None:
+                per = 100.0 if view == "relative" else factor
+                ends = (group.range[0] * per, group.range[1] * per)
+            # The scale the workbench's map takes, so that both show one difference in one range.
+            scale = map_scale(near, (0.0, 0.0), typed=ends, centred=True)
             return _Map(
                 arrays,
                 ((side,),),
                 (),
                 label,
-                _palette(group, True),
-                _ends(near, group, 100.0 if view == "relative" else factor, True),
+                _palette(group, scale.signed),
+                scale.ends,
                 window,
                 runs,
             )
