@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, BinaryIO, Literal
 
 from nanopnp.core.errors import InvalidValueError, UnknownNameError
+from nanopnp.core.quantities import shown as display_unit
 from nanopnp.gui.web import settings
 from nanopnp.gui.web.numbers import Style, Units, shown, si_unit, typeset
 from nanopnp.gui.workbench.jobs import Job, queue_job
@@ -21,6 +22,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from pydantic import JsonValue
 
     from nanopnp.api.project import Project
+    from nanopnp.core.quantities import Unit
     from nanopnp.gui.workbench.events import Events
     from nanopnp.gui.workbench.opened import Opened
 
@@ -125,6 +127,14 @@ class Look:
             return symbol, 1.0
         unit, factor = found
         return ("aC", factor * 1e18) if unit == "C" else (unit, factor)
+
+    def display(self, unit: Unit | None) -> tuple[str, float]:
+        """Return the unit a recorded value is shown in, "" for none, and the factor into it."""
+        if unit is None:
+            return "", 1.0
+        symbol, factor = display_unit(unit)
+        shown_in, more = self.unit("" if symbol == "1" else symbol)
+        return shown_in, factor * more
 
     def converted(self, value: float, symbol: str) -> float:
         """Return a value of the natural unit ``symbol`` in the unit shown, to 15 figures.

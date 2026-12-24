@@ -12,6 +12,7 @@ import pytest
 from nanopnp.api.project import Project
 from nanopnp.gui.web.analysis import probe_quantities
 from nanopnp.gui.workbench import scenes
+from nanopnp.gui.workbench.interface import Look
 from nanopnp.io.results import (
     read_results,
 )
@@ -190,7 +191,7 @@ def test_ver112_k_a_probe_placed_on_the_map_and_moved_moves_its_row_each_value_t
     assert values[1:3] == [placed.r_nm, -2.0]
     assert placed_row != bottom_rows(page)[0]
     for at, key in enumerate(held, start=3):
-        expected = float(located.read(key)[0]) * scenes.display_of(key)[1]
+        expected = float(located.read(key)[0]) * scenes.display_of(key, Look())[1]
         assert values[at] == pytest.approx(expected, rel=RELATIVE), key
 
 

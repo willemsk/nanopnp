@@ -269,6 +269,19 @@ test("test_ver103_u_a_read_keeps_the_plots_zoom", async () => {
   expect(laidOut(view)).toEqual(zoomed);
 });
 
+test("test_ver125_o_a_plots_zoom_is_dropped_once_its_axis_has_another_title", async () => {
+  const { view, x0, y0 } = await fitted();
+  await pressed(view, "zoom-in");
+  await eventually(() => laidOut(view)).not.toEqual(x0);
+  const zoomed = laidOut(view);
+  const [panel] = sceneOf("gallery/cut?cut=c1&quantity=potential").panels;
+  panel.y.label = "potential (V)";
+  await drew(view, () => view.changed(TOPIC));
+  expect(laidOut(view)).toEqual(zoomed);
+  expect(laidOut(view, "yaxis")).toEqual(y0);
+  expect(Object.keys(probe(view).ranges)).toEqual(["xaxis"]);
+});
+
 test("test_ver103_u_fit_gives_back_the_scenes_range", async () => {
   const { view, x0, y0 } = await fitted();
   await pressed(view, "zoom-in");

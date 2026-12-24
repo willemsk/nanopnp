@@ -557,8 +557,9 @@ linked so that pinned views of the same kind share their camera.
 
 A map's colour bars take a colour map, a linear, log or symmetric-log scale, and a range that the user
 sets in the properties pane. The map sends them to your read as parameters named after the bar
-(`<bar>.palette`, `<bar>.scale`, `<bar>.low`, `<bar>.high` and `<bar>.width`), so pass your read's
-parameters through `scenes.colours_of`. To show the value under the pointer, name a second read with
+(`<bar>.palette`, `<bar>.scale`, `<bar>.low`, `<bar>.high`, `<bar>.width` and `<bar>.unit`, the unit
+the range was typed in), so pass your read's parameters through `scenes.colours_of`. A range typed in
+another unit than the bar's is left out. To show the value under the pointer, name a second read with
 `values=`; it receives the map's parameters plus `r_nm` and `z_nm` as text, and answers with
 `scenes.hovered(value, text)`, using `None` for no value:
 

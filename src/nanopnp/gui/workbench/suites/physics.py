@@ -209,7 +209,7 @@ class PhysicsSide:
         """Return the plot's scene of the electrolyte's corrections of ``model``."""
         shown = self.model(context, model)
         with shown.keyed_once():
-            return scenes.plot(shown.chart(), look=context.look, topics=SCENE_TOPICS)
+            return scenes.plot(shown.chart(context.look), look=context.look, topics=SCENE_TOPICS)
 
     def conditions(self, context: Context, model: str, **view: str) -> object:
         """Return the map's scene of the boundaries ``model`` sets, on the shown study's plane."""

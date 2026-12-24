@@ -11,7 +11,7 @@ import math
 import numbers
 import re
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Annotated, Any, Literal, cast
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
@@ -19,7 +19,6 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.quantities import DISPLAY
 from nanopnp.core.quantities import quantity as catalogue_quantity
-from nanopnp.core.quantities import shown as display_unit
 from nanopnp.gui.geometry import lookup_table
 from nanopnp.gui.web.analysis import dark_palette, field_title, map_palette
 from nanopnp.gui.web.chart import Axis, Band, Chart, Panel, Rule, Series
@@ -195,7 +194,8 @@ class Bar(_Head):
 class BarColours:
     """The colours a user chose for a bar: its colour map, scale, ends and symmetric log's width.
 
-    Each is the scene's own where None.
+    Each is the scene's own where None. ``unit`` is the unit the ends and the width were typed in,
+    where the read names it.
     """
 
     palette: str | None = None
@@ -203,6 +203,13 @@ class BarColours:
     low: float | None = None
     high: float | None = None
     width: float | None = None
+    unit: str | None = None
+
+    def within(self, unit: str) -> BarColours:
+        """Return the colours for a bar in ``unit``: a range typed in another unit is dropped."""
+        if self.unit is None or self.unit == unit:
+            return self
+        return replace(self, low=None, high=None, width=None)
 
     @property
     def typed(self) -> tuple[float, float] | None:
@@ -855,13 +862,9 @@ def chooser(
     ).model_dump(mode="json")
 
 
-def display_of(quantity: str) -> tuple[str, float]:
+def display_of(quantity: str, look: Look) -> tuple[str, float]:
     """Return the unit a quantity is shown in, "" for none, and the factor from its SI values."""
-    unit = catalogue_quantity(quantity).unit
-    if unit is None:
-        return "", 1.0
-    symbol, factor = display_unit(unit)
-    return ("" if symbol == "1" else symbol), factor
+    return look.display(catalogue_quantity(quantity).unit)
 
 
 def _number(bar: str, part: str, value: str) -> float:
@@ -879,13 +882,14 @@ def colours_of(parameters: Mapping[str, object]) -> dict[str, BarColours]:
     """Return the colours a map's read was asked for, by bar: ``<bar>.palette``, ``.scale``, ...
 
     ``<bar>.low`` and ``<bar>.high`` are given together or not at all, and ``<bar>.width`` is a
-    symmetric log's linear width; an empty parameter is the scene's own. Other parameters are not
-    a bar's and are left alone.
+    symmetric log's linear width, each typed in ``<bar>.unit`` and left out where the bar's unit is
+    another; an empty parameter is the scene's own. Other parameters are not a bar's and are left
+    alone.
     """
     given: dict[str, dict[str, str]] = {}
     for key, value in parameters.items():
         bar, dot, part = str(key).rpartition(".")
-        named = dot and bar and part in ("palette", "scale", "low", "high", "width")
+        named = dot and bar and part in ("palette", "scale", "low", "high", "width", "unit")
         if named and value is not None and str(value) != "":
             given.setdefault(bar, {})[part] = str(value)
     found: dict[str, BarColours] = {}
@@ -910,6 +914,7 @@ def colours_of(parameters: Mapping[str, object]) -> dict[str, BarColours]:
             low=numbers.get("low"),
             high=numbers.get("high"),
             width=numbers.get("width"),
+            unit=parts.get("unit"),
         )
     return found
 
@@ -1097,14 +1102,14 @@ def field(  # noqa: PLR0913 - each part of the map is a keyword of its own
     import numpy as np
 
     points_m, cells, values_si = field_values(fields, quantity)
-    unit, factor = display_of(quantity)
+    unit, factor = display_of(quantity, look)
     shown = np.asarray(values_si, dtype=np.float64) * factor
     pooled = np.concatenate(
         [shown, *(np.asarray(field_values(other, quantity)[2]) * factor for other in others)]
     )
     finite = pooled[np.isfinite(pooled)]
     nodal = (float(finite.min()), float(finite.max())) if finite.size else (0.0, 0.0)
-    chosen = (colours or {}).get("field", BarColours())
+    chosen = (colours or {}).get("field", BarColours()).within(unit)
     scale = map_scale(pooled, nodal, typed=chosen.typed, kind=chosen.kind, width=chosen.width)
     light = map_palette(scale.signed, chosen.palette, look.positive)
     name = field_title(quantity, names)
@@ -1278,8 +1283,8 @@ def difference(  # noqa: PLR0913 - each part of the map is a keyword of its own
     window = pore_window(first, second)
     box, sampled = difference_grid(first, second, cells)
     found = field_difference(first, second, quantity, window_nm=box, cells=sampled)
-    unit, factor = display_of(quantity)
-    chosen = (colours or {}).get("field", BarColours())
+    unit, factor = display_of(quantity, look)
+    chosen = (colours or {}).get("field", BarColours()).within("%" if relative else unit)
     notes: list[str] = []
     if relative:
         fraction, used = found.relative(floor)
@@ -1358,13 +1363,14 @@ def difference(  # noqa: PLR0913 - each part of the map is a keyword of its own
     return Arrays(head=head.model_dump(mode="json"), arrays=arrays)
 
 
-def difference_at(
+def difference_at(  # noqa: PLR0913 - each part of the map is a keyword of its own
     first: SolutionFields,
     second: SolutionFields,
     quantity: str,
     r_nm: np.ndarray,
     z_nm: np.ndarray,
     *,
+    look: Look,
     cells: int,
     relative: bool = False,
     floor: float | None = None,
@@ -1382,7 +1388,7 @@ def difference_at(
         box, sampled = difference_grid(first, second, cells)
         grid = field_difference(first, second, quantity, window_nm=box, cells=sampled)
         return grid.relative_at(at, floor) * PERCENT, "%"
-    unit, factor = display_of(quantity)
+    unit, factor = display_of(quantity, look)
     return np.asarray(at.difference, dtype=np.float64) * factor, unit
 
 
@@ -1468,11 +1474,11 @@ def revolved(  # noqa: PLR0913 - each part of the scene is a keyword of its own
     import numpy as np
 
     points_m, cells, values_si = field_values(fields, quantity)
-    unit, factor = display_of(quantity)
+    unit, factor = display_of(quantity, look)
     shown_values = np.asarray(values_si, dtype=np.float64) * factor
     finite = shown_values[np.isfinite(shown_values)]
     nodal = (float(finite.min()), float(finite.max())) if finite.size else (0.0, 0.0)
-    chosen = (colours or {}).get("field", BarColours())
+    chosen = (colours or {}).get("field", BarColours()).within(unit)
     scale = map_scale(shown_values, nodal, typed=chosen.typed, kind=chosen.kind, width=chosen.width)
     light = map_palette(scale.signed, chosen.palette, look.positive)
     name = field_title(quantity, names)
@@ -1728,7 +1734,7 @@ def _plane_layer(
                 edges=bool(layer.get("edges", True)),
             )
         described = layer.get("bar", {})
-        chosen = colours.get(identifier, BarColours())
+        chosen = colours.get(identifier, BarColours()).within(str(described.get("unit", "")))
         raw = np.asarray(layer["values"], dtype=np.float64)
         reaches[identifier] = raw
         scale = _plane_scale(layer, raw, chosen)
@@ -1762,7 +1768,7 @@ def _plane_layer(
                 f"The plane's picture {identifier!r} is drawn from its values: give its grid."
             )
         described = layer.get("bar", {})
-        chosen = colours.get(identifier, BarColours())
+        chosen = colours.get(identifier, BarColours()).within(str(described.get("unit", "")))
         raw = np.asarray(grid.values, dtype=np.float64)
         reaches[identifier] = raw
         scale = _plane_scale(layer, raw, chosen)

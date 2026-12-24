@@ -64,8 +64,8 @@
  "picked": [],
  "bar": {
   "title": "Residue charge",
-  "low": "≤ −1 e",
-  "high": "≥ +1 e",
+  "low": "≤ −1 e",
+  "high": "≥ +1 e",
   "stops": ["#b40426", "#c97182", "#dddddd", "#8d95cf", "#3b4cc0"]
  },
  "switches": [{"id": "cut", "label": "Cut", "on": false, "icon": "clip"}],

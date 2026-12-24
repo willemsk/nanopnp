@@ -289,7 +289,7 @@ class PhysicsModel(BuiltModel):
                 region = (found, stored_stages(found, self.project.session().store))
         return physics_plane(resolved, self.stored(), pick=pick, mesh=mesh, region=region)
 
-    def chart(self) -> Chart:
+    def chart(self, look: Look) -> Chart:
         """Return Electrolyte's graphs of the model inside the study shown.
 
         A model that forms no case, as one with no salt, still draws its own block's curves
@@ -298,9 +298,11 @@ class PhysicsModel(BuiltModel):
         if self.shown_case() is None:
             electrolyte = self.own_electrolyte()
             if electrolyte is not None:
-                return electrolyte_chart(electrolyte, None, unread=self.unread_properties())
+                return electrolyte_chart(
+                    electrolyte, None, look=look, unread=self.unread_properties()
+                )
         # A case the study refuses still loads: the chart says it does not resolve.
-        return physics_chart(self.resolved(), unread=self.unread_properties())
+        return physics_chart(self.resolved(), look=look, unread=self.unread_properties())
 
     def own_electrolyte(self) -> Electrolyte | None:
         """Return the electrolyte the model's own block gives, its salt aside, or None.

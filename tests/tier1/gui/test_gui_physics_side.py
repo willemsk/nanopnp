@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 import shutil
 from collections.abc import Callable, Iterator
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -735,7 +736,7 @@ def test_physics_side_the_charts_table_holds_the_librarys_chart_a_row_a_point(be
     assert isinstance(scene, dict)
     resolved = bench.model().resolved()
     assert resolved is not None
-    chart = electrolyte_chart(resolved.electrolyte, resolved.concentration_M)
+    chart = electrolyte_chart(resolved.electrolyte, resolved.concentration_M, look=Look())
     if all(each.x == chart.series[0].x for each in chart.series):
         expected = [
             [x, *(each.y[k] for each in chart.series)] for k, x in enumerate(chart.series[0].x)
@@ -1051,3 +1052,32 @@ def test_physics_side_each_write_names_the_topics_of_every_view_it_changes(bench
     for write, tool, call, changed in writes:
         reads = {"form": formed(side, bench.item, f"physics:{tool}"), **views}
         assert redrawn(bench.context, reads, call) >= {"form", *changed}, write
+
+
+def test_ver125_g_electrolytes_chart_under_si_draws_its_driver_in_mol_per_cubic_metre(
+    bench: Bench,
+) -> None:
+    bench.set("equations", field=MODEL, value="epnp-ns")
+    natural, si = (
+        bench.side.electrolyte(
+            replace(bench.context(), look=Look(units=units)),  # type: ignore[arg-type]
+            bench.name,
+        )
+        for units in ("natural", "si")
+    )
+    assert isinstance(natural, dict) and isinstance(si, dict)
+    unit = "mol m\u207b\u00b3"
+    was, now = (scene["panels"][0]["x"] for scene in (natural, si))
+    assert now["label"] == was["label"].replace("(M)", f"({unit})")
+    assert now["range"] == pytest.approx([1000.0 * end for end in was["range"]], rel=1e-12)
+    assert now["ticks"] == pytest.approx([1000.0 * at for at in was["ticks"]], rel=1e-12)
+    assert natural["panels"][1] == si["panels"][1]
+    for before, after in zip(natural["series"], si["series"], strict=True):
+        factor = 1000.0 if before["panel"] == 0 else 1.0
+        assert after["x"] == pytest.approx([factor * x for x in before["x"]], rel=1e-12)
+        assert after["y"] == before["y"]
+    (rule,), (ruled,) = natural["rules"], si["rules"]
+    assert ruled["x"] == pytest.approx(1000.0 * rule["x"], rel=1e-12)
+    assert ruled["title"].endswith(f"{ruled['x']:g} {unit}")
+    (band,) = si["bands"]
+    assert band["title"] == f"Fitted range, {band['x'][0]:g} to {band['x'][1]:g} {unit}"

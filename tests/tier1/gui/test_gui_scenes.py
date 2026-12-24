@@ -697,3 +697,44 @@ def test_a_concentration_is_labelled_with_its_ions_charge_raised(species: str, l
     # the ion named.
     assert ion_label(species) == label
     assert catalogued(f"c_{species}_mol_m3").label == f"{label} concentration"
+
+
+@pytest.mark.parametrize("scale", ["linear", "log"])
+def test_ver125_g_a_concentration_map_under_si_is_the_natural_one_times_a_thousand(
+    fields: SolutionFields, scale: str
+) -> None:
+    # A map whose bar alone, or whose values alone, were converted would read 1000 times off.
+    colours = colours_of({"field.scale": scale})
+    natural, si = (
+        field(fields, "c_Na+_mol_m3", look=Look(units=units), colours=colours)
+        for units in ("natural", "si")
+    )
+    told, read = (scene.head["bars"]["field"] for scene in (natural, si))
+    assert (told["unit"], read["unit"]) == ("M", "mol m\u207b\u00b3")
+    for end in ("low", "high"):
+        assert read[end] == pytest.approx(1000.0 * told[end], rel=1e-12, abs=0.0)
+    values, expected = (np.asarray(scene.arrays["field.values"]) for scene in (si, natural))
+    shift = expected + 3.0 if scale == "log" else expected * 1000.0
+    assert np.allclose(values, shift, rtol=1e-6, atol=0.0, equal_nan=True)
+
+
+def test_ver125_g_a_range_typed_in_another_unit_than_the_bars_is_not_applied(
+    fields: SolutionFields,
+) -> None:
+    # 0.1 to 0.5 typed in M, read as mol m\u207b\u00b3, would draw the whole field in one colour.
+    look = Look(units="si")
+
+    def bar(**parts: str) -> dict[str, Any]:
+        colours = colours_of({f"field.{part}": value for part, value in parts.items()})
+        scene = field(fields, "c_Na+_mol_m3", look=look, colours=colours)
+        found: dict[str, Any] = scene.head["bars"]["field"]
+        return found
+
+    typed = {"palette": "viridis", "low": "0.1", "high": "0.5"}
+    own = bar(palette="viridis")
+    assert bar(**typed, unit="M") == own
+    kept = bar(**typed, unit=own["unit"])
+    assert (kept["low"], kept["high"]) == (0.1, 0.5)
+    wide = {"scale": "symlog", "width": "0.5"}
+    assert bar(**wide, unit="M") == bar(scale="symlog")
+    assert bar(**wide, unit=own["unit"]) != bar(scale="symlog")

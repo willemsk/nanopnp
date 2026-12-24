@@ -67,7 +67,7 @@ from nanopnp.gui.workbench.forms import (
 )
 from nanopnp.gui.workbench.history import TOPIC as HISTORY
 from nanopnp.gui.workbench.history import Holder
-from nanopnp.gui.workbench.interface import Context, Text
+from nanopnp.gui.workbench.interface import Context, Look, Text
 from nanopnp.gui.workbench.suites.continuum import (
     BUILT_OVER,
     TOPIC,
@@ -358,15 +358,16 @@ class MesoSide:
                 if "moved" in drawn.colourings
             ]
             positive, negative = charge_ends(look.positive)
+            density_unit, density_factor = context.look.unit(VOLUME_UNIT)
             for which, level in look.overlay:
-                level_text = meso.figures(level)
+                level_text = meso.figures(level * density_factor)
                 keys += [
                     {
-                        "text": f"{OVERLAY_TITLES[which]}, +{level_text} {VOLUME_UNIT}",
+                        "text": f"{OVERLAY_TITLES[which]}, +{level_text} {density_unit}",
                         "colour": positive,
                     },
                     {
-                        "text": f"{OVERLAY_TITLES[which]}, {MINUS}{level_text} {VOLUME_UNIT}",
+                        "text": f"{OVERLAY_TITLES[which]}, {MINUS}{level_text} {density_unit}",
                         "colour": negative,
                     },
                 ]
@@ -399,7 +400,7 @@ class MesoSide:
         """Return the colour bar of the first layer coloured by charge or variation, if any."""
         for colour in colourings:
             if colour == "charge" and meso.held_atoms(model).charged:
-                return _bar(look.positive)
+                return _bar(look.positive, context.look.text)
             molecular = meso.molecular_model(model) if colour == "variation" else None
             if molecular is not None and (most := variation_most_nm(molecular)) is not None:
                 return _variation_bar(context.look.text, most)
@@ -577,13 +578,18 @@ class MesoSide:
                 if isinstance(cell, str)
                 else f"{cell:.0f}"
                 if column == "Copies"
-                else context.look.text(cell, unit)
+                else context.look.text(
+                    context.look.converted(cell, unit), context.look.unit(unit)[0]
+                )
                 for cell, column, unit in zip(row.cells, found.columns, found.units, strict=True)
             ]
             for row in found.rows
         ]
         values = [
-            [None if isinstance(cell, str) else float(cell) for cell in row.cells]
+            [
+                None if isinstance(cell, str) else context.look.converted(float(cell), unit)
+                for cell, unit in zip(row.cells, found.units, strict=True)
+            ]
             for row in found.rows
         ]
         return scenes.table(
@@ -1393,7 +1399,7 @@ class MesoSide:
         elif field == "map.range":
             self._range(model, value)
         elif field.startswith("overlay."):
-            self._level(field.removeprefix("overlay."), held.overlay, value)
+            self._level(context.look, field.removeprefix("overlay."), held.overlay, value)
         else:
             raise InvalidValueError(f"Meso's forms have no value {field!r}.")
         context.changed(LOOK)
@@ -1412,7 +1418,7 @@ class MesoSide:
         held.spans[held.layer] = number * shown.factor
 
     @staticmethod
-    def _level(which: str, overlay: meso.Overlay, value: object) -> None:
+    def _level(look: Look, which: str, overlay: meso.Overlay, value: object) -> None:
         if which not in overlay.shown:
             raise InvalidValueError("Show the volume first: its level is set while it is drawn.")
         if value is None:
@@ -1421,7 +1427,7 @@ class MesoSide:
         number = _float(value, "A level")
         if number <= 0.0:
             raise InvalidValueError("A level is above zero. Level > 0.")
-        overlay.shown[which] = number
+        overlay.shown[which] = number / look.unit(VOLUME_UNIT)[1]
 
 
 # One tool's form of one model, read once: the sections the host draws.
@@ -1919,6 +1925,7 @@ class _MesoForm(_Form):
 
     def overlay(self) -> FormSection:
         overlay, built = self.held.overlay, "charge" in self.stored
+        unit, factor = self.context.look.unit(VOLUME_UNIT)
         rows = []
         for which, title in OVERLAY_TITLES.items():
             on = which in overlay.shown
@@ -1931,14 +1938,14 @@ class _MesoForm(_Form):
                         id=f"overlay.{which}",
                         label=f"Level, {named}",
                         kind="number",
-                        value=float(f"{overlay.shown[which]:.3g}"),
-                        unit=VOLUME_UNIT,
+                        value=float(f"{overlay.shown[which] * factor:.3g}"),
+                        unit=unit,
                         changed="value"
                         if overlay.levels is not None
                         and overlay.shown[which] != overlay.levels[which]
                         else None,
                         resets=True,
-                        hint=f"Largest {meso.figures(overlay.peaks[which])} {VOLUME_UNIT}.",
+                        hint=f"Largest {meso.figures(overlay.peaks[which] * factor)} {unit}.",
                     )
                 )
             rows.append(
