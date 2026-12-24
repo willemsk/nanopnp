@@ -36,7 +36,7 @@ the ruling, before its merge. RUL-P8.4-12's corrections bind each line they name
 | 3-5 | `frame.css` honours the density and spacing tokens | Holds: five uses of the tokens | WP8.20 | fixed |
 | 3-6 | Close-view, next group and tab-bar actions in the dock | Holds: none | WP8.20 (Ctrl+Alt+W, RUL-P8.4-12) | fixed |
 | 3-7 | `dock.ts` patches Lumino's private members | Holds | WP8.20 (RUL-P8.2-9); a trial of Dockview to the re-plan note | fixed |
-| 3-8 | A hidden suite's views keep their graphics contexts | Holds | WP8.15 | open |
+| 3-8 | A hidden suite's views keep their graphics contexts | Holds | WP8.15 (WB-146; RUL-8.15-2), fixed: past eight graphics views, the hidden one shown longest ago gives up its context and is drawn again when shown (VER-124 (i), (j)) | fixed |
 | 3-9 | Below 960 px a drawer rather than the stack | Holds: the stack | WP8.20 (WB-104) | fixed |
 | 3-10 | An optional number cannot be cleared | Holds | WP8.20 | fixed |
 | 3-11 | Enter then leaving a box writes twice; Escape does not revert | Holds | WP8.20 | fixed |
@@ -68,7 +68,7 @@ the ruling, before its merge. RUL-P8.4-12's corrections bind each line they name
 | 4.1-5 | A drop zone on an empty molecule; a fetch by PDB ID | Holds: neither exists | WP8.14 (WB-109) | fixed |
 | 4.1-6 | A `.pdb.gz` or `.cif.gz` draws nothing | Holds; any `*.gz` is admitted too | WP8.14 | fixed |
 | 4.1-7 | The trajectory has no file picker | Holds | WP8.14 | fixed |
-| 4.1-8 | The molecule's text is rebuilt and hashed at every read | Holds | WP8.15 | open |
+| 4.1-8 | The molecule's text is rebuilt and hashed at every read | Holds | WP8.15, fixed: the text, its format and its stamp are kept by the structure's hash and frame (VER-124 (d)) | fixed |
 | 4.1-9 | `pane()` writes state on a read | Holds | WP8.14 | fixed |
 | 4.1-10 | Save in the footer; the cut and representation on the strip; the PQR note repeated; the wording | Partly: the PQR wording repeats across notes | WP8.14 (the footer fixed by WP8.20; the representation the layer list's, D12) | fixed |
 
@@ -84,7 +84,7 @@ the ruling, before its merge. RUL-P8.4-12's corrections bind each line they name
 | 4.2-6 | Charge map's probe, its local charge density and ranked residues | Holds: no probe | WP8.26: `ResidueCharges.probe`, *Residues at the probe* (D9; RUL-8.26-3; VER-117 (e), (h), (n)) | fixed |
 | 4.2-7 | The molecule's camera on a picked residue | Holds: absent | WP8.26: *Focus picked*, WP8.21's, checked in Meso (D1; VER-117 (n)) | fixed |
 | 4.2-8 | A live preview of the isolevel's contour | Holds: absent | WP8.26, drawn by the server (RUL-P8.4-12): `isolines` at each written level (D10; VER-117 (i), (o)) | fixed |
-| 4.2-9 | A pick or a probe sends the grid again | Partly: the conversion is cached, the transfer is not | WP8.15 | open |
+| 4.2-9 | A pick or a probe sends the grid again | Partly: the conversion is cached, the transfer is not | WP8.15, fixed: a grid that the page holds is named by its key and not sent (VER-124 (a), (b)) | fixed |
 | 4.2-10 | Overlay's Reset never shows | Holds | WP8.26 (D12; VER-117 (j), (o)) | fixed |
 | 4.2-11 | A probe at negative r moves to positive r | Holds | WP8.26 (D12; VER-117 (e), (h)) | fixed |
 | 4.2-12 | No progress or Cancel for the deployed charge | Holds | WP8.26: four steps said, *Cancel drawing* (D12; VER-117 (j), (o)) | fixed |
@@ -95,8 +95,8 @@ the ruling, before its merge. RUL-P8.4-12's corrections bind each line they name
 | # | Finding | At `b4703a0` | Package | Status |
 |---|---|---|---|---|
 | 4.3-1 | *Mesh quality* beside *Mesh*, its histogram always, a bar that picks, the worst elements, a wireframe switch | Partly for the tab; holds for the rest | WP8.27: *Mesh quality* under *Mesh* in every colouring, a bar that picks, *Worst elements* and their *Zoom to*, the strip's *Edges* (D2, D3; VER-118 (a), (c), (n)) | fixed |
-| 4.3-2 | A mark on the mesh sends every triangle again | Holds: `mesh_held` unused | WP8.15 (criterion 16) | open |
-| 4.3-3 | Old vtk.js objects are not deleted | Holds | WP8.15 | open |
+| 4.3-2 | A mark on the mesh sends every triangle again | Holds: `mesh_held` unused | WP8.15 (criterion 16), fixed: a probe on 108,052 triangles sends 1,159 bytes and no array twice, and `mesh_held` is gone (VER-124 (a) to (c)) | fixed |
+| 4.3-3 | Old vtk.js objects are not deleted | Holds | WP8.15, fixed: a layer read again unchanged keeps its objects, and a replaced one's are deleted (VER-124 (g)) | fixed |
 | 4.3-4 | The probe's `clear` write is never called | Holds | WP8.21 | fixed |
 | 4.3-5 | A grip for the membrane's centre, *Fit region*, a grip's label and value, a picked domain | Holds; partly for *Fit* | WP8.27: the grip *Membrane centre*, *Zoom to* › *Whole region* and *Pore*, each grip's text naming its place and value, the picked domain's own section (D4; VER-118 (d), (n); VER-105 (e)) | fixed |
 | 4.3-6 | *Mesh parts* in one table | Holds: three | WP8.27 (WB-106): one table, its groups folding rows (D5; VER-118 (e), (n)) | fixed |
@@ -143,8 +143,8 @@ the ruling, before its merge. RUL-P8.4-12's corrections bind each line they name
 | 4.6-3 | Colour controls and a log scale on every layer | Holds: surfaces alone | WP8.21 (REV-8.07-1) | fixed |
 | 4.6-4 | A pan by the middle button | Holds | WP8.21 | fixed |
 | 4.6-5 | A legend fixed at 120 px | Holds | WP8.21 | fixed |
-| 4.6-6 | A grid drawn as quads; arrays made per triangle | Holds | WP8.15 | open |
-| 4.6-7 | vtk.js objects never deleted | Holds | WP8.15 | open |
+| 4.6-6 | A grid drawn as quads; arrays made per triangle | Holds | WP8.15, fixed: a grid is an image of one texel a cell, and no loop makes an array for each element (VER-124 (g), (h)) | fixed |
+| 4.6-7 | vtk.js objects never deleted | Holds | WP8.15, fixed with 4.3-3, the revolved view's too (VER-124 (g)) | fixed |
 | 4.6-8 | The molecule's camera resets at every look change | Holds | WP8.21 (criterion 16) | fixed |
 | 4.6-9 | Camera presets, one strip of switches, an empty state | Holds | WP8.21 | fixed |
 | 4.6-10 | A plot's zoom, pan and legend toggling | Partly: zoom off, hover on | WP8.21 (WB-85; REV-8.06-2) | fixed |

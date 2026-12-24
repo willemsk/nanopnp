@@ -1,6 +1,7 @@
 # WP8.15 — The performance package
 
-**Status: in progress since 23 December 2026; the author merged the plan's pull request, #1047, that day.** Written by Fable 5.2 at high, for the package's signals: its entry in the
+**Status: delivered, 24 December 2026, but for item 14, the graphics card's run: one attempt refused, one left.** The author
+merged the plan's pull request, #1047, on 23 December 2026. Written by Fable 5.2 at high, for the package's signals: its entry in the
 phase plan left more than three decisions open. One helper drafted it and, resumed with the author's answers,
 finished it; a fresh helper, Fable 5.2 at high by the author's choice, applied the 17 findings of
 [the plan's review](../../code_reviews/wp8.15.md). Inherits the Phase 8 plan's entry, its criteria 6, 7, 14 and 16, the audit ledger's lines 3-8,
@@ -8,29 +9,38 @@ finished it; a fresh helper, Fable 5.2 at high by the author's choice, applied t
 [REV-8.28-3](../../project/review/REV-8.28-3.md) and RUL-P8.3-7, and the speeds that WP8.28, WP8.29 and WP8.32 left it
 to measure.
 
+**Built.** A map's arrays carry keys and travel once (criterion 16), and Continuum's marks have a topic of their own; the
+drawing keeps what is unchanged, deletes what it replaces and draws a grid as an image; past eight graphics views the
+hidden one shown longest ago rests (WB-146); a molecule's text is built once; and the workbench follows a store cleaned
+by another program (WB-147; §5.3.2's NOTE). The big project's slow causes are fixed (RUL-8.15-4), and *Points* shows a
+sweep's rows before its plan (REV-8.15-1). VER-124 (a) to (r) hold in the files under *Verification*; the ledger's seven
+lines and REV-8.28-3 are fixed. In software every view meets criterion 6. Criterion 7 is not measured, and REV-258 stays
+open. Live: what the [phase plan](phase-8-the-workbench-rebuilt.md)'s entry lists. Open: REV-8.15-2, WP8.16's. Evidence:
+[the audit](../../design/audit/wp8.15.json) and
+[the concept](../../../knowledge/07-software-stack/arrays-sent-once-and-graphics-memory-bounded.md).
+
 This plan executes the [Phase 8 plan](phase-8-the-workbench-rebuilt.md)'s WP8.15 entry. `SPECIFICATION.md` governs;
 every identifier here is a pointer into it, and where they disagree the plan is wrong.
 
 ## In brief
 
-**What changes.** A map stops sending its whole mesh at every click: a probe on 100,000 triangles moves about 400
-bytes where it moved 2 megabytes. With more than eight maps, 3D views and molecules open, the one looked at longest ago
-gives up its graphics memory and is drawn again on return. A store cleaned from a terminal is noticed within a second,
-and a new setting also notices files deleted by hand. The package measures every map's speed, in software and on a
-graphics card, and reports how fast start-up and a big project are. As you asked during the build, it also fixes what
-clearly slows a big project, aiming for a start within 10 s, a screen open within 3 s and a change answered within 1 s.
-One screen changes: a large sweep shows its points at once, and fills in what each builds when it is known.
+**What changes.** A map no longer sends its whole mesh at every click: a probe on 100,000 triangles moves about 1,200
+bytes where it moved 2 megabytes. With more than eight maps, 3D views and molecules open, the hidden one looked at longest
+ago gives up its graphics memory and is drawn again on return. A store cleaned from a terminal is noticed within a second,
+and a new setting also notices files deleted by hand. A project of 1,000 solved points and 50 studies starts within 6
+seconds, where it took two to three minutes, and its screens open within 2. One screen changes: a large sweep shows its
+points at once, and fills in what each builds when it is known.
 
-**Cost.** About 2 sessions, 9 to 14 agent hours and about 6 touches from you, and up to 4 agent hours more for the big
-project. The graphics card's run costs about 0.05 of your Colab compute units.
+**Cost.** No dependency, and no stored result changes. The graphics card's run costs about 0.05 of your Colab compute
+units; none is spent so far.
 
-**What could go wrong.** A view might fail to take its graphics memory back, and you would see a blank map; a test
-loses one on purpose. The card's run needs your stored Google login: without it the software marks gate alone and
-the card's measure stays open.
+**What could go wrong.** A view might fail to take its graphics memory back, and you would see a blank map; tests take one
+away on purpose. How fast the maps are on a graphics card is not known: Google refused the first attempt before it
+started, and one attempt is left. In software every map meets its lines, but one click in three on the charge map
+takes over a second, because the molecule beside it is drawn at the same time.
 
-**Your call.** One reading to confirm. Your answer on the store, "A, with a toggle for B in options", is planned as
-the mark always on, and a setting, off until you turn it on, that also looks through the store's folders.
-*Recommendation:* confirm it, the cheapest form of what you asked. Merging this plan approves it.
+**Your call.** None in the plan any more: merging it confirmed your answer on the store, a mark always on, and a setting,
+off until you turn it on, that also looks through the store's folders.
 
 ## Execution brief
 
@@ -593,7 +603,14 @@ Part 3, the marks whole, the card and the records.
   `docs/design/audit/wp8.15-t4.json`, criterion 7's Outcome in the phase plan, REV-258 set `fixed` on the report or
   left open as D10 says, and `knowledge/07-software-stack/a-browser-on-a-colab-t4.md`; done when the code and review
   say so. **Executor:** main
-- [ ] 15. The records: the ledger's seven lines, criteria 6 and 16's Outcomes, `changelog.d/wp8.15.md`, a knowledge
+
+  > **Outcome — the first attempt was refused before it began (24 December 2026).** Colab answered `colab new` with
+  > "Allocation refused (precondition failed)", which can mean too many active sessions, or a temporary usage or capacity
+  > limit; the account held one other session, not this package's. Nothing was uploaded or measured, and the balance did
+  > not move. It is the first of D10's two attempts; the second waits until that session may have ended, after the
+  > reviews. Criterion 7, [REV-258](../../project/review/REV-258.md) and the knowledge note say so until then.
+
+- [x] 15. The records: the ledger's seven lines, criteria 6 and 16's Outcomes, `changelog.d/wp8.15.md`, a knowledge
   note on the arrays' keys and the graphics budget with its log entry, the phase plan's delivered summary,
   `current.md`; done when the land's push gate passes. **Executor:** main
 

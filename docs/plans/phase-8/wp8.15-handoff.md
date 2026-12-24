@@ -1,33 +1,29 @@
-# WP8.15 hand-off, implement: items 12 and 13
+# WP8.15 hand-off, implement: item 15, part 3's records
 
-- **Step:** Implement, part 3 of 3, on `claude/optimistic-wright-2ey92v-part3`. Item 13 is ticked. Item 12 lacks the mark
-  `big` alone, which the `RUN` handed back with this note measures, and then item 14's card.
-- **Done:** `test: every map's speed in software, measured whole but for the big project (WP8.15 item 12)`, `feat: the
-  rebuilt workbench packed for a graphics card, and its pack checked in software (WP8.15 item 13)`, and this note's
-  commit. The chain in #1049 and #1050 names both numbers.
-- **Measured:** Every short mark is in [the audit](../../design/audit/wp8.15.json) under `after`; each meets its line but
-  `redraw`, which software only reports. The slowest first draw on a fresh server is Meso's structure, 3.1 s, so no first
-  read passes D8's 5 s and none needs a review item. The dry run of the pack took about 2 minutes: 85 MB, 29 parts, the
-  login valid, both measures ran (`<git common dir>/wp8.15/t4/dry.log`).
-- **Decided:** Two faults of the kept scripts, in `faults_fixed`. The slow redraw's cause, in the plan under item 2's
-  marks. The dry run makes both measures and not `control` alone, so that a project the pack lacks shows here.
-- **Open:**
-  - Colab reported `Active assignments: 1` at a usage rate of 2.73 units an hour and a balance of 534.89, before this
-    package started any session. It is not this package's; it was not looked into or stopped. The author should be told.
-  - The marks of the digest, round 4 of `study`, are not collected. A `change` on one is fixed in part 1.
-  - The draft release's archive of the trial's fixture is out of date: the solver's keys have moved since nanopnp
-    0.8.1.dev4, so `fixture.sh` solves both cases again, about 33 minutes. Nothing was published.
-- **Next:** Read the `RUN`'s log, `<git common dir>/wp8.15/run12.log`.
-  1. **Item 12:** put `big` of `<git common dir>/wp8.15/big12.json` in place of the audit's `after.study.big`, and bring the
-     sentences of `about` on `after.study.big` up to date; keep the present `points.filled_ms`, which this run does not
-     measure, and say when it was. Compare each screen with D13's targets (ready 10 s, open 3 s, a change 1 s). For each
-     one missed, write `docs/project/review/REV-8.15-<k>.md`, owned by WP8.16; REV-8.15-1 is taken. Tick item 12.
-  2. **Item 14:** copy `<git common dir>/wp8.15/t4/wp8.15-t4.json` to `docs/design/audit/`, unless `wp8.15-t4-failed.json`
-     lies beside it or its `failed_at` is not null; then fix the route and hand back a second `RUN` (a route that fails
-     twice leaves REV-258 open, D10). Then the item's Outcome, REV-258 and the knowledge note. If `redraw` misses on the
-     card, put it to the author with the cause that the plan gives.
-  3. **Item 15:** the records, then *Finishing* in `np-implement/SKILL.md`, with part 3's pull request on the base
-     `claude/optimistic-wright-2ey92v-part2`.
-  A browser run needs `NANOPNP_CHROMIUM=/usr/bin/google-chrome` and `NODE_PATH=/usr/local/lib/node_modules_global`;
-  `kit.cjs` also needs an `npm ci` in `.claude/scripts/gui/`. `<git common dir>/wp8.15/m12.sh <out> <part>...` runs the
-  short marks again, from the worktree its second line names. Run nothing beside a measure.
+- **Step:** Implement, part 3 of 3, finished but for item 14. Item 14, the card's run, is unticked, with its first attempt
+  under it. Part 3's pull request is written for the main session to open on `claude/optimistic-wright-2ey92v-part2`.
+- **Done:** `test: the big project measured on the landed page, against the targets it is held to (WP8.15 item 12)` and
+  `docs: the records of the performance package (WP8.15 item 15)`, with this note.
+- **Measured:** `big`'s map change is over 1 s at the 95th percentile alone (1,063 ms). A second run of the map alone, read
+  by read, not kept, gave 1,012 ms and the cause: the read of the marks had begun first (REV-8.15-2).
+- **Decided:** `frames.cjs` holds `big` to RUL-8.15-4's three targets, at the median and the 95th percentile, so the map's
+  change is a miss with a review item, which D8 asks for. The audit's `met` was worked out again from the run's times.
+- **Open:** The marks of the digest, round 4 of `study`, are not collected. The author's account held one other Colab
+  session, not this package's, as the first attempt was refused.
+- **Next:** `/np-ship wp 8.15`'s reviews, from part 1 up. Then the card's second and last attempt, once the other session may have ended:
+  `.claude/scripts/gui/colab.sh --workbench <git common dir>/wp8.15/t4`, a `RUN` on part 3's head. Its small edit, by outcome:
+
+| Place | It measured | It failed again |
+|---|---|---|
+| `docs/design/audit/` | Add `wp8.15-t4.json` | Nothing |
+| The plan: the status line, *Built*, the In brief's cost and *What could go wrong*, item 14 | The numbers; tick 14, its Outcome with both attempts | "Two attempts failed, so the software marks gate alone (D10)"; tick 14 with that |
+| The phase plan: criterion 7's Outcome, WP8.15's entry | The drag, the zoom beside the control, and the redraw, each met or missed | "Not measured: both attempts failed" |
+| `docs/project/review/REV-258.md` | *The card* gets the numbers and the renderer; `status: fixed`, as RUL-P8.3-7 closes it on the report | *The card* gets the second failure; `status` stays `deferred` |
+| `docs/design/workbench.md`, *not yet measured on a graphics card* | The redraw's number | Stays |
+| The two notes in `knowledge/07-software-stack/` | `a-browser-on-a-colab-t4.md`: *has not run on a card yet* and *What it costs*; `arrays-sent-once-…md`: *Mol\* beside a map* | *A session refused* |
+| `changelog.d/wp8.15.md`, second sentence on | The speeds | "two attempts failed" |
+| `docs/plans/phase-8/current.md` | *What could go wrong*, REV-258 off the open list, *Built*, *Next* | *What could go wrong*, *Built*, *Next* |
+| Part 3's pull request | In brief, criterion 7's row, *Measured*, *Deliberately not done* | The same, "both attempts failed" |
+
+  A miss of the drag or of the redraw goes to the author with its cause: for the redraw, Mol*'s refinement of its picture
+  (the plan, the Outcome under item 2's marks). A zoom over 33 ms is a miss only where the control's is within 33.
