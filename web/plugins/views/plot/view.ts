@@ -102,11 +102,8 @@ const LABEL_GAP_PX = 6;
 /** The width a key beside the plot takes, at most, in CSS pixels. */
 const KEY_PX = 140;
 
-/**
- * Where each band's label stands along its axis, over the middle of the part of the band in view; null where it would
- * touch the last one drawn in its panel, from the left, or its band is out of view. `ranges` are those zoomed or typed.
- */
-function bandLabels(scene: PlotScene, width: number, keyed: boolean, ranges: Ranges): (number | null)[] {
+/** The width a panel is drawn in, about, and the ends of each panel's x axis as placed, null for one with no value. */
+function across(scene: PlotScene, width: number, keyed: boolean, ranges: Ranges) {
   const room = Math.max(1, width - MARGIN.l - MARGIN.r - (keyed ? KEY_PX : 0));
   const spans = scene.panels.map((panel, index) => {
     const range = ranges[`xaxis${suffix(index)}`] ?? panel.x.range;
@@ -118,6 +115,15 @@ function bandLabels(scene: PlotScene, width: number, keyed: boolean, ranges: Ran
       ].map((value) => placed(value, panel.x.scale)),
     );
   });
+  return { room, spans };
+}
+
+/**
+ * Where each band's label stands along its axis, over the middle of the part of the band in view; null where it would
+ * touch the last one drawn in its panel, from the left, or its band is out of view. `ranges` are those zoomed or typed.
+ */
+function bandLabels(scene: PlotScene, width: number, keyed: boolean, ranges: Ranges): (number | null)[] {
+  const { room, spans } = across(scene, width, keyed, ranges);
   const last = scene.panels.map(() => Number.NEGATIVE_INFINITY);
   const lastHalf = scene.panels.map(() => 0);
   return scene.bands.map((band) => {
@@ -367,6 +373,7 @@ function figure(
       });
     }
   }
+  const { room, spans } = across(scene, width, keys && !above, over.ranges);
   for (const rule of scene.rules) {
     const x = placed(rule.x, panels[rule.panel].x.scale);
     shapes.push({
@@ -378,16 +385,22 @@ function figure(
       y0: 0,
       y1: 1,
       line: { color: ink, width: 1, dash: "dash" },
-      // Level, beside the line's foot, inside the plot: along the line at its head the words ran past the
-      // plot's top.
-      label: {
-        text: rule.title,
-        textposition: "start",
-        textangle: 0,
-        xanchor: "left",
-        yanchor: "bottom",
-        font: { color: ink },
-      },
+    });
+    // Level, beside the line's foot: along the line at its head the words ran past the plot's top. They stand left
+    // of a line with too little room at its right, and a shape's own label would be cut at the plot's edge.
+    const span = spans[rule.panel];
+    const share = span === null || x === null ? 0 : (x - span[0]) / Math.max(span[1] - span[0], Number.MIN_VALUE);
+    const left = share > 0.5 && (1 - share) * room < rule.title.length * LABEL_CHAR_PX;
+    annotations.push({
+      text: rule.title,
+      showarrow: false,
+      xref: `x${suffix(rule.panel)}`,
+      yref: `y${suffix(rule.panel)} domain`,
+      x,
+      y: 0,
+      xanchor: left ? "right" : "left",
+      yanchor: "bottom",
+      font: { color: ink },
     });
   }
   if (chosen) {

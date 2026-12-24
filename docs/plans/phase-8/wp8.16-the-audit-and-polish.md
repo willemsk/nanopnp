@@ -430,6 +430,12 @@ for a path whose unit `in_si` converts, a charge edit's value apart.
 `molecular.states.json` and `map-si` of `analysis.states.json`, each on a server of its own with the user setting
 `units: si`.
 
+> **Outcome — one solve at a time.** `map-si` is the second server of `analysis.states.json` that opens a solved
+> project, and `render_workbench.py` built the two at once in two threads: NGSolve crashed, raised, or gave NaN. The
+> script now builds one project at a time. The screens showed one fault: a plot cut a rule's words at its edge, so
+> *Operating c, 1000 mol m⁻³* lost its unit. They are now an annotation, left of a line near the right edge
+> (`plot/view.ts`).
+
 **Items 23 to 25.** Run the kit as WP8.27's record says: `render_workbench.py --kit <out> --states <copy> --json
 --only k1,k2,cut,words --state-ids <ids> --shots <out>/shots`, about five states a run, then `--only k3,k11` over
 each file, on copies without `measures`. A run over about 4 minutes is handed back as a `RUN`. The walk reads the
@@ -502,9 +508,9 @@ symbol or test it read, and changes no file.
   `test_gui_study_side.py`, `test_gui_molecular_side.py`, `test_gui_meso_side.py`, `test_gui_analysis_side.py` and
   `test_gui_scenes.py`, (m) in `web/tests/frame/form.test.ts`, `test_gui_answers.py` and
   `tests/gui/suites/test_gui_{physics,study}.py` pass. **Executor:** main
-- [ ] 21. The four states under *SI*, `docs/guide/workbench.md`'s settings (D4); done when VER-125 (n) in
+- [x] 21. The four states under *SI*, `docs/guide/workbench.md`'s settings (D4); done when VER-125 (n) in
   `tests/gui/suites/test_gui_physics.py` and the land's push gate pass. **Executor:** main
-- [ ] 22. Close part 3 (D10); done when it lands and its pull request is open. **Executor:** main
+- [x] 22. Close part 3 (D10); done when it lands and its pull request is open. **Executor:** main
 - [ ] 23. The kit over the nine states files, each fault fixed, `docs/design/audit/wp8.16.json` (D1, D8); done when
   the code and review say so, and each test file of a fixed fault passes. **Executor:** main
 - [ ] 24. The criteria's walk, `docs/design/audit/wp8.16-criteria.md`, QR-16's row of the traceability matrix (D1);

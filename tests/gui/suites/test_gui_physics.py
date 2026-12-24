@@ -22,9 +22,11 @@ from tests.gui.gui_physics import (
     state,
     view_id,
 )
-from tests.gui.gui_server import quiet, reset, until
+from tests.gui.gui_server import post, quiet, reset, until
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
+
     from playwright.sync_api import Page
 
     from tests.gui.gui_server import Served, Servers
@@ -38,6 +40,7 @@ TOOLS = {
 }
 """Each tool, by its noun: the kind of its view, the read that gives the scene, and its title."""
 TEMPERATURE = "electrolyte.temperature_K"
+CONCENTRATION = "electrolyte.concentration_M"
 PROTEIN = "physics.solid_permittivities.protein"
 """A value the model's file refuses below zero: a write of it leaves the file as it was."""
 VIEW_REFUSAL = ".np-ViewRefusal:not([hidden])"
@@ -179,3 +182,32 @@ def test_ver104_b_a_typed_value_stands_in_the_file_with_its_marks_and_a_refused_
     quiet(page)
     expect(refusal).to_be_visible()
     expect(solid).to_have_value("-2")
+
+
+@pytest.fixture
+def shown_si(charged: Served, page: Page) -> Iterator[Shown]:
+    post(charged, "frame", "setting", {"id": "units", "value": "si"})
+    yield Shown(*_open(page, charged.url))
+    post(charged, "frame", "setting", {"id": "units", "value": "natural"})
+
+
+def test_ver125_n_a_concentration_typed_under_si_is_stored_in_m_and_read_back_as_typed(
+    shown_si: Shown,
+) -> None:
+    # The page adds the unit a bare number is read in: sent without it, 150 is stored as 150 M.
+    page = shown_si.page
+    select_tool(page, shown_si.item, "electrolyte")
+    box = page.locator(f"{field('electrolyte', CONCENTRATION)} input")
+    expect(box).to_have_value("1000")
+    box.fill("150")
+    box.press("Enter")
+    until(lambda: shown_si.body()["electrolyte"]["concentration_M"] == 0.15, "set")
+    quiet(page)
+    expect(box).to_have_value("150")
+    unit = page.locator(f"{field('electrolyte', CONCENTRATION)} .np-Unit")
+    assert unit.text_content() == "mol m\u207b\u00b3"
+    # The form drawn anew shows what the file holds.
+    select_tool(page, shown_si.item, "conditions")
+    select_tool(page, shown_si.item, "electrolyte")
+    expect(box).to_have_value("150")
+    assert shown_si.errors == []

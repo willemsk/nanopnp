@@ -109,6 +109,7 @@ from nanopnp.sweep.estimate import StageTimes, estimate, words
 from nanopnp.sweep.forecast import forecast
 from nanopnp.sweep.plan import PLAN_FILENAME, SweepPlan, build_plan, read_plan, write_plan
 from nanopnp.sweep.run import MEMBERS_DIRNAME, MemberResult
+from tests import TESTS
 from tests.gui.gui_heard import Call, formed, redrawn
 from tests.gui.gui_server import fixture_project, until
 
@@ -3447,3 +3448,26 @@ def test_ver125_h_a_list_with_a_bracket_is_one_expression_and_stays_as_written()
         field = FormField(id="x", label="X", kind="text", value=text, unit="M")
         (section,) = ServedForm(sections=[FormSection(fields=[field])]).shown_in(SI).sections
         assert section.fields[0].value == text
+
+
+def test_ver125_h_every_box_of_a_concentration_in_the_recorded_forms_turns_to_si() -> None:
+    # Found by its case path: a box served without its unit would stay in M and say nothing.
+    answers = TESTS.parent / "web" / "tests" / "answers" / "project"
+    seen: dict[str, set[str]] = {}
+    for location in sorted(answers.glob("*/*-form-*.json")):
+        form = ServedForm.model_validate_json(location.read_text(encoding="utf-8"))
+        turned = form.shown_in(SI)
+        assert form.shown_in(Look()) == form
+        natural, si = (_fields(each.model_dump(mode="json")) for each in (form, turned))
+        for key, box in natural.items():
+            path = key.removeprefix("exposed:").removesuffix(":low").removesuffix(":high")
+            if study_logic.path_symbol(path) != "M" or key.endswith(":name"):
+                assert si[key] == box or box["unit"] in ("M", "e"), key
+                continue
+            seen.setdefault(location.parent.name, set()).add(path)
+            assert (box["unit"], box["reads"]) == ("M", None), (location.name, key)
+            assert (si[key]["unit"], si[key]["reads"]) == ("mol m\u207b\u00b3", "mol/m^3")
+            if study_logic.is_number(box["value"]):
+                assert si[key]["value"] == pytest.approx(1000 * box["value"], rel=1e-14)
+    assert set(seen) == {"charged-tube", "refused", "shared", "uncharged"}
+    assert all(CONCENTRATION in paths for paths in seen.values()), seen
