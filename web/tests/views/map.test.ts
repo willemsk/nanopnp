@@ -3,12 +3,26 @@
 
 import { beforeEach, expect, onTestFinished, test } from "vitest";
 import { commands, userEvent } from "vitest/browser";
+import { isolines } from "../../plugins/views/map/draw";
 import type { MapHead, Marks } from "../../src/scenes";
 import type { Arrays, Field } from "../../src/workbench-api";
 import { type Answers, answersOf } from "../answers";
 import { drag, frames, middle, press, type Step, saved, scheme } from "../browser";
 import { type Mounted, mountView } from "../mount";
-import { all, answering, eventually, one, pixels, pointerAway, probeOf, shot, still, TOPIC, tool } from "./helpers";
+import {
+  all,
+  answering,
+  eventually,
+  makes,
+  one,
+  pixels,
+  pointerAway,
+  probeOf,
+  shot,
+  still,
+  TOPIC,
+  tool,
+} from "./helpers";
 
 const HUNDREDTH = 0.01;
 /** A point inside the pore's lumen, in nm, where the potential is defined. */
@@ -179,6 +193,117 @@ test("test_ver124_g_a_scene_read_again_is_sent_none_of_the_arrays_the_map_holds_
   );
   expect(view.refusal()).toBeNull();
   expect(probe(view).triangles).toBe(drawn);
+});
+
+/** Have the topic named, and wait until the map has read its scene again and drawn it. */
+async function readAgain(view: Mounted): Promise<void> {
+  const { scene } = probe(view);
+  const before = view.drawn();
+  view.changed(TOPIC);
+  await eventually(() => probe(view).scene).toBe(scene + 1);
+  await eventually(() => view.drawn()).toBeGreaterThan(before);
+}
+const measured = <T>(view: Mounted, name: string): T => view.handle.measures?.[name]() as T;
+
+test("test_ver124_g_a_scene_read_again_keeps_the_objects_of_unchanged_layers_and_deletes_the_others", async () => {
+  const { head, arrays } = answers["gallery/field?quantity=potential"] as Arrays;
+  head.topics = [TOPIC];
+  const made = makes();
+  const view = await potential();
+  const { layers } = head as unknown as MapHead;
+  expect(layers.map((each) => each.id)).toEqual(["field", "outline", "mesh"]);
+  expect(measured(view, "kept")).toEqual([]);
+  const objects = measured<number>(view, "objects");
+  // The surface, its contours and its table, and each of the two layers of lines.
+  expect(objects).toBe(3 + 3 + 1 + 3 + 3);
+  expect(made.all).toHaveLength(objects);
+
+  // Read again as it was: nothing is made and nothing is deleted.
+  for (let each = 0; each < 20; each += 1) await readAgain(view);
+  expect(measured(view, "kept")).toEqual(["field", "outline", "mesh"]);
+  expect(measured(view, "objects")).toBe(objects);
+  expect(made.all).toHaveLength(objects);
+  expect(made.all.some((each) => each.isDeleted())).toBe(false);
+
+  // The surface's values changed: its seven objects alone are deleted, and as many made.
+  const first = [...made.all];
+  const [surface] = layers as unknown as { values: string }[];
+  arrays[surface.values].values = (arrays[surface.values].values as Float32Array).map((each) => each / 2);
+  await readAgain(view);
+  expect(measured(view, "kept")).toEqual(["outline", "mesh"]);
+  expect(measured(view, "objects")).toBe(objects);
+  expect(first.filter((each) => each.isDeleted())).toHaveLength(7);
+  expect(made.all.filter((each) => !each.isDeleted())).toHaveLength(objects);
+
+  view.close();
+  expect(made.all.filter((each) => !each.isDeleted())).toEqual([]);
+});
+
+test("test_ver124_g_a_kept_layer_takes_its_bars_new_range", async () => {
+  const { head } = answers["gallery/field?quantity=potential"] as Arrays;
+  head.topics = [TOPIC];
+  const view = await potential();
+  const { bars } = head as unknown as MapHead;
+  const [low, high] = bars.field.span;
+  Object.assign(bars.field, { low: 2 * low, high: 3 * high, span: [2 * low, 3 * high] });
+  await readAgain(view);
+  expect(measured(view, "kept")).toContain("field");
+  expect(drawnValues(view).field.range).toEqual([2 * low, 3 * high]);
+  expect(probe(view).bars.field.span).toEqual([2 * low, 3 * high]);
+});
+
+test("test_ver124_g_a_layer_put_before_others_moves_them_and_a_hidden_layer_stays_hidden", async () => {
+  const { head } = answers["gallery/field?quantity=potential"] as Arrays;
+  head.topics = [TOPIC];
+  const made = makes();
+  const view = await potential();
+  const { layers } = head as unknown as MapHead;
+  const outline = made.actors[2];
+  await property(view, "layer:outline").set?.(false);
+  await readAgain(view);
+  expect(measured(view, "kept")).toEqual(["field", "outline", "mesh"]);
+  expect(outline.getVisibility()).toBe(false);
+  await property(view, "layer:outline").set?.(true);
+  await readAgain(view);
+  expect(outline.getVisibility()).toBe(true);
+
+  // Each layer stands above the one before it, so the two after the new one are drawn anew, higher.
+  const height = (): number =>
+    made.actors
+      .filter((each) => !each.isDeleted())
+      .at(-1)
+      ?.getBounds()[4] ?? Number.NaN;
+  const before = height();
+  layers.splice(1, 0, { ...layers[1], id: "again", title: "Again" });
+  await readAgain(view);
+  expect(measured(view, "kept")).toEqual(["field"]);
+  expect(outline.isDeleted()).toBe(true);
+  expect(height()).toBeGreaterThan(before);
+});
+
+test("test_ver124_g_the_isolines_of_a_linear_field_stand_at_their_levels_however_many_they_are", () => {
+  // f = r on a grid of n by n unit squares, each cut in two: each level strictly between two grid lines crosses all
+  // 2n triangles of its column, in segments that together span the grid's height once.
+  const n = 40;
+  const points = new Float32Array(2 * (n + 1) ** 2);
+  const triangles: number[] = [];
+  for (let j = 0; j <= n; j += 1) {
+    for (let i = 0; i <= n; i += 1) {
+      const at = j * (n + 1) + i;
+      points.set([i, j], 2 * at);
+      if (i < n && j < n) triangles.push(at, at + 1, at + n + 2, at, at + n + 2, at + n + 1);
+    }
+  }
+  const values = Float32Array.from({ length: (n + 1) ** 2 }, (_, at) => points[2 * at]);
+  const levels = Array.from({ length: n }, (_, k) => k + 0.5);
+  const lines = isolines(points, Uint32Array.from(triangles), values, levels);
+  expect(lines).toHaveLength(4 * 2 * n * n);
+  const spanned = new Map<number, number>();
+  for (let k = 0; k < lines.length; k += 4) {
+    expect(lines[k]).toBe(lines[k + 2]);
+    spanned.set(lines[k], (spanned.get(lines[k]) ?? 0) + Math.abs(lines[k + 3] - lines[k + 1]));
+  }
+  expect([...spanned]).toEqual(levels.map((level) => [level, n]));
 });
 
 /** How many of the canvas's pixels are near the dark table alone, and near the light one alone. */

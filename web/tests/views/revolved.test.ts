@@ -6,7 +6,7 @@ import type { RevolvedHead } from "../../src/scenes";
 import type { Arrays } from "../../src/workbench-api";
 import { type Answers, answersOf } from "../answers";
 import { type Mounted, mountView } from "../mount";
-import { eventually, one, pointerAway, probeOf } from "./helpers";
+import { eventually, makes, one, pointerAway, probeOf, TOPIC } from "./helpers";
 
 /** The grey a part the field does not map takes on the light theme's canvas, #b4b4b4. */
 const LIGHT_GREY = 0xb4 / 255;
@@ -59,6 +59,50 @@ test("test_ver112_d_the_revolution_draws_each_part_of_the_librarys_scene", async
   expect(grey.map((part) => part.id)).toContain("boundary");
   expect(grey.length).toBeLessThan(drawn.parts.length);
   expect(drawn.contextLost).toBe(0);
+});
+
+test("test_ver124_g_a_revolution_read_again_keeps_the_objects_of_unchanged_parts_and_deletes_the_others", async () => {
+  const { head, arrays } = answers["gallery/revolved?quantity=c_Na+_mol_m3"] as Arrays;
+  head.topics = [TOPIC];
+  const made = makes();
+  const view = await turned();
+  const { parts, bars } = head as unknown as RevolvedHead;
+  const ids = parts.map((part) => part.id);
+  const measured = <T>(name: string): T => view.handle.measures?.[name]() as T;
+  const objects = measured<number>("objects");
+  // An actor, a mapper, a normals' filter and its input for each part, and the field's table.
+  expect(objects).toBe(4 * parts.length + 1);
+  const readAgain = async (): Promise<void> => {
+    const { frames } = probe(view);
+    const reads = view.leftOut.length;
+    view.changed(TOPIC);
+    await eventually(() => view.leftOut.length).toBe(reads + 1);
+    await eventually(() => probe(view).frames).toBeGreaterThan(frames);
+  };
+
+  // A part's opacity and the bar's range are drawn on the objects that stand.
+  parts[1].opacity = 0.5;
+  const [low, high] = bars.field.span;
+  bars.field.span = [low, 2 * high];
+  const { actors } = made;
+  const mapper = actors[0].getMapper();
+  await readAgain();
+  expect(measured("kept")).toEqual(ids);
+  expect(actors).toHaveLength(parts.length);
+  expect(probe(view).parts[1].opacity).toBe(0.5);
+  expect(mapper?.getScalarRange()).toEqual([low, 2 * high]);
+
+  const triangles = arrays[parts[1].triangles];
+  triangles.values = triangles.values.slice(0, triangles.values.length - 3);
+  triangles.shape = [triangles.shape[0] - 1, 3];
+  await readAgain();
+  expect(measured("kept")).toEqual(ids.filter((id) => id !== parts[1].id));
+  expect(measured("objects")).toBe(objects);
+  expect(actors.map((each) => each.isDeleted())).toEqual([false, true, false, false, false]);
+
+  view.close();
+  expect(actors.every((each) => each.isDeleted())).toBe(true);
+  expect(mapper?.isDeleted()).toBe(true);
 });
 
 /** Press a key and return the camera of the frame drawn after it. */

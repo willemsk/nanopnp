@@ -13,6 +13,7 @@ import vtkMapper from "@kitware/vtk.js/Rendering/Core/Mapper";
 import vtkRenderer from "@kitware/vtk.js/Rendering/Core/Renderer";
 import vtkRenderWindow from "@kitware/vtk.js/Rendering/Core/RenderWindow";
 import vtkOpenGLRenderWindow from "@kitware/vtk.js/Rendering/OpenGL/RenderWindow";
+import { type Deletable, drop, same } from "../objects";
 import { barOf, type Layer, type MapScene } from "./scene";
 
 /** An RGB colour, each channel in [0, 1]. */
@@ -35,6 +36,16 @@ export interface Camera {
   scale: number;
 }
 
+/** An array a layer was built from: how the scene gives it, and the array it gave. */
+interface Taken {
+  by: "points" | "triangles" | "values" | "indices";
+  name: string;
+  array: Float32Array | Uint32Array;
+}
+
+/** The scene's arrays as a layer's build reads them. */
+type Reader = Pick<MapScene, Taken["by"]>;
+
 interface Drawn {
   id: string;
   actors: vtkActor[];
@@ -51,6 +62,37 @@ interface Drawn {
   /** The values a bar's table colours, as the layer was given them, and the mapper's range over them. */
   values?: Float32Array;
   mapper?: vtkMapper;
+  /** What it was coloured by last: the same again colours nothing. */
+  painted?: unknown[];
+}
+
+/** A layer drawn, with what it was built from: the same again keeps its objects. */
+interface Kept extends Drawn {
+  signature: string;
+  arrays: Taken[];
+}
+
+/** Every object of vtk.js a layer is drawn by. */
+function madeOf(drawn: Drawn): Deletable[] {
+  const made = drawn.actors.flatMap((actor): (Deletable | null | undefined)[] => {
+    const mapper = actor.getMapper();
+    return [actor, mapper, mapper?.getInputData() as Deletable | undefined, ...actor.getTextures()];
+  });
+  return [...made, drawn.table].filter((each) => each !== null && each !== undefined);
+}
+
+/** A scene's arrays, each kept in `taken` as it is read. */
+function reading(scene: MapScene, taken: Taken[]): Reader {
+  const kept = <T extends Taken["array"]>(by: Taken["by"], name: string, array: T): T => {
+    taken.push({ by, name, array });
+    return array;
+  };
+  return {
+    points: (name) => kept("points", name, scene.points(name)),
+    triangles: (name) => kept("triangles", name, scene.triangles(name)),
+    values: (name) => kept("values", name, scene.values(name)),
+    indices: (name) => kept("indices", name, scene.indices(name)),
+  };
 }
 
 /** A layer of cells. */
@@ -109,7 +151,11 @@ function lineCells(n: number, segments: boolean, closed = false): vtkCellArray {
   if (segments) {
     const pairs = Math.floor(n / 2);
     const out = new Uint32Array(pairs * 3);
-    for (let k = 0; k < pairs; k += 1) out.set([2, 2 * k, 2 * k + 1], 3 * k);
+    for (let k = 0; k < pairs; k += 1) {
+      out[3 * k] = 2;
+      out[3 * k + 1] = 2 * k;
+      out[3 * k + 2] = 2 * k + 1;
+    }
     return vtkCellArray.newInstance({ values: out });
   }
   const count = closed ? n + 1 : n;
@@ -131,39 +177,47 @@ export function isolines(
   values: Float32Array,
   levels: number[],
 ): Float32Array {
-  const out: number[] = [];
+  // Doubled when full, so that a field of many triangles makes no array for each.
+  let out = new Float32Array(1024);
+  let used = 0;
+  // Where a level crosses the edge from `a` to `b`, written after the points before it; nothing where it does not.
   const cross = (a: number, b: number, level: number): void => {
-    const t = (level - values[a]) / (values[b] - values[a]);
-    out.push(
-      points[2 * a] + t * (points[2 * b] - points[2 * a]),
-      points[2 * a + 1] + t * (points[2 * b + 1] - points[2 * a + 1]),
-    );
+    const va = values[a];
+    const vb = values[b];
+    if (!((va <= level && vb > level) || (vb <= level && va > level))) return;
+    const t = (level - va) / (vb - va);
+    out[used] = points[2 * a] + t * (points[2 * b] - points[2 * a]);
+    out[used + 1] = points[2 * a + 1] + t * (points[2 * b + 1] - points[2 * a + 1]);
+    used += 2;
   };
   for (let k = 0; k < triangles.length; k += 3) {
-    const [a, b, c] = [triangles[k], triangles[k + 1], triangles[k + 2]];
+    const a = triangles[k];
+    const b = triangles[k + 1];
+    const c = triangles[k + 2];
     const va = values[a];
     const vb = values[b];
     const vc = values[c];
     if (!(Number.isFinite(va) && Number.isFinite(vb) && Number.isFinite(vc))) continue;
     const low = Math.min(va, vb, vc);
     const high = Math.max(va, vb, vc);
-    for (const level of levels) {
+    for (let at = 0; at < levels.length; at += 1) {
+      const level = levels[at];
       if (level < low || level >= high) continue;
-      const before = out.length;
-      for (const [p, q] of [
-        [a, b],
-        [b, c],
-        [c, a],
-      ]) {
-        const vp = values[p];
-        const vq = values[q];
-        if ((vp <= level && vq > level) || (vq <= level && vp > level)) cross(p, q, level);
+      // Three edges give six numbers at most.
+      if (used + 6 > out.length) {
+        const wider = new Float32Array(2 * out.length);
+        wider.set(out);
+        out = wider;
       }
+      const before = used;
+      cross(a, b, level);
+      cross(b, c, level);
+      cross(c, a, level);
       // A level through a vertex can cross one edge alone; such a point draws no segment.
-      if (out.length - before !== 4) out.length = before;
+      if (used - before !== 4) used = before;
     }
   }
-  return new Float32Array(out);
+  return out.slice(0, used);
 }
 
 /** The drawing of one map: its canvas, held for the view's life, and the actors of its scene. */
@@ -178,7 +232,9 @@ export class Drawing {
   frameMs = 0;
   /** The frames a gesture showed by moving the last drawing, not drawing again. */
   shifted = 0;
-  private drawn: Drawn[] = [];
+  /** The layers whose objects the last scene kept, by id. */
+  kept: string[] = [];
+  private drawn: Kept[] = [];
   private scene: MapScene | null = null;
   private size: [number, number] = [0, 0];
   private pointed: Camera | null = null;
@@ -202,24 +258,57 @@ export class Drawing {
     camera.setViewUp(0, 1, 0);
   }
 
-  /** Build the actors of a scene, each layer shown or not as `shown` says. */
+  /**
+   * Draw a scene's layers, each shown or not as `shown` says. A layer whose description, height and arrays are those
+   * drawn already keeps its objects; the objects of every other are deleted.
+   */
   setScene(scene: MapScene, look: Look, shown: (id: string) => boolean): void {
-    for (const each of this.drawn) for (const actor of each.actors) this.renderer.removeActor(actor);
+    const before = this.drawn;
     this.drawn = [];
+    this.kept = [];
     this.scene = scene;
-    scene.head.layers.forEach((layer, index) => {
-      const made = this.layer(scene, layer, (index + 1) * STEP_Z);
-      if (made === null) return;
-      for (const actor of made.actors) {
-        actor.setVisibility(shown(layer.id));
-        this.renderer.addActor(actor);
-      }
-      this.drawn.push(made);
-    });
+    // Taken out and put back in the scene's order: a contour is blended over what is drawn before it.
+    for (const each of before) for (const actor of each.actors) this.renderer.removeActor(actor);
+    try {
+      scene.head.layers.forEach((layer, index) => {
+        const z = (index + 1) * STEP_Z;
+        // Cells whose bar the scene no longer holds are drawn as categories.
+        const signature = JSON.stringify([z, barOf(scene, layer) !== null, layer]);
+        const held = before.findIndex(
+          (each) =>
+            each.signature === signature && each.arrays.every(({ by, name, array }) => scene[by](name) === array),
+        );
+        let each: Kept;
+        if (held >= 0) {
+          [each] = before.splice(held, 1);
+          this.kept.push(layer.id);
+        } else {
+          const arrays: Taken[] = [];
+          const made = this.layer(scene, reading(scene, arrays), layer, z);
+          if (made === null) return;
+          each = { ...made, signature, arrays };
+        }
+        this.drawn.push(each);
+        for (const actor of each.actors) {
+          actor.setVisibility(shown(layer.id));
+          this.renderer.addActor(actor);
+        }
+      });
+    } finally {
+      for (const each of before) drop(this.gl, this.renderer, each.actors, madeOf(each));
+    }
     this.restyle(look);
   }
 
-  /** Colour the drawing by the theme: its tables' side, its background and its lines. */
+  /** How many objects of vtk.js the layers are drawn by. */
+  objects(): number {
+    return this.drawn.reduce((total, each) => total + madeOf(each).length, 0);
+  }
+
+  /**
+   * Colour the drawing by the theme and the scene's bars: its tables' side and range, its background and its lines.
+   * A table or cells coloured by the same already are left, so that their buffers are not made again.
+   */
   restyle(look: Look): void {
     const [r, g, b] = look.background;
     this.renderer.setBackground(r, g, b, 1);
@@ -229,7 +318,12 @@ export class Drawing {
       if (each.table === null || each.bar === null) continue;
       const bar = scene.head.bars[each.bar];
       if (bar === undefined) continue;
-      fillTable(each.table, scene.table(look.theme === "dark" ? bar.dark : bar.light), look.background);
+      each.mapper?.setScalarRange(...spanOf(bar));
+      const rows = scene.table(look.theme === "dark" ? bar.dark : bar.light);
+      const painted = [rows, ...look.background];
+      if (each.painted !== undefined && same(each.painted, painted)) continue;
+      fillTable(each.table, rows, look.background);
+      each.painted = painted;
     }
     for (const layer of scene.head.layers) {
       const each = this.drawn.find((drawn) => drawn.id === layer.id);
@@ -247,12 +341,23 @@ export class Drawing {
       } else if (layer.kind === "surface") {
         const contours = each.actors[1];
         contours?.getProperty().setColor(...look.ink);
+        contours?.getProperty().setLineWidth(devicePixelRatio);
       } else if (layer.kind === "cells") {
         each.actors[0]?.getProperty().setEdgeColor(...look.role("mesh").colour);
         each.actors[1]?.getProperty().setColor(...look.role("mesh").colour);
+        for (const actor of each.actors) actor.getProperty().setLineWidth(CELL_EDGE_WIDTH * devicePixelRatio);
         if (each.direct !== undefined) {
+          const bar = barOf(scene, layer);
+          const painted = [
+            look.theme,
+            ...look.background,
+            layer.focus ? scene.indices(layer.focus) : null,
+            ...(bar ? [scene.table(look.theme === "dark" ? bar.dark : bar.light), ...spanOf(bar)] : []),
+          ];
+          if (each.painted !== undefined && same(each.painted, painted)) continue;
           each.direct.getCellData().setScalars(scalars(cellColours(scene, layer, look), 4));
           each.direct.modified();
+          each.painted = painted;
         }
       }
     }
@@ -392,18 +497,22 @@ export class Drawing {
   }
 
   dispose(): void {
+    for (const each of this.drawn) drop(this.gl, this.renderer, each.actors, madeOf(each));
+    this.drawn = [];
     this.gl.setContainer(null);
     this.window.delete();
     this.renderer.delete();
     this.gl.delete();
   }
 
-  private layer(scene: MapScene, layer: Layer, z: number): Drawn | null {
+  // The arrays a layer is built from are read through `from`, so that the next scene is held to them; what `restyle`
+  // reads anew at every scene is not.
+  private layer(scene: MapScene, from: Reader, layer: Layer, z: number): Drawn | null {
     switch (layer.kind) {
       case "surface": {
-        const points = scene.points(layer.points);
-        const triangles = scene.triangles(layer.triangles);
-        const values = scene.values(layer.values);
+        const points = from.points(layer.points);
+        const triangles = from.triangles(layer.triangles);
+        const values = from.values(layer.values);
         const data = vtkPolyData.newInstance();
         data.getPoints().setData(lifted(points, z), 3);
         data.setPolys(cellArray(triangles, 3));
@@ -414,15 +523,14 @@ export class Drawing {
         const lines = isolines(points, triangles, values, layer.contours.levels);
         const contour = linesActor(lifted(lines, z + STEP_Z / 2), lineCells(lines.length / 2, true));
         contour.getProperty().setOpacity(CONTOUR_OPACITY);
-        contour.getProperty().setLineWidth(devicePixelRatio);
         return { id: layer.id, actors: [surface, contour], bar: layer.bar, table, values, mapper };
       }
       case "cells": {
-        const points = scene.points(layer.points);
+        const points = from.points(layer.points);
         const data = vtkPolyData.newInstance();
         data.getPoints().setData(lifted(points, z), 3);
-        data.setPolys(cellArray(scene.triangles(layer.triangles), 3));
-        const values = scene.values(layer.values);
+        data.setPolys(cellArray(from.triangles(layer.triangles), 3));
+        const values = from.values(layer.values);
         let mapper: vtkMapper;
         let table: vtkLookupTable | null = null;
         const category = !(layer.bar && barOf(scene, layer));
@@ -442,23 +550,29 @@ export class Drawing {
         const actor = actorOf(mapper);
         // A band's own outline stands in place of every cell's edges; the scene may hide the edges (`edges` false).
         actor.getProperty().setEdgeVisibility(!layer.outlined && layer.edges !== false);
-        actor.getProperty().setLineWidth(CELL_EDGE_WIDTH * devicePixelRatio);
         const actors = [actor];
         if (layer.outlined) {
           // A band's cells alone are edged, over the wash, as the classic view strokes the band.
-          const all = scene.triangles(layer.triangles);
-          const band = Array.from(scene.indices(layer.outlined)).filter((index) => 3 * index < all.length);
+          const all = from.triangles(layer.triangles);
+          const band = from.indices(layer.outlined);
+          const corners = new Uint32Array(3 * band.length);
+          let used = 0;
+          for (let k = 0; k < band.length; k += 1) {
+            const at = 3 * band[k];
+            if (at >= all.length) continue;
+            corners[used] = all[at];
+            corners[used + 1] = all[at + 1];
+            corners[used + 2] = all[at + 2];
+            used += 3;
+          }
           const edged = vtkPolyData.newInstance();
           edged.getPoints().setData(lifted(points, z + STEP_Z / 2), 3);
-          edged.setPolys(
-            cellArray(Uint32Array.from(band.flatMap((index) => [...all.subarray(3 * index, 3 * index + 3)])), 3),
-          );
+          edged.setPolys(cellArray(corners.subarray(0, used), 3));
           const edges = vtkMapper.newInstance();
           edges.setInputData(edged);
           edges.setScalarVisibility(false);
           const outline = actorOf(edges);
           outline.getProperty().setRepresentationToWireframe();
-          outline.getProperty().setLineWidth(CELL_EDGE_WIDTH * devicePixelRatio);
           actors.push(outline);
         }
         return {
@@ -472,9 +586,9 @@ export class Drawing {
         };
       }
       case "grid": {
-        const r = scene.values(layer.r);
-        const zs = scene.values(layer.z);
-        const values = scene.values(layer.values);
+        const r = from.values(layer.r);
+        const zs = from.values(layer.z);
+        const values = from.values(layer.values);
         const nr = r.length - 1;
         const nz = zs.length - 1;
         if (nr < 1 || nz < 1 || values.length !== nr * nz) {
@@ -482,13 +596,21 @@ export class Drawing {
         }
         const corners = new Float32Array((nr + 1) * (nz + 1) * 2);
         for (let j = 0; j <= nz; j += 1) {
-          for (let i = 0; i <= nr; i += 1) corners.set([r[i], zs[j]], 2 * (j * (nr + 1) + i));
+          for (let i = 0; i <= nr; i += 1) {
+            const at = 2 * (j * (nr + 1) + i);
+            corners[at] = r[i];
+            corners[at + 1] = zs[j];
+          }
         }
         const quads = new Uint32Array(nr * nz * 4);
         for (let j = 0; j < nz; j += 1) {
           for (let i = 0; i < nr; i += 1) {
             const at = j * (nr + 1) + i;
-            quads.set([at, at + 1, at + nr + 2, at + nr + 1], 4 * (j * nr + i));
+            const quad = 4 * (j * nr + i);
+            quads[quad] = at;
+            quads[quad + 1] = at + 1;
+            quads[quad + 2] = at + nr + 2;
+            quads[quad + 3] = at + nr + 1;
           }
         }
         const data = vtkPolyData.newInstance();
@@ -500,19 +622,19 @@ export class Drawing {
         return { id: layer.id, actors: [actorOf(mapper)], bar: layer.bar, table, values, mapper };
       }
       case "lines": {
-        const points = scene.points(layer.points);
+        const points = from.points(layer.points);
         const actor = linesActor(lifted(points, z), lineCells(points.length / 2, layer.segments));
         return { id: layer.id, actors: [actor], bar: null, table: null };
       }
       case "regions": {
         const actors = layer.rings.map((ring) => {
-          const points = scene.points(ring);
+          const points = from.points(ring);
           return linesActor(lifted(points, z), lineCells(points.length / 2, false, true));
         });
         if (!(layer.fill && layer.points && layer.triangles)) return { id: layer.id, actors, bar: null, table: null };
         const data = vtkPolyData.newInstance();
-        data.getPoints().setData(lifted(scene.points(layer.points), z - STEP_Z / 2), 3);
-        data.setPolys(cellArray(scene.triangles(layer.triangles), 3));
+        data.getPoints().setData(lifted(from.points(layer.points), z - STEP_Z / 2), 3);
+        data.setPolys(cellArray(from.triangles(layer.triangles), 3));
         const mapper = vtkMapper.newInstance();
         mapper.setInputData(data);
         mapper.setScalarVisibility(false);
@@ -576,18 +698,31 @@ function over(colour: Colour, under: Colour, share: number): Colour {
   return colour.map((channel, k) => share * channel + (1 - share) * under[k]) as Colour;
 }
 
+/** A colour's channels as bytes. */
+function bytesOf(colour: Colour): Uint8Array {
+  return Uint8Array.from([...colour.map((channel) => Math.round(channel * 255)), 255]);
+}
+
+/** Give entry `k` of an RGBA list the opaque colour of entry `row` of another. */
+function paint(out: Uint8Array, k: number, colours: Uint8Array, row: number): void {
+  out[4 * k] = colours[4 * row];
+  out[4 * k + 1] = colours[4 * row + 1];
+  out[4 * k + 2] = colours[4 * row + 2];
+  out[4 * k + 3] = 255;
+}
+
 /** Each cell's RGBA through a bar's table over its span `[low, high]`; a value that is not finite takes `blank`. */
 function mapped(values: Float32Array, table: Uint8Array, low: number, high: number, blank: Colour): Uint8Array {
   const rows = table.length / 4;
   const span = high === low ? 1 : high - low;
+  const empty = bytesOf(blank);
   const out = new Uint8Array(values.length * 4);
   for (let k = 0; k < values.length; k += 1) {
     if (!Number.isFinite(values[k]) || rows < 1) {
-      out.set([...blank.map((channel) => Math.round(channel * 255)), 255], 4 * k);
+      paint(out, k, empty, 0);
       continue;
     }
-    const row = Math.min(rows - 1, Math.max(0, Math.floor(((values[k] - low) / span) * rows)));
-    out.set([table[4 * row], table[4 * row + 1], table[4 * row + 2], 255], 4 * k);
+    paint(out, k, table, Math.min(rows - 1, Math.max(0, Math.floor(((values[k] - low) / span) * rows))));
   }
   return out;
 }
@@ -609,8 +744,8 @@ function cellColours(scene: MapScene, layer: CellsLayer, look: Look): Uint8Array
   if (layer.focus) {
     const kept = new Uint8Array(cells);
     for (const index of scene.indices(layer.focus)) if (index < cells) kept[index] = 1;
-    const grey = RECEDING[look.theme].map((channel) => Math.round(channel * 255));
-    for (let k = 0; k < cells; k += 1) if (!kept[k]) out.set([grey[0], grey[1], grey[2], 255], 4 * k);
+    const grey = bytesOf(RECEDING[look.theme]);
+    for (let k = 0; k < cells; k += 1) if (!kept[k]) paint(out, k, grey, 0);
   }
   if (layer.outlined) {
     const band = new Uint8Array(cells);
@@ -618,7 +753,7 @@ function cellColours(scene: MapScene, layer: CellsLayer, look: Look): Uint8Array
     const canvas = look.background.map((channel) => channel * 255);
     for (let k = 0; k < cells; k += 1) {
       if (band[k]) {
-        out.set(own.subarray(4 * k, 4 * k + 4), 4 * k);
+        paint(out, k, own, k);
         continue;
       }
       for (let c = 0; c < 3; c += 1) out[4 * k + c] = Math.round(WASH * canvas[c] + (1 - WASH) * out[4 * k + c]);
@@ -629,12 +764,11 @@ function cellColours(scene: MapScene, layer: CellsLayer, look: Look): Uint8Array
 
 /** Each cell's RGBA by its category's colour; a value outside the palette takes the canvas's colour. */
 function categories(values: Float32Array, palette: string[], look: Look): Uint8Array {
-  const colours = palette.map((text) => look.parse(text).map((channel) => Math.round(channel * 255)));
-  const blank = look.background.map((channel) => Math.round(channel * 255));
+  const colours = palette.map((text) => bytesOf(look.parse(text)));
+  const blank = bytesOf(look.background);
   const out = new Uint8Array(values.length * 4);
   for (let k = 0; k < values.length; k += 1) {
-    const colour = colours[Math.round(values[k])] ?? blank;
-    out.set([colour[0], colour[1], colour[2], 255], 4 * k);
+    paint(out, k, colours[Math.round(values[k])] ?? blank, 0);
   }
   return out;
 }
