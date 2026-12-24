@@ -637,7 +637,9 @@ to add more.
   file's metadata. *Save data* saves the plotted numbers in SI: a plot as CSV or NPZ, a map as
   NPZ or as VTU on the run's own mesh. The saved figure resembles the view without matching it
   exactly; the *Save PNG* and *Save SVG* of a plot's own *Export* button save what the browser drew,
-  and its *Copy CSV* and *Copy LaTeX* copy the plot's table. The same files come
+  and its *Copy CSV* and *Copy LaTeX* copy the plot's table. *Copy LaTeX* gives a `tabular` for
+  pdfLaTeX, with symbols written as LaTeX commands, and needs no package. A name in another script
+  than Latin or Greek needs LuaLaTeX or XeLaTeX. The same files come
   from `nanopnp project figure` and `nanopnp project data` ([Figures](outputs.md#figures)).
 - **Python:** *Export* also offers *Copy Python* and *Open in Marimo*, described in
   [Python beside the workbench](#python-beside-the-workbench).

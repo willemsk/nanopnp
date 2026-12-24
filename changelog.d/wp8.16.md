@@ -9,4 +9,6 @@
     of a box and a number of cells, and `plot.groups.MapSide` takes its cells' edges as `edges_nm` in place of their
     centres as `grid_nm`.
 - **Fixed**
+  - *Copy LaTeX* of a table or a plot gives text that pdfLaTeX takes: minus signs, thin spaces, `×`, `·`, `°`, `µ`, `Å`,
+    Greek letters, and raised and lowered signs are written as LaTeX commands.
   - Reading a run at many points on a coarse mesh takes less time and memory.

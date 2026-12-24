@@ -2,6 +2,7 @@
 
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { commands, userEvent } from "vitest/browser";
+import { tabular } from "../../plugins/views/latex";
 import type { TableScene } from "../../src/scenes";
 import { type Answers, answersOf } from "../answers";
 import { aim, clipboard, drag, press } from "../browser";
@@ -239,6 +240,71 @@ test("test_ver103_x_a_tables_copy_latex_writes_an_ions_raised_charge_as_mathemat
   const lines = (await copied(await table("table"), "copy-latex")).split("\n").slice(3, 6);
   const cells = lines.map((line) => line.split(" & ")[MEANING]);
   expect(cells).toEqual(["currents (Na$^{+}$)", "SO4$^{2-}$", "10$^{-16}$"]);
+});
+
+// Each text a cell, a head or a unit may hold, under *Natural* and *SI*, and what LaTeX's text of it is, by hand.
+const WRITTEN_AS: [said: string, latex: string][] = [
+  ["\u22122.5\u2009×\u200910⁻¹\u202fnm", "$-$2.5\\,$\\times$\\,10$^{-1}$\\,nm"],
+  ["150\u202fmol\u202fm⁻³", "150\\,mol\\,m$^{-3}$"],
+  ["\u22121.92\u202faC", "$-$1.92\\,aC"],
+  ["1.6\u202fµm, 2\u202fμN, 3\u202fÅ", "1.6\\,$\\mu$m, 2\\,$\\mu$N, 3\\,\\AA{}"],
+  ["C·m⁻²", "C$\\cdot$m$^{-2}$"],
+  ["12° 5′ 3″", "12$^{\\circ }$ 5$^{\\prime }$ 3$^{\\prime\\prime }$"],
+  ["εᵣ, D₀, ρ₊, Cₙ", "$\\varepsilon_{r}$, D$_{0}$, $\\rho_{+}$, C$_{n}$"],
+  ["potential φ, λ, π, ΔG, Χ", "potential $\\varphi$, $\\lambda$, $\\pi$, $\\Delta$G, $\\mathrm{X}$"],
+  ["⟨c⟩ ±5", "$\\langle$c$\\rangle$ $\\pm$5"],
+  ["0 < r ≤ R, |z| ≥ 1, x ∈ A", "0 $<$ r $\\le$ R, $|$z$|$ $\\ge$ 1, x $\\in$ A"],
+  ["✓ built, ✕ blocked, ○ → ●", "$\\surd$ built, $\\times$ blocked, $\\circ$ $\\rightarrow$ $\\bullet$"],
+  ["Mesh › Wall – a “b”… — §4", "Mesh $>$ Wall -- a ``b''\\ldots{} --- \\S{}4"],
+  // Two exponents on one sign stop LaTeX.
+  ["SO₄²⁻, 3²°", "SO$_{4}{}^{2-}$, 3$^{2\\circ }$"],
+  ["Gouy–Chapman, Müller", "Gouy--Chapman, Müller"],
+  ["$c_i$ at −1, 5 $", "$c_i$ at $-$1, 5 \\$"],
+];
+
+test("test_ver103_x_copy_latex_writes_every_sign_beyond_ascii_as_a_command_pdflatex_has", async () => {
+  // pdfLaTeX stops at a sign its fonts do not hold, as U+2212 and U+202F, which each number may have.
+  const found = structuredClone(sceneOf("table"));
+  const many = Array.from({ length: Math.ceil(WRITTEN_AS.length / found.rows.length) }, () => found.rows).flat();
+  found.rows = WRITTEN_AS.map(([said], at) => many[at].map((cell, column) => (column === MEANING ? said : cell)));
+  if (found.keys) found.keys = WRITTEN_AS.map((_, at) => `w${at}`);
+  answers["gallery/table"] = { ...found, parents: undefined, opened: undefined } as TableScene;
+  const lines = (await copied(await table("table"), "copy-latex")).split("\n").slice(3, 3 + WRITTEN_AS.length);
+  expect(lines.map((line) => line.split(" & ")[MEANING])).toEqual(WRITTEN_AS.map(([, latex]) => latex));
+});
+
+test("test_ver103_x_copy_latex_leaves_no_sign_of_any_recorded_table_that_pdflatex_refuses", async () => {
+  // A sign that a table gains later, with no command in the list, stops here and not in a user's paper.
+  const folders = Object.keys(import.meta.glob("../answers/*/*/index.json")).map((path) => path.split("/").slice(2, 4));
+  const held: [columns: string[], rows: string[][]][] = [];
+  const walk = (each: unknown): void => {
+    if (typeof each !== "object" || each === null || ArrayBuffer.isView(each)) return;
+    const { columns, rows } = each as { columns?: unknown; rows?: unknown };
+    if (Array.isArray(columns) && Array.isArray(rows)) {
+      const text = (cell: unknown): string =>
+        typeof cell === "string" ? cell : ((cell as { text?: string })?.text ?? "");
+      held.push([columns.map(text), rows.map((cells) => (Array.isArray(cells) ? cells.map(text) : []))]);
+    }
+    for (const part of Object.values(each)) walk(part);
+  };
+  for (const folder of folders) walk(await answersOf(folder.join("/")));
+  expect(folders.length).toBeGreaterThan(10);
+  expect(held.length).toBeGreaterThan(50);
+  const refused = new Set<string>();
+  for (const [columns, rows] of held) {
+    const text = tabular(columns, rows);
+    // Latin letters with an accent are the one thing beyond ASCII that pdfLaTeX reads without a package.
+    for (const sign of text.match(/[^\n -~\u00c0-\u017f]/gu) ?? []) refused.add(sign);
+    expect(text).not.toMatch(/\$\$|\\\\\n\s*[[*]/);
+    expect((text.match(/(?<!\\)\$/g) ?? []).length % 2).toBe(0);
+  }
+  expect([...refused]).toEqual([]);
+});
+
+test("test_ver103_x_copy_latex_keeps_a_row_that_opens_with_a_bracket_out_of_the_row_before", () => {
+  // `\\\\` takes a bracket after it as the space to leave, and a star as its own form.
+  const lines = tabular(["a"], [["[0, 1]"], ["*"], ["b [1]"]]).split("\n");
+  expect(lines.slice(3, 6)).toEqual(["{}[0, 1] \\\\", "{}* \\\\", "b [1] \\\\"]);
 });
 
 test("test_ver125_i_a_tables_copies_open_from_export_by_the_keys_and_by_enter_copy", async () => {

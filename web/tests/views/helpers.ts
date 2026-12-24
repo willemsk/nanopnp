@@ -242,6 +242,12 @@ const LATEX: Record<string, string> = {
   "^": "\\textasciicircum{}",
   "~": "\\textasciitilde{}",
   ...Object.fromEntries([..."{}_&%#"].map((each) => [each, `\\${each}`])),
+  // The signs that the recorded tables hold beyond ASCII: a minus sign, a narrow and a thin space, and a few symbols.
+  "\u2212": "$-$",
+  "\u202f": "\\,",
+  "\u2009": "\\,",
+  "×": "$\\times$",
+  φ: "$\\varphi$",
 };
 // The raised digits and signs of the server's texts, each as mathematics writes it.
 const RAISED = new Map([..."⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻"].map((each, at) => [each, "0123456789+-"[at]]));
