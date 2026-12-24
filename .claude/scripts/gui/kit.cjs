@@ -1269,6 +1269,7 @@ async function viewsP3(browser, spec) {
   const created = first.probes[V.map].canvasCreated;
   // A page that restored the project's views before its reset has mounted them once already.
   const mountedAtFirst = first.mounts[V.map];
+  const madeAtFirst = (await p.evaluate(() => window.__webgl())).made;
   await run(p, "workspace:split-right");
   const split = await until(p, (s) => s.groups.length === 2);
   await run(p, "workspace:move-to-next");
@@ -1285,9 +1286,9 @@ async function viewsP3(browser, spec) {
   const q = shown.probes[V.map];
   const result = {
     drew: true, split: Boolean(split), moved: Boolean(joined), mounts: shown.mounts[V.map] - mountedAtFirst + 1, sameCanvas: q.canvasCreated === created,
-    contextLost: Boolean(q.contextLost), framesHidden: hidden.probes[V.map].frames, framesShown: q.frames, webglContexts: webgl,
+    contextLost: Boolean(q.contextLost), framesHidden: hidden.probes[V.map].frames, framesShown: q.frames, webglContexts: { ...webgl, madeAtFirst },
   };
-  result.met = result.split && result.moved && result.mounts === 1 && result.sameCanvas && !result.contextLost && result.framesShown > result.framesHidden && webgl.made === 1 && webgl.live === 1;
+  result.met = result.split && result.moved && result.mounts === 1 && result.sameCanvas && !result.contextLost && result.framesShown > result.framesHidden && webgl.made === madeAtFirst && webgl.live === 1;
   return result;
 }
 

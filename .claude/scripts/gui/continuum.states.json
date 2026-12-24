@@ -758,13 +758,19 @@
     "server": "fixture",
     "steps": [
       {
+        "execute": "app:suite-analysis"
+      },
+      {
+        "wait": 500
+      },
+      {
         "execute": "workspace:reset-layout",
         "args": {
           "asked": true
         }
       },
       {
-        "execute": "app:suite-analysis"
+        "wait": 500
       },
       {
         "execute": "gallery:clear"

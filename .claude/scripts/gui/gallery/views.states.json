@@ -21,8 +21,10 @@
   },
   "macros": {
     "reset": [
-      { "execute": "workspace:reset-layout", "args": { "asked": true } },
       { "execute": "app:suite-analysis" },
+      { "wait": 500 },
+      { "execute": "workspace:reset-layout", "args": { "asked": true } },
+      { "wait": 500 },
       { "execute": "gallery:clear" }
     ],
     "map": ["@reset", { "execute": "gallery:map" }, { "drawn": "views:map?quantity=potential&source=gallery%2Ffield" }],
