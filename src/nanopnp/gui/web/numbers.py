@@ -164,12 +164,12 @@ def shown(
     if coulombs is not None or unit in _BASE:
         symbol, factor = coulombs or _BASE[unit]
         base = float(value) * factor
-        # No prefix fits a number below the least one.
-        if style == "powers" or 0 < abs(base) < 10.0 ** min(_PREFIXES):
+        least = _LEAST if coulombs is None else min(_PREFIXES)
+        # No prefix fits a number below the unit's least one.
+        if style == "powers" or 0 < abs(base) < 10.0**least:
             return f"{_power(base, figures)}{_GAP}{symbol}"
         if base == 0:
             return f"0{_GAP}{symbol}"
-        least = _LEAST if coulombs is None else min(_PREFIXES)
         power = min(max(3 * math.floor(math.log10(abs(base)) / 3), least), max(_PREFIXES))
         text = _figures(base / 10**power, figures)
         # Rounding can carry the figures to 1000 (999.96 nm at four), which is the next prefix's 1.
