@@ -2680,6 +2680,9 @@ def test_ver125_a_a_message_names_each_value_by_its_label_and_no_other_word() ->
         assert plain(f"{path} and {first} differ.") == f"{label} and Concentration differ."
     listed = "electrolyte.species.1.z and physics.solid_permittivities.membrane are given."
     assert plain(listed) == ("Charge number of ion 2 and Solid permittivities, membrane are given.")
+    # A block a refusal is about reads as the input's name, as its values do.
+    asked = "Supply the charges through inputs.pqr."
+    assert plain(asked, ("inputs.pqr",)) == "Supply the charges through PQR."
     for kept in (
         "The file models/physics.model.yaml and physics.model.bak are read by numpy.linalg.",
         "The schema holds a name, and the outputs of a run: name one.",

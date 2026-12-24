@@ -394,14 +394,34 @@ export function fileName(title: string, extension: string): string {
   return `${stem || "view"}.${extension}`;
 }
 
+const RAISED = "\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079";
+/**
+ * A number's text as a reader parses it. The workbench writes `−2.5 × 10⁻¹`; a reader parses ASCII, so U+2212 is
+ * given as U+002D and a raised power of ten as `e` notation, `-2.5e-1`.
+ */
+export function typedText(text: string): string {
+  return text
+    .replace(/\u2212/g, "-")
+    .replace(
+      /(?:([0-9.]+)\s*\u00d7\s*)?10(\u207b?)([\u2070\u00b9\u00b2\u00b3\u2074-\u2079]+)/g,
+      (_whole, mantissa: string | undefined, minus: string, digits: string) =>
+        `${mantissa ?? "1"}e${minus ? "-" : ""}${[...digits].map((digit) => RAISED.indexOf(digit)).join("")}`,
+    );
+}
+
+// A text that is one number as the workbench writes it, and nothing beside it.
+const WRITTEN =
+  /^\u2212?(?:[\d.]+(?:\s*\u00d7\s*10\u207b?[\u2070\u00b9\u00b2\u00b3\u2074-\u2079]+)?|10\u207b?[\u2070\u00b9\u00b2\u00b3\u2074-\u2079]+)$/;
+
 /**
  * Rows as CSV (RFC 4180): a field that holds a comma, a quote or a line break is quoted, its quotes doubled; a
- * number is written whole, as JavaScript's shortest text of it that reads back the same; null is empty. Lines end
- * in CR LF.
+ * number is written whole, as JavaScript's shortest text of it that reads back the same, and a text that is
+ * one number in ASCII, so that a spreadsheet reads it as one; null is empty. Lines end in CR LF.
  */
 export function csv(rows: (string | number | null)[][]): string {
   const field = (value: string | number | null): string => {
-    const text = value === null ? "" : typeof value === "number" ? String(value) : value;
+    const said = value === null ? "" : String(value);
+    const text = WRITTEN.test(said) ? typedText(said) : said;
     return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
   };
   return `${rows.map((row) => row.map(field).join(",")).join("\r\n")}\r\n`;

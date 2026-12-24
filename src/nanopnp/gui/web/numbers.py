@@ -52,10 +52,12 @@ def science(value: float, figures: int = 3) -> str:
     """Return a number as a mantissa times a power of ten raised, its minus signs U+2212.
 
     The mantissa keeps its trailing zeros, as 1.20 times ten to the minus three; a mantissa of
-    one is the power alone.
+    one is the power alone. A number that is not finite reads ``nan`` or ``inf``.
     """
     if value == 0:
         return "0"
+    if not math.isfinite(value):
+        return str(value).replace("-", MINUS)
     mantissa, exponent = f"{value:.{figures - 1}e}".split("e")
     return _raised(mantissa, int(exponent))
 

@@ -127,14 +127,14 @@ def _planes_needed(facts: _Facts) -> str:
 
 
 _REGION_ITSELF = _Check(
-    "The region could not be drawn",
+    "The region was not drawn",
     _say(
         "A check of the drawing itself failed, not of a value you typed.",
         f"Change a value of the region a little and build again. {AGAIN}",
     ),
 )
 _MESH_ITSELF = _Check(
-    "The mesh could not be made",
+    "The mesh was not made",
     _say(
         "A check of the mesh itself failed, not of a value you typed.",
         f"Change a size of the mesh a little and build again. {AGAIN}",
@@ -214,7 +214,7 @@ def _shifted(facts: _Facts) -> str:
     return f"The structure was moved {facts.text(abs(shift), 'nm')} {way} along z"
 
 
-_MADE = "The charge map could not be made"
+_MADE = "The charge map was not made"
 
 
 def _not_made(check: Words) -> _Check:
@@ -328,7 +328,7 @@ CHECKS: tuple[tuple[str, str, _Check], ...] = (
         "SymmetryGateError",
         "channel convergence",
         _Check(
-            "The pore's axis could not be found",
+            "The pore's axis was not found",
             _say(
                 lambda f: (
                     f"After {f.count('iterations')} tries the line through the channel still "
@@ -653,7 +653,7 @@ CHECKS: tuple[tuple[str, str, _Check], ...] = (
             "The membrane cannot meet the pore with a straight edge",
             _say(
                 lambda f: (
-                    f"Its inner edge would pass {f.nm('clearance_nm')} from the pore. It must "
+                    f"A straight inner edge passes {f.nm('clearance_nm')} from the pore. It must "
                     f"keep at least {f.nm('needed_nm')} away."
                 ),
                 "Move the membrane centre, or change its thickness, so that the membrane meets "
@@ -740,7 +740,7 @@ CHECKS: tuple[tuple[str, str, _Check], ...] = (
             "The structure carries no net charge",
             _say(
                 lambda f: (
-                    f"Its charges add to {f.e('q_net_e')}. At least {f.e('limit_e')} is needed, "
+                    f"The charges add to {f.e('q_net_e')}. At least {f.e('limit_e')} is needed, "
                     "because each check of the charge map is measured against it."
                 ),
                 "No value of this form causes it. Build over a molecular model whose structure "
