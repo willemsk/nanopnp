@@ -1,6 +1,7 @@
 # Updating a dependency
 
-A maintainer's session updates a locked dependency as this page says;
+A maintainer's session updates a locked Python or npm dependency as this page says. The actions that CI runs have
+their own section, *The workflows' actions*, at the end.
 [`CONTRIBUTING.md`](https://github.com/willemsk/nanopnp/blob/main/CONTRIBUTING.md)'s *Updating a
 dependency* points here.
 
@@ -58,3 +59,29 @@ A numeric library or the mesher is updated in these steps:
 6. List in the pull request each walk's old and new mesh with their element counts, from the logs'
    `ingested mesh.msh` lines, and its largest drift with its quantity, from the fold's lines. Then
    `git worktree remove --force "$W/tree"`.
+
+## The workflows' actions
+
+`.github/workflows/actions.lock` records the commit of every outside action that a workflow runs
+(`SPECIFICATION.md` §7.6, the NOTE on actions). GitHub's `gh actions-lock` writes it; nobody edits it by hand.
+
+**The monthly update.** Dependabot opens one pull request a month with every action that has a newer version, and
+renews the lockfile in it. Before merging, look at the lockfile's diff: a changed `commit` belongs to an update, but
+a changed `owner_id` or `repo_id` means that the action's repository is no longer the one that was locked, so do not
+merge it before you know why.
+
+**Adding an action, or changing a version by hand.** Name the full version, such as `actions/checkout@v7.0.1`, and an
+action of this repository with `$/`, such as `$/.github/actions/tier12`. The lockfile then has to be written on a
+computer whose GitHub CLI is signed in, which a cloud session's is not for the actions' repositories. In a checkout
+of the branch:
+
+```bash
+gh extension install github/gh-actions-lock   # once; later: gh extension upgrade actions-lock
+gh actions-lock
+```
+
+Only `actions.lock` should change. Commit it as it is. A session that cannot run the command says so in its pull
+request, and CI's `lint` job stays red until the author has.
+
+**A moved tag.** Where `lint` reports that a locked version now points at another commit, the locked commit still
+runs. Find out from the action's repository why the tag moved before running `gh actions-lock --relock`.

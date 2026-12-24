@@ -52,6 +52,9 @@ run tools through `uv run <command>`.
   stale lock.
 - Run `uv add [--group dev] <pkg>` to add a dependency. After editing `pyproject.toml` by hand, run
   `uv lock`. Updating an existing dependency follows `docs/project/updating-a-dependency.md`.
+- An outside action in a workflow is locked in `.github/workflows/actions.lock` (§7.6). When you add one or
+  change its version, ask the author to run `gh actions-lock` on the branch: a cloud session cannot, and
+  the file is never edited by hand (same page, *The workflows' actions*).
 
 ## Commands
 

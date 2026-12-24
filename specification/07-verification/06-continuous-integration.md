@@ -14,8 +14,8 @@ description: "Maps each CI trigger, a pull request, a push to main, or the night
 | A push to `main` | The per-push selection on ubuntu, Python 3.14; macOS and Windows run nightly (RUL-8.30-7). A dispatch without `full`, a phase close's check, runs it on ubuntu, macOS and Windows (§8.4.4; §8.2.50 AZ8) |
 | Nightly | 1 and 2 in full (`--nightly`, and `--slow` for the `slow` tests) on ubuntu, macOS and Windows, Python 3.14; 3, and 1 on Python 3.12 and 3.13 on the three platforms, recorded and not gated; a failed run opens an issue and blocks nothing |
 | Before a tagged release | 1 and 2 in full (`--nightly`, and `--slow` for the `slow` tests), Python 3.12 to 3.14, on the three platforms; 3 on ubuntu, Python 3.14, recorded and not gated; Tier 4 has no job until experimental fixtures exist (§7.5) |
-| Every pull request, from the base branch | `protected paths` (`.github/workflows/guard.yml`, on `pull_request_target`, checking out nothing): it fails where a pull request whose author is not the repository's owner changes `.claude/`, `CLAUDE.md`, `CLAUDE.local.md` or `AGENTS.md` at any depth, `.mcp.json`, `.devcontainer.json`, `.devcontainer/`, `.github/`, `.githooks/`, `justfile`, `pyproject.toml`, `uv.lock`, `data/corrections/`, `docs/plans/`, `SPECIFICATION.md` or `specification/`, the paths `.github/CODEOWNERS` names, or a package's note, `changelog.d/wp*`, which earns an alpha tag at the merge (§8.2.67 BQ1, BQ2) |
-| Every push, prose-only pushes included | The strict documentation build of VER-45; `.claude/scripts/decisions.py --check` and `ruff`, which the gate also runs at every commit; the scan for secrets (its NOTE below); and `.claude/scripts/links.py`, every relative link of the tracked Markdown. A prose-only push changes only Markdown, the history's holds files (`holds-now.yaml`, `*.holds.yaml`) and the workflow under `.claude/`, but `.claude/scripts/decisions.py`, which a test loads (`.github/scripts/prose-only.sh`; §8.2.56 BF11) |
+| Every pull request, from the base branch | `protected paths` (`.github/workflows/guard.yml`, on `pull_request_target`, checking out nothing): it fails where a pull request whose author is not the repository's owner changes `.claude/`, `CLAUDE.md`, `CLAUDE.local.md` or `AGENTS.md` at any depth, `.mcp.json`, `.devcontainer.json`, `.devcontainer/`, `.github/`, `.githooks/`, `justfile`, `pyproject.toml`, `uv.lock`, `data/corrections/`, `docs/plans/`, `SPECIFICATION.md` or `specification/`, the paths `.github/CODEOWNERS` names, or a package's note, `changelog.d/wp*`, which earns an alpha tag at the merge (§8.2.67 BQ1, BQ2). Dependabot alone may change `.github/workflows/` and `.github/actions/`, from a branch of this repository (the NOTE on actions) |
+| Every push, prose-only pushes included | The strict documentation build of VER-45; `.claude/scripts/decisions.py --check` and `ruff`, which the gate also runs at every commit; the scan for secrets and the check of the actions' lockfile (their NOTEs below); and `.claude/scripts/links.py`, every relative link of the tracked Markdown. A prose-only push changes only Markdown, the history's holds files (`holds-now.yaml`, `*.holds.yaml`) and the workflow under `.claude/`, but `.claude/scripts/decisions.py`, which a test loads (`.github/scripts/prose-only.sh`; §8.2.56 BF11) |
 
 The per-push selection is Tier 1, the Tier 2 tests that neither walk the pipeline nor carry `slow`,
 example 01 while its solve takes under 60 s, and one charged walk, example 02's ePNP-NS pore with
@@ -104,6 +104,16 @@ out. It reads neither a binary file, nor a file's name, nor what Betterleaks' ow
 images, fonts and `package-lock.json`. Every exception that the project adds is in `.github/betterleaks.toml`,
 a protected path, by its rule, files and shape or by its SHA-256; a comment in the code grants none. A secret
 that was pushed is revoked before anything else (`SECURITY.md`).
+
+NOTE (actions; RUL-p1061-1, RUL-p1061-2): a workflow runs an outside action only at the commit that
+`.github/workflows/actions.lock` records for it. A `uses:` line names the action's full version, and GitHub's
+`gh actions-lock` writes the lockfile, which is never edited by hand. A shared action of this repository is named
+with `$/`, which takes it from the workflow's own commit, because the lockfile does not cover what a `./` action
+uses. CI's `lint` job runs `gh actions-lock --verify` on every push: it fails where an action has no entry, or
+where an entry no longer holds upstream, such as a version tag that was moved. Once a month Dependabot
+opens one pull request with the actions' updates and their entries (`.github/dependabot.yml`), leaving out a
+release of the last 7 days; the author merges it. The lockfile covers neither the runner images nor what an action
+downloads as it runs.
 
 NOTE (Gmsh): `gate.sh run` and CI set `NANOPNP_REQUIRE_GMSH=1`, so a Gmsh that cannot import
 fails instead of skipping. No coverage is measured and no changed line is required to be executed (§8.2.13 N2).

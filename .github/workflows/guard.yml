@@ -17,6 +17,11 @@
 # Every value from the event reaches the shell through the environment, and the
 # paths are printed with workflow commands stopped, so a crafted file name is
 # printed and never interpreted.
+#
+# One other author may change a part of them: Dependabot, on a branch of this
+# repository, the workflows and the shared actions, where it updates the locked
+# actions once a month (.github/dependabot.yml; section 7.6, the NOTE on
+# actions). The owner still merges each of its pull requests.
 name: Guard
 
 on:
@@ -42,6 +47,7 @@ jobs:
       NUMBER: ${{ github.event.pull_request.number }}
       AUTHOR: ${{ github.event.pull_request.user.login }}
       OWNER: ${{ github.repository_owner }}
+      HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
       CHANGED: ${{ github.event.pull_request.changed_files }}
     steps:
       - name: Refuse a protected path changed by anyone but the owner
@@ -62,6 +68,14 @@ jobs:
           token="$(openssl rand -hex 16)"
           echo "::stop-commands::$token"
           while IFS= read -r path; do
+            if [ "$AUTHOR" = "dependabot[bot]" ] && [ "$HEAD_REPO" = "$REPO" ]; then
+              case "$path" in
+                .github/workflows/* | .github/actions/*)
+                  printf 'open to Dependabot: %s\n' "$path"
+                  continue
+                  ;;
+              esac
+            fi
             case "$path" in
               .claude/* | */.claude/* | CLAUDE.md | */CLAUDE.md | AGENTS.md | */AGENTS.md \
                 | CLAUDE.local.md | */CLAUDE.local.md | .mcp.json | .devcontainer.json | .devcontainer/* \
@@ -78,4 +92,4 @@ jobs:
             echo "::error::$protected protected path(s) changed by $AUTHOR, who is not the owner. Only the owner changes .claude/, CLAUDE.md, CLAUDE.local.md and AGENTS.md at any depth, .mcp.json, .devcontainer.json, .devcontainer/, .github/, .githooks/, justfile, pyproject.toml, uv.lock, data/corrections/, docs/plans/, SPECIFICATION.md, specification/ and a package's note, changelog.d/wp* (CONTRIBUTING.md)."
             exit 1
           fi
-          echo "No protected path is changed."
+          echo "No path is changed that is closed to $AUTHOR."
