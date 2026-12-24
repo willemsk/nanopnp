@@ -309,6 +309,9 @@ tool `export`.
 **Item 11.** A surface's contours are two line actors: the casing in `look.background`, three device pixels wide,
 lifted a quarter step, and the core in `look.ink`, one wide, lifted a half; both opaque, so `CONTOUR_OPACITY` goes.
 
+> **Outcome — a wider line.** The core is two pixels wide and the casing five. One pixel fell across two and was drawn
+> as their grey, about 2.4:1 against a light fill, where two always cover a whole pixel in the ink.
+
 **Item 12.** `builds.py:RECORDED` gives the stages a tool's build stores where they are more than its stage of
 `BUILDS`: `density` gives `density` and `symmetry`. `BuiltModel.record(tool)` returns, for each such stage the store
 holds, its key and its rows, each a name, the raw value and a `Unit` or None: *Built* with `created_at`, *Stored as*
@@ -433,7 +436,7 @@ symbol or test it read, and changes no file.
   `molecule/view.ts`, `docs/guide/plugins.md` (D7); done when VER-125 (b) in `tests/tier1/gui/test_gui_scenes.py`,
   (j) in `web/tests/views/molecule.test.ts`,
   `test_gui_answers.py` and `tests/gui/views/test_gui_views_others.py` pass. **Executor:** main
-- [ ] 11. `web/plugins/views/map/draw.ts` (D7); done when VER-125 (k) in `web/tests/views/map.test.ts` and
+- [x] 11. `web/plugins/views/map/draw.ts` (D7); done when VER-125 (k) in `web/tests/views/map.test.ts` and
   `tests/gui/views/test_gui_views_map.py` pass.
   **Executor:** main
 - [ ] 12. `gui/web/builds.py`, `gui/workbench/forms.py`, `suites/{molecular,meso,continuum}.py` (D6); done when

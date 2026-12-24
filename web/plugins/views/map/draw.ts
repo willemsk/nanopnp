@@ -112,7 +112,12 @@ type CellsLayer = Extract<Layer, { kind: "cells" }>;
 // Each layer is drawn this far above the one before it, in nm, so lines stand over surfaces.
 const STEP_Z = 0.01;
 const CAMERA_Z = 1000;
-const CONTOUR_OPACITY = 0.6;
+// A contour is a line in the ink over a wider casing in the canvas's ground, in CSS pixels: the two hold at least 9:1 in
+// either theme, so that one of them holds 3:1 against any fill (WB-24, WB-53; WCAG 2.2 1.4.11). A core of one pixel
+// would fall across two and be drawn grey, so each width covers a whole pixel wherever the line falls. vtk.js draws a
+// wide line half a device pixel off its middle, the core and the casing alike.
+const CONTOUR_WIDTH = 2;
+const CASING_WIDTH = 5;
 // A full drawing whose frame takes longer than this, in ms, is too slow to follow a gesture: the
 // software renderer's on a large mesh. Two frames at 60 Hz.
 const SLOW_FRAME_MS = 34;
@@ -286,7 +291,7 @@ export class Drawing extends Staged {
     const before = this.drawn;
     this.drawn = [];
     this.kept = [];
-    // Taken out and put back in the scene's order: a contour is blended over what is drawn before it.
+    // Taken out and put back in the scene's order, in which an edge's blended pixels lie over what is drawn before it.
     for (const each of before) for (const actor of each.actors) stage.renderer.removeActor(actor);
     try {
       scene.head.layers.forEach((layer, index) => {
@@ -359,9 +364,11 @@ export class Drawing extends Staged {
         const fill = layer.kind === "regions" ? fillOf(layer, look) : null;
         if (fill !== null) each.fill?.getProperty().setColor(...fill);
       } else if (layer.kind === "surface") {
-        const contours = each.actors[1];
-        contours?.getProperty().setColor(...look.ink);
-        contours?.getProperty().setLineWidth(devicePixelRatio);
+        const [, casing, core] = each.actors;
+        casing?.getProperty().setColor(...look.background);
+        casing?.getProperty().setLineWidth(CASING_WIDTH * devicePixelRatio);
+        core?.getProperty().setColor(...look.ink);
+        core?.getProperty().setLineWidth(CONTOUR_WIDTH * devicePixelRatio);
       } else if (layer.kind === "grid" && each.tiles !== undefined) {
         const bar = barOf(scene, layer);
         if (bar === null) continue;
@@ -512,9 +519,10 @@ function layerOf(scene: MapScene, from: Reader, layer: Layer, z: number, stage: 
       mapper.setInterpolateScalarsBeforeMapping(true);
       const surface = actorOf(mapper);
       const lines = isolines(points, triangles, values, layer.contours.levels);
-      const contour = linesActor(lifted(lines, z + STEP_Z / 2), lineCells(lines.length / 2, true));
-      contour.getProperty().setOpacity(CONTOUR_OPACITY);
-      return { id: layer.id, actors: [surface, contour], bar: layer.bar, table, values, mapper };
+      const [casing, core] = [z + STEP_Z / 4, z + STEP_Z / 2].map((height) =>
+        linesActor(lifted(lines, height), lineCells(lines.length / 2, true)),
+      );
+      return { id: layer.id, actors: [surface, casing, core], bar: layer.bar, table, values, mapper };
     }
     case "cells": {
       const points = from.points(layer.points);
