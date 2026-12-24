@@ -1927,6 +1927,68 @@ def test_ver121_e_one_out_of_date_answer_reads_its_own_runs_record_alone(
     assert many == {run: 1}
 
 
+def test_ver124_p_the_watch_reads_nothing_while_a_read_works_and_reads_after_it(
+    bench: Bench,
+) -> None:
+    # The pump runs the watch: waiting there for the turn, it held a solve's progress up.
+    runs = bench.model().records()
+    held = outdated.Outdated(bench.opened.later, lambda: bench.project)
+    held.of(bench.project, runs)
+    while STALE_TOPIC in bench.due():
+        pass
+    before = held.of(bench.project, runs)
+    working, done = threading.Event(), threading.Event()
+
+    def read() -> None:
+        with TURN.taken():
+            working.set()
+            done.wait(60.0)
+
+    with ThreadPoolExecutor(1) as pool, _edited(bench, radius_nm=33.0):
+        pool.submit(read)
+        assert working.wait(60.0)
+        assert STALE_TOPIC not in bench.due(), "the watch read a run beside the read that works"
+        assert held._kept[bench.project.root][runs[0]].answer == before[runs[0]]
+        done.set()
+        until(lambda: STALE_TOPIC in bench.due(), "the watch after the read")
+        assert all(each.stale for each in held.of(bench.project, runs).values())
+
+
+def test_ver124_l_a_shared_file_saved_between_two_runs_makes_the_second_read_again(
+    bench: Bench, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The second's answer was made of the content kept from before the save, under the file's new
+    # stamp: the run read as current for good.
+    shared = tmp_path / "shared" / "own.yaml"
+    shared.parent.mkdir()
+    shared.write_text("a: 1\n", encoding="utf-8")
+    runs = [tmp_path / f"run-{count}" for count in (1, 2)]
+    manifest = {"inputs": {"files": {"electrolyte.parameters": {"path": str(shared)}}}}
+    for run in runs:
+        run.mkdir()
+        (run / MANIFEST_FILENAME).write_text(json.dumps(manifest), encoding="utf-8")
+    asked: list[Path] = []
+
+    def saved_between(
+        _: ProjectRuns, given: Iterable[Path], **_read: object
+    ) -> Iterator[tuple[Path, Staleness]]:
+        for run in given:
+            asked.append(run)
+            yield run, Staleness()
+            if len(asked) == 1:
+                shared.write_text("a: 12\n", encoding="utf-8")
+
+    monkeypatch.setattr(ProjectRuns, "each_staleness", saved_between)
+    monkeypatch.setattr(outdated, "READ_S", 60.0)
+    held = outdated.Outdated(bench.opened.later, lambda: bench.project)
+    held.of(bench.project, runs)
+    assert asked == runs
+    held.of(bench.project, runs)
+    assert asked == [*runs, *runs]
+    held.of(bench.project, runs)
+    assert asked == [*runs, *runs]
+
+
 def test_study_side_a_run_is_read_again_where_a_file_beside_the_projects_folders_moves(
     bench: Bench, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import threading
 import time
 from collections.abc import Iterator
@@ -41,27 +42,30 @@ class Turn:
         return bool(getattr(self._mine, "held", False))
 
     @contextmanager
-    def taken(self, *, last: bool = False) -> Iterator[None]:
+    def taken(self, *, last: bool = False, waits: bool = True) -> Iterator[None]:
         """Work in turn; a thread that holds it already goes on.
 
         Parameters
         ----------
         last
             Let every other call that waits go first, for what no one looks at first.
+        waits
+            With false, go on at once, and :attr:`held` says whether the turn was free.
         """
         if self.held:
             yield
             return
         with self._free:
-            if last:
+            if waits and last:
                 self._free.wait_for(self._idle, self._wait_s)
-            else:
+            elif waits:
                 self._waiting += 1
                 try:
                     self._free.wait_for(lambda: not self._busy, self._wait_s)
                 finally:
                     self._waiting -= 1
-            if not self._busy:
+            # A call that did not wait takes no turn from one that does.
+            if not self._busy and (waits or self._waiting == 0):
                 self._busy = self._mine.held = True
         try:
             yield
@@ -76,15 +80,40 @@ class Turn:
         waits at each for work that runs beside it: 0.2 s of its own took 2.8 s. It is made way
         for no longer than the bound, since it may itself wait on another process.
         """
-        call = object()
+        if getattr(self._mine, "call", None) is not None:
+            yield
+            return
+        call = self._mine.call = object()
         with self._free:
             self._beside[call] = time.monotonic()
         try:
             yield
         finally:
+            self._mine.call = None
             with self._free:
                 del self._beside[call]
                 self._free.notify_all()
+
+    @contextmanager
+    def apart(self) -> Iterator[None]:
+        """Wait on another thread's work, which makes way for this one no more meanwhile.
+
+        The turn is given up and not taken again. A call beside it is one again after the wait.
+        """
+        self.give()
+        call: object | None = getattr(self._mine, "call", None)
+        if call is None:
+            yield
+            return
+        with self._free:
+            # As one that began long ago, which nothing waits for.
+            self._beside[call] = -math.inf
+            self._free.notify_all()
+        try:
+            yield
+        finally:
+            with self._free:
+                self._beside[call] = time.monotonic()
 
     def give(self) -> None:
         """Give the turn up, before a long piece of work or a wait on another thread."""

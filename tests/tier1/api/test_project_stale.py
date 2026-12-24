@@ -17,7 +17,7 @@ import yaml
 from nanopnp import Project
 from nanopnp.api.case import Case
 from nanopnp.api.project import runs as project_runs
-from nanopnp.api.project.runs import Staleness
+from nanopnp.api.project.runs import ProjectRuns, Staleness
 from nanopnp.cli import main
 from nanopnp.core.errors import EXIT_OK
 from nanopnp.core.paths import CORRECTIONS_DIR
@@ -262,6 +262,55 @@ def test_ver124_l_runs_compared_together_answer_as_alone_and_read_each_file_once
     again = dict(project.runs.each_staleness(paths.values()))
     assert again == {**alone, paths["own"]: None}, "a run whose files disagree gives no answer"
     assert read["run"] == 1
+
+
+def test_ver124_l_a_study_whose_folder_does_not_read_leaves_the_others_runs_their_answers(
+    copied: Solved, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Raised, one folder's error stopped every list of runs; taken as listed by no study, a
+    # sweep's point reads as out of date by the value its sweep gave it.
+    project = copied.project
+    project.models.set_value("physics", TUBE, BIAS, 0.2)
+    paths = {name: project.root / run for name, run in copied.runs.items()}
+    alone = {name: copied.read(name) for name in paths}
+    sweeps = ProjectRuns.sweeps
+
+    def refused(self: ProjectRuns, study: str) -> tuple[Path, ...]:
+        if study == TUBE:
+            raise PermissionError("no access to the sweeps")
+        return sweeps(self, study)
+
+    monkeypatch.setattr(ProjectRuns, "sweeps", refused)
+    found = dict(project.runs.each_staleness(paths.values()))
+    unlisted = {"at", "off"}
+    assert {name: found[path] for name, path in paths.items()} == {
+        name: None if name in unlisted else answer for name, answer in alone.items()
+    }
+
+
+def test_ver124_l_a_file_that_does_not_open_once_is_opened_again(
+    copied: Solved, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Kept as read while the file stands, a sweep would be in no study until the server restarts.
+    project = copied.project
+    sweeps = project.runs.sweeps(TUBE)
+    impacts = project.models.impacts()
+    assert sweeps and any(each.runs for each in impacts.values())
+    monkeypatch.setattr(project_runs, "_SWEPT", Stamped())
+    monkeypatch.setattr(project_runs, "_MANIFEST_FILES", Stamped())
+    text = Path.read_text
+
+    def refused(self: Path, *args: Any, **given: Any) -> str:  # noqa: ANN401
+        if self.name in ("plan.json", "manifest.json"):
+            raise PermissionError("the file is held open")
+        return text(self, *args, **given)
+
+    with monkeypatch.context() as held:
+        held.setattr(Path, "read_text", refused)
+        assert project.runs.sweeps(TUBE) == ()
+        project.models.impacts()
+    assert project.runs.sweeps(TUBE) == sweeps
+    assert project.models.impacts() == impacts
 
 
 @pytest.mark.parametrize("deleted", [False, True])

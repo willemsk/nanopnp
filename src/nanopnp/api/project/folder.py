@@ -448,10 +448,18 @@ def _first_error(error: Exception) -> str:
 
 
 def _json_object(path: Path) -> dict[str, Any]:
-    # A record a crash cut short names nothing; the clean-up keeps what the others name.
+    try:
+        return _json_opened(path)
+    except OSError:
+        return {}
+
+
+def _json_opened(path: Path) -> dict[str, Any]:
+    # A record a crash cut short names nothing; the clean-up keeps what the others name. One that
+    # does not open raises, so that nothing keeps it as one that names nothing.
     try:
         found = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+    except ValueError:
         return {}
     return found if isinstance(found, dict) else {}
 

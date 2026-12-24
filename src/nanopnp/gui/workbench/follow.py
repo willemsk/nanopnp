@@ -32,7 +32,7 @@ from nanopnp.io.project import (
     SWEEPS_FOLDER,
 )
 from nanopnp.io.results import RESULTS_FILENAME
-from nanopnp.io.runs import RUN_RECORD_FILENAME
+from nanopnp.io.runs import record_stamp
 from nanopnp.io.store import ARTEFACTS, CLEANED
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
@@ -116,11 +116,9 @@ def _read(root: Path) -> Stamps:
         for run in _listed(study.path):
             if run.name[0] == ".":
                 continue
-            try:
-                stat = os.stat(os.path.join(run.path, RUN_RECORD_FILENAME))
-            except OSError:
-                continue
-            found[Path(run.path)] = ("run", stat.st_mtime_ns, stat.st_size)
+            stamp = record_stamp(run.path)
+            if stamp is not None:
+                found[Path(run.path)] = ("run", *stamp[:2])
     for path in sorted((root / SWEEPS_FOLDER).glob("*")):
         if path.is_dir():
             add("sweep", path)

@@ -133,6 +133,35 @@ def test_ver124_r_a_call_beside_the_turn_is_made_way_for_no_longer_than_the_boun
         assert own._quiet(), "the plan goes on beside a call older than the bound"
 
 
+def test_ver124_r_a_plan_goes_on_while_a_call_beside_the_turn_waits_for_it() -> None:
+    # *Run sweep* waited for the plan, and the plan for *Run sweep*, until the bound passed.
+    own, made = Turn(wait_s=BOUND_S), threading.Event()
+
+    def plan() -> None:
+        own.make_way()
+        made.set()
+
+    with ThreadPoolExecutor(2) as pool, own.beside():
+        work = pool.submit(plan)
+        with own.apart():
+            assert made.wait(BOUND_S / 2), "the plan waits for the call that waits for it"
+        work.result(BOUND_S)
+        assert not own._quiet(), "after its wait the call is made way for again"
+
+
+def test_ver124_p_a_call_that_does_not_wait_goes_on_at_once_without_a_turn_that_is_taken() -> None:
+    own, work, done = Turn(wait_s=BOUND_S), threading.Event(), threading.Event()
+    with ThreadPoolExecutor(1) as pool:
+        first = pool.submit(_worker, own, work, done)
+        assert work.wait(BOUND_S)
+        with own.taken(last=True, waits=False):
+            assert not own.held and not first.done()
+        done.set()
+        first.result(BOUND_S)
+    with own.taken(last=True, waits=False):
+        assert own.held
+
+
 def test_ver124_p_a_served_write_looks_at_the_files_in_its_turn_and_runs_beside_it(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

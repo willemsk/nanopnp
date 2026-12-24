@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import threading
 from collections.abc import Callable, Hashable
+from contextlib import nullcontext
 from dataclasses import dataclass, field
 
 from nanopnp.core.errors import EXIT_UNEXPECTED, NanopnpError
@@ -98,10 +99,11 @@ class Behind[T]:
                 threading.Thread(
                     target=self._make, args=(key, work, make), name="nanopnp behind", daemon=True
                 ).start()
-        # A call that does not wait keeps its turn, and the work makes way for the rest of it.
-        if wait_s != 0.0:
-            TURN.give()
-        if not work.ended.wait(wait_s):
+        # A call that does not wait keeps its turn, and the work makes way for the rest of it. One
+        # that waits is not made way for: each would wait for the other until the bound.
+        with nullcontext() if wait_s == 0.0 else TURN.apart():
+            known = work.ended.wait(wait_s)
+        if not known:
             with self._lock:
                 if not work.ended.is_set():
                     work.told = told or work.told

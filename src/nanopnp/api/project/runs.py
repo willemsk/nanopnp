@@ -24,7 +24,7 @@ from nanopnp.api.project.folder import (
     ProjectFolder,
     _body,
     _holds,
-    _json_object,
+    _json_opened,
 )
 from nanopnp.api.reproduce import Reproduction, reproduce
 from nanopnp.core.errors import EXIT_CASE, EXIT_GATE, NanopnpError
@@ -263,8 +263,7 @@ class ProjectRuns:
             sorted(
                 folder
                 for folder in base.iterdir()
-                if (folder / PLAN_FILENAME).is_file()
-                and _SWEPT(folder / PLAN_FILENAME, _swept_by) == study
+                if (folder / PLAN_FILENAME).is_file() and _swept_by(folder / PLAN_FILENAME) == study
             )
         )
 
@@ -517,11 +516,17 @@ class ProjectRuns:
 
         Each run is compared as it is asked for, and all of them with the project as it is at the
         first, whose studies and models are read once. ``read`` reads a run folder's record.
+        A study whose folders do not read leaves the runs that no other study lists with None.
         """
-        listing, now = self._listing(read), _Now(self._folder)
+        (listing, whole), now = self._listing(read), _Now(self._folder)
         for run in runs:
             try:
-                study, member = listing.get(run.resolve(), ("", None))
+                listed = listing.get(run.resolve())
+                if listed is None and not whole:
+                    # Its study, and so its sweep's values, are not known: it is not compared.
+                    yield run, None
+                    continue
+                study, member = listed or ("", None)
                 found = self._staleness(_recorded(self._run_folder(run)), study, member, {}, now)
             except (NanopnpError, OSError, ValueError):
                 yield run, None
@@ -573,23 +578,31 @@ class ProjectRuns:
     ) -> tuple[str, MemberResult | None]:
         # The study that lists the run, and then the point; an empty name where none does.
         run = run.resolve()
-        named = ((study, member) for own, study, member in self._listed(read) if own == run)
-        return next(named, ("", None))
-
-    def _listing(self, read: _ReadRecord) -> dict[Path, tuple[str, MemberResult | None]]:
-        # What :meth:`_listed_by` gives for every run listed.
-        found: dict[Path, tuple[str, MemberResult | None]] = {}
-        for own, study, member in self._listed(read):
-            found.setdefault(own, (study, member))
-        return found
-
-    def _listed(self, read: _ReadRecord) -> Iterator[tuple[Path, str, MemberResult | None]]:
-        # Each run with the study whose own runs, or then whose sweeps' points, list it.
         for study in self._folder.names("study"):
-            for own in self.of(study, read=read):
-                yield own.resolve(), study, None
-            for own, member in self._points(study, read=read).items():
-                yield own, study, member
+            for own, member in self._listed(study, read):
+                if own == run:
+                    return study, member
+        return "", None
+
+    def _listing(
+        self, read: _ReadRecord
+    ) -> tuple[dict[Path, tuple[str, MemberResult | None]], bool]:
+        # What :meth:`_listed_by` gives for every run listed, and whether every study read.
+        found: dict[Path, tuple[str, MemberResult | None]] = {}
+        whole = True
+        for study in self._folder.names("study"):
+            try:
+                for own, member in self._listed(study, read):
+                    found.setdefault(own, (study, member))
+            except (NanopnpError, OSError, ValueError):
+                whole = False
+        return found, whole
+
+    def _listed(self, study: str, read: _ReadRecord) -> Iterator[tuple[Path, MemberResult | None]]:
+        # Each of a study's own runs, and then of its sweeps' points.
+        for own in self.of(study, read=read):
+            yield own.resolve(), None
+        yield from self._points(study, read=read).items()
 
     def _points(self, study: str, *, read: _ReadRecord = held_record) -> dict[Path, MemberResult]:
         # Each run folder a study's sweeps name, with the first point that names it.
@@ -661,7 +674,7 @@ class ProjectRuns:
     def _models_now(self, run: Path, now: _Now) -> dict[ModelKind, str]:
         # The project's models a run recorded, by the names they have now. A run whose files
         # refuse each other still names them.
-        files = _MANIFEST_FILES(run / MANIFEST_FILENAME, _manifest_files)
+        files = _manifest_files(run / MANIFEST_FILENAME)
         found: dict[ModelKind, str] = {}
         for kind in MODEL_KINDS:
             recorded = files.get(f"models.{kind}")
@@ -1042,12 +1055,16 @@ def _written(directory: Path) -> float:
         return 0.0
 
 
-def _swept_by(plan: Path) -> object:
-    return _swept_study(_json_object(plan))
-
-
 # The study of each sweep's plan: a plan of many points is long, and every study asks for it.
 _SWEPT: Stamped[object] = Stamped()
+
+
+def _swept_by(plan: Path) -> object:
+    # A plan that does not open now names no study, and is opened again at the next ask.
+    try:
+        return _SWEPT(plan, lambda path: _swept_study(_json_opened(path)))
+    except OSError:
+        return None
 
 
 def _swept_study(plan: Mapping[str, Any]) -> object:
@@ -1200,12 +1217,20 @@ def _recorded(run: Path) -> _Recorded:
     return _RECORDED(run, _read_recorded)
 
 
-def _manifest_files(manifest: Path) -> dict[str, tuple[Path, str]]:
-    inputs = _json_object(manifest).get("inputs")
+def _read_files(manifest: Path) -> dict[str, tuple[Path, str]]:
+    inputs = _json_opened(manifest).get("inputs")
     return _files(inputs if isinstance(inputs, dict) else {})
 
 
 _MANIFEST_FILES: Stamped[dict[str, tuple[Path, str]]] = Stamped(most=KEPT_RUNS)
+
+
+def _manifest_files(manifest: Path) -> dict[str, tuple[Path, str]]:
+    # One that does not open now names no file, and is opened again at the next ask.
+    try:
+        return _MANIFEST_FILES(manifest, _read_files)
+    except OSError:
+        return {}
 
 
 # The project as the runs of one call are compared with it: each model, study and parameter set
