@@ -606,11 +606,17 @@ class TableWrites(PickWrites):
 
 
 class MoleculeSwitch(_Head):
-    """A toggle button of the molecule's strip: its id, its label and whether it is pressed."""
+    """A toggle button of the molecule's strip: its id, its label and whether it is pressed.
+
+    ``icon`` names one of the strip's own, ``subunit``, a wedge of a ring, or ``clip``, a pair of
+    scissors, beside which the label names the button in its tooltip and to assistive technology.
+    A switch that names none is drawn as its label.
+    """
 
     id: str
     label: str
     on: bool
+    icon: str | None = None
 
 
 class MoleculeKey(_Head):
@@ -2023,8 +2029,8 @@ def molecule(  # noqa: PLR0913 - each part of the scene is a keyword of its own
     ``files`` gives each address the document names by the address, relative to the page, the
     view reads it from; the view swaps each for the file it read. ``pick`` names the write a
     residue clicked is sent to, with ``context`` and its key. ``switches`` are the strip's
-    toggle buttons, each ``{id, label, on}``, whose press is sent to ``switch`` with ``context``,
-    its id and its new state; ``keys`` the key beside the bar, each ``{text, colour}``.
+    toggle buttons, each ``{id, label, on, icon}``, whose press is sent to ``switch`` with
+    ``context``, its id and its new state; ``keys`` the key beside the bar, each ``{text, colour}``.
     The view keeps its camera while ``framing`` and the document's ``camera`` node are unchanged;
     ``axis`` gives the structure's ends along z in Å, cis the high, and ``empty`` the sentence
     shown where there is no structure; ``drop``, ``{write, context, accepts}``, makes that place

@@ -1308,7 +1308,7 @@ def test_ver106_m_the_cut_is_a_plane_through_the_axis_that_drops_the_cameras_hal
     normal = np.asarray(cut["params"]["normal"], dtype=float)
     dropped = -normal if cut["params"].get("invert") else normal
     towards = np.subtract(camera["position"], camera["target"])
-    assert scene["switches"] == [{"id": "cut", "label": "Cut", "on": True}]
+    assert scene["switches"] == [{"id": "cut", "label": "Cut", "on": True, "icon": "clip"}]
     assert cut["params"]["type"] == "plane"
     assert cut["params"]["point"] == [0.0, 0.0, 0.0]
     np.testing.assert_allclose(dropped, towards / np.linalg.norm(towards), atol=1e-12)

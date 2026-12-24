@@ -19,6 +19,7 @@ import type { MoleculeScene } from "../../../src/scenes";
 import type { ViewContext, ViewHandle, WorkbenchApi } from "../../../src/workbench-api";
 import { isPinned, moved, pin, unpin } from "../cameras";
 import { fileName, frame, readout, rules, type StripTool, saveFile, strip } from "../chrome";
+import { isIcon } from "../icons";
 import { sentence } from "../sentence";
 import { Source } from "../source";
 import { reasonOf } from "../words";
@@ -604,17 +605,18 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     keys.hidden = false;
   };
 
-  // The scene's switches: toggle buttons at the strip's end, the strip built again where their ids or labels change.
+  // The scene's switches: toggle buttons at the strip's end, the strip built again where their ids, labels or icons change.
   let switchesKey = "";
   const showSwitches = (given: MoleculeScene["switches"]): void => {
     const listed = given ?? [];
-    const key = JSON.stringify(listed.map((each) => [each.id, each.label]));
+    const key = JSON.stringify(listed.map((each) => [each.id, each.label, each.icon]));
     if (key !== switchesKey) {
       switchesKey = key;
       switchTools = listed.map(
         (each, index): StripTool => ({
           id: each.id,
           label: each.label,
+          ...(isIcon(each.icon) ? { icon: each.icon } : {}),
           pressed: each.on,
           separator: index === 0,
           run: () => {

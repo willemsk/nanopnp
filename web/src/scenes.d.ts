@@ -477,8 +477,11 @@ export interface MoleculeScene {
   picked?: string[];
   /** The bar under the canvas: its title, its ends' texts and its colours from low to high, each `#rrggbb`. */
   bar?: { title: string; low: string; high: string; stops: string[] } | null;
-  /** Toggle buttons of the molecule's strip, each drawn pressed where `on`. */
-  switches?: { id: string; label: string; on: boolean }[] | null;
+  /**
+   * Toggle buttons of the molecule's strip, each drawn pressed where `on`, as the strip's own `icon`, `subunit` or
+   * `clip`, or as its label where it names none.
+   */
+  switches?: { id: string; label: string; on: boolean; icon?: string | null }[] | null;
   /** A key beside the bar: each text in its colour, `#rrggbb`. */
   keys?: { text: string; colour: string }[] | null;
   /** A residue clicked sends `{...context, key}` to `pick`; a switch pressed `{...context, id, on}` to `switch`. */

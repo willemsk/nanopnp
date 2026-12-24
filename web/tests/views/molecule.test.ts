@@ -430,6 +430,32 @@ test("test_ver103_w_top_stands_the_camera_on_the_axis_on_the_cis_side", { tags: 
   expect(Math.abs(distance(camera.position, camera.target) / away - 1)).toBeLessThanOrEqual(1e-9);
 });
 
+test("test_ver125_j_a_switch_is_drawn_as_its_icon_and_as_its_label_where_the_strip_has_no_such_icon", {
+  tags: ["ci"],
+}, async () => {
+  scene().switches = [
+    { id: "one", label: "One subunit", on: true, icon: "subunit" },
+    { id: "cut", label: "Cut", on: false, icon: "clip" },
+    { id: "plain", label: "Plain", on: false },
+    { id: "unknown", label: "Unknown", on: true, icon: "constructor" },
+  ];
+  const view = await molecule();
+  const drawn = scene().switches?.map(({ id }) => {
+    const button = one(view, `[data-switches] button[data-tool='${id}']`);
+    return [
+      button.querySelector("svg.lucide-chart-pie, svg.lucide-scissors")?.classList[1] ?? button.textContent,
+      button.getAttribute("aria-label"),
+      button.getAttribute("aria-pressed"),
+    ];
+  });
+  expect(drawn).toEqual([
+    ["lucide-chart-pie", "One subunit", "true"],
+    ["lucide-scissors", "Cut", "false"],
+    ["Plain", "Plain", "false"],
+    ["Unknown", "Unknown", "true"],
+  ]);
+});
+
 test("test_ver103_w_the_scenes_switches_stand_in_the_tools_one_strip", { tags: ["ci"] }, async () => {
   const view = await molecule();
   const strips = all(view, ".np-views-strip").map((strip) =>

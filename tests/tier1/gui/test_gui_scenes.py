@@ -27,6 +27,7 @@ from nanopnp.gui.workbench.scenes import (
     colours_of,
     field,
     from_plane,
+    molecule,
     plot,
     revolved,
     table,
@@ -474,6 +475,16 @@ def test_scenes_a_grids_value_at_a_point_is_its_quads_and_none_outside_or_clear(
     assert grid.at(2.5, 1.5) is None
     assert grid.at(3.5, 0.0) is None
     assert grid.at(0.5, -1.5) is None
+
+
+def test_ver125_b_a_molecules_switch_carries_the_icon_its_scene_names_and_none_where_none() -> None:
+    # Dropped by the scene, an icon would leave the switch as words with nothing to say why.
+    switches = [
+        {"id": "cut", "label": "Cut", "on": True, "icon": "clip"},
+        {"id": "own", "label": "A plugin's own", "on": False},
+    ]
+    scene = molecule({}, {}, background="theme", switches=switches)
+    assert [each["icon"] for each in scene["switches"]] == ["clip", None]
 
 
 def test_scenes_a_plots_picks_keep_a_key_per_point_and_refuse_a_series_it_lacks() -> None:

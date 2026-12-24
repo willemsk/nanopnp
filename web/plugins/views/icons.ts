@@ -7,6 +7,7 @@ import {
   ArrowDownToLine,
   ArrowUpToLine,
   Box,
+  ChartPie,
   Check,
   ClipboardCopy,
   ClipboardPaste,
@@ -29,6 +30,7 @@ import {
   RotateCcw,
   RotateCw,
   Ruler,
+  Scissors,
   SeparatorVertical,
   Sigma,
   Spline,
@@ -74,6 +76,9 @@ export const ICONS = {
   focus: Focus,
   python: CodeXml,
   notebook: NotebookPen,
+  // A molecule's switches, as its scene names them.
+  subunit: ChartPie,
+  clip: Scissors,
   // An outline's vertex tools, as a map's marks name them.
   "vertex-insert": SquarePlus,
   "vertex-delete": SquareMinus,
@@ -88,3 +93,6 @@ export const ICONS = {
 } as const;
 
 export type IconName = keyof typeof ICONS;
+
+/** Whether the strip draws an icon named `name`, as a plugin's scene may give one it does not. */
+export const isIcon = (name: string | null | undefined): name is IconName => name != null && Object.hasOwn(ICONS, name);

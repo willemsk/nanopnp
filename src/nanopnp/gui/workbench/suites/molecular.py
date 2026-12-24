@@ -418,7 +418,7 @@ class MolecularSide:
                 picked=self.picked(shown, look),
                 bar=self.bar(context, shown, look, layers, colours, positive=positive),
                 pick=f"{NAME}/pick",
-                switches=[{"id": "cut", "label": "Cut", "on": bool(look["clip"])}],
+                switches=[{"id": "cut", "label": "Cut", "on": bool(look["clip"]), "icon": "clip"}],
                 switch=f"{NAME}/switch",
                 context=where,
                 framing=stamp,

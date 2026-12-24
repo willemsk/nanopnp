@@ -390,7 +390,8 @@ places across the aligned frames. Use *Add layer*, *Remove layer*, and *Reset la
 list. Each molecular model keeps one list, saved in the project, which Molecular's and Meso's
 molecule views all draw, and `Ctrl+Z` undoes a change to it. The colours set above the layers
 (*Colour by*, *Background*, and *Charge colours*) apply to one model until the workbench closes.
-Press *Cut* at the end of the molecule's toolbar to cut away the front half of the structure.
+Press *Cut*, the scissors at the end of the molecule's toolbar, to cut away the front half of the
+structure.
 
 ![The Protonation tool of the Molecular suite: the pH, force field and titration beside the pore seen from above, coloured by residue charge, and the table of titratable groups with each group's pKa and charge](img/workbench-molecular.png)
 
@@ -411,8 +412,8 @@ constriction or to a failed check, and the map draws the isolevel's contour each
 isolevel. The *Vertices* table, a tab beside *Residues*, lists every vertex's r and z in nm: type a
 value into a cell, copy the rows with *Copy CSV* under *Export*, or paste rows of r and z (or of the
 vertex's number, r, and z) with `Ctrl+V` to replace the selected run, or the whole outline when
-nothing is selected. Rows that all carry the vertex's number are placed in that order, so a copy of the table
-sorted by r or z pastes back as the outline it came from.
+nothing is selected. Rows that all carry the vertex's number are placed in that order, so a copy of
+the table sorted by r or z pastes back as the outline it came from.
 **Charge map** displays full conservation metrics, adjustable colour-bar percentiles, a 3D charge
 overlay over the structure, and a *One subunit* wedge toggle. A probe placed on its map (click, or
 press `P` and the arrow keys) shows the deposited charge density at that point in e nm⁻³, and

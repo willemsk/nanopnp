@@ -35,7 +35,7 @@
  "topics": ["molecular:model", "molecular:layers", "frame:queue", "frame:store", "frame:settings"],
  "picked": [],
  "bar": null,
- "switches": [{"id": "cut", "label": "Cut", "on": false}],
+ "switches": [{"id": "cut", "label": "Cut", "on": false, "icon": "clip"}],
  "keys": null,
  "writes": {"pick": "molecular/pick", "switch": "molecular/switch"},
  "context": {"root": "/project", "model": "pore"},
