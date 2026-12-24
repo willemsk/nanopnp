@@ -930,6 +930,19 @@ code {
   z-index: 100;
 }
 
+/* React Aria hides an overlay, and the dialog in it, for up to 0.6 s where it expects a touch keyboard to open, by
+   styles of its own on both. It takes a window made smaller as a box gets the focus for such a keyboard, and a press
+   meant for the hidden dialog goes past it and closes it. So a dialog shows as soon as it stands. */
+.np-Overlay,
+.np-Overlay > *,
+.np-DrawerOverlay,
+.np-DrawerOverlay > * {
+  opacity: 1 !important;
+  clip: auto !important;
+  clip-path: none !important;
+  mask-image: none !important;
+}
+
 .np-Palette,
 .np-Sheet,
 .np-Ask {
