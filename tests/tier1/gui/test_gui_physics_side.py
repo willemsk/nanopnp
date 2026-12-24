@@ -115,11 +115,12 @@ def booted(tmp_path_factory: pytest.TempPathFactory) -> Opened:
 def bench(booted: Opened) -> Iterator[Bench]:
     held = Bench(booted)
     location = held.project.path("physics", held.name)
-    text = location.read_text(encoding="utf-8")
+    # By its bytes: text written on Windows ends its lines with CRLF, and a save ends them with LF.
+    before = location.read_bytes()
     inputs = held.project.root / "inputs"
     kept = {path: path.read_bytes() for path in inputs.iterdir()}
     yield held
-    location.write_text(text, encoding="utf-8")
+    location.write_bytes(before)
     held.model().forget()
     # A set cloned or added, or a text saved, is put back: the module shares the project.
     for path in inputs.iterdir():
@@ -826,15 +827,15 @@ def test_ver118_k_names_lists_the_fields_where_the_shown_study_does_not_resolve(
     (study,) = bench.project.items("study")
     bench.set("conditions", field="shown-in", value=study)
     location = _study_file(bench)
-    text = location.read_text(encoding="utf-8")
-    body = yaml.safe_load(text)
+    before = location.read_bytes()
+    body = yaml.safe_load(before)
     body.setdefault("geometry", {}).setdefault("membrane", {})["thickness_nm"] = -1.0
     location.write_text(yaml.safe_dump(body, sort_keys=False), encoding="utf-8")
     try:
         assert bench.side.model(bench.context(), bench.item).resolved() is None
         scene = bench.side.names(bench.context(), bench.name)
     finally:
-        location.write_text(text, encoding="utf-8")
+        location.write_bytes(before)
         bench.set("conditions", field="shown-in", value=None)
     assert isinstance(scene, dict)
     assert scene["columns"] == ["Name", "Library name", "Field", "Unit"]

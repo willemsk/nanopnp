@@ -106,9 +106,10 @@ def booted(tmp_path_factory: pytest.TempPathFactory) -> Opened:
 def bench(booted: Opened) -> Iterator[Bench]:
     held = Bench(booted)
     location = held.project.path("continuum", held.name)
-    text = location.read_text(encoding="utf-8")
+    # By its bytes: text written on Windows ends its lines with CRLF, and a save ends them with LF.
+    before = location.read_bytes()
     yield held
-    location.write_text(text, encoding="utf-8")
+    location.write_bytes(before)
     held.settle()
     held.model().dismiss()
 
