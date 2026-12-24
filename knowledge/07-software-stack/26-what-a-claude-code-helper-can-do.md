@@ -122,6 +122,13 @@ helpers on Haiku 5.5. [verified][^nest]
 - **A list of agent types does not hold in a helper.** Claude Code ignores the types in `Agent(<type>)`
   below the main session, so a helper's instructions say which agent it may start. An agent of another type
   has its own tools, those that the helper's list leaves out included.
+- **A settings hook holds a helper to its agents.** In a fresh session, `.claude/hooks/agents.sh` refused
+  `np-planner` a `general-purpose` agent, and `np-builder` both `np-researcher` and `Explore`, and let the
+  permitted ones start (RUL-p1058-4). [verified][^hook]
+- **A tool that an agent file names may be missing without a word.** There `np-researcher` had `WebSearch`,
+  `WebFetch` and PubMed, but neither Context7 nor Consensus. The connectors' servers had generated names in
+  that session, which is the likely cause. It has no reader for a full text too long to return, and some
+  publishers' pages gave it a captcha. [verified][^hook]
 - **An agent file sets its own cache lifetime.** `cacheTtl: 1h` under `experimental` gives a sub-agent's
   requests the one-hour cache, unless the account runs on usage credits. A write for an hour costs twice
   the base input price, and one for five minutes 1.25 times.
@@ -226,6 +233,8 @@ beside its parent. Probed with three children of one Opus 5.5 session, none of w
 [^nestfresh]: A child session of 24 December 2026 at `867c645`, on Sonnet 5.6 at medium, Claude Code 2.1.358 on the
     cloud host, which read each agent's `.meta.json` and `.jsonl` and sent the figures to its parent. The parent checked
     the surveyors' answer on `usage.py` against the file. `Explore`'s start is from the parent's own transcripts.
+[^hook]: A child session of 24 December 2026 at `2d01ffb`, on Sonnet 5.6 at medium, which sent the refusals' text, each
+    started agent's `.meta.json` fields and the researcher's own account of its tools to its parent.
 [^replay]: The session that planned WP8.16, 24 December 2026, read through `list_events`: each request's cache reads and
     writes, and the `modelUsage` of its last result. The replay writes only each request's new tokens where a wait did
     not expire the cache, and prices Fable 5.2 per million tokens at $10 for a five-minute write, $16 for an hour's,
