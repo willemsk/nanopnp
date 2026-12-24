@@ -127,10 +127,10 @@ IMAGES: tuple[str, ...] = ("density", "mean", "cn_variance", "raw_variance")
 """The pictures Density draws, stage 2's section then stage 3's maps; Outline draws stage 3's."""
 
 IMAGE_BARS: dict[str, tuple[str, str]] = {
-    "density": ("Density, stage 2, fraction of space filled", ""),
-    "mean": ("Mean density, stage 3, fraction of space filled", ""),
-    "cn_variance": ("Cn variance, stage 3, fraction squared", ""),
-    "raw_variance": ("Raw variance, stage 3, fraction squared", ""),
+    "density": ("Density, fraction of space filled", ""),
+    "mean": ("Mean density, fraction of space filled", ""),
+    "cn_variance": ("Cn variance, fraction squared", ""),
+    "raw_variance": ("Raw variance, fraction squared", ""),
 }
 """Each picture's quantity and unit, which its colour bar names. A fraction is said in words in
 the bar's title, and its ends give their numbers alone: beside the bar they would not fit."""
@@ -555,9 +555,7 @@ def _outline_layers(
     elif supplied is not None:
         if outlined:
             layers.append(_polygon("contour", "contour", supplied, "Outline, supplied"))
-        notes.append(
-            "The model supplies its outline (inputs.profile): Density and Outline do not run."
-        )
+        notes.append("The model supplies its outline, so Density and Outline do not run.")
     if not layers and supplied is None:
         built_by = "the outline" if outlined else "the density"
         notes.append(_unbuilt(model, f"Nothing is built yet: build {built_by} to draw it."))
@@ -1482,7 +1480,7 @@ def charge_plane(  # noqa: PLR0913 - each a view's look, keyword alone
                     # A plane within its tolerance is a place, not a warning.
                     "worst" if label in over else "plane",
                     [(extent[0], z_nm), (extent[1], z_nm)],
-                    f"{label.capitalize()}, z = {z_nm:.4g} nm",
+                    f"{label.capitalize()}, z = {z_nm:.4g} nm".replace("-", "\N{MINUS SIGN}"),
                 )
             )
     if picked is not None and picked[1] and layers:

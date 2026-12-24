@@ -735,7 +735,8 @@ def _unapplied(listed: list[object]) -> list[str]:
         row = _mapping(entry)
         lines.append(
             f"{row.get('residue', '?')}, chain {row.get('chain', '?')}: applied "
-            f"{row.get('applied_e', '?')} e, PROPKA's state expects {row.get('expected_e', '?')} e"
+            f"{_signed(row.get('applied_e'))} e, PROPKA's state expects "
+            f"{_signed(row.get('expected_e'))} e"
             f" ({row.get('frames', '?')} frame{'' if row.get('frames') == 1 else 's'})"
         )
     return lines
@@ -772,7 +773,7 @@ def _differences(listed: list[object]) -> list[str]:
 def _signed(value: object) -> str:
     if not isinstance(value, int | float) or isinstance(value, bool):
         return "?"
-    return f"{value:+g}".replace("-", "\N{MINUS SIGN}")
+    return f"{value:+g}".replace("-", "\N{MINUS SIGN}") if value else "0"
 
 
 def _record_rows(table: Mapping[str, Any], *, titrated: bool) -> list[Readout]:

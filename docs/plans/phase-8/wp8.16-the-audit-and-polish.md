@@ -278,13 +278,14 @@ files, and reword. Write a unit as D3 says: `PHYSICS_SHOWN`'s three labels lose 
 writes each of their values with `look.text` and the unit of `fields.py:FIELDS`. Keep a term the glossary defines
 (`gui/web/glossary.py`).
 
-**Item 7.** `plain(text, paths=())` becomes two steps: `uncited(text)`, what `plain` does today, then
-`labelled(text, paths)`. `labelled` puts `label_of(path)` in place of each whole token that is a dotted path of
-`case_fields()`, the longest first, or a dotted path with a list index that `label_of` words; a token joined to a `/`
-or to more words by a point is not whole, so a file's name stays. A path of one word is replaced only where it opens a
-line, before a colon or *is*, and stands in `paths`, which a caller that holds a refusal gives as its `case_paths`.
-`blocked.py:_reason` works on `uncited(refusal.message)`: it picks its line and rewrites the number by the case path,
-then passes that line through `labelled`.
+**Item 7.** Item 3 split `plain` into `uncited(text)`, what `plain` did, and `numbers.py:typeset`, which writes each
+number's minus sign and power of ten as typeset text does; `blocked.py:_reason` works on `uncited` already and
+typesets the line it returns. `plain(text, paths=())` gains the step `labelled(text, paths)` between the two.
+`labelled` puts `label_of(path)` in place of each whole token that is a dotted path of `case_fields()`, the longest
+first, or a dotted path with a list index that `label_of` words; a token joined to a `/` or to more words by a point
+is not whole, so a file's name stays. A path of one word is replaced only where it opens a line, before a colon or
+*is*, and stands in `paths`, which a caller that holds a refusal gives as its `case_paths`. `blocked.py:_reason` picks
+its line and rewrites the number by the case path, then passes that line through `labelled` before `typeset`.
 
 **Item 9.** `StripTool` gains `menu?: StripTool[]`: `strip` draws such a tool as a button with `aria-haspopup="menu"`
 and `aria-expanded`, and its entries in a `role="menu"` list of `role="menuitem"` buttons under it, each with its
@@ -402,10 +403,10 @@ symbol or test it read, and changes no file.
 - [x] 3. The frame's and the shared views' texts (D3); done when `tests/tier1/gui/test_gui_frame_side.py`,
   `test_gui_scenes.py`, `test_gui_settings.py`, `test_gui_answers.py`, `web/tests/frame/`, `web/tests/views/`,
   `tests/gui/frame/`, `tests/gui/views/` and `tests/gui/states/` pass. **Executor:** main
-- [ ] 4. Molecular's, Meso's and Continuum's texts (D3); done when the three suites'
+- [x] 4. Molecular's, Meso's and Continuum's texts (D3); done when the three suites'
   `tests/tier1/gui/test_gui_*_side.py`, `test_gui_answers.py`, `web/tests/suites/{molecular,meso,continuum}*.test.ts`
   and `tests/gui/suites/test_gui_{molecular,meso,continuum}.py` pass. **Executor:** main
-- [ ] 5. Compaction checkpoint. **Executor:** main
+- [x] 5. Compaction checkpoint. **Executor:** main
 - [ ] 6. Physics's, Study's, Analysis's and the Library's texts (D3); done when the four suites'
   `tests/tier1/gui/test_gui_*_side.py`, `test_gui_answers.py`,
   `web/tests/suites/{physics,study,analysis,library}*.test.ts` and

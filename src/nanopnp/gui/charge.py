@@ -213,7 +213,7 @@ class ConservationView:
             z = _number(plane.get(f"{prefix}worst_plane_z_nm"))
             error = plane.get(f"{prefix}worst_relative_error")
             entry = {"relative_error": error, "tolerance": plane.get("tolerance")}
-            location = "" if z is None else f"z = {z:.4g} nm"
+            location = "" if z is None else f"z = {z:.4g} nm".replace("-", "\N{MINUS SIGN}")
             legs.append(_leg(f"worst plane ({side})", entry, location=location))
             if z is not None and math.isfinite(z):
                 planes.append((f"worst plane ({side})", z))

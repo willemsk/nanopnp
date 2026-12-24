@@ -80,9 +80,9 @@ TOOL_STAGES = {
 }
 """The stage each tool of a continuum model builds to."""
 SUPPLIED = {
-    "geometry.pore": "declares an idealised pore (geometry.pore)",
-    "inputs.profile": "supplies its outline (inputs.profile)",
-    "inputs.mesh": "supplies its mesh (inputs.mesh)",
+    "geometry.pore": "declares an idealised pore",
+    "inputs.profile": "supplies its outline",
+    "inputs.mesh": "supplies its mesh",
 }
 """What a model that draws its own pore says of it, by the value that declares it."""
 EDIT_HELD = (

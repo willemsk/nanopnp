@@ -883,7 +883,13 @@ def test_ver107_g_conservation_leads_the_form_and_says_each_leg_and_figure(
     ]
     titled = [each["title"] for each in sections if each["title"] is not None]
     assert titled[0] == "Conservation"
-    assert [name for name, _ in legs] == [leg.name for leg in view.legs]
+    assert [name for name, _ in legs] == [
+        "Lattice against the net charge",
+        "Mesh against the lattice",
+        "Mesh against a finer quadrature",
+        "Worst plane (lattice)",
+        "Worst plane (mesh)",
+    ]
     for identifier, expected in (("legs", legs), ("figures", figures)):
         rows = _table(sections, identifier)["rows"]
         assert [(each["label"], each["lines"]) for each in rows] == expected

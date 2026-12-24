@@ -235,7 +235,7 @@ CHECKS: tuple[tuple[str, str, _Check], ...] = (
             _say(
                 lambda f: (
                     f"Under C{f.count('n')} the chains stand {f.deg('nominal_deg')} apart. One "
-                    f"gap is {f.deg('gap_deg')}, {f.deg('error_deg')} away from it; at most "
+                    f"gap is {f.deg('gap_deg')}, {f.deg('error_deg')} away from it. At most "
                     f"{f.deg('limit_deg')} is allowed."
                 ),
                 "Choose the chains of one ring of the pore, in their order round the axis, and "
@@ -412,8 +412,8 @@ CHECKS: tuple[tuple[str, str, _Check], ...] = (
             _say(
                 lambda f: (
                     f"Above the isolevel the map forms {f.count('parts')} pieces, not one. The "
-                    f"largest covers {f.area('body_area_nm2')}; the next, at {f.at()}, "
-                    f"{f.area('part_area_nm2')}."
+                    f"largest covers {f.area('body_area_nm2')}. The next, at {f.at()}, "
+                    f"covers {f.area('part_area_nm2')}."
                 ),
                 "Make the isolevel smaller, so that the pieces join, and build again.",
             ),
