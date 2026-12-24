@@ -15,7 +15,7 @@ from nanopnp.core.quantities import DISPLAY, ion_label
 from nanopnp.core.quantities import quantity as catalogued
 from nanopnp.gui.geometry import lookup_table
 from nanopnp.gui.web.chart import Axis, Chart, Panel, Series
-from nanopnp.gui.web.numbers import Style, science, shown
+from nanopnp.gui.web.numbers import Style, science, shown, typeset
 from nanopnp.gui.web.plane import Plane
 from nanopnp.gui.workbench.interface import Arrays, Look
 from nanopnp.gui.workbench.scenes import (
@@ -627,6 +627,21 @@ def test_a_number_is_written_with_the_true_minus_and_its_power_of_ten_raised(
     # A hyphen-minus reads as a dash in the workbench's type, and 1.02e-16 as code: each says
     # the number wrongly to the eye, in either style.
     assert shown(value, unit, figures=3, style=style) == expected
+
+
+@pytest.mark.parametrize(
+    ("said", "read"),
+    [
+        ("(r, z) = (1.94, -7.44) nm", "(r, z) = (1.94, \u22127.44) nm"),
+        ("at 2.28e-07.", "at 2.28\u2009\u00d7\u200910\u207b\u2077."),
+        ("GLU 60-64, 2026-12-24, pore-2", "GLU 60-64, 2026-12-24, pore-2"),
+        ("hash 12e4567890ab, folder a/-1", "hash 12e4567890ab, folder a/-1"),
+    ],
+)
+def test_a_messages_numbers_are_typeset_and_its_ranges_dates_and_hashes_kept(
+    said: str, read: str
+) -> None:
+    assert typeset(said) == read
 
 
 def test_a_conservation_leg_keeps_its_mantissas_figures() -> None:

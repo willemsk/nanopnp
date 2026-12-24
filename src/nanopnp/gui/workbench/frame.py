@@ -303,6 +303,7 @@ class SettingView(BaseModel):
     choices: dict[str, str] | None
     terms: list[str]
     keywords: list[str]
+    unit: str | None = None
     held: str | None = None
 
 
@@ -782,6 +783,7 @@ class FrameSide:
                 else dict(each.choices),
                 terms=list(each.terms),
                 keywords=list(each.keywords),
+                unit=each.unit,
                 held=_setting_held(each.id),
             ).model_dump(mode="json")
             for each in settings.SETTINGS.values()

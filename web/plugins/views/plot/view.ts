@@ -541,7 +541,7 @@ const shown = (value: number): number => Number(value.toPrecision(6));
 
 /** The chart's keys, said in its title. */
 const CHART_KEYS =
-  "A drag zooms to a box, Shift and a drag pans, a double click fits. Arrows choose a point: left and right along a curve, up and down between curves; + and − zoom about it, 0 fits";
+  "A drag zooms to a box, Shift and a drag pans, a double click fits. Arrows choose a point: left and right along a curve, up and down between curves. + and − zoom about it, 0 fits";
 
 /** The key that picks, said in the title and the description of a chart whose points pick. */
 const PICK_KEYS = "Enter picks the point chosen, as a click does.";
@@ -955,7 +955,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       kind: "number",
       value: range === null ? null : shown(range[end]),
       changed: over.ranges[each.key] === undefined ? undefined : "value",
-      help: "The range the plot shows along this axis; a zoom, a pan and the wheel set it too.",
+      help: "The range the plot shows along this axis. A zoom, a pan and the wheel set it too.",
       set: (value) => setEnd(end, plainNumber(value)),
       reset: () => {
         delete over.ranges[each.key];
@@ -1013,7 +1013,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
               kind: "toggle",
               value: !entry.ids.every((id) => over.hidden.has(id)),
               default: true,
-              help: "Show the series in the plot; its key's entry, clicked, hides it too.",
+              help: "Show the series in the plot. A click on its entry in the key hides it too.",
               set: (value) => {
                 for (const id of entry.ids) {
                   if (value === true) over.hidden.delete(id);

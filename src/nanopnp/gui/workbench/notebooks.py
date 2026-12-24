@@ -47,7 +47,7 @@ _POLL_S = 0.1
 
 
 MARIMO_MISSING = (
-    "Open in Marimo needs the 'notebook' extra: 'marimo' is not installed. Install the extras "
+    "Open in Marimo needs the notebook extra: marimo is not installed. Install the extras "
     "with `uv sync --all-extras`."
 )
 """Why *Open in Marimo* is refused where Marimo is not installed."""

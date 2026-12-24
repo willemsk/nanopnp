@@ -221,7 +221,7 @@ const RULES = `
 
 let tables = 0;
 
-const KEYS = "Up and down arrows, Home and End move between the rows; Enter picks the row.";
+const KEYS = "Up and down arrows, Home and End move between the rows. Enter picks the row.";
 const OPEN_KEYS = " Right and left arrows show and hide a row's own rows.";
 
 const GRIP_KEYS =
@@ -589,7 +589,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   const hint = document.createElement("p");
   hint.id = `np-views-table-hint-${tables}`;
   hint.hidden = true;
-  hint.textContent = "Enter writes the number typed; Escape gives back the number read.";
+  hint.textContent = "Enter writes the number typed. Escape gives back the number read.";
   const refusal = document.createElement("p");
   refusal.id = `np-views-table-refusal-${tables}`;
   refusal.hidden = true;

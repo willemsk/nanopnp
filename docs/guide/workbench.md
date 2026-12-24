@@ -197,7 +197,7 @@ project's stored results take, and how much of that the project's runs and the o
 use. *Remove the unused results…* deletes every stored result that no run, sweep, or open window
 uses; *Remove every result…* deletes them all, and a later run computes again whatever it needs.
 Both buttons always ask first, even if you turned off *Ask before resetting or quitting*, and an
-undo does not bring the results back. The *Store size cap (GB)* setting in the same section removes
+undo does not bring the results back. The *Store size cap* setting in the same section removes
 the least recently used results that no run uses once the store grows past it.
 
 If another program or a second window cleans the store, such as a script that calls

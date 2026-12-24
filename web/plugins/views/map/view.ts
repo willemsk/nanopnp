@@ -144,8 +144,8 @@ function keysOf(writes: Marks["writes"]): string {
 // What a click and a drag do with each of the strip's modes; with none pressed, a drag on the plane
 // pans and one on a mark moves it, and a click picks.
 const SAID: Record<Tool, string> = {
-  select: "A drag pans or moves a mark; a click picks.",
-  pan: "A drag moves the map; a click centres it there.",
+  select: "A drag pans or moves a mark. A click picks.",
+  pan: "A drag moves the map. A click centres it there.",
   probe: "A click places a probe.",
   cut: "A click places a cut along z.",
   ruler: "A click sets the ruler's first end, the next its second.",
@@ -812,7 +812,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
         if (!holding && (count < before || gone >= count)) {
           line.set(
             count > 0 && count < before
-              ? `Vertex ${gone + 1} deleted; no vertex is chosen. ${hintOf(found.writes)}`
+              ? `Vertex ${gone + 1} deleted. No vertex is chosen. ${hintOf(found.writes)}`
               : hintOf(found.writes),
           );
         }

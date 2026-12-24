@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import math
+import re
 from collections.abc import Mapping
 from typing import Literal
 
-__all__ = ["MINUS", "Style", "science", "shown", "size_text"]
+__all__ = ["MINUS", "Style", "science", "shown", "size_text", "typeset"]
 
 Style = Literal["prefixes", "powers"]
 
@@ -57,6 +58,17 @@ def science(value: float, figures: int = 3) -> str:
         return "0"
     mantissa, exponent = f"{value:.{figures - 1}e}".split("e")
     return _raised(mantissa, int(exponent))
+
+
+# A number a library message writes with an exponent, as 2.5e-07, and a sign before a number: not
+# the hyphen inside a word, a range, a date or a path.
+_EXPONENT = re.compile(r"(?<![\w.])(\d+(?:\.\d+)?)[eE]([-+]\d+)(?![\w.-]*\w)")
+_SIGN = re.compile(r"(?<![\w.)\]/\\-])-(?=\d)")
+
+
+def typeset(text: str) -> str:
+    """Return a message with each number's minus sign and power of ten typeset."""
+    return _SIGN.sub(MINUS, _EXPONENT.sub(lambda found: _raised(found[1], int(found[2])), text))
 
 
 def _figures(value: float, figures: int) -> str:

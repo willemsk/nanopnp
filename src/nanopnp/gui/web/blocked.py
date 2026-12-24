@@ -8,8 +8,9 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from nanopnp.gui.web.changes import unit_of
-from nanopnp.gui.web.fields import label_of, plain
+from nanopnp.gui.web.fields import label_of, uncited
 from nanopnp.gui.web.misread import misread_at
+from nanopnp.gui.web.numbers import typeset
 from nanopnp.gui.web.study import (
     StudyModel,
     model_outside,
@@ -150,12 +151,12 @@ def _placed(model: StudyModel, path: str) -> _Place:
 # The refusal's own sentence of the value, its case path said as the field's label and the number
 # as the workbench writes it; the document's head and the file, which the field's link shows, left.
 def _reason(refusal: Refusal, path: str | None, number: Callable[[float, str], str] | None) -> str:
-    lines = [line.strip() for line in plain(refusal.message).splitlines() if line.strip()]
+    lines = [line.strip() for line in uncited(refusal.message).splitlines() if line.strip()]
     lines = [re.sub(r"\s*\[from [^\]]*\]$", "", line) for line in lines]
     lines = [line.removeprefix("<document>: ") for line in lines]
     if path is None:
         kept = [line for line in lines if not _HEAD.search(line)]
-        return kept[0] if kept else (lines[0] if lines else "A check refused it.")
+        return typeset(kept[0] if kept else (lines[0] if lines else "A check refused it."))
     line = next((line for line in lines if line.startswith(path)), None)
     if line is None:
         line = next((line for line in lines if path in line), lines[0] if lines else "")
@@ -165,7 +166,7 @@ def _reason(refusal: Refusal, path: str | None, number: Callable[[float, str], s
         if found is not None:
             value = number(float(found[1]), unit_of(path) or "")
             line = f"{label} is {value}{line[found.end() :]}"
-    return line.replace(path, label)
+    return typeset(line.replace(path, label))
 
 
 _HEAD = re.compile(r"\d+ problems? in the case document$")

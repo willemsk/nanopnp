@@ -841,18 +841,18 @@ const WORKSPACE: Command[] = [
     label: "Split right",
     enabled: () => workspace.canSplit(),
     keys: ["Accel \\"],
-    run: () => refuse(workspace.split("right"), "the active view is alone in its area"),
+    run: () => refuse(workspace.split("right"), "The active view is alone in its area."),
   },
   {
     id: "workspace:split-down",
     label: "Split down",
     enabled: () => workspace.canSplit(),
-    run: () => refuse(workspace.split("down"), "the active view is alone in its area"),
+    run: () => refuse(workspace.split("down"), "The active view is alone in its area."),
   },
   {
     id: "workspace:move-to-next",
     label: "Move view to next area",
-    run: () => refuse(workspace.moveToNext(), "the workspace has one area"),
+    run: () => refuse(workspace.moveToNext(), "The workspace has one area."),
   },
   {
     id: "workspace:close-view",
@@ -861,7 +861,7 @@ const WORKSPACE: Command[] = [
     enabled: () => workspace.canClose(),
     keys: ["Accel Alt W"],
     run: () => {
-      refuse(workspace.closeActive(), "no view is active");
+      refuse(workspace.closeActive(), "No view is active.");
       // The last view closed leaves no tab: the focus goes to the suite's button, never to the page.
       if (document.activeElement === document.body) {
         document.querySelector<HTMLElement>("[data-region='suites'] [aria-current='page']")?.focus();
@@ -873,17 +873,17 @@ const WORKSPACE: Command[] = [
     label: "Next area",
     enabled: () => workspace.areaCount() > 1,
     keys: ["Accel Alt G"],
-    run: () => refuse(workspace.nextGroup(), "the workspace has one area"),
+    run: () => refuse(workspace.nextGroup(), "The workspace has one area."),
   },
   {
     id: "workspace:maximise",
     label: "Maximise or restore area",
-    run: () => refuse(workspace.maximise(), "the workspace has one area"),
+    run: () => refuse(workspace.maximise(), "The workspace has one area."),
   },
   {
     id: "workspace:close-others",
     label: "Close other views",
-    run: () => refuse(workspace.closeOthers(), "the active view is alone in its area"),
+    run: () => refuse(workspace.closeOthers(), "The active view is alone in its area."),
   },
   ...(
     [
@@ -894,7 +894,7 @@ const WORKSPACE: Command[] = [
     ([word, sign]): Command => ({
       id: `workspace:${word}-area`,
       label: `${word === "grow" ? "Grow" : "Shrink"} active area`,
-      run: () => refuse(workspace.growActive(sign * SIZE_STEP), "the active view's area fills the view area"),
+      run: () => refuse(workspace.growActive(sign * SIZE_STEP), "The active view's area fills the view area."),
     }),
   ),
   {
@@ -905,7 +905,7 @@ const WORKSPACE: Command[] = [
       store.askFirst({
         asked: args?.asked === true,
         title: "Reset layout?",
-        text: "This suite's default views and pane sizes come back; its other views close.",
+        text: "This suite's default views and pane sizes come back. Its other views close.",
         action: "Reset layout",
         run: () => {
           workspace.closeAll();

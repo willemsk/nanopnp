@@ -74,6 +74,8 @@ class Setting:
         When a change takes effect: ``at once``, at the ``next run`` or at the ``next start``.
     terms
         The ids of the glossary's terms the description uses, which the workbench marks.
+    unit
+        The unit of a number, written at the right of its box.
     """
 
     id: str
@@ -87,6 +89,7 @@ class Setting:
     choices: Mapping[str, str] | None = None
     applies: Applies = "at once"
     terms: tuple[str, ...] = ()
+    unit: str | None = None
 
     def validate(self, value: object) -> JsonValue:
         """Return ``value`` checked against the setting; ValidationError where it is not one."""
@@ -360,12 +363,13 @@ register(
     Setting(
         "store_cap_gb",
         "runs",
-        "Store size cap (GB)",
+        "Store size cap",
         "Above it, the store removes unused results, oldest first. Blank for no cap.",
         ("store", "disk", "cache", "storage", "limit", "clean"),
         "both",
         None,
         TypeAdapter(Annotated[float, Field(ge=0.5, le=10_000)] | None),
+        unit="GB",
         applies="next run",
         terms=("store",),
     )
@@ -417,7 +421,7 @@ register(
         "significant_figures",
         "numbers",
         "Significant figures",
-        "For display; stored values keep every figure.",
+        "For display. Stored values keep every figure.",
         ("digits", "precision", "figures", "numbers"),
         "both",
         4,
