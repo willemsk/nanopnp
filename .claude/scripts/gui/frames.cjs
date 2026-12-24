@@ -56,7 +56,8 @@
 //   pages, then 20 changes, each to the frame after the view's next draw. `change`, where the screen has one,
 //   is `{prepare, step}`, its `{n}` the change's number plus `from`. A screen makes fewer where its opens, or its
 //   changes, have gone on for 5 minutes, and stops at a draw that takes longer. `restore` puts back what the
-//   changes wrote.
+//   changes wrote. Its lines are the targets of RUL-8.15-4: a page ready in 10 s, a screen open in 3 s and a change
+//   answered in 1 s.
 //
 // CommonJS: Playwright is installed globally and found through NODE_PATH.
 
@@ -850,7 +851,8 @@ const BIG_WAIT_MS = 300000;
 // The longest a page of the big project may take to start: a page that never starts measures nothing.
 const BIG_START_MS = 1200000;
 const CHANGES = 20;
-const BIG_LINES = { open_ms: 5000, change_ms: 200 };
+// The targets of RUL-8.15-4, which gate nothing.
+const BIG_LINES = { ready_ms: 10000, open_ms: 3000, change_ms: 1000 };
 
 // A step with `{n}` in its texts replaced by `n`.
 const numbered = (step, n) => JSON.parse(JSON.stringify(step).replaceAll("{n}", String(n)));
@@ -860,7 +862,7 @@ async function viewsBig(browser, spec, pages, errors) {
   for (const screen of spec.measures.screens) {
     const measured = await bigScreen(browser, spec, screen, pages, errors);
     found[screen.id] = measured;
-    // Said as it is measured: the whole mark may take over an hour.
+    // Said as it is measured: a slow project may hold the whole mark for over an hour.
     console.error(`frames: big: ${screen.id}: opens ${measured.opens_ms.join(", ")} ms, ${measured.changes_ms?.length ?? 0} changes${measured.stopped === null ? "" : `, stopped: ${measured.stopped}`}`);
   }
   return { wait_ms: BIG_WAIT_MS, lines_ms: BIG_LINES, screens: found };
@@ -917,7 +919,7 @@ async function bigScreen(browser, spec, screen, pages, errors) {
   return {
     opens_ms: opens, first_open_ms: opens[0] ?? null, open: lined(opens, BIG_LINES.open_ms),
     ...(screen.change === undefined ? {} : { change: lined(changes, BIG_LINES.change_ms), changes_ms: changes }),
-    starts, stopped,
+    starts, ready: lined(starts.map((start) => start.ready_ms), BIG_LINES.ready_ms), stopped,
   };
 }
 
@@ -973,7 +975,7 @@ async function viewsMain(argv) {
   if (result.bytes?.error) say("bytes", result.bytes.error);
   for (const s of result.bytes?.steps ?? []) say(`bytes: ${s.id}`, `${s.bytes} bytes, ${s.again_bytes} sent again, ${s.scene_reads} scene read(s)${s.met ? "" : "  MISS"}`);
   if (result.cold) say("cold", result.cold.error ?? `ready in ${result.cold.start.ready_ms} ms; ${Object.entries(result.cold.views).map(([id, v]) => `${id} ${JSON.stringify(v.drawn_ms)}`).join("; ")}`);
-  for (const [id, r] of Object.entries(result.big?.screens ?? {})) say(`big: ${id}`, `opens ${r.opens_ms.join(", ")} ms${r.change === undefined ? "" : `; ${r.change.count} changes ${said(r.change)}`}${r.stopped === null ? "" : `; ${r.stopped}`}`);
+  for (const [id, r] of Object.entries(result.big?.screens ?? {})) say(`big: ${id}`, `opens ${r.opens_ms.join(", ")} ms${r.change === undefined ? "" : `; ${r.change.count} changes ${said(r.change)}`}${r.stopped === null ? "" : `; ${r.stopped}`}${[r.ready, r.open, r.change].every((x) => x === undefined || x.met) ? "" : "  MISS"}`);
   if (result.big?.error) say("big", result.big.error);
   if (errors.length) say("page errors", `${errors.length}: ${errors[0]}`);
 }

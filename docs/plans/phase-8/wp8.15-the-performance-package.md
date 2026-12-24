@@ -315,13 +315,13 @@ time and with the page's own reads. The page was ready 109 to 281 s after its fi
 | 6 | `analysis/tree` reads each plan once a study and once a run entry, each run's record four times, and each manifest for its deviations | 4.6 s a read | Each kept while its file stands (6e) |
 | 7 | Reads at once hand the interpreter's lock to each other at each file they open: found once causes 1 to 6 were fixed | Seven reads of a selection take 7.2 s and 9 s of processor together, 2.2 s one after another; 37 s for the map beside a plan | A read waits its turn, for at most 2 s, and a plan makes way before each point (6g) |
 
-After items 6b to 6g, on the same project and machine ([the audit](../../design/audit/wp8.15.json), `after.study.big`;
-no solve runs and no stabilisation applies): the page is ready 4.7 s after a fresh start, where it took 110 to 209 s;
-*Runs* opens in 1.0 s (5.4), its sweep in 0.4 s (7.2) and answers in 0.4 s (10.9), and the project map opens in 0.6 s
-(4.8) and answers in 0.8 s (25.1), each a median. *Points* opens in 27 to 28 s where its plan is not kept, and in
-0.2 s where it is; before, it did not open within 300 s. A typed seed is answered in 27 s. What is left of *Points* is the
-plan and its forecast, 21 s with nothing beside them, which check, resolve and hash each of 5,000 new points: no kept
-answer shortens a new sample. Its targets need the rows shown before the forecast is known, which was put to the author.
+After items 6b to 6g, on the same project and machine (no solve runs and no stabilisation applies): the page is ready
+4.7 s after a fresh start, where it took 110 to 209 s; *Runs* opens in 1.0 s (5.4), its sweep in 0.4 s (7.2) and
+answers in 0.4 s (10.9), and the project map opens in 0.6 s (4.8) and answers in 0.8 s (25.1), each a median. *Points*
+opens in 27 to 28 s where its plan is not kept, and in 0.2 s where it is; before, it did not open within 300 s. A
+typed seed is answered in 27 s. What is left of *Points* is the plan and its forecast, 21 s with nothing beside them,
+which check, resolve and hash each of 5,000 new points: no kept answer shortens a new sample. Its targets need the
+rows shown before the forecast is known, which was put to the author.
 
 > **Outcome — *Points* answers before its plan is known (item 6h).** "Rows first, the forecast after (Recommended)" was
 > taken by the carrying session under the author's delegation, not picked by the author
@@ -331,6 +331,14 @@ answer shortens a new sample. Its targets need the rows shown before the forecas
 > change in 1.2 s, and in 0.7 s once it is. The work beside the page showed cause 8: the look at the
 > project's files each second, 0.2 s of its own, took 2.8 s beside a plan, since it hands the interpreter's lock over
 > at each of 1,000 files, and a write waited for it. A plan now makes way for it and for a write too.
+
+> **Outcome — the big project meets every target but one, at the 95th percentile (item 12).** Measured whole on the
+> landed page ([the audit](../../design/audit/wp8.15.json), `after.study.big`), median and 95th percentile: *Runs* opens
+> in 468 and 1,580 ms; Sweep opens in 365 and 623 ms and answers in 329 and 592; the project map opens in 535 and 545 ms
+> and answers in 895 and 1,063; *Points* opens in 396 and 665 ms and answers in 596 and 810. The page is ready in 1.7 to
+> 5.6 s. The map's change is over 1 s where the read of the marks had begun before the map's
+> ([REV-8.15-2](../../project/review/REV-8.15-2.md), WP8.16's). `frames.cjs` now holds `big` to RUL-8.15-4's targets, at
+> both the median and the 95th percentile; it held it to RUL-8.15-1's two numbers until then.
 
 ### Implementation details
 
@@ -375,7 +383,7 @@ answer shortens a new sample. Its targets need the rows shown before the forecas
 | `redraw` | On Meso's Charge map of `pore`, 23 clicks at `measures.redraw.points`, each from the click to the frame after the map's next draw; beside it `whole`, to the map's last draw, its marks and its scene both read, and the molecule's next frame; the first three dropped | Median and 95th percentile within 200 ms; in software it is reported |
 | `cold` | Per states file, on a freshly started server: the page's start, then each entry of `measures.cold` on a fresh page, a tool or a node opened and the time to the frame after each of its views' first draw, and each read's duration | Reported (D8) |
 | `control` | On `about:blank` with a `div` whose text each `pointermove` and `wheel` rewrites: C2's 60 moves and 40 wheel steps, each from the event to the next frame | Reported; it sets whether the zoom gates (D10) |
-| `big` | For each screen of the measures' `screens` (*Runs*, its long sweep unfolded, the project map, *Points*): five opens on fresh pages, then 20 changes (a point's row picked, a study of the map selected, the sample's seed typed), each to the frame after the view's next draw. A screen makes fewer once its opens, or its changes, have gone on for 5 minutes, and stops at a draw that takes longer, which it reports | Reported (D8) |
+| `big` | For each screen of the measures' `screens` (*Runs*, its long sweep unfolded, the project map, *Points*): five opens on fresh pages, then 20 changes (a point's row picked, a study of the map selected, the sample's seed typed), each to the frame after the view's next draw. A screen makes fewer once its opens, or its changes, have gone on for 5 minutes, and stops at a draw that takes longer, which it reports | Reported beside D13's targets (D8) |
 
 `docs/design/audit/wp8.15.json` holds `about`, `before` (item 2), `after` (item 12), each a map from the states
 file's name to its marks, `big`, `cold` and `faults_fixed`. `wp8.15-t4.json` holds the card's `renderer`, `control`,
@@ -572,7 +580,7 @@ Part 2, what the page draws and holds.
 
 Part 3, the marks whole, the card and the records.
 
-- [ ] 12. The marks in software (D8, D9): `render_workbench.py --frames` over the six states files, `--kit --only
+- [x] 12. The marks in software (D8, D9): `render_workbench.py --frames` over the six states files, `--kit --only
   p1,p3` over those that name the two marks, and `bytes`, `redraw`, `cold` and `big`, into
   `docs/design/audit/wp8.15.json`'s `after`; hand back `RUN` for `fixture.sh` where no fixture lies; a miss of criterion 6 or 16 is fixed here or put to the author; a first
   read over D8's 5 s, or a screen of `big` over one of D13's targets, gets its `docs/project/review/REV-8.15-<k>.md`, owned by WP8.16; done when the code and
