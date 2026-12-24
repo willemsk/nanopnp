@@ -29,7 +29,7 @@ item that requires a decision.
 
 ### 3. Survey the codebase and put the decisions to the author
 
-1. Produce a survey (following *Models and executors* in the core) of the codebase that Phase `n`
+1. Produce a survey (following *Surveys* in the core) of the codebase that Phase `n`
    builds on. Cover what already exists, what is currently rejected with the name of a later phase,
    and which seams can accept what Phase `n` needs. From that survey, write the **"true of the
    codebase today"** list yourself, containing roughly five facts, each citing its file and

@@ -8,7 +8,7 @@
 2. Read `knowledge/index.md`, then the sections of the knowledge files this package touches. Read `.claude/rules/physics-numerics.md`, `.claude/rules/python.md`, and `.claude/rules/tests.md` yourself, so that the plan obeys them.
 3. Read `SPECIFICATION.md` §8.1, the sections the package implements, and its Appendix A rows. Collect the `FR-`, `QR-`, `CON-`, `PHY-`, `NUM-`, `VER-`, `VAL-`, and `RSK-` identifiers it discharges, the `IF-` interfaces it satisfies, the `ADR-` records that constrain it, and any open `OPN-` items in its area (closing one needs a specification edit; an unresolved one belongs in `### Open questions`).
 4. Read the package's scope, phase decisions, and verification rows (for a standalone package, the author's request and the open packages' plans that it could overlap), following a dependency's link only if it constrains this package. Repair an absent or stale brief from the phase and WP headings.
-5. Survey the code this package builds on (*Models and executors* in the core): what exists, which empty package reserves a slot, and which seams accept the arguments you need.
+5. Survey the code this package builds on (*Surveys* in the core): what exists, which empty package reserves a slot, and which seams accept the arguments you need.
 6. Check every library API the plan names against its current documentation with Context7.
 
 ## Grounding the plan
