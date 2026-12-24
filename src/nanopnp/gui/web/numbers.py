@@ -7,9 +7,22 @@ import re
 from collections.abc import Mapping
 from typing import Literal
 
-__all__ = ["MINUS", "Style", "known", "science", "shown", "size_text", "typeset"]
+from nanopnp.core.quantities import in_si
+
+__all__ = [
+    "MINUS",
+    "Style",
+    "Units",
+    "known",
+    "science",
+    "shown",
+    "si_unit",
+    "size_text",
+    "typeset",
+]
 
 Style = Literal["prefixes", "powers"]
+Units = Literal["natural", "si"]
 
 # A prefixable unit of the case schema: its symbol unprefixed, and the factor from the field's unit.
 _BASE: dict[str, tuple[str, float]] = {
@@ -27,6 +40,16 @@ _SYMBOL: dict[str, str] = {
     "coulomb / meter ** 2": "C m⁻²",
     "dimensionless": "",
 }
+# The units that change under SI: each name the case schema or the workbench gives one, as the
+# library's catalogue writes it, and the SI unit as the workbench writes it.
+_CATALOGUE: dict[str, str] = {
+    "molar": "M",
+    "M": "M",
+    "elementary_charge": "e",
+    "e": "e",
+    "e nm⁻³": "e/nm³",
+}
+_WRITTEN: dict[str, str] = {"mol/m³": "mol m⁻³", "C": "C", "C/m³": "C m⁻³"}
 _GAP = "\u202f"
 """The narrow no-break space between a number and its unit."""
 _CLOSE = frozenset({"°", "\u2032", "\u2033"})
@@ -89,6 +112,15 @@ def _power(value: float, figures: int) -> str:
     if "." in mantissa:
         mantissa = mantissa.rstrip("0").rstrip(".")
     return _raised(mantissa, int(exponent))
+
+
+def si_unit(unit: str) -> tuple[str, float] | None:
+    """Return the SI unit of a unit that is not SI, as the workbench writes it, and the factor.
+
+    ``unit`` is named as the case schema or the workbench names it; None for one that is SI.
+    """
+    found = in_si(_CATALOGUE.get(unit, unit))
+    return None if found is None else (_WRITTEN[found[0]], found[1])
 
 
 def known(unit: str) -> bool:

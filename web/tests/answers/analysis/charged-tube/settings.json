@@ -289,6 +289,23 @@
   "held": null
  },
  {
+  "id": "units",
+  "section": "numbers",
+  "section_title": "Units and numbers",
+  "title": "Units",
+  "description": "For display and typing. Stored values keep their units.",
+  "scope": "both",
+  "applies": "at once",
+  "default": "natural",
+  "value": "natural",
+  "source": "default",
+  "choices": {"natural": "Natural (0.15 M, −12 e)", "si": "SI (150 mol m⁻³, −1.92 aC)"},
+  "terms": [],
+  "keywords": ["units", "natural", "si", "molar", "coulomb", "concentration", "charge", "numbers"],
+  "unit": null,
+  "held": null
+ },
+ {
   "id": "fetch_structures",
   "section": "network",
   "section_title": "Network",

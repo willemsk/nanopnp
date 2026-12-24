@@ -31,6 +31,7 @@ CHANGED: dict[str, Any] = {
     "threads_per_solve": 4,
     "significant_figures": 6,
     "number_style": "powers",
+    "units": "si",
     "fetch_structures": True,
 }
 

@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Any, BinaryIO, Literal
 
 from nanopnp.core.errors import InvalidValueError, UnknownNameError
 from nanopnp.gui.web import settings
-from nanopnp.gui.web.numbers import Style, shown
+from nanopnp.gui.web.numbers import Style, Units, shown, si_unit
 from nanopnp.gui.workbench.jobs import Job, queue_job
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
@@ -105,11 +105,26 @@ class Look:
         ``prefixes`` writes a unit's prefix, ``powers`` a power of ten.
     positive
         The colour a positive charge takes, ``blue`` or ``red``; a negative one takes the other.
+    units
+        ``natural`` shows a concentration in M and a charge in e, ``si`` in mol m⁻³ and C.
     """
 
     figures: int = 3
     style: Style = "prefixes"
     positive: Literal["blue", "red"] = "blue"
+    units: Units = "natural"
+
+    def unit(self, symbol: str) -> tuple[str, float]:
+        """Return the one unit a column, an axis, a bar or a box shows, and its values' factor.
+
+        ``symbol`` is the natural unit, ``M``. A charge has the prefix a, since one unit serves
+        every value there; :meth:`text` gives a single number the prefix of its own size.
+        """
+        found = si_unit(symbol) if self.units == "si" else None
+        if found is None:
+            return symbol, 1.0
+        unit, factor = found
+        return ("aC", factor * 1e18) if unit == "C" else (unit, factor)
 
     def text(self, value: float | None, unit: str) -> str:
         """Return a number as the workbench shows it, ``unit`` a symbol after it; "" for none.

@@ -6,14 +6,18 @@ import re
 from dataclasses import dataclass
 from typing import Literal
 
+from nanopnp.core.constants import ELEMENTARY_CHARGE
+
 __all__ = [
     "DISPLAY",
     "FIELDS",
+    "SI",
     "UNITS",
     "Display",
     "Domain",
     "Quantity",
     "Unit",
+    "in_si",
     "ion_label",
     "plain",
     "quantity",
@@ -47,6 +51,16 @@ DISPLAY: dict[str, Display] = {
     "force": Display("pN", 1e12),
 }
 """Every display unit of a figure or a table, by kind of quantity."""
+
+SI: dict[str, tuple[str, float]] = {
+    # 1 M is 1 mol/L, and 1 m³ holds 1000 L: the inverse of the display factor above.
+    "M": ("mol/m³", 1.0 / DISPLAY["concentration"].per_SI),
+    # The elementary charge, exact in the 2019 SI (core/constants.py).
+    "e": ("C", ELEMENTARY_CHARGE),
+    # 1 m³ holds 10²⁷ nm³.
+    "e/nm³": ("C/m³", ELEMENTARY_CHARGE * 1e27),
+}
+"""The SI unit and the factor into it, by the symbol of each shown unit that is not SI."""
 
 
 @dataclass(frozen=True)
@@ -108,6 +122,14 @@ def shown(unit: Unit) -> tuple[str, float]:
         return unit.symbol, 1.0
     display = DISPLAY[unit.kind]
     return display.unit, display.per_SI
+
+
+def in_si(symbol: str) -> tuple[str, float] | None:
+    """Return the SI unit of a unit that is not SI and the factor into it.
+
+    None for a unit that is SI already, with a prefix or without one, and for one not known.
+    """
+    return SI.get(symbol)
 
 
 def plain(symbol: str) -> str:

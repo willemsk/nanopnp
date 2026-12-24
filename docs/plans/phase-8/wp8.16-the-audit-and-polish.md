@@ -467,7 +467,7 @@ symbol or test it read, and changes no file.
   `web/tests/frame/layout.test.ts`, VER-124 (p) in `tests/tier1/gui/test_gui_turn.py` and
   `tests/gui/frame/test_gui_frame.py` pass. **Executor:** main
 - [x] 16. Close part 2 (D10); done when it lands and its pull request is open. **Executor:** main
-- [ ] 17. `core/quantities.py`, `gui/web/settings.py`, `gui/workbench/interface.py:Look`, `gui/workbench/frame.py:look`
+- [x] 17. `core/quantities.py`, `gui/web/settings.py`, `gui/workbench/interface.py:Look`, `gui/workbench/frame.py:look`
   (D4); done when VER-125 (e) in `tests/tier1/core/test_quantities.py`, new, and
   `tests/tier1/gui/test_gui_settings.py` pass. **Executor:** main
 - [ ] 18. `gui/web/numbers.py`, `forms.py:record_section`, `gui/web/{fields,blocked,misread,study}.py`,

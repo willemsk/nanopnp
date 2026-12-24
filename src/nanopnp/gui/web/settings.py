@@ -444,6 +444,20 @@ register(
 
 register(
     Setting(
+        "units",
+        "numbers",
+        "Units",
+        "For display and typing. Stored values keep their units.",
+        ("units", "natural", "si", "molar", "coulomb", "concentration", "charge", "numbers"),
+        "both",
+        "natural",
+        TypeAdapter(Literal["natural", "si"]),
+        {"natural": "Natural (0.15 M, \u221212 e)", "si": "SI (150 mol m⁻³, \u22121.92 aC)"},
+    )
+)
+
+register(
+    Setting(
         "fetch_structures",
         "network",
         "Fetch structures by PDB ID",
