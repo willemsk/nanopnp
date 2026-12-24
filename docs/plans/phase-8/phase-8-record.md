@@ -782,3 +782,13 @@ targets that gate nothing, where the entry measured and reported them alone. The
 The author left WP8.15's measure on the graphics card to a chore, after the package was built. The delivered entry read:
 
 > - **WP8.15 — The performance package.** Delivered 24 December 2026, [the plan](wp8.15-the-performance-package.md); its measure on the graphics card (criterion 7) is open, one attempt refused and one left (REV-258). Live: every array of an `Arrays` answer carries a key, and `Source` names the keys it holds, so a view that reads through it is sent no array twice (criterion 16); a view kind that draws on a graphics context gives its handle `rest` and `wake`, plugin interface version 0, or stays outside the eight kept alive (WB-146); a store's file `cleaned` and the topic `frame:store`, which every screen that says what is built listens on (WB-147); served reads work one at a time through `gui/web/turn.py`, so long work beside the page calls `TURN.make_way` between its steps; `outline_plan` lists a sweep's points before its plan is known, and a write or a script waits for the whole check (REV-8.15-1); a kept answer is dropped by the stamps of what it depends on, each held by VER-124 (k) to (r). The close runs `frames.cjs`'s marks `bytes`, `redraw`, `cold`, `control` and `big` again, on the kept projects `fine` and `big`. The big project meets RUL-8.15-4's targets but for one change in twenty on the project map (REV-8.15-2, WP8.16's).
+
+## Amended 24 December 2026 (RUL-8.16-1 to RUL-8.16-8)
+
+At WP8.16's plan the author ruled a *Units* setting in place of the grey SI value of REV-8.06-3, built inside the
+package as a fourth pull request. The entry read:
+
+> - **WP8.16 — The audit and polish** (QR-16; WB-52; REV-269, REV-274's point 5, REV-8.06-1, REV-8.06-3, REV-8.21-1,
+>   REV-8.21-2, REV-8.28-6, REV-8.15-2). The audit
+>   marks on the whole workbench; the wording; the digests' wishes; the ledger walked, each line fixed or ruled
+>   (criterion 14).

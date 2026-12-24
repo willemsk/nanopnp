@@ -19,7 +19,8 @@ WP8.17 and WP8.28 amended, by Opus 5.5 at `xhigh` effort, the author's choice ag
 high. Amended on 21 December 2026 at WP8.31's plan for the user's library, the presets and an update's list
 (RUL-8.31-1 to RUL-8.31-3), and on 22 December 2026 at WP8.32's plan for its three details (RUL-8.32-1 to
 RUL-8.32-3). Amended on 23 December 2026 at WP8.29's plan for a sample's starts, a CSV's two ways and the estimate's
-words (RUL-8.29-1 to RUL-8.29-3). Written by Fable 5.2 at high effort (RUL-P8.1-1 to RUL-P8.1-9;
+words (RUL-8.29-1 to RUL-8.29-3). Amended on 24 December 2026 at WP8.16's plan for the *Units* setting, built inside
+it (RUL-8.16-1 to RUL-8.16-8). Written by Fable 5.2 at high effort (RUL-P8.1-1 to RUL-P8.1-9;
 RUL-P8.2-1 to RUL-P8.2-14). Release: v0.9 (`v0.9.0`).**
 
 ## In brief
@@ -211,9 +212,11 @@ WP8.13 a library change that moves a screen is made in both shells.
 - **WP8.29 — The sweep's generators and the cluster script.** Delivered 23 December 2026, [the plan](wp8.29-the-sweeps-generators-and-the-cluster-script.md). Live: an axis's `generate:`, `sample:` and `csv:`, read through `load_sweep`, whose `read_linked=False` reads a sweep whose CSV is gone, and written through `Axis.written`; `SweepDocument.imported`, `sweep.estimate.estimate` and `words`, `ProjectRuns.stage_times` and `sweep.cluster`'s `slurm` and `shell` are the library's reads behind the command line and Sweep (QR-13), so a later screen that times or scripts a sweep calls them; each point of a sample is one warm-start component, so a sample is one wave (RUL-8.29-1), and *Points* draws samples of any count, which WP8.15 measures; the points recorded for seed 7 hold SciPy's engines, a miss put to the author as a VER-62 miss is (criterion 18); a run record's `built_seconds`, the time a stage taken from the store took to build; the workbench's follow watches a linked CSV wherever it lies; a form table's field with no column named by its own label, and a served form's `tips`, plugin interface version 0, which draws each explanation behind an (i) symbol and stands names above their boxes under 400 px. Sweep alone sets `tips`: REV-8.29-1's chore, right after the merge, gives every form both rules and removes it (RUL-8.29-5, RUL-8.29-6; RUL-p801-5), and settles REV-8.26-3's label rule.
 - **WP8.15 — The performance package.** Delivered 24 December 2026, [the plan](wp8.15-the-performance-package.md); its measure on the graphics card (criterion 7) has left the package for a chore, after one refused attempt (RUL-8.15-5; REV-258). Live: every array of an `Arrays` answer carries a key, and `Source` names the keys it holds, so a view that reads through it is sent no array twice (criterion 16); a view kind that draws on a graphics context gives its handle `rest` and `wake`, plugin interface version 0, or stays outside the eight kept alive (WB-146); a store's file `cleaned` and the topic `frame:store`, which every screen that says what is built listens on (WB-147); served reads work one at a time through `gui/web/turn.py`, so long work beside the page calls `TURN.make_way` between its steps; `outline_plan` lists a sweep's points before its plan is known, and a write or a script waits for the whole check (REV-8.15-1, kept by the author); a kept answer is dropped by the stamps of what it depends on, each held by VER-124 (k) to (r). The close runs `frames.cjs`'s marks `bytes`, `redraw`, `cold`, `control` and `big` again, on the kept projects `fine` and `big`. The big project meets RUL-8.15-4's targets but for one change in twenty on the project map (REV-8.15-2, WP8.16's).
 - **WP8.16 — The audit and polish** (QR-16; WB-52; REV-269, REV-274's point 5, REV-8.06-1, REV-8.06-3, REV-8.21-1,
-  REV-8.21-2, REV-8.28-6, REV-8.15-2). The audit
-  marks on the whole workbench; the wording; the digests' wishes; the ledger walked, each line fixed or ruled
-  (criterion 14).
+  REV-8.21-2, REV-8.28-6, REV-8.15-2; [the plan](wp8.16-the-audit-and-polish.md)). The audit marks on the whole
+  workbench; the wording; the digests' wishes, among them one *Export* button and a stage's *Record* (WB-112, WB-148);
+  a *Units* setting, natural or SI, that reaches every number and every box and changes no stored value, in place of a
+  grey SI value (WB-149; RUL-8.16-1 to RUL-8.16-8); the ledger walked, each line fixed or ruled (criterion 14). Four
+  linked pull requests (RUL-8.16-6).
 - **WP8.17 — The guided route and the full guide** (FR-36; REV-240's safeguards, REV-241's PQR, REV-242's point 2,
   REV-249, REV-8.08-1, REV-8.08-3; WB-139; AW3; RUL-P8.6-4). A new molecular model and its first structure are
   WP8.14's (RUL-8.14-1), made from the Library from WP8.32. From the audit: an empty or unbuilt state with its next

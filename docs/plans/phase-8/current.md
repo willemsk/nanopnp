@@ -1,7 +1,8 @@
 # Phase 8: where the stream stands
 
 **Status: planned on 4 December 2026 and amended on 5, 6, 13, 14, 15, 16, 17, 18, 20 and 21 December; WP8.01 to WP8.15
-and WP8.20 to WP8.32 delivered and merged (WP8.15's measure on the graphics card is left for a chore).**
+and WP8.20 to WP8.32 delivered and merged (WP8.15's measure on the graphics card is left for a chore); WP8.16
+planned on 24 December.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 8's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
@@ -17,8 +18,8 @@ two to three minutes. In software every map meets its speed.
 **What could go wrong.** The speed on a graphics card is not known: Google refused the first attempt before it
 started, and a later chore makes the one left.
 
-**Your call.** None. Tell a session when your other Colab session has ended, and it can measure the card. Next comes
-the polish package, WP8.16.
+**Your call.** None. Tell a session when your other Colab session has ended, and it can measure the card. The polish
+package, WP8.16, is planned; merging its plan approves it.
 
 ## Position
 
@@ -49,6 +50,9 @@ the polish package, WP8.16.
 - **The order** ([RUL-P8.4-11](../../../specification/history/phase-8.4-the-workbench-audit-folded-in.md);
   [the ledger](audit-ledger.md)): WP8.31 and WP8.32 (RUL-P8.6-1), WP8.28, WP8.29, WP8.15 to WP8.18, then
   WP8.19; the project re-plans after the close (RUL-P8.4-13).
-- **Next:** `/np-carry wp 8.16`.
+- **Next:** the author's merge of [WP8.16's plan](wp8.16-the-audit-and-polish.md), reviewed
+  ([the report](../../code_reviews/wp8.16.md)): four linked pull requests with a *Units* setting (VER-125, WB-148, WB-149,
+  [RUL-8.16-1 to RUL-8.16-8](../../../specification/history/wp8.16-the-audit-and-polish.md)), which depends on
+  nothing unmerged; its merge approves it, and `/np-carry wp 8.16` then builds it.
 - **Waiting on the author:** word that their other Colab session has ended, before the chore on the card
   ([REV-258](../../project/review/REV-258.md)).
