@@ -75,6 +75,15 @@ the following by default, and the frame carries a repair for each.[^plan] [verif
   and from each `tabLayout[i].pos`. It is the one private member of Lumino that the frame touches, a named exception to
   the rule that it touches none (RUL-P8.4-12, RUL-8.16-15); the change to propose to Lumino is in REV-8.16-3.
   [tested: test_ver121_j_a_tab_dragged_in_a_bar_scrolled_sideways_lands_where_it_is_let_go]
+- **React Aria announces a waiting button through a node that outlives it.** A button with `isPending` is said through a
+  node in `[data-live-announcer]` that has the role `img`, points at the button by `aria-labelledby` and stays for 7 s;
+  the first one is made 100 ms late. Where the action takes the button off the page, as *Create* in a dialog does, the
+  node names nothing, and axe-core reports `role-img-alt` or not by whether it reads the page within those 7 s. The
+  frame's `PendingButton` takes the node away with its button.
+  [tested: test_ver102_r_a_button_that_leaves_with_its_dialog_leaves_no_announcement_that_names_nothing]
+- **A focus that scrolls an area is a frame ahead of its `scroll` event.** Tab pressed in that frame still meets what the
+  event would have hidden, so a control that shows only while something lies past an edge reads the edge at the focus
+  itself. [tested: test_ver103_aa_a_tab_through_the_heads_leaves_the_table_and_meets_none_twice]
 - **An `EventSource` reconnects only where its response ends.** It opens again after its `retry:` time, but one
   refused by an HTTP status closes (`readyState` 2) and stays closed. The page opens a closed source again after
   1 s, shows a notice until it opens, and then runs each topic's listeners once, since no topic was heard meanwhile.

@@ -3,8 +3,8 @@ id: REV-8.21-1
 title: The molecule's One subunit switch drawn as an icon
 area: interface
 severity: low
-status: deferred
-ruling: 'a design wish from WP8.21''s digest, a review item for WP8.16 (RUL-P8.3-5; RUL-8.04-1); the author asked that it be solved in a future package'
+status: fixed
+ruling: 'a design wish from WP8.21''s digest, a review item for WP8.16 (RUL-P8.3-5; RUL-8.04-1); the author asked that it be solved in a future package; fixed by WP8.16'
 ---
 
 # REV-8.21-1: The molecule's One subunit switch drawn as an icon
@@ -20,3 +20,7 @@ suite sends today, and it stands at the strip's end as the one word-button among
 **Deferred** to WP8.16, *the digests' wishes*: a switch gains an icon of its own (a scene's `MoleculeSwitch` naming
 one from the strip's set, `web/plugins/views/icons.ts`), drawn as the other tools are, with its label as the hover
 name and the accessible name, and its pressed state shown; *One subunit* takes one.
+
+**Fixed** by WP8.16 (item 10). A scene's switch names an icon: *One subunit* a ring with a wedge apart, and Molecular's
+*Cut* a pair of scissors. Its label is the hover name and the accessible name, and it is drawn pressed as the scene says
+(VER-125 (b) and (j)).

@@ -4,7 +4,7 @@ title: One change in twenty on the project map of a big project takes just over 
 area: interface
 severity: low
 status: open
-ruling: RUL-8.15-4; owned by Phase 8, for WP8.16
+ruling: RUL-8.15-4; owned by Phase 8, for WP8.16; changed in WP8.16 and to be measured again by WP8.19
 ---
 
 # REV-8.15-2: one change in twenty on the project map of a big project takes just over 1 s
@@ -25,3 +25,7 @@ once. The map's own read takes about 0.35 s. Timed again on 24 December 2026, re
 *Recommendation:* let the read of the marks make way for a view's read between two runs, as a sweep's plan does before
 each point (`src/nanopnp/gui/web/turn.py`), or ask for the reads of the whole project only once the views' reads are
 answered.
+
+**Changed** by WP8.16 (item 15), not measured. A read of the whole project now waits up to 50 ms for a view's read to
+come, so that the view's goes first (`Turn.taken(last=True)`; VER-124 (p)). One that has begun still runs to its end.
+WP8.19, the close, runs the mark `big` again and settles this item by its number.

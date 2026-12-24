@@ -1,0 +1,589 @@
+{
+ "title": "WP8.16 The audit and polish",
+ "lede": "Every text of the workbench has been read once, some buttons and lines have changed, and a new setting shows numbers in natural units or in SI. The screens are of the charged tube and the twelve-fold pore, at 1440 by 900 pixels unless a card says otherwise. Earlier pictures are of the workbench as it was before this package. Write a note first if you have one, then mark each card.",
+ "round": 1,
+ "label": "Round 1, the audit and polish",
+ "earlier": {
+  "render": "docs/design/polish/round-1/earlier",
+  "label": "Before this package"
+ },
+ "verdicts": [
+  "keep",
+  "drop",
+  "change"
+ ],
+ "unjudged": {
+  "patterns": [
+   "*-dark"
+  ],
+  "why": "The dark screens were measured for contrast, targets and cut text. Only the contour lines are a choice in the dark, and they have a card.",
+  "members": [
+   "frame-built-si-dark",
+   "frame-charge-si-dark",
+   "frame-comparison-dark",
+   "frame-message-dark",
+   "frame-plot-export-dark",
+   "frame-pointer-dark",
+   "frame-prepare-2560-dark",
+   "frame-prepare-dark",
+   "frame-record-dark",
+   "frame-region-grip-dark",
+   "frame-runs-dark",
+   "frame-si-dark",
+   "frame-units-dark",
+   "frame-view-clipped-dark"
+  ]
+ },
+ "picks": [
+  {
+   "id": "si-physics",
+   "kind": "feel",
+   "shot": "frame-si-light",
+   "stands_for": [
+    "frame-si-light"
+   ],
+   "title": "Electrolyte in SI units",
+   "question": "The boxes, the plot and its notes now give concentrations in mol m⁻³. Does the screen read as well as it does in M?",
+   "hint": "The setting is Units, under Units and numbers. It changes what you see and never what is stored.",
+   "record": "D4; RUL-8.16-1, RUL-8.16-2; WB-149; VER-125 (g), (h).",
+   "file": "shots/frame-si-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "members": [
+    "frame-si-light"
+   ]
+  },
+  {
+   "id": "si-meso",
+   "kind": "feel",
+   "shot": "frame-charge-si-light",
+   "stands_for": [
+    "frame-charge-si-light"
+   ],
+   "title": "Charge map in SI units",
+   "question": "Residue charges, net charges and the 3D charge are now in coulombs. Can you still judge the size of a charge at a glance?",
+   "hint": "One elementary charge is 160.2 zC. The table keeps one unit for its whole column, so it reads 0.1602 aC there.",
+   "record": "D4; RUL-8.16-7, RUL-8.16-8; WB-149; VER-125 (g).",
+   "file": "shots/frame-charge-si-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "members": [
+    "frame-charge-si-light"
+   ]
+  },
+  {
+   "id": "si-molecular",
+   "kind": "feel",
+   "shot": "frame-built-si-light",
+   "stands_for": [
+    "frame-built-si-light"
+   ],
+   "title": "Protonation in SI units",
+   "question": "The groups' charges, the unapplied states and the net charge against pH are in coulombs. Does the screen read well as a whole?",
+   "hint": "The box of a charge edit still counts elementary charges, as you chose. It is not on this screen.",
+   "record": "D4; RUL-8.16-7; WB-149; VER-125 (g), (n).",
+   "file": "shots/frame-built-si-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "members": [
+    "frame-built-si-light"
+   ]
+  },
+  {
+   "id": "units",
+   "kind": "detail",
+   "shot": "frame-units-light",
+   "stands_for": [
+    "frame-units-light"
+   ],
+   "title": "The setting itself",
+   "question": "Do the setting's name and the example in its choice tell you what it does?",
+   "hint": "The other choice reads SI (150 mol m⁻³, −1.92 aC).",
+   "region": [
+    506,
+    134,
+    664,
+    178
+   ],
+   "record": "D4; RUL-8.16-1; WB-149.",
+   "file": "shots/frame-units-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    494,
+    122,
+    688,
+    202
+   ],
+   "after": "cards/units-after.png",
+   "where": "cards/units-where.png",
+   "members": [
+    "frame-units-light"
+   ]
+  },
+  {
+   "id": "export",
+   "kind": "detail",
+   "shot": "frame-plot-export-light",
+   "stands_for": [
+    "frame-plot-export-light"
+   ],
+   "title": "One Export button on a plot",
+   "question": "Four icons became one button that opens this menu. Is it easy to find what you want to copy or save?",
+   "hint": "A table has the same button, with its two copies. A view with only one save keeps its icon.",
+   "region": [
+    490,
+    80,
+    560,
+    165
+   ],
+   "before": {
+    "shot": "frame-iv-light",
+    "region": [
+     490,
+     80,
+     560,
+     165
+    ],
+    "crop": [
+     478,
+     68,
+     584,
+     189
+    ],
+    "file": "cards/export-before.png"
+   },
+   "record": "D5; RUL-8.16-4; REV-8.21-2; WB-112; VER-125 (i).",
+   "file": "shots/frame-plot-export-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    478,
+    68,
+    584,
+    189
+   ],
+   "after": "cards/export-after.png",
+   "where": "cards/export-where.png",
+   "members": [
+    "frame-plot-export-light"
+   ]
+  },
+  {
+   "id": "record",
+   "kind": "detail",
+   "shot": "frame-record-light",
+   "stands_for": [
+    "frame-record-light"
+   ],
+   "title": "What a stage recorded",
+   "question": "Each tool that builds something now ends its form with this folded list. Is it useful as it stands, with every figure in it?",
+   "hint": "This is Protonation's list, one of the longest. Its names come from the stored record, so some rows, such as the chains, say little.",
+   "region": [
+    244,
+    40,
+    232,
+    745
+   ],
+   "record": "D6; RUL-8.16-5; REV-274; WB-148; VER-125 (c).",
+   "file": "shots/frame-record-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    232,
+    28,
+    256,
+    769
+   ],
+   "after": "cards/record-after.png",
+   "where": "cards/record-where.png",
+   "members": [
+    "frame-record-light"
+   ]
+  },
+  {
+   "id": "switches",
+   "kind": "detail",
+   "shot": "frame-view-clipped-light",
+   "stands_for": [
+    "frame-view-clipped-light"
+   ],
+   "title": "Cut as a pair of scissors",
+   "question": "The word Cut became an icon, pressed here. Would you know what it does, with its name shown when you point at it?",
+   "hint": "One subunit, in Meso, became an icon too: a ring with a wedge apart. You can see it on the card of the charge map.",
+   "region": [
+    490,
+    84,
+    470,
+    64
+   ],
+   "before": {
+    "shot": "frame-view-clipped-light",
+    "region": [
+     490,
+     84,
+     470,
+     64
+    ],
+    "crop": [
+     478,
+     72,
+     494,
+     88
+    ],
+    "file": "cards/switches-before.png"
+   },
+   "record": "D7; REV-8.21-1; WB-21; VER-125 (b), (j).",
+   "file": "shots/frame-view-clipped-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    478,
+    72,
+    494,
+    88
+   ],
+   "after": "cards/switches-after.png",
+   "where": "cards/switches-where.png",
+   "members": [
+    "frame-view-clipped-light"
+   ]
+  },
+  {
+   "id": "contours",
+   "kind": "detail",
+   "shot": "frame-map-dark",
+   "stands_for": [
+    "frame-map-*"
+   ],
+   "title": "Contour lines in the dark theme",
+   "question": "A contour is now a light line with a dark edge. Are the lines easy to follow, without covering too much of the map?",
+   "hint": "In the light theme it is a dark line with a light edge.",
+   "region": [
+    550,
+    330,
+    420,
+    320
+   ],
+   "before": {
+    "shot": "frame-map-dark",
+    "region": [
+     550,
+     330,
+     420,
+     320
+    ],
+    "crop": [
+     538,
+     318,
+     444,
+     344
+    ],
+    "file": "cards/contours-before.png"
+   },
+   "record": "D7; REV-8.12-4; WB-24, WB-53; VER-125 (k).",
+   "file": "shots/frame-map-dark.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    538,
+    318,
+    444,
+    344
+   ],
+   "after": "cards/contours-after.png",
+   "where": "cards/contours-where.png",
+   "members": [
+    "frame-map-dark",
+    "frame-map-light"
+   ]
+  },
+  {
+   "id": "difference",
+   "kind": "detail",
+   "shot": "frame-comparison-light",
+   "stands_for": [
+    "frame-comparison-light"
+   ],
+   "title": "The colours of a difference",
+   "question": "The colours now follow the values near the pore. They are all below zero here, so the map runs from its lowest to its highest value, where it was blue to red about zero. Is that what you want for a difference?",
+   "hint": "If a difference should always be centred on zero, mark it change. A range you type is kept either way.",
+   "region": [
+    496,
+    196,
+    936,
+    600
+   ],
+   "before": {
+    "shot": "frame-comparison-light",
+    "region": [
+     496,
+     196,
+     936,
+     600
+    ],
+    "crop": [
+     484,
+     184,
+     956,
+     624
+    ],
+    "file": "cards/difference-before.png"
+   },
+   "record": "D7; REV-8.12-4; RUL-8.16-9; WB-53; VER-125 (d).",
+   "file": "shots/frame-comparison-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    484,
+    184,
+    956,
+    624
+   ],
+   "after": "cards/difference-after.png",
+   "where": "cards/difference-where.png",
+   "members": [
+    "frame-comparison-light"
+   ]
+  },
+  {
+   "id": "pointer",
+   "kind": "detail",
+   "shot": "frame-pointer-light",
+   "stands_for": [
+    "frame-pointer-light"
+   ],
+   "title": "The value under the pointer",
+   "question": "The line under a map now ends with the value where the pointer rests. Is it where you would look for it?",
+   "hint": "The pointer rests in the upper half of the map, above the membrane.",
+   "region": [
+    484,
+    640,
+    592,
+    216
+   ],
+   "record": "RUL-8.16-13; WB-150; ledger 4.6-1.",
+   "file": "shots/frame-pointer-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    472,
+    628,
+    616,
+    240
+   ],
+   "after": "cards/pointer-after.png",
+   "where": "cards/pointer-where.png",
+   "members": [
+    "frame-pointer-light"
+   ]
+  },
+  {
+   "id": "message",
+   "kind": "detail",
+   "shot": "frame-message-light",
+   "stands_for": [
+    "frame-message-light"
+   ],
+   "title": "A message names the field",
+   "question": "The message says Model and Continuation, where it gave their paths in the file. Can you tell from it what to change?",
+   "hint": "The names in quotes are values you can choose. The command line still gives the paths.",
+   "region": [
+    52,
+    618,
+    1388,
+    84
+   ],
+   "before": {
+    "shot": "frame-message-light",
+    "region": [
+     52,
+     618,
+     1388,
+     84
+    ],
+    "crop": [
+     40,
+     606,
+     1400,
+     108
+    ],
+    "file": "cards/message-before.png"
+   },
+   "record": "D3; REV-8.06-1; WB-78; VER-125 (a).",
+   "file": "shots/frame-message-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    40,
+    606,
+    1400,
+    108
+   ],
+   "after": "cards/message-after.png",
+   "where": "cards/message-where.png",
+   "members": [
+    "frame-message-light"
+   ]
+  },
+  {
+   "id": "save-usual",
+   "kind": "detail",
+   "shot": "frame-prepare-light",
+   "stands_for": [
+    "frame-prepare-light"
+   ],
+   "title": "Save prepared structure, usual width",
+   "question": "The button is now in the bar that stays in view, but at this width it stands under Build, not beside it. Is that good enough?",
+   "hint": "The next card shows a wider form.",
+   "region": [
+    244,
+    745,
+    232,
+    120
+   ],
+   "record": "RUL-8.16-14; ledger 4.1-10.",
+   "file": "shots/frame-prepare-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    232,
+    733,
+    256,
+    144
+   ],
+   "after": "cards/save-usual-after.png",
+   "where": "cards/save-usual-where.png",
+   "members": [
+    "frame-prepare-light"
+   ]
+  },
+  {
+   "id": "save-wide",
+   "kind": "detail",
+   "shot": "frame-prepare-2560-light",
+   "stands_for": [
+    "frame-prepare-2560-light"
+   ],
+   "title": "Save prepared structure, wider form",
+   "question": "With more room the two buttons stand side by side, as in the preview you chose. Is this right?",
+   "hint": "The screen is 2560 by 1440 pixels.",
+   "region": [
+    390,
+    845,
+    412,
+    84
+   ],
+   "record": "RUL-8.16-14; ledger 4.1-10.",
+   "file": "shots/frame-prepare-2560-light.png",
+   "size": [
+    2560,
+    1440
+   ],
+   "crop": [
+    378,
+    833,
+    436,
+    108
+   ],
+   "after": "cards/save-wide-after.png",
+   "where": "cards/save-wide-where.png",
+   "members": [
+    "frame-prepare-2560-light"
+   ]
+  },
+  {
+   "id": "grip",
+   "kind": "detail",
+   "shot": "frame-region-grip-light",
+   "stands_for": [
+    "frame-region-grip-light"
+   ],
+   "title": "A chosen handle's text on the region",
+   "question": "The text of the chosen handle runs under the name Protein. Does that bother you?",
+   "hint": "The line under the map says the same text whole. Nothing changed here in this package.",
+   "region": [
+    690,
+    410,
+    440,
+    120
+   ],
+   "record": "The audit's looks, continuum's region-grip.",
+   "file": "shots/frame-region-grip-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    678,
+    398,
+    464,
+    144
+   ],
+   "after": "cards/grip-after.png",
+   "where": "cards/grip-where.png",
+   "members": [
+    "frame-region-grip-light"
+   ]
+  },
+  {
+   "id": "rungs",
+   "kind": "detail",
+   "shot": "frame-runs-light",
+   "stands_for": [
+    "frame-runs-light"
+   ],
+   "title": "The steps of a solve",
+   "question": "Can you tell which row of the table each band of the plot is?",
+   "hint": "The table's names are the solver's own, such as 4-ramp-charge-0.25. The plot leaves out a number above a band where two would touch. Nothing changed here in this package.",
+   "region": [
+    484,
+    120,
+    450,
+    740
+   ],
+   "record": "The audit's looks, Study's Rungs and Convergence.",
+   "file": "shots/frame-runs-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    472,
+    108,
+    474,
+    764
+   ],
+   "after": "cards/rungs-after.png",
+   "where": "cards/rungs-where.png",
+   "members": [
+    "frame-runs-light"
+   ]
+  }
+ ],
+ "total": 30
+}

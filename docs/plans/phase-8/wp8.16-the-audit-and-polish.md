@@ -1,6 +1,7 @@
 # WP8.16 — The audit and polish
 
-**Status: planned, not started, 24 December 2026.** Written by Fable 5.2 at high, for the package's signals: its entry
+**Status: built, 24 December 2026; the digest's marks (item 28) are awaited.** The author merged the plan's pull
+request, #1056, on 24 December 2026. Written by Fable 5.2 at high, for the package's signals: its entry
 in the phase plan left more than three choices open. One helper drafted and finished it, resumed three times with the
 author's answers. Lanes where they pay and a stack of linked pull requests, the author's answers before planning
 (RUL-p722-1; RUL-p986-1). Inherits the Phase 8 plan's entry, its criteria 4, 11 and 14, [the ledger](audit-ledger.md),
@@ -8,6 +9,16 @@ and the review items REV-269, REV-274's point 5, REV-261's minus, REV-8.06-1, RE
 REV-8.21-1, REV-8.21-2, REV-8.28-6, REV-p801-3 and REV-p801-4. Its rulings are
 [RUL-8.16-1 to RUL-8.16-15](../../../specification/history/wp8.16-the-audit-and-polish.md). Its review reported 14
 findings, all fixed on Opus 5.6 at high ([the report](../../code_reviews/wp8.16.md)).
+
+**Built.** Every text of the workbench is read against the eight rules, and VER-88 (e) and the kit's mark `words` hold
+them; a message names a field by its label (WB-78). A plot's and a table's copies stand under *Export* (WB-112), a build
+tool's form ends with *Record* (WB-148), and *Units* shows every number and box in natural units or SI (WB-149). A
+difference of two runs covers both fluids, finely over the pore (RUL-8.16-9), and a solved map says the value under the
+pointer (WB-150). VER-125 (a) to (p) hold in the files under *Verification*. The 203 states meet every mark of criterion 4
+([the audit](../../design/audit/wp8.16.json); [the criteria](../../design/audit/wp8.16-criteria.md)), and the ledger's 125
+lines hold ([the walk](../../design/audit/wp8.16-ledger.md)). Every review item of the status line is
+fixed but one. Live: what the [phase plan](phase-8-the-workbench-rebuilt.md)'s entry lists. Open:
+REV-8.15-2 (WP8.19's), REV-8.16-2 (Phase 8's) and REV-8.16-3 (a chore's).
 
 This plan executes the [Phase 8 plan](phase-8-the-workbench-rebuilt.md)'s WP8.16 entry, which this plan's commit
 rewrites for the Units setting. `SPECIFICATION.md` governs; every identifier here is a pointer into it, and where they
@@ -542,6 +553,11 @@ RUL-8.16-12). They take the next free numbers, so no other item's number moves.
 > close-up took 14.9 s and 3.8 GB on the coarse mesh until `post/fields.py:_parents` sized its buckets by the points as
 > well as by the mesh; the buckets' size alters no value.
 
+> **Outcome — a difference's colours turn on the close-up.** `map_scale` centres a bar on zero only where the values cross
+> it, and since item 14 those values are the close-up's. The charged tube's difference of potential over two biases is
+> below zero throughout it, −98.94 to −1.059 mV, and 0.015 mV above zero in the reservoir alone, so its map is drawn in
+> viridis where it was blue to red. The digest's card `difference` asks the author which a difference should take.
+
 > **Outcome — item 30, not run through LaTeX.** No `pdflatex` stands in the build's environment, so no copied table was
 > compiled. `latex.ts` holds a command for each sign that the texts of `src/nanopnp/` and the recorded answers write, and
 > for the whole of Greek. A test reads every recorded table for a sign without one. A script that Latin letters do not
@@ -577,8 +593,8 @@ RUL-8.16-12). They take the next free numbers, so no other item's number moves.
 - [x] 25. The ledger's walk, `docs/design/audit/wp8.16-ledger.md`, `audit-ledger.md`'s status line (D9); done when
   the code and review say so. **Executor:** four `general-purpose` workers on Sonnet at high, one a group of
   sections, read by main
-- [ ] 26. Compaction checkpoint. **Executor:** main
-- [ ] 27. The records: each review item of the status line closed or carried, `changelog.d/wp8.16.md`,
+- [x] 26. Compaction checkpoint. **Executor:** main
+- [x] 27. The records: each review item of the status line closed or carried, `changelog.d/wp8.16.md`,
   `docs/guide/workbench.md`, `docs/design/workbench.md`'s tools, the phase plan's entry and this plan's Outcomes;
   done when the code and review say so. **Executor:** main
 - [ ] 28. The digest (`/np-gui publish`) (D12); done when its marks are collected. **Executor:** main
