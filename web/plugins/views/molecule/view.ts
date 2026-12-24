@@ -1,8 +1,9 @@
 // The molecule: the vendored Mol* draws the scene's MolViewSpec document (D8). Mol* is loaded by
-// one script element at the first mount and the viewer is built once per view; each file the document
-// names is read from the address the scene gives and handed to Mol* as a blob, only where the document
-// or its files' names changed; a blob is kept by its address while a scene names it, so a document drawn
-// anew over the same files, as a layer changed, reads none of them again. Arrows turn the molecule 10°, Shift and the arrows pan, + and - zoom, 0
+// one script element at the first mount and the viewer is built once per view, and anew only where the browser
+// does not give its context back; each file the document names is read from the address the scene gives and
+// handed to Mol* as a blob, only where the document or its files' names changed; a blob is kept by its address
+// while a scene names it, so a document drawn anew over the same files, as a layer changed, reads none of them
+// again. Arrows turn the molecule 10°, Shift and the arrows pan, + and - zoom, 0
 // fits; the strip's buttons do the same. The scene's residues `picked` are drawn selected, a residue
 // clicked is written with its key, the scene's bar and its key stand under the canvas, and its switches
 // are toggle buttons at the end of the strip, each press written and drawn as the scene read back says.
@@ -367,6 +368,9 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   // Whether the view has given up its graphics memory, the newest scene read meanwhile, and what takes the context.
   let resting = false;
   let held: MoleculeScene | null = null;
+  // Whether the last viewer could not be built, and the camera of the one that it was to replace.
+  let unbuilt = false;
+  let stood: { camera: CameraSnapshot; mode: Canvas3D["props"]["camera"]["mode"] } | null = null;
   let lender: WEBGL_lose_context | null = null;
   // Whether the loss heard next is the view's own, and a promise the loss of the present context keeps.
   let giving = false;
@@ -378,11 +382,21 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   const build = async (): Promise<Viewer> => {
     if (viewer) return viewer;
     builds += 1;
+    const again = unbuilt;
+    unbuilt = true;
+    if (again) host.replaceChildren();
     const made = await molstar.Viewer.create(host, OPTIONS);
     if (disposed) {
       made.dispose();
       throw new Error("The molecule's view was closed while its viewer was built.");
     }
+    // Where the browser gives Mol* no context, its viewer stands without a canvas and says so to no caller.
+    if (!made.plugin.canvas3d) {
+      made.dispose();
+      throw new Error("The browser gave this view no graphics memory. Close another view, then show this one again.");
+    }
+    unbuilt = false;
+    if (again) workbench.views.refused(context.id, null);
     viewer = made;
     made.plugin.canvas3d?.didDraw.subscribe(() => {
       draws += 1;
@@ -452,6 +466,11 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       lender = contextOf(canvas)?.getExtension("WEBGL_lose_context") ?? null;
       canvas.addEventListener("webglcontextlost", taken);
       watch(canvas);
+    }
+    if (stood !== null) {
+      made.plugin.canvas3d.setProps({ camera: { mode: stood.mode } });
+      made.plugin.canvas3d.camera.setState({ ...stood.camera }, 0);
+      stood = null;
     }
     return made;
   };
@@ -687,7 +706,10 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
 
   const show = async (next: MoleculeScene): Promise<void> => {
     if (disposed) return;
+    // Held until there is a viewer to show it: one that cannot be built is built as the view is next shown.
+    held = next;
     const made = await build();
+    if (held === next) held = null;
     scene = next;
     await showBar(next.bar);
     showKeys(next.keys);
@@ -825,7 +847,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   }
 
   function wake(): void {
-    if (!resting || disposed) return;
+    if (disposed || (!resting && (viewer !== null || pending > 0))) return;
     resting = false;
     queue(async () => {
       if (resting) return;
@@ -848,7 +870,8 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     if (holder.clientWidth > 0 && holder.clientHeight > 0) wake();
   }
 
-  // Ask for the context back; where the browser does not give it, build the viewer anew, its camera as it stood.
+  // Ask for the context back; where the browser does not give it, let the viewer go, for the scene shown next to build
+  // one anew with the camera as it stood.
   async function takeBack(): Promise<void> {
     if (canvas === null) return;
     // The browser gives a context back only once its loss has been heard by every listener.
@@ -862,17 +885,13 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       return;
     }
     const canvas3d = viewer?.plugin.canvas3d;
-    const camera = canvas3d?.camera.getSnapshot();
-    const mode = canvas3d?.props.camera.mode;
+    if (canvas3d) stood = { camera: canvas3d.camera.getSnapshot(), mode: canvas3d.props.camera.mode };
     viewer?.dispose();
     viewer = null;
     canvas = null;
     host.replaceChildren();
-    const made = (await build()).plugin.canvas3d;
     // The scene's files are loaded again over the framing that stands, which keeps the camera.
     shownKey = null;
-    if (mode !== undefined) made?.setProps({ camera: { mode } });
-    if (camera !== undefined) made?.camera.setState({ ...camera }, 0);
   }
 
   // Turn, pan and zoom the camera about its target by the keys.

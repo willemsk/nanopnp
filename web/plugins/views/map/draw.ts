@@ -1,7 +1,8 @@
 // The map's drawing in vtk.js (D4): one poly data and mapper per coloured layer through its bar's
 // lookup table over the bar's span, its values in the bar's coordinate, or its own cells' colours, a grid as one
-// rectangle with a texture of a texel per cell, line actors for lines, contours and regions' rings over their fills, and a parallel camera that keeps one nanometre equal on both axes. No interactor of
-// vtk's: the view moves the camera itself.
+// rectangle with a texture of a texel per cell, line actors for lines, contours and regions' rings over their fills,
+// and a parallel camera that keeps one nanometre equal on both axes. No interactor of vtk's: the view moves the camera
+// itself.
 
 import "@kitware/vtk.js/Rendering/Profiles/Geometry";
 import vtkCellArray from "@kitware/vtk.js/Common/Core/CellArray";
@@ -275,6 +276,7 @@ export class Drawing extends Staged {
     this.turned.clear();
     this.lay();
     this.restyle(look);
+    this.retry();
   }
 
   // Lay the scene held on the stage; nothing while the drawing rests.
@@ -589,7 +591,8 @@ function layerOf(scene: MapScene, from: Reader, layer: Layer, z: number, stage: 
         for (let i = 0; i < nr; i += most) {
           const across = Math.min(most, nr - i);
           const up = Math.min(most, nz - j);
-          tiles.push({ ...tileOf([r[i], r[i + across]], [zs[j], zs[j + up]], z), i, j, across, up });
+          const tile = tileOf(r.subarray(i, i + across + 1), zs.subarray(j, j + up + 1), z);
+          tiles.push({ ...tile, i, j, across, up });
         }
       }
       return { id: layer.id, actors: tiles.map((tile) => tile.actor), bar: layer.bar, table: null, values, tiles };
@@ -629,18 +632,46 @@ function actorOf(mapper: vtkMapper): vtkActor {
 }
 
 /**
- * A rectangle over `[r0, r1]` by `[z0, z1]` with a texture sampled nearest, so that each texel is a crisp cell. vtk.js
- * turns an image over as it uploads it: the image's first row, the cells at `z0`, stands at t = 1.
+ * The cells' edges a rectangle with a texture is cut at, by index: its two ends where the cells are of one size, as a
+ * texture's texels are, and every edge where one lies more than a hundredth of a cell from its place among even cells.
  */
-function tileOf(
-  [r0, r1]: [number, number],
-  [z0, z1]: [number, number],
-  height: number,
-): Pick<Tile, "actor" | "texture"> {
+function cutsOf(edges: Float32Array): number[] {
+  const n = edges.length - 1;
+  const step = (edges[n] - edges[0]) / n;
+  const even = edges.every((edge, k) => Math.abs(edge - (edges[0] + k * step)) <= 0.01 * Math.abs(step));
+  return even ? [0, n] : Array.from(edges, (_, k) => k);
+}
+
+/**
+ * A rectangle over the cells between the edges `r` and `z` with a texture sampled nearest, so that each texel is a crisp
+ * cell. vtk.js turns an image over as it uploads it: the image's first row, the cells at the first z, stands at t = 1.
+ */
+function tileOf(r: Float32Array, z: Float32Array, height: number): Pick<Tile, "actor" | "texture"> {
+  const across = cutsOf(r);
+  const up = cutsOf(z);
+  const wide = across.length;
+  const points = new Float32Array(2 * wide * up.length);
+  const at = new Float32Array(points.length);
+  const quads = new Uint32Array(4 * (wide - 1) * (up.length - 1));
+  let used = 0;
+  for (let j = 0; j < up.length; j += 1) {
+    for (let i = 0; i < wide; i += 1) {
+      const k = j * wide + i;
+      points[2 * k] = r[across[i]];
+      points[2 * k + 1] = z[up[j]];
+      at[2 * k] = across[i] / (r.length - 1);
+      at[2 * k + 1] = 1 - up[j] / (z.length - 1);
+      if (i === 0 || j === 0) continue;
+      quads[used] = k - wide - 1;
+      quads[used + 1] = k - wide;
+      quads[used + 2] = k;
+      quads[used + 3] = k - 1;
+      used += 4;
+    }
+  }
   const data = vtkPolyData.newInstance();
-  data.getPoints().setData(lifted(Float32Array.of(r0, z0, r1, z0, r1, z1, r0, z1), height), 3);
-  data.setPolys(cellArray(Uint32Array.of(0, 1, 2, 3), 4));
-  const at = Float32Array.of(0, 1, 1, 1, 1, 0, 0, 0);
+  data.getPoints().setData(lifted(points, height), 3);
+  data.setPolys(cellArray(quads, 4));
   data.getPointData().setTCoords(vtkDataArray.newInstance({ name: "TCoords", values: at, numberOfComponents: 2 }));
   const mapper = vtkMapper.newInstance();
   mapper.setInputData(data);

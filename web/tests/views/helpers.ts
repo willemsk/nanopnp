@@ -168,6 +168,29 @@ export function takeContext(view: Mounted): WEBGL_lose_context {
   return extension;
 }
 
+/** Have the browser give no canvas made from here on a WebGL context, until what is returned is called or the test ends. */
+export function refuseContexts(): () => void {
+  const real = HTMLCanvasElement.prototype.getContext;
+  const before = new Set(document.querySelectorAll("canvas"));
+  const spy = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(function (
+    this: HTMLCanvasElement,
+    ...given: unknown[]
+  ) {
+    return String(given[0]).includes("webgl") && !before.has(this) ? null : Reflect.apply(real, this, given);
+  } as typeof real);
+  const again = (): void => void spy.mockRestore();
+  // Mol* leaves the refusal of its own context unhandled, beside the view's.
+  const unhandled = (event: PromiseRejectionEvent): void => {
+    if (String(event.reason).includes("Could not create a WebGL rendering context")) event.stopImmediatePropagation();
+  };
+  window.addEventListener("unhandledrejection", unhandled, true);
+  onTestFinished(() => {
+    again();
+    window.removeEventListener("unhandledrejection", unhandled, true);
+  });
+  return again;
+}
+
 /** How many of the view's pixels are drawn: they differ from the commonest colour of its canvas. */
 export async function inked(view: Mounted): Promise<number> {
   const { data } = await shot(one(view, "canvas"));

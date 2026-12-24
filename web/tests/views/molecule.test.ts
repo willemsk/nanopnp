@@ -17,6 +17,7 @@ import {
   pixels,
   pointerAway,
   probeOf,
+  refuseContexts,
   shot,
   still,
   TOPIC,
@@ -125,7 +126,9 @@ for (const [given, builds] of [
   ["given_back", 1],
   ["not_given_back", 2],
 ] as const) {
-  test(`test_ver124_j_a_molecule_whose_context_the_browser_took_and_${given}_is_drawn_again`, async () => {
+  test(`test_ver124_j_a_molecule_whose_context_the_browser_took_and_${given}_is_drawn_again`, {
+    tags: ["ci"],
+  }, async () => {
     const view = await molecule();
     const before = await posed(view);
     expect(before.ink).toBeGreaterThan(200);
@@ -138,7 +141,28 @@ for (const [given, builds] of [
   });
 }
 
-test("test_ver124_i_a_molecule_that_rests_wakes_to_the_scene_read_meanwhile_and_shows_the_next", async () => {
+test("test_ver124_j_a_molecule_given_no_context_is_built_when_it_is_next_shown", { tags: ["ci"] }, async () => {
+  const view = await molecule();
+  const before = await posed(view);
+  // The lost context's own extension is held, and gives nothing back.
+  const extension = contextOf(view).getExtension("WEBGL_lose_context");
+  if (extension !== null) vi.spyOn(extension, "restoreContext").mockImplementation(() => undefined);
+  takeContext(view);
+  await eventually(() => probe(view).contextLost).toBe(1);
+  const given = refuseContexts();
+  await expect.poll(() => view.refusal(), { timeout: 5000 }).toContain("no graphics memory");
+  await eventually(() => probe(view).busy).toBe(false);
+  expect(all(view, "canvas")).toHaveLength(0);
+  given();
+  view.handle.wake?.();
+  view.handle.resize?.();
+  await eventually(() => all(view, "canvas").length).toBe(1);
+  await drawnAgain(view, before);
+});
+
+test("test_ver124_i_a_molecule_that_rests_wakes_to_the_scene_read_meanwhile_and_shows_the_next", {
+  tags: ["ci"],
+}, async () => {
   const view = await molecule();
   const { camera } = await posed(view);
   const context = contextOf(view);
