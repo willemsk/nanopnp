@@ -69,7 +69,7 @@
  "topics": ["continuum:model", "molecular:layers", "frame:queue", "frame:store", "frame:settings", "meso:look"],
  "picked": [],
  "bar": null,
- "switches": [{"id": "subunit", "label": "One subunit", "on": false}],
+ "switches": [{"id": "subunit", "label": "One subunit", "on": false, "icon": "subunit"}],
  "keys": null,
  "writes": {"pick": "meso/pick", "switch": "meso/switch"},
  "context": {"root": "/project", "model": "pore"},

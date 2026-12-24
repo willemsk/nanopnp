@@ -68,7 +68,7 @@
   "high": "≥ +1 e",
   "stops": ["#b40426", "#c97182", "#dddddd", "#8d95cf", "#3b4cc0"]
  },
- "switches": [{"id": "cut", "label": "Cut", "on": false}],
+ "switches": [{"id": "cut", "label": "Cut", "on": false, "icon": "clip"}],
  "keys": null,
  "writes": {"pick": "molecular/pick", "switch": "molecular/switch"},
  "context": {"root": "/project", "model": "pore-prepared"},

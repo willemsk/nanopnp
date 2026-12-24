@@ -466,6 +466,11 @@ map, the map sends the marks' `pick` write. If your write answers
 `{"item": "<item id>", "field": "<field path>"}`, the properties pane opens that item's field and
 focuses it, as a click on a boundary or a solid of Physics' *Conditions* does.
 
+A molecule's `switches=[{"id": ..., "label": ..., "on": True, "icon": "clip"}, ...]` stand at the end
+of its toolbar as toggle buttons, each press sent to the write `switch=` names. `icon` is `subunit`,
+a ring with one wedge apart, or `clip`, a pair of scissors, named by the label when the user points
+at it; a switch with no `icon` is drawn as its label.
+
 A map's head and a plot's scene can also carry `choosers`, choices the view draws as lists under its
 tools, such as which run a plot shows; for a map, pass them as
 `scenes.from_plane(..., choosers=[...])`, as Continuum's *Edges* switch is passed. Build each with
@@ -541,7 +546,7 @@ workbench.views.open("views:plot", { source: "example/debye", valence: "1", titl
 |---|---|---|
 | `views:map` | `scenes.field(...)` or `scenes.from_plane(...)` | Interactive 2D `(r, z)` field, mesh, or geometry map with optional probes, cutlines, draggable handles, selectable layers, editable outline vertices with a selection and tools of your own, places listed under *Zoom to*, a ruler, the value under the pointer (`values=`), and colour bars the user can rescale (`colours=`) |
 | `views:plot` | `scenes.plot(chart, ...)` | 1D charts (`Chart`, `Panel`, `Axis`, `Series`, `Band`, `Rule`), a series with `muted=True` drawn faded as a curve of what is not applied, with box zoom, pan, legend toggling, a legend beside each panel or in one row above it (`Chart(key="above")`), a companion data table, and optional live cutline tracking (`follows=`) |
-| `views:molecule` | `scenes.molecule(...)` | Interactive 3D Mol* molecular viewer with residue picking, colour bars, legends, toolbar switches, view presets along the pore's axis (`axis=`), a camera kept while `framing=` is unchanged, a sentence shown when there is nothing to draw (`empty=`), and a place there that takes a file dropped on it (`drop=`) |
+| `views:molecule` | `scenes.molecule(...)` | Interactive 3D Mol* molecular viewer with residue picking, colour bars, legends, toolbar switches (`switches=`), view presets along the pore's axis (`axis=`), a camera kept while `framing=` is unchanged, a sentence shown when there is nothing to draw (`empty=`), and a place there that takes a file dropped on it (`drop=`) |
 | `views:revolved` | `scenes.revolved(...)` | A field turned about the pore's axis in 3D: the field on two cut faces, coloured part by part by the mesh's materials (`mesh=`), and the fluid's boundary swept between, a quarter cut away. Each part takes an opacity, and a material the field does not cover takes a colour (`looks=`). Drag or the arrow keys turn it, + and − zoom, and 0 fits it again |
 | `views:equations` | `scenes.equations(...)` | KaTeX-rendered equations with definitions, lists, and notes; `unverified=` names, by block, the terms no analytic case verifies, and the view marks each such block *Unverified* |
 | `views:table` | `scenes.table(...)` | Filterable, selectable data table with inline KaTeX, foldable row groups (`groups=`), header tooltips (`tips=`), columns sorted by the numbers in `values=` (otherwise by their text), and number cells the user can edit (`edits=` and `edit=`), pasted rows (`paste=`), and rows shown and hidden under a row (`levels=`, `opens=`, and `fold=`) |

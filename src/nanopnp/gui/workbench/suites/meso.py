@@ -388,7 +388,9 @@ class MesoSide:
                 pick=f"{NAME}/pick" if pickable else None,
                 context=where,
                 # A structure of fewer than two chains has no subunit to draw alone.
-                switches=[{"id": "subunit", "label": "One subunit", "on": look.subunit}]
+                switches=[
+                    {"id": "subunit", "label": "One subunit", "on": look.subunit, "icon": "subunit"}
+                ]
                 if drawn.ring
                 else None,
                 keys=keys or None,

@@ -735,7 +735,7 @@ class Gallery:
             bar=BAR,
             pick=f"{NAME}/pick-residue",
             context={"source": NAME},
-            switches=[{"id": "one", "label": "One subunit", "on": on}],
+            switches=[{"id": "one", "label": "One subunit", "on": on, "icon": "subunit"}],
             keys=[
                 {"text": "Positive", "colour": "#2166ac"},
                 {"text": "Negative", "colour": "#b2182b"},

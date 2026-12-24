@@ -744,7 +744,7 @@ def test_ver107_d_one_subunit_draws_the_first_chain_and_cuts_the_overlay_to_its_
             azimuth = math.atan2(-normal[0], normal[1])
             found.append((azimuth - centre + math.pi / 2) % math.pi - math.pi / 2)
         planes.append(sorted(found))
-    assert switches == [{"id": "subunit", "label": "One subunit", "on": True}]
+    assert switches == [{"id": "subunit", "label": "One subunit", "on": True, "icon": "subunit"}]
     assert alone == ({"auth_asym_id": "A"}, 0)
     assert ring == ("all", 1)
     assert again == ring

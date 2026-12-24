@@ -429,7 +429,7 @@ symbol or test it read, and changes no file.
 - [x] 9. `web/plugins/views/{chrome.ts,icons.ts,views.css}`, `plot/view.ts`, `table/view.ts`, the states files' keys
   that press a copy (D5); done when VER-125 (i) in `web/tests/views/plot.test.ts` and `table.test.ts`, and
   `tests/gui/views/test_gui_views_others.py` pass. **Executor:** main
-- [ ] 10. `scenes.py:MoleculeSwitch`, `web/src/scenes.d.ts`, `icons.ts`, `suites/meso.py`, `suites/molecular.py`,
+- [x] 10. `scenes.py:MoleculeSwitch`, `web/src/scenes.d.ts`, `icons.ts`, `suites/meso.py`, `suites/molecular.py`,
   `molecule/view.ts`, `docs/guide/plugins.md` (D7); done when VER-125 (b) in `tests/tier1/gui/test_gui_scenes.py`,
   (j) in `web/tests/views/molecule.test.ts`,
   `test_gui_answers.py` and `tests/gui/views/test_gui_views_others.py` pass. **Executor:** main

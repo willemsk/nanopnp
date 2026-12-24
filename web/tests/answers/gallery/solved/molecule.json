@@ -35,7 +35,7 @@
  "topics": ["gallery:marks"],
  "picked": [],
  "bar": {"title": "Charge", "low": "−1 e", "high": "+1 e", "stops": ["#2166ac", "#f7f7f7", "#b2182b"]},
- "switches": [{"id": "one", "label": "One subunit", "on": false}],
+ "switches": [{"id": "one", "label": "One subunit", "on": false, "icon": "subunit"}],
  "keys": [{"text": "Positive", "colour": "#2166ac"}, {"text": "Negative", "colour": "#b2182b"}],
  "writes": {"pick": "gallery/pick-residue", "switch": "gallery/switch"},
  "context": {"source": "gallery"},
