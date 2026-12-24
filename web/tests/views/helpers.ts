@@ -243,11 +243,15 @@ const LATEX: Record<string, string> = {
   "~": "\\textasciitilde{}",
   ...Object.fromEntries([..."{}_&%#"].map((each) => [each, `\\${each}`])),
 };
+// The raised digits and signs of the server's texts, each as mathematics writes it.
+const RAISED = new Map([..."⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻"].map((each, at) => [each, "0123456789+-"[at]]));
+const raised = (text: string): string =>
+  text.replace(/[⁰¹²³⁴-⁹⁺⁻]+/g, (run) => `$^{${[...run].map((each) => RAISED.get(each)).join("")}}$`);
 /** A sentence as a LaTeX text writes it, its mathematics between `$` signs as it is. */
 export const latex = (sentence: string): string =>
   sentence
     .split("$")
-    .map((part, at) => (at % 2 ? `$${part}$` : [...part].map((each) => LATEX[each] ?? each).join("")))
+    .map((part, at) => (at % 2 ? `$${part}$` : raised([...part].map((each) => LATEX[each] ?? each).join(""))))
     .join("");
 
 /** The *Export* menu's entries by name, as the open menu shows them, or null while it is closed (VER-125 (i)). */

@@ -326,9 +326,10 @@ hash of the tool's stage of `BUILDS`.
 
 > **Outcome — ångström, degrees and long lists.** `BuiltModel.stage_records` is the name, since `MolecularModel` has a
 > `record`. A key's `_A` is ångström in every stage before the solve, where `UNITS` reads ampere, so those lengths are
-> written in metres. `UNITS` gains `_deg` and `_nm2`. A list of over 24 numbers, as the outline's radius profile of
-> 283, is one row of its count and ends, and each entry of a list of mappings has rows of its own. `suites/served.py`
-> holds `states_of` and `recorded`, which the three suites share.
+> written in metres. `_deg` and `_nm2` stand in `builds.py` alone, since `UNITS`' suffixes are left out of a
+> definition's names. A list of over 24 numbers, as the outline's radius profile of 283, is one row of its count and
+> ends, and each entry of a list of mappings has rows of its own. `suites/served.py` holds `states_of` and `recorded`,
+> which the three suites share.
 
 **Item 14.** `difference_grid` widens the box in z as it does in r. `plot/data.py:in_window(values, r_nm, z_nm,
 window)` returns the values of the cells whose centres lie in the close-up; `scenes.py:difference` and
@@ -337,8 +338,8 @@ every cell; the bar is marked clipped where any cell drawn lies past an end. A r
 stays the library's, a share of the largest first value on the whole grid.
 
 > **Outcome — the overlap itself, and a run's pane.** The box is `fluid_box_nm`'s own, where the close-up can reach
-> past the fluid. An end is marked where a cell lies past it, a typed end too. A run's pane lists the same rows as
-> *Quantities*, so it raises the ion's charge as well.
+> past the fluid, in at most `GRID_CELLS` cells. An end is marked where a cell lies past it, a typed end too. A run's
+> pane lists the same rows as *Quantities*, so it raises the ion's charge as well.
 
 **Item 15.** `Properties.tsx` hears a press in `[data-region="views"]` in the capture phase, from `pointerdown` or
 `keydown` to its end. Where the frame is stacked and a press is on, its listener of `workspace.onProperties`, which

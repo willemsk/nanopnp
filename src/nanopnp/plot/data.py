@@ -37,6 +37,7 @@ from nanopnp.mesh.quality import QualityReport, element_quality
 from nanopnp.post.export import lumen_extent_nm
 from nanopnp.post.fields import (
     FIELD_ALIASES,
+    GRID_CELLS,
     Window,
     field_at,
     field_unit,
@@ -2072,14 +2073,16 @@ def difference_grid(
 ) -> tuple[Window, int]:
     """Return the box a difference of two runs samples and its cells: ``cells`` over the close-up.
 
-    The box is the one that both fluids span, in r and in z, sampled at the close-up's spacing.
+    The box is the one that both fluids span, in r and in z, sampled at the close-up's spacing,
+    or coarser where that would take more than :data:`~nanopnp.post.fields.GRID_CELLS` cells.
     """
     window = pore_window(first, second)
     box = fluid_box_nm(first, second)
     widened = ((box[1] - box[0]) * (box[3] - box[2])) / (
         (window[1] - window[0]) * (window[3] - window[2])
     )
-    return box, math.ceil(cells * widened)
+    # Unbounded, two runs in a reservoir of 250 nm take over 10⁸ cells, more than memory holds.
+    return box, min(math.ceil(cells * widened), GRID_CELLS)
 
 
 def in_window(values: np.ndarray, r_nm: np.ndarray, z_nm: np.ndarray, window: Window) -> np.ndarray:
