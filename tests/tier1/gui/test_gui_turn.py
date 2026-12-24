@@ -103,6 +103,36 @@ def test_ver124_p_a_long_plan_waits_for_the_read_that_works() -> None:
     assert not own.held
 
 
+def test_ver124_r_a_long_plan_waits_for_a_call_beside_the_turn_which_waits_for_no_one() -> None:
+    # The look at a thousand files took 2.8 s beside a plan, and 0.2 s alone.
+    own, work, done = Turn(wait_s=BOUND_S), threading.Event(), threading.Event()
+
+    def beside() -> None:
+        with own.beside():
+            work.set()
+            done.wait(BOUND_S)
+
+    with own.taken(), ThreadPoolExecutor(2) as pool:
+        call = pool.submit(beside)
+        assert work.wait(BOUND_S), "a call beside the turn waits for the one that holds it"
+        own.give()
+        plan = pool.submit(own.make_way)
+        assert not plan.done()
+        with own.taken():
+            pass  # no read waits for it
+        done.set()
+        call.result(BOUND_S)
+        plan.result(BOUND_S)
+
+
+def test_ver124_r_a_call_beside_the_turn_is_made_way_for_no_longer_than_the_bound() -> None:
+    # A write may wait on the plan itself, which would then go on by one point a bound.
+    own = Turn(wait_s=0.05)
+    with own.beside():
+        own.make_way()
+        assert own._quiet(), "the plan goes on beside a call older than the bound"
+
+
 def test_ver124_p_a_served_write_looks_at_the_files_in_its_turn_and_runs_beside_it(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

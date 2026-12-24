@@ -6,6 +6,7 @@ import contextlib
 import json
 import os
 import shutil
+import threading
 import time
 from collections import Counter
 from collections.abc import Callable, Iterable, Iterator
@@ -57,6 +58,7 @@ from nanopnp.gui.web.runs import (
 )
 from nanopnp.gui.web.states import SHARED, Workbench, boot
 from nanopnp.gui.web.study import (
+    NOT_KNOWN,
     AxisRow,
     Listed,
     QueuePlaces,
@@ -83,6 +85,8 @@ from nanopnp.gui.workbench.suites.study import (
     NEW_NAME,
     NEW_UNIT,
     NEW_VALUE,
+    NOT_CHECKED,
+    PLAN_TOPIC,
     POLL_S,
     RUN_TOPIC,
     StudySide,
@@ -96,6 +100,7 @@ from nanopnp.pipeline.checks import options_at
 from nanopnp.sweep import cluster
 from nanopnp.sweep.document import Axis, load_sweep
 from nanopnp.sweep.estimate import StageTimes, estimate, words
+from nanopnp.sweep.forecast import forecast
 from nanopnp.sweep.plan import PLAN_FILENAME, SweepPlan, build_plan, read_plan, write_plan
 from nanopnp.sweep.run import MEMBERS_DIRNAME, MemberResult
 from tests.gui.gui_heard import Call, formed, redrawn
@@ -179,6 +184,12 @@ class Bench:
 
 def _far() -> float:
     return time.monotonic() + LATER
+
+
+@pytest.fixture(autouse=True)
+def _waits_for_the_plan(monkeypatch: pytest.MonkeyPatch) -> None:
+    # A read answers without a sweep's plan where it is slow: a test of that sets its own wait.
+    monkeypatch.setattr(study_logic, "WAIT_S", 60.0)
 
 
 @pytest.fixture(scope="module")
@@ -1957,28 +1968,37 @@ def test_study_side_a_run_is_read_again_where_a_file_beside_the_projects_folders
 def test_study_side_plans_the_sweep_once_until_a_file_an_ended_entry_or_a_showing_moves(
     bench: Bench, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    made = []
-    plan = study_logic._plan
+    made: list[str] = []
+    checked, forecasted = study_logic._checked, study_logic._forecasted
 
-    def counted(model: StudyModel) -> Any:  # noqa: ANN401 - a Planned
-        made.append(model.name)
-        return plan(model)
+    def check(*given: Any) -> Any:  # noqa: ANN401 - a Planned
+        made.append("plan")
+        return checked(*given)
 
-    monkeypatch.setattr(study_logic, "_plan", counted)
+    def foresee(*given: Any) -> Any:  # noqa: ANN401 - a Planned
+        made.append("forecast")
+        return forecasted(*given)
+
+    monkeypatch.setattr(study_logic, "_checked", check)
+    monkeypatch.setattr(study_logic, "_forecasted", foresee)
     study_logic.forget(bench.model())
     bench.pane("sweep")
     bench.side.points(bench.context(), bench.name)
-    assert len(made) == 1
+    assert made == ["plan", "forecast"]
+    made.clear()
     location = sweep_file(bench.project, bench.name)
     location.write_text(location.read_text(encoding="utf-8") + "\n", encoding="utf-8")
     bench.side.points(bench.context(), bench.name)
-    assert len(made) == 2
+    assert made == ["plan", "forecast"]
+    made.clear()
+    # An entry's end may fill the store, which moves no point.
     bench.entry("done")
     bench.pane("sweep")
-    assert len(made) == 3
+    assert made == ["forecast"]
+    made.clear()
     bench.side.shown(bench.context(), bench.root, bench.item, "study:sweep")
     bench.pane("sweep")
-    assert len(made) == 4
+    assert made == ["plan", "forecast"]
 
 
 def test_ver124_n_reads_of_one_plan_at_once_work_it_out_once(
@@ -1987,20 +2007,20 @@ def test_ver124_n_reads_of_one_plan_at_once_work_it_out_once(
     # A saved layout's *Points*, its form and its script each planned a sample of 5,000 points.
     made: list[str] = []
     asked: list[int] = []
-    texts, plan = study_logic._texts, study_logic._plan
+    texts, checked = study_logic._texts, study_logic._checked
 
     def stamped(model: StudyModel) -> tuple[str, ...]:
         asked.append(1)
         return texts(model)
 
-    def slow(model: StudyModel) -> Any:  # noqa: ANN401 - a Planned
+    def slow(model: StudyModel, *given: Any) -> Any:  # noqa: ANN401 - a Planned
         # Until each read has looked for a kept plan.
         until(lambda: len(asked) >= 3, "every read asking")
         made.append(model.name)
-        return plan(model)
+        return checked(model, *given)
 
     monkeypatch.setattr(study_logic, "_texts", stamped)
-    monkeypatch.setattr(study_logic, "_plan", slow)
+    monkeypatch.setattr(study_logic, "_checked", slow)
     model = bench.model()
     study_logic.forget(model)
     with ThreadPoolExecutor(3) as pool:
@@ -2054,6 +2074,229 @@ def test_ver124_n_a_plan_is_worked_out_beside_the_other_reads_and_makes_way_for_
     assert found.plan is not None
     assert len(ways) == 2 * len(found.plan.points), "once a point to plan it, once to forecast it"
     assert not any(held)
+
+
+class Held:
+    """A sweep's check or forecast held until it is let go, and what the server says meanwhile."""
+
+    def __init__(self, bench: Bench, monkeypatch: pytest.MonkeyPatch, what: str) -> None:
+        self._bench = bench
+        self.go = threading.Event()
+        self.ended: list[object] = []
+        self.began: list[object] = []
+        work = getattr(study_logic, what)
+
+        def held(model: StudyModel, given: Any, step: Callable[[], None]) -> Any:  # noqa: ANN401
+            self.began.append(given)
+            assert self.go.wait(60.0)
+            try:
+                return work(model, given, step)
+            finally:
+                self.ended.append(given)
+
+        monkeypatch.setattr(study_logic, what, held)
+        monkeypatch.setattr(study_logic, "WAIT_S", 0.0)
+        study_logic.forget(bench.model())
+
+    def points(self) -> dict[str, Any]:
+        table = self._bench.side.points(self._bench.context(), self._bench.name)
+        assert isinstance(table, dict)
+        return table
+
+    def told(self) -> None:
+        """Wait for the topic that says there is more to know."""
+        said: list[str] = []
+        until(lambda: said.extend(self._bench.due()) or PLAN_TOPIC in said, "the plan's topic")
+
+    def whole(self) -> dict[str, Any]:
+        """Let the work go, and read the table on each topic named until it is whole."""
+        self.go.set()
+        while NOT_KNOWN in _builds(found := self.points()):
+            self.told()
+        return found
+
+
+def _builds(table: dict[str, Any]) -> list[str]:
+    column = table["columns"].index("Stages it builds")
+    return [cells[column] for cells in table["rows"]]
+
+
+def test_ver124_r_points_holds_its_rows_before_what_they_build_is_known(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # An empty cell says that a point builds nothing, and a refusal that the sweep cannot run.
+    held = Held(bench, monkeypatch, "_checked")
+    first, form = held.points(), bench.pane("sweep")
+    assert _builds(first) == [NOT_KNOWN] * 2
+    assert "The points are being checked. What each builds is not known yet." in first["notes"]
+    assert _notes(form)["plan"]["lines"][1:3] == [
+        "The points are being checked.",
+        "What it builds and how long it takes are not known yet.",
+    ]
+    said = " ".join(_notes(form)["plan"]["lines"])
+    assert not any(word in said for word in ("It builds", "nothing", "About", "min", " 0 "))
+    assert {note["tone"] for note in _notes(form).values()} == {"info"}
+    actions = _actions(form)
+    assert actions["sweep"]["held"] == actions["write-script"]["held"] == NOT_CHECKED
+    last = held.whole()
+    source = sweep_file(bench.project, bench.name)
+    store = bench.project.session().store
+    plan = build_plan(load_sweep(source), source=source, check_meshes=False)
+    known = [", ".join(stages) for stages in forecast(plan, store=store).points]
+    assert [bool(each) for each in _builds(last)] == [bool(each) for each in known]
+    column = first["columns"].index("Stages it builds")
+    assert last["columns"] == first["columns"]
+    for before, after in zip(first["rows"], last["rows"], strict=True):
+        assert before[:column] == after[:column]
+        assert before[column + 1 :] == after[column + 1 :]
+    until(lambda: "It builds" in " ".join(_plan_said(bench)), "the form filled")
+    assert _actions(bench.pane("sweep"))["sweep"]["held"] is None
+
+
+def test_ver124_r_a_checked_sweep_may_run_before_what_it_builds_is_known(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    held = Held(bench, monkeypatch, "_forecasted")
+    held.points()
+    held.told()
+    held.points()
+    until(lambda: bool(held.began), "the points checked")
+    form = bench.pane("sweep")
+    assert _builds(held.points()) == [NOT_KNOWN] * 2
+    assert "The points are being checked." not in _notes(form)["plan"]["lines"]
+    assert _actions(form)["sweep"]["held"] is None
+    held.go.set()
+
+
+@pytest.mark.parametrize("action", ["sweep", "write-script"])
+@pytest.mark.parametrize("passes", [True, False])
+def test_ver124_r_no_sweep_is_queued_or_scripted_before_its_points_are_checked(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch, action: str, passes: bool
+) -> None:
+    # The form's rows stand before the check, and a page may hold a button of an older form.
+    held = Held(bench, monkeypatch, "_checked")
+    if not passes:
+        # Listed as a point, and refused by its check: the corrections are fitted at 298.15 K.
+        warm = Axis(name="warm", path="electrolyte.temperature_K", values=[298.15, 310.0])
+        write_sweep(bench.project, bench.name, [warm])
+    queue = bench.opened.bench.queue
+    before = len(queue.entries)
+    folder = bench.project.root / "store" / "sweeps"
+    files = set(folder.rglob("*"))
+    assert _builds(held.points()) == [NOT_KNOWN] * 2
+    with ThreadPoolExecutor(1) as pool:
+        written = pool.submit(bench.set, "sweep", action=action)
+        until(lambda: bool(held.began), "the check")
+        assert not written.done()
+        assert (len(queue.entries), set(folder.rglob("*"))) == (before, files)
+        held.go.set()
+        if passes:
+            assert written.result(60.0) is True
+        else:
+            with pytest.raises(InvalidValueError):
+                written.result(60.0)
+    if action == "sweep":
+        assert len(queue.entries) == before + (2 if passes else 0)
+    if not passes:
+        assert set(folder.rglob("*")) == files
+        refused = _notes(bench.pane("sweep"))["refused"]
+        assert refused["title"] == "Sweep refused"
+
+
+def test_ver124_r_a_late_answer_for_an_older_seed_or_file_fills_no_newer_table(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _crossed(bench, "0.05, 0.2, 0.1")
+    bench.set("sweep", field="sweep-mode", value="sampled")
+    held = Held(bench, monkeypatch, "_checked")
+    tables = [held.points()]
+    until(lambda: len(held.began) == 1, "the first seed's check")
+    bench.set("sweep", action="new-seed")
+    tables.append(held.points())
+    until(lambda: len(held.began) == 2, "the second seed's check")
+    model_file = bench.project.path("continuum", bench.name)
+    was = model_file.read_text(encoding="utf-8")
+    try:
+        model_file.write_text(was.replace("size_scale: ", "size_scale: 1", 1), encoding="utf-8")
+        assert model_file.read_text(encoding="utf-8") != was
+        # The two older checks end while the newest table waits for its own.
+        tables.append(held.points())
+        last = held.whole()
+        found = study_logic.planned(bench.model())
+        source = sweep_file(bench.project, bench.name)
+        plan = build_plan(load_sweep(source), source=source, check_meshes=False)
+        assert found.plan is not None and found.plan.hash == plan.hash
+        assert len(held.began) == 3
+        assert all(NOT_KNOWN in _builds(table) for table in tables)
+        assert tables[0]["rows"] != tables[1]["rows"]
+        assert [row[:2] for row in last["rows"]] == [row[:2] for row in tables[2]["rows"]]
+    finally:
+        model_file.write_text(was, encoding="utf-8")
+
+
+def test_ver124_r_a_file_that_moves_under_the_check_gives_its_answer_up(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Edited and not read again: an answer made of the older file is kept for neither.
+    held = Held(bench, monkeypatch, "_checked")
+    held.points()
+    until(lambda: bool(held.began), "the check")
+    location = sweep_file(bench.project, bench.name)
+    text = location.read_text(encoding="utf-8")
+    location.write_text(text + "\n", encoding="utf-8")
+    held.go.set()
+    held.told()
+    location.write_text(text, encoding="utf-8")
+    held.whole()
+    assert len(held.began) == 2
+
+
+def test_ver124_r_a_small_sweep_is_answered_whole_and_names_no_topic(bench: Bench) -> None:
+    # Its waiting state, shown for some tenths of a second, would flicker.
+    study_logic.forget(bench.model())
+    table = bench.side.points(bench.context(), bench.name)
+    assert isinstance(table, dict)
+    assert NOT_KNOWN not in _builds(table)
+    assert not any("being" in line for line in (*table["notes"], *_plan_said(bench)))
+    assert PLAN_TOPIC not in bench.due()
+
+
+def test_ver124_r_the_last_forecast_stands_while_an_entrys_end_is_looked_at(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A sweep that runs ends a point every few seconds: its table would never be whole again.
+    whole = study_logic.planned(bench.model(), 0, 0)
+    assert whole.forecast is not None
+    held = Held(bench, monkeypatch, "_forecasted")
+    held.go.set()
+    assert study_logic.planned(bench.model(), 0, 0).forecast == whole.forecast
+    held.go.clear()
+
+    def now(ended: int, cleaned: int) -> Any:  # noqa: ANN401 - a Planned
+        return study_logic.planned_so_far(bench.model(), ended, cleaned, told=lambda: None)
+
+    assert now(1, 0).forecast == whole.forecast and not now(1, 0).forecasting
+    # A store cleaned has what the last forecast reused no more.
+    assert now(1, 1).forecast is None and now(1, 1).forecasting
+    held.go.set()
+
+
+def test_ver124_r_a_tool_shown_again_keeps_its_table_while_the_plan_is_made_again(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Emptied at each showing, a large sweep's table would say for half a minute that it waits.
+    held = Held(bench, monkeypatch, "_checked")
+    whole = held.whole()
+    held.go.clear()
+    bench.side.shown(bench.context(), bench.root, bench.item, "study:sweep")
+    assert held.points() == whole
+    until(lambda: len(held.began) == 2, "the plan made again")
+    # A run waits for the check that the showing asked for all the same.
+    with ThreadPoolExecutor(1) as pool:
+        queued = pool.submit(bench.set, "sweep", action="write-script")
+        assert not queued.done()
+        held.go.set()
+        assert queued.result(60.0) is True
 
 
 def test_ver124_q_the_project_map_forms_each_studys_case_once(

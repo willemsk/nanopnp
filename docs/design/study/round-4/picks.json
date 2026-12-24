@@ -1,0 +1,43 @@
+{
+  "title": "WP8.15 A large sweep shows its points at once",
+  "lede": "Sweep used to stay empty until every point was checked, about 27 seconds for a sample of 5,000 points. Now the points appear within a second, and what each one builds is filled in about half a minute later. You were away when this was chosen, so nothing here is settled until you have looked. The screens show a sample of 3,000 points on the small charged tube, at 1440 by 900 pixels. A sweep of 200 points or fewer looks as it did. Write a note first if you have one, then mark each card.",
+  "round": 4,
+  "label": "Round 4, a large sweep while it waits",
+  "verdicts": ["keep", "drop", "change"],
+  "unjudged": {
+    "patterns": ["*-dark", "frame-sweep-known-light"],
+    "why": "The filled screen looks as Sweep did in round 3. The dark screens were looked at and measured for contrast, targets and cut text, and hold no choice of their own."
+  },
+  "picks": [
+    {
+      "id": "waiting",
+      "kind": "feel",
+      "shot": "frame-sweep-waiting-light",
+      "stands_for": ["frame-sweep-waiting-light"],
+      "title": "A large sweep before its check ends",
+      "question": "The points stand in the table at once, and the rest fills in by itself. Would you rather have this than an empty table for half a minute?",
+      "hint": "You can go on editing while it waits. A new seed starts the check again.",
+      "record": "D13; RUL-8.15-4; REV-8.15-1; VER-124 (r)."
+    },
+    {
+      "id": "not-known",
+      "kind": "detail",
+      "shot": "frame-sweep-waiting-light",
+      "region": [736, 160, 340, 170],
+      "title": "What a point says while it waits",
+      "question": "Each point reads not known yet under Stages it builds. Is it plain that the answer is still coming?",
+      "hint": "Once it is known, the cell lists the stages, such as case, solve, quantities, report.",
+      "record": "D13; REV-8.15-1; VER-124 (r)."
+    },
+    {
+      "id": "run-held",
+      "kind": "detail",
+      "shot": "frame-sweep-waiting-light",
+      "region": [244, 668, 232, 196],
+      "title": "Run sweep while the points are checked",
+      "question": "Run sweep stays off until every point has been checked, and the line under it says so. Is that clear?",
+      "hint": "It turns on about halfway through the wait, before the table is filled in.",
+      "record": "D13; REV-8.15-1; VER-124 (r)."
+    }
+  ]
+}

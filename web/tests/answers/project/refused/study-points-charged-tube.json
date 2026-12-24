@@ -3,7 +3,7 @@
  "columns": ["Point"],
  "rows": [],
  "notes": ["No sweep yet. Add an axis."],
- "topics": ["molecular:model", "continuum:model", "physics:model", "study:study", "frame:queue", "frame:store"],
+ "topics": ["molecular:model", "continuum:model", "physics:model", "study:study", "frame:queue", "frame:store", "study:plan"],
  "keys": null,
  "picked": [],
  "filter": false,

@@ -28,15 +28,17 @@ from pydantic import BaseModel, ConfigDict, Field, JsonValue, TypeAdapter
 from nanopnp.core.plugins import WORKBENCH_PLUGINS, Handler, workbench_plugins
 from nanopnp.core.public import __version__
 from nanopnp.gui.web.states import SHARED, SOLVED, STATES, Workbench
+from nanopnp.gui.web.study import NOT_KNOWN
 from nanopnp.gui.workbench import frame
 from nanopnp.gui.workbench.app import PACKAGE, _unbound, register_own
 from nanopnp.gui.workbench.interface import Context
 from nanopnp.gui.workbench.opened import Opened
 from nanopnp.gui.workbench.suites import SIDES
+from nanopnp.gui.workbench.suites.study import TIME_UNKNOWN
 from nanopnp.pipeline.registrar import Registrar
 from tests import REPOSITORY
 from tests.gui.gui_frame import PANES_SITE
-from tests.gui.gui_server import GALLERY_SITE, PORE, Served, Site, fetched, script
+from tests.gui.gui_server import GALLERY_SITE, PORE, Served, Site, fetched, script, until
 
 ANSWERS = REPOSITORY / "web" / "tests" / "answers"
 INDEX = "index.json"
@@ -53,6 +55,8 @@ VERSION = "0.0.0"
 """The package's version in every recorded answer."""
 WIDTH = 120
 """The longest line, less its indent, that an object or an array holding others is kept on."""
+UNFINISHED = tuple(each.encode() for each in (NOT_KNOWN, TIME_UNKNOWN))
+"""What *Points* and Sweep's form say of a sweep whose plan is not known yet."""
 _RUN_ID = re.compile(r"\b[0-9a-f]{12}\b")
 """What names a run's folder, which differs from build to build."""
 
@@ -180,8 +184,19 @@ def _address(key: str, stands: Standing) -> str:
 
 
 def live(served: Served, key: str, kind: Media, stands: Standing) -> Answer:
-    """Return what ``served`` answers now to ``key``, a recorded read, as it would be recorded."""
+    """Return what ``served`` answers now to ``key``, a recorded read, as it would be recorded.
+
+    A sweep's plan that is still being worked out is asked for until it is known.
+    """
     status, media, body = fetched(served, "GET", _address(key, stands))
+    if kind == "json" and any(each in body for each in UNFINISHED):
+
+        def whole() -> bool:
+            nonlocal status, media, body
+            status, media, body = fetched(served, "GET", _address(key, stands))
+            return not any(each in body for each in UNFINISHED)
+
+        until(whole, f"the plan behind {key}")
     assert status == 200, f"the read {key} answered {status}: {body[:400]!r}"
     if kind == "file":
         return _answer(kind, media, body)

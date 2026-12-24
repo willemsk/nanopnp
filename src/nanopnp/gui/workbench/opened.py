@@ -15,6 +15,7 @@ from nanopnp.gui.web import settings
 from nanopnp.gui.web.queue import Queue
 from nanopnp.gui.web.settings import Settings
 from nanopnp.gui.web.states import Workbench, cap_store
+from nanopnp.gui.web.turn import TURN
 from nanopnp.gui.workbench.console import Consoles
 from nanopnp.gui.workbench.events import Events
 from nanopnp.gui.workbench.follow import FOLLOW_S, Follow
@@ -194,7 +195,7 @@ async def pump(opened: Opened, events: Events) -> None:
             logger.exception("the queue's tick failed")
         queue = opened.bench.queue
         # A call due may resolve a case and start a build: off the loop, as a write runs.
-        changed = await asyncio.to_thread(opened.run_due)
+        changed = await asyncio.to_thread(_run_due, opened)
         if changed:
             events.publish(changed)
         moved = queue.moved != seen
@@ -209,10 +210,18 @@ async def pump(opened: Opened, events: Events) -> None:
         await asyncio.sleep(PUMP_S)
 
 
+# Both wait for no one's turn, so that a solve's progress never waits, and a long plan makes way
+# for them.
+def _run_due(opened: Opened) -> tuple[str, ...]:
+    with TURN.beside():
+        return opened.run_due()
+
+
 def _polled(opened: Opened) -> tuple[str, ...]:
     # A poll that fails is logged, as a tick is, and the pump moves on.
     try:
-        return opened.follow.poll(opened)
+        with TURN.beside():
+            return opened.follow.poll(opened)
     except Exception:
         logger.exception("the follower's poll failed")
         return ()

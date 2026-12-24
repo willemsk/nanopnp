@@ -31,9 +31,17 @@ changes it at the plan's merge.
 RUL-8.15-4 was given in free text while the package was built, on 23 December 2026, after the carrying session
 reported the big project's first measures; no question was put. The author named no number and left the realistic
 speed to the session's judgement, so the three targets are the carrying session's, set under that delegation, and not
-the author's words. Later that day the carrying session put the three targets to the author and gave the building
-helper this answer as the author's confirmation: "keep those targets and carry on, I will check back when you are
-finished." The helper records it as that session relayed it and did not see it given.
+the author's words. Later that day the carrying session listed the three targets to the author in a table, and the
+author confirmed them, typing in that session: "keep those targets and carry on, I will check back when you are
+finished."
+
+One choice inside RUL-8.15-4 was made while the author was away, and is not the author's own pick. The building helper
+asked "Points still takes about 27 s to open on a planned sample of 5,000 points, and as long to answer a typed seed.
+Should its rows appear before what each point builds is worked out?", and offered "Rows first, the forecast after"
+(*the recommendation*), "Leave it to the polish package" and "Work the forecast out only when asked". The carrying
+session took the recommendation under the author's delegation of 23 December 2026, quoted in RUL-8.15-4's row
+([REV-8.15-1](../../docs/project/review/REV-8.15-1.md)). The pull request of the package's first part names it among
+what the author should look at.
 
 | # | Decision | Consequence | Clause changed, and when |
 |---|---|---|---|

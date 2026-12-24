@@ -215,7 +215,8 @@ WP8.13 a library change that moves a screen is made in both shells.
   1,000 points, 50 studies and a sample of 5,000 points the reads of *Runs*, Sweep, the project map and *Points*,
   measured and reported, gating nothing (RUL-8.15-1). That project's clear slow causes are fixed here, towards a start
   within 10 s, a screen opened within 3 s and a change answered within 1 s; what still misses one is a review item
-  for WP8.16 (RUL-8.15-4). From the audit: a map's arrays sent
+  for WP8.16 (RUL-8.15-4). *Points* and Sweep's form show a large sweep's rows before its plan is known, which ends
+  the package's first part with a digest (REV-8.15-1). From the audit: a map's arrays sent
   once, by their keys, and Continuum's marks on a topic of their own (criterion 16), every vtk.js object deleted, the
   grid drawn as a texture, no array made per triangle, a hidden view's graphics context released past eight kept
   alive (RUL-8.15-2), the molecule's text kept by its hash and frame, and Meso's pick and probe sending no grid. A
@@ -267,7 +268,7 @@ the next steps, which reads [the audit's input note](../sessions/beyond-v1-the-a
 | Item | Needed by | If it does not arrive |
 |---|---|---|
 | Verdicts at three design rounds (AJ8) | WP8.04, WP8.12, WP8.18 | The package waits |
-| A verdict on each package's digest of its screens (§8.4.4), a suite's beside today's (RUL-P8.3-5) | WP8.04 to WP8.10, WP8.12, WP8.14, WP8.16 to WP8.18, WP8.20 to WP8.29, WP8.32 | The package waits |
+| A verdict on each package's digest of its screens (§8.4.4), a suite's beside today's (RUL-P8.3-5) | WP8.04 to WP8.10, WP8.12, WP8.14 to WP8.18, WP8.20 to WP8.29, WP8.32 | The package waits |
 | A measured current–voltage file, if the author wants one beside the paper's measured currents already kept | WP8.24 | The paper's measured currents serve, and a made-up file tests the residuals |
 | A ruling on each thing today's shell does that the rebuilt one lacks | WP8.13 | Today's shell stays |
 | The stored Google login, `NANOPNP_COLAB_ADC`, still valid (RUL-8.01-1) | WP8.15 | The software marks gate alone; the card's measure is carried (REV-258) |
@@ -296,7 +297,7 @@ uv run just docs
 | WP8.30 | 1 | The guard test, reading `tests/gui/` and `tests/tier1/gui/` at any depth from the source tree, refuses a fixed wait; VER-79 holds each test the knowledge base and the specification name to the tree; the five steady runs are read from the pull request's checks on one head and recorded in WP8.30's plan, not a test (criterion 21) |
 | WP8.31 | 1 | FR-50 in the library: VER-119 (a) to (j), criteria 22 and 23 |
 | WP8.32 | 1 and the browser suite | VER-120 (a) to (m), criterion 24 and each write's undo among them; VER-78 on the new tree; VER-108 (f) on the study's map |
-| WP8.15 | 1 and the component tests | VER-124 (a) to (j); criteria 6, 7 and 16 by the kept scripts, on the card as RUL-P8.3-7 rules |
+| WP8.15 | 1 and the component tests | VER-124 (a) to (r); criteria 6, 7 and 16 by the kept scripts, on the card as RUL-P8.3-7 rules |
 
 The table is the tests in scope (N1), with a thin smoke test of each entry point; a package claims a new
 `VER-` in its own plan. The kept scripts, not tests, measure the audit and speed marks.

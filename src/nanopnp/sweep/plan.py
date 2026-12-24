@@ -50,10 +50,12 @@ __all__ = [
     "POINT_SCHEMA",
     "SIZE_SCALE",
     "WARM_START_BARRIERS",
+    "Outline",
     "Point",
     "SweepPlan",
     "SweepPlanError",
     "build_plan",
+    "outline_plan",
     "plan_from_document",
     "read_plan",
     "write_plan",
@@ -786,6 +788,38 @@ def _check_ladders(
     return ladders
 
 
+@dataclass(frozen=True)
+class Outline:
+    """A sweep's points, enumerated and ordered, before the case of any is checked.
+
+    It is no plan: a point of it may be one that this build cannot run, so nothing runs from it.
+    :meth:`checked` makes the plan.
+    """
+
+    _document: SweepDocument = field(repr=False)
+    _base: CaseDocument = field(repr=False)
+    _beside: Path = field(repr=False)
+    _unchecked: SweepPlan = field(repr=False)
+
+    @property
+    def points(self) -> tuple[Point, ...]:
+        """The points in the order they run, each with its values, its wave and its start."""
+        return self._unchecked.points
+
+    def checked(
+        self, *, check_meshes: bool = True, between: Callable[[], None] | None = None
+    ) -> SweepPlan:
+        """Check every point's case and return the plan; see :func:`build_plan`."""
+        return _checked(
+            self._unchecked,
+            self._document,
+            self._base,
+            beside=self._beside,
+            check_meshes=check_meshes,
+            between=between,
+        )
+
+
 def build_plan(
     document: SweepDocument,
     *,
@@ -805,6 +839,18 @@ def build_plan(
         Whether to run the mesh gate once per distinct mesh with a wall correction.
     between
         Called before each point is resolved, so that a long plan can make way for other work.
+    """
+    outline = outline_plan(document, source=source, base=base)
+    return outline.checked(check_meshes=check_meshes, between=between)
+
+
+def outline_plan(
+    document: SweepDocument, *, source: Path | None = None, base: CaseDocument | None = None
+) -> Outline:
+    """Enumerate and order every point of a sweep, and check the case of none.
+
+    It takes a small part of the time that :func:`build_plan` takes on a large sweep, and refuses
+    what the axes alone show to be wrong.
     """
     for axis in document.axes:
         try:
@@ -874,7 +920,7 @@ def build_plan(
             )
         )
 
-    plan = SweepPlan(
+    unchecked = SweepPlan(
         name=document.name,
         base_path=base_path,
         base_hash=CaseArtefact(base).hash,
@@ -887,6 +933,18 @@ def build_plan(
         workers=document.workers,
         variables=_variables_as_written(base),
     )
+    return Outline(_document=document, _base=base, _beside=beside, _unchecked=unchecked)
+
+
+def _checked(
+    plan: SweepPlan,
+    document: SweepDocument,
+    base: CaseDocument,
+    *,
+    beside: Path,
+    check_meshes: bool,
+    between: Callable[[], None] | None,
+) -> SweepPlan:
     resolved = _resolve_every_point(base, plan, beside=beside, between=between)
     # After the resolve, before the mesh gate: a bias set through a variable is known only once
     # each point resolves, and the refusal still comes before anything is meshed (§5.3.4).
