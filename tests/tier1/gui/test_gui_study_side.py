@@ -45,6 +45,7 @@ from nanopnp.core.stages import walk_order
 from nanopnp.gui.run_model import RunModel
 from nanopnp.gui.solver import Failed, Rung, Stage, Started
 from nanopnp.gui.web import study as study_logic
+from nanopnp.gui.web.blocked import blocked_by
 from nanopnp.gui.web.fields import label_of, output_label, plain
 from nanopnp.gui.web.library import what_it_is
 from nanopnp.gui.web.numbers import typeset
@@ -93,6 +94,7 @@ from nanopnp.gui.workbench.suites.study import (
     StudySide,
     study_label,
 )
+from nanopnp.io.case_paths import case_fields
 from nanopnp.io.manifest import MANIFEST_FILENAME
 from nanopnp.io.project import PROJECT_FILENAME, SWEEPS_FOLDER
 from nanopnp.io.runs import RUN_RECORD_FILENAME, read_record, write_record
@@ -1781,6 +1783,22 @@ def test_study_side_a_run_a_check_refused_is_blocked_in_every_place_and_says_its
     assert entry.run.log[-1].startswith("blocked (")
 
 
+def test_ver125_a_a_refusal_of_two_lines_is_said_by_the_one_that_holds_its_value(
+    bench: Bench,
+) -> None:
+    # The first line said in its place would send the user to correct a value that is right.
+    message = (
+        "2 problems in the case document\n"
+        "  numerics.mesh.size_scale is 1.0. It is given twice.\n"
+        f"  {THICKNESS} is -0.0025. It must be larger than physics.model asks."
+    )
+    refusal = Refusal("CaseValidationError", message, (THICKNESS,), None, EXIT_CASE)
+    model = bench.model()
+    assert blocked_by(model, refusal, Look(figures=2).text).reason == (
+        "Membrane thickness is \u22122.5\u202fpm. It must be larger than Model asks."
+    )
+
+
 @contextlib.contextmanager
 def _edited(bench: Bench, **values: Any) -> Iterator[None]:  # noqa: ANN401 - a field's value
     # The continuum model's reservoir and mesh set anew, and set back to its bytes after.
@@ -2614,30 +2632,30 @@ def test_study_side_a_model_outside_the_project_is_named_and_no_model_of_its_nam
         (
             "geometry.membrane.thickness_nm is -5.0. It is a length. It must be finite and "
             "positive.",
-            "geometry.membrane.thickness_nm is \u22125.0. It must be > 0 nm.",
+            "Membrane thickness is \u22125.0. It must be > 0 nm.",
         ),
         (
             "electrolyte.concentration_M is 0.0. It must be finite and positive.",
-            "electrolyte.concentration_M is 0.0. It must be > 0 M.",
+            "Concentration is 0.0. It must be > 0 M.",
         ),
         (
             "numerics.mesh.wall_h_nm is -1.0. It must be `auto`, or an element size in nm that is "
             "finite and positive.",
-            "numerics.mesh.wall_h_nm is \u22121.0. It must be auto or > 0 nm.",
+            "Wall is \u22121.0. It must be auto or > 0 nm.",
         ),
         # A value no form shows has its unit in its key.
         (
             "charge.smearing.grid_spacing_nm is 0.0. It must be finite and positive.",
-            "charge.smearing.grid_spacing_nm is 0.0. It must be > 0 nm.",
+            "Smearing grid spacing is 0.0. It must be > 0 nm.",
         ),
         (
             "charge.smearing.sharpness is 0.0. It must be finite and positive.",
-            "charge.smearing.sharpness is 0.0. It must be > 0.",
+            "Smearing sharpness is 0.0. It must be > 0.",
         ),
         # A number that is not finite is not told to be above zero, which it may be.
         (
             "geometry.reservoir.radius_nm is inf. It is a length. It must be finite and positive.",
-            "geometry.reservoir.radius_nm is inf. It is a length. It must be finite and positive.",
+            "Reservoir radius is inf. It is a length. It must be finite and positive.",
         ),
     ],
 )
@@ -2645,6 +2663,33 @@ def test_a_positive_numbers_refusal_says_its_bound_once_in_the_fields_unit(
     message: str, said: str
 ) -> None:
     assert plain(message) == said
+
+
+def test_ver125_a_a_message_names_each_value_by_its_label_and_no_other_word() -> None:
+    # A path left in a message names nothing on the screen; a label put over a file's name or an
+    # ordinary word makes the message false.
+    paths = [each.path for each in case_fields()]
+    labels = [label_of(path) for path in paths]
+    assert len(set(labels)) == len(labels)
+    first = "electrolyte.concentration_M"
+    for path, label in zip(paths, labels, strict=True):
+        if "." not in path:
+            continue
+        assert plain(f"{path} is refused.") == f"{label} is refused."
+        assert plain(f"Set {path}: none, or `{path}`.") == f"Set {label}: none, or {label}."
+        assert plain(f"{path} and {first} differ.") == f"{label} and Concentration differ."
+    listed = "electrolyte.species.1.z and physics.solid_permittivities.membrane are given."
+    assert plain(listed) == ("Charge number of ion 2 and Solid permittivities, membrane are given.")
+    for kept in (
+        "The file models/physics.model.yaml and physics.model.bak are read by numpy.linalg.",
+        "The schema holds a name, and the outputs of a run: name one.",
+        "outputs: one is not known.",
+    ):
+        assert plain(kept) == kept
+    said = "2 problems were found.\n  outputs: one is not known.\nname is empty."
+    assert plain(said, ("outputs", "name")) == (
+        "2 problems were found.\n  Outputs: one is not known.\nName is empty."
+    )
 
 
 TUBE = "charged-tube"

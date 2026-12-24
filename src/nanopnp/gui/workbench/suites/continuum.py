@@ -745,7 +745,7 @@ class _Form:
 
     def blocked(self, stage: str, refusal: Refusal) -> FormNote:
         # A check the workbench words keeps the library's message one click away (RUL-8.07-3).
-        message = plain(refusal.message)
+        message = plain(refusal.message, refusal.case_paths)
         worded = self.said
         if worded is None:
             title = f"The build of the {STAGE_TITLES.get(stage, stage).lower()} stopped"

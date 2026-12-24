@@ -405,7 +405,7 @@ def _call(
         return JSONResponse({"value": value})
     except NanopnpError as error:
         # A refusal is read at its field: the specification's identifiers mean nothing there.
-        return _refusal(plain(str(error)), 422)
+        return _refusal(plain(str(error), error.case_paths), 422)
     except Exception as error:
         logger.exception("The %s %s/%s failed.", kind[:-1], plugin, name)
         return JSONResponse({"error": type(error).__name__}, status_code=500)

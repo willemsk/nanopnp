@@ -438,7 +438,7 @@ class MolecularSide:
             return draft_placement(model, draft(model))
         except (NanopnpError, ValueError, OSError, RuntimeError) as error:
             # The readers' own errors too: a file the reader cannot take says so in the view.
-            return plain(str(error))
+            return plain(str(error), getattr(error, "case_paths", ()))
 
     def colours(
         self,
@@ -1377,7 +1377,7 @@ class _Form:
 
     def blocked(self, stage: str, refusal: Refusal) -> FormNote:
         # A check the workbench words keeps the library's message one click away (RUL-8.07-3).
-        message = plain(refusal.message)
+        message = plain(refusal.message, refusal.case_paths)
         worded = self.said
         if worded is None:
             title = f"The build of the {STAGE_TITLES.get(stage, stage).lower()} stopped"

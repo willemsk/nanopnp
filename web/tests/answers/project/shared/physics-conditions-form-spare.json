@@ -60,7 +60,7 @@
      "id": "problem",
      "tone": "warning",
      "title": "Preview blocked",
-     "lines": ["2 problems in the case document\n  (The named models and the keys of the study do not form a case. A model cannot be used alone. The files are: models/molecular/charged-tube.yaml, models/continuum/charged-tube.yaml, models/physics/spare.yaml.)\n  electrolyte: Field required.\n  boundary_conditions: Field required."],
+     "lines": ["2 problems in the case document\n  (The named models and the keys of the study do not form a case. A model cannot be used alone. The files are: models/molecular/charged-tube.yaml, models/continuum/charged-tube.yaml, models/physics/spare.yaml.)\n  Electrolyte: Field required.\n  Boundary conditions: Field required."],
      "list": null,
      "terms": null,
      "actions": [],

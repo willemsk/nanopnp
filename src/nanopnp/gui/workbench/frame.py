@@ -434,7 +434,7 @@ def _message(project: Project, problem: Problem, *, own: bool) -> str:
             wrong = misread_at(project.path(kind, name), project.root, (problem.path,))
             if wrong is not None:
                 return wrong.said
-    return plain(problem.message)
+    return plain(problem.message, () if problem.path is None else (problem.path,))
 
 
 def _refused(opened: Opened) -> frozenset[str]:

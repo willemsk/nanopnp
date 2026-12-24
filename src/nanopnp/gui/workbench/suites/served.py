@@ -114,7 +114,7 @@ def problem_words(model: BuiltModel, problem: Refusal) -> str:
     # A study's refusal names the study before the file, as "In study a: models/physics/b.yaml".
     file = "" if problem.file is None else problem.file.rpartition(": ")[2]
     wrong = misread_at(root / file, root, problem.case_paths) if file else model.misread()
-    return plain(problem.message) if wrong is None else wrong.said
+    return plain(problem.message, problem.case_paths) if wrong is None else wrong.said
 
 
 def to_field(blocked: Blocked) -> list[Action]:
@@ -177,7 +177,8 @@ def refused(project: Project, field: str | None = None) -> Iterator[None]:
     except (NanopnpError, ValueError, KeyError) as error:
         asked_of = _asked(error) if _at(error, field) else None
         said = str(error.args[0] if isinstance(error, KeyError) and error.args else error)
-        raise InvalidValueError(asked_of or plain(without_root(said, project.root))) from None
+        words = plain(without_root(said, project.root), getattr(error, "case_paths", ()))
+        raise InvalidValueError(asked_of or words) from None
 
 
 # Return whether a refusal names the written field alone, not another value of the file.

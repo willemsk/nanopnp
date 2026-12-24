@@ -292,6 +292,11 @@ is not whole, so a file's name stays. A path of one word is replaced only where 
 *is*, and stands in `paths`, which a caller that holds a refusal gives as its `case_paths`. `blocked.py:_reason` picks
 its line and rewrites the number by the case path, then passes that line through `labelled` before `typeset`.
 
+> **Outcome — supplied inputs named, a linked CSV's columns kept.** Five blocks of `inputs` shared the labels *Path*,
+> *Format*, *Artefact* and *Groups*, so `label_of` names the block as well (*Outline file*). `labelled` also takes a
+> row of a table that is set by key and any dotted path the refusal holds. A linked CSV's refusal keeps its case
+> paths, because they head the file's columns.
+
 **Item 9.** `StripTool` gains `menu?: StripTool[]`: `strip` draws such a tool as a button with `aria-haspopup="menu"`
 and `aria-expanded`, and its entries in a `role="menu"` list of `role="menuitem"` buttons under it, each with its
 icon and label, as WAI-ARIA's menu button pattern says (Down, Up, Home, End, Escape, Tab closes). An entry's `run`
@@ -416,11 +421,11 @@ symbol or test it read, and changes no file.
   `tests/tier1/gui/test_gui_*_side.py`, `test_gui_answers.py`,
   `web/tests/suites/{physics,study,analysis,library}*.test.ts` and
   `tests/gui/suites/test_gui_{physics,study,analysis,library}.py` pass. **Executor:** main
-- [ ] 7. `gui/web/fields.py:plain`, its callers that hold a refusal, `gui/web/blocked.py:_reason` (D3); done when
+- [x] 7. `gui/web/fields.py:plain`, its callers that hold a refusal, `gui/web/blocked.py:_reason` (D3); done when
   VER-125 (a) in `tests/tier1/gui/test_gui_study_side.py`, `test_gui_answers.py`,
   `web/tests/frame/problems.refused.test.ts`, `web/tests/frame/project.refused.test.ts` and
   `tests/gui/states/test_gui_states_empty_refused.py` pass. **Executor:** main
-- [ ] 8. Close part 1 (D10); done when it lands and its pull request is open. **Executor:** main
+- [x] 8. Close part 1 (D10); done when it lands and its pull request is open. **Executor:** main
 - [ ] 9. `web/plugins/views/{chrome.ts,icons.ts,views.css}`, `plot/view.ts`, `table/view.ts`, the states files' keys
   that press a copy (D5); done when VER-125 (i) in `web/tests/views/plot.test.ts` and `table.test.ts`, and
   `tests/gui/views/test_gui_views_others.py` pass. **Executor:** main
