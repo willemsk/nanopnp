@@ -808,7 +808,7 @@ class AnalysisSide:
         }
         with refused(project, context.look):
             sections = builders[noun](context, project, results, key)
-        return ServedForm(sections=sections).model_dump(mode="json")
+        return ServedForm(sections=sections).shown_in(context.look).model_dump(mode="json")
 
     def map(self, context: Context, group: str, **view: str) -> Arrays:
         """Return a map group's scene: its quantity over its entry's run, with its layers.

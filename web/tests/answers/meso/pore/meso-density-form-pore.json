@@ -21,6 +21,7 @@
      "kind": "choice",
      "value": "pore-prepared",
      "unit": null,
+     "reads": null,
      "choices": [
       {"value": "pore", "label": "pore", "held": null},
       {"value": "pore-prepared", "label": "pore-prepared", "held": null},
@@ -56,13 +57,14 @@
    "title": null,
    "notes": [],
    "fields": [
-    {"id": "geometry.density.grid_spacing_nm", "label": "Grid spacing", "kind": "number", "value": 0.05, "unit": "nm", "choices": null, "default": 0.05, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+    {"id": "geometry.density.grid_spacing_nm", "label": "Grid spacing", "kind": "number", "value": 0.05, "unit": "nm", "reads": null, "choices": null, "default": 0.05, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
     {
      "id": "geometry.density.sharpness",
      "label": "Kernel sharpness",
      "kind": "number",
      "value": 0.93,
      "unit": null,
+     "reads": null,
      "choices": null,
      "default": 0.93,
      "changed": null,
@@ -90,6 +92,7 @@
      "kind": "choice",
      "value": "protonated",
      "unit": null,
+     "reads": null,
      "choices": [
       {"value": "protonated", "label": "protonated", "held": null},
       {"value": "as_loaded", "label": "as_loaded", "held": null}
@@ -114,7 +117,7 @@
      "search": false,
      "columns": null
     },
-    {"id": "structure.symmetry.point_group", "label": "Point group", "kind": "text", "value": "C12", "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": "Set in Molecular, Prepare, of pore-prepared.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+    {"id": "structure.symmetry.point_group", "label": "Point group", "kind": "text", "value": "C12", "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": "Set in Molecular, Prepare, of pore-prepared.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
    ],
    "tables": [],
    "actions": [],
@@ -131,6 +134,7 @@
      "kind": "choice",
      "value": "density",
      "unit": null,
+     "reads": null,
      "choices": [
       {"value": "density", "label": "Density section", "held": null},
       {"value": "mean", "label": "Mean", "held": null},
@@ -184,6 +188,7 @@
          "kind": "choice",
          "value": "all",
          "unit": null,
+         "reads": null,
          "choices": [
           {"value": "all", "label": "Everything", "held": null},
           {"value": "chain", "label": "One chain", "held": null},
@@ -211,13 +216,14 @@
          "search": false,
          "columns": null
         },
-        {"id": "layers.0.of", "label": "Residues or chain", "kind": "text", "value": null, "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "A chain, as A, or residues, as GLU 57, 60-64.", "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+        {"id": "layers.0.of", "label": "Residues or chain", "kind": "text", "value": null, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "A chain, as A, or residues, as GLU 57, 60-64.", "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
         {
          "id": "layers.0.style",
          "label": "Style",
          "kind": "choice",
          "value": "cartoon",
          "unit": null,
+         "reads": null,
          "choices": [
           {"value": "cartoon", "label": "Cartoon", "held": null},
           {"value": "backbone", "label": "Backbone", "held": null},
@@ -252,6 +258,7 @@
          "kind": "choice",
          "value": "tool",
          "unit": null,
+         "reads": null,
          "choices": [
           {"value": "tool", "label": "As the tool colours", "held": null},
           {"value": "chain", "label": "Chain", "held": null},
@@ -280,8 +287,8 @@
          "search": false,
          "columns": null
         },
-        {"id": "layers.0.tint", "label": "One colour", "kind": "colour", "value": "#b9bcc2", "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
-        {"id": "layers.0.opacity", "label": "Opacity", "kind": "slider", "value": 1.0, "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": 0.05, "digits": null, "resets": false, "accepts": null, "folder": null, "min": 0.1, "max": 1.0, "lines": null, "search": false, "columns": null}
+        {"id": "layers.0.tint", "label": "One colour", "kind": "colour", "value": "#b9bcc2", "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+        {"id": "layers.0.opacity", "label": "Opacity", "kind": "slider", "value": 1.0, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": 0.05, "digits": null, "resets": false, "accepts": null, "folder": null, "min": 0.1, "max": 1.0, "lines": null, "search": false, "columns": null}
        ],
        "pressed": null,
        "actions": [
@@ -312,6 +319,7 @@
      "kind": "number",
      "value": null,
      "unit": "nm",
+     "reads": null,
      "choices": null,
      "default": null,
      "changed": null,
@@ -333,7 +341,7 @@
      "search": false,
      "columns": null
     },
-    {"id": "point.z", "label": "Point, z", "kind": "number", "value": null, "unit": "nm", "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "Probe a point of the map, or type one.", "terms": null, "hint": null, "held": null, "aside": null, "step": 0.1, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+    {"id": "point.z", "label": "Point, z", "kind": "number", "value": null, "unit": "nm", "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "Probe a point of the map, or type one.", "terms": null, "hint": null, "held": null, "aside": null, "step": 0.1, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
    ],
    "tables": [],
    "actions": [],
@@ -353,7 +361,7 @@
       {
        "id": "0",
        "label": "Built",
-       "lines": ["2026-12-24 13:23:39 UTC"],
+       "lines": ["2026-12-24 14:55:13 UTC"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -500,7 +508,7 @@
       {
        "id": "0",
        "label": "Built",
-       "lines": ["2026-12-24 13:23:41 UTC"],
+       "lines": ["2026-12-24 14:55:15 UTC"],
        "fields": [],
        "pressed": null,
        "actions": [],

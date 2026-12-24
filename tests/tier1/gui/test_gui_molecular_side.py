@@ -40,6 +40,7 @@ from nanopnp.gui.web.states import Workbench, boot
 from nanopnp.gui.workbench.frame import FrameSide
 from nanopnp.gui.workbench.interface import Context, Look, Text, Upload
 from nanopnp.gui.workbench.opened import Opened
+from nanopnp.gui.workbench.suites import molecular as molecular_suite
 from nanopnp.gui.workbench.suites.meso import MesoSide
 from nanopnp.gui.workbench.suites.molecular import (
     EMPTY_MOLECULE,
@@ -1535,3 +1536,24 @@ def _charge_bar(bench: Bench, context: Context) -> dict[str, Any]:
     scene: Any = bench.molecular.scene(context, PREPARED)
     found: dict[str, Any] = scene["bar"]
     return found
+
+
+def test_ver125_h_a_charge_edits_box_keeps_e_and_its_whole_step_in_both_modes(
+    bench: Bench,
+) -> None:
+    item = f"molecular/{PREPARED}"
+    bench.set(item, "edit", field="edit.kind", value="charge_change_e")
+    bench.set(item, "edit", field="edit.number", value="-1")
+    boxes = []
+    for units in ("natural", "si"):
+        context = replace(bench.context(), look=Look(units=units))  # type: ignore[arg-type]
+        form: Any = bench.molecular.pane(context, item, "molecular:edit")
+        (box,) = [f for s in form["sections"] for f in s["fields"] if f["id"] == "edit.number"]
+        boxes.append(box)
+    assert boxes[0] == boxes[1]
+    assert (boxes[1]["unit"], boxes[1]["step"], boxes[1]["reads"]) == ("e", 1.0, None)
+
+
+def test_ver125_h_a_text_with_a_unit_is_refused_by_a_reader_of_a_bare_number() -> None:
+    with pytest.raises(InvalidValueError, match="A place is a number, not 150 mol/m"):
+        molecular_suite._float("150 mol/m^3", "A place")

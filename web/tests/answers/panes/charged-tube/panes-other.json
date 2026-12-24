@@ -4,7 +4,7 @@
    "title": null,
    "notes": [],
    "fields": [
-    {"id": "panes.label", "label": "Label", "kind": "text", "value": "a", "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+    {"id": "panes.label", "label": "Label", "kind": "text", "value": "a", "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
    ],
    "tables": [],
    "actions": [],

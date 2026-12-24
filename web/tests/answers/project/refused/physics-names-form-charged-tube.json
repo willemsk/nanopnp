@@ -10,6 +10,7 @@
      "kind": "choice",
      "value": "charged-tube",
      "unit": null,
+     "reads": null,
      "choices": [{"value": "charged-tube", "label": "charged-tube", "held": null}],
      "default": null,
      "changed": null,
@@ -87,7 +88,7 @@
        "label": "Electric potential",
        "lines": ["phi, V"],
        "fields": [
-        {"id": "physics.names.phi", "label": "Name of phi", "kind": "text", "value": null, "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+        {"id": "physics.names.phi", "label": "Name of phi", "kind": "text", "value": null, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
        ],
        "pressed": null,
        "actions": [],
@@ -98,7 +99,7 @@
        "label": "Concentration of Na+",
        "lines": ["c_Na, mol/m³"],
        "fields": [
-        {"id": "physics.names.c_Na", "label": "Name of c_Na", "kind": "text", "value": null, "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+        {"id": "physics.names.c_Na", "label": "Name of c_Na", "kind": "text", "value": null, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
        ],
        "pressed": null,
        "actions": [],
@@ -109,7 +110,7 @@
        "label": "Concentration of Cl-",
        "lines": ["c_Cl, mol/m³"],
        "fields": [
-        {"id": "physics.names.c_Cl", "label": "Name of c_Cl", "kind": "text", "value": null, "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+        {"id": "physics.names.c_Cl", "label": "Name of c_Cl", "kind": "text", "value": null, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
        ],
        "pressed": null,
        "actions": [],
@@ -120,7 +121,7 @@
        "label": "Flow velocity",
        "lines": ["u, m/s"],
        "fields": [
-        {"id": "physics.names.u", "label": "Name of u", "kind": "text", "value": null, "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+        {"id": "physics.names.u", "label": "Name of u", "kind": "text", "value": null, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
        ],
        "pressed": null,
        "actions": [],
@@ -131,7 +132,7 @@
        "label": "Pressure",
        "lines": ["p, Pa"],
        "fields": [
-        {"id": "physics.names.p", "label": "Name of p", "kind": "text", "value": null, "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+        {"id": "physics.names.p", "label": "Name of p", "kind": "text", "value": null, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
        ],
        "pressed": null,
        "actions": [],
@@ -142,7 +143,7 @@
        "label": "Current density of Na+",
        "lines": ["j_Na, A/m²"],
        "fields": [
-        {"id": "physics.names.j_Na", "label": "Name of j_Na", "kind": "text", "value": null, "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+        {"id": "physics.names.j_Na", "label": "Name of j_Na", "kind": "text", "value": null, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
        ],
        "pressed": null,
        "actions": [],
@@ -153,7 +154,7 @@
        "label": "Current density of Cl-",
        "lines": ["j_Cl, A/m²"],
        "fields": [
-        {"id": "physics.names.j_Cl", "label": "Name of j_Cl", "kind": "text", "value": null, "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+        {"id": "physics.names.j_Cl", "label": "Name of j_Cl", "kind": "text", "value": null, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
        ],
        "pressed": null,
        "actions": [],

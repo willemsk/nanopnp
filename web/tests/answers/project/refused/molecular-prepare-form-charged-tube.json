@@ -32,6 +32,7 @@
      "kind": "file",
      "value": null,
      "unit": null,
+     "reads": null,
      "choices": null,
      "default": null,
      "changed": null,
@@ -53,13 +54,14 @@
      "search": false,
      "columns": null
     },
-    {"id": "structure.source.chains", "label": "Chains", "kind": "text", "value": "all", "unit": null, "choices": null, "default": "all", "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": "Set by the PQR file.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+    {"id": "structure.source.chains", "label": "Chains", "kind": "text", "value": "all", "unit": null, "reads": null, "choices": null, "default": "all", "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": "Set by the PQR file.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
     {
      "id": "structure.symmetry.point_group",
      "label": "Point group",
      "kind": "text",
      "value": null,
      "unit": null,
+     "reads": null,
      "choices": null,
      "default": null,
      "changed": null,
@@ -87,6 +89,7 @@
      "kind": "choice",
      "value": "auto",
      "unit": null,
+     "reads": null,
      "choices": [
       {"value": "auto", "label": "auto", "held": null},
       {"value": "z", "label": "z", "held": null},
@@ -145,8 +148,8 @@
     }
    ],
    "fields": [
-    {"id": "prepare.tilt", "label": "Tilt", "kind": "number", "value": null, "unit": "°", "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "Blank: the axis is estimated when the structure is saved.", "held": "Set by the PQR file.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
-    {"id": "prepare.azimuth", "label": "Azimuth", "kind": "number", "value": null, "unit": "°", "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": "Set by the PQR file.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+    {"id": "prepare.tilt", "label": "Tilt", "kind": "number", "value": null, "unit": "°", "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "Blank: the axis is estimated when the structure is saved.", "held": "Set by the PQR file.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+    {"id": "prepare.azimuth", "label": "Azimuth", "kind": "number", "value": null, "unit": "°", "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": "Set by the PQR file.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
    ],
    "tables": [],
    "actions": [
@@ -179,6 +182,7 @@
      "kind": "text",
      "value": null,
      "unit": null,
+     "reads": null,
      "choices": null,
      "default": null,
      "changed": null,
@@ -200,7 +204,7 @@
      "search": false,
      "columns": null
     },
-    {"id": "prepare.centre", "label": "Centre, z", "kind": "number", "value": null, "unit": "nm", "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": "Set by the PQR file.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+    {"id": "prepare.centre", "label": "Centre, z", "kind": "number", "value": null, "unit": "nm", "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": "Set by the PQR file.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
    ],
    "tables": [],
    "actions": [],

@@ -45,6 +45,12 @@ Value = float | int | str | bool | list[int | float] | list[str]
 LISTED = 24
 """The most numbers a stage's record lists in one row: a longer list says how many, and its ends."""
 
+READS = {"M": "mol/m^3", "e": "aC"}
+"""The unit a number typed alone is read in under SI, by the natural one, as pint parses it."""
+
+NUMBER = re.compile(r"[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?")
+"""A text that is a number alone, which a typed value's unit may follow."""
+
 COLOUR = re.compile(r"#[0-9a-f]{6}")
 """A colour field's value: ``#`` and six lower-case hex digits."""
 
@@ -71,6 +77,12 @@ class FormField(_Part):
         The field's id; a served tool's is the case path, which a link to the field focuses.
     value
         The value, or None where it is unset: an unset number is drawn empty.
+    reads
+        The unit a number typed alone is read in, as ``mol/m^3``, where it is not the one the
+        library stores: the host writes it after the number it sends. :meth:`ServedForm.shown_in`
+        sets it.
+    keeps_unit
+        Whether the box shows ``unit`` under every *Units* setting. It is not served.
     changed
         ``value`` where it is away from its default, ``override`` where it overrides a model's.
     refusal, tone
@@ -115,6 +127,8 @@ class FormField(_Part):
     ]
     value: Value | None
     unit: str | None = None
+    reads: str | None = None
+    keeps_unit: bool = Field(default=False, exclude=True)
     choices: list[Choice] | None = None
     default: Value | None = None
     changed: Literal["value", "override"] | None = None
@@ -303,6 +317,73 @@ class ServedForm(_Part):
     """
 
     sections: list[FormSection]
+
+    def shown_in(self, look: Look) -> Self:
+        """Return the form with each field in the unit the user chose to read it in.
+
+        A field in M or e shows its value, its default and its bounds in the unit ``look`` gives,
+        and names it as the one a bare number is read in. A value that is no number, as an
+        expression or a text a file holds in a number's place, stays as it is written.
+        """
+
+        def section(each: FormSection) -> FormSection:
+            tables = [
+                table.model_copy(update={"rows": [row(one) for one in table.rows]})
+                for table in each.tables
+            ]
+            fields = [_field_in(field, look) for field in each.fields]
+            return each.model_copy(update={"fields": fields, "tables": tables})
+
+        def row(each: TableRow) -> TableRow:
+            return each.model_copy(
+                update={"fields": [_field_in(field, look) for field in each.fields]}
+            )
+
+        if look.units == "natural":
+            return self
+        return self.model_copy(update={"sections": [section(each) for each in self.sections]})
+
+
+def _field_in(field: FormField, look: Look) -> FormField:
+    symbol = field.unit or ""
+    reads = READS.get(symbol)
+    if reads is None or field.keeps_unit:
+        return field
+
+    def turned(value: Value | None) -> Value | None:
+        if isinstance(value, list):
+            numbers = [each for each in value if not isinstance(each, str)]
+            return [look.converted(each, symbol) for each in numbers] if numbers else value
+        if isinstance(value, bool) or value is None:
+            return value
+        return _listed_in(value, symbol, look) if isinstance(value, str) else number(value)
+
+    def number(value: float | None) -> float | None:
+        return None if value is None else look.converted(value, symbol)
+
+    return field.model_copy(
+        update={
+            "unit": look.unit(symbol)[0],
+            "reads": reads,
+            "value": turned(field.value),
+            "default": turned(field.default),
+            "minimum": number(field.minimum),
+            "maximum": number(field.maximum),
+            "step": number(field.step),
+        }
+    )
+
+
+def _listed_in(text: str, symbol: str, look: Look) -> str:
+    # An axis's list, each of its numbers in the unit shown. A bracket makes it one expression,
+    # whose own commas part no values.
+    parts = [part.strip() for part in text.split(",")]
+    if "(" in text or not any(NUMBER.fullmatch(part) for part in parts):
+        return text
+    return ", ".join(
+        f"{look.converted(float(part), symbol):.15g}" if NUMBER.fullmatch(part) else part
+        for part in parts
+    )
 
 
 class ViewRef(_Part):

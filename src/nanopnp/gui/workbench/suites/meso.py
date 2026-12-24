@@ -314,7 +314,7 @@ class MesoSide:
         with model.keyed_once():
             look = self.look(context, model, found.id)
             sections = _MesoForm(context, model, found, held, look).sections()
-        return ServedForm(sections=sections).model_dump(mode="json")
+        return ServedForm(sections=sections).shown_in(context.look).model_dump(mode="json")
 
     def states(self, context: Context, item: str = "") -> object:
         """Return each tool's state for ``item``, by tool id; none for an item not a continuum's.
@@ -1344,7 +1344,9 @@ class MesoSide:
                 raise InvalidValueError(_held_reason(model, field))
             if value is None and _value_of(model.written(), field) is None:
                 return
-            write_value(model.project, "continuum", model.name, field, typed(field, value))
+            write_value(
+                model.project, "continuum", model.name, field, typed(field, value, context.look)
+            )
         else:
             raise InvalidValueError(f"Meso's forms have no field {field!r}.")
         held.overlay.held(model)

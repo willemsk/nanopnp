@@ -10,6 +10,7 @@
      "kind": "choice",
      "value": "stepped",
      "unit": null,
+     "reads": null,
      "choices": [
       {"value": "every", "label": "Every combination", "held": null},
       {"value": "stepped", "label": "Stepped list", "held": null},
@@ -47,7 +48,7 @@
        "label": "bias",
        "lines": [],
        "fields": [
-        {"id": "axis:0", "label": "Values of bias", "kind": "text", "value": "-0.05, 0.05", "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "Values separated by commas.", "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+        {"id": "axis:0", "label": "Values of bias", "kind": "text", "value": "-0.05, 0.05", "unit": "V", "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "Values separated by commas.", "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
        ],
        "pressed": null,
        "actions": [
@@ -69,13 +70,14 @@
    "title": "Points from a CSV",
    "notes": [],
    "fields": [
-    {"id": "points-linked", "label": "Keep the file linked", "kind": "toggle", "value": false, "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "On, the sweep reads the file each time it is planned. Off, its rows are copied into the sweep.", "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+    {"id": "points-linked", "label": "Keep the file linked", "kind": "toggle", "value": false, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "On, the sweep reads the file each time it is planned. Off, its rows are copied into the sweep.", "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
     {
      "id": "points-file",
      "label": "Import points…",
      "kind": "file",
      "value": null,
      "unit": null,
+     "reads": null,
      "choices": null,
      "default": null,
      "changed": null,
@@ -113,6 +115,7 @@
      "kind": "choice",
      "value": null,
      "unit": null,
+     "reads": null,
      "choices": [
       {"value": "models.molecular", "label": "Molecular model", "held": null},
       {"value": "models.continuum", "label": "Continuum model", "held": null},
@@ -181,6 +184,7 @@
      "kind": "choice",
      "value": "slurm",
      "unit": null,
+     "reads": null,
      "choices": [{"value": "slurm", "label": "Slurm", "held": null}, {"value": "shell", "label": "Shell script", "held": null}],
      "default": null,
      "changed": null,

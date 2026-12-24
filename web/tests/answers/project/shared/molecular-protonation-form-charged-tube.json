@@ -32,6 +32,7 @@
      "kind": "number",
      "value": 7.5,
      "unit": null,
+     "reads": null,
      "choices": null,
      "default": 7.5,
      "changed": null,
@@ -59,6 +60,7 @@
      "kind": "choice",
      "value": "CHARMM",
      "unit": null,
+     "reads": null,
      "choices": [
       {"value": "CHARMM", "label": "CHARMM", "held": null},
       {"value": "PEOEPB", "label": "PEOEPB", "held": null},
@@ -90,6 +92,7 @@
      "kind": "choice",
      "value": "propka",
      "unit": null,
+     "reads": null,
      "choices": [{"value": "propka", "label": "propka", "held": null}, {"value": "none", "label": "none", "held": null}],
      "default": "propka",
      "changed": null,
@@ -127,6 +130,7 @@
      "kind": "choice",
      "value": "charge",
      "unit": null,
+     "reads": null,
      "choices": [
       {"value": "chain", "label": "Chain", "held": null},
       {"value": "charge", "label": "Residue charge", "held": null},
@@ -152,7 +156,7 @@
      "search": false,
      "columns": null
     },
-    {"id": "look.find", "label": "Find a residue", "kind": "text", "value": null, "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "As GLU 57, 57 or A:57.", "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+    {"id": "look.find", "label": "Find a residue", "kind": "text", "value": null, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "As GLU 57, 57 or A:57.", "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
    ],
    "tables": [
     {

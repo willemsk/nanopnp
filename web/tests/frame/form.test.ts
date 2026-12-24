@@ -146,6 +146,30 @@ test("test_ver102_j_a_served_forms_value_reset_and_action_reach_its_write_naming
   expect(new Set(page.writes.map((each) => each.name))).toEqual(new Set(["panes/set"]));
 });
 
+test("test_ver125_m_a_number_typed_alone_is_sent_with_the_unit_its_box_reads_it_in", async () => {
+  // Sent bare, 150 under a box that shows mol m⁻³ is stored as 150 M.
+  const { fields } = section(page);
+  const count = fields.find((each) => each.id === "panes.count");
+  Object.assign(count ?? {}, { value: 100, unit: "mol m⁻³", reads: "mol/m^3" });
+  const list = { ...count, id: "panes.list", label: "Values", kind: "text", value: "100, v" } as (typeof fields)[0];
+  fields.push(list);
+  page.changed("panes:form");
+  await eventually(() => all(`${SERVED} [data-field='panes.list'] .np-Unit`)[0]?.textContent).toBe("mol m⁻³");
+  const sent = async (field: string, text: string): Promise<unknown> => {
+    const before = page.writes.length;
+    await userEvent.fill(one(field, "input"), text);
+    await userEvent.keyboard("{Enter}");
+    await eventually(() => page.writes.length).toBe(before + 1);
+    return page.writes.at(-1)?.values.value;
+  };
+  expect(await sent("panes.count", "150")).toBe("150 mol/m^3");
+  expect(await sent("panes.count", "0.15 M")).toBe("0.15 M");
+  expect(await sent("panes.count", "1.5e2")).toBe("1.5e2 mol/m^3");
+  expect(await sent("panes.list", "150, 0.3 M")).toBe("150 mol/m^3, 0.3 M");
+  expect(await sent("panes.list", "max(v, 2, 3)")).toBe("max(v, 2, 3)");
+  expect(await sent("panes.list", "2 * v, 300")).toBe("2 * v, 300 mol/m^3");
+});
+
 /** Each group of the form's table: whether it is folded, as its header says too, and its rows shown. */
 const groups = () =>
   [...part("[data-table='parts']").querySelectorAll<HTMLElement>("[data-group]")].map((group) => ({

@@ -1081,3 +1081,86 @@ def test_ver125_g_electrolytes_chart_under_si_draws_its_driver_in_mol_per_cubic_
     assert ruled["title"].endswith(f"{ruled['x']:g} {unit}")
     (band,) = si["bands"]
     assert band["title"] == f"Fitted range, {band['x'][0]:g} to {band['x'][1]:g} {unit}"
+
+
+MOL_M3 = "mol m\u207b\u00b3"
+
+
+def _boxes(bench: Bench, look: Look) -> dict[str, dict[str, Any]]:
+    # Every box of every tool's form of the model.
+    context = Context(project=bench.project, look=look)
+    found: dict[str, dict[str, Any]] = {}
+    for tool in TOOLS:
+        form: Any = bench.side.pane(context, bench.item, f"physics:{tool.id}")
+        for section in form["sections"]:
+            rows = [row for table in section["tables"] for row in table["rows"]]
+            for part in (section, *rows):
+                found |= {field["id"]: field for field in part["fields"]}
+    return found
+
+
+@pytest.mark.parametrize("concentration", [0.15, 0.07, 0.123456])
+def test_ver125_h_each_concentrations_box_reads_and_takes_mol_per_cubic_metre_under_si(
+    bench: Bench, concentration: float
+) -> None:
+    # 0.07 M times 1000 is 70.00000000000001 in floats, which typed back is another number.
+    low, high = f"exposed:{CONCENTRATION}:low", f"exposed:{CONCENTRATION}:high"
+    bench.set("electrolyte", field=CONCENTRATION, value=concentration)
+    bench.set("exposed", field="expose", value=CONCENTRATION)
+    bench.set("exposed", field=low, value=0.01)
+    bench.set("exposed", field=high, value=3)
+    natural, si = _boxes(bench, Look()), _boxes(bench, Look(units="si"))
+    turned = {key for key, box in si.items() if box["reads"] is not None}
+    assert {CONCENTRATION, low, high} <= turned
+    assert all(box["reads"] is None for box in natural.values())
+    for key, box in si.items():
+        if key not in turned:
+            assert box == natural[key]
+            continue
+        assert (natural[key]["unit"], box["unit"], box["reads"]) == ("M", MOL_M3, "mol/m^3")
+        for part in ("value", "default", "min", "max", "step"):
+            was = natural[key][part]
+            assert box[part] == (None if was is None else pytest.approx(1000 * was, rel=1e-14))
+    context = Context(project=bench.project, look=Look(units="si"))
+    before = bench.body()
+    for key in (CONCENTRATION, low, high):
+        tool = "electrolyte" if key == CONCENTRATION else "exposed"
+        text = f"{si[key]['value']:.15g} {si[key]['reads']}"
+        bench.side.set(context, bench.root, bench.item, f"physics:{tool}", field=key, value=text)
+    assert bench.body() == before
+
+
+def test_ver125_h_a_number_with_no_unit_is_refused_where_its_box_shows_another(
+    bench: Bench,
+) -> None:
+    # 150 sent bare from a box in mol m\u207b\u00b3 would be stored as 150 M.
+    context = Context(project=bench.project, look=Look(units="si"))
+    bench.set("exposed", field="expose", value=CONCENTRATION)
+    before = bench.body()
+    for tool, field in (
+        ("electrolyte", CONCENTRATION),
+        ("exposed", f"exposed:{CONCENTRATION}:low"),
+    ):
+        with pytest.raises(InvalidValueError, match=f"Concentration is shown in {MOL_M3}"):
+            bench.side.set(
+                context, bench.root, bench.item, f"physics:{tool}", field=field, value=150
+            )
+    assert bench.body() == before
+    # A field whose unit does not change takes a number as ever.
+    bench.side.set(context, bench.root, bench.item, "physics:conditions", field=BIAS, value=0.1)
+    assert bench.body()["boundary_conditions"]["bias_V"] == 0.1
+
+
+def test_ver125_h_a_text_a_file_holds_for_a_concentration_is_served_as_written(
+    bench: Bench,
+) -> None:
+    location = bench.project.path("physics", bench.name)
+    before = location.read_bytes()
+    body = bench.body()
+    body["electrolyte"]["concentration_M"] = "wide"
+    location.write_text(yaml.safe_dump(body), encoding="utf-8")
+    try:
+        box = _boxes(bench, Look(units="si"))[CONCENTRATION]
+    finally:
+        location.write_bytes(before)
+    assert (box["value"], box["unit"], box["reads"]) == ("wide", MOL_M3, "mol/m^3")

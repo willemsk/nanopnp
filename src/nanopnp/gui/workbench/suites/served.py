@@ -19,13 +19,14 @@ from nanopnp.core.errors import InvalidValueError, NanopnpError, UnknownNameErro
 from nanopnp.core.paths import without_root
 from nanopnp.gui.web.blocked import Blocked
 from nanopnp.gui.web.builds import MODEL_BLOCKED, REFUSED, tool_states
-from nanopnp.gui.web.fields import FIELDS, label_of, plain
+from nanopnp.gui.web.fields import FIELDS, keeps_unit, label_of, plain
 from nanopnp.gui.web.library import value_words
 from nanopnp.gui.web.misread import misread_at
 from nanopnp.gui.web.numbers import typeset
-from nanopnp.gui.web.study import scaled, value_at_box
+from nanopnp.gui.web.study import is_number, path_symbol, scaled, text_at, value_at_box
 from nanopnp.gui.workbench import scenes
 from nanopnp.gui.workbench.forms import (
+    READS,
     Action,
     Choice,
     FormField,
@@ -311,8 +312,15 @@ def fork_of(
     return Fork(look, source, {each.path: each.default for each in changes})
 
 
-def typed(path: str, value: object) -> Any:  # noqa: ANN401 - a field's value
-    """Return a value as its field takes it: a switch's as a boolean, a number as a number."""
+def typed(path: str, value: object, look: Look) -> Any:  # noqa: ANN401 - a field's value
+    """Return a value as its field takes it: a switch's as a boolean, a number as a number.
+
+    Raises
+    ------
+    InvalidValueError
+        If the value is of another kind, or is a number with no unit where ``look`` shows the
+        field in another unit than the one it is stored in.
+    """
     spec = FIELDS[path]
     if value is None:
         return None
@@ -325,8 +333,26 @@ def typed(path: str, value: object) -> Any:  # noqa: ANN401 - a field's value
             return number_typed(value, path)
         if not isinstance(value, int | float) or isinstance(value, bool):
             raise InvalidValueError(f"{spec.label} is a number, not {value!r}.")
+        with_unit(path, value, look)
         return value
     return str(value)
+
+
+def with_unit(path: str, value: object, look: Look) -> None:
+    """Refuse a number sent as no text where its box shows another unit than the stored one.
+
+    The number says no unit, so it would be stored in the wrong one with nothing to show it. A
+    page's box sends a text, which names the unit.
+    """
+    if isinstance(value, str) or not is_number(value) or keeps_unit(path):
+        return
+    symbol = path_symbol(path)
+    unit = look.unit(symbol)[0]
+    if unit != symbol:
+        raise InvalidValueError(
+            f"{label_of(path)} is shown in {unit}. Send the number as a text with its unit, as "
+            f"{text_at(look, path, value)} {READS[symbol]}."
+        )
 
 
 def write_value(project: Project, kind: ModelKind, name: str, path: str, value: Any) -> None:  # noqa: ANN401 - a field's value
@@ -469,7 +495,7 @@ class Exposing:
         """Stop exposing ``path``."""
         model.project.models.set_exposed(self.kind, model.name, path, False)
 
-    def write(self, model: Named, field: str, value: object) -> None:
+    def write(self, model: Named, field: str, value: object, look: Look) -> None:
         """Set an exposed value's name or an end of its range, ``exposed:<path>:<part>``."""
         _, path, part = field.split(":", 2) if field.count(":") == 2 else ("", "", "")
         entry = next((each for each in exposed(self.kind, model) or () if each.path == path), None)
@@ -485,6 +511,7 @@ class Exposing:
             return
         if part not in ("low", "high"):
             raise InvalidValueError(f"An exposed value has no {part!r}.")
+        with_unit(path, value, look)
         if isinstance(value, str):
             value = number_typed(value, path)
         if value is not None and (not isinstance(value, int | float) or isinstance(value, bool)):
@@ -553,6 +580,8 @@ class Exposing:
                             label=f"Lowest {label}",
                             kind="number",
                             value=low,
+                            unit=unit or None,
+                            keeps_unit=keeps_unit(entry.path),
                             hint=_open_end(look, entry.path, entry.low),
                             resets=low is not None,
                         ),
@@ -562,6 +591,7 @@ class Exposing:
                             kind="number",
                             value=high,
                             unit=unit or None,
+                            keeps_unit=keeps_unit(entry.path),
                             hint=_open_end(look, entry.path, entry.high),
                             resets=high is not None,
                         ),

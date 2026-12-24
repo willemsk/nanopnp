@@ -22,7 +22,7 @@ from nanopnp.core.quantities import unit_of
 from nanopnp.gui.convergence import ConvergenceModel
 from nanopnp.gui.web.blocked import SETUP_TOOL, Blocked, blocked_by, study_blocked
 from nanopnp.gui.web.builds import REFUSED
-from nanopnp.gui.web.fields import FIELDS, label_of, output_label, plain, uncited
+from nanopnp.gui.web.fields import FIELDS, keeps_unit, label_of, output_label, plain, uncited
 from nanopnp.gui.web.manifests import GROUP_TITLES, difference_rows, manifest_rows
 from nanopnp.gui.web.map import (
     CHARGE_MAP,
@@ -135,7 +135,7 @@ from nanopnp.gui.workbench.forms import (
     ToolEntry,
     ToolState,
 )
-from nanopnp.gui.workbench.interface import Upload
+from nanopnp.gui.workbench.interface import Look, Upload
 from nanopnp.gui.workbench.outdated import STALE_TOPIC, STALE_WORD, stale_words
 from nanopnp.gui.workbench.suites.served import (
     ITEM_TOPICS,
@@ -147,6 +147,7 @@ from nanopnp.gui.workbench.suites.served import (
     range_text,
     refused,
     to_field,
+    with_unit,
 )
 from nanopnp.io.case import CaseValidationError, asked
 from nanopnp.io.case_paths import UnknownCasePathError, case_fields, field_at, value_at
@@ -170,7 +171,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.gui.web.queue import Entry
     from nanopnp.gui.web.screens import Tool
     from nanopnp.gui.web.tree import StudyRow, TreeView
-    from nanopnp.gui.workbench.interface import Context, Look
+    from nanopnp.gui.workbench.interface import Context
     from nanopnp.gui.workbench.opened import Opened
     from nanopnp.io.models import ModelKind
     from nanopnp.sweep.estimate import Estimate
@@ -258,6 +259,8 @@ RANGE_KEYS = {
     "range-max:": ("max", "Maximum"),
 }
 """The fields of a sample's range, each with its key and its label."""
+UNITED = ("start", "stop", "max", "min")
+"""The keys of a recipe and of a range that hold a value of the axis, in its unit."""
 SAMPLE_METHOD = "sample-method"
 SAMPLE_COUNT = "sample-count"
 SAMPLE_SEED = "sample-seed"
@@ -468,7 +471,7 @@ class StudySide:
         model = self.model(context, item)
         with model.keyed_once():
             sections = _Form(self, context, model, found).sections()
-        return ServedForm(sections=sections).model_dump(mode="json")
+        return ServedForm(sections=sections).shown_in(context.look).model_dump(mode="json")
 
     def states(self, context: Context, item: str = "") -> object:
         """Return each tool's state for ``item``: Runs' the newest run's, the others none.
@@ -1295,7 +1298,9 @@ class StudySide:
                 raise InvalidValueError("Choose a value to set under More values first.")
             if value is None:
                 return
-            model.project.studies.set_value(model.name, held.more, _typed(held.more, value))
+            model.project.studies.set_value(
+                model.name, held.more, _typed(held.more, value, context.look)
+            )
             held.more = None
             self._written(context, model)
         elif field == OUTPUTS and value is not None:
@@ -1351,7 +1356,9 @@ class StudySide:
             model.project.studies.set_value(model.name, path, None)
         else:
             model.project.studies.set_value(
-                model.name, path, str(value) if path in MODEL_PATHS else _typed(path, value)
+                model.name,
+                path,
+                str(value) if path in MODEL_PATHS else _typed(path, value, context.look),
             )
         self._written(context, model)
 
@@ -1468,6 +1475,11 @@ class StudySide:
         if not values:
             raise InvalidValueError("An axis takes one value or more, separated by commas.")
         if not row.path.startswith(("variables.", "models.")):
+            # A part with its unit is no number to YAML: it is read in the path's own.
+            values = [
+                _typed(row.path, each, context.look) if isinstance(each, str) else each
+                for each in values
+            ]
             for each in values:
                 _axis_value(row.path, each, context.look)
         self._write_row(context, model, found, at, row.given(values))
@@ -1495,7 +1507,7 @@ class StudySide:
         if key == "zero":
             given: object = bool(value)
         else:
-            given = _whole(value) if key == "count" else _number(row.path, value)
+            given = _whole(value) if key == "count" else _number(row.path, value, context.look)
             if key == "count":
                 check_points(_whole(value))
         self._write_row(
@@ -1521,7 +1533,7 @@ class StudySide:
         key, _ = RANGE_KEYS[field]
         if key == "scale" and value not in SCALES:
             raise InvalidValueError("A range's scale is linear or logarithmic.")
-        given = value if key == "scale" else _number(row.path, value)
+        given = value if key == "scale" else _number(row.path, value, context.look)
         assert row.range is not None
         changed = row.range.model_copy(update={key: given})
         check_range(changed)
@@ -1727,7 +1739,8 @@ def _boxed(value: object) -> str:
 
 
 # A number typed at a row of the case path ``path``, with its unit or without.
-def _number(path: str, value: object) -> float:
+def _number(path: str, value: object, look: Look) -> float:
+    with_unit(path, value, look)
     number = number_typed(value, path) if isinstance(value, str) else value
     if not isinstance(number, int | float) or isinstance(number, bool):
         raise InvalidValueError("Type a number.")
@@ -1737,7 +1750,7 @@ def _number(path: str, value: object) -> float:
 
 
 def _whole(value: object, least: int | None = None) -> int:
-    number = _number("", value)
+    number = _number("", value, Look())
     if number != int(number) or (least is not None and number < least):
         floor = "" if least is None else f" of {least} or more"
         raise InvalidValueError(f"Type a whole number{floor}.")
@@ -1864,7 +1877,7 @@ def _words_at(path: str) -> tuple[str, ...] | None:
         return None
 
 
-def _typed(path: str, value: object) -> object:
+def _typed(path: str, value: object, look: Look) -> object:
     # A word of a choice stays a word: YAML would read none as nothing. A number typed with its
     # unit is read in the field's; any other text is an expression, as `v` or `2 * v`.
     if isinstance(value, str) and not _words_at(path):
@@ -1872,6 +1885,7 @@ def _typed(path: str, value: object) -> object:
             return number_typed(value, path)
         except UnknownNameError:
             return parsed(value)
+    with_unit(path, value, look)
     return value
 
 
@@ -2657,6 +2671,8 @@ class _Form:
                     else label,
                     kind="toggle" if key == "zero" else "number",
                     value=held[key],
+                    unit=path_symbol(row.path) or None if key in UNITED else None,
+                    keeps_unit=keeps_unit(row.path),
                 )
                 for name, (key, label) in RECIPE_KEYS.items()
                 if key in held
@@ -2683,6 +2699,8 @@ class _Form:
                 label=label,
                 kind="choice" if key == "scale" else "number",
                 value=getattr(row.range, key),
+                unit=path_symbol(row.path) or None if key in UNITED else None,
+                keeps_unit=keeps_unit(row.path),
                 choices=[Choice(value=word, label=title) for word, title in SCALES.items()]
                 if key == "scale"
                 else None,
@@ -2955,6 +2973,8 @@ def _values_field(index: int, row: AxisRow, label: str) -> FormField:
         label=label,
         kind="text",
         value=", ".join(_boxed(each) for each in row.values),
+        unit=path_symbol(row.path) or None,
+        keeps_unit=keeps_unit(row.path),
         help="Values separated by commas.",
     )
 
@@ -3082,7 +3102,8 @@ def _field(  # noqa: PLR0913 - a field's parts, each a keyword of its own
         label=label,
         kind=kind,
         value=shown,
-        unit=unit or (FIELDS[at].unit if at in FIELDS and FIELDS[at].unit else None),
+        unit=unit or (FIELDS[at].unit if at in FIELDS else "") or path_symbol(at) or None,
+        keeps_unit=keeps_unit(at),
         choices=[Choice(value=word, label=word) for word in words] if words else None,
         default=_scalar(default),
         changed=changed,

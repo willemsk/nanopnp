@@ -208,7 +208,7 @@ class ContinuumSide:
         model = self.model(context, item)
         with model.keyed_once():
             sections = _Form(context, model, found, self.look(model), self.exposing).sections()
-        return ServedForm(sections=sections).model_dump(mode="json")
+        return ServedForm(sections=sections).shown_in(context.look).model_dump(mode="json")
 
     def states(self, context: Context, item: str = "") -> object:
         """Return each tool's state for ``item``, by tool id; none for an item not a continuum's.
@@ -622,13 +622,15 @@ class ContinuumSide:
         elif field == EXPOSE:
             self.exposing.expose(model, value)
         elif field.startswith("exposed:"):
-            self.exposing.write(model, field, value)
+            self.exposing.write(model, field, value, context.look)
         elif field in _paths():
             if model.held(field):
                 raise InvalidValueError(_held_reason(model, field))
             if value is None and _value_of(model.written(), field) is None:
                 return
-            write_value(model.project, "continuum", model.name, field, typed(field, value))
+            write_value(
+                model.project, "continuum", model.name, field, typed(field, value, context.look)
+            )
         else:
             raise InvalidValueError(f"Continuum's forms have no field {field!r}.")
         model.dismiss()

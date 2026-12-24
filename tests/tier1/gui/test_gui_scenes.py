@@ -738,3 +738,8 @@ def test_ver125_g_a_range_typed_in_another_unit_than_the_bars_is_not_applied(
     wide = {"scale": "symlog", "width": "0.5"}
     assert bar(**wide, unit="M") == bar(scale="symlog")
     assert bar(**wide, unit=own["unit"]) != bar(scale="symlog")
+
+
+def test_ver125_h_a_bars_end_typed_with_a_unit_is_refused() -> None:
+    with pytest.raises(InvalidValueError, match="is a finite number, not 150 mol/m"):
+        colours_of({"field.low": "150 mol/m^3", "field.high": "300"})

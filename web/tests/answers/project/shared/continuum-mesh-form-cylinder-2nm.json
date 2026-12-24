@@ -10,6 +10,7 @@
      "kind": "choice",
      "value": null,
      "unit": null,
+     "reads": null,
      "choices": [{"value": "charged-tube", "label": "charged-tube", "held": null}, {"value": "blank", "label": "blank", "held": null}],
      "default": null,
      "changed": null,
@@ -71,6 +72,7 @@
      "kind": "choice",
      "value": "netgen",
      "unit": null,
+     "reads": null,
      "choices": [{"value": "gmsh", "label": "gmsh", "held": null}, {"value": "netgen", "label": "netgen", "held": null}],
      "default": "netgen",
      "changed": null,
@@ -92,7 +94,7 @@
      "search": false,
      "columns": null
     },
-    {"id": "numerics.mesh.size_scale", "label": "Size scale", "kind": "number", "value": 1.0, "unit": null, "choices": null, "default": 1.0, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+    {"id": "numerics.mesh.size_scale", "label": "Size scale", "kind": "number", "value": 1.0, "unit": null, "reads": null, "choices": null, "default": 1.0, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
    ],
    "tables": [],
    "actions": [],
@@ -172,7 +174,7 @@
        "label": "Wall, the protein's surface",
        "lines": ["0.35 nm, typed"],
        "fields": [
-        {"id": "numerics.mesh.wall_h_nm", "label": "Size, wall", "kind": "number", "value": 0.35, "unit": "nm", "choices": null, "default": "auto", "changed": "value", "refusal": null, "tone": null, "help": null, "terms": null, "hint": "Blank: a fifth of the Debye length, at most 0.05 nm, × the size scale.", "held": null, "aside": null, "step": null, "digits": null, "resets": true, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+        {"id": "numerics.mesh.wall_h_nm", "label": "Size, wall", "kind": "number", "value": 0.35, "unit": "nm", "reads": null, "choices": null, "default": "auto", "changed": "value", "refusal": null, "tone": null, "help": null, "terms": null, "hint": "Blank: a fifth of the Debye length, at most 0.05 nm, × the size scale.", "held": null, "aside": null, "step": null, "digits": null, "resets": true, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
        ],
        "pressed": false,
        "actions": [
@@ -207,7 +209,7 @@
        "label": "Global",
        "lines": ["4 nm, typed"],
        "fields": [
-        {"id": "numerics.mesh.maxh_nm", "label": "Global size", "kind": "number", "value": 4, "unit": "nm", "choices": null, "default": null, "changed": "value", "refusal": null, "tone": null, "help": null, "terms": null, "hint": "Blank uses the default, 10 nm.", "held": null, "aside": null, "step": null, "digits": null, "resets": true, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+        {"id": "numerics.mesh.maxh_nm", "label": "Global size", "kind": "number", "value": 4, "unit": "nm", "reads": null, "choices": null, "default": null, "changed": "value", "refusal": null, "tone": null, "help": null, "terms": null, "hint": "Blank uses the default, 10 nm.", "held": null, "aside": null, "step": null, "digits": null, "resets": true, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
        ],
        "pressed": false,
        "actions": [
@@ -235,6 +237,7 @@
      "kind": "choice",
      "value": "material",
      "unit": null,
+     "reads": null,
      "choices": [
       {"value": "material", "label": "Material", "held": null},
       {"value": "sicn", "label": "SICN", "held": null},

@@ -75,6 +75,11 @@ export interface Field {
   value: Value | null;
   /** The unit a number is in, drawn beside it, for example `nm` or `mol/L`. */
   unit?: string;
+  /**
+   * The unit a number typed alone is read in, as `mol/m^3`: the host writes it after the number it sends, and in a
+   * `text` box after each number of a list. Absent where `set` reads a bare number in the field's own unit.
+   */
+  reads?: string;
   /** A choice's values, each with its label, and with why it cannot be chosen where it cannot. */
   choices?: { value: string; label: string; held?: string }[];
   /** Whether a choice is found by typing: a box that filters its choices as the user types, in place of a list. */
@@ -110,7 +115,8 @@ export interface Field {
   columns?: 1 | 2;
   /**
    * Take the value the user committed; a served tool's field has none, and its write takes it. A number is the text
-   * typed, as `1e-6` or `100 mM`, and null where its box is emptied: a served tool's library reads it.
+   * typed, as `1e-6` or `100 mM`, with `reads` after a number typed alone, and null where its box is emptied: a
+   * served tool's library reads it.
    */
   set?(value: Value | null): void | Promise<void>;
   /** Take the value back to its default; the host offers a reset where it is given. */

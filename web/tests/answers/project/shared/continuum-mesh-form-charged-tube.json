@@ -10,6 +10,7 @@
      "kind": "choice",
      "value": null,
      "unit": null,
+     "reads": null,
      "choices": [{"value": "charged-tube", "label": "charged-tube", "held": null}, {"value": "blank", "label": "blank", "held": null}],
      "default": null,
      "changed": null,
@@ -71,6 +72,7 @@
      "kind": "choice",
      "value": "netgen",
      "unit": null,
+     "reads": null,
      "choices": [{"value": "gmsh", "label": "gmsh", "held": null}, {"value": "netgen", "label": "netgen", "held": null}],
      "default": "netgen",
      "changed": null,
@@ -92,7 +94,7 @@
      "search": false,
      "columns": null
     },
-    {"id": "numerics.mesh.size_scale", "label": "Size scale", "kind": "number", "value": 5.0, "unit": null, "choices": null, "default": 1.0, "changed": "value", "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": true, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+    {"id": "numerics.mesh.size_scale", "label": "Size scale", "kind": "number", "value": 5.0, "unit": null, "reads": null, "choices": null, "default": 1.0, "changed": "value", "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": true, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
    ],
    "tables": [],
    "actions": [],
@@ -139,7 +141,7 @@
        "label": "Protein",
        "lines": ["0.5 nm, default"],
        "fields": [
-        {"id": "numerics.mesh.sizes.protein_nm", "label": "Size, protein", "kind": "number", "value": null, "unit": "nm", "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "Blank uses the default, 0.1 nm.", "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+        {"id": "numerics.mesh.sizes.protein_nm", "label": "Size, protein", "kind": "number", "value": null, "unit": "nm", "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "Blank uses the default, 0.1 nm.", "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
        ],
        "pressed": false,
        "actions": [
@@ -152,7 +154,7 @@
        "label": "Electrolyte",
        "lines": ["14 nm, default"],
        "fields": [
-        {"id": "numerics.mesh.sizes.electrolyte_nm", "label": "Size, electrolyte", "kind": "number", "value": null, "unit": "nm", "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "Blank uses the default, 2.8 nm.", "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+        {"id": "numerics.mesh.sizes.electrolyte_nm", "label": "Size, electrolyte", "kind": "number", "value": null, "unit": "nm", "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "Blank uses the default, 2.8 nm.", "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
        ],
        "pressed": false,
        "actions": [
@@ -176,7 +178,7 @@
        "label": "Wall, the protein's surface",
        "lines": ["0.25 nm, auto"],
        "fields": [
-        {"id": "numerics.mesh.wall_h_nm", "label": "Size, wall", "kind": "number", "value": null, "unit": "nm", "choices": null, "default": "auto", "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "Blank: a fifth of the Debye length, at most 0.05 nm, × the size scale.", "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+        {"id": "numerics.mesh.wall_h_nm", "label": "Size, wall", "kind": "number", "value": null, "unit": "nm", "reads": null, "choices": null, "default": "auto", "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "Blank: a fifth of the Debye length, at most 0.05 nm, × the size scale.", "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
        ],
        "pressed": false,
        "actions": [
@@ -189,7 +191,7 @@
        "label": "Outer boundary",
        "lines": ["25 nm, default"],
        "fields": [
-        {"id": "numerics.mesh.sizes.arc_nm", "label": "Size, outer boundary", "kind": "number", "value": null, "unit": "nm", "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "Blank uses the default, 5 nm.", "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+        {"id": "numerics.mesh.sizes.arc_nm", "label": "Size, outer boundary", "kind": "number", "value": null, "unit": "nm", "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "Blank uses the default, 5 nm.", "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
        ],
        "pressed": false,
        "actions": [
@@ -202,7 +204,7 @@
        "label": "Axis in the pore",
        "lines": ["0.375 nm, default"],
        "fields": [
-        {"id": "numerics.mesh.sizes.axis_in_pore_nm", "label": "Size, axis in the pore", "kind": "number", "value": null, "unit": "nm", "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "Blank uses the default, 0.075 nm.", "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+        {"id": "numerics.mesh.sizes.axis_in_pore_nm", "label": "Size, axis in the pore", "kind": "number", "value": null, "unit": "nm", "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "Blank uses the default, 0.075 nm.", "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
        ],
        "pressed": false,
        "actions": [
@@ -215,7 +217,7 @@
        "label": "Global",
        "lines": ["50 nm, default"],
        "fields": [
-        {"id": "numerics.mesh.maxh_nm", "label": "Global size", "kind": "number", "value": null, "unit": "nm", "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "Blank uses the default, 10 nm.", "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+        {"id": "numerics.mesh.maxh_nm", "label": "Global size", "kind": "number", "value": null, "unit": "nm", "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "Blank uses the default, 10 nm.", "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
        ],
        "pressed": false,
        "actions": [
@@ -243,6 +245,7 @@
      "kind": "choice",
      "value": "material",
      "unit": null,
+     "reads": null,
      "choices": [
       {"value": "material", "label": "Material", "held": null},
       {"value": "sicn", "label": "SICN", "held": null},
@@ -567,7 +570,7 @@
       {
        "id": "0",
        "label": "Built",
-       "lines": ["2026-12-24 13:23:12 UTC"],
+       "lines": ["2026-12-24 14:54:47 UTC"],
        "fields": [],
        "pressed": null,
        "actions": [],

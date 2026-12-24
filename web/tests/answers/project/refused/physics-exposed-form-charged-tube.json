@@ -10,6 +10,7 @@
      "kind": "choice",
      "value": "charged-tube",
      "unit": null,
+     "reads": null,
      "choices": [{"value": "charged-tube", "label": "charged-tube", "held": null}],
      "default": null,
      "changed": null,
@@ -82,6 +83,7 @@
      "kind": "choice",
      "value": null,
      "unit": null,
+     "reads": null,
      "choices": [
       {"value": "boundary_conditions.wall_charge_C_m2", "label": "Wall charge", "held": null},
       {"value": "electrolyte.corrections.steric.a_ion_nm", "label": "Ion diameter", "held": null},
@@ -123,9 +125,9 @@
        "label": "Concentration",
        "lines": ["The corrections are fitted from 0 to 5.3 M."],
        "fields": [
-        {"id": "exposed:electrolyte.concentration_M:name", "label": "Name of Concentration", "kind": "text", "value": "concentration", "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": true, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
-        {"id": "exposed:electrolyte.concentration_M:low", "label": "Lowest Concentration", "kind": "number", "value": null, "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "no limit set", "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
-        {"id": "exposed:electrolyte.concentration_M:high", "label": "Highest Concentration", "kind": "number", "value": null, "unit": "M", "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "no limit set", "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+        {"id": "exposed:electrolyte.concentration_M:name", "label": "Name of Concentration", "kind": "text", "value": "concentration", "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": true, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+        {"id": "exposed:electrolyte.concentration_M:low", "label": "Lowest Concentration", "kind": "number", "value": null, "unit": "M", "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "no limit set", "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+        {"id": "exposed:electrolyte.concentration_M:high", "label": "Highest Concentration", "kind": "number", "value": null, "unit": "M", "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "no limit set", "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
        ],
        "pressed": null,
        "actions": [
@@ -138,9 +140,9 @@
        "label": "Bias",
        "lines": [],
        "fields": [
-        {"id": "exposed:boundary_conditions.bias_V:name", "label": "Name of Bias", "kind": "text", "value": "bias", "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": true, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
-        {"id": "exposed:boundary_conditions.bias_V:low", "label": "Lowest Bias", "kind": "number", "value": null, "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "no limit set", "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
-        {"id": "exposed:boundary_conditions.bias_V:high", "label": "Highest Bias", "kind": "number", "value": null, "unit": "V", "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "no limit set", "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+        {"id": "exposed:boundary_conditions.bias_V:name", "label": "Name of Bias", "kind": "text", "value": "bias", "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": true, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+        {"id": "exposed:boundary_conditions.bias_V:low", "label": "Lowest Bias", "kind": "number", "value": null, "unit": "V", "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "no limit set", "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+        {"id": "exposed:boundary_conditions.bias_V:high", "label": "Highest Bias", "kind": "number", "value": null, "unit": "V", "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "no limit set", "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
        ],
        "pressed": null,
        "actions": [

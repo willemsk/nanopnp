@@ -10,6 +10,7 @@
      "kind": "choice",
      "value": "charged-tube",
      "unit": null,
+     "reads": null,
      "choices": [
       {"value": "charged-tube", "label": "charged-tube", "held": null},
       {"value": "second", "label": "second", "held": null},
@@ -52,6 +53,7 @@
      "kind": "choice",
      "value": "pnp-ns",
      "unit": null,
+     "reads": null,
      "choices": [
       {"value": "epnp-ns", "label": "epnp-ns", "held": null},
       {"value": "pb", "label": "pb", "held": null},
@@ -96,6 +98,7 @@
      "kind": "toggle",
      "value": true,
      "unit": null,
+     "reads": null,
      "choices": null,
      "default": true,
      "changed": null,
@@ -123,6 +126,7 @@
      "kind": "toggle",
      "value": true,
      "unit": null,
+     "reads": null,
      "choices": null,
      "default": true,
      "changed": null,
@@ -150,6 +154,7 @@
      "kind": "toggle",
      "value": true,
      "unit": null,
+     "reads": null,
      "choices": null,
      "default": true,
      "changed": null,
@@ -177,6 +182,7 @@
      "kind": "toggle",
      "value": false,
      "unit": null,
+     "reads": null,
      "choices": null,
      "default": false,
      "changed": null,
@@ -204,6 +210,7 @@
      "kind": "toggle",
      "value": false,
      "unit": null,
+     "reads": null,
      "choices": null,
      "default": false,
      "changed": null,
@@ -231,6 +238,7 @@
      "kind": "toggle",
      "value": false,
      "unit": null,
+     "reads": null,
      "choices": null,
      "default": false,
      "changed": null,
@@ -268,6 +276,7 @@
      "kind": "choice",
      "value": "P2",
      "unit": null,
+     "reads": null,
      "choices": [
       {"value": "P1", "label": "P1", "held": null},
       {"value": "P2", "label": "P2", "held": null},
@@ -299,6 +308,7 @@
      "kind": "choice",
      "value": "P2",
      "unit": null,
+     "reads": null,
      "choices": [
       {"value": "P1", "label": "P1", "held": null},
       {"value": "P2", "label": "P2", "held": null},
@@ -330,6 +340,7 @@
      "kind": "choice",
      "value": "P2",
      "unit": null,
+     "reads": null,
      "choices": [
       {"value": "P1", "label": "P1", "held": null},
       {"value": "P2", "label": "P2", "held": null},
@@ -361,6 +372,7 @@
      "kind": "choice",
      "value": "P1",
      "unit": null,
+     "reads": null,
      "choices": [
       {"value": "P1", "label": "P1", "held": null},
       {"value": "P2", "label": "P2", "held": null},
@@ -392,6 +404,7 @@
      "kind": "choice",
      "value": "none",
      "unit": null,
+     "reads": null,
      "choices": [
       {"value": "none", "label": "none", "held": null},
       {"value": "reference", "label": "reference", "held": null},

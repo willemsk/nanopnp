@@ -46,6 +46,7 @@
      "kind": "choice",
      "value": null,
      "unit": null,
+     "reads": null,
      "choices": [],
      "default": null,
      "changed": null,
@@ -73,6 +74,7 @@
      "kind": "choice",
      "value": "state",
      "unit": null,
+     "reads": null,
      "choices": [
       {"value": "state", "label": "Protonation state", "held": null},
       {"value": "charge_change_e", "label": "Charge change", "held": null},
@@ -104,6 +106,7 @@
      "kind": "choice",
      "value": null,
      "unit": null,
+     "reads": null,
      "choices": [{"value": "charged", "label": "charged", "held": null}, {"value": "neutral", "label": "neutral", "held": null}],
      "default": null,
      "changed": null,
@@ -146,13 +149,14 @@
    "title": "Variant",
    "notes": [],
    "fields": [
-    {"id": "variant.name", "label": "Name", "kind": "text", "value": "pore-variant", "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+    {"id": "variant.name", "label": "Name", "kind": "text", "value": "pore-variant", "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
     {
      "id": "variant.kind",
      "label": "Kind",
      "kind": "choice",
      "value": "linked",
      "unit": null,
+     "reads": null,
      "choices": [
       {"value": "linked", "label": "Linked: follows its parent's values", "held": null},
       {"value": "copy", "label": "Full copy: holds every value itself", "held": null}
@@ -195,6 +199,7 @@
      "kind": "choice",
      "value": "chain",
      "unit": null,
+     "reads": null,
      "choices": [
       {"value": "chain", "label": "Chain", "held": null},
       {"value": "charge", "label": "Residue charge", "held": null},
