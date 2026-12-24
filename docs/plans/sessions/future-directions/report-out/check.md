@@ -942,6 +942,14 @@ controls on six slides and played all five animations.
 | 5c-06 | The guesses run on past the gate, where the entry ends them there | Builder |
 | 4-02 | The two force fields' tags read as captions of the two concentrations | Builder |
 
+**The five points are repaired.** The writer changed 5b-07 alone, at `248f57d` on
+`claude/report-out` (head `fa88db9`): the two thirds is given "by the second timing", the first
+run's ratio of 1.66 carries "withdrawn" in every view, and the notes say that three spikes timed
+separate builds whose ratios do not multiply. The builder repaired the four drawings at `f3a29ca`
+on `claude/report-out-figures` (head `60e3ade`), with 249 checks and none failed. The parent
+session read the writer's change and looked at each repaired slide, 3-05 at the ratio 0.7. The
+private artifact holds the complete deck of 70 slides from that commit.
+
 **Left for the author's eye,** not repaired:
 
 - The animations of 2b-01 and 2b-04 open on an empty first frame, at zero wall charge, under a
