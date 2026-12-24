@@ -348,7 +348,7 @@ values** guide you from raw structure files (browsed on the workbench's computer
 with *From this computer…*, of any size, with its progress and *Cancel*) to protonated pore
 variants. A structure file is PDB or mmCIF (`.pdb`, `.ent`, `.cif`, `.mmcif`), plain or gzipped.
 **Prepare structure** opens the side-on *Orientation* view with the pore axis and membrane leaflets
-(*Estimate*, *Flip*, and *Save prepared structure*). As you type a tilt, an azimuth, a flip, a
+(*Estimate* and *Flip*, with *Save prepared structure* always in view beside *Build*). As you type a tilt, an azimuth, a flip, a
 centre, or registration residues, *Orientation* turns the structure to where *Save prepared
 structure* would place it, before you save; a value the preparation cannot use is explained in place
 of the molecule. **Ensemble**, **Protonation**, **Charge edit**, and **View** share a single 3D Mol*
@@ -604,6 +604,11 @@ to add more.
 - **Colour bar:** the numbers between the bar's ends are round values, zero among them, and the line
   under it gives the lowest and highest value of the whole field, also when you zoom in. The potential's bar is centred on zero, so
   it can reach further than the values drawn.
+- **Value under the pointer:** rest the pointer on a map, and the line under it gives r, z and the value
+  drawn there with its unit, in the units you chose in the settings. It is the solved field's own value,
+  not one read from the colours. On a *Mirrored* map each half gives its own run's value, and on a
+  difference you read the difference itself. The line says *no value here* where the map draws nothing,
+  as in the membrane on a difference.
 - **Zoom to:** in a map's strip, *Zoom to* fits the view to the *Whole region* or to the *Pore* of the
   run the map draws. A run on a supplied mesh that names no pore wall lists the whole region alone.
 - **Two runs:** a comparison draws mirrored (the first run at negative r), side by side on one
@@ -675,7 +680,8 @@ while you work in any of them.
 Each Analysis plot group except a 3D revolution ends its form's *Export* section with two more
 actions, each with its icon. The plot's own toolbar holds the same two icons after its *Export*
 button, a code sign for *Copy Python* and a notebook with a pen for *Open in Marimo*, and with a plot
-in front, the command palette runs them too.
+in front, the command palette runs them too. With a 3D revolution in front, they explain that no script
+draws it; save its picture with *Save PNG* on its view.
 
 - **Copy Python** puts a short script on your clipboard. It opens your project by its folder, reads the
   plot's numbers with `project.results.data(group)`, prints each array's name and shape, and saves the

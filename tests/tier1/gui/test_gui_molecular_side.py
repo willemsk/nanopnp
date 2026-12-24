@@ -188,6 +188,17 @@ def test_ver116_h_a_new_models_form_holds_every_field_but_its_structure_file(
     assert "pqr" not in notes
 
 
+def test_ver116_h_prepare_puts_its_save_beside_build_in_the_footer(bench: Bench) -> None:
+    # In the form's first section it scrolled out of view (WB-103).
+    form = bench.molecular.pane(bench.context(), bench.new(), "molecular:prepare")
+    assert isinstance(form, dict)
+    actions = [each for section in form["sections"] for each in section.get("actions") or []]
+    footer = {each["id"]: (each["primary"], each["beside"]) for each in actions}
+    assert footer["save-prepared"] == (False, True)
+    assert footer["build"] == (True, False)
+    assert sum(beside for _, beside in footer.values()) == 1
+
+
 def test_ver116_h_the_first_file_dropped_is_written_with_its_chains_point_group(
     bench: Bench,
 ) -> None:

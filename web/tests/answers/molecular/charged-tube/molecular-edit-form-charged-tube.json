@@ -130,7 +130,7 @@
    ],
    "tables": [],
    "actions": [
-    {"id": "add-edit", "label": "Add edit", "icon": null, "symbol": null, "primary": false, "held": "Set by the PQR file.", "field": null, "confirm": null, "command": null, "args": null}
+    {"id": "add-edit", "label": "Add edit", "icon": null, "symbol": null, "primary": false, "beside": false, "held": "Set by the PQR file.", "field": null, "confirm": null, "command": null, "args": null}
    ],
    "folds": false,
    "folded": false

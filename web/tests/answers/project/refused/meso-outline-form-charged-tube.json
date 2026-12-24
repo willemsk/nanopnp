@@ -19,7 +19,7 @@
    "fields": [],
    "tables": [],
    "actions": [
-    {"id": "build", "label": "Build outline", "icon": null, "symbol": null, "primary": true, "held": "The model is blocked. Change Reservoir radius first.", "field": null, "confirm": null, "command": null, "args": null}
+    {"id": "build", "label": "Build outline", "icon": null, "symbol": null, "primary": true, "beside": false, "held": "The model is blocked. Change Reservoir radius first.", "field": null, "confirm": null, "command": null, "args": null}
    ],
    "folds": false,
    "folded": false
@@ -269,7 +269,7 @@
        ],
        "pressed": null,
        "actions": [
-        {"id": "remove-layer:0", "label": "Remove layer 1", "icon": "remove", "symbol": null, "primary": false, "held": "No atoms are built to draw yet.", "field": null, "confirm": null, "command": null, "args": null}
+        {"id": "remove-layer:0", "label": "Remove layer 1", "icon": "remove", "symbol": null, "primary": false, "beside": false, "held": "No atoms are built to draw yet.", "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": null
       }
@@ -280,8 +280,8 @@
     }
    ],
    "actions": [
-    {"id": "add-layer", "label": "Add layer", "icon": null, "symbol": null, "primary": false, "held": "No atoms are built to draw yet.", "field": null, "confirm": null, "command": null, "args": null},
-    {"id": "reset-layers", "label": "Reset layers", "icon": null, "symbol": null, "primary": false, "held": "No atoms are built to draw yet.", "field": null, "confirm": null, "command": null, "args": null}
+    {"id": "add-layer", "label": "Add layer", "icon": null, "symbol": null, "primary": false, "beside": false, "held": "No atoms are built to draw yet.", "field": null, "confirm": null, "command": null, "args": null},
+    {"id": "reset-layers", "label": "Reset layers", "icon": null, "symbol": null, "primary": false, "beside": false, "held": "No atoms are built to draw yet.", "field": null, "confirm": null, "command": null, "args": null}
    ],
    "folds": false,
    "folded": false
@@ -317,7 +317,7 @@
    "fields": [],
    "tables": [],
    "actions": [
-    {"id": "edit", "label": "Edit outline", "icon": null, "symbol": null, "primary": false, "held": "The model is blocked. Change Reservoir radius first.", "field": null, "confirm": null, "command": null, "args": null}
+    {"id": "edit", "label": "Edit outline", "icon": null, "symbol": null, "primary": false, "beside": false, "held": "The model is blocked. Change Reservoir radius first.", "field": null, "confirm": null, "command": null, "args": null}
    ],
    "folds": false,
    "folded": false

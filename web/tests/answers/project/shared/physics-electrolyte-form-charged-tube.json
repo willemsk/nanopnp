@@ -106,7 +106,7 @@
    ],
    "tables": [],
    "actions": [
-    {"id": "clone", "label": "Clone", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+    {"id": "clone", "label": "Clone", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
    ],
    "folds": false,
    "folded": false
@@ -466,8 +466,8 @@
     }
    ],
    "actions": [
-    {"id": "preset:all", "label": "All corrections", "icon": null, "symbol": null, "primary": false, "held": "pnp-ns reads no correction. Choose another model in Equations.", "field": null, "confirm": null, "command": null, "args": null},
-    {"id": "preset:none", "label": "No corrections", "icon": null, "symbol": null, "primary": false, "held": "pnp-ns reads no correction. Choose another model in Equations.", "field": null, "confirm": null, "command": null, "args": null}
+    {"id": "preset:all", "label": "All corrections", "icon": null, "symbol": null, "primary": false, "beside": false, "held": "pnp-ns reads no correction. Choose another model in Equations.", "field": null, "confirm": null, "command": null, "args": null},
+    {"id": "preset:none", "label": "No corrections", "icon": null, "symbol": null, "primary": false, "beside": false, "held": "pnp-ns reads no correction. Choose another model in Equations.", "field": null, "confirm": null, "command": null, "args": null}
    ],
    "folds": true,
    "folded": true

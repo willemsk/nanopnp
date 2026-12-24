@@ -6,7 +6,7 @@
    "fields": [],
    "tables": [],
    "actions": [
-    {"id": "build", "label": "Build ensemble", "icon": null, "symbol": null, "primary": true, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+    {"id": "build", "label": "Build ensemble", "icon": null, "symbol": null, "primary": true, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
    ],
    "folds": false,
    "folded": false

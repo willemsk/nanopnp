@@ -1,5 +1,6 @@
 // The dock: Lumino's DockPanel with its accessibility repaired through its own renderers, and its layout
-// read and written as the project file's tree of view ids. Nothing of Lumino is patched.
+// read and written as the project file's tree of view ids. Nothing of Lumino is patched, and no private member of it is
+// touched but one: `PressedTabBar` corrects the places of a drag in a bar that is scrolled (RUL-8.16-15).
 //   - A tab names the panel it controls; its close icon is hidden, and Delete on the tab closes it.
 //   - A split handle is a named, focusable separator with its orientation and value, moved by the arrows.
 //   - A pressed tab becomes current on a release over it, not on the press (WCAG 2.5.2).
@@ -138,7 +139,8 @@ class PressedTabBar extends TabBar<Widget> {
       const by = begins ? this.contentNode.scrollLeft : 0;
       super.handleEvent(event);
       const data = drag();
-      // Lumino measures the tabs as if the bar stood unscrolled, and the pointer from the bar's edge in sight.
+      // Lumino measures the tabs as if the bar stood unscrolled, and the pointer from the bar's edge in sight. No option
+      // of it says otherwise, so its own data are corrected here until a release of it does so (REV-8.16-3).
       if (by > 0 && data?.dragActive) {
         data.tabPos -= by;
         for (const tab of data.tabLayout) tab.pos -= by;

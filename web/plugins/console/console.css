@@ -218,7 +218,7 @@
   fill: currentColor;
 }
 
-.np-console-button:enabled:hover {
+.np-console-button:where(:enabled):hover {
   color: var(--ink);
   background: var(--bg);
 }

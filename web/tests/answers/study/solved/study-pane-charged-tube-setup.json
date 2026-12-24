@@ -23,6 +23,7 @@
          "icon": null,
          "symbol": null,
          "primary": false,
+         "beside": false,
          "held": null,
          "field": null,
          "confirm": null,
@@ -45,6 +46,7 @@
          "icon": null,
          "symbol": null,
          "primary": false,
+         "beside": false,
          "held": null,
          "field": null,
          "confirm": null,
@@ -67,6 +69,7 @@
          "icon": null,
          "symbol": null,
          "primary": false,
+         "beside": false,
          "held": null,
          "field": null,
          "confirm": null,
@@ -421,7 +424,7 @@
    ],
    "tables": [],
    "actions": [
-    {"id": "add-variable", "label": "Add variable", "icon": null, "symbol": null, "primary": false, "held": "Type a name and a value first.", "field": null, "confirm": null, "command": null, "args": null}
+    {"id": "add-variable", "label": "Add variable", "icon": null, "symbol": null, "primary": false, "beside": false, "held": "Type a name and a value first.", "field": null, "confirm": null, "command": null, "args": null}
    ],
    "folds": false,
    "folded": false

@@ -209,20 +209,26 @@ function useNotesSaid(found: ReturnType<typeof useToolForm>, of: string): void {
   }, [found, of, say]);
 }
 
-/** The form less what the footer holds: its first `primary` action and its notes marked `verdict`. */
-export function footerOf(form: Form | null): { primary: Action | undefined; verdicts: Note[]; rest: Form | null } {
-  if (form === null) return { primary: undefined, verdicts: [], rest: null };
-  const primary = form.sections.flatMap((section) => section.actions ?? []).find((action) => action.primary);
+/**
+ * The form less what the footer holds: its first `primary` action with the first marked `beside` it, and its notes
+ * marked `verdict`. An action to stand beside none stays in the form.
+ */
+export function footerOf(form: Form | null): { actions: Action[]; verdicts: Note[]; rest: Form | null } {
+  if (form === null) return { actions: [], verdicts: [], rest: null };
+  const every = form.sections.flatMap((section) => section.actions ?? []);
+  const primary = every.find((action) => action.primary);
+  const beside = primary && every.find((action) => action.beside && action !== primary);
+  const actions = [primary, beside].filter((action) => action !== undefined);
   const verdicts = form.sections.flatMap((section) => section.notes ?? []).filter((note) => note.verdict);
   const rest = {
     ...form,
     sections: form.sections.map((section) => ({
       ...section,
       notes: section.notes?.filter((note) => !note.verdict),
-      actions: section.actions?.filter((action) => action !== primary),
+      actions: section.actions?.filter((action) => !actions.includes(action)),
     })),
   };
-  return { primary, verdicts, rest };
+  return { actions, verdicts, rest };
 }
 
 // A tool's form as read: what its plugin serves, or why its read was refused.
@@ -280,12 +286,15 @@ function footerKept(footer: HTMLDivElement | null): (() => void) | undefined {
 
 /**
  * The footer under an item's tool (WB-103): the tool's checks' result, each note its suite marks `verdict`, two lines
- * shown and the rest under *Details*, else the tool's state as its row in the tree shows it; then its main action.
+ * shown and the rest under *Details*, else the tool's state as its row in the tree shows it; then its main action,
+ * and the one the form puts beside it. Where one reason holds both, it is said once under them, and with each button to
+ * a reader.
  */
 function Footer({ tool, item, found }: { tool: Tool; item: string; found: ToolForm | null }) {
-  const { primary, verdicts } = footerOf(found?.refusal === null ? found.form : null);
+  const { actions, verdicts } = footerOf(found?.refusal === null ? found.form : null);
   const state = useRowState(item, tool.id);
-  if (primary === undefined && verdicts.length === 0 && state === undefined) return null;
+  if (actions.length === 0 && verdicts.length === 0 && state === undefined) return null;
+  const reason = actions.length > 1 && actions.every((each) => each.held === actions[0].held) ? actions[0].held : null;
   return (
     <div className="np-Footer" data-tool={tool.id} ref={footerKept}>
       {verdicts.length > 0
@@ -298,7 +307,12 @@ function Footer({ tool, item, found }: { tool: Tool; item: string; found: ToolFo
               {state.word}
             </p>
           )}
-      {primary !== undefined && <Actions actions={[primary]} />}
+      <Actions actions={actions} quiet={reason ? new Set(actions.map((each) => each.id)) : undefined} />
+      {reason && (
+        <p className="np-Held" aria-hidden="true">
+          {reason}
+        </p>
+      )}
     </div>
   );
 }

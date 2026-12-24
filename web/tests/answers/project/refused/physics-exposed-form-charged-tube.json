@@ -55,6 +55,7 @@
        "icon": null,
        "symbol": null,
        "primary": false,
+       "beside": false,
        "held": null,
        "field": null,
        "confirm": null,
@@ -131,7 +132,7 @@
        ],
        "pressed": null,
        "actions": [
-        {"id": "unexpose:electrolyte.concentration_M", "label": "Stop exposing", "icon": "remove", "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+        {"id": "unexpose:electrolyte.concentration_M", "label": "Stop exposing", "icon": "remove", "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": null
       },
@@ -146,7 +147,7 @@
        ],
        "pressed": null,
        "actions": [
-        {"id": "unexpose:boundary_conditions.bias_V", "label": "Stop exposing", "icon": "remove", "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+        {"id": "unexpose:boundary_conditions.bias_V", "label": "Stop exposing", "icon": "remove", "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": null
       }

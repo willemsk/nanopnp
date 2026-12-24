@@ -57,8 +57,8 @@ export async function lettered(): Promise<void> {
 export type Find = () => Element | Promise<Element>;
 
 /**
- * The middle of the element `find` gives, once it is scrolled into view, has stood still for two frames and has nothing
- * over it. What the page measures itself by, as the pane's room for its footer, is right a frame after it is drawn,
+ * The middle of the element `find` gives, once it is scrolled into view, has stood still for two frames and takes the
+ * press there itself, or a part of it does: a press that lands on what holds it, as on a hidden dialog's overlay, is none. What the page measures itself by, as the pane's room for its footer, is right a frame after it is drawn,
  * and a menu slides in. An element that never comes to stand so fails, by what was wrong at the last try.
  */
 export async function aim(find: Find): Promise<{ x: number; y: number }> {
@@ -73,8 +73,8 @@ export async function aim(find: Find): Promise<{ x: number; y: number }> {
       if (!element.isConnected) throw new Error("the element to press left the page");
       if (at.x !== before.x || at.y !== before.y) throw new Error("the element to press moves");
       const hit = document.elementFromPoint(at.x, at.y);
-      if (hit === null || !(element.contains(hit) || hit.contains(element)))
-        throw new Error(`${hit?.outerHTML.slice(0, 200) ?? "nothing"} lies over the element to press`);
+      if (!element.contains(hit))
+        throw new Error(`${hit?.outerHTML.slice(0, 200) ?? "nothing"} takes the press meant for the element`);
       return at;
     } catch (error) {
       if (Date.now() >= until) throw error;

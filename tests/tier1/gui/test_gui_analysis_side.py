@@ -66,6 +66,7 @@ from nanopnp.io.runs import held_record
 from nanopnp.plot.data import (
     ARROWS_ACROSS,
     DIFFERENCE_CELLS,
+    DifferenceGrid,
     axial_cuts,
     cut_samples,
     difference_grid,
@@ -79,6 +80,7 @@ from nanopnp.plot.data import (
 )
 from nanopnp.post.fields import (
     FIELDS_FILENAME,
+    FieldDifference,
     SolutionFields,
     field_difference_at,
     field_values,
@@ -877,6 +879,119 @@ def test_ver112_f_a_probe_on_a_two_run_map_reads_what_the_map_draws_there(bench:
     relative = _marked(bench)
     assert values(relative)[:2] == pytest.approx(list(fraction[:2]), rel=1e-12)
     assert values(relative)[2] is None and "%" in relative[0]["text"]
+
+
+def _pointed(
+    bench: Bench,
+    r_nm: float,
+    z_nm: float,
+    group: str = "tube-bias",
+    read: str = "map",
+    look: Look | None = None,
+    **view: str,
+) -> dict[str, Any]:
+    # As the page reads it: by the name the map's own scene gives, the point sent as text.
+    reads = bench.side.reads()
+    context = Context(project=bench.project, look=look or Look())
+    drawn = reads[read](context, group=group, **view)
+    assert isinstance(drawn, Arrays)
+    found = reads[drawn.head["values"].removeprefix("analysis/")](
+        context, group=group, r_nm=repr(r_nm), z_nm=repr(z_nm), **view
+    )
+    assert isinstance(found, dict)
+    return found
+
+
+def _node_by(fields: SolutionFields, r_nm: float, z_nm: float) -> tuple[int, float, float]:
+    points = np.asarray(fields.fluid[0]) * 1e9
+    index = int(np.argmin(np.hypot(points[:, 0] - r_nm, points[:, 1] - z_nm)))
+    return index, float(points[index, 0]), float(points[index, 1])
+
+
+def test_ver112_f_the_value_under_the_pointer_is_what_each_map_draws_there(bench: Bench) -> None:
+    # A node of the mesh that both runs share: its nodal value is no read by the elements' basis.
+    first, second = _compared(bench, "mirrored")
+    _, r, z = _node_by(first, 0.25, -1.0)
+    factor = scenes.display_of("potential", Look())[1]
+
+    def nodal(fields: SolutionFields) -> float:
+        points, _, values = field_values(fields, "potential")
+        away = np.hypot(np.asarray(points)[:, 0] * 1e9 - r, np.asarray(points)[:, 1] * 1e9 - z)
+        assert away.min() < 1e-9
+        return float(np.asarray(values)[int(np.argmin(away))]) * factor
+
+    one, two = nodal(first), nodal(second)
+    assert r > 0.0 and abs(one - two) > 1.0
+
+    def near(value: float) -> Any:  # noqa: ANN401 - pytest's own approximation
+        return pytest.approx(value, abs=1e-9 * max(abs(one), abs(two)))
+
+    left, right = _pointed(bench, -r, z), _pointed(bench, r, z)
+    assert (left["value"], right["value"]) == (near(one), near(two))
+    assert left["text"] == Look().text(left["value"], "mV") != right["text"]
+    _compared(bench, "side_by_side")
+    assert _pointed(bench, r, z)["value"] == near(one)
+    assert _pointed(bench, r, z, read="pair", side="second")["value"] == near(two)
+    # Left of the axis a map of one run draws nothing.
+    assert _pointed(bench, -r, z) == {"value": None, "text": "no value here"}
+    _compared(bench, "difference")
+    assert _pointed(bench, r, z)["value"] == near(two - one)
+    # A map left open while the group's view is set keeps its drawing, and its values with it.
+    assert _pointed(bench, -r, z, read="pair")["value"] == near(one)
+    # In the membrane, outside both fluids, the difference draws nothing.
+    assert _pointed(bench, 12.0, 0.0) == {"value": None, "text": "no value here"}
+    _compared(bench, "relative")
+    largest = difference_grid(first, second, MAP_CELLS).sample(first, second, "potential").largest()
+    floor = 1e-3 * largest * factor
+    relative = _pointed(bench, r, z)
+    assert relative["value"] == pytest.approx(100.0 * (two - one) / max(abs(one), floor), rel=1e-8)
+    assert relative["text"] == Look().text(relative["value"], "%")
+    with pytest.raises(InvalidValueError, match="finite number"):
+        bench.side.value(bench.context(), "tube-bias", "nan", 0.0)
+
+
+def test_ver112_f_the_value_under_the_pointer_follows_the_scrubber_and_the_units(
+    bench: Bench,
+) -> None:
+    answer = bench.side.act(bench.context(), bench.root, f"analysis/data:{bench.sweep().id}", "map")
+    assert isinstance(answer, dict)
+    group = answer["select"].rpartition("/")[2]
+    read = []
+    for k, _ in enumerate(bench.points()):
+        bench.side.scrub(bench.context(), bench.root, group, k)
+        read.append(_pointed(bench, 0.25, -1.0, group)["value"])
+    assert len(set(read)) == len(read) > 1
+    ion = next(
+        g.id
+        for g in bench.results().plot_groups
+        if isinstance(g, MapGroup) and g.quantity == "c_Na+_mol_m3"
+    )
+    index, r, z = _node_by(bench.side.fields(bench.project, bench.shown_run()), 0.25, -1.0)
+    fields = bench.side.fields(bench.project, bench.shown_run())
+    held = float(np.asarray(field_values(fields, "c_Na+_mol_m3")[2])[index])
+    natural = _pointed(bench, r, z, ion)
+    si = _pointed(bench, r, z, ion, look=Look(units="si"))
+    assert (natural["value"], si["value"]) == pytest.approx((held / 1000.0, held), rel=1e-9)
+    assert natural["text"].endswith("M") and si["text"].endswith("mol m⁻³")
+
+
+def test_ver112_f_a_relative_maps_values_sample_its_grid_once(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The grid's largest value, which the floor counts from, takes a second or two to read.
+    _compared(bench, "relative")
+    sampled: list[str] = []
+    sample = DifferenceGrid.sample
+
+    def counted(grid: DifferenceGrid, *runs: Any) -> FieldDifference:  # noqa: ANN401
+        sampled.append(runs[2])
+        return sample(grid, *runs)
+
+    monkeypatch.setattr(DifferenceGrid, "sample", counted)
+    monkeypatch.setattr(scenes, "_LARGEST", [])
+    assert _pointed(bench, 0.25, -1.0)["value"] is not None
+    assert _pointed(bench, 0.25, 1.0)["value"] is not None
+    assert sampled == ["potential"] * 2, "each map drawn once, and no value over the grid"
 
 
 def test_ver112_f_a_maps_places_are_the_whole_of_its_run_and_the_runs_own_pore(
@@ -1864,6 +1979,19 @@ def test_ver114_k_a_groups_saved_data_is_the_librarys_export_and_its_figure_the_
         ("analysis:copy-python", {"group": "axial"}),
         ("analysis:open-notebook", {"group": "axial"}),
     ]
+
+
+def test_ver115_n_a_revolutions_group_gives_no_script_and_no_notebook(bench: Bench) -> None:
+    # Its script would save a flat map of the run, not the 3D view in front.
+    _turned(bench, "potential")
+    context = bench.context()
+    with pytest.raises(InvalidValueError, match="3D revolution"):
+        bench.side.python(context, "turned-map")
+    with pytest.raises(InvalidValueError, match="3D revolution"):
+        bench.side.notebook(context, bench.root, "turned-map")
+    assert not (bench.project.root / "notebooks").exists()
+    flat = bench.side.python(context, "potential")
+    assert isinstance(flat, dict) and flat["script"]
 
 
 # -- a concentration under SI ----------------------------------------------------------------

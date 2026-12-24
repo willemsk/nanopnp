@@ -1428,6 +1428,7 @@ class _Form:
                 Action(
                     id="save-prepared",
                     label="Save prepared structure",
+                    beside=True,
                     held=held or self.held() or (None if source is not None else NO_STRUCTURE),
                 )
             )

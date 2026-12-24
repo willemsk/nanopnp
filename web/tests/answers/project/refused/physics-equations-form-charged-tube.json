@@ -55,6 +55,7 @@
        "icon": null,
        "symbol": null,
        "primary": false,
+       "beside": false,
        "held": null,
        "field": null,
        "confirm": null,

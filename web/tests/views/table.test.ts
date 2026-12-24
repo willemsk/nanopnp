@@ -595,6 +595,18 @@ test("test_ver103_aa_a_double_click_shows_a_columns_longest_text_and_a_box_is_ne
   await expect.poll(() => cut(view, MEANING)).toBe(0);
 });
 
+test("test_ver103_aa_a_tab_through_the_heads_leaves_the_table_and_meets_none_twice", async () => {
+  const view = await table("table");
+  const more = one<HTMLButtonElement>(view, ".np-views-table-more");
+  view.element.style.width = "200px";
+  await eventually(() => more.hidden).toBe(false);
+  // The last column's edge, focused, scrolls the table to its end: the button is gone at once, before a next Tab.
+  const grips = all(view, "thead .np-views-grip");
+  grips[grips.length - 1].focus();
+  expect(more.hidden).toBe(true);
+  expect(document.activeElement).toBe(grips[grips.length - 1]);
+});
+
 test("test_ver103_aa_a_command_shows_every_columns_text_whole_and_gives_the_widths_back", async () => {
   // An edge is under 24 px wide: this press does its work for a pointer that cannot hit it.
   const view = await table("table");

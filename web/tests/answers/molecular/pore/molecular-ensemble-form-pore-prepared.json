@@ -6,7 +6,7 @@
    "fields": [],
    "tables": [],
    "actions": [
-    {"id": "build", "label": "Build ensemble", "icon": null, "symbol": null, "primary": true, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+    {"id": "build", "label": "Build ensemble", "icon": null, "symbol": null, "primary": true, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
    ],
    "folds": false,
    "folded": false
@@ -142,7 +142,7 @@
       {
        "id": "0",
        "label": "Built",
-       "lines": ["2026-12-24 16:28:32 UTC"],
+       "lines": ["2026-12-24 19:28:49 UTC"],
        "fields": [],
        "pressed": null,
        "actions": [],

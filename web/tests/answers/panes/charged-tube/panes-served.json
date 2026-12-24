@@ -11,8 +11,8 @@
      "list": null,
      "terms": null,
      "actions": [
-      {"id": "undo", "label": "Undo", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null},
-      {"id": "dismiss", "label": "Dismiss", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+      {"id": "undo", "label": "Undo", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null},
+      {"id": "dismiss", "label": "Dismiss", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
      ],
      "detail": null,
      "verdict": false,
@@ -68,7 +68,7 @@
        "fields": [],
        "pressed": true,
        "actions": [
-        {"id": "pick:one", "label": "Pick", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+        {"id": "pick:one", "label": "Pick", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": null
       },
@@ -79,7 +79,7 @@
        "fields": [],
        "pressed": false,
        "actions": [
-        {"id": "pick:two", "label": "Pick", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+        {"id": "pick:two", "label": "Pick", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": null
       }
@@ -133,8 +133,8 @@
     }
    ],
    "actions": [
-    {"id": "build", "label": "Build", "icon": null, "symbol": null, "primary": true, "held": null, "field": null, "confirm": null, "command": null, "args": null},
-    {"id": "cancel", "label": "Cancel", "icon": null, "symbol": null, "primary": false, "held": "Nothing is building.", "field": null, "confirm": null, "command": null, "args": null}
+    {"id": "build", "label": "Build", "icon": null, "symbol": null, "primary": true, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null},
+    {"id": "cancel", "label": "Cancel", "icon": null, "symbol": null, "primary": false, "beside": false, "held": "Nothing is building.", "field": null, "confirm": null, "command": null, "args": null}
    ],
    "folds": false,
    "folded": false

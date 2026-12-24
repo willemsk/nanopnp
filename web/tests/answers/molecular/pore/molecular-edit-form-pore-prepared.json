@@ -6,7 +6,7 @@
    "fields": [],
    "tables": [],
    "actions": [
-    {"id": "build", "label": "Build molecular model", "icon": null, "symbol": null, "primary": true, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+    {"id": "build", "label": "Build molecular model", "icon": null, "symbol": null, "primary": true, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
    ],
    "folds": false,
    "folded": false
@@ -151,7 +151,7 @@
    ],
    "tables": [],
    "actions": [
-    {"id": "add-edit", "label": "Add edit", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+    {"id": "add-edit", "label": "Add edit", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
    ],
    "folds": false,
    "folded": false
@@ -204,7 +204,7 @@
    ],
    "tables": [],
    "actions": [
-    {"id": "save-variant", "label": "Save as variant", "icon": null, "symbol": null, "primary": false, "held": "Add an edit first: a variant holds its edits.", "field": null, "confirm": null, "command": null, "args": null}
+    {"id": "save-variant", "label": "Save as variant", "icon": null, "symbol": null, "primary": false, "beside": false, "held": "Add an edit first: a variant holds its edits.", "field": null, "confirm": null, "command": null, "args": null}
    ],
    "folds": false,
    "folded": false
@@ -321,7 +321,7 @@
       {
        "id": "0",
        "label": "Built",
-       "lines": ["2026-12-24 14:55:07 UTC"],
+       "lines": ["2026-12-24 19:28:51 UTC"],
        "fields": [],
        "pressed": null,
        "actions": [],

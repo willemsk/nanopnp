@@ -6,8 +6,8 @@
    "fields": [],
    "tables": [],
    "actions": [
-    {"id": "save-prepared", "label": "Save prepared structure", "icon": null, "symbol": null, "primary": false, "held": "Name a structure file first.", "field": null, "confirm": null, "command": null, "args": null},
-    {"id": "build", "label": "Build ensemble", "icon": null, "symbol": null, "primary": true, "held": "Name a structure file first.", "field": null, "confirm": null, "command": null, "args": null}
+    {"id": "save-prepared", "label": "Save prepared structure", "icon": null, "symbol": null, "primary": false, "beside": true, "held": "Name a structure file first.", "field": null, "confirm": null, "command": null, "args": null},
+    {"id": "build", "label": "Build ensemble", "icon": null, "symbol": null, "primary": true, "beside": false, "held": "Name a structure file first.", "field": null, "confirm": null, "command": null, "args": null}
    ],
    "folds": false,
    "folded": false
@@ -143,8 +143,8 @@
    ],
    "tables": [],
    "actions": [
-    {"id": "estimate", "label": "Estimate", "icon": null, "symbol": null, "primary": false, "held": "Name a structure file first.", "field": null, "confirm": null, "command": null, "args": null},
-    {"id": "flip", "label": "Flip", "icon": null, "symbol": null, "primary": false, "held": "Name a structure file first.", "field": null, "confirm": null, "command": null, "args": null}
+    {"id": "estimate", "label": "Estimate", "icon": null, "symbol": null, "primary": false, "beside": false, "held": "Name a structure file first.", "field": null, "confirm": null, "command": null, "args": null},
+    {"id": "flip", "label": "Flip", "icon": null, "symbol": null, "primary": false, "beside": false, "held": "Name a structure file first.", "field": null, "confirm": null, "command": null, "args": null}
    ],
    "folds": false,
    "folded": false

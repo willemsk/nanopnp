@@ -19,7 +19,7 @@
    "fields": [],
    "tables": [],
    "actions": [
-    {"id": "build", "label": "Build charge map", "icon": null, "symbol": null, "primary": true, "held": "The model is blocked. Correct it first.", "field": null, "confirm": null, "command": null, "args": null}
+    {"id": "build", "label": "Build charge map", "icon": null, "symbol": null, "primary": true, "beside": false, "held": "The model is blocked. Correct it first.", "field": null, "confirm": null, "command": null, "args": null}
    ],
    "folds": false,
    "folded": false
@@ -252,7 +252,7 @@
        ],
        "pressed": null,
        "actions": [
-        {"id": "remove-layer:0", "label": "Remove layer 1", "icon": "remove", "symbol": null, "primary": false, "held": "No atoms are built to draw yet.", "field": null, "confirm": null, "command": null, "args": null}
+        {"id": "remove-layer:0", "label": "Remove layer 1", "icon": "remove", "symbol": null, "primary": false, "beside": false, "held": "No atoms are built to draw yet.", "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": null
       }
@@ -263,8 +263,8 @@
     }
    ],
    "actions": [
-    {"id": "add-layer", "label": "Add layer", "icon": null, "symbol": null, "primary": false, "held": "No atoms are built to draw yet.", "field": null, "confirm": null, "command": null, "args": null},
-    {"id": "reset-layers", "label": "Reset layers", "icon": null, "symbol": null, "primary": false, "held": "No atoms are built to draw yet.", "field": null, "confirm": null, "command": null, "args": null}
+    {"id": "add-layer", "label": "Add layer", "icon": null, "symbol": null, "primary": false, "beside": false, "held": "No atoms are built to draw yet.", "field": null, "confirm": null, "command": null, "args": null},
+    {"id": "reset-layers", "label": "Reset layers", "icon": null, "symbol": null, "primary": false, "beside": false, "held": "No atoms are built to draw yet.", "field": null, "confirm": null, "command": null, "args": null}
    ],
    "folds": false,
    "folded": false
@@ -286,7 +286,7 @@
        "fields": [],
        "pressed": false,
        "actions": [
-        {"id": "overlay:full", "label": "Show charge in 3D", "icon": null, "symbol": null, "primary": false, "held": "Build the charge map first.", "field": null, "confirm": null, "command": null, "args": null}
+        {"id": "overlay:full", "label": "Show charge in 3D", "icon": null, "symbol": null, "primary": false, "beside": false, "held": "Build the charge map first.", "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": null
       },
@@ -297,7 +297,7 @@
        "fields": [],
        "pressed": false,
        "actions": [
-        {"id": "overlay:revolved", "label": "Show azimuthal mean", "icon": null, "symbol": null, "primary": false, "held": "Build the charge map first.", "field": null, "confirm": null, "command": null, "args": null}
+        {"id": "overlay:revolved", "label": "Show azimuthal mean", "icon": null, "symbol": null, "primary": false, "beside": false, "held": "Build the charge map first.", "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": null
       }

@@ -68,6 +68,13 @@ the following by default, and the frame carries a repair for each.[^plan] [verif
   option, now reads and writes `currentIndex` through `super` and holds a change only while Lumino handles the
   `pointerdown`; Escape drops the held change, and so does `releaseMouse`, which the dock calls when a tab is dragged
   out of its bar (RUL-P8.2-9).[^plan] [verified]
+- **Lumino's drag in a scrolled tab bar, repaired with one private member.** `TabBar` measures each tab's place by
+  `offsetLeft`, from the start of the bar's content, and the pointer from the bar's edge in sight, so in a bar scrolled
+  sideways a dragged tab jumps over its neighbours by the width scrolled. No option of Lumino 2.11.0 changes this, so
+  since WP8.28 the same subclass reads the private `_dragData` as a drag begins and takes the scroll from its `tabPos`
+  and from each `tabLayout[i].pos`. It is the one private member of Lumino that the frame touches, a named exception to
+  the rule that it touches none (RUL-P8.4-12, RUL-8.16-15); the change to propose to Lumino is in REV-8.16-3.
+  [tested: test_ver121_j_a_tab_dragged_in_a_bar_scrolled_sideways_lands_where_it_is_let_go]
 - **An `EventSource` reconnects only where its response ends.** It opens again after its `retry:` time, but one
   refused by an HTTP status closes (`readyState` 2) and stays closed. The page opens a closed source again after
   1 s, shows a notice until it opens, and then runs each topic's listeners once, since no topic was heard meanwhile.

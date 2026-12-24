@@ -6,8 +6,8 @@
    "fields": [],
    "tables": [],
    "actions": [
-    {"id": "save-prepared", "label": "Save prepared structure", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null},
-    {"id": "build", "label": "Build ensemble", "icon": null, "symbol": null, "primary": true, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+    {"id": "save-prepared", "label": "Save prepared structure", "icon": null, "symbol": null, "primary": false, "beside": true, "held": null, "field": null, "confirm": null, "command": null, "args": null},
+    {"id": "build", "label": "Build ensemble", "icon": null, "symbol": null, "primary": true, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
    ],
    "folds": false,
    "folded": false
@@ -119,7 +119,7 @@
        "fields": [],
        "pressed": true,
        "actions": [
-        {"id": "chain:A", "label": "Use chain A", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+        {"id": "chain:A", "label": "Use chain A", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": null
       },
@@ -130,7 +130,7 @@
        "fields": [],
        "pressed": true,
        "actions": [
-        {"id": "chain:B", "label": "Use chain B", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+        {"id": "chain:B", "label": "Use chain B", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": null
       },
@@ -141,7 +141,7 @@
        "fields": [],
        "pressed": true,
        "actions": [
-        {"id": "chain:C", "label": "Use chain C", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+        {"id": "chain:C", "label": "Use chain C", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": null
       },
@@ -152,7 +152,7 @@
        "fields": [],
        "pressed": true,
        "actions": [
-        {"id": "chain:D", "label": "Use chain D", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+        {"id": "chain:D", "label": "Use chain D", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": null
       },
@@ -163,7 +163,7 @@
        "fields": [],
        "pressed": true,
        "actions": [
-        {"id": "chain:E", "label": "Use chain E", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+        {"id": "chain:E", "label": "Use chain E", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": null
       },
@@ -174,7 +174,7 @@
        "fields": [],
        "pressed": true,
        "actions": [
-        {"id": "chain:F", "label": "Use chain F", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+        {"id": "chain:F", "label": "Use chain F", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": null
       },
@@ -185,7 +185,7 @@
        "fields": [],
        "pressed": true,
        "actions": [
-        {"id": "chain:G", "label": "Use chain G", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+        {"id": "chain:G", "label": "Use chain G", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": null
       },
@@ -196,7 +196,7 @@
        "fields": [],
        "pressed": true,
        "actions": [
-        {"id": "chain:H", "label": "Use chain H", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+        {"id": "chain:H", "label": "Use chain H", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": null
       },
@@ -207,7 +207,7 @@
        "fields": [],
        "pressed": true,
        "actions": [
-        {"id": "chain:I", "label": "Use chain I", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+        {"id": "chain:I", "label": "Use chain I", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": null
       },
@@ -218,7 +218,7 @@
        "fields": [],
        "pressed": true,
        "actions": [
-        {"id": "chain:J", "label": "Use chain J", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+        {"id": "chain:J", "label": "Use chain J", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": null
       },
@@ -229,7 +229,7 @@
        "fields": [],
        "pressed": true,
        "actions": [
-        {"id": "chain:K", "label": "Use chain K", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+        {"id": "chain:K", "label": "Use chain K", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": null
       },
@@ -240,7 +240,7 @@
        "fields": [],
        "pressed": true,
        "actions": [
-        {"id": "chain:L", "label": "Use chain L", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+        {"id": "chain:L", "label": "Use chain L", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": null
       }
@@ -276,8 +276,8 @@
    ],
    "tables": [],
    "actions": [
-    {"id": "estimate", "label": "Estimate", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null},
-    {"id": "flip", "label": "Flip", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+    {"id": "estimate", "label": "Estimate", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null},
+    {"id": "flip", "label": "Flip", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
    ],
    "folds": false,
    "folded": false
@@ -412,7 +412,7 @@
       {
        "id": "0",
        "label": "Built",
-       "lines": ["2026-12-24 16:28:32 UTC"],
+       "lines": ["2026-12-24 19:28:49 UTC"],
        "fields": [],
        "pressed": null,
        "actions": [],

@@ -52,7 +52,7 @@
        ],
        "pressed": null,
        "actions": [
-        {"id": "remove-axis:0", "label": "Remove axis", "icon": "remove", "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+        {"id": "remove-axis:0", "label": "Remove axis", "icon": "remove", "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": null
       }
@@ -169,7 +169,7 @@
    "fields": [],
    "tables": [],
    "actions": [
-    {"id": "sweep", "label": "Run sweep", "icon": null, "symbol": null, "primary": true, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+    {"id": "sweep", "label": "Run sweep", "icon": null, "symbol": null, "primary": true, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
    ],
    "folds": false,
    "folded": false
@@ -209,7 +209,7 @@
    ],
    "tables": [],
    "actions": [
-    {"id": "write-script", "label": "Write cluster script", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+    {"id": "write-script", "label": "Write cluster script", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
    ],
    "folds": false,
    "folded": false

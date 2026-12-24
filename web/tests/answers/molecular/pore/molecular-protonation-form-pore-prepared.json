@@ -6,7 +6,7 @@
    "fields": [],
    "tables": [],
    "actions": [
-    {"id": "build", "label": "Build molecular model", "icon": null, "symbol": null, "primary": true, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+    {"id": "build", "label": "Build molecular model", "icon": null, "symbol": null, "primary": true, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
    ],
    "folds": false,
    "folded": false
@@ -395,7 +395,7 @@
       {
        "id": "0",
        "label": "Built",
-       "lines": ["2026-12-24 14:55:07 UTC"],
+       "lines": ["2026-12-24 19:28:51 UTC"],
        "fields": [],
        "pressed": null,
        "actions": [],

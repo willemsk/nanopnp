@@ -6,7 +6,7 @@
    "fields": [],
    "tables": [],
    "actions": [
-    {"id": "runs", "label": "Open in Runs", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+    {"id": "runs", "label": "Open in Runs", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
    ],
    "folds": false,
    "folded": false
@@ -22,7 +22,7 @@
      "list": null,
      "terms": ["switch"],
      "actions": [
-      {"id": "deviations", "label": "Show list", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+      {"id": "deviations", "label": "Show list", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
      ],
      "detail": null,
      "verdict": false,
@@ -44,7 +44,7 @@
      "tone": null,
      "help": null,
      "terms": ["data-node"],
-     "hint": "charged-tube, +50 mV, 14:54:51",
+     "hint": "charged-tube, +50 mV, 19:28:35",
      "held": null,
      "aside": null,
      "step": null,
@@ -214,7 +214,7 @@
       {
        "id": "run",
        "label": "Run",
-       "lines": ["charged-tube, +50 mV, 14:54:51"],
+       "lines": ["charged-tube, +50 mV, 19:28:35"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -232,7 +232,7 @@
       {
        "id": "written",
        "label": "Written",
-       "lines": ["2026-12-24 14:54:51 UTC"],
+       "lines": ["2026-12-24 19:28:35 UTC"],
        "fields": [],
        "pressed": null,
        "actions": [],

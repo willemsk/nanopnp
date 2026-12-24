@@ -35,9 +35,9 @@
    ],
    "tables": [],
    "actions": [
-    {"id": "make", "label": "Make", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null},
-    {"id": "discard", "label": "Discard…", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": "The values set are lost.", "command": null, "args": null},
-    {"id": "show", "label": "Show", "icon": null, "symbol": null, "primary": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+    {"id": "make", "label": "Make", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null},
+    {"id": "discard", "label": "Discard…", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": "The values set are lost.", "command": null, "args": null},
+    {"id": "show", "label": "Show", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
    ],
    "folds": false,
    "folded": false
