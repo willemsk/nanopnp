@@ -153,6 +153,32 @@ export function makes(): { actors: vtkActor[]; all: Made[] } {
   return made;
 }
 
+/** The context the view's canvas draws by. */
+export function contextOf(view: Mounted): WebGL2RenderingContext {
+  const found = one<HTMLCanvasElement>(view, "canvas").getContext("webgl2");
+  if (found === null) throw new Error("the view's canvas draws by no WebGL 2 context");
+  return found;
+}
+
+/** Take the context of the view's canvas away, as a browser that holds too many does. */
+export function takeContext(view: Mounted): WEBGL_lose_context {
+  const extension = contextOf(view).getExtension("WEBGL_lose_context");
+  if (extension === null) throw new Error("the browser lets no context be taken away");
+  extension.loseContext();
+  return extension;
+}
+
+/** How many of the view's pixels are drawn: they differ from the commonest colour of its canvas. */
+export async function inked(view: Mounted): Promise<number> {
+  const { data } = await shot(one(view, "canvas"));
+  const counts = new Map<number, number>();
+  for (let at = 0; at < data.length; at += 4) {
+    const colour = (data[at] << 16) | (data[at + 1] << 8) | data[at + 2];
+    counts.set(colour, (counts.get(colour) ?? 0) + 1);
+  }
+  return data.length / 4 - Math.max(...counts.values());
+}
+
 /** The rows of a CSV text as RFC 4180 reads them. */
 export function csvRows(text: string): string[][] {
   const rows: string[][] = [[]];

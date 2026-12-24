@@ -408,6 +408,17 @@ export interface ViewHandle {
    * buffer, each drawn once now and read in the same task. The window's picture draws each at its canvas's box.
    */
   drawings?(): Drawing[];
+  /**
+   * Give up the view's graphics memory, its WebGL context, while it is hidden. A view that has `rest` is a graphics
+   * view: the workbench keeps at most 8 awake, and past that the hidden one shown longest ago rests, never one that is
+   * shown. A view that rests goes on hearing its topics and the theme: it holds the newest scene and draws nothing.
+   */
+  rest?(): void;
+  /**
+   * The view is shown: draw what is held, with the camera as it was and no read. It is called whenever the view is
+   * shown, moved or resized, before `resize`, so it does nothing to a view that is awake.
+   */
+  wake?(): void;
   /** The view is closed for good. A move between groups, a split or a hidden tab never calls it. */
   dispose(): void;
 }

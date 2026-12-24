@@ -1,13 +1,28 @@
 // VER-103 (g), (l), (o), (w) and (x), on the page's side: the shared molecule, drawn by Mol*, over the gallery's
 // recorded scenes. A molecule moved between the page's areas is linked.test.ts's.
 
-import { beforeEach, expect, onTestFinished, test } from "vitest";
-import { commands } from "vitest/browser";
+import { beforeEach, expect, onTestFinished, test, vi } from "vitest";
+import { commands, userEvent } from "vitest/browser";
 import type { MoleculeScene } from "../../src/scenes";
 import { type Answers, answersOf } from "../answers";
-import { press, saved, scheme } from "../browser";
+import { frames, press, saved, scheme } from "../browser";
 import { type Mounted, mountView } from "../mount";
-import { all, answering, eventually, one, pixels, pointerAway, probeOf, shot, still, TOPIC, tool } from "./helpers";
+import {
+  all,
+  answering,
+  contextOf,
+  eventually,
+  inked,
+  one,
+  pixels,
+  pointerAway,
+  probeOf,
+  shot,
+  still,
+  TOPIC,
+  takeContext,
+  tool,
+} from "./helpers";
 
 const SCENE = "gallery/molecule";
 const RESIDUES = ["A:1", "A:2", "A:3"];
@@ -41,6 +56,7 @@ interface Probe {
   picked: string[];
   background: string;
   switches: { id: string; on: boolean }[];
+  contextLost: number;
   clicks: number;
   clicked: string | null;
 }
@@ -80,6 +96,74 @@ test("test_ver103_g_the_molecule_view_builds_its_viewer_once", { tags: ["ci"] },
   const { builds, canvases, draws } = probe(view);
   expect([builds, canvases]).toEqual([1, 1]);
   expect(draws).toBeGreaterThanOrEqual(1);
+});
+
+// -- VER-124 (i), (j): the graphics memory given up and taken back -------------------------------------------------------
+
+/** The molecule turned, so that its camera is no scene's own, and what it then draws. */
+async function posed(view: Mounted): Promise<{ camera: Camera; ink: number }> {
+  one(view, ".np-views-molecule-holder").focus();
+  await userEvent.keyboard("{ArrowRight}{ArrowUp}");
+  const { camera } = await rested(view);
+  return { camera, ink: await inked(view) };
+}
+/** Check that the molecule draws again by a context of its own, its camera as it was and no scene read. */
+async function drawnAgain(view: Mounted, { camera, ink }: { camera: Camera; ink: number }): Promise<void> {
+  await eventually(() => contextOf(view).isContextLost()).toBe(false);
+  const found = await rested(view);
+  for (const each of ["position", "target", "up"] as const)
+    for (const [axis, value] of found.camera[each].entries())
+      expect(Math.abs(value - camera[each][axis])).toBeLessThanOrEqual(KEPT_A);
+  expect(found.canvases).toBe(1);
+  // Mol*'s own smoothing of the edges may move a few pixels between two drawings of one scene.
+  expect(Math.abs((await inked(view)) - ink)).toBeLessThanOrEqual(0.05 * ink);
+  expect(view.asked.filter((each) => each === SCENE)).toHaveLength(1);
+  expect(view.refusal()).toBeNull();
+}
+
+for (const [given, builds] of [
+  ["given_back", 1],
+  ["not_given_back", 2],
+] as const) {
+  test(`test_ver124_j_a_molecule_whose_context_the_browser_took_and_${given}_is_drawn_again`, async () => {
+    const view = await molecule();
+    const before = await posed(view);
+    expect(before.ink).toBeGreaterThan(200);
+    const extension = contextOf(view).getExtension("WEBGL_lose_context");
+    if (builds === 2 && extension !== null) vi.spyOn(extension, "restoreContext").mockImplementation(() => undefined);
+    takeContext(view);
+    await eventually(() => probe(view).contextLost).toBe(1);
+    await drawnAgain(view, before);
+    expect(probe(view).builds).toBe(builds);
+  });
+}
+
+test("test_ver124_i_a_molecule_that_rests_wakes_to_the_scene_read_meanwhile_and_shows_the_next", async () => {
+  const view = await molecule();
+  const { camera } = await posed(view);
+  const context = contextOf(view);
+  view.handle.rest?.();
+  await eventually(() => context.isContextLost()).toBe(true);
+  await eventually(() => probe(view).busy).toBe(false);
+  const { draws } = probe(view);
+  changed(view, { background: "#204060" });
+  await eventually(() => view.asked.filter((each) => each === SCENE)).toHaveLength(2);
+  await frames(5);
+  expect([probe(view).draws, probe(view).busy]).toEqual([draws, false]);
+
+  view.handle.wake?.();
+  view.handle.resize?.();
+  await eventually(() => probe(view).background).toBe("#204060");
+  const woken = await rested(view);
+  expect(woken.draws).toBeGreaterThan(draws);
+  for (const [axis, value] of woken.camera.position.entries())
+    expect(Math.abs(value - camera.position[axis])).toBeLessThanOrEqual(KEPT_A);
+  expect([woken.builds, woken.contextLost]).toEqual([1, 0]);
+  expect(view.asked.filter((each) => each === SCENE)).toHaveLength(2);
+
+  changed(view, { background: "#604020" });
+  await eventually(() => probe(view).background).toBe("#604020");
+  expect((await rested(view)).draws).toBeGreaterThan(woken.draws);
 });
 
 // -- (l): the residues picked ---------------------------------------------------------------------------------------

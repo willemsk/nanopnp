@@ -203,8 +203,8 @@ on a charged tube meshed at `numerics.mesh.size_scale` 0.16, 97,374 triangles, b
   through a wrapped `HTMLCanvasElement.prototype.getContext`.
 - `map/view.ts:mount` and the revolved view's `mount` each hold their `Drawing` in a `const`, with the scene, the
   look and the camera beside it, so a drawing made anew needs no read.
-- Not measured here: how many contexts the test browser allows, and whether it restores one it took. Item 10
-  measures the first, and D5 relies on neither: a lost context is answered by a new drawing.
+- Headless Chrome allows 16 contexts, takes the oldest and restores none it took (item 10). D5 relies on neither: a
+  lost context is answered by a new drawing.
 
 **D6, the molecule's text.**
 
@@ -432,7 +432,7 @@ writes into a `Float32Array` that doubles when full.
 
 As built: a layer holds the arrays its build read, so a pick that changes only a layer's focus colours its cells again
 and keeps the objects. A part of the revolution is kept by its arrays alone and takes its opacity and colour anew.
-vtk.js frees a replaced actor's buffers only at the next render, which a hidden view never makes, so `objects.ts:drop`
+vtk.js frees a replaced actor's buffers only at the next render, which a hidden view never makes, so `stage.ts`'s `Stage.drop`
 removes the actor's OpenGL node at once. Where several held arrays have equal bytes, `decodeArrays` takes the one of
 the array's own name: the protein's and the membrane's points are equal, and one part was built anew for nothing.
 
@@ -463,6 +463,13 @@ context goes, and while it rests the `Source`'s callback keeps the newest scene 
 calls `restoreContext()` and then shows the kept scene through `loading`; where the canvas's context is still lost
 2 s later, the view loads its scene again by its own load, with the camera's snapshot. The item's first step
 measures how many contexts the test browser allows and writes the number into `docs/design/audit/wp8.15.json`.
+
+As built: the browser allows 16, takes the oldest away and gives none back (`contexts` in the audit), so a molecule
+whose context it took is built anew after the 2 s. The map's and the revolution's `Drawing` share `stage.ts`'s `Staged`,
+which holds `rest`, `wake` and the lost context. A drawing whose context is taken again within 2 s waits those 2 s out,
+or a page that shows more views than the browser allows would take each one's context from the next for ever. The
+budget's pass also runs once a view is mounted, which `layoutChanged` does not hear, and wakes each view it finds shown,
+so that its count is right.
 
 **Item 13.** `colab.sh --workbench` packs the wheel (`uv run just web`, then `uv build --wheel`), the folder
 `.claude/scripts/gui/`, the two pictures of `docs/design/trial/map-renders/` that `install_boards` crops, each at
@@ -544,16 +551,16 @@ Part 1, the measures and what the server sends.
 Part 2, what the page draws and holds.
 
 - [x] 8. `web/plugins/views/map/draw.ts`, `web/plugins/views/map/view.ts`, `web/plugins/views/revolved/view.ts`,
-  `web/plugins/views/objects.ts`, new, and `web/src/platform/server.ts` (D3); done when `web/tests/views/map.test.ts`, `web/tests/views/revolved.test.ts` and
+  `web/plugins/views/stage.ts`, new, and `web/src/platform/server.ts` (D3); done when `web/tests/views/map.test.ts`, `web/tests/views/revolved.test.ts` and
   `tests/gui/views/test_gui_views_map.py` pass. **Executor:** main
 - [x] 9. `web/plugins/views/map/draw.ts`: the grid's texture (D4); done when `web/tests/views/map.test.ts`,
   `web/tests/suites/meso.test.ts` and `tests/gui/suites/test_gui_meso.py` pass. **Executor:** main
-- [ ] 10. `web/src/platform/workspace.ts`, `web/src/workbench-api.d.ts`, `map/draw.ts`, `map/view.ts`,
+- [x] 10. `web/src/platform/workspace.ts`, `web/src/workbench-api.d.ts`, `web/plugins/views/stage.ts`, `map/draw.ts`, `map/view.ts`,
   `revolved/view.ts`, `molecule/view.ts`, `docs/guide/plugins.md` (D5); done when `web/tests/frame/graphics.test.ts`,
   new, `web/tests/views/map.test.ts`, `web/tests/views/revolved.test.ts`, `web/tests/views/molecule.test.ts`,
   `tests/gui/frame/test_gui_frame.py`, `tests/gui/views/test_gui_views_map.py` and
   `tests/gui/views/test_gui_views_others.py` pass. **Executor:** main
-- [ ] 11. Close part 2 (D11); done when it lands and its pull request is open. **Executor:** main
+- [x] 11. Close part 2 (D11); done when it lands and its pull request is open. **Executor:** main
 
 Part 3, the marks whole, the card and the records.
 

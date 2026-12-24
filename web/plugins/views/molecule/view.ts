@@ -274,6 +274,24 @@ const once = <T>(stream: Stream<T>, test: (value: T) => boolean): Promise<void> 
     });
   });
 
+const contextOf = (canvas: HTMLCanvasElement): WebGLRenderingContext | WebGL2RenderingContext | null =>
+  canvas.getContext("webgl2") ?? canvas.getContext("webgl");
+
+/** How long a canvas may take to lose its context or to get it back, in ms. */
+const CONTEXT_MS = 2000;
+
+/** Wait for an event of a canvas, for `CONTEXT_MS` at most. */
+const heard = (canvas: HTMLCanvasElement, event: string): Promise<void> =>
+  new Promise((done) => {
+    const over = (): void => {
+      clearTimeout(timer);
+      canvas.removeEventListener(event, over);
+      done();
+    };
+    const timer = setTimeout(over, CONTEXT_MS);
+    canvas.addEventListener(event, over);
+  });
+
 export async function mount(element: HTMLElement, context: ViewContext, workbench: WorkbenchApi): Promise<ViewHandle> {
   const { body, top, bottom } = frame(element, "molecule");
   const line = readout();
@@ -320,6 +338,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   let scene: MoleculeScene | null = null;
   // The scene the canvas draws: `scene` is set as a scene starts to show, and its files may still be loading.
   let drawnScene: MoleculeScene | null = null;
+  // How often the browser took the context: a view that rests gives its own.
   let contextLost = 0;
   let canvas: HTMLCanvasElement | null = null;
   let canvasCreated = 0;
@@ -345,6 +364,16 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   // The files dropped on the empty molecule, each counted once its write is answered or refused.
   let drops = 0;
   let disposed = false;
+  // Whether the view has given up its graphics memory, the newest scene read meanwhile, and what takes the context.
+  let resting = false;
+  let held: MoleculeScene | null = null;
+  let lender: WEBGL_lose_context | null = null;
+  // Whether the loss heard next is the view's own, and a promise the loss of the present context keeps.
+  let giving = false;
+  let gone: Promise<void> = Promise.resolve();
+  const watch = (on: HTMLCanvasElement): void => {
+    gone = new Promise((done) => on.addEventListener("webglcontextlost", () => done(), { once: true }));
+  };
 
   const build = async (): Promise<Viewer> => {
     if (viewer) return viewer;
@@ -419,9 +448,10 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     if (canvas) {
       canvasesSeen += 1;
       canvasCreated = canvasesSeen;
-      canvas.addEventListener("webglcontextlost", () => {
-        contextLost += 1;
-      });
+      // Asked for now: a context that is lost gives no extension.
+      lender = contextOf(canvas)?.getExtension("WEBGL_lose_context") ?? null;
+      canvas.addEventListener("webglcontextlost", taken);
+      watch(canvas);
     }
     return made;
   };
@@ -682,7 +712,9 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       background(made, next.background);
       const drawn = once(canvas3d.didDraw, () => true);
       canvas3d.requestDraw(true);
-      await drawn;
+      // A canvas whose context is taken draws nothing: the scene is shown again once it has one.
+      await Promise.race([drawn, gone]);
+      if (isLost()) return;
     }
     drawnScene = next;
     holder.setAttribute("aria-label", "Molecule");
@@ -754,17 +786,94 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     }
   };
 
-  const source = new Source<"read", MoleculeScene>(workbench, context, "read", (scene) => {
+  // Take a step once those before it are done. One that fails as the context is taken is no refusal: the scene is shown
+  // again once there is one.
+  function queue(step: () => Promise<void>): void {
     pending += 1;
     loading = loading
-      .then(() => show(scene))
+      .then(step)
       .catch((error: unknown) => {
-        if (!disposed) workbench.views.refused(context.id, reasonOf(error));
+        if (!disposed && !isLost()) workbench.views.refused(context.id, reasonOf(error));
       })
       .finally(() => {
         pending -= 1;
       });
+  }
+
+  const source = new Source<"read", MoleculeScene>(workbench, context, "read", (next) => {
+    if (resting) held = next;
+    else queue(() => show(next));
   });
+
+  // The graphics memory given up while the view is hidden and others need it (WB-146), and taken back as it is shown.
+  // Mol* keeps the scene and the camera beside its context, and draws them again once that is restored.
+  function isLost(): boolean {
+    return canvas !== null && contextOf(canvas)?.isContextLost() === true;
+  }
+
+  function rest(): void {
+    if (resting || disposed) return;
+    resting = true;
+    queue(async () => {
+      if (!resting || canvas === null || lender === null || isLost()) return;
+      const given = heard(canvas, "webglcontextlost");
+      giving = true;
+      lender.loseContext();
+      await given;
+      giving = false;
+    });
+  }
+
+  function wake(): void {
+    if (!resting || disposed) return;
+    resting = false;
+    queue(async () => {
+      if (resting) return;
+      if (isLost()) await takeBack();
+      const next = held ?? scene;
+      held = null;
+      if (next !== null) await show(next);
+      viewer?.plugin.layout.events.updated.next();
+      viewer?.plugin.canvas3d?.handleResize();
+      viewer?.plugin.canvas3d?.requestDraw(true);
+    });
+  }
+
+  // The browser took the context, or gave it up as the view rests: a view that is shown takes it back at once, and a
+  // hidden one as it is shown.
+  function taken(): void {
+    if (giving || resting || disposed) return;
+    contextLost += 1;
+    resting = true;
+    if (holder.clientWidth > 0 && holder.clientHeight > 0) wake();
+  }
+
+  // Ask for the context back; where the browser does not give it, build the viewer anew, its camera as it stood.
+  async function takeBack(): Promise<void> {
+    if (canvas === null) return;
+    // The browser gives a context back only once its loss has been heard by every listener.
+    await new Promise((done) => setTimeout(done, 0));
+    const back = heard(canvas, "webglcontextrestored");
+    lender?.restoreContext();
+    await back;
+    if (disposed) return;
+    if (!isLost()) {
+      watch(canvas);
+      return;
+    }
+    const canvas3d = viewer?.plugin.canvas3d;
+    const camera = canvas3d?.camera.getSnapshot();
+    const mode = canvas3d?.props.camera.mode;
+    viewer?.dispose();
+    viewer = null;
+    canvas = null;
+    host.replaceChildren();
+    const made = (await build()).plugin.canvas3d;
+    // The scene's files are loaded again over the framing that stands, which keeps the camera.
+    shownKey = null;
+    if (mode !== undefined) made?.setProps({ camera: { mode } });
+    if (camera !== undefined) made?.camera.setState({ ...camera }, 0);
+  }
 
   // Turn, pan and zoom the camera about its target by the keys.
   const move = (key: string, shift: boolean): boolean => {
@@ -990,7 +1099,8 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   });
 
   const stopTheme = workbench.state.on("theme", () => {
-    if (!viewer || scene?.background !== "theme") return;
+    // A view that rests takes the theme as it is shown.
+    if (!viewer || resting || scene?.background !== "theme") return;
     background(viewer, "theme");
     viewer.plugin.canvas3d?.requestDraw(true);
   });
@@ -999,8 +1109,11 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   await loading;
 
   return {
+    rest,
+    wake,
     resize() {
-      if (!viewer) return;
+      // A canvas with no context is sized once it has one.
+      if (!viewer || isLost()) return;
       viewer.plugin.layout.events.updated.next();
       viewer.plugin.canvas3d?.handleResize();
       viewer.plugin.canvas3d?.requestDraw(true);

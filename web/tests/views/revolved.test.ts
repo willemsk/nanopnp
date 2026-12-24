@@ -6,7 +6,7 @@ import type { RevolvedHead } from "../../src/scenes";
 import type { Arrays } from "../../src/workbench-api";
 import { type Answers, answersOf } from "../answers";
 import { type Mounted, mountView } from "../mount";
-import { eventually, makes, one, pointerAway, probeOf, TOPIC } from "./helpers";
+import { eventually, inked, makes, one, pointerAway, probeOf, TOPIC, takeContext } from "./helpers";
 
 /** The grey a part the field does not map takes on the light theme's canvas, #b4b4b4. */
 const LIGHT_GREY = 0xb4 / 255;
@@ -103,6 +103,35 @@ test("test_ver124_g_a_revolution_read_again_keeps_the_objects_of_unchanged_parts
   view.close();
   expect(actors.every((each) => each.isDeleted())).toBe(true);
   expect(mapper?.isDeleted()).toBe(true);
+});
+
+test("test_ver124_j_a_revolution_whose_context_the_browser_took_and_one_that_rested_are_drawn_again", async () => {
+  const view = await turned();
+  await keyed(view, "{ArrowRight}");
+  const { camera, parts } = probe(view);
+  const ink = await inked(view);
+  expect(ink).toBeGreaterThan(1000);
+  const asked = view.asked.length;
+  const same = async (): Promise<void> => {
+    expect(probe(view).camera).toEqual(camera);
+    expect(probe(view).parts).toEqual(parts);
+    expect(await inked(view)).toBe(ink);
+    expect(view.asked).toHaveLength(asked);
+  };
+  let { frames } = probe(view);
+  takeContext(view);
+  await eventually(() => probe(view).contextLost).toBe(1);
+  await eventually(() => probe(view).frames).toBeGreaterThan(frames);
+  await same();
+
+  ({ frames } = probe(view));
+  view.handle.rest?.();
+  expect(view.element.querySelector("canvas")).toBeNull();
+  view.handle.wake?.();
+  view.handle.resize?.();
+  await eventually(() => probe(view).frames).toBeGreaterThan(frames);
+  await same();
+  expect(probe(view).contextLost).toBe(1);
 });
 
 /** Press a key and return the camera of the frame drawn after it. */

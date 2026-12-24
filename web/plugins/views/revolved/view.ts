@@ -13,14 +13,11 @@ import vtkPolyData from "@kitware/vtk.js/Common/DataModel/PolyData";
 import vtkPolyDataNormals from "@kitware/vtk.js/Filters/Core/PolyDataNormals";
 import vtkActor from "@kitware/vtk.js/Rendering/Core/Actor";
 import vtkMapper from "@kitware/vtk.js/Rendering/Core/Mapper";
-import vtkRenderer from "@kitware/vtk.js/Rendering/Core/Renderer";
-import vtkRenderWindow from "@kitware/vtk.js/Rendering/Core/RenderWindow";
-import vtkOpenGLRenderWindow from "@kitware/vtk.js/Rendering/OpenGL/RenderWindow";
 import type { Bar, RevolvedHead, RevolvedPart } from "../../../src/scenes";
 import type { Arrays, NamedArray, ViewContext, ViewHandle, WorkbenchApi } from "../../../src/workbench-api";
 import { fileName, frame, readout, rules, type StripTool, saveFile, strip } from "../chrome";
-import { type Deletable, drop, same } from "../objects";
 import { Source } from "../source";
+import { type Deletable, Staged, same } from "../stage";
 import { reasonOf } from "../words";
 
 type Colour = [number, number, number];
@@ -96,32 +93,28 @@ interface Drawn {
   painted?: unknown[];
 }
 
-/** The revolution's drawing: its canvas, held for the view's life, and an actor per part of its scene. */
-class Drawing {
-  readonly window = vtkRenderWindow.newInstance();
-  readonly renderer = vtkRenderer.newInstance();
-  readonly gl = vtkOpenGLRenderWindow.newInstance();
-  readonly canvas: HTMLCanvasElement;
-  frames = 0;
-  contextLost = 0;
+/** The revolution's drawing: an actor per part of its scene on a canvas, or what it holds of them while it rests. */
+class Drawing extends Staged {
   drawn: Drawn[] = [];
   /** The parts whose objects the last scene kept, by id. */
   kept: string[] = [];
-  private size: [number, number] = [0, 0];
+  private head: RevolvedHead | null = null;
+  private arrays: Record<string, NamedArray> = {};
+  private shownBy: (id: string) => boolean = () => true;
+  private styled: { theme: "light" | "dark"; background: Colour } | null = null;
+  /** Whether the camera was to fit the scene while there was nothing drawn to fit. */
+  private unfitted = false;
 
-  constructor(container: HTMLElement) {
-    this.window.addRenderer(this.renderer);
-    this.window.addView(this.gl);
-    this.gl.setContainer(container);
-    const canvas = this.gl.getCanvas();
-    if (canvas === null) throw new Error("vtk.js made no canvas for the revolution.");
-    this.canvas = canvas;
-    canvas.style.width = "100%";
-    canvas.style.height = "100%";
-    canvas.style.display = "block";
-    canvas.addEventListener("webglcontextlost", () => {
-      this.contextLost += 1;
-    });
+  protected build(): void {
+    this.lay();
+    if (this.styled !== null) this.restyle(this.styled.theme, this.styled.background);
+    if (this.unfitted) this.fit();
+    else this.reach();
+  }
+
+  protected clear(): void {
+    for (const each of this.drawn) this.stage?.drop([each.actor], each.made);
+    this.drawn = [];
   }
 
   /**
@@ -129,11 +122,21 @@ class Drawing {
    * its opacity, its colour and the bar's range anew; the objects of every other are deleted.
    */
   setScene(head: RevolvedHead, arrays: Record<string, NamedArray>, shown: (id: string) => boolean): void {
+    this.head = head;
+    this.arrays = arrays;
+    this.shownBy = shown;
+    this.lay();
+  }
+
+  // Lay the scene held on the stage; nothing while the drawing rests.
+  private lay(): void {
+    const { head, arrays, stage } = this;
+    if (head === null || stage === null) return;
     const before = this.drawn;
     this.drawn = [];
     this.kept = [];
     const bar = head.bars.field;
-    for (const each of before) this.renderer.removeActor(each.actor);
+    for (const each of before) stage.renderer.removeActor(each.actor);
     try {
       for (const part of head.parts) {
         const points = named(arrays, part.points, "float32", 3).values as Float32Array;
@@ -146,12 +149,12 @@ class Drawing {
         each.part = part;
         if (each.table !== null && bar !== undefined) each.mapper.setScalarRange(...spanOf(bar));
         each.actor.getProperty().setOpacity(part.opacity);
-        each.actor.setVisibility(shown(part.id) && part.opacity > 0);
-        this.renderer.addActor(each.actor);
+        each.actor.setVisibility(this.shownBy(part.id) && part.opacity > 0);
+        stage.renderer.addActor(each.actor);
         this.drawn.push(each);
       }
     } finally {
-      for (const each of before) drop(this.gl, this.renderer, [each.actor], each.made);
+      for (const each of before) stage.drop([each.actor], each.made);
     }
   }
 
@@ -202,13 +205,11 @@ class Drawing {
   }
 
   /** Colour the drawing by the theme: its background, the bar's table and each plain part's colour. */
-  restyle(
-    head: RevolvedHead | null,
-    arrays: Record<string, NamedArray>,
-    theme: "light" | "dark",
-    background: Colour,
-  ): void {
-    this.renderer.setBackground(...background, 1);
+  restyle(theme: "light" | "dark", background: Colour): void {
+    this.styled = { theme, background };
+    const { head, arrays, stage } = this;
+    if (stage === null) return;
+    stage.renderer.setBackground(...background, 1);
     if (head === null) return;
     const bar = head.bars.field;
     for (const each of this.drawn) {
@@ -226,90 +227,47 @@ class Drawing {
     }
   }
 
-  show(id: string, shown: boolean): void {
-    for (const each of this.drawn) {
-      if (each.part.id === id) each.actor.setVisibility(shown && each.part.opacity > 0);
-    }
-  }
-
-  /** The canvas's size in CSS pixels. */
-  resize(width: number, height: number): void {
-    this.size = [width, height];
-    this.gl.setSize(
-      Math.max(1, Math.floor(width * devicePixelRatio)),
-      Math.max(1, Math.floor(height * devicePixelRatio)),
-    );
-  }
-
   /** Look into the cut-away quarter from a little above, the whole revolution in view. */
   fit(): void {
-    const camera = this.renderer.getActiveCamera();
-    const bounds = this.renderer.computeVisiblePropBounds();
+    this.unfitted = this.stage === null;
+    if (this.stage === null) return;
+    const { camera } = this;
+    const bounds = this.stage.renderer.computeVisiblePropBounds();
     const centre = [(bounds[0] + bounds[1]) / 2, (bounds[2] + bounds[3]) / 2, (bounds[4] + bounds[5]) / 2];
     camera.setFocalPoint(centre[0], centre[1], centre[2]);
     camera.setPosition(centre[0] + LOOK_FROM[0], centre[1] + LOOK_FROM[1], centre[2] + LOOK_FROM[2]);
     camera.setViewUp(0, 0, 1);
     camera.setViewAngle(VIEW_ANGLE);
-    this.renderer.resetCamera();
+    this.stage.renderer.resetCamera();
+  }
+
+  /** Have the camera's depth reach every part drawn. */
+  reach(): void {
+    this.stage?.renderer.resetCameraClippingRange();
   }
 
   /** Turn the camera about the focal point: `right` degrees about the view's up, `up` degrees over it. */
   turn(right: number, up: number): void {
-    const camera = this.renderer.getActiveCamera();
+    const { camera } = this;
     camera.azimuth(-right);
     camera.elevation(up);
     camera.orthogonalizeViewUp();
-    this.renderer.resetCameraClippingRange();
+    this.reach();
   }
 
   zoom(factor: number): void {
-    this.renderer.getActiveCamera().zoom(factor);
-    this.renderer.resetCameraClippingRange();
+    this.camera.zoom(factor);
+    this.reach();
   }
 
-  camera(): { position: number[]; focal: number[]; up: number[]; angle: number } {
-    const camera = this.renderer.getActiveCamera();
+  seen(): { position: number[]; focal: number[]; up: number[]; angle: number } {
+    const { camera } = this;
     return {
       position: [...camera.getPosition()],
       focal: [...camera.getFocalPoint()],
       up: [...camera.getViewUp()],
       angle: camera.getViewAngle(),
     };
-  }
-
-  /** Draw; nothing where the canvas has no area. */
-  render(): boolean {
-    if (this.size[0] <= 0 || this.size[1] <= 0) return false;
-    this.window.render();
-    this.frames += 1;
-    return true;
-  }
-
-  /** Draw now and read the canvas in the same task, before the browser clears it; null where it has no area. */
-  read(): string | null {
-    return this.render() ? this.canvas.toDataURL("image/png") : null;
-  }
-
-  /** Draw once at `scale` times the canvas's CSS size and return the picture as a PNG's data address. */
-  async capture(scale: number): Promise<string> {
-    const [width, height] = this.size;
-    this.gl.setSize(Math.max(1, Math.round(width * scale)), Math.max(1, Math.round(height * scale)));
-    try {
-      const [image] = this.window.captureImages("image/png");
-      if (image === undefined) throw new Error("The revolution's canvas gave no picture.");
-      return await image;
-    } finally {
-      this.resize(width, height);
-    }
-  }
-
-  dispose(): void {
-    for (const each of this.drawn) drop(this.gl, this.renderer, [each.actor], each.made);
-    this.drawn = [];
-    this.gl.setContainer(null);
-    this.window.delete();
-    this.renderer.delete();
-    this.gl.delete();
   }
 }
 
@@ -347,7 +305,10 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   empty.className = "np-revolved-empty";
   empty.hidden = true;
   body.append(empty);
-  const drawing = new Drawing(root);
+  const drawing = new Drawing(root, {
+    redraw: () => schedule(),
+    failed: (error) => workbench.views.refused(context.id, reasonOf(error)),
+  });
 
   let head: RevolvedHead | null = null;
   let arrays: Record<string, NamedArray> = {};
@@ -409,7 +370,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     stale(given.stale);
     arrays = read.arrays;
     drawing.setScene(given, arrays, (id) => given.parts.find((part) => part.id === id)?.shown ?? true);
-    drawing.restyle(given, arrays, theme(), background());
+    drawing.restyle(theme(), background());
     showBar(given);
     const nothing = given.parts.every((part) => !part.shown || part.opacity <= 0);
     empty.textContent = nothing ? "Every part is hidden or clear. Show one in the group's settings." : "";
@@ -422,7 +383,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       drawing.fit();
       fitted = true;
     } else {
-      drawing.renderer.resetCameraClippingRange();
+      drawing.reach();
     }
     schedule();
   };
@@ -531,7 +492,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   root.addEventListener("pointercancel", onUp);
 
   const stopTheme = workbench.state.on("theme", () => {
-    drawing.restyle(head, arrays, theme(), background());
+    drawing.restyle(theme(), background());
     if (head !== null) showBar(head);
     schedule();
   });
@@ -548,9 +509,10 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       place();
       schedule();
     },
+    rest: () => drawing.rest(),
+    wake: () => drawing.wake(),
     drawings() {
-      const image = drawing.read();
-      return image === null ? [] : [{ canvas: drawing.canvas, image }];
+      return drawing.read();
     },
     measures: { objects: () => drawing.objects(), kept: () => drawing.kept },
     probe() {
@@ -566,10 +528,10 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
           colours: each.table === null ? [...each.actor.getProperty().getColor()] : null,
         })),
         range: head?.bars.field ? [head.bars.field.low, head.bars.field.high] : null,
-        camera: drawing.camera(),
+        camera: drawing.seen(),
         theme: theme(),
         readout: line.element.textContent,
-        pixels: [drawing.canvas.width, drawing.canvas.height],
+        pixels: drawing.pixels,
         frames: drawing.frames,
         contextLost: drawing.contextLost,
       };

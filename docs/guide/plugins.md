@@ -220,6 +220,14 @@ would find it blank. `drawings()` draws each such canvas once and reads it in th
 canvas's place. The shared map and 3D revolution views already do this, and the molecule view's
 canvas keeps its buffer, so it needs nothing.
 
+A browser lets one page hold about 16 WebGL contexts and then takes the oldest away. The workbench
+therefore keeps at most eight WebGL views awake. To take part, return `rest()` and `wake()` from
+your view's handle. When more than eight are awake, the workbench calls `rest()` on the hidden view
+that was shown longest ago, never on a visible one. Release the context there, keep the camera and
+the newest scene, and draw nothing until `wake()`, which is called whenever the view is shown,
+moved or resized. `wake()` must therefore do nothing when the view is already awake. The shared map,
+3D revolution and molecule views do this already.
+
 ### Declarative property forms
 
 Views and suite tools do not hand-code their own settings sidebars. Instead, a view handle's

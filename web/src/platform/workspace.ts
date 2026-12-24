@@ -33,6 +33,9 @@ let active: string | null = null;
 let serial = 0;
 /** The suite whose arrangement the dock shows; null before the first is shown. */
 let shownSuite: string | null = null;
+/** How many graphics views, those with `rest`, are kept awake: a browser takes contexts away past 16 (WB-146). */
+const GRAPHICS_KEPT = 8;
+let passes = 0;
 /** The other suites' arrangements, by suite id, as saved trees. */
 const kept = new Map<string, SavedArea>();
 /** While an area is maximised: the shown suite's arrangement before, and the path of child indices to that area. */
@@ -67,6 +70,9 @@ class ViewWidget extends Widget {
   readonly content = document.createElement("div");
   private readonly refusal = document.createElement("p");
   private mounted = false;
+  /** Whether the view gave up its graphics memory, and the pass of the budget that last found it shown. */
+  resting = false;
+  seen = 0;
 
   constructor(
     readonly context: ViewContext,
@@ -103,7 +109,11 @@ class ViewWidget extends Widget {
   }
 
   protected onAfterAttach(): void {
-    if (this.mounted) return;
+    if (this.mounted) {
+      // A return to its suite attaches the widget and sends no `after-show`.
+      this.resize();
+      return;
+    }
     this.mounted = true;
     mounts[this.context.id] = (mounts[this.context.id] ?? 0) + 1;
     Promise.resolve()
@@ -112,6 +122,7 @@ class ViewWidget extends Widget {
         if (this.isDisposed) return handle.dispose();
         this.handle = handle;
         this.resize();
+        budget();
       })
       .catch((error: unknown) => {
         console.error(`${this.context.id}: the view failed to open`, error);
@@ -135,8 +146,33 @@ class ViewWidget extends Widget {
     this.dispose();
   }
 
+  /** Whether the view draws by WebGL, and so counts against the graphics kept. */
+  get graphics(): boolean {
+    return this.handle?.rest !== undefined;
+  }
+
+  rest(): void {
+    this.resting = true;
+    this.run("rest");
+  }
+
+  /** Every way of showing a view ends in `resize`, which wakes it; a view that is awake does nothing. */
+  wake(): void {
+    this.resting = false;
+    this.run("wake");
+  }
+
+  private run(call: "rest" | "wake"): void {
+    try {
+      this.handle?.[call]?.();
+    } catch (error) {
+      console.error(`${this.context.id}: its ${call} failed`, error);
+    }
+  }
+
   private resize(): void {
     if (!this.isVisible) return;
+    this.wake();
     try {
       this.handle?.resize?.();
     } catch (error) {
@@ -155,6 +191,20 @@ class ViewWidget extends Widget {
     super.dispose();
     if (active === this.context.id) setActive(firstShown());
   }
+}
+
+/** Keep at most `GRAPHICS_KEPT` graphics views awake: the hidden ones shown longest ago rest, and none that is shown. */
+function budget(): void {
+  passes += 1;
+  const graphics = [...views.values()].filter((each) => each.graphics);
+  for (const each of graphics) {
+    if (!each.isVisible) continue;
+    each.seen = passes;
+    if (each.resting) each.wake();
+  }
+  const awake = graphics.filter((each) => !each.resting);
+  const hidden = awake.filter((each) => !each.isVisible).sort((one, other) => one.seen - other.seen);
+  for (const each of hidden.slice(0, Math.max(0, awake.length - GRAPHICS_KEPT))) each.rest();
 }
 
 /** The project item a view belongs to: its subject's `item`, `<kind>/<name>`; null where it names none. */
@@ -327,6 +377,7 @@ function lay(tree: SavedArea | null): void {
 
 function layoutChanged(): void {
   relabel();
+  budget();
   if (active !== null && !inDock(views.get(active))) setActive(firstShown());
   else markActive();
   for (const listener of [...layoutListeners]) {

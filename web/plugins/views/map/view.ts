@@ -325,9 +325,10 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   plot.className = "np-map-plot";
   root.append(plot);
   body.append(root);
-  const drawing = new Drawing(plot);
-  // How many canvases this view made: one, kept while it is moved, hidden and shown again.
-  const canvasCreated = 1;
+  const drawing = new Drawing(plot, {
+    redraw: () => schedule(),
+    failed: (error) => workbench.views.refused(context.id, reasonOf(error)),
+  });
   const furniture = new Furniture(root);
   // A scene with no layer says why where the drawing would stand, and its tools are disabled.
   const empty = document.createElement("p");
@@ -1943,9 +1944,10 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       place();
       schedule();
     },
+    rest: () => drawing.rest(),
+    wake: () => drawing.wake(),
     drawings() {
-      const image = drawing.read();
-      return image === null ? [] : [{ canvas: drawing.canvas, image }];
+      return drawing.read();
     },
     properties,
     // A coloured layer's values are as many as its points, megabytes on a charge map: the probe names the layers.
@@ -2003,11 +2005,12 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
         theme: look.theme,
         camera,
         plot: { left: box.left, top: box.top, width: box.width, height: box.height },
-        pixels: [drawing.canvas.width, drawing.canvas.height],
+        pixels: drawing.pixels,
         frames: drawing.frames,
         shifted: drawing.shifted,
         frameMs: Math.round(drawing.frameMs * 10) / 10,
-        canvasCreated,
+        // How many canvases the view made: one, kept while it is moved, hidden and shown again, unless it rested.
+        canvasCreated: drawing.canvases,
         contextLost: drawing.contextLost,
       };
     },
