@@ -1,7 +1,7 @@
 # Updating a dependency
 
-A maintainer's session updates a locked Python or npm dependency as this page says. The actions that CI runs have
-their own section, *The workflows' actions*, at the end.
+A maintainer's session updates a locked Python or npm dependency as this page says. The actions that
+CI runs have their own section, *The workflows' actions*, at the end.
 [`CONTRIBUTING.md`](https://github.com/willemsk/nanopnp/blob/main/CONTRIBUTING.md)'s *Updating a
 dependency* points here.
 
@@ -68,7 +68,8 @@ A numeric library or the mesher is updated in these steps:
 **The monthly update.** Dependabot opens one pull request a month with every action that has a newer version, and
 renews the lockfile in it. Before merging, look at the lockfile's diff: a changed `commit` belongs to an update, but
 a changed `owner_id` or `repo_id` means that the action's repository is no longer the one that was locked, so do not
-merge it before you know why.
+merge it before you know why. Look also that every commit is Dependabot's own: `protected paths` goes by who opened
+the pull request, so it stays green where someone else pushed to its branch.
 
 **Adding an action, or changing a version by hand.** Name the full version, such as `actions/checkout@v7.0.1`, and an
 action of this repository with `$/`, such as `$/.github/actions/tier12`. The lockfile then has to be written on a
@@ -83,5 +84,14 @@ gh actions-lock
 Only `actions.lock` should change. Commit it as it is. A session that cannot run the command says so in its pull
 request, and CI's `lint` job stays red until the author has.
 
-**A moved tag.** Where `lint` reports that a locked version now points at another commit, the locked commit still
-runs. Find out from the action's repository why the tag moved before running `gh actions-lock --relock`.
+**A moved tag.** Find out from the action's repository why the tag moved before you accept its new commit. `lint`
+reports one of two cases:
+
+- *Locked commit isn't the tag's commit*: the tag moved forward, and the locked commit still runs. Accept the new
+  commit with `gh actions-lock --relock`.
+- *Pinned commit not in upstream history*: the tag moved to a history without the locked commit. GitHub then rejects
+  every run that uses the action, and `--relock` does not help. Name another version, or accept the new commit with
+  `gh actions-lock --accept-moved`.
+
+`lint` does not fail where the tag of its own action, `github/gh-actions-lock@verify/v...`, moves forward: the tool
+does not read that tag as a full version. The locked commit still runs there too.
