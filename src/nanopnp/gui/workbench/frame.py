@@ -38,7 +38,7 @@ from nanopnp.gui.web.fields import label_of, plain
 from nanopnp.gui.web.glossary import GLOSSARY, slug
 from nanopnp.gui.web.library import free_name, ladder_line, steps_without_ladder
 from nanopnp.gui.web.misread import misread_at
-from nanopnp.gui.web.numbers import Style, shown, size_text, typeset
+from nanopnp.gui.web.numbers import Style, Units, shown, size_text, typeset
 from nanopnp.gui.web.queue import Entry
 from nanopnp.gui.web.study import QueuePlaces, StudyModel, named_model
 from nanopnp.gui.web.tree import MarksView, TreeView, marks, named_models, project_tree
@@ -448,12 +448,13 @@ def _style(opened: Opened) -> tuple[int, Style]:
 
 
 def look(opened: Opened) -> Look:
-    """Return the user's figures, number style and charge colours, as the settings hold them."""
+    """Return the user's figures, number style, units and charge colours, as the settings are."""
     figures, style = _style(opened)
     positive: Literal["blue", "red"] = (
         "red" if opened.settings.value("charge_colours") == "red-positive" else "blue"
     )
-    return Look(figures=figures, style=style, positive=positive)
+    units: Units = "si" if opened.settings.value("units") == "si" else "natural"
+    return Look(figures=figures, style=style, positive=positive, units=units)
 
 
 def _result_of(entry: Entry, project: Project | None) -> str:
