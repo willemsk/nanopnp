@@ -1858,8 +1858,12 @@ def test_study_side_a_long_list_is_given_what_is_known_and_the_rest_is_read_by_t
         assert STALE_TOPIC not in bench.due() and len(asked) == len(runs)
         # The project file also holds the item shown, which each selection writes.
         project = bench.project.root / PROJECT_FILENAME
-        project.write_text(project.read_text(encoding="utf-8") + "\n", encoding="utf-8")
-        assert STALE_TOPIC not in bench.due() and len(asked) == len(runs)
+        before = project.read_bytes()
+        project.write_bytes(before + b"\n")
+        try:
+            assert STALE_TOPIC not in bench.due() and len(asked) == len(runs)
+        finally:
+            project.write_bytes(before)
     assert STALE_TOPIC in bench.due()
     assert not any(each.stale for each in held.of(bench.project, runs).values())
 
