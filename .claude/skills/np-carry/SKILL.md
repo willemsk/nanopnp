@@ -1,6 +1,6 @@
 ---
 name: np-carry
-description: Carry one nanopnp work package, of a phase or standalone, from its plan to the merge in one session that hands each step to a fresh helper and serves what a helper cannot do — the author's questions, agents, the review and the author's word on the PR. Use on /np-carry, or when asked to carry or orchestrate a work package.
+description: Carry one nanopnp work package, of a phase or standalone, from its plan to the merge in one session that hands each step to a fresh helper and serves what a helper cannot do — the author's questions, every agent but a survey's, the review and the author's word on the PR. Use on /np-carry, or when asked to carry or orchestrate a work package.
 argument-hint: "wp n | new what"
 ---
 

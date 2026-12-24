@@ -1,6 +1,6 @@
 # The lanes of a build
 
-A build may run two groups of its work items at once, each in an `np-builder` in its own worktree, and join them in a fixed order (§8.4.4; RUL-p722-1 to RUL-p722-3). A planner or a chore reads down to *What the plan writes*; a build whose plan has lanes reads *The fan-out* and *The join*; a lane worker reads `lane-worker.md` alone. The knowledge note `knowledge/07-software-stack/an-agent-in-its-own-worktree.md` measures what a worktree gives and costs.
+A build may run two groups of its work items at once, each in an `np-builder` in its own worktree, and join them in a fixed order (§8.4.4; RUL-p722-1 to RUL-p722-3). A planner or a chore reads down to *What the plan writes*; a build whose plan has lanes reads *The fan-out* and *The join*; a lane worker reads `lane-worker.md` instead of this file. The knowledge note `knowledge/07-software-stack/an-agent-in-its-own-worktree.md` measures what a worktree gives and costs.
 
 ## The question
 

@@ -93,6 +93,7 @@ It takes `model` (`sonnet`, `opus`, `haiku`, `fable`) and `effort`. Its descript
   asks for the 1-hour cache. A helper that waits longer than 5 minutes between two calls, as on the
   push gate's 466 to 506 s, writes its whole context to the cache again, where the main session
   reads it; so the main session lands and a helper never waits on the push gate (§8.2.56 BF11).
+  An agent file can now ask for the hour, as *An agent that a helper starts* below says.
   [verified][^cache]
 
 ### An agent that a helper starts
@@ -114,7 +115,8 @@ helpers on Haiku 5.5. [verified][^nest]
 - **`/code-review` runs in a helper, one layer short.** At low effort the skill returned one finding on a
   commit, its agent on the second layer, where it can start no reviewer.
 - **A list of agent types does not hold in a helper.** Claude Code ignores the types in `Agent(<type>)`
-  below the main session, so a helper's instructions say which agent it may start.
+  below the main session, so a helper's instructions say which agent it may start. An agent of another type
+  has its own tools, those that the helper's list leaves out included.
 - **An agent file sets its own cache lifetime.** `cacheTtl: 1h` under `experimental` gives a sub-agent's
   requests the one-hour cache, unless the account runs on usage credits. A write for an hour costs twice
   the base input price, and one for five minutes 1.25 times.
