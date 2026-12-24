@@ -73,14 +73,26 @@ keeps the whole case shown, the run picked and the adders' typed boxes by projec
   moved.[^plan]
   [tested: test_study_side_counts_the_queues_places_again_only_where_a_studys_runs_moved]
 - **The sweep's plan goes stale as the store fills.** The forecast reads the store, which any study's run fills, so
-  a plan kept by the files alone goes stale. `planned` keeps the plan and its forecast while the texts of the
-  sweep's, the study's and its three models' files, and the count of the queue's ended entries, stand, and drops
-  them as Sweep is shown.[^plan]
+  a forecast kept by the files alone goes stale. `planned` keeps the plan while the texts of the sweep's, the study's
+  and its three models' files and the stamps of the input files stand, and the forecast while the count of the
+  queue's ended entries stands too; both are made again as Sweep is shown.[^plan]
   [tested: test_study_side_plans_the_sweep_once_until_a_file_an_ended_entry_or_a_showing_moves]
 - **The charged tube's numbers.** `states.boot("solved")` took 25 s at the plan; a run of its study through the
   queue takes 7 s at 0.1 V. Its record at 50 mV has 17 rungs and 83 Newton steps, which the plot ticks at 0, 20, 40,
   60 and 80.[^plan]
   [tested: test_ver44_the_convergence_plot_ticks_its_steps_by_a_round_stride_and_its_decades_evenly]
+
+- **A large sweep's rows come before its plan.** Listing 5,000 points takes 0.13 to 0.18 s, checking them about 10 s
+  and forecasting them about 11 s. *Points* and Sweep's form therefore answer with the outline (`outline_plan`), which
+  is no plan and runs nothing, and the rest is made in a thread behind them (`gui/web/behind.py`) and named on
+  `study:plan`. A sweep of up to 200 points, about 0.9 s of work, is waited for, so that its table does not flicker.
+  [tested: test_ver124_r_points_holds_its_rows_before_what_they_build_is_known]
+  [tested: test_ver124_r_no_sweep_is_queued_or_scripted_before_its_points_are_checked]
+- **Python work in one thread slows every file read in another.** A thread that opens or looks at a file gives the
+  interpreter's lock up and waits up to 5 ms to have it back from one that computes. The follower's look at 1,000
+  runs took 0.2 s of processor time and 2.8 s beside a plan, and a write waited for it. A long piece of work calls
+  `TURN.make_way` before each step, which waits for the served reads and for each call inside `TURN.beside`.
+  [tested: test_ver124_r_a_long_plan_waits_for_a_call_beside_the_turn_which_waits_for_no_one]
 
 ### What the browser and the forms did
 

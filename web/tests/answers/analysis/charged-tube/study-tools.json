@@ -15,7 +15,7 @@
   "id": "study:sweep",
   "title": "Sweep",
   "paths": [],
-  "topics": ["molecular:model", "continuum:model", "physics:model", "study:study", "frame:queue", "frame:store", "study:stale", "frame:settings"]
+  "topics": ["molecular:model", "continuum:model", "physics:model", "study:study", "frame:queue", "frame:store", "study:stale", "study:plan", "frame:settings"]
  },
  {
   "id": "study:runs",

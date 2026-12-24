@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import threading
+import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 
@@ -30,6 +31,8 @@ class Turn:
         self._free = threading.Condition()
         self._busy = False
         self._waiting = 0
+        # When each call that works beside the turn began, by its own object.
+        self._beside: dict[object, float] = {}
         self._mine = threading.local()
 
     @property
@@ -65,6 +68,24 @@ class Turn:
         finally:
             self.give()
 
+    @contextmanager
+    def beside(self) -> Iterator[None]:
+        """Work without the turn and wait for no one, while long work makes way for this too.
+
+        A call that reads a thousand small files hands the interpreter's lock over at each, and
+        waits at each for work that runs beside it: 0.2 s of its own took 2.8 s. It is made way
+        for no longer than the bound, since it may itself wait on another process.
+        """
+        call = object()
+        with self._free:
+            self._beside[call] = time.monotonic()
+        try:
+            yield
+        finally:
+            with self._free:
+                del self._beside[call]
+                self._free.notify_all()
+
     def give(self) -> None:
         """Give the turn up, before a long piece of work or a wait on another thread."""
         if self.held:
@@ -77,7 +98,11 @@ class Turn:
         """Let the calls that work or wait now finish, where this thread works beside them."""
         if not self.held:
             with self._free:
-                self._free.wait_for(self._idle, self._wait_s)
+                self._free.wait_for(self._quiet, self._wait_s)
+
+    def _quiet(self) -> bool:
+        since = time.monotonic() - self._wait_s
+        return self._idle() and all(began <= since for began in self._beside.values())
 
     def _idle(self) -> bool:
         return not self._busy and self._waiting == 0

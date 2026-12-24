@@ -65,6 +65,7 @@ from nanopnp.gui.web.study import (
     LinkedCsv,
     Listed,
     ListedSweep,
+    Planned,
     StudyModel,
     SweepMode,
     SweepRows,
@@ -83,6 +84,7 @@ from nanopnp.gui.web.study import (
     listed,
     listed_runs,
     listed_sweeps,
+    look_again,
     model_outside,
     models,
     offered,
@@ -92,6 +94,7 @@ from nanopnp.gui.web.study import (
     parsed,
     physics_rows,
     planned,
+    planned_so_far,
     point_rows,
     point_states,
     preflight,
@@ -183,6 +186,9 @@ NAME = "study"
 
 TOPIC = ITEM_TOPICS["study"]
 """The topic a write of a study's file names; Study's forms and views read again on it."""
+
+PLAN_TOPIC = "study:plan"
+"""The topic of a sweep whose plan or forecast came to be known, which *Points* and Sweep hear."""
 
 RUN_TOPIC = "study:run"
 """The topic of a followed run that moved: its state, its bands or its Newton steps."""
@@ -300,6 +306,11 @@ SCALES = {"linear": "Linear", "log": "Logarithmic"}
 NO_RANGE = "Add an axis first."
 UNLOADED = "The sweep's file does not load. Correct it in the file."
 LINKED_ROWS = "The points are the linked CSV's. Copy them into the sweep to add an axis."
+CHECKING = "The points are being checked. What each builds is not known yet."
+FORECASTING = "What each point builds is being worked out."
+NOT_CHECKED = "The points are being checked."
+"""Why a sweep neither runs nor is scripted until its plan is known."""
+TIME_UNKNOWN = "What it builds and how long it takes are not known yet."
 WAVE_NOTE = "A point waits for the wave before it, whose solution it starts from."
 RUN_COLUMNS = ("Run", "State", "Bias", "Current", "Conductance")
 STATE_COLUMN = RUN_COLUMNS.index("State")
@@ -437,7 +448,10 @@ class StudySide:
                 title=tool.title,
                 paths=[*tool.fields, *tool.parts, *tool.conditional],
                 # Sweep's form says how many points run at once, which is a setting.
-                topics=[*LIST_TOPICS, *(["frame:settings"] if tool.id == "sweep" else [])],
+                topics=[
+                    *LIST_TOPICS,
+                    *([PLAN_TOPIC, "frame:settings"] if tool.id == "sweep" else []),
+                ],
             ).model_dump(mode="json")
             for tool in _suite_tools()
         ]
@@ -651,26 +665,32 @@ class StudySide:
         return found
 
     def points(self, context: Context, study: str, **_view: str) -> object:
-        """Return *Points*: a row a point of the sweep's plan, its values, wave and state."""
+        """Return *Points*: a row a point of the sweep's plan, its values, wave and state.
+
+        The rows come first: what each point builds is said once it is known, on ``PLAN_TOPIC``.
+        """
         model = self.model(context, study)
         queue = self.opened.bench.queue
+        topics = (*SCENE_TOPICS, PLAN_TOPIC)
         with model.keyed_once():
-            found = planned(model, _ended(self.opened), self.opened.cleaned)
-            plan = found.plan
-            if plan is None:
+            found = self.planned(model)
+            if not found.points:
                 return scenes.table(
                     "Points",
                     ("Point",),
                     [],
                     notes=[found.refusal or NO_SWEEP],
-                    topics=SCENE_TOPICS,
+                    topics=topics,
                 )
-            states = point_states(model, queue, len(plan.points))
+            states = point_states(model, queue, len(found.points))
             head, rows = point_rows(found, states, axis_paths(model))
-        notes = [WAVE_NOTE] if any(point.wave for point in plan.points) else []
-        if plan.rectification:
+        notes = [CHECKING] if found.checking else [FORECASTING] if found.forecasting else []
+        if any(point.wave for point in found.points):
+            notes.append(WAVE_NOTE)
+        plan = found.plan
+        if plan is not None and plan.rectification:
             notes.append(f"Rectification pairs {len(plan.pairs)} points by their resolved bias.")
-        return scenes.table("Points", head, rows, notes=notes, topics=SCENE_TOPICS)
+        return scenes.table("Points", head, rows, notes=notes, topics=topics)
 
     def runs(self, context: Context, study: str, **_view: str) -> object:
         """Return *Runs*: each run of the study once, the newest first, the picked one marked.
@@ -891,7 +911,7 @@ class StudySide:
         project_of(context, root)
         _tool(tool)
         model = self.model(context, item)
-        forget(model)
+        look_again(model)
         if entry is not None:
             if not isinstance(entry, int) or isinstance(entry, bool):
                 raise InvalidValueError(f"A queue's entry is a number, not {text_of(entry)}.")
@@ -1087,7 +1107,8 @@ class StudySide:
         if verb == "run":
             self._run_study(context, model)
         elif verb == "sweep":
-            reason = self._sweep_held(model)
+            # The whole check, waited for: no sweep is queued while its points are being checked.
+            reason = self._sweep_held(model, self.planned(model, whole=True))
             if reason is not None:
                 raise InvalidValueError(reason)
             try:
@@ -1581,39 +1602,50 @@ class StudySide:
         """Return how many solves the workbench runs at once, its setting *Solves at once*."""
         return int(str(self.opened.settings.value("solves_at_once")))
 
-    def estimated(self, model: StudyModel, *, cold: bool = False) -> Estimate | None:
-        """Return how long the study's sweep will take here; None where it does not plan.
+    def planned(self, model: StudyModel, *, whole: bool = False) -> Planned:
+        """Return the study's sweep planned, or with ``whole`` false what is known of it by now.
+
+        What is not known yet is named on ``PLAN_TOPIC`` once it is.
+        """
+        ended, cleaned = _ended(self.opened), self.opened.cleaned
+        if whole:
+            return planned(model, ended, cleaned)
+
+        def told() -> None:
+            self.opened.later((PLAN_TOPIC, *_key(model)), 0.0, lambda: (PLAN_TOPIC,))
+
+        return planned_so_far(model, ended, cleaned, told=told)
+
+    def estimated(
+        self, model: StudyModel, found: Planned, *, cold: bool = False
+    ) -> Estimate | None:
+        """Return how long the sweep ``found`` will take here; None where that is not known.
 
         With ``cold``, every solve is counted at the time of a full ladder.
         """
-        ended = _ended(self.opened)
         return sweep_estimate(
-            model,
-            planned(model, ended, self.opened.cleaned),
-            workers=self.at_once(),
-            ended=ended,
-            cold=cold,
+            model, found, workers=self.at_once(), ended=_ended(self.opened), cold=cold
         )
 
-    def script(self, model: StudyModel) -> tuple[tuple[Path, ...], str | None]:
+    def script(self, model: StudyModel, found: Planned) -> tuple[tuple[Path, ...], str | None]:
         """Return the files of the sweep's cluster script, or none and why it cannot be written."""
-        reason = self._sweep_held(model)
-        plan = planned(model, _ended(self.opened), self.opened.cleaned).plan
-        if reason is not None or plan is None:
+        reason = self._sweep_held(model, found)
+        if reason is not None or found.plan is None:
             return (), reason or NO_SWEEP
         try:
             texts = cluster_script(
-                model.project, plan, self.held(model).scheduler, workers=self.at_once()
+                model.project, found.plan, self.held(model).scheduler, workers=self.at_once()
             )
         except InvalidValueError as error:
             return (), plain(str(error))
         return tuple(texts), None
 
     def _write_script(self, context: Context, model: StudyModel) -> None:
-        _, reason = self.script(model)
+        planned = self.planned(model, whole=True)
+        _, reason = self.script(model, planned)
         if reason is not None:
             raise InvalidValueError(reason)
-        found = self.estimated(model, cold=True)
+        found = self.estimated(model, planned, cold=True)
         longest = None if found is None else found.longest_seconds
         with _said(model.project):
             first, *_ = write_script(
@@ -1629,7 +1661,8 @@ class StudySide:
         context.changed(TOPIC)
         context.changed("frame:log")
 
-    def _sweep_held(self, model: StudyModel) -> str | None:
+    # Why the sweep ``found`` neither runs nor is scripted, or None where it may.
+    def _sweep_held(self, model: StudyModel, found: Planned) -> str | None:
         read = read_sweep(model)
         if read.refusal is not None:
             if not read.axes:
@@ -1640,7 +1673,9 @@ class StudySide:
         if not read.axes:
             return "Add an axis to sweep."
         # A point takes its axis's value for the study's: the plan says whether one is refused.
-        if planned(model, _ended(self.opened), self.opened.cleaned).refusal is None:
+        if found.checking:
+            return NOT_CHECKED
+        if found.refusal is None:
             return None
         blocked = study_blocked(model)
         if blocked is None or blocked.path in [
@@ -2019,11 +2054,16 @@ class _Form:
         self.problem = model.problem()
         self.case = model.case()
         self.blocked = study_blocked(model, context.look.text)
-        self.sweeps = tool.id == "sweep" and side._sweep_held(model) is None
+        # Read once, so that every part of the form says the same of the sweep.
+        self.found = side.planned(model) if tool.id == "sweep" else None
+        self.sweeps = self.found is not None and (
+            self.found.checking or side._sweep_held(model, self.found) is None
+        )
 
     def sections(self) -> list[FormSection]:
         made = getattr(self, f"_{self.tool.id}")()
-        # A sweep whose axis replaces the refused value runs all the same.
+        # A sweep whose axis replaces the refused value runs all the same, and until its points are
+        # checked it is not known to be blocked.
         if self.blocked is None or (self.tool.id == "sweep" and self.sweeps):
             return cast("list[FormSection]", made)
         note = FormNote(
@@ -2422,7 +2462,8 @@ class _Form:
         linked = None if found is None else found.linked
         mode = self.held.mode if found is None else found.mode
         names = axis_paths(model)
-        plan = planned(model, _ended(self.side.opened), self.side.opened.cleaned)
+        plan = self.found
+        assert plan is not None, "Sweep's form reads its plan as it opens"
         warned = plan.forecast.warnings() if plan.forecast is not None else ()
         notes = []
         rows: list[TableRow] = []
@@ -2507,16 +2548,16 @@ class _Form:
                         id="sweep",
                         label="Run sweep",
                         primary=True,
-                        held=self.side._sweep_held(model),
+                        held=self.side._sweep_held(model, plan),
                     )
                 ],
             ),
-            self._script(),
+            self._script(plan),
         ]
 
     # The sweep's cluster script: what it is for, and the files that stand in the sweep's folder.
-    def _script(self) -> FormSection:
-        files, reason = self.side.script(self.model)
+    def _script(self, found: Planned) -> FormSection:
+        files, reason = self.side.script(self.model, found)
         notes = []
         if files and all(path.is_file() for path in files):
             folder = files[0].parent.relative_to(self.model.project.root).as_posix()
@@ -2696,16 +2737,18 @@ class _Form:
             folded=linked is None,
         )
 
-    def _plan_lines(self, found: Any, warned: Sequence[str]) -> list[str]:  # noqa: ANN401 - a Planned
-        plan = found.plan
-        if plan is None:
+    def _plan_lines(self, found: Planned, warned: Sequence[str]) -> list[str]:
+        points = found.points
+        if not points:
             # A sweep that does not plan says where its reason stands, one with no axis NO_SWEEP.
-            reason = None if found.refusal is None else self.side._sweep_held(self.model)
-            return [reason or NO_SWEEP]
-        waves = len({point.wave for point in plan.points})
-        lines = [
-            f"Waves: {waves}, over {len(plan.points)} point{'' if len(plan.points) == 1 else 's'}."
-        ]
+            held = self.side._sweep_held(self.model, found)
+            return [NO_SWEEP if found.refusal is None else held or NO_SWEEP]
+        waves = len({point.wave for point in points})
+        lines = [f"Waves: {waves}, over {len(points)} point{'' if len(points) == 1 else 's'}."]
+        if found.checking:
+            lines.append(NOT_CHECKED)
+        if found.forecasting:
+            lines.append(TIME_UNKNOWN)
         if found.forecast is not None:
             builds = ", ".join(
                 f"{count} {STAGE_WORDS.get(stage, stage)}"
@@ -2714,10 +2757,11 @@ class _Form:
             )
             lines.append(f"It builds {builds or 'nothing new'}.")
         lines.append(f"Solves at once: {self.side.at_once()}, as set in Settings.")
-        taken = self.side.estimated(self.model)
+        taken = self.side.estimated(self.model, found)
         if taken is not None:
             lines.append(estimate_words(taken, at="solves at once", of="this study"))
-        return [*lines, *(plain(line) for line in plan.warnings), *warned]
+        said = () if found.plan is None else found.plan.warnings
+        return [*lines, *(plain(line) for line in said), *warned]
 
     # -- Runs ------------------------------------------------------------------------------
 

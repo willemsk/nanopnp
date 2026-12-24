@@ -381,6 +381,12 @@ class Ticks:
         return self.now
 
 
+@pytest.fixture(autouse=True)
+def _waits_for_the_plan(monkeypatch: pytest.MonkeyPatch) -> None:
+    # A read answers without a sweep's plan where it is slow.
+    monkeypatch.setattr(study_logic, "WAIT_S", 60.0)
+
+
 @pytest.fixture
 def stored(solved: Path, tmp_path: Path) -> Bench:
     # A copy of the solved project, whose store holds every stage of its study, followed.

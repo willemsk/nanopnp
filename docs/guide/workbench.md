@@ -508,6 +508,10 @@ study's earlier solves, at the number of *Solves at once* in the settings; run t
 first estimate. [How long a sweep will take](sweeps.md#how-long-a-sweep-will-take) explains what the
 estimate counts.
 
+In a large sweep the rows appear first. While `nanopnp` checks the points, the stages they build read
+*not known yet* and *Run sweep* waits. The table and *Plan* then fill in by themselves: a sample of
+5,000 points takes about half a minute. You can go on editing meanwhile.
+
 Press *Run sweep* to run the points here. To run them on a cluster, choose *Slurm* or *Shell script*
 under *Cluster script* and press *Write cluster script*. The files are written into the sweep's own folder
 under `sweeps/`, which the form names. They hold this computer's paths, so write them on the machine that

@@ -648,6 +648,8 @@ function combined(mode: string): void {
     title: "Sample",
     fields: [plainField("sample-count", "Points", "number", 8), plainField("sample-seed", "Seed", "number", 1)],
     actions: [seed],
+    folds: false,
+    folded: false,
   };
   sections.splice(at, 1, ...(mode === "sampled" ? [sample] : []));
 }
@@ -694,6 +696,38 @@ test("test_ver123_m_each_way_of_combining_rows_shows_them_and_draws_points", asy
     ["study:sweep", "sweep-mode", "sampled"],
   ]);
   expect(all(".np-ViewRefusal:not([hidden])")).toHaveLength(0);
+  expect(page.errors).toEqual([]);
+});
+
+test("test_ver124_r_points_and_the_form_waiting_for_the_plan_fill_once_its_topic_is_named", async () => {
+  // Heard by neither, the topic would leave the table and Run sweep waiting for good.
+  combined("sampled");
+  const points = scene("points");
+  const builds = points.columns.indexOf("Stages it builds");
+  const filled = structuredClone({ rows: points.rows, notes: points.notes });
+  const lines = structuredClone(noteOf("sweep", "plan").lines);
+  const checking = "The points are being checked.";
+  points.rows = points.rows.map((line) => (line as string[]).with(builds, "not known yet"));
+  points.notes = [`${checking} What each builds is not known yet.`];
+  noteOf("sweep", "plan").lines = [checking];
+  actionOf("sweep", "sweep").held = checking;
+  await select("sweep");
+  const [view] = viewsOf("sweep");
+  const built = (): string[] => rowsOf(view).map((each) => each.cells[builds]);
+  await eventually(built).toEqual(["not known yet", "not known yet"]);
+  await found(`${action("sweep", "sweep")}[disabled]`);
+  // A seed being typed as the plan comes stays as it is typed.
+  const seed = await input("sweep", "sample-seed");
+  await userEvent.fill(seed, "12");
+  Object.assign(points, filled);
+  noteOf("sweep", "plan").lines = lines;
+  actionOf("sweep", "sweep").held = null;
+  page.changed("study:plan");
+  await eventually(built).toEqual(filled.rows.map((line) => line[builds]));
+  await found(`${action("sweep", "sweep")}:not([disabled])`);
+  expect((await input("sweep", "sample-seed")).value).toBe("12");
+  expect(document.activeElement).toBe(await input("sweep", "sample-seed"));
+  expect(sent()).toEqual([]);
   expect(page.errors).toEqual([]);
 });
 

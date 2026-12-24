@@ -457,7 +457,8 @@ def _write_followed(
         if caught:
             events.publish(caught)
         try:
-            return _call("writes", *called, context, values, recording)
+            with TURN.beside():
+                return _call("writes", *called, context, values, recording)
         finally:
             with TURN.taken():
                 follow.settle(opened, context.topics)

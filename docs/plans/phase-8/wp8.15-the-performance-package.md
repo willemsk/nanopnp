@@ -13,23 +13,20 @@ every identifier here is a pointer into it, and where they disagree the plan is 
 
 ## In brief
 
-**What changes.** A map stops sending its whole mesh at every click: the mesh travels once, and a probe on 100,000
-triangles then moves about 400 bytes where it moves 2 megabytes today. Drawing frees the graphics memory it
-replaces. With more than eight maps, 3D views and molecules open, the one looked
-at longest ago gives up its graphics memory and is drawn again on return. A store cleaned from a terminal is noticed
-within a second, and a new setting also notices files deleted by hand. The package then measures every map's speed,
-in software and on a graphics card, and reports how fast start-up and a big project are. As you asked during the
-build, it also fixes what clearly slows a big project, aiming for a start within 10 s, a screen open within 3 s and a
-change answered within 1 s. No screen looks different.
+**What changes.** A map stops sending its whole mesh at every click: a probe on 100,000 triangles moves about 400
+bytes where it moved 2 megabytes. With more than eight maps, 3D views and molecules open, the one looked at longest ago
+gives up its graphics memory and is drawn again on return. A store cleaned from a terminal is noticed within a second,
+and a new setting also notices files deleted by hand. The package measures every map's speed, in software and on a
+graphics card, and reports how fast start-up and a big project are. As you asked during the build, it also fixes what
+clearly slows a big project, aiming for a start within 10 s, a screen open within 3 s and a change answered within 1 s.
+One screen changes: a large sweep shows its points at once, and fills in what each builds when it is known.
 
-**Cost.** About 2 sessions, 9 to 14 agent hours and about 6 touches from you, judged from the last two packages, and
-up to 4 agent hours more for the big project. The
-graphics card's run costs about 0.05 of your Colab compute units.
+**Cost.** About 2 sessions, 9 to 14 agent hours and about 6 touches from you, and up to 4 agent hours more for the big
+project. The graphics card's run costs about 0.05 of your Colab compute units.
 
 **What could go wrong.** A view might fail to take its graphics memory back, and you would see a blank map; a test
 loses one on purpose. The card's run needs your stored Google login: without it the software marks gate alone and
-the card's measure stays open. A big project's screen may still miss its target after the fixes; it then becomes an
-item for the polish package.
+the card's measure stays open.
 
 **Your call.** One reading to confirm. Your answer on the store, "A, with a toggle for B in options", is planned as
 the mark always on, and a setting, off until you turn it on, that also looks through the store's folders.
@@ -47,7 +44,8 @@ another program (RUL-8.15-3; REV-8.28-3). The kept scripts then measure criterio
 
 It builds on WP8.05's and WP8.21's shared views, WP8.03's arrays answer, WP8.25's follower and WP8.01's Colab route.
 It adds no dependency, no layering row and no public name of the library; the plugin interface, version 0, gains an
-optional argument and two optional calls, and the store gains one file. No screen changes, so no digest is shown.
+optional argument and two optional calls, and the store gains one file. *Points* and Sweep's form gain a waiting
+state (item 6h), which part 1 shows the author in a digest; no other screen changes.
 The trial's fixture and the big project each need a run longer than a helper may wait for, which items 1 and 12 hand
 back.
 
@@ -323,7 +321,16 @@ no solve runs and no stabilisation applies): the page is ready 4.7 s after a fre
 (4.8) and answers in 0.8 s (25.1), each a median. *Points* opens in 27 to 28 s where its plan is not kept, and in
 0.2 s where it is; before, it did not open within 300 s. A typed seed is answered in 27 s. What is left of *Points* is the
 plan and its forecast, 21 s with nothing beside them, which check, resolve and hash each of 5,000 new points: no kept
-answer shortens a new sample. Its targets need the rows shown before the forecast is known, which is put to the author.
+answer shortens a new sample. Its targets need the rows shown before the forecast is known, which was put to the author.
+
+> **Outcome — *Points* answers before its plan is known (item 6h).** "Rows first, the forecast after (Recommended)" was
+> taken by the carrying session under the author's delegation, not picked by the author
+> ([REV-8.15-1](../../project/review/REV-8.15-1.md)). Listing 5,000 points takes 0.13 to 0.18 s. *Points* now opens in
+> 0.6 s (27) and answers a typed seed in 0.6 s (27), each a median, 1.2 s at the worst of 20; what each point builds
+> is drawn 30 to 32 s after, where the table was empty for 27. Beside a plan being worked out the project map answers a
+> change in 1.2 s, and in 0.7 s once it is. The work beside the page showed cause 8: the look at the
+> project's files each second, 0.2 s of its own, took 2.8 s beside a plan, since it hands the interpreter's lock over
+> at each of 1,000 files, and a write waited for it. A plan now makes way for it and for a write too.
 
 ### Implementation details
 
@@ -517,6 +524,13 @@ Part 1, the measures and what the server sends.
   `sweep/plan.py`, `sweep/forecast.py`, `suites/study.py`, `gui/workbench/frame.py` (D13, cause 7): served reads work one at a time and a long plan makes
   way for them; done when `tests/tier1/gui/test_gui_turn.py`, new, `tests/tier1/gui/test_gui_study_side.py` and
   `tests/tier1/sweep/test_forecast.py` pass. **Executor:** main
+- [x] 6h. `sweep/plan.py`, `gui/web/behind.py`, new, `gui/web/study.py`, `gui/web/turn.py`, `gui/workbench/app.py`,
+  `gui/workbench/opened.py`, `suites/study.py`, `docs/guide/workbench.md`, `web/tests/answers/` recorded again (D13, what
+  6f left): *Points* and Sweep's form answer with the sweep's outline, and the check and the forecast are worked out
+  behind them and named on `study:plan`; a write and a script wait for the whole check. Done when
+  `tests/tier1/gui/test_gui_behind.py`, new, `tests/tier1/gui/test_gui_turn.py`,
+  `tests/tier1/gui/test_gui_study_side.py`, `tests/tier1/gui/test_gui_answers.py` and `web/tests/suites/study.test.ts`
+  pass and both states are rendered in each theme. **Executor:** main
 - [ ] 7. Close part 1 (D11): `frames.cjs --marks bytes` run again and written under `after`; done when it lands and
   its pull request is open. **Executor:** main
 
@@ -574,6 +588,8 @@ test draws over `web/tests/answers/` with `mountView` or `openPage`. Every oracl
 | `tests/tier1/sweep/test_forecast.py`, `tests/tier1/gui/test_gui_study_side.py` | 1 | VER-124 (n), (p), (q) | The forecast of three points against `keyed_walk` of each alone, reads of the store and of the mesh counted; three threads ask for one plan; a followed model edited gives a plan of another hash |
 | `tests/tier1/gui/test_gui_analysis_side.py` | 1 | VER-124 (o) | A second tree equals the first with no manifest read; a manifest given 97 deviations is counted again |
 | `tests/tier1/gui/test_gui_turn.py` | 1 | VER-124 (p) | Two threads and an event each hold and wait for a turn of a chosen bound; the order they work in |
+| `tests/tier1/gui/test_gui_study_side.py`, `tests/tier1/gui/test_gui_behind.py`, `tests/tier1/gui/test_gui_turn.py` | 1 | VER-124 (r) | The solved project's sweep with its check, or its forecast, held on an event: the rows against `build_plan`'s, *not known yet* in each, both actions held, and the whole table once let go; a write in a thread while the check is held adds no queue entry and no file; three checks held for two seeds and an edited model, and the last table's plan against `build_plan` of the files as they stand; work of a chosen basis and stamp, dropped, superseded and failed |
+| `web/tests/suites/study.test.ts` | component | VER-124 (r) | The page over `study/solved`, its table and form written as they wait: `study:plan` changed, both are drawn whole and a seed being typed stays |
 | `web/tests/views/map.test.ts` | component | VER-124 (g), (h), (j) | `mountView` over the gallery's answers: a second read sends the first's keys, and a stand-in answer without points and triangles draws every triangle; `measures.kept` and `objects` after one read and after twenty; an answer whose bar's span alone changed keeps the layer, and `probe()` gives the new range; a layer inserted before a kept one leaves that one out of `kept`, and a kept layer that the view hides is invisible; `isDeleted()` of the actor, mapper, poly data, lookup table and texture of a changed layer, and of all at close; a grid of 3 by 2 with six different values has no cell polygon and `drawings()`' pixel at each centre is the bar's colour for that cell in each theme, a NaN cell the canvas's; a context lost by the test is drawn again |
 | `web/tests/views/revolved.test.ts`, `web/tests/views/molecule.test.ts` | component | VER-124 (g), (j) | The revolution deletes a replaced part's objects; each view, its context lost by the test, draws again; a molecule given a scene while rested shows it on waking, and the scene after it is shown too |
 | `web/tests/frame/graphics.test.ts` | component | VER-124 (i) | `openPage`, then a kind the test registers through `workspace`, whose handle counts `rest` and `wake`: nine views over two suites, eight awake, the one hidden longest rested, none shown rested; the rested one woken by `workspace.show` of its suite, and another by its tab; a map rested and woken draws its scene with its camera and makes no read; and a map that hears its topic and a theme change while rested logs no error, draws nothing, and on waking draws the newest scene in the new theme |

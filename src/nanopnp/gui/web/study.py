@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import math
 import threading
+import time
 from collections.abc import Callable, Hashable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import datetime
@@ -25,11 +26,11 @@ from nanopnp.core.paths import without_root
 from nanopnp.core.quantities import unit_of
 from nanopnp.core.stages import walk_order
 from nanopnp.gui.solver import RunRequest
+from nanopnp.gui.web.behind import Behind, SupersededError
 from nanopnp.gui.web.builds import REFUSED, STAGE_TITLES, BuiltModel, relative
 from nanopnp.gui.web.fields import FIELDS, UNITS
 from nanopnp.gui.web.runs import recorded_convergence, sweep_file, sweep_label
 from nanopnp.gui.web.screens import SUITES
-from nanopnp.gui.web.turn import TURN
 from nanopnp.io.case import CaseValidationError
 from nanopnp.io.case import said as sentence
 from nanopnp.io.case_paths import UnknownCasePathError, input_paths, schema_default, value_at
@@ -54,7 +55,15 @@ from nanopnp.sweep.generate import (
     sampled,
     steps,
 )
-from nanopnp.sweep.plan import PLAN_FILENAME, SweepPlan, SweepPlanError, build_plan, read_plan
+from nanopnp.sweep.plan import (
+    PLAN_FILENAME,
+    Outline,
+    Point,
+    SweepPlan,
+    SweepPlanError,
+    outline_plan,
+    read_plan,
+)
 from nanopnp.sweep.run import MEMBERS_DIRNAME
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
@@ -72,6 +81,7 @@ __all__ = [
     "METHODS",
     "MODEL_PATHS",
     "MOST_POINTS",
+    "NOT_KNOWN",
     "PHYSICS_SHOWN",
     "RECORD_KINDS",
     "RUNS_LISTED",
@@ -79,6 +89,8 @@ __all__ = [
     "STAGE_WORDS",
     "STEPS",
     "SWEEP_MODES",
+    "WAITED_POINTS",
+    "WAIT_S",
     "AxisForm",
     "AxisRow",
     "LinkedCsv",
@@ -108,6 +120,7 @@ __all__ = [
     "listed",
     "listed_runs",
     "listed_sweeps",
+    "look_again",
     "model_outside",
     "models",
     "named_file",
@@ -121,6 +134,7 @@ __all__ = [
     "physics_rows",
     "picked_run",
     "planned",
+    "planned_so_far",
     "point_rows",
     "point_states",
     "preflight",
@@ -1006,18 +1020,38 @@ def pair_charge_map(model: StudyModel, *, pair: bool = True) -> str | None:
 
 @dataclass(frozen=True)
 class Planned:
-    """A sweep's plan, its forecast, and why it does not plan; each None where it does not apply."""
+    """A sweep's plan, its forecast, and why it does not plan; each None where it does not apply.
+
+    ``outline`` holds the points while what is made of them is not known yet: with no ``plan``
+    they are still being checked, and with one the ``forecast`` is still being worked out.
+    """
 
     plan: SweepPlan | None
     forecast: Forecast | None
     refusal: str | None
+    outline: Outline | None = None
+
+    @property
+    def points(self) -> tuple[Point, ...]:
+        """The sweep's points, checked or not; none where it does not plan."""
+        if self.plan is not None:
+            return self.plan.points
+        return () if self.outline is None else self.outline.points
+
+    @property
+    def checking(self) -> bool:
+        """Whether the points are still being checked, so that no run may start from them."""
+        return self.outline is not None and self.plan is None
+
+    @property
+    def forecasting(self) -> bool:
+        """Whether what each point builds is not known yet."""
+        return self.outline is not None
 
 
 # What was worked out of a study, kept while the signature of what it was read from stands.
 class _Kept[T]:
-    # ``long`` where what is made may take seconds, and the other reads go on meanwhile.
-    def __init__(self, *, long: bool = False) -> None:
-        self._long = long
+    def __init__(self) -> None:
         self._lock = threading.Lock()
         self._making: dict[tuple[str, str], threading.Lock] = {}
         self._kept: dict[tuple[str, str], tuple[Hashable, T]] = {}
@@ -1029,10 +1063,8 @@ class _Kept[T]:
             making = self._making.setdefault(key, threading.Lock())
         if found is not None and found[0] == signature:
             return found[1]
-        if self._long:
-            TURN.give()
-        # A view, its form and the state of its tool ask at once for one plan, which may take
-        # seconds: the first works it out for them all.
+        # A view, its form and the state of its tool ask for one thing at once: the first works
+        # it out for them all.
         with making:
             with self._lock:
                 found = self._kept.get(key)
@@ -1048,7 +1080,18 @@ class _Kept[T]:
             self._kept.pop((str(model.project.root), model.name), None)
 
 
-_PLANS: _Kept[Planned] = _Kept(long=True)
+WAIT_S = 1.0
+"""How long a read of a sweep of few points waits for its plan and forecast, in seconds."""
+
+WAITED_POINTS = 200
+"""The most points of a sweep that a read waits for; both take about 0.9 s for as many.
+
+A read of a larger sweep answers without them at once, since the wait would end before they do.
+"""
+
+_OUTLINES: _Kept[Planned] = _Kept()
+_PLANS: Behind[Planned] = Behind()
+_FORECASTS: Behind[Planned] = Behind()
 _PREFLIGHTS: _Kept[Preflight | str] = _Kept()
 _TIMES: _Kept[StageTimes] = _Kept()
 
@@ -1093,12 +1136,109 @@ def planned(model: StudyModel, ended: int = 0, cleaned: int = 0) -> Planned:
     """Return the study's sweep planned, with its forecast, built once while nothing it reads moves.
 
     The plan is kept by project and study while the texts of the sweep's file, the study's and
-    its three models' and the stamps of the CSVs the sweep names stand, and ``ended``, the count
-    of the queue's ended entries, which may have filled the store the forecast reads, and
-    ``cleaned``, how often that store was cleaned.
+    its three models' and the stamps of the input files the case names and of the CSVs the sweep
+    names stand. Its forecast is kept with it while ``ended``, the count of the queue's ended
+    entries, which may have filled the store the forecast reads, and ``cleaned``, how often that
+    store was cleaned, stand too. It takes as long as the sweep is large: :func:`planned_so_far`
+    does not.
     """
+    return _planned(model, ended, cleaned)
+
+
+def planned_so_far(
+    model: StudyModel, ended: int, cleaned: int, *, told: Callable[[], None]
+) -> Planned:
+    """Return what :func:`planned` does, or what of it is known by now.
+
+    A sweep of up to :data:`WAITED_POINTS` points is waited for, for at most :data:`WAIT_S`. One
+    not planned by then has its ``outline``, its points in their order, and the rest is worked
+    out behind the call, which calls ``told``, once or more, where there is more to know:
+    ask again then. While only ``ended`` moved, the last forecast of the same points stands until
+    the next is known.
+    """
+    return _planned(model, ended, cleaned, told=told)
+
+
+def _planned(
+    model: StudyModel, ended: int, cleaned: int, *, told: Callable[[], None] | None = None
+) -> Planned:
+    key = (str(model.project.root), model.name)
+    started = time.monotonic()
+
+    def left(points: int) -> float | None:
+        if told is None:
+            return None
+        return max(started + WAIT_S - time.monotonic(), 0.0) if points <= WAITED_POINTS else 0.0
+
+    asked = model
+    while True:
+        basis = _plan_basis(asked)
+        try:
+            outlining = _unmoved(model, basis, None, _outlined)
+            listed = _OUTLINES(model, basis, lambda: outlining(_no_step))  # noqa: B023 - called now
+            outline = listed.outline
+            if outline is None:
+                return listed
+            count = len(outline.points)
+            work = _unmoved(model, basis, outline, _checked)
+            found = _PLANS.ask(key, basis, work, wait_s=left(count), told=told)
+            if found is None:
+                return listed
+            if found.plan is None:
+                return found
+            whole = _FORECASTS.ask(
+                key,
+                (basis, cleaned),
+                _unmoved(model, basis, found, _forecasted),
+                stamp=ended,
+                wait_s=left(count),
+                told=told,
+            )
+        except SupersededError:
+            # A file moved, or the plan was forgotten: read the study again, past what the call's
+            # own model holds of it.
+            asked = _anew(model)
+            continue
+        return replace(found, outline=outline) if whole is None else whole
+
+
+def _anew(model: StudyModel) -> StudyModel:
+    return StudyModel(model.project, model.name, model.queue)
+
+
+def _no_step() -> None:
+    pass
+
+
+# What a sweep's plan is made of. An input file, a mesh or a profile among them, is read as each
+# point's case is keyed.
+def _plan_basis(model: StudyModel) -> Hashable:
     linked = _linked_stamps(sweep_file(model.project, model.name))
-    return _PLANS(model, (_texts(model), linked, ended, cleaned), lambda: _plan(model))
+    return _texts(model), linked, _input_stamps(model)
+
+
+def _input_stamps(model: StudyModel) -> tuple[Hashable, ...]:
+    case = model.case()
+    base = model.project.root if case is None or case.source.base is None else case.source.base
+    return tuple(stamp_of(base / file) for file in input_paths(case or {}).values())
+
+
+# The work that ``make`` does of ``given``, given up where the files it read moved meanwhile: its
+# answer would stand for files it was not made of. It is handed a model of its own, since a call's
+# holds what that call read of the study.
+def _unmoved[G](
+    model: StudyModel,
+    basis: Hashable,
+    given: G,
+    make: Callable[[StudyModel, G, Callable[[], None]], Planned],
+) -> Callable[[Callable[[], None]], Planned]:
+    def work(step: Callable[[], None]) -> Planned:
+        made = make(_anew(model), given, step)
+        if _plan_basis(_anew(model)) != basis:
+            raise SupersededError("A file of the study changed while its sweep was planned.")
+        return made
+
+    return work
 
 
 def sweep_estimate(
@@ -1132,16 +1272,31 @@ def preflight(model: StudyModel, ended: int = 0, cleaned: int = 0) -> Preflight 
     record of the study's runs is written, whoever runs it, and the store is not cleaned,
     ``cleaned`` counting how often it was.
     """
-    case = model.case()
-    base = model.project.root if case is None or case.source.base is None else case.source.base
-    inputs = tuple(stamp_of(base / file) for file in input_paths(case or {}).values())
-    signature = (_texts(model), inputs, _written(model.project, model.name), ended, cleaned)
+    written = _written(model.project, model.name)
+    signature = (_texts(model), _input_stamps(model), written, ended, cleaned)
     return _PREFLIGHTS(model, signature, lambda: _preflight(model))
 
 
 def forget(model: StudyModel) -> None:
-    """Drop the study's kept plan and what its run would do, so that each is worked out again."""
-    _PLANS.drop(model)
+    """Drop the study's kept plan and what its run would do, so that each is worked out again.
+
+    The caller names a topic on which every read of the plan is made again.
+    """
+    _OUTLINES.drop(model)
+    for behind in (_PLANS, _FORECASTS):
+        behind.drop((str(model.project.root), model.name))
+    _PREFLIGHTS.drop(model)
+
+
+def look_again(model: StudyModel) -> None:
+    """Have the study's plan and what its run would do worked out again when next asked for.
+
+    A change that no signature holds is then noticed. A plan of the same files stands until the
+    next is known, so that a large sweep's table does not empty each time its tool is shown.
+    """
+    _OUTLINES.drop(model)
+    for behind in (_PLANS, _FORECASTS):
+        behind.renew((str(model.project.root), model.name))
     _PREFLIGHTS.drop(model)
 
 
@@ -1152,20 +1307,43 @@ def _preflight(model: StudyModel) -> Preflight | str:
         return without_root(str(error), model.project.root)
 
 
-def _plan(model: StudyModel) -> Planned:
+def _refused(model: StudyModel, error: Exception) -> Planned:
+    return Planned(None, None, without_root(str(error), model.project.root))
+
+
+def _outlined(model: StudyModel, _given: None, _step: Callable[[], None]) -> Planned:
     read = read_sweep(model)
     if read.refusal is not None or not read.axes:
         return Planned(None, None, read.refusal)
     source = sweep_file(model.project, model.name)
     try:
-        # The workbench's other calls go before a point of a long plan.
-        plan = build_plan(
-            load_sweep(source), source=source, check_meshes=False, between=TURN.make_way
-        )
-        store = model.project.session().store
-        return Planned(plan, forecast(plan, store=store, between=TURN.make_way), None)
+        return Planned(None, None, None, outline_plan(load_sweep(source), source=source))
     except (*REFUSED, TypeError) as error:
-        return Planned(None, None, without_root(str(error), model.project.root))
+        return _refused(model, error)
+
+
+def _checked(model: StudyModel, outline: Outline, step: Callable[[], None]) -> Planned:
+    try:
+        return Planned(outline.checked(check_meshes=False, between=step), None, None)
+    except SupersededError:
+        raise
+    except (*REFUSED, TypeError) as error:
+        return _refused(model, error)
+
+
+def _forecasted(model: StudyModel, found: Planned, step: Callable[[], None]) -> Planned:
+    assert found.plan is not None, "a sweep that does not plan has no forecast"
+    try:
+        store = model.project.session().store
+        return replace(found, forecast=forecast(found.plan, store=store, between=step))
+    except SupersededError:
+        raise
+    except (*REFUSED, TypeError) as error:
+        return _refused(model, error)
+
+
+NOT_KNOWN = "not known yet"
+"""What a table says a point builds until its forecast is worked out."""
 
 
 def point_states(model: StudyModel, queue: Queue, total: int) -> list[str]:
@@ -1181,10 +1359,10 @@ def point_rows(
     found: Planned, states: Sequence[str], labels: Mapping[str, str]
 ) -> tuple[tuple[str, ...], list[tuple[str, ...]]]:
     """Return the table of a sweep's points: its heads, and a row a point, its values in words."""
-    plan = found.plan
-    if plan is None:
+    points = found.points
+    if not points:
         return (), []
-    names = list(plan.points[0].assignments) if plan.points else []
+    names = list(points[0].assignments)
     built = found.forecast.points if found.forecast is not None else ()
     head = (
         "Point",
@@ -1200,12 +1378,13 @@ def point_rows(
             *(text_of(point.assignments.get(name)) for name in names),
             str(point.wave + 1),
             "from scratch" if point.parent is None else f"from point {point.parent + 1}",
+            # A point that builds nothing has an empty cell, which says nothing of one not known.
             ", ".join(STAGE_WORDS.get(stage, stage) for stage in built[point.index])
             if point.index < len(built)
-            else "",
+            else NOT_KNOWN,
             states[point.index],
         )
-        for point in plan.points
+        for point in points
     ]
     return head, rows
 
