@@ -21,6 +21,7 @@ import {
   pixels,
   pointerAway,
   probeOf,
+  refuseContexts,
   shot,
   still,
   TOPIC,
@@ -354,13 +355,13 @@ test("test_ver103_i_in_the_dark_theme_the_map_colours_by_the_scenes_dark_table",
 
 // -- VER-124 (h): a grid as an image ---------------------------------------------------------------------------------
 
-/** Have the gallery's map of scales hold one grid of 3 by 2 cells, six different values with one of none. */
-function smallGrid(): Arrays {
+/** Have the gallery's map of scales hold one grid of 3 by 2 cells, six different values with one of none, from r = 1 to 4. */
+function smallGrid(r: number[]): Arrays {
   const scene = answers["gallery/scales"] as Arrays;
   const { arrays } = scene;
   const head = scene.head as unknown as MapHead;
   const given: Record<string, number[]> = {
-    "grid.r": [1, 2, 3, 4],
+    "grid.r": r,
     "grid.z": [-1, 0, 1],
     // A row for each z, from the lowest.
     "grid.values": [0.05, 0.25, 0.45, 0.65, Number.NaN, 0.95],
@@ -410,13 +411,15 @@ async function cellsDrawn(view: Mounted, { head, arrays }: Arrays): Promise<void
   expect(new Set(found.map(String)).size).toBe(6);
 }
 
-for (const [cut, largest] of [
-  ["one_rectangle", null],
-  ["tiles_where_a_texture_holds_two_cells", 2],
+for (const [cut, largest, r, cells] of [
+  ["one_rectangle", null, [1, 2, 3, 4], [1]],
+  ["tiles_where_a_texture_holds_two_cells", 2, [1, 2, 3, 4], [1, 1]],
+  // Stretched evenly, the second cell's centre would show the first's value and the third's the second's.
+  ["cells_at_their_own_edges_where_they_differ_in_size", null, [1, 1.2, 1.6, 4], [3]],
 ] as const) {
   test(`test_ver124_h_a_grid_is_drawn_as_${cut}_with_a_texel_for_each_cell`, async () => {
     await scheme("light");
-    const scene = smallGrid();
+    const scene = smallGrid([...r]);
     const made = makes();
     if (largest !== null) {
       const real = WebGL2RenderingContext.prototype.getParameter;
@@ -431,13 +434,12 @@ for (const [cut, largest] of [
     // Wider than the grid, so that the canvas shows beside it.
     const view = await map("scales", {}, [900, 420]);
     await settled(view);
-    const rectangles = largest === null ? 1 : 2;
-    expect(made.actors).toHaveLength(rectangles);
-    for (const actor of made.actors) {
-      const data = actor.getMapper()?.getInputData() as vtkPolyData | undefined;
-      expect(data?.getNumberOfCells()).toBe(1);
-      expect(actor.getTextures()).toHaveLength(1);
-    }
+    const rectangles = cells.length;
+    const drawn = made.actors.map((actor) =>
+      (actor.getMapper()?.getInputData() as vtkPolyData | undefined)?.getNumberOfCells(),
+    );
+    expect(drawn).toEqual(cells);
+    for (const actor of made.actors) expect(actor.getTextures()).toHaveLength(1);
     expect(probe(view).theme).toBe("light");
     await cellsDrawn(view, scene);
 
@@ -522,6 +524,66 @@ test("test_ver124_i_a_map_that_rests_draws_nothing_and_wakes_to_the_newest_scene
   // Woken again, as a view moved or resized is, it makes nothing.
   view.handle.wake?.();
   expect(made.all.filter((each) => !each.isDeleted())).toHaveLength(measured(view, "objects"));
+});
+
+test("test_ver124_j_a_map_given_no_context_as_it_wakes_is_drawn_when_it_is_next_shown_or_read", async () => {
+  const { head } = answers["gallery/field?quantity=potential"] as Arrays;
+  head.topics = [TOPIC];
+  const view = await potential();
+  await settled(view);
+  const ink = await inked(view);
+  for (const next of [() => view.handle.wake?.(), () => view.changed(TOPIC)]) {
+    view.handle.rest?.();
+    const given = refuseContexts();
+    view.handle.wake?.();
+    expect(view.refusal()).toContain("no graphics memory");
+    expect(all(view, "canvas")).toHaveLength(0);
+    given();
+    const { frames: drawn } = probe(view);
+    next();
+    await eventually(() => probe(view).frames).toBeGreaterThan(drawn);
+    expect(view.refusal()).toBeNull();
+    expect(await inked(view)).toBe(ink);
+  }
+});
+
+test("test_ver124_j_contexts_taken_one_after_another_are_made_two_seconds_apart", { tags: ["ci"] }, async () => {
+  const view = await potential();
+  await settled(view);
+  const madeAt: number[] = [];
+  const observer = new MutationObserver((changes) => {
+    if (changes.some(({ addedNodes }) => [...addedNodes].some((each) => each instanceof HTMLCanvasElement)))
+      madeAt.push(performance.now());
+  });
+  observer.observe(view.element, { childList: true, subtree: true });
+  onTestFinished(() => observer.disconnect());
+  // The first is given back at once, each later one no sooner than 2 s after the one before it.
+  for (let taken = 1; taken <= 3; taken += 1) {
+    takeContext(view);
+    await expect.poll(() => madeAt.length, { timeout: 5000 }).toBe(taken);
+  }
+  expect(madeAt).toHaveLength(3);
+  // A timer may end a millisecond early by the page's clock.
+  for (const each of [1, 2]) expect(madeAt[each] - madeAt[each - 1]).toBeGreaterThan(1990);
+});
+
+test("test_ver124_i_a_picture_asked_for_as_a_map_goes_to_rest_ends_and_the_next_is_saved", async () => {
+  const view = await potential();
+  await settled(view);
+  const files = saved();
+  // The first picture's words in the readout lay the map out again.
+  tool(view, "save-png").click();
+  await eventually(() => files.length).toBe(1);
+  await settled(view);
+  tool(view, "save-png").click();
+  view.handle.rest?.();
+  await eventually(() => files.length).toBe(2);
+  view.handle.wake?.();
+  tool(view, "save-png").click();
+  await eventually(() => files.length).toBe(3);
+  const [asked, next] = await Promise.all(files.slice(1).map(({ blob }) => pixels(blob)));
+  expect(asked.data).toHaveLength(next.data.length);
+  expect(asked.data.every((each, k) => each === next.data[k])).toBe(true);
 });
 
 // -- (d), (e), (j): the marks moved ---------------------------------------------------------------------------------

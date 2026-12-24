@@ -5,6 +5,7 @@ import { userEvent } from "vitest/browser";
 import type { RevolvedHead } from "../../src/scenes";
 import type { Arrays } from "../../src/workbench-api";
 import { type Answers, answersOf } from "../answers";
+import { frames as animated } from "../browser";
 import { type Mounted, mountView } from "../mount";
 import { eventually, inked, makes, one, pointerAway, probeOf, TOPIC, takeContext } from "./helpers";
 
@@ -132,6 +133,32 @@ test("test_ver124_j_a_revolution_whose_context_the_browser_took_and_one_that_res
   await eventually(() => probe(view).frames).toBeGreaterThan(frames);
   await same();
   expect(probe(view).contextLost).toBe(1);
+});
+
+test("test_ver124_i_a_revolution_first_shown_a_part_while_it_rests_fits_once_a_part_is_drawn", async () => {
+  // Fitted with nothing visible, the camera would stand 1 nm from the origin, inside the pore.
+  const { camera } = probe(await turned());
+  const { head } = answers["gallery/revolved?quantity=c_Na+_mol_m3"] as Arrays;
+  head.topics = [TOPIC];
+  const { parts } = head as unknown as RevolvedHead;
+  const show = (shown: boolean): void => {
+    for (const part of parts) part.shown = shown;
+  };
+  show(false);
+  const view = await turned();
+  const readAgain = async (shown: boolean): Promise<void> => {
+    show(shown);
+    const reads = view.leftOut.length;
+    view.changed(TOPIC);
+    await eventually(() => view.leftOut.length).toBe(reads + 1);
+    await animated(2);
+  };
+  view.handle.rest?.();
+  await readAgain(true);
+  await readAgain(false);
+  view.handle.wake?.();
+  await readAgain(true);
+  expect(probe(view).camera).toEqual(camera);
 });
 
 /** Press a key and return the camera of the frame drawn after it. */

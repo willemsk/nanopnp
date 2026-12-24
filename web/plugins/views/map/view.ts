@@ -1,6 +1,6 @@
 // The map of the (r, z) plane (D3 to D7): it reads its scene from its
 // subject's source, draws it on one WebGL canvas, and draws its axes, bars, points, labels and marks
-// over it. The canvas is made once and kept while the view is moved, hidden and shown again. The
+// over it. The canvas is kept while the view is moved, hidden and shown again, unless the drawing rested. The
 // marks are the opener's: a light read lists them, a named write moves one, and the view draws what it
 // reads back. A dragged cut tells the plugin where it is as it moves (D6).
 
@@ -327,7 +327,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   body.append(root);
   const drawing = new Drawing(plot, {
     redraw: () => schedule(),
-    failed: (error) => workbench.views.refused(context.id, reasonOf(error)),
+    failed: (error) => workbench.views.refused(context.id, error === null ? null : reasonOf(error)),
   });
   const furniture = new Furniture(root);
   // A scene with no layer says why where the drawing would stand, and its tools are disabled.
@@ -1004,7 +1004,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       const light = inLight(() => frozenLook(root, "light"));
       drawing.restyle(light);
       drawing.look(camera);
-      const address = await drawing.capture(PICTURE_SCALE);
+      const address = drawing.capture(PICTURE_SCALE);
       const image = new Image();
       image.src = address;
       await image.decode();

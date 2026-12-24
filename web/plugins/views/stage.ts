@@ -55,20 +55,36 @@ export class Stage {
     this.window.render();
   }
 
-  /** The canvas's picture as a PNG's data address. */
-  async picture(): Promise<string> {
+  /**
+   * Draw and read the canvas as a PNG's data address, in one task: vtk.js's own capture answers after a later one, and
+   * never where the window is deleted between them.
+   */
+  picture(): string {
+    if (this.lost) throw new Error("The browser took this view's graphics memory. Save the picture again.");
+    this.render();
+    return this.canvas.toDataURL("image/png");
+  }
+
+  /** Whether the browser took the context, which it says in an event only after. */
+  get lost(): boolean {
+    return this.opened && this.canvas.getContext("webgl2")?.isContextLost() === true;
+  }
+
+  /** The canvas's context, made as it is first asked for; an error where the browser gives none. */
+  context(): WebGL2RenderingContext {
     this.opened = true;
-    const [image] = this.window.captureImages("image/png");
-    if (image === undefined) throw new Error("The canvas gave no picture.");
-    return image;
+    try {
+      return this.gl.get3DContext() as WebGL2RenderingContext;
+    } catch {
+      throw new Error("The browser gave this view no graphics memory. Close another view, then show this one again.");
+    }
   }
 
   /** The cells a side of a texture holds on this card. */
   largest(): number {
-    this.opened = true;
-    const gl = this.gl.get3DContext();
+    const gl = this.context();
     // A context the browser took says nothing; WebGL 2 promises this many.
-    return (gl?.getParameter(gl.MAX_TEXTURE_SIZE) as number | null | undefined) || 2048;
+    return (gl.getParameter(gl.MAX_TEXTURE_SIZE) as number | null) || 2048;
   }
 
   /** Take actors out of the drawing, give their graphics memory back, and delete every object they were made of. */
@@ -96,7 +112,7 @@ export class Stage {
 /** The least time between two contexts made for one drawing as the browser takes them, in ms. */
 const AGAIN_MS = 2000;
 
-/** What a drawing asks of its view: a frame, once it is drawn anew, and to say why it could not be. */
+/** What a drawing asks of its view: a frame, once it is drawn anew, and to say why it could not be, or null once it is. */
 export interface Asked {
   redraw(): void;
   failed(error: unknown): void;
@@ -116,7 +132,10 @@ export abstract class Staged {
   /** Null while the drawing rests. */
   protected stage: Stage | null;
   private disposed = false;
-  private takenAt = Number.NEGATIVE_INFINITY;
+  /** Whether the last wake failed. */
+  private failing = false;
+  /** When the last context was made in place of one the browser took. */
+  private againAt = Number.NEGATIVE_INFINITY;
   private waking: ReturnType<typeof setTimeout> | undefined;
 
   constructor(
@@ -152,18 +171,34 @@ export abstract class Staged {
     this.stage = null;
   }
 
-  /** Draw what is held on a new canvas; nothing where the drawing is awake. */
+  /** Draw what is held on a new canvas; nothing where the drawing is awake. One that fails rests, to be woken again. */
   wake(): void {
     clearTimeout(this.waking);
     if (this.stage !== null || this.disposed) return;
     try {
       this.stage = this.open();
+      // Asked for now, so that a browser that gives none is heard here and not at the next frame.
+      this.stage.context();
       this.resize(...this.size);
       this.build();
-      this.asked.redraw();
     } catch (error) {
+      this.rest();
+      this.failing = true;
       this.asked.failed(error);
+      return;
     }
+    if (this.failing) this.asked.failed(null);
+    this.failing = false;
+    this.asked.redraw();
+  }
+
+  /** Wake a shown drawing whose last wake failed: it is given a new scene, and nothing else would show it. */
+  protected retry(): void {
+    if (this.failing && this.shown()) this.wake();
+  }
+
+  private shown(): boolean {
+    return this.container.clientWidth > 0 && this.container.clientHeight > 0;
   }
 
   /** The canvas's size in CSS pixels. */
@@ -172,9 +207,9 @@ export abstract class Staged {
     this.stage?.size(Math.floor(width * devicePixelRatio), Math.floor(height * devicePixelRatio));
   }
 
-  /** Draw; nothing where the canvas has no area or the drawing rests. */
+  /** Draw; nothing where the canvas has no area, the drawing rests or its context is gone, on which vtk.js fails. */
   render(): boolean {
-    if (this.stage === null || this.size[0] <= 0 || this.size[1] <= 0) return false;
+    if (this.stage === null || this.size[0] <= 0 || this.size[1] <= 0 || this.stage.lost) return false;
     this.stage.render();
     this.frames += 1;
     return true;
@@ -190,12 +225,12 @@ export abstract class Staged {
    * Draw once at `scale` times the canvas's CSS size and return the picture as a PNG's data address, the canvas
    * given back its size after.
    */
-  async capture(scale: number): Promise<string> {
+  capture(scale: number): string {
     if (this.stage === null) throw new Error("The view is hidden: show it and save its picture again.");
     const [width, height] = this.size;
     this.stage.size(Math.round(width * scale), Math.round(height * scale));
     try {
-      return await this.stage.picture();
+      return this.stage.picture();
     } finally {
       this.resize(width, height);
     }
@@ -213,7 +248,7 @@ export abstract class Staged {
     return new Stage(this.container, this.camera);
   }
 
-  // The browser took the context: a shown drawing is drawn again, at once but where it lost its last one just now, as a
+  // The browser took the context: a shown drawing is drawn again, at once but where its last one was made just now, as a
   // page that shows more views than the browser allows would take each context from the next for ever; a hidden one waits
   // to be shown.
   private readonly lost = (event: Event): void => {
@@ -221,9 +256,12 @@ export abstract class Staged {
     event.stopImmediatePropagation();
     this.contextLost += 1;
     this.rest();
-    if (this.container.clientWidth <= 0 || this.container.clientHeight <= 0) return;
-    const now = performance.now();
-    this.waking = setTimeout(() => this.wake(), Math.max(0, this.takenAt + AGAIN_MS - now));
-    this.takenAt = now;
+    if (!this.shown()) return;
+    const wait = Math.max(0, this.againAt + AGAIN_MS - performance.now());
+    this.waking = setTimeout(() => {
+      if (!this.shown()) return;
+      this.wake();
+      this.againAt = performance.now();
+    }, wait);
   };
 }

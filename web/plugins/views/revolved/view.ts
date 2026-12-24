@@ -1,6 +1,6 @@
 // The revolution (WB-56, WB-118): a field on two cut faces about the pore's axis, parted by material, and the
-// fluid's boundary swept between, so that a quarter is cut away. vtk.js draws each part on one WebGL canvas, made
-// once and kept while the view is moved, hidden and shown again: lit and smoothly shaded, each part at its own
+// fluid's boundary swept between, so that a quarter is cut away. vtk.js draws each part on one WebGL canvas, kept
+// while the view is moved, hidden and shown again unless it rested: lit and smoothly shaded, each part at its own
 // opacity, a part with values through its bar's table and one without in its colour, or the theme's grey. The
 // camera looks into the cut-away quarter; a drag or the arrows turn it 10°, + and − zoom, 0 fits. The bar stands
 // under the canvas, as the map's ends and title say.
@@ -102,14 +102,13 @@ class Drawing extends Staged {
   private arrays: Record<string, NamedArray> = {};
   private shownBy: (id: string) => boolean = () => true;
   private styled: { theme: "light" | "dark"; background: Colour } | null = null;
-  /** Whether the camera was to fit the scene while there was nothing drawn to fit. */
+  /** Whether the camera is still to fit the scene, asked to while no part was drawn or shown. */
   private unfitted = false;
 
   protected build(): void {
     this.lay();
     if (this.styled !== null) this.restyle(this.styled.theme, this.styled.background);
-    if (this.unfitted) this.fit();
-    else this.reach();
+    this.reach();
   }
 
   protected clear(): void {
@@ -126,6 +125,7 @@ class Drawing extends Staged {
     this.arrays = arrays;
     this.shownBy = shown;
     this.lay();
+    this.retry();
   }
 
   // Lay the scene held on the stage; nothing while the drawing rests.
@@ -229,8 +229,8 @@ class Drawing extends Staged {
 
   /** Look into the cut-away quarter from a little above, the whole revolution in view. */
   fit(): void {
-    this.unfitted = this.stage === null;
-    if (this.stage === null) return;
+    this.unfitted = this.stage === null || !this.drawn.some((each) => each.actor.getVisibility());
+    if (this.stage === null || this.unfitted) return;
     const { camera } = this;
     const bounds = this.stage.renderer.computeVisiblePropBounds();
     const centre = [(bounds[0] + bounds[1]) / 2, (bounds[2] + bounds[3]) / 2, (bounds[4] + bounds[5]) / 2];
@@ -241,9 +241,10 @@ class Drawing extends Staged {
     this.stage.renderer.resetCamera();
   }
 
-  /** Have the camera's depth reach every part drawn. */
+  /** Have the camera's depth reach every part drawn, and fit a scene that is still to be fitted. */
   reach(): void {
-    this.stage?.renderer.resetCameraClippingRange();
+    if (this.unfitted) this.fit();
+    else this.stage?.renderer.resetCameraClippingRange();
   }
 
   /** Turn the camera about the focal point: `right` degrees about the view's up, `up` degrees over it. */
@@ -307,7 +308,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   body.append(empty);
   const drawing = new Drawing(root, {
     redraw: () => schedule(),
-    failed: (error) => workbench.views.refused(context.id, reasonOf(error)),
+    failed: (error) => workbench.views.refused(context.id, error === null ? null : reasonOf(error)),
   });
 
   let head: RevolvedHead | null = null;
@@ -427,7 +428,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     if (saving || head === null) return;
     saving = true;
     try {
-      const address = await drawing.capture(2);
+      const address = drawing.capture(2);
       saveFile(await blobOf(address), fileName(head.title || "revolution", "png"));
       line.set("The picture is saved.");
     } catch (error) {
