@@ -338,7 +338,7 @@ models under Physics, studies under Study, and a plugin's items under its own su
   `typed_number(value, path)` converts a number typed with its unit into a case path's unit, refusing
   a unit of another dimension. To show a field in M or e in the units the user chose, call
   `ServedForm(...).shown_in(context.look)` on the form you return: it converts the value and sets
-  `reads`:
+  `reads`, in a `text` field too where you give the field `lists=True` for its list of numbers:
 
 ```python
 from nanopnp.io.variables import typed_number

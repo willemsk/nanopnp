@@ -318,11 +318,14 @@ def unit_symbol(unit: str) -> str:
 _TYPED = re.compile(r"^([+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?)\s*(.*)$")
 
 
-def typed_number(text: str, path: str | None = None) -> Fraction | int | None:
+def typed_number(
+    text: str, path: str | None = None, *, unit: str = _DIMENSIONLESS
+) -> Fraction | int | None:
     """Return a number typed with an optional unit, read exactly in ``path``'s unit.
 
-    An empty text is None. Without ``path`` the number is a pure one. An integer field's number
-    is an ``int``; any other is a ``Fraction``, which a caller stores as a float.
+    An empty text is None. Without ``path`` the number is read in ``unit``, a pure one by default.
+    An integer field's number is an ``int``; any other is a ``Fraction``, which a caller stores as
+    a float.
 
     Raises
     ------
@@ -348,9 +351,9 @@ def typed_number(text: str, path: str | None = None) -> Fraction | int | None:
     exponent = (found.group(3) or "e0")[1:].lstrip("+-").lstrip("0")
     if len(exponent) > 3 or not math.isfinite(float(found.group(1))):
         raise _out_of_range(written, paths)
-    number, unit = Fraction(found.group(1)), found.group(4).strip()
+    number, said = Fraction(found.group(1)), found.group(4).strip()
     kind: Literal["int", "float"] = "float"
-    target = _DIMENSIONLESS
+    target = unit
     if path is not None:
         parts = path.split(".")
         leaf = _numeric_leaf(parts)
@@ -358,14 +361,14 @@ def typed_number(text: str, path: str | None = None) -> Fraction | int | None:
             raise UnknownNameError(f"{path} is not a number of a case.", case_paths=paths)
         generic, kind, _ = leaf
         target = _site_unit(parts, generic)
-    if unit:
-        if not known_unit(unit):
+    if said:
+        if not known_unit(said):
             raise UnknownNameError(
-                f"{unit} is not a unit that the units library knows. Write another unit.",
+                f"{said} is not a unit that the units library knows. Write another unit.",
                 case_paths=paths,
             )
         try:
-            converted = quantity(number, unit).to(registry().parse_units(target)).magnitude
+            converted = quantity(number, said).to(registry().parse_units(target)).magnitude
         except Exception:  # pint raises several types, and its DimensionalityError among them
             symbol = unit_symbol(target)
             wanted = f"in {symbol}" if symbol else "a pure number"

@@ -6,7 +6,7 @@ import json
 import math
 import re
 import threading
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar, Literal
@@ -888,11 +888,13 @@ def row_name(name: str) -> str:
     return _BRACKETED.sub(lambda found: f"({ion_label(found[1])})", name)
 
 
-def group_words(look: Look, group: str) -> str:
+def group_words(look: Look, group: str, rows: Iterable[Mapping[str, Any]]) -> str:
     """Return the values of a sweep's other axes in words, ``concentration 0.1 M``.
 
-    ``group`` is a line's of the library, ``concentration_M=0.1``, its keys the case's.
+    ``group`` is a line's of the library, ``concentration_M=0.1``, its keys the last parts of the
+    paths that the sweep's ``rows`` assign: each is named by its path's label, as an axis is.
     """
+    paths = {path for row in rows for path in row["assignments"]}
     said = []
     for part in group.split(", "):
         key, _, value = part.partition("=")
@@ -901,15 +903,25 @@ def group_words(look: Look, group: str) -> str:
             text = typeset(f"{float(value) * factor:.4g}")
         except ValueError:
             text, unit = value, ""
-        said.append(f"{recorded_name(key)} {text} {unit}".rstrip())
+        ending = [path for path in paths if path.rpartition(".")[2] == key]
+        # Two paths of one last part cannot be told apart here.
+        name = _axis_name(ending[0]) if len(ending) == 1 else recorded_name(key)
+        said.append(f"{name} {text} {unit}".rstrip())
     return ", ".join(said)
+
+
+# A case path's label within a sentence; a variable, and a recorded key, by its own name's words.
+def _axis_name(path: str) -> str:
+    if "." not in path or path.startswith("variables."):
+        return recorded_name(path.rpartition(".")[2])
+    label = label_of(path)
+    return f"{label[:1].lower()}{label[1:]}"
 
 
 def _axis_words(look: Look, axis: str) -> tuple[str, float]:
     # An axis's title, a case path's label, and the factor of its values from SI: ``bias (mV)``.
     unit, factor = look.display(unit_of(axis))
-    label = label_of(axis)
-    name = f"{label[:1].lower()}{label[1:]}" if "." in axis else recorded_name(axis)
+    name = _axis_name(axis)
     return f"{name} ({unit})" if unit else name, factor
 
 
@@ -966,7 +978,7 @@ def global_chart(
             series.append(
                 Series(
                     ident,
-                    f"{sweep.label}, {group_words(look, line.group)}"
+                    f"{sweep.label}, {group_words(look, line.group, sweep.rows)}"
                     if line.group
                     else sweep.label,
                     tuple(at * _axis_words(look, curves.axis)[1] for _, at in pairs),
@@ -1097,7 +1109,7 @@ def point_chart(
                 series.append(
                     Series(
                         f"probe-{len(series)}",
-                        f"{probe}, {group_words(look, line.group)}" if line.group else probe,
+                        f"{probe}, {group_words(look, line.group, rows)}" if line.group else probe,
                         tuple(float(x) * across for x in line.x),
                         tuple(float(v) if math.isfinite(v) else None for v in read),
                         SERIES[len(series) % len(SERIES)],

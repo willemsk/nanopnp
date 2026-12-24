@@ -195,7 +195,7 @@ class BarColours:
     """The colours a user chose for a bar: its colour map, scale, ends and symmetric log's width.
 
     Each is the scene's own where None. ``unit`` is the unit the ends and the width were typed in,
-    where the read names it.
+    where the read names it: "" for a bar with none.
     """
 
     palette: str | None = None
@@ -890,7 +890,8 @@ def colours_of(parameters: Mapping[str, object]) -> dict[str, BarColours]:
     for key, value in parameters.items():
         bar, dot, part = str(key).rpartition(".")
         named = dot and bar and part in ("palette", "scale", "low", "high", "width", "unit")
-        if named and value is not None and str(value) != "":
+        # An empty unit is a bar's with none: a range typed there says nothing in another unit.
+        if named and value is not None and (str(value) != "" or part == "unit"):
             given.setdefault(bar, {})[part] = str(value)
     found: dict[str, BarColours] = {}
     for bar, parts in given.items():

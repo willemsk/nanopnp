@@ -662,12 +662,11 @@ function SearchControl({
 
 const BARE = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
 
-/** A typed text as it is sent: `reads` after a number alone, and after each such number of a list. */
-function withUnit(typed: string, reads: string | undefined): string {
+/** A typed text as it is sent: `reads` after a number alone, and after each such number of a `list`. */
+function withUnit(typed: string, reads: string | undefined, list: boolean): string {
   // A bracket makes the text one expression, whose own commas part no values.
   if (reads === undefined || typed.includes("(")) return typed;
-  return typed
-    .split(",")
+  return (list ? typed.split(",") : [typed])
     .map((part) => (BARE.test(part.trim()) ? `${part.trimEnd()} ${reads}` : part))
     .join(",");
 }
@@ -717,8 +716,8 @@ function TypedControl({
     if (typed === sent.current) return;
     sent.current = typed;
     if (typed === given) kept();
-    else if (!number) commit(withUnit(typed, field.reads));
-    else commit(typed.trim() === "" ? null : withUnit(typed.replace(/\u2212/g, "-"), field.reads));
+    else if (!number) commit(withUnit(typed, field.reads, true));
+    else commit(typed.trim() === "" ? null : withUnit(typed.replace(/\u2212/g, "-"), field.reads, false));
   };
   return (
     <TextField

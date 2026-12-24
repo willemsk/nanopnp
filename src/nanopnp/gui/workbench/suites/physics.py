@@ -767,7 +767,7 @@ class _Form:
             hint=hint,
             help=spec.help or None,
             held=held,
-            aside=model.aside(path),
+            aside=model.aside(path, self.look),
             resets=own is not None,
             **self.refusal(path),
         )
@@ -956,7 +956,7 @@ class _Form:
                             hint=None if solid in given else "not set",
                             changed="value" if solid in given else None,
                             held=reason,
-                            aside=self.model.aside(PERMITTIVITIES),
+                            aside=self.model.aside(PERMITTIVITIES, self.look),
                             resets=solid in given,
                             **self.refusal(path),
                         )
@@ -1033,7 +1033,7 @@ class _Form:
         except DefinitionError:
             library = {}
         notes = []
-        aside = model.aside(NAMES)
+        aside = model.aside(NAMES, self.look)
         if aside is not None:
             notes.append(FormNote(id="aside", tone="info", lines=[aside]))
         if not library:

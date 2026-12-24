@@ -22,7 +22,14 @@ from nanopnp.core.errors import InvalidValueError, RuledValueError, listed
 from nanopnp.io.artefact import SWEEP_SCHEMA
 from nanopnp.io.case import CaseValidationError, FieldValue, render_problems
 from nanopnp.io.models import read_case_file
-from nanopnp.sweep.generate import Recipe, Sample, points_from_csv, sampled, steps
+from nanopnp.sweep.generate import (
+    Recipe,
+    Sample,
+    named_unit,
+    points_from_csv,
+    sampled,
+    steps,
+)
 
 __all__ = [
     "SCHEMA",
@@ -140,7 +147,8 @@ class Axis(_Strict):
                 if self.sample is not None:
                     return sampled(self.sample)
                 if self.generate is not None:
-                    return tuple({path: value} for value in steps(self.generate))
+                    made = steps(self.generate, named_unit(path))
+                    return tuple({path: value} for value in made)
             except RuledValueError as error:
                 raise RuledValueError(
                     f"The axis {self.name!r} gives no points. {error}", rule=error.rule
