@@ -398,7 +398,7 @@ symbol or test it read, and changes no file.
 - [x] 1. `validation/errors.py`, the texts of `gui/` it flags, VER-88's row (D2); done when
   `tests/tier1/validation/test_error_base.py`, `tests/tier1/gui/test_gui_answers.py` and the land's push gate pass,
   with each file of `tests/gui/` that names a reworded text. **Executor:** main
-- [ ] 2. `.claude/scripts/gui/kit.cjs`'s mark `words` (D2); done when the code and review say so. **Executor:** main
+- [x] 2. `.claude/scripts/gui/kit.cjs`'s mark `words` (D2); done when the code and review say so. **Executor:** main
 - [ ] 3. The frame's and the shared views' texts (D3); done when `tests/tier1/gui/test_gui_frame_side.py`,
   `test_gui_scenes.py`, `test_gui_settings.py`, `test_gui_answers.py`, `web/tests/frame/`, `web/tests/views/`,
   `tests/gui/frame/`, `tests/gui/views/` and `tests/gui/states/` pass. **Executor:** main

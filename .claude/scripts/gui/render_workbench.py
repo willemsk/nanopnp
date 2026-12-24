@@ -42,7 +42,7 @@ reads cannot tell two groupings apart.
 
 With ``--kit <out>``, each server of ``frame.states.json`` that the options' states and marks ask
 for starts, the states file is written to ``<out>/states.json`` with each state's address, and
-``kit.cjs --phase frame`` measures K1, K2, K3 and K11 over it, given the options that follow
+``kit.cjs --phase frame`` measures K1, K2, cut, words, K3 and K11 over it, given the options after
 (``--json``, ``--only``, ``--state-ids``, ``--shots``). ``--states <file>`` after ``<out>`` names
 another states file, as the shared views' ``gallery/views.states.json``, whose ``measures`` add C3,
 P1 and P3 to kit.cjs's marks. A state's ``query`` sets parameters of its page's address, its
