@@ -338,20 +338,21 @@ def typed(path: str, value: object, look: Look) -> Any:  # noqa: ANN401 - a fiel
     return str(value)
 
 
-def with_unit(path: str, value: object, look: Look) -> None:
+def with_unit(path: str, value: object, look: Look, symbol: str | None = None) -> None:
     """Refuse a number sent as no text where its box shows another unit than the stored one.
 
     The number says no unit, so it would be stored in the wrong one with nothing to show it. A
-    page's box sends a text, which names the unit.
+    page's box sends a text, which names the unit. ``symbol`` is the stored unit, the path's own
+    where None.
     """
     if isinstance(value, str) or not is_number(value) or keeps_unit(path):
         return
-    symbol = path_symbol(path)
+    symbol = path_symbol(path) if symbol is None else symbol
     unit = look.unit(symbol)[0]
     if unit != symbol:
         raise InvalidValueError(
             f"{label_of(path)} is shown in {unit}. Send the number as a text with its unit, as "
-            f"{text_at(look, path, value)} {READS[symbol]}."
+            f"{text_at(look, path, value, symbol)} {READS[symbol]}."
         )
 
 
@@ -367,10 +368,11 @@ def write_value(project: Project, kind: ModelKind, name: str, path: str, value: 
         project.models.set_value(kind, name, path, value)
 
 
-def number_typed(text: str, path: str) -> int | float | None:
+def number_typed(text: str, path: str, unit: str | None = None) -> int | float | None:
     """Return a number typed with an optional unit, in ``path``'s unit; an empty text is None.
 
-    A path that is no case path's number reads a pure number.
+    A path that is no case path's number reads a pure number, or one in ``unit``, the unit that a
+    swept variable declares.
 
     Raises
     ------
@@ -381,9 +383,9 @@ def number_typed(text: str, path: str) -> int | float | None:
         is out of a float's range.
     """
     try:
-        number = typed_number(text, path)
+        number = typed_number(text, path) if unit is None else typed_number(text, unit=unit)
     except UnknownNameError:
-        if _numeric_path(path):
+        if unit is not None or _numeric_path(path):
             raise
         number = typed_number(text)
     if number is None or isinstance(number, int):

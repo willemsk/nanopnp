@@ -739,6 +739,8 @@ def test_ver125_g_a_range_typed_in_another_unit_than_the_bars_is_not_applied(
     typed = {"palette": "viridis", "low": "0.1", "high": "0.5"}
     own = bar(palette="viridis")
     assert bar(**typed, unit="M") == own
+    # Typed while the bar had no unit, before its map drew a concentration.
+    assert bar(**typed, unit="") == own
     kept = bar(**typed, unit=own["unit"])
     assert (kept["low"], kept["high"]) == (0.1, 0.5)
     wide = {"scale": "symlog", "width": "0.5"}

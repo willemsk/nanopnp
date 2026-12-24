@@ -1084,6 +1084,7 @@ def test_ver125_g_electrolytes_chart_under_si_draws_its_driver_in_mol_per_cubic_
 
 
 MOL_M3 = "mol m\u207b\u00b3"
+SI = Look(units="si")
 
 
 def _boxes(bench: Bench, look: Look) -> dict[str, dict[str, Any]]:
@@ -1151,16 +1152,35 @@ def test_ver125_h_a_number_with_no_unit_is_refused_where_its_box_shows_another(
     assert bench.body()["boundary_conditions"]["bias_V"] == 0.1
 
 
-def test_ver125_h_a_text_a_file_holds_for_a_concentration_is_served_as_written(
+def test_ver125_f_a_studys_own_concentration_is_said_in_the_unit_of_the_box_beside_it(
     bench: Bench,
 ) -> None:
+    # 0.2 M beside a box in mol m\u207b\u00b3 is a mix of units in one field.
+    study = bench.project.path("study", bench.project.items("study")[0])
+    before = study.read_bytes()
+    body = yaml.safe_load(before)
+    body.setdefault("electrolyte", {})["concentration_M"] = 0.2
+    study.write_text(yaml.safe_dump(body), encoding="utf-8")
+    try:
+        asides = [_boxes(bench, look)[CONCENTRATION]["aside"] for look in (Look(), SI)]
+    finally:
+        study.write_bytes(before)
+    assert "its own value, 0.2 M. " in asides[0]
+    assert asides[1] == asides[0].replace("0.2 M", f"200 {MOL_M3}")
+
+
+@pytest.mark.parametrize("held", ["wide", "-0.15"])
+def test_ver125_h_a_text_a_file_holds_for_a_concentration_is_served_as_written(
+    bench: Bench, held: str
+) -> None:
+    # A quoted -0.15 shown as -150 would stand beside a refusal of the text -0.15.
     location = bench.project.path("physics", bench.name)
     before = location.read_bytes()
     body = bench.body()
-    body["electrolyte"]["concentration_M"] = "wide"
+    body["electrolyte"]["concentration_M"] = held
     location.write_text(yaml.safe_dump(body), encoding="utf-8")
     try:
         box = _boxes(bench, Look(units="si"))[CONCENTRATION]
     finally:
         location.write_bytes(before)
-    assert (box["value"], box["unit"], box["reads"]) == ("wide", MOL_M3, "mol/m^3")
+    assert (box["value"], box["unit"], box["reads"]) == (held, MOL_M3, "mol/m^3")

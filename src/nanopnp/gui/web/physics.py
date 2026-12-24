@@ -378,7 +378,7 @@ class PhysicsModel(BuiltModel):
         except UnknownNameError:
             return frozenset()
 
-    def aside(self, path: str) -> str | None:
+    def aside(self, path: str, look: Look) -> str | None:
         """Return what the shown study sets in place of a field's value, or None."""
         held = {
             key: value
@@ -394,8 +394,14 @@ class PhysicsModel(BuiltModel):
             for key, value in held.items()
             for name, number in (value.items() if isinstance(value, dict) else [(None, value)])
         }
+
+        def text(value: object) -> str:
+            if isinstance(value, bool) or not isinstance(value, int | float):
+                return str(value)
+            return f"{look.converted(value, unit):.15g}"
+
         said = ", ".join(
-            f"{value} {unit or ''}".strip()
+            f"{text(value)} {look.unit(unit)[0]}".strip()
             if key == path
             else f"{key.removeprefix(path + '.')} {value}"
             for key, value in flat.items()
@@ -886,6 +892,6 @@ def _said(path: str, value: object, look: Look) -> str:
         return "unset"
     if isinstance(value, bool):
         return "on" if value else "off"
-    if isinstance(value, float) and path in FIELDS:
+    if isinstance(value, int | float) and path in FIELDS:
         value = look.converted(value, FIELDS[path].unit)
     return str(value)

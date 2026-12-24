@@ -3415,6 +3415,81 @@ def test_ver125_h_an_axis_of_concentrations_lists_and_takes_mol_per_cubic_metre(
     assert _axis_of(bench) == ranged
 
 
+def test_ver125_h_an_axis_over_a_variable_reads_in_the_unit_the_variable_declares(
+    bench: Bench,
+) -> None:
+    # Its name says nothing of its unit: 150 typed for c0, in M, was stored as 150 M.
+    location = bench.project.path("study", bench.name)
+    body = bench.body()
+    body["variables"] = {
+        "c0": {"value": 0.15, "unit": "molar"},
+        "salt_M": {"value": 150.0, "unit": "millimolar"},
+    }
+    location.write_text(yaml.safe_dump(body), encoding="utf-8")
+    _crossed(bench, "0.15", "variables.c0")
+    assert _fields(bench.pane("sweep"))["axis:0"]["unit"] == "M"
+    box = _si_boxes(bench, "sweep")["axis:0"]
+    assert (box["value"], box["unit"], box["reads"]) == ("150", "mol m\u207b\u00b3", "mol/m^3")
+    _si_set(bench, "sweep", "axis:0", "150 mol/m^3, 300 mM")
+    assert _axis_of(bench)["values"] == [0.15, 0.3]
+    _si_set(bench, "sweep", "axis-form:0", "linear")
+    _si_set(bench, "sweep", "axis-stop:0", "450 mol/m^3")
+    assert _axis_of(bench)["generate"]["stop"] == 0.45
+    with pytest.raises(InvalidValueError, match="is shown in mol m"):
+        _si_set(bench, "sweep", "axis-stop:0", 450)
+    points = cast(
+        "dict[str, Any]",
+        bench.side.points(Context(project=bench.project, look=SI), bench.item),
+    )
+    assert points["columns"][1] == "Variable c0 (mol m\u207b\u00b3)"
+    assert [row[1] for row in points["rows"]] == ["150", "450"]
+    _crossed(bench, "150", "variables.salt_M")
+    box = _si_boxes(bench, "sweep")["axis:0"]
+    assert (box["value"], box["unit"], box["reads"]) == ("150", "mM", None)
+
+
+def test_ver125_h_a_number_only_yaml_reads_is_refused_where_the_box_shows_another_unit(
+    bench: Bench,
+) -> None:
+    # The page writes no unit after 1_000, which YAML reads as 1000: it was stored as 1000 M.
+    _crossed(bench, "0.05, 0.15", CONCENTRATION)
+    before = _axis_of(bench)
+    for tool, field, text in (
+        ("sweep", "axis:0", "1_000, 300 mol/m^3"),
+        ("setup", CONCENTRATION, "1_000"),
+    ):
+        with pytest.raises(InvalidValueError, match="_000 is not a unit"):
+            _si_set(bench, tool, field, text)
+    assert _axis_of(bench) == before
+    bench.set("sweep", field="axis:0", value="1_0, 0.3")
+    assert _axis_of(bench)["values"] == [10, 0.3]
+
+
+def test_ver125_f_a_refused_range_or_step_of_a_sweep_states_its_ends_as_the_boxes_do(
+    bench: Bench,
+) -> None:
+    # The boxes hold 50 and 10: a refusal of 0.05 and 0.01 is of no number the user typed.
+    _crossed(bench, "0.05, 0.15", CONCENTRATION)
+    unit = "\u202fmol m\u207b\u00b3"
+    bench.set("sweep", field="axis-form:0", value="linear")
+    with pytest.raises(InvalidValueError, match=f"are both 50{unit}, so nothing varies"):
+        _si_set(bench, "sweep", "axis-stop:0", "50 mol/m^3")
+    with pytest.raises(InvalidValueError, match=r"are both 0\.05\sM, so nothing varies"):
+        bench.set("sweep", field="axis-stop:0", value="0.05")
+    bench.set("sweep", field="sweep-mode", value="sampled")
+    with pytest.raises(InvalidValueError, match=f"minimum is 50{unit} and the maximum 10{unit}"):
+        _si_set(bench, "sweep", "range-max:0", "10 mol/m^3")
+    # A file written by hand: both numbers after the one path.
+    file = sweep_file(bench.project, bench.name)
+    body = yaml.safe_load(file.read_text(encoding="utf-8"))
+    body["axes"][0]["sample"]["ranges"][CONCENTRATION] = {"min": 5, "max": 1}
+    file.write_text(yaml.safe_dump(body), encoding="utf-8")
+    study_logic.forget(bench.model())
+    form: Any = bench.side.pane(Context(project=bench.project, look=SI), bench.item, "study:sweep")
+    (note,) = [n for s in form["sections"] for n in s["notes"] if n["id"] == "refused"]
+    assert f"Concentration is 5000{unit} to 1000{unit}. " in " ".join(note["lines"])
+
+
 ANALYTE = "geometry.analyte.charge_e"
 
 
@@ -3445,7 +3520,7 @@ def test_ver125_h_an_analytes_charge_reads_in_aC_and_a_charge_edits_stays_in_e(
 def test_ver125_h_a_list_with_a_bracket_is_one_expression_and_stays_as_written() -> None:
     # Its commas part a function's arguments, one of which is no concentration.
     for text in ("max(v, 2, 3)", "2 * v", "none"):
-        field = FormField(id="x", label="X", kind="text", value=text, unit="M")
+        field = FormField(id="x", label="X", kind="text", value=text, unit="M", lists=True)
         (section,) = ServedForm(sections=[FormSection(fields=[field])]).shown_in(SI).sections
         assert section.fields[0].value == text
 

@@ -1144,7 +1144,10 @@ class AnalysisSide:
         node: DataNode,
         colours: dict[str, scenes.BarColours],
     ) -> dict[str, scenes.BarColours]:
-        chosen = colours.get("field", scenes.BarColours())
+        relative = group.view == "relative"
+        unit, factor = scenes.display_of(group.quantity, look)
+        # A range typed under another unit goes first, or it would hide the group's own.
+        chosen = colours.get("field", scenes.BarColours()).within("%" if relative else unit)
         palette = chosen.palette or group.colour_map
         kind = chosen.kind if "field" in colours else group.scale
         ends = chosen.typed
@@ -1154,9 +1157,8 @@ class AnalysisSide:
                 span = project.results.scale_of(group.data, group.quantity)
             if span is not None:
                 # A relative difference's range is a fraction, drawn in percent.
-                relative = group.view == "relative"
-                factor = scenes.PERCENT if relative else scenes.display_of(group.quantity, look)[1]
-                ends = (span[0] * factor, span[1] * factor)
+                shown = scenes.PERCENT if relative else factor
+                ends = (span[0] * shown, span[1] * shown)
         low, high = (None, None) if ends is None else ends
         return {
             **colours,
@@ -1270,7 +1272,9 @@ class AnalysisSide:
                     datasets=tuple(measured),
                     notes=(
                         *lost,
-                        *self._residual_notes(context, project, results, residuals, quantity),
+                        *self._residual_notes(
+                            context, project, results, residuals, quantity, sweeps
+                        ),
                     ),
                 )
                 for quantity in found.quantities or ["current_A"]
@@ -1377,11 +1381,12 @@ class AnalysisSide:
         results: ResultsFile,
         residuals: Sequence[DatasetResiduals],
         quantity: str,
+        sweeps: Sequence[GlobalSweep],
     ) -> list[str]:
         # Each measured file's residuals against each line of a sweep the plot draws, simulated
         # less measured, in the quantity's display unit: what they are read from, and their sums.
         unit, factor = scenes.display_of(quantity, context.look)
-        look = context.look
+        look, rows = context.look, [row for sweep in sweeps for row in sweep.rows]
         notes = []
         for found in residuals:
             node = _entry(results, found.dataset)
@@ -1389,7 +1394,7 @@ class AnalysisSide:
                 continue
             line = self.entry_label(project, context.look, _entry(results, found.sweep))
             if found.line:
-                line = f"{line}, {group_words(context.look, found.line)}"
+                line = f"{line}, {group_words(look, found.line, rows)}"
             head = f"{self.entry_label(project, context.look, node)} against {line}"
             held = found.residuals
             if not held.count:

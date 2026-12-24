@@ -20,7 +20,13 @@ from pydantic import ValidationError
 
 from nanopnp.api.project.studies import Preflight, StudyValue, described
 from nanopnp.core.documents import load_yaml
-from nanopnp.core.errors import InvalidValueError, NanopnpError, Refusal, refusal_of
+from nanopnp.core.errors import (
+    InvalidValueError,
+    NanopnpError,
+    Refusal,
+    RuledValueError,
+    refusal_of,
+)
 from nanopnp.core.errors import listed as listed_words
 from nanopnp.core.paths import without_root
 from nanopnp.core.quantities import unit_of
@@ -41,6 +47,7 @@ from nanopnp.io.models import owner_of as kind_of
 from nanopnp.io.project import RUNS_FOLDER, STORE_FOLDER, SWEEPS_FOLDER, ItemKind
 from nanopnp.io.runs import RUN_RECORD_FILENAME, held_record, record_stamp
 from nanopnp.io.stamps import KEPT_RUNS, Stamped, stamp_of
+from nanopnp.io.variables import unit_symbol
 from nanopnp.pipeline.case import resolve
 from nanopnp.sweep.document import Axis, linked_files, load_sweep
 from nanopnp.sweep.estimate import Estimate, StageTimes, estimate
@@ -56,6 +63,7 @@ from nanopnp.sweep.generate import (
     rounded,
     sampled,
     steps,
+    with_unit,
 )
 from nanopnp.sweep.plan import (
     PLAN_FILENAME,
@@ -108,11 +116,13 @@ __all__ = [
     "axes",
     "axis_names",
     "axis_paths",
+    "axis_symbol",
     "case_rows",
     "charge_record",
     "check_points",
     "check_range",
     "check_unlinked",
+    "declared_unit",
     "default_of",
     "first_sample",
     "first_tool",
@@ -356,9 +366,15 @@ class AxisRow:
         origin = found.index(held) if held is not None and held in found else None
         return AxisRow(self.path, found, generate, None, origin)
 
-    def made(self, recipe: Recipe) -> AxisRow:
-        """Return the row with the values ``recipe`` makes; refuse a recipe that makes no axis."""
-        return self.given(steps(recipe), recipe)
+    def made(self, recipe: Recipe, unit: str) -> AxisRow:
+        """Return the row with the values ``recipe`` makes; refuse a recipe that makes no axis.
+
+        ``unit`` is the symbol of the unit the values are stored in.
+        """
+        try:
+            return self.given(steps(recipe, unit), recipe)
+        except RuledValueError as error:
+            raise InvalidValueError(str(error), case_paths=(self.path,), rule=error.rule) from None
 
     @property
     def form(self) -> AxisForm:
@@ -452,20 +468,44 @@ def path_symbol(path: str) -> str:
     return "" if unit is None else UNITS.get(unit, unit)
 
 
-def unit_at(look: Look, path: str) -> str:
-    """Return the unit the box of a case path shows its number in; empty for none."""
-    symbol = path_symbol(path)
+def declared_unit(model: StudyModel, path: str) -> str | None:
+    """Return the unit a variable declares, as its case writes it; None for any other path."""
+    if not path.startswith("variables."):
+        return None
+    case = model.case()
+    held = model.body().get("variables") if case is None else case.variables
+    entry = held.get(path.removeprefix("variables.")) if isinstance(held, Mapping) else None
+    return str((entry if isinstance(entry, Mapping) else {}).get("unit", "dimensionless"))
+
+
+def axis_symbol(model: StudyModel, path: str) -> str:
+    """Return the symbol of the unit an axis's numbers are stored in; empty for none.
+
+    A variable's is the one it declares, whatever its name ends in.
+    """
+    unit = declared_unit(model, path)
+    return path_symbol(path) if unit is None else unit_symbol(unit)
+
+
+def unit_at(look: Look, path: str, symbol: str | None = None) -> str:
+    """Return the unit the box of a case path shows its number in; empty for none.
+
+    ``symbol`` is the unit it is stored in, the path's own where None, here and below.
+    """
+    symbol = path_symbol(path) if symbol is None else symbol
     return symbol if keeps_unit(path) else look.unit(symbol)[0]
 
 
-def value_at_box(look: Look, path: str, value: object) -> object:
+def value_at_box(look: Look, path: str, value: object, symbol: str | None = None) -> object:
     """Return a case path's value as its box shows it, a number in the unit of :func:`unit_at`."""
-    return value if keeps_unit(path) else scaled(look, path_symbol(path), value)
+    if keeps_unit(path):
+        return value
+    return scaled(look, path_symbol(path) if symbol is None else symbol, value)
 
 
-def text_at(look: Look, path: str, value: object) -> str:
+def text_at(look: Look, path: str, value: object, symbol: str | None = None) -> str:
     """Return a case path's value in words as its box shows it, its unit left out."""
-    return text_of(value_at_box(look, path, value))
+    return text_of(value_at_box(look, path, value, symbol))
 
 
 def sets(body: Mapping[str, Any], path: str) -> bool:
@@ -588,13 +628,18 @@ def range_of(values: Sequence[Any]) -> Range:
     return Range(min=low, max=high)
 
 
-def check_range(given: Range) -> None:
-    """Refuse a range no sample can be drawn from, in words for its field."""
+def check_range(given: Range, path: str, unit: str) -> None:
+    """Refuse a range no sample can be drawn from, in words for its field.
+
+    ``unit`` is the symbol of the unit the values of ``path`` are stored in.
+    """
     if given.scale == "log" and given.min <= 0.0:
         raise InvalidValueError("A logarithmic range needs a minimum above 0.", rule=("FR-24",))
     if given.min >= given.max:
         raise InvalidValueError(
-            f"The minimum is {given.min:g} and the maximum {given.max:g}. Set minimum < maximum.",
+            f"The minimum is {with_unit(given.min, unit)} and the maximum "
+            f"{with_unit(given.max, unit)}. Set minimum < maximum.",
+            case_paths=(path,),
             rule=("FR-24",),
         )
 
@@ -1375,7 +1420,11 @@ def point_states(model: StudyModel, queue: Queue, total: int) -> list[str]:
 
 
 def point_rows(
-    found: Planned, states: Sequence[str], labels: Mapping[str, str], look: Look
+    model: StudyModel,
+    found: Planned,
+    states: Sequence[str],
+    labels: Mapping[str, str],
+    look: Look,
 ) -> tuple[tuple[str, ...], list[tuple[str, ...]]]:
     """Return the table of a sweep's points: its heads, and a row a point, its values in words.
 
@@ -1384,14 +1433,14 @@ def point_rows(
     points = found.points
     if not points:
         return (), []
-    names = list(points[0].assignments)
+    names = {name: axis_symbol(model, name) for name in points[0].assignments}
     built = found.forecast.points if found.forecast is not None else ()
     head = (
         "Point",
         *(
             f"{labels.get(name, name)} ({unit})" if unit else labels.get(name, name)
-            for name in names
-            for unit in (look.unit(path_symbol(name))[0],)
+            for name, symbol in names.items()
+            for unit in (look.unit(symbol)[0],)
         ),
         "Wave",
         "Start",
@@ -1402,8 +1451,8 @@ def point_rows(
         (
             str(point.index + 1),
             *(
-                text_of(scaled(look, path_symbol(name), point.assignments.get(name)))
-                for name in names
+                text_of(scaled(look, symbol, point.assignments.get(name)))
+                for name, symbol in names.items()
             ),
             str(point.wave + 1),
             "from scratch" if point.parent is None else f"from point {point.parent + 1}",

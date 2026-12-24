@@ -165,6 +165,8 @@ test("test_ver125_m_a_number_typed_alone_is_sent_with_the_unit_its_box_reads_it_
   expect(await sent("panes.count", "150")).toBe("150 mol/m^3");
   expect(await sent("panes.count", "0.15 M")).toBe("0.15 M");
   expect(await sent("panes.count", "1.5e2")).toBe("1.5e2 mol/m^3");
+  // One number's box holds no list: a decimal comma is refused as it was typed.
+  expect(await sent("panes.count", "0,15")).toBe("0,15");
   expect(await sent("panes.list", "150, 0.3 M")).toBe("150 mol/m^3, 0.3 M");
   expect(await sent("panes.list", "max(v, 2, 3)")).toBe("max(v, 2, 3)");
   expect(await sent("panes.list", "2 * v, 300")).toBe("2 * v, 300 mol/m^3");

@@ -1889,10 +1889,38 @@ def test_ver125_g_a_concentrations_floor_typed_under_si_is_held_as_typed(bench: 
         assert (box["value"], box["unit"]) == (pytest.approx(float(typed), rel=1e-12), unit)
 
 
+def test_ver125_g_an_analysis_maps_stale_range_gives_way_to_its_groups_own(bench: Bench) -> None:
+    # 0 to 0.2 typed in M and drawn over mol m\u207b\u00b3 colours the whole map as its high end.
+    results = bench.results()
+    group = next(g for g in results.plot_groups if g.id == "potential")
+    assert isinstance(group, MapGroup)
+    turned = group.model_copy(update={"quantity": "c_Na+_mol_m3", "range": (0.0, 400.0)})
+    write_results(
+        bench.project.root,
+        results.model_copy(
+            update={"plot_groups": [turned if g is group else g for g in results.plot_groups]}
+        ),
+    )
+    si = replace(bench.context(), look=Look(units="si"))
+
+    def ends(unit: str) -> tuple[float, float]:
+        typed = {"field.low": "0", "field.high": "0.2", "field.unit": unit}
+        bar = bench.side.map(si, "potential", **typed).head["bars"]["field"]
+        return bar["low"], bar["high"]
+
+    assert ends("M") == (0.0, 400.0)
+    # A range typed while the group drew a quantity with no unit is as stale.
+    assert ends("") == (0.0, 400.0)
+    assert ends("mol m\u207b\u00b3") == (0.0, 0.2)
+
+
 def test_ver125_g_a_sweeps_line_names_its_concentration_in_the_unit_shown() -> None:
-    line = "concentration_M=0.15, sign=2"
-    assert group_words(Look(), line) == "concentration 0.15 M, sign 2"
-    assert group_words(Look(units="si"), line) == "concentration 150 mol m\u207b\u00b3, sign 2"
+    line = "concentration_M=0.15, ph=7.4"
+    rows = [{"assignments": {"electrolyte.concentration_M": 0.15, "charge.ph": 7.4}}]
+    assert group_words(Look(), line, rows) == "concentration 0.15 M, pH 7.4"
+    assert group_words(Look(units="si"), line, rows) == (
+        "concentration 150 mol m\u207b\u00b3, pH 7.4"
+    )
 
 
 def test_ver125_h_a_floor_typed_with_a_unit_is_refused() -> None:

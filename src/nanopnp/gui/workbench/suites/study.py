@@ -73,10 +73,12 @@ from nanopnp.gui.web.study import (
     axes,
     axis_names,
     axis_paths,
+    axis_symbol,
     case_rows,
     check_points,
     check_range,
     check_unlinked,
+    declared_unit,
     default_of,
     first_tool,
     forget,
@@ -124,6 +126,7 @@ from nanopnp.gui.web.study import (
 from nanopnp.gui.web.tree import project_tree
 from nanopnp.gui.workbench import scenes
 from nanopnp.gui.workbench.forms import (
+    NUMBER,
     Action,
     Choice,
     FormField,
@@ -692,7 +695,7 @@ class StudySide:
                     topics=topics,
                 )
             states = point_states(model, queue, len(found.points))
-            head, rows = point_rows(found, states, axis_paths(model), context.look)
+            head, rows = point_rows(model, found, states, axis_paths(model), context.look)
         notes = [CHECKING] if found.checking else [FORECASTING] if found.forecasting else []
         if any(point.wave for point in found.points):
             notes.append(WAVE_NOTE)
@@ -1471,16 +1474,20 @@ class StudySide:
         row = found.rows[at]
         if found.mode == "sampled" or row.generate is not None:
             raise InvalidValueError("The row's values are made, not typed. Set it to Typed first.")
-        values = [parsed(part.strip()) for part in str(value or "").split(",") if part.strip()]
-        if not values:
+        parts = [part.strip() for part in str(value or "").split(",") if part.strip()]
+        if not parts:
             raise InvalidValueError("An axis takes one value or more, separated by commas.")
-        if not row.path.startswith(("variables.", "models.")):
-            # A part with its unit is no number to YAML: it is read in the path's own.
+        values = [parsed(part) for part in parts]
+        if row.path not in MODEL_PATHS:
+            # A part that is more than a number is read with its unit, in the one stored.
+            unit = declared_unit(model, row.path)
             values = [
-                _typed(row.path, each, context.look) if isinstance(each, str) else each
-                for each in values
+                _typed(row.path, part, context.look, unit)
+                if isinstance(each, str) or (is_number(each) and not NUMBER.fullmatch(part))
+                else each
+                for part, each in zip(parts, values, strict=True)
             ]
-            for each in values:
+            for each in values if unit is None else ():
                 _axis_value(row.path, each, context.look)
         self._write_row(context, model, found, at, row.given(values))
 
@@ -1492,7 +1499,11 @@ class StudySide:
         row = found.rows[at]
         if value == row.form:
             return
-        made = row.given(row.values) if value == "typed" else row.made(recipe_of(value, row.values))
+        made = (
+            row.given(row.values)
+            if value == "typed"
+            else row.made(recipe_of(value, row.values), axis_symbol(model, row.path))
+        )
         self._write_row(context, model, found, at, made)
 
     def _recipe(
@@ -1507,12 +1518,14 @@ class StudySide:
         if key == "zero":
             given: object = bool(value)
         else:
-            given = _whole(value) if key == "count" else _number(row.path, value, context.look)
+            unit = declared_unit(model, row.path)
+            given = (
+                _whole(value) if key == "count" else _number(row.path, value, context.look, unit)
+            )
             if key == "count":
                 check_points(_whole(value))
-        self._write_row(
-            context, model, found, at, row.made(row.generate.model_copy(update={key: given}))
-        )
+        recipe = row.generate.model_copy(update={key: given})
+        self._write_row(context, model, found, at, row.made(recipe, axis_symbol(model, row.path)))
 
     def _origin(self, context: Context, model: StudyModel, index: str, value: object) -> None:
         found = self._formed(model, "every")
@@ -1533,10 +1546,11 @@ class StudySide:
         key, _ = RANGE_KEYS[field]
         if key == "scale" and value not in SCALES:
             raise InvalidValueError("A range's scale is linear or logarithmic.")
-        given = value if key == "scale" else _number(row.path, value, context.look)
+        unit = declared_unit(model, row.path)
+        given = value if key == "scale" else _number(row.path, value, context.look, unit)
         assert row.range is not None
         changed = row.range.model_copy(update={key: given})
-        check_range(changed)
+        check_range(changed, row.path, axis_symbol(model, row.path))
         self._write_row(context, model, found, at, replace(row, range=changed))
 
     def _sample(self, context: Context, model: StudyModel, field: str, value: object) -> None:
@@ -1738,10 +1752,11 @@ def _boxed(value: object) -> str:
     return repr(value) if isinstance(value, float) else str(value)
 
 
-# A number typed at a row of the case path ``path``, with its unit or without.
-def _number(path: str, value: object, look: Look) -> float:
-    with_unit(path, value, look)
-    number = number_typed(value, path) if isinstance(value, str) else value
+# A number typed at a row of the case path ``path``, with its unit or without; ``unit`` is the one
+# a swept variable declares.
+def _number(path: str, value: object, look: Look, unit: str | None = None) -> float:
+    with_unit(path, value, look, None if unit is None else unit_symbol(unit))
+    number = number_typed(value, path, unit) if isinstance(value, str) else value
     if not isinstance(number, int | float) or isinstance(number, bool):
         raise InvalidValueError("Type a number.")
     if not math.isfinite(number):
@@ -1877,15 +1892,21 @@ def _words_at(path: str) -> tuple[str, ...] | None:
         return None
 
 
-def _typed(path: str, value: object, look: Look) -> object:
+def _typed(path: str, value: object, look: Look, unit: str | None = None) -> object:
     # A word of a choice stays a word: YAML would read none as nothing. A number typed with its
-    # unit is read in the field's; any other text is an expression, as `v` or `2 * v`.
+    # unit is read in the field's, or in ``unit``, a swept variable's; any other text is an
+    # expression, as `v` or `2 * v`.
+    symbol = path_symbol(path) if unit is None else unit_symbol(unit)
     if isinstance(value, str) and not _words_at(path):
         try:
-            return number_typed(value, path)
+            return number_typed(value, path, unit)
         except UnknownNameError:
-            return parsed(value)
-    with_unit(path, value, look)
+            found = parsed(value)
+            # YAML reads 1_000 as a number too, which the page sends with no unit after it.
+            if is_number(found) and unit_at(look, path, symbol) != symbol:
+                raise
+            return found
+    with_unit(path, value, look, symbol)
     return value
 
 
@@ -2201,7 +2222,8 @@ class _Form:
     # An axis's values with their unit, as "0.05, 0.15 M".
     def _listed_at(self, axis: Axis | AxisRow, values: object) -> str:
         look, path = self.context.look, str(axis.path)
-        return f"{text_at(look, path, values)} {unit_at(look, path)}".strip()
+        symbol = axis_symbol(self.model, path)
+        return f"{text_at(look, path, values, symbol)} {unit_at(look, path, symbol)}".strip()
 
     def _runs_note(self) -> FormNote:
         records = self.model.records()
@@ -2636,7 +2658,8 @@ class _Form:
         if mode == "sampled":
             fields = self._range_fields(index, row)
         elif mode == "stepped":
-            fields = [_values_field(index, row, f"Values of {label}")]
+            symbol = axis_symbol(self.model, row.path)
+            fields = [_values_field(index, row, f"Values of {label}", symbol)]
         else:
             fields = [
                 FormField(
@@ -2659,8 +2682,9 @@ class _Form:
         )
 
     def _steps_fields(self, index: int, row: AxisRow) -> list[FormField]:
+        symbol = axis_symbol(self.model, row.path)
         if row.generate is None:
-            made = [_values_field(index, row, "Values")]
+            made = [_values_field(index, row, "Values", symbol)]
         else:
             held = row.generate.model_dump()
             made = [
@@ -2671,14 +2695,14 @@ class _Form:
                     else label,
                     kind="toggle" if key == "zero" else "number",
                     value=held[key],
-                    unit=path_symbol(row.path) or None if key in UNITED else None,
+                    unit=symbol or None if key in UNITED else None,
                     keeps_unit=keeps_unit(row.path),
                 )
                 for name, (key, label) in RECIPE_KEYS.items()
                 if key in held
             ]
         said = [_boxed(value) for value in row.values]
-        shown = [value_at_box(self.context.look, row.path, value) for value in row.values]
+        shown = [value_at_box(self.context.look, row.path, value, symbol) for value in row.values]
         named = {each: typeset(_boxed(value)) for each, value in zip(said, shown, strict=True)}
         origin = FormField(
             id=f"{AXIS_ORIGIN}{index}",
@@ -2693,13 +2717,14 @@ class _Form:
 
     def _range_fields(self, index: int, row: AxisRow) -> list[FormField]:
         assert row.range is not None
+        symbol = axis_symbol(self.model, row.path)
         return [
             FormField(
                 id=f"{name}{index}",
                 label=label,
                 kind="choice" if key == "scale" else "number",
                 value=getattr(row.range, key),
-                unit=path_symbol(row.path) or None if key in UNITED else None,
+                unit=symbol or None if key in UNITED else None,
                 keeps_unit=keeps_unit(row.path),
                 choices=[Choice(value=word, label=title) for word, title in SCALES.items()]
                 if key == "scale"
@@ -2967,14 +2992,15 @@ def _values(axis: Axis) -> list[object]:
     return [point[str(axis.path)] for point in axis.points()]
 
 
-def _values_field(index: int, row: AxisRow, label: str) -> FormField:
+def _values_field(index: int, row: AxisRow, label: str, symbol: str) -> FormField:
     return FormField(
         id=f"{AXIS}{index}",
         label=label,
         kind="text",
         value=", ".join(_boxed(each) for each in row.values),
-        unit=path_symbol(row.path) or None,
+        unit=symbol or None,
         keeps_unit=keeps_unit(row.path),
+        lists=True,
         help="Values separated by commas.",
     )
 

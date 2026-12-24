@@ -17,6 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from nanopnp.core.documents import load_yaml
 from nanopnp.core.errors import RuledValueError, listed
+from nanopnp.core.quantities import unit_of
 
 __all__ = [
     "FIGURES",
@@ -27,10 +28,12 @@ __all__ = [
     "Sample",
     "Symmetric",
     "cell_value",
+    "named_unit",
     "points_from_csv",
     "rounded",
     "sampled",
     "steps",
+    "with_unit",
 ]
 
 FIGURES = 12
@@ -122,14 +125,30 @@ def _unmade(why: str) -> RuledValueError:
     return RuledValueError(why, rule=("FR-24",))
 
 
-def steps(recipe: Linear | Log | Symmetric) -> tuple[float, ...]:
-    """Return the values a recipe gives, in order; refuse one that gives no axis."""
+def named_unit(path: str) -> str:
+    """Return the symbol of the unit a case path names; empty for none, and for a variable."""
+    # A variable's unit is the one its case declares, whatever its name ends in.
+    unit = None if path.startswith("variables.") else unit_of(path)
+    return "" if unit is None else unit.symbol
+
+
+def with_unit(value: float, unit: str) -> str:
+    """Return a number with its unit beside it: a reader may show it in another."""
+    return f"{value:g} {unit}".rstrip()
+
+
+def steps(recipe: Linear | Log | Symmetric, unit: str = "") -> tuple[float, ...]:
+    """Return the values a recipe gives, in order; refuse one that gives no axis.
+
+    ``unit`` is the symbol of the values' unit, which a refusal states them with.
+    """
     if isinstance(recipe, Symmetric):
-        return _symmetric(recipe)
+        return _symmetric(recipe, unit)
     if recipe.count < 2:
         raise _unmade(f"The count of steps holds both ends. Set count >= 2. It is {recipe.count}.")
     if recipe.start == recipe.stop:
-        raise _unmade(f"The start and the stop are both {recipe.start:g}, so nothing varies.")
+        both = with_unit(recipe.start, unit)
+        raise _unmade(f"The start and the stop are both {both}, so nothing varies.")
     last = recipe.count - 1
     if isinstance(recipe, Linear):
         scale = max(abs(recipe.start), abs(recipe.stop))
@@ -140,16 +159,16 @@ def steps(recipe: Linear | Log | Symmetric) -> tuple[float, ...]:
     if recipe.start == 0.0 or recipe.stop == 0.0 or (recipe.start < 0.0) != (recipe.stop < 0.0):
         raise _unmade(
             "Logarithmic steps need two ends of one sign, neither 0. The ends are "
-            f"{recipe.start:g} and {recipe.stop:g}."
+            f"{with_unit(recipe.start, unit)} and {with_unit(recipe.stop, unit)}."
         )
     ratio = recipe.stop / recipe.start
     values = (recipe.start * ratio ** (step / last) for step in range(recipe.count))
     return tuple(rounded(value, value) for value in values)
 
 
-def _symmetric(recipe: Symmetric) -> tuple[float, ...]:
+def _symmetric(recipe: Symmetric, unit: str) -> tuple[float, ...]:
     if recipe.max <= 0.0:
-        raise _unmade(f"The largest step is {recipe.max:g}. Set max > 0.")
+        raise _unmade(f"The largest step is {with_unit(recipe.max, unit)}. Set max > 0.")
     if recipe.count < 1:
         raise _unmade(f"The count of steps on each side is {recipe.count}. Set count >= 1.")
     positive = tuple(
@@ -171,10 +190,11 @@ def sampled(sample: Sample) -> tuple[dict[str, float], ...]:
     if not sample.ranges:
         raise _unmade("The sample gives no range. Give one for each path that it varies.")
     for path, each in sample.ranges.items():
+        least, most = (with_unit(end, named_unit(path)) for end in (each.min, each.max))
         if each.min >= each.max:
-            raise _unmade(f"The range of {path} is {each.min:g} to {each.max:g}. Set min < max.")
+            raise _unmade(f"The range of {path} is {least} to {most}. Set min < max.")
         if each.scale == "log" and each.min <= 0.0:
-            raise _unmade(f"The logarithmic range of {path} starts at {each.min:g}. Set min > 0.")
+            raise _unmade(f"The logarithmic range of {path} starts at {least}. Set min > 0.")
     # By ``rng`` and never the older ``seed``, whose meaning SciPy 1.19 changes.
     rng = default_rng(sample.seed)
     size = len(sample.ranges)

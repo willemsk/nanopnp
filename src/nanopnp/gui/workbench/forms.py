@@ -25,6 +25,8 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.gui.workbench.interface import Look
 
 __all__ = [
+    "NUMBER",
+    "READS",
     "Action",
     "Choice",
     "FormField",
@@ -83,6 +85,9 @@ class FormField(_Part):
         sets it.
     keeps_unit
         Whether the box shows ``unit`` under every *Units* setting. It is not served.
+    lists
+        Whether a text holds a list of values, each number of which is in ``unit``: any other text
+        is shown as written under every *Units* setting. It is not served.
     changed
         ``value`` where it is away from its default, ``override`` where it overrides a model's.
     refusal, tone
@@ -129,6 +134,7 @@ class FormField(_Part):
     unit: str | None = None
     reads: str | None = None
     keeps_unit: bool = Field(default=False, exclude=True)
+    lists: bool = Field(default=False, exclude=True)
     choices: list[Choice] | None = None
     default: Value | None = None
     changed: Literal["value", "override"] | None = None
@@ -356,7 +362,9 @@ def _field_in(field: FormField, look: Look) -> FormField:
             return [look.converted(each, symbol) for each in numbers] if numbers else value
         if isinstance(value, bool) or value is None:
             return value
-        return _listed_in(value, symbol, look) if isinstance(value, str) else number(value)
+        if isinstance(value, str):
+            return _listed_in(value, symbol, look) if field.lists else value
+        return number(value)
 
     def number(value: float | None) -> float | None:
         return None if value is None else look.converted(value, symbol)
