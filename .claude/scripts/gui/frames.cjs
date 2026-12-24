@@ -29,7 +29,8 @@
 //
 // With `--states <resolved states.json>` in place of <url> (render_workbench.py --frames), the marks
 // are measured on the shared views over the file's `measures` and `views` (WP8.05): C1 from the map's
-// open command, on a fresh page each, to the frame after its first draw that lists the file's layers;
+// open command, on a fresh page each, to the frame after its first draw that lists the file's layers, refused
+// where those layers are drawn before the command;
 // C2 the same drag and wheel on that map, a step changed when the map's camera differs; K7 the cut
 // typed in the map's form, its plot beside it, from the Enter to the frame after the plot's next draw;
 // P2 the outline map's first vertex dragged, its square within 1 px of the pointer, or, where the
@@ -396,6 +397,12 @@ async function viewsC1(browser, spec, pages, errors) {
   const times = [];
   for (let k = 0; k < pages; k++) {
     const { context, page } = await viewsPage(browser, spec, errors);
+    // A layout kept from the page before may have drawn these layers already, and the press would then time nothing.
+    const already = (await state(page)).probes[id];
+    if ((already?.frames || 0) >= 1 && layersOf(spec).every((l) => (already.layers || []).includes(l))) {
+      await context.close();
+      throw new Error(`frames: the map is drawn before it is opened, on page ${k + 1}: ${id}`);
+    }
     // A served map's row is pressed in the page, so that the time runs from the press itself.
     const ms = await page.evaluate(
       ([command, row, id, layers, limit, frameAfterText]) => {

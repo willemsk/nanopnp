@@ -466,8 +466,10 @@
   "measures": {
     "server": "fixture",
     "steps": [
-      {"execute": "workspace:reset-layout", "args": {"asked": true}},
       {"execute": "app:suite-analysis"},
+      {"wait": 500},
+      {"execute": "workspace:reset-layout", "args": {"asked": true}},
+      {"wait": 500},
       {"execute": "gallery:clear"}
     ],
     "open": {"map": "gallery:mesh"},

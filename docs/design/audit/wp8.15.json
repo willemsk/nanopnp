@@ -1,6 +1,12 @@
 {
-  "about": "WP8.15's speeds, at 1440 x 900 in Playwright's Chromium 159.0.8154.112 on SwiftShader, four cores. `before` was measured on 23 December 2026 at item 2, before any change to the server or the page, by render_workbench.py --frames <out> --states <file> --json: continuum with --measures fine --marks cold,control,c1,c2,bytes (Mesh of the project fine, 108,052 triangles), meso with --marks cold,c1,c2,p2,redraw,bytes (the project pore) and analysis with --marks cold,c1,c2,bytes (the project solved), and study with --measures big --marks big (the project big, built in about 17 minutes and measured in about 43; Points drew nothing within its 5 minutes, so it has no open). The head of frames.cjs gives each mark's protocol and its lines. bytes: what each step reads, and again_bytes, the bytes of the arrays the page already held (criterion 16; a step meets it at 0, a probe's also with no read of the scene). redraw: Charge map's probe clicked, to the map's next draw, whole to its last, beside to the molecule's next (reported in software). cold: the first draw on a freshly started server, with the three slowest reads; big: the big project's screens. Both are reported and gate nothing (RUL-8.15-1). continuum/region, among a step's reads, is Region's own map, open in the tab beside Mesh. `after` was measured on 24 December 2026, after items 3 to 6g and before the drawing's (part 2): the three small projects with --marks cold,c1,bytes (meso with redraw too), big with --pages 3, its project map anew with --pages 2 after a write's looks took their turn. Item 12 measures every mark again. `after.study.big`'s `map` and `points` were measured again on 24 December 2026 at item 6h: `points.filled_ms` is the time from a click or a typed seed until what each point builds is drawn too, twice, by a script that is not kept, and the first seven changes of `map` were made while the plan of a restored `Points` was worked out beside them (median 1,226 ms, and 726 ms of the thirteen after). `after.study.kit` is kit.cjs over the two states that item 6h adds, by render_workbench.py --kit <out> --states study.states.json --state-ids sweep-waiting,sweep-known --only k1,k2,cut. `contexts` is item 10's count of the WebGL 2 contexts one page may hold: 24 canvases each given one, 50 ms apart, in headless Chrome, with SwiftShader and without; the browser took the oldest away for each past `most`, and gave none back within 3 s, nor within 3 s of four others being let go.",
-  "contexts": {"browser": "Chromium 159.0.8154.112", "made": 24, "most": 16, "taken": 8, "given_back": 0},
+  "about": "WP8.15's speeds, at 1440 x 900 in Playwright's Chromium 159.0.8154.112 on SwiftShader, four cores. `before` was measured on 23 December 2026 at item 2, before any change to the server or the page, by render_workbench.py --frames <out> --states <file> --json: continuum with --measures fine --marks cold,control,c1,c2,bytes (Mesh of the project fine, 108,052 triangles), meso with --marks cold,c1,c2,p2,redraw,bytes (the project pore) and analysis with --marks cold,c1,c2,bytes (the project solved), and study with --measures big --marks big (the project big, built in about 17 minutes and measured in about 43; Points drew nothing within its 5 minutes, so it has no open). The head of frames.cjs gives each mark's protocol and its lines. bytes: what each step reads, and again_bytes, the bytes of the arrays the page already held (criterion 16; a step meets it at 0, a probe's also with no read of the scene). redraw: Charge map's probe clicked, to the map's next draw, whole to its last, beside to the molecule's next (reported in software). cold: the first draw on a freshly started server, with the three slowest reads; big: the big project's screens. Both are reported and gate nothing (RUL-8.15-1). continuum/region, among a step's reads, is Region's own map, open in the tab beside Mesh. `after` was measured on 24 December 2026 at item 12, whole, on the package's page (c17437237 with this item's scripts), one file after another on an idle machine, by the same commands: views (gallery/views.states.json, c1,c2,k7,p2), physics (c1,c2) and region (continuum.states.json's own measures, c1,c2,p2) on the trial's fixture, 109,694 triangles, the shared views' map 438,776; continuum, meso and analysis as before, each with every one of its marks; and p1 and p3 by render_workbench.py --kit <out> --states <file> --only p1,p3. `faults_fixed` holds two faults of the scripts, mended before these figures. Meso's C1 is Charge map drawn in the map view that Density has open, as before. `redraw` in software: 7 clicks of the 20 wait for the molecule beside it, whose frame takes SwiftShader 255 ms, drawn five times as Mol* refines its picture (its temporal multisampling); with that refinement switched off in the built page alone, the slow clicks took 415 ms in place of 1,190, so the time is the software renderer's and the card's run gates it. `after.study.big`'s `map` and `points` were measured again on 24 December 2026 at item 6h: `points.filled_ms` is the time from a click or a typed seed until what each point builds is drawn too, twice, by a script that is not kept, and the first seven changes of `map` were made while the plan of a restored `Points` was worked out beside them (median 1,226 ms, and 726 ms of the thirteen after). `after.study.kit` is kit.cjs over the two states that item 6h adds, by render_workbench.py --kit <out> --states study.states.json --state-ids sweep-waiting,sweep-known --only k1,k2,cut. `contexts` is item 10's count of the WebGL 2 contexts one page may hold: 24 canvases each given one, 50 ms apart, in headless Chrome, with SwiftShader and without; the browser took the oldest away for each past `most`, and gave none back within 3 s, nor within 3 s of four others being let go.",
+  "contexts": {
+    "browser": "Chromium 159.0.8154.112",
+    "made": 24,
+    "most": 16,
+    "taken": 8,
+    "given_back": 0
+  },
   "before": {
     "continuum": {
       "c1": {
@@ -686,26 +692,235 @@
     }
   },
   "after": {
+    "views": {
+      "c1": {
+        "pages_ms": [
+          1017.7,
+          916.4,
+          912.5,
+          901.4,
+          902.8
+        ],
+        "triangles": 438776,
+        "met": true
+      },
+      "c2": {
+        "drew": true,
+        "line_ms": 100,
+        "unchanged": 0,
+        "count": 94,
+        "median_ms": 30,
+        "p95_ms": 47.2,
+        "met": true,
+        "drag": {
+          "count": 57,
+          "median_ms": 29.8,
+          "p95_ms": 30.2,
+          "met": true
+        },
+        "zoom": {
+          "count": 37,
+          "median_ms": 47,
+          "p95_ms": 47.4,
+          "met": true
+        }
+      },
+      "k7": {
+        "typed": 23,
+        "lost": 0,
+        "cut_after": [
+          {
+            "id": "c1",
+            "axis": "r",
+            "at_nm": 1.45
+          }
+        ],
+        "count": 20,
+        "median_ms": 80.4,
+        "p95_ms": 82.5,
+        "met": true
+      },
+      "p2": {
+        "steps": 30,
+        "vertex": 0,
+        "missed": 0,
+        "at_after": [
+          9.11,
+          -7.87
+        ],
+        "count": 27,
+        "median_ms": 30.7,
+        "p95_ms": 31,
+        "met": true
+      },
+      "page_errors": 0,
+      "p1": {
+        "drew": true,
+        "split": true,
+        "moved": true,
+        "mounts": 1,
+        "builds": 1,
+        "canvases": 1,
+        "sameCanvas": true,
+        "contextLost": false,
+        "drawsHidden": 27,
+        "drawsShown": 37,
+        "hidden": true,
+        "met": true
+      },
+      "p3": {
+        "drew": true,
+        "split": true,
+        "moved": true,
+        "mounts": 1,
+        "sameCanvas": true,
+        "contextLost": false,
+        "framesHidden": 6,
+        "framesShown": 8,
+        "webglContexts": {
+          "made": 2,
+          "live": 1,
+          "madeAtFirst": 2
+        },
+        "met": true
+      }
+    },
+    "physics": {
+      "c1": {
+        "pages_ms": [
+          1867.2,
+          549.7,
+          566.9,
+          561.4,
+          548.7
+        ],
+        "triangles": 109694,
+        "met": true
+      },
+      "c2": {
+        "drew": true,
+        "line_ms": 100,
+        "unchanged": 0,
+        "count": 94,
+        "median_ms": 30.1,
+        "p95_ms": 47.3,
+        "met": true,
+        "drag": {
+          "count": 57,
+          "median_ms": 29.8,
+          "p95_ms": 30.3,
+          "met": true
+        },
+        "zoom": {
+          "count": 37,
+          "median_ms": 47.1,
+          "p95_ms": 47.5,
+          "met": true
+        }
+      },
+      "page_errors": 0
+    },
+    "region": {
+      "c1": {
+        "pages_ms": [
+          1828.3,
+          553.9,
+          550.8,
+          558.5,
+          561.5
+        ],
+        "triangles": 109694,
+        "met": true
+      },
+      "c2": {
+        "drew": true,
+        "line_ms": 100,
+        "unchanged": 0,
+        "count": 94,
+        "median_ms": 29.6,
+        "p95_ms": 46.9,
+        "met": true,
+        "drag": {
+          "count": 57,
+          "median_ms": 29.3,
+          "p95_ms": 29.7,
+          "met": true
+        },
+        "zoom": {
+          "count": 37,
+          "median_ms": 46.5,
+          "p95_ms": 47,
+          "met": true
+        }
+      },
+      "p2": {
+        "handle": "thickness:cis",
+        "steps": 30,
+        "missed": 0,
+        "at_after": 2.77,
+        "count": 27,
+        "median_ms": 30.4,
+        "p95_ms": 30.6,
+        "met": true
+      },
+      "page_errors": 0
+    },
     "continuum": {
       "c1": {
         "pages_ms": [
-          679.1,
-          658.1,
-          669.9,
-          661.4,
-          646.4
+          646.3,
+          688,
+          664.3,
+          677,
+          654.1
         ],
         "triangles": 108052,
         "met": true
       },
+      "c2": {
+        "drew": true,
+        "line_ms": 100,
+        "unchanged": 0,
+        "count": 94,
+        "median_ms": 29.9,
+        "p95_ms": 47.4,
+        "met": true,
+        "drag": {
+          "count": 57,
+          "median_ms": 29.7,
+          "p95_ms": 30.2,
+          "met": true
+        },
+        "zoom": {
+          "count": 37,
+          "median_ms": 47,
+          "p95_ms": 47.5,
+          "met": true
+        }
+      },
+      "control": {
+        "line_ms": 33,
+        "drag": {
+          "count": 57,
+          "median_ms": 30.3,
+          "p95_ms": 30.6,
+          "met": true
+        },
+        "zoom": {
+          "count": 37,
+          "median_ms": 32.1,
+          "p95_ms": 32.3,
+          "met": true
+        }
+      },
       "bytes": {
         "triangles": 108052,
         "scene": "continuum/mesh",
-        "scene_bytes": 2243496,
+        "scene_bytes": 2243504,
         "steps": [
           {
             "id": "probe",
-            "bytes": 1151,
+            "bytes": 1159,
             "again_bytes": 0,
             "scene_reads": 0,
             "met": true,
@@ -713,7 +928,7 @@
           },
           {
             "id": "probe-moved",
-            "bytes": 1152,
+            "bytes": 1160,
             "again_bytes": 0,
             "scene_reads": 0,
             "met": true,
@@ -721,7 +936,7 @@
           },
           {
             "id": "part",
-            "bytes": 34334,
+            "bytes": 34812,
             "again_bytes": 0,
             "scene_reads": 1,
             "met": true,
@@ -732,7 +947,7 @@
           },
           {
             "id": "band",
-            "bytes": 34549,
+            "bytes": 35027,
             "again_bytes": 0,
             "scene_reads": 1,
             "met": true,
@@ -743,7 +958,7 @@
           },
           {
             "id": "clear",
-            "bytes": 1053,
+            "bytes": 1061,
             "again_bytes": 0,
             "scene_reads": 0,
             "met": true,
@@ -754,95 +969,130 @@
       },
       "cold": {
         "start": {
-          "ready_ms": 531,
-          "settled_ms": 924,
+          "ready_ms": 536,
+          "settled_ms": 904,
           "slowest_reads_ms": [
             [
               "study/map",
-              459
+              453
             ],
             [
               "study/case",
-              363
+              368
             ],
             [
-              "frame/glossary",
-              35
+              "frame/changes",
+              36
             ]
           ]
         },
         "views": {
           "mesh": {
             "drawn_ms": {
-              "mesh": 1533.3,
-              "quality": 1627.7
+              "mesh": 1528.2,
+              "quality": 1617.8
             },
             "slowest_reads_ms": [
               [
-                "continuum/region",
-                1002
-              ],
-              [
                 "continuum/mesh",
-                982
+                986
               ],
               [
                 "continuum/quality",
-                596
+                592
+              ],
+              [
+                "continuum/marks",
+                563
               ]
             ]
           },
           "region": {
             "drawn_ms": {
-              "region": 270.7
+              "region": 263.6
             },
             "slowest_reads_ms": [
               [
                 "continuum/mesh",
-                159
+                160
               ],
               [
                 "continuum/marks",
-                20
+                22
               ],
               [
-                "continuum/region",
-                17
+                "continuum/quality",
+                15
               ]
             ]
           },
           "exposed": {
             "drawn_ms": {
-              "exposed": 114.6
+              "exposed": 112.3
             },
             "slowest_reads_ms": [
-              [
-                "continuum/region",
-                42
-              ],
               [
                 "continuum/mesh",
                 38
               ],
               [
+                "continuum/region",
+                35
+              ],
+              [
                 "continuum/quality",
-                23
+                16
               ]
             ]
           }
         }
-      }
+      },
+      "page_errors": 0
     },
     "meso": {
       "c1": {
         "pages_ms": [
-          790.4,
-          663.3,
-          706.6,
-          668.1,
-          792.1
+          472.6,
+          479.1,
+          500.6,
+          503.3,
+          522.4
         ],
         "triangles": 0,
+        "met": true
+      },
+      "c2": {
+        "drew": true,
+        "line_ms": 100,
+        "unchanged": 0,
+        "count": 94,
+        "median_ms": 29.8,
+        "p95_ms": 47.1,
+        "met": true,
+        "drag": {
+          "count": 57,
+          "median_ms": 29.5,
+          "p95_ms": 30.1,
+          "met": true
+        },
+        "zoom": {
+          "count": 37,
+          "median_ms": 46.8,
+          "p95_ms": 47.4,
+          "met": true
+        }
+      },
+      "p2": {
+        "steps": 30,
+        "vertex": 62,
+        "missed": 0,
+        "at_after": [
+          8.36,
+          4.82
+        ],
+        "count": 27,
+        "median_ms": 30.3,
+        "p95_ms": 30.9,
         "met": true
       },
       "redraw": {
@@ -850,20 +1100,20 @@
         "lost": 0,
         "line_ms": 200,
         "count": 20,
-        "median_ms": 294.7,
-        "p95_ms": 1344.8,
+        "median_ms": 104.6,
+        "p95_ms": 1184,
         "met": false,
         "whole": {
           "count": 20,
-          "median_ms": 597.2,
-          "p95_ms": 1470.1,
+          "median_ms": 1182,
+          "p95_ms": 1308.9,
           "met": false
         },
         "beside": {
           "view": "views:molecule?item=continuum%2Fpore&model=pore&source=meso%2Fscene&title=Structure%2C%20pore",
           "count": 20,
-          "median_ms": 570.9,
-          "p95_ms": 600.5,
+          "median_ms": 391.5,
+          "p95_ms": 440.8,
           "met": false
         }
       },
@@ -874,7 +1124,7 @@
         "steps": [
           {
             "id": "pick",
-            "bytes": 25834,
+            "bytes": 25887,
             "again_bytes": 0,
             "scene_reads": 1,
             "met": true,
@@ -884,7 +1134,7 @@
           },
           {
             "id": "probe",
-            "bytes": 22277,
+            "bytes": 22330,
             "again_bytes": 0,
             "scene_reads": 1,
             "met": true,
@@ -897,108 +1147,164 @@
       },
       "cold": {
         "start": {
-          "ready_ms": 911,
-          "settled_ms": 935,
+          "ready_ms": 849,
+          "settled_ms": 872,
           "slowest_reads_ms": [
             [
               "continuum/states",
-              461
+              472
             ],
             [
               "meso/states",
-              445
+              413
             ],
             [
               "continuum/states",
-              434
+              401
             ]
           ]
         },
         "views": {
           "density": {
             "drawn_ms": {
-              "structure": 3310,
-              "map": 1087.3,
-              "residues": 159.7
+              "structure": 3107.8,
+              "map": 979.6,
+              "residues": 157.8
             },
             "slowest_reads_ms": [
               [
                 "meso/map",
-                683
+                666
               ],
               [
                 "meso/scene",
-                393
+                389
               ],
               [
                 "meso/file",
-                280
+                275
               ]
             ]
           },
           "outline": {
             "drawn_ms": {
-              "map": 740.8,
-              "residues": 190.3
+              "map": 638.5,
+              "residues": 200.1
             },
             "slowest_reads_ms": [
               [
                 "meso/file",
-                273
+                286
               ],
               [
                 "meso/file",
-                268
+                276
               ],
               [
-                "meso/pane",
-                239
+                "meso/states",
+                128
               ]
             ]
           },
           "charge": {
             "drawn_ms": {
-              "map": 1036.7,
-              "residues": 331.4
+              "map": 769.1,
+              "residues": 579
             },
             "slowest_reads_ms": [
               [
                 "meso/file",
-                285
+                279
               ],
               [
                 "meso/file",
-                282
+                262
               ],
               [
-                "meso/vertices",
-                246
+                "meso/pane",
+                214
               ]
             ]
           }
         }
+      },
+      "page_errors": 0,
+      "p1": {
+        "drew": true,
+        "order": "moved, hidden, shown, split",
+        "split": true,
+        "moved": true,
+        "mounts": 1,
+        "builds": 1,
+        "canvases": 1,
+        "sameCanvas": true,
+        "contextLost": false,
+        "drawsHidden": 34,
+        "drawsShown": 43,
+        "hidden": true,
+        "tableFirstDrawMs": 967,
+        "met": true
       }
+    },
+    "molecular": {
+      "p1": {
+        "drew": true,
+        "split": true,
+        "moved": true,
+        "mounts": 1,
+        "builds": 1,
+        "canvases": 1,
+        "sameCanvas": true,
+        "contextLost": false,
+        "drawsHidden": 34,
+        "drawsShown": 44,
+        "hidden": true,
+        "tableFirstDrawMs": 3110,
+        "met": true
+      },
+      "page_errors": 0
     },
     "analysis": {
       "c1": {
         "pages_ms": [
-          267.9,
-          329.8,
-          248.2,
-          332,
-          245.9
+          269.2,
+          335.4,
+          242.6,
+          338.4,
+          239.5
         ],
         "triangles": 4188,
         "met": true
       },
+      "c2": {
+        "drew": true,
+        "line_ms": 100,
+        "unchanged": 0,
+        "count": 94,
+        "median_ms": 46.2,
+        "p95_ms": 61.7,
+        "met": true,
+        "drag": {
+          "count": 57,
+          "median_ms": 46,
+          "p95_ms": 46.5,
+          "met": true
+        },
+        "zoom": {
+          "count": 37,
+          "median_ms": 47,
+          "p95_ms": 63.6,
+          "met": true
+        }
+      },
       "bytes": {
         "triangles": 4188,
         "scene": "analysis/map",
-        "scene_bytes": 109648,
+        "scene_bytes": 109656,
         "steps": [
           {
             "id": "cut",
-            "bytes": 35536,
+            "bytes": 35480,
             "again_bytes": 0,
             "scene_reads": 1,
             "met": true,
@@ -1008,7 +1314,7 @@
           },
           {
             "id": "cut-typed",
-            "bytes": 35535,
+            "bytes": 35479,
             "again_bytes": 0,
             "scene_reads": 1,
             "met": true,
@@ -1021,51 +1327,51 @@
       },
       "cold": {
         "start": {
-          "ready_ms": 954,
-          "settled_ms": 1117,
+          "ready_ms": 950,
+          "settled_ms": 1115,
           "slowest_reads_ms": [
             [
               "analysis/tree",
-              420
+              409
             ],
             [
               "meso/tools",
-              402
+              396
             ],
             [
               "continuum/states",
-              398
+              390
             ]
           ]
         },
         "views": {
           "map": {
             "drawn_ms": {
-              "map": 406
+              "map": 396.2
             },
             "slowest_reads_ms": [
               [
                 "analysis/map",
-                22
+                23
               ],
               [
                 "analysis/pane",
-                13
+                11
               ],
               [
                 "analysis/marks",
-                7
+                4
               ]
             ]
           },
           "line": {
             "drawn_ms": {
-              "line": 718.5
+              "line": 695.2
             },
             "slowest_reads_ms": [
               [
                 "analysis/line",
-                40
+                25
               ],
               [
                 "analysis/pane",
@@ -1075,27 +1381,27 @@
           },
           "global": {
             "drawn_ms": {
-              "global": 209.5
+              "global": 210.3
             },
             "slowest_reads_ms": [
               [
                 "analysis/pane",
-                11
+                10
               ],
               [
                 "analysis/global",
-                9
+                10
               ]
             ]
           },
           "comparison": {
             "drawn_ms": {
-              "group=tube-bias": 2742.2
+              "group=tube-bias": 1770.5
             },
             "slowest_reads_ms": [
               [
                 "analysis/difference",
-                1492
+                1434
               ],
               [
                 "analysis/pane",
@@ -1103,30 +1409,49 @@
               ],
               [
                 "analysis/difference_marks",
-                4
+                3
               ]
             ]
           },
           "revolved": {
             "drawn_ms": {
-              "group=shown-3d-1-map-1": 2367.8
+              "group=shown-3d-1-map-1": 1736.3
             },
             "slowest_reads_ms": [
               [
-                "frame/project",
-                1343
+                "analysis/tree",
+                1384
+              ],
+              [
+                "analysis/difference",
+                1382
               ],
               [
                 "frame/history",
-                1313
-              ],
-              [
-                "analysis/tree",
-                1313
+                1382
               ]
             ]
           }
         }
+      },
+      "page_errors": 0,
+      "p3": {
+        "drew": true,
+        "order": "split, moved, hidden, shown",
+        "split": true,
+        "moved": true,
+        "mounts": 1,
+        "sameCanvas": true,
+        "contextLost": false,
+        "hidden": true,
+        "framesHidden": 7,
+        "framesShown": 9,
+        "webglContexts": {
+          "made": 2,
+          "live": 2,
+          "madeAtFirst": 2
+        },
+        "met": true
       }
     },
     "study": {
@@ -1389,5 +1714,19 @@
         }
       }
     }
-  }
+  },
+  "faults_fixed": [
+    {
+      "mark": "C1",
+      "where": "physics.states.json, continuum.states.json (its own measures), gallery/views.states.json",
+      "fault": "The layout was reset before Analysis was shown, whose kept layout held the map of the page before, so pages 2 to 5 timed an open view: 9.7 to 11.4 ms on 109,694 triangles.",
+      "fix": "The suite is shown first and then reset, and C1 refuses a map whose layers are drawn before the press. Pages 2 to 5 now take 549 to 567 ms."
+    },
+    {
+      "mark": "P3",
+      "where": "kit.cjs, on the shared views after P1",
+      "fault": "The mark asked for one WebGL context a page and counted the molecule that a restored layout had made: 2 made, met false.",
+      "fix": "It asks that no context is made after the view's first draw, as Analysis's P3 does, and that one is live: 2 made, 2 at the first draw, 1 live."
+    }
+  ]
 }
