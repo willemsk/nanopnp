@@ -8,8 +8,9 @@
 #   gate.sh        hook mode, payload on stdin. On a `git commit`: uv lock --check, the
 #                  scan for secrets, ruff check, ruff format --check and the records' check
 #                  (these four prose-only too) and mypy, and no test: every test waits for `run`
-#                  (section 7.6). On a `git push`: runs nothing and goes through only when
-#                  the stamp names the pushed tree with `push`, the pass of `gate.sh run`.
+#                  (section 7.6). On a `git push`: goes through only when the stamp names the
+#                  pushed tree with `push`, the pass of `gate.sh run`, and the scan for secrets
+#                  passes the pushed commits, which a tree does not show; it runs nothing else.
 #                  Text that only names a push, in a commit message or a pull request
 #                  body, is no push.
 #   gate.sh run    the push gate: a scan for secrets of each commit since main, which runs even
@@ -26,7 +27,7 @@
 #   gate.sh check-push
 #                  git's pre-push hook (.githooks/pre-push), for pushes no agent hook sees: reads
 #                  git's ref lines on stdin and refuses, exit 1, a branch whose tree lacks the
-#                  `push` stamp. Tags and deletions go through.
+#                  `push` stamp or whose commits hold a secret. Tags and deletions go through.
 #
 # A refusal in hook mode is the reason on stderr and one JSON object on stdout carrying the deny
 # as `hookSpecificOutput` and top-level, with exit 0; exit 2 if it cannot be printed
@@ -75,6 +76,22 @@ refuse() {
     exit 0
 }
 
+# The scan for secrets, with its arguments: the script of the tree judged or, where its branch is
+# older than the script, the one beside this hook.
+gate_home=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." 2>/dev/null && pwd)
+scan_secrets() {
+    local script
+    script=$(git rev-parse --show-toplevel)/.github/scripts/secret_scan.sh
+    [[ -x $script ]] || script=$gate_home/.github/scripts/secret_scan.sh
+    "$script" "$@" 2>&1
+}
+
+# The commits up to $1 that `main` does not hold, or all of them with no origin/main fetched.
+own_commits() {
+    git rev-parse -q --verify origin/main >/dev/null 2>&1 && printf 'origin/main..%s' "$1" ||
+        printf '%s' "$1"
+}
+
 # Whether the stamp file $1 names the tree $2 with the selection $3.
 has_stamp() {
     [[ -n $2 && -f $1 ]] &&
@@ -93,6 +110,11 @@ if [[ $mode == check-push ]]; then
         if ! has_stamp "$stamp_path" "$tree" push; then
             printf '%s\n' "The push was not made: no passing push gate for ${local_ref}${tree:+ (tree ${tree:0:12})}." \
                 "Run .claude/hooks/gate.sh run, then push. --no-verify skips this." >&2
+            exit 1
+        fi
+        if ! found=$(scan_secrets commits "$(own_commits "$local_sha")" </dev/null); then
+            printf '%s\n' "The push was not made: the scan for secrets failed on the commits of ${local_ref}." \
+                "" "$found" >&2
             exit 1
         fi
     done
@@ -188,7 +210,7 @@ if [[ $mode == hook ]]; then
     # sends is stamped `push`, and the refusal otherwise.
     push_verdict() {
         local args token tokens=() positional=() expect=false all=false tags=false deleting=false
-        local root stamp_path refspec src dst rev tree what revs=()
+        local root stamp_path refspec src dst rev tree what found revs=()
         root=$(git rev-parse --show-toplevel 2>/dev/null) || return 0
         [[ -f $root/pyproject.toml && -d $root/src/nanopnp ]] || return 0
         # Quotes are dropped, not the quoted text: a push carries no message, and a
@@ -248,6 +270,10 @@ push gate passes one tree. Push the branch by name. --no-verify skips this."
                 [[ $rev != HEAD ]] && what="the tree of $rev"
                 printf '%s' "The push was not made: no passing push gate for ${what}${tree:+ (${tree:0:12})}. Run
 .claude/hooks/gate.sh run (in the background), then push. --no-verify skips this."
+                return 0
+            fi
+            if ! found=$(scan_secrets commits "$(own_commits "$(git rev-parse "$rev^{commit}")")"); then
+                printf '%s\n\n%s' "The push was not made: the scan for secrets failed on the commits of $rev." "$found"
                 return 0
             fi
         done
@@ -313,8 +339,8 @@ AWK
         scan=$(printf '%s' "$command" | awk "$mask_awk") || scan=$command
     fi
 
-    # The push guard (WP43 D7, J3). It runs no `uv` and no test: it reads the
-    # stamp `gate.sh run` writes on a pass. Each push in the command is judged
+    # The push guard (WP43 D7, J3). It runs no test: it reads the stamp
+    # `gate.sh run` writes on a pass, and scans the commits for secrets. Each push in the command is judged
     # in the directory it runs in.
     rest=$command
     pushes=0
@@ -443,14 +469,19 @@ stamp() {
     mv "$stamp_file.$$" "$stamp_file"
 }
 
+# What the tree does not show, so before its stamp is read: the commits a push would send, and in
+# hook mode a staged version that a later, unstaged edit hides.
 if [[ $mode == run ]]; then
-    own=HEAD
-    git rev-parse -q --verify origin/main >/dev/null 2>&1 && own=origin/main..HEAD
-    if ! .github/scripts/secret_scan.sh commits "$own"; then
+    if ! found=$(scan_secrets commits "$(own_commits HEAD)"); then
         log "failed"
-        printf '%s\n' "The gate failed at \`secrets\`, on the commits of $own." >&2
+        printf '%s\n\n%s\n' "The gate failed at \`secrets\`, on the branch's commits." "$found" >&2
         exit 1
     fi
+elif ! found=$(scan_secrets staged); then
+    log "failed"
+    refuse "The commit was not made: the gate failed at \`secrets\`, on the staged change.
+
+$found"
 fi
 
 if [[ -n $state ]] && { stamped "$state" push || { [[ $mode == hook ]] && stamped "$state" development; }; }; then
@@ -561,8 +592,6 @@ Last 40 lines:
 
 $(printf '%s' "$output" | tail -40)"
     fi
-    # Nothing to bypass: the commit would hold the secret, and the message says what to do.
-    [[ $name == secrets ]] && bypass=""
     local remedy=""
     if [[ $output == *"NANOPNP_REQUIRE_GMSH=1 and gmsh does not import"* ]]; then
         remedy="
@@ -587,8 +616,10 @@ $(printf '%s' "$output" | tail -40)${remedy}"
 # The lock first: under UV_LOCKED a stale lock would otherwise surface as a
 # confusing failure of whichever `uv run` stage came first.
 $docs_only || check "uv lock --check" uv lock --check
-# Before ruff, whose report quotes the line it is about.
-check "secrets"             .github/scripts/secret_scan.sh tree "$state"
+# Before ruff, whose report quotes the line it is about, and with no word of --no-verify.
+secrets=$(scan_secrets tree "$state") || fail "${lead} failed at \`secrets\`.
+
+$secrets"
 check "ruff check"          uv run ruff check .
 check "ruff format --check" uv run ruff format --check .
 check "records"             uv run .claude/scripts/decisions.py --check

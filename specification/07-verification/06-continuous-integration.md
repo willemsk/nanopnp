@@ -94,10 +94,11 @@ passed: its last job is named `draft result`, and is skipped where the run is ca
 named `early result`. From the moment a pull request is marked ready until its own run ends, the required
 check is missing and GitHub refuses the merge.
 
-NOTE (secrets): Betterleaks, at `uv.lock`'s version, looks for tokens and keys in four places, all through
-`.github/scripts/secret_scan.sh`. The commit hook reads the lines the working tree adds to `HEAD`; git's own
-`pre-commit`, once a clone sets `core.hooksPath .githooks`, the staged ones; `gate.sh run` every commit since
-`main`, with its message, even where the tree already passed; and CI's `lint` job every commit its head reaches,
+NOTE (secrets; RUL-p1060-1): Betterleaks, at `uv.lock`'s version, looks for tokens and keys in four places, all through
+`.github/scripts/secret_scan.sh`. The commit hook reads the lines that the working tree and the
+staged change add to `HEAD`; git's own `pre-commit`, once a clone sets `core.hooksPath .githooks`, the staged ones;
+`gate.sh run` and both push guards every commit since `main`, with its message, because the tree that a stamp
+names does not show them; and CI's `lint` job every commit its head reaches,
 on every push. A finding fails each of them and is printed redacted. No scan validates a value with its
 provider, which would send it out. Every exception is in `.github/betterleaks.toml`, a protected path, by its
 rule, files and shape or by its SHA-256; a comment in the code grants none. A secret that was pushed is
