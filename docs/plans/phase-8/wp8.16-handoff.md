@@ -1,37 +1,32 @@
 # WP8.16: hand-off
 
-**Step:** Implement. Items 9 to 13 of part 2 are built. Item 14 is next; part 2 closes at item 16.
+**Step:** Implement. Items 14 to 16 are built, which closes part 2. Item 17, the first of part 3, is next.
 
 **Done:**
 
-- `ee34e0b` feat: a plot's and a table's copies and saves under one Export button (item 9)
-- `db5d746` fix: Export's menu stands in the page only while it is open (item 9)
-- `6e3a2bc` feat: a molecule's switches drawn as icons (item 10)
-- `62caf46` feat: a contour drawn as an ink line over a casing (item 11)
-- `ef2493c` feat: a folded Record section of what a stage recorded (item 12)
+- `9ede081` feat: a difference of two runs over their fluids' whole overlap (item 14)
+- `2e8bb54` fix: a press in a view keeps its place, and a view's read goes first (item 15)
 
 **Measured:**
 
-- The contour's test finds about 115 pixels of ink beside the ground in each theme, and none with no casing.
-- `just web-answers all`: 90 to 94 s.
-- The kit's marks `k1`, `cut` and `words` list nothing in the new states `plot-export`, `protonation-record` and
-  `density-record`, nor in `view-clipped`.
+- At 320 px, the press of VER-125 (l)'s test moved the views 62 px with the hold taken out, and at most 1 px with it.
+- The kit's marks `k1`, `cut` and `words` list nothing in Analysis's states `run`, `quantities` and `relative`.
+- The time to read a difference over the whole overlap was not measured again.
 
 **Decided:**
 
-- An entry's hint in the *Export* menu is drawn by the style sheet from `data-tip` and said as its description, so that
-  its name stays the label alone, which axe holds it to.
-- A switch whose icon the strip lacks is drawn as its label.
-- A stage's hash also shows in the tooltips of the project map's chips, which read the same `tip`.
-- *Record* writes a length with the prefix of its own size, as "50 pm", where *Built* writes "0.05 nm" by `look.text`.
-- The plan's Outcomes hold the contour's widths and *Record*'s ångström, degrees and long lists.
+- A difference's bar marks an end wherever a cell drawn lies past it, a typed end too, where a single run's map leaves
+  a typed end unmarked.
+- REV-8.16-1 records a gap in older code: a press in a view that kept the focus does not make it active again.
 
 **Open:** No question for the author.
 
-**Next:** The main session lands. Part 2's pull request opens at item 16, so part 1's chain still says that it is not
-opened. The next helper builds item 14 of `docs/plans/phase-8/wp8.16-the-audit-and-polish.md`:
-`src/nanopnp/plot/data.py:difference_grid`, `in_window`, `scenes.py:difference`, `api/project/exports.py:_map` and
-`suites/analysis.py:quantities`.
+**Next:** The main session lands part 2 on its own branch, above #1062's `claude/happy-thompson-86we2s`, and opens its
+pull request from `np-pr-title`, `np-pr.md` and `np-pr-base`. It then links the two and branches part 3 from the landed
+head. The next helper first updates the chain in both descriptions with part 2's number and ticks the gate's and the
+documentation build's lines of part 2's, then builds item 17 of
+`docs/plans/phase-8/wp8.16-the-audit-and-polish.md`: `core/quantities.py:in_si`, the setting `units` in
+`gui/web/settings.py`, `Look.units` and `Look.unit`, with `tests/tier1/core/test_quantities.py`, new.
 
 How to work, learned here:
 
@@ -44,7 +39,9 @@ How to work, learned here:
 - The answers: record with `OMP_NUM_THREADS` and its like unset, because the manifest records the threads. A recording
   also changes times, hashes and digits, so put back each file whose words did not change; but keep `gallery/solved`
   and `analysis/solved` whole or not at all, because their tests compare one file's numbers with another's. A `.bin`
-  answer holds texts in its head too.
+  answer holds texts in its head too. The command compares every folder after it records one, so it fails until the
+  last changed folder is recorded: join the commands with `;`, not `&&`.
+- `data-held` is a form's own attribute for a held field, so a test's marker needs another name.
 - A form's last section is now *Record* once its stage is built, so a test finds a section by its title or its actions,
   not by its place.
 - A command past 120 s goes to the background by itself, so start it with `nohup` and a log.

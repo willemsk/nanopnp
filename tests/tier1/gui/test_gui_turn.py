@@ -90,6 +90,27 @@ def test_ver124_p_what_no_one_looks_at_first_goes_after_every_call_that_waits() 
     assert sorted(order[:2]) == ["a", "b"] and order[2] == "last"
 
 
+def test_ver124_p_what_no_one_looks_at_first_goes_after_a_call_that_comes_just_behind_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # A selection asks for the map and the marks at once: the marks, a moment first, held the map
+    # up for their whole read.
+    monkeypatch.setattr(turn, "GRACE_S", BOUND_S / 2)
+    own = Turn(wait_s=BOUND_S)
+    order: list[str] = []
+
+    def call(name: str) -> None:
+        with own.taken(last=name == "last"):
+            order.append(name)
+
+    with ThreadPoolExecutor(1) as pool:
+        later = pool.submit(call, "last")
+        until(lambda: len(own._free._waiters) == 1, "the last call waiting")  # type: ignore[attr-defined]
+        call("view")
+        later.result(BOUND_S / 4)
+    assert order == ["view", "last"]
+
+
 def test_ver124_p_a_long_plan_waits_for_the_read_that_works() -> None:
     own, work, done = Turn(wait_s=BOUND_S), threading.Event(), threading.Event()
     with ThreadPoolExecutor(2) as pool:

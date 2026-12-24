@@ -66,6 +66,47 @@ function useFocusInView(): RefObject<HTMLElement | null> {
   return pane;
 }
 
+const STACKED = "(width < 768px)";
+const viewsTop = (): number | null =>
+  document.querySelector('[data-region="views"]')?.getBoundingClientRect().top ?? null;
+const viewSection = (): boolean => document.querySelector('[data-region="properties"] [data-follows="view"]') !== null;
+
+// Where the frame stacks, a press in a view that adds the view's section above it, or takes it away, leaves the
+// views where they stood on the screen, so that a drag begun there goes on. No other change of the pane scrolls.
+function useViewsHeld(): void {
+  const pressed = useRef(false);
+  const stood = useRef<{ top: number; section: boolean } | null>(null);
+  useEffect(() => {
+    const press = (event: Event): void => {
+      pressed.current = event.target instanceof Element && event.target.closest('[data-region="views"]') !== null;
+    };
+    const release = (): void => {
+      pressed.current = false;
+    };
+    const ends = ["pointerup", "pointercancel", "keyup"];
+    for (const name of ["pointerdown", "keydown"]) document.addEventListener(name, press, true);
+    for (const name of ends) document.addEventListener(name, release, true);
+    // Heard before the pane is drawn again.
+    const stop = workspace.onProperties(() => {
+      const top = viewsTop();
+      if (!pressed.current || stood.current !== null || top === null || !window.matchMedia(STACKED).matches) return;
+      stood.current = { top, section: viewSection() };
+    });
+    return () => {
+      for (const name of ["pointerdown", "keydown"]) document.removeEventListener(name, press, true);
+      for (const name of ends) document.removeEventListener(name, release, true);
+      stop();
+    };
+  }, []);
+  useLayoutEffect(() => {
+    const before = stood.current;
+    stood.current = null;
+    const top = viewsTop();
+    if (before === null || top === null || before.section === viewSection()) return;
+    window.scrollBy({ top: top - before.top, behavior: "instant" });
+  });
+}
+
 // The last control focused in the pane, with the field and the section it stood in. An action that removes its own
 // control, as a note's *Undo* or a row's *Stop exposing*, a *Reset* that hides itself, or one that holds its own
 // control, as *Build region* while its build runs, gives the focus to the field's control, else to the section's
@@ -341,6 +382,7 @@ function ViewForm({
 export function Properties({ head = true, hidden = false }: { head?: boolean; hidden?: boolean }) {
   useSuites();
   useRedraw();
+  useViewsHeld();
   const pane = useFocusInView();
   const [said, setSaid] = useState("");
   const { suite, project } = useFrame();
