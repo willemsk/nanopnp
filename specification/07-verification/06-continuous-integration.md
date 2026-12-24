@@ -94,15 +94,16 @@ passed: its last job is named `draft result`, and is skipped where the run is ca
 named `early result`. From the moment a pull request is marked ready until its own run ends, the required
 check is missing and GitHub refuses the merge.
 
-NOTE (secrets; RUL-p1060-1): Betterleaks, at `uv.lock`'s version, looks for tokens and keys in four places, all through
-`.github/scripts/secret_scan.sh`. The commit hook reads the lines that the working tree and the
-staged change add to `HEAD`; git's own `pre-commit`, once a clone sets `core.hooksPath .githooks`, the staged ones;
-`gate.sh run` and both push guards every commit since `main`, with its message, because the tree that a stamp
-names does not show them; and CI's `lint` job every commit its head reaches,
-on every push. A finding fails each of them and is printed redacted. No scan validates a value with its
-provider, which would send it out. Every exception is in `.github/betterleaks.toml`, a protected path, by its
-rule, files and shape or by its SHA-256; a comment in the code grants none. A secret that was pushed is
-revoked before anything else (`SECURITY.md`).
+NOTE (secrets; RUL-p1060-1): Betterleaks, at `uv.lock`'s version, looks for tokens and keys in four places,
+all through `.github/scripts/secret_scan.sh`. The commit hook reads the lines that the working tree and the
+staged change add to `HEAD`; git's own `pre-commit`, once a clone sets `core.hooksPath .githooks`, the staged
+ones; `gate.sh run` and both push guards every commit since `main`, with its message, because the tree that a
+stamp names does not show them; and CI's `lint` job every commit its head reaches, on every push. A finding
+fails each of them and is printed redacted. No scan validates a value with its provider, which would send it
+out. It reads neither a binary file, nor a file's name, nor what Betterleaks' own defaults skip, such as
+images, fonts and `package-lock.json`. Every exception that the project adds is in `.github/betterleaks.toml`,
+a protected path, by its rule, files and shape or by its SHA-256; a comment in the code grants none. A secret
+that was pushed is revoked before anything else (`SECURITY.md`).
 
 NOTE (Gmsh): `gate.sh run` and CI set `NANOPNP_REQUIRE_GMSH=1`, so a Gmsh that cannot import
 fails instead of skipping. No coverage is measured and no changed line is required to be executed (§8.2.13 N2).

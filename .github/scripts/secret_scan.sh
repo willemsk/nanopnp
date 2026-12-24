@@ -32,7 +32,9 @@ options=(--exit-code=3 --config "$home/.github/betterleaks.toml" --no-allow-sign
 # The form Betterleaks reads, whatever the user's git configuration says.
 patch=(--no-ext-diff --no-textconv --no-color --src-prefix=a/ --dst-prefix=b/)
 
-betterleaks() { uv run --project "$home" betterleaks "$@" "${options[@]}"; }
+# --frozen takes the lock as it stands: a stale one is the lock check's to report, and a hook must not
+# rewrite it. uv refuses the flag beside the gate's UV_LOCKED.
+betterleaks() { env -u UV_LOCKED uv run --frozen --project "$home" betterleaks "$@" "${options[@]}"; }
 
 case ${1:-} in
     staged)
