@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import yaml
 
 from nanopnp import Case, Project, Session
 from nanopnp.api.project import ProjectError
@@ -377,6 +378,46 @@ def test_ver123_a_sweeps_linked_csv_is_listed_exported_and_embedded_with_its_swe
         text = (held.root / "sweeps" / "salty.sweep.yaml").read_text(encoding="utf-8")
         assert "csv: ../inputs/bias.csv" in text
         assert _identities(held, "salty") == before
+
+
+def test_fr25_a_value_set_back_and_an_export_write_no_crlf_that_would_move_a_plan(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A plan holds each file's sha256: an item saved with CRLF plans its sweep into a second folder.
+    project = _author(tmp_path)
+    csv = _points(tmp_path / "bias.csv")
+    _swept(project, csv.as_posix())
+    sweep = project.root / "sweeps" / "salty.sweep.yaml"
+    written = Path.write_text
+
+    def as_windows(self: Path, data: str, *args: Any, **kwargs: Any) -> int:  # noqa: ANN401
+        return written(self, data, *args, **{"newline": "\r\n", **kwargs})
+
+    monkeypatch.setattr(Path, "write_text", as_windows)
+    radius = "geometry.reservoir.radius_nm"
+    items = [project.path(kind, "salty") for kind in ("continuum", "study")]
+    before = [item.read_bytes() for item in items]
+    planned = plan_from_document(sweep, check_meshes=False).hash
+    was = yaml.safe_load(before[0])["geometry"]["reservoir"]["radius_nm"]
+    project.models.set_value("continuum", "salty", radius, 31.0)
+    assert plan_from_document(sweep, check_meshes=False).hash != planned
+    project.models.set_value("continuum", "salty", radius, was)
+    project.studies.set_value("salty", radius, 31.0)
+    project.studies.set_value("salty", radius, None)
+    assert [item.read_bytes() for item in items] == before
+    assert plan_from_document(sweep, check_meshes=False).hash == planned
+
+    # The physics model and the sweep are written anew, each with its linked file's new place.
+    project.models.set_value("physics", "salty", SET, str(tmp_path / "source" / SALT))
+    exported = project.export(tmp_path / "copy")
+    texts = {
+        path.relative_to(exported).as_posix(): path.read_bytes()
+        for path in exported.rglob("*.yaml")
+    }
+    assert b"../inputs/bias.csv" in texts["sweeps/salty.sweep.yaml"]
+    model = exported / project.path("physics", "salty").relative_to(project.root)
+    assert model.read_bytes() != project.path("physics", "salty").read_bytes()
+    assert [name for name, held in texts.items() if b"\r" in held] == []
 
 
 def test_ver123_an_export_leaves_a_csv_beside_its_sweep_and_refuses_one_that_is_gone(

@@ -1396,7 +1396,7 @@ class ProjectModels:
             # Written under the identifier whose keys it may now hold.
             body = {**body, "schema": SCHEMAS[kind]}
         staged = location.with_name(f".{location.name}.staged")
-        staged.write_text(_text(body), encoding="utf-8")
+        staged.write_bytes(_text(body).encode("utf-8"))
         try:
             if check:
                 try:

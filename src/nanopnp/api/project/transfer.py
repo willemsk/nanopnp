@@ -370,7 +370,7 @@ def _write_export(
         if body is None:
             shutil.copyfile(root / relative, place)
         else:
-            place.write_text(_text(body), encoding="utf-8")
+            place.write_bytes(_text(body).encode("utf-8"))
     for source, relative in plan.inputs.items():
         place = partial / relative
         place.parent.mkdir(parents=True, exist_ok=True)
@@ -387,7 +387,7 @@ def _write_export(
         shutil.copytree(sweeps, partial / SWEEPS_FOLDER)
         _moved_sweeps(root, partial, target)
         for relative, text in plan.sweeps.items():
-            (partial / relative).write_text(text, encoding="utf-8")
+            (partial / relative).write_bytes(text.encode("utf-8"))
     if held:
         shutil.copytree(
             root / STORE_FOLDER,
