@@ -381,6 +381,13 @@ answer shortens a new sample. Its targets need the rows shown before the forecas
 file's name to its marks, `big`, `cold` and `faults_fixed`. `wp8.15-t4.json` holds the card's `renderer`, `control`,
 `c2` and `redraw`.
 
+> **Outcome — in software, a slow redraw is the molecule's drawing (item 12).** After item 10, Charge map's redraw has a
+> median of 105 ms and a 95th percentile of 1,184 ms: 7 clicks of 20 wait for the molecule beside the map. A profile of
+> those clicks shows five frames of about 255 ms in a row, spent in the renderer and not in the page's code, as Mol*
+> refines its picture (its temporal multisampling); the map's answer, there after 0.15 s, is taken up between them. With
+> the refinement switched off in the built page alone, the slow clicks took 415 ms, one such frame. SwiftShader draws
+> them, so the card's run decides (item 14), and no code changed. The figures of item 10 blamed Mol*'s loading.
+
 **Item 3, the arrays.** The key is `hashlib.blake2b(digest_size=8)` over the dtype's name, the shape as text and the
 bytes sent, in hexadecimal. A descriptor is `{name, dtype, shape, key, offset}`, `offset` null for a held array. The
 request header is `X-Nanopnp-Held`, the keys joined by commas; `read` passes it to `_call` as `held`, and `_call` to
@@ -473,14 +480,15 @@ so that its count is right.
 
 **Item 13.** `colab.sh --workbench` packs the wheel (`uv run just web`, then `uv build --wheel`), the folder
 `.claude/scripts/gui/`, the two pictures of `docs/design/trial/map-renders/` that `install_boards` crops, each at
-its path from the repository's root, and the cache's `wp8.08/fine-*` and `wp8.08/pore-*` folders. `colab_t4.py`
+its path from the repository's root, the lock's versions as constraints, so that the projects' artefacts keep their
+keys, and the cache's `wp8.08/fine-*` and `wp8.08/pore-*` folders: 85 MB in 29 parts. `colab_t4.py`
 installs `uv`, makes a Python 3.12 environment, installs the wheel with its `gui` and `structure` extras and the
 Python `playwright`, and runs `render_workbench.py --frames` twice with `NANOPNP_GUI_CACHE`,
 `NANOPNP_CHROMIUM` and the card's flags: `continuum.states.json --measures fine --marks control,c2`, then
 `meso.states.json --marks redraw`. A renderer string without `NVIDIA`, or with `SwiftShader`, is no measure. The dry
 run, `NANOPNP_COLAB_DRY=1`, unpacks the archive into an empty folder outside the repository, makes the same
-environment there, and runs the first of the two commands in software with `--marks control`, so a module, a file
-or a `git` call that the pack lacks fails here and not on the card.
+environment there, and runs both commands in software, so a module, a file, a built project or a `git` call that the
+pack lacks fails here and not on the card. It takes about 2 minutes.
 
 ### Work items
 
@@ -569,7 +577,7 @@ Part 3, the marks whole, the card and the records.
   `docs/design/audit/wp8.15.json`'s `after`; hand back `RUN` for `fixture.sh` where no fixture lies; a miss of criterion 6 or 16 is fixed here or put to the author; a first
   read over D8's 5 s, or a screen of `big` over one of D13's targets, gets its `docs/project/review/REV-8.15-<k>.md`, owned by WP8.16; done when the code and
   review say so and `after` holds every mark. **Executor:** main
-- [ ] 13. `.claude/scripts/gui/colab.sh`, `colab_t4.py`, `render_workbench.py` (D10); done when the code and review
+- [x] 13. `.claude/scripts/gui/colab.sh`, `colab_t4.py`, `render_workbench.py` (D10); done when the code and review
   say so, `NANOPNP_COLAB_DRY=1 colab.sh --workbench <out>` packs and its run of the packed script from an empty
   folder writes the `control` mark (a `RUN` where it takes over 4 minutes), and the packed wheel holds
   `nanopnp/gui/workbench/static/index.html`. **Executor:** main
