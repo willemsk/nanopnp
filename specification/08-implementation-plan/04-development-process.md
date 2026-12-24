@@ -106,8 +106,9 @@ and a change to either changes both in one commit.
   * A plan helper and a build helper start surveys of their own, each by the read-only `np-surveyor`, which
     returns facts at their file and symbol and decides nothing. The helper reads the cited lines of every
     fact that a decision or an edit rests on. A plan helper also starts `np-researcher` for a question of
-    the literature or the web, and opens each source it cites that a decision rests on. A hook refuses them
-    any other agent. (RUL-p1058-1, RUL-p1058-2, RUL-p1058-4; `.claude/workflow/core.md`, *Surveys*)
+    the literature or the web. The planner has no web tool, so its plan says where a decision rests on the
+    passage that the researcher quoted and not on the source itself. A hook refuses both helpers any other
+    agent. (RUL-p1058-1, RUL-p1058-2, RUL-p1058-4; `.claude/workflow/core.md`, *Surveys*)
   * The main session does what a helper cannot: it asks the author, passing the questions and the
     answers on unchanged, starts every other agent, runs the hunt and any longer command,
     publishes a digest and reads its marks, keeps the task list, and lands. It edits no file of the
@@ -388,12 +389,12 @@ and a change to either changes both in one commit.
   (§8.2.16 R6, R11)
 * Each project agent's front matter sets its model, effort and tool list, and is loaded when a session
   starts. A helper can ask the author nothing, publish no page and read no marks, and starts no agent but a
-  surveyor or, for a plan, a researcher, so the main session does these for it (§8.4.4). `.claude/settings.json` allows agents two layers
-  below a main session, because the cloud host allows one, and a tool list without `Agent` keeps an agent
+  surveyor or, for a plan, a researcher, so the main session does these for it (§8.4.4).
+  `.claude/settings.json` allows agents two layers below a main session, because the cloud host allows one, and a tool list without `Agent` keeps an agent
   from starting any. Claude Code does not hold a plan or build helper to the agents it may start, and one of
   another type would bring tools that the helper's own list leaves out, so `.claude/hooks/agents.sh` refuses
-  it. `knowledge/07-software-stack/26-what-a-claude-code-helper-can-do.md` holds what was
-  measured. (§8.2.54 BD2; §8.2.56 BF1, BF2, BF6, BF11; RUL-8.06-4, RUL-8.06-5; RUL-p808-1; RUL-p1058-1,
+  it. The hook sees the `Agent` tool alone, and a call goes through where the hook is missing or fails.
+  `knowledge/07-software-stack/26-what-a-claude-code-helper-can-do.md` holds what was measured. (§8.2.54 BD2; §8.2.56 BF1, BF2, BF6, BF11; RUL-8.06-4, RUL-8.06-5; RUL-p808-1; RUL-p1058-1,
   RUL-p1058-4)
 * Ten agents are kept. `np-planner`, `np-builder` and `np-shipper` are `/np-carry`'s helpers; `np-builder`
   also builds each lane and its join and fixes a red CI. `np-reviewer` makes one pass over standards, the

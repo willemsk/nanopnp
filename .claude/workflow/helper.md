@@ -5,7 +5,7 @@
 | When a level's file instructs you to | As a helper, do this instead |
 |---|---|
 | Ask the author | Hand back `ASK`. |
-| Start an agent (an item's worker, `np-builder` for a fix, or a read), other than the two below | Hand back `WORKER`. |
+| Start an agent (an item's worker, or `np-builder` for a fix), other than the two in the next rows | Hand back `WORKER`. |
 | Survey the codebase | As an `np-planner` or an `np-builder`, start `np-surveyor` yourself (*Surveys* in `core.md`; RUL-p1058-1). As an `np-shipper`, read it yourself. |
 | Look something up in the literature or on the web | As an `np-planner`, start `np-researcher` yourself (*Surveys* in `core.md`; RUL-p1058-4). As an `np-builder`, hand back `BLOCKED` with the question. |
 | Start a plan's two lanes (`lanes.md`, *The fan-out*) | Hand back `LANES`. |
