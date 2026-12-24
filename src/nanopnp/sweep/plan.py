@@ -792,6 +792,7 @@ def build_plan(
     source: Path | None = None,
     base: CaseDocument | None = None,
     check_meshes: bool = True,
+    between: Callable[[], None] | None = None,
 ) -> SweepPlan:
     """Enumerate, check and order every point of a sweep.
 
@@ -802,6 +803,8 @@ def build_plan(
         are resolved beside a study's own directory, and otherwise beside the base path's.
     check_meshes
         Whether to run the mesh gate once per distinct mesh with a wall correction.
+    between
+        Called before each point is resolved, so that a long plan can make way for other work.
     """
     for axis in document.axes:
         try:
@@ -884,7 +887,7 @@ def build_plan(
         workers=document.workers,
         variables=_variables_as_written(base),
     )
-    resolved = _resolve_every_point(base, plan, beside=beside)
+    resolved = _resolve_every_point(base, plan, beside=beside, between=between)
     # After the resolve, before the mesh gate: a bias set through a variable is known only once
     # each point resolves, and the refusal still comes before anything is meshed (§5.3.4).
     plan = replace(plan, pairs=_pairs(plan.points, resolved))
@@ -925,10 +928,16 @@ def build_plan(
 
 
 def _resolve_every_point(
-    base: CaseDocument, plan: SweepPlan, *, beside: Path
+    base: CaseDocument,
+    plan: SweepPlan,
+    *,
+    beside: Path,
+    between: Callable[[], None] | None = None,
 ) -> tuple[ResolvedCase, ...]:
     cases: list[ResolvedCase] = []
     for point in plan.points:
+        if between is not None:
+            between()
         try:
             cases.append(resolve(_member(base, point), base=beside))
         except (CaseValidationError, UnknownCasePathError, UnsupportedCaseSection) as error:

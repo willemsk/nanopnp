@@ -42,7 +42,7 @@
 // bytes: the map open, then each of the measures' `bytes` steps, `{id, steps, no_scene}`: every read's
 //   arrays, each told by a digest taken here of its type, shape and bytes. A step misses where a read
 //   sends an array again that the same read's last answer left on the page, or where `no_scene` is set and
-//   the map's scene is read.
+//   the map's scene is read. A step that no read of its suite answered misses too.
 // redraw: the measures' `redraw`, `{view, beside, steps, points}`: 23 clicks at the points, in nm, each
 //   from the click to the frame after the map's next draw, which gates; beside it `whole`, to its last draw,
 //   its marks and its scene both read, and to the next of the view `beside`.
@@ -661,6 +661,10 @@ async function viewsBytes(browser, spec, errors) {
     });
   const opened = noted(await reads.take());
   const steps = [];
+  // A step that nothing answered measured nothing: a step of the scene's reads arrays, and one that must leave the
+  // scene alone reads another of its suite's, such as its marks, which hold none.
+  const suite = `${scene.split("/")[0]}/`;
+  const answered = (no_scene) => (read) => (no_scene ? read.name.startsWith(suite) : read.array_bytes !== undefined);
   for (const { id, steps: taken, no_scene } of spec.measures.bytes) {
     for (const step of taken) await servedStep(page, step);
     // A write's topics come back over the event stream, after the write itself has been answered.
@@ -671,7 +675,7 @@ async function viewsBytes(browser, spec, errors) {
     const scenes = found.filter((read) => read.name === scene).length;
     steps.push({
       id, bytes: found.reduce((total, read) => total + read.bytes, 0), again_bytes: again, scene_reads: scenes, reads: found,
-      met: quiet && found.some((read) => read.array_bytes !== undefined) && again === 0 && !(no_scene && scenes > 0),
+      met: quiet && found.some(answered(no_scene)) && again === 0 && !(no_scene && scenes > 0),
     });
   }
   const triangles = (await state(page)).probes[mapOf(spec)]?.triangles ?? null;

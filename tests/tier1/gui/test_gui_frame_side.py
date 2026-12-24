@@ -33,6 +33,7 @@ from nanopnp.gui.workbench.frame import FrameSide
 from nanopnp.gui.workbench.interface import Context
 from nanopnp.gui.workbench.opened import Opened, pump
 from nanopnp.gui.workbench.suites.library import LibrarySide
+from nanopnp.io.project import PROJECT_FILENAME
 from tests.gui.gui_server import run_apart, until
 
 
@@ -158,6 +159,25 @@ def test_ver124_l_reads_of_one_answer_at_once_work_it_out_once(
         found = list(pool.map(lambda _: side.marks(_context(opened)), range(3)))
     assert found == [{"models": {}, "studies": {}}] * 3
     assert worked == [1]
+
+
+def test_ver124_q_the_item_shown_leaves_the_problems_as_they_were_and_an_items_name_does_not(
+    opened: Opened,
+) -> None:
+    project = opened.project
+    assert project is not None
+    items = project.items("study")
+    project.window.open_item(f"study/{items[0]}")
+    before = frame._stamps(project)
+    file = project.root / PROJECT_FILENAME
+    was = file.read_bytes()
+    project.window.open_item(f"physics/{project.items('physics')[0]}")
+    assert file.read_bytes() != was
+    assert frame._stamps(project) == before
+    file.write_text(file.read_text("utf-8").replace("name: ", "name: other ", 1), "utf-8")
+    assert frame._stamps(project) != before, "the rest of the file counts"
+    file.write_text("name: [", "utf-8")
+    assert frame._stamps(project) != before
 
 
 def test_ver110_e_one_write_walks_the_problems_once_and_lists_the_changes_once(

@@ -69,6 +69,7 @@ from nanopnp.gui.web.study import (
     text_of,
     written_axes,
 )
+from nanopnp.gui.web.turn import TURN, Turn
 from nanopnp.gui.workbench import outdated
 from nanopnp.gui.workbench.app import register_own
 from nanopnp.gui.workbench.follow import TOPICS_OF
@@ -88,7 +89,7 @@ from nanopnp.gui.workbench.suites.study import (
     study_label,
 )
 from nanopnp.io.manifest import MANIFEST_FILENAME
-from nanopnp.io.project import SWEEPS_FOLDER
+from nanopnp.io.project import PROJECT_FILENAME, SWEEPS_FOLDER
 from nanopnp.io.runs import RUN_RECORD_FILENAME, read_record, write_record
 from nanopnp.io.stamps import Stamped
 from nanopnp.pipeline.checks import options_at
@@ -1843,6 +1844,10 @@ def test_study_side_a_long_list_is_given_what_is_known_and_the_rest_is_read_by_t
         assert all(found[run].stale for run in runs) and len(asked) == len(runs)
         # Nothing moved: no record is read again, and no page is told.
         assert STALE_TOPIC not in bench.due() and len(asked) == len(runs)
+        # The project file also holds the item shown, which each selection writes.
+        project = bench.project.root / PROJECT_FILENAME
+        project.write_text(project.read_text(encoding="utf-8") + "\n", encoding="utf-8")
+        assert STALE_TOPIC not in bench.due() and len(asked) == len(runs)
     assert STALE_TOPIC in bench.due()
     assert not any(each.stale for each in held.of(bench.project, runs).values())
 
@@ -2002,6 +2007,70 @@ def test_ver124_n_reads_of_one_plan_at_once_work_it_out_once(
         found = list(pool.map(lambda _: study_logic.planned(model), range(3)))
     assert made == [bench.name]
     assert found[0].plan is not None and all(each is found[0] for each in found)
+
+
+def test_ver124_n_a_plan_is_worked_out_again_once_the_model_its_fork_follows_changes(
+    bench: Bench,
+) -> None:
+    # The fork's own file stands, so that a plan kept by the study's three files alone was the old.
+    folder = bench.project.path("continuum", bench.name).parent
+    own, parent = folder / f"{bench.name}.yaml", folder / "followed.yaml"
+    was = own.read_text(encoding="utf-8")
+    parent.write_text(was.replace(f"name: {bench.name}", "name: followed", 1), encoding="utf-8")
+    body = yaml.safe_load(was)
+    head = {key: body[key] for key in ("schema", "name", "version") if key in body}
+    fork = {**head, "variant_of": {"model": parent.name, "linked": True}}
+    try:
+        own.write_text(yaml.safe_dump(fork, sort_keys=False), encoding="utf-8")
+        first = study_logic.planned(bench.model())
+        assert first.plan is not None, first.refusal
+        assert study_logic.planned(bench.model()) is first
+        text = parent.read_text(encoding="utf-8")
+        parent.write_text(text.replace("size_scale: ", "size_scale: 1", 1), encoding="utf-8")
+        assert parent.read_text(encoding="utf-8") != text
+        again = study_logic.planned(bench.model())
+        assert again is not first
+        assert again.plan is not None and again.plan.hash != first.plan.hash
+    finally:
+        own.write_text(was, encoding="utf-8")
+        parent.unlink()
+
+
+def test_ver124_n_a_plan_is_worked_out_beside_the_other_reads_and_makes_way_for_them(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    held: list[bool] = []
+    ways: list[int] = []
+
+    def counted(_: Turn) -> None:
+        held.append(TURN.held)
+        ways.append(1)
+
+    monkeypatch.setattr(Turn, "make_way", counted)
+    model = bench.model()
+    study_logic.forget(model)
+    with TURN.taken():
+        found = study_logic.planned(model)
+    assert found.plan is not None
+    assert len(ways) == 2 * len(found.plan.points), "once a point to plan it, once to forecast it"
+    assert not any(held)
+
+
+def test_ver124_q_the_project_map_forms_each_studys_case_once(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Of a study with no run it says whether it can run, why not, and what its run would build.
+    formed: list[StudyModel] = []
+    build = StudyModel._built_case
+
+    def counted(self: StudyModel) -> Any:  # noqa: ANN401 - a case or its refusal
+        formed.append(self)
+        return build(self)
+
+    monkeypatch.setattr(StudyModel, "_built_case", counted)
+    monkeypatch.setattr(ProjectRuns, "of", lambda *_, **__: ())
+    bench.side.map(bench.context())
+    assert formed and len({id(model) for model in formed}) == len(formed)
 
 
 def test_study_side_follows_a_running_entrys_newton_steps_and_names_nothing_once_it_ended(

@@ -29,6 +29,7 @@ from nanopnp.core.plugins import (
 from nanopnp.core.public import __version__
 from nanopnp.gui.web import settings
 from nanopnp.gui.web.fields import plain
+from nanopnp.gui.web.turn import TURN
 from nanopnp.gui.workbench import console, frame
 from nanopnp.gui.workbench.events import Events, Message
 from nanopnp.gui.workbench.history import TOPIC as HISTORY_TOPIC
@@ -410,6 +411,13 @@ def _call(
         return JSONResponse({"error": type(error).__name__}, status_code=500)
 
 
+# The reads of a whole project, which a selection asks for beside the views it changes.
+_LAST = frozenset(
+    {("frame", name) for name in ("project", "problems", "changes", "tree", "marks")}
+    | {("analysis", "tree")}
+)
+
+
 def _read(
     opened: Opened,
     plugin: str,
@@ -420,7 +428,7 @@ def _read(
 ) -> Response:
     # What the read writes itself, the results file and a run's fields among them, is taken
     # silently by the follower.
-    with opened.follow.reading(opened):
+    with TURN.taken(last=(plugin, name) in _LAST), opened.follow.reading(opened):
         return _call("reads", plugin, name, context, parameters, held=held)
 
 
@@ -441,14 +449,18 @@ def _write_followed(
         opened.follow.seen(opened)
         return _call("writes", *called, context, values, recording)
     follow = opened.follow
+    # The two looks at the project's files take the turn, as a read does; the handler does not,
+    # since it may wait on another process.
     with follow.lock:
-        caught = follow.catch_up(opened)
+        with TURN.taken():
+            caught = follow.catch_up(opened)
         if caught:
             events.publish(caught)
         try:
             return _call("writes", *called, context, values, recording)
         finally:
-            follow.settle(opened, context.topics)
+            with TURN.taken():
+                follow.settle(opened, context.topics)
 
 
 # A file keeps its address across a rebuild of the front end and an upgrade of a plugin, so the

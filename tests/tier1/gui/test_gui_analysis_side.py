@@ -215,15 +215,16 @@ def test_ver124_o_a_second_tree_reads_no_manifest_and_no_sweep_until_one_is_writ
     assert {file.name for file in read} <= {"run.json"}, "the entries' own runs alone are checked"
     read.clear()
 
-    manifest = bench.project.root / bench.points()[0] / "manifest.json"
+    manifest = bench.shown_run() / "manifest.json"
     was = manifest.read_bytes()
     body = json.loads(was)
-    body["deviations"] = {"count": 7}
+    switch = {"path": "numerics.stabilisation", "value": "supg", "validated_default": "none"}
+    body["deviations"] = {"count": 97, "switches": [switch] * 97}
     manifest.write_text(json.dumps(body), encoding="utf-8")
     try:
         again = json.dumps(bench.side.tree(bench.context()))
-        assert "7 deviations from the validated model" in again
-        assert "7 deviations from the validated model" not in json.dumps(first)
+        assert "97 deviations from the validated model" in again
+        assert "97 deviations from the validated model" not in json.dumps(first)
         assert {file for file in read if file.name != "run.json"} == {manifest}
     finally:
         manifest.write_bytes(was)

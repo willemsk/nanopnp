@@ -9,10 +9,12 @@ from collections.abc import Callable, Hashable
 from pathlib import Path
 from typing import Literal, cast
 
+import yaml
 from pydantic import BaseModel, JsonValue, ValidationError
 
 from nanopnp.api.case import Case
 from nanopnp.api.project import Problem, Project
+from nanopnp.core.documents import load_yaml
 from nanopnp.core.errors import InvalidValueError, UnknownNameError, listed
 from nanopnp.core.paths import (
     LIBRARY_SETTING,
@@ -486,16 +488,34 @@ def _progress(entry: Entry) -> str:
 # `inputs/`, a linked file, a run folder) changed with no event is read again soon by itself.
 _KEPT_S = 3.0
 
+# The project file's keys that say what is shown.
+_SHOWN_KEYS = frozenset({"open", "current", "workspace"})
+
 # The clock a kept answer's age is measured by.
 _clock = time.monotonic
 
 
+def _indexed(file: Path) -> str | None:
+    # The project file without what a selection writes; whole where it does not read.
+    try:
+        text = file.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return None
+    try:
+        body = load_yaml(text)
+    except yaml.YAMLError:
+        return text
+    if not isinstance(body, dict):
+        return text
+    return repr({key: value for key, value in body.items() if key not in _SHOWN_KEYS})
+
+
 def _stamps(project: Project) -> Hashable:
-    # What the project's problems and changes are worked out from: the project file and every
-    # item file, each by its name, time and size; a stat each.
-    files = [project.root / PROJECT_FILENAME]
-    files += [project.path(kind, name) for kind in _listed_kinds() for name in project.items(kind)]
-    found: list[tuple[str, int, int] | tuple[str, None, None]] = []
+    # What the project's problems, changes, tree and marks are worked out from: the project file,
+    # but for the item and the layout shown, which each selection writes, and every item file, each
+    # by its name, time and size; a stat each.
+    files = [project.path(kind, name) for kind in _listed_kinds() for name in project.items(kind)]
+    found: list[Hashable] = [_indexed(project.root / PROJECT_FILENAME)]
     for file in files:
         try:
             stat = file.stat()
