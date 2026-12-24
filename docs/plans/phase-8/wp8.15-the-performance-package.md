@@ -469,6 +469,10 @@ last; the test's grid holds six different values, so a mirrored map fails it. `r
 where the theme, the bar's table or its span changed. The largest side is `gl.getParameter(gl.MAX_TEXTURE_SIZE)`.
 The texture is made `resizable`: vtk.js gives any other one fixed storage, which takes no second image.
 
+As built: D4's one rectangle holds where the cells are of one size, as every grid the server sends is. A plugin's own
+grid may have uneven cells: along an axis with an edge more than a hundredth of a cell from its even place, the
+rectangle is cut at every edge, each piece with its own texture coordinate (VER-124 (h)).
+
 **Item 10.** `ViewHandle` gains `rest?(): void` and `wake?(): void`; a view with `rest` is a graphics view.
 `ViewWidget.resize()` calls `wake` before the handle's `resize`, whenever the widget is visible: it is the one path
 that a tab chosen, a mount and a return to a suite all end in, and `onAfterAttach` calls it for a widget already
@@ -491,10 +495,10 @@ measures how many contexts the test browser allows and writes the number into `d
 
 As built: the browser allows 16, takes the oldest away and gives none back (`contexts` in the audit), so a molecule
 whose context it took is built anew after the 2 s. The map's and the revolution's `Drawing` share `stage.ts`'s `Staged`,
-which holds `rest`, `wake` and the lost context. A drawing whose context is taken again within 2 s waits those 2 s out,
-or a page that shows more views than the browser allows would take each one's context from the next for ever. The
-budget's pass also runs once a view is mounted, which `layoutChanged` does not hear, and wakes each view it finds shown,
-so that its count is right.
+which holds `rest`, `wake` and the lost context. A drawing whose context is taken within 2 s of the last one made for it
+so waits until those 2 s have passed, or a page that shows more views than the browser allows would take each one's
+context from the next for ever. The budget's pass also runs once a view is mounted, which `layoutChanged` does not hear,
+and wakes each view it finds shown, so that its count is right.
 
 **Item 13.** `colab.sh --workbench` packs the wheel (`uv run just web`, then `uv build --wheel`), the folder
 `.claude/scripts/gui/`, the two pictures of `docs/design/trial/map-renders/` that `install_boards` crops, each at

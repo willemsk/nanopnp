@@ -56,8 +56,8 @@ again on every topic it listens on, so what travels and what is drawn again foll
   away, and gave none back within 3 s, nor within 3 s of four others being let go.[^measures] [verified]
 - **A canvas let go keeps its context until it is collected**, and counts until then. A drawing that closes or rests
   therefore calls `WEBGL_lose_context.loseContext()`.[^plan] [verified]
-- **A drawing whose context is taken again within 2 s waits those 2 s out.** Otherwise a page that shows more views than
-  the browser allows would take each one's context from the next without end.[^plan] [verified]
+- **A drawing remakes a taken context no sooner than 2 s after the last one it made so.** Otherwise a page that shows
+  more views than the browser allows would take each one's context from the next without end.[^plan] [verified]
 - **Lumino 2.11.0 sends no `after-show` to a view that returns with its suite.** `DockLayout.restoreLayout` shows a
   widget before it attaches it, and `after-show` goes to attached widgets alone. Every way of showing a view ends in its
   `resize`, so the graphics budget wakes it there (WB-146).
