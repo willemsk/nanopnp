@@ -21,6 +21,8 @@ from nanopnp.api.project import inputs as inputs_module
 from nanopnp.api.project import runs as runs_module
 from nanopnp.api.project.runs import AdoptedRuns
 from nanopnp.core.paths import correction_file
+from nanopnp.geometry.profile import load_profile, write_profile
+from nanopnp.io.case import PROFILE_FORMAT
 from nanopnp.io.project import read_project
 from nanopnp.io.results import Column
 from nanopnp.io.runs import read_record
@@ -380,6 +382,16 @@ def test_ver123_a_sweeps_linked_csv_is_listed_exported_and_embedded_with_its_swe
         assert _identities(held, "salty") == before
 
 
+def _text_as_windows(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Text mode ends lines with CRLF, as it does on Windows.
+    written = Path.write_text
+
+    def as_windows(self: Path, data: str, *args: Any, **kwargs: Any) -> int:  # noqa: ANN401
+        return written(self, data, *args, **{"newline": "\r\n", **kwargs})
+
+    monkeypatch.setattr(Path, "write_text", as_windows)
+
+
 def test_fr25_a_value_set_back_and_an_export_write_no_crlf_that_would_move_a_plan(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -388,12 +400,7 @@ def test_fr25_a_value_set_back_and_an_export_write_no_crlf_that_would_move_a_pla
     csv = _points(tmp_path / "bias.csv")
     _swept(project, csv.as_posix())
     sweep = project.root / "sweeps" / "salty.sweep.yaml"
-    written = Path.write_text
-
-    def as_windows(self: Path, data: str, *args: Any, **kwargs: Any) -> int:  # noqa: ANN401
-        return written(self, data, *args, **{"newline": "\r\n", **kwargs})
-
-    monkeypatch.setattr(Path, "write_text", as_windows)
+    _text_as_windows(monkeypatch)
     radius = "geometry.reservoir.radius_nm"
     items = [project.path(kind, "salty") for kind in ("continuum", "study")]
     before = [item.read_bytes() for item in items]
@@ -418,6 +425,39 @@ def test_fr25_a_value_set_back_and_an_export_write_no_crlf_that_would_move_a_pla
     model = exported / project.path("physics", "salty").relative_to(project.root)
     assert model.read_bytes() != project.path("physics", "salty").read_bytes()
     assert [name for name, held in texts.items() if b"\r" in held] == []
+
+
+def test_fr25_an_outline_saved_again_writes_no_crlf_that_would_move_a_plan(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Its name is made from its values, so a second save writes over the file a plan holds the
+    # sha256 of.
+    project = _author(tmp_path)
+    outline = load_profile("clya_reference_profile")
+    saved = project.root / "inputs" / "drawn.yaml"
+    saved.parent.mkdir(exist_ok=True)
+    write_profile(outline, saved)
+    saved.write_bytes(saved.read_bytes().replace(b"\r\n", b"\n"))
+    drawn = {
+        "geometry.pore": None,
+        "inputs.profile": {
+            "path": project.inputs.path_for("continuum", saved),
+            "format": PROFILE_FORMAT,
+        },
+    }
+    project.models.derive("continuum", "salty", "drawn", drawn)
+    project.studies.set_value("salty", "models.continuum", "drawn")
+    _swept(project, _points(tmp_path / "bias.csv").as_posix())
+    sweep = project.root / "sweeps" / "salty.sweep.yaml"
+    before, planned = saved.read_bytes(), plan_from_document(sweep, check_meshes=False).hash
+    # The plan does read the outline.
+    saved.write_bytes(before + b"\n")
+    assert plan_from_document(sweep, check_meshes=False).hash != planned
+
+    _text_as_windows(monkeypatch)
+    write_profile(outline, saved)
+    assert saved.read_bytes() == before
+    assert plan_from_document(sweep, check_meshes=False).hash == planned
 
 
 def test_ver123_an_export_leaves_a_csv_beside_its_sweep_and_refuses_one_that_is_gone(
