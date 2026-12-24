@@ -21,7 +21,7 @@ function Start() {
       <p>
         A <Term id="project" /> holds the models you build and the <Term id="study">studies</Term> that use them. The{" "}
         <Term id="suite">suites</Term> on the left go from a structure to a result: Molecular, Meso, Continuum and
-        Physics build the models; Study runs them; Analysis shows the results.
+        Physics build the models. Study runs them, and Analysis shows the results.
       </p>
       <ol className="np-Steps">
         <li>

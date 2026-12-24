@@ -13,6 +13,7 @@
   "choices": {"system": "Follow the system", "light": "Light", "dark": "Dark"},
   "terms": [],
   "keywords": ["colour", "color", "dark", "light", "palette"],
+  "unit": null,
   "held": null
  },
  {
@@ -29,6 +30,7 @@
   "choices": {"medium": "Medium", "compact": "Compact"},
   "terms": [],
   "keywords": ["compact", "rows", "size"],
+  "unit": null,
   "held": null
  },
  {
@@ -45,6 +47,7 @@
   "choices": {"default": "Default", "tight": "Tight"},
   "terms": [],
   "keywords": ["tight", "padding", "gaps"],
+  "unit": null,
   "held": null
  },
  {
@@ -61,6 +64,7 @@
   "choices": {"blue-positive": "Positive blue, negative red", "red-positive": "Positive red, negative blue"},
   "terms": [],
   "keywords": ["colour map", "red", "blue", "positive", "negative", "electrostatics"],
+  "unit": null,
   "held": null
  },
  {
@@ -77,6 +81,7 @@
   "choices": {"near-black": "Near-black", "theme": "The theme's", "white": "White"},
   "terms": [],
   "keywords": ["viewer", "canvas", "black", "white"],
+  "unit": null,
   "held": null
  },
  {
@@ -93,6 +98,7 @@
   "choices": {"system": "Follow the system", "on": "Reduce motion", "off": "Full motion"},
   "terms": [],
   "keywords": ["animation", "motion", "accessibility"],
+  "unit": null,
   "held": null
  },
  {
@@ -109,6 +115,7 @@
   "choices": null,
   "terms": [],
   "keywords": ["shortcuts", "keybindings", "chords", "hotkeys"],
+  "unit": null,
   "held": null
  },
  {
@@ -125,6 +132,7 @@
   "choices": null,
   "terms": [],
   "keywords": ["guard", "confirm", "reset", "quit"],
+  "unit": null,
   "held": null
  },
  {
@@ -141,6 +149,7 @@
   "choices": null,
   "terms": ["project"],
   "keywords": ["recent", "history", "projects"],
+  "unit": null,
   "held": null
  },
  {
@@ -157,6 +166,7 @@
   "choices": null,
   "terms": [],
   "keywords": ["startup", "start", "reopen", "projects"],
+  "unit": null,
   "held": null
  },
  {
@@ -173,13 +183,14 @@
   "choices": null,
   "terms": [],
   "keywords": ["library", "models", "folder", "share", "path"],
+  "unit": null,
   "held": "The environment variable NANOPNP_LIBRARY names the folder in use."
  },
  {
   "id": "store_cap_gb",
   "section": "runs",
   "section_title": "Runs and storage",
-  "title": "Store size cap (GB)",
+  "title": "Store size cap",
   "description": "Above it, the store removes unused results, oldest first. Blank for no cap.",
   "scope": "both",
   "applies": "next run",
@@ -189,6 +200,7 @@
   "choices": null,
   "terms": ["store"],
   "keywords": ["store", "disk", "cache", "storage", "limit", "clean"],
+  "unit": "GB",
   "held": null
  },
  {
@@ -205,6 +217,7 @@
   "choices": null,
   "terms": ["store"],
   "keywords": ["store", "watch", "follow", "deleted", "removed", "clean", "disk"],
+  "unit": null,
   "held": null
  },
  {
@@ -221,6 +234,7 @@
   "choices": null,
   "terms": ["queue"],
   "keywords": ["parallel", "concurrent", "queue", "processes", "workers", "builds"],
+  "unit": null,
   "held": null
  },
  {
@@ -237,6 +251,7 @@
   "choices": null,
   "terms": [],
   "keywords": ["threads", "cores", "cpu", "blas", "parallel", "performance"],
+  "unit": null,
   "held": null
  },
  {
@@ -244,7 +259,7 @@
   "section": "numbers",
   "section_title": "Units and numbers",
   "title": "Significant figures",
-  "description": "For display; stored values keep every figure.",
+  "description": "For display. Stored values keep every figure.",
   "scope": "both",
   "applies": "at once",
   "default": 4,
@@ -253,6 +268,7 @@
   "choices": null,
   "terms": [],
   "keywords": ["digits", "precision", "figures", "numbers"],
+  "unit": null,
   "held": null
  },
  {
@@ -269,6 +285,7 @@
   "choices": {"prefixes": "Unit prefixes (12.5 nm)", "powers": "Powers of ten (1.25e-8 m)"},
   "terms": [],
   "keywords": ["prefixes", "powers", "scientific", "units", "numbers"],
+  "unit": null,
   "held": null
  },
  {
@@ -285,6 +302,7 @@
   "choices": null,
   "terms": [],
   "keywords": ["network", "internet", "download", "fetch", "pdb", "rcsb", "databank", "structure"],
+  "unit": null,
   "held": null
  }
 ]

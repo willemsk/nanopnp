@@ -151,7 +151,7 @@ def test_ver115_k_the_write_keeps_a_notebook_there_and_without_marimo_writes_not
         bench.opened.notebooks.stop()
 
     monkeypatch.setitem(sys.modules, "marimo", None)
-    with pytest.raises(MissingExtraError, match="'notebook' extra"):
+    with pytest.raises(MissingExtraError, match="notebook extra"):
         analysis.notebook(Context(project=bench.project), str(root), refused)
     assert not (folder / f"{refused}.py").exists()
 

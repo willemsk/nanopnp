@@ -47,13 +47,13 @@ GLOSSARY: tuple[Term, ...] = (
     ),
     Term(
         "Case file",
-        "One complete description of a run, which the command line runs; the unit of "
-        "reproducibility.",
+        "One complete description of a run. The command line runs it, and any run can be repeated "
+        "from it.",
         "`nanopnp/case`",
     ),
     Term(
         "Changed mark",
-        "A filled diamond on a value set away from its default; an outlined one on a study's "
+        "A filled diamond on a value set away from its default, and an outlined one on a study's "
         "override.",
         "WB-28",
     ),
@@ -65,8 +65,8 @@ GLOSSARY: tuple[Term, ...] = (
     ),
     Term(
         "Comparison",
-        "Two runs as one Data node of the tree of results, drawn on one colour scale, mirrored, "
-        "side by side or as their difference.",
+        "Two runs as one Data node of the tree of results, on one colour scale. They are "
+        "drawn mirrored, side by side or as their difference.",
         "WB-04, WB-54, WB-63",
     ),
     Term(
@@ -89,11 +89,11 @@ GLOSSARY: tuple[Term, ...] = (
     ),
     Term(
         "Default mesh sizes",
-        "The element size each part of a generated mesh takes when none is typed: global "
+        "The element size each part of a generated mesh takes when none is typed. Global "
         f"{SIZES.global_nm:g} nm, protein {SIZES.protein_nm:g} nm, electrolyte "
-        f"{SIZES.electrolyte_nm:g} nm, the reservoir's arc {SIZES.arc_nm:g} nm, the pore's axis "
-        f"{SIZES.axis_in_pore_nm:g} nm, and the wall a fifth of the Debye length, at most "
-        "0.05 nm; the size scale multiplies each.",
+        f"{SIZES.electrolyte_nm:g} nm, the reservoir's arc {SIZES.arc_nm:g} nm and the pore's axis "
+        f"{SIZES.axis_in_pore_nm:g} nm. The wall takes a fifth of the Debye length, at most "
+        "0.05 nm. The size scale multiplies each.",
         "WB-41",
     ),
     Term(
@@ -105,7 +105,7 @@ GLOSSARY: tuple[Term, ...] = (
     Term(
         "Exposed value",
         "A value a model declares for the other suites, with its name, unit, range and default, "
-        "such as a physics model's concentration and bias; the Study suite lists it first.",
+        "such as a physics model's concentration and bias. The Study suite lists it first.",
         "WB-35",
     ),
     Term(
@@ -141,7 +141,7 @@ GLOSSARY: tuple[Term, ...] = (
     Term(
         "Meso",
         "The suite between Molecular and Continuum that draws a continuum model's pore and charge "
-        "from the molecular model it is built over, beside the molecule; it adds no kind of model.",
+        "from the molecular model it is built over, beside the molecule. It adds no kind of model.",
         "WB-43",
     ),
     Term(
@@ -152,15 +152,15 @@ GLOSSARY: tuple[Term, ...] = (
     ),
     Term(
         "Origin",
-        "The value of a sweep's axis where the warm starts begin: the points there run first, and "
-        "each other point starts from the solution of its neighbour one step nearer the origin.",
+        "The value of a sweep's axis where the warm starts begin. The points there run first. "
+        "Each other point starts from the solution of its neighbour one step nearer the origin.",
         "NUM-18",
     ),
     Term(
         "Override",
-        "A value a study sets in place of a named model's, for a sweep or a ramp; any value of the "
-        "models it names, their exposed values first. It is recorded in the manifest beside the "
-        "model's value, and a value equal to the model's is none.",
+        "A value a study sets in place of a named model's, for a sweep or a ramp. It can be any "
+        "value of the models it names, their exposed values first. It is recorded in the manifest "
+        "beside the model's value, and a value equal to the model's is none.",
         "WB-16, WB-35; FR-39; §8.2.31 AG12",
     ),
     Term(
@@ -209,7 +209,7 @@ GLOSSARY: tuple[Term, ...] = (
     Term("Route", "A guided path through the suites, a layer over them.", "WB-08"),
     Term(
         "Rung",
-        "One step of the continuation ladder, from an easy problem to the one asked for; a run "
+        "One step of the continuation ladder, from an easy problem to the one asked for. A run "
         'shows "rung x of N".',
         "WB-23",
     ),
@@ -228,8 +228,8 @@ GLOSSARY: tuple[Term, ...] = (
     ),
     Term(
         "SICN",
-        "A mesh triangle's quality, its signed inverse condition number: 4√3 times its area "
-        "over the sum of its sides squared, 1 for an equilateral triangle, 0 for a flat one and "
+        "A mesh triangle's quality, its signed inverse condition number. It is 4√3 times the area "
+        "over the sum of the sides squared: 1 for an equilateral triangle, 0 for a flat one and "
         "negative for one turned over.",
         "WB-41",
     ),

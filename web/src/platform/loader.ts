@@ -40,14 +40,14 @@ const given = (value: unknown): string =>
 async function imported(listed: ListedPlugin): Promise<Plugin> {
   if (listed.error !== null) throw new Error(listed.error);
   if (listed.api !== INTERFACE) {
-    throw new Error(`it is written for interface ${listed.api}; this workbench serves ${INTERFACE}`);
+    throw new Error(`it is written for interface ${listed.api}, and this workbench serves ${INTERFACE}`);
   }
   const base = new URL(listed.base, document.baseURI);
   const module = (await import(/* @vite-ignore */ new URL(listed.module, base).href)) as { default?: Plugin };
   const plugin = module.default;
   if (!plugin || typeof plugin.activate !== "function") throw new Error("its module exports no Plugin by default");
   if (plugin.api !== INTERFACE) {
-    throw new Error(`its module is written for interface ${given(plugin.api)}; this workbench serves ${INTERFACE}`);
+    throw new Error(`its module is written for interface ${given(plugin.api)}, and this workbench serves ${INTERFACE}`);
   }
   if (plugin.name !== listed.name) throw new Error(`its module calls itself ${given(plugin.name)}`);
   return plugin;

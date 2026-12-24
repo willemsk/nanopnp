@@ -505,7 +505,11 @@ class BuiltModel:
                 held.refusal = (
                     build.stage,
                     Refusal(
-                        "Stopped", "the build stopped before it finished", (), None, EXIT_UNEXPECTED
+                        "Stopped",
+                        "The build stopped before it finished.",
+                        (),
+                        None,
+                        EXIT_UNEXPECTED,
                     ),
                 )
                 self.queue.set(build.entry, "failed")

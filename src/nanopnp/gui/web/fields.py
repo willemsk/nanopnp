@@ -7,9 +7,20 @@ from dataclasses import dataclass
 from typing import Literal
 
 from nanopnp.core.quantities import unit_of
+from nanopnp.gui.web.numbers import typeset
 from nanopnp.gui.web.screens import CORRECTED
 
-__all__ = ["FIELDS", "NAMED", "OUTPUTS", "UNITS", "Field", "label_of", "output_label", "plain"]
+__all__ = [
+    "FIELDS",
+    "NAMED",
+    "OUTPUTS",
+    "UNITS",
+    "Field",
+    "label_of",
+    "output_label",
+    "plain",
+    "uncited",
+]
 
 UNITS = {
     "molar": "M",
@@ -234,11 +245,16 @@ def _bound(found: re.Match[str]) -> str:
     return f"{found['path']} is {found['value']}. It must be {either}> 0{unit}."
 
 
-def plain(text: str) -> str:
-    """Return a message as a user reads it, with no identifier and a positive number's bound short.
+def uncited(text: str) -> str:
+    """Return a message with no identifier and a positive number's bound short.
 
     The specification's identifiers in brackets are left out: they mean nothing to a user;
     comments, docstrings and the documentation keep them. *It must be finite and positive* reads
     ``It must be > 0 nm``, in the field's unit.
     """
     return _POSITIVE.sub(_bound, _CITED.sub("", text))
+
+
+def plain(text: str) -> str:
+    """Return a library's message as a user reads it: ``uncited``, its numbers typeset."""
+    return typeset(uncited(text))

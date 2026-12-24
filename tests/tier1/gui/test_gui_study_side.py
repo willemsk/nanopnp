@@ -2611,7 +2611,7 @@ def test_study_side_a_model_outside_the_project_is_named_and_no_model_of_its_nam
         (
             "geometry.membrane.thickness_nm is -5.0. It is a length. It must be finite and "
             "positive.",
-            "geometry.membrane.thickness_nm is -5.0. It must be > 0 nm.",
+            "geometry.membrane.thickness_nm is \u22125.0. It must be > 0 nm.",
         ),
         (
             "electrolyte.concentration_M is 0.0. It must be finite and positive.",
@@ -2620,7 +2620,7 @@ def test_study_side_a_model_outside_the_project_is_named_and_no_model_of_its_nam
         (
             "numerics.mesh.wall_h_nm is -1.0. It must be `auto`, or an element size in nm that is "
             "finite and positive.",
-            "numerics.mesh.wall_h_nm is -1.0. It must be auto or > 0 nm.",
+            "numerics.mesh.wall_h_nm is \u22121.0. It must be auto or > 0 nm.",
         ),
         # A value no form shows has its unit in its key.
         (

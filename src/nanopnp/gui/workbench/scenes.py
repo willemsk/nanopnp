@@ -1149,8 +1149,8 @@ def field(  # noqa: PLR0913 - each part of the map is a keyword of its own
     reach = f"±{bar.high_text}" if scale.signed else bar.high_text
     notes = (
         [
-            f"Colours to {reach}, the {MAP_PERCENTILE:g}th percentile of |values|; "
-            "beyond, the end colours."
+            f"Colours to {reach}, the {MAP_PERCENTILE:g}th percentile of |values|. "
+            "A value beyond takes the end's colour."
         ]
         if scale.clipped and scale.kind != "log"
         else []

@@ -242,7 +242,7 @@ test("test_ver102_r_the_palette_lists_no_internal_command_and_finds_a_setting_by
   await userEvent.keyboard("{Enter}");
   await found("[data-field='store_cap_gb']");
   const box = "input[placeholder='Search the settings']";
-  await eventually(() => first<HTMLInputElement>(box).value).toBe("Store size cap (GB)");
+  await eventually(() => first<HTMLInputElement>(box).value).toBe("Store size cap");
   expect(nameOf(first(box))).toBe("Search the settings");
 });
 

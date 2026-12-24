@@ -109,6 +109,8 @@ export interface SettingView {
   terms: string[];
   /** The words the settings' search and the palette find it by, besides its title and description. */
   keywords: string[];
+  /** The unit at the right of a number's box; null where it has none. */
+  unit: string | null;
   /** Why the page cannot change it now, as a value the environment gives; null where it can. */
   held: string | null;
 }
