@@ -23,8 +23,8 @@ import {
   readout,
   saveFile,
   strip,
-  tabular,
 } from "../chrome";
+import { tabular } from "../latex";
 import { movingAt, onMoving } from "../marks";
 import { Source } from "../source";
 import { reasonOf } from "../words";

@@ -524,7 +524,7 @@ RUL-8.16-10 for items 29 and 30). They take the next free numbers, so no other i
   `scenes.py:difference`, `api/project/exports.py:_map`, `plot/groups.py`, `map/draw.ts:cutsOf`, §5.3.5; done when
   VER-125 (d) in `tests/tier1/gui/test_gui_analysis_side.py` and `tests/tier1/api/test_project_exports.py`,
   `test_gui_answers.py`, `web/tests/views/map.test.ts` and `web/tests/suites/analysis.test.ts` pass. **Executor:** main
-- [ ] 30. *Copy LaTeX* gives a table that pdfLaTeX takes: `web/plugins/views/chrome.ts:latexText`, the guide; done when
+- [x] 30. *Copy LaTeX* gives a table that pdfLaTeX takes: `web/plugins/views/chrome.ts:latexText`, the guide; done when
   VER-103 (x) in `web/tests/views/table.test.ts` and `plot.test.ts` passes. **Executor:** main
 - [ ] 31. The four points of part 3's review: a swept variable's declared unit in Analysis, a variable declared in mM
   under *SI*, a typed colour end on a logarithmic scale, and a quoted number in a Physics box; done when VER-125 (g)
@@ -541,6 +541,11 @@ RUL-8.16-10 for items 29 and 30). They take the next free numbers, so no other i
 > 3,218 elements, and 1.75 s against 3.11 s with 1,170, and sends 2.96 MB against 4.02 MB. The dense points of the
 > close-up took 14.9 s and 3.8 GB on the coarse mesh until `post/fields.py:_parents` sized its buckets by the points as
 > well as by the mesh; the buckets' size alters no value.
+
+> **Outcome — item 30, not run through LaTeX.** No `pdflatex` stands in the build's environment, so no copied table was
+> compiled. `latex.ts` holds a command for each sign that the texts of `src/nanopnp/` and the recorded answers write, and
+> for the whole of Greek. A test reads every recorded table for a sign without one. A script that Latin letters do not
+> cover, as a name in Chinese, is copied as it stands and needs LuaLaTeX or XeLaTeX.
 
 - [ ] 25. The ledger's walk, `docs/design/audit/wp8.16-ledger.md`, `audit-ledger.md`'s status line (D9); done when
   the code and review say so. **Executor:** four `general-purpose` workers on Sonnet at high, one a group of

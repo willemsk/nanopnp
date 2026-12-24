@@ -545,56 +545,6 @@ export function csv(rows: (string | number | null)[][]): string {
   return `${rows.map((row) => row.map(field).join(",")).join("\r\n")}\r\n`;
 }
 
-// LaTeX's special characters outside mathematics, each as a text writes it.
-const LATEX_ESCAPES: Record<string, string> = {
-  "\\": "\\textbackslash{}",
-  "^": "\\textasciicircum{}",
-  "~": "\\textasciitilde{}",
-  "{": "\\{",
-  "}": "\\}",
-  "&": "\\&",
-  "%": "\\%",
-  "#": "\\#",
-  _: "\\_",
-};
-
-// A run of raised digits and signs, as an ion's charge, which pdfLaTeX sets only as mathematics.
-const RAISED_SIGNED = `${RAISED}\u207a\u207b`;
-const RAISED_RUN = new RegExp(`[${RAISED_SIGNED}]+`, "g");
-const lowered = (run: string): string =>
-  `$^{${[...run].map((each) => "0123456789+-"[RAISED_SIGNED.indexOf(each)]).join("")}}$`;
-
-/**
- * A sentence as LaTeX's text: its mathematics between `$` signs kept, and outside it every special character
- * escaped and every raised digit or sign written as mathematics.
- */
-export function latexText(sentence: string): string {
-  return sentence
-    .split("$")
-    .map((part, index) =>
-      index % 2 === 1
-        ? `$${part}$`
-        : [...part]
-            .map((each) => LATEX_ESCAPES[each] ?? each)
-            .join("")
-            .replace(RAISED_RUN, lowered),
-    )
-    .join("");
-}
-
-/** A table as LaTeX's `tabular`: its head, a rule, then its rows, each cell a sentence as `latexText` writes it. */
-export function tabular(head: string[], rows: string[][]): string {
-  const line = (cells: string[]): string => `${cells.map(latexText).join(" & ")} \\\\`;
-  return [
-    `\\begin{tabular}{${"l".repeat(Math.max(1, head.length))}}`,
-    line(head),
-    "\\hline",
-    ...rows.map(line),
-    "\\end{tabular}",
-    "",
-  ].join("\n");
-}
-
 /**
  * A button that copies `text`, a name a user types elsewhere: its icon alone, `name` its accessible name and
  * its tooltip, which say *Copied* for a while once it has copied (WB-84).

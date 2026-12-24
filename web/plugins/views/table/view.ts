@@ -23,7 +23,8 @@
 
 import type { TableScene } from "../../../src/scenes";
 import type { ViewContext, ViewHandle, WorkbenchApi } from "../../../src/workbench-api";
-import { copyButton, copyText, csv, exportMenu, frame, readout, rules, strip, tabular, typedText } from "../chrome";
+import { copyButton, copyText, csv, exportMenu, frame, readout, rules, strip, typedText } from "../chrome";
+import { tabular } from "../latex";
 import { sentence } from "../sentence";
 import { Source } from "../source";
 import { reasonOf } from "../words";
