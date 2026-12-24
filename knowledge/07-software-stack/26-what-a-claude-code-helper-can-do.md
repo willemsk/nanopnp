@@ -111,6 +111,11 @@ helpers on Haiku 5.5. [verified][^nest]
 - **A nested agent works in the helper's worktree.** Started without `isolation` by a helper in a worktree
   of its own, it had that worktree as its top level, and its `Glob` and `Grep` found an untracked file
   there.
+- **The project's agents do it from the committed settings.** In a fresh session, `np-planner` and
+  `np-builder` each started `np-surveyor` twice in one message, on Sonnet 5.6 and on Haiku 5.5, and passed
+  on both answers. A surveyor's first request held 5,900 tokens, the planner's 16,987 and the builder's
+  16,455; a helper of the built-in type `Explore` started at 59,500. All 29,194 tokens that the planner
+  wrote to its cache were one-hour writes, and every other agent's were five-minute ones. [verified][^nestfresh]
 - **`usage.py` counts it.** Its transcript lies beside the helper's, in the session's `subagents/` folder.
 - **`/code-review` runs in a helper, one layer short.** At low effort the skill returned one finding on a
   commit, its agent on the second layer, where it can start no reviewer.
@@ -212,6 +217,9 @@ beside its parent. Probed with three children of one Opus 5.5 session, none of w
     spawn their own subagents* and *Supported frontmatter fields*, and
     <https://code.claude.com/docs/en/prompt-caching.md>, *Choose the TTL yourself*. The prices are from
     <https://platform.claude.com/docs/en/about-claude/pricing.md>, read the same day.
+[^nestfresh]: A child session of 24 December 2026 at `867c645`, on Sonnet 5.6 at medium, Claude Code 2.1.358 on the
+    cloud host, which read each agent's `.meta.json` and `.jsonl` and sent the figures to its parent. The parent checked
+    the surveyors' answer on `usage.py` against the file. `Explore`'s start is from the parent's own transcripts.
 [^review]: `.claude/skills/np-ship/wp.md` at `5b1e7fb`, before WP6.07: "Inside an `Agent` the skill returns
     no findings; called directly, it starts its own review agent." The model of its forks is
     WP6.06's post-mortem's measure, recorded in §8.2.56: its three `code-review` forks ran on Fable,
