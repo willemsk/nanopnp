@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 from collections.abc import Callable
 from pathlib import Path
+from types import SimpleNamespace
+from typing import cast
 
 import numpy as np
 import pytest
@@ -17,7 +19,15 @@ from nanopnp.io.manifest import MANIFEST_FILENAME
 from nanopnp.mesh.primitives import ELECTROLYTE_DOMAINS, mesh_cylinder_pore
 from nanopnp.physics.interface import ModelSolution
 from nanopnp.physics.registry import create
-from nanopnp.plot.data import CUTLINE_POINTS, field_arrows, fluid_outline_nm, revolved
+from nanopnp.plot.data import (
+    CUTLINE_POINTS,
+    DIFFERENCE_CELLS,
+    difference_grid,
+    field_arrows,
+    fluid_outline_nm,
+    pore_window,
+    revolved,
+)
 from nanopnp.post.export import (
     SolutionFields,
     field_scale,
@@ -153,6 +163,55 @@ def test_fr32_each_fields_difference_is_the_analytic_one_on_the_overlap(
             atol=EXACT * np.ptp(found.first[kept]),
             err_msg=quantity,
         )
+
+
+@pytest.mark.parametrize(
+    ("lumen_nm", "half_nm", "radius_nm"),
+    [(3.5, 7.0, 250.0), (3.5, 7.0, 20_000.0), (1.0, 5_000.0, 6_000.0), (3.5, 7.0, 5.0)],
+)
+def test_ver125_d_a_differences_cells_stay_small_in_the_pore_and_bounded_in_any_reservoir(
+    lumen_nm: float, half_nm: float, radius_nm: float
+) -> None:
+    # Of one size, a reservoir of 250 nm gives the pore cells of 0.35 nm, or memory 10⁸ of them.
+    nm = 1e-9
+    corners = nm * np.array([[0.0, -radius_nm], [radius_nm, radius_nm]])
+    fields = cast(
+        SolutionFields,
+        SimpleNamespace(fluid=(corners,), wall_extent_nm=(lumen_nm, half_nm)),
+    )
+    grid = difference_grid(fields, fields, 250_000)
+    _, right, low, high = pore_window(fields)
+    sizes = [np.diff(edges) for edges in (grid.r_edges_nm, grid.z_edges_nm)]
+    assert len(sizes[0]) * len(sizes[1]) <= DIFFERENCE_CELLS
+    assert all((each > 0.0).all() for each in sizes)
+    assert grid.box_nm == pytest.approx((0.0, radius_nm, -radius_nm, radius_nm), rel=1e-12)
+    fine = np.sqrt(right * (high - low) / 250_000)
+    assert sizes[0][0] == pytest.approx(fine, rel=0.02)
+    assert sizes[1][len(sizes[1]) // 2] == pytest.approx(fine, rel=0.02)
+    if radius_nm == 250.0:
+        assert fine < 0.035
+        assert sizes[0][-1] == pytest.approx(1.0, abs=0.1)
+        assert sizes[1][0] == pytest.approx(1.0, abs=0.1)
+
+
+def test_ver125_d_a_difference_on_cells_of_two_sizes_is_the_analytic_one(
+    runs: tuple[SolutionFields, SolutionFields, ModelSolution],
+) -> None:
+    # A centre taken from cells of one size, or a point put in another mesh cell by the dense
+    # points of the close-up, moves a linear field by far more than round-off.
+    first, second, solution = runs
+    grid = difference_grid(first, second, 10_000)
+    found = grid.sample(first, second, "potential")
+    r = 0.5 * (grid.r_edges_nm[:-1] + grid.r_edges_nm[1:])
+    z = 0.5 * (grid.z_edges_nm[:-1] + grid.z_edges_nm[1:])
+    at_r, at_z = np.meshgrid(r, z)
+    fields = SECOND_FIELDS["potential"], FIRST_FIELDS["potential"]
+    expected = _scale("potential", solution) * (fields[0](at_r, at_z) - fields[1](at_r, at_z))
+    kept = np.isfinite(found.difference)
+    assert kept.sum() > 10_000
+    np.testing.assert_allclose(
+        found.difference[kept], expected[kept], rtol=0.0, atol=EXACT * np.ptp(expected[kept])
+    )
 
 
 def test_fr32_one_run_against_itself_differs_by_exactly_zero(

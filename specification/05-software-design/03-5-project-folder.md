@@ -178,7 +178,12 @@ folders of the project, first then second, relative to it), `quantity` (`potenti
 no `run.json`, or one the reader refuses (then with the reader's sentence), is a problem at `runs`, never a
 refusal to open; an export copies the file unchanged, its listed runs with it. Its difference (`post.fields.field_difference`) samples both runs onto one cell-centred
 (r, z) grid of about 10⁶ cells over the overlap of their fluids' boxes, each run on the set its quantity
-is solved on, and is NaN where either fluid lacks a cell's centre. From that package, the project's **results**
+is solved on, and is NaN where either fluid lacks a cell's centre. The difference that a map draws and a project
+saves (`plot.data.difference_grid`) samples the same box on cells of two sizes: 250,000 near-square cells over the
+close-up of the pore, and beyond it cells as small as 750,000 in all allow, never smaller than the close-up's, about
+1 nm across in a reservoir of 250 nm (RUL-8.16-9). Its colours and its percentile are read from the close-up's cells
+alone, which are of one size, and the saved data hold the cells' edges, `r_edges_nm` and `z_edges_nm`, beside their
+centres, `r_nm` and `z_nm`, because an area or an integral over them needs each cell's own widths. From that package, the project's **results**
 are one file, `results.yaml` (`nanopnp/results/v0.9`, the release that ships it: §8.2.7 G6; §8.2.47 AW1; §8.2.49 AY1; §8.2.53 BC7) beside the project file, holding no physics: the tree
 of results' data (a run, which may follow its study's or the project's newest, a sweep's runs, two runs compared, a
 revolution about the axis, a set of runs overlaid, a measured file), definitions (constants with their units, and variables from the library's

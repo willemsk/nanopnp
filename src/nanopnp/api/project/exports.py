@@ -60,7 +60,6 @@ from nanopnp.plot.groups import (
 )
 from nanopnp.post.datasets import read_dataset
 from nanopnp.post.fields import (
-    field_difference,
     field_split,
     field_unit,
     field_values,
@@ -582,11 +581,15 @@ def _map(owner: ProjectResults, results: ResultsFile, group: MapGroup, point: in
         window = pore_window(first, second)
         view = group.view or "mirrored"
         if view in ("difference", "relative"):
-            box, count = difference_grid(first, second, 250_000)
-            found = field_difference(first, second, quantity, window_nm=box, cells=count)
+            grid = difference_grid(first, second, 250_000)
+            found = grid.sample(first, second, quantity)
+            edges = (grid.r_edges_nm, grid.z_edges_nm)
+            # The cells are of more than one size, so their edges are saved beside their centres.
             arrays: dict[str, np.ndarray] = {
                 "r_nm": found.r_nm,
                 "z_nm": found.z_nm,
+                "r_edges_nm": edges[0],
+                "z_edges_nm": edges[1],
                 "first": found.first,
                 "second": found.second,
                 "difference": found.difference,
@@ -599,7 +602,7 @@ def _map(owner: ProjectResults, results: ResultsFile, group: MapGroup, point: in
             else:
                 shown = found.difference * factor
                 label = _axis_label(f"{name}, second less first", unit)
-            side = MapSide(shown, grid_nm=(found.r_nm, found.z_nm), **_layers(first, group, window))
+            side = MapSide(shown, edges_nm=edges, **_layers(first, group, window))
             near = in_window(shown, found.r_nm, found.z_nm, window)
             return _Map(
                 arrays,

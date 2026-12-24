@@ -37,9 +37,10 @@ from nanopnp.mesh.quality import QualityReport, element_quality
 from nanopnp.post.export import lumen_extent_nm
 from nanopnp.post.fields import (
     FIELD_ALIASES,
-    GRID_CELLS,
+    FieldDifference,
     Window,
     field_at,
+    field_difference_at,
     field_unit,
     field_values,
     fluid_box_nm,
@@ -65,6 +66,7 @@ __all__ = [
     "ARROWS_ACROSS",
     "CLIP_PERCENTILE",
     "CUTLINE_POINTS",
+    "DIFFERENCE_CELLS",
     "DISPLAY",
     "DOMAIN_ORDER",
     "FIELD_ALIASES",
@@ -86,6 +88,7 @@ __all__ = [
     "CorrectionCurves",
     "Count",
     "DensityAtoms",
+    "DifferenceGrid",
     "Display",
     "MapScale",
     "MeshElements",
@@ -2068,21 +2071,94 @@ def pore_window(*fields: SolutionFields) -> Window:
     return (0.0, r_nm, -z_nm, z_nm)
 
 
-def difference_grid(
-    first: SolutionFields, second: SolutionFields, cells: int
-) -> tuple[Window, int]:
-    """Return the box a difference of two runs samples and its cells: ``cells`` over the close-up.
+DIFFERENCE_CELLS = 750_000
+"""The most cells a difference of two runs is sampled on."""
 
-    The box is the one that both fluids span, in r and in z, sampled at the close-up's spacing,
-    or coarser where that would take more than :data:`~nanopnp.post.fields.GRID_CELLS` cells.
+_COARSER = 1.02
+"""The step by which :func:`difference_grid` coarsens its cells until they fit."""
+
+
+@dataclass(frozen=True)
+class DifferenceGrid:
+    """The cells a difference of two runs is sampled on, small over the close-up of the pore.
+
+    Parameters
+    ----------
+    r_edges_nm, z_edges_nm
+        The cells' edges along each axis, one more than the cells. The cells between two edges
+        along one axis have one width; a cell's area is the product of its two widths.
     """
-    window = pore_window(first, second)
-    box = fluid_box_nm(first, second)
-    widened = ((box[1] - box[0]) * (box[3] - box[2])) / (
-        (window[1] - window[0]) * (window[3] - window[2])
-    )
-    # Unbounded, two runs in a reservoir of 250 nm take over 10⁸ cells, more than memory holds.
-    return box, min(math.ceil(cells * widened), GRID_CELLS)
+
+    r_edges_nm: np.ndarray
+    z_edges_nm: np.ndarray
+
+    @property
+    def box_nm(self) -> Window:
+        """The box the cells fill, ``(r, r, z, z)`` in nm."""
+        r, z = self.r_edges_nm, self.z_edges_nm
+        return float(r[0]), float(r[-1]), float(z[0]), float(z[-1])
+
+    def sample(
+        self, first: SolutionFields, second: SolutionFields, quantity: str
+    ) -> FieldDifference:
+        """Read two runs at the cells' centres; return each and their difference.
+
+        Its ``r_nm`` and ``z_nm`` are the centres along each axis.
+        """
+        import numpy as np
+
+        r, z = (0.5 * (edges[:-1] + edges[1:]) for edges in (self.r_edges_nm, self.z_edges_nm))
+        found = field_difference_at(first, second, quantity, *np.meshgrid(r, z))
+        return dataclasses.replace(found, r_nm=r, z_nm=z)
+
+
+def _pieces(
+    ends: tuple[float, float], close: tuple[float, float], fine: float, coarse: float
+) -> list[tuple[float, float, int]]:
+    """Return an axis's parts, each ``(from, to, cells)``: beyond, within and beyond ``close``."""
+    low, high = ends
+    # A part beyond the close-up narrower than one of its cells is taken into it.
+    start = low if close[0] - low < fine else min(close[0], high)
+    stop = high if high - close[1] < fine else max(close[1], low)
+    parts = ((low, start, coarse), (start, stop, fine), (stop, high, coarse))
+    return [(a, b, math.ceil((b - a) / step)) for a, b, step in parts if b > a]
+
+
+def _edges_along(pieces: Sequence[tuple[float, float, int]]) -> np.ndarray:
+    import numpy as np
+
+    parts = [np.linspace(a, b, count + 1)[:-1] for a, b, count in pieces]
+    return np.append(np.concatenate(parts), pieces[-1][1])
+
+
+def difference_grid(first: SolutionFields, second: SolutionFields, cells: int) -> DifferenceGrid:
+    """Return the cells that a difference of two runs samples: ``cells`` of them in the close-up.
+
+    They fill the box that both fluids span, in r and in z. Those beyond the close-up are as
+    small as :data:`DIFFERENCE_CELLS` in all allows, and no smaller than the close-up's.
+
+    Raises
+    ------
+    InvalidValueError
+        The two fluids share no box, or ``cells`` is under one.
+    """
+    box, window = fluid_box_nm(first, second), pore_window(first, second)
+    if not (box[1] > box[0] and box[3] > box[2]):
+        raise InvalidValueError("The fluids of the two runs share no part of the (r, z) plane.")
+    if cells < 1:
+        raise InvalidValueError(f"A grid needs at least one cell. It has {cells}.")
+    fine = math.sqrt((window[1] - window[0]) * (window[3] - window[2]) / cells)
+    coarse, longest = fine, max(box[1] - box[0], box[3] - box[2])
+    while True:
+        along_r = _pieces((box[0], box[1]), (window[0], window[1]), fine, coarse)
+        along_z = _pieces((box[2], box[3]), (window[2], window[3]), fine, coarse)
+        if math.prod(sum(part[2] for part in each) for each in (along_r, along_z)) <= (
+            DIFFERENCE_CELLS
+        ):
+            return DifferenceGrid(_edges_along(along_r), _edges_along(along_z))
+        coarse *= _COARSER
+        if coarse > longest:
+            fine *= _COARSER
 
 
 def in_window(values: np.ndarray, r_nm: np.ndarray, z_nm: np.ndarray, window: Window) -> np.ndarray:

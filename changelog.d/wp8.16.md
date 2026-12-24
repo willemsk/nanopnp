@@ -1,0 +1,12 @@
+**WP8.16, the audit and polish** ([plan](../docs/plans/phase-8/wp8.16-the-audit-and-polish.md)).
+
+- **Changed**
+  - A difference of two runs keeps small cells over the pore in a large reservoir. Its map, its saved figure and its
+    saved data sample 250,000 cells over the close-up of the pore and larger ones beyond it, 750,000 at most in all.
+    The saved data's `r_nm` and `z_nm` are therefore no longer evenly spaced. *Migration*: weight an area or an
+    integral with each cell's own widths, from the new arrays `r_edges_nm` and `z_edges_nm`.
+  - `plot.data.difference_grid` returns a `DifferenceGrid`, which holds the cells' edges and samples two runs, in place
+    of a box and a number of cells, and `plot.groups.MapSide` takes its cells' edges as `edges_nm` in place of their
+    centres as `grid_nm`.
+- **Fixed**
+  - Reading a run at many points on a coarse mesh takes less time and memory.
