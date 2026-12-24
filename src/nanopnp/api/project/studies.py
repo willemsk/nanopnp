@@ -417,7 +417,7 @@ class ProjectStudies:
             _put(switched, _CONTINUATION, "none")
             body = switched
         staged = location.with_name(f".{location.name}.staged")
-        staged.write_text(_text(body), encoding="utf-8")
+        staged.write_bytes(_text(body).encode("utf-8"))
         try:
             try:
                 Case.load(staged)

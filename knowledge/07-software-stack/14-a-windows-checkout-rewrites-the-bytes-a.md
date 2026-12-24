@@ -49,8 +49,10 @@ Python's text mode does the same rewrite with no checkout. `Path.write_text` end
 `os.linesep`, CRLF on Windows, and `read_text` turns it back to LF, so a file read as text and written
 back holds the same text and other bytes. A sweep's plan holds the sha256 of each file it reads, so a test
 that put a model back that way moved the plan's hash, and a later test wrote the unchanged sweep into a
-second folder **[verified]**[^text-mode]. Put a file back with `read_bytes` and `write_bytes`. To reproduce
-such a failure on Linux, make `Path.write_text` pass `newline="\r\n"`.
+second folder **[verified]**[^text-mode]. Put a file back with `read_bytes` and `write_bytes`. The project's
+own saves of a model or a study did the same until they wrote bytes: a value set and set back moved the
+plan **[tested: tests/tier1/api/test_project_copies.py::test_fr25_a_value_set_back_and_an_export_write_no_crlf_that_would_move_a_plan]**.
+To reproduce such a failure on Linux, make `Path.write_text` pass `newline="\r\n"`.
 
 A file's time is not kept to the nanosecond either. NTFS stores it in 100 ns ticks and FAT its write
 time in 2 s steps, so a test that moves `st_mtime_ns` by 1 ns to stand for a rewrite changes no key
