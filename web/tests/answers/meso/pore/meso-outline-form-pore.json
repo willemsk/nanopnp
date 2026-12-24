@@ -115,9 +115,9 @@
      "value": "mean",
      "unit": null,
      "choices": [
-      {"value": "mean", "label": "Mean, stage 3", "held": null},
-      {"value": "cn_variance", "label": "Cn variance, stage 3", "held": null},
-      {"value": "raw_variance", "label": "Raw variance, stage 3", "held": null}
+      {"value": "mean", "label": "Mean", "held": null},
+      {"value": "cn_variance", "label": "Cn variance", "held": null},
+      {"value": "raw_variance", "label": "Raw variance", "held": null}
      ],
      "default": null,
      "changed": null,

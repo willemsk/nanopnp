@@ -166,8 +166,8 @@ GROUP_COLUMNS = (
     "pKa",
     "Lowest pKa",
     "Highest pKa",
-    "Residue's charge, e",
-    "Expected charge, e",
+    "Residue's charge (e)",
+    "Expected charge (e)",
     "State",
 )
 UNBUILT_CURVE = "Build the protonation to see the net charge against pH."

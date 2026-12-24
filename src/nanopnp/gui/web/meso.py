@@ -450,10 +450,10 @@ COLOURINGS: tuple[str, ...] = ("charge", "chain", "moved", "changed", "variation
 """What a Meso scene colours its residues by: their charge, their chain, an edit's moves, and
 the molecular model's changed residues or variation over the frames, which a layer takes."""
 IMAGE_TITLES = {
-    "density": "Density section, stage 2",
-    "mean": "Mean, stage 3",
-    "cn_variance": "Cn variance, stage 3",
-    "raw_variance": "Raw variance, stage 3",
+    "density": "Density section",
+    "mean": "Mean",
+    "cn_variance": "Cn variance",
+    "raw_variance": "Raw variance",
 }
 """Each picture Density and Outline draw, as a form names it."""
 NEAR_LISTED = 5
@@ -1045,7 +1045,7 @@ def map_range(model: MesoModel, layer: str, span: float | None) -> MapRange | No
         typed=span is not None,
         hint=(
             f"The scale opens on {figures(clip)} {unit}, the {CLIP_PERCENTILE:g}th percentile of "
-            f"the charge's size; its largest is {figures(largest)} {unit}."
+            f"the charge's size. The largest is {figures(largest)} {unit}."
         ),
     )
 
@@ -1079,10 +1079,23 @@ def _verdict(leg: Leg) -> tuple[str, str, Literal["ok", "err", "none"]]:
     return "✕", "over", "err"
 
 
+_LEGS = {
+    "producer": "Lattice against the net charge",
+    "consumer": "Mesh against the lattice",
+    "quadrature agreement": "Mesh against a finer quadrature",
+}
+
+
 def conservation_rows(view: ConservationView) -> list[LegRow]:
     """Return each leg of the conservation record, its relative error against its tolerance."""
     return [
-        LegRow(leg.name, leg.location, leg.value, leg.tolerance, *_verdict(leg))
+        LegRow(
+            _LEGS.get(leg.name, leg.name.capitalize()),
+            leg.location,
+            leg.value,
+            leg.tolerance,
+            *_verdict(leg),
+        )
         for leg in view.legs
     ]
 

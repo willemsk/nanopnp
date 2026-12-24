@@ -1,6 +1,6 @@
 {
  "title": "Titratable groups, pore-prepared",
- "columns": ["Group", "Kind", "pKa", "Lowest pKa", "Highest pKa", "Residue's charge, e", "Expected charge, e", "State"],
+ "columns": ["Group", "Kind", "pKa", "Lowest pKa", "Highest pKa", "Residue's charge (e)", "Expected charge (e)", "State"],
  "rows": [
   ["N+ 100 A", "N+", "7.76", "7.76", "7.76", "1", "1", "applied"],
   ["ASP 102 A", "COO", "3.89", "3.89", "3.89", "−1", "−1", "applied"],

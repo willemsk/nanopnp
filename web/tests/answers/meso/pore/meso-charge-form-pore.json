@@ -23,7 +23,7 @@
      "rows": [
       {
        "id": "leg-0",
-       "label": "producer",
+       "label": "Lattice against the net charge",
        "lines": ["−1.002 × 10⁻¹⁵ against 0.001: ✓ within"],
        "fields": [],
        "pressed": null,
@@ -32,7 +32,7 @@
       },
       {
        "id": "leg-1",
-       "label": "consumer",
+       "label": "Mesh against the lattice",
        "lines": ["2.184 × 10⁻¹⁴ against 0.001: ✓ within"],
        "fields": [],
        "pressed": null,
@@ -41,8 +41,8 @@
       },
       {
        "id": "leg-2",
-       "label": "quadrature agreement",
-       "lines": ["2.144 × 10⁻¹⁴ against 10⁻⁴: ✓ within"],
+       "label": "Mesh against a finer quadrature",
+       "lines": ["2.204 × 10⁻¹⁴ against 10⁻⁴: ✓ within"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -50,8 +50,8 @@
       },
       {
        "id": "leg-3",
-       "label": "worst plane (lattice)",
-       "lines": ["1.202 × 10⁻¹⁵ against 0.001: ✓ within", "z = 0.6863 nm"],
+       "label": "Worst plane (lattice)",
+       "lines": ["1.402 × 10⁻¹⁵ against 0.001: ✓ within", "z = 1.67 nm"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -59,7 +59,7 @@
       },
       {
        "id": "leg-4",
-       "label": "worst plane (mesh)",
+       "label": "Worst plane (mesh)",
        "lines": ["7.036 × 10⁻⁶ against 0.001: ✓ within", "z = 0.6863 nm"],
        "fields": [],
        "pressed": null,
@@ -244,7 +244,7 @@
      "search": false,
      "columns": null
     },
-    {"id": "map.range", "label": "Map range", "kind": "number", "value": 16.7, "unit": "C m⁻²", "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "How far the colour scale runs each side of zero.", "terms": null, "hint": "The scale opens on 16.7 C m⁻², the 90th percentile of the charge's size; its largest is 951 C m⁻².", "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+    {"id": "map.range", "label": "Map range", "kind": "number", "value": 16.7, "unit": "C m⁻²", "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "How far the colour scale runs each side of zero.", "terms": null, "hint": "The scale opens on 16.7 C m⁻², the 90th percentile of the charge's size. The largest is 951 C m⁻².", "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
    ],
    "tables": [],
    "actions": [],

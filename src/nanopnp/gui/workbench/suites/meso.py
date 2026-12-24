@@ -1875,7 +1875,7 @@ class _MesoForm(_Form):
                         TableRow(
                             id=f"material-{k}",
                             label=material,
-                            lines=[f"{mean:.3g}", BRANCHES.get(branch, branch)],
+                            lines=[self.text(mean, ""), BRANCHES.get(branch, branch)],
                         )
                         for k, (material, mean, branch) in enumerate(dielectric.means)
                     ],
