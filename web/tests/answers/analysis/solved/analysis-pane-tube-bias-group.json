@@ -39,7 +39,7 @@
      "unit": null,
      "choices": [
       {"value": "tube-bias", "label": "bias +50 or −50 mV, and 1 more difference", "held": null},
-      {"value": "shown", "label": "charged-tube, +50 mV, 12:17:05", "held": null},
+      {"value": "shown", "label": "charged-tube, +50 mV, 13:46:07", "held": null},
       {"value": "charged-tube-000000000002", "label": "charged-tube, bias −50 to +50 mV", "held": null}
      ],
      "default": null,

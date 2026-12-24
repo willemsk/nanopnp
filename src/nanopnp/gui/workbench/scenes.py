@@ -35,6 +35,7 @@ from nanopnp.plot.data import (
     cell_materials,
     difference_grid,
     fluid_outline_nm,
+    in_window,
     map_scale,
     pore_window,
 )
@@ -1265,11 +1266,12 @@ def difference(  # noqa: PLR0913 - each part of the map is a keyword of its own
     The values are :func:`~nanopnp.post.fields.field_difference`'s over the box
     :func:`~nanopnp.plot.data.difference_grid` gives, ``cells`` cells over the close-up of
     both pores, in the display unit; the head's window is the close-up. The bar is :func:`field`'s
-    over them, and the first run's fluid is outlined.
+    over the close-up's cells, marked at each end that a cell of the whole box lies past, and the
+    first run's fluid is outlined.
 
     Where ``relative``, the values are the difference over the first's magnitude, never under
     ``floor`` (SI; None takes the library's share of the largest), in percent, on a diverging
-    bar over the 99th percentile of their sizes unless a range is typed.
+    bar over the 99th percentile of the close-up's sizes unless a range is typed.
     """
     import numpy as np
 
@@ -1282,7 +1284,8 @@ def difference(  # noqa: PLR0913 - each part of the map is a keyword of its own
     if relative:
         fraction, used = found.relative(floor)
         shown = np.asarray(fraction, dtype=np.float64) * PERCENT
-        finite = shown[np.isfinite(shown)]
+        near = in_window(shown, found.r_nm, found.z_nm, window)
+        finite = near[np.isfinite(near)]
         reach = float(np.percentile(np.abs(finite), RELATIVE_PERCENTILE)) if finite.size else 0.0
         typed = chosen.typed or ((-reach, reach) if reach > 0.0 else None)
         nodal = (-reach, reach)
@@ -1291,16 +1294,17 @@ def difference(  # noqa: PLR0913 - each part of the map is a keyword of its own
         unit = "%"
         notes.append(
             RELATIVE_NONE
-            if not finite.size
+            if not np.isfinite(shown).any()
             else f"Where |first| < {floor_text}, the difference is divided by {floor_text}."
         )
     else:
         shown = np.asarray(found.difference, dtype=np.float64) * factor
-        finite = shown[np.isfinite(shown)]
+        near = in_window(shown, found.r_nm, found.z_nm, window)
+        finite = near[np.isfinite(near)]
         nodal = (float(finite.min()), float(finite.max())) if finite.size else (0.0, 0.0)
         typed = chosen.typed
         name = f"{field_title(quantity, names)}, second less first"
-    scale = map_scale(shown, nodal, typed=typed, kind=chosen.kind, width=chosen.width)
+    scale = map_scale(near, nodal, typed=typed, kind=chosen.kind, width=chosen.width)
     light = map_palette(scale.signed, chosen.palette, look.positive)
     arrays: dict[str, Any] = {
         "field.r": np.asarray(_edges_of(found.r_nm), dtype=np.float32),
@@ -1313,7 +1317,7 @@ def difference(  # noqa: PLR0913 - each part of the map is a keyword of its own
         name,
         unit,
         scale,
-        clipped=(scale.clipped, scale.clipped and scale.kind != "log"),
+        clipped=(bool((shown < scale.low).any()), bool((shown > scale.high).any())),
         tables=(lookup_table(light), lookup_table(dark_palette(light))),
         look=look,
         arrays=arrays,
@@ -1346,7 +1350,7 @@ def difference(  # noqa: PLR0913 - each part of the map is a keyword of its own
             *_fell_back(colours or {}, {"field": bar}),
         ],
         places=[
-            # The grid is the close-up's in z: the whole of the map is what it covers.
+            # The whole of the map is the box it samples, not either run's whole region.
             Place(id="whole", label="Whole map", window_nm=(box[0], box[1], box[2], box[3])),
             *(each for each in _map_places(first, second) if each.id != "whole"),
         ],

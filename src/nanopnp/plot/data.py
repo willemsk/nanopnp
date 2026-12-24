@@ -127,6 +127,7 @@ __all__ = [
     "field_values",
     "fields_lumen_nm",
     "fluid_outline_nm",
+    "in_window",
     "inside_outline",
     "lumen_window_nm",
     "map_scale",
@@ -2071,13 +2072,22 @@ def difference_grid(
 ) -> tuple[Window, int]:
     """Return the box a difference of two runs samples and its cells: ``cells`` over the close-up.
 
-    A map on one side of the axis is framed from r = 0 in a plot wider than the close-up, so the
-    box runs on in r to where both fluids end, at the close-up's spacing.
+    The box is the one that both fluids span, in r and in z, sampled at the close-up's spacing.
     """
     window = pore_window(first, second)
-    reach = (window[0], max(window[1], fluid_box_nm(first, second)[1]), window[2], window[3])
-    widened = (reach[1] - reach[0]) / (window[1] - window[0])
-    return reach, math.ceil(cells * widened)
+    box = fluid_box_nm(first, second)
+    widened = ((box[1] - box[0]) * (box[3] - box[2])) / (
+        (window[1] - window[0]) * (window[3] - window[2])
+    )
+    return box, math.ceil(cells * widened)
+
+
+def in_window(values: np.ndarray, r_nm: np.ndarray, z_nm: np.ndarray, window: Window) -> np.ndarray:
+    """Return the values ``values[iz, ir]`` of the cells whose centres lie in ``window``."""
+    r = (r_nm >= window[0]) & (r_nm <= window[1])
+    z = (z_nm >= window[2]) & (z_nm <= window[3])
+    found: np.ndarray = values[z][:, r]
+    return found
 
 
 # --- sweep -----------------------------------------------------------------------------------

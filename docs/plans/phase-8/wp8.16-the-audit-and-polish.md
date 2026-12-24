@@ -336,6 +336,10 @@ window)` returns the values of the cells whose centres lie in the close-up; `sce
 every cell; the bar is marked clipped where any cell drawn lies past an end. A relative difference's untyped floor
 stays the library's, a share of the largest first value on the whole grid.
 
+> **Outcome — the overlap itself, and a run's pane.** The box is `fluid_box_nm`'s own, where the close-up can reach
+> past the fluid. An end is marked where a cell lies past it, a typed end too. A run's pane lists the same rows as
+> *Quantities*, so it raises the ion's charge as well.
+
 **Item 15.** `Properties.tsx` hears a press in `[data-region="views"]` in the capture phase, from `pointerdown` or
 `keydown` to its end. Where the frame is stacked and a press is on, its listener of `workspace.onProperties`, which
 runs before the draw, records that region's top and whether the active view's section is drawn. After the draw a
@@ -450,7 +454,7 @@ symbol or test it read, and changes no file.
   `web/tests/suites/{molecular,meso,continuum}.test.ts` and `tests/gui/suites/test_gui_{molecular,meso,continuum}.py`
   pass. **Executor:** main
 - [x] 13. Compaction checkpoint. **Executor:** main
-- [ ] 14. `plot/data.py:difference_grid`, `scenes.py:difference`, `api/project/exports.py:_map`,
+- [x] 14. `plot/data.py:difference_grid`, `scenes.py:difference`, `api/project/exports.py:_map`,
   `suites/analysis.py:quantities` (D7); done when VER-125 (d) in `tests/tier1/gui/test_gui_analysis_side.py` and
   `tests/tier1/api/test_project_exports.py`, `test_gui_answers.py`, `web/tests/suites/analysis.test.ts` and
   `tests/gui/suites/test_gui_analysis.py` pass.
