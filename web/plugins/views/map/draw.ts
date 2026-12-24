@@ -1,6 +1,6 @@
 // The map's drawing in vtk.js (D4): one poly data and mapper per coloured layer through its bar's
-// lookup table over the bar's span, its values in the bar's coordinate, or its own cells' colours, line actors for lines, contours and regions' rings over
-// their fills, and a parallel camera that keeps one nanometre equal on both axes. No interactor of
+// lookup table over the bar's span, its values in the bar's coordinate, or its own cells' colours, a grid as one
+// rectangle with a texture of a texel per cell, line actors for lines, contours and regions' rings over their fills, and a parallel camera that keeps one nanometre equal on both axes. No interactor of
 // vtk's: the view moves the camera itself.
 
 import "@kitware/vtk.js/Rendering/Profiles/Geometry";
@@ -12,6 +12,7 @@ import vtkActor from "@kitware/vtk.js/Rendering/Core/Actor";
 import vtkMapper from "@kitware/vtk.js/Rendering/Core/Mapper";
 import vtkRenderer from "@kitware/vtk.js/Rendering/Core/Renderer";
 import vtkRenderWindow from "@kitware/vtk.js/Rendering/Core/RenderWindow";
+import vtkTexture from "@kitware/vtk.js/Rendering/Core/Texture";
 import vtkOpenGLRenderWindow from "@kitware/vtk.js/Rendering/OpenGL/RenderWindow";
 import { type Deletable, drop, same } from "../objects";
 import { barOf, type Layer, type MapScene } from "./scene";
@@ -46,6 +47,16 @@ interface Taken {
 /** The scene's arrays as a layer's build reads them. */
 type Reader = Pick<MapScene, Taken["by"]>;
 
+/** A rectangle of a grid, its texture's texels one per cell: `across` cells from `i` along r and `up` from `j` along z. */
+interface Tile {
+  actor: vtkActor;
+  texture: vtkTexture;
+  i: number;
+  j: number;
+  across: number;
+  up: number;
+}
+
 interface Drawn {
   id: string;
   actors: vtkActor[];
@@ -62,6 +73,8 @@ interface Drawn {
   /** The values a bar's table colours, as the layer was given them, and the mapper's range over them. */
   values?: Float32Array;
   mapper?: vtkMapper;
+  /** A grid's rectangles, whose texels `restyle` colours. */
+  tiles?: Tile[];
   /** What it was coloured by last: the same again colours nothing. */
   painted?: unknown[];
 }
@@ -342,6 +355,16 @@ export class Drawing {
         const contours = each.actors[1];
         contours?.getProperty().setColor(...look.ink);
         contours?.getProperty().setLineWidth(devicePixelRatio);
+      } else if (layer.kind === "grid" && each.tiles !== undefined) {
+        const bar = barOf(scene, layer);
+        if (bar === null) continue;
+        const rows = scene.table(look.theme === "dark" ? bar.dark : bar.light);
+        const painted = [rows, ...spanOf(bar), ...look.background];
+        if (each.painted !== undefined && same(each.painted, painted)) continue;
+        const texels = mapped(scene.values(layer.values), rows, ...spanOf(bar), look.background);
+        const across = scene.values(layer.r).length - 1;
+        for (const tile of each.tiles) tile.texture.setJsImageData(imageOf(texels, across, tile));
+        each.painted = painted;
       } else if (layer.kind === "cells") {
         each.actors[0]?.getProperty().setEdgeColor(...look.role("mesh").colour);
         each.actors[1]?.getProperty().setColor(...look.role("mesh").colour);
@@ -401,6 +424,13 @@ export class Drawing {
       this.frameMs = performance.now() - began;
     });
     return true;
+  }
+
+  /** The cells a side of a texture holds on this card. */
+  private largest(): number {
+    const gl = this.gl.get3DContext();
+    // A context the browser took says nothing; WebGL 2 promises this many.
+    return (gl?.getParameter(gl.MAX_TEXTURE_SIZE) as number | null | undefined) || 2048;
   }
 
   /** Whether a full drawing takes longer than a gesture's frame may: a gesture then moves the last one. */
@@ -594,32 +624,16 @@ export class Drawing {
         if (nr < 1 || nz < 1 || values.length !== nr * nz) {
           throw new Error(`The map's grid ${layer.id} holds ${values.length} values for ${nr} by ${nz} quads.`);
         }
-        const corners = new Float32Array((nr + 1) * (nz + 1) * 2);
-        for (let j = 0; j <= nz; j += 1) {
-          for (let i = 0; i <= nr; i += 1) {
-            const at = 2 * (j * (nr + 1) + i);
-            corners[at] = r[i];
-            corners[at + 1] = zs[j];
+        const tiles: Tile[] = [];
+        const most = this.largest();
+        for (let j = 0; j < nz; j += most) {
+          for (let i = 0; i < nr; i += most) {
+            const across = Math.min(most, nr - i);
+            const up = Math.min(most, nz - j);
+            tiles.push({ ...tileOf([r[i], r[i + across]], [zs[j], zs[j + up]], z), i, j, across, up });
           }
         }
-        const quads = new Uint32Array(nr * nz * 4);
-        for (let j = 0; j < nz; j += 1) {
-          for (let i = 0; i < nr; i += 1) {
-            const at = j * (nr + 1) + i;
-            const quad = 4 * (j * nr + i);
-            quads[quad] = at;
-            quads[quad + 1] = at + 1;
-            quads[quad + 2] = at + nr + 2;
-            quads[quad + 3] = at + nr + 1;
-          }
-        }
-        const data = vtkPolyData.newInstance();
-        data.getPoints().setData(lifted(corners, z), 3);
-        data.setPolys(cellArray(quads, 4));
-        data.getCellData().setScalars(scalars(values));
-        const { mapper, table } = coloured(data, scene, layer.bar);
-        mapper.setScalarModeToUseCellData();
-        return { id: layer.id, actors: [actorOf(mapper)], bar: layer.bar, table, values, mapper };
+        return { id: layer.id, actors: tiles.map((tile) => tile.actor), bar: layer.bar, table: null, values, tiles };
       }
       case "lines": {
         const points = from.points(layer.points);
@@ -654,6 +668,45 @@ function actorOf(mapper: vtkMapper): vtkActor {
   actor.getProperty().setLighting(false);
   actor.setForceOpaque(true);
   return actor;
+}
+
+/**
+ * A rectangle over `[r0, r1]` by `[z0, z1]` with a texture sampled nearest, so that each texel is a crisp cell. vtk.js
+ * turns an image over as it uploads it: the image's first row, the cells at `z0`, stands at t = 1.
+ */
+function tileOf(
+  [r0, r1]: [number, number],
+  [z0, z1]: [number, number],
+  height: number,
+): Pick<Tile, "actor" | "texture"> {
+  const data = vtkPolyData.newInstance();
+  data.getPoints().setData(lifted(Float32Array.of(r0, z0, r1, z0, r1, z1, r0, z1), height), 3);
+  data.setPolys(cellArray(Uint32Array.of(0, 1, 2, 3), 4));
+  const at = Float32Array.of(0, 1, 1, 1, 1, 0, 0, 0);
+  data.getPointData().setTCoords(vtkDataArray.newInstance({ name: "TCoords", values: at, numberOfComponents: 2 }));
+  const mapper = vtkMapper.newInstance();
+  mapper.setInputData(data);
+  mapper.setScalarVisibility(false);
+  // Resizable, or vtk.js could not give the texture other texels when the theme or the bar changes.
+  const texture = vtkTexture.newInstance({ resizable: true });
+  texture.setInterpolate(false);
+  texture.setEdgeClamp(true);
+  const actor = actorOf(mapper);
+  actor.addTexture(texture);
+  return { actor, texture };
+}
+
+/** A tile's image out of a grid's RGBA, `width` cells a row. */
+function imageOf(texels: Uint8Array<ArrayBuffer>, width: number, { i, j, across, up }: Tile): ImageData {
+  if (across === width) {
+    return new ImageData(new Uint8ClampedArray(texels.buffer, 4 * j * width, 4 * up * width), across, up);
+  }
+  const out = new Uint8ClampedArray(4 * across * up);
+  for (let row = 0; row < up; row += 1) {
+    const from = 4 * ((j + row) * width + i);
+    out.set(texels.subarray(from, from + 4 * across), 4 * row * across);
+  }
+  return new ImageData(out, across, up);
 }
 
 function linesActor(points: Float32Array, cells: vtkCellArray): vtkActor {
@@ -712,7 +765,13 @@ function paint(out: Uint8Array, k: number, colours: Uint8Array, row: number): vo
 }
 
 /** Each cell's RGBA through a bar's table over its span `[low, high]`; a value that is not finite takes `blank`. */
-function mapped(values: Float32Array, table: Uint8Array, low: number, high: number, blank: Colour): Uint8Array {
+function mapped(
+  values: Float32Array,
+  table: Uint8Array,
+  low: number,
+  high: number,
+  blank: Colour,
+): Uint8Array<ArrayBuffer> {
   const rows = table.length / 4;
   const span = high === low ? 1 : high - low;
   const empty = bytesOf(blank);

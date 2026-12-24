@@ -1,7 +1,8 @@
 // VER-103 (b), (d), (e), (i), (j), (n), (p) to (t) and (x), VER-117 (k), on the page's side: the shared map over the
 // gallery's recorded scenes. What a map does with the frame about it is linked.test.ts's.
 
-import { beforeEach, expect, onTestFinished, test } from "vitest";
+import type vtkPolyData from "@kitware/vtk.js/Common/DataModel/PolyData";
+import { beforeEach, expect, onTestFinished, test, vi } from "vitest";
 import { commands, userEvent } from "vitest/browser";
 import { isolines } from "../../plugins/views/map/draw";
 import type { MapHead, Marks } from "../../src/scenes";
@@ -347,6 +348,108 @@ test("test_ver103_i_in_the_dark_theme_the_map_colours_by_the_scenes_dark_table",
   const inLight = await shares(light);
   expect(inLight.light).toBeGreaterThan(20 * Math.max(inLight.dark, 1));
 });
+
+// -- VER-124 (h): a grid as an image ---------------------------------------------------------------------------------
+
+/** Have the gallery's map of scales hold one grid of 3 by 2 cells, six different values with one of none. */
+function smallGrid(): Arrays {
+  const scene = answers["gallery/scales"] as Arrays;
+  const { arrays } = scene;
+  const head = scene.head as unknown as MapHead;
+  const given: Record<string, number[]> = {
+    "grid.r": [1, 2, 3, 4],
+    "grid.z": [-1, 0, 1],
+    // A row for each z, from the lowest.
+    "grid.values": [0.05, 0.25, 0.45, 0.65, Number.NaN, 0.95],
+  };
+  for (const [name, values] of Object.entries(given)) arrays[name].values = Float32Array.from(values);
+  arrays["grid.r"].shape = [4];
+  arrays["grid.z"].shape = [3];
+  arrays["grid.values"].shape = [2, 3];
+  head.layers = head.layers.filter((each) => each.kind === "grid");
+  Object.assign(head.bars.grid, { low: 0, high: 1, span: [0, 1] });
+  head.window_nm = [1, 4, -1, 1];
+  head.topics = [TOPIC];
+  return scene;
+}
+
+/** Check that the pixel at each cell's centre is its bar's colour for its value, and at a cell of none the canvas's. */
+async function cellsDrawn(view: Mounted, { head, arrays }: Arrays): Promise<void> {
+  const { grid } = (head as unknown as MapHead).bars;
+  const { theme, plot } = probe(view);
+  const table = arrays[theme === "dark" ? grid.dark : grid.light].values;
+  const [low, high] = grid.span;
+  const [drawing] = view.handle.drawings?.() ?? [];
+  const { data, width } = await pixels(await (await fetch(drawing.image)).blob());
+  const [r, z, values] = ["grid.r", "grid.z", "grid.values"].map((each) => arrays[each].values as Float32Array);
+  const colourAt = (point: Point): number[] => {
+    const { x, y } = pixel(probe(view), point);
+    const scale = width / plot.width;
+    const at = 4 * (Math.floor((y - plot.top) * scale) * width + Math.floor((x - plot.left) * scale));
+    return [...data.subarray(at, at + 3)];
+  };
+  // Outside the grid the canvas alone is drawn.
+  const canvas = colourAt([4 + 2 / probe(view).camera.scale, 0.5]);
+  const found: number[][] = [];
+  const expected: number[][] = [];
+  for (let j = 0; j < z.length - 1; j += 1) {
+    for (let i = 0; i < r.length - 1; i += 1) {
+      const value = values[j * (r.length - 1) + i];
+      const row = Math.min(255, Math.max(0, Math.floor((256 * (value - low)) / (high - low))));
+      found.push(colourAt([(r[i] + r[i + 1]) / 2, (z[j] + z[j + 1]) / 2]));
+      expected.push(
+        Number.isNaN(value) ? canvas : [table[4 * row], table[4 * row + 1], table[4 * row + 2]].map(Number),
+      );
+    }
+  }
+  expect(found).toEqual(expected);
+  // Six cells of six colours, so that no turn or mirror of the image passes.
+  expect(new Set(found.map(String)).size).toBe(6);
+}
+
+for (const [cut, largest] of [
+  ["one_rectangle", null],
+  ["tiles_where_a_texture_holds_two_cells", 2],
+] as const) {
+  test(`test_ver124_h_a_grid_is_drawn_as_${cut}_with_a_texel_for_each_cell`, async () => {
+    await scheme("light");
+    const scene = smallGrid();
+    const made = makes();
+    if (largest !== null) {
+      const real = WebGL2RenderingContext.prototype.getParameter;
+      const spy = vi.spyOn(WebGL2RenderingContext.prototype, "getParameter").mockImplementation(function (
+        this: WebGL2RenderingContext,
+        name,
+      ) {
+        return name === this.MAX_TEXTURE_SIZE ? largest : real.call(this, name);
+      });
+      onTestFinished(() => void spy.mockRestore());
+    }
+    // Wider than the grid, so that the canvas shows beside it.
+    const view = await map("scales", {}, [900, 420]);
+    await settled(view);
+    const rectangles = largest === null ? 1 : 2;
+    expect(made.actors).toHaveLength(rectangles);
+    for (const actor of made.actors) {
+      const data = actor.getMapper()?.getInputData() as vtkPolyData | undefined;
+      expect(data?.getNumberOfCells()).toBe(1);
+      expect(actor.getTextures()).toHaveLength(1);
+    }
+    expect(probe(view).theme).toBe("light");
+    await cellsDrawn(view, scene);
+
+    // The bar's range and the theme colour the same texture again.
+    Object.assign((scene.head as unknown as MapHead).bars.grid, { high: 2, span: [0, 2] });
+    await readAgain(view);
+    await cellsDrawn(view, scene);
+    await scheme("dark");
+    await eventually(() => probe(view).theme).toBe("dark");
+    await cellsDrawn(view, scene);
+    expect(measured(view, "kept")).toEqual(["grid"]);
+    expect(made.actors).toHaveLength(rectangles);
+    expect(measured(view, "objects")).toBe(4 * rectangles);
+  });
+}
 
 // -- (d), (e), (j): the marks moved ---------------------------------------------------------------------------------
 

@@ -442,6 +442,7 @@ nr, nz))`, `bytes` being `mapped(…)`'s, added with `actor.addTexture`. Since v
 points at the first z edge take t = 1 and those at the last t = 0, with s from 0 at the first r edge to 1 at the
 last; the test's grid holds six different values, so a mirrored map fails it. `restyle` colours the texels again
 where the theme, the bar's table or its span changed. The largest side is `gl.getParameter(gl.MAX_TEXTURE_SIZE)`.
+The texture is made `resizable`: vtk.js gives any other one fixed storage, which takes no second image.
 
 **Item 10.** `ViewHandle` gains `rest?(): void` and `wake?(): void`; a view with `rest` is a graphics view.
 `ViewWidget.resize()` calls `wake` before the handle's `resize`, whenever the widget is visible: it is the one path
@@ -545,7 +546,7 @@ Part 2, what the page draws and holds.
 - [x] 8. `web/plugins/views/map/draw.ts`, `web/plugins/views/map/view.ts`, `web/plugins/views/revolved/view.ts`,
   `web/plugins/views/objects.ts`, new, and `web/src/platform/server.ts` (D3); done when `web/tests/views/map.test.ts`, `web/tests/views/revolved.test.ts` and
   `tests/gui/views/test_gui_views_map.py` pass. **Executor:** main
-- [ ] 9. `web/plugins/views/map/draw.ts`: the grid's texture (D4); done when `web/tests/views/map.test.ts`,
+- [x] 9. `web/plugins/views/map/draw.ts`: the grid's texture (D4); done when `web/tests/views/map.test.ts`,
   `web/tests/suites/meso.test.ts` and `tests/gui/suites/test_gui_meso.py` pass. **Executor:** main
 - [ ] 10. `web/src/platform/workspace.ts`, `web/src/workbench-api.d.ts`, `map/draw.ts`, `map/view.ts`,
   `revolved/view.ts`, `molecule/view.ts`, `docs/guide/plugins.md` (D5); done when `web/tests/frame/graphics.test.ts`,
