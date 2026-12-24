@@ -526,7 +526,7 @@ RUL-8.16-10 for items 29 and 30). They take the next free numbers, so no other i
   `test_gui_answers.py`, `web/tests/views/map.test.ts` and `web/tests/suites/analysis.test.ts` pass. **Executor:** main
 - [x] 30. *Copy LaTeX* gives a table that pdfLaTeX takes: `web/plugins/views/chrome.ts:latexText`, the guide; done when
   VER-103 (x) in `web/tests/views/table.test.ts` and `plot.test.ts` passes. **Executor:** main
-- [ ] 31. The four points of part 3's review: a swept variable's declared unit in Analysis, a variable declared in mM
+- [x] 31. The four points of part 3's review: a swept variable's declared unit in Analysis, a variable declared in mM
   under *SI*, a typed colour end on a logarithmic scale, and a quoted number in a Physics box; done when VER-125 (g)
   and (h) in `tests/tier1/gui/test_gui_{analysis,study,physics}_side.py` and `test_gui_answers.py` pass.
   **Executor:** main
@@ -546,6 +546,11 @@ RUL-8.16-10 for items 29 and 30). They take the next free numbers, so no other i
 > compiled. `latex.ts` holds a command for each sign that the texts of `src/nanopnp/` and the recorded answers write, and
 > for the whole of Greek. A test reads every recorded table for a sign without one. A script that Latin letters do not
 > cover, as a name in Chinese, is copied as it stands and needs LuaLaTeX or XeLaTeX.
+
+> **Outcome — item 31, the units come from the sweep's plan.** A sweep's rows hold numbers alone, and its `plan.json`
+> holds the case's variables, which `web/analysis.py:swept_units` reads. The names of a sweep and of its points in the
+> tree took a variable's unit from its name too, and read the plan now. A quoted number is read in Molecular's and
+> Continuum's boxes as well, and Study writes one in the unit shown.
 
 - [ ] 25. The ledger's walk, `docs/design/audit/wp8.16-ledger.md`, `audit-ledger.md`'s status line (D9); done when
   the code and review say so. **Executor:** four `general-purpose` workers on Sonnet at high, one a group of

@@ -36,7 +36,7 @@ from nanopnp.gui.web.physics import (
 )
 from nanopnp.gui.web.plane import ROLE_TITLES, SOLID_PICK, ion_text, mesh_stored, unit_text
 from nanopnp.gui.web.screens import CORRECTED, SUITES
-from nanopnp.gui.web.study import StudyModel
+from nanopnp.gui.web.study import StudyModel, number_held
 from nanopnp.gui.workbench import scenes
 from nanopnp.gui.workbench.forms import (
     Action,
@@ -721,10 +721,7 @@ class _Form:
         if spec.kind == "switch":
             kind, value = "toggle", bool(shown)
         elif spec.kind == "number":
-            kind = "number"
-            value = (
-                shown if isinstance(shown, int | float) and not isinstance(shown, bool) else None
-            )
+            kind, value = "number", number_held(shown)
         elif spec.kind == "list":
             kind, value = "text", model.ions() or "none set"
             held = held or "The parameter set gives the ions."

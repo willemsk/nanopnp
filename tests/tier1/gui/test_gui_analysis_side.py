@@ -23,10 +23,13 @@ from nanopnp.core.errors import InvalidValueError
 from nanopnp.gui.web.analysis import (
     MAP_CELLS,
     AnalysisModel,
+    GlobalSweep,
     cut_extremes,
     field_title,
+    global_chart,
     group_words,
     probe_quantities,
+    swept_units,
 )
 from nanopnp.gui.web.numbers import science
 from nanopnp.gui.web.states import boot
@@ -85,6 +88,7 @@ from nanopnp.post.fields import (
 from nanopnp.post.sections import section_values
 from nanopnp.post.streamlines import STREAMLINES_ACROSS
 from nanopnp.sweep.collect import read_members
+from nanopnp.sweep.plan import PLAN_FILENAME, read_plan, write_plan
 from tests.gui.gui_heard import formed, redrawn
 
 Call = Callable[[Context], object]
@@ -1920,10 +1924,89 @@ def test_ver125_g_an_analysis_maps_stale_range_gives_way_to_its_groups_own(bench
 def test_ver125_g_a_sweeps_line_names_its_concentration_in_the_unit_shown() -> None:
     line = "concentration_M=0.15, ph=7.4"
     rows = [{"assignments": {"electrolyte.concentration_M": 0.15, "charge.ph": 7.4}}]
-    assert group_words(Look(), line, rows) == "concentration 0.15 M, pH 7.4"
-    assert group_words(Look(units="si"), line, rows) == (
+    assert group_words(Look(), line, rows, {}) == "concentration 0.15 M, pH 7.4"
+    assert group_words(Look(units="si"), line, rows, {}) == (
         "concentration 150 mol m\u207b\u00b3, pH 7.4"
     )
+
+
+def test_ver125_g_a_swept_variable_reads_in_the_unit_its_sweeps_case_declares(
+    bench: Bench, tmp_path: Path
+) -> None:
+    # By its name alone c0 has no unit, and salt_M, in mM, reads a thousand times off.
+    plan = read_plan(bench.project.root / bench.sweep().sweep / PLAN_FILENAME)
+    definitions = {
+        "c0": {"value": 0.15, "unit": "molar"},
+        "salt_M": {"value": 150.0, "unit": "millimolar"},
+        "v": {"value": 0.05, "unit": "volt"},
+    }
+    variables: Any = {"definitions": definitions, "expressions": {}}
+    write_plan(replace(plan, variables=variables), tmp_path)
+    units = swept_units(tmp_path)
+    assert units == {"variables.c0": "M", "variables.salt_M": "mM", "variables.v": "V"}
+    assert swept_units(tmp_path / "none") == {}
+
+    def drawn(look: Look, swept: str, other: str) -> tuple[str, tuple[float, ...], str]:
+        rows = tuple(
+            {
+                "index": k,
+                "status": "ok",
+                "assignments": {f"variables.{swept}": x, f"variables.{other}": y},
+                "quantities": {"current_A": 1e-9},
+            }
+            for k, (x, y) in enumerate([(100.0, 0.1), (200.0, 0.1), (100.0, 0.2), (200.0, 0.2)])
+        )
+        # The sweep's first path by name is the axis.
+        chart, _ = global_chart((GlobalSweep("S", rows, (), units),), (), "current_A", look=look)
+        return chart.panels[0].x.label, chart.series[0].x, chart.series[0].label
+
+    molar = "mol m\u207b\u00b3"
+    si = Look(units="si")
+    assert drawn(Look(), "c0", "salt_M") == ("c0 (M)", (100.0, 200.0), "S, salt 0.1 mM")
+    assert drawn(si, "c0", "salt_M") == (f"c0 ({molar})", (1e5, 2e5), f"S, salt 0.1 {molar}")
+    assert drawn(Look(), "salt_M", "v") == ("salt (mM)", (100.0, 200.0), "S, v 100 mV")
+    assert drawn(si, "salt_M", "v") == (f"salt ({molar})", (100.0, 200.0), "S, v 100 mV")
+
+
+def test_ver125_g_one_variable_in_two_units_is_not_drawn_on_one_axis() -> None:
+    # 0.1 M and 100 mM of two studies' c0 would stand a thousand apart on one axis.
+    rows = tuple(
+        {
+            "index": k,
+            "status": "ok",
+            "assignments": {"variables.c0": x},
+            "quantities": {"current_A": 1e-9},
+        }
+        for k, x in enumerate((1.0, 2.0))
+    )
+    sweeps = tuple(
+        GlobalSweep(label, rows, (), {"variables.c0": unit})
+        for label, unit in (("one", "M"), ("two", "mM"))
+    )
+    chart, _ = global_chart(sweeps, (), "current_A", look=Look())
+    assert [each.label for each in chart.series] == ["one"]
+    assert chart.notes == ("Not drawn against c0 (M): two.",)
+    # Under SI both read in one unit, each by its own factor.
+    chart, _ = global_chart(sweeps, (), "current_A", look=Look(units="si"))
+    assert [each.x for each in chart.series] == [(1000.0, 2000.0), (1.0, 2.0)]
+
+
+def test_ver125_g_a_typed_end_leaves_a_groups_logarithmic_scale(bench: Bench) -> None:
+    # The page sends no scale the user did not choose: one end typed drew the map linear.
+    results = bench.results()
+    groups = [
+        each.model_copy(update={"scale": "log"}) if each.id == "potential" else each
+        for each in results.plot_groups
+    ]
+    write_results(bench.project.root, results.model_copy(update={"plot_groups": groups}))
+
+    def scale(**typed: str) -> str:
+        said = {"field.low": "1", "field.high": "20", "field.unit": "mV", **typed}
+        bar = bench.side.map(bench.context(), "potential", **said).head["bars"]["field"]
+        return str(bar["scale"])
+
+    assert scale() == "log"
+    assert scale(**{"field.scale": "linear"}) == "linear"
 
 
 def test_ver125_h_a_floor_typed_with_a_unit_is_refused() -> None:

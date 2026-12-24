@@ -3445,7 +3445,15 @@ def test_ver125_h_an_axis_over_a_variable_reads_in_the_unit_the_variable_declare
     assert [row[1] for row in points["rows"]] == ["150", "450"]
     _crossed(bench, "150", "variables.salt_M")
     box = _si_boxes(bench, "sweep")["axis:0"]
-    assert (box["value"], box["unit"], box["reads"]) == ("150", "mM", None)
+    assert (box["value"], box["unit"], box["reads"]) == ("150", "mol m\u207b\u00b3", "mol/m^3")
+    # Stored in the unit declared, exactly: 123.456 mol m\u207b\u00b3 is 123.456 mM.
+    _si_set(bench, "sweep", "axis:0", "123.456 mol/m^3, 0.3 M")
+    assert _axis_of(bench)["values"] == [123.456, 300]
+    assert _fields(bench.pane("sweep"))["axis:0"]["unit"] == "mM"
+    form: Any = bench.side.pane(Context(project=bench.project, look=SI), bench.item, "study:setup")
+    (table,) = [t for s in form["sections"] for t in s["tables"] if t["id"] == "variables"]
+    said = {row["label"]: row["lines"] for row in table["rows"]}
+    assert said == {name: ["150 mol m\u207b\u00b3"] for name in ("c0", "salt_M")}
 
 
 def test_ver125_h_a_number_only_yaml_reads_is_refused_where_the_box_shows_another_unit(

@@ -27,7 +27,7 @@ from nanopnp.core.errors import (
 )
 from nanopnp.core.errors import listed as listed_words
 from nanopnp.core.quantities import FIELDS as QUANTITY_ROWS
-from nanopnp.core.quantities import ion_label, unit_of
+from nanopnp.core.quantities import ion_label
 from nanopnp.gui.web.analysis import (
     MAP_CELLS,
     UNKNOWN_DEVIATIONS,
@@ -48,6 +48,8 @@ from nanopnp.gui.web.analysis import (
     section_chart,
     section_current_chart,
     stacked,
+    swept_in,
+    swept_units,
 )
 from nanopnp.gui.web.numbers import typeset
 from nanopnp.gui.web.plane import DOMAINS
@@ -1004,6 +1006,7 @@ class AnalysisSide:
                 name,
                 unit,
                 look=context.look,
+                units=swept_units(folder),
                 label=found.label,
             )
         scene = scenes.plot(chart, look=context.look, topics=SCENE_TOPICS)
@@ -1149,7 +1152,8 @@ class AnalysisSide:
         # A range typed under another unit goes first, or it would hide the group's own.
         chosen = colours.get("field", scenes.BarColours()).within("%" if relative else unit)
         palette = chosen.palette or group.colour_map
-        kind = chosen.kind if "field" in colours else group.scale
+        # A read that sets an end alone names no scale, and leaves the group's.
+        kind = chosen.kind or group.scale
         ends = chosen.typed
         if ends is None:
             span = group.range
@@ -1228,6 +1232,7 @@ class AnalysisSide:
                                 )
                                 for member in members
                             ),
+                            swept_units(folder),
                         )
                     )
                 elif isinstance(node, DatasetNode):
@@ -1386,7 +1391,7 @@ class AnalysisSide:
         # Each measured file's residuals against each line of a sweep the plot draws, simulated
         # less measured, in the quantity's display unit: what they are read from, and their sums.
         unit, factor = scenes.display_of(quantity, context.look)
-        look, rows = context.look, [row for sweep in sweeps for row in sweep.rows]
+        look = context.look
         notes = []
         for found in residuals:
             node = _entry(results, found.dataset)
@@ -1394,7 +1399,10 @@ class AnalysisSide:
                 continue
             line = self.entry_label(project, context.look, _entry(results, found.sweep))
             if found.line:
-                line = f"{line}, {group_words(look, found.line, rows)}"
+                own = [sweep for sweep in sweeps if sweep.label == line]
+                rows = [row for sweep in own for row in sweep.rows]
+                units = own[0].units if own else {}
+                line = f"{line}, {group_words(look, found.line, rows, units)}"
             head = f"{self.entry_label(project, context.look, node)} against {line}"
             held = found.residuals
             if not held.count:
@@ -3494,28 +3502,36 @@ def _run_words(look: Look, study: str, run: Path) -> str:
     return f"{study}, {'no bias' if bias is None else _valued(look, 'bias_V', bias)}"
 
 
-def _in_unit(look: Look, key: str, value: float, *, signed: bool = False) -> tuple[str, str]:
+def _in_unit(
+    look: Look,
+    key: str,
+    value: float,
+    *,
+    signed: bool = False,
+    units: Mapping[str, str] | None = None,
+) -> tuple[str, str]:
     # A value of a key in its display unit: its number, a true minus where negative, and its unit.
-    symbol, factor = look.display(unit_of(key))
+    # A variable's unit is the one of ``units``, its sweep's.
+    symbol, factor = swept_in(look, key, units or {})
     number = f"{value * factor:{'+' if signed else ''}.4g}".replace("-", "\u2212")
     return number, symbol
 
 
-def _valued(look: Look, key: str, value: float) -> str:
+def _valued(look: Look, key: str, value: float, units: Mapping[str, str] | None = None) -> str:
     # A bias reads +50 mV, signed; another value 1.5 nA.
-    number, unit = _in_unit(look, key, value, signed=key == "bias_V")
+    signed = key.rpartition(".")[2] == "bias_V"
+    number, unit = _in_unit(look, key, value, signed=signed, units=units)
     return f"{number} {unit}".strip()
 
 
-def _assigned(look: Look, path: str, value: object) -> str:
+def _assigned(look: Look, path: str, value: object, units: Mapping[str, str]) -> str:
     # A sweep's value of a case path as a name reads it: a bias alone, else its quantity's name.
     key = path.rsplit(".", 1)[-1]
     number = _number(value)
     if number is None:
         return f"{recorded_name(key)} {_said(value)}"
-    if key == "bias_V":
-        return _valued(look, key, number)
-    return f"{recorded_name(key)} {_valued(look, key, number)}"
+    said = _valued(look, path, number, units)
+    return said if key == "bias_V" else f"{recorded_name(key)} {said}"
 
 
 def _swept_axes(sweep: Path) -> dict[str, list[float]]:
@@ -3535,13 +3551,13 @@ def _swept_axes(sweep: Path) -> dict[str, list[float]]:
 
 def _sweep_words(look: Look, study: str, sweep: Path) -> str:
     # A sweep named by its study and each axis's range: charged-tube, bias -50 to +50 mV.
-    axes = _swept_axes(sweep)
+    axes, units = _swept_axes(sweep), swept_units(sweep)
     parts = []
     for path, values in axes.items():
         key = path.rsplit(".", 1)[-1]
         signed = key == "bias_V"
-        low, unit = _in_unit(look, key, min(values), signed=signed)
-        high, _ = _in_unit(look, key, max(values), signed=signed)
+        low, unit = _in_unit(look, path, min(values), signed=signed, units=units)
+        high, _ = _in_unit(look, path, max(values), signed=signed, units=units)
         parts.append(f"{recorded_name(key)} {low} to {high} {unit}".strip())
     said = ", ".join(parts) or f"sweep {sweep.name}"
     return f"{study}, {said}" if study else said
@@ -3584,12 +3600,12 @@ def _points(project: Project, look: Look, study: str, sweep: Path) -> list[_Run]
         members = read_members(sweep)
     except SweepCollectionError:
         return []
-    found = []
+    found, units = [], swept_units(sweep)
     for member in members:
         if member.directory is None:
             continue
         values = ", ".join(
-            _assigned(look, path, value) for path, value in member.assignments.items()
+            _assigned(look, path, value, units) for path, value in member.assignments.items()
         )
         folder = project.runs.member(sweep, member.directory, read=record_of)
         found.append(

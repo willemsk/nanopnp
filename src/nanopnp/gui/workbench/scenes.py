@@ -193,12 +193,13 @@ class Bar(_Head):
 class BarColours:
     """The colours a user chose for a bar: its colour map, scale, ends and symmetric log's width.
 
-    Each is the scene's own where None. ``unit`` is the unit the ends and the width were typed in,
-    where the read names it: "" for a bar with none.
+    Each is the scene's own where None, and the scale linear unless the caller has another.
+    ``unit`` is the unit the ends and the width were typed in, where the read names it: "" for a
+    bar with none.
     """
 
     palette: str | None = None
-    kind: ScaleKind = "linear"
+    kind: ScaleKind | None = None
     low: float | None = None
     high: float | None = None
     width: float | None = None
@@ -209,6 +210,11 @@ class BarColours:
         if self.unit is None or self.unit == unit:
             return self
         return replace(self, low=None, high=None, width=None)
+
+    @property
+    def scale(self) -> ScaleKind:
+        """The scale the bar is drawn on."""
+        return self.kind or "linear"
 
     @property
     def typed(self) -> tuple[float, float] | None:
@@ -894,8 +900,8 @@ def colours_of(parameters: Mapping[str, object]) -> dict[str, BarColours]:
             given.setdefault(bar, {})[part] = str(value)
     found: dict[str, BarColours] = {}
     for bar, parts in given.items():
-        kind = parts.get("scale", "linear")
-        if kind not in SCALE_KINDS:
+        kind = parts.get("scale")
+        if kind is not None and kind not in SCALE_KINDS:
             raise InvalidValueError(
                 f"The colour bar {bar}'s scale is linear, log or symlog, not {kind}."
             )
@@ -1110,7 +1116,7 @@ def field(  # noqa: PLR0913 - each part of the map is a keyword of its own
     finite = pooled[np.isfinite(pooled)]
     nodal = (float(finite.min()), float(finite.max())) if finite.size else (0.0, 0.0)
     chosen = (colours or {}).get("field", BarColours()).within(unit)
-    scale = map_scale(pooled, nodal, typed=chosen.typed, kind=chosen.kind, width=chosen.width)
+    scale = map_scale(pooled, nodal, typed=chosen.typed, kind=chosen.scale, width=chosen.width)
     light = map_palette(scale.signed, chosen.palette, look.positive)
     name = field_title(quantity, names)
     arrays: dict[str, Any] = {
@@ -1300,7 +1306,7 @@ def difference(  # noqa: PLR0913 - each part of the map is a keyword of its own
         nodal = (float(finite.min()), float(finite.max())) if finite.size else (0.0, 0.0)
         typed = chosen.typed
         name = f"{field_title(quantity, names)}, second less first"
-    scale = map_scale(near, nodal, typed=typed, kind=chosen.kind, width=chosen.width)
+    scale = map_scale(near, nodal, typed=typed, kind=chosen.scale, width=chosen.width)
     light = map_palette(scale.signed, chosen.palette, look.positive)
     arrays: dict[str, Any] = {
         "field.r": np.asarray(grid.r_edges_nm, dtype=np.float32),
@@ -1469,7 +1475,9 @@ def revolved(  # noqa: PLR0913 - each part of the scene is a keyword of its own
     finite = shown_values[np.isfinite(shown_values)]
     nodal = (float(finite.min()), float(finite.max())) if finite.size else (0.0, 0.0)
     chosen = (colours or {}).get("field", BarColours()).within(unit)
-    scale = map_scale(shown_values, nodal, typed=chosen.typed, kind=chosen.kind, width=chosen.width)
+    scale = map_scale(
+        shown_values, nodal, typed=chosen.typed, kind=chosen.scale, width=chosen.width
+    )
     light = map_palette(scale.signed, chosen.palette, look.positive)
     name = field_title(quantity, names)
     points_nm = np.asarray(points_m, dtype=np.float64)[:, :2] * _NM
@@ -1608,7 +1616,7 @@ def _plane_scale(layer: Mapping[str, Any], values: np.ndarray, chosen: BarColour
         values,
         (low, high),
         typed=chosen.typed or (low, high),
-        kind=chosen.kind,
+        kind=chosen.scale,
         width=chosen.width,
     )
 

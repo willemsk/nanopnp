@@ -1171,6 +1171,23 @@ def test_ver125_f_a_studys_own_concentration_is_said_in_the_unit_of_the_box_besi
     assert asides[1] == asides[0].replace("0.2 M", f"200 {MOL_M3}")
 
 
+def test_ver125_h_a_quoted_number_the_schema_accepts_shows_as_the_model_runs_with_it(
+    bench: Bench,
+) -> None:
+    # The model ran at 0.15 M while its box stood empty, with no refusal.
+    location = bench.project.path("physics", bench.name)
+    before = location.read_bytes()
+    body = bench.body()
+    body["electrolyte"]["concentration_M"] = "0.15"
+    location.write_text(yaml.safe_dump(body), encoding="utf-8")
+    try:
+        natural, si = (_boxes(bench, look)[CONCENTRATION] for look in (Look(), SI))
+    finally:
+        location.write_bytes(before)
+    assert (natural["value"], natural["unit"], natural["refusal"]) == (0.15, "M", None)
+    assert (si["value"], si["unit"], si["refusal"]) == (150.0, MOL_M3, None)
+
+
 @pytest.mark.parametrize("held", ["wide", "-0.15"])
 def test_ver125_h_a_text_a_file_holds_for_a_concentration_is_served_as_written(
     bench: Bench, held: str

@@ -7,7 +7,7 @@ import math
 import re
 import threading
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar, Literal
 
@@ -15,7 +15,7 @@ from nanopnp.api.project import Project, RunState
 from nanopnp.api.results import RunData
 from nanopnp.core.errors import NanopnpError
 from nanopnp.core.hashing import decode_floats
-from nanopnp.core.quantities import ion_label, unit_of
+from nanopnp.core.quantities import UNITS, ion_label, unit_of
 from nanopnp.core.quantities import quantity as catalogue_quantity
 from nanopnp.gui.geometry import ImageModel
 from nanopnp.gui.web.chart import Axis, Band, Chart, Panel, Rule, Series
@@ -26,7 +26,8 @@ from nanopnp.gui.web.study import text_of
 from nanopnp.io.manifest import MANIFEST_FILENAME
 from nanopnp.io.results import Cut
 from nanopnp.io.runs import RunRecord
-from nanopnp.io.stamps import KEPT_RUNS, Stamped
+from nanopnp.io.stamps import KEPT_RUNS, Stamped, stamp_of
+from nanopnp.io.variables import unit_symbol
 from nanopnp.plot.data import (
     MAP_PERCENTILE,
     axial_cutline,
@@ -55,6 +56,7 @@ from nanopnp.post.fields import (
 )
 from nanopnp.post.sections import section_values
 from nanopnp.sweep.collect import SweepCollectionError, read_members
+from nanopnp.sweep.plan import PLAN_FILENAME, read_plan
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     import numpy as np
@@ -94,6 +96,8 @@ __all__ = [
     "section_chart",
     "section_current_chart",
     "stacked",
+    "swept_in",
+    "swept_units",
 ]
 
 MAP_CELLS = 250_000
@@ -833,11 +837,14 @@ class GlobalSweep:
     ----------
     keys
         A key per row, in the rows' order, that a point clicked sends; None for none.
+    units
+        The symbol of each swept variable's unit, by its path, as :func:`swept_units` gives them.
     """
 
     label: str
     rows: tuple[Mapping[str, Any], ...]
     keys: tuple[str | None, ...] = ()
+    units: Mapping[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -888,39 +895,87 @@ def row_name(name: str) -> str:
     return _BRACKETED.sub(lambda found: f"({ion_label(found[1])})", name)
 
 
-def group_words(look: Look, group: str, rows: Iterable[Mapping[str, Any]]) -> str:
+VARIABLES = "variables."
+"""What the path of a study's variable begins with."""
+
+
+# Read again only where the plan's file changed.
+_SWEPT: Stamped[dict[str, str]] = Stamped(lambda sweep: stamp_of(sweep / PLAN_FILENAME))
+
+
+def swept_units(sweep: Path) -> Mapping[str, str]:
+    """Return the symbol of the unit each variable of a sweep's case declares, by its path.
+
+    A sweep's rows hold its variables' numbers alone; its plan holds the case's definitions. A
+    plan that does not read gives none.
+    """
+
+    def read(folder: Path) -> dict[str, str]:
+        try:
+            held = read_plan(folder / PLAN_FILENAME).variables.get("definitions")
+        except (AttributeError, KeyError, NanopnpError, OSError, TypeError, ValueError):
+            return {}
+        return {
+            f"{VARIABLES}{name}": unit_symbol(str(each.get("unit", "dimensionless")))
+            for name, each in (held if isinstance(held, dict) else {}).items()
+            if isinstance(each, dict)
+        }
+
+    return _SWEPT(sweep, read)
+
+
+_BY_SYMBOL = {unit.symbol: unit for unit in UNITS.values()}
+
+
+def swept_in(look: Look, path: str, units: Mapping[str, str]) -> tuple[str, float]:
+    """Return the unit a swept value of ``path`` is shown in, "" for none, and the factor into it.
+
+    A variable's is the one of ``units``, whatever its name ends in, and none where they name
+    none; another path's is the one its name ends in.
+    """
+    if not path.startswith(VARIABLES):
+        return look.display(unit_of(path))
+    symbol = units.get(path, "")
+    unit = _BY_SYMBOL.get(symbol)
+    return look.unit(symbol) if unit is None else look.display(unit)
+
+
+def group_words(
+    look: Look, group: str, rows: Iterable[Mapping[str, Any]], units: Mapping[str, str]
+) -> str:
     """Return the values of a sweep's other axes in words, ``concentration 0.1 M``.
 
     ``group`` is a line's of the library, ``concentration_M=0.1``, its keys the last parts of the
-    paths that the sweep's ``rows`` assign: each is named by its path's label, as an axis is.
+    paths that the sweep's ``rows`` assign: each is named by its path's label, as an axis is, and
+    a variable's unit is the one of ``units``.
     """
     paths = {path for row in rows for path in row["assignments"]}
     said = []
     for part in group.split(", "):
         key, _, value = part.partition("=")
-        unit, factor = look.display(unit_of(key))
+        ending = [path for path in paths if path.rpartition(".")[2] == key]
+        # Two paths of one last part cannot be told apart here.
+        path = ending[0] if len(ending) == 1 else key
+        unit, factor = swept_in(look, path, units)
         try:
             text = typeset(f"{float(value) * factor:.4g}")
         except ValueError:
             text, unit = value, ""
-        ending = [path for path in paths if path.rpartition(".")[2] == key]
-        # Two paths of one last part cannot be told apart here.
-        name = _axis_name(ending[0]) if len(ending) == 1 else recorded_name(key)
-        said.append(f"{name} {text} {unit}".rstrip())
+        said.append(f"{_axis_name(path)} {text} {unit}".rstrip())
     return ", ".join(said)
 
 
 # A case path's label within a sentence; a variable, and a recorded key, by its own name's words.
 def _axis_name(path: str) -> str:
-    if "." not in path or path.startswith("variables."):
+    if "." not in path or path.startswith(VARIABLES):
         return recorded_name(path.rpartition(".")[2])
     label = label_of(path)
     return f"{label[:1].lower()}{label[1:]}"
 
 
-def _axis_words(look: Look, axis: str) -> tuple[str, float]:
-    # An axis's title, a case path's label, and the factor of its values from SI: ``bias (mV)``.
-    unit, factor = look.display(unit_of(axis))
+def _axis_words(look: Look, axis: str, units: Mapping[str, str]) -> tuple[str, float]:
+    # An axis's title, a case path's label, and the factor of its values as swept: ``bias (mV)``.
+    unit, factor = swept_in(look, axis, units)
     name = _axis_name(axis)
     return f"{name} ({unit})" if unit else name, factor
 
@@ -951,7 +1006,7 @@ def global_chart(
     series: list[Series] = []
     unit, factor = look.display(unit_of(quantity))
     picks: dict[str, list[str | None]] = {}
-    axis = _BIAS
+    axis, units = _BIAS, dict[str, str]()
     colour = 0
     left: list[str] = []
     for number, sweep in enumerate(sweeps):
@@ -959,8 +1014,10 @@ def global_chart(
         if curves is None or quantity not in curves.quantities:
             continue
         if not series:
-            axis = curves.axis
-        elif curves.axis != axis:
+            axis, units = curves.axis, dict(sweep.units)
+        across, along = _axis_words(look, curves.axis, sweep.units)
+        # Two studies may declare one variable's name in two units.
+        if curves.axis != axis or across != _axis_words(look, axis, units)[0]:
             left.append(sweep.label)
             continue
         y = curves.quantities[quantity]
@@ -978,10 +1035,10 @@ def global_chart(
             series.append(
                 Series(
                     ident,
-                    f"{sweep.label}, {group_words(look, line.group, sweep.rows)}"
+                    f"{sweep.label}, {group_words(look, line.group, sweep.rows, sweep.units)}"
                     if line.group
                     else sweep.label,
-                    tuple(at * _axis_words(look, curves.axis)[1] for _, at in pairs),
+                    tuple(at * along for _, at in pairs),
                     tuple(float(y[k]) * factor for k in kept),
                     SERIES[colour % len(SERIES)],
                     marks=True,
@@ -1001,7 +1058,7 @@ def global_chart(
             Series(
                 ident,
                 run.label,
-                (bias * _axis_words(look, _BIAS)[1],),
+                (bias * _axis_words(look, _BIAS, {})[1],),
                 (value * factor,),
                 SERIES[colour % len(SERIES)],
                 marks=True,
@@ -1020,7 +1077,7 @@ def global_chart(
             Series(
                 ident,
                 measured.label,
-                tuple(x * _axis_words(look, _BIAS)[1] for x in measured.x),
+                tuple(x * _axis_words(look, _BIAS, {})[1] for x in measured.x),
                 tuple(y * factor for y in measured.y),
                 SERIES[colour % len(SERIES)],
                 marks=True,
@@ -1032,11 +1089,11 @@ def global_chart(
         )
         colour += 1
     name = recorded_name(quantity)
-    across = _axis_words(look, axis)[0]
+    across = _axis_words(look, axis, units)[0]
     panel = Panel(Axis(across), Axis(f"{name} ({unit})" if unit else name))
     said: tuple[str, ...] = () if series else ("No point or run records this quantity yet.",)
     if left:
-        said = (*said, f"Not drawn against {across.partition(' (')[0]}: {', '.join(left)}.")
+        said = (*said, f"Not drawn against {across}: {', '.join(left)}.")
     return (
         Chart(
             (panel,),
@@ -1087,20 +1144,22 @@ def point_chart(
     unit: str,
     *,
     look: Look,
+    units: Mapping[str, str],
     label: str | None = None,
 ) -> Chart:
     """Return a quantity at probes against a sweep's swept value: a line per probe and group.
 
     ``rows`` are the sweep's points' dataset rows, and each probe's values are in their order,
-    in the unit ``unit``. Each probe draws a line per value of the sweep's other axes, its points
-    in the axis's order; over the bias, a point stands at the bias the current is reported
-    against, as :func:`global_chart` draws it. A point whose value is not finite is a gap.
+    in the unit ``unit``; ``units`` are the sweep's :func:`swept_units`. Each probe draws a line
+    per value of the sweep's other axes, its points in the axis's order; over the bias, a point
+    stands at the bias the current is reported against, as :func:`global_chart` draws it. A point
+    whose value is not finite is a gap.
     """
     curves = sweep_curves(list(rows))
     series: list[Series] = []
     axis = _BIAS if curves is None else curves.axis
     if curves is not None:
-        across = _axis_words(look, curves.axis)[1]
+        across = _axis_words(look, curves.axis, units)[1]
         lines = sweep_lines(curves, ok_only=False)
         for probe, values in probes:
             by_index = dict(zip((int(row["index"]) for row in rows), values, strict=True))
@@ -1109,14 +1168,16 @@ def point_chart(
                 series.append(
                     Series(
                         f"probe-{len(series)}",
-                        f"{probe}, {group_words(look, line.group, rows)}" if line.group else probe,
+                        f"{probe}, {group_words(look, line.group, rows, units)}"
+                        if line.group
+                        else probe,
                         tuple(float(x) * across for x in line.x),
                         tuple(float(v) if math.isfinite(v) else None for v in read),
                         SERIES[len(series) % len(SERIES)],
                         marks=True,
                     )
                 )
-    words = _axis_words(look, axis)[0]
+    words = _axis_words(look, axis, units)[0]
     panel = Panel(Axis(words), Axis(f"{name} ({unit})" if unit else name))
     notes = () if series else ("No probe is read over the sweep's points yet.",)
     return Chart(
