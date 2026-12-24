@@ -1,0 +1,36 @@
+# What Betterleaks reports in this repository: its own rules, less the values below, which are no
+# secrets (SPECIFICATION.md section 7.6). .github/scripts/secret_scan.sh passes this file on every scan
+# and turns the `betterleaks:allow` comments off, so that every exception stands here, where the
+# `protected paths` check lets the owner alone change it.
+#
+# An exception names its rule, its files and the shape of its value. A single value goes into the
+# last list by its SHA-256, never as itself:
+#
+#   printf '%s' '<value>' | sha256sum
+#
+# A real secret goes there only once it is revoked (SECURITY.md).
+
+title = "nanopnp"
+
+# In order: a content hash that a test pins; a citation key; single values, by hash.
+filter = '''
+(
+    finding["rule_id"] == "generic-api-key" &&
+    matchesAny(attributes["path"], [`^tests/`]) &&
+    matchesAny(finding["secret"], [`^[0-9a-f]{64}$`])
+)
+||
+(
+    finding["rule_id"] == "generic-api-key" &&
+    attributes["path"] == "bibliography/references.yaml" &&
+    matchesAny(finding["line"], [`^\s*- key: [a-z0-9_-]+\s*$`])
+)
+||
+crypto.sha256(finding["secret"]) in [
+    // The browser storage key of a deleted spike, spikes/kit-spike-2.
+    "e78d9620460c2e25faa7f825bd970a8d9970c2dad635067ca7c0be8bbe94f9ca",
+]
+'''
+
+[extend]
+useDefault = true

@@ -70,9 +70,9 @@ run tools through `uv run <command>`.
 | `uv run just` | List available recipes (none of them commits or pushes) |
 
 **The gate.**
-- Before every `git commit` made by Claude Code, `.claude/hooks/gate.sh` runs lint, format, the
-  records check, and type checking—no tests (RUL-p822-1). Do not run those checks manually first:
-  manual runs write no stamp, so the hook will repeat them.
+- Before every `git commit` made by Claude Code, `.claude/hooks/gate.sh` runs the scan for
+  secrets, lint, format, the records check, and type checking—no tests (RUL-p822-1). Do not run those
+  checks manually first: manual runs write no stamp, so the hook will repeat them.
 - Before pushing, `gate.sh run` must pass on the exact commit tree. It runs the per-push test
   selection excluding the browser suite and the `ci`-marked tests (the slowest of both
   tiers), which run in CI once the pull request is ready rather than a draft (RUL-p822-2,
@@ -82,9 +82,13 @@ run tools through `uv run <command>`.
 - A main session runs the push gate via `just land`; a `/np-carry` helper only commits (§8.2.56 BF11;
   `.claude/workflow/core.md`, *Gate and push*).
 - Changes confined to Markdown, `bibliography/references.{yaml,bib}`, and `.claude/` (except
-  `.claude/scripts/{decisions,bibliography,links,user_docs_lint}.py`) run only ruff, the
-  decisions and bibliography checks, and—at the push gate—the `records` tests
+  `.claude/scripts/{decisions,bibliography,links,user_docs_lint}.py`) run only ruff, the scan for
+  secrets, the decisions and bibliography checks, and—at the push gate—the `records` tests
   (`.github/scripts/prose-only.sh`).
+- When the scan for secrets (Betterleaks, §7.6) stops a commit or a push, never pass it with
+  `--no-verify`. Remove a real secret, and tell the author at once if it was ever pushed, because it
+  must be revoked. Add an exception to `.github/betterleaks.toml` only for a value that you know is
+  not a secret, and name it in the pull request.
 
 ## Project structure
 

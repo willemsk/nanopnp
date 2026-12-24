@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Refuses a commit whose staged change holds a secret, for the commits no agent hook sees, such as
+# one typed in a terminal. Enabled per clone with `git config core.hooksPath .githooks`;
+# `git commit --no-verify` skips it.
+exec "$(git rev-parse --show-toplevel)/.github/scripts/secret_scan.sh" staged

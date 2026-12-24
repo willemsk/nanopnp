@@ -15,7 +15,7 @@ description: "Maps each CI trigger, a pull request, a push to main, or the night
 | Nightly | 1 and 2 in full (`--nightly`, and `--slow` for the `slow` tests) on ubuntu, macOS and Windows, Python 3.14; 3, and 1 on Python 3.12 and 3.13 on the three platforms, recorded and not gated; a failed run opens an issue and blocks nothing |
 | Before a tagged release | 1 and 2 in full (`--nightly`, and `--slow` for the `slow` tests), Python 3.12 to 3.14, on the three platforms; 3 on ubuntu, Python 3.14, recorded and not gated; Tier 4 has no job until experimental fixtures exist (§7.5) |
 | Every pull request, from the base branch | `protected paths` (`.github/workflows/guard.yml`, on `pull_request_target`, checking out nothing): it fails where a pull request whose author is not the repository's owner changes `.claude/`, `CLAUDE.md`, `CLAUDE.local.md` or `AGENTS.md` at any depth, `.mcp.json`, `.devcontainer.json`, `.devcontainer/`, `.github/`, `.githooks/`, `justfile`, `pyproject.toml`, `uv.lock`, `data/corrections/`, `docs/plans/`, `SPECIFICATION.md` or `specification/`, the paths `.github/CODEOWNERS` names, or a package's note, `changelog.d/wp*`, which earns an alpha tag at the merge (§8.2.67 BQ1, BQ2) |
-| Every push, prose-only pushes included | The strict documentation build of VER-45; `.claude/scripts/decisions.py --check` and `ruff`, which the gate also runs at every commit; and `.claude/scripts/links.py`, every relative link of the tracked Markdown. A prose-only push changes only Markdown, the history's holds files (`holds-now.yaml`, `*.holds.yaml`) and the workflow under `.claude/`, but `.claude/scripts/decisions.py`, which a test loads (`.github/scripts/prose-only.sh`; §8.2.56 BF11) |
+| Every push, prose-only pushes included | The strict documentation build of VER-45; `.claude/scripts/decisions.py --check` and `ruff`, which the gate also runs at every commit; the scan for secrets (its NOTE below); and `.claude/scripts/links.py`, every relative link of the tracked Markdown. A prose-only push changes only Markdown, the history's holds files (`holds-now.yaml`, `*.holds.yaml`) and the workflow under `.claude/`, but `.claude/scripts/decisions.py`, which a test loads (`.github/scripts/prose-only.sh`; §8.2.56 BF11) |
 
 The per-push selection is Tier 1, the Tier 2 tests that neither walk the pipeline nor carry `slow`,
 example 01 while its solve takes under 60 s, and one charged walk, example 02's ePNP-NS pore with
@@ -93,6 +93,15 @@ draft ready gives its head no new commit. A draft's run therefore never reports 
 passed: its last job is named `draft result`, and is skipped where the run is cancelled; an early run's is
 named `early result`. From the moment a pull request is marked ready until its own run ends, the required
 check is missing and GitHub refuses the merge.
+
+NOTE (secrets): Betterleaks, at `uv.lock`'s version, looks for tokens and keys in four places, all through
+`.github/scripts/secret_scan.sh`. The commit hook reads the lines the working tree adds to `HEAD`; git's own
+`pre-commit`, once a clone sets `core.hooksPath .githooks`, the staged ones; `gate.sh run` every commit since
+`main`, with its message, even where the tree already passed; and CI's `lint` job every commit its head reaches,
+on every push. A finding fails each of them and is printed redacted. No scan validates a value with its
+provider, which would send it out. Every exception is in `.github/betterleaks.toml`, a protected path, by its
+rule, files and shape or by its SHA-256; a comment in the code grants none. A secret that was pushed is
+revoked before anything else (`SECURITY.md`).
 
 NOTE (Gmsh): `gate.sh run` and CI set `NANOPNP_REQUIRE_GMSH=1`, so a Gmsh that cannot import
 fails instead of skipping. No coverage is measured and no changed line is required to be executed (§8.2.13 N2).

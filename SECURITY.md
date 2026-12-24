@@ -32,6 +32,23 @@ store credentials of its own, the security issues we care most about are:
 - **Supply-chain issues:** a dependency on the installed end-user path with a known security
   vulnerability.
 
+## If a secret leaks
+
+Treat a password, token, or key as compromised as soon as it reaches GitHub, even in a closed pull
+request or for a few minutes. Deleting the commit does not make it safe again.
+
+1. **Revoke or replace it first,** with the service that issued it.
+2. **Check that service's activity log** for use you do not recognise.
+3. **Tell the maintainer** through a private report (see above) if the secret gives access to this
+   repository or its releases. Name the commit and the service, and leave out the value itself.
+4. **Remove it from the current files.** Rewriting the history is rarely worth it once the secret is
+   revoked, because the old commit stays reachable through forks, pull requests, and GitHub's cached
+   pages. The maintainer then lists the revoked value by its SHA-256 in `.github/betterleaks.toml`, so
+   that the scan passes again.
+5. **If it cannot be revoked,** such as personal data, follow GitHub's guide to
+   [removing sensitive data](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository)
+   and contact GitHub Support.
+
 ## Repository safeguards
 
 To protect both users and automated tooling, the repository enforces several controls:
@@ -47,6 +64,10 @@ To protect both users and automated tooling, the repository enforces several con
   (`SPECIFICATION.md`, `specification/`, `docs/plans/`), or work-package changelog notes
   (`changelog.d/wp*`). This check runs strictly from the base branch without checking out untrusted
   pull-request code.
+- **Secret scanning.** [Betterleaks](https://github.com/betterleaks/betterleaks) looks for passwords,
+  tokens, and keys in every commit the maintainer's tools make, before it is made, and CI checks the
+  whole history again on every push. Contributors can enable the same check as a git hook
+  ([`CONTRIBUTING.md`](CONTRIBUTING.md#quality-checks-and-ci)).
 - **Restricted automation authority.** Automated coding sessions act only on instructions and
   reviews from the repository owner. Comments from other users are surfaced for human review and
   never executed automatically.
