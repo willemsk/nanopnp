@@ -555,8 +555,8 @@ RUL-8.16-10 for items 29 and 30). They take the next free numbers, so no other i
 > **Outcome — item 32, every literal read.** VER-88 (e) reads each literal text of two words or more under `gui/`, so it
 > follows no constant to its form. It found 13 texts: seven of the glossary's meanings, Meso's note on a probe, the
 > title of a map's layer and four refusals of a programming error, all reworded. Six rows of `STYLE_EXEMPT` name texts
-> that no user reads, and a seventh the library's own words that `web/study.py` takes out. The `!r` of 45 refusals is gone, and
-> the console's own output keeps one.
+> that no user reads, and a seventh the library's own words that `web/study.py` takes out. The `!r` of 45 quoted values
+> is gone, and the console's own output keeps one.
 
 - [ ] 25. The ledger's walk, `docs/design/audit/wp8.16-ledger.md`, `audit-ledger.md`'s status line (D9); done when
   the code and review say so. **Executor:** four `general-purpose` workers on Sonnet at high, one a group of
