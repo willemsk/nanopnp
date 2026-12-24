@@ -77,7 +77,18 @@ The model follows the role (§8.4.5). The agents' own files in `.claude/agents/`
 | `/np-carry`'s main session, a standalone `/np-ship` | Opus 5.6 at high, because each runs the `/code-review` hunt, whose agents take the session's model (RUL-p927-6) |
 | `np-shipper` | Sonnet 5.6 at medium (§8.2.56 BF1, BF9) |
 
-Delegate codebase surveys to Sonnet, or to Haiku where `CLAUDE.md`'s *Models* allows, and read what a survey returns before acting on it. Keep every physics and numerics decision in this session.
+Delegate codebase surveys as *Surveys* below says. Keep every physics and numerics decision in this session.
+
+## Surveys
+
+A survey answers a question that spans many files and of which you need only the conclusion, so that those files never enter your context (RUL-p1058-1, RUL-p1058-2). A main session, an `np-planner`, and an `np-builder` each start their own; no other helper does.
+
+- **Survey or read:** Survey for every caller of a name, the tests that cite a clause, the files where a key appears, or how an area you will not edit does something. Read a file yourself where you will edit it, quote it, or judge its physics, numerics, or normative text, and look up a known symbol yourself.
+- **How to start one:** Call `Agent` with `subagent_type: "np-surveyor"` and `run_in_background: false`, and without `isolation`, so that it reads your own worktree. Its file sets Sonnet 5.6 at high. Pass `model: "haiku"` where the question only locates things and needs under 100,000 tokens.
+- **What to ask:** Give each surveyor one question, the folders to search, and the shape of the answer, small enough to finish within about 3 minutes. Start independent questions together in one message, at most four at a time.
+- **What to do with the answer:** Read the cited lines of every fact that a decision or an edit will rest on. A surveyor that finds nothing has not shown that nothing exists, so check an absence that matters with a search of your own.
+- **Before you hand back:** Wait for every surveyor's reply, because one that outlasts you reports to the main session.
+- **Where `Agent` is missing or refused:** Survey yourself and say so in the hand-back. Never hand back `WORKER` for a survey, because that ends your session.
 
 ## Records
 

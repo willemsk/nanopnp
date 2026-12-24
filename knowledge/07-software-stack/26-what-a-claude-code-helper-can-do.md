@@ -26,10 +26,12 @@ in the foreground by a main session on Opus 5.5. [verified][^probe]
 
 ### What it cannot do
 
-- It has no `Agent` and no `AskUserQuestion`, and `ToolSearch` returns no schema for either. It
-  cannot start an agent or ask the author: the main session does both for it.
-- It cannot run the `/code-review` skill. The skill starts its own review agents; inside an `Agent`
-  it returned no findings, and called directly from the main session it ran. So the main session
+- It has no `AskUserQuestion`, and `ToolSearch` returns no schema for it, so the main session asks the
+  author for it.
+- It has no `Agent` where agents may not nest, as in this probe: the cloud host sets the limit to one
+  layer. *An agent that a helper starts* below says what holds since the project raised it.
+- It cannot run the whole `/code-review` hunt. The skill starts its own review agents; inside an
+  `Agent` it returned no findings, and called directly from the main session it ran. So the main session
   runs the hunt and passes its findings to `np-reviewer` (§8.2.61 BK1). A fork it starts takes the
   main session's model (§8.2.56). [verified][^review]
 
@@ -92,6 +94,30 @@ It takes `model` (`sonnet`, `opus`, `haiku`, `fable`) and `effort`. Its descript
   push gate's 466 to 506 s, writes its whole context to the cache again, where the main session
   reads it; so the main session lands and a helper never waits on the push gate (§8.2.56 BF11).
   [verified][^cache]
+
+### An agent that a helper starts
+
+Claude Code lets agents nest three layers below the main session by default, and withholds `Agent` at the
+limit, which `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` sets. The cloud host starts Claude Code with that
+variable at `1`. `.claude/settings.json` sets it to `2` (RUL-p1058-1). Probed with `general-purpose`
+helpers on Haiku 5.5. [verified][^nest]
+
+- **A settings file raises the limit; the cloud environment's variable does not.** With the variable set
+  to `2` in the environment, the restarted session read that environment's other variables and kept `1`.
+  Written to the project's local settings file, `2` held in the running session at once.
+- **A helper then starts agents, and they start none.** A helper started two agents in one message, each on
+  the model it named, and had both replies before it went on. Neither had an `Agent` tool.
+- **A nested agent works in the helper's worktree.** Started without `isolation` by a helper in a worktree
+  of its own, it had that worktree as its top level, and its `Glob` and `Grep` found an untracked file
+  there.
+- **`usage.py` counts it.** Its transcript lies beside the helper's, in the session's `subagents/` folder.
+- **`/code-review` runs in a helper, one layer short.** At low effort the skill returned one finding on a
+  commit, its agent on the second layer, where it can start no reviewer.
+- **A list of agent types does not hold in a helper.** Claude Code ignores the types in `Agent(<type>)`
+  below the main session, so a helper's instructions say which agent it may start.
+- **An agent file sets its own cache lifetime.** `cacheTtl: 1h` under `experimental` gives a sub-agent's
+  requests the one-hour cache, unless the account runs on usage credits. A write for an hour costs twice
+  the base input price, and one for five minutes 1.25 times.
 
 ### A child session
 
@@ -178,6 +204,12 @@ beside its parent. Probed with three children of one Opus 5.5 session, none of w
     of `ephemeral_1h_input_tokens`. The main session's 481 requests of the same transcript record
     `promptCacheRequested: "1h"`. The push gate's times are `<git dir>/nanopnp-gate.log`'s `run push`
     lines of that day.
+[^nest]: The session of pull request 1058, 24 December 2026, Claude Code 2.1.358 on the claude.ai cloud host. The
+    agents' `.meta.json` files record `spawnDepth` and `parentAgentId`. The default, the ignored type list and
+    `cacheTtl` are from the Claude Code documentation: <https://code.claude.com/docs/en/sub-agents.md>, *Let subagents
+    spawn their own subagents* and *Supported frontmatter fields*, and
+    <https://code.claude.com/docs/en/prompt-caching.md>, *Choose the TTL yourself*. The prices are from
+    <https://platform.claude.com/docs/en/about-claude/pricing.md>, read the same day.
 [^review]: `.claude/skills/np-ship/wp.md` at `5b1e7fb`, before WP6.07: "Inside an `Agent` the skill returns
     no findings; called directly, it starts its own review agent." The model of its forks is
     WP6.06's post-mortem's measure, recorded in §8.2.56: its three `code-review` forks ran on Fable,

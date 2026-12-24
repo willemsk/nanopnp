@@ -100,13 +100,18 @@ and a change to either changes both in one commit.
   `.claude/skills/np-carry/`)
   * Each step goes to a fresh helper, the project agent of its role (§8.4.5). A hand-back ends the
     helper, which first commits a hand-off note of at most 600 words. Only a plan helper is resumed, when
-    its questions are answered and its commits landed within 4 minutes of its hand-back, while its prompt
-    cache is warm. (§8.2.56 BF2; RUL-p808-2; `.claude/workflow/helper.md`)
+    its questions are answered and its commits landed within 50 minutes of its hand-back, while its prompt
+    cache, which its agent file sets to an hour, is warm. (§8.2.56 BF2; RUL-p808-2; RUL-p1058-3;
+    `.claude/workflow/helper.md`)
+  * A plan helper and a build helper start surveys of their own, each by the read-only `np-surveyor`, which
+    returns facts at their file and symbol and decides nothing. The helper reads the cited lines of every
+    fact that a decision or an edit rests on. They start no other agent.
+    (RUL-p1058-1, RUL-p1058-2; `.claude/workflow/core.md`, *Surveys*)
   * The main session does what a helper cannot: it asks the author, passing the questions and the
-    answers on unchanged, starts agents, runs the hunt and any longer command, publishes a digest and
-    reads its marks, keeps the task list, and lands. It edits no file of the checkout, only the boxes of
-    a pull request's body, and commits only what `just land` commits itself, except for the request that
-    starts a standalone package. (§8.2.56 BF11; RUL-8.06-4, RUL-8.06-5; RUL-p808-1; RUL-p817-1;
+    answers on unchanged, starts every agent but a surveyor, runs the hunt and any longer command,
+    publishes a digest and reads its marks, keeps the task list, and lands. It edits no file of the
+    checkout, only the boxes of a pull request's body, and commits only what `just land` commits itself,
+    except for the request that starts a standalone package. (§8.2.56 BF11; RUL-8.06-4, RUL-8.06-5; RUL-p808-1; RUL-p817-1;
     RUL-p855-1, RUL-p855-2; RUL-p1000-4)
   * Each agent that may commit works in a worktree of its own, based on the main checkout's head, and
     the main session cherry-picks its commits before it lands them, so that the checkout stays clean
@@ -115,7 +120,7 @@ and a change to either changes both in one commit.
     the land runs. A failure of that land that a commit can fix goes to the builder then running; any
     other failed land goes to a fresh `np-builder` with its log. (RUL-p827-1; RUL-p988-2)
 * No agent waits in the foreground for longer than about four minutes, because its prompt cache lasts
-  five. A helper hands back a longer command. An agent that hands back no `RUN`, such as the reviewer, a
+  five, except the plan helper's. A helper hands back a longer command. An agent that hands back no `RUN`, such as the reviewer, a
   lane worker or a builder outside `/np-carry`, waits in steps of at most four minutes. A main session,
   whose cache lasts an hour, waits on each land in the same turn. (RUL-p817-1; RUL-p988-1)
 * `/np-chore <what>` makes one change that no package owns, from a branch of `origin/main` to a `chore:`
@@ -362,7 +367,8 @@ and a change to either changes both in one commit.
   | `/np-chore` | Sonnet 5.6 at medium, or Opus 5.6 at high where it touches `src/` or `tests/` or its paths start the hunt | §8.2.57 BG6; RUL-p927-8; RUL-p950-1 |
   | `/np-adopt` | Sonnet 5.6 at medium; its take-over runs as a chore | RUL-p950-1 |
   | A scoped item, one that a sub-agent takes whole with its checks | Sonnet 5.6 at high; WP6.04's three blind designers were excepted and ran on Fable 5.2 and Opus 5.5 | §8.2.52 BB3 |
-  | Mechanical, repetitive work, fully specified, with an expected context under 100,000 tokens | Haiku 5.5; RUL-p927-5 trials it for a builder's locating surveys on one package | §8.2.38 AN8; RUL-p927-5 |
+  | Mechanical, repetitive work, fully specified, with an expected context under 100,000 tokens | Haiku 5.5 | §8.2.38 AN8 |
+  | `np-surveyor` | Sonnet 5.6 at high; Haiku 5.5 where the question only locates things | RUL-p1058-1, RUL-p1058-2 |
 
 * The planning question recommends Fable for a work package that decides a physics, numerics, tolerance or
   solver question or amends a `PHY-`, `NUM-`, `VER-` or `VAL-` clause; that designs a public interface, a
@@ -378,18 +384,21 @@ and a change to either changes both in one commit.
   and re-runs the item's check before the next. Items coupled by design stay in the main session.
   (§8.2.16 R6, R11)
 * Each project agent's front matter sets its model, effort and tool list, and is loaded when a session
-  starts. A helper can start no agent, ask the author nothing, publish no page and read no marks, so the main
-  session does these for it (§8.4.4);
-  `knowledge/07-software-stack/26-what-a-claude-code-helper-can-do.md` holds what was measured. (§8.2.54 BD2;
-  §8.2.56 BF1, BF2, BF6, BF11; RUL-8.06-4, RUL-8.06-5; RUL-p808-1)
-* Eight agents are kept. `np-planner`, `np-builder` and `np-shipper` are `/np-carry`'s helpers; `np-builder`
+  starts. A helper can ask the author nothing, publish no page and read no marks, and starts no agent but a
+  surveyor, so the main session does these for it (§8.4.4). `.claude/settings.json` allows agents two layers
+  below a main session, because the cloud host allows one, and a tool list without `Agent` keeps an agent
+  from starting any. `knowledge/07-software-stack/26-what-a-claude-code-helper-can-do.md` holds what was
+  measured. (§8.2.54 BD2; §8.2.56 BF1, BF2, BF6, BF11; RUL-8.06-4, RUL-8.06-5; RUL-p808-1; RUL-p1058-1)
+* Nine agents are kept. `np-planner`, `np-builder` and `np-shipper` are `/np-carry`'s helpers; `np-builder`
   also builds each lane and its join and fixes a red CI. `np-reviewer` makes one pass over standards, the
   specification and the physics and numerics, and fixes and commits what it confirms; at `/np-adopt` it only
   reads and replies. The physics reviewer and the GUI reviewer are read-only, on Opus at high effort. The QA
   agent `np-qa`, on Opus at high effort, runs on the author's word alone, as does `/np-triage`, which sorts
-  its findings (ADR-004's NOTE on the front end rebuilt). The CI-log classifier runs on Haiku. A plugin of
-  the author's account is the author's to disable, and a helper's tool list keeps its tools out.
-  (§8.2.38 AN9; §8.2.56 BF4, BF6, BF8; §8.2.61 BK1; §8.2.67 BQ2; RUL-p722-1; RUL-p941-1, RUL-p941-3)
+  its findings (ADR-004's NOTE on the front end rebuilt). The CI-log classifier runs on Haiku. `np-surveyor` is
+  read-only and answers a survey of a planner, a builder or a main session. A plugin of the author's
+  account is the author's to disable, and a helper's tool list keeps its tools out.
+  (§8.2.38 AN9; §8.2.56 BF4, BF6, BF8; §8.2.61 BK1; §8.2.67 BQ2; RUL-p722-1; RUL-p941-1, RUL-p941-3;
+  RUL-p1058-1)
 * Nine scripts are kept in `.claude/scripts/`, beside `/np-gui`'s own in `.claude/scripts/gui/`, and each
   states its use in its header: `clause.py`, `duplicates.py`, `same_tree.py`, `decisions.py`,
   `index_records.py`, `links.py`, `land.sh`, `group_commits.py` and `usage.py`. (§8.2.11 L5, L6, L9; §8.2.16 R6; §8.2.17 S22;

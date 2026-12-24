@@ -1,0 +1,33 @@
+---
+type: Ruling Record
+title: "8.2 p1058: Helpers that start their own surveys, agreed 24 December 2026"
+description: "Records the author's rulings at the chore of pull request 1058: the project's settings allow agents two layers below a main session, so that np-planner and np-builder start a read-only np-surveyor themselves, and a plan helper keeps its prompt cache for an hour and may be resumed for 50 minutes after its questions."
+---
+
+#### 8.2 p1058: Helpers that start their own surveys, agreed 24 December 2026
+
+The author asked on 24 December 2026 whether `/np-carry` would be more efficient with "subsessions instead of
+subagents for (some of) the 3 parts of the workflow", and wrote: "Particularly planning may benefit from being able to
+spawn lower tier subagents for mechanical tasks?" The session read the workflow, the knowledge base's probes and the
+measures, and found:
+
+- **Child sessions suit none of the three stages.** A child session starts with about 93,000 tokens of context against a
+  project agent's 12,700, takes its parent's later messages as data, and answered a question meant for the author
+  itself ([26. What a Claude Code helper can do](../../knowledge/07-software-stack/26-what-a-claude-code-helper-can-do.md)).
+- **Surveys went almost entirely unshared.** In the 18 logged sessions that carried a package planned on Fable,
+  Fable cost a median of $12 of $71 at list price, output and cache reads alone, and Sonnet and Haiku together wrote a
+  median of 25,000 tokens, which the shipper alone could account for. A survey handed back as `WORKER` ends the
+  planner, so a planner gained nothing by sharing one.
+- **A helper could start no agent because of a setting.** Claude Code lets agents nest three layers deep by default,
+  and the cloud host sets the limit to one.
+
+The author set the variable in the cloud environment, wrote "You can set it as well and restart Claude code", and the
+session found that the host's value still held there, while the project's settings raised it. The session then
+recommended the four changes of RUL-p1058-1 and RUL-p1058-3, with the builder to follow if a comparison favoured it. The
+author answered: "Let's extend it to np-builder as well already."
+
+| # | Decision | Consequence | Clause changed, and when |
+|---|---|---|---|
+| RUL-p1058-1 | **A plan helper starts its own surveys** (*the recommendation*). `.claude/settings.json` sets `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` to 2, and `np-planner` holds the `Agent` tool for one agent, the new read-only `np-surveyor`, on Sonnet 5.6 at high, or on Haiku 5.5 where a question only locates things | The surveyor returns facts at their file and symbol and decides nothing; the planner reads the cited lines of each fact a decision rests on, so `### Grounding` stays its own. A plan's stage needs no hand-back for a survey. Claude Code ignores a list of agent types in a helper's `Agent` tool, so the instruction alone keeps a helper to the surveyor. The setting holds for every session of the project: a `general-purpose` agent, and the `/code-review` skill's own agent, may now start agents too | §8.4.4; §8.4.5; `.claude/workflow/core.md`, *Surveys*; in this pull request |
+| RUL-p1058-2 | **"Let's extend it to np-builder as well already."** Chosen over extending it after a comparison of one package (*the recommendation*) | `np-builder` starts surveys as the planner does, in a stretch, a fix, and a lane, and still reads every file it edits. Its item workers, its review and its lanes go back to the main session as before. This makes the locating surveys on Haiku that RUL-p927-5 would have tried on one package first; REV-p1058-1 holds the comparison | §8.4.4; §8.4.5; `np-builder.md`; in this pull request. Supersedes RUL-p927-5 |
+| RUL-p1058-3 | **A plan helper keeps its prompt cache for an hour, and is resumed for 50 minutes after its questions** (*the recommendation*, given as "most of that hour") | `np-planner`'s file sets `cacheTtl: 1h`. The author has 50 minutes to answer before a fresh planner reads the note and the draft again. A resumed planner stays on its model, so RUL-p683-1's question on a cheaper model after the draft is asked less often. A cache write for an hour costs 1.6 times one for five minutes, and Claude Code ignores the hour while the account runs on usage credits | §8.4.4; `np-planner.md`; `np-carry/planner.md`; `helper.md`; in this pull request. Amends RUL-p808-2 |

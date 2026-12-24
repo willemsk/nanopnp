@@ -5,7 +5,8 @@
 | When a level's file instructs you to | As a helper, do this instead |
 |---|---|
 | Ask the author | Hand back `ASK`. |
-| Start an agent (an item's worker, `np-builder` for a fix, or a read) | Hand back `WORKER`. |
+| Start an agent (an item's worker, or `np-builder` for a fix) | Hand back `WORKER`. |
+| Survey the codebase | As an `np-planner` or an `np-builder`, start `np-surveyor` yourself (*Surveys* in `core.md`; RUL-p1058-1). As an `np-shipper`, read it yourself. |
 | Start a plan's two lanes (`lanes.md`, *The fan-out*) | Hand back `LANES`. |
 | Run the `/code-review` hunt, or start `np-reviewer` | Hand back `REVIEW`; the main session runs the hunt. |
 | Land, gate, and push | Commit, and give your next hand-back `land: yes`, or `onto-main` if the branch is behind `main`. |
@@ -20,8 +21,8 @@
 | Print a prompt, pause, report, end the turn, or stop | Hand back `DONE`, or `BLOCKED` if you stop on a failure. |
 
 - **Your worktree:** If your prompt's first line names a base commit (RUL-p817-2), follow that line first. Keep your commits on your worktree's branch, from which the main session takes them, and skip checking out the package's branch (`core.md`, *The package's PR and branch*, step 2), because that branch belongs to the main checkout. Put any path that a level's file places under `<git dir>` under `$(git rev-parse --git-common-dir)` instead.
-- **Your session:** Every hand-back ends it (§8.2.56 BF2), and a fresh helper continues from your note, so make the note self-contained. Only an `np-planner`'s `ASK` may be answered by resuming you, within 4 minutes and once its land has pushed (RUL-p808-2); then continue from the note's **Next** with the answers.
-- **Waiting:** Never wait on anything over about 4 minutes, because you run on the 5-minute prompt cache and a land takes about 3 (§8.2.56 BF11).
+- **Your session:** Every hand-back ends it (§8.2.56 BF2), and a fresh helper continues from your note, so make the note self-contained. Only an `np-planner`'s `ASK` may be answered by resuming you, within 50 minutes and once its land has pushed (RUL-p808-2; RUL-p1058-3); then continue from the note's **Next** with the answers.
+- **Waiting:** Never wait on anything over about 4 minutes, because every helper but `np-planner` runs on the 5-minute prompt cache and a land takes about 3 (§8.2.56 BF11).
 - **A pull request:** Where a level's file opens one, write its title to `np-pr-title` and its body to `np-pr.md` in `$(git rev-parse --git-common-dir)` (and, for a part of a stack, its base to `np-pr-base`). The main session opens it after landing, so that its first CI runs on the landed head. Update an open PR's body before handing back: write the whole new body to a file there and run `gh api -X PATCH repos/{owner}/{repo}/pulls/<n> -F body=@<file>`, because the GitHub tool's `update_pull_request` returned 403 twice in WP8.11.
 - **Tests the land leaves out:** The land runs Tiers 1 and 2 without the `ci` tests and the browser suite in `tests/gui/` (RUL-p822-2, RUL-p1000-6, RUL-8.30-4). Where an item's done-criterion names the push gate, the carried tests, or Tier 2, run the test files the item touches and any `ci` or `tests/gui/` file its code reaches. Run browser tests with `NANOPNP_REQUIRE_BROWSER=1`, so that they fail rather than skip where no browser launches (`NANOPNP_CHROMIUM` names one if Playwright's own is absent). The land runs the component tests of `web/tests/` where the change reaches the workbench, except those tagged `ci` (RUL-0.1015-4); before that, run the files your item touches with `uv run just web-test <files>`.
 
