@@ -153,8 +153,8 @@ def _contour() -> ModuleType:
         if missing == "nanopnp" or missing.startswith("nanopnp."):
             raise
         raise MissingExtraError(
-            f"measuring a contour needs the 'structure' extra: {missing!r} is not installed. "
-            "Install the extras with `uv sync --all-extras`",
+            f"The measure of an outline needs the structure extra: {missing} is not installed. "
+            "Install the extras with `uv sync --all-extras`.",
             name=missing,
         ) from error
     return contour
@@ -172,16 +172,15 @@ def _context(request: AssessRequest) -> _Context:
     document = load_case(Path(request.case))
     if document.structure is None:
         raise UnsupportedCaseSection(
-            f"case {document.name!r} carries no structure: section, so there is no stage-1 "
-            "structure to measure the probe radius on and no stage-3 map to take the planes "
-            "from; the outline gate's criteria are measured against those",
+            f"The case {document.name} has no structure. The checks of an outline need the "
+            "structure and its reduced density map. Add a structure section to the case.",
             rule=("§5.2.1",),
         )
     if document.inputs.profile is not None:
         raise UnsupportedCaseSection(
-            f"case {document.name!r} supplies inputs.profile, so stages 2 to 4 do not run beside "
-            "its structure and there is no stage-3 map to take the planes from; the outline "
-            "gate's criteria are measured against the map of a case that builds its own outline",
+            f"The case {document.name} takes its outline from inputs.profile, so it builds no "
+            "density map. The checks of an outline need the reduced density map. Remove "
+            "inputs.profile to build the outline from the structure.",
             case_paths=("inputs.profile",),
             rule=("§5.2.1",),
         )
@@ -249,7 +248,7 @@ def assess(request: AssessRequest) -> Assessment:
     import numpy as np
 
     if request.vertices is None:
-        raise InvalidValueError("an assessment needs a loop; ask for a seed instead")
+        raise InvalidValueError("An assessment needs an outline. Ask for a seed instead.")
     return measure_loop(np.asarray(request.vertices, dtype=np.float64), _context(request))
 
 

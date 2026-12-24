@@ -145,7 +145,7 @@ def _read_user_themes(folder: Path) -> dict[str, Theme]:
             raw: Any = load_yaml(path.read_text(encoding="utf-8"))
             theme = Theme.model_validate(raw)
         except (OSError, ValueError, yaml.YAMLError) as error:
-            logger.warning("ignoring the theme %s: %s", path, error)
+            logger.warning("The theme %s is ignored: %s", path, error)
             continue
         if theme.name == path.stem and NAME.match(theme.name):
             found[theme.name] = theme

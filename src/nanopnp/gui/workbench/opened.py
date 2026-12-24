@@ -172,7 +172,7 @@ class Opened:
             try:
                 changed = call()
             except Exception:
-                logger.exception("a call the workbench delayed failed")
+                logger.exception("A delayed call of the workbench failed.")
                 continue
             topics += [topic for topic in changed or () if topic not in topics]
         return tuple(topics)
@@ -192,7 +192,7 @@ async def pump(opened: Opened, events: Events) -> None:
         try:
             opened.tick(int(str(opened.settings.value("solves_at_once"))))
         except Exception:
-            logger.exception("the queue's tick failed")
+            logger.exception("The queue's tick failed.")
         queue = opened.bench.queue
         # A call due may resolve a case and start a build: off the loop, as a write runs.
         changed = await asyncio.to_thread(_run_due, opened)
@@ -223,5 +223,5 @@ def _polled(opened: Opened) -> tuple[str, ...]:
         with TURN.beside():
             return opened.follow.poll(opened)
     except Exception:
-        logger.exception("the follower's poll failed")
+        logger.exception("The follower's poll failed.")
         return ()

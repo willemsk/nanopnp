@@ -295,18 +295,47 @@ def run(args):
         _refuse(args, "The depth is negative; set a positive depth.")
 """
 
-LEFT_OUT = """\
+SHOWN = """\
 from __future__ import annotations
 
 from nanopnp.core.errors import InvalidValueError
+from forms import Action, FormField, FormNote, ToolState
 
 
-def shown():
-    raise InvalidValueError("the workbench's own words; unchecked")
+def refused():
+    raise InvalidValueError("the workbench's own words.")
 
 
-def shown_cited():
-    raise InvalidValueError("the workbench's words; the clause (NUM-18)")
+def cited():
+    raise InvalidValueError("The workbench's words (NUM-18).")
+
+
+def sentences(busy, held, value):
+    return [
+        FormField(id="a", help="the radius of the lumen."),
+        FormField(id="b", held="Stop the run first" if busy else held),
+        FormField(id="c", refusal="The radius is negative; set another."),
+        FormField(id="d", aside="The value could be negative."),
+        Action(id="e", confirm="Delete the model (REV-269)? It cannot be undone."),
+        ToolState(tip="the outline is stale."),
+        dict(empty="No run is recorded"),
+        FormNote(id="f", lines=["The first line holds.", *held, "the second does not."]),
+        FormNote(id="g", lines=[f"{each} is wrong" for each in held] + ["It is; so."]),
+        dict(lines=["no note's lines"], hint="the table's"),
+        FormField(id="h", help="viridis", held=f"{value}", refusal=value),
+    ]
+
+
+def names(value):
+    return [
+        FormField(id="a", label="Its radius"),
+        FormField(id="b", label="What the map draws"),
+        FormNote(id="c", title="Radius; depth"),
+        FormNote(id="d", title="Runs that may fail" if value else "Their runs"),
+        FormField(id="e", label="Steric cap (PHY-03)"),
+        FormField(id="f", label="radius of the lumen", title="How"),
+        FormField(id="g", label="Itself", title=f"{value} runs"),
+    ]
 """
 
 SOURCES = {
@@ -315,7 +344,7 @@ SOURCES = {
     "raises.py": RAISES,
     "texts.py": TEXTS,
     "cli/commands.py": COMMANDS,
-    "gui/view.py": LEFT_OUT,
+    "gui/view.py": SHOWN,
 }
 
 STYLE_LISTED = {
@@ -404,11 +433,28 @@ def test_ver88_each_message_that_breaks_a_counted_style_rule_is_found(tmp_path: 
         ("cli/commands.py", _line(COMMANDS, "        args.parser.error"), "run", "modal"),
         ("cli/commands.py", _line(COMMANDS, "        _refuse(args"), "run", "semicolon"),
         ("core/errors.py", _line(BASE, '    3: "the case'), "<module>", "capital"),
-        (
-            "gui/view.py",
-            _line(LEFT_OUT, "    raise InvalidValueError(\"the workbench's words"),
-            "shown_cited",
-            "code",
+        *(
+            ("gui/view.py", _line(SHOWN, text), where, rule)
+            for text, where, rule in (
+                ('    raise InvalidValueError("the', "refused", "capital"),
+                ('    raise InvalidValueError("The', "cited", "code"),
+                ('        FormField(id="a", help', "sentences", "capital"),
+                ('        FormField(id="b", held', "sentences", "stop"),
+                ('        FormField(id="c", refusal', "sentences", "semicolon"),
+                ('        FormField(id="d", aside', "sentences", "modal"),
+                ('        Action(id="e"', "sentences", "code"),
+                ("        ToolState(", "sentences", "capital"),
+                ('        dict(empty="No', "sentences", "stop"),
+                ('        FormNote(id="f"', "sentences", "capital"),
+                ('        FormNote(id="g"', "sentences", "stop"),
+                ('        FormNote(id="g"', "sentences", "semicolon"),
+                ('        FormField(id="a", label', "names", "possessive"),
+                ('        FormField(id="b", label', "names", "clause"),
+                ('        FormNote(id="c", title', "names", "semicolon"),
+                ('        FormNote(id="d", title', "names", "modal"),
+                ('        FormNote(id="d", title', "names", "possessive"),
+                ('        FormField(id="e", label', "names", "code"),
+            )
         ),
         ("texts.py", _line(TEXTS, "        super().__init__"), "__init__", "capital"),
         ("texts.py", _line(TEXTS, '        "One two'), "long", "length"),

@@ -156,7 +156,7 @@ def require_built(static: Path = STATIC) -> None:
     if not built(static):
         raise MissingFileError(
             f"The workbench's front end is not built: {static / 'index.html'} is missing. Build "
-            "it with `uv run just web`, which needs Node 22.12 or later; a release's wheel "
+            "it with `uv run just web`, which needs Node 22.12 or later. A release's wheel "
             "carries it built."
         )
 
@@ -234,14 +234,14 @@ def _guarded(
         try:
             return dict(holder.held(root))
         except Exception:
-            logger.exception("The holder %s failed to say what it holds", name)
+            logger.exception("The holder %s failed to say what it holds.", name)
             return {}
 
     def hold(root: Path, values: Mapping[str, object | None]) -> None:
         try:
             holder.hold(root, values)
         except Exception:
-            logger.exception("The holder %s failed to set what it holds", name)
+            logger.exception("The holder %s failed to set what it holds.", name)
 
     return held, hold
 
@@ -407,7 +407,7 @@ def _call(
         # A refusal is read at its field: the specification's identifiers mean nothing there.
         return _refusal(plain(str(error)), 422)
     except Exception as error:
-        logger.exception("The %s %s/%s failed", kind[:-1], plugin, name)
+        logger.exception("The %s %s/%s failed.", kind[:-1], plugin, name)
         return JSONResponse({"error": type(error).__name__}, status_code=500)
 
 

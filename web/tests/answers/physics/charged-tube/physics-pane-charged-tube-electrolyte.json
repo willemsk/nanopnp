@@ -528,7 +528,7 @@
     }
    ],
    "fields": [
-    {"id": "numerics.wall_distance.sources", "label": "Wall boundaries", "kind": "text", "value": "wall", "unit": null, "choices": null, "default": "wall", "changed": null, "refusal": null, "tone": null, "help": "wall, or names joined by |.", "terms": null, "hint": null, "held": "pnp-ns does not read this value. Choose another model in Equations.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+    {"id": "numerics.wall_distance.sources", "label": "Wall boundaries", "kind": "text", "value": "wall", "unit": null, "choices": null, "default": "wall", "changed": null, "refusal": null, "tone": null, "help": "The word wall, or boundary names joined by |.", "terms": null, "hint": null, "held": "pnp-ns does not read this value. Choose another model in Equations.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
     {"id": "numerics.wall_distance.max_distance_nm", "label": "Distance cap", "kind": "number", "value": 3.0, "unit": "nm", "choices": null, "default": 3.0, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": "pnp-ns does not read this value. Choose another model in Equations.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
    ],
    "tables": [],

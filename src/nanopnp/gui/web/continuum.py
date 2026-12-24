@@ -331,8 +331,8 @@ class ContinuumModel(BuiltModel):
             outline = self.outline()
             if outline is None:
                 raise InvalidValueError(
-                    f"continuum model {self.name!r} has no outline to edit: build its geometry, "
-                    "or supply one as inputs.profile",
+                    f"The continuum model {self.name} has no outline to edit. Build its geometry, "
+                    "or supply an outline as inputs.profile.",
                     case_paths=("inputs.profile",),
                 )
             _EDITS[key] = ProfileEditor.from_profile(outline)
@@ -360,7 +360,7 @@ class ContinuumModel(BuiltModel):
         """
         editor = self.editor()
         if editor is None:
-            raise InvalidValueError(f"continuum model {self.name!r} holds no edit to save")
+            raise InvalidValueError(f"The continuum model {self.name} holds no edit to save.")
         folder = self.project.root / INPUTS_FOLDER
         folder.mkdir(parents=True, exist_ok=True)
         held = {path.name for path in folder.iterdir()}

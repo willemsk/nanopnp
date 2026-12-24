@@ -324,7 +324,7 @@ class Arrays:
             array = np.asarray(given)
             if array.dtype.name not in DTYPES:
                 raise InvalidValueError(
-                    f"The array {name!r} has dtype {array.dtype.name}; the page reads "
+                    f"The array {name!r} has dtype {array.dtype.name}. The page reads "
                     f"{', '.join(sorted(DTYPES))}."
                 )
             data = np.ascontiguousarray(array, dtype=array.dtype.newbyteorder("<")).tobytes()

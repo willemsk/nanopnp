@@ -150,7 +150,7 @@ def test_ver60_a_moved_projects_deployed_charge_is_read_from_its_own_store(
     assert record is not None
     assert record.is_relative_to(moved)
 
-    with pytest.raises(MissingFileError, match="has been removed"):
+    with pytest.raises(MissingFileError, match="was removed"):
         render_charge_elements(ChargeRequest(run=str(record)))
     rendered = render_charge_elements(
         ChargeRequest(run=str(record), store=str(moved / STORE_FOLDER))

@@ -110,15 +110,19 @@ SETTINGS: dict[str, Setting] = {}
 def register(setting: Setting) -> Setting:
     """Declare a setting; InvalidValueError for a taken id, unknown section or term, bad default."""
     if setting.id in SETTINGS:
-        raise InvalidValueError(f"the setting {setting.id!r} is declared already")
+        raise InvalidValueError(f"The setting {setting.id} is declared already.")
     if setting.section not in SECTIONS:
-        raise InvalidValueError(f"{setting.id}: no section {setting.section!r}")
+        raise InvalidValueError(
+            f"The setting {setting.id} names no section of the settings: {setting.section}."
+        )
     setting.validate(setting.default)
     if setting.choices is not None and setting.default not in setting.choices:
-        raise InvalidValueError(f"{setting.id}: the default {setting.default!r} is not a choice")
+        raise InvalidValueError(
+            f"The default {setting.default} of the setting {setting.id} is not a choice."
+        )
     listed = {term.id for term in GLOSSARY}
     if unlisted := [term for term in setting.terms if term not in listed]:
-        raise InvalidValueError(f"{setting.id}: the glossary lists no term {', '.join(unlisted)}")
+        raise InvalidValueError(f"{setting.id}: the glossary lists no term {', '.join(unlisted)}.")
     SETTINGS[setting.id] = setting
     return setting
 
@@ -459,12 +463,14 @@ def _valid(values: Mapping[str, object], where: str, *, project: bool) -> dict[s
             kept[str(key)] = cast("JsonValue", value)
             continue
         if setting is None or (project and not setting.per_project):
-            logger.warning("%s: ignoring %r, which is no setting here", where, key)
+            logger.warning("%s: %r is ignored, as it is no setting here.", where, key)
             continue
         try:
             kept[setting.id] = setting.validate(value)
         except ValidationError as error:
-            logger.warning("%s: ignoring %s: %s", where, setting.id, said(error.errors()[0]))
+            logger.warning(
+                "%s: the setting %s is ignored: %s", where, setting.id, said(error.errors()[0])
+            )
     return kept
 
 
@@ -548,10 +554,10 @@ def load() -> Settings:
     except FileNotFoundError:
         return Settings()
     except (OSError, ValueError, yaml.YAMLError) as error:
-        logger.warning("ignoring the settings in %s: %s", path, error)
+        logger.warning("The settings in %s are ignored: %s", path, error)
         return Settings()
     if not isinstance(raw, Mapping):
-        logger.warning("ignoring the settings in %s: not a mapping", path)
+        logger.warning("The settings in %s are ignored, as the file is not a mapping.", path)
         return Settings()
     return Settings(_valid(raw, str(path), project=False))
 

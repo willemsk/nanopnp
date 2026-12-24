@@ -199,7 +199,7 @@ def section(layers: Sequence[Layer], held: str | None) -> FormSection:
                 label="Residues or chain",
                 kind="text",
                 value=layer.of or None,
-                help="A chain, as A; residues, as GLU 57, 60-64.",
+                help="A chain, as A, or residues, as GLU 57, 60-64.",
                 held=held,
             ),
             _choice(f"{base}.style", "Style", layer.style, held, STYLES),

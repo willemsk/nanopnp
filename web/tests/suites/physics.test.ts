@@ -173,7 +173,7 @@ test("test_ver104_c_another_model_changes_the_file_as_choose_physics_and_undo_re
         ? []
         : [
             {
-              ...note("chosen", "Model set to pnp", ["These values changed:"]),
+              ...note("chosen", "Model set to pnp", ["These values changed."]),
               list: ["Flow: unset → off"],
               actions: [
                 { ...ACTION, id: "undo", label: "Undo" },

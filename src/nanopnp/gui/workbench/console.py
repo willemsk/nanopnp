@@ -128,7 +128,7 @@ class Console:
         size = len(source.encode("utf-8"))
         if size > SOURCE_MOST_BYTES:
             raise InvalidValueError(
-                f"The source is {size:,} bytes; the console takes at most "
+                f"The source is {size:,} bytes. The console takes at most "
                 f"{SOURCE_MOST_BYTES:,}. Save a longer one as a file and run it with "
                 "exec(open(path).read())."
             )
@@ -220,7 +220,7 @@ class Console:
                     self._send(batch, self._state())
                 except Exception:
                     # The lines stay kept, and a page reads them again: the reader goes on.
-                    logger.exception("The console's lines were not sent")
+                    logger.exception("The console's lines were not sent.")
 
     def _taken(self, message: tuple[str, ...]) -> list[Line]:
         if message[0] == "ready":

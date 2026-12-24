@@ -794,7 +794,7 @@ class _Form:
                     id="chosen",
                     tone="info",
                     title=chosen.title,
-                    lines=["These values changed:" if chosen.lines else "No other value changed."],
+                    lines=["These values changed." if chosen.lines else "No other value changed."],
                     list=list(chosen.lines) or None,
                     actions=[
                         Action(id="undo", label="Undo"),

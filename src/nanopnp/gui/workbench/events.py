@@ -103,7 +103,7 @@ class Events:
             ) from error
         if size > STREAM_MOST_BYTES:
             raise InvalidValueError(
-                f"The message on {channel} is {size:,} bytes of JSON; one may be at most "
+                f"The message on {channel} is {size:,} bytes of JSON. The most is "
                 f"{STREAM_MOST_BYTES:,} bytes. Send it in parts, or as a read the page asks for."
             )
         self._put(Message(channel=channel, data=data))

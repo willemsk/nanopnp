@@ -206,7 +206,7 @@ def set_value(
     """
     project = context.project
     if project is None or str(project.root) != root:
-        raise InvalidValueError("This tab shows another project; reload it.")
+        raise InvalidValueError("This tab shows another project. Reload it.")
     if tool == NOTE:
         _set_note(context, project, item, field, value, reset=reset, action=action)
         return

@@ -7,4 +7,4 @@ The background server is found when it is busy, and a stale tab no longer writes
   `outcome` (`stopped`, `ended` or `left`) beside `of_itself` (REV-8.04-6).
 - **Fixed**: in the rebuilt workbench, a tab whose project another tab replaced no longer resets,
   imports, exports, opens an item or sets a project's setting in the new project; it says "This tab
-  shows another project; reload it." in a notice with *Reload* (§5.3.5's NOTE; REV-8.04-7).
+  shows another project. Reload it." in a notice with *Reload* (§5.3.5's NOTE; REV-8.04-7).

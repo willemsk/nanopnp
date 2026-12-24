@@ -286,7 +286,7 @@ class ConvergenceModel:
             if earlier is band:
                 return start, start + band.width
             start += earlier.width
-        raise InvalidValueError(f"band {band.name!r} is not one this model opened")
+        raise InvalidValueError(f"The band {band.name} is not one that this model opened.")
 
     def points(self, band: Band, series: Series) -> tuple[tuple[float, float], ...]:
         """Return one band's ``(x, log₁₀ y)`` polyline for one series, skipping non-positives."""

@@ -266,7 +266,7 @@ def test_ver102_f_a_rebound_chord_runs_after_a_reload_and_the_old_and_an_unbound
     assert unbound == 0
 
 
-STALE = "This tab shows another project; reload it."
+STALE = "This tab shows another project. Reload it."
 NOTICES = "() => [...document.querySelectorAll('.np-Notice')].map((e) => e.textContent ?? '')"
 
 

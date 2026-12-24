@@ -349,7 +349,11 @@ class LibrarySide:
                 kind="choice",
                 value=wanted,
                 choices=[
-                    Choice(value=study, label=study, held="uses it" if study in used else None)
+                    Choice(
+                        value=study,
+                        label=study,
+                        held="It uses this one." if study in used else None,
+                    )
                     for study in studies
                 ],
                 held=None if studies else "The project holds no study.",

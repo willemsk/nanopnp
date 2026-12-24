@@ -105,7 +105,7 @@
      "changed": null,
      "refusal": null,
      "tone": null,
-     "help": "A new axis starts at the study's value; type more in its row.",
+     "help": "A new axis starts at the study's value. Type more in its row.",
      "terms": null,
      "hint": null,
      "held": null,

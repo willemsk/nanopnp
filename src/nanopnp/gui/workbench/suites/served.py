@@ -160,7 +160,7 @@ def project_of(context: Context, root: str | None) -> Project:
         raise InvalidValueError("No project is open. Open or create one first.")
     # A write that names no project cannot be told from a stale tab's, so it is refused too.
     if root != str(current.root):
-        raise InvalidValueError("This tab shows another project; reload it.")
+        raise InvalidValueError("This tab shows another project. Reload it.")
     return current
 
 
