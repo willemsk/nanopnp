@@ -9,8 +9,8 @@
 # agent, and is refused too. Every other agent's call, and a main session's, goes through.
 #
 # The patterns read the payload's own fields: a prompt that quotes one has its quotes escaped, and
-# does not match. The settings let a call through where this file is missing, as after a switch to an
-# older branch.
+# does not match. It sees the Agent tool alone, not an agent started from a shell. The settings let a
+# call through where this file is missing, as after a switch to an older branch.
 set -u
 payload=$(cat)
 
@@ -34,4 +34,4 @@ for name in $allowed; do
     if has subagent_type "$name"; then exit 0; fi
 done
 
-printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"%s may start only: %s. Hand back WORKER for any other agent (.claude/workflow/helper.md)."}}\n' "$helper" "$allowed"
+printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"%s may start only: %s. For anything else, do what .claude/workflow/helper.md says, or lane-worker.md beside it if you are a lane worker."}}\n' "$helper" "$allowed"
