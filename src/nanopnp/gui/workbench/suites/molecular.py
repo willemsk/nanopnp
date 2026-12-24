@@ -104,7 +104,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.gui.charge import ProtonationView
     from nanopnp.gui.web.molview import NetChange
     from nanopnp.gui.web.screens import Tool
-    from nanopnp.gui.workbench.interface import Context
+    from nanopnp.gui.workbench.interface import Context, Look
     from nanopnp.gui.workbench.opened import Opened
     from nanopnp.io.project import Layer
     from nanopnp.structure.orient import Placement
@@ -339,7 +339,7 @@ class MolecularSide:
         where = {"root": str(shown.project.root), "model": shown.name}
         with shown.keyed_once():
             background = self.background(context, look)
-            placed = self.placed(shown) if part == "orientation" else None
+            placed = self.placed(shown, context.look) if part == "orientation" else None
             if isinstance(placed, str):
                 # A draft the preparation refuses says why in place of the molecule.
                 return scenes.molecule(
@@ -419,7 +419,7 @@ class MolecularSide:
             )
 
     def placed(
-        self, model: MolecularModel
+        self, model: MolecularModel, look: Look
     ) -> tuple[Path, Placement, tuple[float, float]] | str | None:
         """Return the draft Prepare holds as a save would place it, or why it is refused.
 
@@ -431,7 +431,7 @@ class MolecularSide:
             return draft_placement(model, draft(model))
         except (NanopnpError, ValueError, OSError, RuntimeError) as error:
             # The readers' own errors too: a file the reader cannot take says so in the view.
-            return plain(str(error), getattr(error, "case_paths", ()))
+            return plain(str(error), look, getattr(error, "case_paths", ()))
 
     def colours(
         self,
@@ -795,7 +795,7 @@ class MolecularSide:
         project = project_of(context, root)
         found = _tool(tool)
         model = self.model(context, item)
-        with refused(project, field), model.keyed_once():
+        with refused(project, context.look, field), model.keyed_once():
             if action is not None:
                 return self._act(context, model, found, action)
             if field is None:
@@ -1341,7 +1341,7 @@ class _Form:
                     id="problem",
                     tone="error",
                     title="No case",
-                    lines=[problem_words(self.model, self.problem)],
+                    lines=[problem_words(self.model, self.problem, self.context.look)],
                 )
             )
         if self.structure and self.tool.id == "view" and (missing := model.not_built()):
@@ -1361,7 +1361,7 @@ class _Form:
                     FormNote(
                         id=f"warning-{hashlib.sha256(key.encode()).hexdigest()[:8]}",
                         tone="warning",
-                        lines=[plain(words)],
+                        lines=[plain(words, self.context.look)],
                         actions=[Action(id=f"dismiss-warning:{key}", label="Dismiss")],
                     )
                 )
@@ -1371,7 +1371,7 @@ class _Form:
 
     def blocked(self, stage: str, refusal: Refusal) -> FormNote:
         # A check the workbench words keeps the library's message one click away (RUL-8.07-3).
-        message = plain(refusal.message, refusal.case_paths)
+        message = plain(refusal.message, self.context.look, refusal.case_paths)
         worded = self.said
         if worded is None:
             title = f"The build of the {STAGE_TITLES.get(stage, stage).lower()} stopped"
@@ -1470,7 +1470,7 @@ class _Form:
         )
         if self.fork is not None:
             field = self.fork.field(field)
-        return field.model_copy(update=misread_field(self.model, path))
+        return field.model_copy(update=misread_field(self.model, path, self.context.look))
 
     def refused_at(self, path: str) -> dict[str, Any]:
         """Return the field's refusal and its tone where the file's problem or a build names it."""
@@ -1733,7 +1733,7 @@ class _Form:
         return f"{said}."
 
     def _protonation(self) -> list[FormSection]:
-        unapplied = self.model.unapplied() if self.usable else []
+        unapplied = self.model.unapplied(self.text) if self.usable else []
         picked = set(self.look["picked"])
         states = FormTable(
             id="unapplied",
@@ -1762,7 +1762,7 @@ class _Form:
             empty="None.",
             folds=True,
         )
-        differed = self.model.chain_differences() if self.usable else []
+        differed = self.model.chain_differences(self.text) if self.usable else []
         differences = FormTable(
             id="differences",
             title="Differences",
@@ -1973,7 +1973,11 @@ class _Form:
         )
 
     def _exposed(self) -> list[FormSection]:
-        return [self.side.exposing.section(self.model, loads=self.loads, terms=TERMS[EXPOSE])]
+        return [
+            self.side.exposing.section(
+                self.model, self.context.look, loads=self.loads, terms=TERMS[EXPOSE]
+            )
+        ]
 
 
 def label_of_field(field: str) -> str:

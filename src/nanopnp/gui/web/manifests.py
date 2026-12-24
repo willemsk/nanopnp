@@ -18,7 +18,7 @@ from nanopnp.api.results import (
 from nanopnp.core.hashing import decode_floats
 from nanopnp.core.paths import without_root
 from nanopnp.core.quantities import unit_of
-from nanopnp.gui.web.fields import uncited
+from nanopnp.gui.web.fields import bare
 from nanopnp.gui.web.library import words_apart
 from nanopnp.gui.web.study import text_of
 from nanopnp.io.manifest import DEVIATIONS_GROUP, MANIFEST_FILENAME, ManifestHashError, read
@@ -120,7 +120,7 @@ def _leaves(value: object, at: str) -> Iterator[tuple[str, object]]:
 
 
 def _words(value: object, root: Path) -> str:
-    said = "none" if isinstance(value, Mapping) else uncited(text_of(value))
+    said = "none" if isinstance(value, Mapping) else bare(text_of(value))
     return without_root(said, root)
 
 

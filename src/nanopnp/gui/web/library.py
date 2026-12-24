@@ -19,7 +19,6 @@ from nanopnp.core.paths import PRESETS_DIR, library_root, without_root
 from nanopnp.gui.web.builds import REFUSED
 from nanopnp.gui.web.changes import unit_of
 from nanopnp.gui.web.fields import label_of, plain
-from nanopnp.gui.web.numbers import shown
 from nanopnp.io.case_paths import schema_default
 from nanopnp.io.models import HEADER_KEYS, MODEL_KINDS, ModelKind, leaves, read_model_file
 from nanopnp.io.project import split_item
@@ -255,7 +254,7 @@ def value_words(look: Look, path: str, value: object) -> str:
         return _equations(str(value))
     if isinstance(value, str) and "/" in value:
         return Path(value).name
-    return shown(value, unit_of(path), figures=look.figures, style=look.style)
+    return look.words(value, unit_of(path))
 
 
 def words_apart(look: Look, path: str, *values: object) -> list[str]:
@@ -424,8 +423,8 @@ def listing(project: Project, look: Look, kind: ModelKind | None = None) -> List
         try:
             found[source] = project.library.models(source)
         except REFUSED as error:
-            found[source], refusals[source] = (), plain(str(error))
-    unused, unknown = _unused(project)
+            found[source], refusals[source] = (), plain(str(error), look)
+    unused, unknown = _unused(project, look)
     try:
         users = project.models.studies_by_model()
     except REFUSED:
@@ -461,13 +460,13 @@ def listing(project: Project, look: Look, kind: ModelKind | None = None) -> List
     return Listing(tuple(listed), refusals, unused, unknown)
 
 
-def _unused(project: Project) -> tuple[tuple[tuple[ModelKind, str], ...] | None, str]:
+def _unused(project: Project, look: Look) -> tuple[tuple[tuple[ModelKind, str], ...] | None, str]:
     if not project.items("study"):
         return None, NO_STUDY
     try:
         return project.models.unused(), ""
     except REFUSED as error:
-        return None, plain(without_root(str(error), project.root))
+        return None, plain(without_root(str(error), project.root), look)
 
 
 def split_model(item: str) -> tuple[ModelKind, str]:

@@ -28,7 +28,8 @@ from nanopnp.core.stages import walk_order
 from nanopnp.gui.solver import RunRequest
 from nanopnp.gui.web.behind import Behind, SupersededError
 from nanopnp.gui.web.builds import REFUSED, STAGE_TITLES, BuiltModel, relative
-from nanopnp.gui.web.fields import FIELDS, UNITS
+from nanopnp.gui.web.changes import unit_of as path_unit
+from nanopnp.gui.web.fields import FIELDS, UNITS, keeps_unit
 from nanopnp.gui.web.numbers import typeset
 from nanopnp.gui.web.runs import recorded_convergence, sweep_file, sweep_label
 from nanopnp.gui.web.screens import SUITES
@@ -73,6 +74,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.api.project.runs import SweepPoint
     from nanopnp.gui.convergence import ConvergenceModel
     from nanopnp.gui.web.queue import Entry, Queue
+    from nanopnp.gui.workbench.interface import Look
     from nanopnp.io.resolved import ResolvedCase
     from nanopnp.io.runs import RunRecord
 
@@ -132,6 +134,7 @@ __all__ = [
     "pair_charge_map",
     "pair_question",
     "parsed",
+    "path_symbol",
     "physics_rows",
     "picked_run",
     "planned",
@@ -148,12 +151,15 @@ __all__ = [
     "record_quantities",
     "replayed",
     "scalar_quantities",
+    "scaled",
     "sets",
     "study_entries",
     "sweep_estimate",
     "sweep_rows",
+    "text_at",
     "text_of",
-    "value_hint",
+    "unit_at",
+    "value_at_box",
     "value_label",
     "value_mark",
     "written_axes",
@@ -431,6 +437,35 @@ def text_of(value: object) -> str:
     if isinstance(value, list | tuple):
         return ", ".join(text_of(entry) for entry in value) or "none"
     return str(value)
+
+
+def scaled(look: Look, symbol: str, value: object) -> object:
+    """Return a value of the natural unit ``symbol`` in the unit shown, and any other as it is."""
+    if isinstance(value, list | tuple):
+        return [scaled(look, symbol, each) for each in value]
+    return look.converted(cast("float", value), symbol) if is_number(value) else value
+
+
+def path_symbol(path: str) -> str:
+    """Return the symbol of the unit a case path's number is stored in; empty for none."""
+    unit = path_unit(path)
+    return "" if unit is None else UNITS.get(unit, unit)
+
+
+def unit_at(look: Look, path: str) -> str:
+    """Return the unit the box of a case path shows its number in; empty for none."""
+    symbol = path_symbol(path)
+    return symbol if keeps_unit(path) else look.unit(symbol)[0]
+
+
+def value_at_box(look: Look, path: str, value: object) -> object:
+    """Return a case path's value as its box shows it, a number in the unit of :func:`unit_at`."""
+    return value if keeps_unit(path) else scaled(look, path_symbol(path), value)
+
+
+def text_at(look: Look, path: str, value: object) -> str:
+    """Return a case path's value in words as its box shows it, its unit left out."""
+    return text_of(value_at_box(look, path, value))
 
 
 def sets(body: Mapping[str, Any], path: str) -> bool:
@@ -856,15 +891,11 @@ def axes(model: StudyModel) -> tuple[Axis, ...]:
     return read_sweep(model).axes
 
 
-def axis_paths(model: StudyModel, *, units: bool = True) -> dict[str, str]:
-    """Return what an axis can vary, each with its name: a listed value, a variable, a model.
-
-    A value's name holds its unit, except with ``units`` false.
-    """
+def axis_paths(model: StudyModel) -> dict[str, str]:
+    """Return what an axis can vary, each with its name: a listed value, a variable, a model."""
     found = {f"models.{kind}": f"{KIND_TITLES[kind]} model" for kind in MODEL_KINDS}
     for value in listed(model):
-        unit = "" if value.unit in ("", "dimensionless") else UNITS.get(value.unit, value.unit)
-        found[value.path] = f"{value.name}, {unit}" if unit and units else value.name
+        found[value.path] = value.name
     case = model.case()
     for name in () if case is None else case.variables:
         found[f"variables.{name}"] = f"Variable {name}"
@@ -948,19 +979,6 @@ def value_mark(value: StudyValue) -> Literal["value", "override"] | None:
     if value.model is not None and default is not None and value.model != default:
         return "value"
     return None
-
-
-def value_hint(value: StudyValue) -> str:
-    """Return the sentence under a study's value: who sets it and what the other gives."""
-    default = default_of(value.path)
-    if value.study is not None and value.kind != "study":
-        return f"Set by the study. The {value.kind} model gives {text_of(value.model)}."
-    if value_mark(value) is not None and value.kind != "study":
-        # The field's own default is the model's value: the case's default is said apart from it.
-        return f"The {value.kind} model sets it. The default is {text_of(default)}."
-    if value.kind == "study" and default is not None:
-        return f"Set by the study. The default is {text_of(default)}."
-    return ""
 
 
 # -- the study's parts ------------------------------------------------------------------------
@@ -1357,9 +1375,12 @@ def point_states(model: StudyModel, queue: Queue, total: int) -> list[str]:
 
 
 def point_rows(
-    found: Planned, states: Sequence[str], labels: Mapping[str, str]
+    found: Planned, states: Sequence[str], labels: Mapping[str, str], look: Look
 ) -> tuple[tuple[str, ...], list[tuple[str, ...]]]:
-    """Return the table of a sweep's points: its heads, and a row a point, its values in words."""
+    """Return the table of a sweep's points: its heads, and a row a point, its values in words.
+
+    A value's head holds its unit in brackets, a charge's in aC under SI.
+    """
     points = found.points
     if not points:
         return (), []
@@ -1367,7 +1388,11 @@ def point_rows(
     built = found.forecast.points if found.forecast is not None else ()
     head = (
         "Point",
-        *(labels.get(name, name) for name in names),
+        *(
+            f"{labels.get(name, name)} ({unit})" if unit else labels.get(name, name)
+            for name in names
+            for unit in (look.unit(path_symbol(name))[0],)
+        ),
         "Wave",
         "Start",
         "Stages it builds",
@@ -1376,7 +1401,10 @@ def point_rows(
     rows = [
         (
             str(point.index + 1),
-            *(text_of(point.assignments.get(name)) for name in names),
+            *(
+                text_of(scaled(look, path_symbol(name), point.assignments.get(name)))
+                for name in names
+            ),
             str(point.wave + 1),
             "from scratch" if point.parent is None else f"from point {point.parent + 1}",
             # A point that builds nothing has an empty cell, which says nothing of one not known.

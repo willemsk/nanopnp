@@ -4,14 +4,17 @@ from __future__ import annotations
 
 import re
 from collections.abc import Collection
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import cache
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from nanopnp.core.quantities import unit_of
-from nanopnp.gui.web.numbers import typeset
+from nanopnp.gui.web.numbers import si_unit, typeset
 from nanopnp.gui.web.screens import CORRECTED
 from nanopnp.io.case_paths import SEQUENCE_INDEX, case_fields
+
+if TYPE_CHECKING:  # pragma: no cover - annotations only
+    from nanopnp.gui.workbench.interface import Look
 
 __all__ = [
     "FIELDS",
@@ -19,6 +22,8 @@ __all__ = [
     "OUTPUTS",
     "UNITS",
     "Field",
+    "bare",
+    "keeps_unit",
     "label_of",
     "labelled",
     "output_label",
@@ -33,6 +38,9 @@ UNITS = {
     "nanometre": "nm",
     "nanometer": "nm",
     "dimensionless": "",
+    "elementary_charge": "e",
+    "nanosecond": "ns",
+    "coulomb / meter ** 2": "C m⁻²",
 }
 """The symbol the panes write for each unit an exposed value names in words; none for a ratio."""
 
@@ -273,7 +281,38 @@ def _bound(found: re.Match[str]) -> str:
     return f"{found['path']} is {found['value']}. It must be {either}> 0{unit}."
 
 
-def uncited(text: str) -> str:
+def keeps_unit(path: str) -> bool:
+    """Return whether a value's box shows its own unit under SI too, as a charge edit's shows e.
+
+    A whole number of elementary charges cannot be typed exactly in coulombs.
+    """
+    return path.rpartition(".")[2] == "charge_change_e"
+
+
+# "<path> is <number>" with no unit after the number, a number with a unit that changes under SI,
+# and that unit alone after *in*.
+_VALUE_AT = re.compile(rf"(?P<path>\w+(?:\.\w+)*) is (?P<value>{_NUMBER})(?!\w|\.\d| [Me]\b)")
+_WITH_UNIT = re.compile(rf"(?<![\w.])(?P<value>{_NUMBER}) (?P<unit>[Me])(?!\w)")
+_IN_UNIT = re.compile(r"\bin (?P<unit>[Me])(?!\w)")
+
+
+# A message's concentrations and charges in the units the user has shown.
+def _in_units(text: str, look: Look) -> str:
+    if look.units == "natural":
+        return text
+
+    def at(found: re.Match[str]) -> str:
+        named = unit_of(found["path"])
+        if named is None or si_unit(named.symbol) is None or keeps_unit(found["path"]):
+            return found[0]
+        return f"{found['path']} is {look.text(float(found['value']), named.symbol)}"
+
+    text = _VALUE_AT.sub(at, text)
+    text = _WITH_UNIT.sub(lambda found: look.text(float(found["value"]), found["unit"]), text)
+    return _IN_UNIT.sub(lambda found: f"in {look.unit(found['unit'])[0]}", text)
+
+
+def bare(text: str) -> str:
     """Return a message with no identifier and a positive number's bound short.
 
     The specification's identifiers in brackets are left out: they mean nothing to a user;
@@ -281,6 +320,16 @@ def uncited(text: str) -> str:
     ``It must be > 0 nm``, in the field's unit.
     """
     return _POSITIVE.sub(_bound, _CITED.sub("", text))
+
+
+def uncited(text: str, look: Look, paths: Collection[str] = ()) -> str:
+    """Return a message as :func:`bare` does, its concentrations and charges in the look's units.
+
+    A message whose ``paths`` are all of values whose box keeps its own unit keeps it too.
+    """
+    if paths and all(keeps_unit(path) for path in paths):
+        look = replace(look, units="natural")
+    return _in_units(bare(text), look)
 
 
 # A dotted name that stands whole, with the backticks round it: no part of a file's name or of a
@@ -330,10 +379,11 @@ def labelled(text: str, paths: Collection[str] = ()) -> str:
     return _OPENS.sub(opening, _DOTTED.sub(dotted, text))
 
 
-def plain(text: str, paths: Collection[str] = ()) -> str:
+def plain(text: str, look: Look, paths: Collection[str] = ()) -> str:
     """Return a library's message as a user reads it.
 
-    It holds no identifier, names each value by its label and typesets each number. ``paths`` are
-    the case paths of the message's refusal, as :func:`labelled` takes them.
+    It holds no identifier, names each value by its label, typesets each number and says a
+    concentration and a charge in the look's units. ``paths`` are the case paths of the message's
+    refusal, as :func:`labelled` takes them.
     """
-    return typeset(labelled(uncited(text), paths))
+    return typeset(labelled(uncited(text, look, paths), paths))

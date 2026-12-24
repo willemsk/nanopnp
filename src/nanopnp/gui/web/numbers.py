@@ -54,7 +54,12 @@ _GAP = "\u202f"
 """The narrow no-break space between a number and its unit."""
 _CLOSE = frozenset({"°", "\u2032", "\u2033"})
 """The units written against the number, with no space: the degree, minute and second of arc."""
-_PREFIXES = {-15: "f", -12: "p", -9: "n", -6: "µ", -3: "m", 0: "", 3: "k", 6: "M", 9: "G", 12: "T"}
+_PREFIXES = {
+    **{-21: "z", -18: "a", -15: "f", -12: "p", -9: "n", -6: "µ", -3: "m"},
+    **{0: "", 3: "k", 6: "M", 9: "G", 12: "T"},
+}
+_LEAST = -15
+"""The least prefix of a unit that is not the coulomb: one elementary charge reads 160 zC."""
 _PLAIN = (1e-3, 1e6)
 """A number without a unit is written out between these magnitudes, else with a power of ten."""
 MINUS = "\u2212"
@@ -128,37 +133,44 @@ def known(unit: str) -> bool:
     return unit in _BASE or unit in _SYMBOL
 
 
-def shown(value: object, unit: str | None, *, figures: int, style: Style) -> str:
+def shown(
+    value: object, unit: str | None, *, figures: int, style: Style, units: Units = "natural"
+) -> str:
     """Return ``value`` as the workbench shows it, its unit after it where it has one.
 
     ``unit`` is a field's unit as the case schema names it (``io.variables.field_unit``), or None
     for a value that is not a number. A number's minus is U+2212 and its power of ten is raised;
     a whole number is shown with its minus so, and a value that is not a number as it is; None
     reads "not set". A mapping lists each key with its value, a list its values, and an empty
-    one reads "none".
+    one reads "none". Under ``si`` a concentration is written in mol m⁻³ and a charge in C.
     """
     if value is None:
         return "not set"
     if isinstance(value, Mapping):
         named = (
-            f"{key} {shown(entry, unit, figures=figures, style=style)}"
+            f"{key} {shown(entry, unit, figures=figures, style=style, units=units)}"
             for key, entry in value.items()
         )
         return ", ".join(named) or "none"
     if isinstance(value, list | tuple):
-        listed = (shown(entry, unit, figures=figures, style=style) for entry in value)
+        listed = (shown(entry, unit, figures=figures, style=style, units=units) for entry in value)
         return ", ".join(listed) or "none"
     if isinstance(value, bool) or not isinstance(value, int | float) or unit is None:
         return str(value)
-    if unit in _BASE:
-        symbol, factor = _BASE[unit]
+    converted = si_unit(unit) if units == "si" else None
+    if converted is not None and converted[0] != "C":
+        unit, value = converted[0], float(value) * converted[1]
+    coulombs = converted if converted is not None and converted[0] == "C" else None
+    if coulombs is not None or unit in _BASE:
+        symbol, factor = coulombs or _BASE[unit]
         base = float(value) * factor
         # No prefix fits a number below the least one.
         if style == "powers" or 0 < abs(base) < 10.0 ** min(_PREFIXES):
             return f"{_power(base, figures)}{_GAP}{symbol}"
         if base == 0:
             return f"0{_GAP}{symbol}"
-        power = min(max(3 * math.floor(math.log10(abs(base)) / 3), -15), 12)
+        least = _LEAST if coulombs is None else min(_PREFIXES)
+        power = min(max(3 * math.floor(math.log10(abs(base)) / 3), least), max(_PREFIXES))
         text = _figures(base / 10**power, figures)
         # Rounding can carry the figures to 1000 (999.96 nm at four), which is the next prefix's 1.
         if power < max(_PREFIXES) and abs(float(text)) >= 1000:

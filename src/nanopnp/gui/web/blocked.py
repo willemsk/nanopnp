@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 from nanopnp.gui.web.changes import unit_of
-from nanopnp.gui.web.fields import label_of, labelled, uncited
+from nanopnp.gui.web.fields import keeps_unit, label_of, labelled, uncited
 from nanopnp.gui.web.misread import misread_at
 from nanopnp.gui.web.numbers import typeset
 from nanopnp.gui.web.study import (
@@ -22,10 +22,9 @@ from nanopnp.io.case_paths import input_paths
 from nanopnp.io.models import owner_of
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
-    from collections.abc import Callable
-
     from nanopnp.api.project import Project
     from nanopnp.core.errors import Refusal
+    from nanopnp.gui.workbench.interface import Look
 
 __all__ = ["SETUP_TOOL", "Blocked", "blocked_by", "setup_tool", "study_blocked"]
 
@@ -71,16 +70,14 @@ class Blocked:
         return f"Correct {label_of(self.path)} first."
 
 
-def study_blocked(
-    model: StudyModel, number: Callable[[float, str], str] | None = None
-) -> Blocked | None:
+def study_blocked(model: StudyModel, look: Look) -> Blocked | None:
     """Return why the study's run would be refused as its files stand, or None where it would not.
 
-    ``number`` writes a value with its unit, as the user has numbers shown.
+    ``look`` is how the user has numbers and units shown.
     """
     refusal = model.run_refusal()
     if refusal is not None:
-        return blocked_by(model, refusal, number)
+        return blocked_by(model, refusal, look)
     case = model.case()
     base = None if case is None else case.source.base
     if case is None or base is None:
@@ -96,21 +93,19 @@ def study_blocked(
     return None
 
 
-def blocked_by(
-    model: StudyModel, refusal: Refusal, number: Callable[[float, str], str] | None = None
-) -> Blocked:
+def blocked_by(model: StudyModel, refusal: Refusal, look: Look) -> Blocked:
     """Return a refusal of the study's case or run in plain words, with the field to change."""
     # A path of one part is a file's head or a whole block, unless the study writes a value there.
     path = next((each for each in refusal.case_paths if "." in each or own_path(model, each)), None)
     if path is None:
-        return Blocked(_reason(refusal, None, number))
+        return Blocked(_reason(refusal, None, look))
     place = _placed(model, path)
     wrong = None
     if place.file is not None:
         wrong = misread_at(place.file, model.project.root.resolve(), (path,))
     if wrong is None:
-        return place.blocked(_reason(refusal, path, number))
-    return place.blocked(wrong.at_field if place.item else wrong.said)
+        return place.blocked(_reason(refusal, path, look))
+    return place.blocked(wrong.at_field(look) if place.item else wrong.said(look))
 
 
 # Where a refused value is changed: the study where it sets the path, else the model that owns it.
@@ -150,8 +145,10 @@ def _placed(model: StudyModel, path: str) -> _Place:
 
 # The refusal's own sentence of the value, its case path said as the field's label and the number
 # as the workbench writes it; the document's head and the file, which the field's link shows, left.
-def _reason(refusal: Refusal, path: str | None, number: Callable[[float, str], str] | None) -> str:
-    lines = [line.strip() for line in uncited(refusal.message).splitlines() if line.strip()]
+def _reason(refusal: Refusal, path: str | None, look: Look) -> str:
+    paths = refusal.case_paths if path is None else (path,)
+    text = uncited(refusal.message, look, paths)
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
     lines = [re.sub(r"\s*\[from [^\]]*\]$", "", line) for line in lines]
     lines = [line.removeprefix("<document>: ") for line in lines]
     if path is None:
@@ -161,11 +158,12 @@ def _reason(refusal: Refusal, path: str | None, number: Callable[[float, str], s
     line = next((line for line in lines if line.startswith(path)), None)
     if line is None:
         line = next((line for line in lines if path in line), lines[0] if lines else "")
-    if number is not None:
-        found = re.match(rf"{re.escape(path)} is (-?\d+(?:\.\d+)?(?:e[-+]?\d+)?)(?=[.,]? )", line)
-        if found is not None:
-            value = number(float(found[1]), unit_of(path) or "")
-            line = f"{path} is {value}{line[found.end() :]}"
+    # A concentration or a charge is written already where SI converts it.
+    found = re.match(rf"{re.escape(path)} is (-?\d+(?:\.\d+)?(?:e[-+]?\d+)?)(?=[.,]? )", line)
+    if found is not None:
+        own = replace(look, units="natural") if keeps_unit(path) else look
+        value = own.text(float(found[1]), unit_of(path) or "")
+        line = f"{path} is {value}{line[found.end() :]}"
     return typeset(labelled(line, (*refusal.case_paths, path)))
 
 

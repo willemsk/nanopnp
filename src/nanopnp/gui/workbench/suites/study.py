@@ -22,7 +22,7 @@ from nanopnp.core.quantities import unit_of
 from nanopnp.gui.convergence import ConvergenceModel
 from nanopnp.gui.web.blocked import SETUP_TOOL, Blocked, blocked_by, study_blocked
 from nanopnp.gui.web.builds import REFUSED
-from nanopnp.gui.web.fields import FIELDS, UNITS, label_of, output_label, plain, uncited
+from nanopnp.gui.web.fields import FIELDS, label_of, output_label, plain, uncited
 from nanopnp.gui.web.manifests import GROUP_TITLES, difference_rows, manifest_rows
 from nanopnp.gui.web.map import (
     CHARGE_MAP,
@@ -93,6 +93,7 @@ from nanopnp.gui.web.study import (
     pair_charge_map,
     pair_question,
     parsed,
+    path_symbol,
     physics_rows,
     planned,
     planned_so_far,
@@ -107,11 +108,15 @@ from nanopnp.gui.web.study import (
     record_quantities,
     replayed,
     scalar_quantities,
+    scaled,
     sets,
     study_entries,
     sweep_estimate,
     sweep_rows,
+    text_at,
     text_of,
+    unit_at,
+    value_at_box,
     value_mark,
     written_axes,
     written_values,
@@ -583,7 +588,7 @@ class StudySide:
         self, context: Context, models: Sequence[StudyModel]
     ) -> list[tuple[StudyModel, Blocked | None]]:
         """Return each study of ``models``, which hold no run, and why it cannot run, if so."""
-        return [(model, study_blocked(model, context.look.text)) for model in models]
+        return [(model, study_blocked(model, context.look)) for model in models]
 
     def _starts(self, unrun: Sequence[tuple[StudyModel, Blocked | None]]) -> list[StudyModel]:
         """Return the studies of ``unrun`` *Run all not run* starts.
@@ -600,7 +605,7 @@ class StudySide:
 
     def _before(self, context: Context, model: StudyModel) -> MapBefore:
         """Return what the study's run will do: its verdict, its stages, its values, its physics."""
-        blocked = study_blocked(model, context.look.text)
+        blocked = study_blocked(model, context.look)
         if blocked is not None:
             link = None
             if blocked.path is not None and blocked.item:
@@ -613,7 +618,7 @@ class StudySide:
             return MapBefore(title=BEFORE, verdict=blocked.reason, tone="error", link=link)
         found = self._preflight(model)
         if isinstance(found, str):
-            return MapBefore(title=BEFORE, verdict=plain(found), tone="error")
+            return MapBefore(title=BEFORE, verdict=plain(found, context.look), tone="error")
         values = {value.path: value.study for value in listed(model)}
         return MapBefore(
             title=BEFORE,
@@ -684,7 +689,7 @@ class StudySide:
                     topics=topics,
                 )
             states = point_states(model, queue, len(found.points))
-            head, rows = point_rows(found, states, axis_paths(model))
+            head, rows = point_rows(found, states, axis_paths(model), context.look)
         notes = [CHECKING] if found.checking else [FORECASTING] if found.forecasting else []
         if any(point.wave for point in found.points):
             notes.append(WAVE_NOTE)
@@ -707,7 +712,7 @@ class StudySide:
             picked = self.picked(model, found)
             points = [p for sweep in found.sweeps if sweep.folder in opened for p in sweep.points]
             stale = self.stale(model, [*found.runs, *points])
-            labels = axis_paths(model, units=False) if found.sweeps else {}
+            labels = axis_paths(model) if found.sweeps else {}
             rows = [_run_row(look, run, stale) for run in found.runs]
             for sweep in found.sweeps:
                 shown = sweep.folder in opened
@@ -837,7 +842,7 @@ class StudySide:
                 pair = [RunData.open(names[key][1]) for key in (first.key, second)]
                 rows, alone = difference_rows(context.look, pair[0], pair[1], root)
             except (NanopnpError, OSError, ValueError) as error:
-                notes.append(f"The two runs cannot be compared: {plain(str(error))}")
+                notes.append(f"The two runs cannot be compared: {plain(str(error), context.look)}")
             else:
                 notes += [] if rows else ["Nothing differs between the two runs."]
                 notes += [ONE_ALONE] if alone else []
@@ -856,7 +861,7 @@ class StudySide:
     def comparable(self, model: StudyModel, rows: RunsListed) -> dict[str, tuple[str, Path]]:
         """Return each run and point that holds a record, by its key: its name and its folder."""
         found = {run.key: (run.name, run.record) for run in rows.runs if run.record is not None}
-        labels = axis_paths(model, units=False) if rows.sweeps else {}
+        labels = axis_paths(model) if rows.sweeps else {}
         for sweep in rows.sweeps:
             total = len(sweep.points)
             for point in sweep.points:
@@ -894,7 +899,7 @@ class StudySide:
         project = project_of(context, root)
         found = _tool(tool)
         model = self.model(context, item)
-        with refused(project, field):
+        with refused(project, context.look, field):
             if action is not None:
                 return self._act(context, model, found, action)
             if field is None:
@@ -984,7 +989,7 @@ class StudySide:
         """
         project = project_of(context, root)
         model = self.model(context, study)
-        with refused(project):
+        with refused(project, context.look):
             continuum = pair_charge_map(model, pair=pair)
         if continuum is None or continuum not in project.items("continuum"):
             return {"select": f"{NAME}/{model.name}", "tool": f"{NAME}:setup"}
@@ -1109,7 +1114,7 @@ class StudySide:
             self._run_study(context, model)
         elif verb == "sweep":
             # The whole check, waited for: no sweep is queued while its points are being checked.
-            reason = self._sweep_held(model, self.planned(model, whole=True))
+            reason = self._sweep_held(model, self.planned(model, whole=True), context.look)
             if reason is not None:
                 raise InvalidValueError(reason)
             try:
@@ -1159,7 +1164,7 @@ class StudySide:
         return True
 
     def _run_study(self, context: Context, model: StudyModel) -> None:
-        blocked = study_blocked(model, context.look.text)
+        blocked = study_blocked(model, context.look)
         if blocked is not None:
             raise InvalidValueError(f"{NO_CASE}. {blocked.reason}")
         self._start(model)
@@ -1423,7 +1428,7 @@ class StudySide:
             raise InvalidValueError(
                 "A sweep combines its rows as every combination, a stepped list or a sample."
             )
-        turned = in_mode(self._formed(model), value, axis_paths(model, units=False))
+        turned = in_mode(self._formed(model), value, axis_paths(model))
         if not turned.rows:
             self.held(model).mode = turned.mode
             context.changed(TOPIC)
@@ -1464,7 +1469,7 @@ class StudySide:
             raise InvalidValueError("An axis takes one value or more, separated by commas.")
         if not row.path.startswith(("variables.", "models.")):
             for each in values:
-                _axis_value(row.path, each)
+                _axis_value(row.path, each, context.look)
         self._write_row(context, model, found, at, row.given(values))
 
     def _axis_form(self, context: Context, model: StudyModel, index: str, value: object) -> None:
@@ -1628,9 +1633,11 @@ class StudySide:
             model, found, workers=self.at_once(), ended=_ended(self.opened), cold=cold
         )
 
-    def script(self, model: StudyModel, found: Planned) -> tuple[tuple[Path, ...], str | None]:
+    def script(
+        self, model: StudyModel, found: Planned, look: Look
+    ) -> tuple[tuple[Path, ...], str | None]:
         """Return the files of the sweep's cluster script, or none and why it cannot be written."""
-        reason = self._sweep_held(model, found)
+        reason = self._sweep_held(model, found, look)
         if reason is not None or found.plan is None:
             return (), reason or NO_SWEEP
         try:
@@ -1638,12 +1645,12 @@ class StudySide:
                 model.project, found.plan, self.held(model).scheduler, workers=self.at_once()
             )
         except InvalidValueError as error:
-            return (), plain(str(error))
+            return (), plain(str(error), look)
         return tuple(texts), None
 
     def _write_script(self, context: Context, model: StudyModel) -> None:
         planned = self.planned(model, whole=True)
-        _, reason = self.script(model, planned)
+        _, reason = self.script(model, planned, context.look)
         if reason is not None:
             raise InvalidValueError(reason)
         found = self.estimated(model, planned, cold=True)
@@ -1663,7 +1670,7 @@ class StudySide:
         context.changed("frame:log")
 
     # Why the sweep ``found`` neither runs nor is scripted, or None where it may.
-    def _sweep_held(self, model: StudyModel, found: Planned) -> str | None:
+    def _sweep_held(self, model: StudyModel, found: Planned, look: Look) -> str | None:
         read = read_sweep(model)
         if read.refusal is not None:
             if not read.axes:
@@ -1678,7 +1685,7 @@ class StudySide:
             return NOT_CHECKED
         if found.refusal is None:
             return None
-        blocked = study_blocked(model)
+        blocked = study_blocked(model, look)
         if blocked is None or blocked.path in [
             path for axis in axes(model) for path in axis.paths()
         ]:
@@ -1739,7 +1746,7 @@ def _whole(value: object, least: int | None = None) -> int:
 
 # Refuse a value an axis of the case path ``path`` cannot take, at the axis's box, in the words
 # of what the schema asks, as the plan would refuse it after the write.
-def _axis_value(path: str, value: object) -> None:
+def _axis_value(path: str, value: object, look: Look) -> None:
     try:
         field_at(path).validate(value)
     except CaseValidationError as error:
@@ -1749,8 +1756,10 @@ def _axis_value(path: str, value: object) -> None:
             if isinstance(found, ValidationError)
             else []
         )
-        words = " ".join(f"{each}." for each in said if each) or plain(str(error))
-        raise InvalidValueError(f"The axis does not take {text_of(value)}. {words}") from None
+        words = " ".join(f"{each}." for each in said if each) or plain(str(error), look, (path,))
+        raise InvalidValueError(
+            f"The axis does not take {text_at(look, path, value)}. {words}"
+        ) from None
 
 
 def _key(model: StudyModel) -> Key:
@@ -1882,16 +1891,12 @@ def _current(model: StudyModel, path: str) -> object:
         return default_of(path)
 
 
-def _unit_text(unit: str) -> str:
-    return "" if unit in ("", "dimensionless") else UNITS.get(unit, unit)
-
-
-def _value_line(value: StudyValue) -> str:
+def _value_line(look: Look, value: StudyValue) -> str:
     # One line across the row says it all: the cell under the box holds no words.
-    unit = _unit_text(value.unit)
+    unit = unit_at(look, value.path)
 
     def said(number: object) -> str:
-        return f"{text_of(number)} {unit}".strip()
+        return f"{text_at(look, value.path, number)} {unit}".strip()
 
     default = default_of(value.path)
     if value.study is not None and value.kind != "study":
@@ -1906,18 +1911,18 @@ def _value_line(value: StudyValue) -> str:
     else:
         who = f"from the {value.kind} model"
     head = who[0].upper() + who[1:] if value.name == value.path else f"{value.name}, {who}"
-    return f"{head}. {_limit_line(value)}"
+    return f"{head}. {_limit_line(look, value)}"
 
 
 # As the line above, of a value whose model's is not known while the study forms no case.
-def _written_line(value: StudyValue) -> str:
+def _written_line(look: Look, value: StudyValue) -> str:
     if value.kind == "study":
-        return _value_line(value)
-    return f"Set by the study in place of the {value.kind} model's. {_limit_line(value)}"
+        return _value_line(look, value)
+    return f"Set by the study in place of the {value.kind} model's. {_limit_line(look, value)}"
 
 
-def _limit_line(value: StudyValue) -> str:
-    limit = range_text(value.low, value.high)
+def _limit_line(look: Look, value: StudyValue) -> str:
+    limit = range_text(look, value.path, value.low, value.high)
     return "No limit set." if limit == NO_LIMIT else f"Range: {limit}."
 
 
@@ -2059,11 +2064,11 @@ class _Form:
         self.held = side.held(model)
         self.problem = model.problem()
         self.case = model.case()
-        self.blocked = study_blocked(model, context.look.text)
+        self.blocked = study_blocked(model, context.look)
         # Read once, so that every part of the form says the same of the sweep.
         self.found = side.planned(model) if tool.id == "sweep" else None
         self.sweeps = self.found is not None and (
-            self.found.checking or side._sweep_held(model, self.found) is None
+            self.found.checking or side._sweep_held(model, self.found, context.look) is None
         )
 
     def sections(self) -> list[FormSection]:
@@ -2160,15 +2165,16 @@ class _Form:
         read = read_sweep(self.model)
         found = read.axes
         if not found and read.refusal is not None:
-            return [plain(read.refusal)]
+            return [plain(read.refusal, self.context.look)]
         if not found:
             return [NO_SWEEP]
         names = axis_paths(self.model)
         return [
-            f"{names.get(str(axis.path), axis.name)}: {text_of(axis.values)}"
+            f"{names.get(str(axis.path), axis.name)}: {self._listed_at(axis, axis.values)}"
             if axis.values is not None
             else f"{names.get(str(axis.path), axis.name)}: "
-            f"{AXIS_FORMS[axis.generate.kind].lower()} steps, {text_of(_values(axis))}"
+            f"{AXIS_FORMS[axis.generate.kind].lower()} steps, "
+            f"{self._listed_at(axis, _values(axis))}"
             if axis.generate is not None
             else f"{METHODS[axis.sample.method]} sample: {_points(axis.sample.count)}"
             if axis.sample is not None
@@ -2177,6 +2183,11 @@ class _Form:
             else f"{axis.name}: {len(axis.points())} steps"
             for axis in found
         ]
+
+    # An axis's values with their unit, as "0.05, 0.15 M".
+    def _listed_at(self, axis: Axis | AxisRow, values: object) -> str:
+        look, path = self.context.look, str(axis.path)
+        return f"{text_at(look, path, values)} {unit_at(look, path)}".strip()
 
     def _runs_note(self) -> FormNote:
         records = self.model.records()
@@ -2198,7 +2209,7 @@ class _Form:
             try:
                 roles = role_conditions(case_model(resolved), resolved.ground)
             except (NanopnpError, KeyError, ValueError) as error:
-                empty = f"The conditions cannot be read: {plain(str(error))}"
+                empty = f"The conditions cannot be read: {plain(str(error), self.context.look)}"
         rows = []
         for name, texts in roles.items():
             title = ROLE_TITLES.get(name, name.capitalize())
@@ -2344,7 +2355,7 @@ class _Form:
                 value.path,
                 label,
                 value.value,
-                unit=_unit_text(value.unit),
+                unit=path_symbol(value.path),
                 default=value.model,
                 changed=value_mark(value),
                 resets=not formed or value.study is not None,
@@ -2353,7 +2364,11 @@ class _Form:
                 TableRow(
                     id=value.path,
                     label=label,
-                    lines=[_value_line(value) if formed else _written_line(value)],
+                    lines=[
+                        _value_line(self.context.look, value)
+                        if formed
+                        else _written_line(self.context.look, value)
+                    ],
                     fields=[box if formed else self._unformed(box)],
                 )
             )
@@ -2406,8 +2421,10 @@ class _Form:
         rows = []
         for name, entry in (defined if isinstance(defined, dict) else {}).items():
             held = entry if isinstance(entry, dict) else {}
-            said = held.get("expression", held.get("value"))
-            unit = unit_symbol(str(held.get("unit", "dimensionless")))
+            symbol = unit_symbol(str(held.get("unit", "dimensionless")))
+            look = self.context.look
+            unit = look.unit(symbol)[0]
+            said = held.get("expression", scaled(look, symbol, held.get("value")))
             rows.append(
                 TableRow(
                     id=f"variables.{name}",
@@ -2476,7 +2493,7 @@ class _Form:
         if closed == OTHER_FORM:
             notes.append(FormNote(id="form", tone="warning", lines=[OTHER_FORM]))
         if linked is not None:
-            rows.append(_linked_row(linked, names))
+            rows.append(_linked_row(linked, names, self.context.look))
         if found is not None:
             labels = axis_names(found.rows, axes(model))
             for index, row in enumerate(found.rows):
@@ -2489,7 +2506,7 @@ class _Form:
                     id="refused",
                     tone="error",
                     title="Sweep refused",
-                    lines=[plain(plan.refusal)],
+                    lines=[plain(plan.refusal, self.context.look)],
                 )
             )
         taken = {row.path for row in (() if found is None else found.rows)}
@@ -2554,7 +2571,7 @@ class _Form:
                         id="sweep",
                         label="Run sweep",
                         primary=True,
-                        held=self.side._sweep_held(model, plan),
+                        held=self.side._sweep_held(model, plan, self.context.look),
                     )
                 ],
             ),
@@ -2563,7 +2580,7 @@ class _Form:
 
     # The sweep's cluster script: what it is for, and the files that stand in the sweep's folder.
     def _script(self, found: Planned) -> FormSection:
-        files, reason = self.side.script(self.model, found)
+        files, reason = self.side.script(self.model, found, self.context.look)
         notes = []
         if files and all(path.is_file() for path in files):
             folder = files[0].parent.relative_to(self.model.project.root).as_posix()
@@ -2618,7 +2635,7 @@ class _Form:
                 *self._steps_fields(index, row),
             ]
             if row.generate is not None:
-                lines.insert(0, f"Values: {text_of(row.values)}")
+                lines.insert(0, f"Values: {self._listed_at(row, row.values)}")
         return TableRow(
             id=f"axis-{index}",
             label=label,
@@ -2645,12 +2662,14 @@ class _Form:
                 if key in held
             ]
         said = [_boxed(value) for value in row.values]
+        shown = [value_at_box(self.context.look, row.path, value) for value in row.values]
+        named = {each: typeset(_boxed(value)) for each, value in zip(said, shown, strict=True)}
         origin = FormField(
             id=f"{AXIS_ORIGIN}{index}",
             label="Origin",
             kind="choice",
             value=said[row.root()],
-            choices=[Choice(value=each, label=typeset(each)) for each in dict.fromkeys(said)],
+            choices=[Choice(value=each, label=label) for each, label in named.items()],
             changed=None if row.origin is None else "value",
             resets=row.origin is not None,
         )
@@ -2747,7 +2766,7 @@ class _Form:
         points = found.points
         if not points:
             # A sweep that does not plan says where its reason stands, one with no axis NO_SWEEP.
-            held = self.side._sweep_held(self.model, found)
+            held = self.side._sweep_held(self.model, found, self.context.look)
             return [NO_SWEEP if found.refusal is None else held or NO_SWEEP]
         waves = len({point.wave for point in points})
         lines = [f"Waves: {waves}, over {len(points)} point{'' if len(points) == 1 else 's'}."]
@@ -2767,7 +2786,7 @@ class _Form:
         if taken is not None:
             lines.append(estimate_words(taken, at="solves at once", of="this study"))
         said = () if found.plan is None else found.plan.warnings
-        return [*lines, *(plain(line) for line in said), *warned]
+        return [*lines, *(plain(line, self.context.look) for line in said), *warned]
 
     # -- Runs ------------------------------------------------------------------------------
 
@@ -2791,7 +2810,11 @@ class _Form:
                 lines += said
                 moving += _moving(row.entry)
             elif row.member is not None and row.member.error is not None:
-                lines.append(without_root(plain(row.member.error), self.model.project.root))
+                lines.append(
+                    without_root(
+                        plain(row.member.error, self.context.look), self.model.project.root
+                    )
+                )
         else:
             directory = row.record
             title = row.name
@@ -2869,7 +2892,7 @@ class _Form:
     def _ended_without(self, row: Listed, entry: Entry) -> tuple[list[str], list[Action]]:
         refusal = None if entry.run is None else entry.run.refusal
         if entry.word == "blocked" and refusal is not None:
-            cause = blocked_by(self.model, refusal, self.context.look.text)
+            cause = blocked_by(self.model, refusal, self.context.look)
             return [cause.reason], to_field(cause)
         if not entry.ended:
             return [], []
@@ -2882,7 +2905,7 @@ class _Form:
     def _picked_sweep(self, sweep: ListedSweep) -> FormSection:
         folder = self.model.project.root / SWEEPS_FOLDER / sweep.folder
         if sweep.refusal is not None:
-            lines = [plain(sweep.refusal)]
+            lines = [plain(sweep.refusal, self.context.look)]
             actions = []
         else:
             lines = [f"{_points(len(sweep.points))}: {sweep.counts}."]
@@ -2890,7 +2913,7 @@ class _Form:
             lines.append(f"Dataset: {'collected' if collected else 'not collected yet'}.")
             actions = _sweep_actions(sweep)
         lines.append(f"Folder: {SWEEPS_FOLDER}/{sweep.folder}.")
-        title = sweep.named(axis_paths(self.model, units=False))
+        title = sweep.named(axis_paths(self.model))
         return FormSection(
             title="Picked sweep",
             notes=[
@@ -2907,13 +2930,13 @@ def _linked_line(axis: Axis) -> str:
 
 
 # The row of a linked CSV: its name, where it lies, and what it holds or why it is not read.
-def _linked_row(linked: LinkedCsv, names: Mapping[str, str]) -> TableRow:
+def _linked_row(linked: LinkedCsv, names: Mapping[str, str], look: Look) -> TableRow:
     if linked.refusal is None:
         columns = listed_words(names.get(path, path) for path in linked.columns)
         said = f"{_points(linked.count)}, each setting {columns}."
     else:
         # A column is headed by its case path, which the file is corrected by.
-        said = typeset(uncited(linked.refusal))
+        said = typeset(uncited(linked.refusal, look))
     return TableRow(
         id="axis-0",
         label=Path(linked.file).name,

@@ -258,7 +258,7 @@
       {
        "id": "Net charge per frame",
        "label": "Net charge per frame",
-       "lines": ["−24 e"],
+       "lines": ["−24 e"],
        "fields": [],
        "pressed": null,
        "actions": [],

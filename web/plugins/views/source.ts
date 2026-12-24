@@ -9,6 +9,9 @@
 import type { Arrays, Parameters, ViewContext, WorkbenchApi } from "../../src/workbench-api";
 import { reasonOf } from "./words";
 
+/** The topic a change of the significant figures, the number style or the units names, which every view hears. */
+export const NUMBERS = "frame:numbers";
+
 /** The read a subject names, `<plugin>/<name>`, and its parameters: its keys but `item` and `title`. */
 export function sourceOf(subject: Record<string, string>): { source: string; parameters: Parameters } {
   const { source, item: _item, title: _title, ...parameters } = subject;
@@ -104,8 +107,9 @@ export class Source<K extends Kind, T = Record<string, unknown>> {
     }
   }
 
-  // Listen on the scene's topics; returns whether any is newly listened on.
-  private listen(topics: string[]): boolean {
+  // Listen on the scene's topics and on a change of how numbers are shown; returns whether any is newly listened on.
+  private listen(named: string[]): boolean {
+    const topics = [...new Set([...named, NUMBERS])];
     const key = [...topics].sort().join("\n");
     if (key === this.listening.topics) return false;
     for (const stop of this.listening.stop) stop();

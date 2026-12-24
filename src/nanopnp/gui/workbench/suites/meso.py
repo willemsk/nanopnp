@@ -657,7 +657,7 @@ class MesoSide:
         project = project_of(context, root)
         found = _tool(tool)
         model = self.model(context, item)
-        with refused(project, field), model.keyed_once():
+        with refused(project, context.look, field), model.keyed_once():
             if action is not None:
                 return self._act(context, model, found, action)
             if field is None:
@@ -1221,7 +1221,7 @@ class MesoSide:
                 held.assessed = seed.assessment
                 held.choose(None)
             elif isinstance(event, AssessFailed):
-                held.assessed = plain(event.message)
+                held.assessed = event.message
             ended = True
         if not ended:
             self.opened.later(
@@ -1285,7 +1285,7 @@ class MesoSide:
         stepped = False
         for event in process.drain():
             if isinstance(event, RenderFailed):
-                held.drawing = plain(event.message)
+                held.drawing = event.message
             elif isinstance(event, RenderStep):
                 held.drawing_step, stepped = event, True
         if not alive and not process.answered:
@@ -1308,7 +1308,9 @@ class MesoSide:
             try:
                 volumes = model.volumes()
             except ChargeFieldError as error:
-                raise InvalidValueError(f"The overlay is refused: {plain(str(error))}") from None
+                raise InvalidValueError(
+                    f"The overlay is refused: {plain(str(error), context.look)}"
+                ) from None
             if volumes is None:
                 raise InvalidValueError("This model deposits no charge to overlay.")
             overlay.read(volumes)
@@ -1669,7 +1671,7 @@ class _MesoForm(_Form):
                     id="problem",
                     tone="warning",
                     title="Loop not loaded",
-                    lines=[plain(editor.problem)],
+                    lines=[plain(editor.problem, self.context.look)],
                 )
             )
         notes += self.measured()
@@ -1718,7 +1720,11 @@ class _MesoForm(_Form):
         if isinstance(answer, str):
             return [
                 FormNote(
-                    id="measure", tone="error", title="Not measured", lines=[answer], verdict=True
+                    id="measure",
+                    tone="error",
+                    title="Not measured",
+                    lines=[plain(answer, self.context.look)],
+                    verdict=True,
                 )
             ]
         if answer.passed:
@@ -1734,7 +1740,7 @@ class _MesoForm(_Form):
         for failure in answer.failures:
             worded = said(failure.refusal(), self.context.look.text)
             if worded is None:
-                lines.append(f"{failure.criterion}: {plain(failure.message)}")
+                lines.append(f"{failure.criterion}: {plain(failure.message, self.context.look)}")
             else:
                 lines.append(f"{worded.title}: {worded.lines[0]}" if worded.lines else worded.title)
         lines.append("Move the outline at the mark.")
@@ -1901,7 +1907,7 @@ class _MesoForm(_Form):
                     id="drawing",
                     tone="error",
                     title=f"{drawn[:1].upper()}{drawn[1:]} not drawn",
-                    lines=[held.drawing],
+                    lines=[plain(held.drawing, self.context.look)],
                 )
             ]
         elif elements is not None:

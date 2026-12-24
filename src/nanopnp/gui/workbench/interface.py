@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Any, BinaryIO, Literal
 
 from nanopnp.core.errors import InvalidValueError, UnknownNameError
 from nanopnp.gui.web import settings
-from nanopnp.gui.web.numbers import Style, Units, shown, si_unit
+from nanopnp.gui.web.numbers import Style, Units, shown, si_unit, typeset
 from nanopnp.gui.workbench.jobs import Job, queue_job
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
@@ -126,6 +126,19 @@ class Look:
         unit, factor = found
         return ("aC", factor * 1e18) if unit == "C" else (unit, factor)
 
+    def converted(self, value: float, symbol: str) -> float:
+        """Return a value of the natural unit ``symbol`` in the unit shown, to 15 figures.
+
+        The fifteen figures drop the last binary digit of the product: 0.07 M is 70 mol m⁻³.
+        """
+        factor = self.unit(symbol)[1]
+        return value if factor == 1.0 else float(f"{value * factor:.15g}")
+
+    def bounds(self, low: float, high: float, symbol: str) -> str:
+        """Return two bounds in the unit shown, which is written once: ``0 to 5 M``."""
+        ends = (typeset(f"{self.converted(end, symbol):g}") for end in (low, high))
+        return f"{' to '.join(ends)} {self.unit(symbol)[0]}".rstrip()
+
     def text(self, value: float | None, unit: str) -> str:
         """Return a number as the workbench shows it, ``unit`` a symbol after it; "" for none.
 
@@ -133,7 +146,11 @@ class Look:
         """
         if value is None or not math.isfinite(value):
             return ""
-        return shown(float(value), unit, figures=self.figures, style=self.style)
+        return self.words(float(value), unit)
+
+    def words(self, value: object, unit: str | None) -> str:
+        """Return any value as the workbench shows it: a number as :meth:`text`, None as unset."""
+        return shown(value, unit, figures=self.figures, style=self.style, units=self.units)
 
 
 @dataclass(frozen=True)

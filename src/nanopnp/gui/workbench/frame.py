@@ -6,6 +6,7 @@ import os
 import threading
 import time
 from collections.abc import Callable, Hashable
+from dataclasses import replace
 from pathlib import Path
 from typing import Literal, cast
 
@@ -38,7 +39,7 @@ from nanopnp.gui.web.fields import label_of, plain
 from nanopnp.gui.web.glossary import GLOSSARY, slug
 from nanopnp.gui.web.library import free_name, ladder_line, steps_without_ladder
 from nanopnp.gui.web.misread import misread_at
-from nanopnp.gui.web.numbers import Style, Units, shown, size_text, typeset
+from nanopnp.gui.web.numbers import Style, Units, size_text, typeset
 from nanopnp.gui.web.queue import Entry
 from nanopnp.gui.web.study import QueuePlaces, StudyModel, named_model
 from nanopnp.gui.web.tree import MarksView, TreeView, marks, named_models, project_tree
@@ -68,6 +69,7 @@ from nanopnp.io.variables import typed_number
 
 __all__ = [
     "NAME",
+    "NUMBERS",
     "RESERVED",
     "TOPICS",
     "UNRECORDED",
@@ -92,6 +94,9 @@ NAME = "frame"
 RESERVED: frozenset[str] = frozenset({"frame", "app", "workspace"})
 """The names the workbench keeps for itself: the frame's plugin and the host's command owners."""
 
+NUMBERS = "frame:numbers"
+"""The topic a setting of how numbers are shown names: every form and view reads again on it."""
+
 TOPICS = (
     "frame:project",
     "frame:queue",
@@ -99,6 +104,7 @@ TOPICS = (
     "frame:problems",
     "frame:changes",
     "frame:settings",
+    NUMBERS,
     "frame:store",
     HISTORY,
 )
@@ -394,7 +400,7 @@ def _target(project: Project, item: str, path: str | None, *, override: bool = F
 
 
 def _problems(opened: Opened) -> tuple[ProblemView, ...]:
-    bench = opened.bench
+    bench, shown = opened.bench, look(opened)
     found: list[ProblemView] = []
     if bench.project is not None:
         project = bench.project
@@ -406,7 +412,7 @@ def _problems(opened: Opened) -> tuple[ProblemView, ...]:
                 ProblemView(
                     item=p.item,
                     path=p.path,
-                    message=_message(project, p, own=own),
+                    message=_message(project, p, shown, own=own),
                     suite=p.suite,
                     label=None if p.path is None else label_of(p.path),
                     target=None
@@ -420,11 +426,13 @@ def _problems(opened: Opened) -> tuple[ProblemView, ...]:
         if any(p.message == bench.refusal for p in every):
             return tuple(found)
     if bench.refusal is not None:
-        found.append(ProblemView(item=None, path=None, message=plain(bench.refusal), suite=None))
+        found.append(
+            ProblemView(item=None, path=None, message=plain(bench.refusal, shown), suite=None)
+        )
     return tuple(found)
 
 
-def _message(project: Project, problem: Problem, *, own: bool) -> str:
+def _message(project: Project, problem: Problem, look: Look, *, own: bool) -> str:
     # A value of another type than its field's says what the field takes; else the library's words,
     # as for a study's ``own`` value, which may be an expression.
     if problem.item is not None and problem.path is not None and not own:
@@ -433,23 +441,18 @@ def _message(project: Project, problem: Problem, *, own: bool) -> str:
         if is_own_kind(kind) and kind in MODEL_KINDS and name in project.items(kind):
             wrong = misread_at(project.path(kind, name), project.root, (problem.path,))
             if wrong is not None:
-                return wrong.said
-    return plain(problem.message, () if problem.path is None else (problem.path,))
+                return wrong.said(look)
+    return plain(problem.message, look, () if problem.path is None else (problem.path,))
 
 
 def _refused(opened: Opened) -> frozenset[str]:
     return frozenset(p.item for p in _problems(opened) if p.item is not None)
 
 
-def _style(opened: Opened) -> tuple[int, Style]:
-    figures = int(str(opened.settings.value("significant_figures")))
-    style: Style = "powers" if opened.settings.value("number_style") == "powers" else "prefixes"
-    return figures, style
-
-
 def look(opened: Opened) -> Look:
     """Return the user's figures, number style, units and charge colours, as the settings are."""
-    figures, style = _style(opened)
+    figures = int(str(opened.settings.value("significant_figures")))
+    style: Style = "powers" if opened.settings.value("number_style") == "powers" else "prefixes"
     positive: Literal["blue", "red"] = (
         "red" if opened.settings.value("charge_colours") == "red-positive" else "blue"
     )
@@ -680,7 +683,6 @@ class FrameSide:
         current = context.project
         if current is None:
             return []
-        figures, style = _style(self.opened)
         listed: list[ChangedItem] = []
         for item, found in self._listed(current):
             if found is None:
@@ -695,8 +697,8 @@ class FrameSide:
                         path=change.path,
                         kind=change.kind,
                         owner=change.owner,
-                        value=shown(change.value, unit, figures=figures, style=style),
-                        default=shown(was, unit, figures=figures, style=style),
+                        value=context.look.words(change.value, unit),
+                        default=context.look.words(was, unit),
                         label=label_of(change.path),
                         target=_target(
                             current, item, change.path, override=change.kind == "override"
@@ -910,6 +912,10 @@ class FrameSide:
         self.opened.reload_settings()
         context.changed("frame:settings")
         context.changed("frame:changes")
+        if declared.section == "numbers":
+            # A refusal's number is written as these settings say, as every form's and view's is.
+            context.changed("frame:problems")
+            context.changed(NUMBERS)
         return self.opened.settings.value(id)
 
     def duplicate_theme(self, context: Context, name: str) -> object:
@@ -1007,7 +1013,7 @@ class FrameSide:
     ) -> object:
         """Create the study ``name`` over one model of each kind; answer it and its Overview."""
         current = _project(context, root)
-        with refused(current):
+        with refused(current, context.look):
             current.studies.new(name, molecular, continuum, physics)
         made = self._study_made(context, f"created study {name}", name)
         if steps_without_ladder(current, name):
@@ -1019,7 +1025,7 @@ class FrameSide:
     ) -> object:
         """Copy a study and its sweep into ``name``, over the same three models, with no run."""
         current = _project(context, root)
-        with refused(current):
+        with refused(current, context.look):
             current.studies.clone(study, name)
         return self._study_made(context, f"cloned study {study} as {name}", name)
 
@@ -1039,7 +1045,7 @@ class FrameSide:
         named = named_models(current, study).get(model_kind)
         source = kind if named is None else named.name
         wanted = name or free_name(current, model_kind, f"{source}-{study}")
-        with refused(current):
+        with refused(current, context.look):
             current.models.fork_for_study(study, model_kind, wanted)
         _files_changed(context, "study")
         line = f"forked {kind}/{source} as {wanted} for study {study}"
@@ -1217,7 +1223,7 @@ class FrameSide:
         if found.counted and project is not None and found.study in project.items("study"):
             # Queued again while its study is still refused, the run would end as it did.
             model = StudyModel(project, found.study, self.opened.bench.queue)
-            blocked = study_blocked(model, look(self.opened).text)
+            blocked = study_blocked(model, context.look)
             if blocked is not None:
                 raise InvalidValueError(f"{blocked.reason} {blocked.first}")
         self.opened.bench.queue.retry(found)
@@ -1272,7 +1278,7 @@ class FrameSide:
         if found is None:
             return None
         path, before, after = found
-        figures, style = _style(self.opened)
+        own = look(self.opened)
         unit = unit_of(path)
         if unit is None:
             unit = "nm" if path.endswith("_nm") else ""
@@ -1282,13 +1288,13 @@ class FrameSide:
                 return "on" if value else "off"
             if isinstance(value, str):
                 return f"“{value}”"
-            return shown(value, unit, figures=places, style=style)
+            return replace(own, figures=places).words(value, unit)
 
         # Two values that round to one text take the figures that tell them apart.
         texts = next(
             (
                 texts
-                for places in range(figures, 17)
+                for places in range(own.figures, 17)
                 if (texts := (words(before, places), words(after, places)))[0] != texts[1]
             ),
             None,

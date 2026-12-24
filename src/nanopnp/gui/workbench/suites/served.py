@@ -23,6 +23,7 @@ from nanopnp.gui.web.fields import FIELDS, label_of, plain
 from nanopnp.gui.web.library import value_words
 from nanopnp.gui.web.misread import misread_at
 from nanopnp.gui.web.numbers import typeset
+from nanopnp.gui.web.study import scaled, value_at_box
 from nanopnp.gui.workbench import scenes
 from nanopnp.gui.workbench.forms import (
     Action,
@@ -112,14 +113,14 @@ def unloaded(model: BuiltModel) -> str:
     )
 
 
-def problem_words(model: BuiltModel, problem: Refusal) -> str:
+def problem_words(model: BuiltModel, problem: Refusal, look: Look) -> str:
     """Return why a model's file forms no case: what a value takes, else the library's words."""
     root = model.project.root
     # The refusal's own file: a study's may be of another model than the one shown.
     # A study's refusal names the study before the file, as "In study a: models/physics/b.yaml".
     file = "" if problem.file is None else problem.file.rpartition(": ")[2]
     wrong = misread_at(root / file, root, problem.case_paths) if file else model.misread()
-    return plain(problem.message, problem.case_paths) if wrong is None else wrong.said
+    return plain(problem.message, look, problem.case_paths) if wrong is None else wrong.said(look)
 
 
 def to_field(blocked: Blocked) -> list[Action]:
@@ -139,7 +140,7 @@ def to_field(blocked: Blocked) -> list[Action]:
     ]
 
 
-def misread_field(model: BuiltModel, path: str) -> dict[str, Any]:
+def misread_field(model: BuiltModel, path: str, look: Look) -> dict[str, Any]:
     """Return what a field shows where the file holds a value there that the field cannot take.
 
     The text the file holds, never the default; free to change, so that a value typed there
@@ -149,7 +150,7 @@ def misread_field(model: BuiltModel, path: str) -> dict[str, Any]:
     if wrong is None or wrong.path != path:
         return {}
     shown = {"value": wrong.text} if FIELDS[path].kind == "number" else {}
-    return {**shown, "held": None, "refusal": wrong.at_field, "tone": "blocks"}
+    return {**shown, "held": None, "refusal": wrong.at_field(look), "tone": "blocks"}
 
 
 class Named(Protocol):
@@ -171,7 +172,7 @@ def project_of(context: Context, root: str | None) -> Project:
 
 
 @contextmanager
-def refused(project: Project, field: str | None = None) -> Iterator[None]:
+def refused(project: Project, look: Look, field: str | None = None) -> Iterator[None]:
     """Refuse a write's failure as a value refused, in short words, free of the project's folder.
 
     A value the schema refuses at the written ``field`` says what the schema asks, as
@@ -182,8 +183,10 @@ def refused(project: Project, field: str | None = None) -> Iterator[None]:
     except (NanopnpError, ValueError, KeyError) as error:
         asked_of = _asked(error) if _at(error, field) else None
         said = str(error.args[0] if isinstance(error, KeyError) and error.args else error)
-        words = plain(without_root(said, project.root), getattr(error, "case_paths", ()))
-        raise InvalidValueError(asked_of or words) from None
+        paths = getattr(error, "case_paths", ())
+        words = plain(without_root(said, project.root), look, paths)
+        # The server words the message once more: the paths keep a charge edit's in e.
+        raise InvalidValueError(asked_of or words, case_paths=paths) from None
 
 
 # Return whether a refusal names the written field alone, not another value of the file.
@@ -420,17 +423,26 @@ def none_exposed(listed: tuple[ExposedValue, ...] | None) -> str:
     return "The model exposes no value."
 
 
-def value_text(context: Context, value: object) -> str:
-    """Return a model's value as its table writes it, a number in the user's figures."""
+def value_text(look: Look, symbol: str, value: object) -> str:
+    """Return a model's value as its table writes it, a number in the user's figures and units.
+
+    ``symbol`` is its natural unit, whose own column names the unit shown.
+    """
     if value is None:
         return "unset"
     if isinstance(value, int | float) and not isinstance(value, bool):
-        return context.look.text(float(value), "")
+        return look.text(look.converted(float(value), symbol), "")
     return str(value)
 
 
-def range_text(low: float | None, high: float | None) -> str:
-    """Return an exposed value's range in words."""
+def range_text(look: Look, path: str, low: float | None, high: float | None) -> str:
+    """Return the range of a case path's value in words, in the unit its box shows."""
+    return _range_words(
+        *(cast("float | None", value_at_box(look, path, end)) for end in (low, high))
+    )
+
+
+def _range_words(low: float | None, high: float | None) -> str:
     if low is None and high is None:
         return NO_LIMIT
     if high is None:
@@ -489,6 +501,7 @@ class Exposing:
     def section(
         self,
         model: Named,
+        look: Look,
         *,
         loads: bool,
         terms: list[str] | None = None,
@@ -540,7 +553,7 @@ class Exposing:
                             label=f"Lowest {label}",
                             kind="number",
                             value=low,
-                            hint=_open_end(entry.low),
+                            hint=_open_end(look, entry.path, entry.low),
                             resets=low is not None,
                         ),
                         FormField(
@@ -549,7 +562,7 @@ class Exposing:
                             kind="number",
                             value=high,
                             unit=unit or None,
-                            hint=_open_end(entry.high),
+                            hint=_open_end(look, entry.path, entry.high),
                             resets=high is not None,
                         ),
                     ],
@@ -573,17 +586,20 @@ class Exposing:
 
     def table(self, context: Context, model: Named, topics: tuple[str, ...]) -> object:
         """Return the table of the values the model exposes: each field's label, then its name."""
-        listed = exposed(self.kind, model)
-        rows = [
-            (
-                label_of(entry.path),
-                entry.name,
-                value_text(context, entry.default),
-                unit_symbol(entry.unit),
-                range_text(entry.low, entry.high),
+        listed, look = exposed(self.kind, model), context.look
+        rows = []
+        for entry in listed or ():
+            symbol = unit_symbol(entry.unit)
+            ends = (scaled(look, symbol, end) for end in (entry.low, entry.high))
+            rows.append(
+                (
+                    label_of(entry.path),
+                    entry.name,
+                    value_text(look, symbol, entry.default),
+                    look.unit(symbol)[0],
+                    _range_words(*cast("Iterator[float | None]", ends)),
+                )
             )
-            for entry in listed or ()
-        ]
         return scenes.table(
             "Exposed values",
             ("Value", "Name", "Model's value", "Unit", "Range"),
@@ -594,5 +610,5 @@ class Exposing:
 
 
 # Return what an open end of a range says: the field's own bound, else that none is set.
-def _open_end(bound: float | None) -> str:
-    return NO_LIMIT if bound is None else f"{bound:g}"
+def _open_end(look: Look, path: str, bound: float | None) -> str:
+    return NO_LIMIT if bound is None else f"{value_at_box(look, path, bound):g}"

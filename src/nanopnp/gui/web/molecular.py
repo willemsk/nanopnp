@@ -377,7 +377,7 @@ class MolecularModel(BuiltModel):
             return False
         return "protonation" in self.artefacts() or self.pqr() is not None
 
-    def unapplied(self) -> list[tuple[str, str]]:
+    def unapplied(self, text: Shown) -> list[tuple[str, str]]:
         """Return each state PROPKA expects that was left unapplied: its line and pick key."""
         held = self.artefacts()
         table = held["protonation"].summary if "protonation" in held else {}
@@ -385,7 +385,7 @@ class MolecularModel(BuiltModel):
         if not isinstance(listed, list):
             return []
         return list(
-            zip(_unapplied(listed), _unapplied_keys(listed, table.get("chains")), strict=True)
+            zip(_unapplied(listed, text), _unapplied_keys(listed, table.get("chains")), strict=True)
         )
 
     def protonation_warnings(self) -> list[str]:
@@ -395,12 +395,12 @@ class MolecularModel(BuiltModel):
             _warnings(held["protonation"].summary.get("warnings")) if "protonation" in held else []
         )
 
-    def chain_differences(self) -> list[str]:
+    def chain_differences(self, text: Shown) -> list[str]:
         """Return each residue whose charge differs between identical chains, one line a residue."""
         held = self.artefacts()
         recorded = held["protonation"].summary if "protonation" in held else {}
         listed = recorded.get("chain_differences")
-        return _differences(listed) if isinstance(listed, list) else []
+        return _differences(listed, text) if isinstance(listed, list) else []
 
     def readout(self, tool: str, text: Shown) -> list[Readout]:
         """Return the built figures a tool shows: each name, value as ``text`` shows it, opener."""
@@ -442,9 +442,9 @@ class MolecularModel(BuiltModel):
             if isinstance(drift, list) and drift:
                 rows.append(("Largest axis drift", text(max(drift), "°"), None))
             if table is not None:
-                rows.append(("Net charge per frame", _joined(table.get("q_net_e"), " e"), None))
+                rows.append(("Net charge per frame", _charges(table.get("q_net_e"), text), None))
         elif tool in {"protonation", "edit", "view"} and table is not None:
-            rows.append(("Net charge per frame", _joined(table.get("q_net_e"), " e"), None))
+            rows.append(("Net charge per frame", _charges(table.get("q_net_e"), text), None))
             rows.append(("Residues", str(table.get("residues", "?")), None))
             found = titration_states(self)
             # A table PROPKA titrated nothing in lists a row a residue.
@@ -697,10 +697,12 @@ def _mapping(value: object) -> dict[str, Any]:
     return dict(value) if isinstance(value, dict) else {}
 
 
-def _joined(value: object, unit: str = "") -> str:
-    if not isinstance(value, list):
-        return "?"
-    return ", ".join(f"{item}{unit}" for item in value).replace("-", "\N{MINUS SIGN}")
+def _joined(value: object) -> str:
+    return ", ".join(str(item) for item in value) if isinstance(value, list) else "?"
+
+
+def _charges(value: object, text: Shown) -> str:
+    return ", ".join(text(each, "e") for each in value) if isinstance(value, list) else "?"
 
 
 def _gate_text(gate: Mapping[str, Any], text: Shown) -> str:
@@ -729,14 +731,14 @@ def _registration(text: str) -> tuple[int, int] | None:
         ) from None
 
 
-def _unapplied(listed: list[object]) -> list[str]:
+def _unapplied(listed: list[object], text: Shown) -> list[str]:
     lines = []
     for entry in listed:
         row = _mapping(entry)
         lines.append(
             f"{row.get('residue', '?')}, chain {row.get('chain', '?')}: applied "
-            f"{_signed(row.get('applied_e'))} e, PROPKA's state expects "
-            f"{_signed(row.get('expected_e'))} e"
+            f"{_signed(row.get('applied_e'), text)}, PROPKA's state expects "
+            f"{_signed(row.get('expected_e'), text)}"
             f" ({row.get('frames', '?')} frame{'' if row.get('frames') == 1 else 's'})"
         )
     return lines
@@ -753,7 +755,7 @@ def _unapplied_keys(listed: list[object], recorded: object) -> list[str]:
     return keys
 
 
-def _differences(listed: list[object]) -> list[str]:
+def _differences(listed: list[object], text: Shown) -> list[str]:
     lines = []
     for entry in listed:
         row = _mapping(entry)
@@ -761,7 +763,7 @@ def _differences(listed: list[object]) -> list[str]:
         frames = row.get("frames")
         numbers = [int(each) + 1 for each in frames] if isinstance(frames, list) else []
         said = ", ".join(
-            f"chain {chain} {_signed(charge)} e" for chain, charge in sorted(charges.items())
+            f"chain {chain} {_signed(charge, text)}" for chain, charge in sorted(charges.items())
         )
         lines.append(
             f"{row.get('residue', '?')}: {said}, in frame{'' if len(numbers) == 1 else 's'} "
@@ -770,10 +772,10 @@ def _differences(listed: list[object]) -> list[str]:
     return lines
 
 
-def _signed(value: object) -> str:
+def _signed(value: object, text: Shown) -> str:
     if not isinstance(value, int | float) or isinstance(value, bool):
         return "?"
-    return f"{value:+g}".replace("-", "\N{MINUS SIGN}") if value else "0"
+    return f"{'+' if value > 0 else ''}{text(value, 'e')}"
 
 
 def _record_rows(table: Mapping[str, Any], *, titrated: bool) -> list[Readout]:

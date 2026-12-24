@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, Literal, Self
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from nanopnp.gui.web.builds import STAGE_TITLES
-from nanopnp.gui.web.numbers import known, shown
+from nanopnp.gui.web.numbers import known
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from collections.abc import Iterator, Sequence
@@ -376,7 +376,7 @@ def _recorded(value: object, unit: Unit | None, look: Look) -> str:
     name = "dimensionless" if unit is None else unit.pint if known(unit.pint) else unit.symbol
 
     def text(each: object) -> str:
-        return shown(each, name, figures=look.figures, style=look.style)
+        return look.words(each, name)
 
     numbers = list(_numbers(value))
     if len(numbers) > LISTED:
@@ -388,8 +388,8 @@ def record_section(stages: Sequence[tuple[str, Sequence[RecordRow]]], look: Look
     """Return the folded section *Record*: what each stage recorded, a table a stage (WB-148).
 
     ``stages`` is what `BuiltModel.stage_records` gives. Each value is written with the look's
-    figures and style, a count with every digit; a table is titled by its stage where there are
-    two.
+    figures, style and units, a count with every digit; a table is titled by its stage where
+    there are two.
     """
     return FormSection(
         title="Record",

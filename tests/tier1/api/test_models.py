@@ -12,6 +12,8 @@ from nanopnp.api.case import Case
 from nanopnp.api.session import Session
 from nanopnp.api.sweep import plan_sweep
 from nanopnp.core.hashing import file_hash
+from nanopnp.gui.web.fields import plain
+from nanopnp.gui.workbench.interface import Look
 from nanopnp.io.artefact import CaseArtefact
 from nanopnp.io.case import CaseValidationError
 from nanopnp.io.case_paths import block_paths, case_fields, substitute
@@ -334,6 +336,23 @@ def test_ver118_l_a_range_with_no_number_or_out_of_order_is_refused(
     (tmp_path / "physics.yaml").write_text(yaml.safe_dump(body), encoding="utf-8")
     with pytest.raises(CaseValidationError, match="range"):
         read_model_file("physics", tmp_path / "physics.yaml")
+
+
+def test_ver125_f_a_range_refused_states_each_number_with_its_unit(tmp_path: Path) -> None:
+    # The workbench shows a concentration in mol/m³ by its unit: a bare bound would stay in M.
+    split_case(QUICKSTART, tmp_path)
+    file = tmp_path / "physics.yaml"
+    body = yaml.safe_load(file.read_text(encoding="utf-8"))
+    body["exposes"] = [{"name": "salt", "path": "electrolyte.concentration_M", "range": [0.5, 3]}]
+    file.write_text(yaml.safe_dump(body), encoding="utf-8")
+    with pytest.raises(CaseValidationError, match=r"0\.1 M of .* range 0\.5 M to 3 M\. ") as raised:
+        read_model_file("physics", file)
+    assert "100\u202fmol m⁻³ of" in plain(str(raised.value), Look(units="si"))
+    body["exposes"][0]["path"] = "boundary_conditions.bias_V"
+    body["exposes"][0]["range"] = [None, 0.01]
+    file.write_text(yaml.safe_dump(body), encoding="utf-8")
+    with pytest.raises(CaseValidationError, match=r"0\.05 V of .* range up to 0\.01 V\. "):
+        read_model_file("physics", file)
 
 
 def test_fr39_a_continuum_models_wall_follows_the_physics_salt_unless_pinned(

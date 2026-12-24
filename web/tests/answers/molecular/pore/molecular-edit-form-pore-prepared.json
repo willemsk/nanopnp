@@ -259,7 +259,7 @@
       {
        "id": "Net charge per frame",
        "label": "Net charge per frame",
-       "lines": ["−24 e"],
+       "lines": ["−24 e"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -316,7 +316,7 @@
       {
        "id": "0",
        "label": "Built",
-       "lines": ["2026-12-24 13:23:33 UTC"],
+       "lines": ["2026-12-24 14:27:57 UTC"],
        "fields": [],
        "pressed": null,
        "actions": [],

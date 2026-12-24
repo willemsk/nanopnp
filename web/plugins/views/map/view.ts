@@ -9,7 +9,7 @@ import type { Field, Form, Parameters, ViewContext, ViewHandle, WorkbenchApi } f
 import { isPinned, moved, pin, unpin } from "../cameras";
 import { choosers, commandTools, fileName, frame, readout, type StripTool, saveFile, strip } from "../chrome";
 import { moving } from "../marks";
-import { Source, sourceOf } from "../source";
+import { NUMBERS, Source, sourceOf } from "../source";
 import { inWords, reasonOf } from "../words";
 import { type Camera, type Colour, Drawing, type Look } from "./draw";
 import {
@@ -763,7 +763,8 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   };
 
   // Listen on the marks' topics; returns whether any is newly listened on.
-  const listenMarks = (topics: string[]): boolean => {
+  const listenMarks = (named: string[]): boolean => {
+    const topics = [...new Set([...named, NUMBERS])];
     const key = [...topics].sort().join("\n");
     if (key === marksListening.key) return false;
     for (const stop of marksListening.stop) stop();
