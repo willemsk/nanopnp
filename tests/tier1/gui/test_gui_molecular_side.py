@@ -13,6 +13,7 @@ import os
 import re
 import shutil
 from collections.abc import Mapping
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -37,7 +38,7 @@ from nanopnp.gui.web.molview import NEUTRAL, residues, titration_states
 from nanopnp.gui.web.screens import SUITES
 from nanopnp.gui.web.states import Workbench, boot
 from nanopnp.gui.workbench.frame import FrameSide
-from nanopnp.gui.workbench.interface import Context, Text, Upload
+from nanopnp.gui.workbench.interface import Context, Look, Text, Upload
 from nanopnp.gui.workbench.opened import Opened
 from nanopnp.gui.workbench.suites.meso import MesoSide
 from nanopnp.gui.workbench.suites.molecular import (
@@ -1458,3 +1459,30 @@ def test_ver125_c_moleculars_record_holds_every_figure_and_reads_an_angstrom_as_
     fresh = bench.new()
     assert "tip" not in bench.molecular.states(context, fresh)["molecular:prepare"]  # type: ignore[index]
     assert unrecorded(bench.molecular.pane(context, fresh, "molecular:prepare"))
+
+
+def _line(form: Any, table: str, label: str) -> str:  # noqa: ANN401 - a served form
+    (found,) = (
+        row["lines"][0]
+        for section in form["sections"]
+        for each in section["tables"]
+        if each["id"] == table
+        for row in each["rows"]
+        if row["label"] == label
+    )
+    return str(found)
+
+
+def test_ver125_f_the_net_charge_built_and_recorded_reads_in_one_unit(bench: Bench) -> None:
+    # e under *Record* beside C under *Built* would read as two charges.
+    summary: Any = bench.molecular.model(bench.context(), PREPARED).artefacts()["protonation"]
+    (net, *_) = summary.summary["q_net_e"]
+    for units, unit, factor in (("natural", "e", 1.0), ("si", "aC", 0.1602176634)):
+        look = Look(figures=4, units=units)  # type: ignore[arg-type]
+        context = replace(bench.context(), look=look)
+        form = bench.molecular.pane(context, f"molecular/{PREPARED}", "molecular:protonation")
+        built = _line(form, "built", "Net charge per frame")
+        assert built == _line(form, "record-protonation", "q net")
+        number, _, said = built.split(", ")[0].partition("\N{NARROW NO-BREAK SPACE}")
+        assert said == unit
+        assert float(number.replace("\N{MINUS SIGN}", "-")) == pytest.approx(net * factor, rel=5e-4)

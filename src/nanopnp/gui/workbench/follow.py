@@ -54,7 +54,10 @@ _RESULTS = "results"
 _STORE = "store"
 
 TOPICS_OF: Mapping[str, tuple[str, ...]] = {
-    _PROJECT: ("frame:project", "frame:changes", "frame:problems", "frame:settings"),
+    _PROJECT: (
+        *("frame:project", "frame:changes", "frame:problems"),
+        *("frame:settings", "frame:numbers"),
+    ),
     _RESULTS: (RESULTS,),
     "molecular": (MOLECULAR, *FILE_TOPICS),
     "continuum": (CONTINUUM, *FILE_TOPICS),

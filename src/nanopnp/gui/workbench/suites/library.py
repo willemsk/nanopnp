@@ -299,7 +299,7 @@ class LibrarySide:
         _held_study(project, study)
         named = named_models(project, study).get(model_kind)
         rows: list[dict[str, Any]] = []
-        with refused(project):
+        with refused(project, context.look):
             if named is not None and named.item is not None:
                 found = project.library.differences(model_kind, named.name, name, source=from_)
                 rows = [difference_row(context.look, *row) for row in found]
@@ -321,7 +321,7 @@ class LibrarySide:
         shown = self._of(context, project)
         picked = found.find(shown.picked) if shown.picked is not None else None
         sections = [] if picked is None else self._model_form(context, project, picked, shown)
-        with refused(project):
+        with refused(project, context.look):
             sections += self._node_form(context, project, found, node, shown, picked)
         return ServedForm(sections=sections).model_dump(mode="json")
 
@@ -501,7 +501,7 @@ class LibrarySide:
         self, context: Context, project: Project, kind: ModelKind, name: str, shown: _Shown
     ) -> FormSection:
         item = f"{kind}/{name}"
-        with refused(project):
+        with refused(project, context.look):
             update = project.library.update(kind, name)
         if update is None:
             return FormSection()
@@ -665,12 +665,12 @@ class LibrarySide:
 
     def _fork(self, context: Context, project: Project, kind: ModelKind, name: str) -> object:
         made = free_name(project, kind, f"{name}-fork")
-        with refused(project):
+        with refused(project, context.look):
             project.models.fork(kind, name, made)
         return self._made(context, project, kind, made, f"forked {kind}/{name} as {made}")
 
     def _send_back(self, context: Context, project: Project, kind: ModelKind, name: str) -> object:
-        with refused(project):
+        with refused(project, context.look):
             sent = project.models.send_back(kind, name)
         context.named(f"Send back {name}")
         values = _counted(sent.values, "value", "values")
@@ -685,7 +685,7 @@ class LibrarySide:
                 f"My library now holds a {ONE[kind]} named {name}. Nothing was saved. Save it "
                 "again to choose whether to replace that one."
             )
-        with refused(project):
+        with refused(project, context.look):
             project.library.save(kind, name, replace=replace)
         self._changed(context, f"saved {kind}/{name} to my library", kind)
         return None
@@ -694,7 +694,7 @@ class LibrarySide:
         model = picked.model
         if model.source == "project":
             raise InvalidValueError("The project already holds this model.")
-        with refused(project):
+        with refused(project, context.look):
             made = project.library.take(model.source, model.kind, model.name)
         line = f"took {model.kind}/{made} from {_FROM[model.source]}"
         return self._made(context, project, model.kind, made, line)
@@ -720,7 +720,7 @@ class LibrarySide:
         model_kind, from_ = _kind(kind), _source(source)
         _held_study(project, study)
         before = steps_without_ladder(project, study)
-        with refused(project):
+        with refused(project, context.look):
             if from_ == "project":
                 project.studies.set_value(study, f"models.{model_kind}", name)
                 used = name
@@ -749,7 +749,7 @@ class LibrarySide:
         queue = self.opened.bench.queue
         for item in models:
             refuse_busy(queue, item, "delete")
-        with refused(project):
+        with refused(project, context.look):
             project.models.tidy(listed)
         for kind, name in listed:
             move_model(queue, project, kind, name, None)
@@ -771,7 +771,7 @@ class LibrarySide:
         chosen = None if paths is None else list(paths)
         if chosen is not None and not chosen:
             raise InvalidValueError("Tick a value to take.")
-        with refused(project):
+        with refused(project, context.look):
             project.library.take_update(kind, name, chosen)
         context.named(f"Update {name}")
         self._changed(context, f"updated {item} from its source", kind)

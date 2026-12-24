@@ -16,7 +16,7 @@ from datetime import datetime
 from io import BytesIO
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, cast
 
 import pytest
 import yaml
@@ -49,6 +49,7 @@ from nanopnp.gui.web.blocked import blocked_by
 from nanopnp.gui.web.fields import label_of, output_label, plain
 from nanopnp.gui.web.library import what_it_is
 from nanopnp.gui.web.numbers import typeset
+from nanopnp.gui.web.physics import PhysicsModel
 from nanopnp.gui.web.queue import Entry, Queue
 from nanopnp.gui.web.runs import (
     RUNG_COLUMNS,
@@ -83,6 +84,7 @@ from nanopnp.gui.workbench.opened import Opened
 from nanopnp.gui.workbench.outdated import STALE_TOPIC
 from nanopnp.gui.workbench.suites import study as study_suite
 from nanopnp.gui.workbench.suites.analysis import AnalysisSide
+from nanopnp.gui.workbench.suites.served import Exposing
 from nanopnp.gui.workbench.suites.study import (
     NEW_NAME,
     NEW_UNIT,
@@ -614,7 +616,7 @@ def test_ver123_j_a_recipe_stands_in_the_file_and_its_row_lists_the_librarys_val
     (axis,) = load_sweep(sweep_file(bench.project, bench.name)).axes
     values = [point[BIAS] for point in axis.points()]
     assert values == [-0.1, 0.0, 0.1, 0.2]
-    assert _axis_lines(bench) == [f"Values: {study_logic.text_of(values)}"]
+    assert _axis_lines(bench) == [f"Values: {study_logic.text_of(values)} V"]
     bench.set("sweep", field="axis-form:0", value="symmetric")
     assert _axis_of(bench)["generate"] == {
         "kind": "symmetric",
@@ -638,7 +640,7 @@ def test_ver123_j_a_recipe_stands_in_the_file_and_its_row_lists_the_librarys_val
             "every",
             ["Axis", "Steps"],
             {
-                "axis-form:0": ("Steps of bias, V", "choice", "typed"),
+                "axis-form:0": ("Steps of bias", "choice", "typed"),
                 "axis:0": ("Values", "text", "-0.05, 0.05"),
                 "axis-origin:0": ("Origin", "choice", "-0.05"),
             },
@@ -647,7 +649,7 @@ def test_ver123_j_a_recipe_stands_in_the_file_and_its_row_lists_the_librarys_val
         (
             "stepped",
             ["Axis", "Values"],
-            {"axis:0": ("Values of bias, V", "text", "-0.05, 0.05")},
+            {"axis:0": ("Values of bias", "text", "-0.05, 0.05")},
             "Points from a CSV",
         ),
         (
@@ -711,16 +713,16 @@ def test_ver123_m_symmetric_steps_start_from_the_values_held_and_list_their_own(
     points = bench.side.points(bench.context(), bench.item)
     assert isinstance(points, dict)
     assert first == {
-        "axis-form:0": ("Steps of bias, V", "choice", "symmetric"),
+        "axis-form:0": ("Steps of bias", "choice", "symmetric"),
         "axis-max:0": ("Largest", "number", 0.05),
         "axis-count:0": ("Count each side", "number", 1),
         "axis-zero:0": ("With 0", "toggle", False),
         "axis-origin:0": ("Origin", "choice", "0.05"),
     }
     assert said == [
-        ["Values: \u22120.05, 0.05"],
-        ["Values: \u22120.15, 0.15"],
-        ["Values: \u22120.15, \u22120.1, \u22120.05, 0.05, 0.1, 0.15"],
+        ["Values: \u22120.05, 0.05 V"],
+        ["Values: \u22120.15, 0.15 V"],
+        ["Values: \u22120.15, \u22120.1, \u22120.05, 0.05, 0.1, 0.15 V"],
     ]
     assert len(points["rows"]) == 6
 
@@ -1794,7 +1796,7 @@ def test_ver125_a_a_refusal_of_two_lines_is_said_by_the_one_that_holds_its_value
     )
     refusal = Refusal("CaseValidationError", message, (THICKNESS,), None, EXIT_CASE)
     model = bench.model()
-    assert blocked_by(model, refusal, Look(figures=2).text).reason == (
+    assert blocked_by(model, refusal, Look(figures=2)).reason == (
         "Membrane thickness is \u22122.5\u202fpm. It must be larger than Model asks."
     )
 
@@ -2662,7 +2664,7 @@ def test_study_side_a_model_outside_the_project_is_named_and_no_model_of_its_nam
 def test_a_positive_numbers_refusal_says_its_bound_once_in_the_fields_unit(
     message: str, said: str
 ) -> None:
-    assert plain(message) == said
+    assert plain(message, Look()) == said
 
 
 def test_ver125_a_a_message_names_each_value_by_its_label_and_no_other_word() -> None:
@@ -2675,23 +2677,110 @@ def test_ver125_a_a_message_names_each_value_by_its_label_and_no_other_word() ->
     for path, label in zip(paths, labels, strict=True):
         if "." not in path:
             continue
-        assert plain(f"{path} is refused.") == f"{label} is refused."
-        assert plain(f"Set {path}: none, or `{path}`.") == f"Set {label}: none, or {label}."
-        assert plain(f"{path} and {first} differ.") == f"{label} and Concentration differ."
+        assert plain(f"{path} is refused.", Look()) == f"{label} is refused."
+        assert plain(f"Set {path}: none, or `{path}`.", Look()) == f"Set {label}: none, or {label}."
+        assert plain(f"{path} and {first} differ.", Look()) == f"{label} and Concentration differ."
     listed = "electrolyte.species.1.z and physics.solid_permittivities.membrane are given."
-    assert plain(listed) == ("Charge number of ion 2 and Solid permittivities, membrane are given.")
+    assert plain(listed, Look()) == (
+        "Charge number of ion 2 and Solid permittivities, membrane are given."
+    )
     # A block a refusal is about reads as the input's name, as its values do.
     asked = "Supply the charges through inputs.pqr."
-    assert plain(asked, ("inputs.pqr",)) == "Supply the charges through PQR."
+    assert plain(asked, Look(), ("inputs.pqr",)) == "Supply the charges through PQR."
     for kept in (
         "The file models/physics.model.yaml and physics.model.bak are read by numpy.linalg.",
         "The schema holds a name, and the outputs of a run: name one.",
         "outputs: one is not known.",
     ):
-        assert plain(kept) == kept
+        assert plain(kept, Look()) == kept
     said = "2 problems were found.\n  outputs: one is not known.\nname is empty."
-    assert plain(said, ("outputs", "name")) == (
+    assert plain(said, Look(), ("outputs", "name")) == (
         "2 problems were found.\n  Outputs: one is not known.\nName is empty."
+    )
+
+
+SI = Look(units="si")
+CONCENTRATION = "electrolyte.concentration_M"
+CHARGE_EDIT = "charge.edits.0.charge_change_e"
+
+
+@pytest.mark.parametrize(
+    ("message", "paths", "said"),
+    [
+        (
+            f"{CONCENTRATION} is -0.001. It must be finite and positive.",
+            (CONCENTRATION,),
+            "Concentration is \u22121\u202fmol m⁻³. It must be 0\u202fmol m⁻³.",
+        ),
+        ("5 K is not in M.", (CONCENTRATION,), "5 K is not in mol m⁻³."),
+        # A bias is SI already, and so is a length beside a concentration.
+        (f"{BIAS} is 0.1 beside 0.5 nm.", (BIAS,), "Bias is 0.1 beside 0.5 nm."),
+        ("Q_net = -12.0 e is off.", (), "Q_net = \u22121.92\u202faC is off."),
+        # The box of a charge edit keeps e, so a refusal of what was typed there does too.
+        ("5 K is not in e.", (CHARGE_EDIT,), "5 K is not in e."),
+        (
+            "electrolyte.trans_concentration_M is 0.2, equal to the cis value 0.2 M.",
+            (),
+            "Trans concentration is 200\u202fmol m⁻³, equal to the cis value 200\u202fmol m⁻³.",
+        ),
+    ],
+)
+def test_ver125_f_a_message_under_si_states_no_number_in_the_unit_left(
+    message: str, paths: tuple[str, ...], said: str
+) -> None:
+    assert plain(message, SI, paths) == said.replace("must be 0", "must be > 0")
+
+
+def test_ver125_f_a_study_says_a_concentration_under_si_in_the_unit_its_box_shows(
+    bench: Bench,
+) -> None:
+    # A line or a point left in M beside a box in mol m⁻³ is read a thousand times too small.
+    physics = Path(str(bench.body()["models"]["physics"])).stem
+    file = bench.project.path("physics", physics)
+    before = file.read_bytes()
+
+    def said(look: Look) -> tuple[list[str], list[str], object, list[object], tuple[str, ...]]:
+        context = Context(project=bench.project, look=look)
+        setup, sweep = (
+            cast("dict[str, Any]", bench.side.pane(context, bench.item, f"study:{tool}"))
+            for tool in ("setup", "sweep")
+        )
+        points = cast("dict[str, Any]", bench.side.points(context, bench.item))
+        listed = cast(
+            "dict[str, Any]",
+            Exposing("physics").table(context, PhysicsModel(bench.project, physics), ()),
+        )
+        (row,) = (each for each in listed["rows"] if each[1] == "salt")
+        return (
+            _rows(setup, "values")[CONCENTRATION]["lines"],
+            _rows(sweep, "axes")["axis-0"]["lines"],
+            points["columns"][1],
+            [each[1] for each in points["rows"]],
+            tuple(row[2:]),
+        )
+
+    try:
+        bench.project.models.set_exposed(
+            "physics", physics, CONCENTRATION, True, label="salt", span=(0.01, 3.0)
+        )
+        _crossed(bench, "0.05, 0.15", CONCENTRATION)
+        bench.set("sweep", field="axis-form:0", value="linear")
+        natural, si = said(Look()), said(SI)
+    finally:
+        file.write_bytes(before)
+    assert natural == (
+        ["salt, from the physics model. Range: 0.01 to 3."],
+        ["Values: 0.05, 0.15 M"],
+        "salt (M)",
+        ["0.05", "0.15"],
+        ("1", "M", "0.01 to 3"),
+    )
+    assert si == (
+        ["salt, from the physics model. Range: 10 to 3000."],
+        ["Values: 50, 150 mol m⁻³"],
+        "salt (mol m⁻³)",
+        ["50", "150"],
+        ("1000", "mol m⁻³", "10 to 3000"),
     )
 
 
@@ -2967,7 +3056,7 @@ def test_ver121_h_before_a_refused_run_stands_its_refusal_alone(mapped: Mapped) 
     with pytest.raises(NanopnpError) as raised:
         mapped.project.studies.preflight(TUBE)
     late = _before(mapped)
-    assert (late["verdict"], late["tone"]) == (plain(str(raised.value)), "error")
+    assert (late["verdict"], late["tone"]) == (plain(str(raised.value), Look()), "error")
     assert late["link"] is None
     assert (late["lines"], late["own"], late["physics"]) == ({}, [], {})
     # With nothing built yet it is refused too, not told it is ready for a solve it would lose.

@@ -12,6 +12,9 @@ import { onShownAgain, selectItem, takeEntry } from "./commands";
 import { refusalOf } from "./Form";
 import { store } from "./store";
 
+/** The topic a change of the significant figures, the number style or the units names, which every form hears. */
+export const NUMBERS = "frame:numbers";
+
 type Raw = Record<string, unknown>;
 
 const parts = (value: unknown): Raw[] => (Array.isArray(value) ? (value as Raw[]) : []);
@@ -124,7 +127,7 @@ export interface ToolForm {
 
 /**
  * The form of `tool` for `item`: its pane's at once where it gives one, else read, and read again after the
- * host's own write and on each of the tool's `topics`. A form read again replaces the one shown only once it is in.
+ * host's own write, on each of the tool's `topics` and on a change of how numbers are shown. A form read again replaces the one shown only once it is in.
  */
 export function useToolForm(tool: Tool, item: string | null): ToolForm | null {
   const [revision, setRevision] = useState(0);
@@ -134,7 +137,7 @@ export function useToolForm(tool: Tool, item: string | null): ToolForm | null {
   const reads = tool.served !== undefined || immediate instanceof Promise;
   useEffect(() => {
     const again = (): void => setRevision((n) => n + 1);
-    const stops = (tool.topics ?? []).map((topic) => server.on(topic, again));
+    const stops = [...(tool.topics ?? []), NUMBERS].map((topic) => server.on(topic, again));
     return () => {
       for (const stop of stops) stop();
     };

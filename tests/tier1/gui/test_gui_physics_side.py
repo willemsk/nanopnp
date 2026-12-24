@@ -284,6 +284,26 @@ def test_physics_side_a_word_in_the_continuum_models_file_is_said_as_what_the_va
     assert link["args"] == {"item": item, "path": "geometry.reservoir.radius_nm"}
 
 
+def test_ver125_f_a_word_in_place_of_a_concentration_is_told_the_unit_shown(bench: Bench) -> None:
+    # Told to type a concentration in M beside a box in mol m⁻³, the user types a thousandth.
+    location = bench.project.path("physics", bench.name)
+    before = location.read_bytes()
+    body = yaml.safe_load(before)
+    body["electrolyte"]["concentration_M"] = "wide"
+    location.write_text(yaml.safe_dump(body), encoding="utf-8")
+    said = {}
+    try:
+        for look in (Look(), Look(units="si")):
+            context = Context(project=bench.project, look=look)
+            form: Any = bench.side.pane(context, bench.item, "physics:electrolyte")
+            fields = {each["id"]: each for part in form["sections"] for each in part["fields"]}
+            said[look.units] = fields["electrolyte.concentration_M"]["refusal"]
+    finally:
+        location.write_bytes(before)
+    assert "Type a concentration in M: " in said["natural"]
+    assert said["si"] == said["natural"].replace("in M: ", "in mol m⁻³: ")
+
+
 def test_physics_side_a_value_of_a_model_outside_the_project_is_said_with_its_file(
     bench: Bench, tmp_path: Path
 ) -> None:

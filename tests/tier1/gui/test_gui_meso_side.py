@@ -8,7 +8,7 @@ import os
 import sys
 import tempfile
 from collections.abc import Callable, Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -26,7 +26,7 @@ from nanopnp.gui.web.checks import said
 from nanopnp.gui.web.continuum import held_edits
 from nanopnp.gui.web.meso import MesoLook, MesoModel
 from nanopnp.gui.web.plane import ROUND_NM
-from nanopnp.gui.workbench.interface import Arrays, Context
+from nanopnp.gui.workbench.interface import Arrays, Context, Look
 from nanopnp.gui.workbench.suites.meso import LOOK, ONE_RUN, TOPIC, MesoSide
 from nanopnp.io.project import STORE_FOLDER
 from nanopnp.plot.data import CLIP_PERCENTILE, reduced_map
@@ -1426,3 +1426,22 @@ def test_ver125_c_mesos_record_lists_density_and_its_reduction_each_under_its_ow
     charge = rows("charge", "charge")["charge"]
     # The unit is named by the key above the material's own.
     assert charge["charge, material charge, protein"].endswith(f"{gap}e")
+
+
+def test_ver125_f_the_charge_built_and_recorded_reads_in_coulombs_under_si(
+    charged: Edited,
+) -> None:
+    # e under *Record* beside C under *Built* would read as two charges.
+    context = replace(charged.bench.context(), look=Look(units="si"))
+    form: Any = charged.meso.pane(context, f"continuum/{PORE}", "meso:charge")
+    lines = {
+        (table["id"], row["label"]): row["lines"][0]
+        for section in form["sections"]
+        for table in section["tables"]
+        for row in table["rows"]
+        if row["lines"]
+    }
+    built = next(line for (_, label), line in lines.items() if label == "Net charge")
+    assert built == lines["record-charge", "charge, q net"]
+    assert built.endswith("C")
+    assert not [each for each in lines.values() if each.endswith("\N{NARROW NO-BREAK SPACE}e")]

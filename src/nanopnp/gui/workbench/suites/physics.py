@@ -203,7 +203,7 @@ class PhysicsSide:
         """Return the equations' scene of the physics model ``model``."""
         shown = self.model(context, model)
         with shown.keyed_once():
-            return _equations(shown)
+            return _equations(shown, context.look)
 
     def electrolyte(self, context: Context, model: str, **_view: str) -> object:
         """Return the plot's scene of the electrolyte's corrections of ``model``."""
@@ -247,7 +247,11 @@ class PhysicsSide:
             resolved, keys, words = shown.named_fields()
             problem = shown.problem()
         if resolved is None:
-            why = "" if problem is None else f" {plain(problem.message, problem.case_paths)}"
+            why = (
+                ""
+                if problem is None
+                else f" {plain(problem.message, context.look, problem.case_paths)}"
+            )
             notes.append(f"{CANNOT_RUN}.{why}")
         table = shown.names_table() if resolved is None else resolved.document.physics.names
         try:
@@ -296,7 +300,7 @@ class PhysicsSide:
         project = project_of(context, root)
         _tool(tool)
         model = self.model(context, item)
-        with refused(project, field):
+        with refused(project, context.look, field):
             if action is not None:
                 self._act(context, model, action)
             elif field is None:
@@ -669,7 +673,9 @@ class _Form:
             lead = self.model.lead(self.card.path)
             elsewhere = self.elsewhere(self.problem)
             message = (
-                problem_words(self.model, self.problem) if elsewhere is None else elsewhere.reason
+                problem_words(self.model, self.problem, self.look)
+                if elsewhere is None
+                else elsewhere.reason
             )
             notes.append(
                 FormNote(
@@ -688,7 +694,7 @@ class _Form:
         study = self.model.within()
         if study is None:
             return None
-        found = blocked_by(StudyModel(self.model.project, study), problem, self.look.text)
+        found = blocked_by(StudyModel(self.model.project, study), problem, self.look)
         if not found.item:
             # A model outside the project has no form to link: the reason names its file.
             others = found.path is not None and owner_of(found.path) != "physics"
@@ -704,7 +710,7 @@ class _Form:
         shown = model.shown(path)
         options = [str(option) for option in options_at(path) or ()]
         held = self.held(path)
-        hint = model.hint(path)
+        hint = model.hint(path, self.look)
         if hint is None and spec.hint and shown is None:
             hint = spec.hint
         value: Any
@@ -765,7 +771,7 @@ class _Form:
         )
         if self.fork is not None:
             field = self.fork.field(field)
-        return field.model_copy(update=misread_field(model, path))
+        return field.model_copy(update=misread_field(model, path, self.look))
 
     def held(self, path: str) -> str | None:
         if not self.loads:
@@ -788,7 +794,7 @@ class _Form:
 
     def _equations(self) -> list[FormSection]:
         model = self.model
-        chosen = model.chosen()
+        chosen = model.chosen(self.look)
         notes = []
         if chosen is not None:
             notes.append(
@@ -897,7 +903,7 @@ class _Form:
         try:
             document = load_corrections(self.model.parameter_set())
         except (InvalidValueError, ValueError, OSError) as error:
-            return _summary([], f"The parameter set does not read: {plain(str(error))}")
+            return _summary([], f"The parameter set does not read: {plain(str(error), self.look)}")
         return _summary(_summary_rows(document, self.look))
 
     def _conditions(self) -> list[FormSection]:
@@ -1088,17 +1094,17 @@ class _Form:
 
         def lines(entry: ExposedValue, unit: str) -> list[str]:
             if entry.path == CONCENTRATION and fitted is not None:
-                return [f"The corrections are fitted from {fitted[0]:g} to {fitted[1]:g} {unit}."]
+                return [f"The corrections are fitted from {self.look.bounds(*fitted, unit)}."]
             return []
 
         section = self.side.exposing.section(
-            model, loads=self.loads, terms=TERMS[EXPOSE], lines=lines
+            model, self.look, loads=self.loads, terms=TERMS[EXPOSE], lines=lines
         )
         return [section]
 
 
 # Return the equations' scene: the blocks in force, then what is not, symbols and fields.
-def _equations(model: PhysicsModel) -> dict[str, Any]:
+def _equations(model: PhysicsModel, look: Look) -> dict[str, Any]:
     name = str(model.shown(MODEL))
     try:
         declared = declaration(name)
@@ -1169,7 +1175,7 @@ def _equations(model: PhysicsModel) -> dict[str, Any]:
     try:
         built = case_model(resolved)
     except (NanopnpError, KeyError, ValueError) as error:
-        lists.append(("Fields", [f"The model does not build: {plain(str(error))}"]))
+        lists.append(("Fields", [f"The model does not build: {plain(str(error), look)}"]))
         return scenes.equations(
             shown, lists=lists, tables=tables, topics=SCENE_TOPICS, unverified=marks
         )

@@ -641,6 +641,32 @@ def test_a_number_is_written_with_the_true_minus_and_its_power_of_ten_raised(
 
 
 @pytest.mark.parametrize(
+    ("value", "unit", "style", "expected"),
+    [
+        (0.15, "molar", "prefixes", f"150{_GAP}mol m⁻³"),
+        (0.07, "M", "prefixes", f"70{_GAP}mol m⁻³"),
+        (-12, "elementary_charge", "prefixes", f"\N{MINUS SIGN}1.92{_GAP}aC"),
+        (-12.0, "e", "powers", f"\N{MINUS SIGN}1.92{_TIMES}10⁻¹⁸{_GAP}C"),
+        (1.0, "e", "prefixes", f"160{_GAP}zC"),
+        (0.0, "e", "prefixes", f"0{_GAP}C"),
+        (0.5, "e nm⁻³", "prefixes", f"8.01{_TIMES}10⁷{_GAP}C m⁻³"),
+        (2.8, "nanometer", "prefixes", f"2.8{_GAP}nm"),
+        (0.02, "coulomb / meter ** 2", "prefixes", f"0.02{_GAP}C m⁻²"),
+    ],
+)
+def test_ver125_f_under_si_a_concentration_or_a_charge_off_by_its_factor_reads_plausibly(
+    value: float, unit: str, style: Style, expected: str
+) -> None:
+    assert shown(value, unit, figures=3, style=style, units="si") == expected
+    assert Look(units="si", style=style).words(value, unit) == expected
+    # A user who never sets *Units* sees no text change, the least prefix among them.
+    for number in (value, 1e-19 * (value or 1.0)):
+        natural = shown(number, unit, figures=3, style=style, units="natural")
+        assert natural == shown(number, unit, figures=3, style=style)
+        assert "mol" not in natural and "aC" not in natural
+
+
+@pytest.mark.parametrize(
     ("said", "read"),
     [
         ("(r, z) = (1.94, -7.44) nm", "(r, z) = (1.94, \u22127.44) nm"),

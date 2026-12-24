@@ -56,6 +56,7 @@ from nanopnp.post.export import attribute_name, current_density_name, field_keys
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.api.case import Case
     from nanopnp.gui.web.chart import Chart
+    from nanopnp.gui.workbench.interface import Look
     from nanopnp.io.artefact import Artefact
     from nanopnp.io.resolved import ResolvedCase
     from nanopnp.materials.electrolyte import Electrolyte
@@ -459,7 +460,7 @@ class PhysicsModel(BuiltModel):
         """Return the corrected properties whose correction the model does not read."""
         return frozenset(name for name in CORRECTED if self.unread(_correction_leaf(name)))
 
-    def hint(self, path: str) -> str | None:
+    def hint(self, path: str, look: Look) -> str | None:
         """Return the sentence a field says under its box, or None.
 
         A switch the model needs at another value says so, and one on beside switches that
@@ -485,7 +486,7 @@ class PhysicsModel(BuiltModel):
             said = UNSET_CONCENTRATION if self.own(path) is None else ""
             fitted = self.fitted()
             if fitted is not None:
-                said += f"Fitted from {fitted[0]:g} to {fitted[1]:g} M."
+                said += f"Fitted from {look.bounds(*fitted, 'M')}."
             return said.strip() or None
         if path in STERIC[1:] and self.own(path) is None:
             given = self.set_diameters()
@@ -737,7 +738,7 @@ class PhysicsModel(BuiltModel):
         self.dismiss()
         return earlier
 
-    def chosen(self) -> Chosen | None:
+    def chosen(self, look: Look) -> Chosen | None:
         """Return the change of model last made and not undone or dismissed, or None."""
         held = _CHOSEN.get((self.project.root, self.name))
         if held is None:
@@ -748,9 +749,9 @@ class PhysicsModel(BuiltModel):
             if path == MODEL:
                 continue
             label = FIELDS[path].label if path in FIELDS else path
-            was = _said(before)
+            was = _said(path, before, look)
             lines.append(
-                f"{label}: {was} → {_said(self.shown(path))}"
+                f"{label}: {was} → {_said(path, self.shown(path), look)}"
                 if path in FIELDS
                 else f"{label}: {was} removed"
             )
@@ -878,9 +879,11 @@ def _read(location: Path) -> dict[str, Any]:
     return raw if isinstance(raw, dict) else {}
 
 
-def _said(value: object) -> str:
+def _said(path: str, value: object, look: Look) -> str:
     if value is None:
         return "unset"
     if isinstance(value, bool):
         return "on" if value else "off"
+    if isinstance(value, float) and path in FIELDS:
+        value = look.converted(value, FIELDS[path].unit)
     return str(value)

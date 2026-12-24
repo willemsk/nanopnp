@@ -44,10 +44,10 @@
      "rows": [
       {
        "id": "axis-0",
-       "label": "bias, V",
+       "label": "bias",
        "lines": [],
        "fields": [
-        {"id": "axis:0", "label": "Values of bias, V", "kind": "text", "value": "-0.05, 0.05", "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "Values separated by commas.", "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+        {"id": "axis:0", "label": "Values of bias", "kind": "text", "value": "-0.05, 0.05", "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "Values separated by commas.", "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
        ],
        "pressed": null,
        "actions": [
@@ -119,7 +119,7 @@
       {"value": "models.physics", "label": "Physics model", "held": null},
       {"value": "charge.ph", "label": "pH", "held": null},
       {"value": "numerics.mesh.size_scale", "label": "size_scale", "held": null},
-      {"value": "electrolyte.concentration_M", "label": "concentration, M", "held": null}
+      {"value": "electrolyte.concentration_M", "label": "concentration", "held": null}
      ],
      "default": null,
      "changed": null,

@@ -376,6 +376,13 @@ argument, so that the type check finds each caller without it, and `blocked.py`'
 unit alone after *in*. `io/models.py`'s refusals of a range write their unit after their numbers. `Misread.at_field`
 and `said` become methods of the look: "a concentration in mol m⁻³".
 
+> **Outcome — a topic of its own, and e beside its box.** A change of a setting under *Units and numbers* names
+> `frame:numbers`, which every form, tree and view hears, because most of them did not hear `frame:settings` and a box
+> would have kept the unit left. The texts beside a charge edit's box, as its hint and a refusal of what is typed in
+> it, keep e as the box does (`fields.py:keeps_unit`); a sweep's *Points* and the table of exposed values, which hold no
+> box, read in aC. `axis_paths` leaves out the unit already, so *Points* names it here. `bare` is what `uncited` did
+> before, and *Manifest* takes it.
+
 **Item 19.** `scenes.display_of(quantity, look)` returns `mol m⁻³` and the factor 1 for a concentration under `si`;
 every caller passes the look, a reader of a typed value among them dividing by the same factor
 (`suites/analysis.py:_floor_of`). Meso's overlay takes `look.unit(VOLUME_UNIT)`: the level's box, its hint and its two
@@ -470,7 +477,7 @@ symbol or test it read, and changes no file.
 - [x] 17. `core/quantities.py`, `gui/web/settings.py`, `gui/workbench/interface.py:Look`, `gui/workbench/frame.py:look`
   (D4); done when VER-125 (e) in `tests/tier1/core/test_quantities.py`, new, and
   `tests/tier1/gui/test_gui_settings.py` pass. **Executor:** main
-- [ ] 18. `gui/web/numbers.py`, `forms.py:record_section`, `gui/web/{fields,blocked,misread,study}.py`,
+- [x] 18. `gui/web/numbers.py`, `forms.py:record_section`, `gui/web/{fields,blocked,misread,study}.py`,
   `suites/served.py`, `io/models.py`'s two refusals of a range, and each text of a concentration or a charge in
   `gui/` (D4); done when VER-125 (f) in `tests/tier1/gui/test_gui_scenes.py`, `test_gui_molecular_side.py`,
   `test_gui_meso_side.py` and `test_gui_study_side.py`, `test_gui_answers.py` and `tests/tier1/api/test_models.py`

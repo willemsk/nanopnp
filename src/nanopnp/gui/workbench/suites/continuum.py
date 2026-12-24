@@ -387,7 +387,7 @@ class ContinuumSide:
         project = project_of(context, root)
         found = _tool(tool)
         model = self.model(context, item)
-        with refused(project, field):
+        with refused(project, context.look, field):
             if action is not None:
                 self._act(context, model, found, action)
             elif field is None:
@@ -430,7 +430,7 @@ class ContinuumSide:
             raise InvalidValueError(f"A grip's position is a number, not {at_nm!r}.")
         with shown.keyed_once():
             path, value = handle_value(shown, id, float(at_nm))
-        with refused(project, path):
+        with refused(project, context.look, path):
             project.models.set_value("continuum", shown.name, path, value)
         shown.dismiss()
         shown.cancel()
@@ -730,7 +730,7 @@ class _Form:
                     id="problem",
                     tone="error",
                     title="No case",
-                    lines=[problem_words(self.model, self.problem)],
+                    lines=[problem_words(self.model, self.problem, self.context.look)],
                 )
             )
         if self.refusal is not None:
@@ -739,7 +739,7 @@ class _Form:
 
     def blocked(self, stage: str, refusal: Refusal) -> FormNote:
         # A check the workbench words keeps the library's message one click away (RUL-8.07-3).
-        message = plain(refusal.message, refusal.case_paths)
+        message = plain(refusal.message, self.context.look, refusal.case_paths)
         worded = self.said
         if worded is None:
             title = f"The build of the {STAGE_TITLES.get(stage, stage).lower()} stopped"
@@ -848,7 +848,7 @@ class _Form:
         )
         if self.fork is not None:
             field = self.fork.field(field)
-        return field.model_copy(update=misread_field(self.model, path))
+        return field.model_copy(update=misread_field(self.model, path, self.context.look))
 
     def refused_at(self, path: str) -> dict[str, Any]:
         """Return the field's refusal and its tone where the file's problem or a build names it."""
@@ -1075,7 +1075,11 @@ class _Form:
     def _exposed(self) -> list[FormSection]:
         if self.exposing is None:
             return []
-        return [self.exposing.section(self.model, loads=self.loads, terms=TERMS[EXPOSE])]
+        return [
+            self.exposing.section(
+                self.model, self.context.look, loads=self.loads, terms=TERMS[EXPOSE]
+            )
+        ]
 
 
 def _handle_mark(model: ContinuumModel, handle: Any, look: Look) -> dict[str, object]:  # noqa: ANN401

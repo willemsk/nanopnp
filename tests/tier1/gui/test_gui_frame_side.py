@@ -382,6 +382,17 @@ def test_ver102_w_a_setting_written_is_listed_as_the_users_and_no_other_is(
     assert "frame:settings" in context.topics
 
 
+def test_ver125_f_a_change_of_the_units_is_named_to_every_form_and_view(
+    configured: FrameSide,
+) -> None:
+    # A box left in M after the switch would hold the old number beside the new messages.
+    context, other = _context(configured.opened), _context(configured.opened)
+    configured.setting(context, "units", "si")
+    configured.setting(other, "density", "compact")
+    assert {"frame:numbers", "frame:problems", "frame:changes"} <= set(context.topics)
+    assert "frame:numbers" not in other.topics
+
+
 def test_ver102_d_a_value_the_opening_walk_refuses_is_among_the_problems(tmp_path: Path) -> None:
     refused = Opened(boot("refused", tmp_path / "work"))
     listed = FrameSide(refused, stop=lambda: None).problems(_context(refused))

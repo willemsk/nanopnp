@@ -44,6 +44,7 @@ from nanopnp.io.variables import (
     field_unit,
     numeric_paths,
     resolve,
+    unit_symbol,
 )
 
 MOLECULAR_SCHEMA = "nanopnp/molecular-model/v0.6"
@@ -268,7 +269,7 @@ def exposed_values(
         if own is None:
             has_default, own = schema_default(generic)
             own = own if has_default else None
-        bounds = schema_bounds(generic)
+        bounds, unit = schema_bounds(generic), field_unit(generic)
         written = None if span is None else _range(span, where, source)
         # An open end, or no range, is the field's schema bound, or none.
         low = bounds[0] if written is None or written[0] is None else written[0]
@@ -276,19 +277,19 @@ def exposed_values(
         if written is not None and low is not None and high is not None and not low < high:
             # An end written alone may lie past the field's bound at the open end.
             raise CaseValidationError(
-                f"{where}: the range {_range_words(low, high)} is not in increasing order, its "
-                "open end being the field's bound. Write an end inside the field's bounds.",
+                f"{where}: the range {_range_words(low, high, unit)} is not in increasing order, "
+                "its open end being the field's bound. Write an end inside the field's bounds.",
                 case_paths=(path,),
                 file=source,
             )
         if written is not None and isinstance(own, int | float) and not _within(own, low, high):
             raise CaseValidationError(
-                f"{where}: the value {own!r} of the model is outside its range "
-                f"{_range_words(low, high)}. Change the range or the value.",
+                f"{where}: the value {_with_unit(repr(own), unit)} of the model is outside its "
+                f"range {_range_words(low, high, unit)}. Change the range or the value.",
                 case_paths=(path,),
                 file=source,
             )
-        found.append(ExposedValue(name, path, field_unit(generic), low, high, own, written))
+        found.append(ExposedValue(name, path, unit, low, high, own, written))
     return tuple(found)
 
 
@@ -356,12 +357,18 @@ def _within(value: float, low: float | None, high: float | None) -> bool:
     return (low is None or low <= value) and (high is None or value <= high)
 
 
-def _range_words(low: float | None, high: float | None) -> str:
-    if low is None and high is None:
+# Each number has its unit beside it: a reader, such as the workbench, may show it in another.
+def _range_words(low: float | None, high: float | None, unit: str) -> str:
+    least, most = ("" if end is None else _with_unit(f"{end:g}", unit) for end in (low, high))
+    if not least and not most:
         return "any value"
-    if high is None:
-        return f"from {low:g}"
-    return f"up to {high:g}" if low is None else f"{low:g} to {high:g}"
+    if not most:
+        return f"from {least}"
+    return f"{least} to {most}" if least else f"up to {most}"
+
+
+def _with_unit(number: str, unit: str) -> str:
+    return f"{number} {unit_symbol(unit)}".rstrip()
 
 
 def _value_in(raw: Mapping[str, Any], path: str) -> FieldValue:

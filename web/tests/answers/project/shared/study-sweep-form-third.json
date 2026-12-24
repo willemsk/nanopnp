@@ -67,8 +67,8 @@
       {"value": "models.physics", "label": "Physics model", "held": null},
       {"value": "charge.ph", "label": "pH", "held": null},
       {"value": "numerics.mesh.size_scale", "label": "size_scale", "held": null},
-      {"value": "electrolyte.concentration_M", "label": "concentration, M", "held": null},
-      {"value": "boundary_conditions.bias_V", "label": "bias, V", "held": null}
+      {"value": "electrolyte.concentration_M", "label": "concentration", "held": null},
+      {"value": "boundary_conditions.bias_V", "label": "bias", "held": null}
      ],
      "default": null,
      "changed": null,

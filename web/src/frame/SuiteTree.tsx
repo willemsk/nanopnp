@@ -27,6 +27,7 @@ import { selectItem } from "./commands";
 import { FormNoteView } from "./FormNote";
 import { Icon } from "./icons";
 import { GLYPHS } from "./RowStates";
+import { NUMBERS } from "./served";
 import { store } from "./store";
 
 /** A tree's read: its branches, and the note shown where none holds a node. */
@@ -73,7 +74,7 @@ function useServedTrees(suite: string): { found: Found[]; refusals: string[] } {
   const [found, setFound] = useState<{ found: Found[]; refusals: string[] }>({ found: [], refusals: [] });
   const [revision, setRevision] = useState(0);
   const key = trees.map((tree) => `${tree.owner}\n${tree.read}`).join("\t");
-  const topics = [...new Set(trees.flatMap((tree) => tree.topics))].join("\t");
+  const topics = [...new Set(trees.flatMap((tree) => [...tree.topics, NUMBERS]))].join("\t");
   useEffect(() => {
     const again = (): void => setRevision((n) => n + 1);
     const stops = topics === "" ? [] : topics.split("\t").map((topic) => server.on(topic, again));
