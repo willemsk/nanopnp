@@ -262,7 +262,7 @@ their records name their folders whole. A measure puts back what it changes."""
 
 
 BUILDING = threading.Lock()
-"""Held while a project is built into the cache, which the servers' threads start at once."""
+"""Held while a project is built, which the servers' threads start at once."""
 
 
 def project_folder(name: str, out: Path, server: str) -> Path:
@@ -275,7 +275,9 @@ def project_folder(name: str, out: Path, server: str) -> Path:
     copy = out / "projects" / server / name
     if name in BUILT_IN_PLACE:
         shutil.rmtree(copy, ignore_errors=True)
-        kept_script(name).build(copy)
+        # One solve at a time: two threads of one process in NGSolve crash, or solve to NaN.
+        with BUILDING:
+            kept_script(name).build(copy)
         return copy
     digest = hashlib.sha256((HERE / f"{name}.py").read_bytes()).hexdigest()[:12]
     cache = fixture_folder().parent.parent / "wp8.08" / f"{name}-{digest}"

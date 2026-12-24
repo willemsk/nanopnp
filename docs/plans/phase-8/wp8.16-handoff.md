@@ -1,32 +1,31 @@
 # WP8.16: hand-off
 
-**Step:** Implement. Items 14 to 16 are built, which closes part 2. Item 17, the first of part 3, is next.
+**Step:** Implement. Items 17 to 22 are built, which closes part 3, the Units setting. Item 23, the first of part 4, is
+next.
 
 **Done:**
 
-- `9ede081` feat: a difference of two runs over their fluids' whole overlap (item 14)
-- `2e8bb54` fix: a press in a view keeps its place, and a view's read goes first (item 15)
+- `5b19297` feat: the setting *Units* and the library's conversions (item 17)
+- `3b5a0e8` feat: texts, messages and Record in the units chosen (item 18)
+- `92f825f` feat: maps, bars and charts in the units chosen (item 19)
+- `1b74e47` feat: every box in the units chosen, typed values stored exactly (item 20)
+- `b48ccd3` feat: the four screens under SI, and Units in the guide (item 21)
 
 **Measured:**
 
-- At 320 px, the press of VER-125 (l)'s test moved the views 62 px with the hold taken out, and at most 1 px with it.
-- The kit's marks `k1`, `cut` and `words` list nothing in Analysis's states `run`, `quantities` and `relative`.
-- The time to read a difference over the whole overlap was not measured again.
+- The kit's marks `k1`, `cut` and `words` list nothing in the states `si`, `charge-si`, `built-si` and `map-si`.
+- 20,000 random concentrations shown in mol m⁻³ and typed back are stored as the same floats.
 
-**Decided:**
-
-- A difference's bar marks an end wherever a cell drawn lies past it, a typed end too, where a single run's map leaves
-  a typed end unmarked.
-- REV-8.16-1 records a gap in older code: a press in a view that kept the focus does not make it active again.
+**Decided:** The plan's Outcomes under Items 18 to 21 say each.
 
 **Open:** No question for the author.
 
-**Next:** The main session lands part 2 on its own branch, above #1062's `claude/happy-thompson-86we2s`, and opens its
-pull request from `np-pr-title`, `np-pr.md` and `np-pr-base`. It then links the two and branches part 3 from the landed
-head. The next helper first updates the chain in both descriptions with part 2's number and ticks the gate's and the
-documentation build's lines of part 2's, then builds item 17 of
-`docs/plans/phase-8/wp8.16-the-audit-and-polish.md`: `core/quantities.py:in_si`, the setting `units` in
-`gui/web/settings.py`, `Look.units` and `Look.unit`, with `tests/tier1/core/test_quantities.py`, new.
+**Next:** The main session lands part 3 on its own branch, above #1064's `claude/happy-thompson-86we2s-part2`, and opens
+its pull request from `np-pr-title`, `np-pr.md` and `np-pr-base`. It then links the three and branches part 4 from the
+landed head. The next helper first updates the chain in the descriptions of #1062, #1064 and part 3 with part 3's
+number, ticks the gate's and the documentation build's lines of part 3's, then builds item 23 of
+`docs/plans/phase-8/wp8.16-the-audit-and-polish.md`: the kit over the nine states files, each fault fixed, and
+`docs/design/audit/wp8.16.json` (D1, D8).
 
 How to work, learned here:
 
@@ -47,3 +46,5 @@ How to work, learned here:
 - A command past 120 s goes to the background by itself, so start it with `nohup` and a log.
 - The commit hook refuses the whole Bash call, so commit in a call of its own, after `uv run ruff check .`: the formatter
   wraps no docstring.
+- `NANOPNP_REQUIRE_BROWSER=1` makes `tests/gui/` fail rather than skip where it finds no browser: with no variable set,
+  a run that skips all reads as a pass.

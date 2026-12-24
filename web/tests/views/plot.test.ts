@@ -196,6 +196,34 @@ test("test_ver118_p_a_muted_series_is_drawn_faded_and_its_key_says_not_applied",
   for (const label of labels(false)) expect(faded.get(label)).toBe(1);
 });
 
+test("test_ver125_o_a_rules_words_are_whole_beside_its_line_and_left_of_one_near_the_edge", async () => {
+  // A shape's own label is cut at the plot's edge: *Operating c, 1000 mol m⁻³* lost its unit.
+  const [rule] = sceneOf("gallery/chart?which=electrolyte").rules;
+  const words = `${rule.title}, and as many words again as a long unit takes`;
+  rule.title = words;
+  const standing = async (x: number): Promise<{ text: DOMRect; line: DOMRect; whole: boolean }> => {
+    rule.x = x;
+    const view = await plot("chart", { which: "electrolyte" });
+    const text = [...graph(view).querySelectorAll<SVGElement>(".annotation-text")].find(
+      (each) => each.textContent === words,
+    );
+    if (text === undefined) throw new Error("the plot holds no words of the rule");
+    const line = one<SVGElement>(view, ".shapelayer path[style*='dasharray']");
+    return {
+      text: text.getBoundingClientRect(),
+      line: line.getBoundingClientRect(),
+      whole: text.closest("[clip-path]") === null,
+    };
+  };
+  const [low, high] = sceneOf("gallery/chart?which=electrolyte").panels[0].x.range as Range;
+  const near = await standing(low + 0.01 * (high - low));
+  expect(near.whole).toBe(true);
+  expect(near.text.left).toBeGreaterThanOrEqual(near.line.left - 1);
+  const far = await standing(low + 0.98 * (high - low));
+  expect(far.whole).toBe(true);
+  expect(far.text.right).toBeLessThanOrEqual(far.line.right + 1);
+});
+
 // -- (u): the zoom, the pan and the key -----------------------------------------------------------------------------
 
 /** The box of the plot's panel, in the window's pixels. */

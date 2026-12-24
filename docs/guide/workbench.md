@@ -185,6 +185,15 @@ In Settings, type in the search box to find a setting by its title, description,
 defaults. Each setting shows whether your own value or the project's applies, with a button that
 resets it.
 
+**Units.** *Units*, under *Units and numbers*, chooses the units the workbench shows and reads. *Natural*,
+the default, shows concentrations in M and charges in elementary charges, e. *SI* shows
+concentrations in mol m⁻³, charges in coulombs (as aC or zC), and charge densities in C m⁻³, in every
+form, map, plot, table, and message. Every other unit keeps its prefix in both, such as nm and mV. A
+number you type without a unit is read in the unit beside its box; you can also type the unit, such
+as `0.15 M` or `150 mol/m^3`, whichever setting is on. The box of a charge edit always counts
+elementary charges, in **Charge edit** and in **Study**. The setting never changes a stored value:
+case files, run records, *Manifest*, and the command line keep their own units.
+
 **Colour themes.** *Theme* offers the system's choice of light or dark, the light and dark themes,
 and any themes of your own, each marked *(yours)*. Press *Colours* under *Theme* to list the chosen
 theme's colours. The light and dark themes are read-only: *Duplicate this theme* saves a copy under a
