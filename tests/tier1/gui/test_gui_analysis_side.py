@@ -785,7 +785,12 @@ def test_ver125_d_a_difference_is_drawn_over_the_fluids_overlap_in_the_close_ups
     )
     assert [r_edges[0], r_edges[-1]] == pytest.approx([low_r, high_r], rel=1e-6, abs=1e-6)
     assert [z_edges[0], z_edges[-1]] == pytest.approx([low_z, high_z], rel=1e-6)
-    spacing = np.sqrt((window[1] - window[0]) * (window[3] - window[2]) / MAP_CELLS)
+    # The close-up's spacing would take over 10⁶ cells here, and more than memory holds in a
+    # reservoir of 250 nm, so the whole box sets it.
+    close = (window[1] - window[0]) * (window[3] - window[2])
+    whole = (high_r - low_r) * (high_z - low_z)
+    assert MAP_CELLS * whole > 1.1e6 * close
+    spacing = np.sqrt(whole / 1e6)
     for edges in (r_edges, z_edges):
         assert np.diff(edges).mean() == pytest.approx(spacing, rel=2.0 / len(edges))
     r, z = (0.5 * (edges[:-1] + edges[1:]) for edges in (r_edges, z_edges))

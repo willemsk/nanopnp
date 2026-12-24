@@ -408,7 +408,7 @@
       {
        "id": "0",
        "label": "Built",
-       "lines": ["2026-12-24 13:23:31 UTC"],
+       "lines": ["2026-12-24 16:28:32 UTC"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -446,7 +446,7 @@
       {
        "id": "6",
        "label": "axis, file frame, centroid",
-       "lines": ["2.419 fm, 0.8125 fm, −2.152 fm"],
+       "lines": ["2.419 fm, 8.125 × 10⁻¹⁶ m, −2.152 fm"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -455,7 +455,7 @@
       {
        "id": "7",
        "label": "axis, file frame, foot",
-       "lines": ["2.421 fm, 0.8105 fm, −0.002202 fm"],
+       "lines": ["2.421 fm, 8.105 × 10⁻¹⁶ m, −2.202 × 10⁻¹⁸ m"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -518,7 +518,7 @@
       {
        "id": "14",
        "label": "axis, foot",
-       "lines": ["2.421 fm, 0.8105 fm, −0.002202 fm"],
+       "lines": ["2.421 fm, 8.105 × 10⁻¹⁶ m, −2.202 × 10⁻¹⁸ m"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -569,7 +569,7 @@
       {
        "id": "25",
        "label": "frame check, offset",
-       "lines": ["0.0000000008598 fm"],
+       "lines": ["8.598 × 10⁻²⁵ m"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -684,7 +684,7 @@
       {
        "id": "44",
        "label": "superposition, rmsd",
-       "lines": ["0.000000002231 fm"],
+       "lines": ["2.231 × 10⁻²⁴ m"],
        "fields": [],
        "pressed": null,
        "actions": [],

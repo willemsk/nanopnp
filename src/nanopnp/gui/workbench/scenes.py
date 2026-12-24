@@ -1264,7 +1264,7 @@ def difference(  # noqa: PLR0913 - each part of the map is a keyword of its own
     """Return the second run less the first, on the grid of their fluids' overlap, with an outline.
 
     The values are :func:`~nanopnp.post.fields.field_difference`'s over the box
-    :func:`~nanopnp.plot.data.difference_grid` gives, ``cells`` cells over the close-up of
+    :func:`~nanopnp.plot.data.difference_grid` gives, at most ``cells`` cells over the close-up of
     both pores, in the display unit; the head's window is the close-up. The bar is :func:`field`'s
     over the close-up's cells, marked at each end that a cell of the whole box lies past, and the
     first run's fluid is outlined.

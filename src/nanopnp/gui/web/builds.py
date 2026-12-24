@@ -99,6 +99,10 @@ PAYLOAD_DIGEST = "payload_digest"
 RecordRow = tuple[str, object, Unit | None]
 """One row of a stage's record: its name in words, its raw value, and its unit."""
 
+# Kept out of `UNITS`, whose suffixes the names of a definition leave out: a saved expression that
+# reads a run's `tilt_deg` would no longer find it.
+_STAGE_UNITS = (Unit("_nm2", "nm²", "nanometer ** 2", None), Unit("_deg", "°", "degree", None))
+
 _ANGSTROM_NM = 0.1
 """One ångström in nanometres, exact."""
 
@@ -177,7 +181,7 @@ def _named(key: str) -> tuple[str, Unit | None, float]:
         # The stages before the solve hold no current: their `_A` is ångström, as a force field
         # and a structure file give a length, and the workbench shows every length in metres.
         return key.removesuffix("_A").replace("_", " "), UNITS["_nm"], _ANGSTROM_NM
-    unit = unit_of(key)
+    unit = next((one for one in _STAGE_UNITS if key.endswith(one.suffix)), None) or unit_of(key)
     words = key if unit is None else key.removesuffix(unit.suffix)
     return words.replace("_", " "), unit, 1.0
 

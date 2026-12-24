@@ -230,6 +230,17 @@ test("test_ver103_x_a_tables_copy_latex_escapes_latexs_special_characters_outsid
   expect(lines.slice(3, -1)).toEqual(scene.rows.map((cells) => `${cells.map(latex).join(" & ")} \\\\`));
 });
 
+test("test_ver103_x_a_tables_copy_latex_writes_an_ions_raised_charge_as_mathematics", async () => {
+  // pdfLaTeX stops at U+207A and U+207B, which its text fonts do not hold.
+  const found = structuredClone(sceneOf("table"));
+  const said = ["currents (Na\u207a)", "SO4\u00b2\u207b", "10\u207b\u00b9\u2076"];
+  for (const [at, text] of said.entries()) found.rows[at][MEANING] = text;
+  answers["gallery/table"] = found;
+  const lines = (await copied(await table("table"), "copy-latex")).split("\n").slice(3, 6);
+  const cells = lines.map((line) => line.split(" & ")[MEANING]);
+  expect(cells).toEqual(["currents (Na$^{+}$)", "SO4$^{2-}$", "10$^{-16}$"]);
+});
+
 test("test_ver125_i_a_tables_copies_open_from_export_by_the_keys_and_by_enter_copy", async () => {
   const view = await table("table");
   await walkExports(view, ["Copy CSV", "Copy LaTeX"]);

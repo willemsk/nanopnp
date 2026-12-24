@@ -121,7 +121,8 @@ def shown(value: object, unit: str | None, *, figures: int, style: Style) -> str
     if unit in _BASE:
         symbol, factor = _BASE[unit]
         base = float(value) * factor
-        if style == "powers":
+        # No prefix fits a number below the least one.
+        if style == "powers" or 0 < abs(base) < 10.0 ** min(_PREFIXES):
             return f"{_power(base, figures)}{_GAP}{symbol}"
         if base == 0:
             return f"0{_GAP}{symbol}"

@@ -100,9 +100,10 @@ function useViewsHeld(): void {
   }, []);
   useLayoutEffect(() => {
     const before = stood.current;
+    if (before === null) return;
     stood.current = null;
     const top = viewsTop();
-    if (before === null || top === null || before.section === viewSection()) return;
+    if (top === null || before.section === viewSection()) return;
     window.scrollBy({ top: top - before.top, behavior: "instant" });
   });
 }

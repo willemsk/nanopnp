@@ -79,7 +79,6 @@ UNITS: dict[str, Unit] = {
         Unit("_m3_s", "m³/s", "meter ** 3 / second", "flow"),
         Unit("_m_s", "m/s", "meter / second", "velocity"),
         Unit("_Pa", "Pa", "pascal", "pressure"),
-        Unit("_nm2", "nm²", "nanometer ** 2", None),
         Unit("_nm", "nm", "nanometer", "length"),
         Unit("_ns", "ns", "nanosecond", None),
         Unit("_V", "V", "volt", "potential"),
@@ -89,7 +88,6 @@ UNITS: dict[str, Unit] = {
         Unit("_M", "M", "molar", "concentration"),
         Unit("_K", "K", "kelvin", None),
         Unit("_e", "e", "elementary_charge", None),
-        Unit("_deg", "°", "degree", None),
     )
 }
 """Every unit a key may name by its suffix, by suffix."""
