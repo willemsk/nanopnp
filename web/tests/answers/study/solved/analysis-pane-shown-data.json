@@ -43,7 +43,7 @@
      "tone": null,
      "help": null,
      "terms": ["data-node"],
-     "hint": "charged-tube, +50 mV, 12:17:05",
+     "hint": "charged-tube, +50 mV, 13:48:07",
      "held": null,
      "aside": null,
      "step": null,
@@ -94,7 +94,7 @@
       },
       {
        "id": "currents (Cl-)",
-       "label": "currents (Cl-)",
+       "label": "currents (Cl⁻)",
        "lines": ["1.044 nA"],
        "fields": [],
        "pressed": null,
@@ -103,7 +103,7 @@
       },
       {
        "id": "currents (Na+)",
-       "label": "currents (Na+)",
+       "label": "currents (Na⁺)",
        "lines": ["0.6677 nA"],
        "fields": [],
        "pressed": null,
@@ -157,7 +157,7 @@
       },
       {
        "id": "stabilisation currents (Cl-)",
-       "label": "stabilisation currents (Cl-)",
+       "label": "stabilisation currents (Cl⁻)",
        "lines": ["0 nA"],
        "fields": [],
        "pressed": null,
@@ -166,7 +166,7 @@
       },
       {
        "id": "stabilisation currents (Na+)",
-       "label": "stabilisation currents (Na+)",
+       "label": "stabilisation currents (Na⁺)",
        "lines": ["0 nA"],
        "fields": [],
        "pressed": null,
@@ -213,7 +213,7 @@
       {
        "id": "run",
        "label": "Run",
-       "lines": ["charged-tube, +50 mV, 12:17:05"],
+       "lines": ["charged-tube, +50 mV, 13:48:07"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -231,7 +231,7 @@
       {
        "id": "written",
        "label": "Written",
-       "lines": ["2026-12-24 12:17:05 UTC"],
+       "lines": ["2026-12-24 13:48:07 UTC"],
        "fields": [],
        "pressed": null,
        "actions": [],

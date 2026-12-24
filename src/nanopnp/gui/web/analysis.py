@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 import threading
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
@@ -14,9 +15,9 @@ from nanopnp.api.project import Project, RunState
 from nanopnp.api.results import RunData
 from nanopnp.core.errors import NanopnpError
 from nanopnp.core.hashing import decode_floats
+from nanopnp.core.quantities import ion_label, unit_of
 from nanopnp.core.quantities import quantity as catalogue_quantity
 from nanopnp.core.quantities import shown as display_unit
-from nanopnp.core.quantities import unit_of
 from nanopnp.gui.geometry import ImageModel
 from nanopnp.gui.web.chart import Axis, Band, Chart, Panel, Rule, Series
 from nanopnp.gui.web.fields import label_of
@@ -87,6 +88,7 @@ __all__ = [
     "probe_quantities",
     "quantities_of",
     "recorded_name",
+    "row_name",
     "scene_field",
     "section_chart",
     "section_current_chart",
@@ -102,6 +104,8 @@ _KEPT_FIELDS = 4
 _MAP_AXES = ("r (nm)", "z (nm)")
 
 _BIAS = "boundary_conditions.bias_V"
+
+_BRACKETED = re.compile(r"\(([^()]+)\)")
 
 
 @dataclass(frozen=True)
@@ -874,6 +878,11 @@ def recorded_name(key: str) -> str:
     unit = unit_of(key)
     stem = key if unit is None else key.removesuffix(unit.suffix)
     return stem.replace("_", " ") or key
+
+
+def row_name(name: str) -> str:
+    """Return a row's name of the library's quantities with each ion's charge raised."""
+    return _BRACKETED.sub(lambda found: f"({ion_label(found[1])})", name)
 
 
 def _shown_unit(key: str) -> tuple[str, float]:

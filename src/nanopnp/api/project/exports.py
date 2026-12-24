@@ -43,6 +43,7 @@ from nanopnp.plot.data import (
     field_arrows,
     field_streamlines,
     fluid_outline_nm,
+    in_window,
     pore_window,
     section_heights_nm,
     section_words,
@@ -599,13 +600,14 @@ def _map(owner: ProjectResults, results: ResultsFile, group: MapGroup, point: in
                 shown = found.difference * factor
                 label = _axis_label(f"{name}, second less first", unit)
             side = MapSide(shown, grid_nm=(found.r_nm, found.z_nm), **_layers(first, group, window))
+            near = in_window(shown, found.r_nm, found.z_nm, window)
             return _Map(
                 arrays,
                 ((side,),),
                 (),
                 label,
                 _palette(group, True),
-                _ends(shown, group, 100.0 if view == "relative" else factor, True),
+                _ends(near, group, 100.0 if view == "relative" else factor, True),
                 window,
                 runs,
             )

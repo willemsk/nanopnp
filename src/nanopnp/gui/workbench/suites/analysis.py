@@ -44,6 +44,7 @@ from nanopnp.gui.web.analysis import (
     probe_quantities,
     quantities_of,
     recorded_name,
+    row_name,
     section_chart,
     section_current_chart,
     stacked,
@@ -1576,7 +1577,7 @@ class AnalysisSide:
                 topics=SCENE_TOPICS,
             )
         rows = [
-            (row["quantity"], row["value"], row["unit"])
+            (row_name(row["quantity"]), row["value"], row["unit"])
             for key in results.quantities
             if key in record.quantities
             for row in qoi_rows({key: record.quantities[key]})
@@ -2696,7 +2697,7 @@ class AnalysisSide:
         rows = [
             TableRow(
                 id=row["quantity"],
-                label=row["quantity"],
+                label=row_name(row["quantity"]),
                 lines=[typeset(f"{row['value']} {row['unit']}".strip())],
             )
             for row in model.quantity_rows(run)

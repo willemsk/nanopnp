@@ -6,13 +6,15 @@ import csv
 import json
 import struct
 from pathlib import Path
+from typing import cast
 
 import numpy as np
 import pytest
 
-from nanopnp.api.project import Project
+from nanopnp.api.project import Project, exports
 from nanopnp.api.results import RunData
 from nanopnp.core.hashing import canonical
+from nanopnp.core.quantities import DISPLAY
 from nanopnp.io.results import (
     Column,
     ComparisonNode,
@@ -29,7 +31,9 @@ from nanopnp.io.results import (
     SetNode,
     SweepNode,
 )
-from nanopnp.plot.data import cut_samples, section_heights_nm
+from nanopnp.plot.data import cut_samples, pore_window, section_heights_nm
+from nanopnp.plot.groups import map_figure
+from nanopnp.post.fields import fluid_box_nm
 from nanopnp.post.sections import section_values
 from nanopnp.sweep.collect import DATASET_FILENAME, read_members
 from nanopnp.sweep.run import MEMBERS_DIRNAME, MemberResult
@@ -223,6 +227,43 @@ def test_ver114_i_a_maps_vtu_reads_back_its_runs_nodes_cells_and_values(
     header, arrays = _npz(grouped.results.export_data("map", tmp_path / "map.npz"))
     np.testing.assert_array_equal(arrays["values"], values)
     assert header["units"] == "SI"
+
+
+@pytest.mark.parametrize("view", ["difference", "relative"])
+def test_ver125_d_a_saved_difference_holds_the_fluids_overlap_in_the_close_ups_colours(
+    grouped: Project,
+    tmp_path: Path,
+    solved: _Solved,
+    monkeypatch: pytest.MonkeyPatch,
+    view: str,
+) -> None:
+    # Cut to the close-up, the data lack the reservoirs the map draws; coloured by every cell,
+    # the saved figure and the map show one difference in two colours.
+    first, second = (grouped.results.fields(run) for run in (solved.first, solved.second))
+    low_r, high_r, low_z, high_z = fluid_box_nm(first, second)
+    _, arrays = _npz(grouped.results.export_data(f"pair-{view}", tmp_path / f"pair-{view}.npz"))
+    r, z = arrays["r_nm"], arrays["z_nm"]
+    window = pore_window(first, second)
+    assert high_r > window[1] and low_z < window[2] and high_z > window[3]
+    half_r, half_z = 0.5 * (r[1] - r[0]), 0.5 * (z[1] - z[0])
+    assert [r[0] - half_r, r[-1] + half_r] == pytest.approx([low_r, high_r], abs=1e-9)
+    assert [z[0] - half_z, z[-1] + half_z] == pytest.approx([low_z, high_z], abs=1e-9)
+    spacing = np.sqrt((window[1] - window[0]) * (window[3] - window[2]) / 250_000)
+    assert 2.0 * half_r == pytest.approx(spacing, rel=2.0 / len(r))
+    limits: list[tuple[float, float]] = []
+
+    def drawn(*args: object, **given: object) -> object:
+        limits.append(cast("tuple[float, float]", given["limits"]))
+        return map_figure(*args, **given)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(exports, "map_figure", drawn)
+    grouped.results.export_figure(f"pair-{view}", tmp_path / f"pair-{view}.png")
+    factor = DISPLAY["potential"].per_SI
+    shown = arrays["relative"] * 100.0 if view == "relative" else arrays["difference"] * factor
+    grid_r, grid_z = np.meshgrid(r, z)
+    near = shown[(grid_r < window[1]) & (grid_z > window[2]) & (grid_z < window[3])]
+    reach = float(np.percentile(np.abs(near[np.isfinite(near)]), 99.0))
+    assert limits == [pytest.approx((-reach, reach), rel=1e-12)]
 
 
 def _png_width(path: Path) -> int:

@@ -64,6 +64,7 @@ from nanopnp.plot.data import (
     difference_grid,
     field_arrows,
     field_streamlines,
+    in_window,
     map_scale,
     pore_window,
     qoi_rows,
@@ -75,6 +76,7 @@ from nanopnp.post.fields import (
     field_difference,
     field_difference_at,
     field_values,
+    fluid_box_nm,
     quantity_name,
 )
 from nanopnp.post.sections import section_values
@@ -370,14 +372,24 @@ def test_ver112_f_the_quantities_table_is_the_shown_runs_record_in_the_files_ord
     assert record is not None and order[-2] == "bias_V"
     table = bench.side.quantities(bench.context())
     assert isinstance(table, dict)
-    expected = [
-        [row["quantity"], row["value"], row["unit"]]
+    named = [
+        row["quantity"]
         for key in order
         if key in record.quantities
         for row in qoi_rows({key: record.quantities[key]})
     ]
-    assert table["rows"] == expected
+    expected = [
+        [row["value"], row["unit"]]
+        for key in order
+        if key in record.quantities
+        for row in qoi_rows({key: record.quantities[key]})
+    ]
+    assert [row[1:] for row in table["rows"]] == expected
     assert table["rows"][0][0] == "current"
+    # The library keeps the record's key; the table raises the ion's charge in it.
+    assert "currents (Na+)" in named and "currents (Cl-)" in named
+    raised = {"currents (Na+)": "currents (Na⁺)", "currents (Cl-)": "currents (Cl⁻)"}
+    assert [row[0] for row in table["rows"]] == [raised.get(name, name) for name in named]
 
 
 def test_ver112_k_a_probes_row_holds_the_located_read_and_moves_with_its_probe(
@@ -754,9 +766,42 @@ def test_ver112_f_a_difference_is_the_librarys_field_difference_with_its_outline
     assert layers["field"]["kind"] == "grid" and layers["outline"]["shown"]
     r_edges = np.asarray(drawn.arrays["field.r"], dtype=np.float64)
     assert np.allclose(0.5 * (r_edges[:-1] + r_edges[1:]), found.r_nm, rtol=1e-6)
-    # Framed from r = 0, the plot reaches past the close-up: the grid runs on to the fluid's end.
-    assert box[1] > drawn.head["window_nm"][1]
     assert r_edges[-1] == pytest.approx(box[1], rel=1e-6)
+
+
+@pytest.mark.parametrize("view", ["difference", "relative"])
+def test_ver125_d_a_difference_is_drawn_over_the_fluids_overlap_in_the_close_ups_colours(
+    bench: Bench, view: str
+) -> None:
+    # Cut to the close-up, the map stops above and below the pore; coloured by every cell, the
+    # reservoirs move the ends that the pore is read by.
+    first, second = _compared(bench, view)
+    drawn = bench.side.map(bench.context(), "tube-bias")
+    low_r, high_r, low_z, high_z = fluid_box_nm(first, second)
+    window = drawn.head["window_nm"]
+    assert high_r > window[1] and low_z < window[2] and high_z > window[3]
+    r_edges, z_edges = (
+        np.asarray(drawn.arrays[f"field.{axis}"], dtype=np.float64) for axis in "rz"
+    )
+    assert [r_edges[0], r_edges[-1]] == pytest.approx([low_r, high_r], rel=1e-6, abs=1e-6)
+    assert [z_edges[0], z_edges[-1]] == pytest.approx([low_z, high_z], rel=1e-6)
+    spacing = np.sqrt((window[1] - window[0]) * (window[3] - window[2]) / MAP_CELLS)
+    for edges in (r_edges, z_edges):
+        assert np.diff(edges).mean() == pytest.approx(spacing, rel=2.0 / len(edges))
+    r, z = (0.5 * (edges[:-1] + edges[1:]) for edges in (r_edges, z_edges))
+    grid_r, grid_z = np.meshgrid(r, z)
+    values = np.asarray(drawn.arrays["field.values"], dtype=np.float64)
+    near = values[(grid_r < window[1]) & (grid_z > window[2]) & (grid_z < window[3])]
+    near, whole = (each[np.isfinite(each)] for each in (near, values))
+    if view == "relative" or near.min() < 0.0 < near.max():
+        reach = float(np.percentile(np.abs(near), 99.0))
+        ends = (-reach, reach)
+    else:
+        ends = (float(near.min()), float(near.max()))
+    bar = drawn.head["bars"]["field"]
+    assert (bar["low"], bar["high"]) == pytest.approx(ends, rel=1e-6)
+    beyond = [bool((whole < bar["low"]).any()), bool((whole > bar["high"]).any())]
+    assert list(bar["clipped_ends"]) == beyond and any(beyond)
 
 
 def _marked(
@@ -1482,7 +1527,8 @@ def test_ver114_k_a_relative_difference_is_the_librarys_in_percent_on_its_floor(
     assert np.array_equal(
         np.asarray(drawn.arrays["field.values"]), shown.astype(np.float32), equal_nan=True
     )
-    reach = float(np.percentile(np.abs(shown[np.isfinite(shown)]), 99.0))
+    near = in_window(shown, found.r_nm, found.z_nm, drawn.head["window_nm"])
+    reach = float(np.percentile(np.abs(near[np.isfinite(near)]), 99.0))
     bar = drawn.head["bars"]["field"]
     assert (bar["low"], bar["high"], bar["unit"]) == (-reach, reach, "%")
     factor = scenes.display_of("potential")[1]
