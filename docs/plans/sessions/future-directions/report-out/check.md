@@ -911,3 +911,48 @@ the one the whole deck is built from.
 
 **Not checked:** unchanged text; any slide in a browser by a checker; the K4 counts beyond the
 writer's own generator.
+
+## Stage 2: the one check of the built deck, at `0f13eed`
+
+The builder handed back all 70 slides on `claude/report-out-figures` at `0f13eed`, built from
+the storyboard at `a16fd8f`. Its own checks: 249 comparisons with none failed, no finding in the
+browser test at 1280 by 720 and 1920 by 1080 px, seven planted faults caught, and a rebuild from
+a fresh clone that reproduced every file byte for byte. The parent session drew every slide: no
+console error and no request outside the folder.
+
+Under [ruling-14.md](ruling-14.md) one independent viewer (Opus 5.6 at high effort, on 24
+December 2026) then went through the whole deck in order, looked at every slide, operated
+controls on six slides and played all five animations.
+
+**The deck holds as a complete and coherent whole.**
+
+- **Facts:** no wrong number or verdict word on 70 slides. All 691 sentences of text and notes
+  equal the storyboard's. Each registered verdict stands word for word in the notes of its
+  conclusion slide and again in the closing. Slide 4-04 reads *Result: not yet checked*, and no
+  slide gives a result of Spike 4.
+- **Screen:** nothing clipped, overlapping, empty or too small, and every slide fits.
+
+**Repaired after it** (five points; the parent session confirms each on the next commit):
+
+| Slide | What the viewer found | Who repairs |
+|---|---|---|
+| 5b-07 | The opening view shows the first run, whose medians give the diagonal law 38 % of the extra time; the words say two thirds, which is the second timing's, and "withdrawn" shows only after a switch | Writer and builder |
+| 5b-07, 5a-05, 5c-10 | The consistent model's step costs 3.2 to 6.3, 1.70 to 1.96 and 2.70 times v1's on three slides, and none says that these are separate timings | Writer, one sentence of notes |
+| 3-05 | Three settings draw an axis with "0" as its only number | Builder |
+| 5c-06 | The guesses run on past the gate, where the entry ends them there | Builder |
+| 4-02 | The two force fields' tags read as captions of the two concentrations | Builder |
+
+**Left for the author's eye,** not repaired:
+
+- The animations of 2b-01 and 2b-04 open on an empty first frame, at zero wall charge, under a
+  title that says the ions spill out. The conventions ask for the first frame.
+- Some conclusions lean on the notes for the step that makes them follow: 3-08's limit to weak
+  charge and low voltage, the third test of 5a-02, the cost on 1-06, the three ranking scores of
+  2b-11, and C-04's link from Spike 4 to the friction of Spike 5b.
+- Spike 5c's Part II reads as both yes and no between 5c-06 and 5c-08, because only the notes of
+  5c-05 say that the sixth test used reactions far faster than published.
+- 3-06 says the estimate "matches" where, at a ratio of 0.1, it lies 10 to 20 % under a drop of
+  about 0.05 %, inside the mark.
+
+**Not checked:** the storyboard against the spikes' reports again; every combination of
+controls; other window sizes and browsers; a screen reader.
