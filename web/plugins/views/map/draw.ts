@@ -10,11 +10,8 @@ import vtkLookupTable from "@kitware/vtk.js/Common/Core/LookupTable";
 import vtkPolyData from "@kitware/vtk.js/Common/DataModel/PolyData";
 import vtkActor from "@kitware/vtk.js/Rendering/Core/Actor";
 import vtkMapper from "@kitware/vtk.js/Rendering/Core/Mapper";
-import vtkRenderer from "@kitware/vtk.js/Rendering/Core/Renderer";
-import vtkRenderWindow from "@kitware/vtk.js/Rendering/Core/RenderWindow";
 import vtkTexture from "@kitware/vtk.js/Rendering/Core/Texture";
-import vtkOpenGLRenderWindow from "@kitware/vtk.js/Rendering/OpenGL/RenderWindow";
-import { type Deletable, drop, same } from "../objects";
+import { type Asked, type Deletable, type Stage, Staged, same } from "../stage";
 import { barOf, type Layer, type MapScene } from "./scene";
 
 /** An RGB colour, each channel in [0, 1]. */
@@ -233,14 +230,8 @@ export function isolines(
   return out.slice(0, used);
 }
 
-/** The drawing of one map: its canvas, held for the view's life, and the actors of its scene. */
-export class Drawing {
-  readonly window = vtkRenderWindow.newInstance();
-  readonly renderer = vtkRenderer.newInstance();
-  readonly gl = vtkOpenGLRenderWindow.newInstance();
-  readonly canvas: HTMLCanvasElement;
-  frames = 0;
-  contextLost = 0;
+/** The drawing of one map: the actors of its scene on a canvas, or what it holds of them while it rests. */
+export class Drawing extends Staged {
   /** How long the last full drawing's frame took, from its start to the next frame, in ms. */
   frameMs = 0;
   /** The frames a gesture showed by moving the last drawing, not drawing again. */
@@ -249,26 +240,29 @@ export class Drawing {
   kept: string[] = [];
   private drawn: Kept[] = [];
   private scene: MapScene | null = null;
-  private size: [number, number] = [0, 0];
+  private styled: Look | null = null;
+  private shownBy: (id: string) => boolean = () => true;
+  /** The layers shown or hidden since the scene was given. */
+  private readonly turned = new Map<string, boolean>();
   private pointed: Camera | null = null;
   private drawnWith: Camera | null = null;
 
-  constructor(container: HTMLElement) {
-    this.window.addRenderer(this.renderer);
-    this.window.addView(this.gl);
-    this.gl.setContainer(container);
-    const canvas = this.gl.getCanvas();
-    if (canvas === null) throw new Error("vtk.js made no canvas for the map.");
-    this.canvas = canvas;
-    canvas.style.width = "100%";
-    canvas.style.height = "100%";
-    canvas.style.display = "block";
-    canvas.addEventListener("webglcontextlost", () => {
-      this.contextLost += 1;
-    });
-    const camera = this.renderer.getActiveCamera();
-    camera.setParallelProjection(true);
-    camera.setViewUp(0, 1, 0);
+  constructor(container: HTMLElement, asked: Asked) {
+    super(container, asked);
+    this.camera.setParallelProjection(true);
+    this.camera.setViewUp(0, 1, 0);
+  }
+
+  protected build(): void {
+    if (this.styled === null) return;
+    this.lay();
+    this.restyle(this.styled);
+  }
+
+  protected clear(): void {
+    for (const each of this.drawn) this.stage?.drop(each.actors, madeOf(each));
+    this.drawn = [];
+    this.drawnWith = null;
   }
 
   /**
@@ -276,12 +270,22 @@ export class Drawing {
    * drawn already keeps its objects; the objects of every other are deleted.
    */
   setScene(scene: MapScene, look: Look, shown: (id: string) => boolean): void {
+    this.scene = scene;
+    this.shownBy = shown;
+    this.turned.clear();
+    this.lay();
+    this.restyle(look);
+  }
+
+  // Lay the scene held on the stage; nothing while the drawing rests.
+  private lay(): void {
+    const { scene, stage } = this;
+    if (scene === null || stage === null) return;
     const before = this.drawn;
     this.drawn = [];
     this.kept = [];
-    this.scene = scene;
     // Taken out and put back in the scene's order: a contour is blended over what is drawn before it.
-    for (const each of before) for (const actor of each.actors) this.renderer.removeActor(actor);
+    for (const each of before) for (const actor of each.actors) stage.renderer.removeActor(actor);
     try {
       scene.head.layers.forEach((layer, index) => {
         const z = (index + 1) * STEP_Z;
@@ -297,20 +301,19 @@ export class Drawing {
           this.kept.push(layer.id);
         } else {
           const arrays: Taken[] = [];
-          const made = this.layer(scene, reading(scene, arrays), layer, z);
+          const made = layerOf(scene, reading(scene, arrays), layer, z, stage);
           if (made === null) return;
           each = { ...made, signature, arrays };
         }
         this.drawn.push(each);
         for (const actor of each.actors) {
-          actor.setVisibility(shown(layer.id));
-          this.renderer.addActor(actor);
+          actor.setVisibility(this.turned.get(layer.id) ?? this.shownBy(layer.id));
+          stage.renderer.addActor(actor);
         }
       });
     } finally {
-      for (const each of before) drop(this.gl, this.renderer, each.actors, madeOf(each));
+      for (const each of before) stage.drop(each.actors, madeOf(each));
     }
-    this.restyle(look);
   }
 
   /** How many objects of vtk.js the layers are drawn by. */
@@ -323,8 +326,10 @@ export class Drawing {
    * A table or cells coloured by the same already are left, so that their buffers are not made again.
    */
   restyle(look: Look): void {
+    this.styled = look;
+    if (this.stage === null) return;
     const [r, g, b] = look.background;
-    this.renderer.setBackground(r, g, b, 1);
+    this.stage.renderer.setBackground(r, g, b, 1);
     const scene = this.scene;
     if (scene === null) return;
     for (const each of this.drawn) {
@@ -388,23 +393,15 @@ export class Drawing {
 
   /** Show or hide a layer. */
   show(id: string, shown: boolean): void {
+    this.turned.set(id, shown);
     for (const actor of this.drawn.find((each) => each.id === id)?.actors ?? []) actor.setVisibility(shown);
-  }
-
-  /** The canvas's size in CSS pixels; the camera keeps its scale. */
-  resize(width: number, height: number): void {
-    this.size = [width, height];
-    this.gl.setSize(
-      Math.max(1, Math.floor(width * devicePixelRatio)),
-      Math.max(1, Math.floor(height * devicePixelRatio)),
-    );
   }
 
   /** Point the camera: `centre` at the canvas's centre, `scale` CSS pixels per nm. */
   look(camera: Camera): void {
     this.pointed = camera;
     const [r, z] = camera.centre;
-    const view = this.renderer.getActiveCamera();
+    const view = this.camera;
     view.setFocalPoint(r, z, 0);
     view.setPosition(r, z, CAMERA_Z);
     view.setViewUp(0, 1, 0);
@@ -412,25 +409,16 @@ export class Drawing {
     view.setClippingRange(1, 2 * CAMERA_Z);
   }
 
-  /** Draw; nothing where the canvas has no area. */
+  /** Draw, and time the frame; nothing where the canvas has no area or the drawing rests. */
   render(): boolean {
-    if (this.size[0] <= 0 || this.size[1] <= 0) return false;
     const began = performance.now();
-    this.canvas.style.transform = "";
-    this.window.render();
+    if (this.canvas !== null) this.canvas.style.transform = "";
+    if (!super.render()) return false;
     this.drawnWith = this.pointed;
-    this.frames += 1;
     requestAnimationFrame(() => {
       this.frameMs = performance.now() - began;
     });
     return true;
-  }
-
-  /** The cells a side of a texture holds on this card. */
-  private largest(): number {
-    const gl = this.gl.get3DContext();
-    // A context the browser took says nothing; WebGL 2 promises this many.
-    return (gl?.getParameter(gl.MAX_TEXTURE_SIZE) as number | null | undefined) || 2048;
   }
 
   /** Whether a full drawing takes longer than a gesture's frame may: a gesture then moves the last one. */
@@ -443,13 +431,13 @@ export class Drawing {
    * false where nothing is drawn yet. The page's compositor moves it in a fraction of a frame.
    */
   shift(camera: Camera): boolean {
-    const from = this.drawnWith;
-    if (from === null || this.size[0] <= 0) return false;
+    const { drawnWith: from, canvas } = this;
+    if (from === null || canvas === null || this.size[0] <= 0) return false;
     const k = camera.scale / from.scale;
     const dx = (from.centre[0] - camera.centre[0]) * camera.scale;
     const dy = (camera.centre[1] - from.centre[1]) * camera.scale;
-    this.canvas.style.transformOrigin = "50% 50%";
-    this.canvas.style.transform = `translate(${dx}px, ${dy}px) scale(${k})`;
+    canvas.style.transformOrigin = "50% 50%";
+    canvas.style.transform = `translate(${dx}px, ${dy}px) scale(${k})`;
     this.shifted += 1;
     return true;
   }
@@ -482,27 +470,6 @@ export class Drawing {
     return found;
   }
 
-  /** Draw now and read the canvas in the same task, before the browser clears it; null where it has no area. */
-  read(): string | null {
-    return this.render() ? this.canvas.toDataURL("image/png") : null;
-  }
-
-  /**
-   * Draw once at `scale` times the canvas's CSS size and return the picture as a PNG's data address, the canvas
-   * given back its size after.
-   */
-  async capture(scale: number): Promise<string> {
-    const [width, height] = this.size;
-    this.gl.setSize(Math.max(1, Math.round(width * scale)), Math.max(1, Math.round(height * scale)));
-    try {
-      const [image] = this.window.captureImages("image/png");
-      if (image === undefined) throw new Error("The map's canvas gave no picture.");
-      return await image;
-    } finally {
-      this.resize(width, height);
-    }
-  }
-
   /** The number of cells a band outlines, each drawn edged over the wash. */
   outlined(): number {
     const scene = this.scene;
@@ -525,140 +492,131 @@ export class Drawing {
       .filter((each) => cells.has(each.id) && each.actors[0]?.getProperty().getEdgeVisibility())
       .map((each) => each.id);
   }
+}
 
-  dispose(): void {
-    for (const each of this.drawn) drop(this.gl, this.renderer, each.actors, madeOf(each));
-    this.drawn = [];
-    this.gl.setContainer(null);
-    this.window.delete();
-    this.renderer.delete();
-    this.gl.delete();
-  }
-
-  // The arrays a layer is built from are read through `from`, so that the next scene is held to them; what `restyle`
-  // reads anew at every scene is not.
-  private layer(scene: MapScene, from: Reader, layer: Layer, z: number): Drawn | null {
-    switch (layer.kind) {
-      case "surface": {
-        const points = from.points(layer.points);
-        const triangles = from.triangles(layer.triangles);
-        const values = from.values(layer.values);
-        const data = vtkPolyData.newInstance();
-        data.getPoints().setData(lifted(points, z), 3);
-        data.setPolys(cellArray(triangles, 3));
-        data.getPointData().setScalars(scalars(values));
-        const { mapper, table } = coloured(data, scene, layer.bar);
-        mapper.setInterpolateScalarsBeforeMapping(true);
-        const surface = actorOf(mapper);
-        const lines = isolines(points, triangles, values, layer.contours.levels);
-        const contour = linesActor(lifted(lines, z + STEP_Z / 2), lineCells(lines.length / 2, true));
-        contour.getProperty().setOpacity(CONTOUR_OPACITY);
-        return { id: layer.id, actors: [surface, contour], bar: layer.bar, table, values, mapper };
-      }
-      case "cells": {
-        const points = from.points(layer.points);
-        const data = vtkPolyData.newInstance();
-        data.getPoints().setData(lifted(points, z), 3);
-        data.setPolys(cellArray(from.triangles(layer.triangles), 3));
-        const values = from.values(layer.values);
-        let mapper: vtkMapper;
-        let table: vtkLookupTable | null = null;
-        const category = !(layer.bar && barOf(scene, layer));
-        const direct = category || Boolean(layer.focus) || Boolean(layer.outlined);
-        let mapped: vtkMapper | undefined;
-        if (layer.bar && !direct) {
-          data.getCellData().setScalars(scalars(values));
-          ({ mapper, table } = coloured(data, scene, layer.bar));
-          mapped = mapper;
-        } else {
-          // The cells' colours are set by `restyle`, which follows the theme.
-          mapper = vtkMapper.newInstance();
-          mapper.setInputData(data);
-          mapper.setColorModeToDirectScalars();
-        }
-        mapper.setScalarModeToUseCellData();
-        const actor = actorOf(mapper);
-        // A band's own outline stands in place of every cell's edges; the scene may hide the edges (`edges` false).
-        actor.getProperty().setEdgeVisibility(!layer.outlined && layer.edges !== false);
-        const actors = [actor];
-        if (layer.outlined) {
-          // A band's cells alone are edged, over the wash, as the classic view strokes the band.
-          const all = from.triangles(layer.triangles);
-          const band = from.indices(layer.outlined);
-          const corners = new Uint32Array(3 * band.length);
-          let used = 0;
-          for (let k = 0; k < band.length; k += 1) {
-            const at = 3 * band[k];
-            if (at >= all.length) continue;
-            corners[used] = all[at];
-            corners[used + 1] = all[at + 1];
-            corners[used + 2] = all[at + 2];
-            used += 3;
-          }
-          const edged = vtkPolyData.newInstance();
-          edged.getPoints().setData(lifted(points, z + STEP_Z / 2), 3);
-          edged.setPolys(cellArray(corners.subarray(0, used), 3));
-          const edges = vtkMapper.newInstance();
-          edges.setInputData(edged);
-          edges.setScalarVisibility(false);
-          const outline = actorOf(edges);
-          outline.getProperty().setRepresentationToWireframe();
-          actors.push(outline);
-        }
-        return {
-          id: layer.id,
-          actors,
-          bar: layer.bar ?? null,
-          table,
-          ...(category ? {} : { values }),
-          ...(mapped ? { mapper: mapped } : {}),
-          ...(direct ? { direct: data } : {}),
-        };
-      }
-      case "grid": {
-        const r = from.values(layer.r);
-        const zs = from.values(layer.z);
-        const values = from.values(layer.values);
-        const nr = r.length - 1;
-        const nz = zs.length - 1;
-        if (nr < 1 || nz < 1 || values.length !== nr * nz) {
-          throw new Error(`The map's grid ${layer.id} holds ${values.length} values for ${nr} by ${nz} quads.`);
-        }
-        const tiles: Tile[] = [];
-        const most = this.largest();
-        for (let j = 0; j < nz; j += most) {
-          for (let i = 0; i < nr; i += most) {
-            const across = Math.min(most, nr - i);
-            const up = Math.min(most, nz - j);
-            tiles.push({ ...tileOf([r[i], r[i + across]], [zs[j], zs[j + up]], z), i, j, across, up });
-          }
-        }
-        return { id: layer.id, actors: tiles.map((tile) => tile.actor), bar: layer.bar, table: null, values, tiles };
-      }
-      case "lines": {
-        const points = from.points(layer.points);
-        const actor = linesActor(lifted(points, z), lineCells(points.length / 2, layer.segments));
-        return { id: layer.id, actors: [actor], bar: null, table: null };
-      }
-      case "regions": {
-        const actors = layer.rings.map((ring) => {
-          const points = from.points(ring);
-          return linesActor(lifted(points, z), lineCells(points.length / 2, false, true));
-        });
-        if (!(layer.fill && layer.points && layer.triangles)) return { id: layer.id, actors, bar: null, table: null };
-        const data = vtkPolyData.newInstance();
-        data.getPoints().setData(lifted(from.points(layer.points), z - STEP_Z / 2), 3);
-        data.setPolys(cellArray(from.triangles(layer.triangles), 3));
-        const mapper = vtkMapper.newInstance();
-        mapper.setInputData(data);
-        mapper.setScalarVisibility(false);
-        const fill = actorOf(mapper);
-        return { id: layer.id, actors: [fill, ...actors], bar: null, table: null, fill };
-      }
-      default:
-        // Points and labels are the furniture's.
-        return null;
+// The arrays a layer is built from are read through `from`, so that the next scene is held to them; what `restyle`
+// reads anew at every scene is not.
+function layerOf(scene: MapScene, from: Reader, layer: Layer, z: number, stage: Stage): Drawn | null {
+  switch (layer.kind) {
+    case "surface": {
+      const points = from.points(layer.points);
+      const triangles = from.triangles(layer.triangles);
+      const values = from.values(layer.values);
+      const data = vtkPolyData.newInstance();
+      data.getPoints().setData(lifted(points, z), 3);
+      data.setPolys(cellArray(triangles, 3));
+      data.getPointData().setScalars(scalars(values));
+      const { mapper, table } = coloured(data, scene, layer.bar);
+      mapper.setInterpolateScalarsBeforeMapping(true);
+      const surface = actorOf(mapper);
+      const lines = isolines(points, triangles, values, layer.contours.levels);
+      const contour = linesActor(lifted(lines, z + STEP_Z / 2), lineCells(lines.length / 2, true));
+      contour.getProperty().setOpacity(CONTOUR_OPACITY);
+      return { id: layer.id, actors: [surface, contour], bar: layer.bar, table, values, mapper };
     }
+    case "cells": {
+      const points = from.points(layer.points);
+      const data = vtkPolyData.newInstance();
+      data.getPoints().setData(lifted(points, z), 3);
+      data.setPolys(cellArray(from.triangles(layer.triangles), 3));
+      const values = from.values(layer.values);
+      let mapper: vtkMapper;
+      let table: vtkLookupTable | null = null;
+      const category = !(layer.bar && barOf(scene, layer));
+      const direct = category || Boolean(layer.focus) || Boolean(layer.outlined);
+      let mapped: vtkMapper | undefined;
+      if (layer.bar && !direct) {
+        data.getCellData().setScalars(scalars(values));
+        ({ mapper, table } = coloured(data, scene, layer.bar));
+        mapped = mapper;
+      } else {
+        // The cells' colours are set by `restyle`, which follows the theme.
+        mapper = vtkMapper.newInstance();
+        mapper.setInputData(data);
+        mapper.setColorModeToDirectScalars();
+      }
+      mapper.setScalarModeToUseCellData();
+      const actor = actorOf(mapper);
+      // A band's own outline stands in place of every cell's edges; the scene may hide the edges (`edges` false).
+      actor.getProperty().setEdgeVisibility(!layer.outlined && layer.edges !== false);
+      const actors = [actor];
+      if (layer.outlined) {
+        // A band's cells alone are edged, over the wash, as the classic view strokes the band.
+        const all = from.triangles(layer.triangles);
+        const band = from.indices(layer.outlined);
+        const corners = new Uint32Array(3 * band.length);
+        let used = 0;
+        for (let k = 0; k < band.length; k += 1) {
+          const at = 3 * band[k];
+          if (at >= all.length) continue;
+          corners[used] = all[at];
+          corners[used + 1] = all[at + 1];
+          corners[used + 2] = all[at + 2];
+          used += 3;
+        }
+        const edged = vtkPolyData.newInstance();
+        edged.getPoints().setData(lifted(points, z + STEP_Z / 2), 3);
+        edged.setPolys(cellArray(corners.subarray(0, used), 3));
+        const edges = vtkMapper.newInstance();
+        edges.setInputData(edged);
+        edges.setScalarVisibility(false);
+        const outline = actorOf(edges);
+        outline.getProperty().setRepresentationToWireframe();
+        actors.push(outline);
+      }
+      return {
+        id: layer.id,
+        actors,
+        bar: layer.bar ?? null,
+        table,
+        ...(category ? {} : { values }),
+        ...(mapped ? { mapper: mapped } : {}),
+        ...(direct ? { direct: data } : {}),
+      };
+    }
+    case "grid": {
+      const r = from.values(layer.r);
+      const zs = from.values(layer.z);
+      const values = from.values(layer.values);
+      const nr = r.length - 1;
+      const nz = zs.length - 1;
+      if (nr < 1 || nz < 1 || values.length !== nr * nz) {
+        throw new Error(`The map's grid ${layer.id} holds ${values.length} values for ${nr} by ${nz} quads.`);
+      }
+      const tiles: Tile[] = [];
+      const most = stage.largest();
+      for (let j = 0; j < nz; j += most) {
+        for (let i = 0; i < nr; i += most) {
+          const across = Math.min(most, nr - i);
+          const up = Math.min(most, nz - j);
+          tiles.push({ ...tileOf([r[i], r[i + across]], [zs[j], zs[j + up]], z), i, j, across, up });
+        }
+      }
+      return { id: layer.id, actors: tiles.map((tile) => tile.actor), bar: layer.bar, table: null, values, tiles };
+    }
+    case "lines": {
+      const points = from.points(layer.points);
+      const actor = linesActor(lifted(points, z), lineCells(points.length / 2, layer.segments));
+      return { id: layer.id, actors: [actor], bar: null, table: null };
+    }
+    case "regions": {
+      const actors = layer.rings.map((ring) => {
+        const points = from.points(ring);
+        return linesActor(lifted(points, z), lineCells(points.length / 2, false, true));
+      });
+      if (!(layer.fill && layer.points && layer.triangles)) return { id: layer.id, actors, bar: null, table: null };
+      const data = vtkPolyData.newInstance();
+      data.getPoints().setData(lifted(from.points(layer.points), z - STEP_Z / 2), 3);
+      data.setPolys(cellArray(from.triangles(layer.triangles), 3));
+      const mapper = vtkMapper.newInstance();
+      mapper.setInputData(data);
+      mapper.setScalarVisibility(false);
+      const fill = actorOf(mapper);
+      return { id: layer.id, actors: [fill, ...actors], bar: null, table: null, fill };
+    }
+    default:
+      // Points and labels are the furniture's.
+      return null;
   }
 }
 

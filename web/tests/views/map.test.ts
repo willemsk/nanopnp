@@ -13,7 +13,9 @@ import { type Mounted, mountView } from "../mount";
 import {
   all,
   answering,
+  contextOf,
   eventually,
+  inked,
   makes,
   one,
   pixels,
@@ -22,6 +24,7 @@ import {
   shot,
   still,
   TOPIC,
+  takeContext,
   tool,
 } from "./helpers";
 
@@ -450,6 +453,76 @@ for (const [cut, largest] of [
     expect(measured(view, "objects")).toBe(4 * rectangles);
   });
 }
+
+// -- VER-124 (i), (j): the graphics memory given up and taken back ------------------------------------------------------
+
+test("test_ver124_j_a_map_whose_context_the_browser_took_is_drawn_again", async () => {
+  const made = makes();
+  const view = await potential();
+  await press(() => tool(view, "zoom-in"));
+  const { camera, triangles } = await settled(view);
+  const ink = await inked(view);
+  expect(ink).toBeGreaterThan(1000);
+  const old = one(view, "canvas");
+  const before = view.drawn();
+  const asked = view.asked.length;
+  takeContext(view);
+  await eventually(() => probe(view).contextLost).toBe(1);
+  await eventually(() => view.drawn()).toBeGreaterThan(before);
+  expect(one(view, "canvas")).not.toBe(old);
+  expect(all(view, "canvas")).toHaveLength(1);
+  expect(contextOf(view).isContextLost()).toBe(false);
+  expect(probe(view).camera).toEqual(camera);
+  expect(probe(view).triangles).toBe(triangles);
+  expect(await inked(view)).toBe(ink);
+  expect(view.asked).toHaveLength(asked);
+  expect(made.all.filter((each) => !each.isDeleted())).toHaveLength(measured(view, "objects"));
+});
+
+test("test_ver124_i_a_map_that_rests_draws_nothing_and_wakes_to_the_newest_scene_theme_and_camera", async () => {
+  await scheme("light");
+  const { head } = answers["gallery/field?quantity=potential"] as Arrays;
+  head.topics = [TOPIC];
+  const made = makes();
+  const view = await potential();
+  await press(() => tool(view, "zoom-in"));
+  const { camera } = await settled(view);
+  const context = contextOf(view);
+  view.handle.rest?.();
+  expect(context.isContextLost()).toBe(true);
+  expect(all(view, "canvas")).toHaveLength(0);
+  expect(made.all.filter((each) => !each.isDeleted())).toEqual([]);
+
+  // A scene of one layer less, the theme and a layer hidden arrive while it rests: each is held.
+  const { frames: drawn, scene } = probe(view);
+  const { layers } = head as unknown as MapHead;
+  layers.splice(2, 1);
+  view.changed(TOPIC);
+  await eventually(() => probe(view).scene).toBe(scene + 1);
+  await scheme("dark");
+  await eventually(() => probe(view).theme).toBe("dark");
+  await property(view, "layer:outline").set?.(false);
+  await frames(3);
+  expect(probe(view).frames).toBe(drawn);
+  expect(all(view, "canvas")).toHaveLength(0);
+  expect(view.refusal()).toBeNull();
+
+  const asked = view.asked.length;
+  view.handle.wake?.();
+  view.handle.resize?.();
+  await eventually(() => probe(view).frames).toBeGreaterThan(drawn);
+  expect(probe(view).camera).toEqual(camera);
+  expect(probe(view).contextLost).toBe(0);
+  expect(measured(view, "kept")).toEqual([]);
+  const live = made.actors.filter((each) => !each.isDeleted());
+  expect(live.map((each) => each.getVisibility())).toEqual([true, true, false]);
+  const { dark, light } = await shares(view);
+  expect(dark).toBeGreaterThan(20 * Math.max(light, 1));
+  expect(view.asked).toHaveLength(asked);
+  // Woken again, as a view moved or resized is, it makes nothing.
+  view.handle.wake?.();
+  expect(made.all.filter((each) => !each.isDeleted())).toHaveLength(measured(view, "objects"));
+});
 
 // -- (d), (e), (j): the marks moved ---------------------------------------------------------------------------------
 
