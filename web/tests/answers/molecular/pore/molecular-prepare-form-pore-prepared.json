@@ -394,6 +394,321 @@
    "actions": [],
    "folds": false,
    "folded": false
+  },
+  {
+   "title": "Record",
+   "notes": [],
+   "fields": [],
+   "tables": [
+    {
+     "id": "record-structure",
+     "title": null,
+     "columns": ["Figure"],
+     "rows": [
+      {
+       "id": "0",
+       "label": "Built",
+       "lines": ["2026-12-24 13:23:31 UTC"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "1",
+       "label": "Stored as",
+       "lines": ["7bf4b89335b7"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {"id": "2", "label": "atoms", "lines": ["2964"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {"id": "3", "label": "axis, checked", "lines": ["yes"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {
+       "id": "4",
+       "label": "axis, file frame, angle",
+       "lines": ["30°"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "5",
+       "label": "axis, file frame, axis",
+       "lines": ["0.001224, −9.382 × 10⁻⁴, 1"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "6",
+       "label": "axis, file frame, centroid",
+       "lines": ["2.419 fm, 0.8125 fm, −2.152 fm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "7",
+       "label": "axis, file frame, foot",
+       "lines": ["2.421 fm, 0.8105 fm, −0.002202 fm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "8",
+       "label": "axis, file frame, n",
+       "lines": ["12"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "9",
+       "label": "axis, file frame, order",
+       "lines": ["0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "10",
+       "label": "axis, file frame, rmsd",
+       "lines": ["26.62 pm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "11",
+       "label": "axis, file frame, spacing error",
+       "lines": ["0.3095°"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "12",
+       "label": "axis, file frame, spacings",
+       "lines": ["30.2°, 30.03°, 30.08°, 30.1°, 29.69°, 29.77°, 30.29°, 30.19°, 29.96°, 30.06°, 29.74°, 29.88°"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "13",
+       "label": "axis, file frame, tilt",
+       "lines": ["0.08834°"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "14",
+       "label": "axis, foot",
+       "lines": ["2.421 fm, 0.8105 fm, −0.002202 fm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {"id": "15", "label": "axis, groups", "lines": ["not set"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {
+       "id": "16",
+       "label": "axis, method",
+       "lines": ["permutation"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {"id": "17", "label": "axis, mode", "lines": ["auto"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {
+       "id": "18",
+       "label": "axis, rotation",
+       "lines": ["−0.195, −0.9808, −6.816 × 10⁻⁴, 0.9808, −0.195, −0.001383, 0.001224, −9.382 × 10⁻⁴, 1"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {"id": "19", "label": "chain key", "lines": ["chainID"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {
+       "id": "20",
+       "label": "chains cyclic order",
+       "lines": ["A, B, C, D, E, F, G, H, I, J, K, L"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "21",
+       "label": "chains file order",
+       "lines": ["A, B, C, D, E, F, G, H, I, J, K, L"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {"id": "22", "label": "common ca", "lines": ["31"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {"id": "23", "label": "drift", "lines": ["0°"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {"id": "24", "label": "fit ca", "lines": ["372"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {
+       "id": "25",
+       "label": "frame check, offset",
+       "lines": ["0.0000000008598 fm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {"id": "26", "label": "frame check, tilt", "lines": ["0°"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {"id": "27", "label": "frames, available", "lines": ["1"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {"id": "28", "label": "frames, indices", "lines": ["0"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {
+       "id": "29",
+       "label": "frames, interval",
+       "lines": ["1 ps"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {"id": "30", "label": "frames, times", "lines": ["0 s"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {
+       "id": "31",
+       "label": "gates, angle, limit",
+       "lines": ["1°"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "32",
+       "label": "gates, angle, measured",
+       "lines": ["0.001354°"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "33",
+       "label": "gates, orientation, limit",
+       "lines": ["10°"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "34",
+       "label": "gates, orientation, measured",
+       "lines": ["0.08834°"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "35",
+       "label": "gates, spacing, limit",
+       "lines": ["7.5°"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "36",
+       "label": "gates, spacing, measured",
+       "lines": ["0.3095°"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {"id": "37", "label": "n", "lines": ["12"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {
+       "id": "38",
+       "label": "orientation rule",
+       "lines": ["x' = Q (x - p): the Cn axis on z through r = 0, signed to the file's +z (trans to cis), with z' = a.x so the file's axial coordinate is kept; the first chain in file order on +x and the others counter-clockwise in the recorded order. geometry.membrane.centre_z_nm is not applied here; stage 5 applies it"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {"id": "39", "label": "point group", "lines": ["C12"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {"id": "40", "label": "selection", "lines": ["protein"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {
+       "id": "41",
+       "label": "source, file",
+       "lines": ["pore-0aa452ac3ccb.pdb"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "42",
+       "label": "source, sha256",
+       "lines": ["3b1e1029b53fc8658e1cc6598f8878fbe816d43d1c5beee4b84815fb169e49e4"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "43",
+       "label": "superposition, reference frame",
+       "lines": ["0"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "44",
+       "label": "superposition, rmsd",
+       "lines": ["0.000000002231 fm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "45",
+       "label": "superposition, weights",
+       "lines": ["unweighted"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {"id": "46", "label": "trajectory", "lines": ["not set"], "fields": [], "pressed": null, "actions": [], "group": null}
+     ],
+     "empty": null,
+     "folds": false,
+     "folded": false
+    }
+   ],
+   "actions": [],
+   "folds": true,
+   "folded": true
   }
  ]
 }

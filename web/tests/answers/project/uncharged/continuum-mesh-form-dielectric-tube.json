@@ -553,6 +553,333 @@
    "actions": [],
    "folds": false,
    "folded": false
+  },
+  {
+   "title": "Record",
+   "notes": [],
+   "fields": [],
+   "tables": [
+    {
+     "id": "record-mesh",
+     "title": null,
+     "columns": ["Figure"],
+     "rows": [
+      {
+       "id": "0",
+       "label": "Built",
+       "lines": ["2026-12-24 13:24:01 UTC"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "1",
+       "label": "Stored as",
+       "lines": ["8c6c0f3b805d"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "2",
+       "label": "boundaries",
+       "lines": ["axis, cis, membrane, wall, trans, membrane_outer, interface"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "3",
+       "label": "content hash",
+       "lines": ["15af513f0697fc33206e001fa94f9ae50cd499cec6e21f55d56681b8bf9d0b7e"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {"id": "4", "label": "edges", "lines": ["149"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {"id": "5", "label": "elements", "lines": ["1047"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {"id": "6", "label": "generated", "lines": ["yes"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {"id": "7", "label": "groups", "lines": ["none"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {
+       "id": "8",
+       "label": "materials",
+       "lines": ["electrolyte, protein, membrane"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "9",
+       "label": "quality, elements",
+       "lines": ["1047"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {"id": "10", "label": "quality, floor", "lines": ["0.3"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {"id": "11", "label": "quality, inverted", "lines": ["0"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {
+       "id": "12",
+       "label": "quality, mean gamma",
+       "lines": ["0.9562"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "13",
+       "label": "quality, mean sicn",
+       "lines": ["0.962"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "14",
+       "label": "quality, min gamma",
+       "lines": ["0.6342"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "15",
+       "label": "quality, min sicn",
+       "lines": ["0.7246"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "16",
+       "label": "sizing, backend",
+       "lines": ["netgen"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "17",
+       "label": "sizing, backend version",
+       "lines": ["6.2.2608"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "18",
+       "label": "sizing, debye target",
+       "lines": ["60.71 pm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "19",
+       "label": "sizing, gate, wall max bound",
+       "lines": ["2"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "20",
+       "label": "sizing, gate, wall mean bound",
+       "lines": ["1.15"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {"id": "21", "label": "sizing, grading", "lines": ["0.2"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {
+       "id": "22",
+       "label": "sizing, num30 ratio",
+       "lines": ["4.118"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "23",
+       "label": "sizing, num30 ratio corrected",
+       "lines": ["4.118"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {"id": "24", "label": "sizing, optsteps2d", "lines": ["5"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {
+       "id": "25",
+       "label": "sizing, table, arc",
+       "lines": ["25 nm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "26",
+       "label": "sizing, table, axis in pore",
+       "lines": ["375 pm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "27",
+       "label": "sizing, table, electrolyte",
+       "lines": ["14 nm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "28",
+       "label": "sizing, table, global",
+       "lines": ["50 nm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "29",
+       "label": "sizing, table, protein",
+       "lines": ["500 pm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "30",
+       "label": "sizing, wall, debye length",
+       "lines": ["303.5 pm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "31",
+       "label": "sizing, wall, size scale",
+       "lines": ["5"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "32",
+       "label": "sizing, wall, source",
+       "lines": ["auto"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "33",
+       "label": "sizing, wall, wall h",
+       "lines": ["250 pm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "34",
+       "label": "sizing, wall statistics, longest midpoint",
+       "lines": ["2.306 nm, −2.388 nm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "35",
+       "label": "sizing, wall statistics, max ratio",
+       "lines": ["1.147"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "36",
+       "label": "sizing, wall statistics, mean ratio",
+       "lines": ["1.046"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "37",
+       "label": "sizing, wall statistics, p95 ratio",
+       "lines": ["1.146"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "38",
+       "label": "sizing, wall statistics, segments",
+       "lines": ["47"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "39",
+       "label": "sizing, wall statistics, target",
+       "lines": ["250 pm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {"id": "40", "label": "source", "lines": ["mesh.msh"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {
+       "id": "41",
+       "label": "source sha256",
+       "lines": ["8bb012e0d94d78ea70aecb446b317ec17a49ffd1641de09d923946bc292eb26a"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {"id": "42", "label": "vertices", "lines": ["555"], "fields": [], "pressed": null, "actions": [], "group": null}
+     ],
+     "empty": null,
+     "folds": false,
+     "folded": false
+    }
+   ],
+   "actions": [],
+   "folds": true,
+   "folded": true
   }
  ]
 }

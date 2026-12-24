@@ -162,6 +162,144 @@
    "actions": [],
    "folds": false,
    "folded": false
+  },
+  {
+   "title": "Record",
+   "notes": [],
+   "fields": [],
+   "tables": [
+    {
+     "id": "record-region",
+     "title": null,
+     "columns": ["Figure"],
+     "rows": [
+      {
+       "id": "0",
+       "label": "Built",
+       "lines": ["2026-12-24 13:23:10 UTC"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "1",
+       "label": "Stored as",
+       "lines": ["410dc8346b96"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "2",
+       "label": "axis split",
+       "lines": ["−3 nm, 3 nm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {"id": "3", "label": "chord, cis", "lines": ["4.7 nm"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {
+       "id": "4",
+       "label": "chord, clearance",
+       "lines": ["447.2 pm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {"id": "5", "label": "chord, trans", "lines": ["3.3 nm"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {"id": "6", "label": "edge counts, axis", "lines": ["3"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {"id": "7", "label": "edge counts, cis", "lines": ["1"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {
+       "id": "8",
+       "label": "edge counts, interface",
+       "lines": ["1"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "9",
+       "label": "edge counts, membrane",
+       "lines": ["2"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "10",
+       "label": "edge counts, membrane outer",
+       "lines": ["2"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {"id": "11", "label": "edge counts, trans", "lines": ["1"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {"id": "12", "label": "edge counts, wall", "lines": ["5"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {
+       "id": "13",
+       "label": "face areas, electrolyte",
+       "lines": ["1336 nm²"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "14",
+       "label": "face areas, membrane",
+       "lines": ["71.37 nm²"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "15",
+       "label": "face areas, protein",
+       "lines": ["6 nm²"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {"id": "16", "label": "frame shift", "lines": ["0 m"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {"id": "17", "label": "junction, cis", "lines": ["5.2 nm"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {
+       "id": "18",
+       "label": "junction, trans",
+       "lines": ["3.8 nm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {"id": "19", "label": "profile vertices", "lines": ["4"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {
+       "id": "20",
+       "label": "reservoir radius",
+       "lines": ["30 nm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {"id": "21", "label": "thickness", "lines": ["2.8 nm"], "fields": [], "pressed": null, "actions": [], "group": null}
+     ],
+     "empty": null,
+     "folds": false,
+     "folded": false
+    }
+   ],
+   "actions": [],
+   "folds": true,
+   "folded": true
   }
  ]
 }

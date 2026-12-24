@@ -29,7 +29,7 @@ from nanopnp.gui.assess import (
 from nanopnp.gui.geometry import EditorState, ProfileEditor
 from nanopnp.gui.render import RenderFailed, RenderStep
 from nanopnp.gui.web import meso
-from nanopnp.gui.web.builds import BUILDS, MODEL_BLOCKED, tool_states
+from nanopnp.gui.web.builds import BUILDS, MODEL_BLOCKED
 from nanopnp.gui.web.checks import POINT_GROUP, said
 from nanopnp.gui.web.continuum import SUPPLIED, held_edits, hold_edits
 from nanopnp.gui.web.fields import plain
@@ -64,7 +64,6 @@ from nanopnp.gui.workbench.forms import (
     ServedForm,
     TableRow,
     ToolEntry,
-    ToolState,
 )
 from nanopnp.gui.workbench.history import TOPIC as HISTORY
 from nanopnp.gui.workbench.history import Holder
@@ -89,7 +88,9 @@ from nanopnp.gui.workbench.suites.served import (
     file_changed,
     point_nm,
     project_of,
+    recorded,
     refused,
+    states_of,
     typed,
     write_value,
 )
@@ -324,15 +325,7 @@ class MesoSide:
             return every_state(context, "continuum", lambda each: self.states(context, each))
         if not item.startswith("continuum/"):
             return {}
-        model = self.model(context, item)
-        with model.keyed_once():
-            found = tool_states(model, _suite_tools())
-        return {
-            f"{NAME}:{tool}": ToolState(state=state, word=word).model_dump(
-                mode="json", exclude_none=True
-            )
-            for tool, (state, word) in found.items()
-        }
+        return states_of(self.model(context, item), NAME, _suite_tools())
 
     def scene(self, context: Context, model: str, **_view: str) -> object:
         """Return the molecule from the side, cut at the axis, or one subunit with its wedge."""
@@ -1446,9 +1439,9 @@ class _MesoForm(_Form):
         self.stored = model.artefacts() if self.usable else {}
 
     def sections(self) -> list[FormSection]:
-        """Return the form: its notes and build, then the tool's own."""
+        """Return the form: its notes and build, the tool's own, then its record."""
         drawn: list[FormSection] = getattr(self, f"_{self.tool.id}")()
-        return [self.notes(), *drawn]
+        return [self.notes(), *drawn, *recorded(self.model, self.tool.id, self.context.look)]
 
     # -- the parts the tools share -----------------------------------------------------------
 

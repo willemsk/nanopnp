@@ -306,6 +306,252 @@
    "folds": false,
    "folded": false
   },
-  {"title": "Residue", "notes": [], "fields": [], "tables": [], "actions": [], "folds": false, "folded": false}
+  {"title": "Residue", "notes": [], "fields": [], "tables": [], "actions": [], "folds": false, "folded": false},
+  {
+   "title": "Record",
+   "notes": [],
+   "fields": [],
+   "tables": [
+    {
+     "id": "record-charge",
+     "title": null,
+     "columns": ["Figure"],
+     "rows": [
+      {
+       "id": "0",
+       "label": "Built",
+       "lines": ["2026-12-24 13:24:01 UTC"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "1",
+       "label": "Stored as",
+       "lines": ["d2c8dfb08e41"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "2",
+       "label": "eps r, grid, extent, r",
+       "lines": ["1.85 nm, 6.155 nm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "3",
+       "label": "eps r, grid, extent, z",
+       "lines": ["−3.15 nm, 3.15 nm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "4",
+       "label": "eps r, grid, origin",
+       "lines": ["1.85 nm, −3.15 nm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "5",
+       "label": "eps r, grid, shape",
+       "lines": ["575, 841"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "6",
+       "label": "eps r, grid, spacing",
+       "lines": ["7.5 pm, 7.5 pm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "7",
+       "label": "eps r, grid digest",
+       "lines": ["e5bb9aec0f8b974c0b9684b87715c4dc118500135b07f90cb0e9013394a7a09f"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "8",
+       "label": "eps r, held at one",
+       "lines": ["membrane"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "9",
+       "label": "eps r, interpolation",
+       "lines": ["bilinear"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "10",
+       "label": "eps r, lattice",
+       "lines": ["delta/20"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "11",
+       "label": "eps r, material means, 1, branch",
+       "lines": ["fluid"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "12",
+       "label": "eps r, material means, 1, material",
+       "lines": ["electrolyte"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "13",
+       "label": "eps r, material means, 1, mean",
+       "lines": ["4.094 × 10⁻⁵"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "14",
+       "label": "eps r, material means, 2, branch",
+       "lines": ["solid"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "15",
+       "label": "eps r, material means, 2, material",
+       "lines": ["membrane"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "16",
+       "label": "eps r, material means, 2, mean",
+       "lines": ["1"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "17",
+       "label": "eps r, material means, 3, branch",
+       "lines": ["solid"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "18",
+       "label": "eps r, material means, 3, material",
+       "lines": ["protein"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "19",
+       "label": "eps r, material means, 3, mean",
+       "lines": ["0.9722"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "20",
+       "label": "eps r, membrane hold",
+       "lines": ["2h"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {"id": "21", "label": "eps r, probe", "lines": ["1 fm"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {
+       "id": "22",
+       "label": "eps r, source",
+       "lines": ["derived"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "23",
+       "label": "eps r, transition",
+       "lines": ["cubic-step-over-signed-distance/v1"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "24",
+       "label": "eps r, transition",
+       "lines": ["150 pm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "25",
+       "label": "eps r, widening",
+       "lines": ["1delta"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      }
+     ],
+     "empty": null,
+     "folds": false,
+     "folded": false
+    }
+   ],
+   "actions": [],
+   "folds": true,
+   "folded": true
+  }
  ]
 }

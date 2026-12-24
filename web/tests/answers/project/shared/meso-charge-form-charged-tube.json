@@ -464,6 +464,586 @@
    ],
    "folds": false,
    "folded": false
+  },
+  {
+   "title": "Record",
+   "notes": [],
+   "fields": [],
+   "tables": [
+    {
+     "id": "record-charge",
+     "title": null,
+     "columns": ["Figure"],
+     "rows": [
+      {
+       "id": "0",
+       "label": "Built",
+       "lines": ["2026-12-24 13:23:12 UTC"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "1",
+       "label": "Stored as",
+       "lines": ["7d5ddd648fd9"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "2",
+       "label": "charge, conservation, axis guard deficit",
+       "lines": ["0 e"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "3",
+       "label": "charge, conservation, boundary ring, r",
+       "lines": ["5.2 nm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "4",
+       "label": "charge, conservation, boundary ring, ratio",
+       "lines": ["2.427 × 10⁻¹⁶"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "5",
+       "label": "charge, conservation, boundary ring, value",
+       "lines": ["4.401 × 10⁻¹⁵"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "6",
+       "label": "charge, conservation, boundary ring, z",
+       "lines": ["1.5 nm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "7",
+       "label": "charge, conservation, consumer, relative error",
+       "lines": ["3.456 × 10⁻¹⁵"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "8",
+       "label": "charge, conservation, consumer, tolerance",
+       "lines": ["0.001"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "9",
+       "label": "charge, conservation, interpolation",
+       "lines": ["deposited"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "10",
+       "label": "charge, conservation, per plane, count",
+       "lines": ["12"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "11",
+       "label": "charge, conservation, per plane, grid worst plane z",
+       "lines": ["−807.7 pm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "12",
+       "label": "charge, conservation, per plane, grid worst relative error",
+       "lines": ["3.005 × 10⁻¹⁶"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "13",
+       "label": "charge, conservation, per plane, mesh worst plane z",
+       "lines": ["807.7 pm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "14",
+       "label": "charge, conservation, per plane, mesh worst relative error",
+       "lines": ["1.221 × 10⁻⁴"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "15",
+       "label": "charge, conservation, per plane, planes",
+       "lines": ["−1.269 nm, −1.038 nm, −807.7 pm, −576.9 pm, −346.2 pm, −115.4 pm, 115.4 pm, 346.2 pm, 576.9 pm, 807.7 pm, 1.038 nm, 1.269 nm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "16",
+       "label": "charge, conservation, per plane, reference",
+       "lines": ["source atoms, in closed form"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "17",
+       "label": "charge, conservation, per plane, smoothing",
+       "lines": ["500 pm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "18",
+       "label": "charge, conservation, per plane, tolerance",
+       "lines": ["0.001"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "19",
+       "label": "charge, conservation, per plane, weight",
+       "lines": ["1/2 erfc((z - p)/s)"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "20",
+       "label": "charge, conservation, producer, relative error",
+       "lines": ["−3.005 × 10⁻¹⁶"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "21",
+       "label": "charge, conservation, producer, tolerance",
+       "lines": ["0.001"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "22",
+       "label": "charge, conservation, q grid",
+       "lines": ["−1 e"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "23",
+       "label": "charge, conservation, q mesh",
+       "lines": ["−1 e"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "24",
+       "label": "charge, conservation, q net",
+       "lines": ["−1 e"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "25",
+       "label": "charge, conservation, quadrature agreement, relative error",
+       "lines": ["7.513 × 10⁻¹⁶"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "26",
+       "label": "charge, conservation, quadrature agreement, tolerance",
+       "lines": ["10⁻⁴"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "27",
+       "label": "charge, deposit, basis",
+       "lines": ["6"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "28",
+       "label": "charge, deposit, elements",
+       "lines": ["1047"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "29",
+       "label": "charge, deposit, geometry digest",
+       "lines": ["39fa604c5c2498803d658051b38a2c361ef940f8a1f800a67ea1cd0f6858c429"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "30",
+       "label": "charge, deposit, lattice nodes",
+       "lines": ["65522"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "31",
+       "label": "charge, deposit, order",
+       "lines": ["2"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "32",
+       "label": "charge, deposit, uncovered largest at",
+       "lines": ["not set"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "33",
+       "label": "charge, deposit, uncovered largest ratio",
+       "lines": ["0"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "34",
+       "label": "charge, deposit, uncovered nodes",
+       "lines": ["0"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "35",
+       "label": "charge, document",
+       "lines": ["charge.yaml"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "36",
+       "label": "charge, lattice, absolute charge",
+       "lines": ["3 e"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "37",
+       "label": "charge, lattice, atoms",
+       "lines": ["2"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "38",
+       "label": "charge, lattice, cached",
+       "lines": ["no"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "39",
+       "label": "charge, lattice, frame shift",
+       "lines": ["0 m"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "40",
+       "label": "charge, lattice, frames",
+       "lines": ["1"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "41",
+       "label": "charge, lattice, grid, extent, r",
+       "lines": ["0 m, 5.2 nm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "42",
+       "label": "charge, lattice, grid, extent, z",
+       "lines": ["−1.95 nm, 1.95 nm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "43",
+       "label": "charge, lattice, grid, origin",
+       "lines": ["0 m, −1.95 nm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "44",
+       "label": "charge, lattice, grid, shape",
+       "lines": ["1041, 781"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "45",
+       "label": "charge, lattice, grid, spacing",
+       "lines": ["5 pm, 5 pm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "46",
+       "label": "charge, lattice, grid digest",
+       "lines": ["5fafa4d4ad512f697417fbf994707c4bee21ea265f45fd97783c45e472836cee"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "47",
+       "label": "charge, lattice, kernel",
+       "lines": ["azimuthal-mean-3d-gaussian/v1"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "48",
+       "label": "charge, lattice, patch half widths",
+       "lines": ["6"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "49",
+       "label": "charge, lattice, q net",
+       "lines": ["−1 e"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "50",
+       "label": "charge, lattice, renormalisation, atom",
+       "lines": ["atom NZ of GLU 18 in chain 'A', frame 0"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "51",
+       "label": "charge, lattice, renormalisation, largest correction",
+       "lines": ["2.22 × 10⁻¹⁶"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "52",
+       "label": "charge, material charge, electrolyte",
+       "lines": ["1.568 × 10⁻¹⁸ e"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "53",
+       "label": "charge, material charge, membrane",
+       "lines": ["−2.81 × 10⁻¹⁷ e"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "54",
+       "label": "charge, material charge, protein",
+       "lines": ["−1 e"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {"id": "55", "label": "charge, order", "lines": ["2"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {"id": "56", "label": "charge, q net", "lines": ["−1 e"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {
+       "id": "57",
+       "label": "charge, solid share, absolute charge by material, electrolyte",
+       "lines": ["0 e"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "58",
+       "label": "charge, solid share, absolute charge by material, membrane",
+       "lines": ["0 e"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "59",
+       "label": "charge, solid share, absolute charge by material, outside",
+       "lines": ["0 e"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "60",
+       "label": "charge, solid share, absolute charge by material, protein",
+       "lines": ["3 e"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "61",
+       "label": "charge, solid share, minimum",
+       "lines": ["0.5"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "62",
+       "label": "charge, solid share, solid share",
+       "lines": ["1"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "63",
+       "label": "charge, source",
+       "lines": ["deposited"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      }
+     ],
+     "empty": null,
+     "folds": false,
+     "folded": false
+    }
+   ],
+   "actions": [],
+   "folds": true,
+   "folded": true
   }
  ]
 }

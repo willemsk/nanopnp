@@ -52,8 +52,8 @@
    "tools": [
     {"title": "Density", "item": "continuum/dielectric-tube", "tool": "meso:density", "field": "", "state": "none", "word": "outline supplied", "tip": ""},
     {"title": "Outline", "item": "continuum/dielectric-tube", "tool": "meso:outline", "field": "", "state": "none", "word": "outline supplied", "tip": ""},
-    {"title": "Region", "item": "continuum/dielectric-tube", "tool": "continuum:region", "field": "", "state": "built", "word": "built", "tip": ""},
-    {"title": "Mesh", "item": "continuum/dielectric-tube", "tool": "continuum:mesh", "field": "", "state": "built", "word": "built", "tip": ""},
+    {"title": "Region", "item": "continuum/dielectric-tube", "tool": "continuum:region", "field": "", "state": "built", "word": "built", "tip": "built, 410dc8346b96"},
+    {"title": "Mesh", "item": "continuum/dielectric-tube", "tool": "continuum:mesh", "field": "", "state": "built", "word": "built", "tip": "built, 8c6c0f3b805d"},
     {"title": "Exposed values", "item": "continuum/dielectric-tube", "tool": "continuum:exposed", "field": "", "state": "none", "word": "", "tip": ""}
    ],
    "question": "",
@@ -71,11 +71,11 @@
    "line": "on dielectric-tube",
    "state": "built",
    "word": "built",
-   "tip": "",
+   "tip": "built, d2c8dfb08e41",
    "link": null,
    "fork": false,
    "tools": [
-    {"title": "Charge map", "item": "continuum/dielectric-tube", "tool": "meso:charge", "field": "", "state": "built", "word": "built", "tip": ""}
+    {"title": "Charge map", "item": "continuum/dielectric-tube", "tool": "meso:charge", "field": "", "state": "built", "word": "built", "tip": "built, d2c8dfb08e41"}
    ],
    "question": "",
    "held": "",

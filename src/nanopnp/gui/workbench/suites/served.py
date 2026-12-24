@@ -18,7 +18,7 @@ from pydantic import ValidationError
 from nanopnp.core.errors import InvalidValueError, NanopnpError, UnknownNameError, listed
 from nanopnp.core.paths import without_root
 from nanopnp.gui.web.blocked import Blocked
-from nanopnp.gui.web.builds import MODEL_BLOCKED, REFUSED
+from nanopnp.gui.web.builds import MODEL_BLOCKED, REFUSED, tool_states
 from nanopnp.gui.web.fields import FIELDS, label_of, plain
 from nanopnp.gui.web.library import value_words
 from nanopnp.gui.web.misread import misread_at
@@ -32,6 +32,8 @@ from nanopnp.gui.workbench.forms import (
     FormSection,
     FormTable,
     TableRow,
+    ToolState,
+    record_section,
 )
 from nanopnp.io.case import asked
 from nanopnp.io.case_paths import UnknownCasePathError, schema_default
@@ -42,6 +44,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.api.project import Project
     from nanopnp.core.errors import Refusal
     from nanopnp.gui.web.builds import BuiltModel
+    from nanopnp.gui.web.screens import Tool
     from nanopnp.gui.workbench.interface import Context, Look
     from nanopnp.io.defaults import Change
     from nanopnp.io.models import ExposedValue, ModelKind
@@ -67,8 +70,10 @@ __all__ = [
     "problem_words",
     "project_of",
     "range_text",
+    "recorded",
     "refused",
     "shown_default",
+    "states_of",
     "to_field",
     "typed",
     "unloaded",
@@ -381,6 +386,23 @@ def every_state(context: Context, kind: str, one: Callable[[str], object]) -> di
         except REFUSED:
             continue
     return found
+
+
+def states_of(model: BuiltModel, suite: str, tools: Sequence[Tool]) -> dict[str, object]:
+    """Return each tool's state for a model, by ``<suite>:<tool>``, with a built stage's hash."""
+    with model.keyed_once():
+        return {
+            f"{suite}:{tool}": ToolState(
+                state=state, word=word, tip=model.tip(tool, word) if state == "built" else None
+            ).model_dump(mode="json", exclude_none=True)
+            for tool, (state, word) in tool_states(model, tools).items()
+        }
+
+
+def recorded(model: BuiltModel, tool: str, look: Look) -> list[FormSection]:
+    """Return the folded section *Record* of a tool whose stage is built, else none."""
+    stages = model.stage_records(tool)
+    return [record_section(stages, look)] if stages else []
 
 
 def exposed(kind: ModelKind, model: Named) -> tuple[ExposedValue, ...] | None:

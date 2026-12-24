@@ -355,6 +355,16 @@
       ]
     },
     {
+      "id": "protonation-record",
+      "server": "pore",
+      "steps": [
+        "@reset",
+        "@protonation",
+        "[data-region=\"properties\"] section[aria-label=\"Record\"] [data-fold]",
+        { "wait": 300 }
+      ]
+    },
+    {
       "id": "protonation-picked",
       "server": "picked",
       "steps": [

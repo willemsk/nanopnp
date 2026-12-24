@@ -18,6 +18,7 @@ import yaml
 
 from nanopnp.api.case import Case
 from nanopnp.api.project import Project
+from nanopnp.gui.web.builds import record_leaves
 from nanopnp.gui.web.checks import CHECKS
 from nanopnp.gui.web.continuum import DOMAIN_FIELDS, ContinuumModel
 from nanopnp.gui.web.fields import label_of
@@ -39,6 +40,7 @@ from nanopnp.mesh.quality import in_band, quality_histogram, worst_elements
 from nanopnp.plot.data import mesh_of, region_drawing, region_faces
 from tests import REPOSITORY
 from tests.gui.gui_heard import Call, formed, redrawn
+from tests.gui.gui_record import recorded, unrecorded
 from tests.gui.gui_server import until
 
 WAIT_S = 90.0
@@ -940,3 +942,62 @@ def _topics(value: object) -> set[str]:
     held = value.head if isinstance(value, Arrays) else value
     assert isinstance(held, dict)
     return set(held["topics"])
+
+
+# -- VER-125 (c): what a stage recorded ----------------------------------------------------------
+
+
+def test_ver125_c_continuums_record_stands_once_the_stage_is_built_with_every_figure(
+    bench: Bench,
+) -> None:
+    gap = "\N{NARROW NO-BREAK SPACE}"
+
+    def pane(tool: str) -> object:
+        return bench.side.pane(bench.context(), bench.item, f"continuum:{tool}")
+
+    def tip(tool: str) -> str | None:
+        states: Any = bench.side.states(bench.context(), bench.item)
+        found: str | None = states[f"continuum:{tool}"].get("tip")
+        return found
+
+    model = bench.model()
+    # A thickness no other test builds, so that neither stage is stored yet.
+    bench.handle("thickness:cis", 1.55)
+    bench.opened.run_due(now=math.inf)
+    model.cancel()
+    bench.settle()
+    assert tip("mesh") is None
+    assert unrecorded(pane("mesh"))
+    model.build("mesh")
+    bench.settle()
+    stored = bench.model().artefacts()
+    region = recorded(pane("region"), {"region": stored["region"]})["region"]
+    mesh = recorded(pane("mesh"), {"mesh": stored["mesh"]})["mesh"]
+    assert tip("mesh") == f"built, {stored['mesh'].short_hash}"
+    assert region["face areas, protein"].endswith(f"{gap}nm²")
+    assert mesh["elements"] == str(stored["mesh"].summary["elements"])
+    assert mesh["groups"] == "none"
+
+
+def test_ver125_c_a_key_that_is_no_name_stays_as_written_and_a_leaf_takes_the_unit_above_it() -> (
+    None
+):
+    summary = {
+        "material_charge_e": {"protein": -3, "outer_nm": 2.0},
+        "warnings": {"no chain_A": 2},
+        "worst_A": [1.5, None],
+        "payload_digest": "ab",
+        "steps": [{"tilt_deg": 1}, {"tilt_deg": 2}],
+    }
+    rows = [
+        (name, value, None if unit is None else unit.symbol)
+        for name, value, unit in record_leaves(summary)
+    ]
+    assert rows == [
+        ("material charge, protein", -3, "e"),
+        ("material charge, outer", 2.0, "nm"),
+        ("warnings, no chain_A", 2, None),
+        ("worst", [pytest.approx(0.15), None], "nm"),
+        ("steps, 1, tilt", 1, "°"),
+        ("steps, 2, tilt", 2, "°"),
+    ]
