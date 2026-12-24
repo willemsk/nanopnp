@@ -1190,7 +1190,7 @@ def map_scale(
 
     Where ``centred``, as for a difference of two runs, a scale with no typed range is signed
     whatever the values' signs, reads no nodal range, and is ``(-0.5, 0.5)`` where no value
-    differs from zero.
+    differs from zero. A log scale holds no zero, so it is centred on nothing.
 
     A symmetric log takes the linear scale's ends, its linear width ``width`` or by default
     :data:`SYMLOG_SHARE` of the larger end's magnitude. A log scale's low end is the typed one
@@ -2097,10 +2097,15 @@ class DifferenceGrid:
     r_edges_nm, z_edges_nm
         The cells' edges along each axis, one more than the cells. The cells between two edges
         along one axis have one width; a cell's area is the product of its two widths.
+    r_parts, z_parts
+        The cells along each axis in each of its parts, whose cells have one size: beyond, within
+        and beyond the close-up, without a part that holds none.
     """
 
     r_edges_nm: np.ndarray
     z_edges_nm: np.ndarray
+    r_parts: tuple[int, ...]
+    z_parts: tuple[int, ...]
 
     @property
     def box_nm(self) -> Window:
@@ -2118,8 +2123,23 @@ class DifferenceGrid:
         import numpy as np
 
         r, z = (0.5 * (edges[:-1] + edges[1:]) for edges in (self.r_edges_nm, self.z_edges_nm))
-        found = field_difference_at(first, second, quantity, *np.meshgrid(r, z))
-        return dataclasses.replace(found, r_nm=r, z_nm=z)
+        # Each block of equal cells is located by itself. Over the whole box at once, the points of
+        # the close-up fall in a few buckets, and each is tested against thousands of triangles.
+        blocks = [
+            [
+                field_difference_at(first, second, quantity, *np.meshgrid(at_r, at_z))
+                for at_r in np.split(r, np.cumsum(self.r_parts)[:-1])
+            ]
+            for at_z in np.split(z, np.cumsum(self.z_parts)[:-1])
+        ]
+        return dataclasses.replace(
+            blocks[0][0],
+            r_nm=r,
+            z_nm=z,
+            first=np.block([[each.first for each in row] for row in blocks]),
+            second=np.block([[each.second for each in row] for row in blocks]),
+            difference=np.block([[each.difference for each in row] for row in blocks]),
+        )
 
 
 def _pieces(
@@ -2165,7 +2185,12 @@ def difference_grid(first: SolutionFields, second: SolutionFields, cells: int) -
         if math.prod(sum(part[2] for part in each) for each in (along_r, along_z)) <= (
             DIFFERENCE_CELLS
         ):
-            return DifferenceGrid(_edges_along(along_r), _edges_along(along_z))
+            return DifferenceGrid(
+                _edges_along(along_r),
+                _edges_along(along_z),
+                tuple(part[2] for part in along_r),
+                tuple(part[2] for part in along_z),
+            )
         coarse *= _COARSER
         if coarse > longest:
             fine *= _COARSER

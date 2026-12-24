@@ -1102,9 +1102,11 @@ const filled = (section: Section): boolean =>
  */
 function SectionView({
   section,
+  of,
   quiet,
 }: {
   section: Section;
+  of: string;
   quiet: { fields: boolean[]; actions: ReadonlySet<string> } | undefined;
 }) {
   const folds = Boolean(section.folds && section.title);
@@ -1151,10 +1153,10 @@ function SectionView({
       {bodied && (
         <div className="np-SectionBody" hidden={!shown}>
           {section.fields.map((field, at) => (
-            <FieldRow key={field.id} field={field} repeated={said || quiet?.fields[at]} />
+            <FieldRow key={`${of}\n${field.id}`} field={field} repeated={said || quiet?.fields[at]} />
           ))}
           {(section.tables ?? []).map((table) => (
-            <FormTableView key={table.id} table={table} section={section.title} quiet={said} />
+            <FormTableView key={`${of}\n${table.id}`} table={table} section={section.title} quiet={said} />
           ))}
           <Actions actions={section.actions ?? []} quiet={said ? allQuiet : quiet?.actions} />
         </div>
@@ -1164,8 +1166,10 @@ function SectionView({
 }
 
 /** A form's sections, each with its title, then its notes, its fields, its tables and its actions. A held
- * reason is said once a form, at its first field or action: a later one that repeats it is for a reader alone. */
-export function FormView({ form, empty }: { form: FormSpec | null; empty: string }) {
+ * reason is said once a form, at its first field or action: a later one that repeats it is for a reader alone. `of`
+ * names what the form is of, where one place shows the forms of several: a box holds the text typed for its own, and
+ * its refusal, and the next one's box starts from its value. */
+export function FormView({ form, empty, of = "" }: { form: FormSpec | null; empty: string; of?: string }) {
   const sections = form?.sections.filter(filled) ?? [];
   if (sections.length === 0) return <p className="np-Empty">{empty}</p>;
   // Read in the order the form draws them: a section's fields, then its actions. A folding section's note says its
@@ -1184,7 +1188,7 @@ export function FormView({ form, empty }: { form: FormSpec | null; empty: string
   return (
     <div className="np-Form">
       {sections.map((section, index) => (
-        <SectionView key={section.title ?? index} section={section} quiet={quiet[index]} />
+        <SectionView key={section.title ?? index} section={section} of={of} quiet={quiet[index]} />
       ))}
     </div>
   );

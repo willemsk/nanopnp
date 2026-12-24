@@ -1,5 +1,5 @@
 {
-  "about": "Every state of the rebuilt workbench measured against the Phase 8 plan's criterion 4 (WP8.16, items 23 to 25; D1), on 24 December 2026, in Playwright's Chromium on SwiftShader, four cores: 203 states of the nine states files (the frame 45, the shared views 21, Molecular 20, Meso 21, Continuum 14, Physics 15, Study 35, Analysis 21, the Library 11), at 1440 x 900 unless a state names its own size. The whole run read commit 8b26c8c4ca9ad1a86533f911709ab9e2258a4ca0, item 25's code on the reviewed parts 1 to 3; the kit is render_workbench.py --kit <r> --states <copy without measures> --json --only k1,k2,cut,words --state-ids <five ids> --shots <r>/shots, and --only k3,k11 over each file. Two marks failed there, both on Molecular. Their faults are fixed, and what the fixes reach was measured again on commit 921ad1b832047a21a19ca46c251f433ec9febb61 (`measured_again`): the marks below hold the later number. An earlier whole run, on 8145925907e2f2ff18ea33291119a12f700097eb, was item 23's. K4 is the walk (wp8.16-criteria.md).",
+  "about": "Every state of the rebuilt workbench measured against the Phase 8 plan's criterion 4 (WP8.16, items 23 to 25; D1), on 24 December 2026, in Playwright's Chromium on SwiftShader, four cores: 203 states of the nine states files (the frame 45, the shared views 21, Molecular 20, Meso 21, Continuum 14, Physics 15, Study 35, Analysis 21, the Library 11), at 1440 x 900 unless a state names its own size. The whole run read commit 8b26c8c4ca9ad1a86533f911709ab9e2258a4ca0, item 25's code on the reviewed parts 1 to 3; the kit is render_workbench.py --kit <r> --states <copy without measures> --json --only k1,k2,cut,words --state-ids <five ids> --shots <r>/shots, and --only k3,k11 over each file. Two marks failed there, both on Molecular. Their faults are fixed, and what the fixes reach was measured again on commit 921ad1b832047a21a19ca46c251f433ec9febb61 (`measured_again`): the marks below hold the later number. An earlier whole run, on 8145925907e2f2ff18ea33291119a12f700097eb, was item 23's. K4 is the walk (wp8.16-criteria.md). The keys of all nine files were measured once more on the code after part 4's review (`measured_again`).",
   "marks": {
     "K1": {
       "met": true,
@@ -150,11 +150,11 @@
         },
         "analysis": {
           "light": [
-            50,
+            52,
             50
           ],
           "dark": [
-            51,
+            50,
             50
           ]
         },
@@ -323,7 +323,8 @@
     "molecular": "view-clipped, exposed, pqr, protonation-2560, new-model, and the keys",
     "keys of the other files that draw a table": "views, meso, study, analysis, library; meso and study on commit 85f8d7c76bf4d7d9c12b2daa4a169ebf6c430e45, whose web and src trees are the same",
     "not measured again": "every other state and the keys of the frame, Continuum and Physics, which the two fixes do not reach: one takes away a node that names a button gone from the page, the other reads what is past a table's edge as a head takes the focus",
-    "a difference's colours": "Analysis's map, map-2560, run, comparison, line, probe-form, streamlines, relative, differences and two-point-cut, on commit 3a098a61169e40211b6566ea1a131b23346e68a1, once a difference was centred on zero (RUL-8.16-16): no mark failed and no page error; its keys were not measured again, since no element of the page changed"
+    "a difference's colours": "Analysis's map, map-2560, run, comparison, line, probe-form, streamlines, relative, differences and two-point-cut, on commit 3a098a61169e40211b6566ea1a131b23346e68a1, once a difference was centred on zero (RUL-8.16-16): no mark failed and no page error; its keys were not measured again, since no element of the page changed",
+    "after part 4's review": "on commit 503388a539069b32be810e55b1622af2daa53c0e, with the review's fixes (docs/code_reviews/wp8.16-5.md): the keys of all nine files, which K3 and K11 above hold, each met in both themes with no page error; and the reviewer's run of Analysis's chunk analysis-2, which holds the states relative and differences, with no failure of K1, K2, cut or words and no page error. The other states' looks were not measured again, since the fixes change no markup or style"
   },
   "faults_fixed": [
     "A plot's axis wrote SI prefixes, 10k, 10µ and 1.5f, and a comma in 15,000: it writes powers of ten and every digit (VER-125 (o)).",

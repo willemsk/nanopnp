@@ -514,6 +514,24 @@ for (const [cut, largest, r, cells] of [
   });
 }
 
+test("test_ver124_h_cells_of_two_sizes_0_3_percent_apart_are_drawn_as_two_rectangles", async () => {
+  // A box that fits at the close-up's spacing rounds each part's cells on its own. Read as one uneven part, the map was
+  // cut at every edge: half a million rectangles.
+  const scene = smallGrid([1, 2, 3, 4]);
+  const { arrays } = scene;
+  const edges = Array.from({ length: 401 }, (_, k) => 1 + 0.0075 * (Math.min(k, 200) + 1.003 * Math.max(0, k - 200)));
+  arrays["grid.r"].values = Float32Array.from(edges);
+  arrays["grid.r"].shape = [401];
+  arrays["grid.values"].values = Float32Array.from({ length: 800 }, (_, k) => (k % 7) / 7);
+  arrays["grid.values"].shape = [2, 400];
+  const made = makes();
+  await settled(await map("scales", {}, [900, 420]));
+  const [data] = made.actors.map((actor) => actor.getMapper()?.getInputData() as vtkPolyData);
+  expect(data.getNumberOfCells()).toBe(2);
+  const across = [...data.getPoints().getData()].filter((_, at) => at % 3 === 0);
+  expect([...new Set(across)]).toEqual([...Float32Array.of(edges[0], edges[200], edges[400])]);
+});
+
 // -- VER-124 (i), (j): the graphics memory given up and taken back ------------------------------------------------------
 
 test("test_ver124_j_a_map_whose_context_the_browser_took_is_drawn_again", async () => {

@@ -642,29 +642,28 @@ function actorOf(mapper: vtkMapper): vtkActor {
 /**
  * The cells' edges a rectangle with a texture is cut at, by index: its two ends and each edge where the cells' size
  * changes, as between a difference's small cells over the pore and its large ones beyond. Between two cuts the cells
- * are of one size, as a texture's texels are: every edge of a part is a cut where one of them lies more than a
- * hundredth of a cell from its place among even cells.
+ * are of one size, as a texture's texels are: no edge lies more than a hundredth of a cell from its place among even
+ * cells. A part that is not even is cut at the edge furthest from its place, which is where two sizes meet, however
+ * little they differ: over hundreds of cells, sizes 0.3 % apart move an edge by a whole cell.
  */
 function cutsOf(edges: Float32Array): number[] {
   const n = edges.length - 1;
-  const size = (k: number) => Math.abs(edges[k + 1] - edges[k]);
-  const turns = [0];
-  for (let k = 1; k < n; k += 1) {
-    if (Math.abs(size(k) - size(k - 1)) > 0.01 * Math.min(size(k), size(k - 1))) turns.push(k);
-  }
-  turns.push(n);
-  const cuts = [0];
-  for (let part = 1; part < turns.length; part += 1) {
-    const [from, to] = [turns[part - 1], turns[part]];
+  const cuts = [0, n];
+  const parts: [number, number][] = [[0, n]];
+  for (let part = parts.pop(); part !== undefined; part = parts.pop()) {
+    const [from, to] = part;
     const step = (edges[to] - edges[from]) / (to - from);
-    let even = true;
+    let furthest = 0.01 * Math.abs(step);
+    let turn = from;
     for (let k = from + 1; k < to; k += 1) {
-      even &&= Math.abs(edges[k] - (edges[from] + (k - from) * step)) <= 0.01 * Math.abs(step);
+      const off = Math.abs(edges[k] - (edges[from] + (k - from) * step));
+      if (off > furthest) [furthest, turn] = [off, k];
     }
-    if (!even) for (let k = from + 1; k < to; k += 1) cuts.push(k);
-    cuts.push(to);
+    if (turn === from) continue;
+    cuts.push(turn);
+    parts.push([from, turn], [turn, to]);
   }
-  return cuts;
+  return cuts.sort((one, other) => one - other);
 }
 
 /**

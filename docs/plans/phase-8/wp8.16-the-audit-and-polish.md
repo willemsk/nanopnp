@@ -19,7 +19,8 @@ pointer (WB-150). VER-125 (a) to (p) hold in the files under *Verification*. The
 lines hold ([the walk](../../design/audit/wp8.16-ledger.md)). The digest's 15 cards are kept but
 one, whose change is built ([the record](../../design/reviews/2026-12-24-polish.md)). Every review item of the status line
 is fixed but one. Live: what the [phase plan](phase-8-the-workbench-rebuilt.md)'s entry lists. Open: REV-8.15-2
-(WP8.19's), REV-8.16-2 (Phase 8's), REV-8.16-3 (a chore's) and REV-8.16-4, on customising plots (the author's).
+(WP8.19's), REV-8.16-2 and REV-8.16-6 (Phase 8's), REV-8.16-3 (a chore's), and REV-8.16-4, on customising plots, and
+REV-8.16-5, on a difference's logarithmic scale (the author's).
 
 This plan executes the [Phase 8 plan](phase-8-the-workbench-rebuilt.md)'s WP8.16 entry, which this plan's commit
 rewrites for the Units setting. `SPECIFICATION.md` governs; every identifier here is a pointer into it, and where they
@@ -603,6 +604,12 @@ RUL-8.16-12). They take the next free numbers, so no other item's number moves.
   `docs/guide/workbench.md`, `docs/design/workbench.md`'s tools, the phase plan's entry and this plan's Outcomes;
   done when the code and review say so. **Executor:** main
 - [x] 28. The digest (`/np-gui publish`) (D12); done when its marks are collected. **Executor:** main
+
+> **Outcome — the cost, against the In brief's estimate.** It was about 5 sessions, 20 to 28 agent hours and about 8
+> more touches. As the last land before the ship's records logged it (`usage.py --summary
+> claude-happy-thompson-86we2s-part4`, which holds the whole carrying session): 4 sessions, 31 sub-agents, 12.7 agent
+> hours, 18 touches; Fable 0.21 M out and 41 M cached, Opus 1.65 M and 320 M, Sonnet 0.15 M and 58 M, Haiku 0.03 M and
+> 3 M.
 
 ### Verification
 
