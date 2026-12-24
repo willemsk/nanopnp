@@ -490,7 +490,7 @@ symbol or test it read, and changes no file.
   `tests/gui/frame/test_gui_frame.py` pass. **Executor:** main
 - [x] 16. Close part 2 (D10); done when it lands and its pull request is open. **Executor:** main
 - [x] 17. `core/quantities.py`, `gui/web/settings.py`, `gui/workbench/interface.py:Look`, `gui/workbench/frame.py:look`
-  (D4); done when VER-125 (e) in `tests/tier1/core/test_quantities.py`, new, and
+  (D4); done when VER-125 (e) in `tests/tier1/core/test_si_units.py`, new, and
   `tests/tier1/gui/test_gui_settings.py` pass. **Executor:** main
 - [x] 18. `gui/web/numbers.py`, `forms.py:record_section`, `gui/web/{fields,blocked,misread,study}.py`,
   `suites/served.py`, `io/models.py`'s two refusals of a range, and each text of a concentration or a charge in
@@ -533,7 +533,7 @@ tolerance, 10⁻¹² relative, is criterion 8's; a concentration's factor is exa
 | Test file | Tier | Identifiers | How it gets its object, and its oracle |
 |---|---|---|---|
 | `tests/tier1/validation/test_error_base.py` | 1 | VER-88 (e) | A package written to `tmp_path`, one text a site and rule, each found at its line; the installed package gives none |
-| `tests/tier1/core/test_quantities.py`, new | 1 | VER-125 (e) | `in_si` called; 1000 and `ELEMENTARY_CHARGE` × 10²⁷ written by hand |
+| `tests/tier1/core/test_si_units.py`, new | 1 | VER-125 (e) | `in_si` called; 1000 and `ELEMENTARY_CHARGE` × 10²⁷ written by hand |
 | `tests/tier1/gui/test_gui_study_side.py` | 1 | VER-125 (a), (f), (h) | `plain` on a message built from each dotted path of `case_fields()`; the labels of `label_of`; a `Refusal` built with two lines. The forms of the state `solved`; a study written with an expression, one with a sweep of each form, and a continuum model written to expose an analyte's charge |
 | `tests/tier1/gui/test_gui_scenes.py` | 1 | VER-125 (b), (f), (h) | Models and looks built in the test; texts written by hand; `scenes.py:_number` through `colours_of` |
 | `tests/tier1/gui/test_gui_{molecular,meso,continuum}_side.py` | 1 | VER-125 (c), (f), (g), (h) | The states `charged-tube` and `pore` that each file boots; the stage's `Artefact.summary` read from the store; the natural answer times the factor; the level the server holds |
