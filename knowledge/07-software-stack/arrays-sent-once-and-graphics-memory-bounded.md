@@ -68,7 +68,8 @@ again on every topic it listens on, so what travels and what is drawn again foll
 Mol* 5.13.1 refines a still picture over several frames (its temporal multisampling). In software WebGL each took about
 255 ms on `pore`, five in a row, and the page takes up a map's answer between them: 7 of 20 clicks on Meso's charge map
 were drawn after more than 1 s, though the answer was there after 0.15 s. With the refinement switched off in the built
-page, those clicks took 415 ms. How long a frame takes on a graphics card is not measured (REV-258).[^plan] [verified]
+page, those clicks took 415 ms. After the package's reviews 5 clicks of 20 took more than 1 s, and neither the
+profile nor the trial was repeated. How long a frame takes on a graphics card is not measured (REV-258).[^plan] [verified]
 
 [^plan]: WP8.15's plan, `docs/plans/phase-8/wp8.15-the-performance-package.md`: *Grounding* under D1, D3 and D5, the
     "As built" notes of items 8 to 10, and the Outcome under item 2's marks.
