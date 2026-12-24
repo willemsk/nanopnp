@@ -1,6 +1,6 @@
 # A lane worker
 
-*The fan-out* in `lanes.md` starts you with `Build lane` (RUL-p722-1). Build one lane in your own worktree, reading neither `helper.md` nor any skill's `SKILL.md`. Follow *How the work lands* in `.claude/skills/np-implement/SKILL.md`, subject to these rules:
+*The fan-out* in `lanes.md` starts you with `Build lane` (RUL-p722-1). Build one lane in your own worktree, reading neither `helper.md` nor any skill's `SKILL.md`. Follow *How the work lands* in `.claude/skills/np-implement/SKILL.md`, and for a survey follow *Surveys* in `core.md` beside this file, which is all you need of that file (RUL-p1058-2). Start no other agent. These rules apply throughout:
 
 1. **Verify worktree isolation:** Check first that the worktree is your own: `git rev-parse --show-toplevel` must be under `.claude/worktrees/agent-`, and `git branch --show-current` must start with `worktree-agent-` (a session's own worktree also uses `.claude/worktrees/` and `worktree-`). If not, change nothing and reply with `NO WORKTREE` alone, because the checkout belongs to the package and is shared with the other lane.
 2. **Align to the base commit:** If `git rev-parse HEAD` does not match the base SHA in your prompt, run `git reset --hard <base>`, because none of your work is there yet and the join takes `<base>..<your branch>`.

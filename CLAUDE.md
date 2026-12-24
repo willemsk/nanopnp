@@ -140,9 +140,9 @@ agents, models, and maintained scripts. Any choice presented to the author follo
   either only when the author asks (`tools/qa-agent/README.md`).
 
 **Models:** Fixed by role in `.claude/agents/` and `.claude/workflow/core.md` (*Models and
-executors*, §8.4.5). Every session and agent states its effort level. Delegate scoped items to a
-Sonnet 5.6 sub-agent; reserve Haiku 5.5 for mechanical, repetitive, fully specified work under 100k
-tokens of context.
+executors*, §8.4.5). Every session and agent states its effort level. A main session delegates scoped
+items to a Sonnet 5.6 sub-agent, and reserves Haiku 5.5 for mechanical, repetitive, fully specified work
+under 100k tokens of context. A worker given such an item starts no agent of its own.
 
 ## Git
 

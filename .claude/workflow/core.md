@@ -87,8 +87,8 @@ A survey answers a question that spans many files and of which you need only the
 - **How to start one:** Call `Agent` with `subagent_type: "np-surveyor"` and `run_in_background: false`, and without `isolation`, so that it reads your own worktree. Its file sets Sonnet 5.6 at high. Pass `model: "haiku"` where the question only locates things and needs under 100,000 tokens.
 - **What to ask:** Give each surveyor one question, the folders to search, and the shape of the answer, small enough to finish within about 3 minutes. Start independent questions together in one message, at most four at a time.
 - **What to do with the answer:** Read the cited lines of every fact that a decision or an edit will rest on. A surveyor that finds nothing has not shown that nothing exists, so check an absence that matters with a search of your own.
-- **Before you hand back:** Wait for every surveyor's reply, because one that outlasts you reports to the main session.
-- **Where `Agent` is missing or refused:** Survey yourself and say so in the hand-back. Never hand back `WORKER` for a survey, because that ends your session.
+- **Before you hand back:** Have every surveyor's reply, because one that outlasts you reports to the main session. If `Agent` returns only a launch notice, the surveyor runs in the background: a main session ends its turn and waits for the reply, but a helper's turn ends in its hand-back, so go on with other work and survey for yourself whatever has not arrived when you need it.
+- **Where `Agent` is missing or refused:** Survey yourself and say so in the hand-back, or in a lane worker's reply. Never hand back `WORKER` for a survey, because that ends your session.
 
 ## Records
 

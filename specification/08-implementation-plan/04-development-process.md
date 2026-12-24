@@ -111,8 +111,8 @@ and a change to either changes both in one commit.
     answers on unchanged, starts every agent but a surveyor, runs the hunt and any longer command,
     publishes a digest and reads its marks, keeps the task list, and lands. It edits no file of the
     checkout, only the boxes of a pull request's body, and commits only what `just land` commits itself,
-    except for the request that starts a standalone package. (§8.2.56 BF11; RUL-8.06-4, RUL-8.06-5; RUL-p808-1; RUL-p817-1;
-    RUL-p855-1, RUL-p855-2; RUL-p1000-4)
+    except for the request that starts a standalone package. (§8.2.56 BF11; RUL-8.06-4, RUL-8.06-5;
+    RUL-p808-1; RUL-p817-1; RUL-p855-1, RUL-p855-2; RUL-p1000-4)
   * Each agent that may commit works in a worktree of its own, based on the main checkout's head, and
     the main session cherry-picks its commits before it lands them, so that the checkout stays clean
     while an agent runs. (RUL-p817-2)
@@ -120,9 +120,10 @@ and a change to either changes both in one commit.
     the land runs. A failure of that land that a commit can fix goes to the builder then running; any
     other failed land goes to a fresh `np-builder` with its log. (RUL-p827-1; RUL-p988-2)
 * No agent waits in the foreground for longer than about four minutes, because its prompt cache lasts
-  five, except the plan helper's. A helper hands back a longer command. An agent that hands back no `RUN`, such as the reviewer, a
-  lane worker or a builder outside `/np-carry`, waits in steps of at most four minutes. A main session,
-  whose cache lasts an hour, waits on each land in the same turn. (RUL-p817-1; RUL-p988-1)
+  five. The plan helper keeps to this too, though its cache lasts an hour. A helper hands back a longer
+  command. An agent that hands back no `RUN`, such as the reviewer, a lane worker or a builder outside
+  `/np-carry`, waits in steps of at most four minutes. A main session, whose cache lasts an hour, waits on
+  each land in the same turn. (RUL-p817-1; RUL-p988-1; RUL-p1058-3)
 * `/np-chore <what>` makes one change that no package owns, from a branch of `origin/main` to a `chore:`
   pull request, or a stack of them, that the author merges and nothing tags. Its content has no limit and
   it is no stream. The author starts it, or a session acting for the author does when asked by name for a
@@ -387,7 +388,9 @@ and a change to either changes both in one commit.
   starts. A helper can ask the author nothing, publish no page and read no marks, and starts no agent but a
   surveyor, so the main session does these for it (§8.4.4). `.claude/settings.json` allows agents two layers
   below a main session, because the cloud host allows one, and a tool list without `Agent` keeps an agent
-  from starting any. `knowledge/07-software-stack/26-what-a-claude-code-helper-can-do.md` holds what was
+  from starting any. Claude Code does not hold a plan or build helper to the surveyor, and an agent of another
+  type would bring tools that the helper's own list leaves out, so that limit rests on the helper's
+  instructions. `knowledge/07-software-stack/26-what-a-claude-code-helper-can-do.md` holds what was
   measured. (§8.2.54 BD2; §8.2.56 BF1, BF2, BF6, BF11; RUL-8.06-4, RUL-8.06-5; RUL-p808-1; RUL-p1058-1)
 * Nine agents are kept. `np-planner`, `np-builder` and `np-shipper` are `/np-carry`'s helpers; `np-builder`
   also builds each lane and its join and fixes a red CI. `np-reviewer` makes one pass over standards, the
