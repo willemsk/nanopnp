@@ -207,11 +207,7 @@ export function strip(title: string, tools: (StripTool | StripMenu)[]): Strip {
     tipped(button, said);
     element.append(button);
     into.push(button);
-    if ("menu" in tool) {
-      const menu = menuOf(button, tool);
-      element.append(menu);
-      into.push(menu);
-    }
+    if ("menu" in tool) opensMenu(button, tool);
     return button;
   };
   const own = tools.map((tool, index) => make(tool, index, []));
@@ -284,9 +280,10 @@ export function strip(title: string, tools: (StripTool | StripMenu)[]): Strip {
 /**
  * The menu that `button` opens under itself, as WAI-ARIA's menu button pattern says: a click, Enter, Space or Down
  * opens it on its first entry and Up on its last; Down, Up, Home and End move in it; and Escape, Tab, a press
- * elsewhere or an entry's run closes it. It stands in the browser's top layer, so that no pane cuts it.
+ * elsewhere or an entry's run closes it. It stands after the button while it is open alone, in the browser's top
+ * layer, so that no pane cuts it.
  */
-function menuOf(button: HTMLButtonElement, { id, label, menu: entries }: StripMenu): HTMLElement {
+function opensMenu(button: HTMLButtonElement, { id, label, menu: entries }: StripMenu): void {
   const menu = document.createElement("div");
   menu.className = "np-views-menu";
   menu.setAttribute("role", "menu");
@@ -311,6 +308,7 @@ function menuOf(button: HTMLButtonElement, { id, label, menu: entries }: StripMe
   };
   const open = (at: number): void => {
     hideTip(true);
+    button.after(menu);
     menu.showPopover();
     button.setAttribute("aria-expanded", "true");
     place();
@@ -321,10 +319,10 @@ function menuOf(button: HTMLButtonElement, { id, label, menu: entries }: StripMe
   };
   const close = (back: boolean): void => {
     if (!opened()) return;
-    // Taken before the menu hides, which would drop the focus to the page's body.
-    if (back) button.focus({ preventScroll: true });
-    menu.hidePopover();
     button.setAttribute("aria-expanded", "false");
+    // Taken before the menu goes, which would drop the focus to the page's body.
+    if (back) button.focus({ preventScroll: true });
+    menu.remove();
     document.removeEventListener("pointerdown", elsewhere, true);
     document.removeEventListener("scroll", place, true);
     window.removeEventListener("resize", place);
@@ -380,7 +378,6 @@ function menuOf(button: HTMLButtonElement, { id, label, menu: entries }: StripMe
     const to = event.relatedTarget as Node | null;
     if (to !== null && !menu.contains(to) && to !== button) close(false);
   });
-  return menu;
 }
 
 /**
