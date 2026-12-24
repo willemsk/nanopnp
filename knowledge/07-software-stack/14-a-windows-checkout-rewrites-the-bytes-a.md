@@ -13,6 +13,8 @@ tested_with:
 verified:
 - by: process:tests/tier1/charge/test_library_behaviour.py::test_gitattributes_marks_data_binary_and_crlf_moves_file_hash
   at: '2026-10-16T00:00:00Z'
+- by: process:tests/tier1/api/test_project_copies.py::test_fr25_a_value_set_back_and_an_export_write_no_crlf_that_would_move_a_plan
+  at: '2026-12-24T00:00:00Z'
 ---
 
 ## 14. A Windows checkout rewrites the bytes a hash identifies **[tested: tests/tier1/charge/test_library_behaviour.py::test_gitattributes_marks_data_binary_and_crlf_moves_file_hash]** {#14-a-windows-checkout-rewrites-the-bytes-a-hash-identifies}
