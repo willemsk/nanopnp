@@ -12,7 +12,19 @@ import type { Data, Layout } from "plotly.js-dist-min";
 import Plotly from "plotly.js-dist-min";
 import type { Cell, PlotAxis, PlotScene } from "../../../src/scenes";
 import type { Field, Form, ViewContext, ViewHandle, WorkbenchApi } from "../../../src/workbench-api";
-import { choosers, commandTools, copyText, csv, fileName, frame, readout, saveFile, strip, tabular } from "../chrome";
+import {
+  choosers,
+  commandTools,
+  copyText,
+  csv,
+  exportMenu,
+  fileName,
+  frame,
+  readout,
+  saveFile,
+  strip,
+  tabular,
+} from "../chrome";
 import { movingAt, onMoving } from "../marks";
 import { Source } from "../source";
 import { reasonOf } from "../words";
@@ -749,29 +761,33 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       separator: true,
       run: () => toggleTable(!tableShown),
     },
-    {
-      id: "copy-csv",
-      icon: "copy-csv",
-      label: "Copy CSV",
-      hint: "the table's columns, each value whole",
-      separator: true,
-      run: (button) => void copyText(asCsv(), button),
-    },
-    {
-      id: "copy-latex",
-      icon: "copy-latex",
-      label: "Copy LaTeX",
-      hint: "the table as LaTeX's tabular",
-      run: (button) => void copyText(asLatex(), button),
-    },
-    {
-      id: "save-png",
-      icon: "save-png",
-      label: "Save PNG",
-      hint: "on white, at twice the size",
-      run: () => void save("png"),
-    },
-    { id: "save-svg", icon: "save-svg", label: "Save SVG", hint: "on white", run: () => void save("svg") },
+    exportMenu(
+      [
+        {
+          id: "copy-csv",
+          icon: "copy-csv",
+          label: "Copy CSV",
+          hint: "the table's columns, each value whole",
+          run: (button) => void copyText(asCsv(), button),
+        },
+        {
+          id: "copy-latex",
+          icon: "copy-latex",
+          label: "Copy LaTeX",
+          hint: "the table as LaTeX's tabular",
+          run: (button) => void copyText(asLatex(), button),
+        },
+        {
+          id: "save-png",
+          icon: "save-png",
+          label: "Save PNG",
+          hint: "on white, at twice the size",
+          run: () => void save("png"),
+        },
+        { id: "save-svg", icon: "save-svg", label: "Save SVG", hint: "on white", run: () => void save("svg") },
+      ],
+      true,
+    ),
   ]);
   // The choices the scene gives, as the run a plot group draws, stand under the tools.
   const chooser = choosers((name, values) => workbench.server.write(name, values), line.set, reasonOf);

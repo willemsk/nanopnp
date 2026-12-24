@@ -1,4 +1,4 @@
-// VER-103 (f), (k), (u) and (x) and VER-118 (p), on the page's side: the shared plot over the gallery's recorded
+// VER-103 (f), (k), (u) and (x), VER-118 (p) and VER-125 (i), on the page's side: the shared plot over the gallery's recorded
 // scenes.
 
 import { beforeEach, expect, test } from "vitest";
@@ -7,7 +7,21 @@ import type { PlotScene } from "../../src/scenes";
 import { type Answers, answersOf } from "../answers";
 import { drag, press, saved, scheme } from "../browser";
 import { type Mounted, mountView } from "../mount";
-import { all, copied, csvRows, eventually, latex, one, pixels, pointerAway, probeOf, TOPIC, tool } from "./helpers";
+import {
+  all,
+  copied,
+  csvRows,
+  eventually,
+  latex,
+  one,
+  pixels,
+  pointerAway,
+  pressTool,
+  probeOf,
+  TOPIC,
+  tool,
+  walkExports,
+} from "./helpers";
 
 const CUT = "gallery/cut?cut=c1&quantity=potential";
 const IV = "gallery/chart?which=iv";
@@ -346,12 +360,16 @@ test("test_ver103_x_a_plots_copy_latex_holds_a_table_of_the_servers_texts", asyn
   ]);
 });
 
+test("test_ver125_i_a_plots_copies_and_saves_open_from_export_by_the_keys_alone", async () => {
+  await walkExports(await cut(), ["Copy CSV", "Copy LaTeX", "Save PNG", "Save SVG"]);
+});
+
 /** Press a save tool; return the file's bytes and the plot's size on the page. */
 async function picture(id: string): Promise<{ blob: Blob; width: number; height: number }> {
   const view = await cut();
   const files = saved();
   const { width, height } = graph(view)._fullLayout;
-  await press(() => tool(view, id));
+  await pressTool(view, id);
   await eventually(() => files.length).toBe(1);
   expect(files[0].name).toMatch(new RegExp(`\\.${id.replace("save-", "")}$`));
   return { blob: files[0].blob, width, height };

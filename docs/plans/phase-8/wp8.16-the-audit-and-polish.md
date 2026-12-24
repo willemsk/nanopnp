@@ -426,7 +426,7 @@ symbol or test it read, and changes no file.
   `web/tests/frame/problems.refused.test.ts`, `web/tests/frame/project.refused.test.ts` and
   `tests/gui/states/test_gui_states_empty_refused.py` pass. **Executor:** main
 - [x] 8. Close part 1 (D10); done when it lands and its pull request is open. **Executor:** main
-- [ ] 9. `web/plugins/views/{chrome.ts,icons.ts,views.css}`, `plot/view.ts`, `table/view.ts`, the states files' keys
+- [x] 9. `web/plugins/views/{chrome.ts,icons.ts,views.css}`, `plot/view.ts`, `table/view.ts`, the states files' keys
   that press a copy (D5); done when VER-125 (i) in `web/tests/views/plot.test.ts` and `table.test.ts`, and
   `tests/gui/views/test_gui_views_others.py` pass. **Executor:** main
 - [ ] 10. `scenes.py:MoleculeSwitch`, `web/src/scenes.d.ts`, `icons.ts`, `suites/meso.py`, `suites/molecular.py`,

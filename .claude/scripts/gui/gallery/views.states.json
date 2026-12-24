@@ -79,6 +79,11 @@
       "steps": ["@reset", { "execute": "gallery:iv" }, { "drawn": "views:plot?source=gallery%2Fchart&which=iv" }, "[data-view-id=\"views:plot?source=gallery%2Fchart&which=iv\"] button[data-tool=\"zoom-in\"]", "[data-view-id=\"views:plot?source=gallery%2Fchart&which=iv\"] button[data-tool=\"zoom-in\"]", { "wait": 500 }]
     },
     {
+      "id": "plot-export",
+      "server": "solved",
+      "steps": ["@reset", { "execute": "gallery:iv" }, { "drawn": "views:plot?source=gallery%2Fchart&which=iv" }, "[data-view-id=\"views:plot?source=gallery%2Fchart&which=iv\"] button[data-tool=\"export\"]", { "wait": 300 }]
+    },
+    {
       "id": "table-sorted",
       "server": "solved",
       "steps": ["@reset", { "execute": "gallery:table" }, { "drawn": "views:table?source=gallery%2Ftable" }, "[data-view-id=\"views:table?source=gallery%2Ftable\"] thead th[data-column=\"3\"] button", "[data-view-id=\"views:table?source=gallery%2Ftable\"] tr[data-header=\"Second\"] button", { "wait": 300 }]

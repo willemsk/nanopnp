@@ -1243,6 +1243,7 @@ test("test_ver117_l_vertices_lists_the_loop_takes_a_typed_r_and_its_copy_pastes_
   await typed(cell(3, "r"), "3.25");
   await loopDrawn(typedLoop);
   await eventually(() => all<HTMLInputElement>(cell(3, "r"))[0]?.value).toBe("3.250000");
+  await pressed(within(VERTICES_VIEW, ".np-views-strip button[data-tool='export']"));
   await pressed(within(VERTICES_VIEW, ".np-views-strip button[data-tool='copy-csv']"));
   await eventually(() => held.text).not.toBe("");
   const copied = held.text;

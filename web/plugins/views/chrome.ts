@@ -8,7 +8,7 @@ import { ICONS, type IconName } from "./icons";
  * One tool of a view's strip. `pressed` makes it a toggle; `keys` is the key named in its tooltip; `disabled` draws it
  * disabled until the strip's `able` enables it, as *Move* with nothing chosen. `held` says why it cannot act: it keeps
  * the focus, its tooltip and its description say the reason, and a press runs it to say so, as the strip's `hold`
- * sets it. `separator` stands a rule before it.
+ * sets it. `separator` stands a rule before it. `menu` makes it a button that opens a menu of its entries (WB-112).
  */
 export interface StripTool {
   id: string;
@@ -22,9 +22,23 @@ export interface StripTool {
   disabled?: boolean;
   held?: string | null;
   separator?: boolean;
-  /** Runs the tool; `button` is the strip's button, where a copy says *Copied* beside it. */
+  /** Runs the tool; `button` is the strip's button, a menu's for its entry, where a copy says *Copied* beside it. */
   run(button: HTMLButtonElement): void;
 }
+
+/** A tool that opens a menu of `menu`, as *Export* does: each entry's icon, label, hint and `run` are used. */
+export interface StripMenu extends Omit<StripTool, "run" | "pressed"> {
+  menu: StripTool[];
+}
+
+/** The *Export* menu of a view that has more than one copy or save (WB-112). */
+export const exportMenu = (menu: StripTool[], separator = false): StripMenu => ({
+  id: "export",
+  icon: "export",
+  label: "Export",
+  separator,
+  menu,
+});
 
 // The tooltip: one for the page, shown after a rest on a tool or at once on the keyboard's focus,
 // kept while the pointer is over it and hidden by Escape (WCAG 2.2 1.4.13). The tool's label is its
@@ -155,7 +169,7 @@ export interface Strip {
  * The strip: a toolbar of the view's tools, the focus moved by the arrow keys, Home and End, skipping a disabled
  * tool. `enable` disables every tool, as a view with nothing to act on does, and enables them again.
  */
-export function strip(title: string, tools: StripTool[]): Strip {
+export function strip(title: string, tools: (StripTool | StripMenu)[]): Strip {
   const element = document.createElement("div");
   element.className = "np-views-strip";
   element.setAttribute("role", "toolbar");
@@ -164,7 +178,7 @@ export function strip(title: string, tools: StripTool[]): Strip {
   let all = true;
   // The tail's buttons and rules, removed as the next tail is drawn.
   let tailed: HTMLElement[] = [];
-  const make = (tool: StripTool, index: number, into: HTMLElement[]): HTMLButtonElement => {
+  const make = (tool: StripTool | StripMenu, index: number, into: HTMLElement[]): HTMLButtonElement => {
     if (tool.separator) {
       const rule = document.createElement("span");
       rule.className = "np-views-separator";
@@ -186,13 +200,18 @@ export function strip(title: string, tools: StripTool[]): Strip {
     const said = `${tool.label}${tool.keys ? ` (${tool.keys})` : ""}${tool.hint ? `: ${tool.hint}` : ""}`;
     button.dataset.tip = said;
     holding(button, tool.label, tool.held ?? null);
-    if (tool.pressed !== undefined) button.setAttribute("aria-pressed", String(tool.pressed));
+    if ("pressed" in tool && tool.pressed !== undefined) button.setAttribute("aria-pressed", String(tool.pressed));
     button.disabled = off.has(tool.id);
     button.tabIndex = index === 0 ? 0 : -1;
-    button.addEventListener("click", () => tool.run(button));
+    if ("run" in tool) button.addEventListener("click", () => tool.run(button));
     tipped(button, said);
     element.append(button);
     into.push(button);
+    if ("menu" in tool) {
+      const menu = menuOf(button, tool);
+      element.append(menu);
+      into.push(menu);
+    }
     return button;
   };
   const own = tools.map((tool, index) => make(tool, index, []));
@@ -260,6 +279,108 @@ export function strip(title: string, tools: StripTool[]): Strip {
       draw();
     },
   };
+}
+
+/**
+ * The menu that `button` opens under itself, as WAI-ARIA's menu button pattern says: a click, Enter, Space or Down
+ * opens it on its first entry and Up on its last; Down, Up, Home and End move in it; and Escape, Tab, a press
+ * elsewhere or an entry's run closes it. It stands in the browser's top layer, so that no pane cuts it.
+ */
+function menuOf(button: HTMLButtonElement, { id, label, menu: entries }: StripMenu): HTMLElement {
+  const menu = document.createElement("div");
+  menu.className = "np-views-menu";
+  menu.setAttribute("role", "menu");
+  menu.setAttribute("aria-label", label);
+  menu.dataset.menu = id;
+  menu.popover = "manual";
+  button.setAttribute("aria-haspopup", "menu");
+  button.setAttribute("aria-expanded", "false");
+  const opened = (): boolean => button.getAttribute("aria-expanded") === "true";
+
+  const place = (): void => {
+    const box = button.getBoundingClientRect();
+    const { offsetWidth: width, offsetHeight: height } = menu;
+    const left = Math.max(4, Math.min(box.left, window.innerWidth - width - 4));
+    const under = box.bottom + 2;
+    const top = under + height <= window.innerHeight - 4 ? under : Math.max(4, box.top - height - 2);
+    Object.assign(menu.style, { left: `${left}px`, top: `${top}px` });
+  };
+  const elsewhere = (event: Event): void => {
+    const at = event.target as Node;
+    if (!menu.contains(at) && !button.contains(at)) close(false);
+  };
+  const open = (at: number): void => {
+    hideTip(true);
+    menu.showPopover();
+    button.setAttribute("aria-expanded", "true");
+    place();
+    document.addEventListener("pointerdown", elsewhere, true);
+    document.addEventListener("scroll", place, true);
+    window.addEventListener("resize", place);
+    items.at(at)?.focus({ preventScroll: true });
+  };
+  const close = (back: boolean): void => {
+    if (!opened()) return;
+    // Taken before the menu hides, which would drop the focus to the page's body.
+    if (back) button.focus({ preventScroll: true });
+    menu.hidePopover();
+    button.setAttribute("aria-expanded", "false");
+    document.removeEventListener("pointerdown", elsewhere, true);
+    document.removeEventListener("scroll", place, true);
+    window.removeEventListener("resize", place);
+  };
+
+  const items = entries.map((entry) => {
+    const item = document.createElement("button");
+    item.type = "button";
+    item.tabIndex = -1;
+    item.dataset.tool = entry.id;
+    item.setAttribute("role", "menuitem");
+    item.setAttribute("aria-label", entry.label);
+    if (entry.icon !== undefined) item.append(iconOf(entry.icon));
+    const name = document.createElement("span");
+    name.textContent = entry.label;
+    item.append(name);
+    if (entry.hint) {
+      // Drawn after the label by the style sheet and said as the description: the name is the label alone, as it is
+      // shown (WCAG 2.2 2.5.3).
+      item.dataset.tip = entry.hint;
+      item.setAttribute("aria-description", entry.hint);
+    }
+    item.addEventListener("click", () => {
+      close(true);
+      entry.run(button);
+    });
+    return item;
+  });
+  menu.append(...items);
+
+  button.addEventListener("click", () => (opened() ? close(true) : open(0)));
+  button.addEventListener("keydown", (event) => {
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    event.preventDefault();
+    event.stopPropagation();
+    open(event.key === "ArrowDown" ? 0 : -1);
+  });
+  menu.addEventListener("keydown", (event) => {
+    if (event.key === "Tab") {
+      // The focus goes on from the button, as if the menu were not there.
+      close(true);
+      return;
+    }
+    const at = items.indexOf(document.activeElement as HTMLButtonElement);
+    const to = { ArrowDown: (at + 1) % items.length, ArrowUp: at <= 0 ? -1 : at - 1, Home: 0, End: -1 }[event.key];
+    if (to === undefined && event.key !== "Escape") return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (to === undefined) close(true);
+    else items.at(to)?.focus();
+  });
+  menu.addEventListener("focusout", (event) => {
+    const to = event.relatedTarget as Node | null;
+    if (to !== null && !menu.contains(to) && to !== button) close(false);
+  });
+  return menu;
 }
 
 /**

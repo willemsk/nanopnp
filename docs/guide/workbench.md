@@ -409,9 +409,9 @@ all*, *Smooth*, *Snap to isolevel*, *Align r*, *Align z*, *Paste vertices*, *Und
 press is one step of the same history as `Ctrl+Z`. *Zoom to* fits the map to the pore's
 constriction or to a failed check, and the map draws the isolevel's contour each time you change the
 isolevel. The *Vertices* table, a tab beside *Residues*, lists every vertex's r and z in nm: type a
-value into a cell, copy the rows with *Copy CSV*, or paste rows of r and z (or of the vertex's
-number, r, and z) with `Ctrl+V` to replace the selected run, or the whole outline when nothing is
-selected. Rows that all carry the vertex's number are placed in that order, so a copy of the table
+value into a cell, copy the rows with *Copy CSV* under *Export*, or paste rows of r and z (or of the
+vertex's number, r, and z) with `Ctrl+V` to replace the selected run, or the whole outline when
+nothing is selected. Rows that all carry the vertex's number are placed in that order, so a copy of the table
 sorted by r or z pastes back as the outline it came from.
 **Charge map** displays full conservation metrics, adjustable colour-bar percentiles, a 3D charge
 overlay over the structure, and a *One subunit* wedge toggle. A probe placed on its map (click, or
@@ -622,7 +622,8 @@ to add more.
   175 mm (a full page) wide, on white, with each drawn run's manifest, case and mesh hashes in the
   file's metadata. *Save data* saves the plotted numbers in SI: a plot as CSV or NPZ, a map as
   NPZ or as VTU on the run's own mesh. The saved figure resembles the view without matching it
-  exactly; a view's own *Save PNG* and *Save SVG* save what the browser drew. The same files come
+  exactly; the *Save PNG* and *Save SVG* of a plot's own *Export* button save what the browser drew,
+  and its *Copy CSV* and *Copy LaTeX* copy the plot's table. The same files come
   from `nanopnp project figure` and `nanopnp project data` ([Figures](outputs.md#figures)).
 - **Python:** *Export* also offers *Copy Python* and *Open in Marimo*, described in
   [Python beside the workbench](#python-beside-the-workbench).
@@ -656,9 +657,9 @@ while you work in any of them.
 ### Copy Python and Open in Marimo
 
 Each Analysis plot group except a 3D revolution ends its form's *Export* section with two more
-actions, each with its icon. The plot's own toolbar holds the same two icons after its save buttons,
-a code sign for *Copy Python* and a notebook with a pen for *Open in Marimo*, and with a plot in
-front, the command palette runs them too.
+actions, each with its icon. The plot's own toolbar holds the same two icons after its *Export*
+button, a code sign for *Copy Python* and a notebook with a pen for *Open in Marimo*, and with a plot
+in front, the command palette runs them too.
 
 - **Copy Python** puts a short script on your clipboard. It opens your project by its folder, reads the
   plot's numbers with `project.results.data(group)`, prints each array's name and shape, and saves the

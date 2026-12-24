@@ -84,6 +84,54 @@
   outline: var(--focus-width, 2px) solid var(--focus);
   outline-offset: 1px;
 }
+/* A tool that opens a menu, and its menu (WB-112), drawn as the frame's own (`np-Menu`): in the top layer, placed under
+   its button by the script. */
+.np-views-strip button[aria-expanded="true"] {
+  background: var(--bg);
+}
+.np-views-menu {
+  position: fixed;
+  inset: auto;
+  box-sizing: border-box;
+  max-width: calc(100vw - 8px);
+  margin: 0;
+  padding: 4px;
+  overflow: auto;
+  border: 1px solid var(--control-edge);
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: var(--ink);
+  font-size: var(--text-sm);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+}
+.np-views-strip .np-views-menu button {
+  display: flex;
+  justify-content: flex-start;
+  gap: 8px;
+  width: 100%;
+  min-height: 28px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+.np-views-menu span {
+  flex: none;
+}
+.np-views-menu button[data-tip]::after {
+  content: attr(data-tip);
+  margin-left: auto;
+  padding-left: 8px;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+.np-views-strip .np-views-menu button:hover,
+.np-views-strip .np-views-menu button:focus {
+  background: var(--sel);
+}
+.np-views-strip .np-views-menu button:focus-visible {
+  outline-offset: calc(-1 * var(--focus-width, 2px));
+}
 /* An icon alone as a button in a view's body, as a name's copy: a target of --icon-button, no edge (WB-82). */
 .np-views-icon-button {
   display: inline-grid;

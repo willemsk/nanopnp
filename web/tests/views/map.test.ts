@@ -1279,6 +1279,8 @@ test("test_ver103_x_a_maps_save_png_downloads_a_white_picture_at_twice_its_pixel
   const view = await potential([640, 640]);
   const { plot } = await settled(view);
   const box = one(view, ".np-map").getBoundingClientRect();
+  // One save alone keeps its icon on the strip (VER-125 (i)).
+  expect(tool(view, "save-png").matches(".np-views-strip > button[aria-label='Save PNG']")).toBe(true);
   await press(() => tool(view, "save-png"));
   await eventually(() => files).toHaveLength(1);
   expect(files[0].name).toMatch(/\.png$/);

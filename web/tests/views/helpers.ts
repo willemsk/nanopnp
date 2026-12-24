@@ -6,7 +6,7 @@ import vtkActor from "@kitware/vtk.js/Rendering/Core/Actor";
 import vtkMapper from "@kitware/vtk.js/Rendering/Core/Mapper";
 import vtkTexture from "@kitware/vtk.js/Rendering/Core/Texture";
 import { expect, onTestFinished, vi } from "vitest";
-import { commands, page } from "vitest/browser";
+import { commands, page, userEvent } from "vitest/browser";
 import type { Answers } from "../answers";
 import { clipboard, frames, press } from "../browser";
 import type { Mounted } from "../mount";
@@ -115,10 +115,19 @@ export async function shot(element: Element): Promise<ImageData> {
   return pixels(await (await fetch(`data:image/png;base64,${taken}`)).blob());
 }
 
+/** Press the strip's tool `id`, its *Export* menu opened first where the tool stands in it. */
+export async function pressTool(view: Mounted, id: string): Promise<void> {
+  if (tool(view, id).role === "menuitem") {
+    await press(() => tool(view, "export"));
+    await eventually(() => tool(view, id).checkVisibility()).toBe(true);
+  }
+  await press(() => tool(view, id));
+}
+
 /** Press a copy tool of the view's strip; return the clipboard's text once the view has written it. */
 export async function copied(view: Mounted, id: string): Promise<string> {
   const held = clipboard();
-  await press(() => tool(view, id));
+  await pressTool(view, id);
   await eventually(() => held.text).not.toBe("");
   return held.text;
 }
@@ -243,3 +252,34 @@ export const latex = (sentence: string): string =>
     .split("$")
     .map((part, at) => (at % 2 ? `$${part}$` : [...part].map((each) => LATEX[each] ?? each).join("")))
     .join("");
+
+/** The *Export* menu's entries by name, as the open menu shows them, or null while it is closed (VER-125 (i)). */
+export function exportsOf(view: Mounted): (string | null)[] | null {
+  const menu = one(view, "[role='menu']");
+  const open = tool(view, "export").getAttribute("aria-expanded") === "true";
+  expect(menu.checkVisibility()).toBe(open);
+  return open ? [...menu.querySelectorAll("[role='menuitem']")].map((each) => each.getAttribute("aria-label")) : null;
+}
+
+/**
+ * Walk the *Export* menu by the keys alone: Enter opens it on its first entry, the arrow keys go round it and Escape
+ * closes it with the focus back on its button (VER-125 (i)).
+ */
+export async function walkExports(view: Mounted, names: string[]): Promise<void> {
+  const strip = all(view, ".np-views-strip > button");
+  expect(strip.at(-1)).toBe(tool(view, "export"));
+  expect(tool(view, "export").getAttribute("aria-label")).toBe("Export");
+  expect(exportsOf(view)).toBeNull();
+  const at = (): string | null | undefined => document.activeElement?.getAttribute("aria-label");
+  tool(view, "export").focus();
+  await userEvent.keyboard("{Enter}");
+  expect(exportsOf(view)).toEqual(names);
+  expect(at()).toBe(names[0]);
+  await userEvent.keyboard("{ArrowDown}");
+  expect(at()).toBe(names[1]);
+  await userEvent.keyboard("{ArrowUp}{ArrowUp}");
+  expect(at()).toBe(names.at(-1));
+  await userEvent.keyboard("{Escape}");
+  expect(exportsOf(view)).toBeNull();
+  expect(document.activeElement).toBe(tool(view, "export"));
+}
