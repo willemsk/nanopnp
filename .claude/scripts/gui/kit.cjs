@@ -727,8 +727,9 @@ function cutBoxes() {
 // Run inside the page: every text it shows that breaks a counted rule of the words (WB-52, WB-80, WB-21), each once.
 // Read are each visible element's own text, its accessible name, its tooltip and a box's placeholder, for `code`, an
 // identifier or a section number, by the pattern of validation/errors.py's `_CODE`, and `minus`, a hyphen-minus that
-// signs a number, outside a box the user types in and a piece of code; and each heading, tab, button, column's head and
-// form's label, for `possessive` and `clause`, a name that opens as no noun phrase does.
+// signs a number, outside a box the user types in and a piece of code. The text of a file shown in a text area is the
+// file's own, and is not read. Each heading, tab, button, column's head and form's label is read for `possessive` and
+// `clause`, a name that opens as no noun phrase does.
 function wordsOf() {
   const CODE = /\b(?:FR|QR|CON|PHY|NUM|VER|VAL|IF|WB|ADR|RSK|OPN|REV|RUL|MOD)-[Pp]?\d+|\b[Ss]ection \d|\u00a7|\bWP\d+(?:\.\d+)? D\d+\b|\(D\d+\)/;
   // A hyphen inside a word, a date or a range signs nothing; an exponent's does.
@@ -755,7 +756,7 @@ function wordsOf() {
     const said = [own, ...["aria-label", "title", "data-tip", "placeholder"].map((name) => element.getAttribute(name) ?? "")];
     const typed = element.closest(TYPED) !== null;
     for (const text of said) {
-      if (CODE.test(text)) list(element, "code", text);
+      if (!element.matches("textarea") && CODE.test(text)) list(element, "code", text);
       if (!typed && MINUS.test(text)) list(element, "minus", text);
     }
     if (!element.matches(NAMES)) continue;

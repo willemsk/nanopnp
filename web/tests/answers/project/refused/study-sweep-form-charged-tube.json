@@ -157,7 +157,7 @@
    "fields": [
     {
      "id": "script-scheduler",
-     "label": "Written for",
+     "label": "Script type",
      "kind": "choice",
      "value": "slurm",
      "unit": null,

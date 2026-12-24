@@ -334,7 +334,7 @@
      "changed": null,
      "refusal": null,
      "tone": null,
-     "help": "It becomes a row of Values.",
+     "help": "The value becomes a row of Values.",
      "terms": null,
      "hint": null,
      "held": "The study is blocked. Correct it first.",

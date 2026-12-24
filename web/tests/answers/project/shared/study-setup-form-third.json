@@ -184,7 +184,7 @@
       {
        "id": "charge.ph",
        "label": "pH",
-       "lines": ["pH, from the molecular model; range 0 to 14."],
+       "lines": ["pH, from the molecular model. Range: 0 to 14."],
        "fields": [
         {"id": "charge.ph", "label": "pH", "kind": "number", "value": 7.5, "unit": null, "choices": null, "default": 7.5, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
        ],
@@ -195,7 +195,7 @@
       {
        "id": "numerics.mesh.size_scale",
        "label": "Size scale",
-       "lines": ["size_scale, set by the continuum model; default 1; range from 0."],
+       "lines": ["size_scale, set by the continuum model. The default is 1. Range: from 0."],
        "fields": [
         {"id": "numerics.mesh.size_scale", "label": "Size scale", "kind": "number", "value": 5.0, "unit": null, "choices": null, "default": 5.0, "changed": "value", "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
        ],
@@ -206,7 +206,7 @@
       {
        "id": "electrolyte.concentration_M",
        "label": "Concentration",
-       "lines": ["concentration, from the physics model; no limit set."],
+       "lines": ["concentration, from the physics model. No limit set."],
        "fields": [
         {"id": "electrolyte.concentration_M", "label": "Concentration", "kind": "number", "value": 0.5, "unit": "M", "choices": null, "default": 0.5, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
        ],
@@ -217,7 +217,7 @@
       {
        "id": "boundary_conditions.bias_V",
        "label": "Bias",
-       "lines": ["bias, from the physics model; no limit set."],
+       "lines": ["bias, from the physics model. No limit set."],
        "fields": [
         {"id": "boundary_conditions.bias_V", "label": "Bias", "kind": "number", "value": 0.05, "unit": "V", "choices": null, "default": 0.05, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
        ],
@@ -340,7 +340,7 @@
      "changed": null,
      "refusal": null,
      "tone": null,
-     "help": "It becomes a row of Values.",
+     "help": "The value becomes a row of Values.",
      "terms": null,
      "hint": null,
      "held": null,

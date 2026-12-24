@@ -62,7 +62,7 @@ const plugin: Plugin = {
   activate(workbench) {
     workbench.views.register({
       kind: `${NAME}:matrix`,
-      keys: "The arrows move between the places; Enter or Space changes the model a study uses.",
+      keys: "The arrows move between the places. Enter or Space changes the model a study uses.",
       title: () => "Matrix",
       mount: (element, context) => mountMatrix(element, context, workbench),
     });

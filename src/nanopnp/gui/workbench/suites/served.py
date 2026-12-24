@@ -22,6 +22,7 @@ from nanopnp.gui.web.builds import MODEL_BLOCKED, REFUSED
 from nanopnp.gui.web.fields import FIELDS, label_of, plain
 from nanopnp.gui.web.library import value_words
 from nanopnp.gui.web.misread import misread_at
+from nanopnp.gui.web.numbers import typeset
 from nanopnp.gui.workbench import scenes
 from nanopnp.gui.workbench.forms import (
     Action,
@@ -272,9 +273,9 @@ class Fork:
         """Return the form's note: the model followed and the values that are the fork's own."""
         labels = list(dict.fromkeys(label_of(path) for path in self.own))
         line = (
-            f"Its own values: {listed(labels, 'and')}. It reads every other value from there."
+            f"Own values: {listed(labels, 'and')}. The source gives every other value."
             if labels
-            else "It holds no value of its own yet. A value set here changes this model alone."
+            else "The fork holds no own value yet. A value set here changes this model alone."
         )
         return FormNote(id="fork", tone="info", title=f"Fork of {self.source}", lines=[line])
 
@@ -410,8 +411,8 @@ def range_text(low: float | None, high: float | None) -> str:
     if low is None and high is None:
         return NO_LIMIT
     if high is None:
-        return f"from {low:g}"
-    return f"up to {high:g}" if low is None else f"{low:g} to {high:g}"
+        return typeset(f"from {low:g}")
+    return typeset(f"up to {high:g}" if low is None else f"{low:g} to {high:g}")
 
 
 class Exposing:

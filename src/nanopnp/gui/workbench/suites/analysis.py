@@ -48,6 +48,7 @@ from nanopnp.gui.web.analysis import (
     section_current_chart,
     stacked,
 )
+from nanopnp.gui.web.numbers import typeset
 from nanopnp.gui.web.plane import DOMAINS
 from nanopnp.gui.web.runs import queue_rebuild
 from nanopnp.gui.web.study import record_of
@@ -1374,7 +1375,7 @@ class AnalysisSide:
             notes.append(
                 f"{head}, simulated less measured: RMSE {look.text(held.rmse * factor, unit)}, "
                 f"MAE {look.text(held.mae * factor, unit)}, largest "
-                f"{look.text(held.largest * factor, unit)}{chi}; {held.count} "
+                f"{look.text(held.largest * factor, unit)}{chi}. {held.count} "
                 f"point{'' if held.count == 1 else 's'} read, {held.left_out} beyond the line's "
                 "ends."
             )
@@ -2570,7 +2571,7 @@ class AnalysisSide:
                     if node.run is not None
                     else "the study's newest run"
                     if node.study is not None
-                    else "the project's newest run, whichever study",
+                    else "the newest run of any study",
                 ),
             ]
             if not runs:
@@ -2688,7 +2689,7 @@ class AnalysisSide:
                     id="removed",
                     tone="warning",
                     title="Solve removed",
-                    lines=["Its fields cannot be read until it is solved again."],
+                    lines=["The run's fields cannot be read until it is solved again."],
                     actions=[Action(id="again", label="Solve again")],
                 )
             )
@@ -2696,7 +2697,7 @@ class AnalysisSide:
             TableRow(
                 id=row["quantity"],
                 label=row["quantity"],
-                lines=[f"{row['value']} {row['unit']}".strip()],
+                lines=[typeset(f"{row['value']} {row['unit']}".strip())],
             )
             for row in model.quantity_rows(run)
         ]
@@ -2760,7 +2761,9 @@ class AnalysisSide:
     def _solve_again(self, context: Context, project: Project, run: Path) -> object:
         # The run's solve again, from its own record, where it was cleaned from the store.
         if AnalysisModel(project).state(run) != "removed":
-            raise InvalidValueError("The run's solve is in the store. It needs no solve again.")
+            raise InvalidValueError(
+                "The run's solve is still in the store, so the run is not solved again."
+            )
         study = self._listed_study(project, run) or None
         queue_rebuild(self.opened.bench.queue, project, run, study=study)
         context.changed("frame:queue")
@@ -2953,7 +2956,7 @@ class AnalysisSide:
                     label="Residuals",
                     kind="toggle",
                     value=group.residuals,
-                    help="Under the plot: each measured file against each line of a sweep.",
+                    help="A plot below, of each line of a sweep less each measured file.",
                 )
             )
             return [
@@ -3313,18 +3316,22 @@ def _measured_fields(held: dict[str, str]) -> list[FormField]:
         )
 
     return [
-        text("x_column", "Bias column", "Its header. The bias is the trans side's less the cis."),
+        text(
+            "x_column",
+            "Bias column",
+            "The column's header. The bias is the trans side's less the cis.",
+        ),
         text("x_unit", "Bias unit"),
-        text("y_column", "Measured column", "Its header."),
+        text("y_column", "Measured column", "The column's header."),
         FormField(
             id="measured.y_key",
-            label="It holds",
+            label="Measured quantity",
             kind="choice",
             value=held["y_key"],
             choices=[Choice(value=key, label=recorded_name(key)) for key in DATASET_KEYS[1:]],
         ),
         text("y_unit", "Measured unit"),
-        text("error_column", "Error column", "Its header.", "Empty: no error bars."),
+        text("error_column", "Error column", "The column's header.", "Empty: no error bars."),
         text("error_unit", "Error unit"),
         FormField(
             id="measured.file",
@@ -3496,8 +3503,8 @@ def _along(cut: Cut) -> str:
     if cut.axis == "points":
         return f"from {_ends_words(cut)}"
     if cut.axis == "r":
-        return "along axis" if cut.at_nm == 0.0 else f"along z at r = {cut.at_nm:.4g} nm"
-    return f"along r at z = {cut.at_nm:.4g} nm"
+        return "along axis" if cut.at_nm == 0.0 else typeset(f"along z at r = {cut.at_nm:.4g} nm")
+    return typeset(f"along r at z = {cut.at_nm:.4g} nm")
 
 
 def _ends_words(cut: Cut) -> str:
@@ -3574,8 +3581,8 @@ def _compared(project: Project, node: ComparisonNode) -> str:
 
 
 def _said(value: object) -> str:
-    if isinstance(value, float):
-        return f"{value:.6g}"
+    if isinstance(value, int | float) and not isinstance(value, bool):
+        return typeset(f"{value:.6g}" if isinstance(value, float) else str(value))
     if value is None:
         return "unset"
     if isinstance(value, list | tuple):
@@ -3608,13 +3615,15 @@ def _places(probes: Sequence[Probe]) -> tuple[np.ndarray, np.ndarray]:
 
 
 def _probe_label(probe: Probe) -> str:
-    return probe.label or f"Probe {probe.id} at r = {probe.r_nm:.4g} nm, z = {probe.z_nm:.4g} nm"
+    return probe.label or typeset(
+        f"Probe {probe.id} at r = {probe.r_nm:.4g} nm, z = {probe.z_nm:.4g} nm"
+    )
 
 
 def _cut_label(cut: Cut) -> str:
     if cut.axis == "points":
         return cut.label or f"Cut {cut.id}, {_ends_words(cut)}"
-    return cut.label or f"Cut {cut.id}, {cut.axis} = {cut.at_nm:.4g} nm"
+    return cut.label or typeset(f"Cut {cut.id}, {cut.axis} = {cut.at_nm:.4g} nm")
 
 
 def _info(ident: str, lines: list[str]) -> FormNote:
@@ -4298,7 +4307,7 @@ def _marks_form(
                         Choice(value="points", label="Between two points"),
                     ],
                 ),
-                FormField(id="at_nm", label="At", kind="number", value=cut.at_nm, unit="nm"),
+                FormField(id="at_nm", label="Position", kind="number", value=cut.at_nm, unit="nm"),
             ]
         )
     ]

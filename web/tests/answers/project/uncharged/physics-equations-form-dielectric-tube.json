@@ -15,7 +15,7 @@
      "changed": null,
      "refusal": null,
      "tone": null,
-     "help": "Its values are read inside the study it is shown in.",
+     "help": "The study whose case gives the values around the model.",
      "terms": ["study"],
      "hint": null,
      "held": null,

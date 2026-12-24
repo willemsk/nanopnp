@@ -119,7 +119,7 @@ export function mountChooser(element: HTMLElement, context: ViewContext, workben
       if (disposed || chosen.key !== picked) return;
       const parts: HTMLElement[] = [made("h3", "np-library-title", `Differences from ${current?.name ?? "no model"}`)];
       if (found.note !== null) parts.push(made("p", "np-library-hint", found.note));
-      else if (found.rows.length === 0) parts.push(made("p", "np-library-hint", "It holds the same values."));
+      else if (found.rows.length === 0) parts.push(made("p", "np-library-hint", "The model holds the same values."));
       else {
         const table = made("table", "np-library-values");
         const head = made("tr", "");

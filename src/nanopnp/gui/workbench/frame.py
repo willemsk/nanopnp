@@ -38,7 +38,7 @@ from nanopnp.gui.web.fields import label_of, plain
 from nanopnp.gui.web.glossary import GLOSSARY, slug
 from nanopnp.gui.web.library import free_name, ladder_line, steps_without_ladder
 from nanopnp.gui.web.misread import misread_at
-from nanopnp.gui.web.numbers import Style, shown, size_text
+from nanopnp.gui.web.numbers import Style, shown, size_text, typeset
 from nanopnp.gui.web.queue import Entry
 from nanopnp.gui.web.study import QueuePlaces, StudyModel, named_model
 from nanopnp.gui.web.tree import MarksView, TreeView, marks, named_models, project_tree
@@ -753,7 +753,7 @@ class FrameSide:
                 number=number,
                 time=line.time,
                 entry=line.entry,
-                text=line.text,
+                text=typeset(line.text),
                 job=line.entry in jobs,
             )
             for number, line in enumerate(lines[start:], start=start)

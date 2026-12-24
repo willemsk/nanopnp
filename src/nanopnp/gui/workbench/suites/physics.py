@@ -653,8 +653,10 @@ class _Form:
             value=within,
             choices=[Choice(value=study, label=study) for study in studies],
             terms=TERMS[SHOWN_IN],
-            held=None if studies else "No study: shown over the continuum model.",
-            help="Its values are read inside the study it is shown in.",
+            held=None
+            if studies
+            else "There is no study, so the model is shown over the continuum model.",
+            help="The study whose case gives the values around the model.",
         )
         return FormSection(fields=[shown_in])
 
@@ -1332,7 +1334,7 @@ def _summary_rows(document: CorrectionDocument, look: Look) -> list[TableRow]:
             id=f"species-{name}",
             label=ion_text(name),
             lines=[
-                f"z = {species.z:+d}",
+                f"z = {species.z:+d}".replace("-", "\N{MINUS SIGN}"),
                 f"D\u2070 = {look.text(species.diffusivity.D0, 'm\u00b2/s')}",
                 f"\u03bc\u2070 = {look.text(species.mobility.mu0, 'm\u00b2/(V s)')}",
                 f"Steric diameter = {look.text(species.steric_diameter_nm, 'nm')}",

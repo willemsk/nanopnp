@@ -60,7 +60,7 @@ def test_ver44_the_unfolded_run_names_each_silence_and_what_closed_each_rung() -
     rows = rung_rows(model)
     assert [row["rung"] for row in rows] == ["Poisson", "bias 0.01 V", "bias 0.05 V", "bias 0.1 V"]
     silent, entry, forced, update = rows
-    assert silent["note"] == "no Newton steps: this rung's model takes no Newton callback"
+    assert silent["note"] == "no Newton steps, because the rung's model does not report them"
     assert (silent["steps"], silent["closed_on"], silent["damping"]) == ("—", "—", "—")
     assert entry["note"].startswith("converged on entry")
     assert (entry["steps"], entry["closed_on"], entry["forced"]) == ("0", "—", "0")
@@ -69,11 +69,11 @@ def test_ver44_the_unfolded_run_names_each_silence_and_what_closed_each_rung() -
         "1",
         "0.0625",
     )
-    assert forced["last"] == "5.00e-07 > 1e-08"
+    assert forced["last"] == "5.0\u2009\u00d7\u200910⁻⁷ > 10⁻⁸"
     assert "1 forced" in forced["note"]
     assert "NUM-" not in forced["note"]
     assert (update["closed_on"], update["forced"], update["damping"]) == ("update test", "0", "1")
-    assert update["last"] == "2.00e-09 ≤ 1e-08"
+    assert update["last"] == "2.0\u2009\u00d7\u200910⁻⁹ ≤ 10⁻⁸"
 
     drawing = convergence_chart(model).json()
     assert drawing["rules"] == []  # no threshold: the tolerance is each rung's own
@@ -111,7 +111,7 @@ def test_ver44_the_unfolded_run_names_each_silence_and_what_closed_each_rung() -
     # counts it under the plot, and the Qt panel's summary above its own.
     assert [placeable(y, "log") for _, y in inside("update", 3)] == [False, True]
     assert drawing["omitted"] == 1
-    assert "1 sample(s) omitted" in model.summary
+    assert "1 sample not positive, omitted" in model.summary
     assert "omitted" not in model.headline
     # Nine decades, 1e-9 to 1e-1, ticked at every other one.
     assert panel["y"]["range"] == pytest.approx([1e-9, 1e-1], rel=1e-12)
@@ -123,7 +123,7 @@ def test_ver44_the_unfolded_run_names_each_silence_and_what_closed_each_rung() -
     assert rung_rows(served.convergence) == []
     drawing = convergence_chart(served.convergence).json()
     assert (drawing["series"], drawing["bands"]) == ([], [])
-    assert "served from the artefact store" in drawing["notes"][0]
+    assert "read from the store" in drawing["notes"][0]
 
 
 class _Feed:
@@ -232,7 +232,7 @@ def test_ver44_a_recorded_run_replays_the_convergence_its_solve_reported(tmp_pat
     silent = [band for band in older.bands if not band.steps]
     assert silent, "the charged tube's ladder has a rung with no step"
     for band in silent:
-        assert band.note() == "no step recorded; this record does not say which silence"
+        assert band.note() == "no step recorded, and the record does not say why"
     assert [band.tolerance for band in older.bands] == [band.tolerance for band in live.bands]
     notes = {layer["label"]: layer["note"] for layer in _bands(older)}
     assert {notes[band.name] for band in silent} == {"no step recorded"}

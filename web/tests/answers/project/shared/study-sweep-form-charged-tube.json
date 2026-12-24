@@ -19,7 +19,7 @@
      "changed": null,
      "refusal": null,
      "tone": null,
-     "help": "Point k takes each row's k-th value; a row of one value keeps it. The sweep runs the study once a point.",
+     "help": "Point k takes each row's k-th value. A row of one value keeps it. The sweep runs the study once a point.",
      "terms": ["sweep"],
      "hint": null,
      "held": null,
@@ -47,7 +47,7 @@
        "label": "bias, V",
        "lines": [],
        "fields": [
-        {"id": "axis:0", "label": "Values of bias, V", "kind": "text", "value": "-0.05, 0.05", "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "Values apart by commas.", "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+        {"id": "axis:0", "label": "Values of bias, V", "kind": "text", "value": "-0.05, 0.05", "unit": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "Values separated by commas.", "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
        ],
        "pressed": null,
        "actions": [
@@ -83,7 +83,7 @@
      "tone": null,
      "help": "The first row names what each column sets, such as boundary_conditions.bias_V, and each later row is a point.",
      "terms": null,
-     "hint": "Its points replace the axes above.",
+     "hint": "The points replace the axes above.",
      "held": null,
      "aside": null,
      "step": null,
@@ -154,7 +154,7 @@
      "id": "plan",
      "tone": "info",
      "title": null,
-     "lines": ["Waves: 2, over 2 points.", "It builds 2 case, 2 quantities, 2 report.", "Solves at once: 1, as set in Settings.", "Under 1 min at 1 solve at once, from 2 earlier solves of this study."],
+     "lines": ["Waves: 2, over 2 points.", "Builds: 2 case, 2 quantities, 2 report.", "Solves at once: 1, as set in Settings.", "Under 1 min at 1 solve at once, from 2 earlier solves of this study."],
      "list": null,
      "terms": ["wave"],
      "actions": [],
@@ -177,7 +177,7 @@
    "fields": [
     {
      "id": "script-scheduler",
-     "label": "Written for",
+     "label": "Script type",
      "kind": "choice",
      "value": "slurm",
      "unit": null,

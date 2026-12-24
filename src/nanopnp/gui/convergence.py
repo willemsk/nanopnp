@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from typing import Literal, TypeAlias
 
 from nanopnp.core.errors import InvalidValueError
+from nanopnp.gui.web.numbers import science
 
 __all__ = [
     "RESIDUAL",
@@ -105,15 +106,15 @@ class Band:
     def note(self) -> str:
         """Return the sentence the panel prints under this band."""
         if self.failed:
-            return "failed from the neighbour's solution; the ladder starts again from scratch"
+            return "failed from the neighbour's solution, so the ladder starts again from scratch"
         if self.reporting is None and not self.steps:
-            return "no step recorded; this record does not say which silence"
+            return "no step recorded, and the record does not say why"
         if self.reporting is False:
-            return "no Newton steps: this rung's model takes no Newton callback"
+            return "no Newton steps, because the rung's model does not report them"
         if not self.steps:
             if not self.closed:
                 return "no Newton step reported yet"
-            return "converged on entry: the residual was already below target before the first step"
+            return "converged on entry, with the residual below target before the first step"
         parts = [f"{len(self.steps)} step{'s' if len(self.steps) != 1 else ''}"]
         closed = self.closed_on()
         if closed == "residual":
@@ -122,8 +123,8 @@ class Band:
             # The measured update, not the threshold it passed: the tolerance is a number the solve
             # never produced.
             parts.append(
-                f"the relative update fell to {self.steps[-1].update:.2e} at the last step, "
-                f"below the {self.tolerance:.0e} tolerance"
+                f"the relative update fell to {science(self.steps[-1].update)} at the last step, "
+                f"below the tolerance of {science(self.tolerance, 1)}"
             )
         if self.minimum_damping < 1.0:
             parts.append(f"damping down to {self.minimum_damping:.3g}")
@@ -206,9 +207,8 @@ class ConvergenceModel:
         """
         if not self.bands:
             raise ValueError(
-                f"Newton step {iteration} arrived before any rung was announced; the solve hook "
-                "reports a rung before the steps it scopes, and a step with no rung cannot be "
-                "banded"
+                f"Newton step {iteration} arrived before any rung was announced. The solve hook "
+                "reports a rung before the steps it scopes."
             )
         self.bands[-1].steps.append(
             Step(
@@ -248,11 +248,11 @@ class ConvergenceModel:
 
     def _line(self, *, omitted: bool) -> str:
         if self.state == "idle":
-            return "no solve has been watched yet"
+            return "No solve has been watched yet."
         if self.state == "served":
             return (
-                "this solve was served from the artefact store: it climbed no ladder and took no "
-                "Newton step, so there is no convergence history to draw"
+                "The solve was read from the store. It took no Newton step, so there is no "
+                "convergence history to draw."
             )
         rungs = f"{len(self.bands)} rung{'s' if len(self.bands) != 1 else ''}"
         steps = sum(len(band.steps) for band in self.bands)
@@ -263,10 +263,9 @@ class ConvergenceModel:
         }[self.state]
         text = f"{rungs}, {steps} Newton step{'s' if steps != 1 else ''}: {tail}"
         if omitted and self.omitted_samples:
-            text += f" ({self.omitted_samples} sample(s) omitted: not positive)"
-        if self.note:
-            text += f". {self.note}"
-        return text
+            samples = "sample" if self.omitted_samples == 1 else "samples"
+            text += f" ({self.omitted_samples} {samples} not positive, omitted)"
+        return f"{text}. {self.note}".strip()
 
     @property
     def x_range(self) -> tuple[float, float]:
