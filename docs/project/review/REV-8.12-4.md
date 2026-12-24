@@ -3,8 +3,8 @@ id: REV-8.12-4
 title: Analysis's maps show an empty margin at r < 0, hyphen-minus signs and pale contours in dark
 area: interface
 severity: low
-status: open
-ruling: 'none; found by the gui-reviewer at WP8.12''s item 5 (findings F18, F21 and F25 of its render-1 review), left by items 5 and 8 as touching the shared views and the catalogue; recommended for WP8.16, the audit and polish; the first point pinned by the author on three cards of WP8.12''s round 2 and fixed in part in WP8.12 as the author chose, the difference sampled on in r but not above and below the close-up; the second point fixed in part at WP8.12''s item 23 as the author chose (RUL-8.12-15), the true minus, raised powers of ten and raised ion charges; the rest of the first point, the record keys of *Quantities* and the third point, for WP8.16'
+status: fixed
+ruling: 'none; found by the gui-reviewer at WP8.12''s item 5 (findings F18, F21 and F25 of its render-1 review), left by items 5 and 8 as touching the shared views and the catalogue; recommended for WP8.16, the audit and polish; the first point pinned by the author on three cards of WP8.12''s round 2 and fixed in part in WP8.12 as the author chose, the difference sampled on in r but not above and below the close-up; the second point fixed in part at WP8.12''s item 23 as the author chose (RUL-8.12-15), the true minus, raised powers of ten and raised ion charges; the rest of the first point, the record keys of *Quantities* and the third point, for WP8.16; the rest fixed in WP8.16'
 ---
 
 # REV-8.12-4: Analysis's maps show an empty margin at r < 0, hyphen-minus signs and pale contours in dark
@@ -62,3 +62,9 @@ raised ends back. `core/quantities.py:ion_label` raises an ion's trailing charge
 the catalogue's labels and `gui/web/plane.py:ion_text` use (WB-21). What stays for WP8.16: a record's keys as
 *Quantities* lists them (`currents_A.Na+`, from `plot/data.py:qoi_rows`, which the command line shares), the
 difference above and below the close-up, and the pale contours in dark.
+
+**Fixed** by WP8.16 (items 11, 14 and 29), the rest of the three points. A difference of two runs is sampled over the
+whole overlap of their fluids, with small cells over the pore and larger ones in the reservoirs (§5.3.5; RUL-8.16-9;
+VER-125 (d)). *Quantities* raises an ion's charge, and the command line keeps the record's key. A contour is a line in
+the theme's ink over a casing in the canvas's ground, so that one of the two holds 3:1 against any fill in either theme
+(WB-24; VER-125 (k)).

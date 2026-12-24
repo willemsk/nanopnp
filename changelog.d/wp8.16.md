@@ -1,11 +1,31 @@
-**WP8.16, the audit and polish** ([plan](../docs/plans/phase-8/wp8.16-the-audit-and-polish.md)).
+WP8.16: the audit and polish (FR-31, FR-35's NOTE; QR-13, QR-16; VER-125, new, and VER-88 (e); WB-52, WB-78, WB-112,
+WB-148 to WB-150; the Phase 8 plan's criteria 4, 11 and 14; RUL-8.16-1 to RUL-8.16-15). Every text of the workbench is
+read against one set of rules, a *Units* setting shows every number and box in natural units or SI, and every screen is
+measured for accessibility. The [plan](../docs/plans/phase-8/wp8.16-the-audit-and-polish.md) records the work, and
+[the audit](../docs/design/audit/wp8.16.json) the measures. No `pdflatex` was at hand, so no copied table was compiled.
 
 - **Added**
+  - In `nanopnp gui`, the setting *Units*, under *Units and numbers*: *Natural*, the default, or *SI*, which shows
+    concentrations in mol m⁻³, charges in coulombs and charge densities in C m⁻³ in every form, map, plot, table and
+    message. A number typed without a unit is read in the unit beside its box. No stored value, file or command-line
+    figure changes, and the box of a charge edit keeps e.
+  - The form of each tool that builds a stage ends with a folded section *Record*: when the stage was built, the hash it
+    is stored under and every figure it recorded. The tool's tooltip in the tree gives the hash.
+  - `core.quantities.in_si` gives a unit's SI form and the factor into it.
   - In *Analysis*, the line under a map of a solved field gives the value under the pointer with its unit, after r and
     z: on a map of one run or a sweep's point, on each half of a mirrored pair, and on a difference.
   - A plugin's form can put one action beside its main one in the footer that stays in view: `beside=True` on an
     `Action`.
 - **Changed**
+  - The workbench's titles, labels, notes and messages are reworded to one plain style. A message names a field by its
+    label on the screen, where it named the path in the case file. The command line and the library keep the path.
+  - A plot and a table gather their copies and saves under one *Export* button. A view with a single one keeps its icon.
+  - *One subunit* and *Cut* are icons in the molecule's toolbar, named when you point at them.
+  - A map's contours are dark lines with a light edge, or the reverse in the dark theme, so that they show over any
+    colour.
+  - A difference of two runs covers the whole region that both fluids share, not the pore's close-up alone, on the map
+    and in the figure and the data a project saves.
+  - A plot's axis writes powers of ten and every digit, where it wrote `10k` or `15,000`.
   - In *Molecular*, *Save prepared structure* stands beside *Build* in the footer, in view however far the form is
     scrolled.
   - Under the *Compact* density and the *Tight* spacing, the menus, the settings, the forms, the tables and the dialogs
@@ -19,6 +39,9 @@
     of a box and a number of cells, and `plot.groups.MapSide` takes its cells' edges as `edges_nm` in place of their
     centres as `grid_nm`.
 - **Fixed**
+  - In a narrow window, the first press in a view moved the page under the pointer, so a drag begun there was lost.
+  - A press in a view that already had the keyboard's focus did not make it the active view again.
+  - Below 800 px the names of the settings were cut, and at 320 px the parts of the *Change…* window lay over each other.
   - *Copy Python* and *Open in Marimo* with a 3D revolution in front say that no script draws it. They gave a script of
     the flat map.
   - In `nanopnp gui`, *Analysis* reads a swept variable in the unit that its case declares, not in one guessed from its

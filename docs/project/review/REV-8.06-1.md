@@ -3,8 +3,8 @@ id: REV-8.06-1
 title: The library's messages, as the workbench shows them, in plain words
 area: interface
 severity: medium
-status: deferred
-ruling: 'a design wish from WP8.06''s digest, a review item for WP8.16 (RUL-P8.3-5; RUL-8.04-1)'
+status: fixed
+ruling: 'a design wish from WP8.06''s digest, a review item for WP8.16 (RUL-P8.3-5; RUL-8.04-1); fixed by WP8.16'
 ---
 
 # REV-8.06-1: The library's messages, as the workbench shows them, in plain words
@@ -30,3 +30,7 @@ of the library, the command line or the workbench names an identifier, the claus
 message prints a Python list or mapping; a refused value is said as what the schema asks. What stays for WP8.16 is the
 wording: a case path named by its field's label where the workbench shows it, each message read again in ASD-STE100,
 and the schema's descriptions (REV-p801-1).
+
+**Fixed** by WP8.16 (items 1, 2 and 7). A library message that the workbench shows names each value by its field's
+label, and the library and the command line keep the case path (`gui/web/fields.py:plain`; VER-125 (a)). VER-88 (e)
+holds every text of `gui/` to the plain style, and the kit's mark `words` finds an identifier in no state.

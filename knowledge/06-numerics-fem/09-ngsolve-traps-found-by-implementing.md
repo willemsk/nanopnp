@@ -594,7 +594,9 @@ inside NGSolve's task manager. Two Python threads doing this at once end the pro
 `ngcomp::SetValues`, with no Python traceback: the workbench's server, which serves each read on a thread of its own,
 dies when two views of one run read at once before the run's fields file is written. One thread alone, any thread,
 runs it. `ProjectResults.fields` therefore writes fields under one lock for the process, reading the file again once it
-holds the lock; today's Analysis screen writes them in a spawned process (`gui/render.py:RenderProcess`).
+holds the lock. Two threads of one process that each solve fare no better: two small cases built at once crashed, raised,
+or ended in NaN, so a script that builds several solved projects builds them one after another.[^wp816-threads]
+[verified]
 
 ### 8.2 Measured: the reaction flux really is worth it
 
@@ -868,6 +870,8 @@ likewise.
 [^wp45-numerics-strip]: `git show 7597814`, prose strip of `src/nanopnp/numerics/gates.py` recording the 144,628-element `FieldSampler` timings (WP45, 13 October 2026).
 
 [^wp812-threads]: WP8.12 item 3, 15 December 2026, NGSolve 6.2.2608, Python 3.14: on `states.boot("solved")`, a sweep point's map and axial line read on two threads with its fields file unwritten exit with signal 11 in `ngcomp::SetValues`; read on one thread, or on two under the lock, both return.
+
+[^wp816-threads]: WP8.16 item 21, 24 December 2026, NGSolve 6.2.2608: `.claude/scripts/gui/render_workbench.py` with two solved projects of `analysis.states.json` built in two threads; under one lock both build.
 
 [^wp701-np]: WP7.01 item 7, 1 December 2026: `unit_square.GenerateMesh(quad_dominated=True, maxh=0.3)` on 6.2.2606 gives `nodes` `[1 5 13 12 0 0 0 0]`, on 6.2.2608 `[1 5 13 12]`; a triangle mesh on 6.2.2608 is three wide. Seven of the ten Tier 1 failures of the plan's trial were this read.
 
