@@ -1,7 +1,9 @@
 // VER-102 (q), on the page's side: the frame's regions at each width, its folds, its footer, and its dock's areas.
 
-import { beforeAll, beforeEach, expect, test } from "vitest";
+import { beforeAll, beforeEach, expect, onTestFinished, test } from "vitest";
 import { userEvent, page as window_ } from "vitest/browser";
+import type { Form, ViewHandle } from "../../src/workbench-api";
+import { aim, press } from "../browser";
 import { type OpenPage, openPage } from "../page";
 import { still } from "../views/helpers";
 import {
@@ -26,8 +28,11 @@ import {
 } from "./frame";
 
 let page: OpenPage;
+let workspace: typeof import("../../src/platform/workspace").workspace;
 beforeAll(async () => {
   page = await openPage("panes/charged-tube");
+  // The page's own module, imported after it, as `openPage` imports it.
+  ({ workspace } = await import("../../src/platform/workspace"));
 });
 beforeEach(async () => {
   await page.fresh();
@@ -214,6 +219,60 @@ test("test_ver102_q_at_700_the_frame_stacks_with_no_drawer", async () => {
   expect(all("[data-drawer]")).toEqual([]);
   // The views' dock keeps its old width until its `ResizeObserver` hears of the new one.
   await eventually(() => document.documentElement.scrollWidth).toBeLessThanOrEqual(700);
+});
+
+/** A view with a form of its own, whose one section folds, beside a view with none, the active one: each takes focus. */
+async function besideOneWithAForm(): Promise<void> {
+  const field = (n: number) => ({ id: `own.${n}`, label: `Value ${n}`, kind: "number" as const, value: n });
+  const form: Form = { sections: [{ title: "Own", folds: true, folded: true, fields: [1, 2, 3, 4, 5, 6].map(field) }] };
+  for (const [name, properties] of [
+    ["formed", () => form],
+    ["plain", undefined],
+  ] as const) {
+    const mount = (element: HTMLElement): ViewHandle => {
+      element.innerHTML = `<div data-own="${name}" tabindex="0" style="height: 100%">${name}</div>`;
+      return { dispose: () => element.replaceChildren(), properties };
+    };
+    onTestFinished(workspace.register({ kind: `own:${name}`, title: () => name, mount }, "own"));
+    workspace.open(`own:${name}`, {});
+    await found(`[data-own='${name}']`);
+    await settled(page);
+  }
+  await page.execute("workspace:split-right");
+  await eventually(() => groups().length).toBe(2);
+  await settled(page);
+  await eventually(() => all(FOLLOWS).length).toBe(0);
+}
+const FOLLOWS = "[data-region='properties'] [data-follows='view']";
+
+test("test_ver125_l_at_320_px_a_press_in_a_view_leaves_the_views_where_they_were", async () => {
+  // The section that the press adds above the views moved them some 600 px, and a drag begun there was lost.
+  await window_.viewport(320, 800);
+  await besideOneWithAForm();
+  await eventually(() => width("views")).toBe(320);
+  const top = (): number => first("[data-region='views']").getBoundingClientRect().top;
+  for (const scrolled of [0, 40]) {
+    window.scrollTo(0, document.documentElement.scrollHeight);
+    window.scrollBy(0, -scrolled);
+    for (const [view, sections] of [
+      ["[data-own='formed']", 1],
+      ["[data-own='plain']", 0],
+    ] as const) {
+      await aim(() => first(view));
+      const before = await still(top);
+      await press(() => first(view));
+      await eventually(() => all(FOLLOWS).length).toBe(sections);
+      expect(Math.abs((await still(top)) - before)).toBeLessThanOrEqual(1);
+    }
+  }
+  await press(() => first("[data-own='formed']"));
+  const fold = () => first(`${FOLLOWS} button[aria-expanded]`);
+  await aim(fold);
+  const scroll = await still(() => window.scrollY);
+  const opens = fold().getAttribute("aria-expanded") === "false" ? "true" : "false";
+  await press(fold);
+  await eventually(() => fold().getAttribute("aria-expanded")).toBe(opens);
+  expect(await still(() => window.scrollY)).toBe(scroll);
 });
 
 interface Group {

@@ -8,10 +8,13 @@ import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 
-__all__ = ["TURN", "WAIT_S", "Turn"]
+__all__ = ["GRACE_S", "TURN", "WAIT_S", "Turn"]
 
 WAIT_S = 2.0
 """How long a call waits for the one that works before it works beside it, in seconds."""
+
+GRACE_S = 0.05
+"""How long a call that goes last waits for another to come before it takes the turn, in seconds."""
 
 
 class Turn:
@@ -32,6 +35,8 @@ class Turn:
         self._free = threading.Condition()
         self._busy = False
         self._waiting = 0
+        # The calls that do not go last, counted as each comes.
+        self._come = 0
         # When each call that works beside the turn began, by its own object.
         self._beside: dict[object, float] = {}
         self._mine = threading.local()
@@ -48,7 +53,8 @@ class Turn:
         Parameters
         ----------
         last
-            Let every other call that waits go first, for what no one looks at first.
+            Let every other call that waits, or comes within :data:`GRACE_S`, go first, for what
+            no one looks at first.
         waits
             With false, go on at once, and :attr:`held` says whether the turn was free.
         """
@@ -57,9 +63,13 @@ class Turn:
             return
         with self._free:
             if waits and last:
-                self._free.wait_for(self._idle, self._wait_s)
+                come, until = self._come, time.monotonic() + self._wait_s
+                self._free.wait_for(lambda: self._come > come, min(GRACE_S, self._wait_s))
+                self._free.wait_for(self._idle, max(0.0, until - time.monotonic()))
             elif waits:
                 self._waiting += 1
+                self._come += 1
+                self._free.notify_all()
                 try:
                     self._free.wait_for(lambda: not self._busy, self._wait_s)
                 finally:

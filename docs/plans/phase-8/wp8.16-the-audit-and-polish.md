@@ -347,6 +347,9 @@ runs before the draw, records that region's top and whether the active view's se
 the top moved. No `ResizeObserver` is used, so a fold opened, a note or a scroll moves nothing.
 `Turn.taken(last=True)` first waits `GRACE_S`, 0.05 s, or until a call waits, and then as today.
 
+> **Outcome — a call that comes ends the wait.** The grace ends once a call that does not go last comes, whether it
+> waits or takes the free turn at once, and it counts towards the bound of `WAIT_S`.
+
 **Item 17.** `core/quantities.py:in_si(symbol) -> tuple[str, float] | None`, over a table `SI`: `M` to `mol/m³` by
 the inverse of `DISPLAY["concentration"].per_SI`, `e` to `C` by `ELEMENTARY_CHARGE`, `e/nm³` to `C/m³` by that
 charge times 10²⁷, each with its source in a comment. The setting `units`, `Literal["natural", "si"]`, scope `both`,
@@ -459,10 +462,10 @@ symbol or test it read, and changes no file.
   `tests/tier1/api/test_project_exports.py`, `test_gui_answers.py`, `web/tests/suites/analysis.test.ts` and
   `tests/gui/suites/test_gui_analysis.py` pass.
   **Executor:** main
-- [ ] 15. `web/src/frame/Properties.tsx`, `gui/web/turn.py`, VER-124 (p)'s text (D8); done when VER-125 (l) in
+- [x] 15. `web/src/frame/Properties.tsx`, `gui/web/turn.py`, VER-124 (p)'s text (D8); done when VER-125 (l) in
   `web/tests/frame/layout.test.ts`, VER-124 (p) in `tests/tier1/gui/test_gui_turn.py` and
   `tests/gui/frame/test_gui_frame.py` pass. **Executor:** main
-- [ ] 16. Close part 2 (D10); done when it lands and its pull request is open. **Executor:** main
+- [x] 16. Close part 2 (D10); done when it lands and its pull request is open. **Executor:** main
 - [ ] 17. `core/quantities.py`, `gui/web/settings.py`, `gui/workbench/interface.py:Look`, `gui/workbench/frame.py:look`
   (D4); done when VER-125 (e) in `tests/tier1/core/test_quantities.py`, new, and
   `tests/tier1/gui/test_gui_settings.py` pass. **Executor:** main
