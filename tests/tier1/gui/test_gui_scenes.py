@@ -630,6 +630,10 @@ _TIMES = f"{_THIN}\N{MULTIPLICATION SIGN}{_THIN}"
         (1e9, "dimensionless", "prefixes", "10⁹"),
         (-3, "dimensionless", "prefixes", "\N{MINUS SIGN}3"),
         (-0.5, "dimensionless", "prefixes", "\N{MINUS SIGN}0.5"),
+        # Under 1 fm no prefix fits a length: a and z are a charge's alone.
+        (2.42e-6, "nanometer", "prefixes", f"2.42{_GAP}fm"),
+        (8.11e-7, "nanometer", "prefixes", f"8.11{_TIMES}10⁻¹⁶{_GAP}m"),
+        (-2.2e-9, "nanometer", "prefixes", f"\N{MINUS SIGN}2.2{_TIMES}10⁻¹⁸{_GAP}m"),
     ],
 )
 def test_a_number_is_written_with_the_true_minus_and_its_power_of_ten_raised(
@@ -649,6 +653,8 @@ def test_a_number_is_written_with_the_true_minus_and_its_power_of_ten_raised(
         (-12.0, "e", "powers", f"\N{MINUS SIGN}1.92{_TIMES}10⁻¹⁸{_GAP}C"),
         (1.0, "e", "prefixes", f"160{_GAP}zC"),
         (0.0, "e", "prefixes", f"0{_GAP}C"),
+        (0.001, "e", "prefixes", f"1.6{_TIMES}10⁻²²{_GAP}C"),
+        (8.11e-7, "nanometer", "prefixes", f"8.11{_TIMES}10⁻¹⁶{_GAP}m"),
         (0.5, "e nm⁻³", "prefixes", f"8.01{_TIMES}10⁷{_GAP}C m⁻³"),
         (2.8, "nanometer", "prefixes", f"2.8{_GAP}nm"),
         (0.02, "coulomb / meter ** 2", "prefixes", f"0.02{_GAP}C m⁻²"),
