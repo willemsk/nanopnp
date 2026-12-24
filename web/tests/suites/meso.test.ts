@@ -87,6 +87,8 @@ interface Section {
   actions: { id: string; label: string; held: string | null }[];
 }
 const sections = (tool: Tool): Section[] => answer<{ sections: Section[] }>(pane(tool)).sections;
+/** The outline's section for an edit, the last before *Record*. */
+const editSection = (): Section => sections("outline").at(-2) as Section;
 /** The section of a tool's form that holds the action `id`, and that of a field. */
 const acting = (tool: Tool, id: string): Section =>
   sections(tool).find((each) => each.actions.some((one) => one.id === id)) as Section;
@@ -843,7 +845,7 @@ function held(): void {
   });
   const label = "Outline of continuum model pore";
   page.answers["frame/history"] = { undo: kept.length > 0 ? label : null, redo: undone.length > 0 ? label : null };
-  const editing = sections("outline").at(-1) as Section;
+  const editing = editSection();
   const number = fieldOf("outline", ISOLEVEL);
   editing.fields =
     at === null
@@ -1347,16 +1349,14 @@ test("test_ver107_j_an_edit_on_the_axis_measured_lists_each_failed_check_marked_
   await agree(replaced(LOOP, last, [0.05, LOOP[last][1]]), last);
   expect(sent("choose")).toEqual([{ index: last }]);
   answering("meso/set", () => {
-    (sections("outline").at(-1) as Section).notes.push(
-      note("measure", "", ["The outline is being measured."], { title: null, verdict: true }),
-    );
+    editSection().notes.push(note("measure", "", ["The outline is being measured."], { title: null, verdict: true }));
   }, [LOOK]);
   await pressed(action("outline", "measure"));
   const measure = form("outline", "[data-note='measure']");
   await found(measure);
   // The measure runs off the queue, and its answer comes with the topics of its end.
   const sentences = [...FAILED.map(([title]) => `${title}: at the mark.`), "Move the outline at the mark."];
-  const { notes } = sections("outline").at(-1) as Section;
+  const { notes } = editSection();
   notes.pop();
   notes.push(note("measure", `${FAILED.length} failed checks`, sentences, { tone: "error", verdict: true }));
   failing(FAILED);

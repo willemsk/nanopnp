@@ -51,6 +51,7 @@ from nanopnp.io.project import INPUTS_FOLDER, Layer
 from nanopnp.structure.axis import SymmetryGateError
 from tests import TESTS
 from tests.gui.gui_heard import Call, formed, redrawn
+from tests.gui.gui_record import recorded, unrecorded
 from tests.gui.gui_server import PORE, fixture_project, until
 
 STRUCTURES = TESTS / "data" / "structures"
@@ -1422,3 +1423,38 @@ def test_ver106_each_write_names_the_topics_of_every_view_it_changes(bench: Benc
         reads = {"form": formed(side, item, f"molecular:{tool}"), **views}
         reads |= in_meso if changed & set(in_meso) else {}
         assert redrawn(bench.context, reads, write) >= changed, name
+
+
+# -- (c) what a stage recorded -------------------------------------------------------------------
+
+
+def test_ver125_c_moleculars_record_holds_every_figure_and_reads_an_angstrom_as_a_length(
+    bench: Bench,
+) -> None:
+    # `_A` is the ampere's suffix elsewhere: a tolerance of 0.01 ångström read so is 10 mA.
+    context, item = bench.context(), f"molecular/{PREPARED}"
+    stored = bench.molecular.model(context, item).artefacts()
+    states: Any = bench.molecular.states(context, item)
+    for tool, stage in (
+        ("prepare", "structure"),
+        ("ensemble", "structure"),
+        ("protonation", "protonation"),
+        ("edit", "protonation"),
+    ):
+        form = bench.molecular.pane(context, item, f"molecular:{tool}")
+        rows = recorded(form, {stage: stored[stage]})[stage]
+        assert states[f"molecular:{tool}"]["tip"] == f"built, {stored[stage].short_hash}"
+        if stage == "structure":
+            assert rows["atoms"] == str(stored[stage].summary["atoms"])
+            assert rows["gates, spacing, limit"] == "7.5°"
+            assert rows["axis, checked"] == "yes"
+        else:
+            assert rows["registration, tolerance"] == "1\N{NARROW NO-BREAK SPACE}pm"
+            summary: Any = stored[stage].summary
+            net = summary["q_net_e"][0]
+            assert rows["q net"] == f"\N{MINUS SIGN}{-net}\N{NARROW NO-BREAK SPACE}e"
+    assert "tip" not in states["molecular:view"]
+    assert unrecorded(bench.molecular.pane(context, item, "molecular:view"))
+    fresh = bench.new()
+    assert "tip" not in bench.molecular.states(context, fresh)["molecular:prepare"]  # type: ignore[index]
+    assert unrecorded(bench.molecular.pane(context, fresh, "molecular:prepare"))

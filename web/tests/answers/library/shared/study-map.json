@@ -108,8 +108,8 @@
    "tools": [
     {"title": "Density", "item": "continuum/charged-tube", "tool": "meso:density", "field": "", "state": "none", "word": "outline supplied", "tip": ""},
     {"title": "Outline", "item": "continuum/charged-tube", "tool": "meso:outline", "field": "", "state": "none", "word": "outline supplied", "tip": ""},
-    {"title": "Region", "item": "continuum/charged-tube", "tool": "continuum:region", "field": "", "state": "built", "word": "built", "tip": ""},
-    {"title": "Mesh", "item": "continuum/charged-tube", "tool": "continuum:mesh", "field": "", "state": "built", "word": "built", "tip": ""},
+    {"title": "Region", "item": "continuum/charged-tube", "tool": "continuum:region", "field": "", "state": "built", "word": "built", "tip": "built, 410dc8346b96"},
+    {"title": "Mesh", "item": "continuum/charged-tube", "tool": "continuum:mesh", "field": "", "state": "built", "word": "built", "tip": "built, 8c6c0f3b805d"},
     {"title": "Exposed values", "item": "continuum/charged-tube", "tool": "continuum:exposed", "field": "", "state": "none", "word": "", "tip": ""}
    ],
    "question": "",
@@ -158,8 +158,8 @@
    "tools": [
     {"title": "Density", "item": "continuum/charged-tube", "tool": "meso:density", "field": "", "state": "none", "word": "outline supplied", "tip": ""},
     {"title": "Outline", "item": "continuum/charged-tube", "tool": "meso:outline", "field": "", "state": "none", "word": "outline supplied", "tip": ""},
-    {"title": "Region", "item": "continuum/charged-tube", "tool": "continuum:region", "field": "", "state": "built", "word": "built", "tip": ""},
-    {"title": "Mesh", "item": "continuum/charged-tube", "tool": "continuum:mesh", "field": "", "state": "built", "word": "built", "tip": ""},
+    {"title": "Region", "item": "continuum/charged-tube", "tool": "continuum:region", "field": "", "state": "built", "word": "built", "tip": "built, 410dc8346b96"},
+    {"title": "Mesh", "item": "continuum/charged-tube", "tool": "continuum:mesh", "field": "", "state": "built", "word": "built", "tip": "built, 8c6c0f3b805d"},
     {"title": "Exposed values", "item": "continuum/charged-tube", "tool": "continuum:exposed", "field": "", "state": "none", "word": "", "tip": ""}
    ],
    "question": "",
@@ -177,11 +177,11 @@
    "line": "on charged-tube",
    "state": "built",
    "word": "built",
-   "tip": "",
+   "tip": "built, 7d5ddd648fd9",
    "link": null,
    "fork": false,
    "tools": [
-    {"title": "Charge map", "item": "continuum/charged-tube", "tool": "meso:charge", "field": "", "state": "built", "word": "built", "tip": ""}
+    {"title": "Charge map", "item": "continuum/charged-tube", "tool": "meso:charge", "field": "", "state": "built", "word": "built", "tip": "built, 7d5ddd648fd9"}
    ],
    "question": "",
    "held": "",
@@ -219,11 +219,11 @@
    "line": "on charged-tube",
    "state": "built",
    "word": "built",
-   "tip": "",
+   "tip": "built, 7d5ddd648fd9",
    "link": null,
    "fork": false,
    "tools": [
-    {"title": "Charge map", "item": "continuum/charged-tube", "tool": "meso:charge", "field": "", "state": "built", "word": "built", "tip": ""}
+    {"title": "Charge map", "item": "continuum/charged-tube", "tool": "meso:charge", "field": "", "state": "built", "word": "built", "tip": "built, 7d5ddd648fd9"}
    ],
    "question": "",
    "held": "",

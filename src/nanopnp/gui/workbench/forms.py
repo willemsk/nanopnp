@@ -10,9 +10,19 @@ from __future__ import annotations
 
 import builtins
 import re
-from typing import Literal, Self
+from typing import TYPE_CHECKING, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from nanopnp.gui.web.builds import STAGE_TITLES
+from nanopnp.gui.web.numbers import known, shown
+
+if TYPE_CHECKING:  # pragma: no cover - annotations only
+    from collections.abc import Iterator, Sequence
+
+    from nanopnp.core.quantities import Unit
+    from nanopnp.gui.web.builds import RecordRow
+    from nanopnp.gui.workbench.interface import Look
 
 __all__ = [
     "Action",
@@ -26,10 +36,14 @@ __all__ = [
     "ToolEntry",
     "ToolState",
     "ViewRef",
+    "record_section",
 ]
 
 Value = float | int | str | bool | list[int | float] | list[str]
 """A field's value: a scalar, a range's ``[low, high]`` or a multiple choice's values."""
+
+LISTED = 24
+"""The most numbers a stage's record lists in one row: a longer list says how many, and its ends."""
 
 COLOUR = re.compile(r"#[0-9a-f]{6}")
 """A colour field's value: ``#`` and six lower-case hex digits."""
@@ -341,3 +355,56 @@ class ToolState(_Part):
     state: Literal["none", "empty", "building", "built", "stale", "blocked"]
     word: str
     tip: str | None = None
+
+
+def _numbers(value: object) -> Iterator[float]:
+    if isinstance(value, list | tuple):
+        for each in value:
+            yield from _numbers(each)
+    elif isinstance(value, int | float) and not isinstance(value, bool):
+        yield value
+
+
+def _worded(value: object) -> object:
+    # A truth value in words, not as Python writes it.
+    if isinstance(value, list | tuple):
+        return [_worded(each) for each in value]
+    return ("yes" if value else "no") if isinstance(value, bool) else value
+
+
+def _recorded(value: object, unit: Unit | None, look: Look) -> str:
+    name = "dimensionless" if unit is None else unit.pint if known(unit.pint) else unit.symbol
+
+    def text(each: object) -> str:
+        return shown(each, name, figures=look.figures, style=look.style)
+
+    numbers = list(_numbers(value))
+    if len(numbers) > LISTED:
+        return f"{len(numbers)} values, {text(min(numbers))} to {text(max(numbers))}"
+    return text(_worded(value))
+
+
+def record_section(stages: Sequence[tuple[str, Sequence[RecordRow]]], look: Look) -> FormSection:
+    """Return the folded section *Record*: what each stage recorded, a table a stage (WB-148).
+
+    ``stages`` is what `BuiltModel.stage_records` gives. Each value is written with the look's
+    figures and style, a count with every digit; a table is titled by its stage where there are
+    two.
+    """
+    return FormSection(
+        title="Record",
+        folds=True,
+        folded=True,
+        tables=[
+            FormTable(
+                id=f"record-{stage}",
+                title=STAGE_TITLES.get(stage, stage) if len(stages) > 1 else None,
+                columns=["Figure"],
+                rows=[
+                    TableRow(id=str(index), label=name, lines=[_recorded(value, unit, look)])
+                    for index, (name, value, unit) in enumerate(rows)
+                ],
+            )
+            for stage, rows in stages
+        ],
+    )

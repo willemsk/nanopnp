@@ -313,7 +313,7 @@ lifted a quarter step, and the core in `look.ink`, one wide, lifted a half; both
 > as their grey, about 2.4:1 against a light fill, where two always cover a whole pixel in the ink.
 
 **Item 12.** `builds.py:RECORDED` gives the stages a tool's build stores where they are more than its stage of
-`BUILDS`: `density` gives `density` and `symmetry`. `BuiltModel.record(tool)` returns, for each such stage the store
+`BUILDS`: `density` gives `density` and `symmetry`. `BuiltModel.stage_records(tool)` returns, for each such stage the store
 holds, its key and its rows, each a name, the raw value and a `Unit` or None: *Built* with `created_at`, *Stored as*
 with `short_hash`, then each leaf of `summary` in its order, a nested key joined by ", ", underscores as spaces, a
 `payload_digest` left out. A row's unit is that of the nearest key, the leaf's or one above it, that ends in a suffix
@@ -323,6 +323,12 @@ of `core/quantities.py:UNITS`, taken off that key, so each material under `mater
 `numbers.shown` and the look's figures and style, so a count keeps every digit and item 18 reaches it; a unit that
 `numbers.py` does not know is written as its symbol. Each `states` read sets `tip` to the word, a comma and the short
 hash of the tool's stage of `BUILDS`.
+
+> **Outcome — ångström, degrees and long lists.** `BuiltModel.stage_records` is the name, since `MolecularModel` has a
+> `record`. A key's `_A` is ångström in every stage before the solve, where `UNITS` reads ampere, so those lengths are
+> written in metres. `UNITS` gains `_deg` and `_nm2`. A list of over 24 numbers, as the outline's radius profile of
+> 283, is one row of its count and ends, and each entry of a list of mappings has rows of its own. `suites/served.py`
+> holds `states_of` and `recorded`, which the three suites share.
 
 **Item 14.** `difference_grid` widens the box in z as it does in r. `plot/data.py:in_window(values, r_nm, z_nm,
 window)` returns the values of the cells whose centres lie in the close-up; `scenes.py:difference` and
@@ -439,11 +445,11 @@ symbol or test it read, and changes no file.
 - [x] 11. `web/plugins/views/map/draw.ts` (D7); done when VER-125 (k) in `web/tests/views/map.test.ts` and
   `tests/gui/views/test_gui_views_map.py` pass.
   **Executor:** main
-- [ ] 12. `gui/web/builds.py`, `gui/workbench/forms.py`, `suites/{molecular,meso,continuum}.py` (D6); done when
+- [x] 12. `gui/web/builds.py`, `gui/workbench/forms.py`, `suites/{molecular,meso,continuum}.py` (D6); done when
   VER-125 (c) in `tests/tier1/gui/test_gui_{molecular,meso,continuum}_side.py`, `test_gui_answers.py`,
   `web/tests/suites/{molecular,meso,continuum}.test.ts` and `tests/gui/suites/test_gui_{molecular,meso,continuum}.py`
   pass. **Executor:** main
-- [ ] 13. Compaction checkpoint. **Executor:** main
+- [x] 13. Compaction checkpoint. **Executor:** main
 - [ ] 14. `plot/data.py:difference_grid`, `scenes.py:difference`, `api/project/exports.py:_map`,
   `suites/analysis.py:quantities` (D7); done when VER-125 (d) in `tests/tier1/gui/test_gui_analysis_side.py` and
   `tests/tier1/api/test_project_exports.py`, `test_gui_answers.py`, `web/tests/suites/analysis.test.ts` and

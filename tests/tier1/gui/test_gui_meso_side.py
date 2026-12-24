@@ -31,6 +31,7 @@ from nanopnp.gui.workbench.suites.meso import LOOK, ONE_RUN, TOPIC, MesoSide
 from nanopnp.io.project import STORE_FOLDER
 from nanopnp.plot.data import CLIP_PERCENTILE, reduced_map
 from tests.gui.gui_heard import Call, formed, redrawn
+from tests.gui.gui_record import recorded
 from tests.gui.gui_server import until
 from tests.tier1.gui.test_gui_history import (
     NAME,
@@ -1391,3 +1392,37 @@ def test_ver117_k_an_edit_held_names_the_write_of_each_tool_and_cell_of_the_map_
     assert [each["id"] for each in marks["tools"]] == [*strip, "undo", "redo"]
     actions = {each["id"] for s in _pane(edited, "outline") for each in s["actions"]}
     assert actions >= {"measure", "discard"}
+
+
+# -- (c) what a stage recorded -------------------------------------------------------------------
+
+
+def test_ver125_c_mesos_record_lists_density_and_its_reduction_each_under_its_own_hash(
+    charged: Edited,
+) -> None:
+    gap = "\N{NARROW NO-BREAK SPACE}"
+    context, item = charged.bench.context(), f"continuum/{PORE}"
+    stored = charged.meso.model(context, PORE).artefacts()
+    states: Any = charged.meso.states(context, item)
+
+    def rows(tool: str, *stages: str) -> dict[str, dict[str, str]]:
+        form = charged.meso.pane(context, item, f"meso:{tool}")
+        # The tip names the stage the tool builds to, the last of those its build stores.
+        assert states[f"meso:{tool}"]["tip"] == f"built, {stored[stages[-1]].short_hash}"
+        return recorded(form, {stage: stored[stage] for stage in stages})
+
+    density = rows("density", "density", "symmetry")
+    assert stored["density"].hash != stored["symmetry"].hash
+    grid: Any = stored["density"].summary["grid"]
+    assert density["density"]["grid, shape zyx"] == ", ".join(map(str, grid["shape_zyx"]))
+    assert density["density"]["grid, spacing"] == f"50{gap}pm"
+    assert density["symmetry"]["maximum, cn variance, r"].endswith(f"{gap}nm")
+    outline = rows("outline", "contour")["contour"]
+    # The radius profile, of hundreds of values, is one row of its count and its ends.
+    steps: Any = stored["contour"].summary["gate"]
+    lumen = steps["radius_profile"]["lumen_nm"]
+    assert len(lumen) > 24
+    assert outline["gate, radius profile, lumen"].startswith(f"{len(lumen)} values, ")
+    charge = rows("charge", "charge")["charge"]
+    # The unit is named by the key above the material's own.
+    assert charge["charge, material charge, protein"].endswith(f"{gap}e")

@@ -320,6 +320,591 @@
    ],
    "folds": false,
    "folded": false
+  },
+  {
+   "title": "Record",
+   "notes": [],
+   "fields": [],
+   "tables": [
+    {
+     "id": "record-contour",
+     "title": null,
+     "columns": ["Figure"],
+     "rows": [
+      {
+       "id": "0",
+       "label": "Built",
+       "lines": ["2026-12-24 13:23:42 UTC"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "1",
+       "label": "Stored as",
+       "lines": ["46a488f488dc"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "2",
+       "label": "band, high, threshold",
+       "lines": ["1.5 nm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "3",
+       "label": "band, high, value",
+       "lines": ["812.3 pm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "4",
+       "label": "band, high, z",
+       "lines": ["−2.225 nm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "5",
+       "label": "band, low, threshold",
+       "lines": ["−50 pm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "6",
+       "label": "band, low, value",
+       "lines": ["60.59 pm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {"id": "7", "label": "band, low, z", "lines": ["−375 pm"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {
+       "id": "8",
+       "label": "conditioning, holes filled, area",
+       "lines": ["0 nm²"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "9",
+       "label": "conditioning, holes filled, centroids",
+       "lines": ["none"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "10",
+       "label": "conditioning, holes filled, count",
+       "lines": ["0"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "11",
+       "label": "conditioning, lumen change, at constriction",
+       "lines": ["788 fm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "12",
+       "label": "conditioning, lumen change, max",
+       "lines": ["22.58 pm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "13",
+       "label": "conditioning, lumen change, max z",
+       "lines": ["−1.575 nm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "14",
+       "label": "conditioning, lumen change, rms",
+       "lines": ["9.113 pm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "15",
+       "label": "conditioning, spacing removed",
+       "lines": ["0"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "16",
+       "label": "conditioning, steps, contour, area",
+       "lines": ["4.486 nm²"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "17",
+       "label": "conditioning, steps, contour, loops",
+       "lines": ["1"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "18",
+       "label": "conditioning, steps, contour, vertices",
+       "lines": ["294"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "19",
+       "label": "conditioning, steps, morphology, area",
+       "lines": ["4.488 nm²"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "20",
+       "label": "conditioning, steps, morphology, vertices",
+       "lines": ["741"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "21",
+       "label": "conditioning, steps, resampled, area",
+       "lines": ["4.488 nm²"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "22",
+       "label": "conditioning, steps, resampled, vertices",
+       "lines": ["459"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "23",
+       "label": "conditioning, steps, simplified, area",
+       "lines": ["4.479 nm²"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "24",
+       "label": "conditioning, steps, simplified, vertices",
+       "lines": ["54"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "25",
+       "label": "conditioning, steps, spacing, area",
+       "lines": ["4.479 nm²"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "26",
+       "label": "conditioning, steps, spacing, vertices",
+       "lines": ["54"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "27",
+       "label": "conditioning, steps, taubin, area",
+       "lines": ["4.488 nm²"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "28",
+       "label": "conditioning, steps, taubin, vertices",
+       "lines": ["459"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "29",
+       "label": "constriction, r",
+       "lines": ["2.814 nm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "30",
+       "label": "constriction, z",
+       "lines": ["−1.775 nm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "31",
+       "label": "gate, axis clearance, r",
+       "lines": ["2.811 nm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "32",
+       "label": "gate, axis clearance, threshold",
+       "lines": ["50 pm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "33",
+       "label": "gate, axis clearance, value",
+       "lines": ["2.811 nm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "34",
+       "label": "gate, axis clearance, z",
+       "lines": ["−1.768 nm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "35",
+       "label": "gate, band, high, threshold",
+       "lines": ["1.5 nm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "36",
+       "label": "gate, band, high, value",
+       "lines": ["812.3 pm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "37",
+       "label": "gate, band, high, z",
+       "lines": ["−2.225 nm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "38",
+       "label": "gate, band, low, threshold",
+       "lines": ["−50 pm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "39",
+       "label": "gate, band, low, value",
+       "lines": ["60.59 pm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "40",
+       "label": "gate, band, low, z",
+       "lines": ["−375 pm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "41",
+       "label": "gate, constriction, r",
+       "lines": ["2.814 nm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "42",
+       "label": "gate, constriction, z",
+       "lines": ["−1.775 nm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "43",
+       "label": "gate, feature size, r",
+       "lines": ["3.3 nm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "44",
+       "label": "gate, feature size, threshold",
+       "lines": ["100 pm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "45",
+       "label": "gate, feature size, value",
+       "lines": ["166.9 pm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "46",
+       "label": "gate, feature size, z",
+       "lines": ["1.055 nm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {"id": "47", "label": "gate, h c", "lines": ["50 pm"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {
+       "id": "48",
+       "label": "gate, radius profile, lumen",
+       "lines": ["86 values, 2.814 nm to 3.78 nm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "49",
+       "label": "gate, radius profile, probe",
+       "lines": ["86 values, 2.644 nm to 3.261 nm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "50",
+       "label": "gate, radius profile, z",
+       "lines": ["86 values, −2.225 nm to 2.025 nm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "51",
+       "label": "gate, vertex spacing, r",
+       "lines": ["3.382 nm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "52",
+       "label": "gate, vertex spacing, threshold",
+       "lines": ["50 pm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "53",
+       "label": "gate, vertex spacing, value",
+       "lines": ["73.86 pm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "54",
+       "label": "gate, vertex spacing, z",
+       "lines": ["1.159 nm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {"id": "55", "label": "h c", "lines": ["50 pm"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {
+       "id": "56",
+       "label": "holes filled, area",
+       "lines": ["0 nm²"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "57",
+       "label": "holes filled, centroids",
+       "lines": ["none"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "58",
+       "label": "holes filled, count",
+       "lines": ["0"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {"id": "59", "label": "isolevel", "lines": ["0.25"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {
+       "id": "60",
+       "label": "min feature size",
+       "lines": ["166.9 pm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "61",
+       "label": "min vertex spacing",
+       "lines": ["73.86 pm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "62",
+       "label": "radius set, name",
+       "lines": ["pdb2pqr_charmm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "63",
+       "label": "radius set, sha256",
+       "lines": ["e5b4fc53f3bb9f808462b6b991401da6ae8b4a778dc2b84c2057754e23a77f1d"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "64",
+       "label": "reduced payload digest",
+       "lines": ["874fdf562a09f83a4be981621f2a6a894f62671c3dac9767e52887d67aec7751"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "65",
+       "label": "signed area",
+       "lines": ["−4.479 nm²"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {"id": "66", "label": "simplify tol", "lines": ["20 pm"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {"id": "67", "label": "smoothing", "lines": ["taubin"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {"id": "68", "label": "vertex count", "lines": ["54"], "fields": [], "pressed": null, "actions": [], "group": null}
+     ],
+     "empty": null,
+     "folds": false,
+     "folded": false
+    }
+   ],
+   "actions": [],
+   "folds": true,
+   "folded": true
   }
  ]
 }

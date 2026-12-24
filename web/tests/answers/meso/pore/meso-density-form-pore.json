@@ -339,6 +339,295 @@
    "actions": [],
    "folds": false,
    "folded": false
+  },
+  {
+   "title": "Record",
+   "notes": [],
+   "fields": [],
+   "tables": [
+    {
+     "id": "record-density",
+     "title": "Density",
+     "columns": ["Figure"],
+     "rows": [
+      {
+       "id": "0",
+       "label": "Built",
+       "lines": ["2026-12-24 13:23:39 UTC"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "1",
+       "label": "Stored as",
+       "lines": ["80c0d13a6ac9"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "2",
+       "label": "atom source, atoms",
+       "lines": ["protonated"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "3",
+       "label": "atom source, atoms key",
+       "lines": ["1c57b22ce0c7f59867fbeca3e890c58d86429ed5b23dfddde62d5f4a11affe39"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "4",
+       "label": "atoms, by element, C",
+       "lines": ["1884"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "5",
+       "label": "atoms, by element, H",
+       "lines": ["3060"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "6",
+       "label": "atoms, by element, N",
+       "lines": ["468"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "7",
+       "label": "atoms, by element, O",
+       "lines": ["624"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {"id": "8", "label": "atoms, total", "lines": ["6036"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {"id": "9", "label": "epsilon", "lines": ["10⁻⁶"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {"id": "10", "label": "frames, count", "lines": ["1"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {"id": "11", "label": "frames, indices", "lines": ["0"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {"id": "12", "label": "grid, half width", "lines": ["126"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {
+       "id": "13",
+       "label": "grid, origin",
+       "lines": ["−6.3 nm, −6.3 nm, −3.15 nm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "14",
+       "label": "grid, shape zyx",
+       "lines": ["121, 253, 253"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {"id": "15", "label": "grid, spacing", "lines": ["50 pm"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {"id": "16", "label": "grid, z first", "lines": ["−63"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {"id": "17", "label": "hydrogens", "lines": ["3060"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {"id": "18", "label": "kernel", "lines": ["gaussian_vdw"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {"id": "19", "label": "log floor", "lines": ["−36.74"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {
+       "id": "20",
+       "label": "radius range",
+       "lines": ["22.45 pm, 227.5 pm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "21",
+       "label": "radius set, name",
+       "lines": ["pdb2pqr_charmm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "22",
+       "label": "radius set, sha256",
+       "lines": ["e5b4fc53f3bb9f808462b6b991401da6ae8b4a778dc2b84c2057754e23a77f1d"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {"id": "23", "label": "sharpness", "lines": ["0.93"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {
+       "id": "24",
+       "label": "structure payload digest",
+       "lines": ["0fe81b3fd3dccff7aeb9561773c668cb82d55db4aa46e4278480e048b74fc6c4"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      }
+     ],
+     "empty": null,
+     "folds": false,
+     "folded": false
+    },
+    {
+     "id": "record-symmetry",
+     "title": "Reduction to (r, z)",
+     "columns": ["Figure"],
+     "rows": [
+      {
+       "id": "0",
+       "label": "Built",
+       "lines": ["2026-12-24 13:23:41 UTC"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "1",
+       "label": "Stored as",
+       "lines": ["d13d5c902bff"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {"id": "2", "label": "bins", "lines": ["127"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {"id": "3", "label": "detrend", "lines": ["even-cubic"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {"id": "4", "label": "harmonics", "lines": ["nyquist"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {
+       "id": "5",
+       "label": "maximum, cn variance, r",
+       "lines": ["4.75 nm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "6",
+       "label": "maximum, cn variance, value",
+       "lines": ["0.2086"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "7",
+       "label": "maximum, cn variance, z",
+       "lines": ["800 pm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "8",
+       "label": "maximum, non cn variance, r",
+       "lines": ["3.05 nm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "9",
+       "label": "maximum, non cn variance, value",
+       "lines": ["0.00757"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "10",
+       "label": "maximum, non cn variance, z",
+       "lines": ["−350 pm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "11",
+       "label": "maximum, raw variance, r",
+       "lines": ["4.75 nm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "12",
+       "label": "maximum, raw variance, value",
+       "lines": ["0.2087"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "13",
+       "label": "maximum, raw variance, z",
+       "lines": ["800 pm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {"id": "14", "label": "n", "lines": ["12"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {
+       "id": "15",
+       "label": "source payload digest",
+       "lines": ["71daac2e2d17d521627f69c45416179243b194469178e038ca4cc231f23dac50"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {"id": "16", "label": "spacing", "lines": ["50 pm"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {
+       "id": "17",
+       "label": "unresolved radius",
+       "lines": ["191 pm"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      }
+     ],
+     "empty": null,
+     "folds": false,
+     "folded": false
+    }
+   ],
+   "actions": [],
+   "folds": true,
+   "folded": true
   }
  ]
 }

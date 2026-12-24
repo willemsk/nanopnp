@@ -152,6 +152,9 @@ remembers your last 50 places.
   fork. The filled diamond marks a model or study with changed values.
 - Right-click a model for *Change…*, *Fork for this study*, and *Show in Library*, or a study for
   *Clone study…*, which copies the study and its sweep over the same three models, without its runs.
+- A check mark shows that a tool's stage is built; point at it to read the hash the stage is stored
+  under. The tool's form then ends with a folded *Record* section, which lists when the stage was
+  built and every figure it recorded, such as the grid of the density or the sizes of the mesh.
 - The last line counts the models that no study uses; click it to see them in the
   [Library](#library). While you edit such a model, it stands above that line under *In no study*.
 

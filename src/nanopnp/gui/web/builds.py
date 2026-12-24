@@ -8,6 +8,7 @@ import time
 from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar, Literal, Protocol, TypeVar, cast
 
@@ -20,6 +21,7 @@ from nanopnp.core.errors import (
     refusal_of,
 )
 from nanopnp.core.paths import without_root
+from nanopnp.core.quantities import UNITS, Unit, unit_of
 from nanopnp.core.stages import describe, walk_order
 from nanopnp.gui.solver import Cancelled, Failed, Finished, RunRequest, SolverProcess, Stage
 from nanopnp.gui.web.misread import Misread, misread_at, written_body
@@ -40,15 +42,19 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
 
 __all__ = [
     "BUILDS",
+    "RECORDED",
+    "RECORD_TIME",
     "STAGE_TITLES",
     "STATES",
     "BuiltModel",
+    "RecordRow",
     "StageState",
     "ToolModel",
     "cancel_builds",
     "covering",
     "dismiss_held",
     "move_held",
+    "record_leaves",
     "refusals",
     "relative",
     "tool_states",
@@ -80,6 +86,21 @@ BUILDS: dict[str, tuple[str | None, str, str]] = {
 }
 """The stage each tool's build walks to, the build's name and the colouring its view opens with;
 a tool with no stage builds nothing."""
+
+RECORDED: dict[str, tuple[str, ...]] = {"density": ("density", "symmetry")}
+"""The stages a tool's build stores where they are more than its stage of `BUILDS`, in order."""
+
+RECORD_TIME = "%Y-%m-%d %H:%M:%S UTC"
+"""How a stage's record writes when the stage was built."""
+
+PAYLOAD_DIGEST = "payload_digest"
+"""The key of a stage's summary that hashes its payload: it stands for no figure."""
+
+RecordRow = tuple[str, object, Unit | None]
+"""One row of a stage's record: its name in words, its raw value, and its unit."""
+
+_ANGSTROM_NM = 0.1
+"""One ångström in nanometres, exact."""
 
 STAGE_TITLES = {
     "structure": "Ensemble",
@@ -145,6 +166,56 @@ class _Held:
 # Each model's build and refusal outlive a window: keyed by project, slot and name.
 _MODELS: dict[tuple[Path, str, str], _Held] = {}
 _KINDS: dict[str, type[BuiltModel]] = {}
+
+
+def _named(key: str) -> tuple[str, Unit | None, float]:
+    # A key in words, the unit its suffix names, and the factor of its values to that unit; a key
+    # that is no identifier, as a warning's own sentence, stays as it is.
+    if not key.isidentifier():
+        return key, None, 1.0
+    if key.endswith("_A"):
+        # The stages before the solve hold no current: their `_A` is ångström, as a force field
+        # and a structure file give a length, and the workbench shows every length in metres.
+        return key.removesuffix("_A").replace("_", " "), UNITS["_nm"], _ANGSTROM_NM
+    unit = unit_of(key)
+    words = key if unit is None else key.removesuffix(unit.suffix)
+    return words.replace("_", " "), unit, 1.0
+
+
+def _scaled(value: object, factor: float) -> object:
+    if factor == 1.0 or isinstance(value, bool):
+        return value
+    if isinstance(value, list | tuple):
+        return [_scaled(each, factor) for each in value]
+    return value * factor if isinstance(value, int | float) else value
+
+
+def record_leaves(
+    value: object, name: str = "", unit: Unit | None = None, factor: float = 1.0
+) -> Iterator[RecordRow]:
+    """Yield each figure of a stage's summary, in its order, named from its keys in words.
+
+    A nested key is joined by a comma, and an entry of a list of mappings by its place, counted
+    from 1. The unit is that of the nearest key whose suffix names one, which its words leave
+    out: each material under ``material_charge_e`` is in e. A list of plain values is one figure,
+    and so is an empty mapping.
+    """
+    if isinstance(value, Mapping) and value:
+        for key, entry in value.items():
+            if key == PAYLOAD_DIGEST:
+                continue
+            words, own, scale = _named(str(key))
+            yield from record_leaves(
+                entry,
+                f"{name}, {words}" if name else words,
+                unit if own is None else own,
+                factor if own is None else scale,
+            )
+    elif isinstance(value, list | tuple) and value and all(isinstance(e, Mapping) for e in value):
+        for place, entry in enumerate(value, start=1):
+            yield from record_leaves(entry, f"{name}, {place}", unit, factor)
+    else:
+        yield name, _scaled(value, factor), unit
 
 
 class ToolModel(Protocol):
@@ -460,6 +531,33 @@ class BuiltModel:
             if stored is not None:
                 found[stage] = stored
         return found
+
+    def stage_records(self, tool: str) -> list[tuple[str, list[RecordRow]]]:
+        """Return each stage a tool's build stored, and what the stage recorded, in its order.
+
+        The rows open with when the stage was built and the hash it is stored under. A stage the
+        store does not hold for the model as it is now is left out.
+        """
+        stage = BUILDS.get(tool, (None, "", ""))[0]
+        stored = self.artefacts() if stage is not None else {}
+        found = []
+        for each in RECORDED.get(tool, () if stage is None else (stage,)):
+            if (artefact := stored.get(each)) is None:
+                continue
+            at = artefact.created_at
+            when = None if at is None else datetime.fromisoformat(at).astimezone(UTC)
+            head: list[RecordRow] = [
+                ("Built", None if when is None else when.strftime(RECORD_TIME), None),
+                ("Stored as", artefact.short_hash, None),
+            ]
+            found.append((each, [*head, *record_leaves(artefact.summary)]))
+        return found
+
+    def tip(self, tool: str, word: str) -> str | None:
+        """Return what a tool's row says of its stage once built, its hash after ``word``."""
+        stage = BUILDS.get(tool, (None, "", ""))[0]
+        artefact = None if stage is None else self.artefacts().get(stage)
+        return None if artefact is None else f"{word}, {artefact.short_hash}"
 
     def poll(self) -> None:
         """Read what a running build has said: its stage, its end, and a refusal."""

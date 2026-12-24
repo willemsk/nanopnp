@@ -8,18 +8,18 @@
   "molecular:exposed": {"state": "none", "word": ""}
  },
  "molecular/pore-prepared": {
-  "molecular:prepare": {"state": "built", "word": "built"},
-  "molecular:ensemble": {"state": "built", "word": "built"},
-  "molecular:protonation": {"state": "built", "word": "built"},
-  "molecular:edit": {"state": "built", "word": "built"},
+  "molecular:prepare": {"state": "built", "word": "built", "tip": "built, 7bf4b89335b7"},
+  "molecular:ensemble": {"state": "built", "word": "built", "tip": "built, 7bf4b89335b7"},
+  "molecular:protonation": {"state": "built", "word": "built", "tip": "built, 1c57b22ce0c7"},
+  "molecular:edit": {"state": "built", "word": "built", "tip": "built, 1c57b22ce0c7"},
   "molecular:view": {"state": "none", "word": ""},
   "molecular:exposed": {"state": "none", "word": ""}
  },
  "molecular/pore-frames": {
-  "molecular:prepare": {"state": "built", "word": "built"},
-  "molecular:ensemble": {"state": "built", "word": "built"},
-  "molecular:protonation": {"state": "built", "word": "built"},
-  "molecular:edit": {"state": "built", "word": "built"},
+  "molecular:prepare": {"state": "built", "word": "built", "tip": "built, 71cdad256b36"},
+  "molecular:ensemble": {"state": "built", "word": "built", "tip": "built, 71cdad256b36"},
+  "molecular:protonation": {"state": "built", "word": "built", "tip": "built, 1db14ebcfa6d"},
+  "molecular:edit": {"state": "built", "word": "built", "tip": "built, 1db14ebcfa6d"},
   "molecular:view": {"state": "none", "word": ""},
   "molecular:exposed": {"state": "none", "word": ""}
  }

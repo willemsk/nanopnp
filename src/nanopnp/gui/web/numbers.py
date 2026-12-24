@@ -7,7 +7,7 @@ import re
 from collections.abc import Mapping
 from typing import Literal
 
-__all__ = ["MINUS", "Style", "science", "shown", "size_text", "typeset"]
+__all__ = ["MINUS", "Style", "known", "science", "shown", "size_text", "typeset"]
 
 Style = Literal["prefixes", "powers"]
 
@@ -89,6 +89,11 @@ def _power(value: float, figures: int) -> str:
     if "." in mantissa:
         mantissa = mantissa.rstrip("0").rstrip(".")
     return _raised(mantissa, int(exponent))
+
+
+def known(unit: str) -> bool:
+    """Return whether ``shown`` has a symbol for a unit named as the case schema names it."""
+    return unit in _BASE or unit in _SYMBOL
 
 
 def shown(value: object, unit: str | None, *, figures: int, style: Style) -> str:

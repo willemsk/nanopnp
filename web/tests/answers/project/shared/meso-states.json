@@ -2,7 +2,7 @@
  "continuum/charged-tube": {
   "meso:density": {"state": "none", "word": "outline supplied"},
   "meso:outline": {"state": "none", "word": "outline supplied"},
-  "meso:charge": {"state": "built", "word": "built"}
+  "meso:charge": {"state": "built", "word": "built", "tip": "built, 7d5ddd648fd9"}
  },
  "continuum/cylinder-2nm": {
   "meso:density": {"state": "blocked", "word": "blocked"},

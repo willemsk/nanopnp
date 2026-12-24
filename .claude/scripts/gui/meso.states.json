@@ -243,6 +243,16 @@
       ]
     },
     {
+      "id": "density-record",
+      "server": "pore",
+      "steps": [
+        "@reset",
+        "@density",
+        "[data-region=\"properties\"] section[aria-label=\"Record\"] [data-fold]",
+        { "wait": 300 }
+      ]
+    },
+    {
       "id": "density-probed",
       "server": "probed",
       "steps": [

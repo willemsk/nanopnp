@@ -8,7 +8,7 @@ import time
 from typing import TYPE_CHECKING, Any, Literal
 
 from nanopnp.core.errors import InvalidValueError, UnknownNameError, listed
-from nanopnp.gui.web.builds import BUILDS, MODEL_BLOCKED, REFUSED, STAGE_TITLES, tool_states
+from nanopnp.gui.web.builds import BUILDS, MODEL_BLOCKED, REFUSED, STAGE_TITLES
 from nanopnp.gui.web.checks import said
 from nanopnp.gui.web.continuum import (
     DOMAIN_FIELDS,
@@ -54,7 +54,6 @@ from nanopnp.gui.workbench.forms import (
     ServedForm,
     TableRow,
     ToolEntry,
-    ToolState,
 )
 from nanopnp.gui.workbench.suites.served import (
     EXPOSE,
@@ -68,8 +67,10 @@ from nanopnp.gui.workbench.suites.served import (
     point_nm,
     problem_words,
     project_of,
+    recorded,
     refused,
     shown_default,
+    states_of,
     typed,
     unloaded,
     write_value,
@@ -218,15 +219,7 @@ class ContinuumSide:
             return every_state(context, NAME, lambda each: self.states(context, each))
         if not item.startswith(f"{NAME}/"):
             return {}
-        model = self.model(context, item)
-        with model.keyed_once():
-            found = tool_states(model, _suite_tools())
-        return {
-            f"{NAME}:{tool}": ToolState(state=state, word=word).model_dump(
-                mode="json", exclude_none=True
-            )
-            for tool, (state, word) in found.items()
-        }
+        return states_of(self.model(context, item), NAME, _suite_tools())
 
     def region(self, context: Context, model: str, **view: str) -> object:
         """Return Region's map: the region's faces once built, else the lines its values draw."""
@@ -678,9 +671,10 @@ class _Form:
         return self.context.look.text(float(value), unit)
 
     def sections(self) -> list[FormSection]:
-        """Return the form: what it is built over, its notes and build, then the tool's own."""
+        """Return the form: what it is built over, its build, the tool's own, its record."""
         drawn = getattr(self, f"_{self.tool.id}")()
-        return [self.head(), self.notes(), *drawn]
+        record = recorded(self.model, self.tool.id, self.context.look)
+        return [self.head(), self.notes(), *drawn, *record]
 
     # -- the head, the notes and the build -------------------------------------------------
 
