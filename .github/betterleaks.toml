@@ -12,12 +12,13 @@
 
 title = "nanopnp"
 
-# In order: a content hash that a test pins; a citation key; single values, by hash.
+# In order: a content hash that a test pins, on a line that names no credential; a citation key; single values, by hash.
 filter = '''
 (
     finding["rule_id"] == "generic-api-key" &&
     matchesAny(attributes["path"], [`^tests/`]) &&
-    matchesAny(finding["secret"], [`^[0-9a-f]{64}$`])
+    matchesAny(finding["secret"], [`^[0-9a-f]{64}$`]) &&
+    !matchesAny(finding["line"], [`(?i)api|auth|cred|passw|private|secret|token`])
 )
 ||
 (

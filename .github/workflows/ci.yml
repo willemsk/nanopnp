@@ -202,7 +202,9 @@ jobs:
           enable-cache: true
           python-version: "3.14"
       - run: uv sync --all-extras --no-group apbs
-      - run: .github/scripts/secret_scan.sh commits HEAD
+      # A tag repaired on a merge older than the scan has no script to run.
+      - if: inputs.ref == '' || hashFiles('.github/scripts/secret_scan.sh') != ''
+        run: .github/scripts/secret_scan.sh commits HEAD
         env:
           UV_NO_SYNC: "1"
       - run: uv run --no-sync ruff check .

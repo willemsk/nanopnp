@@ -4,13 +4,17 @@
 #
 #   secret_scan.sh staged          the staged change: .githooks/pre-commit
 #   secret_scan.sh tree <tree>     the lines <tree> adds to HEAD: the commit gate, .claude/hooks/gate.sh
-#   secret_scan.sh commits <rev>   every commit of a revision or a range A..B, its message too: the
-#                                  push gate for the branch's own, CI for all that HEAD reaches
+#   secret_scan.sh commits <rev>   every commit of a revision or a range A..B, merges and messages
+#                                  too: the push gate and the push guards for the branch's own, CI
+#                                  for all that HEAD reaches
 #
-# The version is uv.lock's (`betterleaks-cli`, a development dependency), and the exceptions are
-# .github/betterleaks.toml's alone. A finding is printed redacted, with its file and line, because CI's
-# logs are public. No scan sends a found value to its provider: both checks that would are switched
-# off by name, so that no environment variable turns them on.
+# It scans the repository it is started in, with the version and the exceptions of the checkout it
+# lies in: uv.lock's `betterleaks-cli`, a development dependency, and .github/betterleaks.toml alone.
+# The two differ where the commit gate of one checkout judges a worktree whose branch is older.
+#
+# A finding is printed redacted, with its file and line, because CI's logs are public. No scan sends
+# a found value to its provider: both checks that would are switched off by name, so that no
+# environment variable turns them on.
 set -uo pipefail
 
 usage() {
@@ -18,26 +22,30 @@ usage() {
     exit 2
 }
 
+home=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd) || exit 2
 cd "$(git rev-parse --show-toplevel)" || exit 2
+unset BETTERLEAKS_IGNORE_FILE
 
 # Findings exit 3, because a scan that could not start exits 1 in version 2.0.3.
-options=(--exit-code=3 --config .github/betterleaks.toml --no-allow-signatures --redact --validate=false
-    --analyze=false --no-banner --no-color)
+options=(--exit-code=3 --config "$home/.github/betterleaks.toml" --no-allow-signatures --redact
+    --validate=false --analyze=false --no-banner --no-color)
 # The form Betterleaks reads, whatever the user's git configuration says.
 patch=(--no-ext-diff --no-textconv --no-color --src-prefix=a/ --dst-prefix=b/)
+
+betterleaks() { uv run --project "$home" betterleaks "$@" "${options[@]}"; }
 
 case ${1:-} in
     staged)
         (($# == 1)) || usage
-        git diff --cached "${patch[@]}" | uv run betterleaks stdin --git-diff "${options[@]}"
+        git diff --cached "${patch[@]}" | betterleaks stdin --git-diff
         ;;
     tree)
         [[ $# == 2 && -n $2 ]] || usage
-        git diff "${patch[@]}" HEAD "$2" | uv run betterleaks stdin --git-diff "${options[@]}"
+        git diff "${patch[@]}" HEAD "$2" | betterleaks stdin --git-diff
         ;;
     commits)
         [[ $# == 2 && -n $2 ]] || usage
-        uv run betterleaks git . --revision "$2" --include commit-messages "${options[@]}"
+        betterleaks git . --revision "$2" --include commit-messages,merges
         ;;
     *) usage ;;
 esac
