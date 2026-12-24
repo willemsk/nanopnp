@@ -36,7 +36,7 @@ from nanopnp.gui.web.physics import (
 )
 from nanopnp.gui.web.plane import ROLE_TITLES, SOLID_PICK, ion_text, mesh_stored, unit_text
 from nanopnp.gui.web.screens import CORRECTED, SUITES
-from nanopnp.gui.web.study import StudyModel, number_held
+from nanopnp.gui.web.study import StudyModel, number_held, text_of
 from nanopnp.gui.workbench import scenes
 from nanopnp.gui.workbench.forms import (
     Action,
@@ -159,7 +159,7 @@ class PhysicsSide:
             raise InvalidValueError("No project is open. Open or create one first.")
         name = item.removeprefix(f"{NAME}/")
         if name not in project.items("physics"):
-            raise UnknownNameError(f"The project has no physics model {name!r}.")
+            raise UnknownNameError(f"The project has no physics model {name}.")
         with self.lock:
             shown_in = self.shown_in.get((context.tab, str(project.root), name))
         return PhysicsModel(project, name, self.opened.bench.queue, shown_in=shown_in)
@@ -365,7 +365,7 @@ class PhysicsSide:
             model.dismiss()
             file_changed(context, TOPIC)
         else:
-            raise InvalidValueError(f"Physics' forms have no action {action!r}.")
+            raise InvalidValueError(f"Physics' forms have no action {action}.")
 
     def _write(
         self, context: Context, model: PhysicsModel, field: str, value: object, *, reset: bool
@@ -379,7 +379,7 @@ class PhysicsSide:
                 elif value is None:
                     self.shown_in.pop(key, None)
                 else:
-                    raise InvalidValueError(f"The project has no study {value!r}.")
+                    raise InvalidValueError(f"The project has no study {value}.")
             context.changed(TOPIC)
             return
         if field == MESH:
@@ -411,7 +411,7 @@ class PhysicsSide:
                 model.project, "physics", model.name, field, typed(field, value, context.look)
             )
         else:
-            raise InvalidValueError(f"Physics' forms have no field {field!r}.")
+            raise InvalidValueError(f"Physics' forms have no field {field}.")
         model.dismiss()
         file_changed(context, TOPIC)
 
@@ -560,12 +560,14 @@ class PhysicsSide:
             if given is not None and given != own:
                 mapping[solid] = given
         else:
-            raise InvalidValueError(f"The permittivity of the {solid} is a number, not {value!r}.")
+            raise InvalidValueError(
+                f"The permittivity of the {solid} is a number, not {text_of(value)}."
+            )
         _write_table(model, PERMITTIVITIES, mapping)
 
     def _rename(self, context: Context, model: PhysicsModel, library: str, name: object) -> None:
         if not isinstance(name, str):
-            raise InvalidValueError(f"A field's name is a word, not {name!r}.")
+            raise InvalidValueError(f"A field's name is a word, not {text_of(name)}.")
         table = model.names_table()
         given = _table(_followed(model, NAMES)).get(library)
         own = table.get(library)
@@ -1237,7 +1239,7 @@ def _tool(tool: str) -> Tool:
     noun = tool.removeprefix(f"{NAME}:")
     found = next((each for each in _suite_tools() if each.id == noun), None)
     if found is None:
-        raise UnknownNameError(f"Physics has no tool {tool!r}.")
+        raise UnknownNameError(f"Physics has no tool {tool}.")
     return found
 
 

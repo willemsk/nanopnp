@@ -1316,7 +1316,7 @@ function failing(marksAt: [string, Point][]): void {
   head().layers = head().layers.filter((each) => !each.id.startsWith("failed"));
   line(
     "failed",
-    "Where a check failed",
+    "Places of the failed checks",
     marksAt.map(([, at]) => at),
     "worst",
   );

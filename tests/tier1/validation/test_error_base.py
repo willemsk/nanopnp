@@ -336,6 +336,20 @@ def names(value):
         FormField(id="f", label="radius of the lumen", title="How"),
         FormField(id="g", label="Itself", title=f"{value} runs"),
     ]
+
+
+HELD = "The mesh may be stale."
+WORDS = {"mesh": "Its mesh", "runs": ("two runs", "How a run ends")}
+
+
+def elsewhere(field, value):
+    'A docstring may hold any word; it is no text.'
+    said = f"The run {value} is over; start another."
+    field("a", "What the map draws.", "lumen;depth")
+    field("b", "The clause NUM-18 holds.")
+    field("One two three two three two three two three two three two "
+          "three two three two three two three two three two three two three two three.")
+    raise InvalidValueError(f"The field is not {value!r}.") if said else InvalidValueError(HELD)
 """
 
 SOURCES = {
@@ -454,6 +468,14 @@ def test_ver88_each_message_that_breaks_a_counted_style_rule_is_found(tmp_path: 
                 ('        FormNote(id="d", title', "names", "modal"),
                 ('        FormNote(id="d", title', "names", "possessive"),
                 ('        FormField(id="e", label', "names", "code"),
+                # No keyword names these: a constant, a table, a variable and three positions.
+                ("HELD = ", "<module>", "modal"),
+                ("WORDS = ", "<module>", "clause"),
+                ("WORDS = ", "<module>", "possessive"),
+                ("    said = ", "elsewhere", "semicolon"),
+                ('    field("b"', "elsewhere", "code"),
+                ('    field("One', "elsewhere", "length"),
+                ("    raise InvalidValueError(f", "elsewhere", "repr"),
             )
         ),
         ("texts.py", _line(TEXTS, "        super().__init__"), "__init__", "capital"),

@@ -327,7 +327,7 @@ def _failed_layers(failed: Sequence[Failed]) -> list[dict[str, Any]]:
             "role": "worst",
             "points_nm": _flat((each.r_nm, each.z_nm) for each in failed),
             "colours": [FAILED_COLOUR] * len(failed),
-            "title": "Where a check failed",
+            "title": "Places of the failed checks",
         },
         {
             "id": "failed-names",

@@ -43,7 +43,7 @@ from nanopnp.gui.web.plane import (
     region_reach_nm,
 )
 from nanopnp.gui.web.screens import SUITES
-from nanopnp.gui.web.study import number_held
+from nanopnp.gui.web.study import number_held, text_of
 from nanopnp.gui.workbench import scenes
 from nanopnp.gui.workbench.forms import (
     Action,
@@ -165,7 +165,7 @@ class ContinuumSide:
             raise InvalidValueError("No project is open. Open or create one first.")
         name = item.removeprefix(f"{NAME}/")
         if name not in project.items("continuum"):
-            raise UnknownNameError(f"The project has no continuum model {name!r}.")
+            raise UnknownNameError(f"The project has no continuum model {name}.")
         return ContinuumModel(project, name, self.opened.bench.queue)
 
     def _key(self, model: ContinuumModel) -> Key:
@@ -428,7 +428,7 @@ class ContinuumSide:
         _tool(tool)
         shown = self.model(context, model)
         if not isinstance(at_nm, int | float) or isinstance(at_nm, bool):
-            raise InvalidValueError(f"A grip's position is a number, not {at_nm!r}.")
+            raise InvalidValueError(f"A grip's position is a number, not {text_of(at_nm)}.")
         with shown.keyed_once():
             path, value = handle_value(shown, id, float(at_nm))
         with refused(project, context.look, path):
@@ -457,7 +457,7 @@ class ContinuumSide:
         shown = self.model(context, model)
         for each in (r_nm, z_nm):
             if not isinstance(each, int | float) or isinstance(each, bool):
-                raise InvalidValueError(f"A probe's place is a number, not {each!r}.")
+                raise InvalidValueError(f"A probe's place is a number, not {text_of(each)}.")
         with self.lock:
             self.probes[self._key(shown)] = (float(r_nm), float(z_nm))
         context.changed(MARKS_TOPIC)
@@ -578,7 +578,7 @@ class ContinuumSide:
             self.exposing.unexpose(model, what)
             file_changed(context, TOPIC)
         else:
-            raise InvalidValueError(f"Continuum's forms have no action {action!r}.")
+            raise InvalidValueError(f"Continuum's forms have no action {action}.")
 
     def _band(self, context: Context, model: ContinuumModel, what: str) -> None:
         band = parse_band(what)
@@ -633,7 +633,7 @@ class ContinuumSide:
                 model.project, "continuum", model.name, field, typed(field, value, context.look)
             )
         else:
-            raise InvalidValueError(f"Continuum's forms have no field {field!r}.")
+            raise InvalidValueError(f"Continuum's forms have no field {field}.")
         model.dismiss()
         file_changed(context, TOPIC)
 
@@ -1149,7 +1149,7 @@ def _tool(tool: str) -> Tool:
     noun = tool.removeprefix(f"{NAME}:")
     found = next((each for each in _suite_tools() if each.id == noun), None)
     if found is None:
-        raise UnknownNameError(f"Continuum has no tool {tool!r}.")
+        raise UnknownNameError(f"Continuum has no tool {tool}.")
     return found
 
 

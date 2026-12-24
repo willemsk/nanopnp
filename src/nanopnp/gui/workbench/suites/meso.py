@@ -249,7 +249,7 @@ class MesoSide:
             raise InvalidValueError("No project is open. Open or create one first.")
         name = item.removeprefix("continuum/")
         if name not in project.items("continuum"):
-            raise UnknownNameError(f"The project has no continuum model {name!r}.")
+            raise UnknownNameError(f"The project has no continuum model {name}.")
         return MesoModel(project, name, self.opened.bench.queue)
 
     def _key(self, model: MesoModel) -> Key:
@@ -1041,7 +1041,7 @@ class MesoSide:
         elif verb in ("add-layer", "remove-layer", "reset-layers"):
             self._set_layers(context, model, acted(meso.layers_of(model), action))
         else:
-            raise InvalidValueError(f"Meso's forms have no action {action!r}.")
+            raise InvalidValueError(f"Meso's forms have no action {action}.")
         return True
 
     def _set_layers(self, context: Context, model: MesoModel, layers: list[Layer] | None) -> None:
@@ -1348,7 +1348,7 @@ class MesoSide:
                 model.project, "continuum", model.name, field, typed(field, value, context.look)
             )
         else:
-            raise InvalidValueError(f"Meso's forms have no field {field!r}.")
+            raise InvalidValueError(f"Meso's forms have no field {field}.")
         held.overlay.held(model)
         model.dismiss()
         file_changed(context, TOPIC)
@@ -1403,7 +1403,7 @@ class MesoSide:
         elif field.startswith("overlay."):
             self._level(context.look, field.removeprefix("overlay."), held.overlay, value)
         else:
-            raise InvalidValueError(f"Meso's forms have no value {field!r}.")
+            raise InvalidValueError(f"Meso's forms have no value {field}.")
         context.changed(LOOK)
 
     def _range(self, model: MesoModel, value: object) -> None:
@@ -2117,7 +2117,7 @@ def _tool(tool: str) -> Tool:
     noun = tool.removeprefix(f"{NAME}:")
     found = next((each for each in _suite_tools() if each.id == noun), None)
     if found is None:
-        raise UnknownNameError(f"Meso has no tool {tool!r}.")
+        raise UnknownNameError(f"Meso has no tool {tool}.")
     return found
 
 

@@ -1763,7 +1763,7 @@ def _plane_layer(
         grid = grids.get(identifier)
         if grid is None:
             raise InvalidValueError(
-                f"The plane's picture {identifier!r} is drawn from its values: give its grid."
+                f"The plane's picture {identifier} is drawn from its values: give its grid."
             )
         described = layer.get("bar", {})
         chosen = colours.get(identifier, BarColours()).within(str(described.get("unit", "")))
@@ -1794,7 +1794,7 @@ def _plane_layer(
             values=f"{identifier}.values",
             bar=identifier,
         )
-    raise InvalidValueError(f"The plane's layer {identifier!r} is of a kind no map draws: {kind}.")
+    raise InvalidValueError(f"The plane's layer {identifier} is of a kind no map draws: {kind}.")
 
 
 def from_plane(  # noqa: PLR0913 - each part of the map is a keyword of its own

@@ -530,7 +530,7 @@ RUL-8.16-10 for items 29 and 30). They take the next free numbers, so no other i
   under *SI*, a typed colour end on a logarithmic scale, and a quoted number in a Physics box; done when VER-125 (g)
   and (h) in `tests/tier1/gui/test_gui_{analysis,study,physics}_side.py` and `test_gui_answers.py` pass.
   **Executor:** main
-- [ ] 32. The two points of part 1's review: VER-88 (e) reads a text that reaches a form through a constant, a variable
+- [x] 32. The two points of part 1's review: VER-88 (e) reads a text that reaches a form through a constant, a variable
   or a position, and a refusal of `gui/` quotes a value in plain words; done when
   `tests/tier1/validation/test_error_base.py`, `test_gui_answers.py` and each test of a changed text pass.
   **Executor:** main
@@ -551,6 +551,12 @@ RUL-8.16-10 for items 29 and 30). They take the next free numbers, so no other i
 > holds the case's variables, which `web/analysis.py:swept_units` reads. The names of a sweep and of its points in the
 > tree took a variable's unit from its name too, and read the plan now. A quoted number is read in Molecular's and
 > Continuum's boxes as well, and Study writes one in the unit shown.
+
+> **Outcome — item 32, every literal read.** VER-88 (e) reads each literal text of two words or more under `gui/`, so it
+> follows no constant to its form. It found 13 texts: seven of the glossary's meanings, Meso's note on a probe, the
+> title of a map's layer and four refusals of a programming error, all reworded. Six rows of `STYLE_EXEMPT` name texts
+> that no user reads, and a seventh the library's own words that `web/study.py` takes out. The `!r` of 45 refusals is gone, and
+> the console's own output keeps one.
 
 - [ ] 25. The ledger's walk, `docs/design/audit/wp8.16-ledger.md`, `audit-ledger.md`'s status line (D9); done when
   the code and review say so. **Executor:** four `general-purpose` workers on Sonnet at high, one a group of

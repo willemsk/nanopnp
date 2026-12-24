@@ -431,8 +431,8 @@ class SolverProcess:
         """Spawn the child and begin the run; raise RuntimeError if already started."""
         if self._process is not None:
             raise RuntimeError(
-                "this SolverProcess has already been started; construct another one rather "
-                "than restarting it, or its first run's events would be drained into the second"
+                "This SolverProcess has already been started. Construct another one rather "
+                "than restarting it, which drains its first run's events into the second."
             )
         context = multiprocessing.get_context("spawn")
         self._events = context.Queue()

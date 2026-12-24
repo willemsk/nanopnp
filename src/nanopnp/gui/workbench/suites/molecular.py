@@ -235,7 +235,7 @@ class MolecularSide:
             raise InvalidValueError("No project is open. Open or create one first.")
         name = item.removeprefix(f"{NAME}/")
         if name not in project.items("molecular"):
-            raise UnknownNameError(f"The project has no molecular model {name!r}.")
+            raise UnknownNameError(f"The project has no molecular model {name}.")
         return MolecularModel(project, name, self.opened.bench.queue)
 
     def _key(self, model: MolecularModel) -> Key:
@@ -957,7 +957,7 @@ class MolecularSide:
             self.exposing.unexpose(model, what)
             file_changed(context, TOPIC)
         else:
-            raise InvalidValueError(f"Molecular's forms have no action {action!r}.")
+            raise InvalidValueError(f"Molecular's forms have no action {action}.")
         return True
 
     def _set_layers(
@@ -1158,7 +1158,7 @@ class MolecularSide:
             elif name == "registration":
                 value = "" if value is None else str(value)
             else:
-                raise InvalidValueError(f"Prepare has no value {name!r}.")
+                raise InvalidValueError(f"Prepare has no value {name}.")
             if name == "centre" and value is None:
                 value = 0.0
             draft(model).update(**{name: value, "typed": True})
@@ -1200,7 +1200,7 @@ class MolecularSide:
                 "molecular", model.name, field, typed(field, value, context.look)
             )
         else:
-            raise InvalidValueError(f"Molecular's forms have no field {field!r}.")
+            raise InvalidValueError(f"Molecular's forms have no field {field}.")
         model.dismiss()
         file_changed(context, TOPIC)
 
@@ -1233,7 +1233,7 @@ class MolecularSide:
             self._set_look(model, find=text)
             self._picked(context, model, [] if found is None else [found])
         else:
-            raise InvalidValueError(f"The view has no value {name!r}.")
+            raise InvalidValueError(f"The view has no value {name}.")
         context.changed(TOPIC)
 
     def _edit_field(
@@ -1264,7 +1264,7 @@ class MolecularSide:
                 raise InvalidValueError("A variant is linked or a full copy.")
             self._set_edit(model, copy=value == "copy")
         else:
-            raise InvalidValueError(f"Charge edit has no value {name!r}.")
+            raise InvalidValueError(f"Charge edit has no value {name}.")
         context.changed(TOPIC)
 
 
@@ -2198,5 +2198,5 @@ def _tool(tool: str) -> Tool:
     noun = tool.removeprefix(f"{NAME}:")
     found = next((each for each in _suite_tools() if each.id == noun), None)
     if found is None:
-        raise UnknownNameError(f"Molecular has no tool {tool!r}.")
+        raise UnknownNameError(f"Molecular has no tool {tool}.")
     return found
