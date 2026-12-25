@@ -7,7 +7,7 @@
      "id": "pqr",
      "tone": "info",
      "title": null,
-     "lines": ["A PQR file supplies the atoms and charges: nothing to prepare, align or protonate."],
+     "lines": ["A PQR file supplies the atoms and charges: nothing to prepare, align or protonate.", "It gives no outline of the pore, so a study of this model needs a continuum model with an idealised pore or an outline file."],
      "list": null,
      "terms": null,
      "actions": [],

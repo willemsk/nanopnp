@@ -25,6 +25,7 @@ import {
 
 const TUBE = "charged-tube";
 const MAP = "[data-view-id='study:map']";
+const formOf = (tool: string): string => `[data-region='properties'] [data-tool='${tool}']`;
 
 let page: OpenPage;
 beforeAll(async () => {
@@ -81,6 +82,38 @@ test("test_ver120_i_a_model_in_no_study_stands_at_the_foot_while_it_is_selected"
   await back();
   await eventually(foot).toBe(1);
   await stands(page, "physics", spare, "physics:conditions");
+  expect(page.errors).toEqual([]);
+});
+
+test("test_ver126_n_a_models_row_opens_its_first_tool_that_is_not_held", async () => {
+  // A model that reads a PQR file holds every form before View, and opened on the first of them.
+  const states = page.answers["molecular/states"] as Record<string, Record<string, { held?: boolean }>>;
+  const tube = `molecular/${TUBE}`;
+  expect(states[tube]["molecular:prepare"].held).toBe(true);
+  await pressed(`${TREE} [data-item='${tube}'] .np-RowLabel`);
+  await stands(page, "molecular", tube, "molecular:view");
+  // An item shown with no tool of its own chosen shows the form of the same one.
+  await page.execute("app:show-item", { item: "molecular/blank" });
+  await found(formOf("molecular:prepare"));
+  await page.execute("app:show-item", { item: tube });
+  await found(formOf("molecular:view"));
+  // A held form is still a row that opens.
+  await pressed(toolRow(`${tube}#molecular:prepare`));
+  await stands(page, "molecular", tube, "molecular:prepare");
+  expect(page.errors).toEqual([]);
+});
+
+test("test_ver126_f_a_pqr_file_dropped_on_an_empty_model_shows_the_tool_its_write_names", async () => {
+  const blank = "molecular/blank";
+  page.answers["write/molecular/set"] = { select: blank, tool: "molecular:view" };
+  await page.execute("app:show-item", { item: blank });
+  await found(formOf("molecular:prepare"));
+  const zone = await found(".np-views-molecule-empty[data-drop]");
+  const carried = new DataTransfer();
+  carried.items.add(new File(["ATOM"], "ring.pqr"));
+  zone.dispatchEvent(new DragEvent("drop", { dataTransfer: carried, bubbles: true, cancelable: true }));
+  await stands(page, "molecular", blank, "molecular:view");
+  expect(page.writes.filter((each) => each.name === "molecular/set")).toHaveLength(1);
   expect(page.errors).toEqual([]);
 });
 

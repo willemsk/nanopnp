@@ -37,6 +37,7 @@
   "panes/form?item=study/charged-tube&tool=panes:file": {"file": "panes-file.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
   "frame/folders?path=/project": {"file": "folders.json", "type": "json", "model": "gui.workbench.frame.Folders"},
   "molecular/pane?item=molecular/charged-tube&tool=molecular:prepare": {"file": "molecular-prepare.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "molecular/pane?item=molecular/charged-tube&tool=molecular:view": {"file": "molecular-view.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
   "physics/pane?item=physics/charged-tube&tool=physics:conditions": {"file": "physics-conditions.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
   "panes/form?item=panes/things:one&tool=panes:node": {"file": "panes-node-one.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
   "panes/form?item=panes/things:inner&tool=panes:node": {"file": "panes-node-inner.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},

@@ -8,7 +8,7 @@ it reads or writes a model's file, so that Physics' side and Continuum's call th
 from __future__ import annotations
 
 import math
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Container, Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Protocol, cast
@@ -419,12 +419,20 @@ def every_state(context: Context, kind: str, one: Callable[[str], object]) -> di
     return found
 
 
-def states_of(model: BuiltModel, suite: str, tools: Sequence[Tool]) -> dict[str, object]:
-    """Return each tool's state for a model, by ``<suite>:<tool>``, with a built stage's hash."""
+def states_of(
+    model: BuiltModel, suite: str, tools: Sequence[Tool], held: Container[str] = ()
+) -> dict[str, object]:
+    """Return each tool's state for a model, by ``<suite>:<tool>``, with a built stage's hash.
+
+    ``held`` names the tools of which the model lets no value be set.
+    """
     with model.keyed_once():
         return {
             f"{suite}:{tool}": ToolState(
-                state=state, word=word, tip=model.tip(tool, word) if state == "built" else None
+                state=state,
+                word=word,
+                tip=model.tip(tool, word) if state == "built" else None,
+                held=True if tool in held else None,
             ).model_dump(mode="json", exclude_none=True)
             for tool, (state, word) in tool_states(model, tools).items()
         }

@@ -1107,8 +1107,15 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     line.set(`Sending ${file.name}, 0 %`);
     const progress = (sent: number): void => line.set(`Sending ${file.name}, ${Math.round(100 * sent)} %`);
     void workbench.server
-      .upload(drop.write, { ...drop.context }, { file }, { progress })
-      .then(() => line.set(`${file.name} taken.`))
+      .upload<{ select?: string; tool?: string } | true | null>(drop.write, { ...drop.context }, { file }, { progress })
+      .then((shows) => {
+        line.set(`${file.name} taken.`);
+        // A file that starts the model at another tool, as a PQR file does, has the host show it.
+        if (shows === true || !shows?.select || !shows.tool) return;
+        return workbench.commands
+          .execute("app:show-tool", { item: shows.select, tool: shows.tool })
+          .catch(() => undefined);
+      })
       .catch((error: unknown) => line.set(`Refused: ${reasonOf(error)}`))
       .finally(() => {
         drops += 1;

@@ -99,10 +99,17 @@ export async function walked(page: OpenPage, at: number): Promise<void> {
   // Each model's own row is pressed again last, once another of its tools was shown.
   const rows = listed.filter((row) => row !== "results");
   const shown = new Map<string, string>();
+  const states = Object.assign(
+    {},
+    ...MODELS.map((kind) => page.answers[`${kind}/states`]),
+    page.answers["meso/states"],
+  ) as Record<string, Record<string, { held?: boolean }>>;
   const places: Place[] = [];
   for (const row of [...rows, ...named]) {
     const [of, pressedTool] = row.split("#");
-    const first = rows.find((each) => each.startsWith(`${of}#`))?.split("#")[1] ?? "";
+    // A model's own row opens the first of its tools whose form is not held (WB-152).
+    const tools = rows.filter((each) => each.startsWith(`${of}#`)).map((each) => each.split("#")[1]);
+    const first = tools.find((each) => states[of]?.[each]?.held !== true) ?? "";
     const tool = pressedTool ?? (of === item ? OVERVIEW : (shown.get(of) ?? first));
     await pressRow(page, row);
     const place = { suite: tool.split(":")[0], item: of, tool };

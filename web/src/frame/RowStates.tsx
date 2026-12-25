@@ -36,6 +36,11 @@ export function useRowState(item: string | null, tool: string | undefined): Tool
   return item === null || tool === undefined ? undefined : states[item]?.[tool];
 }
 
+/** The first of an item's tools whose form is not held, as the tree last read them, else the first. */
+export function firstTool(item: string, tools: Tool[]): Tool | undefined {
+  return tools.find((tool) => shownStates[item]?.[tool.id]?.held !== true) ?? tools[0];
+}
+
 /** A plugin's read of its tools' states, `<owner>\n<read>`, with the topics of its tools. */
 type Read = [string, string[]];
 

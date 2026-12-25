@@ -16,6 +16,7 @@ import type { Command, Tool, ViewRef } from "../workbench-api";
 import { setChangedOnly } from "./ChangedOnly";
 import { LIMITS } from "./PaneHead";
 import { goBack } from "./places";
+import { firstTool } from "./RowStates";
 import { type Dialog, FRAME_DEFAULTS, type FrameSizes, folds, Stale, setFrame, store } from "./store";
 import { openGlossary } from "./Term";
 
@@ -57,8 +58,8 @@ export function suiteFor(item: string): string {
 }
 
 /**
- * The tool an item's form shows: the one selected in the tree where it is among the item's, else the first; a node's
- * own tool, as its tree's read names it.
+ * The tool an item's form shows: the one selected in the tree where it is among the item's, else the first whose form
+ * is not held (WB-152); a node's own tool, as its tree's read names it.
  */
 export function shownTool(item: string): Tool | undefined {
   if (isNode(item)) {
@@ -67,7 +68,7 @@ export function shownTool(item: string): Tool | undefined {
   }
   const tools = toolbox.of(suiteFor(item));
   const chosen = store.get().tool;
-  return tools.find((tool) => tool.id === chosen) ?? tools[0];
+  return tools.find((tool) => tool.id === chosen) ?? firstTool(item, tools);
 }
 
 /** The view area's least width, in CSS pixels, at which a tool's views named `beside` open in areas of their own. */
@@ -122,7 +123,7 @@ export function openViews(tool: Tool, item: string | null): boolean {
 }
 
 /**
- * Select an item, and the tool `tool` under it, or its first where null (WB-75): its form shows that tool's, and
+ * Select an item, and the tool `tool` under it, or its first not held where null (WB-75, WB-152): its form shows that tool's, and
  * where the shown suite edits its kind, the tool's views open, the first brought forward; else the item's views. A
  * node's views its tool no longer names close in the dock, as a plot group drawn another way closes its last drawing's.
  */

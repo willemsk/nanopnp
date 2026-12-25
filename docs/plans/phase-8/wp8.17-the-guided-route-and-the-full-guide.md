@@ -396,7 +396,7 @@ Part 1.
   done when VER-126 (b) in `tests/tier1/api/test_models.py` and `tests/tier1/gui/test_gui_physics_side.py`,
   `tests/tier1/api/test_project.py`, `tests/tier1/gui/test_gui_answers.py` and `web/tests/suites/library.test.ts` pass.
   **Executor:** main
-- [ ] 2. `suites/molecular.py`, `gui/web/molecular.py`, `forms.py:ToolState`, both `workbench-api.d.ts`,
+- [x] 2. `suites/molecular.py`, `gui/web/molecular.py`, `forms.py:ToolState`, both `workbench-api.d.ts`,
   `RowStates.tsx`, `Rail.tsx`, `commands.ts`, `Form.tsx`, `views/molecule/view.ts`, `docs/guide/plugins.md` (D5); done
   when VER-126 (f) in `tests/tier1/gui/test_gui_molecular_side.py`, (n)'s row in `web/tests/frame/project.test.ts`,
   `test_gui_answers.py`, `web/tests/suites/molecular.test.ts` and `tests/gui/suites/test_gui_molecular.py` pass.

@@ -57,6 +57,7 @@
   "study/pane?item=study/second&tool=study:overview": {"file": "study-pane-second-overview.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
   "study/pane?item=study/second&tool=study:setup": {"file": "study-pane-second-setup.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
   "molecular/pane?item=molecular/charged-tube&tool=molecular:prepare": {"file": "molecular-pane-charged-tube-prepare.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
+  "molecular/pane?item=molecular/charged-tube&tool=molecular:view": {"file": "molecular-pane-charged-tube-view.json", "type": "json", "model": "gui.workbench.forms.ServedForm"},
   "molecular/scene?model=charged-tube&part=structure": {"like": "gallery/solved:gallery/molecule?empty=1", "type": "json", "model": "gui.workbench.scenes.MoleculeScene"},
   "molecular/scene?model=charged-tube&part=orientation": {"like": "gallery/solved:gallery/molecule?empty=1", "type": "json", "model": "gui.workbench.scenes.MoleculeScene"}
  }

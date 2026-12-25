@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
 from urllib.parse import urlencode
 
+from nanopnp.charge.pqr import parse_pqr
 from nanopnp.charge.titration import averaged_net_charge, titrated_groups
 from nanopnp.core.errors import InvalidValueError, NanopnpError, UnknownNameError, listed
 from nanopnp.gui.geometry import lookup_table
@@ -25,6 +26,7 @@ from nanopnp.gui.web.molecular import (
     EDIT_KINDS,
     EDIT_STATES,
     OVERLAY_MOST,
+    PQR_SUFFIX,
     STRUCTURE_SUFFIXES,
     TRAJECTORY_SUFFIXES,
     MolecularModel,
@@ -137,6 +139,8 @@ SOURCE = "structure.source.path"
 CHAINS = "structure.source.chains"
 POINT_GROUP = "structure.symmetry.point_group"
 TRAJECTORY = "structure.ensemble.trajectory"
+PQR_PATH = "inputs.pqr.path"
+PQR_FORMAT = "inputs.pqr.format"
 SETTING = "settings"
 """A look's value that follows the user's setting."""
 BACKGROUNDS = {"near-black": "#0d0f13", "white": "#ffffff", "theme": "theme"}
@@ -148,6 +152,8 @@ BAR_STOPS = 5
 PQR_HELD = "Set by the PQR file."
 GROUPED_HELD = "The chains are named in groups, as A+B: change the groups in Chains."
 NO_STRUCTURE = "Name a structure file first."
+# A PQR file is another model's: it carries the charges and radii that this model's stages compute.
+HAS_STRUCTURE = "This model reads a structure. Make a new model for a PQR file."
 EMPTY_MOLECULE = "No structure yet: drop a file here, or choose it in Prepare structure."
 # A molecule that takes no file dropped, as Meso's, points to Prepare alone.
 EMPTY_ELSEWHERE = "No structure yet: choose its file in Prepare structure."
@@ -157,6 +163,10 @@ UNBUILT_RMSD = "Build the ensemble to see each frame's RMSD."
 PQR_RMSD = "A PQR file holds one frame: there is no RMSD to show."
 ONE_FRAME = "The ensemble holds one frame."
 PQR_GROUPS = "No titratable groups."
+PQR_NO_OUTLINE = (
+    "It gives no outline of the pore, so a study of this model needs a continuum model with an "
+    "idealised pore or an outline file."
+)
 PQR_BUILT = "Nothing to build."
 FETCH_SETTING = "fetch_structures"
 FETCH_ID = "fetch.id"
@@ -190,6 +200,11 @@ TERMS = {
     EXPOSE: ["exposed-value"],
 }
 """The glossary's terms each field names."""
+EMPTY_SOURCE_HELP = (
+    "A structure, or a PQR file, which gives the atoms with their charges and radii in place of a "
+    "structure."
+)
+"""The structure file's help while the model reads no file, the one time it takes a PQR file."""
 HELPS = {
     "structure.symmetry.point_group": "C1, or Cn for a point group of n chains in one ring.",
     "charge.ph": "PROPKA compares each group's pKa with it.",
@@ -326,7 +341,11 @@ class MolecularSide:
             return every_state(context, NAME, lambda each: self.states(context, each))
         if not item.startswith(f"{NAME}/"):
             return {}
-        return states_of(self.model(context, item), NAME, _suite_tools())
+        model = self.model(context, item)
+        tools = _suite_tools()
+        # The PQR file sets the values of each tool whose stage it takes the place of.
+        held = {tool.id for tool in tools if model.unbuilt(tool.id) is not None}
+        return states_of(model, NAME, tools, held)
 
     def scene(self, context: Context, model: str, part: str = "structure", **_view: str) -> object:
         """Return the molecule's scene: ``orientation`` for Prepare, else ``structure``.
@@ -502,7 +521,8 @@ class MolecularSide:
     def drop(self, model: MolecularModel) -> dict[str, Any] | None:
         """Return where a file dropped on the empty molecule is sent: its structure file's write.
 
-        None where the model takes no file: one that reads a PQR file.
+        A model that names no file yet takes a PQR file too, by the same write. None where the
+        model takes no file: one that reads a PQR file.
         """
         if model.pqr() is not None:
             return None
@@ -514,7 +534,7 @@ class MolecularSide:
                 "tool": f"{NAME}:prepare",
                 "field": SOURCE,
             },
-            "accepts": list(STRUCTURE_SUFFIXES),
+            "accepts": list(_source_suffixes(model)),
         }
 
     def picked(self, model: MolecularModel, look: dict[str, Any]) -> list[str]:
@@ -802,7 +822,8 @@ class MolecularSide:
         ``file`` is the :class:`~nanopnp.gui.workbench.interface.Upload` a multipart write hands
         over.
 
-        Saving a variant answers ``{select: "molecular/<name>"}``, which the host selects.
+        Saving a variant answers ``{select: "molecular/<name>"}``, which the host selects, and a
+        PQR file names *View* beside it, the first tool whose form the file does not hold.
         """
         project = project_of(context, root)
         found = _tool(tool)
@@ -813,10 +834,10 @@ class MolecularSide:
             if field is None:
                 raise InvalidValueError("A write of a form names a field or an action.")
             if file is not None:
-                self._take(context, model, field, file)
+                shows = self._take(context, model, field, file)
             else:
-                self._write(context, model, found, field, None if reset else value)
-        return True
+                shows = self._write(context, model, found, field, None if reset else value)
+        return shows or True
 
     def shown(
         self, context: Context, root: str, item: str, tool: str, entry: int | None = None
@@ -1054,7 +1075,7 @@ class MolecularSide:
         file_changed(context, TOPIC)
         return {"select": f"{NAME}/{name}"}
 
-    def _take(self, context: Context, model: MolecularModel, field: str, file: object) -> None:
+    def _take(self, context: Context, model: MolecularModel, field: str, file: object) -> object:
         if field not in (SOURCE, TRAJECTORY):
             raise InvalidValueError(
                 f"Molecular's forms take a file only as {FIELDS[SOURCE].label} or "
@@ -1065,17 +1086,45 @@ class MolecularSide:
                 "A file from this computer is sent as a part of the write, not as a value."
             )
         name = file.name
-        _named(field, name)
+        _named(model, field, name)
         # A model that takes no file is refused before the file is copied into the inputs.
         self._writable(model, source=field == SOURCE)
         with tempfile.TemporaryDirectory(prefix="nanopnp-upload-") as folder:
             held = file.save(Path(folder) / name)
+            if field == SOURCE and _is_pqr(name):
+                return self._charged(context, model, held)
             group = self._first_group(model, held) if field == SOURCE else None
             copied = model.project.inputs.add(held)
         if field == SOURCE:
             self._source(context, model, copied, group)
         else:
             self._trajectory(context, model, copied)
+        return None
+
+    def _charged(self, context: Context, model: MolecularModel, file: Path) -> object:
+        """Start an empty model from a PQR file; return the model's item and *View*, to show."""
+        kept = (model.project.root / INPUTS_FOLDER / file.name).is_file()
+        if file.is_file():
+            # Read before it is copied: a file that does not read leaves nothing.
+            try:
+                parse_pqr(file.read_text(encoding="utf-8"), source=file.name)
+            except UnicodeDecodeError:
+                raise InvalidValueError(
+                    f"{file.name} does not read as a PQR file. It is not UTF-8 text."
+                ) from None
+        copied = model.project.inputs.add(file)
+        path = model.project.inputs.path_for("molecular", copied)
+        try:
+            model.project.models.set_values(
+                "molecular", model.name, {PQR_PATH: path, PQR_FORMAT: "pqr"}
+            )
+        except BaseException:
+            if not kept:
+                copied.unlink(missing_ok=True)
+            raise
+        model.dismiss()
+        file_changed(context, TOPIC)
+        return {"select": f"{NAME}/{model.name}", "tool": f"{NAME}:view"}
 
     def _first_group(self, model: MolecularModel, file: Path) -> str | None:
         """Return the point group a model's first structure file is written with, else None.
@@ -1149,6 +1198,26 @@ class MolecularSide:
 
     def _write(
         self, context: Context, model: MolecularModel, tool: Tool, field: str, value: object
+    ) -> object:
+        if field == SOURCE:
+            return self._browsed(context, model, value)
+        self._write_value(context, model, tool, field, value)
+        return None
+
+    def _browsed(self, context: Context, model: MolecularModel, value: object) -> object:
+        if value is None:
+            raise InvalidValueError("A molecular model names a structure file.")
+        file = Path(str(value)).expanduser()
+        _named(model, SOURCE, file.name)
+        self._writable(model, source=True)
+        if _is_pqr(file.name):
+            return self._charged(context, model, file)
+        group = self._first_group(model, file)
+        self._source(context, model, model.project.inputs.add(file), group)
+        return None
+
+    def _write_value(
+        self, context: Context, model: MolecularModel, tool: Tool, field: str, value: object
     ) -> None:
         if field.startswith("prepare."):
             self._writable(model)
@@ -1178,17 +1247,8 @@ class MolecularSide:
             self.exposing.expose(model, value)
         elif field.startswith("exposed:"):
             self.exposing.write(model, field, value, context.look)
-        elif field == SOURCE:
-            if value is None:
-                raise InvalidValueError("A molecular model names a structure file.")
-            _named(field, Path(str(value)).name)
-            self._writable(model, source=True)
-            group = self._first_group(model, Path(str(value)).expanduser())
-            copied = model.project.inputs.add(str(value))
-            self._source(context, model, copied, group)
-            return
         elif field == TRAJECTORY and field in tool.fields and value is not None:
-            _named(field, Path(str(value)).name)
+            _named(model, field, Path(str(value)).name)
             self._writable(model)
             self._trajectory(context, model, model.project.inputs.add(str(value)))
             return
@@ -1336,7 +1396,8 @@ class _Form:
                     tone="info",
                     lines=[
                         "A PQR file supplies the atoms and charges: nothing to prepare, align "
-                        "or protonate."
+                        "or protonate.",
+                        PQR_NO_OUTLINE,
                     ],
                 )
             )
@@ -1460,7 +1521,9 @@ class _Form:
         if path in (SOURCE, TRAJECTORY):
             kind = "file"
             extra = {
-                "accepts": list(STRUCTURE_SUFFIXES if path == SOURCE else TRAJECTORY_SUFFIXES),
+                "accepts": list(
+                    _source_suffixes(self.model) if path == SOURCE else TRAJECTORY_SUFFIXES
+                ),
                 "folder": str(self.model.project.root / INPUTS_FOLDER),
             }
         field = FormField(
@@ -1475,7 +1538,11 @@ class _Form:
             hint=spec.hint if value is None and spec.hint else None,
             held=self.held(path=path),
             resets=own is not None and path != SOURCE,
-            help=HELPS.get(path) or spec.help or None,
+            help=(
+                EMPTY_SOURCE_HELP
+                if self.empty and path == SOURCE
+                else HELPS.get(path) or spec.help or None
+            ),
             terms=TERMS.get(path),
             **extra,
             **self.refused_at(path),
@@ -2144,10 +2211,24 @@ def _empty_model(model: MolecularModel) -> bool:
     return model.case() is not None and not model.has_structure() and model.pqr() is None
 
 
-def _named(field: str, name: str) -> None:
+def _source_suffixes(model: MolecularModel) -> tuple[str, ...]:
+    # What the structure file's field takes: a PQR file too, while the model reads no file.
+    return (*STRUCTURE_SUFFIXES, PQR_SUFFIX) if _empty_model(model) else STRUCTURE_SUFFIXES
+
+
+def _is_pqr(name: str) -> bool:
+    return name.lower().endswith(PQR_SUFFIX)
+
+
+def _named(model: MolecularModel, field: str, name: str) -> None:
     # A file whose name is no structure, or no trajectory, is refused before it is copied.
     structure = field == SOURCE
-    suffixes = STRUCTURE_SUFFIXES if structure else TRAJECTORY_SUFFIXES
+    if structure and _is_pqr(name):
+        if model.has_structure():
+            raise InvalidValueError(HAS_STRUCTURE)
+        # One that reads a PQR file already refuses every file, in words of its own.
+        return
+    suffixes = _source_suffixes(model) if structure else TRAJECTORY_SUFFIXES
     if not name.lower().endswith(suffixes):
         what = "structure file" if structure else "trajectory"
         raise InvalidValueError(f"A {what} is {listed(suffixes, 'or')}, not {name or 'unnamed'}.")
