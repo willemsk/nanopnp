@@ -71,8 +71,8 @@ const within = (inner: DOMRect, outer: DOMRect): boolean =>
   inner.bottom <= outer.bottom + 1;
 
 const RINGED = "test_ver126_l_the_ring_stands_round_the_control_that_the_step_names[%s]";
-/** The steps whose screens draw a molecule, slower than the others'. */
-const DRAWN = ["structure", "charges"];
+/** The steps whose screens draw a molecule or a mesh, slower than the others'. */
+const DRAWN = ["structure", "charges", "mesh"];
 
 test.each(DRAWN)(RINGED, { tags: ["ci"] }, (id) => ringed(id));
 test.each(STEPS.filter((id) => !DRAWN.includes(id)))(RINGED, (id) => ringed(id));
@@ -152,7 +152,7 @@ test("test_ver126_l_every_control_of_the_page_stays_usable_by_the_pointer_and_th
   expect(document.activeElement?.closest(CARD)).toBeNull();
 });
 
-test("test_ver126_l_the_drawers_button_is_lit_and_then_the_control_in_the_open_drawer", async () => {
+test("test_ver126_l_the_drawers_button_is_lit_and_then_the_control_in_the_open_drawer", { tags: ["ci"] }, async () => {
   await window_.viewport(900, 700);
   await opened();
   await lit();
