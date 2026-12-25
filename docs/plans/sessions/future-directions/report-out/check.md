@@ -1093,3 +1093,38 @@ Spike 5a, and not that of Cl⁻.
 **Not checked:** every combination of the controls, every frame, and a browser other than
 Chromium. The even line breaks need a browser that knows `text-wrap: pretty`. A later change of the
 drawing starts from this branch, because `claude/report-out-figures` lacks these repairs.
+
+## The paper: the one check of the text, at `f2479324`
+
+The check that [brief-paper.md](brief-paper.md) asks for, on 25 December 2026. The text has about
+57,000 words, so three fresh agents (Opus 5.6 at high effort) each read one part of it, in one
+round. Their reports stand in full in [checks-f2479324/](checks-f2479324/), with line numbers of
+`paper/report.md` at `f2479324` on `claude/report-paper`.
+
+**Outcome.** No verdict is stated stronger or weaker than registered, and no value of a result table
+is wrong. The derivations lead to their last lines, and all 27 DOIs resolve to the work cited. The
+checkers list 38 findings, which the parent session accepts in full and the writer repairs. Those
+that matter to a reader's understanding:
+
+- **Two further ions cost more than twice one.** One further ion of a salt takes half a Newton step
+  and two take 1.24 to 1.33, which Spike 5c's report states. The paper, and the present report's
+  front table before it, gave half a step for each. A new salt brings two ions.
+- **The cost of a state point is not that of all bulk properties.** The 10 to 72 T4-hours leave out
+  the friction share, at 25 to 192, and the viscosity, which has no class.
+- **The drift estimate of the force** is too large for big spheres probably because it multiplies
+  the mobility in open water by the friction inside the pore. The field squeezed beside the sphere,
+  which the text gave as the reason, acts the other way.
+- **The reaction length of the buffer.** Eq. (5c.7) gives 9.2 nm with the reservoir's concentrations
+  and 7.0 nm with the lumen's, which covers the check's 7 to 9 nm. Without its proton term it gives
+  14.5 nm, near the brief's 14 nm. It leaves out the field, and the text now has to say so.
+- **A mobility in the wrong unit** in two expressions of Spike 2, where a factor of Faraday's
+  constant was missing. The spike's code is right.
+
+**The parent session's look at the figures and the page,** built from the same text at `b310ee042`
+on `claude/report-paper-figures`: all 39 figures at the page's width, at 1440 px. None needs a new
+drawing. Two captions do not say what is drawn. S5a-2 shows 1 M beside 0.1 M, and in 5a-a the
+blended permittivity has a small step at 2 nm, because the membrane's side blends towards water
+without ions.
+
+**Not checked:** the simulations and the solves themselves, a browser other than Chromium, and the
+points that each report lists.
