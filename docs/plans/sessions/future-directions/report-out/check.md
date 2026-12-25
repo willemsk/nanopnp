@@ -953,7 +953,8 @@ private artifact holds the complete deck of 70 slides from that commit.
 **Left for the author's eye,** not repaired:
 
 - The animations of 2b-01 and 2b-04 open on an empty first frame, at zero wall charge, under a
-  title that says the ions spill out. The conventions ask for the first frame.
+  title that says the ions spill out. The conventions ask for the first frame. **The author,
+  25 December 2026: "Keep first frame".** Nothing changes.
 - Some conclusions lean on the notes for the step that makes them follow: 3-08's limit to weak
   charge and low voltage, the third test of 5a-02, the cost on 1-06, the three ranking scores of
   2b-11, and C-04's link from Spike 4 to the friction of Spike 5b.
