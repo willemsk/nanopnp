@@ -114,10 +114,10 @@ failure and nothing else, commit, and hand back DONE.
     1. Run the review on the landed head directly from this session, reporting only:
 
        ```
-       Skill(skill="code-review", args="medium --max-findings all <branch> -- Report only: edit, commit and write nothing. Review of a plan commit. Check each claim the plan makes about the code against the code at this head, each decision against SPECIFICATION.md and the author's rulings, each verification row for how its test gets the object it checks, and the plan against its level's sections in .claude/skills/np-plan/. Run no tests and no gate.sh.")
+       Skill(skill="code-review", args="medium --max-findings all --include-nits --include-pre-existing <branch> -- Report only: edit, commit and write nothing. Review of a plan commit. Check each claim the plan makes about the code against the code at this head, each decision against SPECIFICATION.md and the author's rulings, each verification row for how its test gets the object it checks, and the plan against its level's sections in .claude/skills/np-plan/. Run no tests and no gate.sh.")
        ```
 
-    2. If it reports findings, ask for the fixer's model as *The plan's review* in `planner.md` directs, and start a fresh `np-planner` with the prompt below, ending with the land's `land: pushed <sha>`. Its `DONE` returns here without running step 1 again: once its land has pushed, tick the box as step 3 does, with `findings fixed at <the landed sha>, report docs/code_reviews/wp<n>.md` in place of `no findings`, so that the box is never ticked over fixes that are not on GitHub.
+    2. If it reports findings, ask for the fixer's model as *The plan's review* in `planner.md` directs, and start a fresh `np-planner` with the prompt below, ending with the land's `land: pushed <sha>`. Its `DONE` returns here without running step 1 again: once its land has pushed, tick the box as step 3 does, with `findings fixed or recorded at <the landed sha>, report docs/code_reviews/wp<n>.md` in place of `no findings`, so that the box is never ticked over fixes that are not on GitHub.
 
        ```text
        /np-plan wp <n> review as a helper of /np-carry. Read .claude/workflow/helper.md, then <the note>, then .claude/skills/np-plan/review.md, and apply these findings of the review run on <sha> from its step 3: <the findings, unchanged>

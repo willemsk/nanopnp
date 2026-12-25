@@ -34,7 +34,7 @@ Include the chosen model in the prompt as `On <model> at <effort>, chosen for th
 
 ## The plan's review
 
-When the fresh-context review of a plan (`SKILL.md` §4, `DONE`, **plan**; RUL-p855-1) reports findings, ask for the fixer's model with the question and the table under *After the draft*, judging from the findings alone. Recommend Sonnet for findings that correct wording, a count, a citation, or one grounding fact that changes no decision; Opus when a finding corrects a decision or a work item without naming new code or choices; and Fable when a finding questions the plan's scope, names code or a file the plan never surveyed, or names a physics or numerics choice. The fixer is a fresh helper, so it reads the plan as the review left it.
+When the fresh-context review of a plan (`SKILL.md` §4, `DONE`, **plan**; RUL-p855-1) reports findings, ask for the fixer's model with the question and the table under *After the draft*, judging only from the findings on the plan's own changes, because one in older text or code is recorded and not fixed (RUL-p988-4). Recommend Sonnet where there are none of those, or for findings that correct wording, a count, a citation, or one grounding fact that changes no decision; Opus when a finding corrects a decision or a work item without naming new code or choices; and Fable when a finding questions the plan's scope, names code or a file the plan never surveyed, or names a physics or numerics choice. The fixer is a fresh helper, so it reads the plan as the review left it.
 
 ## A planner's `ASK`
 
