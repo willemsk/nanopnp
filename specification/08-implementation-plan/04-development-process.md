@@ -212,12 +212,12 @@ and a change to either changes both in one commit.
 
 * Each level of `/np-plan` first asks the author which model plans (§8.4.5), pushes its plan, opens its pull
   request, reports, and pauses for a compaction. `/code-review` at medium then reviews the plan in a context
-  that did not write it, whichever model drafted it, each finding is fixed or recorded, and the level ends
-  with a summary for a reader who does not code. A work-package plan's writer also runs a fixed self-check
-  before the commit. Under `/np-carry` the main session runs that review, reporting only, and a fresh
-  `np-planner` fixes the findings; the main session ticks the review's box once the fixes have landed, or at
-  once where there are none. (§8.2.33 AI2, AI3; §8.2.56 BF3, BF9; RUL-p855-1; RUL-p927-3;
-  `.claude/skills/np-plan/review.md`)
+  that did not write it, whichever model drafted it, with its minor findings and those in older text
+  included. Each finding is fixed or recorded, and the level ends with a summary for a reader who does not
+  code. A work-package plan's writer also runs a fixed self-check before the commit. Under `/np-carry` the
+  main session runs that review, reporting only, and a fresh `np-planner` fixes the findings; the main
+  session ticks the review's box once the fixes have landed, or at once where there are none. (§8.2.33
+  AI2, AI3; §8.2.56 BF3, BF9; RUL-p855-1; RUL-p927-3; RUL-p1078-7; `.claude/skills/np-plan/review.md`)
 * A phase plan states each package's current scope, and the text of each amendment goes to the phase's
   record, read on demand. It aims at 2,500 words without its end-of-phase report; one that needs more says
   why in its report. When a package is delivered, its entry becomes one line: the date, the link to its
