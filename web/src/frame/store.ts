@@ -345,6 +345,7 @@ const PROJECT_WRITES = new Set([
   "import-case",
   "new-study",
   "clone-study",
+  "delete-study",
   "fork-for-study",
   "export",
   "reset",
@@ -356,6 +357,7 @@ const PROJECT_WRITES = new Set([
   "undo",
   "redo",
   "store-clean",
+  "clear-deleted",
 ]);
 
 // The project this page laid out, by its folder, as the first read of the project found it; undefined before it.

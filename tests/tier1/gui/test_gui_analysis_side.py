@@ -6,6 +6,7 @@ import dataclasses
 import io
 import json
 import math
+import shutil
 import threading
 from collections.abc import Callable, Iterator
 from dataclasses import replace
@@ -33,8 +34,10 @@ from nanopnp.gui.web.analysis import (
     swept_units,
 )
 from nanopnp.gui.web.numbers import science
-from nanopnp.gui.web.states import boot
+from nanopnp.gui.web.states import Workbench, boot
 from nanopnp.gui.workbench import scenes
+from nanopnp.gui.workbench.follow import TOPICS_OF
+from nanopnp.gui.workbench.frame import UNRECORDED, FrameSide
 from nanopnp.gui.workbench.history import Step
 from nanopnp.gui.workbench.interface import Arrays, Context, Look, Upload
 from nanopnp.gui.workbench.opened import Opened
@@ -2175,3 +2178,62 @@ def test_ver125_h_a_floor_typed_with_a_unit_is_refused() -> None:
     for look in (Look(), Look(units="si")):
         with pytest.raises(InvalidValueError, match="It is 20 mol/m"):
             analysis_suite._floor_of(look, "20 mol/m^3", "c_Na+_mol_m3")
+
+
+# -- a deleted study's runs ----------------------------------------------------------------------
+
+
+def _first(project: Project, study: str) -> str:
+    return project.runs.kept_of(study).runs[0].relative_to(project.root).as_posix()
+
+
+def test_ver126_g_the_tree_lists_a_deleted_studys_runs_under_it(
+    bench: Bench, tmp_path: Path
+) -> None:
+    # They vanished from the tree with their study, though the disk and the store kept them.
+    shutil.copytree(bench.project.root, tmp_path / "project")
+    copy = Bench(Opened(Workbench("solved", project=Project.open(tmp_path / "project"))))
+    side, frame = copy.side, FrameSide(copy.opened, stop=lambda: None)
+    [study] = copy.project.items("study")
+
+    def data() -> list[dict[str, Any]]:
+        tree = side.tree(copy.context())
+        assert isinstance(tree, dict)
+        [branch] = [each for each in tree["branches"] if each["id"] == "data"]
+        return list(branch["nodes"])
+
+    def of(nodes: list[dict[str, Any]], title: str) -> dict[str, Any]:
+        [found] = [node for node in nodes if node["label"] == title]
+        return dict(found)
+
+    before = of(data(), f"Study {study}")
+    counted = len(copy.project.runs.kept_of(study).runs)
+    answer = frame.delete_study(copy.context(), study, copy.root)
+    assert answer == {"runs": counted} and counted > 1
+    after = of(data(), f"Study {study}, deleted")
+    assert [node["label"] for node in after["nodes"]] == [n["label"] for n in before["nodes"]]
+    # An entry that names one of the runs reads it still, and is no problem.
+    side.show(copy.context(), copy.root, run=_first(copy.project, study))
+    assert copy.project.results.problems() == ()
+
+    run = _first(copy.project, study)
+    form = side.pane(copy.context(), f"analysis/data:run/{run}", "analysis:data")
+    assert isinstance(form, dict)
+    actions = [each for part in form["sections"] for each in part["actions"]]
+    [opens] = [each for each in actions if each["id"] == "runs"]
+    assert opens["held"] == f"The study {study} is deleted."
+    with pytest.raises(InvalidValueError, match=f"^The study {study} is deleted"):
+        side.act(copy.context(), copy.root, f"analysis/data:run/{run}", "runs")
+
+    usage = frame.store(copy.context())
+    assert isinstance(usage, dict)
+    assert (usage["deleted"], usage["deleted_runs"]) == (1, counted)
+    context = copy.context()
+    said = frame.clear_deleted(context, copy.root)
+    assert isinstance(said, str) and said.startswith(f"removed {counted} runs of deleted studies")
+    assert set(TOPICS_OF["run"]) | {"frame:store", "frame:log"} <= set(context.topics)
+    assert not [node for node in data() if node["label"].endswith("deleted")]
+    usage = frame.store(copy.context())
+    assert isinstance(usage, dict)
+    assert (usage["deleted"], usage["deleted_runs"], usage["deleted_size"]) == (0, 0, "0 B")
+    assert ("frame", "clear-deleted") in UNRECORDED

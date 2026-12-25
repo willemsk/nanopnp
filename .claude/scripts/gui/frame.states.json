@@ -14,7 +14,8 @@
     "stored": { "state": "solved", "recent": true },
     "plugin": { "state": "charged-tube", "recent": true },
     "consoled": { "state": "charged-tube", "recent": true },
-    "shared": { "state": "shared", "recent": true }
+    "shared": { "state": "shared", "recent": true },
+    "deleted": { "state": "solved", "recent": true }
   },
   "macros": {
     "reset": [{ "execute": "workspace:reset-layout", "args": { "asked": true } }],
@@ -63,7 +64,9 @@
     { "id": "theme-shipped", "server": "themed-light", "theme": "light", "steps": ["@open-split", { "write": "frame/setting", "values": { "id": "theme", "value": "light", "scope": "user" } }, { "until": "document.documentElement.dataset.theme === \"light\"" }, { "execute": "app:settings" }, ".np-ThemeColours > .np-Button"] },
     { "id": "theme-yours", "server": "themed", "theme": "dark", "steps": ["@open-split", { "wait": 1000 }, { "write": "frame/theme-duplicate", "values": { "name": "dark" }, "unless": "html[data-user-theme]" }, { "until": "document.documentElement.dataset.userTheme !== undefined" }, { "execute": "app:settings" }, ".np-ThemeColours > .np-Button"] },
     { "id": "settings-store", "server": "stored", "steps": ["@reset", { "execute": "app:settings" }, ".np-NavItem:has-text(\"Runs\")", { "until": "document.querySelector(\"[data-store-usage]\") !== null" }] },
-    { "id": "store-ask", "server": "stored", "steps": ["@reset", { "execute": "app:settings" }, ".np-NavItem:has-text(\"Runs\")", { "until": "document.querySelector(\"[data-store-usage]\") !== null" }, ".np-StoreActions .np-Danger", { "wait": 300 }] },
+    { "id": "store-ask", "server": "stored", "steps": ["@reset", { "execute": "app:settings" }, ".np-NavItem:has-text(\"Runs\")", { "until": "document.querySelector(\"[data-store-usage]\") !== null" }, ".np-StoreActions [data-clean=\"every\"]", { "wait": 300 }] },
+    { "id": "study-delete", "server": "shared", "steps": ["@reset", { "execute": "app:delete-study", "args": { "study": "charged-tube" } }, { "until": "document.querySelector(\"[role=alertdialog]\") !== null" }, { "wait": 300 }] },
+    { "id": "deleted-ask", "server": "deleted", "steps": ["@reset", { "write": "frame/delete-study", "values": { "root": "@root", "study": "charged-tube" }, "refusable": true }, { "execute": "app:settings" }, ".np-NavItem:has-text(\"Runs\")", { "until": "document.querySelector(\"[data-store-usage]\") !== null" }, ".np-StoreActions [data-clean=\"deleted\"]", { "wait": 300 }] },
     { "id": "palette", "server": "charged-tube", "steps": ["@open-split", { "execute": "app:palette" }] },
     { "id": "palette-query", "server": "charged-tube", "steps": ["@open-split", { "execute": "app:palette" }, { "fill": ".np-Palette input", "value": "split" }] },
     { "id": "changes", "server": "charged-tube", "steps": ["@open-split", { "execute": "app:show-changes" }] },

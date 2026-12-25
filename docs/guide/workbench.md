@@ -151,7 +151,9 @@ remembers your last 50 places.
 - A link mark with a number shows that several studies share a model, and a branch mark shows a
   fork. The filled diamond marks a model or study with changed values.
 - Right-click a model for *Change…*, *Fork for this study*, and *Show in Library*, or a study for
-  *Clone study…*, which copies the study and its sweep over the same three models, without its runs.
+  *Clone study…*, which copies the study and its sweep over the same three models, without its runs,
+  and for *Delete…*, which removes the study and its sweep and keeps its runs (see
+  [Settings](#settings)).
 - A check mark shows that a tool's stage is built; point at it to read the hash the stage is stored
   under. The tool's form then ends with a folded *Record* section, which lists when the stage was
   built and every figure it recorded, such as the grid of the density or the sizes of the mesh.
@@ -204,12 +206,13 @@ colour at once. Your themes are saved in the `themes` folder of your configurati
 readable. If a theme you chose no longer loads (for example, because you deleted its file), the
 workbench follows the system's choice of light or dark.
 
-**The store.** At the end of the *Runs* section, *The store* shows how much disk space the
+**The store.** At the end of the *Runs and storage* section, *The store* shows how much disk space the
 project's stored results take, and how much of that the project's runs and the open window still
 use. *Remove the unused results…* deletes every stored result that no run, sweep, or open window
 uses; *Remove every result…* deletes them all, and a later run computes again whatever it needs.
-Both buttons always ask first, even if you turned off *Ask before resetting or quitting*, and an
-undo does not bring the results back. The *Store size cap* setting in the same section removes
+*Remove the runs of deleted studies…* deletes the runs that the studies you deleted left behind,
+with the results that only those runs used. All three buttons always ask first, even if you turned
+off *Ask before resetting or quitting*, and an undo does not bring anything back. The *Store size cap* setting in the same section removes
 the least recently used results that no run uses once the store grows past it.
 
 If another program or a second window cleans the store, such as a script that calls
@@ -234,10 +237,14 @@ value, and offers *Show*, which opens the edited model or study and, for a chang
 its field; the workbench never switches suites on its own. The next undo or redo replaces the
 notice, and the log keeps every line.
 
+When you delete a study, its runs stay in the project. Undo brings the study back with its runs, or
+without them if you have removed them in Settings since. Until you remove them, **Analysis** lists
+the runs under *Study x, deleted*, and no new study can take the name.
+
 Because every edit can be undone, the workbench no longer asks before a field's reset, *Reset* in
-the changed values, *Stop exposing*, *Remove variable*, *Remove axis*, or *Discard edit*. Deleting
-a model, *Cancel all*, *Reset layout*, and *Quit* still ask first; turn off *Ask before
-resetting or quitting* in Settings to skip those questions too.
+the changed values, *Stop exposing*, *Remove variable*, *Remove axis*, or *Discard edit*. *Cancel
+all*, *Reset layout*, and *Quit* still ask first; turn off *Ask before resetting or quitting* in
+Settings to skip those questions too. Deleting a model or a study always asks.
 
 Keep these limits in mind:
 
@@ -251,8 +258,9 @@ Keep these limits in mind:
   file copied into the project during an import or a *Clone* stays there after it is undone. Of the
   files in the project's `inputs/`, only its own parameter sets are tracked; a structure, a profile,
   or a saved outline edit is not.
-  An undo that would remove a model while it is still building is refused until the build finishes
-  or you cancel it.
+  An undo that would remove a model while it is still building, or a study while it is still
+  running, is refused until the build or run finishes or you cancel it. You cannot delete the model
+  or the study during that time either.
 
 ### Library
 
@@ -574,7 +582,7 @@ Pick a run or a sweep point, then open one of the two tabs behind *Convergence*:
 `results.yaml`. Its five branches are:
 
 - **Data:** *Shown run* first, then each study with its runs and sweeps (each sweep lists its
-  points), then comparisons of two runs, sets of runs laid over one another, 3D revolutions, and
+  points), then the runs of any study you deleted, then comparisons of two runs, sets of runs laid over one another, 3D revolutions, and
   measured files. *Shown run* follows the project's newest
   run until you choose one with *Show*; *Follow newest* sets it back. A run whose solve
   departs from the validated defaults carries a mark, and its form opens with one line counting the

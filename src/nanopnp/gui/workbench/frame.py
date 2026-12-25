@@ -124,6 +124,7 @@ UNRECORDED: frozenset[tuple[str, str]] = frozenset(
         (NAME, "export"),
         (NAME, "quit"),
         (NAME, "store-clean"),
+        (NAME, "clear-deleted"),
         ("analysis", "notebook"),
         ("console", "run"),
         ("console", "interrupt"),
@@ -131,9 +132,10 @@ UNRECORDED: frozenset[tuple[str, str]] = frozenset(
     }
 )
 """The writes the history does not record, by plugin and name: an export writes outside the
-project, Quit stops the workbench, a clean-up removes stored results a run rebuilds, a notebook
-written is the user's own file, which no undo takes back once Marimo has it, and the console's code
-runs in a process of its own, whose changes the follower finds as another program's."""
+project, Quit stops the workbench, a clean-up removes stored results a run rebuilds or the runs of
+deleted studies, which nothing brings back, a notebook written is the user's own file, which no
+undo takes back once Marimo has it, and the console's code runs in a process of its own, whose
+changes the follower finds as another program's."""
 
 LIBRARY_HELD = f"The environment variable {LIBRARY_VARIABLE} names the folder in use."
 """Why the setting of the library's folder cannot be changed while the variable is set."""
@@ -338,7 +340,8 @@ class StoreView(BaseModel):
     """The project's store: its results, its size and the part the project and the window keep.
 
     Each size is in bytes and as the reader reads it; ``unused`` is what removing the unused
-    results frees.
+    results frees. ``deleted`` counts the deleted studies whose runs are kept, ``deleted_runs``
+    those runs, and ``deleted_size`` is what removing them frees.
     """
 
     entries: int
@@ -347,6 +350,9 @@ class StoreView(BaseModel):
     total: str
     kept: str
     unused: str
+    deleted: int
+    deleted_runs: int
+    deleted_size: str
 
 
 class Term(BaseModel):
@@ -818,6 +824,7 @@ class FrameSide:
         if current is None:
             return None
         usage = current.storage.usage(self.opened.bench.held)
+        gone = current.runs.deleted()
         return StoreView(
             entries=usage.entries,
             total_bytes=usage.total_bytes,
@@ -825,6 +832,9 @@ class FrameSide:
             total=size_text(usage.total_bytes),
             kept=size_text(usage.kept_bytes),
             unused=size_text(usage.total_bytes - usage.kept_bytes),
+            deleted=len(gone),
+            deleted_runs=sum(len(each.runs) for each in gone),
+            deleted_size=size_text(current.storage.deleted_bytes(self.opened.bench.held)),
         ).model_dump(mode="json")
 
     def saved_workspace(self, context: Context) -> object:
@@ -1029,6 +1039,25 @@ class FrameSide:
         with refused(current, context.look):
             current.studies.clone(study, name)
         return self._study_made(context, current.root, f"cloned study {study} as {name}", name)
+
+    def delete_study(
+        self, context: Context, study: str, root: str | None = None, check: bool = False
+    ) -> object:
+        """Delete a study and its sweep's setup, refused while a run of it waits or runs.
+
+        Its runs stay, listed as a deleted study's, until ``clear-deleted`` removes them. With
+        ``check``, nothing is deleted. Either way it answers how many ``runs`` stay.
+        """
+        current = _project(context, root)
+        refuse_busy(self.opened.bench.queue, f"study/{study}", "delete")
+        kept = {"runs": len(current.studies.delete(study, check=check).runs)}
+        if check:
+            return kept
+        move_model(self.opened, current.root, "study", study, None)
+        self._model_changed(context, f"deleted study {study}", None, "study")
+        # Analysis's tree lists its runs under another name, and the store's size its runs.
+        _files_changed(context, "run", "store")
+        return kept
 
     def fork_for_study(
         self, context: Context, study: str, kind: str, name: str = "", root: str | None = None
@@ -1331,6 +1360,28 @@ class FrameSide:
         context.changed("frame:store")
         return line
 
+    def clear_deleted(self, context: Context, root: str | None = None) -> object:
+        """Remove the runs of the deleted studies, and the stored results that they alone kept.
+
+        The queue's log says how many went, which the write answers.
+        """
+        current = _project(context, root)
+        gone = current.runs.deleted()
+        try:
+            removed = current.storage.clear_deleted(holding=self.opened.bench.held)
+        except (StoreError, OSError) as error:
+            raise InvalidValueError(str(error)) from None
+        self.opened.cleaned += 1
+        runs = sum(len(each.runs) for each in gone)
+        line = (
+            f"removed {runs} run{'' if runs == 1 else 's'} of deleted studies and "
+            f"{len(removed)} stored results"
+        )
+        self.opened.bench.queue.say(line)
+        context.changed("frame:log")
+        _files_changed(context, "project", "run", "store")
+        return line
+
     def quit_workbench(self, context: Context) -> object:
         """Stop the workbench, and its solves with it, as ``nanopnp gui --stop`` does."""
         self.stop()
@@ -1362,12 +1413,14 @@ class FrameSide:
             "theme-duplicate": self.duplicate_theme,
             "theme-colour": self.theme_colour,
             "store-clean": self.clean_store,
+            "clear-deleted": self.clear_deleted,
             "workspace": self.save_workspace,
             "open-project": self.open_project,
             "new-project": self.new_project,
             "import-case": self.import_case,
             "new-study": self.new_study,
             "clone-study": self.clone_study,
+            "delete-study": self.delete_study,
             "fork-for-study": self.fork_for_study,
             "open-library": self.open_library,
             "export": self.export,

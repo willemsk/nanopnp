@@ -38,6 +38,7 @@ from nanopnp.io.project import (
     SWEEPS_FOLDER,
     ItemKind,
     Layer,
+    read_project,
 )
 from nanopnp.io.results import RESULTS_FILENAME
 from nanopnp.validation.charged_tube import write_charged_tube
@@ -191,6 +192,10 @@ EDITS: dict[str, tuple[Prepare | None, Callable[[Bench], Call]]] = {
     "model deleted": (
         lambda b: b.frame.new_model(b.context(), "continuum", "spare", root=str(b.root)) and None,
         lambda b: lambda c: b.frame.delete_model(c, "continuum/spare", root=str(b.root)),
+    ),
+    "study deleted": (
+        _crossed,
+        lambda b: lambda c: b.frame.delete_study(c, NAME, root=str(b.root)),
     ),
     "study made": (
         None,
@@ -854,3 +859,86 @@ def test_ver126_h_a_deletion_undone_brings_the_outline_back_and_redone_leaves_no
     assert "edits" in named.held(bench.root, "continuum", "spare")
     bench.redo()
     assert named.held(bench.root, "continuum", "spare") == set()
+
+
+def _run(bench: Bench) -> Path:
+    # A run of the study's own, whose record names its file; it stops at the mesh.
+    project = bench.project
+    return project.session().run(project.studies.case(NAME), upto="mesh").directory
+
+
+def _listed(bench: Bench) -> list[str]:
+    return read_project(bench.root).deleted
+
+
+def test_ver126_g_a_deleted_study_comes_back_byte_for_byte_and_off_the_list(bench: Bench) -> None:
+    _crossed(bench)
+    run, root = _run(bench), str(bench.root)
+    earlier = bench.written(bench.set("study", "setup", f"study/{NAME}", field=BIAS, value=0.1))
+    before = bench.files()
+    step = bench.written(lambda c: bench.frame.delete_study(c, NAME, root))
+    assert step is not None and earlier is not None
+    assert step.label == f"Deletion of study {NAME}"
+    assert not {f"studies/{NAME}.yaml", f"sweeps/{NAME}.sweep.yaml"} & bench.files().keys()
+    assert _listed(bench) == [NAME]
+    after = bench.files()
+
+    bench.undo()
+    assert bench.files() == before
+    assert _listed(bench) == []
+    bench.redo()
+    assert bench.files() == after
+    assert _listed(bench) == [NAME]
+    # The clean-up is no step, and clears none: the study comes back without its runs.
+    bench.frame.clear_deleted(bench.context(), root)
+    assert not run.exists()
+    assert _listed(bench) == []
+    bench.undo()
+    assert bench.files() == before
+    assert bench.undo() == earlier
+    bench.redo()
+    bench.redo()
+    assert _listed(bench) == [], "its runs are gone, so nothing is kept"
+
+
+def test_ver126_g_an_undone_creation_lists_the_study_while_its_runs_are_kept(bench: Bench) -> None:
+    # Its runs were in no list, and a new study of the name showed them as its own.
+    root = str(bench.root)
+    bench.written(lambda c: bench.frame.clone_study(c, NAME, "twin", root))
+    project = bench.project
+    project.session().run(project.studies.case("twin"), upto="mesh")
+    bench.undo()
+    assert _listed(bench) == ["twin"]
+    assert [each.name for each in bench.project.runs.deleted()] == ["twin"]
+    with pytest.raises(InvalidValueError, match=r"^The runs of the deleted study twin "):
+        bench.frame.clone_study(bench.context(), NAME, "twin", root)
+    bench.redo()
+    assert _listed(bench) == []
+    assert "twin" in bench.project.items("study")
+
+
+def test_ver126_g_a_study_whose_run_waits_or_runs_is_not_deleted_nor_undone(bench: Bench) -> None:
+    root, queue = str(bench.root), bench.opened.bench.queue
+    bench.written(lambda c: bench.frame.clone_study(c, NAME, "twin", root))
+    entry = Entry(0, "twin run", study="twin", status="waiting")
+    entry.item = "study/twin"
+    queue.entries.append(entry)
+    for check in (True, False):
+        with pytest.raises(InvalidValueError, match=r"^A run of twin waits.*delete the study\.$"):
+            bench.frame.delete_study(bench.context(), "twin", root, check=check)
+    with pytest.raises(InvalidValueError, match=r"^A run of twin waits.*undo this\.$"):
+        bench.undo()
+    assert "twin" in bench.project.items("study")
+    entry.status = "done"
+    answer = bench.frame.delete_study(bench.context(), "twin", root, check=True)
+    assert answer == {"runs": 0}
+    assert "twin" in bench.project.items("study"), "asked only"
+    bench.frame.delete_study(bench.context(), "twin", root)
+    assert "twin" not in bench.project.items("study")
+
+
+def test_ver126_h_a_deleted_study_leaves_nothing_held(bench: Bench) -> None:
+    named = Named(bench.opened)
+    assert named.fill(bench.root, "study", NAME)
+    bench.written(lambda c: bench.frame.delete_study(c, NAME, str(bench.root)))
+    assert named.held(bench.root, "study", NAME) == set()

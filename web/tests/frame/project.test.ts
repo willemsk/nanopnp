@@ -3,10 +3,10 @@
 
 import { beforeAll, beforeEach, expect, test } from "vitest";
 import { commands, userEvent, page as window_ } from "vitest/browser";
-import { aim } from "../browser";
+import { aim, press } from "../browser";
 import { type OpenPage, openPage } from "../page";
 import { still } from "../views/helpers";
-import { all, button, eventually, first, focused, found, items, pressed } from "./frame";
+import { all, button, eventually, first, focused, found, items, named, pressed } from "./frame";
 import {
   back,
   CHARGE_MAP,
@@ -355,4 +355,51 @@ test("test_ver120_m_the_note_over_a_shared_model_names_its_studies_and_a_fork_en
   await found(`${TREE} [data-item='${fork}']`);
   await page.quiet();
   expect(page.errors).toEqual([]);
+});
+
+/** Ask to delete the study at `at` from its row's menu, the server answering that `runs` of its runs stay. */
+async function deleting(at: number, runs: number): Promise<string> {
+  const { name } = treeOf(page).studies[at];
+  page.answers["write/frame/delete-study"] = { runs };
+  await press(() => found(`${TREE} [data-item='study/${name}'] .np-StudyName`), "click", "right");
+  await pressed(() => named("[role='menuitem']", "Delete…"));
+  await found("[role='alertdialog']");
+  return name;
+}
+
+const sent = () => page.writes.filter((each) => each.name === "frame/delete-study").map((each) => each.values);
+
+test("test_ver126_n_delete_on_a_study_says_its_runs_and_sends_nothing_before_the_answer", async () => {
+  // The question is asked with the confirmations off too: it cannot be taken for a reset, which they guard.
+  const settings = page.answers["frame/settings"] as { id: string; value: unknown; source: string }[];
+  Object.assign(settings.find((each) => each.id === "confirm") ?? {}, { value: false, source: "user" });
+  page.changed("frame:settings");
+  const name = await deleting(1, 12);
+  const dialog = first("[role='alertdialog']").textContent ?? "";
+  expect(dialog).toContain(`Delete the study ${name}?`);
+  expect(dialog).toContain("Its file and its sweep's setup are removed.");
+  expect(dialog).toContain("Its 12 runs stay until you remove them in Settings › Runs and storage.");
+  const asked = { root: "/project", study: name, check: true };
+  expect(sent()).toEqual([asked]);
+  await eventually(() => document.activeElement?.textContent).toBe("Cancel");
+  await button("Cancel", "[role='alertdialog']");
+  await eventually(() => all("[role='alertdialog']").length).toBe(0);
+  expect(sent()).toEqual([asked]);
+
+  await deleting(1, 1);
+  expect(first("[role='alertdialog']").textContent).toContain("Its run stays until you remove it in Settings");
+  await button("Delete", "[role='alertdialog']");
+  await eventually(sent).toEqual([asked, asked, { root: "/project", study: name }]);
+  expect(page.errors).toEqual([]);
+});
+
+test("test_ver126_n_a_study_that_the_server_keeps_is_not_asked_about", async () => {
+  const { name } = treeOf(page).studies[0];
+  page.answers["write/frame/delete-study"] = () => {
+    throw new Error(`A run of ${name} waits or runs.`);
+  };
+  await press(() => found(`${TREE} [data-item='study/${name}'] .np-StudyName`), "click", "right");
+  await pressed(() => named("[role='menuitem']", "Delete…"));
+  await eventually(() => document.body.textContent).toContain(`A run of ${name} waits or runs.`);
+  expect(all("[role='alertdialog']")).toHaveLength(0);
 });
