@@ -364,7 +364,9 @@ change to the parent reaches it, a value it holds stays, and its run records the
 source, SHALL be no linked variant, and one that names such a parent SHALL be refused naming the file; a fork of a fork
 therefore follows the first one's source and holds the first one's own values. Without `exposes:` of its own it exposes
 what its parent does, read against its own values. A **copy** (`linked: false`) holds every value itself and only names
-its parent. A model file may hold `version`, a whole number of at least 1 that a library's model carries and that reads as
+its parent, by which its changes are listed. One that an import or a library brings into a project drops `variant_of`,
+unless the model it names is a file of that project, because a model of that name in another project need not be its
+parent; its changes are then those from the defaults (RUL-8.17-6; WB-155; VER-126; WP8.17). A model file may hold `version`, a whole number of at least 1 that a library's model carries and that reads as
 0 where absent, and `origin: {library: user | presets, name, version, values}`, the source of a model taken from outside
 its project, that source's version, 0 where it had none, and its values as they were taken, each input path as the
 project's copy names it (FR-50, FR-32; RUL-8.31-3). A `version` that is no such number and an `origin` in another form

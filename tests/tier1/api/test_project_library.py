@@ -28,6 +28,7 @@ from nanopnp.io.store import LOCKS
 from nanopnp.sweep.document import load_sweep
 from nanopnp.sweep.plan import build_plan
 from nanopnp.validation.charged_tube import write_charged_tube
+from tests import REPOSITORY
 from tests.tier1.api.test_project import _identities
 
 BIAS = "boundary_conditions.bias_V"
@@ -105,6 +106,78 @@ def test_ver119_g_a_study_of_taken_models_needs_neither_library_after(
                 stage: key[stage] for stage in key if stage not in moved
             }, name
         assert library.update("physics", TUBE) is None, "its source is gone"
+
+
+def _copied(folder: Path) -> Project:
+    # A project whose molecular model `pore` has a full copy and a fork, each run by a study.
+    project = _tube(folder)
+    models = project.models
+    models.new("molecular", "pore")
+    held = project.inputs.add(REPOSITORY / "tests" / "data" / "structures" / "2wcd.pdb.gz")
+    path = project.inputs.path_for("molecular", held)
+    models.set_values(
+        "molecular",
+        "pore",
+        {"structure.source.path": path, "structure.symmetry.point_group": "C24"},
+    )
+    edits = [{"residue": "GLU 18", "state": "neutral"}]
+    models.save_variant("pore", "whole", edits, copy=True)
+    models.save_variant("pore", "fork", edits)
+    for name in ("whole", "fork"):
+        project.studies.new(f"over-{name}", name, TUBE, TUBE)
+    return project
+
+
+@pytest.mark.parametrize("way", ["taken", "imported"])
+@pytest.mark.parametrize("held", [False, True], ids=["no-parent", "another-model-of-its-name"])
+def test_ver126_c_a_full_copy_from_another_project_forgets_the_model_it_was_copied_from(
+    tmp_path: Path, shelf: Path, way: str, held: bool
+) -> None:
+    # It kept its parent's name, so its changes were read against another model of that name.
+    source = _copied(tmp_path / "a")
+    case = source.studies.case("over-whole")
+    project = Project.create(tmp_path / "b")
+    if held:
+        project.models.new("molecular", "pore")
+    if way == "taken":
+        # A copy of the whole folder: a save into the library makes each model whole itself.
+        shutil.copytree(source.root, shelf)
+        assert project.library.take("user", "molecular", "whole") == "whole"
+        for kind in ("continuum", "physics"):
+            project.library.take("user", kind, TUBE)
+        project.studies.new("over-whole", "whole", TUBE, TUBE)
+    else:
+        project.import_case(case)
+    body = _body(project, "molecular", "whole")
+    assert "variant_of" not in body
+    assert body["charge"]["edits"] == [{"residue": "GLU 18", "state": "neutral"}]
+    assert ("pore" in project.items("molecular")) == held, "the parent does not come along"
+    # Its changes are those from the defaults, whatever the other model of the name holds.
+    assert "structure.source.path" not in {
+        each.path for each in project.changes("molecular", "whole")
+    }
+    found = _identities(project, project.studies.case("over-whole"))
+    assert found["solve"] == _identities(source, case)["solve"], "the study solves as it did"
+
+
+def test_ver126_c_a_copy_whose_parent_is_the_projects_own_keeps_it_and_a_fork_brings_its_source(
+    tmp_path: Path,
+) -> None:
+    # Dropped at each import, the name would make a second model of one text.
+    source = _copied(tmp_path / "a")
+    before = _bytes(source.root / "models")
+    for name in ("again", "and-again"):
+        source.import_case(source.studies.case("over-whole"), name=name)
+        assert _bytes(source.root / "models") == before
+    assert _body(source, "molecular", "whole")["variant_of"] == {
+        "model": "pore.yaml",
+        "linked": False,
+    }
+
+    project = Project.create(tmp_path / "b")
+    project.import_case(source.studies.case("over-fork"))
+    assert sorted(project.items("molecular")) == ["fork", "pore"]
+    assert _body(project, "molecular", "fork")["variant_of"]["model"] == "pore.yaml"
 
 
 def test_ver119_g_a_different_model_or_input_of_the_same_name_is_never_overwritten(
