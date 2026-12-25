@@ -119,6 +119,14 @@ helpers on Haiku 5.5. [verified][^nest]
 - **`usage.py` counts it.** Its transcript lies beside the helper's, in the session's `subagents/` folder.
 - **`/code-review` runs in a helper, one layer short.** At low effort the skill returned one finding on a
   commit, its agent on the second layer, where it can start no reviewer.
+- **`/code-review` leaves out minor findings unless asked.** At `high` with `--max-findings all`, its first run in
+  WP8.16's session wrote seven findings and told the session to leave out the five that it had graded `nit`. The skill's own
+  description names the two options that keep them: `--include-nits`, and `--include-pre-existing` for older
+  code. [verified][^nits]
+- **It may run inside the calling session.** That run took the session's context from 150,000 to 348,000 tokens.
+  The other four of the session, one of a plan and three hunts, ran as forks, and each hunt added at most 5,000. The
+  first run and the plan's named a branch and the other three a range of commits, so the kind of target does not explain it.
+  [verified][^nits]
 - **A list of agent types does not hold in a helper.** Claude Code ignores the types in `Agent(<type>)`
   below the main session, so a helper's instructions say which agent it may start. An agent of another type
   has its own tools, those that the helper's list leaves out included.
@@ -238,6 +246,9 @@ beside its parent. Probed with three children of one Opus 5.5 session, none of w
 [^nestfresh]: A child session of 24 December 2026 at `867c645`, on Sonnet 5.6 at medium, Claude Code 2.1.358 on the
     cloud host, which read each agent's `.meta.json` and `.jsonl` and sent the figures to its parent. The parent checked
     the surveyors' answer on `usage.py` against the file. `Explore`'s start is from the parent's own transcripts.
+[^nits]: WP8.16's `/np-carry` session, 24 December 2026, on Opus 5.6 at high, read through `list_events`: the
+    `Skill` and `ReportFindings` calls, the message that followed the first run's last list, and each request's cache
+    reads and writes. The options are from the skill's description in Claude Code on 25 December 2026.
 [^hook]: A child session of 24 December 2026 at `2d01ffb`, on Sonnet 5.6 at medium, which sent the refusals' text, each
     started agent's `.meta.json` fields and the researcher's own account of its tools to its parent. The servers' names
     are from the `init` events of that session and of WP8.16's; the ten tools from a run of `np-researcher` in the

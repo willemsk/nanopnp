@@ -112,9 +112,18 @@ and a change to either changes both in one commit.
   * The main session does what a helper cannot: it asks the author, passing the questions and the
     answers on unchanged, starts every other agent, runs the hunt and any longer command,
     publishes a digest and reads its marks, keeps the task list, and lands. It edits no file of the
-    checkout, only the boxes of a pull request's body, and commits only what `just land` commits itself,
-    except for the request that starts a standalone package. (§8.2.56 BF11; RUL-8.06-4, RUL-8.06-5;
-    RUL-p808-1; RUL-p817-1; RUL-p855-1, RUL-p855-2; RUL-p1000-4)
+    checkout, only a pull request's body: its boxes and, for a stack, its chain and its lower parts' review
+    records. It commits only what `just land` commits itself, except for the request that starts a
+    standalone package. (§8.2.56 BF11; RUL-8.06-4, RUL-8.06-5; RUL-p808-1; RUL-p817-1; RUL-p855-1,
+    RUL-p855-2; RUL-p1000-4; RUL-p1078-1, RUL-p1078-6)
+  * A longer command whose result does not depend on what else the machine does runs in a worktree of its
+    own beside other agents, and a failure in it is measured again alone before any code changes for it. A
+    benchmark, or any other measure of time or memory, runs alone. (RUL-p1078-5)
+  * In a stack, each part below the top is reviewed as soon as it is built, beside the build of the part
+    above. Its hunt and its early run in CI start together, and `np-reviewer` starts once the hunt has
+    returned and the run has passed. The fixes move up between two builders, never under a running one, and
+    a part's review starts only once the fixes of the part below are in it. (RUL-p1078-1;
+    `.claude/workflow/stack.md`, *Reviewing each part as it is built*)
   * Each agent that may commit works in a worktree of its own, based on the main checkout's head, and
     the main session cherry-picks its commits before it lands them, so that the checkout stays clean
     while an agent runs. (RUL-p817-2)
@@ -151,6 +160,8 @@ and a change to either changes both in one commit.
   their own, is the author's word. Another person's new comment or review, and `conflicts.yml`'s comment,
   are told to the author and start nothing; any other comment or edit goes without a word. (§8.2.67 BQ2;
   RUL-p808-3, RUL-p808-4; RUL-p821-1; RUL-p1000-5; `.claude/workflow/core.md`, *Waiting on a pull request*)
+  The one run in CI that a session waits for in the background is the early run of a stack's lower part,
+  under `/np-carry`. (RUL-p1078-1)
 * A standalone package is a work package that belongs to no phase, for work that needs a plan, so more than a
   chore, and that no phase needs. `/np-plan new <what>` or `/np-carry new <what>`, on the author's own request
   alone, starts it, with no phase plan or amendment before it, and every later step is a work package's: its
@@ -243,7 +254,8 @@ and a change to either changes both in one commit.
   with the planning model and the lanes, or by `/np-chore` before a change that has more than one separable
   part and whose request does not already say. Each part passes the gate alone and is reviewed against the
   part below it, and no session calls a stack ready to merge before GitHub holds its parts as one stack.
-  The author merges. (RUL-p986-1; `.claude/workflow/stack.md`)
+  Each part's description lists every part with its work items and its state. The author merges.
+  (RUL-p986-1; RUL-p1078-6; `.claude/workflow/stack.md`)
 * A build may run in two lanes, where the author, asked before the plan or before a chore that touches `src/`
   or `tests/`, chose lanes where they pay: only where no file is written by both lanes, neither reads what the
   other adds, each lane's checks run inside it and none asks the author, and where the estimate from measured
@@ -327,14 +339,16 @@ and a change to either changes both in one commit.
 * `/np-implement` stops at the pull request, and `/np-ship` runs in a fresh session, or in the implementing
   session where that runs on the ship's model. Its review is one pass by `np-reviewer` on each pull request,
   which fixes and commits each finding it confirms and each small one. Before it, the session that starts it,
-  never a helper, calls the `/code-review` skill directly at `high`, report-only, on the reviewed head, and
-  the reviewer judges each of its findings in its one report. A small finding the reviewer leaves in the
+  never a helper, calls the `/code-review` skill directly at `high`, report-only, on the exact commits under
+  review, with its minor findings and those in older code included, and the reviewer judges each of its
+  findings in its one report. A small finding the reviewer leaves in the
   package's own code is fixed by `np-builder`. Any other finding it leaves is an open `REV` row, a small one
-  in older code that the package neither changed nor broke among them. The pull request merges as reviewed,
+  in older code that the package neither changed nor broke among them. For a stack's part below the top, the
+  author is asked once per review which of these to fix in the top part instead. The pull request merges as reviewed,
   and a finding the author pulls in is fixed; the diff of either fix alone is reviewed at medium effort, and
   so is that of any other change that follows the review, such as a red CI's fix.
   (§8.2.16 R5; §8.2.33 AI4; §8.2.56 BF4, BF5, BF8; §8.2.58 BH1; §8.2.61 BK1, BK2; RUL-p988-4;
-  `.claude/skills/np-ship/SKILL.md`)
+  RUL-p1078-2 to RUL-p1078-4; `.claude/skills/np-ship/SKILL.md`)
 * Of a red CI, or of a failed land that it runs itself, a ship or a chore fixes only format and lint, with
   `ruff format` and `ruff check --fix`, and `np-builder` fixes every other failure; a ship reruns a flaky
   runner once. Under `/np-carry` every failed land goes to `np-builder`, as above. A `/np-plan` or
