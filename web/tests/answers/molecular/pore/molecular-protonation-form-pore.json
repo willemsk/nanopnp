@@ -153,7 +153,8 @@
      "title": "Unapplied states",
      "columns": ["State"],
      "rows": [],
-     "empty": "None.",
+     "empty": "Not built yet.",
+     "next": null,
      "folds": true,
      "folded": false
     },
@@ -162,7 +163,8 @@
      "title": "Warnings",
      "columns": ["Warning"],
      "rows": [],
-     "empty": "None.",
+     "empty": "Not built yet.",
+     "next": null,
      "folds": true,
      "folded": false
     },
@@ -171,7 +173,8 @@
      "title": "Differences",
      "columns": ["Residue"],
      "rows": [],
-     "empty": "None.",
+     "empty": "Not built yet.",
+     "next": null,
      "folds": true,
      "folded": false
     }
@@ -191,6 +194,7 @@
      "columns": ["Value"],
      "rows": [],
      "empty": "Not built yet.",
+     "next": null,
      "folds": false,
      "folded": false
     }

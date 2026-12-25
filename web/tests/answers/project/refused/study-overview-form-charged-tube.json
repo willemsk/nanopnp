@@ -81,6 +81,7 @@
       }
      ],
      "empty": null,
+     "next": null,
      "folds": false,
      "folded": false
     }
@@ -100,6 +101,19 @@
      "columns": ["Value", "Set to"],
      "rows": [],
      "empty": "The study is blocked, so its physics is not shown.",
+     "next": {
+      "id": "to-box",
+      "label": "Go to Reservoir radius",
+      "icon": null,
+      "symbol": null,
+      "primary": false,
+      "beside": false,
+      "held": null,
+      "field": null,
+      "confirm": null,
+      "command": "app:show-field",
+      "args": {"item": "continuum/charged-tube", "path": "geometry.reservoir.radius_nm"}
+     },
      "folds": false,
      "folded": false
     }
@@ -118,7 +132,21 @@
      "lines": ["No sweep yet. Add an axis."],
      "list": null,
      "terms": null,
-     "actions": [],
+     "actions": [
+      {
+       "id": "to-box",
+       "label": "Add an axis",
+       "icon": null,
+       "symbol": null,
+       "primary": false,
+       "beside": false,
+       "held": null,
+       "field": null,
+       "confirm": null,
+       "command": "app:show-field",
+       "args": {"item": "study/charged-tube", "path": "sweep-add", "tool": "study:sweep"}
+      }
+     ],
      "detail": null,
      "verdict": false,
      "quiet": false
@@ -140,7 +168,21 @@
      "lines": ["0 runs recorded, none solved. The newest: no run."],
      "list": null,
      "terms": null,
-     "actions": [],
+     "actions": [
+      {
+       "id": "to-tool",
+       "label": "Go to Runs",
+       "icon": null,
+       "symbol": null,
+       "primary": false,
+       "beside": false,
+       "held": null,
+       "field": null,
+       "confirm": null,
+       "command": "app:show-tool",
+       "args": {"item": "study/charged-tube", "tool": "study:runs", "focus": "action"}
+      }
+     ],
      "detail": null,
      "verdict": false,
      "quiet": false
@@ -163,6 +205,19 @@
      "columns": ["Boundary", "Conditions"],
      "rows": [],
      "empty": "The study is blocked, so no condition is shown.",
+     "next": {
+      "id": "to-box",
+      "label": "Go to Reservoir radius",
+      "icon": null,
+      "symbol": null,
+      "primary": false,
+      "beside": false,
+      "held": null,
+      "field": null,
+      "confirm": null,
+      "command": "app:show-field",
+      "args": {"item": "continuum/charged-tube", "path": "geometry.reservoir.radius_nm"}
+     },
      "folds": false,
      "folded": false
     }

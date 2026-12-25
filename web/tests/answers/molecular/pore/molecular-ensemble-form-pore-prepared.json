@@ -121,6 +121,7 @@
       }
      ],
      "empty": "Not built yet.",
+     "next": null,
      "folds": false,
      "folded": false
     }
@@ -142,7 +143,7 @@
       {
        "id": "0",
        "label": "Built",
-       "lines": ["2026-12-25 10:01:38 UTC"],
+       "lines": ["2026-12-25 11:20:25 UTC"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -391,7 +392,7 @@
       {
        "id": "41",
        "label": "source, file",
-       "lines": ["pore-0aa452ac3ccb.pdb"],
+       "lines": ["pore-1d074c8479ac.pdb"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -436,6 +437,7 @@
       {"id": "46", "label": "trajectory", "lines": ["not set"], "fields": [], "pressed": null, "actions": [], "group": null}
      ],
      "empty": null,
+     "next": null,
      "folds": false,
      "folded": false
     }

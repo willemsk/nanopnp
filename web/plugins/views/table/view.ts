@@ -23,7 +23,7 @@
 
 import type { TableScene } from "../../../src/scenes";
 import type { ViewContext, ViewHandle, WorkbenchApi } from "../../../src/workbench-api";
-import { copyButton, copyText, csv, exportMenu, frame, readout, rules, strip, typedText } from "../chrome";
+import { copyButton, copyText, csv, exportMenu, frame, nextButton, readout, rules, strip, typedText } from "../chrome";
 import { tabular } from "../latex";
 import { sentence } from "../sentence";
 import { Source } from "../source";
@@ -490,8 +490,15 @@ function sheetOf(workbench: WorkbenchApi, scene: TableScene, hint: string): Shee
   const runs: Run[] = [];
   const parents: number[] = [];
   let table: HTMLTableElement | null = null;
-  if (scene.rows.length === 0) note(notes.shift() ?? "Nothing to list.");
-  else {
+  if (scene.rows.length === 0) {
+    note(notes.shift() ?? "Nothing to list.");
+    const next = nextButton(
+      (id, args) => workbench.commands.execute(id, args),
+      (text) => workbench.notify(text),
+      scene.next,
+    );
+    if (next !== null) parts.push(next);
+  } else {
     table = document.createElement("table");
     table.className = "np-views-sheet";
     const caption = document.createElement("caption");

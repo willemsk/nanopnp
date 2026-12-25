@@ -16,7 +16,9 @@ import {
   contextOf,
   eventually,
   inked,
+  leadsOn,
   makes,
+  NEXT,
   one,
   pixels,
   pointerAway,
@@ -1433,4 +1435,22 @@ test("test_ver103_x_a_maps_save_png_downloads_a_white_picture_at_twice_its_pixel
   // The axes' texts are drawn in the light look's ink.
   const margin = within(0, Math.max(left - 8, 1), top, bottom);
   expect(margin.some((each) => each.reduce((sum, channel) => sum + channel, 0) < 200)).toBe(true);
+});
+
+// -- VER-126 (m): the button to what is missing -----------------------------------------------------------------------
+
+const FIELD = { source: "gallery/field", quantity: "potential" };
+
+test("test_ver126_m_a_map_that_draws_nothing_leaves_its_reader_no_button_to_what_is_missing", async () => {
+  const key = "gallery/field?quantity=potential";
+  const { head, arrays } = answers[key] as Arrays;
+  answers[key] = { head: { ...head, layers: [], bars: {}, notes: ["Nothing is built yet."], next: NEXT }, arrays };
+  await leadsOn(await mountView("views:map", FIELD, answers), "Nothing is built yet.");
+});
+
+test("test_ver126_m_a_map_of_a_stage_not_built_says_so_beside_its_lines_with_no_button", async () => {
+  const key = "gallery/field?quantity=potential";
+  const { head, arrays } = answers[key] as Arrays;
+  answers[key] = { head: { ...head, notes: ["The region is not built yet."], next: NEXT }, arrays };
+  await leadsOn(await mountView("views:map", FIELD, answers), "The region is not built yet.");
 });

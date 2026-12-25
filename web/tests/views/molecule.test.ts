@@ -13,6 +13,8 @@ import {
   contextOf,
   eventually,
   inked,
+  leadsOn,
+  NEXT,
   one,
   pixels,
   pointerAway,
@@ -505,4 +507,13 @@ test("test_ver103_x_a_molecules_save_png_is_a_picture_of_its_canvas", { tags: ["
   );
   const picture = await pixels(blob);
   expect([picture.width, picture.height]).toEqual([width, height]);
+});
+
+test("test_ver126_m_a_molecule_not_drawn_leaves_its_reader_no_button_to_what_is_missing", {
+  tags: ["ci"],
+}, async () => {
+  const key = `${SCENE}?empty=1`;
+  answers[key] = { ...(answers[key] as MoleculeScene), next: NEXT };
+  const view = await mountView("views:molecule", { source: SCENE, empty: "1" }, answers);
+  await leadsOn(view, (answers[key] as MoleculeScene).empty ?? "");
 });

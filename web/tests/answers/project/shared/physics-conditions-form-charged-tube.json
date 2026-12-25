@@ -179,6 +179,7 @@
       }
      ],
      "empty": "The pore has no solid.",
+     "next": null,
      "folds": false,
      "folded": false
     }
@@ -256,6 +257,7 @@
       }
      ],
      "empty": "The shown study is blocked with this model, so no role is shown.",
+     "next": null,
      "folds": false,
      "folded": false
     },
@@ -374,6 +376,7 @@
       }
      ],
      "empty": "No condition is shown.",
+     "next": null,
      "folds": false,
      "folded": false
     }

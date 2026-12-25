@@ -71,7 +71,13 @@ from nanopnp.gui.workbench.forms import (
 from nanopnp.gui.workbench.interface import Arrays, Look, Upload
 from nanopnp.gui.workbench.notebooks import MARIMO_MISSING, marimo_installed, require_marimo
 from nanopnp.gui.workbench.outdated import STALE_TOPIC, stale_words
-from nanopnp.gui.workbench.suites.served import point_nm, project_of, refused
+from nanopnp.gui.workbench.suites.served import (
+    point_nm,
+    project_of,
+    refused,
+    to_run,
+    to_study,
+)
 from nanopnp.io.case import said
 from nanopnp.io.project import NOTEBOOKS_FOLDER
 from nanopnp.io.results import (
@@ -590,9 +596,7 @@ class AnalysisSide:
             title="No results yet",
             lines=[NO_RUN],
             actions=[
-                Action(id="runs", label="Open Runs")
-                if studies
-                else Action(id="study", label="Open Study")
+                Action(id="runs", label="Open Runs") if studies else to_study(project),
             ],
         )
         return {"branches": branches, "empty": empty.model_dump(mode="json", exclude_none=True)}
@@ -1706,6 +1710,7 @@ class AnalysisSide:
                 [],
                 notes=[NO_RUN],
                 topics=SCENE_TOPICS,
+                leads_to=to_run(project),
             )
         rows = [
             (row_name(row["quantity"]), row["value"], row["unit"])
@@ -1733,7 +1738,14 @@ class AnalysisSide:
         head = ("Probe", "r (nm)", "z (nm)")
         runs = self._shown_runs(project)
         if not runs:
-            return scenes.table("Probes", head, [], notes=[NO_RUN], topics=SCENE_TOPICS)
+            return scenes.table(
+                "Probes",
+                head,
+                [],
+                notes=[NO_RUN],
+                topics=SCENE_TOPICS,
+                leads_to=to_run(project),
+            )
         fields = self.fields(project, runs[0])
         held = probe_quantities(fields)
         names = _names(runs[0])
@@ -1789,7 +1801,14 @@ class AnalysisSide:
         )
         runs = self._shown_runs(project)
         if not runs:
-            return scenes.table("Cut values", columns, [], notes=[NO_RUN], topics=SCENE_TOPICS)
+            return scenes.table(
+                "Cut values",
+                columns,
+                [],
+                notes=[NO_RUN],
+                topics=SCENE_TOPICS,
+                leads_to=to_run(project),
+            )
         fields = self.fields(project, runs[0])
         names = _names(runs[0])
         look = context.look
@@ -1915,8 +1934,6 @@ class AnalysisSide:
     def _act(self, context: Context, root: str, node: str | None, action: str) -> object:
         project = project_of(context, root)
         if node is None:
-            if action == "study":
-                return {"suite": "study"}
             if action != "runs":
                 raise InvalidValueError(f"The tree has no action {action}.")
             studies = project.items("study")
@@ -2730,7 +2747,14 @@ class AnalysisSide:
                     FormSection(
                         fields=[label],
                         tables=[_facts(heading)],
-                        notes=[_info("none", [NO_RUN])],
+                        notes=[
+                            FormNote(
+                                id="none",
+                                tone="info",
+                                lines=[NO_RUN],
+                                actions=[to_run(project, study)],
+                            )
+                        ],
                     )
                 ]
             return self._run_sections(context, project, runs[0], heading, label, node)

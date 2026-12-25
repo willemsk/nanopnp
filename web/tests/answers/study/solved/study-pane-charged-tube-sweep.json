@@ -58,6 +58,7 @@
       }
      ],
      "empty": "No axis yet.",
+     "next": null,
      "folds": false,
      "folded": false
     }

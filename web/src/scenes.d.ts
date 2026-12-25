@@ -166,6 +166,17 @@ export interface SceneCommand {
   hint?: string | null;
 }
 
+/**
+ * The button a view draws where its scene has nothing to draw yet: `command`, `<plugin>:<verb>`, run with `args`, leads
+ * to what is missing, as the tool that builds it or the field that names it.
+ */
+export interface NextAction {
+  id: string;
+  label: string;
+  command: string;
+  args?: Record<string, unknown>;
+}
+
 /** The head of a map's scene. */
 export interface MapHead {
   title: string;
@@ -195,6 +206,8 @@ export interface MapHead {
   stale?: string | null;
   /** The places the strip lists under *Zoom to*, each fitting the camera to its window. */
   places?: Place[];
+  /** The button under the first note where a stage is not built yet, which leads to what builds it; absent for none. */
+  next?: NextAction | null;
 }
 
 /** A place of a map *Zoom to* lists: `window_nm` is `[r_low, r_high, z_low, z_high]` in nm, placed by the server. */
@@ -459,6 +472,8 @@ export interface PlotScene {
   stale?: string | null;
   /** The least time in ms between two reads that the topics ask for, the last never dropped; absent for none. */
   pace_ms?: number | null;
+  /** The button under the notes where nothing is drawn, which leads to what is missing; absent for none. */
+  next?: NextAction | null;
 }
 
 /**
@@ -496,6 +511,8 @@ export interface MoleculeScene {
   axis?: [number, number] | null;
   /** A sentence shown in place of the canvas, where there is no structure to draw. */
   empty?: string | null;
+  /** The button under `empty`, which leads to what is missing; absent for none. */
+  next?: NextAction | null;
   /**
    * Where `empty` stands, a file dropped on it is sent to `write` as the part `file`, beside `context`; `accepts`
    * names the suffixes of the files it takes.
@@ -581,4 +598,6 @@ export interface TableScene {
   pace_ms?: number | null;
   /** What makes the results shown out of date, said in one line over the view; absent where nothing does. */
   stale?: string | null;
+  /** The button under the first note where nothing is drawn, which leads to what is missing; absent for none. */
+  next?: NextAction | null;
 }

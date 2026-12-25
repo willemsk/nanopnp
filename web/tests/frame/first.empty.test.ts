@@ -7,7 +7,7 @@ import { userEvent } from "vitest/browser";
 import type { ProjectView, SettingView } from "../../src/frame/store";
 import type { Write } from "../answers";
 import { type OpenPage, openPage } from "../page";
-import { all, button, eventually, found, pressed } from "./frame";
+import { all, button, eventually, found, named, pressed } from "./frame";
 
 const PANEL = "[data-first-study]";
 const ROOT = "/project";
@@ -96,4 +96,24 @@ test("test_ver126_n_the_panel_stands_for_the_views_until_the_project_holds_an_it
   project.items.study = [{ name: "ring", changed: false, refused: false }];
   page.changed("frame:project");
   await eventually(() => [all(PANEL).length, views.hidden]).toEqual([0, false]);
+});
+
+// -- VER-126 (m): what an empty project's screens lead to ---------------------------------------------------------------
+
+test("test_ver126_m_the_tree_and_the_matrix_of_a_project_with_no_study_lead_nowhere", async () => {
+  // Each button puts the focus on the panel's own first control.
+  const chosen = (): boolean => document.activeElement?.closest("[data-first-choose]") !== null;
+  await pressed("[data-region='rail'] [data-next]");
+  await eventually(chosen).toBe(true);
+  (document.activeElement as HTMLElement).blur();
+  // The Library shows no panel: its matrix's button shows the suite that does.
+  await page.execute("app:suite-library");
+  await pressed(async () => {
+    const label = await named(".lm-TabBar-tabLabel", "Matrix");
+    return label.closest("[role='tab']") ?? label;
+  });
+  const said = await found(".np-library-matrix [data-next]");
+  expect(said.textContent).toBe("Start from a structure");
+  await pressed(".np-library-matrix [data-next]");
+  await eventually(chosen).toBe(true);
 });

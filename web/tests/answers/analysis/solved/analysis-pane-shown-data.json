@@ -44,7 +44,7 @@
      "tone": null,
      "help": null,
      "terms": ["data-node"],
-     "hint": "charged-tube, +50 mV, 10:01:15",
+     "hint": "charged-tube, +50 mV, 11:20:06",
      "held": null,
      "aside": null,
      "step": null,
@@ -185,6 +185,7 @@
       }
      ],
      "empty": "The run recorded no quantity.",
+     "next": null,
      "folds": false,
      "folded": false
     },
@@ -214,7 +215,7 @@
       {
        "id": "run",
        "label": "Run",
-       "lines": ["charged-tube, +50 mV, 10:01:15"],
+       "lines": ["charged-tube, +50 mV, 11:20:06"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -232,7 +233,7 @@
       {
        "id": "written",
        "label": "Written",
-       "lines": ["2026-12-25 10:01:15 UTC"],
+       "lines": ["2026-12-25 11:20:06 UTC"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -240,6 +241,7 @@
       }
      ],
      "empty": "Nothing is known yet.",
+     "next": null,
      "folds": false,
      "folded": false
     }

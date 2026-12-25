@@ -319,3 +319,8 @@
   outline: var(--focus-width, 2px) solid var(--focus);
   outline-offset: -2px;
 }
+
+/* The button of a matrix with no study stands under its sentence. */
+.np-library-matrix > .np-views-next {
+  margin-inline: 0;
+}

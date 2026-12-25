@@ -37,6 +37,7 @@ from nanopnp.gui.web.physics import (
 from nanopnp.gui.web.plane import ROLE_TITLES, SOLID_PICK, ion_text, mesh_stored, unit_text
 from nanopnp.gui.web.screens import CORRECTED, SUITES
 from nanopnp.gui.web.study import StudyModel, number_held, text_of
+from nanopnp.gui.web.tree import named_models
 from nanopnp.gui.workbench import scenes
 from nanopnp.gui.workbench.forms import (
     Action,
@@ -65,7 +66,12 @@ from nanopnp.gui.workbench.suites.served import (
     project_of,
     refused,
     shown_default,
+    to_blocked,
+    to_box,
+    to_cause,
     to_field,
+    to_study,
+    to_tool,
     typed,
     unloaded,
     write_value,
@@ -228,7 +234,12 @@ class PhysicsSide:
         """Return the plot's scene of the electrolyte's corrections of ``model``."""
         shown = self.model(context, model)
         with shown.keyed_once():
-            return scenes.plot(shown.chart(context.look), look=context.look, topics=SCENE_TOPICS)
+            return scenes.plot(
+                shown.chart(context.look),
+                look=context.look,
+                topics=SCENE_TOPICS,
+                leads_to=_waits(shown, context.look),
+            )
 
     def conditions(self, context: Context, model: str, **view: str) -> object:
         """Return the map's scene of the boundaries ``model`` sets, on the shown study's plane."""
@@ -243,6 +254,7 @@ class PhysicsSide:
                 colours=scenes.colours_of(view),
                 marks=f"{NAME}/marks",
                 topics=SCENE_TOPICS,
+                leads_to=None if plane.layers else _waits(shown, context.look),
             )
 
     def marks(self, context: Context, model: str, **_view: str) -> object:
@@ -278,7 +290,12 @@ class PhysicsSide:
             library = field_names(keys, {})
         except DefinitionError as error:
             return scenes.table(
-                "Variable names", columns, [], notes=[*notes, str(error)], topics=SCENE_TOPICS
+                "Variable names",
+                columns,
+                [],
+                notes=[*notes, str(error)],
+                topics=SCENE_TOPICS,
+                leads_to=to_box(f"{NAME}/{shown.name}", NAMES, f"{NAME}:names", "Go to the names"),
             )
         rows = [
             (
@@ -291,7 +308,14 @@ class PhysicsSide:
         ]
         if not rows:
             notes.append("No field is listed.")
-        return scenes.table("Variable names", columns, rows, notes=notes, topics=SCENE_TOPICS)
+        return scenes.table(
+            "Variable names",
+            columns,
+            rows,
+            notes=notes,
+            topics=SCENE_TOPICS,
+            leads_to=None if rows else _waits(shown, context.look),
+        )
 
     def exposed(self, context: Context, model: str, **_view: str) -> object:
         """Return the table of the values ``model`` exposes: each field's label, then its name."""
@@ -1030,6 +1054,7 @@ class _Form:
             columns=["Boundary conditions"],
             rows=rows,
             empty=empty,
+            next=None if rows else _waits(self.model, self.look),
         )
         used = [field_tex(name) for texts in roles.values() for name in texts]
         used += [
@@ -1046,6 +1071,7 @@ class _Form:
                 for symbol in symbols_in(used)
             ],
             empty="No condition is shown.",
+            next=None if used else _waits(self.model, self.look),
         )
 
     def _names(self) -> list[FormSection]:
@@ -1080,6 +1106,7 @@ class _Form:
             columns=["Field", "Name"],
             rows=rows,
             empty="No field is listed.",
+            next=None if rows else _waits(self.model, self.look),
         )
         return [FormSection(notes=notes, tables=[names])]
 
@@ -1343,6 +1370,25 @@ def _read_set(text: str, source: str) -> CorrectionDocument:
         raise InvalidValueError(
             f"{source}: {where}: {words}" if where else f"{source}: {words}"
         ) from None
+
+
+def _waits(model: PhysicsModel, look: Look) -> Action:
+    """Return the button to what a picture of ``model`` waits for.
+
+    A study where the project holds none; what refuses the shown study with this model; else
+    the region the shown study is drawn on.
+    """
+    study = model.within()
+    if study is None:
+        return to_study(model.project)
+    shown = StudyModel(model.project, study)
+    problem = model.problem()
+    if problem is not None:
+        return to_cause(blocked_by(shown, problem, look)) or to_blocked(shown, look)
+    named = named_models(model.project, study).get("continuum")
+    if named is None or named.item is None:
+        return to_blocked(shown, look)
+    return to_tool(named.item, "continuum:region")
 
 
 def _summary(rows: list[TableRow], empty: str | None = None) -> FormTable:

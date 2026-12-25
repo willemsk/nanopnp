@@ -18,5 +18,6 @@
  "opens": null,
  "pace_ms": 500,
  "fit": false,
- "stale": null
+ "stale": null,
+ "next": null
 }

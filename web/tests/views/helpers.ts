@@ -290,3 +290,21 @@ export async function walkExports(view: Mounted, names: string[]): Promise<void>
   expect(exportsOf(view)).toBeNull();
   expect(document.activeElement).toBe(tool(view, "export"));
 }
+
+/** What a scene with nothing drawn holds: a button that names a command of the workbench and what it is given. */
+export const NEXT = {
+  id: "to-tool",
+  label: "Go to Protonation",
+  command: "app:show-tool",
+  args: { item: "molecular/pore", tool: "molecular:protonation", focus: "action" },
+};
+
+/** Expect the view to show `said` and one button that runs what `NEXT` names, and press it. */
+export async function leadsOn(view: Mounted, said: string): Promise<void> {
+  await eventually(() => one(view, "[data-next]").checkVisibility()).toBe(true);
+  expect(view.element.textContent).toContain(said);
+  const buttons = all<HTMLButtonElement>(view, "[data-next]");
+  expect(buttons.map((each) => each.textContent)).toEqual([NEXT.label]);
+  await press(() => one(view, "[data-next]"));
+  expect(view.executed).toEqual([{ id: NEXT.command, args: NEXT.args }]);
+}

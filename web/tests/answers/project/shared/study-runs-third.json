@@ -18,5 +18,18 @@
  "opens": [],
  "pace_ms": 500,
  "fit": false,
- "stale": null
+ "stale": null,
+ "next": {
+  "id": "to-tool",
+  "label": "Go to Runs",
+  "icon": null,
+  "symbol": null,
+  "primary": false,
+  "beside": false,
+  "held": null,
+  "field": null,
+  "confirm": null,
+  "command": "app:show-tool",
+  "args": {"item": "study/third", "tool": "study:runs", "focus": "action"}
+ }
 }

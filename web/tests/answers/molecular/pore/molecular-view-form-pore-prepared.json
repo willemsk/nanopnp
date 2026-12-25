@@ -240,6 +240,7 @@
       }
      ],
      "empty": null,
+     "next": null,
      "folds": false,
      "folded": false
     }
@@ -300,6 +301,7 @@
       }
      ],
      "empty": "Not built yet.",
+     "next": null,
      "folds": false,
      "folded": false
     }

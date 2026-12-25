@@ -261,6 +261,7 @@
       }
      ],
      "empty": null,
+     "next": null,
      "folds": false,
      "folded": false
     }
@@ -283,6 +284,7 @@
      "columns": ["Value"],
      "rows": [],
      "empty": "Nothing to build.",
+     "next": null,
      "folds": false,
      "folded": false
     }

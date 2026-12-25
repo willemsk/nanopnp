@@ -160,7 +160,30 @@
    "title": null,
    "notes": [],
    "fields": [],
-   "tables": [{"id": "edits", "title": "Edits", "columns": ["Edit"], "rows": [], "empty": "None.", "folds": false, "folded": false}],
+   "tables": [
+    {
+     "id": "edits",
+     "title": "Edits",
+     "columns": ["Edit"],
+     "rows": [],
+     "empty": "None.",
+     "next": {
+      "id": "to-box",
+      "label": "Choose a residue",
+      "icon": null,
+      "symbol": null,
+      "primary": false,
+      "beside": false,
+      "held": null,
+      "field": null,
+      "confirm": null,
+      "command": "app:show-field",
+      "args": {"item": "molecular/pore-prepared", "path": "edit.residue", "tool": "molecular:edit"}
+     },
+     "folds": false,
+     "folded": false
+    }
+   ],
    "actions": [],
    "folds": false,
    "folded": false
@@ -300,6 +323,7 @@
       }
      ],
      "empty": "Not built yet.",
+     "next": null,
      "folds": false,
      "folded": false
     }
@@ -321,7 +345,7 @@
       {
        "id": "0",
        "label": "Built",
-       "lines": ["2026-12-25 10:01:41 UTC"],
+       "lines": ["2026-12-25 11:20:26 UTC"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -628,6 +652,7 @@
       }
      ],
      "empty": null,
+     "next": null,
      "folds": false,
      "folded": false
     }

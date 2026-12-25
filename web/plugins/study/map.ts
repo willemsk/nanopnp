@@ -7,6 +7,7 @@
 
 import type { ViewContext, ViewHandle, WorkbenchApi } from "../../src/workbench-api";
 import { follow, made, reasonOf } from "../library/reading";
+import { type NextAction, nextButton } from "../views/chrome";
 import { showChargeMap } from "./charge";
 
 /** A part of a cell: a tool under an item, or a field of the item. */
@@ -61,6 +62,8 @@ interface MapScene {
   unrun_held: string;
   topics: string[];
   context: { root: string; study: string };
+  /** The button that makes a study, on the map of a project that holds none. */
+  next?: NextAction | null;
 }
 
 const HINT = "Point at a model to see what a change of it reaches. Press a cell to open it.";
@@ -168,6 +171,7 @@ export function mountMap(element: HTMLElement, context: ViewContext, workbench: 
     drawn.setAttribute("aria-description", reason);
   };
 
+  const actions = made("span", "np-study-actions");
   // Every study not yet run, queued at one press; held until the map is read.
   const all = button("np-study-action", () => workbench.server.write("run-unrun", { root: scene?.context.root ?? "" }));
   if (only === "") {
@@ -179,7 +183,6 @@ export function mountMap(element: HTMLElement, context: ViewContext, workbench: 
     all.dataset.action = "run-unrun";
     all.textContent = "Run all not run";
     hold(all, "The studies are being read.");
-    const actions = made("span", "np-study-actions");
     actions.append(add, all);
     head.append(actions);
   }
@@ -497,6 +500,15 @@ export function mountMap(element: HTMLElement, context: ViewContext, workbench: 
     const focused = grid.contains(document.activeElement);
     scene = read;
     hint.textContent = read.columns.length === 0 ? NONE : HINT;
+    // A map with no study holds one button, which makes the first; its head's own come with the first column.
+    actions.hidden = read.columns.length === 0;
+    head.querySelector("[data-next]")?.remove();
+    const next = nextButton(
+      (id, args) => workbench.commands.execute(id, args),
+      (text) => workbench.notify(text),
+      read.next,
+    );
+    if (next !== null) hint.after(next);
     grid.style.gridTemplateColumns = `110px repeat(${read.columns.length}, 200px)`;
     const corner = made("div", "np-study-stage np-study-corner");
     const names = read.stages.map(({ title }, at) => {

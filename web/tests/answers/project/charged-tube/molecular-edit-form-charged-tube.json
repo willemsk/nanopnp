@@ -139,7 +139,18 @@
    "title": null,
    "notes": [],
    "fields": [],
-   "tables": [{"id": "edits", "title": "Edits", "columns": ["Edit"], "rows": [], "empty": "None.", "folds": false, "folded": false}],
+   "tables": [
+    {
+     "id": "edits",
+     "title": "Edits",
+     "columns": ["Edit"],
+     "rows": [],
+     "empty": "None.",
+     "next": null,
+     "folds": false,
+     "folded": false
+    }
+   ],
    "actions": [],
    "folds": false,
    "folded": false
@@ -197,6 +208,7 @@
      "columns": ["Value"],
      "rows": [],
      "empty": "Nothing to build.",
+     "next": null,
      "folds": false,
      "folded": false
     }

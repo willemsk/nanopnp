@@ -74,6 +74,7 @@ from nanopnp.gui.workbench.suites.served import (
     refused,
     shown_default,
     states_of,
+    to_build,
     typed,
     unloaded,
     write_value,
@@ -261,6 +262,9 @@ class ContinuumSide:
                 marks=f"{NAME}/marks",
                 topics=SCENE_TOPICS,
                 places=places,
+                leads_to=None
+                if "region" in shown.artefacts()
+                else to_build(shown, f"{NAME}:region", shown.molecular()),
             )
 
     def mesh(self, context: Context, model: str, **view: str) -> object:
@@ -306,6 +310,9 @@ class ContinuumSide:
                 topics=SCENE_TOPICS,
                 places=places,
                 choosers=[edges],
+                leads_to=None
+                if "mesh" in shown.artefacts()
+                else to_build(shown, f"{NAME}:mesh", shown.molecular()),
             )
 
     def quality(self, context: Context, model: str, **_view: str) -> object:
@@ -319,6 +326,7 @@ class ContinuumSide:
                 picks=quality_picks(shown),
                 pick=f"{NAME}/band",
                 context={"root": str(shown.project.root), "model": shown.name, "tool": "mesh"},
+                leads_to=to_build(shown, f"{NAME}:mesh", shown.molecular()),
             )
 
     def marks(self, context: Context, model: str, tool: str = "region", **_view: str) -> object:

@@ -18,5 +18,18 @@
  "opens": null,
  "pace_ms": null,
  "fit": false,
- "stale": null
+ "stale": null,
+ "next": {
+  "id": "to-box",
+  "label": "Choose a structure file",
+  "icon": null,
+  "symbol": null,
+  "primary": false,
+  "beside": false,
+  "held": null,
+  "field": null,
+  "confirm": null,
+  "command": "app:show-field",
+  "args": {"item": "molecular/blank", "path": "structure.source.path", "tool": "molecular:prepare"}
+ }
 }

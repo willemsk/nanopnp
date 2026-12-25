@@ -9,6 +9,19 @@
  "commands": [],
  "stale": null,
  "pace_ms": 500,
+ "next": {
+  "id": "to-tool",
+  "label": "Go to Runs",
+  "icon": null,
+  "symbol": null,
+  "primary": false,
+  "beside": false,
+  "held": null,
+  "field": null,
+  "confirm": null,
+  "command": "app:show-tool",
+  "args": {"item": "study/third", "tool": "study:runs", "focus": "action"}
+ },
  "panels": [
   {
    "x": {"label": "Newton step", "scale": "linear", "range": [0.0, 1.0], "ticks": []},

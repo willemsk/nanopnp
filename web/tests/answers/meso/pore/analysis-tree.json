@@ -26,7 +26,7 @@
   "tone": "info",
   "title": "No results yet",
   "lines": ["Run a study to see its results here."],
-  "actions": [{"id": "study", "label": "Open Study", "primary": false, "beside": false}],
+  "actions": [{"id": "new-study", "label": "New study…", "primary": false, "beside": false, "command": "app:new-study"}],
   "verdict": false,
   "quiet": false
  }

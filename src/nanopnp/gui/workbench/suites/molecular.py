@@ -94,6 +94,10 @@ from nanopnp.gui.workbench.suites.served import (
     refused,
     shown_default,
     states_of,
+    to_box,
+    to_build,
+    to_structure,
+    to_tool,
     typed,
     unloaded,
 )
@@ -376,6 +380,7 @@ class MolecularSide:
                     topics=SCENE_TOPICS,
                     context=where,
                     empty=placed,
+                    leads_to=to_tool(f"{NAME}/{shown.name}", f"{NAME}:prepare"),
                 )
             text, form = structure_text(shown) if placed is None else source_text(placed[0])
             if not text:
@@ -386,6 +391,7 @@ class MolecularSide:
                     topics=SCENE_TOPICS,
                     context=where,
                     empty=EMPTY_MOLECULE,
+                    leads_to=to_build(shown, f"{NAME}:prepare"),
                     drop=self.drop(shown),
                 )
             # The viewer keeps what it read from an address, so a rebuilt structure takes a new one.
@@ -644,6 +650,7 @@ class MolecularSide:
             filter=True,
             pick=f"{NAME}/pick",
             context={"root": str(shown.project.root), "model": shown.name},
+            leads_to=to_build(shown, f"{NAME}:protonation"),
         )
 
     def titration(self, context: Context, model: str, **_view: str) -> object:
@@ -664,7 +671,8 @@ class MolecularSide:
             empty = Panel(Axis(ph_label, range=PH_RANGE), Axis(charge_label, range=(-1.0, 1.0)))
             note = STEADY_PQR if pqr else UNBUILT_CURVE
             chart = Chart((empty,), notes=(note,), label=f"{title}: nothing drawn")
-            return scenes.plot(chart, look=context.look, topics=SCENE_TOPICS)
+            leads_to = to_build(shown, f"{NAME}:protonation")
+            return scenes.plot(chart, look=context.look, topics=SCENE_TOPICS, leads_to=leads_to)
         return self._titration_plot(context, shown, view, title, (ph_label, charge_label))
 
     def _titration_plot(
@@ -769,7 +777,8 @@ class MolecularSide:
         if recorded is None:
             empty = Panel(Axis("frame", range=(0.0, 1.0)), Axis(rmsd_label, range=(0.0, 1.0)))
             chart = Chart((empty,), notes=(note or UNBUILT_RMSD,), label=f"{title}: nothing drawn")
-            return scenes.plot(chart, look=context.look, topics=SCENE_TOPICS)
+            leads_to = to_build(shown, f"{NAME}:ensemble")
+            return scenes.plot(chart, look=context.look, topics=SCENE_TOPICS, leads_to=leads_to)
         numbers = tuple(float(k + 1) for k in range(len(recorded.rmsd_nm)))
         at = min(int(look["frame"]), len(numbers) - 1) + 1
         # A frame is counted whole: the chart's own ticks would fall between frames.
@@ -1417,11 +1426,14 @@ class _Form:
                 )
             )
         if self.structure and self.tool.id == "view" and (missing := model.not_built()):
+            # The protonation's build walks through the ensemble's.
+            waits = to_build(model, f"{NAME}:protonation")
             notes.append(
                 FormNote(
                     id="unbuilt",
                     tone="info",
                     lines=[f"Not built: {listed(missing, 'and')}. Build it in its tool."],
+                    actions=[] if waits is None else [waits],
                 )
             )
         if self.usable:
@@ -1625,7 +1637,18 @@ class _Form:
         ]
         # Each row's value stands under its figure, so one head names the column.
         empty = PQR_BUILT if self.pqr else "Not built yet."
-        table = FormTable(id="built", title="Built", columns=["Value"], rows=rows, empty=empty)
+        waits = to_structure(self.model.name) if self.empty else None
+        if self.structure and self.tool.id == "view":
+            # The view's own form builds nothing; the protonation's build walks through both.
+            waits = to_build(self.model, f"{NAME}:protonation")
+        table = FormTable(
+            id="built",
+            title="Built",
+            columns=["Value"],
+            rows=rows,
+            empty=empty,
+            next=None if rows else waits,
+        )
         return FormSection(title="Built", tables=[table])
 
     # -- each tool's sections ----------------------------------------------------------------
@@ -1655,7 +1678,12 @@ class _Form:
                 )
                 for chain in found
             ],
-            empty="The file is read once a structure is named." if not found else None,
+            empty=None
+            if found
+            else "A PQR file is read whole."
+            if self.pqr
+            else "The file is read once a structure is named.",
+            next=to_structure(model.name) if self.empty else None,
             folds=True,
             folded=True,
         )
@@ -1811,6 +1839,10 @@ class _Form:
         return f"{said}."
 
     def _protonation(self) -> list[FormSection]:
+        # Before the protonation is built, no table can say that it found none.
+        found = self.pqr or "protonation" in self.model.artefacts()
+        none = "None." if found else "Not built yet."
+        waits = to_structure(self.model.name) if self.empty else None
         unapplied = self.model.unapplied(self.text) if self.usable else []
         picked = set(self.look["picked"])
         states = FormTable(
@@ -1826,7 +1858,8 @@ class _Form:
                 )
                 for line, key in unapplied
             ],
-            empty="None.",
+            empty=none,
+            next=waits,
             folds=True,
         )
         warned = self.model.protonation_warnings() if self.usable else []
@@ -1837,7 +1870,8 @@ class _Form:
             rows=[
                 TableRow(id=str(k), label=line.removeprefix("● ")) for k, line in enumerate(warned)
             ],
-            empty="None.",
+            empty=none,
+            next=waits,
             folds=True,
         )
         differed = self.model.chain_differences(self.text) if self.usable else []
@@ -1846,7 +1880,8 @@ class _Form:
             title="Differences",
             columns=["Residue"],
             rows=[TableRow(id=str(k), label=line) for k, line in enumerate(differed)],
-            empty="None.",
+            empty=none,
+            next=waits,
             folds=True,
         )
         return [
@@ -1881,6 +1916,15 @@ class _Form:
                 ],
             )
         ]
+
+    # The button of an empty list of edits: to the residue of the first, once a structure is named.
+    def _first_edit(self) -> Action | None:
+        if self.empty:
+            return to_structure(self.model.name)
+        item = f"{NAME}/{self.model.name}"
+        return (
+            None if self.pqr else to_box(item, "edit.residue", f"{NAME}:edit", "Choose a residue")
+        )
 
     def _edit(self) -> list[FormSection]:
         model = self.model
@@ -1956,7 +2000,14 @@ class _Form:
             )
             for index, entry in enumerate(listed_edits)
         ]
-        edits = FormTable(id="edits", title="Edits", columns=["Edit"], rows=rows, empty="None.")
+        edits = FormTable(
+            id="edits",
+            title="Edits",
+            columns=["Edit"],
+            rows=rows,
+            empty="None.",
+            next=None if rows else self._first_edit(),
+        )
         notes = (
             [
                 FormNote(

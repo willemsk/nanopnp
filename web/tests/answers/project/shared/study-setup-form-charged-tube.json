@@ -81,6 +81,7 @@
       }
      ],
      "empty": null,
+     "next": null,
      "folds": false,
      "folded": false
     }
@@ -232,6 +233,7 @@
       }
      ],
      "empty": "No model exposes a value, and the study sets none.",
+     "next": null,
      "folds": false,
      "folded": false
     }
@@ -379,6 +381,19 @@
      "columns": ["Variable", "Value"],
      "rows": [],
      "empty": "The study defines no variable.",
+     "next": {
+      "id": "to-box",
+      "label": "Name a variable",
+      "icon": null,
+      "symbol": null,
+      "primary": false,
+      "beside": false,
+      "held": null,
+      "field": null,
+      "confirm": null,
+      "command": "app:show-field",
+      "args": {"item": "study/charged-tube", "path": "variable-name", "tool": "study:setup"}
+     },
      "folds": false,
      "folded": false
     }

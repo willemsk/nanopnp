@@ -227,6 +227,7 @@
       }
      ],
      "empty": null,
+     "next": null,
      "folds": true,
      "folded": false
     }
@@ -279,6 +280,7 @@
      "columns": ["Quality"],
      "rows": [],
      "empty": "The mesh is not built yet: build it to see its quality.",
+     "next": null,
      "folds": true,
      "folded": false
     },
@@ -288,6 +290,7 @@
      "columns": ["Element"],
      "rows": [],
      "empty": "The mesh is not built yet: build it to see its worst elements.",
+     "next": null,
      "folds": true,
      "folded": false
     }
@@ -307,6 +310,7 @@
      "columns": ["Figure"],
      "rows": [],
      "empty": "Not built yet.",
+     "next": null,
      "folds": false,
      "folded": false
     }

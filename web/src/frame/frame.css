@@ -2224,6 +2224,10 @@ code {
   border-top: 1px solid var(--line);
 }
 
+.np-NoStudy > .np-Button {
+  margin: 0 calc(var(--pad) + 4px) var(--gap);
+}
+
 .np-RailFoot > .np-Button {
   display: flex;
   align-items: center;

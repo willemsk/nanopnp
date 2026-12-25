@@ -368,6 +368,9 @@ export class Furniture {
   /** What a bar's end's button does: show the end's box, `bar:<bar>:low` or `:high`, in the properties. */
   endPressed: ((bar: string, end: "low" | "high") => void) | null = null;
 
+  /** The button under the column's first note, which leads to the stage the note says is not built. */
+  next: HTMLButtonElement | null = null;
+
   constructor(root: HTMLElement) {
     this.axes.setAttribute("aria-hidden", "true");
     this.overlay.classList.add("np-map-overlay");
@@ -605,7 +608,10 @@ export class Furniture {
     }
     // A scene with no layer says its first note in the map's body.
     const notes = scene.head.layers.length === 0 ? scene.head.notes.slice(1) : scene.head.notes;
-    for (const note of notes) parts.push(made("p", "np-map-note", note));
+    notes.forEach((note, index) => {
+      parts.push(made("p", "np-map-note", note));
+      if (index === 0 && this.next !== null) parts.push(this.next);
+    });
     this.column.replaceChildren(...parts);
     this.spaceTicks();
   }

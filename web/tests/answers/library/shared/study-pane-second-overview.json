@@ -45,6 +45,7 @@
       }
      ],
      "empty": null,
+     "next": null,
      "folds": false,
      "folded": false
     }
@@ -137,6 +138,7 @@
       }
      ],
      "empty": "The study is blocked, so its physics is not shown.",
+     "next": null,
      "folds": false,
      "folded": false
     }
@@ -155,7 +157,21 @@
      "lines": ["No sweep yet. Add an axis."],
      "list": null,
      "terms": null,
-     "actions": [],
+     "actions": [
+      {
+       "id": "to-box",
+       "label": "Add an axis",
+       "icon": null,
+       "symbol": null,
+       "primary": false,
+       "beside": false,
+       "held": null,
+       "field": null,
+       "confirm": null,
+       "command": "app:show-field",
+       "args": {"item": "study/second", "path": "sweep-add", "tool": "study:sweep"}
+      }
+     ],
      "detail": null,
      "verdict": false,
      "quiet": false
@@ -177,7 +193,21 @@
      "lines": ["0 runs recorded, none solved. The newest: no run."],
      "list": null,
      "terms": null,
-     "actions": [],
+     "actions": [
+      {
+       "id": "to-tool",
+       "label": "Go to Runs",
+       "icon": null,
+       "symbol": null,
+       "primary": false,
+       "beside": false,
+       "held": null,
+       "field": null,
+       "confirm": null,
+       "command": "app:show-tool",
+       "args": {"item": "study/second", "tool": "study:runs", "focus": "action"}
+      }
+     ],
      "detail": null,
      "verdict": false,
      "quiet": false
@@ -246,6 +276,7 @@
       }
      ],
      "empty": "The study is blocked, so no condition is shown.",
+     "next": null,
      "folds": false,
      "folded": false
     }

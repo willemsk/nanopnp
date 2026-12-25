@@ -11,6 +11,7 @@
  "context": {"root": "/project", "model": "cylinder-2nm"},
  "framing": null,
  "axis": null,
- "empty": "No structure yet: choose its file in Prepare structure.",
+ "empty": "The model draws its own pore, so there is no molecule to draw.",
+ "next": null,
  "drop": null
 }

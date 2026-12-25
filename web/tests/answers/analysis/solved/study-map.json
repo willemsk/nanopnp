@@ -178,5 +178,6 @@
  "unrun": 0,
  "unrun_held": "Every study has a run.",
  "topics": ["study:study", "frame:queue", "frame:project", "frame:settings", "frame:store", "study:stale", "analysis:results"],
- "context": {"root": "/project", "study": ""}
+ "context": {"root": "/project", "study": ""},
+ "next": null
 }

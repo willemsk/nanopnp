@@ -244,6 +244,7 @@
       }
      ],
      "empty": null,
+     "next": null,
      "folds": true,
      "folded": true
     }
@@ -492,6 +493,7 @@
       }
      ],
      "empty": null,
+     "next": null,
      "folds": false,
      "folded": false
     }

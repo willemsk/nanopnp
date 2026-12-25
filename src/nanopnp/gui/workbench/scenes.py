@@ -25,6 +25,7 @@ from nanopnp.gui.geometry import lookup_table
 from nanopnp.gui.web.analysis import dark_palette, field_title, map_palette
 from nanopnp.gui.web.chart import Axis, Band, Chart, Panel, Rule, Series
 from nanopnp.gui.web.plane import MARGIN
+from nanopnp.gui.workbench.forms import Action
 from nanopnp.gui.workbench.interface import Arrays, Look
 from nanopnp.io.case import said
 from nanopnp.io.results import MaterialLook
@@ -411,7 +412,8 @@ class MapHead(_Head):
     """The head of a map's scene; its strings name the read's arrays.
 
     ``stale`` says what makes the results drawn out of date, over the map; None where nothing
-    does, as in a plot's, a table's and a revolution's scene.
+    does, as in a plot's, a table's and a revolution's scene. ``next`` is the button drawn under
+    the first note where a stage is not built, which leads to what builds it.
     """
 
     title: str
@@ -427,6 +429,7 @@ class MapHead(_Head):
     commands: list[SceneCommand] = Field(default_factory=list)
     stale: str | None = None
     places: list[Place] = Field(default_factory=list)
+    next: Action | None = None
 
 
 class Hovered(_Head):
@@ -580,7 +583,8 @@ class PlotScene(BaseModel):
 
     ``picks`` gives, by a series' id, each point's key, None for a point that picks nothing; a
     point clicked is sent to ``writes.pick`` with ``context`` and its key. ``pace_ms`` is the
-    least time between two reads that the topics ask for.
+    least time between two reads that the topics ask for. ``next`` is the button drawn under the
+    notes where the plot draws nothing, which leads to what is missing.
     """
 
     model_config = ConfigDict(extra="allow", allow_inf_nan=False, frozen=True)
@@ -595,6 +599,7 @@ class PlotScene(BaseModel):
     commands: list[SceneCommand] = Field(default_factory=list)
     stale: str | None = None
     pace_ms: int | None = Field(default=None, gt=0)
+    next: Action | None = None
 
 
 class MoleculeBar(_Head):
@@ -666,7 +671,8 @@ class MoleculeScene(_Head):
     buttons of the molecule's strip, and ``keys`` a key beside the bar. The view keeps its camera
     while ``framing`` and the document's ``camera`` node are unchanged; ``axis`` holds the
     structure's ends along z in Å, cis the high; ``empty`` is the sentence shown in place of the
-    canvas where there is no structure, and ``drop`` where a file dropped on it is sent.
+    canvas where there is no structure, ``next`` the button under it, which leads to what is
+    missing, and ``drop`` where a file dropped on it is sent.
     """
 
     document: dict[str, Any]
@@ -682,6 +688,7 @@ class MoleculeScene(_Head):
     framing: str | None = None
     axis: tuple[float, float] | None = None
     empty: str | None = None
+    next: Action | None = None
     drop: MoleculeDrop | None = None
 
 
@@ -744,7 +751,8 @@ class TableScene(_Head):
     ``opens`` gives whether a row's own rows are shown, None for a row with no button: its button
     sends ``writes.fold`` the ``context``, the row's key and ``open``. ``pace_ms`` is the least
     time between two reads that the topics ask for. ``fit`` shares the view's width among the
-    columns, so that all stand in sight, a longer text cut with an ellipsis.
+    columns, so that all stand in sight, a longer text cut with an ellipsis. ``next`` is the
+    button drawn under the first note where the table has no row, which leads to what is missing.
     """
 
     title: str
@@ -767,6 +775,7 @@ class TableScene(_Head):
     pace_ms: int | None = Field(default=None, gt=0)
     fit: bool = False
     stale: str | None = None
+    next: Action | None = None
 
 
 @dataclass(frozen=True)
@@ -1852,6 +1861,7 @@ def from_plane(  # noqa: PLR0913 - each part of the map is a keyword of its own
     topics: Sequence[str] = (),
     places: Iterable[Mapping[str, object]] = (),
     choosers: Iterable[Mapping[str, object]] = (),
+    leads_to: Action | None = None,
 ) -> Arrays:
     """Return a drawing of the (r, z) view as a map's scene, each of its layers as a map draws it.
 
@@ -1862,7 +1872,8 @@ def from_plane(  # noqa: PLR0913 - each part of the map is a keyword of its own
     its values, and is refused where none is given. A bar's colours are those ``colours`` gives
     for the layer's id, its values drawn in the bar's coordinate; ``values`` names the read that
     gives the value under the pointer. Each place is ``{id, label, window_nm}`` (`Place`), and
-    each chooser one :func:`chooser` gives, drawn on the map's strip.
+    each chooser one :func:`chooser` gives, drawn on the map's strip. ``leads_to`` is the button
+    drawn under the first note, for a stage not built yet.
     """
     arrays: dict[str, Any] = {}
     bars: dict[str, Bar] = {}
@@ -1898,6 +1909,7 @@ def from_plane(  # noqa: PLR0913 - each part of the map is a keyword of its own
         notes=[*plane.notes, *said, *_fell_back(chosen, bars)],
         places=list(places),
         choosers=list(choosers),
+        next=leads_to,
     )
     return Arrays(head=head.model_dump(mode="json"), arrays=arrays)
 
@@ -2002,7 +2014,7 @@ def _rows(chart: Chart, look: Look) -> tuple[list[str], list[list[Cell]]]:
     return columns, rows
 
 
-def plot(
+def plot(  # noqa: PLR0913 - each part of the scene is a keyword of its own
     chart: Chart,
     *,
     look: Look,
@@ -2012,6 +2024,7 @@ def plot(
     pick: str | None = None,
     context: Mapping[str, str] | None = None,
     pace_ms: int | None = None,
+    leads_to: Action | None = None,
 ) -> dict[str, Any]:
     """Return a chart as the plot's scene, with its table of values in the server's text.
 
@@ -2020,7 +2033,7 @@ def plot(
     and the parameter of its read that places it. ``picks`` gives, by a series' id, a key per
     point of it, None for one that picks nothing: a point clicked sends ``pick`` its key with
     ``context``. ``pace_ms``, where given, is the least time between two reads that ``topics``
-    ask for.
+    ask for. ``leads_to`` is the button shown where the chart draws nothing.
 
     Raises
     ------
@@ -2049,6 +2062,7 @@ def plot(
         writes={"pick": pick},
         context=dict(context or {}),
         pace_ms=pace_ms,
+        next=None if chart.series else leads_to,
         table={
             "columns": columns,
             "rows": [[each.model_dump(mode="json") for each in row] for row in rows],
@@ -2073,6 +2087,7 @@ def molecule(  # noqa: PLR0913 - each part of the scene is a keyword of its own
     framing: str | None = None,
     axis: tuple[float, float] | None = None,
     empty: str | None = None,
+    leads_to: Action | None = None,
     drop: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Return a MolViewSpec document as the molecule's scene.
@@ -2084,8 +2099,9 @@ def molecule(  # noqa: PLR0913 - each part of the scene is a keyword of its own
     ``context``, its id and its new state; ``keys`` the key beside the bar, each ``{text, colour}``.
     The view keeps its camera while ``framing`` and the document's ``camera`` node are unchanged;
     ``axis`` gives the structure's ends along z in Å, cis the high, and ``empty`` the sentence
-    shown where there is no structure; ``drop``, ``{write, context, accepts}``, makes that place
-    take a file dropped on it, sent to ``write`` with ``context`` as the part ``file``.
+    shown where there is no structure, with the button ``leads_to`` under it; ``drop``,
+    ``{write, context, accepts}``, makes that place take a file dropped on it, sent to ``write``
+    with ``context`` as the part ``file``.
     """
     if background != "theme" and _HEX.fullmatch(background) is None:
         raise InvalidValueError(
@@ -2106,6 +2122,7 @@ def molecule(  # noqa: PLR0913 - each part of the scene is a keyword of its own
         framing=framing,
         axis=axis,
         empty=empty,
+        next=None if empty is None else leads_to,
         drop=None if drop is None else dict(drop),
     ).model_dump(mode="json")
 
@@ -2182,6 +2199,7 @@ def table(  # noqa: PLR0913 - each part of the scene is a keyword of its own
     fold: str | None = None,
     pace_ms: int | None = None,
     fit: bool = False,
+    leads_to: Action | None = None,
 ) -> dict[str, Any]:
     """Return a table alone as ``views:table`` draws it: its cells sentences, every number text.
 
@@ -2199,7 +2217,8 @@ def table(  # noqa: PLR0913 - each part of the scene is a keyword of its own
     are shown, None for a row with no button: its button sends ``fold`` the ``context``, the row's
     key and ``open``, and the next read holds the rows under it or not. ``pace_ms``, where given,
     is the least time between two reads that ``topics`` ask for. ``fit`` shares the view's width
-    among the columns, so that all stand in sight, a longer text cut with an ellipsis.
+    among the columns, so that all stand in sight, a longer text cut with an ellipsis. ``leads_to``
+    is the button shown where the table has no row.
     """
     listed = [list(map(str, row)) for row in rows]
     ragged = next((k for k, row in enumerate(listed) if len(row) != len(columns)), None)
@@ -2246,6 +2265,7 @@ def table(  # noqa: PLR0913 - each part of the scene is a keyword of its own
         opens=None if opens is None else list(opens),
         pace_ms=pace_ms,
         fit=fit,
+        next=None if listed else leads_to,
     ).model_dump(mode="json")
 
 

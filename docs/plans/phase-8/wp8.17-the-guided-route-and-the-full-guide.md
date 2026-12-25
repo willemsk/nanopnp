@@ -374,6 +374,13 @@ sentence by one function of `web/plugins/views/chrome.ts`. The four commands are
 | No run | *Runs* of the study |
 | No sweep | Sweep's axis field |
 
+> **Outcome — what the button does where its tool is shown already.** `to_tool`'s command carries `focus: "action"`, on
+> which `app:show-tool` focuses the form's main action, as *Build density*; both commands unfold a folded properties
+> pane. A map that draws lines before its stage is built, as Region's, holds the button too, under its first note. A
+> form's table whose own tool builds it holds none, as the form's footer holds that build. The empty states that ask for
+> nothing, as a PQR model's *Nothing to build.*, are listed in `test_gui_scenes.py:NOTHING_MISSING`, each with its
+> reason. The scenes' Python argument is `leads_to`, since `next` is a builtin that their builders call.
+
 **Items 13 and 14.** `gui/web/route.py:route(project, queue, study) -> RouteView`, read as `frame/route`. Its steps:
 
 | Step | Lit control | Done when | *Next* is refused while |
@@ -443,12 +450,12 @@ Part 2.
   the empty project's states of `frame.states.json` (D1, D2); done when VER-126 (n)'s first study, the example pore's
   button with it, in `web/tests/frame/first.empty.test.ts`, new, and
   `tests/gui/states/test_gui_states_empty_refused.py` pass. **Executor:** main
-- [ ] 11. `suites/served.py`, `forms.py`, `scenes.py`, the seven suites, `gui/web/{plane,meso,library}.py`,
+- [x] 11. `suites/served.py`, `forms.py`, `scenes.py`, the seven suites, `gui/web/{plane,meso,library}.py`,
   `web/src/scenes.d.ts`, `FormTable.tsx`, `Rail.tsx`, `views/{chrome.ts,map,plot,table,molecule}`, `study/map.ts`,
   `library/matrix.ts`, `docs/guide/plugins.md` (D4); done when VER-126 (j) in `tests/tier1/gui/test_gui_scenes.py`, (m)
   in `web/tests/views/{map,plot,table,molecule}.test.ts`, `test_gui_answers.py`, `web/tests/suites/` and
   `tests/gui/states/` pass. **Executor:** main
-- [ ] 12. Compaction checkpoint. **Executor:** main
+- [x] 12. Compaction checkpoint. **Executor:** main
 - [ ] 13. `gui/web/route.py`, new, `frame.py`'s read `route` (D3); done when VER-126 (i) in
   `tests/tier1/gui/test_gui_route.py`, new, passes. **Executor:** main
 - [ ] 14. `web/src/frame/Route.tsx`, new, `App.tsx`, `ViewArea.tsx`, `TitleBar.tsx`'s Help menu, `commands.ts`,

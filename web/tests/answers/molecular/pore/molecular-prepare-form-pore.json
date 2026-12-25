@@ -246,6 +246,7 @@
       }
      ],
      "empty": null,
+     "next": null,
      "folds": true,
      "folded": true
     }
@@ -345,6 +346,7 @@
      "columns": ["Value"],
      "rows": [],
      "empty": "Not built yet.",
+     "next": null,
      "folds": false,
      "folded": false
     }

@@ -42,7 +42,7 @@
       {
        "id": "leg-2",
        "label": "Mesh against a finer quadrature",
-       "lines": ["2.204 × 10⁻¹⁴ against 10⁻⁴: ✓ within"],
+       "lines": ["2.144 × 10⁻¹⁴ against 10⁻⁴: ✓ within"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -51,7 +51,7 @@
       {
        "id": "leg-3",
        "label": "Worst plane (lattice)",
-       "lines": ["1.402 × 10⁻¹⁵ against 0.001: ✓ within", "z = 1.67 nm"],
+       "lines": ["1.202 × 10⁻¹⁵ against 0.001: ✓ within", "z = 0.6863 nm"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -68,6 +68,7 @@
       }
      ],
      "empty": null,
+     "next": null,
      "folds": false,
      "folded": false
     },
@@ -159,6 +160,7 @@
       }
      ],
      "empty": null,
+     "next": null,
      "folds": false,
      "folded": false
     }
@@ -384,6 +386,7 @@
       }
      ],
      "empty": null,
+     "next": null,
      "folds": false,
      "folded": false
     }
@@ -442,6 +445,7 @@
       }
      ],
      "empty": null,
+     "next": null,
      "folds": false,
      "folded": false
     }
@@ -487,7 +491,7 @@
       {
        "id": "0",
        "label": "Built",
-       "lines": ["2026-12-25 10:02:01 UTC"],
+       "lines": ["2026-12-25 11:20:44 UTC"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -586,7 +590,7 @@
       {
        "id": "11",
        "label": "charge, conservation, per plane, grid worst plane z",
-       "lines": ["1.67 nm"],
+       "lines": ["686.3 pm"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -595,7 +599,7 @@
       {
        "id": "12",
        "label": "charge, conservation, per plane, grid worst relative error",
-       "lines": ["1.402 × 10⁻¹⁵"],
+       "lines": ["1.202 × 10⁻¹⁵"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -712,7 +716,7 @@
       {
        "id": "25",
        "label": "charge, conservation, quadrature agreement, relative error",
-       "lines": ["2.204 × 10⁻¹⁴"],
+       "lines": ["2.144 × 10⁻¹⁴"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -901,7 +905,7 @@
       {
        "id": "46",
        "label": "charge, lattice, grid digest",
-       "lines": ["8d9c4b6212a59fc76dc11f86872c10aeceeb6e7e62d02fefc943664c11d21d81"],
+       "lines": ["a7cf806cfd92891902c1feab3fbab083c93f7634044c263327bfda64741bc777"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -1046,6 +1050,7 @@
       }
      ],
      "empty": null,
+     "next": null,
      "folds": false,
      "folded": false
     }

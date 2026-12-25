@@ -38,7 +38,7 @@ import { PaneHead } from "./PaneHead";
 import { CHARGE_MAP, inNoStudy, OVERVIEW } from "./places";
 import { copied, firstTool, StateMark, type States, useToolStates } from "./RowStates";
 import { SuiteTree } from "./SuiteTree";
-import { type Item, type NamedModel, Stale, type StudyRow, store, useFrame } from "./store";
+import { type Item, type NamedModel, Stale, type StudyRow, store, unstarted, useFrame } from "./store";
 
 /** The keys of the rows that are no item's: the project's name, the head of the foot's model, a study's *Results*. */
 const ROOT = "project";
@@ -616,7 +616,7 @@ export function Rail({ head = true, hidden = false }: { head?: boolean; hidden?:
               )}
             </Tree>
           </div>
-          {tree !== null && <Foot unused={tree.unused} studies={tree.studies.length} />}
+          {tree !== null && <Foot unused={tree.unused} studies={tree.studies.length} fresh={unstarted(project)} />}
         </>
       )}
     </aside>
@@ -624,12 +624,19 @@ export function Rail({ head = true, hidden = false }: { head?: boolean; hidden?:
 }
 
 /** The tree's last line: how many models no study uses, which it shows in the Library. */
-function Foot({ unused, studies }: { unused: number | null; studies: number }) {
+function Foot({ unused, studies, fresh }: { unused: number | null; studies: number; fresh: boolean }) {
   // In a project with no study no model counts as unused, and the Library is where each is found.
   const node = studies === 0 ? "library/sources:project" : "library/use:unused";
   return (
     <>
-      {studies === 0 && <p className="np-Empty">No study yet. A study uses one model of each kind.</p>}
+      {studies === 0 && (
+        <div className="np-NoStudy">
+          <p className="np-Empty">No study yet. A study uses one model of each kind.</p>
+          <Button className="np-Button" data-next="" onPress={() => run(fresh ? "app:first-study" : "app:new-study")}>
+            {fresh ? "Start from a structure" : "New study…"}
+          </Button>
+        </div>
+      )}
       <div className="np-RailFoot">
         <Button className="np-Button np-Quiet" data-unused={unused ?? ""} onPress={() => run("library:show", { node })}>
           <Icon name="library" size={14} />

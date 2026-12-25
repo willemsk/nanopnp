@@ -20,6 +20,7 @@ import {
   exportMenu,
   fileName,
   frame,
+  nextButton,
   readout,
   saveFile,
   strip,
@@ -609,7 +610,11 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   const saved = `table:${context.id}`;
   let tableShown = workbench.state.get(saved) === true;
   holder.hidden = !tableShown;
-  body.append(chart, notes, holder);
+  // The button under the notes where the plot draws nothing, which leads to what is missing.
+  const onward = document.createElement("div");
+  onward.className = "np-views-onward";
+  onward.hidden = true;
+  body.append(chart, notes, onward, holder);
 
   // Each panel's range and the series hidden, kept for the browser tab through every read until *Fit* (WB-85).
   const keptKey = `plot:${context.id}`;
@@ -867,6 +872,9 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     }
     notes.textContent = read.notes.join(" ");
     notes.hidden = read.notes.length === 0;
+    const next = nextButton((id, args) => workbench.commands.execute(id, args), line.set, read.next);
+    onward.replaceChildren(...(next === null ? [] : [next]));
+    onward.hidden = next === null;
     if (chosen && (chosen.series >= read.series.length || chosen.sample >= samplesOf(read.series[chosen.series]))) {
       chosen = null;
     }

@@ -1,5 +1,5 @@
 {
- "title": "Quantities, charged-tube, +50 mV, 10:01:15",
+ "title": "Quantities, charged-tube, +50 mV, 11:20:06",
  "columns": ["Quantity", "Value", "Unit"],
  "rows": [
   ["current", "1.712", "nA"],
@@ -24,5 +24,6 @@
  "opens": null,
  "pace_ms": null,
  "fit": false,
- "stale": null
+ "stale": null,
+ "next": null
 }

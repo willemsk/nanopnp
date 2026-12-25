@@ -205,5 +205,6 @@
  "unrun": 1,
  "unrun_held": "",
  "topics": ["study:study", "frame:queue", "frame:project", "frame:settings", "frame:store", "study:stale", "analysis:results"],
- "context": {"root": "/project", "study": "dielectric-tube"}
+ "context": {"root": "/project", "study": "dielectric-tube"},
+ "next": null
 }

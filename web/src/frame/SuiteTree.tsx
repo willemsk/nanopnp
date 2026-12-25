@@ -16,6 +16,7 @@ import {
   TreeItem,
   TreeItemContent,
 } from "react-aria-components";
+import { commands } from "../platform/commands";
 import { notices } from "../platform/notices";
 import { server } from "../platform/server";
 import { state } from "../platform/state";
@@ -60,7 +61,12 @@ async function act(tree: ServedTree, node: string | null, action: string): Promi
 
 /** Run an action, asked first where it names a question. */
 function run(tree: ServedTree, node: string | null, action: Action): void {
-  const go = (): void => void act(tree, node, action.id);
+  // An action that names a command leads elsewhere, as an empty tree's to the first study, and writes nothing.
+  const { command, args } = action as Action & { command?: string | null; args?: Record<string, unknown> };
+  const go = (): void => {
+    if (command) void commands.execute(command, args).catch((error) => notices.notify(tree.owner, reasonOf(error)));
+    else void act(tree, node, action.id);
+  };
   if (action.confirm) {
     store.askFirst({ title: `${action.label}?`, text: action.confirm, action: action.label, run: go });
   } else go();

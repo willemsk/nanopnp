@@ -62,6 +62,7 @@
       }
      ],
      "empty": "The model exposes no value.",
+     "next": null,
      "folds": false,
      "folded": false
     }

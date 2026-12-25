@@ -1326,23 +1326,24 @@ def _probe_rows(model: MesoModel, charges: ResidueCharges, point: tuple[float, f
 
 
 def _near_rows(model: MesoModel, look: MesoLook) -> Residues:
-    if look.point is None:
+    if "density" not in model.walked():
+        note = "This model draws no density, so no atom is named near a point."
+    elif "density" not in model.artefacts():
+        note = "Build the density to name the residues near a point."
+    elif look.point is None:
         note = (
             "Probe a point of the map to name the residues whose atoms reach it first at any "
             "angle about the axis. Each has its distance in its own atom's kernel width."
         )
-        return Residues(DENSITY_COLUMNS, ("", ""), (), note)
-    found = near(model, *look.point)
-    name = _names(model)
-    rows = tuple(ResidueRow(key, (f"{key} {name(key)}".strip(), widths)) for key, widths in found)
-    note = (
-        ""
-        if rows
-        else "Build the density to name the residues near a point."
-        if "density" in model.walked()
-        else "This model draws no density, so no atom is named near a point."
-    )
-    return Residues(DENSITY_COLUMNS, ("", ""), rows, note)
+    else:
+        name = _names(model)
+        rows = tuple(
+            ResidueRow(key, (f"{key} {name(key)}".strip(), widths))
+            for key, widths in near(model, *look.point)
+        )
+        note = "" if rows else "No atom is near the point."
+        return Residues(DENSITY_COLUMNS, ("", ""), rows, note)
+    return Residues(DENSITY_COLUMNS, ("", ""), (), note)
 
 
 def _moved_rows(model: MesoModel) -> Residues:

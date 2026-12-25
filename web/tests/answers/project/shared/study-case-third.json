@@ -34,5 +34,6 @@
  "opens": null,
  "pace_ms": null,
  "fit": false,
- "stale": null
+ "stale": null,
+ "next": null
 }

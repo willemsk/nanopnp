@@ -123,7 +123,7 @@ from nanopnp.gui.web.study import (
     written_axes,
     written_values,
 )
-from nanopnp.gui.web.tree import project_tree
+from nanopnp.gui.web.tree import named_models, project_tree
 from nanopnp.gui.workbench import scenes
 from nanopnp.gui.workbench.forms import (
     NUMBER,
@@ -150,7 +150,12 @@ from nanopnp.gui.workbench.suites.served import (
     project_of,
     range_text,
     refused,
+    to_blocked,
+    to_box,
+    to_expose,
     to_field,
+    to_run,
+    to_study,
     with_unit,
 )
 from nanopnp.io.case import CaseValidationError, asked
@@ -380,6 +385,8 @@ class MapScene(BaseModel):
         How many studies *Run all not run* would start.
     unrun_held
         Why it would start none; empty where it would start one.
+    next
+        The button that makes a study, on the map of a project that holds none.
     """
 
     model_config = ConfigDict(extra="forbid", frozen=True)
@@ -392,6 +399,7 @@ class MapScene(BaseModel):
     unrun_held: str = ""
     topics: list[str]
     context: dict[str, str]
+    next: Action | None = None
 
 
 @dataclass(frozen=True)
@@ -522,6 +530,7 @@ class StudySide:
                     [],
                     notes=[f"{NO_CASE}, so no case is shown."],
                     topics=SCENE_TOPICS,
+                    leads_to=to_blocked(model, context.look),
                 )
             root = model.project.root
             rows = [
@@ -594,6 +603,7 @@ class StudySide:
             unrun_held="" if starts else _none_unrun(len(shown), len(unrun)),
             topics=list(MAP_TOPICS),
             context={"root": str(project.root), "study": only},
+            next=None if shown else to_study(project),
         ).model_dump(mode="json")
 
     def _unrun(
@@ -699,6 +709,7 @@ class StudySide:
                     [],
                     notes=[found.refusal or NO_SWEEP],
                     topics=topics,
+                    leads_to=_to_axis(study),
                 )
             states = point_states(model, queue, len(found.points))
             head, rows = point_rows(model, found, states, axis_paths(model), context.look)
@@ -756,6 +767,7 @@ class StudySide:
             opens=[row.open for row in rows],
             fold=f"{NAME}/fold",
             pace_ms=PACE_MS,
+            leads_to=to_run(model.project, study),
         )
 
     def convergence(self, context: Context, study: str, **_view: str) -> object:
@@ -767,7 +779,13 @@ class StudySide:
         chart = convergence_chart(found if found is not None else ConvergenceModel())
         if found is None:
             chart = replace(chart, notes=(said,))
-        return scenes.plot(chart, look=context.look, topics=RUN_TOPICS, pace_ms=PACE_MS)
+        return scenes.plot(
+            chart,
+            look=context.look,
+            topics=RUN_TOPICS,
+            pace_ms=PACE_MS,
+            leads_to=to_run(model.project, study),
+        )
 
     def rungs(self, context: Context, study: str, **_view: str) -> object:
         """Return *Rungs*: a row a rung of the picked run, its steps, its test and its damping.
@@ -794,6 +812,7 @@ class StudySide:
             notes=notes if rows else [said if found is None else "The run reported no rung yet."],
             topics=RUN_TOPICS,
             pace_ms=PACE_MS,
+            leads_to=to_run(model.project, study),
         )
 
     def manifest(self, context: Context, study: str, **_view: str) -> object:
@@ -830,6 +849,7 @@ class StudySide:
             topics=PICK_TOPICS,
             filter=True,
             pace_ms=PACE_MS,
+            leads_to=to_run(model.project, study),
         )
 
     def differences(self, context: Context, study: str, **_view: str) -> object:
@@ -844,10 +864,13 @@ class StudySide:
         second = self.other(model, names)
         rows: list[tuple[str, str, str, str]] = []
         notes: list[str] = []
+        waits = None
         if not isinstance(first, Listed) or first.key not in names:
             notes.append("Pick a run that has a record in Runs.")
+            waits = to_run(model.project, study)
         elif second is None:
             notes.append("Choose a second run under Diff with.")
+            waits = to_box(f"{NAME}/{study}", DIFF_WITH, f"{NAME}:runs", "Choose a second run")
         else:
             heads = _heads(names[first.key][0], names[second][0])
             try:
@@ -868,6 +891,7 @@ class StudySide:
             filter=True,
             pace_ms=PACE_MS,
             fit=True,
+            leads_to=waits,
         )
 
     def comparable(self, model: StudyModel, rows: RunsListed) -> dict[str, tuple[str, Path]]:
@@ -2179,11 +2203,20 @@ class _Form:
                         columns=["Value", "Set to"],
                         rows=physics,
                         empty=f"{NO_CASE}, so its physics is not shown.",
+                        next=None if physics else to_blocked(self.model, self.context.look),
                     )
                 ],
             ),
             FormSection(
-                title="Sweep", notes=[FormNote(id="sweep", tone="info", lines=self._sweep_lines())]
+                title="Sweep",
+                notes=[
+                    FormNote(
+                        id="sweep",
+                        tone="info",
+                        lines=(swept := self._sweep_lines()),
+                        actions=[_to_axis(self.model.name)] if swept == [NO_SWEEP] else [],
+                    )
+                ],
             ),
             FormSection(title="Runs", notes=[self._runs_note()]),
             FormSection(title="Boundary conditions", tables=[self._roles()]),
@@ -2241,7 +2274,12 @@ class _Form:
         said = f"solved, {newest}" if state == "stale" else newest
         lines = [f"{counted}, {len(solved) or 'none'} solved. The newest: {said}."]
         lines += [f"{stale_words(each, self.context.look)}." for each in stale.values()]
-        return FormNote(id="runs", tone="warning" if stale else "info", lines=lines)
+        return FormNote(
+            id="runs",
+            tone="warning" if stale else "info",
+            lines=lines,
+            actions=[] if rows else [to_run(self.model.project, self.model.name)],
+        )
 
     def _roles(self) -> FormTable:
         resolved = self.model.resolved()
@@ -2270,6 +2308,7 @@ class _Form:
             columns=["Boundary", "Conditions"],
             rows=rows,
             empty=empty,
+            next=None if rows else to_blocked(self.model, self.context.look),
         )
 
     # -- Study setup -----------------------------------------------------------------------
@@ -2420,8 +2459,22 @@ class _Form:
             else "No model exposes a value, and the study sets none."
         )
         return FormTable(
-            id="values", title="Values", columns=["Value", "Set to"], rows=rows, empty=said
+            id="values",
+            title="Values",
+            columns=["Value", "Set to"],
+            rows=rows,
+            empty=said,
+            next=None if rows else self._to_values(),
         )
+
+    # The button where no value is listed: to what refuses the study, else to a model's choice of
+    # the values it exposes.
+    def _to_values(self) -> Action:
+        if self.problem is None:
+            for named in named_models(self.model.project, self.model.name).values():
+                if named.item is not None:
+                    return to_expose(*named.item.split("/", 1))
+        return to_blocked(self.model, self.context.look)
 
     # A value of a study that forms no case: the refused one is free to change and says why; no
     # other can be written before it is.
@@ -2487,6 +2540,9 @@ class _Form:
             columns=["Variable", "Value"],
             rows=rows,
             empty="The study defines no variable.",
+            next=None
+            if rows
+            else to_box(f"{NAME}/{self.model.name}", NEW_NAME, f"{NAME}:setup", "Name a variable"),
         )
 
     def _new_variable(self) -> list[FormField]:
@@ -2579,6 +2635,7 @@ class _Form:
                         columns=AXES_COLUMNS[mode] if linked is None else ["CSV"],
                         rows=rows,
                         empty="No axis yet." if closed is None else closed,
+                        next=None if rows or closed else _to_axis(self.model.name),
                     )
                 ],
             ),
@@ -2971,6 +3028,11 @@ class _Form:
             ],
             actions=[self._run_action(), *actions],
         )
+
+
+def _to_axis(study: str) -> Action:
+    # The button to the choice that adds the sweep's axis.
+    return to_box(f"{NAME}/{study}", ADD_AXIS, f"{NAME}:sweep", "Add an axis")
 
 
 def _linked_line(axis: Axis) -> str:
