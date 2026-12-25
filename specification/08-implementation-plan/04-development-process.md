@@ -122,9 +122,11 @@ and a change to either changes both in one commit.
   * In a stack, each part below the top is reviewed as soon as it is built, beside the build of the part
     above. Its hunt and its early run in CI start together, and `np-reviewer` starts once the hunt has
     returned and the run has passed. The fixes move up between two builders, never under a running one, and
-    a part's review starts only once the fixes of the part below are in it. (RUL-p1078-1;
+    a part's review starts only once the fixes of the part below are in it. The ship starts once every
+    lower part is reviewed, and its checks and its screen review cover the whole stack. (RUL-p1078-1;
     `.claude/workflow/stack.md`, *Reviewing each part as it is built*)
-  * Each agent that may commit works in a worktree of its own, based on the main checkout's head, and
+  * Each agent that may commit works in a worktree of its own, based on the main checkout's head or, in a
+    stack, on the head of its own part, and
     the main session cherry-picks its commits before it lands them, so that the checkout stays clean
     while an agent runs. (RUL-p817-2)
   * Between two stretches of a build, the next builder or a worker starts from the committed head while
