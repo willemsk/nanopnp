@@ -368,9 +368,16 @@ of the molecule. **Ensemble**, **Protonation**, **Charge edit**, and **View** sh
 overrides before saving a linked or independent variant. A linked variant is a fork: set any of its
 values, in any tool, to make that value its own.
 
-**Starting from an empty project.** In the [Library](#library), select *This project*, make a new
-molecular model, and give it a name. The new model opens on **Prepare structure** with an empty
-molecule: drop a structure file on it, or choose one with *Browse…* or *From this computer…*. The
+**Starting from an empty project.** A project that holds no model and no study asks for a structure
+in place of its views. Drop a PDB or mmCIF file there, choose one with *Choose a file…* or
+*Browse…*, fetch one by its PDB ID, or press *Use the example pore* to start from the ClyA structure
+that `nanopnp` ships. The workbench then makes your first study: a molecular model from the file, a
+continuum model with the default values, and a copy of the shipped sodium chloride physics model. It
+opens on **Prepare structure**.
+
+**Adding another structure.** In the [Library](#library), select *This project*, make a new molecular
+model, and give it a name. The new model opens on **Prepare structure** with an empty molecule: drop
+a structure file on it, or choose one with *Browse…* or *From this computer…*. Either way, the
 workbench copies the file into the project and sets the point group to C*n*, where *n* is the number
 of protein chains in the file. If the pore is made of fewer chains than the file holds, correct the
 chains and the point group in **Prepare structure**; a build whose chains do not match the point

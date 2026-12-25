@@ -16,6 +16,7 @@
  "commands": [],
  "stale": null,
  "pace_ms": null,
+ "next": null,
  "panels": [
   {
    "x": {"label": "bias (mV)", "scale": "linear", "range": null, "ticks": []},

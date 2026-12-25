@@ -10,7 +10,21 @@
      "lines": ["Not built: Ensemble and Protonation. Build it in its tool."],
      "list": null,
      "terms": null,
-     "actions": [],
+     "actions": [
+      {
+       "id": "to-tool",
+       "label": "Go to Protonation",
+       "icon": null,
+       "symbol": null,
+       "primary": false,
+       "beside": false,
+       "held": null,
+       "field": null,
+       "confirm": null,
+       "command": "app:show-tool",
+       "args": {"item": "molecular/pore", "tool": "molecular:protonation", "focus": "action"}
+      }
+     ],
      "detail": null,
      "verdict": false,
      "quiet": false
@@ -261,6 +275,7 @@
       }
      ],
      "empty": null,
+     "next": null,
      "folds": false,
      "folded": false
     }
@@ -283,6 +298,19 @@
      "columns": ["Value"],
      "rows": [],
      "empty": "Not built yet.",
+     "next": {
+      "id": "to-tool",
+      "label": "Go to Protonation",
+      "icon": null,
+      "symbol": null,
+      "primary": false,
+      "beside": false,
+      "held": null,
+      "field": null,
+      "confirm": null,
+      "command": "app:show-tool",
+      "args": {"item": "molecular/pore", "tool": "molecular:protonation", "focus": "action"}
+     },
      "folds": false,
      "folded": false
     }

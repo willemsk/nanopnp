@@ -18,7 +18,7 @@
 import type { MoleculeScene } from "../../../src/scenes";
 import type { ViewContext, ViewHandle, WorkbenchApi } from "../../../src/workbench-api";
 import { isPinned, moved, pin, unpin } from "../cameras";
-import { fileName, frame, readout, rules, type StripTool, saveFile, strip } from "../chrome";
+import { fileName, frame, nextButton, readout, rules, type StripTool, saveFile, strip } from "../chrome";
 import { isIcon } from "../icons";
 import { sentence } from "../sentence";
 import { Source } from "../source";
@@ -186,9 +186,10 @@ const RULES = `
 }
 /* A scene with no structure says so in place of the canvas. */
 .np-views-molecule-empty {
-  position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: var(--pad);
+  position: absolute; inset: 0; display: grid; place-content: center; place-items: center; padding: var(--pad);
   color: var(--muted); text-align: center; background: var(--panel);
 }
+.np-views-molecule-empty p { margin: 0; }
 .np-views-molecule-empty[hidden] { display: none; }
 .np-views-molecule-empty[data-drop] {
   inset: var(--pad); border: 2px dashed var(--line); border-radius: 4px;
@@ -318,7 +319,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   host.className = "np-views-molecule-viewer";
   holder.append(host);
   // What the view says in place of the canvas where the scene has no structure.
-  const empty = document.createElement("p");
+  const empty = document.createElement("div");
   empty.className = "np-views-molecule-empty";
   empty.dataset.empty = "";
   empty.hidden = true;
@@ -1077,7 +1078,11 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   }
 
   const showEmpty = (said: string | null): void => {
-    empty.textContent = said ?? "";
+    const words = document.createElement("p");
+    words.textContent = said ?? "";
+    const next =
+      said === null ? null : nextButton((id, args) => workbench.commands.execute(id, args), line.set, scene?.next);
+    empty.replaceChildren(words, ...(next === null ? [] : [next]));
     empty.hidden = said === null;
     if (said !== null && scene?.drop) empty.dataset.drop = "";
     else delete empty.dataset.drop;
@@ -1155,7 +1160,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
             : { position: Array.from(camera.position), target: Array.from(camera.target), up: Array.from(camera.up) },
         mode: viewer?.plugin.canvas3d?.props.camera.mode ?? null,
         linked: isPinned(context.id),
-        empty: empty.hidden ? null : empty.textContent,
+        empty: empty.hidden ? null : (empty.querySelector("p")?.textContent ?? ""),
         drop: !empty.hidden && Boolean(scene?.drop),
         drops,
         builds,

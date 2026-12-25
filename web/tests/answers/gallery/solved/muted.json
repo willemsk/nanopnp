@@ -1093,6 +1093,7 @@
  "commands": [],
  "stale": null,
  "pace_ms": null,
+ "next": null,
  "panels": [
   {
    "x": {"label": "average concentration (M)", "scale": "sqrt", "range": [0.0, 6.625], "ticks": [0.0, 0.1, 0.5, 1.0, 2.0, 5.0]},

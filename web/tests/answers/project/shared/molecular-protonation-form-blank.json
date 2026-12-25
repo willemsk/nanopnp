@@ -153,7 +153,20 @@
      "title": "Unapplied states",
      "columns": ["State"],
      "rows": [],
-     "empty": "None.",
+     "empty": "Not built yet.",
+     "next": {
+      "id": "to-box",
+      "label": "Choose a structure file",
+      "icon": null,
+      "symbol": null,
+      "primary": false,
+      "beside": false,
+      "held": null,
+      "field": null,
+      "confirm": null,
+      "command": "app:show-field",
+      "args": {"item": "molecular/blank", "path": "structure.source.path", "tool": "molecular:prepare"}
+     },
      "folds": true,
      "folded": false
     },
@@ -162,7 +175,20 @@
      "title": "Warnings",
      "columns": ["Warning"],
      "rows": [],
-     "empty": "None.",
+     "empty": "Not built yet.",
+     "next": {
+      "id": "to-box",
+      "label": "Choose a structure file",
+      "icon": null,
+      "symbol": null,
+      "primary": false,
+      "beside": false,
+      "held": null,
+      "field": null,
+      "confirm": null,
+      "command": "app:show-field",
+      "args": {"item": "molecular/blank", "path": "structure.source.path", "tool": "molecular:prepare"}
+     },
      "folds": true,
      "folded": false
     },
@@ -171,7 +197,20 @@
      "title": "Differences",
      "columns": ["Residue"],
      "rows": [],
-     "empty": "None.",
+     "empty": "Not built yet.",
+     "next": {
+      "id": "to-box",
+      "label": "Choose a structure file",
+      "icon": null,
+      "symbol": null,
+      "primary": false,
+      "beside": false,
+      "held": null,
+      "field": null,
+      "confirm": null,
+      "command": "app:show-field",
+      "args": {"item": "molecular/blank", "path": "structure.source.path", "tool": "molecular:prepare"}
+     },
      "folds": true,
      "folded": false
     }
@@ -191,6 +230,19 @@
      "columns": ["Value"],
      "rows": [],
      "empty": "Not built yet.",
+     "next": {
+      "id": "to-box",
+      "label": "Choose a structure file",
+      "icon": null,
+      "symbol": null,
+      "primary": false,
+      "beside": false,
+      "held": null,
+      "field": null,
+      "confirm": null,
+      "command": "app:show-field",
+      "args": {"item": "molecular/blank", "path": "structure.source.path", "tool": "molecular:prepare"}
+     },
      "folds": false,
      "folded": false
     }

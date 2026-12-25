@@ -7,7 +7,17 @@
 import type { Hovered, Marks, MarkTool, MarkWrites, PickAnswer, Place } from "../../../src/scenes";
 import type { Field, Form, Parameters, ViewContext, ViewHandle, WorkbenchApi } from "../../../src/workbench-api";
 import { isPinned, moved, pin, unpin } from "../cameras";
-import { choosers, commandTools, fileName, frame, readout, type StripTool, saveFile, strip } from "../chrome";
+import {
+  choosers,
+  commandTools,
+  fileName,
+  frame,
+  nextButton,
+  readout,
+  type StripTool,
+  saveFile,
+  strip,
+} from "../chrome";
 import { moving } from "../marks";
 import { NUMBERS, Source, sourceOf } from "../source";
 import { inWords, reasonOf } from "../words";
@@ -333,9 +343,14 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   });
   const furniture = new Furniture(root);
   // A scene with no layer says why where the drawing would stand, and its tools are disabled.
-  const empty = document.createElement("p");
+  const empty = document.createElement("div");
   empty.className = "np-map-empty";
   empty.hidden = true;
+  const emptySaid = document.createElement("p");
+  empty.append(emptySaid);
+  // The button that leads to what is missing, under that note or, over a drawing, under the column's first.
+  const onward = (): HTMLButtonElement | null =>
+    nextButton((id, args) => workbench.commands.execute(id, args), line.set, scene?.head.next);
   root.append(empty);
   let blank = false;
 
@@ -1914,7 +1929,9 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       if (JSON.stringify(found.head.commands ?? []) !== commanded) command();
       blank = found.head.layers.length === 0;
       empty.hidden = !blank;
-      empty.textContent = blank ? (found.head.notes[0] ?? "Nothing to draw.") : "";
+      emptySaid.textContent = blank ? (found.head.notes[0] ?? "Nothing to draw.") : "";
+      empty.replaceChildren(emptySaid, ...[blank ? onward() : null].filter((each) => each !== null));
+      furniture.next = blank ? null : onward();
       tools?.enable(!blank);
       // A scene read after a dragged corner's write draws the outline again; one read during the drag
       // keeps it hidden.

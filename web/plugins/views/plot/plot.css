@@ -18,6 +18,9 @@
   padding: var(--gap) var(--pad);
   color: var(--muted);
 }
+.np-views-onward {
+  flex: none;
+}
 .np-views-tableholder {
   flex: 1 1 40%;
   min-height: 0;

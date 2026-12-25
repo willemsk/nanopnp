@@ -18,5 +18,18 @@
  "opens": null,
  "pace_ms": 500,
  "fit": true,
- "stale": null
+ "stale": null,
+ "next": {
+  "id": "to-box",
+  "label": "Choose a second run",
+  "icon": null,
+  "symbol": null,
+  "primary": false,
+  "beside": false,
+  "held": null,
+  "field": null,
+  "confirm": null,
+  "command": "app:show-field",
+  "args": {"item": "study/charged-tube", "path": "diff-with", "tool": "study:runs"}
+ }
 }

@@ -428,6 +428,44 @@ export function commandTools(
   }));
 }
 
+/** The button a scene gives where nothing is drawn yet: a command that leads to what is missing. */
+export interface NextAction {
+  id: string;
+  label: string;
+  command: string;
+  args?: Record<string, unknown>;
+}
+
+/**
+ * The button drawn under what an empty view says, which runs its scene's `next`; null where the scene names none. A
+ * refusal is said by `say`.
+ */
+export function nextButton(
+  run: (command: string, args: Record<string, unknown> | undefined) => Promise<unknown>,
+  say: (text: string) => void,
+  next: NextAction | null | undefined,
+): HTMLButtonElement | null {
+  if (!next) return null;
+  rules(
+    "next",
+    ".np-views-next { display: inline-flex; margin: var(--gap) var(--pad); } .np-views-next:hover { background: var(--bg); }",
+  );
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "np-Button np-views-next";
+  button.dataset.next = next.id;
+  button.textContent = next.label;
+  // A press on it is the button's: the canvas under it, as a map's, would take the pointer and the key.
+  button.addEventListener("pointerdown", (event) => event.stopPropagation());
+  button.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") event.stopPropagation();
+  });
+  button.addEventListener("click", () => {
+    run(next.command, next.args).catch((error: unknown) => say(error instanceof Error ? error.message : String(error)));
+  });
+  return button;
+}
+
 /** How long a copy button says *Copied*, in milliseconds. */
 const COPIED_MS = 2000;
 

@@ -261,9 +261,10 @@ export function FormTableView({ table, section, quiet = false }: { table: Table;
     >
       {title}
       {table.rows.length === 0 ? (
-        <p className="np-Empty" hidden={!shown}>
-          {table.empty ?? "None."}
-        </p>
+        <div className="np-TableEmpty" hidden={!shown}>
+          <p className="np-Empty">{table.empty ?? "None."}</p>
+          {table.next && <Actions actions={[table.next]} />}
+        </div>
       ) : (
         <div
           className="np-TableBox"

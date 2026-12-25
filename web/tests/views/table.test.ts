@@ -7,7 +7,19 @@ import type { TableScene } from "../../src/scenes";
 import { type Answers, answersOf } from "../answers";
 import { aim, clipboard, drag, press } from "../browser";
 import { type Mounted, mountView } from "../mount";
-import { all, copied, csvRows, eventually, latex, one, pointerAway, probeOf as probe, walkExports } from "./helpers";
+import {
+  all,
+  copied,
+  csvRows,
+  eventually,
+  latex,
+  leadsOn,
+  NEXT,
+  one,
+  pointerAway,
+  probeOf as probe,
+  walkExports,
+} from "./helpers";
 
 const MARKS = "gallery:marks";
 const MEANING = 1;
@@ -655,4 +667,10 @@ test("test_ver103_aa_a_long_table_keeps_a_width_set_as_it_scrolls", async () => 
   await userEvent.keyboard("{End}");
   await eventually(focused).toBe(`n${LONG_ROWS - 1}`);
   await wide(view, dragged);
+});
+
+test("test_ver126_m_a_table_with_no_row_leaves_its_reader_no_button_to_what_is_missing", async () => {
+  const { title, columns, topics } = sceneOf("table");
+  answers["gallery/table"] = { title, columns, topics, rows: [], notes: ["No run yet."], next: NEXT };
+  await leadsOn(await table("table"), "No run yet.");
 });

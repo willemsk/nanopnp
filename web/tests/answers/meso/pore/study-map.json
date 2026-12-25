@@ -14,5 +14,6 @@
  "unrun": 0,
  "unrun_held": "This project holds no study yet.",
  "topics": ["study:study", "frame:queue", "frame:project", "frame:settings", "frame:store", "study:stale", "analysis:results"],
- "context": {"root": "/project", "study": ""}
+ "context": {"root": "/project", "study": ""},
+ "next": {"id": "new-study", "label": "New study…", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": "app:new-study", "args": null}
 }

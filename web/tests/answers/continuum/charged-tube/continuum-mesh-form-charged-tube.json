@@ -227,6 +227,7 @@
       }
      ],
      "empty": null,
+     "next": null,
      "folds": true,
      "folded": false
     }
@@ -390,6 +391,7 @@
       }
      ],
      "empty": "The mesh is not built yet: build it to see its quality.",
+     "next": null,
      "folds": true,
      "folded": false
     },
@@ -510,6 +512,7 @@
       }
      ],
      "empty": "The mesh is not built yet: build it to see its worst elements.",
+     "next": null,
      "folds": true,
      "folded": false
     }
@@ -549,6 +552,7 @@
       }
      ],
      "empty": "Not built yet.",
+     "next": null,
      "folds": false,
      "folded": false
     }
@@ -570,7 +574,7 @@
       {
        "id": "0",
        "label": "Built",
-       "lines": ["2026-12-25 10:01:04 UTC"],
+       "lines": ["2026-12-25 11:19:56 UTC"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -876,6 +880,7 @@
       {"id": "42", "label": "vertices", "lines": ["555"], "fields": [], "pressed": null, "actions": [], "group": null}
      ],
      "empty": null,
+     "next": null,
      "folds": false,
      "folded": false
     }

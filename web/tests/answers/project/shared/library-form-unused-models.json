@@ -23,6 +23,7 @@
       }
      ],
      "empty": "Every model of this project is in use.",
+     "next": null,
      "folds": false,
      "folded": false
     }

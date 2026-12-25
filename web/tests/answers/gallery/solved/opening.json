@@ -27,5 +27,6 @@
  "opens": [null, null, false, true, null, null, null, false],
  "pace_ms": null,
  "fit": false,
- "stale": null
+ "stale": null,
+ "next": null
 }

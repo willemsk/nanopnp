@@ -45,6 +45,7 @@
       }
      ],
      "empty": null,
+     "next": null,
      "folds": false,
      "folded": false
     }
@@ -137,6 +138,7 @@
       }
      ],
      "empty": "The study is blocked, so its physics is not shown.",
+     "next": null,
      "folds": false,
      "folded": false
     }
@@ -246,6 +248,7 @@
       }
      ],
      "empty": "The study is blocked, so no condition is shown.",
+     "next": null,
      "folds": false,
      "folded": false
     }

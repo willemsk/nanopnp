@@ -109,7 +109,11 @@ export function servedForm(raw: unknown, tool: Tool, item: string | null, writte
     fields: parts(each.fields).map(field),
     actions: parts(each.actions).map(action),
   });
-  const table = (each: Raw): Table => ({ ...(present(each) as unknown as Table), rows: parts(each.rows).map(row) });
+  const table = (each: Raw): Table => ({
+    ...(present(each) as unknown as Table),
+    rows: parts(each.rows).map(row),
+    ...(each.next !== null && typeof each.next === "object" && { next: action(each.next as Raw) }),
+  });
   const section = (each: Raw): Section => ({
     ...(present(each) as unknown as Section),
     notes: parts(each.notes).map(note),

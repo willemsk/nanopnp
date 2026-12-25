@@ -12,6 +12,19 @@
  "framing": null,
  "axis": null,
  "empty": "No structure yet: drop a file here, or choose it in Prepare structure.",
+ "next": {
+  "id": "to-box",
+  "label": "Choose a structure file",
+  "icon": null,
+  "symbol": null,
+  "primary": false,
+  "beside": false,
+  "held": null,
+  "field": null,
+  "confirm": null,
+  "command": "app:show-field",
+  "args": {"item": "molecular/dielectric-tube", "path": "structure.source.path", "tool": "molecular:prepare"}
+ },
  "drop": {
   "write": "molecular/set",
   "context": {"root": "/project", "item": "molecular/dielectric-tube", "tool": "molecular:prepare", "field": "structure.source.path"},

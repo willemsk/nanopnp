@@ -132,6 +132,7 @@
       }
      ],
      "empty": "No field is listed.",
+     "next": null,
      "folds": false,
      "folded": false
     }

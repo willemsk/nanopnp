@@ -301,7 +301,9 @@ models under Physics, studies under Study, and a plugin's items under its own su
   view as a tab of the area of the view listed before it.
 - `paths` maps case-file paths to the tool so links from the Problems or Changed-values panes jump
   straight to the relevant tool and focus its field. Plugins can also navigate directly via
-  `app:show-tool` (`{item, tool, entry?}`) or `app:show-item` (`{item}`, which shows the item in its
+  `app:show-tool` (`{item, tool, entry?, focus?}`, where `focus: "action"` puts the keyboard's
+  focus on the form's main action), `app:show-field` (`{item, path, tool?}`, which focuses a field)
+  or `app:show-item` (`{item}`, which shows the item in its
   suite), or prompt for user confirmation via `app:ask` (`{question, label}`, resolving `true` on
   confirmation or when confirmations are disabled). `app:dialog` (`{kind, subject?, title, icon?}`)
   shows a view of a registered kind in a dialog, with one of the host's icons before the title where
@@ -558,6 +560,33 @@ workbench.views.open("views:plot", { source: "example/debye", valence: "1", titl
 | `views:revolved` | `scenes.revolved(...)` | A field turned about the pore's axis in 3D: the field on two cut faces, coloured part by part by the mesh's materials (`mesh=`), and the fluid's boundary swept between, a quarter cut away. Each part takes an opacity, and a material the field does not cover takes a colour (`looks=`). Drag or the arrow keys turn it, + and − zoom, and 0 fits it again |
 | `views:equations` | `scenes.equations(...)` | KaTeX-rendered equations with definitions, lists, and notes; `unverified=` names, by block, the terms no analytic case verifies, and the view marks each such block *Unverified* |
 | `views:table` | `scenes.table(...)` | Filterable, selectable data table with inline KaTeX, foldable row groups (`groups=`), header tooltips (`tips=`), columns sorted by the numbers in `values=` (otherwise by their text), and number cells the user can edit (`edits=` and `edit=`), pasted rows (`paste=`), and rows shown and hidden under a row (`levels=`, `opens=`, and `fold=`) |
+
+Show your users the way on where a scene has nothing to draw yet. Pass `leads_to=` to
+`scenes.from_plane`, `scenes.plot`, `scenes.molecule`, or `scenes.table`, or set `next=` on a
+form's `FormTable`: the view draws it as one button under the sentence that says what is missing.
+It is a `nanopnp.gui.workbench.forms.Action` whose `command` leads to the control that fills the
+view:
+
+```python
+from nanopnp.gui.workbench import scenes
+from nanopnp.gui.workbench.forms import Action
+
+scenes.table(
+    "Runs",
+    ("Run", "State"),
+    [],
+    notes=["No run yet."],
+    leads_to=Action(
+        id="to-runs",
+        label="Go to Runs",
+        command="app:show-tool",
+        args={"item": "study/pore", "tool": "study:runs", "focus": "action"},
+    ),
+)
+```
+
+A plot, a molecule and a table draw the button only while they are empty. A map draws it wherever
+you pass it, so leave it out once the stage it leads to is built.
 
 Every view adds copy and save buttons on its own: plots and tables copy as CSV and LaTeX, equations as
 LaTeX, and maps, plots and molecules save as PNG (plots also as SVG). Maps and molecules can be

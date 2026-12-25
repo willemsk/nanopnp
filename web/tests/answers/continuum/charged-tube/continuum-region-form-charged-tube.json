@@ -157,6 +157,7 @@
       }
      ],
      "empty": "Not built yet.",
+     "next": null,
      "folds": false,
      "folded": false
     }
@@ -178,7 +179,7 @@
       {
        "id": "0",
        "label": "Built",
-       "lines": ["2026-12-25 10:01:04 UTC"],
+       "lines": ["2026-12-25 11:19:56 UTC"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -295,6 +296,7 @@
       {"id": "21", "label": "thickness", "lines": ["2.8 nm"], "fields": [], "pressed": null, "actions": [], "group": null}
      ],
      "empty": null,
+     "next": null,
      "folds": false,
      "folded": false
     }

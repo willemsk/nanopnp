@@ -17,12 +17,14 @@ from pydantic import ValidationError
 
 from nanopnp.core.errors import InvalidValueError, NanopnpError, UnknownNameError, listed
 from nanopnp.core.paths import without_root
-from nanopnp.gui.web.blocked import Blocked
+from nanopnp.gui.web.blocked import SETUP_TOOL, Blocked, study_blocked
 from nanopnp.gui.web.builds import MODEL_BLOCKED, REFUSED, tool_states
 from nanopnp.gui.web.fields import FIELDS, keeps_unit, label_of, plain
 from nanopnp.gui.web.library import value_words
 from nanopnp.gui.web.misread import misread_at
+from nanopnp.gui.web.molecular import MolecularModel
 from nanopnp.gui.web.numbers import typeset
+from nanopnp.gui.web.screens import SUITES
 from nanopnp.gui.web.study import is_number, path_symbol, scaled, text_at, text_of, value_at_box
 from nanopnp.gui.workbench import scenes
 from nanopnp.gui.workbench.forms import (
@@ -39,7 +41,7 @@ from nanopnp.gui.workbench.forms import (
 )
 from nanopnp.io.case import asked
 from nanopnp.io.case_paths import UnknownCasePathError, schema_default
-from nanopnp.io.models import exposable_paths, read_model_file
+from nanopnp.io.models import MODEL_KINDS, exposable_paths, read_model_file
 from nanopnp.io.variables import typed_number, unit_symbol
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
@@ -47,6 +49,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.core.errors import Refusal
     from nanopnp.gui.web.builds import BuiltModel
     from nanopnp.gui.web.screens import Tool
+    from nanopnp.gui.web.study import StudyModel
     from nanopnp.gui.workbench.interface import Context, Look
     from nanopnp.io.defaults import Change
     from nanopnp.io.models import ExposedValue, ModelKind
@@ -76,7 +79,16 @@ __all__ = [
     "refused",
     "shown_default",
     "states_of",
+    "to_blocked",
+    "to_box",
+    "to_build",
+    "to_cause",
+    "to_expose",
     "to_field",
+    "to_run",
+    "to_structure",
+    "to_study",
+    "to_tool",
     "typed",
     "unloaded",
     "value_text",
@@ -139,6 +151,92 @@ def to_field(blocked: Blocked) -> list[Action]:
             args=args,
         )
     ]
+
+
+def to_tool(item: str, tool: str) -> Action:
+    """Return the button that shows ``tool``, ``<suite>:<id>``, under ``item``.
+
+    The page focuses the form's main action, so that the button does something where the tool is
+    shown already.
+    """
+    suite, _, noun = tool.partition(":")
+    title = next(
+        each.title for held in SUITES if held.id == suite for each in held.tools if each.id == noun
+    )
+    return Action(
+        id="to-tool",
+        label=f"Go to {title}",
+        command="app:show-tool",
+        args={"item": item, "tool": tool, "focus": "action"},
+    )
+
+
+def to_box(item: str, path: str, tool: str, label: str) -> Action:
+    """Return the button that shows the field ``path`` of ``tool``'s form for ``item``, focused."""
+    args = {"item": item, "path": path, "tool": tool}
+    return Action(id="to-box", label=label, command="app:show-field", args=args)
+
+
+def to_expose(kind: str, name: str) -> Action:
+    """Return the button to the choice that exposes a value of a model."""
+    return to_box(f"{kind}/{name}", EXPOSE, f"{kind}:exposed", "Expose a value")
+
+
+def to_structure(name: str) -> Action:
+    """Return the button to the structure file's field of the molecular model ``name``."""
+    path = "structure.source.path"
+    return to_box(f"molecular/{name}", path, "molecular:prepare", "Choose a structure file")
+
+
+def to_build(model: BuiltModel, tool: str, molecular: str | None = None) -> Action | None:
+    """Return the button to what an unbuilt picture of ``tool`` waits for.
+
+    A refused value's field where the model forms no case; the structure file's field where the
+    molecular model it is built from names neither a structure nor a PQR file; else the tool that
+    builds it, under the model. ``molecular`` names that molecular model where ``model`` is
+    another. None where the model takes what the tool builds from a file: nothing is missing.
+    """
+    item = f"{model.kind}/{model.name}"
+    problem = model.problem()
+    refused_at = None if problem is None else model.refused_path(problem)
+    if refused_at is not None:
+        return to_box(item, refused_at, tool, f"Go to {label_of(refused_at)}")
+    if model.unbuilt(tool.partition(":")[2]) is not None:
+        return None
+    named = model.name if model.kind == "molecular" else molecular
+    if named is not None:
+        source = MolecularModel(model.project, named, model.queue)
+        if source.problem() is None and not source.has_structure() and source.pqr() is None:
+            return to_structure(named)
+    return to_tool(item, tool)
+
+
+def to_study(project: Project) -> Action:
+    """Return the button that makes a study: from a structure where the project holds nothing."""
+    if any(project.items(kind) for kind in (*MODEL_KINDS, "study")):
+        return Action(id="new-study", label="New study…", command="app:new-study")
+    return Action(id="first-study", label="Start from a structure", command="app:first-study")
+
+
+def to_run(project: Project, study: str | None = None) -> Action:
+    """Return the button to what gives results: Runs of ``study`` or of the first, else a study."""
+    studies = project.items("study")
+    if not studies:
+        return to_study(project)
+    return to_tool(f"study/{study if study in studies else studies[0]}", "study:runs")
+
+
+def to_blocked(model: StudyModel, look: Look) -> Action:
+    """Return the button to the value that refuses a study, else to Study setup."""
+    blocked = study_blocked(model, look)
+    found = None if blocked is None else to_cause(blocked)
+    return found or to_tool(f"study/{model.name}", SETUP_TOOL)
+
+
+def to_cause(blocked: Blocked) -> Action | None:
+    """Return :func:`to_field`'s link as an empty table's or view's button, or None."""
+    # An id of its own: the form's note holds the link too.
+    return next((each.model_copy(update={"id": "to-box"}) for each in to_field(blocked)), None)
 
 
 def misread_field(model: BuiltModel, path: str, look: Look) -> dict[str, Any]:
@@ -621,6 +719,7 @@ class Exposing:
             columns=["Value", "Name", "From", "To"],
             rows=rows,
             empty=none_exposed(listed),
+            next=None if rows else to_expose(self.kind, model.name),
         )
         return FormSection(fields=[expose], tables=[values])
 
@@ -646,6 +745,7 @@ class Exposing:
             rows,
             notes=[] if rows else [none_exposed(listed)],
             topics=topics,
+            leads_to=to_expose(self.kind, model.name),
         )
 
 

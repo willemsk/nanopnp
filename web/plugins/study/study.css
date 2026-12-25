@@ -34,6 +34,12 @@
   font-size: var(--text-sm, 13px);
 }
 
+.np-study-maphead > .np-views-next {
+  margin: 0;
+}
+.np-study-actions[hidden] {
+  display: none;
+}
 .np-study-actions {
   display: flex;
   flex-wrap: wrap;

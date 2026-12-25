@@ -142,6 +142,7 @@
      "columns": ["Figure"],
      "rows": [],
      "empty": "Not built yet.",
+     "next": null,
      "folds": false,
      "folded": false
     }

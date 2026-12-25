@@ -236,6 +236,32 @@ async function settled(each: () => void): Promise<void> {
   }
 }
 
+// A folded pane, or one a focused view hides, draws no form: it is shown before its control is focused.
+function showProperties(): void {
+  if (folds(store.get().frame).properties) frame({ properties_folded: false, focus: false });
+}
+
+/** Focus the main action of a tool's form once the pane's footer draws it, as an empty view's button leads there. */
+async function focusAction(tool: string): Promise<void> {
+  const pane = `[data-region="properties"] .np-Footer[data-tool="${CSS.escape(tool)}"]`;
+  const find = (): HTMLElement | null => document.querySelector<HTMLElement>(`${pane} [data-primary]:not([disabled])`);
+  const until = performance.now() + FIELD_WAIT_MS;
+  while (performance.now() < until) {
+    const action = find();
+    if (action !== null) {
+      action.focus();
+      await settled(() => {
+        // The form read again draws its action anew.
+        if (document.activeElement === document.body) find()?.focus();
+      });
+      return;
+    }
+    // A form read and drawn whose action is held, or that holds none, has nothing to focus.
+    if (document.querySelector(pane) !== null && server.pending() === 0) return;
+    await new Promise((done) => requestAnimationFrame(done));
+  }
+}
+
 // The item a suite is being shown for, whose views the suite's first showing lays out.
 let aimed: string | null = null;
 
@@ -270,6 +296,7 @@ export function showField(item: string, path: string, within?: string): void {
     (tool.paths ?? []).some((held) => path === held || path.startsWith(`${held}.`));
   const tool = toolbox.of(suite).find((each) => each.id === within) ?? toolbox.of(suite).find(holds);
   selectItem(item, tool?.id ?? null);
+  showProperties();
   if (tool !== undefined) void focusField(path, tool.id);
 }
 
@@ -540,7 +567,7 @@ const APP: Command[] = [
       const field = typeof args?.field === "string" ? args.field : "";
       if (field === "") throw new Error("app:show-property takes a field");
       // A view's own settings stand in the properties pane: it unfolds before its box is focused.
-      if (folds(store.get().frame).properties) frame({ properties_folded: false });
+      showProperties();
       void focusField(field);
     },
   },
@@ -554,6 +581,9 @@ const APP: Command[] = [
       const entry = typeof args?.entry === "number" ? args.entry : undefined;
       if (!item.includes("/") || tool === "") throw new Error("app:show-tool takes an item and a tool");
       showTool(item, tool, entry);
+      if (args?.focus !== "action") return;
+      showProperties();
+      void focusAction(tool);
     },
   },
   {

@@ -154,6 +154,7 @@
      "columns": ["State"],
      "rows": [],
      "empty": "None.",
+     "next": null,
      "folds": true,
      "folded": false
     },
@@ -281,6 +282,7 @@
       }
      ],
      "empty": "None.",
+     "next": null,
      "folds": true,
      "folded": false
     },
@@ -290,6 +292,7 @@
      "columns": ["Residue"],
      "rows": [],
      "empty": "None.",
+     "next": null,
      "folds": true,
      "folded": false
     }
@@ -374,6 +377,7 @@
       }
      ],
      "empty": "Not built yet.",
+     "next": null,
      "folds": false,
      "folded": false
     }
@@ -395,7 +399,7 @@
       {
        "id": "0",
        "label": "Built",
-       "lines": ["2026-12-25 10:01:41 UTC"],
+       "lines": ["2026-12-25 11:20:26 UTC"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -702,6 +706,7 @@
       }
      ],
      "empty": null,
+     "next": null,
      "folds": false,
      "folded": false
     }

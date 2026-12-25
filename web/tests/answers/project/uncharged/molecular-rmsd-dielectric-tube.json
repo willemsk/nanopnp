@@ -9,6 +9,19 @@
  "commands": [],
  "stale": null,
  "pace_ms": null,
+ "next": {
+  "id": "to-box",
+  "label": "Choose a structure file",
+  "icon": null,
+  "symbol": null,
+  "primary": false,
+  "beside": false,
+  "held": null,
+  "field": null,
+  "confirm": null,
+  "command": "app:show-field",
+  "args": {"item": "molecular/dielectric-tube", "path": "structure.source.path", "tool": "molecular:prepare"}
+ },
  "panels": [
   {
    "x": {"label": "frame", "scale": "linear", "range": [0.0, 1.0], "ticks": []},

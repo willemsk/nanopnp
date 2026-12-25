@@ -1,6 +1,7 @@
 {
  "topics": ["library:shown", "frame:project", "frame:settings", "study:study"],
  "root": "/project",
+ "next": {"id": "first-study", "label": "Start from a structure", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": "app:first-study", "args": null},
  "studies": [],
  "named": {},
  "groups": [

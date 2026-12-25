@@ -92,6 +92,10 @@ from nanopnp.gui.workbench.suites.served import (
     recorded,
     refused,
     states_of,
+    to_box,
+    to_build,
+    to_structure,
+    to_tool,
     typed,
     write_value,
 )
@@ -135,6 +139,7 @@ LAYER_TITLES = {
 LayerName = Literal["lattice", "deployed", "dielectric"]
 MINUS = "\N{MINUS SIGN}"
 NO_VALUE = "No value here."
+NO_MOLECULE = "The model draws its own pore, so there is no molecule to draw."
 NO_ATOMS = "No atoms are built to draw yet."
 VOLUME_UNIT = "e nm\N{SUPERSCRIPT MINUS}\N{SUPERSCRIPT THREE}"
 SKETCHER_LATER = "Drawing the pore's outline by hand comes in a later phase."
@@ -224,6 +229,39 @@ def _case_text(model: MesoModel) -> str:
     # Without the model's name, which a rename changes and no outline is measured by.
     case = model.case()
     return "" if case is None else case.model_copy(update={"name": ""}).dumps()
+
+
+def _no_molecule(model: MesoModel, tool: str) -> tuple[str, Action | None]:
+    """Return what the molecule says where it draws none, and the button to what is missing."""
+    source = meso.molecular_model(model)
+    if source is None:
+        return NO_MOLECULE, None
+    if source.problem() is None and not source.has_structure() and source.pqr() is None:
+        return EMPTY_ELSEWHERE, to_structure(source.name)
+    waits = to_build(model, f"{NAME}:{tool}", source.name)
+    if model.problem() is not None or model.running_stage() is not None:
+        return meso.plane_note(model), waits
+    return f"The molecule is not built yet: build the {TITLES[tool].lower()} to draw it.", waits
+
+
+def _to_outline(model: MesoModel) -> Action:
+    """Return the button to what an edit of the outline waits for: a supplied one is edited too."""
+    tool = f"{NAME}:outline"
+    return to_build(model, tool, model.molecular()) or to_tool(f"continuum/{model.name}", tool)
+
+
+def _no_residues(model: MesoModel, look: meso.MesoLook) -> Action | None:
+    """Return the button to what the empty table of residues waits for; None where none is found."""
+    stored = model.artefacts()
+    if look.tool == "outline":
+        return None if model.editor() is not None else _to_outline(model)
+    if look.tool == "density" and "density" in stored:
+        if look.point is not None:
+            return None
+        return to_box(f"continuum/{model.name}", "point.r", f"{NAME}:density", "Type a point")
+    if look.tool in stored:
+        return None
+    return to_build(model, f"{NAME}:{look.tool}", model.molecular())
 
 
 class MesoSide:
@@ -360,13 +398,15 @@ class MesoSide:
 
             drawn = meso.scene(shown, look, address)
             if drawn is None:
+                words, waits = _no_molecule(shown, look.tool)
                 return scenes.molecule(
                     _empty(),
                     {},
                     background=background,
                     topics=SCENE_TOPICS,
                     context=where,
-                    empty=EMPTY_ELSEWHERE,
+                    empty=words,
+                    leads_to=waits,
                 )
             found = meso.group(shown, look.tool, look.residue)
             keys = [
@@ -482,6 +522,9 @@ class MesoSide:
                 values=f"{NAME}/value",
                 topics=SCENE_TOPICS,
                 places=[dataclasses.asdict(place) for place in places],
+                leads_to=None
+                if BUILDS[look.tool][0] in shown.artefacts()
+                else to_build(shown, f"{NAME}:{look.tool}", shown.molecular()),
             )
 
     def value(
@@ -589,6 +632,7 @@ class MesoSide:
             look = self.look(context, shown)
             found = meso.residues(shown, look)
             picked = meso.group(shown, look.tool, look.residue)
+            waits = None if found.rows else _no_residues(shown, look)
         rows = [
             [
                 cell
@@ -621,6 +665,7 @@ class MesoSide:
             filter=found.filter,
             pick=f"{NAME}/pick",
             context={"root": str(shown.project.root), "model": shown.name},
+            leads_to=waits,
         )
 
     def vertices(self, context: Context, model: str, **_view: str) -> object:
@@ -641,7 +686,12 @@ class MesoSide:
                 else "Show Outline and press Edit outline to list its vertices."
             )
             return scenes.table(
-                f"Vertices, {shown.name}", VERTEX_COLUMNS, [], notes=[note], topics=topics
+                f"Vertices, {shown.name}",
+                VERTEX_COLUMNS,
+                [],
+                notes=[note],
+                topics=topics,
+                leads_to=_to_outline(shown),
             )
         loop = [(float(r), float(z)) for r, z in editor.vertices]
         count = len(loop)

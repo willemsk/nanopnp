@@ -44,7 +44,12 @@ from nanopnp.gui.workbench.held import making, move_model, refuse_busy
 from nanopnp.gui.workbench.suites.continuum import TOPIC as CONTINUUM
 from nanopnp.gui.workbench.suites.molecular import TOPIC as MOLECULAR
 from nanopnp.gui.workbench.suites.physics import TOPIC as PHYSICS
-from nanopnp.gui.workbench.suites.served import FILE_TOPICS, project_of, refused
+from nanopnp.gui.workbench.suites.served import (
+    FILE_TOPICS,
+    project_of,
+    refused,
+    to_study,
+)
 from nanopnp.gui.workbench.suites.study import RUN_TOPIC
 from nanopnp.gui.workbench.suites.study import TOPIC as STUDY
 from nanopnp.io.models import MODEL_KINDS, ModelKind
@@ -232,6 +237,7 @@ class LibrarySide:
                 f"{each.model.name}, used by {', '.join(each.studies)}" if each.studies else None
                 for each in rows
             ],
+            leads_to=_starts(project, node),
         )
 
     def matrix(self, context: Context, **_view: str) -> object:
@@ -242,6 +248,7 @@ class LibrarySide:
         return {
             "topics": list(TOPICS),
             "root": str(project.root),
+            "next": None if studies else to_study(project).model_dump(mode="json"),
             "studies": studies,
             "named": {
                 study: {str(kind): model.name for kind, model in models.items()}
@@ -926,6 +933,12 @@ def _table_notes(found: Listing, node: str, rows: bool) -> list[str]:
             }.get(node, "This project holds no model yet.")
         )
     return notes
+
+
+def _starts(project: Project, node: str) -> Action | None:
+    # The button under a node's empty table: a study brings the project its first models. A node
+    # that lists another source's models, or the updates, is empty with nothing to do about it.
+    return None if project.items("study") or node in ("user", "updates") else to_study(project)
 
 
 def _unused_section(found: Listing, shown: _Shown) -> FormSection:

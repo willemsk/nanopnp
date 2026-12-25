@@ -9,6 +9,7 @@
  "commands": [],
  "stale": null,
  "pace_ms": null,
+ "next": null,
  "panels": [
   {
    "x": {"label": "pH", "scale": "linear", "range": [0.0, 14.0], "ticks": []},

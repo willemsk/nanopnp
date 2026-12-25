@@ -1,6 +1,7 @@
 {
  "topics": ["library:shown", "frame:project", "frame:settings", "study:study"],
  "root": "/project",
+ "next": null,
  "studies": ["charged-tube", "second", "third"],
  "named": {
   "charged-tube": {"molecular": "charged-tube", "continuum": "charged-tube", "physics": "charged-tube"},

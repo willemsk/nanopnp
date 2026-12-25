@@ -199,6 +199,8 @@ export interface Table {
   rows: Row[];
   /** What the table says where it has no rows. */
   empty?: string;
+  /** The button drawn under `empty`, which leads to what is missing. */
+  next?: Action;
   /** Where true, the table's title is a button that folds its rows away and shows them again; it opens unfolded. */
   folds?: boolean;
   /** Where true, a table that folds opens folded, its rows' count beside its title. */

@@ -175,5 +175,6 @@
  "unrun": 0,
  "unrun_held": "Each study with no run yet is blocked, waiting or running.",
  "topics": ["study:study", "frame:queue", "frame:project", "frame:settings", "frame:store", "study:stale", "analysis:results"],
- "context": {"root": "/project", "study": ""}
+ "context": {"root": "/project", "study": ""},
+ "next": null
 }

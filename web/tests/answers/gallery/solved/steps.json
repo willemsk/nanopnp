@@ -18,6 +18,7 @@
  "commands": [],
  "stale": null,
  "pace_ms": null,
+ "next": null,
  "panels": [
   {
    "x": {"label": "quality", "scale": "linear", "range": null, "ticks": []},

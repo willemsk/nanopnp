@@ -2,14 +2,19 @@
 
 from __future__ import annotations
 
+import inspect
 import json
 import math
+import re
+import shutil
 import struct
+from collections.abc import Iterator
 from typing import Any
 
 import numpy as np
 import pytest
 
+from nanopnp.api.project import Project
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.quantities import DISPLAY, ion_label
 from nanopnp.core.quantities import quantity as catalogued
@@ -17,7 +22,10 @@ from nanopnp.gui.geometry import lookup_table
 from nanopnp.gui.web.chart import Axis, Chart, Panel, Series
 from nanopnp.gui.web.numbers import Style, science, shown, typeset
 from nanopnp.gui.web.plane import Plane
-from nanopnp.gui.workbench.interface import Arrays, Look
+from nanopnp.gui.web.screens import SUITES
+from nanopnp.gui.web.states import SHARED, Workbench
+from nanopnp.gui.workbench.interface import Arrays, Context, Look
+from nanopnp.gui.workbench.opened import Opened
 from nanopnp.gui.workbench.scenes import (
     BOUNDARY,
     CONTOUR_LEVELS,
@@ -32,6 +40,7 @@ from nanopnp.gui.workbench.scenes import (
     revolved,
     table,
 )
+from nanopnp.gui.workbench.suites import SIDES
 from nanopnp.io.results import MaterialLook
 from nanopnp.mesh.adapter import from_ngsolve
 from nanopnp.mesh.primitives import mesh_cylinder_pore
@@ -44,6 +53,8 @@ from nanopnp.plot.data import (
 )
 from nanopnp.post.export import SolutionFields, fields_of
 from nanopnp.post.fields import field_values, subdivided
+from tests import REPOSITORY
+from tests.gui.gui_server import fixture_project
 from tests.tier1.physics.test_analysis import FIRST, FIRST_FIELDS, _populated
 
 # Each quantity, and the factor from its SI values to the display unit the map draws in.
@@ -763,3 +774,192 @@ def test_ver125_g_a_range_typed_in_another_unit_than_the_bars_is_not_applied(
 def test_ver125_h_a_bars_end_typed_with_a_unit_is_refused() -> None:
     with pytest.raises(InvalidValueError, match="is a finite number, not 150 mol/m"):
         colours_of({"field.low": "150 mol/m^3", "field.high": "300"})
+
+
+KINDS_OF = {
+    "molecular": "molecular",
+    "meso": "continuum",
+    "continuum": "continuum",
+    "physics": "physics",
+    "study": "study",
+}
+"""The kind of item each suite's tools show."""
+
+EXAMPLE = REPOSITORY / "data" / "structures" / "clya-2wcd.pdb.gz"
+"""The structure file the install ships."""
+
+SHOWN_PATHS = {
+    path
+    for suite in SUITES
+    for tool in suite.tools
+    for path in (*tool.fields, *tool.parts, *tool.conditional)
+}
+"""The case paths a tool's form holds."""
+
+LEADS = {"app:show-tool", "app:show-field", "app:new-study", "app:first-study"}
+"""The commands that lead to a control."""
+
+NOT_SCENES = {
+    "tools",
+    "pane",
+    "states",
+    "tree",
+    "form",
+    "file",
+    "value",
+    "marks",
+    "choices",
+    "export",
+    "python",
+    "pair_marks",
+    "difference_marks",
+    "pair_value",
+    "difference_value",
+}
+"""The reads that answer no view's scene. A read named here in error would go unwalked."""
+
+UNBUILT = re.compile("not built|nothing is built", re.IGNORECASE)
+"""What a map says over the lines it draws before its stage is built."""
+
+NOTHING_MISSING = {
+    "None.": "the protonation is built, or a PQR file is read, and there is nothing to list",
+    "Nothing to build.": "a PQR file is read as it is",
+    "A PQR file is read whole.": "a PQR file is read as it is",
+    "No titratable groups.": "a PQR file sets every charge",
+    "The net charge does not vary with pH: the PQR file sets every charge.": "as above",
+    "A PQR file holds one frame: there is no RMSD to show.": "a PQR file is read as it is",
+    "The model draws its own pore, so there is no molecule to draw.": "no structure is read",
+    "The pore has no solid.": "no solid takes a permittivity",
+    "This model draws no density, so no atom is named near a point.": "the outline is given",
+    "No probe yet. Place one on a map, or add one under Probes and cuts.": "the tree's + adds one",
+    "No cut yet. Place one on a map.": "the map's own tool places one",
+    "Every model of this project is in use.": "there is no model to tidy",
+    "No model has an update to take.": "there is no update to take",
+    "My library holds no model yet. Save a model of a project to it.": "a model's form saves it",
+}
+"""What each empty state with no button says, and why it holds none."""
+
+
+def _said(form: Any, where: str) -> Iterator[tuple[str, str, object]]:  # noqa: ANN401 - a read's JSON
+    # Each empty table of a form: its place, its words and its button.
+    built = any(
+        action["primary"] and action["id"] == "build" and action["held"] is None
+        for section in form["sections"]
+        for action in section["actions"]
+    )
+    for section in form["sections"]:
+        for held in section["tables"]:
+            # The form of the tool that builds a stage holds the button itself, under its tables.
+            if not held["rows"] and not (built and "not built" in str(held["empty"]).lower()):
+                yield f"{where} {held['id']}", str(held["empty"]), held["next"]
+
+
+def _empty(scene: object, where: str) -> Iterator[tuple[str, str, object]]:
+    # A scene that draws nothing: its place, its words and its button.
+    head = scene.head if isinstance(scene, Arrays) else scene
+    assert isinstance(head, dict), where
+    drawn, words = True, " ".join(head.get("notes") or ())
+    if "layers" in head:
+        # A stage not built is drawn by its values alone, or by the stages before it.
+        drawn = bool(head["layers"]) and not UNBUILT.search(words)
+    elif "document" in head:
+        drawn, words = head["empty"] is None, str(head["empty"])
+    elif "series" in head:
+        drawn = bool(head["series"])
+    elif "rows" in head:
+        drawn = bool(head["rows"])
+    elif "studies" in head or "stages" in head:
+        drawn = bool(head.get("studies") or head.get("columns"))
+    else:
+        assert "blocks" in head, f"{where} answers a scene the walk does not know"
+    if not drawn:
+        yield where, words, head["next"]
+
+
+def _walked(project: Project) -> Iterator[tuple[str, str, object]]:
+    # Every empty state of the seven suites' forms and scenes, by the tools' list.
+    opened = Opened(Workbench(project.name, project=project))
+    context = Context(project=project)
+    root = str(project.root)
+    for suite, kind in KINDS_OF.items():
+        side = SIDES[suite](opened)
+        reads, writes = side.reads(), side.writes()
+        tools = [each["id"] for each in reads["tools"](context)]
+        scenes = {name: read for name, read in reads.items() if name not in NOT_SCENES}
+        for name in project.items(kind):
+            item = f"{kind}/{name}"
+            for tool in tools:
+                yield from _said(reads["pane"](context, item, tool), f"pane {tool}")
+                # Meso's views follow the tool shown.
+                if suite == "meso":
+                    writes["shown"](context, root, item, tool)
+                    for read, scene in scenes.items():
+                        yield from _empty(scene(context, model=name), f"{tool} {read}")
+            if suite != "meso":
+                for read, scene in scenes.items():
+                    key = "study" if suite == "study" else "model"
+                    yield from _empty(scene(context, **{key: name}), f"{suite} {read}")
+    study = SIDES["study"](opened).reads()
+    yield from _empty(study["map"](context), "study map")
+    results = SIDES["analysis"](opened).reads()
+    tree = results["tree"](context)
+    nodes = [node for branch in tree["branches"] for node in _nodes(branch["nodes"])]
+    for node in (each for each in nodes if "tool" in each):
+        found = _said(results["pane"](context, node["id"], node["tool"]), f"pane {node['tool']}")
+        yield from found
+    for read, scene in results.items():
+        if read not in NOT_SCENES and "group" not in _asked(scene):
+            yield from _empty(scene(context), f"analysis {read}")
+    library = SIDES["library"](opened).reads()
+    for branch in library["tree"](context)["branches"]:
+        for node in _nodes(branch["nodes"]):
+            yield from _said(library["form"](context, node["id"]), f"form {node['id']}")
+            yield from _empty(library["models"](context, node["id"]), f"library {node['id']}")
+    yield from _empty(library["matrix"](context), "library matrix")
+
+
+def _nodes(held: list[dict[str, Any]]) -> Iterator[dict[str, Any]]:
+    for node in held:
+        yield node
+        yield from _nodes(node.get("nodes") or [])
+
+
+def _asked(read: Any) -> set[str]:  # noqa: ANN401 - any read
+    return {
+        each.name
+        for each in inspect.signature(read).parameters.values()
+        if each.default is inspect.Parameter.empty and each.kind is not each.VAR_KEYWORD
+    }
+
+
+@pytest.mark.parametrize("state", ["empty", "first", SHARED])
+def test_ver126_j_an_empty_state_leaves_the_user_no_way_on(
+    state: str, tmp_path_factory: pytest.TempPathFactory
+) -> None:
+    root = tmp_path_factory.mktemp("held") / "project"
+    if state == SHARED:
+        # Its first study ran, and its second and third have no run.
+        shutil.copytree(fixture_project(tmp_path_factory, SHARED), root)
+        project = Project.open(root)
+    else:
+        project = Project.create(root, name=state)
+    if state == "first":
+        project.first_study(EXAMPLE)
+    walked = list(_walked(project))
+    assert walked, "nothing is empty, so the walk tests nothing"
+    lost = [(where, words) for where, words, step in walked if step is None]
+    assert [each for each in lost if each[1] not in NOTHING_MISSING] == []
+    kinds = {"molecular", "continuum", "physics", "study"}
+    items = {f"{kind}/{name}" for kind in kinds for name in project.items(kind)}  # type: ignore[arg-type]
+    tools = {f"{suite.id}:{tool.id}" for suite in SUITES for tool in suite.tools}
+    for where, _, step in walked:
+        if step is None:
+            continue
+        assert isinstance(step, dict), where
+        assert step["command"] in LEADS, where
+        assert step["label"], where
+        if step["command"].startswith("app:show"):
+            assert step["args"]["item"] in items, where
+            # A field with no tool named is found by the paths of the item's own tools.
+            path = step["args"].get("path")
+            assert step["args"].get("tool") in tools or path in SHOWN_PATHS, where

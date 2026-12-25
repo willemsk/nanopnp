@@ -53,7 +53,7 @@
       },
       {
        "id": "data:shown",
-       "label": "charged-tube, +50 mV, 10:01:15",
+       "label": "charged-tube, +50 mV, 11:20:06",
        "lines": [],
        "fields": [],
        "pressed": false,
@@ -64,6 +64,7 @@
       }
      ],
      "empty": "Nothing to choose yet.",
+     "next": null,
      "folds": false,
      "folded": false
     },
@@ -118,6 +119,7 @@
       }
      ],
      "empty": "Nothing to choose yet.",
+     "next": null,
      "folds": false,
      "folded": false
     }

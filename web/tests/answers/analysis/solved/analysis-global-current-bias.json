@@ -17,7 +17,7 @@
    "label": "Data",
    "value": "",
    "choices": [
-    {"value": "data:shown", "label": "charged-tube, +50 mV, 10:01:15"},
+    {"value": "data:shown", "label": "charged-tube, +50 mV, 11:20:06"},
     {"value": "data:charged-tube-000000000002", "label": "charged-tube, bias −50 to +50 mV"}
    ],
    "write": "analysis/set",
@@ -46,6 +46,7 @@
  ],
  "stale": null,
  "pace_ms": null,
+ "next": null,
  "panels": [
   {
    "x": {"label": "bias (mV)", "scale": "linear", "range": null, "ticks": []},

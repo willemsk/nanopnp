@@ -223,6 +223,7 @@
       }
      ],
      "empty": "The pore has no solid.",
+     "next": null,
      "folds": false,
      "folded": false
     }
@@ -244,6 +245,19 @@
      "columns": ["Boundary conditions"],
      "rows": [],
      "empty": "The shown study is blocked with this model, so no role is shown.",
+     "next": {
+      "id": "to-box",
+      "label": "Go to Ions",
+      "icon": null,
+      "symbol": null,
+      "primary": false,
+      "beside": false,
+      "held": null,
+      "field": null,
+      "confirm": null,
+      "command": "app:show-field",
+      "args": {"item": "physics/charged-tube", "path": "electrolyte.species"}
+     },
      "folds": false,
      "folded": false
     },
@@ -253,6 +267,19 @@
      "columns": ["Symbol"],
      "rows": [],
      "empty": "No condition is shown.",
+     "next": {
+      "id": "to-box",
+      "label": "Go to Ions",
+      "icon": null,
+      "symbol": null,
+      "primary": false,
+      "beside": false,
+      "held": null,
+      "field": null,
+      "confirm": null,
+      "command": "app:show-field",
+      "args": {"item": "physics/charged-tube", "path": "electrolyte.species"}
+     },
      "folds": false,
      "folded": false
     }

@@ -18,5 +18,18 @@
  "opens": null,
  "pace_ms": null,
  "fit": false,
- "stale": null
+ "stale": null,
+ "next": {
+  "id": "to-box",
+  "label": "Add an axis",
+  "icon": null,
+  "symbol": null,
+  "primary": false,
+  "beside": false,
+  "held": null,
+  "field": null,
+  "confirm": null,
+  "command": "app:show-field",
+  "args": {"item": "study/charged-tube", "path": "sweep-add", "tool": "study:sweep"}
+ }
 }

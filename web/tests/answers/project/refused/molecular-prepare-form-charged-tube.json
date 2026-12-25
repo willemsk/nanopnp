@@ -122,7 +122,8 @@
      "title": "Chains",
      "columns": ["Chain"],
      "rows": [],
-     "empty": "The file is read once a structure is named.",
+     "empty": "A PQR file is read whole.",
+     "next": null,
      "folds": true,
      "folded": true
     }
@@ -222,6 +223,7 @@
      "columns": ["Value"],
      "rows": [],
      "empty": "Nothing to build.",
+     "next": null,
      "folds": false,
      "folded": false
     }
