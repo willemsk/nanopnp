@@ -1,0 +1,11 @@
+{
+ "topics": ["library:shown", "frame:project", "frame:settings", "study:study"],
+ "root": "/project",
+ "studies": [],
+ "named": {},
+ "groups": [
+  {"kind": "molecular", "title": "Molecular models", "one": "molecular model", "models": []},
+  {"kind": "continuum", "title": "Continuum models", "one": "continuum model", "models": []},
+  {"kind": "physics", "title": "Physics models", "one": "physics model", "models": []}
+ ]
+}

@@ -1,0 +1,8 @@
+{
+ "name": "empty",
+ "root": "/project",
+ "version": "0.0.0",
+ "items": {"molecular": [], "continuum": [], "physics": [], "study": []},
+ "current": null,
+ "recent": ["/project"]
+}

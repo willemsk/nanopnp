@@ -1,5 +1,5 @@
 // The view area: the dock; with no project open the start, in the dock's place where no view is open and
-// above it otherwise; above it the banner of a suite whose plugin did not load. The dock stays mounted, so
+// above it otherwise; in a project that holds nothing yet, how its first study starts, in the dock's place; above it the banner of a suite whose plugin did not load. The dock stays mounted, so
 // that a view keeps its state. One menu serves every area's menu button: it splits, maximises and restores,
 // and closes the area's other views.
 
@@ -11,10 +11,11 @@ import { suitebox } from "../platform/suites";
 import { toolbox } from "../platform/tools";
 import { treebox } from "../platform/trees";
 import { workspace } from "../platform/workspace";
-import { chordOf, useSuites } from "./commands";
+import { chordOf, STARTS_A_STUDY, useSuites } from "./commands";
+import { FirstStudy } from "./FirstStudy";
 import { RecentProject } from "./Recent";
 import { EmptyNote } from "./SuiteTree";
-import { store, useFrame } from "./store";
+import { store, unstarted, useFrame } from "./store";
 import { Term } from "./Term";
 
 function StartPage() {
@@ -46,12 +47,13 @@ function StartPage() {
             {action("app:open-project", "Open project…", "A project folder on this computer.")}
           </ul>
           <h2 className="np-SubHead">Guided route</h2>
-          <p className="np-LaterPhase">
-            <strong>
-              <Term id="later-phase">Later phase</Term>.
-            </strong>{" "}
-            A path from a structure to a current through the <Term id="suite">suites</Term>: designed, not built yet.
-          </p>
+          <ul className="np-StartList">
+            {action(
+              "app:new-project",
+              "From a structure to a current…",
+              "A new project, then your own structure or the example pore.",
+            )}
+          </ul>
         </div>
         <div>
           <h2 className="np-SubHead">Recent projects</h2>
@@ -186,19 +188,21 @@ export function ViewArea({ onWorkspace }: { onWorkspace: (element: HTMLElement) 
   useSuites();
   const title = suitebox.get(suite)?.title ?? suite;
   const start = project !== null && project.name == null;
+  const first = !start && unstarted(project) && STARTS_A_STUDY.has(suite);
   const noTools = !start && toolbox.of(suite).length === 0;
   return (
     <div className="np-ViewArea" data-region="view-area" data-docked={!workspace.empty() || undefined}>
       {start && <StartPage />}
       {noTools && <NoTools title={title} />}
-      {!start && workspace.empty() && <NothingYet suite={suite} />}
+      {first && <FirstStudy />}
+      {!start && !first && workspace.empty() && <NothingYet suite={suite} />}
       <main
         className="np-Views"
         data-region="views"
         aria-label="Views"
         // A pane folded over the focus while no view stands gives the focus here, not to the page's body.
         tabIndex={-1}
-        hidden={start && workspace.empty()}
+        hidden={first || (start && workspace.empty())}
         ref={(element) => void (element && onWorkspace(element))}
       />
       <AreaMenu />

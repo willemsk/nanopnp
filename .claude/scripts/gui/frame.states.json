@@ -15,7 +15,8 @@
     "plugin": { "state": "charged-tube", "recent": true },
     "consoled": { "state": "charged-tube", "recent": true },
     "shared": { "state": "shared", "recent": true },
-    "deleted": { "state": "solved", "recent": true }
+    "deleted": { "state": "solved", "recent": true },
+    "unstarted": { "project": "empty", "recent": true }
   },
   "macros": {
     "reset": [{ "execute": "workspace:reset-layout", "args": { "asked": true } }],
@@ -96,6 +97,8 @@
     { "id": "help-glossary", "server": "charged-tube", "steps": ["@open-split", { "execute": "app:help" }, ".np-NavItem:has-text(\"Glossary\")"] },
     { "id": "start", "server": "empty", "steps": ["@reset"] },
     { "id": "start-first", "server": "fresh", "steps": ["@reset"] },
+    { "id": "first-study", "server": "unstarted", "steps": ["@reset", { "execute": "app:suite-molecular" }] },
+    { "id": "first-study-320", "server": "unstarted", "viewport": [320, 256], "steps": ["@reset", { "execute": "app:suite-molecular" }] },
     { "id": "new-project", "server": "empty", "steps": ["@reset", { "execute": "app:new-project" }] },
     { "id": "new-from-case", "server": "fresh", "steps": ["@reset", { "execute": "app:import-case" }] },
     { "id": "frame-1280", "server": "charged-tube", "viewport": [1280, 800], "steps": ["@open-boards"] },

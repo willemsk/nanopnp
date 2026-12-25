@@ -508,7 +508,8 @@ def test_ver126_h_nothing_held_of_an_item_shows_on_a_first_studys(tmp_path: Path
         assert named.fill(project.root, kind, items[kind])
     context = _context(opened)
     answer = side.first_study(context, example=True, root=str(project.root))
-    assert answer == {"select": "molecular/clya-2wcd", "tool": "molecular:prepare"}
+    shown = {"select": "molecular/clya-2wcd", "tool": "molecular:prepare", "study": "clya-2wcd"}
+    assert answer == shown
     assert {kind: project.items(kind) for kind in items} == {k: (v,) for k, v in items.items()}
     for kind, name in items.items():
         assert named.held(project.root, kind, name) == set(), kind
