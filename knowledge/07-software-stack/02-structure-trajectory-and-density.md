@@ -37,6 +37,8 @@ verified:
   at: '2026-10-16T00:00:00Z'
 - by: process:tests/tier1/charge/test_library_behaviour.py::test_numpy_unicode_array_strips_trailing_nul
   at: '2026-10-18T00:00:00Z'
+- by: process:tests/tier1/structure/test_structure_stage.py::test_ver48_a_damaged_structure_is_refused_by_name_and_not_by_its_readers_own_error
+  at: '2026-12-25T00:00:00Z'
 sources:
 - id: wp17-plan
   resource: docs/plans/phase-2/wp17-case-schema-v2.md
@@ -268,6 +270,13 @@ with scratch prototypes while planning WP19. They are not the implementation, an
   r = 2.00 nm and z = −1.70 nm, inside the lumen. That is nine times the crystal's 9.5e-3, which
   is consistent with the ensemble's chains fluctuating independently. The cause is not measured
   (`tests/tier3/test_density_ensemble.py`).
+- **A damaged structure file raises whatever its reader meets first**, and seldom an error that names the file. Measured
+  on 25 December 2026 with MDAnalysis 2.11.0 and gemmi 0.7.5: an empty or cut `.pdb.gz` gives `EOFError`, an altered one
+  `BadGzipFile`, a PDB file with no atom `IndexError`, one cut inside a record `ValueError`, one of odd bytes
+  `UnicodeDecodeError`, an empty mmCIF file `IndexError` (packed, `OSError`), and an mmCIF file of two data blocks, or a `.cif.gz` that is
+  not packed, `RuntimeError`. SciPy raises `TypeError` for a trajectory that is no NetCDF file. A caller of a reader
+  therefore catches all of them, `zlib.error` too; in this repository `structure/read.py:load_universe` alone does, and
+  refuses the file by name **[tested: tests/tier1/structure/test_structure_stage.py::test_ver48_a_damaged_structure_is_refused_by_name_and_not_by_its_readers_own_error]**.
 - **The CHARMM radius set against 2WCD.** All 26,844 atoms resolve, with radii of 0.170 to
   0.2275 nm. Its 216 `ILE CD1` resolve through the alias to `CD`, and its 120 `HIS` atoms because
   HSD, HSE and HSP agree on every heavy atom. `CHARMM.DAT` in PDB2PQR 3.7.1 holds 2,587 entry
