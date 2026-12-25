@@ -448,11 +448,15 @@ class ToolState(_Part):
         The state in words, as the row's name says it.
     tip
         What the row's tooltip says of the state, as what makes it stale; its word where None.
+    held
+        True where the tool's form holds every value for this item, so that the item opens on its
+        first tool that is not held; None where it does not.
     """
 
     state: Literal["none", "empty", "building", "built", "stale", "blocked"]
     word: str
     tip: str | None = None
+    held: bool | None = None
 
 
 def _numbers(value: object) -> Iterator[float]:

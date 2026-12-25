@@ -311,7 +311,9 @@ models under Physics, studies under Study, and a plugin's items under its own su
 - Instead of building forms in TypeScript, a tool can declare
   `served: {read: "form", write: "set", states?: "states", shown?: "shown"}` so its Python side
   returns plain `nanopnp.gui.workbench.forms.ServedForm` and `ToolState` (`none`, `empty`,
-  `building`, `built`, `stale`, `blocked`) structures directly. Every write receives `root` (the open
+  `building`, `built`, `stale`, `blocked`) structures directly. Set `held=True` on the state of a
+  tool whose form lets no value of the item be set, and selecting the item opens its first tool
+  that is not held. Every write receives `root` (the open
   project directory) so handlers can reject stale browser tabs cleanly, and may return
   `{"select": "<kind>/<name>"}` (optionally with `"tool": "<plugin>:<noun>"`) to jump to another
   item or suite tool. When a queue row opens a tool (such as Study's *Runs*), the next `shown`

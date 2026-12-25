@@ -368,6 +368,12 @@ of protein chains in the file. If the pore is made of fewer chains than the file
 chains and the point group in **Prepare structure**; a build whose chains do not match the point
 group stops with a message. Until the model has a structure file, its other values are held.
 
+A new molecular model also takes a PQR file (`.pqr`), which already lists each atom's charge and
+radius. Drop it, or choose it, in the same place. The file replaces the preparation, the ensemble,
+and the protonation, so the model opens on **View**. A PQR file gives no outline of the pore: run
+the model with a continuum model that has an idealised pore or an outline file. A model that has a
+structure file does not take a PQR file; make a new model for it.
+
 **Fetching a structure by its PDB ID.** In Settings, under *Network*, switch on *Fetch structures
 by PDB ID* (it is off by default, and while it is off the workbench reaches no address outside the
 computer it runs on). **Prepare structure** then shows *PDB ID*: type an ID such as `2WCD`

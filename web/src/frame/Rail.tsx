@@ -36,7 +36,7 @@ import { deleteModel, oneOf, showItem, shownTool, showTool, useSuites } from "./
 import { Icon } from "./icons";
 import { PaneHead } from "./PaneHead";
 import { CHARGE_MAP, inNoStudy, OVERVIEW } from "./places";
-import { StateMark, type States, useToolStates } from "./RowStates";
+import { firstTool, StateMark, type States, useToolStates } from "./RowStates";
 import { SuiteTree } from "./SuiteTree";
 import { type Item, type NamedModel, Stale, type StudyRow, store, useFrame } from "./store";
 
@@ -119,12 +119,12 @@ const forking = (study: string, kind: string): Entry => ({
     asked(store.write<{ select: string }>("fork-for-study", { study, kind }).then((made) => show(made.select))),
 });
 
-/** Show an item at the tool last shown for it in this tab, else at its first row's; a study at its Overview. */
+/** Show an item at the tool last shown for it in this tab, else at its first row not held; a study at its Overview. */
 function show(item: string): void {
   const [kind] = splitItem(item);
   const rows = kind === "study" ? toolsOf(kind).filter((tool) => tool.id === OVERVIEW) : rowsOf(kind, !inNoStudy(item));
   const last = store.get().shown[item];
-  const tool = rows.find((each) => each.id === last) ?? rows[0];
+  const tool = rows.find((each) => each.id === last) ?? firstTool(item, rows);
   if (tool === undefined) showItem(item);
   else showTool(item, tool.id);
 }

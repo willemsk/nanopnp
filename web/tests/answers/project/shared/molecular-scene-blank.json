@@ -15,6 +15,6 @@
  "drop": {
   "write": "molecular/set",
   "context": {"root": "/project", "item": "molecular/blank", "tool": "molecular:prepare", "field": "structure.source.path"},
-  "accepts": [".pdb", ".ent", ".cif", ".mmcif", ".pdb.gz", ".ent.gz", ".cif.gz", ".mmcif.gz"]
+  "accepts": [".pdb", ".ent", ".cif", ".mmcif", ".pdb.gz", ".ent.gz", ".cif.gz", ".mmcif.gz", ".pqr"]
  }
 }

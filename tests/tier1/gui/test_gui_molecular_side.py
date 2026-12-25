@@ -44,7 +44,9 @@ from nanopnp.gui.workbench.suites import molecular as molecular_suite
 from nanopnp.gui.workbench.suites.meso import MesoSide
 from nanopnp.gui.workbench.suites.molecular import (
     EMPTY_MOLECULE,
+    HAS_STRUCTURE,
     NO_STRUCTURE,
+    PQR_NO_OUTLINE,
     TOPIC,
     MolecularSide,
 )
@@ -234,6 +236,75 @@ def test_ver116_h_the_first_file_dropped_is_written_with_its_chains_point_group(
     assert isinstance(text, Text)
     with gzip.open(deposited, "rt", encoding="utf-8") as unzipped:
         assert text.text == unzipped.read()
+
+
+PQR = """\
+REMARK written by hand
+ATOM      1  N   GLY A   1       0.000   0.000   1.000 -0.3000 1.8240
+ATOM      2  CA  GLY A   1       1.450   0.000   1.000  0.3000 1.9080
+ATOM      3  N   LYS A   2       2.900   0.000   1.000  1.0000 1.8240
+END
+"""
+
+
+@pytest.mark.parametrize("sent", ["set", "uploaded", "dropped"])
+def test_ver126_f_a_pqr_file_starts_a_model_of_its_charges_and_radii(
+    bench: Bench, tmp_path: Path, sent: str
+) -> None:
+    # No button took one, and a model given its path by hand opened on a form it cannot use.
+    item = bench.new()
+    before = bench.body()
+    data = PQR.encode("utf-8")
+    if sent == "set":
+        file = tmp_path / "ring.pqr"
+        file.write_bytes(data)
+        answer = bench.set(item, "prepare", field=SOURCE, value=str(file))
+    elif sent == "uploaded":
+        answer = bench.set(item, "prepare", field=SOURCE, file=_upload("ring.pqr", data))
+    else:
+        scene = bench.molecular.scene(bench.context(), FRESH)
+        assert isinstance(scene, dict)
+        assert ".pqr" in scene["drop"]["accepts"]
+        answer = bench.molecular.set(
+            bench.context(), **scene["drop"]["context"], file=_upload("ring.pqr", data)
+        )
+    assert answer == {"select": item, "tool": "molecular:view"}
+    body = bench.body()
+    written = body.pop("inputs")
+    assert body == before, "the PQR file's keys alone are written"
+    assert written == {"pqr": {"path": written["pqr"]["path"], "format": "pqr"}}
+    copied = bench.root / INPUTS_FOLDER / "ring.pqr"
+    assert bench.named(written["pqr"]["path"]) == copied.resolve()
+    assert copied.read_bytes() == data
+    states = bench.molecular.states(bench.context(), item)
+    assert isinstance(states, dict)
+    assert states["molecular:prepare"]["held"] is True
+    assert "held" not in states["molecular:view"]
+    form = bench.molecular.pane(bench.context(), item, "molecular:view")
+    assert isinstance(form, dict)
+    notes = {note["id"]: note for each in form["sections"] for note in each["notes"]}
+    assert PQR_NO_OUTLINE in notes["pqr"]["lines"]
+
+
+@pytest.mark.parametrize(
+    ("model", "data", "match"),
+    [
+        (FRESH, PQR.replace("1.8240", "wide").encode("utf-8"), "ring.pqr"),
+        (FRESH, b"\xff\xfe\x00", "not UTF-8"),
+        (PORE, PQR.encode("utf-8"), HAS_STRUCTURE),
+    ],
+    ids=["broken", "no-text", "structure"],
+)
+def test_ver126_f_a_pqr_file_refused_leaves_the_model_and_the_inputs(
+    bench: Bench, model: str, data: bytes, match: str
+) -> None:
+    item = bench.new() if model == FRESH else f"molecular/{model}"
+    before, inputs = bench.model_file(model).read_bytes(), bench.inputs()
+    with pytest.raises(InvalidValueError, match=match) as refusal:
+        bench.set(item, "prepare", field=SOURCE, file=_upload("ring.pqr", data))
+    assert "nanopnp-upload" not in str(refusal.value), "a folder of the server's is not named"
+    assert bench.model_file(model).read_bytes() == before
+    assert bench.inputs() == inputs
 
 
 def test_ver116_h_a_second_file_keeps_the_point_group_the_user_set(bench: Bench) -> None:
@@ -1282,7 +1353,7 @@ def test_ver106_k_a_pqr_models_building_tools_hold_no_state_and_every_value_held
     states = side.states(context, item)
     assert isinstance(states, dict)
     for tool in ("prepare", "ensemble", "protonation", "edit"):
-        assert states[f"molecular:{tool}"] == {"state": "none", "word": PQR_REASON}
+        assert states[f"molecular:{tool}"] == {"state": "none", "word": PQR_REASON, "held": True}
         form = side.pane(context, item, f"molecular:{tool}")
         assert isinstance(form, dict)
         held = [
@@ -1292,6 +1363,8 @@ def test_ver106_k_a_pqr_models_building_tools_hold_no_state_and_every_value_held
             if not field["id"].startswith("look.")
         ]
         assert held and all(held), tool
+    for tool in ("view", "exposed"):
+        assert "held" not in states[f"molecular:{tool}"], "a model of its own opens on View"
 
 
 def test_ver106_l_views_background_is_the_models_own_and_as_in_the_settings_restores_it(

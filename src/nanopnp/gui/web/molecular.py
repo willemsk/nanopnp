@@ -34,6 +34,7 @@ __all__ = [
     "EDIT_STATES",
     "OVERLAY_MOST",
     "PQR_REASON",
+    "PQR_SUFFIX",
     "STAGED_HELD",
     "STAGES",
     "STRUCTURE_SUFFIXES",
@@ -76,6 +77,8 @@ STRUCTURE_SUFFIXES = (
 
 A ``.gz`` of no structure suffix is refused, as ``structure.read.structure_format`` refuses it.
 """
+PQR_SUFFIX = ".pqr"
+"""The suffix of a file of atoms with their charges and radii, which starts a model."""
 TRAJECTORY_SUFFIXES = (".dcd", ".xtc", ".trr", ".nc", ".ncdf")
 """The suffixes of a trajectory file, as ``structure.read.TRAJECTORY_FORMATS`` reads them."""
 EDIT_STATES: tuple[str, ...] = typing.get_args(
