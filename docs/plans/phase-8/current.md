@@ -7,14 +7,15 @@ Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only 
 
 ## In brief
 
-**What changes.** The polish package is in. Every text follows your rules of wording, a message names a field by its
-label, and a new setting shows every number in natural units or SI. A plot and a table share one Export button, and each
-build tool lists what it recorded. A comparison of two runs covers both fluids, finely over the pore and centred on zero.
-Every screen was measured for accessibility, and no person with a screen reader has tried it.
+**What changes.** The next package is planned: the guided route and the full guide. A new user drops a structure, or
+takes an example pore, and is led step by step to a conductance. Every empty screen gets one button that leads to what is
+missing. A study can be deleted, and its runs stay until you clean them up. New physics models start with the published
+corrections on. The guide gets a page for each suite.
 
-**Cost.** Four linked pull requests, which add no dependency.
+**Cost.** About 3 sessions, 12 to 18 agent hours and about 6 more times you act, in three linked pull requests.
 
-**What could go wrong.** No table copied as LaTeX was compiled. A comparison's saved data now have cells of two sizes.
+**What could go wrong.** The route points at controls of each screen, so a later change of a screen could break it; a
+test walks the whole route. The clean-up of a deleted study's runs cannot be undone; it always asks.
 
 **Your call.** Which colour should a positive value have in a saved figure? The workbench draws it blue and a figure red.
 *Recommendation:* blue, because you ruled it for positive everywhere.
@@ -23,11 +24,11 @@ Every screen was measured for accessibility, and no person with a screen reader 
 
 - **Phase 8** ([the plan](phase-8-the-workbench-rebuilt.md); its rulings, RUL-P8.1 to RUL-P8.6, in
   [the history](../../../specification/history/index.md)), `v0.9`.
-- **Merged:** WP8.01 to WP8.15 and WP8.20 to WP8.32, the last
-  [the performance package](wp8.15-the-performance-package.md) (`v0.9.0-alpha.27`). Windows and macOS run at night
-  (RUL-8.30-7).
-- **Delivered, not merged:** [WP8.16](wp8.16-the-audit-and-polish.md), a stack of four (VER-125, WB-148 to WB-150,
-  [RUL-8.16-1 to RUL-8.16-16](../../../specification/history/wp8.16-the-audit-and-polish.md)).
+- **Merged:** WP8.01 to WP8.16 and WP8.20 to WP8.32, the last [the audit and polish](wp8.16-the-audit-and-polish.md)
+  (`v0.9.0-alpha.28`). Windows and macOS run at night (RUL-8.30-7).
+- **Planned:** [WP8.17](wp8.17-the-guided-route-and-the-full-guide.md), a stack of three (VER-126, WB-151 to WB-155,
+  [RUL-8.17-1 to RUL-8.17-6](../../../specification/history/wp8.17-the-guided-route-and-the-full-guide.md)). It waits on
+  no other package.
 - **Open:** REV-8.08-1 and REV-8.08-3 (WP8.17); REV-8.15-2 (WP8.19); REV-8.16-2 (Phase 8); REV-8.16-3 and REV-258
   (chores); REV-8.12-7 (its own package); REV-8.05-2 (Phase 10); REV-8.14-1 (the project's re-plan); REV-8.24-1 (a
   browser-suite problem, cause not found); REV-8.28-2, REV-8.28-4, REV-8.28-5, REV-8.28-7 and REV-8.29-2 (the next
@@ -36,6 +37,6 @@ Every screen was measured for accessibility, and no person with a screen reader 
   REV-8.32-7.
 - **The order** ([RUL-P8.4-11](../../../specification/history/phase-8.4-the-workbench-audit-folded-in.md);
   [the ledger](audit-ledger.md)): WP8.17, WP8.18, then WP8.19; the project re-plans after the close (RUL-P8.4-13).
-- **Next:** `/np-plan wp 8.17`, once the author has merged the four parts.
-- **Waiting on the author:** the merge; and word that their other Colab session has ended, before the chore on the card
-  ([REV-258](../../project/review/REV-258.md)).
+- **Next:** `/np-implement 8.17`, once the author has merged its plan.
+- **Waiting on the author:** the merge of WP8.17's plan; and word that their other Colab session has ended, before the
+  chore on the card ([REV-258](../../project/review/REV-258.md)).
