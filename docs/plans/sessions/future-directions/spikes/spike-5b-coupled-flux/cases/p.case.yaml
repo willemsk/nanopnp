@@ -1,0 +1,39 @@
+# P: the pore of tests/tier2/numerics/test_stabilised_mode.py, at 0.5 M with every correction on.
+# The scripts set the wall size, the wall charge, the bias, the model and the stabilised mode of
+# each run on this case; the stored values are v1 at rest with no wall charge.
+schema: nanopnp/case/v0.8
+name: spike5b-p
+
+geometry:
+  pore: {shape: cylinder, radius_nm: 2}
+  membrane: {thickness_nm: 13}
+  reservoir: {radius_nm: 25}
+
+electrolyte:
+  species: [{name: Na+, z: +1}, {name: Cl-, z: -1}]
+  concentration_M: 0.5
+  temperature_K: 298.15
+  parameters: willems2020_nacl
+  corrections:
+    diffusivity:  {model: willems2020_nacl}
+    mobility:     {model: willems2020_nacl}
+    viscosity:    {model: willems2020_nacl}
+    permittivity: {model: willems2020_nacl}
+    density:      {model: willems2020_nacl}
+    steric:       {model: borukhov}
+
+boundary_conditions:
+  bias_V: 0.0
+  ground: cis
+  wall_charge_C_m2: 0.0
+
+physics:
+  model: epnp-ns
+  solid_permittivities: {membrane: 2.0}
+
+numerics:
+  continuation: none
+  stabilisation: none
+  mesh: {maxh_nm: 5, wall_h_nm: 0.8}
+
+outputs: [current, transport_numbers, eof_rate]

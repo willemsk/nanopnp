@@ -1,0 +1,88 @@
+{
+ "found": {
+  "onsager": {
+   "asymmetry": 3.6155703164839797e-16,
+   "friction_equations": 2.0190574344693918e-11,
+   "points": 357023,
+   "least_friction": 0.055178961674142935,
+   "least_eigenvalue": 0.0027943485635412916,
+   "least_eigenvalue_over_larger": 0.005082116826272807,
+   "manifest": "7a53d857cd6747154af25c2c3b8da3f60a68e04fb9a5de78e8f2d180b67e2b69"
+  },
+  "S0:slcw": {
+   "current_A": 7.642883811787743e-11,
+   "transport_number": 0.8591177688614782,
+   "eof_m3_s": 4.421494536150987e-19,
+   "iterations": 6,
+   "manifest": "805c06b643f39ada37239cb9eb533fab63df7e8b32aed05cef35e0f5e27f6e82"
+  },
+  "C+:slcw": {
+   "current_A": 7.642883811787741e-11,
+   "transport_number": 0.859117768861478,
+   "eof_m3_s": 4.421494536150988e-19,
+   "iterations": 6,
+   "manifest": "f59969d5c8d28a16b4a3e1f860bb1b93543b767bab6519124c4813584aea7795"
+  },
+  "S0:sl": {
+   "current_A": 7.642883811787739e-11,
+   "transport_number": 0.8591177688614778,
+   "eof_m3_s": 4.421494536150988e-19,
+   "iterations": 6,
+   "manifest": "d3c134a00b1b4632556e821a2cc6bd985fc0c5b4e166cc0fdd1d0cbdd46016e1"
+  },
+  "C+:sl": {
+   "current_A": 7.642883811787726e-11,
+   "transport_number": 0.8591177688614778,
+   "eof_m3_s": 4.421494536150986e-19,
+   "iterations": 6,
+   "manifest": "cb8c429078a476d2ac12909dfd5cb70005b2d577f54b845e7715528b783e77f1"
+  },
+  "S0:none": {
+   "current_A": 7.701382587329436e-11,
+   "transport_number": 0.8587624557245123,
+   "eof_m3_s": 4.40795438037353e-19,
+   "iterations": 6,
+   "manifest": "e20462347e3089c80cb509259c45760967ccef36b790f8cab640d42d21694e20"
+  },
+  "C+:none": {
+   "current_A": 7.701382587329437e-11,
+   "transport_number": 0.8587624557245125,
+   "eof_m3_s": 4.4079543803735305e-19,
+   "iterations": 6,
+   "manifest": "b1b028c8e2d786c6c969083c7e1793e0f6e14ae23ad3886b925a9b5ed06f09e0"
+  },
+  "C:none": {
+   "current_A": 7.701382587329432e-11,
+   "transport_number": 0.8587624557245123,
+   "eof_m3_s": 4.407954380373529e-19,
+   "iterations": 6,
+   "manifest": "34a4173dd6aefe73f956f8a6502d27e0a4fcf449c4fd846ca6194bdd56e91388"
+  },
+  "law": {
+   "assembled_flux": 8.408530426013537e-16,
+   "coefficients": 2.045975904838697e-15
+  },
+  "bulk": {
+   "total": 3.3306690738754696e-16,
+   "t": 2.220446049250313e-16,
+   "salt": 2.220446049250313e-16
+  },
+  "flux": {
+   "Na+": 2.0362890091914437e-10,
+   "Cl-": 4.3918567953916713e-10
+  }
+ },
+ "cpu_s": {
+  "onsager": 34.264523751,
+  "S0:slcw": 108.78157187800001,
+  "C+:slcw": 104.349978777,
+  "S0:sl": 97.592744524,
+  "C+:sl": 92.167583668,
+  "S0:none": 28.742187738000002,
+  "C+:none": 23.054983657999998,
+  "C:none": 126.582802693,
+  "law": 1.0275061829999999,
+  "bulk": 0.280833891,
+  "flux": 3.7034495250000004
+ }
+}

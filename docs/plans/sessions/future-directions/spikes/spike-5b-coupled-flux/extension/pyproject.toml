@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nanopnp-spike5b"
+version = "0.1.0"
+description = "Spike 5b: the diagonal and the coupled two-ion flux, with a streamline and crosswind mode."
+# nanopnp is on no package index, so `uv run --with-editable` takes it from the project itself.
+dependencies = []
+
+[project.entry-points."nanopnp.extensions"]
+spike5b = "nanopnp_spike5b:register"
+
+[tool.setuptools]
+py-modules = ["nanopnp_spike5b"]

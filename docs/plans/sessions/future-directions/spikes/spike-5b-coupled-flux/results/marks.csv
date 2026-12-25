@@ -1,0 +1,51 @@
+mark,where,measure,value,bound,passes,uncertainty,decided
+R1,K1 0.1 M working Na+,spread,0.00682576,0.01,True,,
+R1,K1 0.1 M working Cl-,spread,0.00144089,0.01,True,,
+R1,K1 0.1 M working,rest norm over C+'s,1.05253,1.5,True,,
+R1,K1 0.1 M level3 Na+,spread,0.00586131,0.01,True,,
+R1,K1 0.1 M level3 Cl-,spread,0.00120816,0.01,True,,
+R1,K1 0.1 M level3,rest norm over C+'s,1.04066,1.5,True,,
+R1,K1 0.1 M level4 Na+,spread,0.00502352,0.01,True,,
+R1,K1 0.1 M level4 Cl-,spread,0.00124018,0.01,True,,
+R1,K1 0.1 M level4,rest norm over C+'s,1.05893,1.5,True,,
+R1,K1 0.1 M level4,rest norm over level3's,0.674847,1,True,,
+R1,K1 1 M working Na+,spread,0.00346043,0.01,True,,
+R1,K1 1 M working Cl-,spread,0.00135999,0.01,True,,
+R1,K1 1 M working,rest norm over C+'s,1.15037,1.5,True,,
+R1,K1 1 M level3 Na+,spread,0.00303127,0.01,True,,
+R1,K1 1 M level3 Cl-,spread,0.00118183,0.01,True,,
+R1,K1 1 M level3,rest norm over C+'s,1.14212,1.5,True,,
+R1,K1 1 M level4 Na+,spread,0.00281643,0.01,True,,
+R1,K1 1 M level4 Cl-,spread,0.00115292,0.01,True,,
+R1,K1 1 M level4,rest norm over C+'s,1.25206,1.5,True,,
+R1,K1 1 M level4,rest norm over level3's,0.571524,1,True,,
+R2,U 0.1 M +50 mV,"current against A's, relative",1.27621e-05,0.001,True,,
+R2,U 0.1 M +50 mV,transport number against A's,9.15976e-07,0.001,True,,
+R2,U 1 M +50 mV,"current against A's, relative",7.22424e-05,0.001,True,,
+R2,U 1 M +50 mV,transport number against A's,9.12598e-08,0.001,True,,
+R3,K3,"salt flux at the reversal bias against A's, relative",9.88865e-05,0.01,True,,
+N1,"K1 0.1 M working, 0 to +-150 mV",Newton iterations over C+'s (45 against 45),1,1.5,True,,
+N1,"K1 1 M working, 0 to +-150 mV",Newton iterations over C+'s (42 against 42),1,1.5,True,,
+T1,P 0.8 nm sl,bias over A's,1.3552,1.5,True,0.0907864,True
+T1,P 0.8 nm sl,bias over A's (at least),1.3552,0.5,True,0.0907864,True
+T1,P 0.4 nm sl,bias over A's,1.33963,1.5,True,0.0132437,True
+T1,P 0.4 nm sl,bias over the level before's,0.323962,1,True,0.0132582,True
+T1,P 0.2 nm sl,bias over A's,1.32705,1.5,True,0.000955407,True
+T1,P 0.2 nm sl,bias over the level before's,0.251285,1,True,0.00149895,True
+T1,P 0.8 nm slcw,bias over A's,1.3465,1.5,True,0.0898363,True
+T1,P 0.8 nm slcw,bias over A's (at least),1.3465,0.5,True,0.0898363,True
+T1,P 0.4 nm slcw,bias over A's,1.33963,1.5,True,0.0132437,True
+T1,P 0.4 nm slcw,bias over the level before's,0.327425,1,True,0.0131962,True
+T1,P 0.2 nm slcw,bias over A's,1.32705,1.5,True,0.000955407,True
+T1,P 0.2 nm slcw,bias over the level before's,0.251285,1,True,0.00149895,True
+T2,P 1 nm -0.12 C/m2 slcw,Newton iterations over A's (121 against 86),1.40698,1.5,True,,
+T2,P 1 nm -0.12 C/m2 slcw,Newton iterations over C+'s (121 against 122),0.991803,1.2,True,,
+containment,P 0.8 nm -0.05 C/m2 slcw,samples active at a cell Peclet number of at most 1,0,0,True,,
+containment,P 0.8 nm -0.05 C/m2 slcw,samples active (at least),71,1,True,,
+containment,P 0.4 nm -0.05 C/m2 slcw,samples active at a cell Peclet number of at most 1,0,0,True,,
+containment,P 0.2 nm -0.05 C/m2 slcw,samples active at a cell Peclet number of at most 1,0,0,True,,
+containment,P 1 nm -0.12 C/m2 slcw,samples active at a cell Peclet number of at most 1,0,0,True,,
+T4,K1 0.1 M working none,median step over C+'s (2.34 s against 1.41 s),1.65942,2.5,True,,
+T4,K1 0.1 M working slcw,median step over C+'s (8.71 s against 4.55 s),1.9157,3,True,,
+T4,P 0.2 nm none,median step over C+'s (0.81 s against 0.762 s),1.06388,2.5,True,,
+T4,P 0.2 nm slcw,median step over C+'s (4.32 s against 3.34 s),1.29461,3,True,,

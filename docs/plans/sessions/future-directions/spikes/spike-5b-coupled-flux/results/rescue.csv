@@ -1,0 +1,10 @@
+model,mode,status,last_wall_charge_C_m2,last_bias_mV,iterations,largest_cell_peclet,current_A,error
+A,none,aborted,-0.1,0,24,,,"GateViolationError: The concentration positivity gate fails: Cl- = -7.8562 at r = 1.99997 nm, z = -5.45906 nm."
+A,sl,ok,-0.12,50,81,4.98911,1.22408e-10,
+A,slcw,ok,-0.12,50,86,4.99211,1.38307e-10,
+C+,none,aborted,-0.08,0,18,,,"GateViolationError: The concentration positivity gate fails: Cl- = -21.4831 at r = 1.99997 nm, z = -5.45906 nm."
+C+,sl,ok,-0.12,50,93,6.2282,1.12164e-10,
+C+,slcw,ok,-0.12,50,122,6.22861,1.38858e-10,
+S,none,aborted,-0.08,0,18,,,"GateViolationError: The concentration positivity gate fails: Cl- = -7.25171 at r = 1.99997 nm, z = -5.45906 nm."
+S,sl,ok,-0.12,50,92,5.35758,1.19254e-10,
+S,slcw,ok,-0.12,50,121,5.36442,1.468e-10,

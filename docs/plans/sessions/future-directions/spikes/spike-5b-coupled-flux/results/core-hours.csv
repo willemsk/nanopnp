@@ -1,0 +1,132 @@
+setup,wall_s,cpu_s
+"A on P at library level, before the ruling (3 distances; from its log)",,120.0
+"checks, development runs and runs stopped (estimate)",,1800.0
+"checks, a full run before the last edit of the scripts",,550.1
+"checks, the committed run",,620.5
+p-0.5M-wall-0.2-charge0.05-A-none (first attempt at the pilot; stopped at NUM-26),18.7,18.4
+p-0.5M-wall-0.4-charge0.05-A-slcw (first attempt at the pilot; stopped at NUM-26),20.7,20.5
+p-0.5M-wall-0.2-charge0.05-A-sl (first attempt at the pilot; stopped at NUM-26),29.7,29.4
+p-0.5M-wall-0.4-charge0.05-A-none (first attempt at the pilot; stopped at NUM-26),8.9,8.8
+p-0.5M-wall-0.4-charge0.05-A-sl (first attempt at the pilot; stopped at NUM-26),14.5,14.4
+p-0.5M-wall-0.8-charge0.05-A-sl (first attempt at the pilot; stopped at NUM-26),9.1,8.9
+p-0.5M-wall-0.8-charge0.05-A-none (first attempt at the pilot; stopped at NUM-26),5.6,5.5
+p-0.5M-wall-0.8-charge0.05-A-slcw (first attempt at the pilot; stopped at NUM-26),12.2,12.1
+p-0.5M-wall-0.2-charge0.05-A-slcw (first attempt at the pilot; stopped at NUM-26),45.2,44.5
+p-own-0.5M-wall-0.4-charge0.05-A-none (first attempt at the pilot; stopped at NUM-26),7.9,7.7
+p-own-0.5M-wall-0.2-charge0.05-A-none (first attempt at the pilot; stopped at NUM-26),19.5,19.3
+p-0.5M-wall-0.4-charge0.05-A-slcw,16.5,16.3
+p-0.5M-wall-0.2-charge0.05-A-none,17.1,17.0
+p-0.5M-wall-0.4-charge0.05-A-none,7.0,6.9
+p-0.5M-wall-0.2-charge0.05-A-sl,28.0,27.8
+p-0.5M-wall-0.4-charge0.05-A-sl,11.5,11.3
+p-0.5M-wall-0.8-charge0.05-A-slcw,8.0,7.9
+p-0.5M-wall-0.8-charge0.05-A-none,4.5,4.5
+p-0.5M-wall-0.2-charge0.05-A-slcw,34.4,34.1
+p-0.5M-wall-0.8-charge0.05-A-sl,7.0,6.9
+p-own-0.5M-wall-0.4-charge0.05-A-none,6.3,6.2
+p-own-0.5M-wall-0.2-charge0.05-A-none,15.6,15.4
+p-0.5M-wall-1-charge0.12-A-none,3.7,3.6
+p-0.5M-wall-1-charge0.12-A-slcw,16.7,16.5
+k1-1M-working-Cplus-none,78.7,78.0
+k1-0.1M-working-Cplus-none,80.2,79.5
+k1-1M-working-S-none,103.2,102.3
+k1-0.1M-working-S-none,111.1,110.0
+u-0.1M-working-S-none,16.3,16.1
+k1-1M-working-A-none,47.1,46.6
+u-1M-working-S-none,16.9,16.9
+u-0.1M-working-Cplus-none,10.8,10.8
+k1-0.1M-working-A-none,54.2,53.8
+u-0.1M-working-A-none,8.5,8.4
+u-1M-working-A-none,8.7,8.1
+u-1M-working-Cplus-none,12.6,12.1
+k3-1M-working-A-none,22.6,22.2
+k3-1M-working-Cplus-none,40.4,39.4
+k3-1M-working-S-none,44.6,43.6
+k1-1M-level4-S-none,73.4,72.7
+k1-1M-level4-Cplus-none,60.6,59.9
+k1-0.1M-level4-S-none,108.0,106.8
+k1-0.1M-level4-Cplus-none,77.8,77.2
+k1-1M-level4-A-none,35.0,34.4
+k1-1M-level3-S-none,27.5,26.8
+k1-0.1M-level3-S-none,37.3,36.5
+k1-0.1M-level4-A-none,55.5,54.9
+k1-0.1M-level3-A-none,13.7,13.5
+k1-0.1M-level3-Cplus-none,27.6,27.3
+k1-1M-level3-Cplus-none,19.0,18.8
+k1-1M-level3-A-none,10.5,10.4
+p-0.5M-wall-0.2-charge0.05-S-none,26.1,25.6
+p-0.5M-wall-0.2-charge0.05-Cplus-slcw,76.8,76.0
+p-0.5M-wall-0.2-charge0.05-S-sl,91.6,90.5
+p-0.5M-wall-0.2-charge0.05-Cplus-sl,71.6,71.2
+p-0.5M-wall-0.2-charge0.05-Cplus-none,21.5,21.4
+p-0.5M-wall-0.2-charge0.05-S-slcw,110.5,109.4
+p-0.5M-wall-0.4-charge0.05-S-none,12.4,12.3
+p-0.5M-wall-0.4-charge0.05-S-sl,42.3,41.9
+p-0.5M-wall-0.4-charge0.05-Cplus-sl,32.1,32.0
+p-0.5M-wall-0.4-charge0.05-S-slcw,55.3,54.8
+p-0.5M-wall-0.4-charge0.05-Cplus-slcw,40.5,40.0
+p-0.5M-wall-0.4-charge0.05-Cplus-none,10.3,10.2
+p-0.5M-wall-0.8-charge0.05-S-none,9.0,8.9
+p-0.5M-wall-0.8-charge0.05-S-sl,29.4,29.1
+p-0.5M-wall-0.8-charge0.05-Cplus-slcw,26.9,26.7
+p-0.5M-wall-0.8-charge0.05-Cplus-none,6.0,5.9
+p-0.5M-wall-0.8-charge0.05-Cplus-sl,23.3,23.1
+p-0.5M-wall-0.8-charge0.05-S-slcw,40.9,40.5
+p-0.5M-wall-1-charge0.12-S-none,6.3,6.2
+p-0.5M-wall-1-charge0.12-Cplus-sl,57.1,56.7
+p-0.5M-wall-1-charge0.12-S-sl,69.3,68.8
+p-0.5M-wall-1-charge0.12-Cplus-none,4.0,3.9
+p-0.5M-wall-1-charge0.12-Cplus-slcw,79.4,78.7
+p-0.5M-wall-1-charge0.12-S-slcw,120.7,120.0
+k1-1M-level4-S-sl,395.6,309.0
+k1-1M-level4-S-slcw,444.1,358.0
+k1-0.1M-level4-S-sl,499.5,395.0
+k1-0.1M-level4-S-slcw,595.3,465.8
+k1-1M-level4-Cplus-slcw,391.4,301.0
+k1-0.1M-level4-Cplus-slcw,449.1,367.2
+k1-1M-level4-Cplus-sl,297.1,248.2
+k1-0.1M-level4-Cplus-sl,386.8,308.7
+k1-0.1M-level4-A-slcw,98.2,97.2
+k1-1M-level4-A-sl,70.9,70.2
+k1-0.1M-level4-A-sl,80.9,80.1
+k1-1M-level4-A-slcw,91.9,91.0
+k1-1M-level3-S-sl,94.1,93.4
+k1-0.1M-level3-S-slcw,144.9,143.9
+k1-1M-level3-S-slcw,109.8,108.9
+k1-0.1M-level3-S-sl,121.1,120.3
+k1-1M-level3-Cplus-slcw,84.9,84.4
+k1-1M-level3-Cplus-sl,72.3,72.0
+k1-0.1M-level3-Cplus-sl,87.9,87.2
+k1-0.1M-level3-Cplus-slcw,105.6,105.1
+k1-0.1M-level3-A-sl,21.1,20.9
+k1-1M-level3-A-slcw,22.1,21.9
+k1-0.1M-level3-A-slcw,27.2,26.9
+k1-1M-level3-A-sl,18.3,18.1
+k1-1M-working-S-slcw,66.2,65.8
+k1-1M-working-S-sl,53.7,53.2
+k1-0.1M-working-S-sl,76.1,75.7
+k1-0.1M-working-S-slcw,82.1,81.6
+k1-1M-working-Cplus-slcw,54.2,54.0
+k1-1M-working-Cplus-sl,44.5,44.2
+k1-0.1M-working-Cplus-slcw,61.0,60.4
+k1-0.1M-working-Cplus-sl,60.1,59.8
+k1-0.1M-working-A-sl,15.6,15.3
+k1-0.1M-working-A-slcw,21.5,21.3
+k1-1M-working-A-slcw,17.8,17.6
+k1-1M-working-A-sl,12.5,12.4
+k1-0.1M-working-S-none,35.6,35.5
+p-0.5M-wall-0.2-charge0.05-S-none,29.9,29.6
+k1-0.1M-working-Cplus-none,24.4,24.2
+p-0.5M-wall-0.2-charge0.05-Cplus-none,23.7,23.5
+k1-0.1M-working-A-none,17.0,16.9
+p-0.5M-wall-0.2-charge0.05-A-none,16.6,16.4
+k1-0.1M-working-S-slcw,138.7,138.0
+p-0.5M-wall-0.2-charge0.05-S-slcw,135.4,134.8
+k1-0.1M-working-Cplus-slcw,80.0,79.4
+p-0.5M-wall-0.2-charge0.05-Cplus-slcw,101.0,100.5
+k1-0.1M-working-A-slcw,35.4,35.2
+p-0.5M-wall-0.2-charge0.05-A-slcw,28.0,27.8
+p-0.5M-wall-1-charge0.12-A-sl,16.2,16.0
+"profile_step.py, its own solves included (from its log)",,540.0
+"the rest norm over the lumen, a first run from a scratch script (estimate)",,700.0
+rest_lumen.py,532.5,520.7

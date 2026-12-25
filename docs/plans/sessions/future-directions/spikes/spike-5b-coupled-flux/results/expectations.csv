@@ -1,0 +1,6 @@
+expectation,where,value,held
+C+'s salt flux at its reversal bias is more than 10 % below A's (share below),K3,0.219156,True
+S's reversal bias is 0.5 to 1.5 mV below A's (mV below),K3,0.801706,True
+"S and C+ under none abort at the pinned configuration, as A does",P 1 nm -0.12 C/m2 S,"GateViolationError: The concentration positivity gate fails: Cl- = -7.25171 at r = 1.99997 nm, z = -5.45906 nm.",True
+"S and C+ under none abort at the pinned configuration, as A does",P 1 nm -0.12 C/m2 C+,"GateViolationError: The concentration positivity gate fails: Cl- = -21.4831 at r = 1.99997 nm, z = -5.45906 nm.",True
+S under sl converges at the pinned configuration,P 1 nm -0.12 C/m2,converged,True

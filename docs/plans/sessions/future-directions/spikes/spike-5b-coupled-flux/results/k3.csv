@@ -1,0 +1,4 @@
+model,reversal_bias_mV,salt_flux_mol_s,salt_flux_shift_%,salt_flux_at_zero_bias_mol_s,salt_flux_at_zero_bias_shift_%,current_at_zero_bias_nA
+A,33.7078,-2.14445e-15,0,-1.9114e-15,0,-0.186778
+C+,32.8656,-1.67448e-15,-21.9156,-1.45181e-15,-24.0449,-0.178504
+S,32.9061,-2.14466e-15,0.00988865,-1.91826e-15,0.358995,-0.182416

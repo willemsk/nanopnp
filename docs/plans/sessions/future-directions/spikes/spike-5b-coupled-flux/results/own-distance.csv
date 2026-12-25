@@ -1,0 +1,3 @@
+wall_h_nm,current_exact_distance_A,current_program_field_A,current_shift_%,transport_number_shift,least_distance_exact_nm,least_distance_program_nm
+0.4,1.58272e-10,1.57159e-10,0.708309,0.00117471,1.0451e-05,1.23112e-06
+0.2,1.57948e-10,1.58949e-10,-0.629515,-0.00134831,5.30855e-06,5.28486e-06

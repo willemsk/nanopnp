@@ -1,0 +1,2 @@
+wall_h_nm,wall_charge_C_m2,none,none_at,none_error,slcw,slcw_iterations,serves
+1.0,-0.12,aborted,"-0.1 C/m2, 0 mV","GateViolationError: The concentration positivity gate fails: Cl- = -7.8562 at r = 1.99997 nm, z = -5.45906 nm.",ok,86,True

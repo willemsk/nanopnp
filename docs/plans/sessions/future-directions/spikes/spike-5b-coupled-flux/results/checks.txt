@@ -1,0 +1,11 @@
+Checks on the law, no solve
+  pass  the friction equations hold by substitution at the eight points: the assembled fluxes 8.41e-16, the coefficients 2.05e-15
+  pass  the assembled flux is -sum_j L_ij grad(mu~_j) on a manufactured state: median Na+ 2.04e-10, Cl- 4.39e-10
+  pass  the bulk returns v1's m_+ + m_- 3.33e-16, t_+ 2.22e-16 and D_s 2.22e-16
+Checks on solves: K1, 0.1 M, +50 mV from zero bias, the working mesh
+  pass  C+ under none, against Spike 5a's C: current_A 6.66e-16, transport_number 2.22e-16, eof_m3_s 4.44e-16
+  pass  S0 under none, against C+: current_A 2.22e-16, transport_number 2.22e-16, eof_m3_s 2.22e-16
+  pass  S0 under sl, against C+: current_A 1.78e-15, transport_number 0.00e+00, eof_m3_s 4.44e-16
+  pass  S0 under slcw, against C+: current_A 2.22e-16, transport_number 2.22e-16, eof_m3_s 2.22e-16
+  pass  S's L at 357023 integration points: asymmetry 3.62e-16, least eigenvalue 2.794e-03, least friction 5.518e-02; the friction equations hold to 2.02e-11
+All checks pass.

@@ -1,0 +1,13 @@
+where,mode,model,median_step_s,over_A,steps
+K1 0.1 M working,none,A,0.827468,1,13
+K1 0.1 M working,none,C+,1.40946,1.70334,13
+K1 0.1 M working,none,S,2.33889,2.82656,13
+K1 0.1 M working,slcw,A,1.56635,1,13
+K1 0.1 M working,slcw,C+,4.54678,2.90278,13
+K1 0.1 M working,slcw,S,8.71026,5.56086,13
+P 0.2 nm,none,A,0.391669,1,24
+P 0.2 nm,none,C+,0.761648,1.94462,24
+P 0.2 nm,none,S,0.810301,2.06884,24
+P 0.2 nm,slcw,A,0.753173,1,24
+P 0.2 nm,slcw,C+,3.33778,4.43162,24
+P 0.2 nm,slcw,S,4.32113,5.73723,24
