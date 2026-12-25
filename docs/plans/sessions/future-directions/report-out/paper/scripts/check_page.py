@@ -38,8 +38,8 @@ LOOK = """() => {
 }"""
 
 
-def look(page: Page, name: str, address: str, pictures: Path | None) -> None:
-    """Load the page at one width and report."""
+def look(page: Page, name: str, address: str, pictures: Path | None) -> int:
+    """Load the page at one width, report, and return the number of faults."""
     said: list[str] = []
     page.on("console", lambda m: said.append(f"console: {m.text}"))
     page.on("pageerror", lambda e: said.append(f"error: {e}"))
@@ -71,12 +71,15 @@ def look(page: Page, name: str, address: str, pictures: Path | None) -> None:
     for key, value in found.items():
         if value:
             sys.stdout.write(f"  {key}: {value}\n")
+    faults = len(dict.fromkeys(said)) + len(broken) + sum(1 for value in found.values() if value)
+    sys.stdout.write(f"  {faults or 'no'} faults\n")
     if pictures:
         # The bar over the text would hide a part of each figure.
         page.add_style_tag(content="nav { position: static !important; }")
         for each in page.locator("figure").all():
             label = each.get_attribute("id")
             each.screenshot(path=pictures / f"{name}-{label}.png")
+    return faults
 
 
 def main() -> None:
@@ -84,13 +87,16 @@ def main() -> None:
     pictures = Path(sys.argv[1]) if len(sys.argv) > 1 else None
     if pictures:
         pictures.mkdir(parents=True, exist_ok=True)
+    faults = 0
     with served(PAPER / "page") as address, sync_playwright() as tool:
         browser = tool.chromium.launch(executable_path="/opt/pw-browsers/chromium")
         for name, (width, height) in WIDTHS.items():
             page = browser.new_page(viewport={"width": width, "height": height})
-            look(page, name, address, pictures)
+            faults += look(page, name, address, pictures)
             page.close()
         browser.close()
+    if faults:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

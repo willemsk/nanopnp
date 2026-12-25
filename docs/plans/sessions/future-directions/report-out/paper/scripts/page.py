@@ -53,7 +53,8 @@ TEMPLATE = """<!DOCTYPE html>
 </head>
 <body>
 <a class="skip" href="#text">Skip to the text</a>
-<nav aria-label="Contents"><details open><summary>Contents</summary>{contents}</details></nav>
+<nav aria-label="Contents"><details open>
+<summary>Contents<span class="here"></span></summary>{contents}</details></nav>
 <main id="text">
 {body}
 </main>
@@ -202,9 +203,54 @@ def headings(body: str, build: Build) -> tuple[str, str]:
     parts = []
     for name, title, below in entries:
         inner = "".join(f'<li><a href="#{n}">{t}</a></li>' for n, t in below)
-        inner = f"<ul>{inner}</ul>" if inner else ""
+        plain = html.escape(re.sub(r"<[^>]+>", "", title), quote=True)
+        more = f'<button type="button" class="more" aria-label="Sections of {plain}"></button>'
+        inner = f"{more}<ul>{inner}</ul>" if inner else ""
         parts.append(f'<li><a href="#{name}">{title}</a>{inner}</li>')
     return body, f"<ul>{''.join(parts)}</ul>"
+
+
+APPENDICES = {
+    "A": "verdicts and codes",
+    "B": "algebra",
+    "C": "parameters",
+    "D": "independent check",
+}
+
+
+def shortcuts(body: str, build: Build) -> str:
+    """Put the ways to a chapter's sections and appendix parts under its heading, and back."""
+
+    def row(label: str, links: list[tuple[str, str]]) -> str:
+        made = "".join(f'<li><a href="#{name}">{words}</a></li>' for name, words in links)
+        return f"<div><span>{label}</span><ul>{made}</ul></div>" if links else ""
+
+    titles = dict(re.findall(r'<h2 id="spike-(\w+)">(.*?)</h2>', body))
+
+    def parts(spike: str) -> list[tuple[str, str]]:
+        found = [(f"appendix-{letter}.{spike}", words) for letter, words in APPENDICES.items()]
+        if spike == "2":
+            found.append(("appendix-D.2b", "independent check of 2b"))
+        return [(name, words) for name, words in found if name in build.targets]
+
+    def under_chapter(found: re.Match[str]) -> str:
+        spike = found[1]
+        sections = re.findall(rf'<h3 id="(spike-{spike}-[^"]+)">(.*?)</h3>', body)
+        rows = row("In this chapter", sections) + row("In the appendices", parts(spike))
+        return (
+            f'{found[0]}<div class="ways" role="navigation" aria-label="This chapter">{rows}</div>'
+        )
+
+    def under_part(found: re.Match[str]) -> str:
+        spike = "2" if found[2] == "2b" else found[2]
+        if f"spike-{spike}" not in build.targets:
+            return found[0]
+        others = [each for each in parts(spike) if each[0] != f"appendix-{found[1]}.{found[2]}"]
+        rows = row("Belongs to", [(f"spike-{spike}", titles[spike])]) + row("See also", others)
+        return f'{found[0]}<div class="ways" role="navigation" aria-label="This part">{rows}</div>'
+
+    made = re.sub(r'<h2 id="spike-(\w+)">.*?</h2>', under_chapter, body)
+    return re.sub(r'<h3 id="appendix-([A-E])\.(\w+)">.*?</h3>', under_part, made)
 
 
 def height(picture: Path) -> int:
@@ -304,11 +350,18 @@ def references(body: str, build: Build) -> str:
         "table": "Tables?",
         "eq": r"Eqs?\.|Equations?",
         "appendix": "Appendix|Appendices",
-        "spike": "chapters? on Spikes?",
+        "spike": "Spikes?",
     }
+
+    chapter = ""
 
     def link(kind: str, name: str, shown: str) -> str:
         target = f"{kind}-{name.strip('()')}"
+        if kind == "spike":
+            # Both studies of the 1D model share a chapter, and no chapter links to itself.
+            target = "spike-2" if name == "2b" else target
+            if target == chapter:
+                return shown
         if target not in build.targets:
             build.missing.append(shown.replace("&nbsp;", " "))
             return shown
@@ -334,6 +387,8 @@ def references(body: str, build: Build) -> str:
     out, skip = [], 0
     for piece in re.split(r"(<[^>]+>)", body):
         if piece.startswith("<"):
+            begun = re.match(r'<h2 id="([^"]+)"', piece)
+            chapter = begun[1] if begun else chapter
             # Nothing inside a link, a heading or a set equation becomes a link.
             if re.match(r"<(a|h[1-4]|strong|code)\b", piece) or 'class="katex"' in piece:
                 skip += 1 if 'class="katex"' not in piece else 0
@@ -375,6 +430,7 @@ def main() -> None:
     body, contents = headings(body, build)
     body = figures(body, build)
     body = references(body, build)
+    body = shortcuts(body, build)
     body = files(body, commit)
     body = re.sub(r"<p>(<strong>Status)", r'<p class="status">\1', body)
     body = set_equations(body, build)
@@ -401,7 +457,8 @@ def main() -> None:
     )
     for each in dict.fromkeys(build.missing):
         sys.stdout.write(f"  no target: {each}\n")
-    unused = {p.stem for p in (PAPER / "figures").iterdir()} - {Path(n).stem for n in build.used}
+    drawn = {p.stem for p in (PAPER / "figures").iterdir() if p.suffix != ".md"}
+    unused = drawn - {Path(n).stem for n in build.used}
     if unused:
         sys.stdout.write(f"  not in the text: {', '.join(sorted(unused))}\n")
 

@@ -14,7 +14,14 @@ nav ul { margin: 0; padding: 0; list-style: none; }
 nav a { display: block; padding: 0.4rem 0.7rem; border-radius: 6px; color: var(--ink); text-decoration: none; }
 nav > details > ul > li > a { font-weight: 600; }
 nav ul ul { display: none; }
-nav li.open > ul { display: block; margin-bottom: 0.5rem; }
+nav li { position: relative; }
+nav > details > ul > li > a { padding-right: 2.2rem; }
+nav li.open > ul, nav li.shown > ul { display: block; margin-bottom: 0.5rem; }
+nav .more { position: absolute; top: 0.1rem; right: 0; width: 2rem; height: 1.8rem; padding: 0; border: 0; background: none; color: var(--muted); }
+nav .more::before { content: "+"; font-size: 1.1rem; }
+nav li.open > .more { visibility: hidden; }
+nav li.shown > .more::before { content: "−"; }
+nav .here { margin-left: 0.6rem; font-weight: 400; color: var(--muted); }
 nav ul ul a { padding-left: 1.5rem; color: var(--muted); }
 nav a:hover { background: var(--panel); }
 nav a[aria-current] { background: var(--sel); color: var(--ink); }
@@ -29,6 +36,11 @@ p { margin: 0 0 1.05rem; text-wrap: pretty; }
 ul, ol { margin: 0 0 1.4rem; padding-left: 1.5rem; }
 li { margin-bottom: 0.5rem; }
 blockquote { margin: 0 0 1.4rem; padding-left: 1.1rem; border-left: 2px solid var(--edge); }
+.ways { max-width: 46rem; margin: 0 0 1.8rem; font-size: 0.93rem; line-height: 1.5; }
+.ways > div { display: flex; gap: 0.8rem; margin-bottom: 0.3rem; }
+.ways span { flex: none; width: 8.6rem; color: var(--muted); }
+.ways ul { display: flex; flex-wrap: wrap; gap: 0.1rem 1.1rem; margin: 0; padding: 0; list-style: none; }
+.ways li { margin: 0; }
 .status { color: var(--muted); font-size: 0.94rem; }
 
 /* Equations: the number keeps its place, and a long equation scrolls beside it. */
@@ -39,7 +51,7 @@ blockquote { margin: 0 0 1.4rem; padding-left: 1.1rem; border-left: 2px solid va
 .katex { font-size: 1.1em; }
 .math { white-space: nowrap; }
 .math .katex { white-space: normal; }
-:target { scroll-margin-top: 1.5rem; }
+
 .equation:target, .figure:target figcaption, .table:target figcaption { background: var(--sel); box-shadow: 0 0 0 0.45rem var(--sel); }
 
 .figure, .table { margin: 2.4rem 0 2.6rem; }
@@ -66,10 +78,9 @@ figcaption { max-width: 48rem; margin-top: 0.9rem; font-size: 0.95rem; line-heig
   html { scroll-padding-top: 4rem; }
   body { display: block; }
   nav { z-index: 5; height: auto; max-height: 100vh; padding: 0; border-bottom: 1px solid var(--line); }
-  nav summary { display: block; padding: 0.8rem 1.25rem; font-weight: 600; cursor: pointer; }
+  nav summary { display: block; padding: 0.8rem 1.25rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; cursor: pointer; }
   nav > details > ul { padding: 0 0.7rem 1rem; }
   main { margin: 0 auto; padding: 2rem 1.25rem 4rem; }
-  :target { scroll-margin-top: 4rem; }
 }
 @media (max-width: 47rem) {
   body { font-size: 1rem; }
@@ -79,9 +90,13 @@ figcaption { max-width: 48rem; margin-top: 0.9rem; font-size: 0.95rem; line-heig
   .figure:not([data-figure]) .drawing { width: 46rem; }
   .katex { font-size: 1.04em; }
   .equation { gap: 0.5rem; }
+  .ways > div { display: block; margin-bottom: 0.6rem; }
+  .ways li { padding: 0.15rem 0; }
+  nav a { padding-top: 0.55rem; padding-bottom: 0.55rem; }
+  nav .more { width: 2.6rem; height: 2.4rem; }
 }
 @media print {
   body { display: block; }
-  nav, .controls, .alternative { display: none; }
+  nav, .controls, .alternative, .ways { display: none; }
   .figure, .table { break-inside: avoid; }
 }

@@ -14,6 +14,14 @@ nav.addEventListener("click", (event) => {
   if (narrow.matches && event.target.closest("a")) menu.open = false;
 });
 
+for (const button of nav.querySelectorAll(".more")) {
+  button.setAttribute("aria-expanded", "false");
+  button.addEventListener("click", () => {
+    button.setAttribute("aria-expanded", String(button.parentElement.classList.toggle("shown")));
+  });
+}
+const here = nav.querySelector(".here");
+
 const links = new Map([...nav.querySelectorAll("a")].map((link) => [decodeURIComponent(link.hash.slice(1)), link]));
 const heads = [...links.keys()].map((id) => document.getElementById(id));
 const mark = () => {
@@ -25,7 +33,11 @@ const mark = () => {
   current.setAttribute("aria-current", "true");
   for (const open of nav.querySelectorAll("li.open")) open.classList.remove("open");
   for (let item = current.closest("li"); item; item = item.parentElement.closest("li")) item.classList.add("open");
-  if (!narrow.matches) nav.scrollTo({ top: current.offsetTop - nav.clientHeight / 2 });
+  here.textContent = current.closest("nav > details > ul > li").firstElementChild.textContent;
+  if (!narrow.matches) {
+    const place = current.getBoundingClientRect().top - nav.getBoundingClientRect().top;
+    nav.scrollTo({ top: nav.scrollTop + place - nav.clientHeight / 2 });
+  }
 };
 let due = false;
 addEventListener("scroll", () => {

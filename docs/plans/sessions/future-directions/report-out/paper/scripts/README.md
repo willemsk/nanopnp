@@ -21,9 +21,12 @@ draw screening_figures.py   # 2-a, 2-b
 draw sphere_figures.py      # 3-a, 3-b
 draw consistent_figures.py  # 5a-a, 5a-b, 5b-a, 5b-b, 5c-a
 draw data_figures.py        # the 21 figures and animations of the present report
-uv run --frozen python page.py --ref origin/claude/report-paper   # page/index.html
-uv run --frozen python check_page.py                              # what is wrong with the page
+./rebuild.sh                # page/index.html from the writer's latest text, and its check
 ```
+
+`rebuild.sh` is the one command after a change of `report.md`. It fetches `claude/report-paper`, or the
+branch it is given, runs `page.py` and `check_page.py`, and stops with an error where the page has a
+fault. It takes about a minute.
 
 - A script takes the names of single figures as arguments.
 - `page.py` without `--ref` reads `report.md` of the working tree. It names each mention that has no
@@ -83,6 +86,8 @@ The models take teal, grey, magenta and ochre, and the ranks a teal scale. No dr
 
 `page/` stands on its own: the page, its modules, tables and pictures, Inter and JetBrains Mono, and
 the style sheet and fonts of KaTeX 0.19.1. Each vendored part has its licence beside it. The
-equations are set when the page is built, by the copy of KaTeX in `vendor/katex/`. A browser without
+equations are set when the page is built, by the copy of KaTeX in `vendor/katex/`. Under each
+chapter's heading stand links to its sections and to its parts of the appendices, and under each of
+those parts a link back. A browser without
 scripts still shows every equation and a still image of every figure. On a phone a wide figure, table
 or equation scrolls inside its own frame.
