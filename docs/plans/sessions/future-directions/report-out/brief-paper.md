@@ -170,8 +170,9 @@ stand in appendix C.
   qualification may be reworded or moved to an appendix, and may not disappear.
 - A new number, parameter or equation comes from the same sources, at the commits that the present
   report lists under *Where everything is*: for Spike 4 its report at `9d404b2` and its check at
-  `5c3efe9`, which replace those of ruling 15. It may also come from `src/`, `data/`, `SPECIFICATION.md` and `knowledge/` at
-  this branch. For Spike 4 the scripts under `runtime/` and `scripts/` are a source too.
+  `5c3efe9`, which replace those of ruling 15. It may also come from `src/`, `data/`,
+  `SPECIFICATION.md` and `knowledge/` at this branch. For Spike 4 the scripts under `runtime/` and
+  `scripts/` are a source too.
 - The new `sources.md` lists what the old one does not hold, and refers to the old one for the rest.
 - Literature is cited where the records cite it. A reference that the writer adds is verified to
   exist, by its DOI, before it goes in.
@@ -210,11 +211,12 @@ The writer may ask for more where a chapter needs one, and may merge two.
   `runtime/md.py`: waters (O, H, H, M), Na⁺, Cl⁻, then the wall's sites. Positions are wrapped into
   the box by whole molecules. The wall's box and its charged sites come from the class `Wall` and
   the function `slab()` of the same script. Model O's charges and Lennard-Jones terms are read from
-  `amber14/opc.xml` of the OpenMM release that the spike used, 8.6.1, and cited as such. No new molecular dynamics is run, and no Google service or credential
-  is used.
+  `amber14/opc.xml` of the OpenMM release that the spike used, 8.6.1, and cited as such. No new
+  molecular dynamics is run, and no Google service or credential is used.
 - **Continuum.** A mesh is made, and a field may be solved anew, with the spike's own scripts, case
   and settings in a worktree of the spike's commit, because `src/` on this branch has changed since
-  and refuses some of them. A field's caption says that it is an illustration solved for the report. All of these together take at most 6 core-hours.
+  and refuses some of them. A field's caption says that it is an illustration solved for the report.
+  All of these together take at most 6 core-hours.
 - **Drawing.** Figures share one style: legible at the page's width, in colours that a colour-blind
   reader can tell apart, with a scale bar or axes in nm, and Na⁺ and Cl⁻ in the same two colours
   throughout. A figure that is a schematic says so.
