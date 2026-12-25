@@ -306,7 +306,8 @@ blocks advancement when a required value is missing or out of range, stating the
 
 The server reads from the project which steps are done, each step's control and why *Next* waits, so a reload opens the
 route at the first step not done; the page holds only the step its card shows, which only the user moves. The dimming
-takes no pointer, so every other control stays usable, and *Show it* leads back to the step's screen and gives its
+takes no pointer, so every other control stays usable, and is faint enough that the page's text keeps a contrast of
+4.5:1 and its controls' edges 3:1. *Show it* leads back to the step's screen and gives its
 control the focus. The card stands beside the control, under 768 px of width at the window's foot or head, and never
 over it; where a field has no room beside the card, its box alone is lit. While a step's screen is still being drawn,
 the card stays unseen and takes no press, so that it never moves from under the pointer. After 1 s without its control

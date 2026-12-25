@@ -561,7 +561,12 @@
         {
           "wait": 800
         },
-        "[data-region=\"properties\"] button:has-text(\"New molecular model\")",
+        {
+          "focus": "[data-region=\"properties\"] button:has-text(\"New molecular model\")"
+        },
+        {
+          "press": "Enter"
+        },
         {
           "wait": 300
         },

@@ -986,6 +986,11 @@ const FRAME_CHECKS = {
   "row-menu": (s) => /sample keyed/i.test(s.menu || ""),
   "row-menu-run": (s) => s.menu === null && s.views.includes("gallery:samples"),
   "bottom-tab": (s) => frameOf(s).bottom_folded === false && frameOf(s).bottom_tab === "gallery:samples",
+  // The guided route's card (WP8.17): opened, stepped back from Run to Bias, its control reached, and left by Escape.
+  "route-open": (s) => s.dialog === "Start the run",
+  "route-back": (s) => s.dialog === "Set the bias",
+  "route-show": (s) => s.field === "boundary_conditions.bias_V",
+  "route-leave": (s) => s.dialog === null,
 };
 
 // Run inside the page: the element that has the focus, by its region and its name or first words.

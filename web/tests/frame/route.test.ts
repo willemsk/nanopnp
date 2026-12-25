@@ -319,3 +319,38 @@ test("test_ver126_l_the_help_menu_opens_the_route_and_a_reload_keeps_it", async 
   expect(kept()).toBeNull();
   onTestFinished(() => page.execute("app:route").then(() => pressed("[data-route-leave]")));
 });
+
+test("test_ver126_l_the_dimmed_page_keeps_the_contrast_of_its_text_and_its_controls_edges", async () => {
+  // The page stays in use under the dimming, which the kit's own check does not see: it reads each colour as set.
+  standing("bias");
+  await opened();
+  const [red, green, blue, alpha] = (getComputedStyle(first(RING)).boxShadow.match(/[\d.]+/g) ?? []).map(Number);
+  expect([red, green, blue]).toEqual([0, 0, 0]);
+  expect(alpha).toBeGreaterThan(0);
+  const root = document.documentElement;
+  const before = root.dataset.theme;
+  onTestFinished(() => {
+    if (before === undefined) delete root.dataset.theme;
+    else root.dataset.theme = before;
+  });
+  const dimmed = (token: string): number => {
+    const hex = getComputedStyle(root).getPropertyValue(`--${token}`).trim();
+    const [r, g, b] = [1, 3, 5].map((at) => {
+      const share = (Number.parseInt(hex.slice(at, at + 2), 16) / 255) * (1 - alpha);
+      return share <= 0.04045 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const ratio = (one: string, other: string): number => {
+    const [low, high] = [dimmed(one), dimmed(other)].sort((a, b) => a - b);
+    return (high + 0.05) / (low + 0.05);
+  };
+  for (const theme of ["light", "dark"]) {
+    root.dataset.theme = theme;
+    for (const ground of ["panel", "bg", "sel"])
+      for (const text of ["ink", "muted", "accent", "ok", "warn", "err", "info", "changed"])
+        expect(ratio(text, ground), `${text} on ${ground}, ${theme}`).toBeGreaterThanOrEqual(4.5);
+    expect(ratio("accent-ink", "accent"), theme).toBeGreaterThanOrEqual(4.5);
+    for (const ground of ["panel", "bg"]) expect(ratio("control-edge", ground), theme).toBeGreaterThanOrEqual(3);
+  }
+});

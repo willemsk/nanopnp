@@ -420,6 +420,23 @@ test("test_ver126_n_delete_on_a_study_says_its_runs_and_sends_nothing_before_the
   expect(page.errors).toEqual([]);
 });
 
+test("test_ver126_n_a_study_deleted_with_the_last_view_leaves_the_project_map_in_its_place", async () => {
+  // Study was left with a blank view area, in a project whose other studies stand in the tree.
+  const { name } = treeOf(page).studies[0];
+  await pressed(`${TREE} [data-item='study/${name}'] .np-StudyName`);
+  await eventually(() => all("[data-view-id]").some((view) => view.dataset.viewId?.includes(name))).toBe(true);
+  if (all(MAP).length > 0) {
+    await page.execute("study:project-map");
+    await page.execute("workspace:close-view");
+  }
+  await eventually(() => all(MAP).length).toBe(0);
+  await deleting(0, 0);
+  await button("Delete", "[role='alertdialog']");
+  await found(MAP);
+  await eventually(() => all("[data-view-id]").map((view) => view.dataset.viewId)).toEqual(["study:map"]);
+  expect(page.errors).toEqual([]);
+});
+
 test("test_ver126_n_delete_on_a_study_whose_sweep_left_no_run_says_that_its_record_stays", async () => {
   // It read as a study that leaves nothing, though its name stays taken until the clean-up.
   await deleting(1, 0, 1);
