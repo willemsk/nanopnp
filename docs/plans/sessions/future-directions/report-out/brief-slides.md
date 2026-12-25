@@ -87,7 +87,7 @@ report's figures.
 | Spike 3 | 5 | The problem: one solve for each position (3-a). The idea: read the force from the empty pore, with the equation (3-b). The force holds for small spheres (S3-1 or I3-1). The current does not, because of the ion cloud (S3-2). Conclusion |
 | Spike 4 | 7 | The problem: properties that nobody has measured (D4-01). The simulated system (4-b turning, 4-a). From a trajectory to a property, with the equation (4-e). Neither force field is calibrated (S4-1). What it costs (S4-2). A wall of whole charges gathers more ions (4-c, S4-3). Conclusion |
 | Spike 5a | 6 | The problem: at zero bias the ions are not in equilibrium (D5a-01). The idea: one free energy, with the equation (D5a-02). The potentials become uniform (S5a-2). A small flow remains at the sharp rims (5a-b, I5a-1). What changes under a bias (D5a-05). Conclusion |
-| Spike 5b | 5 | The problem and the idea: ions drag each other, with the equation (5b-b). The salt flux returns (D5b-04). On a coarse mesh stabilisation rescues the solve (A5b-1, 5b-a). What a step costs (S5b-1 is not needed; I5b-1). Conclusion |
+| Spike 5b | 5 | The problem and the idea: ions drag each other, with the equation (5b-b). The salt flux returns (D5b-04). On a coarse mesh stabilisation rescues the solve (A5b-1, 5b-a). What a step costs (I5b-1). Conclusion |
 | Spike 5c | 4 | What further ions and the consistent model cost (S5c-1). The idea: two equations for a buffer, with the equation (5c-a). In this pore the buffer has no time to react (A5c-1). Conclusion, with the one criterion that failed and the author's ruling |
 | Closing | 3 | The conclusions together (Table S.1, in one short line for each item). The eleven open decisions, grouped by who decides. What remains untested |
 
