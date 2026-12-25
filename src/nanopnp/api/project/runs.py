@@ -316,9 +316,10 @@ class ProjectRuns:
         runs = {run: None for run in self.of(name, read=read) if _solved_study(run) == name}
         base = self._folder.root / RUNS_FOLDER
         for sweep in sweeps:
-            for run in self._named_by(sweep, read):
+            for named in self._named_by(sweep, read):
                 # A run outside runs/ is no run of the project's, whatever names it.
-                own = run.parent.parent == base and _solved_study(run) in (name, None)
+                run = base / named.parent.name / named.name
+                own = run.resolve() == named.resolve() and _solved_study(run) in (name, None)
                 if own and read(run) is not None:
                     runs[run] = None
         return DeletedStudy(name, tuple(sorted(runs)), sweeps)
@@ -350,6 +351,23 @@ class ProjectRuns:
                 "the Edit menu, remove its runs in Settings, or choose another name."
             )
 
+    def removable(self) -> tuple[Path, ...]:
+        """Return the runs that :meth:`remove_deleted` removes, which no sweep that stays names."""
+        gone = self.deleted()
+        named = self._staying(gone)
+        return tuple(run for each in gone for run in each.runs if run.resolve() not in named)
+
+    def _staying(self, gone: Iterable[DeletedStudy]) -> frozenset[Path]:
+        # Each run that a sweep of none of these studies names, by its place on the disk.
+        base = self._folder.root / SWEEPS_FOLDER
+        removed = {sweep for each in gone for sweep in each.sweeps}
+        stay = [
+            sweep
+            for sweep in (base.iterdir() if base.is_dir() else ())
+            if sweep not in removed and (sweep / PLAN_FILENAME).is_file()
+        ]
+        return frozenset(run.resolve() for sweep in stay for run in self._named_by(sweep))
+
     def remove_deleted(self) -> tuple[str, ...]:
         """Remove the runs and sweeps of each deleted study; return the names that are done with.
 
@@ -361,13 +379,7 @@ class ProjectRuns:
         base = root / SWEEPS_FOLDER
         for left in (*base.glob(f".*{_REMOVED}"), *root.glob(f"{RUNS_FOLDER}/*/.*{_REMOVED}")):
             shutil.rmtree(left, ignore_errors=True)  # an earlier removal that stopped partway
-        removed = {sweep for each in gone for sweep in each.sweeps}
-        stay = [
-            sweep
-            for sweep in (base.iterdir() if base.is_dir() else ())
-            if sweep not in removed and (sweep / PLAN_FILENAME).is_file()
-        ]
-        named = {run.resolve() for sweep in stay for run in self._named_by(sweep)}
+        named = self._staying(gone)
         for each in gone:
             for run in each.runs:
                 if run.resolve() not in named:
@@ -390,7 +402,7 @@ class ProjectRuns:
         for member in sorted((sweep / MEMBERS_DIRNAME).glob("*.json")):
             directory = _json_object(member).get("directory")
             if isinstance(directory, str):
-                yield Path(os.path.normpath(self.member(sweep, directory, read=read)))
+                yield self.member(sweep, directory, read=read)
 
     def sweep_points(
         self, sweep: str | Path, *, read: _ReadRecord = held_record

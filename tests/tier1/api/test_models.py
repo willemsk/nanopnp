@@ -654,6 +654,20 @@ def test_ver126_b_an_unset_correction_is_marked_as_none_where_the_equations_read
         assert each not in held, "a value that the equations do not read is never written"
 
 
+def test_ver126_b_a_reset_repairs_a_physics_model_that_is_refused(tmp_path: Path) -> None:
+    # Read whole before the reset, a refused file refused the one write that repairs it.
+    project = Project.create(tmp_path / "project")
+    path, salt = project.models.new("physics", "salt"), "electrolyte.concentration_M"
+    body = yaml.safe_load(path.read_text(encoding="utf-8"))
+    body["electrolyte"]["concentration_M"] = "2*c"
+    path.write_text(yaml.safe_dump(body), encoding="utf-8")
+    with pytest.raises(CaseValidationError, match="an expression belongs to the study"):
+        read_model_file("physics", path)
+    project.reset("physics", "salt", salt)
+    assert salt not in _held(project, "salt")
+    assert read_model_file("physics", path).name == "salt"
+
+
 @pytest.mark.parametrize("source", ["validated", "none", "unset"])
 def test_ver126_b_a_reset_gives_a_correction_its_validated_value_and_writes_no_source(
     tmp_path: Path, source: str

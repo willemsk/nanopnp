@@ -25,7 +25,7 @@ from nanopnp.core.errors import NanopnpError
 from nanopnp.core.paths import without_root
 from nanopnp.core.plugins import PluginKind, plugin_kinds
 from nanopnp.io.case_paths import input_paths
-from nanopnp.io.defaults import Change, mapping_changes
+from nanopnp.io.defaults import VALIDATED_CORRECTIONS, Change, mapping_changes
 from nanopnp.io.defaults import changes as case_changes
 from nanopnp.io.models import MODEL_KINDS, leaves, owner_of, read_model_file
 from nanopnp.io.project import (
@@ -142,8 +142,13 @@ def reset(
         location = folder.path(target_kind, target)
         body = _body(location)
         forked = _linked(body)
-        if target_kind == "physics" and (kind == "study" or not forked):
-            read = read_corrections(read_model_file("physics", location, rebase=False).body)
+        correction = target_kind == "physics" and path in VALIDATED_CORRECTIONS
+        if correction and (kind == "study" or not forked):
+            # A fork's equations may be its source's. Any other file is read as it is, so that a
+            # reset still repairs one that is refused.
+            read = read_corrections(
+                read_model_file("physics", location, rebase=False).body if forked else body
+            )
             if path in read:
                 ProjectModels(folder).set_values("physics", target, {path: read[path]})
                 return

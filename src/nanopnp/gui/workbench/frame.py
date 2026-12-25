@@ -45,7 +45,13 @@ from nanopnp.gui.web.study import QueuePlaces, StudyModel, named_model, text_of
 from nanopnp.gui.web.tree import MarksView, TreeView, marks, named_models, project_tree
 from nanopnp.gui.workbench.events import Events
 from nanopnp.gui.workbench.follow import TOPICS_OF
-from nanopnp.gui.workbench.held import disown_runs, forget_retry, move_model, refuse_busy
+from nanopnp.gui.workbench.held import (
+    disown_runs,
+    forget_retry,
+    making,
+    move_model,
+    refuse_busy,
+)
 from nanopnp.gui.workbench.history import TOPIC as HISTORY
 from nanopnp.gui.workbench.history import Step, value_changed
 from nanopnp.gui.workbench.interface import Context, Look
@@ -341,7 +347,7 @@ class StoreView(BaseModel):
 
     Each size is in bytes and as the reader reads it; ``unused`` is what removing the unused
     results frees. ``deleted`` counts the deleted studies whose runs are kept, ``deleted_runs``
-    those runs, and ``deleted_size`` is what removing them frees.
+    the runs that removing them takes, and ``deleted_size`` is what that frees.
     """
 
     entries: int
@@ -833,7 +839,7 @@ class FrameSide:
             kept=size_text(usage.kept_bytes),
             unused=size_text(usage.total_bytes - usage.kept_bytes),
             deleted=len(gone),
-            deleted_runs=sum(len(each.runs) for each in gone),
+            deleted_runs=len(current.runs.removable()),
             deleted_size=size_text(current.storage.deleted_bytes(self.opened.bench.held)),
         ).model_dump(mode="json")
 
@@ -1005,7 +1011,8 @@ class FrameSide:
     ) -> object:
         """Import a case file into the project as a study; with ``link`` its inputs are linked."""
         current = _project(context, root)
-        name = current.import_case(Case.load(Path(path)), link=link)
+        with making(self.opened, current):
+            name = current.import_case(Case.load(Path(path)), link=link)
         self._study_new(current.root, name)
         self.opened.bench.queue.say(f"imported {Path(path).name} as study {name}")
         for topic in (*_PROJECT_TOPICS, "frame:log"):
@@ -1046,11 +1053,12 @@ class FrameSide:
         """Delete a study and its sweep's setup, refused while a run of it waits or runs.
 
         Its runs stay, listed as a deleted study's, until ``clear-deleted`` removes them. With
-        ``check``, nothing is deleted. Either way it answers how many ``runs`` stay.
+        ``check``, nothing is deleted. Either way it answers how many ``runs`` and ``sweeps`` stay.
         """
         current = _project(context, root)
         refuse_busy(self.opened.bench.queue, f"study/{study}", "delete")
-        kept = {"runs": len(current.studies.delete(study, check=check).runs)}
+        gone = current.studies.delete(study, check=check)
+        kept = {"runs": len(gone.runs), "sweeps": len(gone.sweeps)}
         if check:
             return kept
         move_model(self.opened, current.root, "study", study, None)
@@ -1372,13 +1380,19 @@ class FrameSide:
         except (StoreError, OSError) as error:
             raise InvalidValueError(str(error)) from None
         self.opened.cleaned += 1
-        runs = sum(len(each.runs) for each in gone)
+        runs = sum(not run.exists() for each in gone for run in each.runs)
+        left = {each.name for each in current.runs.deleted()}
+        for each in gone:
+            # The queue's entries of the runs that went, which an undone deletion would list again.
+            if each.name not in left:
+                disown_runs(self.opened.queues_for(current.root), each.name)
         line = (
             f"removed {runs} run{'' if runs == 1 else 's'} of deleted studies and "
             f"{len(removed)} stored results"
         )
         self.opened.bench.queue.say(line)
         context.changed("frame:log")
+        context.changed("frame:queue")
         _files_changed(context, "project", "run", "store")
         return line
 

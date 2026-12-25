@@ -832,15 +832,17 @@ export function deleteModel(item: string): Promise<void> {
  * stay on the disk until the settings' clean-up removes them, and the question says how many (WB-153).
  */
 export function deleteStudy(study: string): Promise<void> {
-  return deleting<{ runs: number }>("delete-study", { study }, `study/${study}`, ({ runs }) => ({
+  return deleting<{ runs: number; sweeps: number }>("delete-study", { study }, `study/${study}`, (kept) => ({
     title: `Delete the study ${study}?`,
-    text: `Its file and its sweep's setup are removed. ${KEPT_RUNS(runs)}`,
+    text: `Its file and its sweep's setup are removed. ${keptWords(kept)}`,
   }));
 }
 
-const KEPT_RUNS = (runs: number): string => {
-  if (runs === 0) return "It has no runs.";
+const keptWords = ({ runs, sweeps }: { runs: number; sweeps: number }): string => {
   const where = "in Settings › Runs and storage.";
+  // A sweep whose points were all refused has a record and no run, and still holds the study's name.
+  if (runs === 0 && sweeps > 0) return `It has no runs. Its sweep's record stays until you remove it ${where}`;
+  if (runs === 0) return "It has no runs.";
   return runs === 1
     ? `Its run stays until you remove it ${where}`
     : `Its ${runs} runs stay until you remove them ${where}`;

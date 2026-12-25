@@ -271,7 +271,7 @@ const CLEANS: Record<Clean, { title: string; text: (usage: StoreView) => string;
     text: (usage) =>
       usage.deleted === 0
         ? "No deleted study has runs left, so there is nothing to remove."
-        : `Removes ${counted(usage.deleted_runs, "run", "runs")} of ${counted(usage.deleted, "deleted study", "deleted studies")} and frees about ${usage.deleted_size}. This cannot be undone.`,
+        : `Removes ${usage.deleted_runs === 0 ? "what is left" : counted(usage.deleted_runs, "run", "runs")} of ${counted(usage.deleted, "deleted study", "deleted studies")} and frees about ${usage.deleted_size}. This cannot be undone.`,
     write: "clear-deleted",
     values: {},
   },
@@ -284,7 +284,7 @@ const CLEANS: Record<Clean, { title: string; text: (usage: StoreView) => string;
 };
 
 /**
- * *The store*, at the end of *Runs*: its size and the part the project keeps, read as the settings open and again on
+ * *The store*, at the end of *Runs and storage*: its size and the part the project keeps, read as the settings open and again on
  * `frame:store` alone, and the three clean-ups, each asked first whatever the confirmations setting says.
  */
 function StoreBlock() {

@@ -36,7 +36,7 @@ import { deleteModel, oneOf, showItem, shownTool, showTool, useSuites } from "./
 import { Icon } from "./icons";
 import { PaneHead } from "./PaneHead";
 import { CHARGE_MAP, inNoStudy, OVERVIEW } from "./places";
-import { firstTool, StateMark, type States, useToolStates } from "./RowStates";
+import { copied, firstTool, StateMark, type States, useToolStates } from "./RowStates";
 import { SuiteTree } from "./SuiteTree";
 import { type Item, type NamedModel, Stale, type StudyRow, store, useFrame } from "./store";
 
@@ -112,11 +112,16 @@ const changing = (study: string, kind: string): Entry => ({
   run: () => run("library:choose", { study, kind }),
 });
 
-const forking = (study: string, kind: string): Entry => ({
+const forking = (study: string, kind: string, source: string): Entry => ({
   id: "fork",
   label: "Fork for this study",
   run: () =>
-    asked(store.write<{ select: string }>("fork-for-study", { study, kind }).then((made) => show(made.select))),
+    asked(
+      store.write<{ select: string }>("fork-for-study", { study, kind }).then((made) => {
+        copied(made.select, source);
+        show(made.select);
+      }),
+    ),
 });
 
 /** Show an item at the tool last shown for it in this tab, else at its first row not held; a study at its Overview. */
@@ -450,7 +455,7 @@ export function Rail({ head = true, hidden = false }: { head?: boolean; hidden?:
     if (!kept(model.item)) return null;
     const own = [changing(study, kind)];
     if (model.item !== null) {
-      own.push(forking(study, kind), inLibrary(model.item));
+      own.push(forking(study, kind, model.item), inLibrary(model.item));
       return itemRow(model.item, [...own, ...commandsOf(kind, model.item)], model);
     }
     const id = `outside:${kind}`;

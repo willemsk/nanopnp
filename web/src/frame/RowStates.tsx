@@ -41,6 +41,12 @@ export function firstTool(item: string, tools: Tool[]): Tool | undefined {
   return tools.find((tool) => shownStates[item]?.[tool.id]?.held !== true) ?? tools[0];
 }
 
+/** Take a copy's states for its source's until the tree reads its own: a copy holds what its source does. */
+export function copied(item: string, source: string): void {
+  const states = shownStates[source];
+  if (states !== undefined) shownStates = { ...shownStates, [item]: states };
+}
+
 /** A plugin's read of its tools' states, `<owner>\n<read>`, with the topics of its tools. */
 type Read = [string, string[]];
 

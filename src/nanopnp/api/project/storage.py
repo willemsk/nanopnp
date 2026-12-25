@@ -121,8 +121,9 @@ class ProjectStorage:
 
     def deleted_bytes(self, holding: frozenset[str] = frozenset()) -> int:
         """Return what :meth:`clear_deleted` would free: the folders, and the results they keep."""
-        found = ProjectRuns(self._folder).deleted()
-        folders = frozenset(path for each in found for path in (*each.runs, *each.sweeps))
+        runs = ProjectRuns(self._folder)
+        sweeps = (sweep for each in runs.deleted() for sweep in each.sweeps)
+        folders = frozenset((*runs.removable(), *sweeps))
         if not folders:
             return 0
         alone = self._kept(holding) - self._kept(holding, folders)

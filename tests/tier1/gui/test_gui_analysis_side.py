@@ -2207,9 +2207,10 @@ def test_ver126_g_the_tree_lists_a_deleted_studys_runs_under_it(
         return dict(found)
 
     before = of(data(), f"Study {study}")
-    counted = len(copy.project.runs.kept_of(study).runs)
+    kept = copy.project.runs.kept_of(study)
+    counted = len(kept.runs)
     answer = frame.delete_study(copy.context(), study, copy.root)
-    assert answer == {"runs": counted} and counted > 1
+    assert answer == {"runs": counted, "sweeps": len(kept.sweeps)} and counted > 1
     after = of(data(), f"Study {study}, deleted")
     assert [node["label"] for node in after["nodes"]] == [n["label"] for n in before["nodes"]]
     # An entry that names one of the runs reads it still, and is no problem.
@@ -2231,7 +2232,9 @@ def test_ver126_g_the_tree_lists_a_deleted_studys_runs_under_it(
     context = copy.context()
     said = frame.clear_deleted(context, copy.root)
     assert isinstance(said, str) and said.startswith(f"removed {counted} runs of deleted studies")
-    assert set(TOPICS_OF["run"]) | {"frame:store", "frame:log"} <= set(context.topics)
+    assert set(TOPICS_OF["run"]) | {"frame:store", "frame:log", "frame:queue"} <= set(
+        context.topics
+    )
     assert not [node for node in data() if node["label"].endswith("deleted")]
     usage = frame.store(copy.context())
     assert isinstance(usage, dict)
