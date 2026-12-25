@@ -439,6 +439,12 @@ drawings. The console keeps its count of lines, because a page takes only the li
 `meso.md`, `study.md`, `analysis.md` and `python.md` (Python beside the workbench, the console). Each present heading of
 `docs/guide/workbench.md` that moves stays there with its anchor, one sentence and a link.
 
+> **Outcome — the pictures (item 18).** They were shot from plain servers, light at 1440 × 900, since the kit's servers
+> show the gallery's own suite. Molecular's, Meso's, Continuum's and Physics' come from `pore.py`'s project of ClyA with
+> the shipped ePNP-NS preset and one study, so the README's mesh is ClyA's and keeps its caption; Study's and Analysis's
+> from `solved.py`, the Library's from the state `shared`, and the route's from an empty project and the example pore.
+> `docs/getting-started.md` names the route as the browser's way to a first run.
+
 ### Work items
 
 Part 1.
@@ -504,11 +510,11 @@ Part 3. Item 22 is the author's addition (RUL-8.17-7), so it is built first.
 - [x] 22. `gui/workbench/{held,opened,frame,follow,outdated,console,notebooks}.py`, `gui/web/{builds,continuum,meso,
   molecular,physics}.py`, the seven suites, §5.3.5 (D9; RUL-8.17-7); done when VER-126 (p) in
   `tests/tier1/gui/test_gui_frame_side.py` and `test_gui_library_side.py` passes. **Executor:** main
-- [ ] 17. `docs/guide/workbench.md`, `docs/guide/workbench/` but the route's page, `mkdocs.yml`, `docs/guide/index.md`
+- [x] 17. `docs/guide/workbench.md`, `docs/guide/workbench/` but the route's page, `mkdocs.yml`, `docs/guide/index.md`
   (D10); done when `uv run just docs` and `uv run .claude/scripts/links.py --anchors` pass. **Executor:** main
-- [ ] 18. `docs/guide/workbench/route.md`, the eight pictures of `docs/guide/img/`, the README's two alternative texts,
+- [x] 18. `docs/guide/workbench/route.md`, the eight pictures of `docs/guide/img/`, the README's two alternative texts,
   `docs/getting-started.md`'s link to the route (D10); done when `uv run just docs` passes. **Executor:** main
-- [ ] 19. Compaction checkpoint. **Executor:** main
+- [x] 19. Compaction checkpoint. **Executor:** main
 - [ ] 20. The kit's marks K1, K2, `cut`, `words`, K3 and K11 over the new states, in `docs/design/audit/wp8.17.json`,
   with the walk of WCAG 2.2's criteria that the route's layer meets; the review items of the status line closed;
   `changelog.d/wp8.17.md`; the phase plan's entry and this plan's Outcomes (D13); done when the code and review say so.

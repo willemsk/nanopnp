@@ -33,12 +33,12 @@ flow rate, and the underlying 2D spatial fields.
 
 <table>
   <tr>
-    <td><img src="docs/guide/img/workbench-continuum.png" alt="Axisymmetric finite-element mesh of a ClyA nanopore in a lipid bilayer inside the nanopnp browser workbench" /></td>
-    <td><img src="docs/guide/img/workbench-analysis.png" alt="Electrostatic potential map and current-voltage curve in the nanopnp browser workbench" /></td>
+    <td><img src="docs/guide/img/workbench-continuum.png" alt="Finite-element mesh of a ClyA nanopore in a lipid bilayer, coloured by protein, membrane and electrolyte, in the nanopnp browser workbench" /></td>
+    <td><img src="docs/guide/img/workbench-analysis.png" alt="Map of the electrostatic potential around an idealised charged pore in a membrane, with its contours, in the nanopnp browser workbench" /></td>
   </tr>
   <tr>
     <td align="center"><em>2D-axisymmetric mesh of a ClyA pore embedded in a lipid bilayer</em></td>
-    <td align="center"><em>Electrostatic potential field and I–V curve in the browser workbench</em></td>
+    <td align="center"><em>Electrostatic potential around an idealised charged pore at 50 mV</em></td>
   </tr>
 </table>
 
