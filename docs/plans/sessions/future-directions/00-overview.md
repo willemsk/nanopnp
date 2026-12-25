@@ -130,6 +130,7 @@ The eight spikes are reported out for the replan in [report-out/](report-out/), 
 
 - [report.md](report-out/report.md) is the written report, and
   [report-illustrated.md](report-out/report-illustrated.md) the same text with its figures.
+  `report-out/pages/report.html` is that text as a page to read, with its figures drawn live.
 - [deck.md](report-out/deck.md) is the storyboard of a deck of 73 slides, and
   `report-out/pages/slides.html` the built deck, which opens from a local web server.
 - [figures.md](report-out/figures.md) specifies every figure, and `report-out/scripts/` rebuilds

@@ -1,0 +1,1668 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>nanopnp: the future-directions spikes, report</title>
+<meta name="claude:search" content="The written report on nanopnp&#x27;s future-directions spikes: the verdicts, the author&#x27;s rulings and the open decisions, then a section for each spike with its question, results and limits. A long page to read and comment on, with contents at the side and figures that can be played.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="modules/figures.css">
+<link rel="stylesheet" href="modules/report.css">
+</head>
+<body>
+<nav aria-label="Contents"><a class="to-2" href="#in-brief">In brief</a><a class="to-3" href="#the-author-s-rulings">The author's rulings</a><a class="to-3" href="#decisions-open">Decisions open</a><a class="to-3" href="#what-no-spike-tested">What no spike tested</a><a class="to-2" href="#spike-5a">Spike 5a<span>the variational pair of v1's closures</span></a><a class="to-2" href="#spike-5b">Spike 5b<span>the coupled two-ion flux and its stabilisation</span></a><a class="to-2" href="#spike-5c">Spike 5c<span>further species, the buffer's two equations and assembly</span></a><a class="to-2" href="#spike-3">Spike 3<span>the open pore's fields for BD-1</span></a><a class="to-2" href="#spike-2">Spike 2<span>the 1D reduced model's ranking</span></a><a class="to-2" href="#spike-2b">Spike 2b<span>two repaired mouth terms, on designs not yet seen</span></a><a class="to-2" href="#spike-1">Spike 1<span>the adjoint gradient for shape and charge</span></a><a class="to-2" href="#spike-4">Spike 4<span>bulk electrolyte MD on rented GPUs</span></a><a class="to-2" href="#what-the-spikes-found-beside-their-questions">What the spikes found beside their questions</a><a class="to-2" href="#how-the-spikes-were-run">How the spikes were run</a><a class="to-2" href="#where-everything-is">Where everything is</a></nav>
+<main>
+<h1 id="report-out-of-the-future-directions-spikes"><span class="whole">Report-out</span> of the <span class="whole">future-directions</span> spikes</h1>
+<p class="status"><strong>Status:</strong> stage 1, written on 23 December 2026 from the <a href="https://github.com/willemsk/nanopnp/blob/0624cd1b645c831abe88357355345c706ff9217e/docs/plans/sessions/future-directions/report-out/brief.md">brief</a> and its rulings 1 to 3.
+A block quote stands for each figure of <a href="https://github.com/willemsk/nanopnp/blob/0624cd1b645c831abe88357355345c706ff9217e/docs/plans/sessions/future-directions/report-out/figures.md">figures.md</a>, and <a href="https://github.com/willemsk/nanopnp/blob/0624cd1b645c831abe88357355345c706ff9217e/docs/plans/sessions/future-directions/report-out/sources.md">sources.md</a>
+traces every number. The author approved this report at <code>ed83736</code>. Five statements were corrected
+after that: Spike 2b's <em>Why W2</em> (rulings 11 and 13), S1-2's caption, Spike 5a's salt and Spike 5c's
+pores (ruling 12), and Spike 2b's measured errors (the deck's last check). Spike 4's slot was filled
+on 25 December 2026 (ruling 15). Planning only, not normative requirements: <code>SPECIFICATION.md</code>
+always governs.</p>
+<h2 id="in-brief">In brief</h2>
+<p>Each verdict is quoted as registered, Spike 3's from the overview. <em>v1</em> is <code>epnp-ns</code> as validated.
+The <em>consistent model</em> is v1's closures in one free-energy structure, with the Einstein relation
+exact. Its <em>diagonal law</em> drives each ion by its own potential, and the <em>coupled flux</em> adds the
+ions' mutual friction. The <em>reduction</em> is the buffer's two equations, the limit of its kinetic
+model, the <em>reacting species</em>. A <em>ratio</em> is an analyte's radius over the pore's. <em>Q3</em> is Spike 5c's
+mark on a path to no buffer.</p>
+<p>The <em>1D model</em> of Spikes 2 and 2b puts a pore's lumen in series with its two mouths. <em>V3</em> is Spike
+2's best variant of it. <em>W1</em> and <em>W2</em> are the two terms that Spike 2b registered in place of V3's
+mouth term: W1 is one series for the total current, and W2 keeps a series for each ion, adds the
+mouths' conduction by the counter-ion's cloud and takes the flow's charge out of the series. <em>M1</em>
+marks how well a model ranks the conductance, and <em>M1's floor</em> is its limit of 0.50 on the rank
+agreement in every scored cell of designs. <em>M4</em> marks a filter's recall of the best designs. A
+filter <em>admits</em> the designs whose conductance is at least the median, and <em>M4's fourth objective</em> is
+the largest transport number among them. <em>Outside the ranges</em> means that a term also held on a block
+of designs beyond Spike 2's ranges of thickness and wall charge. The <em>nominal</em> reference errors are
+those the brief registered, 1 % of the conductance and 0.005 of the transport number; the <em>measured</em>
+ones are several times smaller.</p>
+<p>For Spike 4, <em>cheap</em> is up to 50 hours of a T4 GPU, <em>rentable</em> up to 500; a <em>state point</em> is the
+ions' transport and the permittivity at one concentration, the <em>friction share</em> the ions' friction.</p>
+<div class="records"><article class="record"><h4>Wave 1, Phase A: the free-energy model <span>Spike <a href="#spike-5a">5a</a></span></h4><dl><div class="cell-0"><dt>Verdict as registered</dt><dd><strong>&quot;sound&quot;</strong></dd></div><div class="cell-1"><dt>The author's ruling</dt><dd>none</dd></div><div class="cell-2"><dt>What the replan may now plan</dt><dd>Phase A's free-energy model on the kernel's present formulation</dd></div><div class="cell-3"><dt>The caveat that matters most</dt><dd>Its bound on the flow at rest, 3 times v1's, holds on the brief's meshes and would probably fail one or two levels finer, because of the permittivity's decrement at the mouths' sharp rims</dd></div><div class="cell-4"><dt>Decision open</dt><dd><a href="#decision-2">2</a>, <a href="#decision-7">7</a></dd></div></dl></article><article class="record"><h4>Wave 1, step 3: the coupled flux <span>Spike <a href="#spike-5b">5b</a></span></h4><dl><div class="cell-0"><dt>Verdict as registered</dt><dd><strong>&quot;stabilised per species&quot;</strong></dd></div><div class="cell-1"><dt>The author's ruling</dt><dd>23 December 2026: &quot;Acceptable, plan a cost item&quot;</dd></div><div class="cell-2"><dt>What the replan may now plan</dt><dd>The coupled flux on v1's per-species operators, with the streamline term as the rescue to rely on and a work item to cut its cost</dd></div><div class="cell-3"><dt>The caveat that matters most</dt><dd>The rescue is registered at one under-resolved configuration; two more, run after the check, are exploratory. All rest on an exact wall distance that the program does not have. The friction is a stand-in, so no parameterisation is tested</dd></div><div class="cell-4"><dt>Decision open</dt><dd><a href="#decision-9">9</a></dd></div></dl></article><article class="record"><h4>Wave 1, step 1: further species <span>Spike <a href="#spike-5c">5c</a>, Part I</span></h4><dl><div class="cell-0"><dt>Verdict as registered</dt><dd><strong>&quot;Scales&quot;</strong></dd></div><div class="cell-1"><dt>The author's ruling</dt><dd>none</dd></div><div class="cell-2"><dt>What the replan may now plan</dt><dd>Further species, planned by their kind: about a quarter of a step more for a dilute species that no correction reads, about half for a further ion of a salt</dd></div><div class="cell-3"><dt>The caveat that matters most</dt><dd>The case and the corrections file cannot state them</dd></div><div class="cell-4"><dt>Decision open</dt><dd><a href="#decision-4">4</a></dd></div></dl></article><article class="record"><h4>Wave 1, step 2: the buffer <span>Spike <a href="#spike-5c">5c</a>, Part II</span></h4><dl><div class="cell-0"><dt>Verdict as registered</dt><dd><strong>&quot;Not sound, by the brief's rule&quot;</strong>; after the check, <strong>&quot;not sound, as registered, on Q3 alone&quot;</strong></dd></div><div class="cell-1"><dt>The author's ruling</dt><dd>23 December 2026: &quot;Sound for planning&quot;</dd></div><div class="cell-2"><dt>What the replan may now plan</dt><dd>The buffer's two equations, with a rule for the gate on a trace species at or near zero</dd></div><div class="cell-3"><dt>The caveat that matters most</dt><dd>In the case run the buffer does not reach equilibrium: the reacting species lie within 1.4 % of no reaction at all</dd></div><div class="cell-4"><dt>Decision open</dt><dd><a href="#decision-1">1</a>, <a href="#decision-3">3</a></dd></div></dl></article><article class="record"><h4>Wave 1, Rung 5: assembling the consistent model <span>Spike <a href="#spike-5c">5c</a>, Part III</span></h4><dl><div class="cell-0"><dt>Verdict as registered</dt><dd><strong>&quot;Bounded&quot;</strong></dd></div><div class="cell-1"><dt>The author's ruling</dt><dd>none</dd></div><div class="cell-2"><dt>What the replan may now plan</dt><dd>Its assembly, counted at about three times v1's</dd></div><div class="cell-3"><dt>The caveat that matters most</dt><dd>Medians of 2.70 (the session) and 2.83 (the checker) against a bound of 3; the checker's ratio of minima is 3.04</dd></div><div class="cell-4"><dt>Decision open</dt><dd><a href="#decision-8">8</a></dd></div></dl></article><article class="record"><h4>Wave 1, BD-1: the open pore's fields <span>Spike <a href="#spike-3">3</a></span></h4><dl><div class="cell-0"><dt>Verdict as registered</dt><dd><strong>&quot;Force: up to a ratio of 0.2, undecided at 0.3. Current: at no ratio&quot;</strong></dd></div><div class="cell-1"><dt>The author's ruling</dt><dd>none</dd></div><div class="cell-2"><dt>What the replan may now plan</dt><dd>The force from the open pore up to a ratio of 0.2, by the simpler of the two routes tested: the flow's part widely, the charge's part for weakly charged analytes at low bias. Beyond that, and for a charged analyte's current, blocked-pore tables from Phase 11's sweep</dd></div><div class="cell-3"><dt>The caveat that matters most</dt><dd>Provisional until Phase 11 validates the forces; the 0.2 belongs to this pore, salt and wall charge and is not a size limit; the wall's charge was not varied, so a trend with pH is untested. &quot;At no ratio&quot; is the lower end of the current routes' range, none to 0.1: undecided at 0.1, failing at 0.2</dd></div><div class="cell-4"><dt>Decision open</dt><dd><a href="#decision-5">5</a></dd></div></dl></article><article class="record"><h4>Wave 2, Level 1: the 1D pre-filter <span>Spike <a href="#spike-2">2</a></span></h4><dl><div class="cell-0"><dt>Verdict as registered</dt><dd><strong>&quot;fail&quot;</strong> on both ranges, <strong>&quot;the whole set and the radii of 1 nm and above&quot;</strong></dd></div><div class="cell-1"><dt>The author's ruling</dt><dd>none</dd></div><div class="cell-2"><dt>What the replan may now plan</dt><dd>Level 1 without the pre-filter, on this evidence; the row below supersedes it</dd></div><div class="cell-3"><dt>The caveat that matters most</dt><dd>The failure lies in V3's mouth term, a series for each ion that lacks the double layer's conduction near the mouths, and not in 1D models in general</dd></div><div class="cell-4"><dt>Decision open</dt><dd>None</dd></div></dl></article><article class="record"><h4>Wave 2, Level 1: the pre-filter with a repaired mouth term <span>Spike <a href="#spike-2b">2b</a></span></h4><dl><div class="cell-0"><dt>Verdict as registered</dt><dd>W1: <strong>&quot;pass&quot;</strong>, <strong>&quot;and outside the ranges&quot;</strong>, on both ranges. W2: <strong>&quot;pass&quot;</strong>, <strong>&quot;and outside the ranges&quot;</strong>, on the whole set, and <strong>&quot;fail&quot;</strong>, <strong>&quot;on M4's fourth objective&quot;</strong>, on radii of 1 nm and above. V3, the control: <strong>&quot;fail&quot;</strong> on both. &quot;The passes hold at the registered nominal reference error; at the measured error W1 misses M1's floor and W2 misses M4.&quot;</dd></div><div class="cell-1"><dt>The author's ruling</dt><dd>23 December 2026: &quot;W2, tolerant threshold&quot;</dd></div><div class="cell-2"><dt>What the replan may now plan</dt><dd>The pre-filter with W2, for ranking and for a value with a stated tolerance, with no hard threshold on a conductance</dd></div><div class="cell-3"><dt>The caveat that matters most</dt><dd>Uniformly charged cylinders up to 0.6 M; a new check when the filter first meets shaped pores; neither term has earned an unqualified pass. W1's conductance is not a prediction, and W2's is more than 20 % off for 9 % of the whole set</dd></div><div class="cell-4"><dt>Decision open</dt><dd>None</dd></div></dl></article><article class="record"><h4>Wave 2b, Level 2: the adjoint gradient <span>Spike <a href="#spike-1">1</a></span></h4><dl><div class="cell-0"><dt>Verdict as registered</dt><dd><strong>&quot;feasible. Level 2 may be planned&quot;</strong></dd></div><div class="cell-1"><dt>The author's ruling</dt><dd>none</dd></div><div class="cell-2"><dt>What the replan may now plan</dt><dd>Level 2, for the wall's shape and its charge, in the default mode, <code>none</code>; a gradient costs an optimiser about 0.67 of a solve</dd></div><div class="cell-3"><dt>The caveat that matters most</dt><dd>Shown on one pore, in that mode, with affine elements; not shown: a curved or real wall, a free contour's rims, meshing within a loop</dd></div><div class="cell-4"><dt>Decision open</dt><dd><a href="#decision-6">6</a></dd></div></dl></article><article class="record"><h4>Wave 3, MD-2: bulk electrolyte MD <span>Spike <a href="#spike-4">4</a></span></h4><dl><div class="cell-0"><dt>Verdict as registered</dt><dd><strong>&quot;Colab is usable unattended (G0 passes), held by a kernel call at each poll&quot;</strong>. <strong>&quot;A state point: <em>cheap</em> at 1 mol/kg, <em>rentable</em> at 0.1 mol/kg. The friction share: <em>cheap</em> at 1 mol/kg, <em>rentable</em> at 0.1 mol/kg. The viscosity: no class, because its set-up mark failed&quot;</strong>. <strong>&quot;Model M, TIP4P/2005 with Madrid-Transport: <em>not calibrated</em>. Model O, OPC with unscaled ions: <em>not calibrated</em>&quot;</strong>. Wall: <strong>&quot;<em>distorts</em>&quot;</strong>. All <em>held by a kernel call at each poll</em></dd></div><div class="cell-1"><dt>The author's ruling</dt><dd>none</dd></div><div class="cell-2"><dt>What the replan may now plan</dt><dd>Bulk boxes on rented GPUs under a supervisor; v1's fits stay NaCl's reference</dd></div><div class="cell-3"><dt>The caveat that matters most</dt><dd>Narrow classes: model M fails at 1 mol/kg only with 2 ns blocks, the wall <em>distorts</em> only with ions counted to about 0.8 nm</dd></div><div class="cell-4"><dt>Decision open</dt><dd><a href="#decision-10">10</a>, <a href="#decision-11">11</a></dd></div></dl></article><article class="record"><h4><em>v1's own phases</em> <span>Spike <a href="#spike-1">1</a>, <a href="#spike-3">3</a></span></h4><dl><div class="cell-0"><dt>Verdict as registered</dt><dd>As in their rows</dd></div><div class="cell-1"><dt>The author's ruling</dt><dd>none</dd></div><div class="cell-2"><dt>What the replan may now plan</dt><dd>Phase 9: <code>FR-47</code>'s state adjoint took no change to the kernel. Phase 11: its sweep supplies BD-1's blocked-pore tables</dd></div><div class="cell-3"><dt>The caveat that matters most</dt><dd>No atom's charge was differentiated</dd></div><div class="cell-4"><dt>Decision open</dt><dd>None</dd></div></dl></article></div>
+<h3 id="the-author-s-rulings">The author's rulings</h3>
+<p>The table's three bear on a verdict and change none; the others set up or confirm a spike.</p>
+<ul>
+<li><strong>Spike 5b, 23 December 2026: &quot;Acceptable, plan a cost item&quot;.</strong> A step of the coupled flux costs 2
+to 4 times v1's without stabilisation and about 6 times with the crosswind term. Wave 1 carries a
+work item to cut it.</li>
+<li><strong>Spike 5c, 23 December 2026: &quot;Sound for planning&quot;.</strong> Part II counts as sound for planning Wave 1.</li>
+<li><strong>Spike 2b, 23 December 2026: &quot;W2, tolerant threshold&quot;.</strong> Wave 2 plans its pre-filter with W2 on
+the terms of its row. Admission at 0.8 of the median, in place of the median, counts as tested
+once on cylinders not seen before. At the brief's approval the author had answered &quot;Keep Spike 2's
+mark&quot;, so that admission stands outside the verdict.</li>
+<li><strong>Spike 5b, 22 December 2026: &quot;Exact wall distance (Recommended)&quot;.</strong> The spike's long pore uses
+the analytic wall distance, because the program's gate refuses it on coarse meshes.</li>
+<li><strong>Spike 1, 23 December 2026: &quot;Confirm both&quot;.</strong> The parent session's approval of the brief's marks
+and its reading of one diagnostic as holding stand.</li>
+<li><strong>Spike 4, 22 December 2026:</strong> the brief approved, with Madrid-Transport as its model.
+<strong>23 December: &quot;Confirm all&quot;</strong> for the parent session's three rulings on how the runs are made,
+and <strong>&quot;Raise to 240 units&quot;</strong> for the budget.</li>
+</ul>
+<p>The coupled flux's 2 to 4 times and the consistent model's about three times are both against v1's
+step and do not multiply: by Spike 5b's report the coupled law takes about 1.2 to 1.4 times the
+consistent model's step.</p>
+<h3 id="decisions-open">Decisions open</h3>
+<p>Wave 1's plan decides 1 to 5, Wave 2b's 6, and Mode B's 11; for 7 to 10 the sources name no one.</p>
+<ol>
+<li id="decision-1"><strong>The gate's rule for a trace species at or near zero.</strong> The step to no buffer aborts on an
+iterate at −2.5 × 10⁻⁹ of the salt, and converges without the gate. Spike 5c.</li>
+<li id="decision-2"><strong>A blend of the permittivity, a rounded rim or a mesh refined at the rims,</strong> for the consistent
+model's rest. On a fifth mesh level the flow at rest reaches 2.63 times v1's; the blend removes
+the trend, and the other two are untested. Spike 5a.</li>
+<li id="decision-3"><strong>The reduction or reacting species, by buffer and pore.</strong> In the case run their conserved fluxes
+lie 16 and 19 % apart. Spike 5c.</li>
+<li id="decision-4"><strong>The corrections' driver for more than one salt.</strong> The driver is the one concentration that v1's
+fitted corrections read at each point: for one salt, the mean of its two ions' concentrations.
+Step 1 has to say what it is for a mixture; cost does not decide it. Spike 5c.</li>
+<li id="decision-5"><strong>The open route's range in charge, bias and pore.</strong> The error grows with the bias and the
+charge: at a ratio of 0.2 with −8 e it passes 1 kT near +70 mV, by extrapolation. Spike 3.</li>
+<li id="decision-6"><strong>Level 2's extension of a displacement into the membrane, its step between meshes and its rim.</strong>
+The extension moved the gradient by 0.17 %, and a sculpted rim needs a smoothing metric or a
+rounded rim. Spike 1.</li>
+<li id="decision-7"><strong>Whether a measured flow joins Rung 4.</strong> The consistent model lowers the flow by 4 to 12 %, on
+one charged cylinder. On ClyA with its fixed charge the shift is unmeasured. The conductance and
+the transport number, which Rung 4 lists for ClyA-AS, move on the cylinder by less than 1 % and
+about 0.01. Spike 5a.</li>
+<li id="decision-8"><strong>Rung 5's bound on assembly.</strong> Its session withdrew a suggested 3 times v1's step and kept 1.25
+times the step of v1 with its own dielectric forces switched on. Spike 5c.</li>
+<li id="decision-9"><strong>Whether v1's wall-distance field should hold on coarser walls,</strong> a limit of v1 below. Spike 5b.</li>
+<li id="decision-10"><strong>The source of a viscosity and the friction's size.</strong> Spike 4.</li>
+<li id="decision-11"><strong>A simulated wall's charges beside scaled ions</strong> (Mode B), on a more protein-like wall.
+Spike 4.</li>
+</ol>
+<h3 id="what-no-spike-tested">What no spike tested</h3>
+<ul>
+<li><strong>Asked by the overview and not run.</strong> Spike 4's pilot leaves out KCl, 2 M, Madrid-2019 in bulk, a
+salt solution's viscosity and a protein wall. The coupled flux ran neither across the
+permittivity's blend band nor in log-concentration variables, and no 3D mesh was solved.</li>
+<li><strong>Never run together.</strong> Further species, the buffer and the adjoint ran on v1 alone in the mode
+<code>none</code>, and the references of Spikes 2, 2b and 3 on v1 alone, not on the consistent model or the
+coupled flux. The coupled flux's cost mark, T4, left out the streamline term alone.</li>
+<li><strong>Which builds on which.</strong> Spikes 5b and 5c build on Spike 5a's model, and Spike 2b on Spike 2's.
+Spike 4 tested Spike 5b's friction.</li>
+</ul>
+<h2 id="spike-5a">Spike 5a — the variational pair of v1's closures</h2>
+<p class="verdict"><strong>Verdict: &quot;sound&quot;.</strong></p>
+<p><strong>The question.</strong> Can v1's fitted laws, its sterics and its permittivity fit be placed in one
+free-energy structure on the kernel as it stands, so that the model rests at zero bias, at what cost
+to the Newton solve and with what shift of the quantities v1 was validated on? Phase A of Wave 1
+depends on it.</p>
+<p><strong>What was done.</strong> The prototype, C, is v1 with three changes: the Einstein relation exact on the
+mobility, the permittivity's decrement in each ion's chemical potential, and a body force taken from
+the composition alone. It ran beside v1 and its controls on a cylinder of radius 2 nm through a 6 nm
+membrane with a wall charge of −0.05 C/m², in NaCl at 0.1 and 1 M. The cases are K1, with a sharp
+wall, which Spikes 5b and 5c take over; K2, with the permittivity blended across the wall; K3,
+uncharged between unequal reservoirs; and K4, the ClyA example. The <em>spread</em> is the root mean square
+over the lumen's core of an ion's electrochemical potential less its reservoir value, in units of
+RT. The <em>rest norm</em> is the norm of the velocity at zero bias. The marks, registered before any
+solve, ask for a spread of at most 0.01 and a tenth of v1's (S1 on K1, S2 on K2); a rest norm that
+falls with the mesh and is at most 3 times v1's (S3); two guards, on the size of rest and on the
+pressure (G2, G3); and Newton iterations of at most 1.5 times v1's (N1). The check notes that commit
+order cannot show that no mark was looked at earlier.</p>
+<p><strong>The result.</strong> <strong>&quot;sound&quot;</strong>: S1, S2, S3, G2, G3 and N1 hold.</p>
+<ul>
+<li>The spread of Na⁺ on K1 at 0.1 M falls from 0.32 in v1 to 0.022 with the Einstein relation exact
+alone, and to between 0.005 and 0.007 in C.</li>
+<li>C's rest norm is at most 1.79 times v1's on the brief's four mesh levels.</li>
+<li>C takes v1's Newton iterations: 45 at 0.1 M and 42 at 1 M.</li>
+<li>C keeps v1's current within 0.8 % and moves the transport number by about 0.01. It lowers the flow
+by 4 to 6 % at 0.1 M and by 12 % at 1 M.</li>
+<li>On K3, at zero applied bias, the diagonal law carries 24 % less salt flux than v1. Spike 5b gives
+the same loss at the reversal bias, as 21.9 %.</li>
+</ul>
+<figure class="figure" id="S5a-1" data-figure="S5a-1" data-size="14"><div class="controls"></div><div class="frame" tabindex="0" role="region" aria-label="S5a-1"><div class="drawing" style="aspect-ratio: 960 / 566"></div></div><figcaption><strong>S5a-1.</strong> The rest norm of v1 and of the prototype C on case K1, against the wall's element size, with their ratio and the registered bound of 3. The four levels of the brief are registered; the fifth was run after the verdict and lies outside every mark.</figcaption><details class="alternative"><summary>In words and numbers</summary><p>Two line charts over five wall sizes. The rest norm falls for both models. The prototype's norm over v1's rises from about 1.2 to 2.63 at 0.1 M, below the bound of 3.</p><div class="rows"></div></details></figure>
+<figure class="figure" id="S5a-2" data-figure="S5a-2" data-size="14"><div class="controls"></div><div class="frame" tabindex="0" role="region" aria-label="S5a-2"><div class="drawing" style="aspect-ratio: 960 / 513"></div></div><figcaption><strong>S5a-2.</strong> The spread of the Na⁺ potential on case K1 against the wall's element size, for v1, for the control with the Einstein relation exact alone, and for C, with the registered ceiling of 0.01.</figcaption><details class="alternative"><summary>In words and numbers</summary><p>Three nearly flat lines on a logarithmic axis: v1 at about 0.32, the control at about 0.022 and the prototype below the ceiling of 0.01.</p><div class="rows"></div></details></figure>
+<p><strong>What the independent check found.</strong> The verdict stands, with four caveats. The checker recomputed
+77 comparisons without the spike's scorer and solved a sample again.</p>
+<ol>
+<li><strong>S3's factor of 3 depends on the mesh.</strong> C's rest norm itself falls at every refinement. What
+rises is its ratio to v1's: at 0.1 M it is 1.79 on the brief's finest level and 2.63 on a fifth
+level that the checker added. The bound holds on the brief's meshes and would probably fail one
+or two levels finer.</li>
+<li><strong>The cause is the decrement at the mouths' sharp rims.</strong> At the finest wall size run, 99.7 % of
+the squared force out of equilibrium lies within 0.05 nm of a rim. K2's blend removes it. The
+spike's report had said that the flow at rest is not concentrated at the rims; that is true of
+the velocity and not of the force that drives it.</li>
+<li><strong>The 24 % is a loss against v1, not against a measurement.</strong> On K3 the total current also falls,
+by 4.4 %, so the report's remark that the diagonal law &quot;leaves the conduction alone&quot; holds for K1
+and not for K3.</li>
+<li><strong>S1 tests the Einstein relation more sharply than the decrement.</strong> C's spread is 20 to 30 % of
+the decrement's whole contribution by the check and 22 to 30 % by the report; the overview quotes
+neither. S2 is the stronger evidence.</li>
+</ol>
+<p>The spike's session reproduced the fifth level. It estimated that a reduced-pressure form, which it
+did not solve, would make the flow at rest 12 to 19 % smaller at 0.1 M and 5 to 6 times larger at
+1 M. <em>Not checked:</em> K3, K4, the log branch, N1's path and every bias other than zero, which were
+recomputed from stored records.</p>
+<p><strong>Limits and caveats.</strong></p>
+<ul>
+<li>It covers one radius, one wall charge, one salt, NaCl, at two concentrations, and biases up to
+150 mV, with no stabilisation.</li>
+<li>No order of convergence is claimed, because the levels refine the wall alone.</li>
+<li>K4 is one point on a pore without its fixed charge, so the shift of the published ClyA flow is
+unmeasured.</li>
+</ul>
+<p><strong>What it means for the replan.</strong> These statements are the spike's report's.</p>
+<ul>
+<li>Wave 1 can plan the free-energy model on the kernel's mechanical pressure and present element
+pair. The reduced-pressure form is not needed for rest at the working mesh, where the flow at rest
+is at most 8 × 10⁻⁴ of the flow at +50 mV.</li>
+<li>At a sharp rim rest is limited by the decrement, not by the pressure's formulation. The report
+names two candidates, a blend of the permittivity across the wall and a finer mesh at the rims,
+and measured the first alone. After the check, in which refining the wall made the ratio worse, it
+says that the remedy to weigh first is the blend, or a rounded rim, which it did not try.</li>
+<li>The diagonal law is sound as a structure. A Phase A that stops at step 2 has to state its price:
+the salt flux above, and a flow 4 to 12 % below v1's.</li>
+<li>Rung 4 as written cannot settle the flow: for ClyA-AS it lists the conductance and the transport
+number, which hardly tell C from v1. A measured flow, or a quantity that follows it, would have to
+join the rung.</li>
+</ul>
+<h2 id="spike-5b">Spike 5b — the coupled <span class="whole">two-ion</span> flux and its stabilisation</h2>
+<p class="verdict"><strong>Verdict: &quot;stabilised per species&quot;.</strong></p>
+<p><strong>The question.</strong> Can a symmetric two-ion Onsager flux be assembled on the kernel as it stands, keep
+the diagonal law's state of rest and Newton solve, and take a stabilised mode that vanishes with the
+mesh and rescues an under-resolved double layer, at what cost to the Newton step? Step 3 of Phase A
+in Wave 1 is conditional on it.</p>
+<p><strong>What was done.</strong> Three models ran: v1; C⁺, Spike 5a's diagonal law with each flux assembled once;
+and S, which is C⁺ with the coupled law. S's friction between the ions is a stand-in taken from v1's
+own fits. Three modes ran: <code>none</code>; <code>sl</code>, the streamline term alone; and <code>slcw</code>, streamline and
+crosswind. The cases are Spike 5a's charged cylinder, K1; the same uncharged, with equal and with
+unequal reservoirs; and P, a pore of radius 2 nm through 13 nm at 0.5 M. The registered marks:</p>
+<ul>
+<li>R1, rest; R2 and R3, the bulk's conduction and salt transport against v1's; N1, as in Spike 5a a
+bound on Newton's iterations, here of at most 1.5 times C⁺'s;</li>
+<li>T1: the bias that a mode adds to the current falls with the mesh and is at most 1.5 times v1's;</li>
+<li>T2: where v1 aborts under <code>none</code>, S converges under <code>slcw</code> in at most 1.5 times v1's iterations
+and 1.2 times C⁺'s;</li>
+<li>T4, this spike's mark on cost and not the GPU of Spike 4: a step of at most 2.5 times C⁺'s under
+<code>none</code> and 3 times under <code>slcw</code>.</li>
+</ul>
+<p>The check records that S had run on K1, and not on P, when the scorer gained T1's uncertainties.</p>
+<p><strong>The result.</strong> <strong>&quot;stabilised per species&quot;</strong>: v1's per-species operators serve the coupled flux when
+they are fed its own diffusivity and wind. R1, R2, R3, N1, T1, T2 and T4 hold.</p>
+<ul>
+<li>S rests as C⁺ does and takes its Newton path: 45 iterations at 0.1 M and 42 at 1 M.</li>
+<li>In a neutral bulk S returns v1's current within 7 × 10⁻⁵, and v1's salt flux at the reversal bias
+within 1 × 10⁻⁴, where C⁺ loses 21.9 %. Spike 5a's 24 % is the same loss at zero applied bias.</li>
+<li>T1: at the coarsest wall, 0.8 nm, S's bias under <code>sl</code> is 1.355 ± 0.091 times v1's.</li>
+<li>T2: at a wall size of 1.0 nm and −0.12 C/m² all three models abort under <code>none</code>. S converges in
+121 iterations under <code>slcw</code>, against v1's 86 and C⁺'s 122, and in 92 under <code>sl</code>.</li>
+<li>On K1 at 0.1 M and +50 mV S's current is 6.4 % above v1's, as surface conduction: a property of
+the stand-in friction.</li>
+</ul>
+<figure class="figure" id="S5b-1" data-figure="S5b-1" data-size="14"><div class="controls"></div><div class="frame" tabindex="0" role="region" aria-label="S5b-1"><div class="drawing" style="aspect-ratio: 960 / 582"></div></div><figcaption><strong>S5b-1.</strong> The bias that the streamline term adds to the current on pore P, against the wall's element size, for v1, the diagonal law C⁺ and the coupled law S, with the disagreement of the two current routes as the uncertainty. Every solve took the exact wall distance.</figcaption><details class="alternative"><summary>In words and numbers</summary><p>Three falling lines over three wall sizes. The coupled law and the diagonal law add about a third more bias than v1 at every size.</p><div class="rows"></div></details></figure>
+<figure class="figure" id="S5b-2" data-figure="S5b-2" data-size="14"><div class="controls"></div><div class="frame" tabindex="0" role="region" aria-label="S5b-2"><div class="drawing" style="aspect-ratio: 960 / 412"></div></div><figcaption><strong>S5b-2.</strong> Newton iterations on the path to three under-resolved configurations of pore P, for v1, C⁺ and S, under the streamline term alone and with the crosswind term; a stalled path is marked. The first configuration is the registered mark T2; the other two were run after the independent check and are exploratory.</figcaption><details class="alternative"><summary>In words and numbers</summary><p>Bars of iteration counts in three groups. All bars under the streamline term are complete. Under the crosswind term two bars of the third group stop early.</p><div class="rows"></div></details></figure>
+<figure class="figure" id="A5b-1" data-figure="A5b-1" data-size="14"><div class="controls"></div><div class="frame" tabindex="0" role="region" aria-label="A5b-1"><div class="drawing" style="aspect-ratio: 960 / 1143"></div></div><figcaption><strong>A5b-1.</strong> Stabilisation rescue. The wall charge of pore P rises at a wall size of 1.0 nm, for the coupled law S without stabilisation and with the per-species streamline term, as far as each converges. An illustration solved for the report, not the spike's own data. The exact wall distance was supplied, and the rescued currents are not accurate: the mode buys convergence on such a mesh, not a result.</figcaption><details class="alternative"><summary>In words and numbers</summary><p>Two panels step through rising wall charge. The run without stabilisation stops before the full charge, where the co-ion's concentration turns negative at the wall. The run with the streamline term reaches the full charge and the full bias.</p><div class="rows"></div></details></figure>
+<p><strong>What the independent check found.</strong> The verdict and every mark stand. Three of the check's five
+caveats follow.</p>
+<ol>
+<li><strong>The rescue is one configuration, and <code>slcw</code> is erratic near its limit.</strong> T2 counts Newton's
+iterations over the whole path on which the wall charge is raised. Over that path S takes 1.41
+times v1's, inside T2's bound of 1.5. On the last three solves, at the full charge, S takes 67
+iterations against v1's 41, a ratio of 1.63: the total hides the harder steps. C⁺ takes 67 too,
+so the excess is the diagonal law's. Two further configurations were run after the check and are
+exploratory. At a stronger charge, −0.16 C/m², all three models converge under <code>slcw</code>. At a
+coarser wall, 1.2 nm, S and v1 stall under <code>slcw</code>. Under <code>sl</code> all three converge at both. The
+streamline term alone is therefore the more robust rescue, for v1 as for S.</li>
+<li><strong>The cost is a range.</strong> The report first gave S's step as 1.66 and 1.92 times C⁺'s. Timed again
+alone on the machine it is about 1.2 to 1.4 times, and the first two numbers are withdrawn.
+Against v1's step S takes 2.1 to 3.7 times under <code>none</code> and 5.6 to 6.4 times under <code>slcw</code>. The
+diagonal law, which C⁺ already has, brings about two thirds of that excess; the report's first
+share, 39 to 88 %, is withdrawn.</li>
+<li><strong>A manifest of P does not record the substituted wall distance,</strong> which matters under <code>FR-25</code>.</li>
+</ol>
+<p><em>Not checked:</em> N1's path beyond +50 mV, K1 at 1 M away from rest, T1 at 0.2 nm and under <code>slcw</code> at
+0.4 nm, and R1 at the third level, all recomputed from stored records; and the machine's load during
+the timing runs, which is not recorded.</p>
+<p><strong>Limits and caveats.</strong></p>
+<ul>
+<li>It tests the law's form and not its values: R2 and R3 compare S with v1, never with a measurement.</li>
+<li>It covers one radius for each pore, one 1:1 salt, biases up to 150 mV and the sharp wall alone. A
+salt with a negative fitted pair diffusivity is untested.</li>
+<li>P's results rest on an exact wall distance that the program does not have, so a user cannot reach
+this rescue today.</li>
+<li>The rescued currents are not accurate: the crosswind changes S's by 23 % from <code>sl</code>'s.</li>
+<li>Two caveats, two items not checked and one limit are left out here. They bear on the record and on
+no number or advice of this section, and <a href="https://github.com/willemsk/nanopnp/blob/0624cd1b645c831abe88357355345c706ff9217e/docs/plans/sessions/future-directions/report-out/sources.md">sources.md</a> lists them.</li>
+</ul>
+<p><strong>What it means for the replan.</strong> These statements are the spike's report's; the qualification on
+the streamline term is the check's, and the session agrees.</p>
+<ul>
+<li>The decision log's condition for step 3 is met on the spike's cases, and no composite
+stabilisation slot is needed. Step 3 can plan on <code>NUM-14</code>'s operators, with the streamline term as
+the rescue to rely on.</li>
+<li>The friction's size still needs measured data, and Rung 3 tests it inside a double layer.</li>
+</ul>
+<p><strong>Rulings.</strong></p>
+<ul>
+<li><strong>22 December 2026, the author:</strong> &quot;Exact wall distance (Recommended)&quot;. Every solve on P takes the
+analytic distance to the pore wall, because the program's gate refuses P at the wall sizes that T1
+and T2 need.</li>
+<li><strong>23 December 2026, the author,</strong> on a step's cost of 2 to 4 times v1's without stabilisation and
+about 6 times with the crosswind term: <strong>&quot;Acceptable, plan a cost item&quot;</strong>. Wave 1's plan carries a
+work item to cut the cost of assembly.</li>
+</ul>
+<h2 id="spike-5c">Spike 5c — further species, the buffer's two equations and assembly</h2>
+<p class="verdict"><strong>Verdicts: Part I, &quot;Scales&quot;. Part II, &quot;Not sound, by the brief's rule&quot;; after the check, &quot;not
+sound, as registered, on Q3 alone&quot;. Part III, &quot;Bounded&quot;.</strong> The author's ruling of 23 December 2026
+on Part II: <strong>&quot;Sound for planning&quot;</strong>.</p>
+<p><strong>The question.</strong> The spike has three parts, each with a question of its own.</p>
+<ul>
+<li><strong>Part I.</strong> What does a Newton step cost with a third and a fourth species? It feeds step 1 of
+Phase A.</li>
+<li><strong>Part II.</strong> Is the buffer's reduction to total buffer and pH formulated soundly, and is the
+reaction fast enough in a pore of this length? It feeds step 2.</li>
+<li><strong>Part III.</strong> What does the consistent model cost to assemble once it builds its own terms? It
+feeds Rung 5.</li>
+</ul>
+<p><strong>What was done.</strong> Parts I and II ran on Spike 5a's charged cylinder, the case K1, and Part III
+there and on ClyA, all with no stabilisation.</p>
+<p><em>Part I</em> solved v1 with two species, A₂, and with further species of two kinds.</p>
+<ul>
+<li>A <em>tracer</em> is a dilute species that no correction reads. One and two tracers were added, A₃ and
+A₄. Buffer species are of this kind.</li>
+<li>An <em>ion of a mixture</em> takes Na⁺'s or Cl⁻'s fits and enters the corrections with the main salt. One
+and two were added, A₃ᵐ and A₄ᵐ. Step 1's further salts are of this kind.</li>
+<li>The <em>corrections' driver</em> is the one concentration that v1's fitted corrections read at each
+point. For one salt it is the mean of the two ions' concentrations. What it should be for more
+than one salt is an open point of step 1; the brief took half the sum of all the ions'
+concentrations.</li>
+</ul>
+<p>The mark X1 bounds the step under the direct solver at 1.4 times A₂'s for one tracer and 1.8 for
+two, and at 1.8 and 2.6 times for one and two ions of a mixture. X2 and X3 bound the split iterative
+solver's iterations and its fields.</p>
+<p><em>Part II</em> solved the reduction for a Tris-like buffer at pH 7.5 and an acetate-like one at pH 4,
+with a fixed wall charge and with one regulated by the local pH. It also solved four reacting
+species, whose reactions carry one factor <em>s</em>: 0 is no reaction, 1 the published rate, and a large
+<em>s</em> approaches the reduction. Its marks are Q1 to Q6.</p>
+<ul>
+<li>Q1, equilibrium at rest; Q2, a path in bias; Q4, the regulated wall; Q5, the cost.</li>
+<li>Q3, a path in the total buffer: convergence at totals of 10, 1, 0.1 and 0 mM. The brief also set a
+<em>gate</em>: a solve stops where the total falls below −10⁻¹² of the salt's concentration. The floor
+lets a reservoir hold no buffer and allows for rounding.</li>
+<li>Q6 asks the reacting species to agree with the reduction at an <em>s</em> of at least 10⁵.</li>
+</ul>
+<p>The brief's rule makes the part <em>not sound</em> where Q3 fails.</p>
+<p><em>Part III</em> timed C⁺, the consistent model built to assemble each term once, against v1 and against
+B, which is v1 with its own dielectric pair, on K1 and on ClyA's mesh. Y1 bounds its step at 1.25
+times B's and Y2 at 3 times v1's.</p>
+<p><strong>The result.</strong></p>
+<p><em>Part I: &quot;Scales&quot;.</em> X1, X2 and X3 hold. Each ratio is a step's time over the two-ion step's, under
+the direct solver.</p>
+<div class="wide" tabindex="0"><table>
+<thead>
+<tr>
+<th>Further species</th>
+<th>Working mesh</th>
+<th>Finest mesh</th>
+<th>X1's bound</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>One tracer</td>
+<td>1.24</td>
+<td>1.26</td>
+<td>1.4</td>
+</tr>
+<tr>
+<td>Two tracers</td>
+<td>1.49</td>
+<td>1.56</td>
+<td>1.8</td>
+</tr>
+<tr>
+<td>One ion of a mixture</td>
+<td>1.51</td>
+<td>1.55</td>
+<td>1.8</td>
+</tr>
+<tr>
+<td>Two ions of a mixture</td>
+<td>2.33</td>
+<td>2.24</td>
+<td>2.6</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>A tracer costs about a quarter of a step, most of it in the linear solve. An ion of a mixture
+costs about half a step, in assembly, because every row reads every ion through the driver.</li>
+<li>The split solver's iterations do not grow: they average 42 to 43 for every model. Newton takes six
+iterations at each bias, for every model, mesh and solver.</li>
+</ul>
+<p><em>Part II: &quot;Not sound, by the brief's rule&quot;</em>; after the check, <em>&quot;not sound, as registered, on Q3
+alone&quot;</em>. Q1, Q2, Q4, Q5 and Q6 hold, and Q3 fails at its last total alone.</p>
+<ul>
+<li><strong>Where Q3 fails.</strong> Totals of 10, 1 and 0.1 mM converge in 6 iterations each. On the step from
+0.1 mM to a reservoir with no buffer, one Newton iterate takes the total to −2.5 × 10⁻⁹ of the
+salt, and the solve aborts on the gate. In a diagnosis run after the mark, with the gate replaced
+by a record, the step converges in 5 iterations, to a cold start's state.</li>
+<li><strong>What holds.</strong> At rest the worst error in pH is 1.7 × 10⁻⁴, against a bound of 2 × 10⁻³. The
+regulated wall converges at each pH, and the reduction's step costs 1.11 times that of v1 with two
+tracers, against a bound of 1.3.</li>
+<li><strong>The reduction is the limit of the reacting species.</strong> As <em>s</em> rises from 1 to 10⁶ the largest
+difference in a conserved flux falls from 19 % to 3 × 10⁻⁵. Each decade above an <em>s</em> of 10³ takes
+nearly a decade from the fluxes.</li>
+<li><strong>Equilibrium is not reached in the case tested:</strong> 10 mM of the acetate-like buffer at pH 4 and
+±100 mV in the 6 nm pore. At the published rate the conserved fluxes lie +19.0 % and −15.9 % from
+the reduction's, and within 1.4 % of no reaction at all. The pH along the axis lies up to 0.152
+from the reduction's. The whole current differs by 0.23 % at +100 mV.</li>
+<li><strong>The Tris-like buffer hides the question.</strong> Its conserved fluxes at the published rate lie within
+1.2 × 10⁻⁴ of the reduction's, with or without a reaction. Its rate constant is assumed.</li>
+<li><strong>The reacting species are affordable.</strong> They take six Newton iterations a step after a cold start
+of 18 to 20, and 1.4 to 1.6 times the step of v1 with two tracers.</li>
+</ul>
+<p><em>Part III: &quot;Bounded&quot;.</em> Y1 and Y2 hold. Each ratio is of the time of one Newton step.</p>
+<div class="wide" tabindex="0"><table>
+<thead>
+<tr>
+<th>Mesh</th>
+<th>B over v1</th>
+<th>C⁺ over B, bound 1.25</th>
+<th>C⁺ over v1, bound 3</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>K1, working</td>
+<td>2.67</td>
+<td>1.01</td>
+<td>2.70</td>
+</tr>
+<tr>
+<td>K1, finest</td>
+<td>2.72</td>
+<td>0.99</td>
+<td>2.70</td>
+</tr>
+<tr>
+<td>ClyA</td>
+<td>2.08</td>
+<td>1.02</td>
+<td>2.24</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>A clean build costs what B costs. The cost is the drift from the permittivity's decrement, whose
+integrand reads the potential's second derivatives in each ion's row.</li>
+<li>The ratio to v1 falls on ClyA, because the linear solve costs every model the same and is a larger
+share of the step there.</li>
+</ul>
+<figure class="figure" id="S5c-1" data-figure="S5c-1" data-size="14"><div class="controls"></div><div class="frame" tabindex="0" role="region" aria-label="S5c-1"><div class="drawing" style="aspect-ratio: 960 / 652"></div></div><figcaption><strong>S5c-1.</strong> The time of one Newton step against its reference, with each registered bound: with one and two tracers and one and two further ions against the two-ion step, under both solvers, and for the clean build of the consistent model against v1 and against v1 with its dielectric pair.</figcaption><details class="alternative"><summary>In words and numbers</summary><p>Bars of cost ratios, each below its bound. The closest are one tracer on the finest mesh, at 1.26 against 1.4, and the consistent model, at 2.70 against 3.</p><div class="rows"></div></details></figure>
+<figure class="figure" id="S5c-2" data-figure="S5c-2" data-size="14"><div class="controls"></div><div class="frame" tabindex="0" role="region" aria-label="S5c-2"><div class="drawing" style="aspect-ratio: 960 / 477"></div></div><figcaption><strong>S5c-2.</strong> The pH along the axis of the 6 nm pore at +100 and −100 mV, with 10 mM of the acetate-like buffer at pH 4, for the reduction, for four reacting species at the published rate and for no reaction.</figcaption><details class="alternative"><summary>In words and numbers</summary><p>Three curves of pH through the pore at each bias. Two of them, the reacting species and no reaction, nearly coincide. The reduction's curve differs from the reacting species' by up to 0.152 and from the curve with no reaction by up to 0.165.</p><div class="rows"></div></details></figure>
+<figure class="figure" id="A5c-1" data-figure="A5c-1" data-size="14"><div class="controls"></div><div class="frame" tabindex="0" role="region" aria-label="A5c-1"><div class="drawing" style="aspect-ratio: 960 / 595"></div></div><figcaption><strong>A5c-1.</strong> pH through the pore. The pH along the axis as the bias changes, for the reduction, which is the model judged, for the reacting species at the published rate and for no reaction. An illustration solved for the report, not the spike's own data.</figcaption><details class="alternative"><summary>In words and numbers</summary><p>Three curves of pH along the pore's axis move as the bias goes from −100 to +100 mV. The curve of the reacting species stays beside the curve with no reaction at every bias, and both part from the reduction's as the bias grows.</p><div class="rows"></div></details></figure>
+<p><strong>What the independent check found.</strong> The check has seven caveats; six are given here under their
+parts, and <a href="https://github.com/willemsk/nanopnp/blob/0624cd1b645c831abe88357355345c706ff9217e/docs/plans/sessions/future-directions/report-out/sources.md">sources.md</a> lists the one left out.</p>
+<p><em>Part I</em> stands. X2 and X3 were not checked.</p>
+<p><em>Part II</em> stands as the outcome of the registered rule. The evidence puts the failure in where the
+brief's gate sits and in the path to a total of exactly zero, not in the two equations.</p>
+<ul>
+<li>The abort reproduces. The gate reads each iterate, as production's gate does.</li>
+<li>A negative total is harmless to the equations, which are linear in it, and the state at zero is
+the state without buffer.</li>
+<li>The overshoot is not the reduction's. A charged tracer in v1's rows overshoots the same way, to
+−1.58 × 10⁻⁹; a neutral one stays within rounding. A charged species stepped to zero overshoots
+under Newton whatever the model. The checker tested K1 at +50 mV alone.</li>
+<li>Production's own gate is strict, so v1 cannot state a concentration of zero at all.</li>
+<li><strong>&quot;Equilibrium is not reached&quot; holds for the case run,</strong> and not in general. Another acid, total,
+pH or pore needs its own solve.</li>
+<li><strong>The scan over membrane thickness does not show equilibrium being approached.</strong> From 6 to 30 nm
+the gap in pH between the reacting species and the reduction falls by 0.067 at the published rate
+and by 0.066 with no reaction. The report's &quot;a longer membrane helps slowly&quot; is withdrawn. What
+remains at +100 mV and the published rate is a gap of 0.131 at 13 nm and of 0.085 at 30 nm, with
+conserved fluxes off by +9.6 and −14.2 % at 13 nm and by +3.9 and −9.6 % at 30 nm.</li>
+<li><strong>A plateau stays open.</strong> At large <em>s</em> the gap in pH between the two models levels off near
+4 × 10⁻⁴, under Q6's bound of 2 × 10⁻³. Its cause is open: the session points to the mesh along
+the axis, which the third mesh level does not refine inside the membrane.</li>
+<li><strong>Two departures were unlisted.</strong> A development run was made on Part II before that part's checks;
+the models did not change after it. And the reacting species' source terms had no check before the
+marks.</li>
+</ul>
+<p><em>Part III</em> stands, with a thin margin.</p>
+<ul>
+<li><strong>Y2's margin is thin:</strong> the checker's median is 2.83 against 3, and its ratio of minima 3.04. A
+plan should count assembly at about three times v1's. For Rung 5 the session withdraws the bound
+of 3 that it had suggested, and keeps 1.25 times B's step.</li>
+<li><strong>Void timing sets were taken again,</strong> and the repeat counts rose three times, not once as the
+report first said. No retake turned a verdict.</li>
+</ul>
+<p><em>Not checked:</em> Q4, the solver part of Q5, X2, X3, ClyA, the sources in the literature, and Q2's
+acetate points at positive bias.</p>
+<p><strong>Limits and caveats.</strong></p>
+<ul>
+<li>It covers one radius, one wall charge, one salt and biases up to 150 mV, with no stabilisation.
+ClyA was timed at one state, for Part III alone.</li>
+<li>It holds no unequal reservoirs, no polyprotic buffer and no comparison with a measured pH series.</li>
+<li>The thicker membranes of the scan ran on the working mesh, at positive bias, with the acetate-like
+buffer alone.</li>
+<li>One caveat, on how the timing sets are stored, is left out here; it bears on the record and on no
+result, and <a href="https://github.com/willemsk/nanopnp/blob/0624cd1b645c831abe88357355345c706ff9217e/docs/plans/sessions/future-directions/report-out/sources.md">sources.md</a> lists it.</li>
+</ul>
+<p><strong>What it means for the replan.</strong> These statements are the spike's report's, except where one names
+the check or the electrolyte note.</p>
+<ul>
+<li><strong>Step 1, from Part I.</strong> Plan by the kind of species: about a quarter of a step for a dilute
+species that no correction reads, about half a step for one further ion of a salt, and a step 2.2
+to 2.3 times as long for a cation and an anion together. The driver's open point is not a point of
+cost, because any driver that reads every ion couples every row. A dilute species needs a scale of
+its own: v1's update test and damping do not see one far below the salt. The case and the
+corrections file cannot state any of it.</li>
+<li><strong>Step 2, from Part II.</strong> The formulation passes every test of its physics. What failed is how a
+solve gets to exactly no buffer, and the plan carries a rule for the gate on a trace species at or
+near zero: the check suggests reading the converged state, or allowing an iterate a floor scaled
+to the last total.</li>
+<li><strong>The reduction or reacting species.</strong> The choice has to be made by buffer and pore. The sources
+give a comparison for it and no threshold. By the electrolyte note's correction the reduction is
+the limit of a reaction that is fast against transit. It holds in the reservoirs and over lengths
+well beyond the reaction length; inside a short pore the species taken with no reaction are the
+nearer limit. The two bracket the truth, and a model at a finite rate lies between them. For the
+case run the check gives the scale: transit takes about 1 ns for H⁺ and 8 ns for the buffer's
+species, the reactions take 15 to 1,280 ns, and the reaction length is 7 to 9 nm, against a
+membrane of 6 nm. Another acid, total, pH or pore needs its own solve.</li>
+<li><strong>What an error in pH costs.</strong> By the report's own estimate from the titration curve, which is not
+a solve, a regulated group changes by at most 0.58 of a charge for each unit of pH, so 0.15 is up
+to 0.09 of a charge.</li>
+<li><strong>The reacting species</strong> are a candidate and not a fallback: once warm they converge at the
+published rate in as many iterations as the reduction. Their price is two more fields, the cold
+start above and a rate constant for each buffer, and as built they cannot state a reservoir
+without buffer.</li>
+<li><strong>Rung 5, from Part III.</strong> Count assembly at about three times v1's, by the check. The step ratios
+time the residual's assembly, the Jacobian's and the linear solve, so the cell-Péclet diagnostic
+is not in them; it shows in the time of a whole run. Two costs are v1's own to remove: the
+cell-Péclet diagnostic, which was evaluated uncompiled and has since been fixed on <code>main</code>, and the
+decrement's drift, for which the decision log names a recovered field for the second derivatives.
+Y2 holds, so that remedy is not required.</li>
+<li><strong><code>NUM-22</code>.</strong> On this evidence further species do not wait for work on the preconditioner. No 3D
+mesh was solved, and in 2D the direct solver stays the faster.</li>
+</ul>
+<p><strong>Rulings.</strong></p>
+<ul>
+<li><strong>23 December 2026, the author,</strong> asked how Part II should count for the planning of Wave 1:
+<strong>&quot;Sound for planning&quot;</strong>. The registered verdict is unchanged. Wave 1's plan may take up the
+buffer's two equations, and it carries a rule for the gate on a trace species at or near zero.</li>
+</ul>
+<h2 id="spike-3">Spike 3 — the open pore's fields for <span class="whole">BD-1</span></h2>
+<p class="verdict"><strong>Verdict: &quot;Force: up to a ratio of 0.2, undecided at 0.3. Current: at no ratio&quot;.</strong></p>
+<p><strong>The question.</strong> BD-1 needs the force on an analyte at each axial position, and the current with
+the analyte there, for every bias and analyte charge a user asks for. One blocked-pore solve, with
+the analyte embedded, gives one position at one bias and one charge. Up to what ratio of the
+analyte's radius to the pore's can both be had instead from the open pore's fields and one linear
+Stokes solve for each position? The multiscale note guesses 0.3 and says that no source gives the
+ratio. BD-1 in Wave 1 depends on it.</p>
+<p><strong>What was done.</strong> The reference is 360 blocked-pore solves of v1: a sphere at fifteen positions on
+the axis, from −14 to +14 nm, of a cylinder of radius 4.5 nm through a 13 nm membrane, with a wall
+charge of −0.02 C/m², in 0.3 M NaCl. The mouths are at ±6.5 nm. Five ratios were run, 0.1, 0.2, 0.3,
+0.5 and 0.7, each in five <em>conditions</em> of bias and analyte charge: +50 mV with 0, −4 and −8 e, and
+−4 e at +25 and at +100 mV. At 0.1 the condition with −8 e was left out. No other combination was
+solved.</p>
+<p>Four <em>routes</em> were compared with the reference. Each uses the open pore's solution and a unit Stokes
+solve that gives the sphere's drag at each position. The labels are this spike's: its C1 and C2 are
+routes, and not the marks that Spike 1 calls C1.</p>
+<ul>
+<li><strong>O1, the drift route to the force:</strong> the drag times the sum of two averages over the volume that
+the sphere would occupy, the open pore's axial velocity and the sphere's free mobility times the
+open pore's axial field. The mobility is Henry's.</li>
+<li><strong>O2, the reciprocal route to the force:</strong> O1 with its flow's part replaced by an integral of the
+open pore's body force over the fluid around the sphere. Its charge's part is O1's.</li>
+<li><strong>C1, for the current:</strong> the lumen's resistance raised by the volume that the sphere excludes.</li>
+<li><strong>C2, the slice formula:</strong> C1 with the added resistance multiplied by 3/2, the factor by which a
+small insulating sphere distorts a uniform field.</li>
+</ul>
+<p>Three quantities are compared. The <em>landscape</em> is the energy found by integrating the force along
+the axis from −14 nm, in kT. Its <em>step</em> is its change across the whole pore. The <em>blockade</em> is one
+less the current over the open pore's. The marks were registered before any reference solve.</p>
+<ul>
+<li><strong>L1, the landscape.</strong> In every condition a force route's landscape must lie within a mark of the
+reference's at every position. The mark is half the largest size of the reference's landscape in
+that condition, and never less than 0.5 kT or more than 1 kT. A nearly flat landscape therefore
+gets the strictest mark.</li>
+<li><strong>L2, the trends.</strong> The route's step must have the reference's sign wherever the reference's step
+exceeds 0.5 kT in size. The route must also order the steps as the reference does, across the
+charges at +50 mV and across the biases at −4 e, wherever two of the reference's steps differ by
+more than 0.5 kT.</li>
+<li><strong>L3, the current.</strong> A current route's blockade must lie within a fifth of the reference's where
+that exceeds 2 % of the open current, and within 0.4 % of the open current elsewhere, at every
+position at which the whole sphere lies inside the lumen. The mouths and the reservoirs are left
+out of the mark and reported apart.</li>
+</ul>
+<p>A verdict is a <em>crossover</em> for each route, and it follows in three steps.</p>
+<ol>
+<li>A measure of L1 within 0.1 kT of its mark is <em>undecided</em>, and L2 and L3 have bands of their own.
+A ratio fails where a measure fails outside its band, is undecided where none fails and one is
+undecided, and holds otherwise.</li>
+<li>The crossover is the largest ratio at which the route holds, and holds at every smaller ratio.</li>
+<li>Where a ratio is undecided the crossover is a range. Its lower end counts each undecided ratio as
+failing and its upper end as holding, and the plan takes the lower end.</li>
+</ol>
+<p>The brief says what was seen before its marks were set. Its reviewer had solved the reference at the
+centre of the lumen at the five ratios at +50 mV, and at a few positions at and beyond a mouth, and
+had computed all four routes there. Those probes shaped L1's allowance, L3 and the route C2, whose
+factor of 3/2 they suggested. No landscape of a route had been compared with the reference's.</p>
+<p><strong>The result.</strong> <strong>&quot;Force: up to a ratio of 0.2, undecided at 0.3. Current: at no ratio&quot;</strong>, in the
+overview's words. The spike's report gives no class in words. It gives each route a crossover:</p>
+<div class="wide" tabindex="0"><table>
+<thead>
+<tr>
+<th>Route</th>
+<th>Crossover</th>
+<th>The plan takes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>O1</td>
+<td>0.2 to 0.3</td>
+<td>0.2</td>
+</tr>
+<tr>
+<td>O2</td>
+<td>0.2 to 0.3</td>
+<td>0.2</td>
+</tr>
+<tr>
+<td>C1</td>
+<td>none to 0.1</td>
+<td>none</td>
+</tr>
+<tr>
+<td>C2</td>
+<td>none to 0.1</td>
+<td>none</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>The force.</em> The table gives, for O1, the largest difference of its landscape from the reference's,
+in kT, with L1's mark for that condition. An entry without a word holds.</p>
+<div class="wide" tabindex="0"><table>
+<thead>
+<tr>
+<th>Ratio</th>
+<th>+50 mV, 0 e</th>
+<th>+25 mV, −4 e</th>
+<th>+50 mV, −4 e</th>
+<th>+100 mV, −4 e</th>
+<th>+50 mV, −8 e</th>
+<th>The ratio</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.1</td>
+<td>0.000 of 0.50</td>
+<td>0.192 of 0.95</td>
+<td>0.383 of 1.00</td>
+<td>0.761 of 1.00</td>
+<td>not run</td>
+<td>holds</td>
+</tr>
+<tr>
+<td>0.2</td>
+<td>0.007 of 1.00</td>
+<td>0.107 of 0.50</td>
+<td>0.213 of 0.98</td>
+<td>0.425 of 1.00</td>
+<td>0.735 of 1.00</td>
+<td>holds</td>
+</tr>
+<tr>
+<td>0.3</td>
+<td>0.033 of 1.00</td>
+<td>0.127 of 0.50</td>
+<td>0.254 of 0.50</td>
+<td><strong>0.511 of 0.50, undecided</strong></td>
+<td>0.640 of 1.00</td>
+<td>undecided</td>
+</tr>
+<tr>
+<td>0.5</td>
+<td>0.204 of 1.00</td>
+<td>0.250 of 1.00</td>
+<td>0.503 of 1.00</td>
+<td>1.036 of 1.00, undecided</td>
+<td><strong>1.225 of 0.84, fails</strong></td>
+<td>fails</td>
+</tr>
+<tr>
+<td>0.7</td>
+<td>0.618 of 1.00</td>
+<td>0.482 of 1.00</td>
+<td>0.978 of 1.00, undecided</td>
+<td><strong>2.070 of 1.00, fails</strong></td>
+<td><strong>2.546 of 1.00, fails</strong></td>
+<td>fails</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>O2 does no better.</strong> It differs from O1 in the flow's part alone, and its states are O1's except
+in three entries at 0.5 and 0.7, where it is worse. At 0.3 its undecided measure is 0.525 kT.</li>
+<li><strong>At 0.3 one measure decides.</strong> The reference's landscape there is almost flat, 0.61 kT at most,
+because the flow's part and the charge's nearly cancel. That sets the mark at its floor of 0.5 kT,
+and O1 stands 0.011 kT above it.</li>
+<li><strong>What fails is the charge's part.</strong> The flow's part, which is the uncharged sphere's force, is
+right within 0.034 kT up to 0.3 and within 0.20 kT at 0.5. The charge's part is 6 to 10 % too
+large in its step up to 0.3, 20 % at 0.5 and 40 % at 0.7.</li>
+<li><strong>The error grows with the bias and the charge,</strong> as the row at 0.2 shows: it is proportional to
+the bias.</li>
+<li><strong>The trends survive, and their sizes do not.</strong> Every sign and every order that L2 reads holds,
+for both routes, at all five ratios. A trend with charge comes out 6 to 14 % too large up to 0.3,
+20 % at 0.5 and 41 % at 0.7.</li>
+</ul>
+<p><em>The current.</em></p>
+<ul>
+<li><strong>C2 is right about the volume.</strong> For the uncharged sphere at the centre it gives 1.33 % at 0.3
+and 6.75 % at 0.5, against the reference's 1.41 and 6.74 %. C1 gives 0.60 to 0.68 of the reference
+up to 0.5. Inside the lumen C2 holds for the uncharged sphere at every ratio.</li>
+<li><strong>Neither route knows the sphere's charge.</strong> A charged sphere changes the current as no excluded
+volume describes: at 0.1 it raises the current on one side of the membrane and lowers it on the
+other. With −4 e at +50 mV this part is 0.21 to 0.33 % of the open current over the five ratios.
+Up to 0.3 it is proportional to the bias and hardly depends on the sphere's size, so it exceeds
+the volume's part at 0.1 and about equals it at 0.2 and +100 mV.</li>
+<li><strong>Why the crossover is &quot;none to 0.1&quot;.</strong> At 0.1 no measure of either route fails and a few are
+undecided, and at 0.2 both routes fail. The upper end says little: at 0.1 the reference's blockade
+never exceeds 0.49 %, so a route that predicts no blockade at all would also be undecided there.</li>
+<li><strong>Outside the mouths both routes give nothing.</strong> They count only the part of the sphere inside the
+lumen. At 10 nm, beyond the mouth, the reference still shows a blockade of 2.7 % at 0.7 and of
+0.9 % at 0.5.</li>
+</ul>
+<figure class="figure" id="S3-1" data-figure="S3-1" data-size="14"><div class="controls"></div><div class="frame" tabindex="0" role="region" aria-label="S3-1"><div class="drawing" style="aspect-ratio: 960 / 965"></div></div><figcaption><strong>S3-1.</strong> The largest difference between each force route's energy landscape and the reference's, against the ratio, for each condition of bias and analyte charge, with the mark of each condition and its band of 0.1 kT.</figcaption><details class="alternative"><summary>In words and numbers</summary><p>Points of error in kT at five ratios and five conditions. Every point at 0.1 and 0.2 lies below its mark, one at 0.3 lies on its mark's band, and several at 0.5 and 0.7 lie above.</p><div class="rows"></div></details></figure>
+<figure class="figure" id="S3-2" data-figure="S3-2" data-size="14"><div class="controls"></div><div class="frame" tabindex="0" role="region" aria-label="S3-2"><div class="drawing" style="aspect-ratio: 960 / 718"></div></div><figcaption><strong>S3-2.</strong> The current blockade against the sphere's axial position at the ratios 0.1 and 0.3, for the uncharged and the charged sphere at +50 mV: the blocked-pore reference, the excluded section C1 and the slice formula C2.</figcaption><details class="alternative"><summary>In words and numbers</summary><p>Curves of blockade along the pore. For the uncharged sphere the slice formula follows the reference inside the lumen. For the charged sphere at the smaller ratio the reference changes sign across the pore, and neither route does.</p><div class="rows"></div></details></figure>
+<p><strong>What the independent check found.</strong> The result stands. The spike's solves had skipped three of the
+pipeline's gates, which the report did not say; run afterwards on all 76 meshes, they pass. The
+pilot's halved meshes and its doubled reservoirs were not gated. The check has four caveats.</p>
+<ol>
+<li><strong>0.3 is undecided because its mark is lower there, not because the error jumps.</strong> O1's error at
++100 mV and −4 e is larger at 0.1, at 0.76 kT, than at 0.2 and 0.3. &quot;Small analytes are safe&quot;
+does not follow. By the report's own scaling with the bias, O1 at 0.1 with −4 e passes 1 kT near
++130 mV, and −8 e was never posed there.</li>
+<li><strong>The ratio is mixed with the sphere's surface potential, its screening and the pore's length.</strong>
+The pore's radius, the salt and the charge in elementary charges were fixed, so with −4 e a ratio
+of 0.1 is also a surface potential of −100 mV on the sphere, and 0.7 one of −3.9 mV. The error
+also accumulates along the lumen. The crossover of 0.2 belongs to this pore, salt and wall charge
+and to the biases and charges tested, and is not a size limit.</li>
+<li><strong>The quoted errors of the charge's part are those of the step.</strong> Point by point it is off by up
+to +16 % at 0.3, +45 % at 0.5 and +190 % at 0.7, the worst near the <code>cis</code> mouth. That matters
+where BD-1 uses the force itself and not the step.</li>
+<li><strong>The charge's blockade is not odd in the position alone.</strong> It also has an even part: 0.03 to
+0.36 % of the open current at the centre with −4 e over the five ratios, and 0.68 % at 0.7 with
+−8 e. A remedy that adds an odd term alone would not suffice.</li>
+</ol>
+<p>The spike's session reproduced the four caveats from its own tables. It also withdrew one sentence
+as too strong, that the current needs the blocked pore &quot;at every ratio for a charged analyte&quot;:
+inside the lumen C2 holds in every condition solved at 0.7. What stands is that no current route has
+a crossover a plan can use, that both miss the charge's effect where it weighs most, at 0.1 to 0.3,
+and that both miss the blockade outside the mouths at every ratio.</p>
+<p><em>Not checked:</em> 350 of the 360 reference solves on an independent mesh; the diagnostic route's
+integral; four checks of the spike's, read and not run; and the forces against any experiment.</p>
+<p><strong>Limits and caveats.</strong></p>
+<ul>
+<li>The result is provisional until Phase 11 validates the forces: both sides of the comparison are
+nanopnp's own model.</li>
+<li>The error grows in proportion to the bias and at least in proportion to the charge. By
+extrapolation, O1 at 0.2 with −8 e passes 1 kT near +70 mV; the brief solved −8 e at +50 mV alone.</li>
+<li>From −4 e to −8 e the routes overstate the change by 11 to 41 %, so a difference between two
+analytes does not cancel their error. The report gives the same fault twice: this figure is for
+−4 e to −8 e alone, and the 6 to 41 % of <em>The result</em> takes in every pair of charges.</li>
+<li>An error of 0.7 kT, the size at 0.2 with −8 e, is a factor of 2 in a dwell time.</li>
+<li>Bias and analyte charge were varied. The wall's charge was not, so a trend with pH is untested.</li>
+<li>The uncharged sphere was solved at +50 mV alone, so C2's result for it is known at that bias only.</li>
+<li>Two smaller points of the session's answer are left out here. Neither changes a reading or bears
+on the plan, and <a href="https://github.com/willemsk/nanopnp/blob/0624cd1b645c831abe88357355345c706ff9217e/docs/plans/sessions/future-directions/report-out/sources.md">sources.md</a> lists them.</li>
+</ul>
+<p><strong>What it means for the replan.</strong> These statements are the spike's report's, from <em>What the result
+means</em> and its section after the check; those on the force and the current are also the check's.</p>
+<ul>
+<li><strong>The force.</strong> The open pore gives the flow's part widely, and the charge's part only for weakly
+charged analytes at low bias. The sources put no number on &quot;weakly&quot; or &quot;low&quot;. They give the table
+above, and each bias taken alone, which is outside the verdict. At +25 mV O1's crossover is 0.7,
+with 0.2 and 0.3 untested by L1 because their landscapes are flat; at +50 mV it is 0.3; and at
++100 mV it is 0.3 to 0.5, with 0.3 untested by L1. Only −4 e is judged at +25 and +100 mV. On this
+pore the force routes hold up to a ratio of 0.2. Above it the plan rests on blocked-pore tables,
+which Phase 11's sweep over positions supplies (<code>FR-22</code>). By the report the multiscale note's
+guess of 0.3 is close, and the plan should take 0.2.</li>
+<li><strong>The route.</strong> O1 is the simpler and does as well, by the report.</li>
+<li><strong>The range.</strong> A plan should bound the open route by the charge, the bias and the pore as well as
+by the ratio, and check it against blocked-pore solves for the pore it is used on.</li>
+<li><strong>The trends.</strong> Signs and orders hold up to 0.7, so the open route serves trends more widely than
+its crossover suggests, within the limits above on their sizes and on pH.</li>
+<li><strong>A higher crossover.</strong> The place to work is the charge's part. The report's diagnostic route,
+which takes the sphere's own cloud, is not by itself the answer: its step is within 1.2 % at 0.1
+and 26 % short at 0.7.</li>
+<li><strong>The current.</strong> A charged analyte's blockade needs the blocked pore's current. For an uncharged
+sphere at +50 mV the slice formula with its factor of 3/2 holds at every ratio inside the lumen. A
+trace from either route would start every event late and end it early, because both vanish outside
+the mouths. C2's agreement at the centre is not independent evidence, because the probes there
+suggested its factor.</li>
+</ul>
+<h2 id="spike-2">Spike 2 — the 1D reduced model's ranking</h2>
+<p class="verdict"><strong>Verdict: &quot;fail&quot; on both ranges, &quot;the whole set and the radii of 1 nm and above&quot;.</strong></p>
+<p><strong>The question.</strong> Does a 1D model, a radial Poisson–Boltzmann double layer with a Maxwell–Hall
+access resistance at each mouth, rank cylindrical pore designs as 2D ePNP-NS ranks them, closely
+enough that a Level 1 optimiser may discard candidates on it alone, and better than a one-line
+<em>index</em> of the wall charge, the concentration and the radius does? The pre-filter of Level 1 in Wave
+2 depends on it.</p>
+<p><strong>What was done.</strong> The reference is v1 on a full factorial of 450 uniformly charged cylinders at
++50 mV: NaCl from 0.01 to 1 M, radii from 0.5 to 5 nm, wall charges from −0.1 to +0.03 C/m², and
+thicknesses of 4, 6 and 12 nm. Three observables are ranked: the conductance G over its bulk
+Maxwell–Hall value, the cation's transport number and the electro-osmotic flow. Three variants of
+the 1D model, V1 to V3 in capitals, were scored, and none was fitted. V1 takes properties at
+infinite dilution, V2 the corrections file's bulk properties, and V3 also v1's local factors on the
+mobility and the viscosity. Each puts each ion's lumen conductance in series with that ion's own
+mouth resistance. A <em>cell</em> is one concentration and one radius, 15 designs, and it is <em>scored</em> where
+the reference's values span at least five reference errors. The marks M1 to M6 were registered
+before any reference solve. Spike 2b takes them over, and they are not the marks that Spike 1 gives
+the same letters:</p>
+<ul>
+<li>M1: Spearman's ρ of G, pooled, of at least 0.90, with a median over cells of at least 0.80 and no
+cell below 0.50;</li>
+<li>M2 and M3: ρ of the transport number and of the flow, each with limits of its own; M3 enters no
+class;</li>
+<li>M4: a filter that keeps three tenths of the designs recalls the best tenth, with a mean recall of
+at least 0.90 and a regret of at most 0.05, on three of four <em>objectives</em>: the largest G, the
+largest transport number and, as the fourth, the largest transport number among the designs
+<em>admitted</em>, whose G is at least the median. The third, the largest flow, is reported and does not
+count. Spike 2b's section sets the fourth out in steps;</li>
+<li>M5: a pooled ρ at least 0.03 above the index's, on an interval that excludes zero;</li>
+<li>M6: a cost of at most 50 ms an evaluation.</li>
+</ul>
+<p>A pass needs M1, M2, M4, M5 and M6. A pilot of 12 designs set the reference error at 1 % of G. The
+check could not confirm from the repository that the marks ran once.</p>
+<p><strong>The result.</strong> <strong>&quot;fail&quot;</strong> on both ranges, <strong>&quot;the whole set and the radii of 1 nm and above&quot;</strong>. None
+of V1, V2 and V3 reaches a passing class. V3 comes closest; a failed number is in bold.</p>
+<div class="wide" tabindex="0"><table>
+<thead>
+<tr>
+<th>V3</th>
+<th>M1: pooled, median, lowest cell</th>
+<th>M4, fourth objective: recall</th>
+<th>M5</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The limit</td>
+<td>0.90, 0.80, 0.50</td>
+<td>0.90</td>
+<td>+0.03</td>
+</tr>
+<tr>
+<td>The whole set</td>
+<td>0.938, 0.864, <strong>0.093</strong></td>
+<td><strong>0.76</strong></td>
+<td>+0.163</td>
+</tr>
+<tr>
+<td>Radii of 1 nm and above</td>
+<td><strong>0.874</strong>, <strong>0.705</strong>, <strong>0.093</strong></td>
+<td><strong>0.80</strong></td>
+<td>+0.138</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>V3 ranks the transport number and the flow almost perfectly, with a pooled ρ of 0.996 and 0.997 on
+the whole set, and it costs 0.46 ms.</li>
+<li>5 of its 28 scored cells fall under M1's floor of 0.50, all at radii of 3.5 and 5 nm.</li>
+<li>In a strongly charged pore at low salt most of the resistance sits at the two mouths, and V3 makes
+it up to 2.7 times too large. Charging a wide, short pore then lowers the predicted G.</li>
+<li>All 450 designs solved, and coverage is met on both ranges.</li>
+</ul>
+<figure class="figure" id="S2-1" data-figure="S2-1" data-size="14"><div class="controls"></div><div class="frame" tabindex="0" role="region" aria-label="S2-1"><div class="drawing" style="aspect-ratio: 960 / 359"></div></div><figcaption><strong>S2-1.</strong> Spearman's ρ of V3 against the 2D reference in each cell of concentration and radius, for the conductance over its bulk value, with the registered floor of 0.50 and the cells that are not scored.</figcaption><details class="alternative"><summary>In words and numbers</summary><p>A grid of 30 cells. Rank agreement is high for narrow pores and falls below the floor in five cells of the two widest radii.</p><div class="rows"></div></details></figure>
+<figure class="figure" id="S2-2" data-figure="S2-2" data-size="14"><div class="controls"></div><div class="frame" tabindex="0" role="region" aria-label="S2-2"><div class="drawing" style="aspect-ratio: 960 / 630"></div></div><figcaption><strong>S2-2.</strong> The conductance over its bulk value by V3 against the 2D reference's, on logarithmic axes, coloured by concentration, with the designs at the strongest wall charge marked.</figcaption><details class="alternative"><summary>In words and numbers</summary><p>A scatter of 450 points about the line of equality. The points at the strongest charge and the lowest salt fall below it.</p><div class="rows"></div></details></figure>
+<figure class="figure" id="A2-1" data-figure="A2-1" data-size="14"><div class="controls"></div><div class="frame" tabindex="0" role="region" aria-label="A2-1"><div class="drawing" style="aspect-ratio: 960 / 2175"></div></div><figcaption><strong>A2-1.</strong> Ion cloud at the mouth. The counter-ion's concentration at a mouth as the wall charge rises at low salt, beside what each 1D model assumes there: bulk electrolyte in Spike 2's, and a raised concentration in Spike 2b's term W2. An illustration solved for the report, not the spikes' own data.</figcaption><details class="alternative"><summary>In words and numbers</summary><p>As the wall charge rises, a cloud of counter-ions grows out of the pore's mouth into the reservoir. Spike 2's 1D picture keeps bulk concentration outside the pore at every charge, and W2's raises the concentration at the mouth with the charge.</p><div class="rows"></div></details></figure>
+<p><strong>What the independent check found.</strong> The fail stands on both ranges. The checker's own models and
+scorer reproduce every mark and class, and no error of the reference that it could find or simulate
+brings V3 near passing M1. Four caveats follow.</p>
+<ol>
+<li><strong>The failure is the mouth term's, and the report misnamed its cause.</strong> Its name, &quot;the access
+term of an uncharged pore&quot;, is withdrawn. V3 gives each ion a series of its own, with bulk
+electrolyte at the mouths, so a pore that carries Na⁺ alone gets 2.55 times the uncharged mouth
+resistance. The check calls this a fault of the brief. The session reads it as a choice that is
+right far from the pore and lacks the double layer's conduction close to the mouths; the check
+says that the counter-ion's cloud at the mouths supports that reading and does not prove it. The
+parent session takes the wording &quot;a term that lacks the double layer's conduction near the
+mouths&quot;. Spike 2b's brief names a second fault of the same series: it sets the charge that the
+flow carries against each ion's mouths. Its W2 keeps a series for each ion, adds the mouths'
+conduction and takes the flow's charge out of the series.</li>
+<li><strong>One series for the total current would have met every mark, which cannot carry a verdict:</strong> it
+lies outside the brief and was tried after the reference was seen. Its M1 on the whole set is
+0.975, 0.907 and 0.629. It ranks better and predicts worse, with a G too high for 98 % of
+designs. The fail is therefore of the three variants that the brief defined, and not of 1D
+filters. Spike 2b registers this series as W1.</li>
+<li><strong>The pilot understates the reference's reservoir error.</strong> &quot;A reference error of 1 %&quot; is not a
+bound over the set: by an estimate, 35 designs lie beyond 1 % against an infinite reservoir, the
+worst at −2.75 %. No class changes. Spike 2b corrects its reference to an unbounded reservoir,
+and the 0.16 % that it then measures is the mesh's.</li>
+<li><strong>The two ranges fail with different strength.</strong> On the whole set V3 fails M1 on the floor alone,
+and M4. Above 1 nm it fails all three parts of M1, and M4.</li>
+</ol>
+<p>The mechanism the check found is the counter-ion's cloud spilling out of the pore: on the axis at
+the mouths Na⁺ is 20 to 29 times its bulk value at a radius of 1 nm, and 3 to 4 times at 5 nm. It
+does not show that a published correction would repair the ranking. <em>Not checked:</em> any 2D solve of
+the checker's in the failing cells at 0.03 and 0.3 M; the stored meshes and manifests, which are not
+in the repository; the total-current variant on designs outside this set, and any published access
+correction; and one paper, read in its abstract alone.</p>
+<p><strong>Limits and caveats.</strong></p>
+<ul>
+<li>The verdict covers uniformly charged straight cylinders at +50 mV in NaCl. It says nothing about
+shaped pores, a charge that varies along the axis, or rectification.</li>
+<li>V3 carries no steric term and no local permittivity.</li>
+<li>The split into lumen and mouths is a diagnosis from three thicknesses, written after the scores
+were seen. It shows where V3's resistance is wrong, and not that a corrected access term would
+pass.</li>
+<li>M4's admission has a second reading, on G over its bulk value. V3's fourth objective then passes
+on the whole set and fails above 1 nm, and no class changes, because V3 fails M1 either way.</li>
+<li>One sentence of the report's limits, which its later section supersedes, is left out here;
+<a href="https://github.com/willemsk/nanopnp/blob/0624cd1b645c831abe88357355345c706ff9217e/docs/plans/sessions/future-directions/report-out/sources.md">sources.md</a> lists it.</li>
+</ul>
+<p><strong>What it means for the replan.</strong> These statements are the spike's report's, with the ruling that
+supersedes the first.</p>
+<ul>
+<li>Under the brief Wave 2 plans Level 1 without the 1D pre-filter. That consequence is superseded:
+Spike 2b tested two repaired terms, and by the author's ruling of 23 December 2026 Wave 2 plans
+the pre-filter with W2. The order of Level 1 before Level 2 is not affected.</li>
+<li>Spike 2b, the next section, is the second brief that the overview's row and this spike's session
+ask for.</li>
+<li>For the largest transport number in a cylinder no 1D model is needed: the one-line index ranks it
+with a pooled ρ of 0.98.</li>
+<li>For the largest G or flow alone V3 filters well, with a recall of at least 0.97. It fails in
+ranking wide pores and in constraints on G, which a design problem usually has.</li>
+</ul>
+<h2 id="spike-2b">Spike 2b — two repaired mouth terms, on designs not yet seen</h2>
+<p class="verdict"><strong>Verdicts: W1, &quot;pass&quot;, &quot;and outside the ranges&quot;, on both ranges. W2, &quot;pass&quot;, &quot;and outside the
+ranges&quot;, on the whole set, and &quot;fail&quot;, &quot;on M4's fourth objective&quot;, on radii of 1 nm and above. V3,
+the control, &quot;fail&quot; on both ranges.</strong> &quot;The passes hold at the registered nominal reference error; at
+the measured error W1 misses M1's floor and W2 misses M4.&quot;</p>
+<p><strong>The question.</strong> With one of two mouth terms registered in place of Spike 2's, does the 1D model
+rank cylinders as 2D ePNP-NS ranks them, on designs whose reference no session has seen, closely
+enough that Level 1 may discard candidates on it alone? It gates the same pre-filter of Wave 2.</p>
+<p><strong>What was done.</strong> By the brief, Spike 2 left two things wrong with the mouth term of V3, its best
+variant, which is a series for each ion. It lacks the double layer's conduction near the mouths,
+where the counter-ion's cloud spills out. And it sets the charge that the flow carries, which in a
+wide pore is bulk salt, against each ion's mouths.</p>
+<p>Two terms replace V3's mouth term, and V3 is scored again as a control.</p>
+<ul>
+<li><strong>W1, one series for the total current.</strong> The lumen stands in one series with mouths that conduct
+as bulk electrolyte does, with both ions together. It is the series that Spike 2's check tried
+after the fact, and that Spike 2's session asked a second brief to register. Its transport number
+is V3's.</li>
+<li><strong>W2</strong> keeps a series for each ion, adds the mouths' conduction and takes the flow's charge out of
+the series. For the conduction, each ion's concentration at a mouth is taken as the geometric mean
+of its mean in the lumen and its bulk value, so the mouths conduct the counter-ion better and the
+co-ion worse. The charge that the flow carries is treated as bulk salt moved through the mouths.</li>
+</ul>
+<p>Both terms were chosen with Spike 2's 450 reference values in view, so on those designs their scores
+are a fit and not a test. The reference is therefore new: 360 uniformly charged cylinders at +50 mV,
+at 0.02, 0.06, 0.2 and 0.6 M, radii of 0.6 to 5 nm, wall charges of −0.1 to +0.02 C/m² and
+thicknesses of 5, 8 and 12 nm. No concentration is one of Spike 2's, so every design is new; the
+strongest charge and the widest pore, which carried Spike 2's failure, are kept. Every level lies at
+or between levels that Spike 2 solved, so by the brief the set tests mainly that the terms' scores
+are smooth between the levels already seen. The brief's reviewer had interpolated Spike 2's
+reference onto the new designs and forecast the three outcomes: W1 passing on both ranges, V3
+failing on both and W2 at the limit of M4. The reviewer had also solved 28 designs of the new set
+and of the block in 2D, compared with no model. A <em>block</em> of 48 designs with a membrane of 20 nm or
+a wall charge of −0.15 C/m², beyond Spike 2's ranges, is scored apart and tests more. The reference
+is v1, as in Spike 2, and is corrected to an unbounded reservoir, ion by ion; every mark is also
+scored against the uncorrected reference.</p>
+<p>The marks M1 to M6, their limits and the two ranges are Spike 2's. A pass needs M1, M2, M4, M5 and
+M6. Two rules decide the classes here.</p>
+<p><em>Which cells count for M1.</em></p>
+<ol>
+<li>A <em>cell</em> is one concentration and one radius: 15 designs.</li>
+<li>The <em>reference error</em> of the conductance G in a cell is 1 % of the cell's median.</li>
+<li>A cell is <em>scored</em> where its reference values span at least five reference errors. In a narrower
+cell the order of the designs could be the reference's own noise.</li>
+<li>M1 asks a rank agreement ρ of G, over its bulk value, of at least 0.90 pooled and 0.80 in the
+median scored cell, and of at least 0.50 in every scored cell. That last limit is <em>M1's floor</em>.</li>
+</ol>
+<p><em>What M4's fourth objective asks.</em> M4 has four objectives, each read within one concentration: the
+largest G over its bulk value, the largest transport number, the largest flow, which is reported and
+does not count, and the largest transport number among the designs <em>admitted</em>. The fourth runs in
+four steps.</p>
+<ol>
+<li>The reference admits the designs whose G is at least the median of its own values. The <em>best</em> are
+the first tenth of those by transport number: five at each concentration on the whole set, 20 in
+all, and 12 at 1 nm and above.</li>
+<li>The model admits on its own G and its own median, and <em>keeps</em> the first three tenths of what it
+admits, by its own transport number.</li>
+<li>The <em>recall</em> is the number of kept designs that are best or <em>near-best</em>, over the number of the
+best, and is capped at 1. A near-best design is one the reference admits whose transport number
+is no more than one reference error, 0.005, below the last of the best.</li>
+<li>M4 asks a mean recall over the concentrations of at least 0.90, which is 18 of 20 on the whole
+set, and a regret of at most 0.05.</li>
+</ol>
+<p>The brief registered Spike 2's reference errors, 1 % of G and 0.005 of the transport number. These
+are the <em>nominal</em> errors, and the brief says that the rule of five reference errors, as registered,
+gives the verdict. It also fixed, outside the verdict, the fourth objective with a <em>tolerant
+admission</em>: the model admits every design whose G is at least 0.8 of its own median. That level was
+chosen with Spike 2's scores in view.</p>
+<p><strong>The result.</strong> The table gives each class in its registered words. &quot;The passes hold at the
+registered nominal reference error; at the measured error W1 misses M1's floor and W2 misses M4.&quot;</p>
+<div class="wide" tabindex="0"><table>
+<thead>
+<tr>
+<th>Model and range</th>
+<th>M1: pooled, median, lowest cell</th>
+<th>M4, fourth objective: recall</th>
+<th>Class</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The limit</td>
+<td>0.90, 0.80, 0.50</td>
+<td>0.90</td>
+<td></td>
+</tr>
+<tr>
+<td>W1, the whole set</td>
+<td>0.980, 0.898, 0.718</td>
+<td>1.00</td>
+<td><strong>&quot;pass&quot;</strong>, <strong>&quot;and outside the ranges&quot;</strong></td>
+</tr>
+<tr>
+<td>W1, 1 nm and above</td>
+<td>0.973, 0.868, 0.718</td>
+<td>1.00</td>
+<td><strong>&quot;pass&quot;</strong>, <strong>&quot;and outside the ranges&quot;</strong></td>
+</tr>
+<tr>
+<td>W2, the whole set</td>
+<td>0.991, 0.952, 0.854</td>
+<td>0.90</td>
+<td><strong>&quot;pass&quot;</strong>, <strong>&quot;and outside the ranges&quot;</strong></td>
+</tr>
+<tr>
+<td>W2, 1 nm and above</td>
+<td>0.992, 0.948, 0.854</td>
+<td><strong>0.75</strong></td>
+<td><strong>&quot;fail&quot;</strong>, <strong>&quot;on M4's fourth objective&quot;</strong></td>
+</tr>
+<tr>
+<td>V3, the control, both ranges</td>
+<td>A lowest cell of <strong>−0.146</strong></td>
+<td><strong>0.80</strong> and <strong>0.75</strong></td>
+<td><strong>&quot;fail&quot;</strong></td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Each class is the same against the uncorrected reference.</strong> The correction lowers G by a median
+of 0.36 % and by more than 1 % in 40 designs.</li>
+<li><strong>V3 fails again,</strong> so the new set reproduces Spike 2's failure and the passes are evidence for
+the repair. Charging a pore from 0 to −0.1 C/m² raises G in 71 of the reference's 72 pores; V3
+lowers it in 28 of those, W2 in one and W1 in none.</li>
+<li><strong>Two cells are not scored:</strong> at 0.6 M the cells at 4 and 5 nm span 4.09 and 3.13 nominal errors.</li>
+<li><strong>W2 sits on M4's limit on the whole set.</strong> It keeps 17 of the 20 best designs and one near-best
+design, a recall of 0.90. At 1 nm and above it keeps 9 of 12. The designs it loses all carry
+−0.1 C/m² at 0.02 or 0.06 M, with a G just above the reference's median: within 14 % of it on the
+whole set and within 6 % at 1 nm and above. W2 puts them just below its own median, so a hard
+threshold drops them.</li>
+<li><strong>With the tolerant admission,</strong> outside the verdict, W1 and W2 keep every best design on both
+ranges.</li>
+<li><strong>The block is resolved,</strong> and W1 and W2 hold there. So does V3, so the block does not separate
+the terms from the control.</li>
+<li><strong>W2 predicts G, and W1 does not.</strong> These errors enter no mark. On the whole set W2's G is more
+than 20 % off for 9 % of the designs, and its largest error is a factor of 1.68, at a radius of
+0.6 nm with a weak charge at low salt. At 1 nm and above it is more than 20 % off for 2 % of the
+designs, and in the block for none. On the transport number the 95th percentile of its error is
+0.051 on the whole set. W1's G is too high for all 360 designs, by a median of 15 % and by up to a
+factor of 2.1.</li>
+</ul>
+<figure class="figure" id="S2b-1" data-figure="S2b-1" data-size="14"><div class="controls"></div><div class="frame" tabindex="0" role="region" aria-label="S2b-1"><div class="drawing" style="aspect-ratio: 960 / 308"></div></div><figcaption><strong>S2b-1.</strong> Spearman's ρ of W1, W2 and the control V3 against the 2D reference in each cell of concentration and radius, for the conductance over its bulk value, with the registered floor of 0.50. The two cells at 0.6 M and radii of 4 and 5 nm are not scored at the registered reference error; their values are shown apart.</figcaption><details class="alternative"><summary>In words and numbers</summary><p>Three grids of 24 cells. The control has cells below the floor. The two repaired terms lie above it in every scored cell, and W1 lies below it in one of the two cells that are not scored.</p><div class="rows"></div></details></figure>
+<figure class="figure" id="S2b-2" data-figure="S2b-2" data-size="14"><div class="controls"></div><div class="frame" tabindex="0" role="region" aria-label="S2b-2"><div class="drawing" style="aspect-ratio: 960 / 322"></div></div><figcaption><strong>S2b-2.</strong> The class of W1 and of W2 on each range, by the reference errors put in the scoring rule: the registered nominal errors, which give the verdict, and the errors the spike measured.</figcaption><details class="alternative"><summary>In words and numbers</summary><p>A four-by-four table of passes and fails. Only the first row, with the registered errors, holds a pass for each term.</p><div class="rows"></div></details></figure>
+<p><strong>What the independent check found.</strong> Every class stands as registered, and all three passes rest on
+the brief's nominal reference errors.</p>
+<p><em>The two reference errors.</em> The nominal errors are Spike 2's, whose reference was not corrected for
+its finite reservoir: by an estimate, 35 of its designs lay beyond 1 % against an infinite
+reservoir. This spike corrects the reference for the reservoir, and doubling the corrected reservoir
+moved G by at most 0.05 % and the transport number by 0.00005 or less on the pilot. The mesh's error
+is at most 0.16 % of G on two mesh ladders. The errors as measured are taken as 0.16 % and 0.0002.
+The table gives the classes by the errors put in the same rules; its first row is the verdict.</p>
+<div class="wide" tabindex="0"><table>
+<thead>
+<tr>
+<th>Errors in the rule, G and transport number</th>
+<th>W1, the whole set</th>
+<th>W1, 1 nm and above</th>
+<th>W2, the whole set</th>
+<th>W2, 1 nm and above</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 %, 0.005, as registered</td>
+<td>pass</td>
+<td>pass</td>
+<td>pass</td>
+<td>fail, M4 at 0.75</td>
+</tr>
+<tr>
+<td>0.16 %, 0.005</td>
+<td>fail, M1 at 0.454</td>
+<td>fail, M1 at 0.454</td>
+<td>pass</td>
+<td>fail, M4 at 0.75</td>
+</tr>
+<tr>
+<td>1 %, 0.0002</td>
+<td>pass</td>
+<td>pass</td>
+<td>fail, M4 at 0.85</td>
+<td>fail, M4 at 0.75</td>
+</tr>
+<tr>
+<td>0.16 %, 0.0002, both as measured</td>
+<td>fail, M1 at 0.454</td>
+<td>fail, M1 at 0.454</td>
+<td>fail, M4 at 0.85</td>
+<td>fail, M4 at 0.75</td>
+</tr>
+</tbody>
+</table></div>
+<p>W1 fails through the error on G alone, at 0.627 % or less, and W2 fails on the whole set through the
+tolerance on the transport number alone, below 0.0031.</p>
+<p><em>Which to believe.</em> The parent session's reading is in the check. The registered classes stand,
+because the brief fixed the errors before any solve. The nominal error was there to keep a cell out
+of the score where its spread could be the reference's own noise. This spike shows that the spread
+in the two unscored cells is not noise, so those cells hold a real, if small, failure of W1 to rank.
+The same holds for the tolerance that carries W2 over M4. Neither term has earned an unqualified
+pass.</p>
+<p>Five of the check's seven findings follow; <a href="https://github.com/willemsk/nanopnp/blob/0624cd1b645c831abe88357355345c706ff9217e/docs/plans/sessions/future-directions/report-out/sources.md">sources.md</a> lists the two left out.</p>
+<ol>
+<li><strong>At the measured error W1 fails M1 on both ranges,</strong> through one cell. Scored, the two cells at
+0.6 M give W1 a ρ of 0.561 at 4 nm, above the floor, and of 0.454 at 5 nm, under it. The second
+stayed at 0.454 on a mesh 1.5 times finer. The differences that W1 misranks there are 3 to 4 % in
+all, and the reference resolves them. W2 has 0.74 and 0.64 in the same cells. The fault is
+systematic: on Spike 2's designs W1 gives 0.454 and 0.111 in the cells at 1 M and 3.5 and 5 nm,
+which were unscored there too.</li>
+<li><strong>W2's pass on the whole set rests on the tolerance of 0.005 on the transport number.</strong> Its
+eighteenth design is the near-best one, whose transport number lies 0.0031 below the last of the
+best. The report's &quot;18 of the 20 best designs&quot; is withdrawn. The designs it loses include the one
+of highest transport number at 0.02 M and at 0.06 M.</li>
+<li><strong>Admission has a second reading,</strong> on G over its bulk value, under which W2 would reach 1.00 on
+both ranges. The brief says G, so the session's reading is the brief's. Spike 2's section gives
+the same second reading for V3.</li>
+<li><strong>The measured 0.16 % comes from two designs of the block, and neither mesh ladder is
+asymptotic.</strong> It is a cautious bar: the estimate was widened by a factor of 3.</li>
+<li><strong>&quot;And outside the ranges&quot; is narrow.</strong> The block extends the thickness and the charge alone; its
+concentrations and radii lie inside the ranges.</li>
+</ol>
+<p>The session accepted every finding and corrected the check on one point, rightly: the brief fixed
+the level of 0.8 before any solve, so the 360 designs are one test of it. It added two things that
+are its own and that the check has not verified. On Spike 2's designs W2 too is under M1's floor at
+1 M and 5 nm, with ρ of 0.314, and V3 has 0.407, so none of the three ranks G there; that cell lies
+above this spike's 0.6 M. In an exploratory scan, every admission level from 0.30 to 0.90 of W2's
+median keeps all the best designs, and at 0.95 W2 keeps 19 of 20 and 9 of 12.</p>
+<p><em>Not checked:</em> the reference's physics, because the checker's solves use the same code; the stored
+solutions, meshes and manifests, which are not in the repository; that the marks ran once; the mesh
+ladders and the pilot, which were not solved again; the tables of the mouths' resistances,
+re-derived at 0.02 M alone; and the figures.</p>
+<p><strong>Limits and caveats.</strong></p>
+<ul>
+<li>The verdict covers uniformly charged straight cylinders in NaCl at +50 mV, within the set's
+ranges. It says nothing about a shaped pore, a charge that varies along the axis, charged membrane
+faces or rectification.</li>
+<li>The flow ranks poorly within wide cells at 0.02 M, with ρ of 0.26 to 0.46, though M3 passes. The
+three models share one flow.</li>
+<li>Two findings and five further points are left out here. None bears on which term to plan with or
+on its limits, and <a href="https://github.com/willemsk/nanopnp/blob/0624cd1b645c831abe88357355345c706ff9217e/docs/plans/sessions/future-directions/report-out/sources.md">sources.md</a> lists them.</li>
+</ul>
+<p><strong>What it means for the replan.</strong> These statements are the brief's and the spike's report's, except
+where one names the check or the parent session.</p>
+<ul>
+<li><strong>The brief's table names two models.</strong> It gives W2 on the whole set and W1 on radii of 1 nm and
+above, for nested ranges, and does not say which a planner should take. The author has chosen,
+under <em>Rulings</em>.</li>
+<li><strong>Why W2, though it fails where W1 passes.</strong> By the parent session's reading in the check, as
+corrected on 23 December 2026, W2 is the better model for the conductance: it ranks G over its
+bulk value better pooled, in the median cell and in the lowest scored cell, and it predicts G
+where W1 does not. On the other marks W1 leads or ties. At the hard threshold its recall is 1.00
+on both ranges, where W2 has its one failed mark. It ranks the transport number better by 0.001 to
+0.004, with both models far above the limits, and it costs 0.74 ms against 0.80 ms, for a limit of
+50 ms. The two rank the flow alike. W2's one failure has a known mechanism, a hard threshold at
+the median, and the brief registered the remedy outside the verdict: admission at 0.8 of the
+median, which kept every best design here.</li>
+<li><strong>No hard threshold on a conductance is put on W2:</strong> it drops strongly charged pores just above
+the threshold, the best design at 0.02 and at 0.06 M among them.</li>
+<li><strong>A value needs a stated tolerance.</strong> No mark tests a model's values, so by the brief a constraint
+on a value is filtered with a tolerance drawn from the errors the report gives, or not at all. For
+W2 those are the errors above: on the whole set, a G within 20 % for all but 9 % of the designs,
+with a worst factor of 1.68, and an error of 0.051 on the transport number at the 95th percentile;
+at 1 nm and above, a G within 20 % for 98 % of the designs, by the check.</li>
+<li><strong>For the largest transport number alone</strong> the one-line index loses nothing, as in Spike 2.</li>
+<li><strong>A shaped-pore comparison remains the condition for more.</strong></li>
+</ul>
+<p><strong>Rulings.</strong></p>
+<ul>
+<li><strong>23 December 2026, the author,</strong> at the brief's approval, on M4's fourth objective: &quot;Keep Spike
+2's mark&quot;. The tolerant admission therefore stands outside the verdict.</li>
+<li><strong>23 December 2026, the author,</strong> asked which 1D term Wave 2 should plan its pre-filter with:
+<strong>&quot;W2, tolerant threshold&quot;</strong>. It is the second answer of that day, given after an error in the
+first question was corrected. It has four terms.
+<ol>
+<li>The registered classes are unchanged.</li>
+<li>Wave 2 plans the pre-filter with W2, for ranking and for a value with a stated tolerance, and
+puts no hard threshold on a conductance.</li>
+<li>Admission at 0.8 of the median counts as tested once on cylinders not seen before.</li>
+<li>The plan records the limits, which are uniformly charged cylinders and concentrations up to
+0.6 M, and a new check when the filter first meets shaped pores.</li>
+</ol>
+</li>
+</ul>
+<h2 id="spike-1">Spike 1 — the adjoint gradient for shape and charge</h2>
+<p class="verdict"><strong>Verdict: &quot;feasible. Level 2 may be planned&quot;.</strong></p>
+<p><strong>The question.</strong> Can one adjoint solve at a converged state of v1 give the exact derivative of a
+quantity with respect to the wall's shape and to the fixed charge's parameters, on the kernel as it
+stands, and does that derivative follow the pore when it is meshed afresh?</p>
+<p><strong>What was done.</strong> The base is Spike 5a's cylinder, of radius 2 nm through a 6 nm membrane with a
+wall charge of −0.05 C/m², with a ring of fixed charge added in the membrane. It ran in the mode
+<code>none</code> at three states: NaCl at 0.1 M at +100 and −100 mV, and at 1 M at +100 mV. Five shape
+parameters, among them the radius and the membrane's thickness, and six charge parameters of the
+wall and the ring were differentiated. A gradient is one transposed solve of the state and one
+transposed pass through the wall-distance chain. The marks ask that:</p>
+<ul>
+<li>A1: the adjoint equals the tangent. These labels are this spike's: other spikes use C1, S1, M1, N1
+and K1 differently;</li>
+<li>C1, for charge, and S1, for shape: the Taylor remainder falls at an order of at least 1.9, and the
+gradient's error is at most 10⁻⁶;</li>
+<li>G1: every gate passes on the deformed meshes;</li>
+<li>N1, a control: with the distance chain left out, the gradient must be wrong by at least 10⁻³;</li>
+<li>E1 and E2: a deposited charge is carried with the material;</li>
+<li>M1: the gradient lies within 2 % of the slope through 9 freshly meshed pores;</li>
+<li>K1: a gradient costs at most one solve.</li>
+</ul>
+<p>One diagnostic outside the marks matters to the record. D2 asks that a smoothed variant of the
+distance chain satisfy the identity between its tangent and its transposed pass to 10⁻¹⁰. The check
+records that the session added two measures of D2 after it had seen the first one's number.</p>
+<p><strong>The result.</strong> <strong>&quot;feasible. Level 2 may be planned&quot;</strong>: A1, C1, S1, G1, N1 and M1 hold, as do E1, E2
+and K1.</p>
+<ul>
+<li>Over the 117 combinations of state, direction and quantity, the worst gradient error against a
+central difference is 1.0 × 10⁻⁷.</li>
+<li>M1: the adjoint's gradient of the current lies 0.019 % from the fitted slope along the radius and
+0.16 % along the thickness.</li>
+<li>K1: one gradient of the current in all 11 parameters costs 0.40 of one solve.</li>
+<li>N1: without the distance chain the gradient of the current along the radius is wrong by 2.1 × 10⁻²
+at 0.1 M, so the control fails as it should.</li>
+</ul>
+<figure class="figure" id="S1-1" data-figure="S1-1" data-size="14"><div class="controls"></div><div class="frame" tabindex="0" role="region" aria-label="S1-1"><div class="drawing" style="aspect-ratio: 960 / 640"></div></div><figcaption><strong>S1-1.</strong> The error of the adjoint gradient against a central difference for every direction, state and quantity of the marks C1 and S1, on a logarithmic axis, with the registered bound of 10⁻⁶.</figcaption><details class="alternative"><summary>In words and numbers</summary><p>117 points of error between about 10⁻¹¹ and 10⁻⁷, all under a line at 10⁻⁶.</p><div class="rows"></div></details></figure>
+<figure class="figure" id="S1-2" data-figure="S1-2" data-size="14"><div class="controls"></div><div class="frame" tabindex="0" role="region" aria-label="S1-2"><div class="drawing" style="aspect-ratio: 960 / 496"></div></div><figcaption><strong>S1-2.</strong> The current through freshly meshed pores, nine for the radius and nine for the membrane's thickness, 17 in all with the base shared, with M1's quadratic fit and the adjoint's tangent at the base.</figcaption><details class="alternative"><summary>In words and numbers</summary><p>Nine points on a gentle curve in each panel, with a straight tangent at the middle point that matches the curve's slope there.</p><div class="rows"></div></details></figure>
+<figure class="figure" id="A1-1" data-figure="A1-1" data-size="14"><div class="controls"></div><div class="frame" tabindex="0" role="region" aria-label="A1-1"><div class="drawing" style="aspect-ratio: 960 / 582"></div></div><figcaption><strong>A1-1.</strong> Sensitivity along the wall. The adjoint gradient of the current with respect to the wall's normal displacement and to its charge, along the wall, as the bias changes. An illustration solved for the report, not the spike's own data. At the rims the nodal gradient is the mesh's as much as the pore's.</figcaption><details class="alternative"><summary>In words and numbers</summary><p>Two curves along the pore's wall change as the bias goes from −100 to +100 mV. The sensitivity to the wall's shape is largest near the two rims at every bias but zero. That to the wall's charge is, at 0.1 M, large near one rim and smaller near the other, and the larger rim changes with the sign of the bias; at 1 M it is large near both. At 0 mV both are zero. The values are those of Spike 1's reported wall files, <code>results/reported-wall-&lt;state&gt;.json</code>, and of the new frames.</p><div class="rows"></div></details></figure>
+<p><strong>What the independent check found.</strong> <em>Feasible</em> stands, with no qualifier and with caveats of
+scope. The adjoint that the brief's reviewer had built beforehand agrees with the session's for all
+11 parameters at two states to 1.4 × 10⁻¹². By the session's first measure D2 read 1.02 × 10⁻¹⁰,
+just over its 10⁻¹⁰; by the two added measures it read 7.8 × 10⁻¹⁴ and 2.0 × 10⁻¹⁴. The session
+judged D2 to hold and kept both readings. The brief names no normalisation, and the parent session
+reads D2 as holding. Four of its six caveats follow; the first is under <em>Limits and caveats</em>, and
+one, on a sentence of the record, is left out.</p>
+<ol>
+<li><strong>M1 covers less than its name.</strong> It compares the radius and the thickness with fresh meshes at
+one state; the other three shapes were never compared with one. Along the thickness the 0.16 %
+flatters: a cubic fit gives 0.57 % for the current and 0.96 % for the flow, so M1 resolves it to
+about 1 %.</li>
+<li><strong>The cost depends on the solve it is set against.</strong> Against the same solve started undamped the
+ratio is 0.67, good to about a tenth: the number for an optimiser's budget.</li>
+<li><strong>C1's worst error is taken against a floor on the gradient's size,</strong> used where the central
+difference is smaller. Against the derivative itself it is 2.2 × 10⁻⁷, which passes.</li>
+<li><strong><code>FR-47</code>.</strong> The identity between adjoint and tangent was run along the wall's charge and the
+radius alone, and no atom's charge was differentiated.</li>
+</ol>
+<p><em>Not checked:</em> the state at −100 mV by the checker's own differences; five parameters alone; two
+checks and a control, read and not run again; and every measure reported outside the verdict, the
+wall's sensitivity and the second extension among them.</p>
+<p><strong>Limits and caveats.</strong> The result is shown on one pore, in the mode <code>none</code>, with affine elements.
+It does not show that Level 2 works, and says nothing about:</p>
+<ul>
+<li>a curved wall or a real pore's;</li>
+<li>a stabilised mode, or the log-concentration branch;</li>
+<li>an active clamp that carries weight: only the distance's cap at 3 nm was active;</li>
+<li>a free contour, whose gradient would have to be independent of the mesh: the two rim nodes alone
+hold 7 to 34 % of the shape derivative here, and the stretch of wall within 0.5 nm of a rim about
+half at 0.1 M; at 1 M that stretch holds 31 % for the current and 67 % for the flow;</li>
+<li>a carried charge's gradient that is independent of the extension: it moved by 0.17 % here;</li>
+<li>the transfer of a state to another mesh, meshing afresh within a loop, or an optimiser.</li>
+</ul>
+<p><strong>What it means for the replan.</strong> These statements are the spike's report's.</p>
+<ul>
+<li>Wave 2b may be planned, for the wall's shape and for its charge, in the default mode.</li>
+<li>It inherits three questions: the extension, once a charge is carried; the step between meshes,
+whose gates have to read the moved mesh; and the rim: the wall within 0.5 nm of a rim is 17 % of
+its length and holds about half of the shape sensitivity at 0.1 M, and a sculpted rim needs a
+smoothing metric or a rounded rim.</li>
+<li>The state's adjoint is the one <code>FR-47</code> needs in Phase 9, and it took no change to the kernel.</li>
+</ul>
+<p><strong>Rulings.</strong></p>
+<ul>
+<li><strong>22 and 23 December 2026, the parent session,</strong> under the author's delegation: the brief
+approved, and D2 read as holding.</li>
+<li><strong>23 December 2026, the author,</strong> on those two decisions: <strong>&quot;Confirm both&quot;</strong>.</li>
+</ul>
+<h2 id="spike-4">Spike 4 — bulk electrolyte MD on rented GPUs</h2>
+<p class="verdict"><strong>Verdict, in four statements,</strong> each after the first <em>held by a kernel call at each poll</em>:</p>
+<ul>
+<li>the executor: <strong>&quot;Colab is usable unattended (G0 passes), held by a kernel call at each poll&quot;</strong>;</li>
+<li>the cost: <strong>&quot;A state point: <em>cheap</em> at 1 mol/kg, <em>rentable</em> at 0.1 mol/kg. The friction share:
+<em>cheap</em> at 1 mol/kg, <em>rentable</em> at 0.1 mol/kg. The viscosity: no class, because its set-up mark
+failed&quot;</strong>;</li>
+<li>the calibration: <strong>&quot;Model M, TIP4P/2005 with Madrid-Transport: <em>not calibrated</em>. Model O, OPC with
+unscaled ions: <em>not calibrated</em>&quot;</strong>;</li>
+<li>the wall: <strong>&quot;<em>distorts</em>&quot;</strong>.</li>
+</ul>
+<p><strong>The question.</strong> The brief asks four things of a pilot on NaCl at 0.1 and 1 mol/kg. Can a cloud
+session run molecular dynamics unattended on rented GPUs for runs of hours? How long a trajectory
+does each bulk property need for a stated standard error? Which of two force fields returns the bulk
+properties that v1's corrections file was fitted to? How far does a double layer at a charged wall
+change when scaled-charge ions meet unscaled wall charges? It gates Wave 3.</p>
+<p><strong>What was done.</strong> Each model ran five replicas of 40 ns at each concentration. Model M's ions carry
+0.75 of a charge and model O's a whole one. A slab with a lattice of point charges on its faces, at
+−0.05 C/m², ran under model M in three variants, whose labels are not Spike 2b's: W1, with 18 whole
+charges on a face; W2′, with the same face charge in 24 sites of 0.75; and W2, with 18 sites of
+0.75. Every production run was on an L4, a faster GPU than the T4 in whose hours the costs are
+counted. The registered marks are these.</p>
+<ul>
+<li><strong>G0, the plumbing:</strong> a run of 2 hours survives, restarts and is retrieved, and a watchdog
+releases a silent runtime. Where one check fails, the verdict is <em>Colab not usable unattended</em>.</li>
+<li><strong>G1 and G2, the set-up</strong> of each model on pure water and of one model on the salt. A model that
+fails is void.</li>
+<li><strong>The cost:</strong> the T4-hours that bring each property to a target standard error, classed as <em>cheap</em>
+at 50 or less, <em>rentable</em> up to 500 and <em>cluster</em> above, for the worse of the two models. A <em>state
+point</em> is both diffusivities, the conductivity, the transport number and the permittivity at one
+concentration. The <em>friction share</em> is what Spike 5b's law takes from v1's fits.</li>
+<li><strong>The calibration</strong> against v1's corrections file, in bands: 0.5 % for the density and 10 % for
+each ion's diffusivity; for the conductivity, 10 % at 1 mol/kg and 15 % at 0.1 mol/kg; for the
+transport number, 0.04 at 1 mol/kg and 0.05 at 0.1 mol/kg; and 10 % for the permittivity, at
+0.1 mol/kg alone. With two standard errors either way, a value <em>holds</em> wholly inside its band,
+<em>fails</em> wholly outside it and is <em>undecided</em> across its edge.</li>
+<li><strong>The wall:</strong> <em>distorts</em>, <em>does not distort at this charge</em> or <em>undecided</em>, on a threshold of
+0.15 for the <em>distortion</em>: how much more of its face's charge W1's nearby ions compensate than
+W2′'s do, over W2′'s share.</li>
+</ul>
+<p><strong>The result.</strong></p>
+<ul>
+<li><strong>The executor.</strong> Without a kernel call, two runtimes of two were lost. With one at each poll none
+was lost in 50.6 hours. The account gets one GPU runtime at a time.</li>
+<li><strong>The set-up.</strong> Neither model fails G1, and model M, the one that G2 tests, passes it. Its water's
+viscosity, from OpenMM's stress tensor, came out 19 % low against the model's published value, for
+a band of 15 % and a cause not known.</li>
+<li><strong>The cost,</strong> in T4-hours:</li>
+</ul>
+<div class="wide" tabindex="0"><table>
+<thead>
+<tr>
+<th>Models M / O</th>
+<th>1 mol/kg</th>
+<th>0.1 mol/kg</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A state point</td>
+<td>10.5 / 10.0</td>
+<td>60 / 72</td>
+</tr>
+<tr>
+<td>The friction share</td>
+<td>42 / 25</td>
+<td>178 / 192</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>The transport number decides every state point's cost. The averaging blocks alone fix a cost to
+between 0.77 and 1.35 of its value at 95 %, so the friction's class at 1 mol/kg, at 32 to 57
+hours, is not certain.</li>
+<li>On the 8 nm box one job made 72 ns a day on the T4, 165 on the L4 and 233 on the A100. Google
+refused a G4, which is not timed.</li>
+<li><strong>The calibration.</strong> Model M gets the conductivity right to 3 % and the split between the ions
+wrong. That conductivity is scored with whole charges, as the brief says; with the charges as
+simulated it is 4.62 ± 0.14 S/m at 1 mol/kg, for a target of 8.41. Model O is too slow. Density
+and transport number stand with their targets, the rest as differences:</li>
+</ul>
+<div class="wide" tabindex="0"><table>
+<thead>
+<tr>
+<th></th>
+<th>M, 1 mol/kg</th>
+<th>O, 1 mol/kg</th>
+<th>M, 0.1 mol/kg</th>
+<th>O, 0.1 mol/kg</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Density, kg/m³</td>
+<td>1033.4 for 1035.8, holds</td>
+<td>1032.7 for 1035.8, holds</td>
+<td>1001.2 for 1001.0, holds</td>
+<td>1000.7 for 1001.0, holds</td>
+</tr>
+<tr>
+<td><code>D</code> of Na⁺</td>
+<td>+7 %, holds</td>
+<td>−26 %, <strong>fails</strong></td>
+<td>+13 %, <strong>fails</strong></td>
+<td>−21 %, <strong>fails</strong></td>
+</tr>
+<tr>
+<td><code>D</code> of Cl⁻</td>
+<td>−10 %, undecided</td>
+<td>−21 %, <strong>fails</strong></td>
+<td>−10 %, undecided</td>
+<td>−11 %, undecided</td>
+</tr>
+<tr>
+<td>Conductivity</td>
+<td>−3 %, holds</td>
+<td>−32 %, <strong>fails</strong></td>
+<td>−3 %, holds</td>
+<td>−17 %, undecided</td>
+</tr>
+<tr>
+<td>Transport number of Na⁺</td>
+<td>0.432 for 0.366, <strong>fails</strong></td>
+<td>0.332 for 0.366, undecided</td>
+<td>0.450 for 0.385, undecided</td>
+<td>0.340 for 0.385, undecided</td>
+</tr>
+<tr>
+<td>Permittivity</td>
+<td>no mark</td>
+<td>no mark</td>
+<td>−25 %, fails</td>
+<td>−1 %, holds</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>The wall.</strong> The ions within 0.575 nm compensate 0.846 of the face's charge at W1, 0.638 at W2′
+and 0.587 at W2. The distortion is 0.326 ± 0.012: a third more at whole charges. The distance is
+the first minimum of W2′'s profile of Na⁺, by the brief's rule.</li>
+<li><strong>The friction share</strong> at 1 mol/kg is 0.097 ± 0.047 in model M and 0.251 ± 0.036 in model O, where
+v1's fits give 0.255; at 0.1 mol/kg, 0.072 ± 0.055 and 0.112 ± 0.057 for 0.125.</li>
+</ul>
+<figure class="figure" id="S4-1" data-figure="S4-1" data-size="14"><div class="controls"></div><div class="frame" tabindex="0" role="region" aria-label="S4-1"><div class="drawing" style="aspect-ratio: 960 / 486"></div></div><figcaption><strong>S4-1.</strong> Each bulk property of the two models at the two concentrations, as its difference from v1's corrections file over the band registered for it, with two standard errors.</figcaption><details class="alternative"><summary>In words and numbers</summary><p>Two panels of points around a shaded band. At 1 mol/kg model M holds the density, the cation's diffusivity and the conductivity, sits on the band's edge with the anion's diffusivity and fails narrowly on the transport number; model O fails on both diffusivities and the conductivity. At 0.1 mol/kg both fail on the cation's diffusivity, and model M on the permittivity too.</p><div class="rows"></div></details></figure>
+<figure class="figure" id="S4-2" data-figure="S4-2" data-size="14"><div class="controls"></div><div class="frame" tabindex="0" role="region" aria-label="S4-2"><div class="drawing" style="aspect-ratio: 960 / 428"></div></div><figcaption><strong>S4-2.</strong> The T4-hours that a state point and the friction share need, for each model and concentration, against the limits of the classes <em>cheap</em> and <em>rentable</em>.</figcaption><details class="alternative"><summary>In words and numbers</summary><p>Four rows of two points on a scale of hours. The two rows at 1 mol/kg lie below 50 hours, with the friction share's 42 close to the limit. The two rows at 0.1 mol/kg lie between 50 and 500.</p><div class="rows"></div></details></figure>
+<figure class="figure" id="S4-3" data-figure="S4-3" data-size="14"><div class="controls"></div><div class="frame" tabindex="0" role="region" aria-label="S4-3"><div class="drawing" style="aspect-ratio: 960 / 441"></div></div><figcaption><strong>S4-3.</strong> The share of its face's charge that the nearby ions compensate at the three walls, and the distortion against the distance to which the ions are counted, with the registered 0.575 nm marked. The distortion at every other distance was read after the result.</figcaption><details class="alternative"><summary>In words and numbers</summary><p>Three bars: at the wall of whole charges the ions near it compensate 0.85 of its charge, at the wall of the same charge in scaled sites 0.64, and at the wall scaled throughout 0.59. Beside them a curve falls from 0.45 to 0.05 as the ions are counted from 0.45 to 1.5 nm, and crosses the threshold of 0.15 between 0.8 and 1.0 nm.</p><div class="rows"></div></details></figure>
+<p><strong>What the independent check found.</strong> Every registered mark and class stands, and no number of the
+analysis is wrong. Ten findings qualify the spike's report, which has since been corrected on each
+of them; no mark or class changed.</p>
+<ol>
+<li><strong>Model M's transport number at 1 mol/kg fails only with the registered blocks of 2 ns.</strong> After
+two standard errors it is 0.042 off, for a band of 0.040. With blocks of 4 to 40 ns that is 0.029
+to 0.038, and the mark reads <em>undecided</em>. <em>Not calibrated</em> then rests on <code>D</code> of Na⁺ at
+0.1 mol/kg, which fails at blocks of up to 20 ns. With each replica of 40 ns as one block both
+read <em>undecided</em>, and so would the class. With the scatter between replicas for the error, the
+transport number fails more firmly and <code>D</code> of Na⁺ reads <em>undecided</em>. Over lags of 5 to 50 ps,
+read after the result, the first is 0.429 ± 0.004, which fails clearly: the failure is probably
+real.</li>
+<li><strong>The wall's class depends on how far from the wall the ions are counted.</strong> By the same rule it
+reads <em>distorts</em> up to 0.80 nm, <em>undecided</em> from 0.85 nm and <em>does not distort at this charge</em> at
+1.0 nm. The 0.575 nm was fixed before the result.</li>
+<li><strong>The third more is against W2′,</strong> the same face charge in more sites. Against W2, whose own
+charges are scaled by 0.75, W1's share is 44 % higher, and the ionic charge within 0.575 nm is
+1.92 times as large.</li>
+<li><strong>&quot;Mode B must not put scaled ions against an unscaled wall&quot; was too strong,</strong> and is withdrawn.
+The spike shows that the two walls differ by a third in the first two ion layers, and not which
+is nearer to a real wall. That the ions are bound to the sites is inferred from their distance
+alone.</li>
+<li><strong>When the two runtimes were lost is known loosely:</strong> the first 18.7 to 63.6 minutes after its
+last call, the second 18.8 to 36.6. That the kernel call helps rests on one controlled pair of
+runs.</li>
+<li><strong>Polling every 12 minutes is not evidenced in the repository.</strong> The spike's own calls lie about
+100 minutes apart, and the second session's log was not committed. &quot;Usable unattended&quot; also
+needed that session and five scheduled tasks.</li>
+<li><strong>The errors at 0.1 mol/kg are probably somewhat small.</strong> The variance between replicas is 1.68
+times the blocks', with a probability of 0.006 by chance, and longer blocks do not explain it. At
+that factor the two costs there are 120 and 320 T4-hours, still <em>rentable</em>.</li>
+<li><strong>The friction is known loosely.</strong> At 1 mol/kg two standard errors span 0.00 to 0.19 in model M
+and 0.18 to 0.32 in model O. At 0.1 mol/kg neither model resolves it from zero in the registered
+window; over lags of 5 to 50 ps, read after the result, both do.</li>
+<li><strong>The small dilute box is biased in one test of three:</strong> its <code>D</code> of Cl⁻ is 2.5 % above an 8 nm
+box's, which could be chance in about one spike in seven. The box correction would have to be
+87 % too large to explain it.</li>
+<li><strong>The cost is right, with notes.</strong> Its speeds are from timings of 60 seconds on a T4, where no
+production ran; on the L4, production at 0.1 mol/kg ran about 5 % below its timing. The state
+point's range at 0.1 mol/kg begins at 55 T4-hours, close above the limit of 50.</li>
+</ol>
+<p><em>Not checked:</em> the simulations themselves, because no trajectory was kept; the pair terms and the
+published values against their papers; the cause of the viscosity's 19 % and of the two lost
+runtimes; the second session's polls, the author's readings of the balance and Google's last list of
+runtimes, none of which is in the repository; and whether each analysis ran once. Three of the
+check's smaller points are left out, and <a href="https://github.com/willemsk/nanopnp/blob/0624cd1b645c831abe88357355345c706ff9217e/docs/plans/sessions/future-directions/report-out/sources.md">sources.md</a> lists them.</p>
+<p><strong>Limits and caveats.</strong></p>
+<ul>
+<li>That a state point of another salt of small ions costs about the same, at 0.1 to 1 mol/kg, is an
+inference from two models whose lengths for it differ, at the same concentration, by at most 1.3
+times. KCl, mixtures, other temperatures and anything above 1 mol/kg were not run, and below
+0.1 mol/kg the class is not known.</li>
+<li>The 8 nm box ran once, for 20 ns, so its errors hold no scatter between replicas.</li>
+<li>The wall is a lattice of point charges, at one charge and under model M alone. It indicates the
+size of the effect and does not measure it for a protein's wall.</li>
+<li>A salt solution's viscosity was not measured, and water's is not trusted.</li>
+</ul>
+<p><strong>What it means for the replan.</strong></p>
+<ul>
+<li><strong>Bulk boxes on rented GPUs, MD-2's Mode A,</strong> need a supervisor that runs code in the kernel at
+each poll, from a process that outlives the session. A state point for one model at both
+concentrations takes 85 to 98 compute units. Runs long enough for the friction share take about
+260 in all for one model, or 280 by the worse at each concentration, and give the state points
+with it.</li>
+<li><strong>Neither force field replaces measured bulk data</strong> at the 10 % level, so v1's fitted corrections
+stay the reference for NaCl. Model M's failure is narrow, and model O's is clear.</li>
+<li><strong>The wall.</strong> A plan for Mode B, the simulated pores, should test the wall's charges with the
+ions' scaling on a wall closer to a protein before it fixes either.</li>
+<li><strong>The viscosity</strong> is not to be taken from OpenMM's stress tensor until the 19 % is explained.</li>
+<li><strong>Spike 5b's friction</strong> is supported in sign at 1 mol/kg by model O, and neither model fixes its
+size at this cost.</li>
+</ul>
+<p><strong>Rulings.</strong></p>
+<ul>
+<li><strong>22 December 2026, the author,</strong> at the approval: the scaled-charge model is Madrid-Transport,
+and the budget is 110 T4-hours.</li>
+<li><strong>Ruling 1, 23 December 2026, the parent session,</strong> under the author's delegation: a third
+survival try is allowed, held by a call to the kernel at each poll, and every later verdict then
+carries the words <em>held by a kernel call at each poll</em>.</li>
+<li><strong>Ruling 2, 23 December 2026, the parent session,</strong> under the same delegation: production runs on
+one GPU at a time, of the faster type where it passes a registered gate of speed, and a separate
+small session polls the runtime.</li>
+<li><strong>Ruling 3, 23 December 2026, the parent session,</strong> under the same delegation: production may
+start, and the GPU's unit rate is measured and not assumed.</li>
+<li><strong>Ruling 4, 23 December 2026, the author:</strong> &quot;Confirm all&quot; for rulings 1 to 3, and &quot;Raise to 240
+units&quot; for the budget.</li>
+</ul>
+<h2 id="what-the-spikes-found-beside-their-questions">What the spikes found beside their questions</h2>
+<ul>
+<li><strong>Faults of v1, fixed on <code>main</code> by pull requests 1031 to 1033:</strong> a seam at a pore's mouth named as
+an electrode; an uncompiled cell-Péclet diagnostic; an uncaught error for a species missing from
+the corrections file.</li>
+<li><strong>Limits of v1 that stand.</strong> The wall-distance gate refuses <code>epnp-ns</code> with its wall corrections on
+a coarse mesh of Spike 5b's pore. v1's gate cannot state a concentration of zero. v1's update test
+and damping do not see a species far below the salt.</li>
+<li><strong>Corrections to the notes.</strong> The electrolyte note's correction of 23 December 2026: the reduction
+is the limit of a reaction that is fast against transit, which the case run, in a 6 nm pore, does
+not reach. The multiscale note guessed a ratio of 0.3 for the open route; Spike 3's report takes
+0.2.</li>
+</ul>
+<h2 id="how-the-spikes-were-run">How the spikes were run</h2>
+<p>Each spike ran from a brief whose marks were registered before any solve, in a session of its own on
+a branch of its own. A fresh reviewer read each brief's draft twice before its approval, and the
+brief was not edited afterwards: a departure is in the spike's report or in a dated ruling. The
+executor was a separate cloud session on Opus 5.6 at <code>xhigh</code> effort. Its checks and pilots were to
+be committed before a mark was measured, each mark was to be measured once, and every solve ran on
+one thread. Spike 5c took void timing sets again after their marks had been seen, and no retake
+turned a verdict. No session changed <code>tests/</code>, <code>data/</code>, <code>specification/</code> or <code>knowledge/</code>, and the
+one patch to <code>src/</code>, Spike 1's own repair of the seam for its solves, stayed on that spike's branch.
+The fault was fixed on <code>main</code> separately, by pull request 1033.</p>
+<p>The parent session then had each result checked by a fresh agent on Opus 5.6 at high effort, in a
+worktree of its own, told to try to break the result. It recorded the check in the spike's
+<code>check.md</code>. The spike's session answered in a dated section of its report, <em>After the independent
+check</em>, which changed no mark and no stored result. The overview lists an outcome only after that
+check.</p>
+<div class="wide" tabindex="0"><table>
+<thead>
+<tr>
+<th>Spike</th>
+<th>Budget</th>
+<th>Used by the session</th>
+<th>Used by the check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>5a</td>
+<td>24 core-hours</td>
+<td>About 3.6</td>
+<td>About 1.1</td>
+</tr>
+<tr>
+<td>5b</td>
+<td>24 core-hours</td>
+<td>About 3.5, and about 0.4 after the check</td>
+<td>About 1</td>
+</tr>
+<tr>
+<td>5c</td>
+<td>24 core-hours</td>
+<td>10.0</td>
+<td>Under 2</td>
+</tr>
+<tr>
+<td>3</td>
+<td>30 core-hours</td>
+<td>About 11.4</td>
+<td>About 1</td>
+</tr>
+<tr>
+<td>1</td>
+<td>8 core-hours</td>
+<td>1.56</td>
+<td>About 0.8</td>
+</tr>
+<tr>
+<td>2</td>
+<td>16 core-hours</td>
+<td>22.1</td>
+<td>About 2</td>
+</tr>
+<tr>
+<td>2b</td>
+<td>12 core-hours</td>
+<td>7.00</td>
+<td>About 0.8</td>
+</tr>
+<tr>
+<td>4</td>
+<td>110 T4-hours at the approval; 132 compute units by rulings 2 and 3; 240 by ruling 4</td>
+<td>139.1 compute units; 78.2 T4-hours, as the brief counts an L4's hours</td>
+<td>No molecular dynamics</td>
+</tr>
+</tbody>
+</table></div>
+<p>Spike 4's budget is in hours of a T4, a GPU, which ruling 2 counts in compute units at the T4's
+rate. Spike 2 exceeded its budget. Its report says that the user approved about 20 core-hours and
+then 23, which the check could not confirm from the repository.</p>
+<h2 id="where-everything-is">Where everything is</h2>
+<p>Each spike's files are in <code>docs/plans/sessions/future-directions/spikes/&lt;folder&gt;/</code>. The report and
+the results are on the spike's branch at the commit below. The brief, <code>check.md</code> and the rulings are
+on this branch. Spike 2b's <code>check.md</code> and the report-out's <code>ruling-1.md</code> are on
+<code>claude/festive-allen-gqh2w1</code> at <code>3c4d132</code>, its <code>ruling-2.md</code> and <code>ruling-3.md</code> at <code>2125b12</code> and
+<code>5611c7b</code>, and Spike 4's <code>check.md</code> at <code>5c3efe9</code>.</p>
+<div class="wide" tabindex="0"><table>
+<thead>
+<tr>
+<th>Spike</th>
+<th>Folder</th>
+<th>Branch and commit</th>
+<th>Open first</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>5a</td>
+<td><code>spike-5a-consistent-pair</code></td>
+<td><code>claude/spike-5a-consistent-pair</code> at <code>b7869d9</code></td>
+<td><code>report.md</code>; <code>results/marks.csv</code>; <code>results/after-check.csv</code></td>
+</tr>
+<tr>
+<td>5b</td>
+<td><code>spike-5b-coupled-flux</code></td>
+<td><code>claude/spike-5b-coupled-flux</code> at <code>08427d0</code></td>
+<td><code>report.md</code>; <code>results/marks.csv</code>; <code>results/after-check-rescue.csv</code>; <code>ruling-1.md</code></td>
+</tr>
+<tr>
+<td>5c</td>
+<td><code>spike-5c-species-buffer-cost</code></td>
+<td><code>claude/spike-5c-species-buffer-cost</code> at <code>542fe70</code></td>
+<td><code>report.md</code>; the three <code>results/marks-*.csv</code>; <code>results/buffer/dilute-diagnosis.json</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>spike-3-open-pore-route</code></td>
+<td><code>claude/spike-3-open-pore-route</code> at <code>87110b6</code></td>
+<td><code>report.md</code>; <code>results/verdict.json</code>; <code>results/marks-landscape.csv</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>spike-2-1d-rom</code></td>
+<td><code>claude/spike-2-1d-rom</code> at <code>9e12d25</code></td>
+<td><code>report.md</code>; <code>results/reference.csv</code>; <code>results/rom.csv</code>; <code>results/after-check.txt</code></td>
+</tr>
+<tr>
+<td>2b</td>
+<td><code>spike-2b-mouth-terms</code></td>
+<td><code>claude/spike-2b-mouth-terms</code> at <code>271764f</code></td>
+<td><code>report.md</code>; <code>results/scores.md</code>; <code>results/recheck.txt</code></td>
+</tr>
+<tr>
+<td>1</td>
+<td><code>spike-1-adjoint</code></td>
+<td><code>claude/spike-1-adjoint</code> at <code>3dbeea8</code></td>
+<td><code>report.md</code>; <code>results/marks.json</code>; <code>results/tables.md</code></td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>spike-4-md-calibration</code></td>
+<td><code>claude/spike-4-md-calibration</code> at <code>9d404b2</code></td>
+<td><code>check.md</code>; <code>report.md</code>; <code>results/analysis/</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Four further sources are on this branch and on <code>main</code>:</p>
+<ul>
+<li>the overview, <a href="https://github.com/willemsk/nanopnp/blob/0624cd1b645c831abe88357355345c706ff9217e/docs/plans/sessions/future-directions/00-overview.md">00-overview.md</a>, with its list of spikes and its table <em>Spike
+outcomes</em>;</li>
+<li>the replan's wave table, in <a href="https://github.com/willemsk/nanopnp/blob/0624cd1b645c831abe88357355345c706ff9217e/docs/plans/sessions/future-directions/01-project-replan-input.md">01-project-replan-input.md</a>;</li>
+<li>the dated correction, in
+<a href="https://github.com/willemsk/nanopnp/blob/0624cd1b645c831abe88357355345c706ff9217e/docs/plans/sessions/future-directions/first-principles-electrolyte-models.md">first-principles-electrolyte-models.md</a>;</li>
+<li><code>docs/code_reviews/pr1031.md</code>, <code>pr1032.md</code> and <code>pr1033.md</code> on <code>main</code>, for the three faults of v1
+that are fixed.</li>
+</ul>
+
+</main>
+<script type="module" src="modules/report.js"></script>
+</body>
+</html>

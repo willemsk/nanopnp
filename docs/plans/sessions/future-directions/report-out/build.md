@@ -31,6 +31,7 @@ git fetch origin claude/spike-5a-consistent-pair claude/spike-5b-coupled-flux \
 S=docs/plans/sessions/future-directions/report-out/scripts
 uv run --frozen python $S/extract.py          # the tables and pages/data/manifest.json
 uv run --frozen python $S/build.py            # report-illustrated.md and pages/slides.html
+uv run --frozen python $S/reading.py          # pages/report.html
 uv run --frozen python $S/check.py --write    # B2, B5 and B7, into this file
 ```
 
@@ -62,6 +63,22 @@ A5b-1 needs the two spikes' extensions beside the project. The head of `scripts/
 gives its commands, in a worktree at `08427d0`.
 
 After a showcase, `extract.py` has to run again, so that the manifest holds the new table's digest.
+
+## The report as a page
+
+`pages/report.html` is the report to read in a browser. The author asked for it on 25 December 2026,
+to review the text on a private artifact beside the deck's. `scripts/reading.py` makes it from
+`report.md` and `figures.md` at the commits of the other surfaces, and types no sentence of the
+report.
+
+- **The figures** are drawn by the deck's modules in the report's own words and states, so that the
+  four animations play. Under each stand its text alternative and the rows of its table.
+- **The front table** is set as one record for each row, with each cell under its column's name,
+  because seven columns of sentences fit no window. A number of a spike or of an open decision leads
+  to its place.
+- **A link to a file** leads to that file on GitHub, at the commit that the script names.
+- **What is not the report's:** the page's title and its search tag, and the words *In words and
+  numbers* over each text alternative.
 
 ## The showcases
 
